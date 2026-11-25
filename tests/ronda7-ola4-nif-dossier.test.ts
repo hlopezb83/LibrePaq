@@ -149,15 +149,27 @@ describe('Ronda 7 — Ola 4: NIF B-6/B-3/B-2/B-4, Dossier PDF/Excel & Dashboard'
     const acc30102 = fs2026.trialBalance.find((a) => a.code === '301-02-001');
     const acc305 = fs2026.trialBalance.find((a) => a.code === '305-01-001');
 
-    // 301-02-001 recibe 30,000 (cierre 2025) + 20,000 (P&L initialBalance anulado) = 50,000
-    expect(acc30102?.finalBalance).toBe(50_000);
-    // 305-01-001 permanece en $0.00 en balanza para el ejercicio en curso
-    expect(acc305?.initialBalanceComputed).toBe(0);
-    expect(acc305?.finalBalance).toBe(0);
-    // Activo = 100k + 30k + 45k = 175k; Capital = 80k + 50k + 45k = 175k
+    // Decisión 2: 301-02-001 recibe 20,000 (P&L initialBalance no cerrado); 305-01-001 conserva 30,000 hasta Traspaso Asamblea
+    expect(acc30102?.finalBalance).toBe(20_000);
+    expect(acc305?.initialBalanceComputed).toBe(30_000);
+    expect(acc305?.finalBalance).toBe(30_000);
+    // Activo = 100k + 30k + 45k = 175k; Capital = 80k + 20k (301-02) + 30k (305) + 45k (2026) = 175k
     expect(fs2026.balanceSheet.totalActivo).toBe(175_000);
     expect(fs2026.balanceSheet.totalPasivoMasCapital).toBe(175_000);
     expect(fs2026.balanceSheet.isBalanced).toBe(true);
+
+    // Escenario tras Traspaso Asamblea (periodo 3 2026): 305-01-001 -> 301-02-001 por 30,000
+    const movsAfterAsamblea = [
+      ...movs,
+      { account_id: `${COMPANY.id}_305-01-001`, cargo: 30_000, abono: 0, polizas: { company_id: COMPANY.id, ejercicio: 2026, periodo: 3 } },
+      { account_id: `${COMPANY.id}_301-02-001`, cargo: 0, abono: 30_000, polizas: { company_id: COMPANY.id, ejercicio: 2026, periodo: 3 } }
+    ];
+    const fsAfterAsamblea = computeFinancialStatementsData(COMPANY, catalog, movsAfterAsamblea, 2026, 3);
+    expect(fsAfterAsamblea.trialBalance.find((a) => a.code === '305-01-001')?.finalBalance).toBe(0);
+    expect(fsAfterAsamblea.trialBalance.find((a) => a.code === '301-02-001')?.finalBalance).toBe(50_000);
+    expect(fsAfterAsamblea.balanceSheet.totalActivo).toBe(175_000);
+    expect(fsAfterAsamblea.balanceSheet.totalPasivoMasCapital).toBe(175_000);
+    expect(fsAfterAsamblea.balanceSheet.isBalanced).toBe(true);
   });
 
   test('3. NIF B-3 Waterfall (Mes + YTD), 801-01-002 NOT in ISR, RIF (702 - 701/601-01-005), 702 excluded from Ventas', () => {

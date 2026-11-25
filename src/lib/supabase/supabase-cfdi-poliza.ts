@@ -13,6 +13,7 @@ import { logCompanyAuditEvent } from './audit-logger';
 import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { fetchRelatedCfdiOverrides, mapSupabaseCfdi } from './supabase-cfdi-mappers';
 import {
+  fetchCompanyAccountsForPoliza,
   fetchSat69BSituacionByRfcWithClient,
   fetchThirdPartyForCfdiWithClient,
   mapThirdPartyRowToEntry,
@@ -20,7 +21,6 @@ import {
   stripUndefinedKeys,
   type ThirdPartyBatchEntry
 } from './supabase-cfdi-poliza-helpers';
-import { fetchCompanyAccountsFromDb, mapSupabaseAccount } from './supabase-mappers';
 import { fetchAllRows } from './supabase-pagination';
 import { assertSupabasePeriodOpen, mapSupabasePoliza } from './supabase-polizas-mappers';
 
@@ -83,18 +83,8 @@ export async function preloadAutoPolizaBatchContext(
   if (!client || !companyId) return {};
 
   const [accounts, rules, tpRows, lockRes] = await Promise.all([
-    clientOverride
-      ? fetchAllRows(async (from, to) =>
-          clientOverride
-            .from('accounts')
-            .select('*')
-            .eq('company_id', companyId)
-            .order('code', { ascending: true })
-            .order('id', { ascending: true })
-            .range(from, to)
-        ).then((rows) => rows.map((r) => mapSupabaseAccount(r)))
-      : fetchCompanyAccountsFromDb(companyId),
-    supabaseAccountingRules.listAccountingRules(companyId),
+    fetchCompanyAccountsForPoliza(companyId, clientOverride),
+    supabaseAccountingRules.listAccountingRules(companyId, clientOverride),
     fetchAllRows(async (from, to) =>
       client
         .from('third_parties')
@@ -173,10 +163,10 @@ export async function runAutoPolizaFromCfdiWithClient(
       : fetchSat69BSituacionByRfcWithClient(client, counterpartRfc),
     batchContext?.rules !== undefined
       ? Promise.resolve(batchContext.rules)
-      : supabaseAccountingRules.listAccountingRules(cfdi.companyId),
+      : supabaseAccountingRules.listAccountingRules(cfdi.companyId, client),
     batchContext?.accounts !== undefined
       ? Promise.resolve(batchContext.accounts)
-      : fetchCompanyAccountsFromDb(cfdi.companyId)
+      : fetchCompanyAccountsForPoliza(cfdi.companyId, client)
   ]);
 
   if (!options?.allowEfos69B) {

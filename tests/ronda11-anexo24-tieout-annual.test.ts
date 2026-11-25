@@ -62,12 +62,29 @@ describe('Ronda 11 Suite 2 — Anexo 24 v1.3, Amarre 3-Vías PM 601 y Declaraci�
     const ct = buildSatAnexo24Xml(company, 2026, 6, 'catalogo', tb);
     expect(ct.xml).not.toContain('NumCta="100-00-000"');
 
-    const bnN2Omit = buildSatAnexo24Xml(company, 2026, 6, 'balanza', tb, [], {
+    const tbWithSubLvl4: AccountWithBalance[] = [
+      ...tb,
+      {
+        ...tb.find((a) => a.code === '102-01-001')!,
+        id: 'acc_102-01-001-01',
+        code: '102-01-001-01',
+        name: 'Subcuenta Nivel 4',
+        parentCode: '102-01-001',
+        level: 4,
+        initialBalanceComputed: 1_000,
+        periodCharges: 500,
+        periodCredits: 0,
+        finalBalance: 1_500
+      }
+    ];
+    const bnN2Omit = buildSatAnexo24Xml(company, 2026, 6, 'balanza', tbWithSubLvl4, [], {
       balanzaLevel: 'N2',
       omitZeroAccounts: true
     });
     expect(bnN2Omit.xml).toContain('NumCta="102-00-000"');
-    expect(bnN2Omit.xml).not.toContain('NumCta="102-01-001"');
+    // level 3 interno corresponde a SAT Nivel 2 (subcuenta); level >= 4 queda excluido en N2
+    expect(bnN2Omit.xml).toContain('NumCta="102-01-001"');
+    expect(bnN2Omit.xml).not.toContain('NumCta="102-01-001-01"');
     expect(bnN2Omit.xml).not.toContain('NumCta="101-00-000"'); // saldo $0.00 omitido
 
     const polizas: Poliza[] = [
@@ -353,9 +370,9 @@ describe('Ronda 11 Suite 2 — Anexo 24 v1.3, Amarre 3-Vías PM 601 y Declaraci�
       createdAt: '2025-01-10T00:00:00Z'
     };
     const depBaja = computeAnnualFixedAssetFiscalDeduction([assetBaja], 2026);
-    // 120,000 * 30% / 12 = 3,000/mes * 4 meses = 12,000 * factor INPC (>1)
-    expect(depBaja).toBeGreaterThan(12_000);
-    expect(depBaja).toBeLessThan(13_500);
+    // Art. 31 LISR (sexto párrafo): 4 meses usados (ene-abr = 12,000) + saldo pendiente por deducir (120,000 - 45,000 = 75,000) * factor INPC Feb/Ene-2025
+    expect(depBaja).toBeGreaterThan(90_000);
+    expect(depBaja).toBeLessThan(93_000);
 
     // Pérdidas Art. 57 LISR (vigencia 10 años, descarta 2015 expirada en 2026)
     const losses: FiscalLossCarryforward[] = [

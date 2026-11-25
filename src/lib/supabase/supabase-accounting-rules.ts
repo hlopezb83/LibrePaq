@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { logCompanyAuditEvent } from './audit-logger';
 import { fetchAllRows } from './supabase-pagination';
@@ -34,10 +35,14 @@ function normalizeUpperOrNull(val?: string | null): string | null {
 }
 
 export const supabaseAccountingRules = {
-  async listAccountingRules(companyId: string): Promise<AccountingRuleRecord[]> {
-    if (!supabase) return [];
+  async listAccountingRules(
+    companyId: string,
+    clientOverride?: SupabaseClient
+  ): Promise<AccountingRuleRecord[]> {
+    if (!clientOverride && !supabase) return [];
+    const client = clientOverride ?? getRequiredSupabase();
     const data = await fetchAllRows(async (from, to) =>
-      getRequiredSupabase()
+      client
         .from('accounting_rules')
         .select('*')
         .eq('company_id', companyId)

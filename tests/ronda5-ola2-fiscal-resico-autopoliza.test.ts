@@ -419,8 +419,8 @@ describe('Ronda 5 Ola 2 — Día 17 PyME/RESICO, Anual en Flujo, Auto-Póliza FX
       estatus: 'TOTALMENTE_DEPRECIADO',
       createdAt: '2024-07-01'
     };
-    // Art. 31 LISR: 6 meses en 2026 ($30,000) * factor INPC Jun 2026 (145.131 / 130 = 1.1163) = 33,489
-    expect(computeAnnualFixedAssetFiscalDeduction([assetFinished2026], 2026)).toBe(33_489);
+    // Art. 31 LISR: Jul 2024 => 5 meses en 2024 (Ago-Dic) + 12 en 2025 = 17 meses previos; restan 7 meses en 2026 ($35,000) * factor INPC Jun 2026 (145.131 / 130 = 1.1163) = 39,070.5
+    expect(computeAnnualFixedAssetFiscalDeduction([assetFinished2026], 2026)).toBe(39_070.5);
     expect(computeAnnualFixedAssetFiscalDeduction([assetFinished2026], 2027)).toBe(0);
 
     // C) buildAnnualMonthlyBalancesFromMovements con movimientos previos usa zeroResultInitialBalances

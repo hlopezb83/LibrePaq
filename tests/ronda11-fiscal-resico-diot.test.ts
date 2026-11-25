@@ -456,19 +456,21 @@ describe('Ronda 11 Suite 1 — Fiscal Día 17, PM RESICO 626, Provisión SAT y D
       }
     ];
     const foreignCfdis: CfdiDocument[] = [
-      makeCfdi({ id: 'fx1', uuid: 'EXT-AWS-1', direction: 'RECIBIDO', emisorRfc: 'XEXX010101000', emisorNombre: 'AWS EMEA SARL', isForeignNoCfdi: true, subtotal: 5_000, ivaTrasladado: 0, total: 5_000, polizaId: null }),
-      makeCfdi({ id: 'fx2', uuid: 'EXT-GH-2', direction: 'RECIBIDO', emisorRfc: 'XEXX010101000', emisorNombre: 'GITHUB INC', isForeignNoCfdi: true, subtotal: 3_000, ivaTrasladado: 0, total: 3_000, polizaId: null })
+      makeCfdi({ id: 'fx1', uuid: 'EXT-AWS-1', direction: 'RECIBIDO', emisorRfc: 'XEXX010101000', emisorNombre: 'AWS EMEA SARL', isForeignNoCfdi: true, subtotal: 5_000, ivaTrasladado: 0, total: 5_000, polizaId: 'pol_fx1' }),
+      makeCfdi({ id: 'fx2', uuid: 'EXT-GH-2', direction: 'RECIBIDO', emisorRfc: 'XEXX010101000', emisorNombre: 'GITHUB INC', isForeignNoCfdi: true, subtotal: 3_000, ivaTrasladado: 0, total: 3_000, polizaId: 'pol_fx2' }),
+      makeCfdi({ id: 'fx3', uuid: 'EXT-UNPAID-3', direction: 'RECIBIDO', emisorRfc: 'XEXX010101000', emisorNombre: 'UNPAID FOREIGN CORP', isForeignNoCfdi: true, subtotal: 9_000, ivaTrasladado: 0, total: 9_000, polizaId: null })
     ];
     const diot = computeDiotReportData({
       company,
       ejercicio: 2026,
       periodo: 6,
       cfdis: foreignCfdis,
-      polizaIdsInPeriod: new Set<string>(),
+      polizaIdsInPeriod: new Set<string>(['pol_fx1', 'pol_fx2']),
       trialBalance: tbPostProv,
       thirdParties
     });
     expect(diot.rows.length).toBe(2);
+    expect(diot.rows.some((r) => r.nombre.includes('UNPAID FOREIGN'))).toBe(false);
     expect(diot.totals.ivaTrasladadoCobrado).toBe(4_800);
   });
 });

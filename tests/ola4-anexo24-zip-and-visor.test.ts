@@ -198,12 +198,24 @@ describe('Ola 4B — Anexo 24 .zip Oficial SAT, Nodos de Pago y Visor Fiel CFDI 
   test('2. PL.xml incluye nodos de pago <PLZ:Transferencia>, <PLZ:Cheque> y <PLZ:OtrMetodoPago> solo en cuentas bancarias 102.*', () => {
     const plXml = buildSatAnexo24Xml(mockCompany, 2026, 10, 'polizas', mockAccounts, mockPolizas);
 
-    // Sin BancoDestNal configurado, usa OtrMetodoPago MetPagoPol="03" en lugar de clonar BancoOriNal
+    // Sin accountOri configurado, incluso SPEI y Cheque degradan a OtrMetodoPago en lugar de emitir código contable como CtaOri
     expect(plXml.xml).toContain('<PLZ:OtrMetodoPago MetPagoPol="03" Fecha="2026-10-20" Benef="Transferencia SPEI proveedor"');
     expect(plXml.xml).toContain('RFC="PRO990101AA1" Monto="23200.00"');
+    expect(plXml.xml).toContain('<PLZ:OtrMetodoPago MetPagoPol="01" Fecha="2026-10-22" Benef="Depósito efectivo &amp; caja"');
+    expect(plXml.xml).toContain('Monto="5800.00"');
+    expect(plXml.xml).toContain('<PLZ:OtrMetodoPago MetPagoPol="02" Fecha="2026-10-25" Benef="Cheque pago renta"');
+    expect(plXml.xml).toContain('Monto="4000.00"');
 
-    // Con ctaDest y bancoDestNal reales en cfdiLookup, sí emite <PLZ:Transferencia>
-    const plWithDest = buildSatAnexo24Xml(mockCompany, 2026, 10, 'polizas', mockAccounts, mockPolizas, {
+    // Con accountOri bancaria real en movimientos 102-* + ctaDest/bancoDestNal, emite <PLZ:Transferencia> y <PLZ:Cheque>
+    const polizasWithAccountOri = mockPolizas.map((pol) => ({
+      ...pol,
+      movements: pol.movements.map((mov) =>
+        mov.accountCode.startsWith('102')
+          ? { ...mov, accountOri: '012180001122334455' }
+          : mov
+      )
+    }));
+    const plWithDest = buildSatAnexo24Xml(mockCompany, 2026, 10, 'polizas', mockAccounts, polizasWithAccountOri, {
       cfdiLookup: new Map([
         [
           '11111111-2222-4333-8444-555555555555',
@@ -211,13 +223,9 @@ describe('Ola 4B — Anexo 24 .zip Oficial SAT, Nodos de Pago y Visor Fiel CFDI 
         ]
       ])
     });
-    expect(plWithDest.xml).toContain('<PLZ:Transferencia CtaOri="102-01-001" BancoOriNal="012" CtaDest="002180012345678901" BancoDestNal="002"');
-
-    expect(plXml.xml).toContain('<PLZ:OtrMetodoPago MetPagoPol="01" Fecha="2026-10-22" Benef="Depósito efectivo &amp; caja"');
-    expect(plXml.xml).toContain('Monto="5800.00"');
-
-    expect(plXml.xml).toContain('<PLZ:Cheque Num="CHQ-00412" BanEmisNal="012" CtaOri="102-01-001"');
-    expect(plXml.xml).toContain('Monto="4000.00"');
+    expect(plWithDest.xml).toContain('<PLZ:Transferencia CtaOri="012180001122334455" BancoOriNal="012" CtaDest="002180012345678901" BancoDestNal="002"');
+    expect(plWithDest.xml).toContain('<PLZ:Cheque Num="CHQ-00412" BanEmisNal="012" CtaOri="012180001122334455"');
+    expect(plWithDest.xml).toContain('Monto="4000.00"');
 
     // La partida de gasto 601-01-003 no debe generar nodo de método de pago
     const gastoTxMatch = plXml.xml.match(/<PLZ:Transaccion NumCta="601-01-003"[\s\S]*?<\/PLZ:Transaccion>/);
