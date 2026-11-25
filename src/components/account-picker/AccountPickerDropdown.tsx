@@ -38,28 +38,33 @@ export function AccountPickerDropdown({
       onMouseDown={(e) => e.preventDefault()}
       className="z-50 rounded-xl border border-slate-300 bg-white shadow-xl overflow-hidden"
     >
-      <div className="p-1.5 bg-slate-50 border-b border-slate-200 text-[10px] text-slate-500 flex justify-between items-center px-2.5">
-        <span>
+      <div className="p-1.5 bg-slate-50 border-b border-slate-200 text-[10px] text-slate-600 flex justify-between items-center px-2.5">
+        <span aria-live="polite">
           {filteredAccounts.length} cuenta{filteredAccounts.length === 1 ? '' : 's'} encontrada
           {filteredAccounts.length === 1 ? '' : 's'}
         </span>
         <span className="font-mono">
-          <kbd className="bg-white px-1 py-0.5 rounded border border-slate-200">↑↓</kbd> navegar •{' '}
-          <kbd className="bg-white px-1 py-0.5 rounded border border-slate-200">Enter</kbd> elegir
+          <kbd className="bg-white px-1 py-0.5 rounded border border-slate-300 text-slate-700">↑↓</kbd> navegar •{' '}
+          <kbd className="bg-white px-1 py-0.5 rounded border border-slate-300 text-slate-700">Enter</kbd> elegir
         </span>
       </div>
 
-      {filteredAccounts.length === 0 ? (
-        <div className="p-4 text-center text-xs text-slate-500">
-          No se encontraron cuentas que coincidan con &ldquo;{query}&rdquo;.
-        </div>
-      ) : (
-        <div
-          ref={listRef}
-          id={listboxId}
-          role="listbox"
-          className="max-h-60 overflow-y-auto scrollable-panel py-1"
-        >
+      <div
+        ref={listRef}
+        id={listboxId}
+        role="listbox"
+        className="max-h-60 overflow-y-auto scrollable-panel py-1"
+      >
+        {filteredAccounts.length === 0 ? (
+          <div
+            role="option"
+            aria-disabled="true"
+            aria-selected="false"
+            className="p-4 text-center text-xs text-slate-600"
+          >
+            No se encontraron cuentas que coincidan con &ldquo;{query}&rdquo;.
+          </div>
+        ) : (
           <div
             style={{
               height: `${rowVirtualizer.getTotalSize()}px`,
@@ -155,8 +160,8 @@ export function AccountPickerDropdown({
               );
             })}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

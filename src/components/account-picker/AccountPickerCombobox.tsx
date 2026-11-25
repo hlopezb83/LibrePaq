@@ -7,6 +7,8 @@ import { AccountPickerDropdown } from './AccountPickerDropdown';
 import { filterAccountPickerOptions } from './accountPickerSearch';
 
 interface AccountPickerComboboxProps {
+  id?: string;
+  disabled?: boolean;
   accounts: (Account | AccountWithBalance)[];
   value: string;
   onChange: (accountId: string) => void;
@@ -18,6 +20,8 @@ interface AccountPickerComboboxProps {
 }
 
 function AccountPickerComboboxBase({
+  id,
+  disabled = false,
   accounts,
   value,
   onChange,
@@ -37,6 +41,8 @@ function AccountPickerComboboxBase({
   const [isTyping, setIsTyping] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
 
+  const effectiveOpen = isOpen && !disabled;
+
   const selectedAccount = useMemo(
     () => accounts.find((a) => a.id === value),
     [accounts, value]
@@ -49,8 +55,10 @@ function AccountPickerComboboxBase({
 
   const { refs, floatingStyles } = useFloating({
     strategy: 'fixed',
-    open: isOpen,
-    onOpenChange: setIsOpen,
+    open: effectiveOpen,
+    onOpenChange: (nextOpen) => {
+      if (!disabled) setIsOpen(nextOpen);
+    },
     middleware: [
       offset(4),
       flip(),
@@ -68,11 +76,19 @@ function AccountPickerComboboxBase({
   });
 
   const rowVirtualizer = useVirtualizer({
-    count: isOpen ? filteredAccounts.length : 0,
+    count: effectiveOpen ? filteredAccounts.length : 0,
     getScrollElement: () => listRef.current,
     estimateSize: () => 36,
     overscan: 6
   });
+
+  useEffect(() => {
+    if (disabled && isOpen) {
+      setIsOpen(false);
+      setQuery('');
+      setIsTyping(false);
+    }
+  }, [disabled, isOpen]);
 
   useEffect(() => {
     if (isTyping && query.trim().length > 0) {
@@ -86,9 +102,9 @@ function AccountPickerComboboxBase({
   }, [query, isTyping, value, filteredAccounts]);
 
   useEffect(() => {
-    if (!isOpen || !listRef.current) return;
+    if (!effectiveOpen || !listRef.current || filteredAccounts.length === 0) return;
     rowVirtualizer.scrollToIndex(highlightedIndex, { align: 'auto' });
-  }, [highlightedIndex, isOpen, rowVirtualizer]);
+  }, [highlightedIndex, effectiveOpen, filteredAccounts.length, rowVirtualizer]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -108,6 +124,7 @@ function AccountPickerComboboxBase({
   }, [refs.floating]);
 
   const handleSelect = (account: Account | AccountWithBalance) => {
+    if (disabled) return;
     onChange(account.id);
     setIsOpen(false);
     setQuery('');
@@ -116,40 +133,41 @@ function AccountPickerComboboxBase({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (disabled) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (!isOpen) {
+      if (!effectiveOpen) {
         setIsOpen(true);
       } else {
         setHighlightedIndex((prev) => (prev < filteredAccounts.length - 1 ? prev + 1 : prev));
       }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (isOpen) {
+      if (effectiveOpen) {
         setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0));
       }
     } else if (e.key === 'Home') {
-      if (isOpen && filteredAccounts.length > 0) {
+      if (effectiveOpen && filteredAccounts.length > 0) {
         e.preventDefault();
         setHighlightedIndex(0);
       }
     } else if (e.key === 'End') {
-      if (isOpen && filteredAccounts.length > 0) {
+      if (effectiveOpen && filteredAccounts.length > 0) {
         e.preventDefault();
         setHighlightedIndex(filteredAccounts.length - 1);
       }
     } else if (e.key === 'Enter') {
-      if (isOpen && filteredAccounts.length > 0) {
+      if (effectiveOpen && filteredAccounts.length > 0) {
         e.preventDefault();
         e.stopPropagation();
         const selected = filteredAccounts[highlightedIndex];
         if (selected) handleSelect(selected);
-      } else if (!isOpen) {
+      } else if (!effectiveOpen) {
         e.preventDefault();
         onAdvance?.();
       }
     } else if (e.key === 'Tab') {
-      if (isOpen && filteredAccounts.length > 0 && ((isTyping && query.trim().length > 0) || !value)) {
+      if (effectiveOpen && filteredAccounts.length > 0 && ((isTyping && query.trim().length > 0) || !value)) {
         const selected = filteredAccounts[highlightedIndex];
         if (selected) onChange(selected.id);
       }
@@ -157,7 +175,7 @@ function AccountPickerComboboxBase({
       setQuery('');
       setIsTyping(false);
     } else if (e.key === 'Escape') {
-      if (isOpen) {
+      if (effectiveOpen) {
         e.preventDefault();
         e.stopPropagation();
         setIsOpen(false);
@@ -186,27 +204,31 @@ function AccountPickerComboboxBase({
       className="relative w-full"
     >
       <div
-        className={`relative flex items-center rounded-xl border bg-white transition-colors focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20 ${
-          isOpen
-            ? 'border-blue-600 ring-2 ring-blue-600/20 shadow-xs'
-            : 'border-slate-300 hover:border-slate-400'
+        className={`relative flex items-center rounded-xl border transition-colors ${
+          disabled
+            ? 'bg-slate-100 border-slate-300 cursor-not-allowed'
+            : effectiveOpen
+              ? 'bg-white border-blue-600 ring-2 ring-blue-600/20 shadow-xs'
+              : 'bg-white border-slate-300 hover:border-slate-400 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20'
         }`}
       >
         <Search
-          className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          className="w-3.5 h-3.5 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
           aria-hidden="true"
         />
         <input
+          id={id}
           ref={(el) => {
             inputRef.current = el;
             onInputRef?.(el);
           }}
           type="text"
           role="combobox"
-          aria-expanded={isOpen}
-          aria-controls={listboxId}
+          disabled={disabled}
+          aria-expanded={effectiveOpen}
+          aria-controls={effectiveOpen ? listboxId : undefined}
           aria-activedescendant={
-            isOpen && filteredAccounts[highlightedIndex]
+            effectiveOpen && filteredAccounts[highlightedIndex]
               ? `${listboxId}-opt-${filteredAccounts[highlightedIndex]?.id}`
               : undefined
           }
@@ -216,6 +238,7 @@ function AccountPickerComboboxBase({
           value={displayValue}
           placeholder={placeholder}
           onFocus={(e) => {
+            if (disabled) return;
             setIsOpen(true);
             setIsTyping(false);
             if (value) {
@@ -226,33 +249,36 @@ function AccountPickerComboboxBase({
             requestAnimationFrame(() => target.select());
           }}
           onChange={(e) => {
+            if (disabled) return;
             setIsTyping(true);
             setQuery(e.target.value);
             if (!isOpen) setIsOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          className="w-full pl-8 pr-9 py-2 rounded-xl bg-transparent text-xs font-mono text-slate-900 placeholder:text-slate-500 focus:outline-none"
+          className="w-full pl-8 pr-9 py-2 rounded-xl bg-transparent text-xs font-mono text-slate-900 placeholder:text-slate-600 disabled:text-slate-600 disabled:cursor-not-allowed focus:outline-none"
         />
         <button
           type="button"
           tabIndex={-1}
+          disabled={disabled}
           aria-label="Abrir catálogo de cuentas (F2)"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
+            if (disabled) return;
             const next = !isOpen;
             setIsOpen(next);
             if (next) inputRef.current?.focus();
           }}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
         >
           <ChevronDown
-            className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180 text-blue-700' : ''}`}
+            className={`w-3.5 h-3.5 transition-transform duration-200 ${effectiveOpen ? 'rotate-180 text-blue-700' : ''}`}
             aria-hidden="true"
           />
         </button>
       </div>
 
-      {isOpen && (
+      {effectiveOpen && (
         <AccountPickerDropdown
           floatingRef={refs.setFloating}
           floatingStyles={floatingStyles}

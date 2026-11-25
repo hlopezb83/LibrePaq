@@ -1,4 +1,5 @@
 import type React from 'react';
+import { Loader2 } from 'lucide-react';
 
 export type ButtonVariant =
   | 'primary'
@@ -43,6 +44,7 @@ export function getButtonClasses(
 }
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: React.Ref<HTMLButtonElement>;
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
@@ -52,9 +54,10 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 /**
  * Botón institucional unificado del ERP LibrePaq Pro.
- * Estandariza radio, pesos tipográficos, contraste WCAG AA y estados de carga.
+ * Estandariza radio, pesos tipográficos, contraste WCAG AA y estados de carga con spinner automático.
  */
 export function Button({
+  ref,
   variant = 'secondary',
   size = 'md',
   loading = false,
@@ -68,13 +71,14 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
+      ref={ref}
       type={type}
       disabled={Boolean(disabled || loading)}
       aria-busy={loading || undefined}
       className={getButtonClasses(variant, size, className)}
       {...rest}
     >
-      {leftIcon}
+      {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" /> : leftIcon}
       {children}
       {rightIcon}
     </button>

@@ -1,12 +1,13 @@
 import type React from 'react';
 
-export type BadgeTone = 'slate' | 'blue' | 'emerald' | 'amber' | 'red' | 'sky' | 'purple';
+export type BadgeTone = 'slate' | 'blue' | 'emerald' | 'amber' | 'orange' | 'red' | 'sky' | 'purple';
 
 const BADGE_TONES: Record<BadgeTone, string> = {
   slate: 'bg-slate-100 text-slate-700 border-slate-200',
   blue: 'bg-blue-50 text-blue-800 border-blue-200',
   emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   amber: 'bg-amber-50 text-amber-800 border-amber-300',
+  orange: 'bg-orange-50 text-orange-800 border-orange-200',
   red: 'bg-red-50 text-red-800 border-red-200',
   sky: 'bg-sky-50 text-sky-800 border-sky-200',
   purple: 'bg-purple-50 text-purple-800 border-purple-200'
@@ -26,6 +27,7 @@ const DOT_TONES: Record<BadgeTone, string> = {
   blue: 'bg-blue-600',
   emerald: 'bg-emerald-600',
   amber: 'bg-amber-500',
+  orange: 'bg-orange-600',
   red: 'bg-red-600',
   sky: 'bg-sky-600',
   purple: 'bg-purple-600'
@@ -33,7 +35,7 @@ const DOT_TONES: Record<BadgeTone, string> = {
 
 /**
  * Insignia de estatus y etiquetas fiscales canónica.
- * `pill` para estados operativos/fiscales; `tag` monoespaciado para claves SAT, RFC o códigos.
+ * `pill` para estados operativos/fiscales con dígitos tabulares; `tag` monoespaciado para claves SAT, RFC o códigos.
  */
 export function StatusBadge({
   tone = 'slate',
@@ -46,7 +48,7 @@ export function StatusBadge({
   const shapeClass =
     shape === 'tag'
       ? 'rounded-md px-1.5 py-0.5 text-[10px] font-bold font-mono'
-      : 'rounded-full px-2 py-0.5 text-[11px] font-semibold';
+      : 'rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums';
 
   return (
     <span

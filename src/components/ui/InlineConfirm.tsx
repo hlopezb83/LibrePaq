@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type React from 'react';
+import { Button, type ButtonVariant } from './Button';
 
 export interface InlineConfirmProps {
   message?: React.ReactNode;
@@ -13,15 +14,21 @@ export interface InlineConfirmProps {
   className?: string;
 }
 
-const CONFIRM_TONES = {
-  danger: 'bg-red-700 hover:bg-red-800 text-white',
-  warning: 'bg-amber-700 hover:bg-amber-800 text-white',
-  primary: 'bg-blue-700 hover:bg-blue-800 text-white'
+const CONTAINER_TONES = {
+  danger: 'bg-red-50 border-red-200 text-red-950',
+  warning: 'bg-amber-50 border-amber-300 text-amber-950',
+  primary: 'bg-blue-50 border-blue-200 text-blue-950'
+} as const;
+
+const CONFIRM_VARIANT: Record<NonNullable<InlineConfirmProps['tone']>, ButtonVariant> = {
+  danger: 'danger',
+  warning: 'primary',
+  primary: 'primary'
 };
 
 /**
  * Confirmación destructiva o sensible en línea para filas de tabla.
- * Mantiene orden simétrico `[Cancelar] [Confirmar]`, soporte de tecla `Escape` y semántica `alertdialog`.
+ * Mantiene orden simétrico `[Cancelar] [Confirmar]`, foco inicial seguro en Cancelar y `Escape` encapsulado.
  */
 export function InlineConfirm({
   message,
@@ -34,40 +41,39 @@ export function InlineConfirm({
   ariaLabel = 'Confirmar acción',
   className = ''
 }: InlineConfirmProps) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) {
-        e.stopPropagation();
-        onCancel();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [busy, onCancel]);
+    cancelRef.current?.focus();
+  }, []);
 
   return (
     <div
       role="alertdialog"
       aria-label={ariaLabel}
-      className={`inline-flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg bg-red-50 border border-red-200 ${className}`.trim()}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !busy) {
+          e.preventDefault();
+          e.stopPropagation();
+          onCancel();
+        }
+      }}
+      className={`inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl border ${CONTAINER_TONES[tone]} ${className}`.trim()}
     >
-      {message && <span className="text-[11px] font-semibold text-red-900 mr-0.5">{message}</span>}
-      <button
-        type="button"
-        disabled={busy}
-        onClick={onCancel}
-        className="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
-      >
+      {message && <span className="text-[11px] font-semibold mr-0.5">{message}</span>}
+      <Button ref={cancelRef} type="button" variant="secondary" size="sm" disabled={busy} onClick={onCancel}>
         {cancelLabel}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        disabled={busy}
+        variant={CONFIRM_VARIANT[tone]}
+        size="sm"
+        loading={busy}
         onClick={onConfirm}
-        className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${CONFIRM_TONES[tone]}`}
+        className={tone === 'warning' ? 'bg-amber-700! hover:bg-amber-800!' : ''}
       >
         {confirmLabel}
-      </button>
+      </Button>
     </div>
   );
 }

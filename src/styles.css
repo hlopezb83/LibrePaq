@@ -14,11 +14,11 @@
   --brand-canvas-bg: #f3f5f8;
   --brand-surface: #ffffff;
   --brand-surface-header: #f8fafc;
-  --brand-cobalt: #1e40af;
-  --brand-cobalt-hover: #1d4ed8;
+  --brand-cobalt: #1d4ed8;
+  --brand-cobalt-hover: #1e40af;
   --brand-ink-primary: #0f172a;
   --brand-ink-secondary: #334155;
-  --brand-ink-muted: #64748b;
+  --brand-ink-muted: #475569;
   --brand-border-hairline: #cbd5e1;
 
   /* Aliases */
@@ -106,9 +106,15 @@
     overscroll-behavior: contain;
   }
 
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
   dialog::backdrop {
     background: rgba(10, 17, 32, 0.68);
     backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 
   /* Contenedor flotante de notificaciones Toast en el Top Layer del navegador (vía Popover API) */
@@ -276,7 +282,8 @@
 /* Evita recorte lateral de pestañas en >= 768px manteniendo .erp-tab-scroller en móvil */
 @media (min-width: 768px) {
   .fb-tabbar-shell [role="tablist"],
-  .erp-tabbar-wrap [role="tablist"] {
+  .erp-tabbar-wrap [role="tablist"],
+  .erp-tabbar-wrap [role="group"] {
     flex-wrap: wrap;
     overflow-x: visible;
     row-gap: 0.375rem;
@@ -287,6 +294,30 @@
   .fb-tabbar-shell [role="tablist"] [role="tab"],
   .erp-tabbar-wrap [role="tablist"] [role="tab"] {
     padding-inline: 0.625rem;
+  }
+}
+
+/* Menú desplegable nativo con Popover API y posicionamiento progresivo */
+[popover].erp-dropdown-popover {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow: 0 20px 25px -5px rgb(15 23 42 / 0.12), 0 8px 10px -6px rgb(15 23 42 / 0.08);
+  padding: 0.25rem;
+}
+
+@supports (position-area: block-end) {
+  [popover].erp-dropdown-popover {
+    inset: auto;
+    margin: 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  [popover].erp-dropdown-popover {
+    max-inline-size: calc(100vw - 1.5rem);
   }
 }
 

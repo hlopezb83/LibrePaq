@@ -2,6 +2,7 @@ import type React from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 
 export type AlertBannerTone = 'info' | 'blue' | 'warning' | 'danger' | 'success';
+export type AlertBannerLiveMode = 'status' | 'alert' | 'none';
 
 const TONE_CLASSES: Record<AlertBannerTone, string> = {
   info: 'bg-sky-50 border-sky-200 text-sky-950',
@@ -29,6 +30,7 @@ function DefaultAlertIcon({ tone }: { tone: AlertBannerTone }) {
 export interface AlertBannerProps {
   tone?: AlertBannerTone;
   variant?: 'card' | 'bar';
+  liveMode?: AlertBannerLiveMode;
   title?: React.ReactNode;
   icon?: React.ReactNode;
   action?: React.ReactNode;
@@ -44,6 +46,7 @@ export interface AlertBannerProps {
 export function AlertBanner({
   tone = 'info',
   variant = 'card',
+  liveMode = 'status',
   title,
   icon,
   action,
@@ -52,11 +55,11 @@ export function AlertBanner({
   children,
   className = ''
 }: AlertBannerProps) {
-  const role = tone === 'danger' || tone === 'warning' ? 'alert' : 'status';
+  const role = liveMode === 'none' ? undefined : liveMode;
   const shellWrap =
     variant === 'bar'
       ? `border-b px-3 sm:px-5 py-2 ${TONE_CLASSES[tone]} ${className}`.trim()
-      : `rounded-xl border px-4 py-3 shadow-2xs ${TONE_CLASSES[tone]} ${className}`.trim();
+      : `rounded-2xl border px-4 py-3 shadow-2xs ${TONE_CLASSES[tone]} ${className}`.trim();
 
   const content = (
     <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -80,7 +83,7 @@ export function AlertBanner({
               type="button"
               onClick={onDismiss}
               aria-label={dismissLabel}
-              className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-lg hover:bg-black/5 transition-colors cursor-pointer"
+              className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg hover:bg-black/5 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
