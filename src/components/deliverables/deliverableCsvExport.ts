@@ -94,7 +94,11 @@ export function exportAllDeliverablesCsv({
     const safeMesPct = (val: number) =>
       !(p?.totalIngresos) || Math.abs(p.totalIngresos) < 0.01 ? '0.0%' : formatVerticalPct(val, p.totalIngresos);
     const momPct = (cur: number, prev: number) =>
-      Math.abs(prev) < 0.01 ? 'N/A' : `${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
+      period === 13
+        ? 'N/A — Cierre'
+        : Math.abs(prev) < 0.01
+          ? 'N/A'
+          : `${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
     const prevMap = new Map<string, AccountWithBalance>();
     if (prevMonthIncomeStatement) {
       for (const grp of [
@@ -106,7 +110,17 @@ export function exportAllDeliverablesCsv({
       }
     }
     const filterEr = (list: AccountWithBalance[], expected: 'DEUDORA' | 'ACREEDORA') =>
-      hideZeroAccounts ? list.filter((a) => Math.abs(a.finalBalance) >= 0.01 || Math.abs(signedMes(a, expected)) >= 0.01) : list;
+      hideZeroAccounts
+        ? list.filter((a) => {
+            const prevAcc = prevMap.get(a.code);
+            const prevMes = prevAcc ? signedMes(prevAcc, expected) : 0;
+            return (
+              Math.abs(a.finalBalance) >= 0.01 ||
+              Math.abs(signedMes(a, expected)) >= 0.01 ||
+              Math.abs(prevMes) >= 0.01
+            );
+          })
+        : list;
     const mapEr = (rubro: string, a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA') => {
       const mes = signedMes(a, expected);
       const prevAcc = prevMap.get(a.code);

@@ -165,22 +165,27 @@ export function useDraftPolizaMovements(
 
   const applySavedTemplate = useCallback((tpl: PolizaTemplate, baseAmount = 1000) => {
     const affectable = accounts.filter((a) => a.isAffectable);
-    const byCode = new Map(accounts.map((a) => [a.code, a]));
+    const affectableByCode = new Map(affectable.map((a) => [a.code, a]));
+    const missingCodes: string[] = [];
     setTipo(tpl.tipo);
     setConcepto(tpl.conceptoDefault || tpl.name);
+    const baseCents = toCents(baseAmount);
     const nextMovs: DraftMovement[] = tpl.movementsJson.map((m, idx) => {
-      const resolvedAcc = byCode.get(m.accountCode) ?? affectable[0] ?? accounts[0];
+      const resolvedAcc = affectableByCode.get(m.accountCode);
+      if (!resolvedAcc && m.accountCode) {
+        missingCodes.push(m.accountCode);
+      }
       const cargo =
         m.cargoFixed !== undefined && m.cargoFixed > 0
           ? Number(m.cargoFixed)
           : m.cargoPct && m.cargoPct > 0
-            ? Math.round(baseAmount * m.cargoPct) / 100
+            ? fromCents(Math.round((baseCents * m.cargoPct) / 100))
             : 0;
       const abono =
         m.abonoFixed !== undefined && m.abonoFixed > 0
           ? Number(m.abonoFixed)
           : m.abonoPct && m.abonoPct > 0
-            ? Math.round(baseAmount * m.abonoPct) / 100
+            ? fromCents(Math.round((baseCents * m.abonoPct) / 100))
             : 0;
       return {
         _rowId: crypto.randomUUID(),
@@ -193,7 +198,14 @@ export function useDraftPolizaMovements(
       };
     });
     if (nextMovs.length > 0) setMovements(nextMovs);
-    toast.success(`Pre-póliza "${tpl.name}" aplicada`, 'Revisa los importes antes de guardar.');
+    if (missingCodes.length > 0) {
+      toast.warning(
+        `Pre-póliza "${tpl.name}" aplicada con cuentas faltantes`,
+        `Selecciona cuenta afectable manualmente para: ${Array.from(new Set(missingCodes)).join(', ')}.`
+      );
+    } else {
+      toast.success(`Pre-póliza "${tpl.name}" aplicada`, 'Revisa los importes antes de guardar.');
+    }
   }, [accounts, setTipo, setConcepto, toast]);
 
   const resetDraftMovements = useCallback(() => {

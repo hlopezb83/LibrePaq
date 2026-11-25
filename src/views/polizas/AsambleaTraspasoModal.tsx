@@ -107,6 +107,12 @@ export function AsambleaTraspasoModal({
         </>
       }
     >
+      {isReadOnlyClient ? (
+        <AlertBanner tone="info">Modo solo lectura: no es posible generar la póliza de traspaso de asamblea.</AlertBanner>
+      ) : isPeriodLocked ? (
+        <AlertBanner tone="danger">El periodo actual se encuentra bloqueado ante el SAT.</AlertBanner>
+      ) : null}
+
       {!analysis.isJanuary && (
         <AlertBanner tone="warning" icon={<AlertTriangle className="w-4 h-4" aria-hidden="true" />}>
           El Traspaso de Resultados de Asamblea se aplica en <strong>Periodo 01 (Enero)</strong>. Cambia al periodo Enero {currentYear} para registrarlo.
@@ -114,7 +120,7 @@ export function AsambleaTraspasoModal({
       )}
 
       {isLoading ? (
-        <p className="text-slate-600">Verificando pólizas existentes sobre 305-01-001 / 301-02-001...</p>
+        <p className="text-slate-600">Verificando pólizas existentes sobre 305-01-001...</p>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -138,7 +144,7 @@ export function AsambleaTraspasoModal({
           {analysis.hasExistingManualPoliza ? (
             <AlertBanner tone="warning" title="Detección anti-doble conteo">
               <p>
-                Se detectaron pólizas previas sobre <strong>305-01-001 / 301-02-001</strong> en {currentYear}:
+                Se detectaron pólizas previas sobre <strong>305-01-001</strong> en {currentYear}:
               </p>
               <ul className="list-disc pl-5 mt-1 space-y-0.5 font-mono text-[11px]">
                 {analysis.matchingPolizas.map((m) => (
@@ -160,7 +166,7 @@ export function AsambleaTraspasoModal({
             <AlertBanner tone="info">{analysis.blockReason}</AlertBanner>
           ) : (
             <AlertBanner tone="success" icon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}>
-              Sin pólizas previas sobre 305-01-001 / 301-02-001 en {currentYear}. Listo para traspasar sin duplicidad.
+              Sin pólizas previas sobre 305-01-001 en {currentYear}. Listo para traspasar sin duplicidad.
             </AlertBanner>
           )}
 

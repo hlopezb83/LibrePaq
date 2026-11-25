@@ -98,6 +98,7 @@ export function analyzeAsambleaTraspaso(params: {
     if (String(pol.origin || '') === 'CIERRE_ANUAL') continue;
 
     const touched = new Set<string>();
+    let touches305 = false;
     let maxTouchCents = 0;
     for (const mov of pol.movements) {
       const acc = accById.get(mov.accountId);
@@ -105,12 +106,15 @@ export function analyzeAsambleaTraspaso(params: {
       const sat = acc?.satGroupCode ?? '';
       const is305 = code.startsWith('305') || sat.startsWith('305');
       const is304 = isAccumulatedEarningsTarget({ code, satGroupCode: sat });
-      if (is305 || is304) {
+      if (is305) {
+        touches305 = true;
         touched.add(code);
         maxTouchCents = Math.max(maxTouchCents, toCents(mov.cargo), toCents(mov.abono));
+      } else if (is304) {
+        touched.add(code);
       }
     }
-    if (touched.size > 0) {
+    if (touches305) {
       matchingPolizas.push({
         polizaId: pol.id,
         tipo: pol.tipo,
@@ -133,7 +137,7 @@ export function analyzeAsambleaTraspaso(params: {
   if (!sourceAccount || !targetAccount) {
     blockReason = 'Faltan las cuentas 305-01-001 (Resultado del Ejercicio) o 301-02-001 (Resultados Acumulados) en el catálogo.';
   } else if (hasExistingManualPoliza) {
-    blockReason = 'Se detectó al menos una póliza manual sobre 305-01-001 / 301-02-001 en este ejercicio. Verifica para evitar doble traspaso.';
+    blockReason = 'Se detectó al menos una póliza manual sobre 305-01-001 en este ejercicio. Verifica para evitar doble traspaso.';
   } else if (saldo305Cents === 0) {
     blockReason = 'La cuenta 305-01-001 tiene saldo $0.00; no hay resultado pendiente por traspasar.';
   }

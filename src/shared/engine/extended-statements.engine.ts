@@ -210,30 +210,36 @@ function buildEquityChangesStatement(
     close[bucket] += endCents;
   }
 
-  // Evitar fabricar dividendos negativos o doble conteo si un catálogo externo retuvo openNet en 305
+  // Evitar fabricar dividendos negativos o doble conteo si un catálogo externo o 305 persistente retuvo openNet
   const residualPriorIn305 = close.resultadoEjercicio - closeNet;
-  if (
-    useComparativeOpening &&
-    openNet !== 0 &&
-    residualPriorIn305 === openNet &&
-    close.resultadosAcumulados === open.resultadosAcumulados
-  ) {
+  if (useComparativeOpening && openNet !== 0 && residualPriorIn305 === openNet) {
     close.resultadoEjercicio -= openNet;
     close.resultadosAcumulados += openNet;
   }
 
+  const openPrior305 = open.resultadoEjercicio - openNet;
+  const closePrior305 = close.resultadoEjercicio - closeNet;
+  const transferred305 = openPrior305 - closePrior305;
+  const singleYearCarryforward =
+    !useComparativeOpening &&
+    openPrior305 !== 0 &&
+    (closePrior305 === 0 || (Math.abs(closePrior305) < Math.abs(openPrior305) && transferred305 * openPrior305 > 0))
+      ? transferred305
+      : 0;
+  const carryforwardAmount = useComparativeOpening ? openNet : singleYearCarryforward;
+
   const rows: EquityChangesRow[] = [makeEquityRow('opening', 'Saldos Iniciales del Capital Contable', 'OPENING', open)];
-  if (useComparativeOpening && openNet !== 0) {
-    rows.push(makeEquityRow('carryforward', 'Traspaso de Resultado del Ejercicio Anterior a Resultados Acumulados', 'MOVEMENT', { resultadosAcumulados: openNet, resultadoEjercicio: -openNet }));
+  if (carryforwardAmount !== 0) {
+    rows.push(makeEquityRow('carryforward', 'Traspaso de Resultado del Ejercicio Anterior a Resultados Acumulados', 'MOVEMENT', { resultadosAcumulados: carryforwardAmount, resultadoEjercicio: -carryforwardAmount }));
   }
   const capDelta = close.capitalSocial - open.capitalSocial;
   if (capDelta !== 0) rows.push(makeEquityRow('cap-social', 'Aportaciones / Movimientos de Capital Social (301)', 'MOVEMENT', { capitalSocial: capDelta }));
   const resDelta = close.reservaLegal - open.reservaLegal;
   if (resDelta !== 0) rows.push(makeEquityRow('reserva', 'Incremento / Movimiento en Reserva Legal (303)', 'MOVEMENT', { reservaLegal: resDelta }));
-  const accumResidual = (close.resultadosAcumulados - open.resultadosAcumulados) - (useComparativeOpening ? openNet : 0);
+  const accumResidual = (close.resultadosAcumulados - open.resultadosAcumulados) - carryforwardAmount;
   if (accumResidual !== 0) rows.push(makeEquityRow('resultados-acum', 'Dividendos y Otros Movimientos en Resultados Acumulados (304)', 'MOVEMENT', { resultadosAcumulados: accumResidual }));
 
-  const netMovement = (useComparativeOpening ? closeNet : flowNet) + ((close.resultadoEjercicio - closeNet) - (open.resultadoEjercicio - openNet));
+  const netMovement = (useComparativeOpening ? closeNet : flowNet) + (closePrior305 - (openPrior305 - singleYearCarryforward));
   if (netMovement !== 0 || rows.length === 1) {
     rows.push(makeEquityRow('net-income', 'Resultado Integral (Utilidad / Pérdida Neta del Periodo)', 'MOVEMENT', { resultadoEjercicio: netMovement }));
   }

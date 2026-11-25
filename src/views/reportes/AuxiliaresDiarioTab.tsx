@@ -123,12 +123,14 @@ export function AuxiliaresDiarioTab({
     () =>
       buildAuxiliarAccountBlocks({
         accountsStart: startAccounts,
-        polizas,
+        polizas: rawPolizas,
         codeFrom,
         codeTo,
-        onlyWithActivity
+        onlyWithActivity,
+        dateFrom: dateFrom || undefined,
+        dateTo: dateTo || undefined
       }),
-    [startAccounts, polizas, codeFrom, codeTo, onlyWithActivity]
+    [startAccounts, rawPolizas, codeFrom, codeTo, onlyWithActivity, dateFrom, dateTo]
   );
 
   const accountFromId = useMemo(
@@ -150,10 +152,11 @@ export function AuxiliaresDiarioTab({
     if (!hasContent) return;
     setIsExporting(true);
     try {
+      const optDates = { dateFrom: dateFrom || undefined, dateTo: dateTo || undefined };
       if (mode === 'DIARIO') {
-        await exportDiarioGeneralXlsx({ company, ejercicio, periodFrom: effectiveFrom, periodTo: effectiveTo, polizas });
+        await exportDiarioGeneralXlsx({ company, ejercicio, periodFrom: effectiveFrom, periodTo: effectiveTo, ...optDates, polizas });
       } else {
-        await exportAuxiliaresRangeXlsx({ company, ejercicio, periodFrom: effectiveFrom, periodTo: effectiveTo, blocks: auxiliarBlocks });
+        await exportAuxiliaresRangeXlsx({ company, ejercicio, periodFrom: effectiveFrom, periodTo: effectiveTo, ...optDates, blocks: auxiliarBlocks });
       }
       toast.success('Archivo Excel (.XLSX) descargado');
     } catch {
@@ -171,6 +174,8 @@ export function AuxiliaresDiarioTab({
       ejercicio,
       effectiveFrom,
       effectiveTo,
+      dateFrom: dateFrom || undefined,
+      dateTo: dateTo || undefined,
       codeFrom,
       codeTo,
       polizas,
