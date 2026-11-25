@@ -116,13 +116,11 @@ export function CfdiFilterBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-          <label htmlFor="add-search" className="visually-hidden">
-            Buscar CFDI por UUID, RFC, Razón Social o Concepto
-          </label>
           <SearchInput
             id="add-search"
             value={searchQuery}
             onChange={setSearchQuery}
+            ariaLabel="Buscar CFDI por UUID, RFC, Razón Social o Concepto"
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
@@ -161,12 +159,12 @@ export function CfdiFilterBar({
               ariaLabel="Filtrar por método de pago PUE o PPD"
               value={metodoFilter}
               onChange={setMetodoFilter}
+              fullWidth
               options={[
                 { id: 'ALL', label: 'Todos' },
                 { id: 'PUE', label: 'PUE' },
                 { id: 'PPD', label: 'PPD' }
               ]}
-              className="w-full justify-between"
             />
           </div>
         )}

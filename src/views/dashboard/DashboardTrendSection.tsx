@@ -72,7 +72,7 @@ export function DashboardTrendSection({
               aria-label={`Gráfica mensual de ingresos y egresos ${companyYear}`}
               className="w-full max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 rounded-lg"
             >
-              <div className="relative h-60 w-full min-w-[360px] flex items-end justify-between gap-0.5 sm:gap-1 pt-20 pb-2 pl-14 pr-1 border-b border-slate-200">
+              <div className="relative h-60 w-full min-w-[270px] flex items-end justify-between gap-0.5 sm:gap-1 pt-20 pb-2 pl-10 sm:pl-14 pr-1 border-b border-slate-200">
                 {/* Líneas horizontales de referencia y escala Y */}
                 <div
                   aria-hidden="true"
@@ -80,10 +80,10 @@ export function DashboardTrendSection({
                 >
                   {[maxBar, midBar, 0].map((val, i) => (
                     <div key={i} className="relative w-full">
-                      <span className="absolute -top-2 left-0 w-12 text-right text-[10px] font-mono tabular-nums text-slate-600 whitespace-nowrap">
+                      <span className="absolute -top-2 left-0 w-9 sm:w-12 text-right text-[11px] font-mono tabular-nums text-slate-600 whitespace-nowrap">
                         {formatCompactCurrency(val)}
                       </span>
-                      <div className="ml-14 border-b border-dashed border-slate-200" />
+                      <div className="ml-10 sm:ml-14 border-b border-dashed border-slate-200" />
                     </div>
                   ))}
                 </div>
@@ -119,7 +119,7 @@ export function DashboardTrendSection({
                       {/* Tooltip flotante en Hover o Foco */}
                       <div
                         aria-hidden="true"
-                        className={`pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity absolute bottom-full mb-1.5 ${tooltipPos} z-20 bg-white text-slate-900 text-[10px] font-mono tabular-nums rounded-lg px-2.5 py-1.5 shadow-lg whitespace-nowrap border border-slate-300`}
+                        className={`pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity absolute bottom-full mb-1.5 ${tooltipPos} z-20 bg-white text-slate-900 text-[11px] font-mono tabular-nums rounded-lg px-2.5 py-1.5 shadow-lg whitespace-nowrap border border-slate-300`}
                       >
                         <div className="text-blue-700 font-semibold">
                           Ing: {formatCurrency(item.ingresos)}
@@ -156,7 +156,7 @@ export function DashboardTrendSection({
                         />
                       </div>
                       <span
-                        className={`text-[9px] sm:text-[10px] font-mono whitespace-nowrap ${
+                        className={`text-[11px] font-mono whitespace-nowrap ${
                           isCurrent ? 'font-bold text-blue-800' : 'text-slate-600'
                         }`}
                       >

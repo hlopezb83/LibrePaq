@@ -9,6 +9,7 @@ import { useCfdiSimulatorForm } from './useCfdiSimulatorForm';
 
 export interface CfdiSimulatorModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
+  isOpen: boolean;
   activeCompany?: Company | null;
   activeCompanyId: string;
   currentYear: number;
@@ -20,6 +21,7 @@ export interface CfdiSimulatorModalProps {
 
 export function CfdiSimulatorModal({
   dialogRef,
+  isOpen,
   activeCompany,
   activeCompanyId,
   currentYear,
@@ -68,16 +70,12 @@ export function CfdiSimulatorModal({
   const effectiveTc = moneda === 'MXN' ? 1 : Math.max(0.0001, tipoCambio || 1);
   const totalOrig = subtotal + ivaTrasladado;
   const totalMxn = totalOrig * effectiveTc;
-  const handleClose = () => {
-    if (dialogRef.current?.open) dialogRef.current.close();
-    else onClose();
-  };
 
   return (
     <ModalShell
       dialogRef={dialogRef}
-      isOpen={true}
-      onClose={handleClose}
+      isOpen={isOpen}
+      onClose={onClose}
       maxWidth="xl"
       titleId="modal-sim-cfdi-title"
       icon={<Globe2 className="w-5 h-5" aria-hidden="true" />}
@@ -100,7 +98,7 @@ export function CfdiSimulatorModal({
       bodyClassName="space-y-3.5 scrollable-panel"
       footer={
         <>
-          <Button variant="secondary" size="md" onClick={handleClose}>
+          <Button variant="secondary" size="md" onClick={onClose}>
             Cancelar
           </Button>
           <Button

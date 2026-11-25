@@ -79,7 +79,7 @@ export function useCatalogoColumns({
                 )}
 
                 <span title={`Nivel jerárquico ${row.level}`} className="shrink-0">
-                  <StatusBadge tone={levelTone} shape="tag" className="text-[9px]! px-1!">
+                  <StatusBadge tone={levelTone} shape="tag" className="text-[11px]! px-1!">
                     N{row.level}
                   </StatusBadge>
                 </span>
@@ -166,7 +166,7 @@ export function useCatalogoColumns({
                   onSelectAccount(row.id);
                   onOpenLedger(row.id);
                 }}
-                className={`text-left hover:text-blue-800 cursor-pointer block truncate max-w-[150px] lg:max-w-[165px] xl:max-w-[180px] ${
+                className={`text-left hover:text-blue-800 cursor-pointer block truncate max-w-[150px] lg:max-w-[165px] xl:max-w-[280px] 2xl:max-w-[360px] ${
                   row.level === 1
                     ? 'font-bold text-slate-900 uppercase tracking-tight text-xs'
                     : row.level === 2
@@ -248,7 +248,7 @@ export function useCatalogoColumns({
               <div className="text-right font-mono tabular-nums text-xs flex items-center justify-end gap-1 whitespace-nowrap">
                 {isInverted && (
                   <span title="Alerta Contable: Saldo contrario a la naturaleza de la cuenta">
-                    <StatusBadge tone="red" shape="tag" className="text-[9px]! uppercase tracking-wider">
+                    <StatusBadge tone="red" shape="tag" className="text-[11px]! uppercase tracking-wider">
                       Saldo Rojo
                     </StatusBadge>
                   </span>

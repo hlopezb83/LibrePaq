@@ -7,7 +7,7 @@ import {
   Lightbulb,
   RefreshCw
 } from 'lucide-react';
-import { AlertBanner, Button, StatusBadge } from '../../../components/ui';
+import { AlertBanner, Button, SectionCard, StatusBadge } from '../../../components/ui';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 
 interface SatPendingStatusBannerProps {
@@ -31,7 +31,7 @@ export function SatPendingStatusBanner({
     : 'Consultar al SAT si los paquetes ya fueron generados para descargarlos e importarlos';
 
   return (
-    <div className="p-4 rounded-2xl bg-white border border-blue-200 text-xs text-slate-900 space-y-3 shadow-2xs">
+    <SectionCard as="div" className="p-4! border-blue-200! text-xs text-slate-900" bodyClassName="mt-0! space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="font-bold flex items-center gap-2 text-slate-900 text-xs sm:text-sm">
           <span className="w-2.5 h-2.5 rounded-full bg-blue-700 shrink-0" aria-hidden="true" />
@@ -125,6 +125,6 @@ export function SatPendingStatusBanner({
         computadora, arrástralos a la zona superior para contabilizarlos en 2 segundos sin esperar al
         SAT.
       </AlertBanner>
-    </div>
+    </SectionCard>
   );
 }

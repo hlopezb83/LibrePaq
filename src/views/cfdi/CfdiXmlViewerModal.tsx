@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Code2, Copy, Download } from 'lucide-react';
+import { Check, Code2, Copy, Download, Loader2 } from 'lucide-react';
 import { Button, ModalShell, SearchInput } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import type { CfdiDocument } from '../../shared/types';
@@ -20,6 +20,7 @@ export function CfdiXmlViewerModal({
   const [xmlContent, setXmlContent] = useState<string>(selectedCfdi?.xmlRaw || '');
   const [xmlSearch, setXmlSearch] = useState('');
   const [copiedXml, setCopiedXml] = useState(false);
+  const [isLoadingXml, setIsLoadingXml] = useState(false);
 
   const displayedXml = useMemo(() => {
     const q = xmlSearch.trim().toLowerCase();
@@ -33,15 +34,19 @@ export function CfdiXmlViewerModal({
   }, [xmlContent, xmlSearch]);
 
   useEffect(() => {
+    setXmlSearch('');
     if (!selectedCfdi) {
       setXmlContent('');
+      setIsLoadingXml(false);
       return;
     }
     if (selectedCfdi.xmlRaw) {
       setXmlContent(selectedCfdi.xmlRaw);
+      setIsLoadingXml(false);
       return;
     }
     let cancelled = false;
+    setIsLoadingXml(true);
     setXmlContent('<!-- Cargando XML desde la Bóveda SAT... -->');
     void apiClient
       .getCfdiXml(selectedCfdi.id)
@@ -50,6 +55,9 @@ export function CfdiXmlViewerModal({
       })
       .catch(() => {
         if (!cancelled) setXmlContent('<!-- Error al cargar XML del comprobante -->');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingXml(false);
       });
     return () => {
       cancelled = true;
@@ -70,14 +78,6 @@ export function CfdiXmlViewerModal({
     URL.revokeObjectURL(url);
   };
 
-  const handleClose = () => {
-    if (dialogRef.current?.open) {
-      dialogRef.current.close();
-    } else {
-      onClose();
-    }
-  };
-
   const handleCopyXml = () => {
     navigator.clipboard?.writeText(xmlContent);
     setCopiedXml(true);
@@ -88,7 +88,8 @@ export function CfdiXmlViewerModal({
     <ModalShell
       dialogRef={dialogRef}
       isOpen={Boolean(selectedCfdi)}
-      onClose={handleClose}
+      onClose={onClose}
+      busy={isLoadingXml}
       maxWidth="3xl"
       titleId="modal-xml-viewer-title"
       icon={<Code2 className="w-5 h-5" aria-hidden="true" />}
@@ -134,7 +135,7 @@ export function CfdiXmlViewerModal({
             >
               {copiedXml ? 'XML Copiado' : 'Copiar XML'}
             </Button>
-            <Button variant="primary" size="md" onClick={handleClose}>
+            <Button variant="primary" size="md" onClick={onClose}>
               Cerrar Visor
             </Button>
           </>
@@ -144,11 +145,18 @@ export function CfdiXmlViewerModal({
       {selectedCfdi && (
         <figure className="space-y-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <figcaption className="text-xs font-semibold text-slate-700">
-              Estructura XML Anexo 20 v4.0 con Timbre Fiscal Digital SAT:
+            <figcaption className="text-xs font-semibold text-slate-700 inline-flex items-center gap-2">
+              <span>Estructura XML Anexo 20 v4.0 con Timbre Fiscal Digital SAT:</span>
+              {isLoadingXml && (
+                <span role="status" className="inline-flex items-center gap-1 text-blue-700 font-normal">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  <span>Cargando XML...</span>
+                </span>
+              )}
             </figcaption>
             <SearchInput
               size="sm"
+              autoFocus
               value={xmlSearch}
               onChange={setXmlSearch}
               placeholder="Filtrar nodos o atributos..."

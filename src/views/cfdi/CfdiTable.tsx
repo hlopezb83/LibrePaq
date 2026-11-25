@@ -101,6 +101,76 @@ export function CfdiTable(props: CfdiTableProps) {
       <TableShell
         caption="Comprobantes fiscales digitales en Bóveda ADD"
         stickyHeader
+        isEmpty={!isLoading && rows.length === 0}
+        emptyState={
+          <div className="py-8 px-4">
+            {props.hasActiveFilters ? (
+              <EmptyState
+                variant="dashed"
+                tone="slate"
+                icon={<SearchX className="w-5 h-5" aria-hidden="true" />}
+                title="Ningún comprobante coincide con los filtros"
+                description="Ajusta la búsqueda, cambia el alcance de periodo o limpia los filtros activos para ver tus CFDIs."
+                className="max-w-md mx-auto"
+                actions={
+                  props.onResetFilters ? (
+                    <Button variant="primary" size="md" onClick={props.onResetFilters}>
+                      Limpiar filtros
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <EmptyState
+                variant="dashed"
+                tone="blue"
+                icon={<CloudDownload className="w-6 h-6" aria-hidden="true" />}
+                title="Bóveda sin comprobantes en este periodo"
+                description={
+                  props.periodScope === 'CURRENT' && (props.countInCurrentYear ?? 0) > 0
+                    ? `Hay ${props.countInCurrentYear} comprobante(s) registrados en otros meses de ${props.currentYear ?? 2026}.`
+                    : props.isReadOnlyClient
+                    ? 'No hay comprobantes fiscales cargados en este periodo. Puedes consultar otros meses o ejercicios desde los filtros superiores.'
+                    : 'Descarga tus facturas directamente del SAT con tu e.firma o sube tus archivos XML en 2 segundos.'
+                }
+                className="max-w-md mx-auto"
+                actions={
+                  <>
+                    {props.periodScope === 'CURRENT' &&
+                      (props.countInCurrentYear ?? 0) > 0 &&
+                      props.onViewAllYear && (
+                        <Button variant="primary" size="md" onClick={props.onViewAllYear}>
+                          Ver comprobantes de {props.currentYear ?? 2026}
+                        </Button>
+                      )}
+                    {props.onOpenSatDownload && !props.isReadOnlyClient && (
+                      <Button
+                        variant="primary"
+                        size="md"
+                        onClick={props.onOpenSatDownload}
+                        leftIcon={<CloudDownload className="w-3.5 h-3.5" aria-hidden="true" />}
+                      >
+                        Descargar del SAT (e.firma)
+                      </Button>
+                    )}
+                    {props.onUploadXmlClick && !props.isReadOnlyClient && (
+                      <Button
+                        variant="secondary"
+                        size="md"
+                        onClick={props.onUploadXmlClick}
+                        leftIcon={
+                          <UploadCloud className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                        }
+                      >
+                        Subir XMLs o ZIP
+                      </Button>
+                    )}
+                  </>
+                }
+              />
+            )}
+          </div>
+        }
         className="overflow-y-auto min-h-[320px] max-h-[min(68dvh,calc(100dvh-260px))]"
       >
         <thead className="sticky top-0 z-20">
@@ -152,76 +222,6 @@ export function CfdiTable(props: CfdiTableProps) {
                   <Loader2 className="w-4 h-4 animate-spin text-blue-700 shrink-0" aria-hidden="true" />
                   <span>Cargando comprobantes fiscales de la Bóveda Digital...</span>
                 </div>
-              </td>
-            </tr>
-          ) : rows.length === 0 ? (
-            <tr>
-              <td colSpan={columns.length} className="py-8 px-4">
-                {props.hasActiveFilters ? (
-                  <EmptyState
-                    variant="dashed"
-                    tone="slate"
-                    icon={<SearchX className="w-5 h-5" aria-hidden="true" />}
-                    title="Ningún comprobante coincide con los filtros"
-                    description="Ajusta la búsqueda, cambia el alcance de periodo o limpia los filtros activos para ver tus CFDIs."
-                    className="max-w-md mx-auto"
-                    actions={
-                      props.onResetFilters ? (
-                        <Button variant="primary" size="md" onClick={props.onResetFilters}>
-                          Limpiar filtros
-                        </Button>
-                      ) : undefined
-                    }
-                  />
-                ) : (
-                  <EmptyState
-                    variant="dashed"
-                    tone="blue"
-                    icon={<CloudDownload className="w-6 h-6" aria-hidden="true" />}
-                    title="Bóveda sin comprobantes en este periodo"
-                    description={
-                      props.periodScope === 'CURRENT' && (props.countInCurrentYear ?? 0) > 0
-                        ? `Hay ${props.countInCurrentYear} comprobante(s) registrados en otros meses de ${props.currentYear ?? 2026}.`
-                        : props.isReadOnlyClient
-                        ? 'No hay comprobantes fiscales cargados en este periodo. Puedes consultar otros meses o ejercicios desde los filtros superiores.'
-                        : 'Descarga tus facturas directamente del SAT con tu e.firma o sube tus archivos XML en 2 segundos.'
-                    }
-                    className="max-w-md mx-auto"
-                    actions={
-                      <>
-                        {props.periodScope === 'CURRENT' &&
-                          (props.countInCurrentYear ?? 0) > 0 &&
-                          props.onViewAllYear && (
-                            <Button variant="primary" size="md" onClick={props.onViewAllYear}>
-                              Ver comprobantes de {props.currentYear ?? 2026}
-                            </Button>
-                          )}
-                        {props.onOpenSatDownload && !props.isReadOnlyClient && (
-                          <Button
-                            variant="primary"
-                            size="md"
-                            onClick={props.onOpenSatDownload}
-                            leftIcon={<CloudDownload className="w-3.5 h-3.5" aria-hidden="true" />}
-                          >
-                            Descargar del SAT (e.firma)
-                          </Button>
-                        )}
-                        {props.onUploadXmlClick && !props.isReadOnlyClient && (
-                          <Button
-                            variant="secondary"
-                            size="md"
-                            onClick={props.onUploadXmlClick}
-                            leftIcon={
-                              <UploadCloud className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
-                            }
-                          >
-                            Subir XMLs o ZIP
-                          </Button>
-                        )}
-                      </>
-                    }
-                  />
-                )}
               </td>
             </tr>
           ) : (

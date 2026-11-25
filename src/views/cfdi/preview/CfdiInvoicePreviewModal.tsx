@@ -69,13 +69,8 @@ export function CfdiInvoicePreviewModal({
   }, []);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
     if (cfdi) {
-      if (!dialog.open) dialog.showModal();
       setActiveTab('FACTURA');
-    } else if (dialog.open) {
-      dialog.close();
     }
   }, [cfdi]);
 
@@ -140,10 +135,9 @@ export function CfdiInvoicePreviewModal({
     }
   }, [effectiveCfdi, accounts]);
 
-  if (!effectiveCfdi) return null;
-
-  const tipoLabel =
-    effectiveCfdi.tipoComprobante === 'I'
+  const tipoLabel = !effectiveCfdi
+    ? ''
+    : effectiveCfdi.tipoComprobante === 'I'
       ? 'I - Ingreso (Factura Comercial)'
       : effectiveCfdi.tipoComprobante === 'E'
       ? 'E - Egreso (Nota de Crédito)'
@@ -154,17 +148,18 @@ export function CfdiInvoicePreviewModal({
       : 'T - Traslado';
 
   const satParams = new URLSearchParams({
-    id: effectiveCfdi.uuid,
-    re: effectiveCfdi.emisorRfc,
-    rr: effectiveCfdi.receptorRfc,
-    tt: effectiveCfdi.tipoComprobante === 'P' ? '0' : String(effectiveCfdi.total)
+    id: effectiveCfdi?.uuid ?? '',
+    re: effectiveCfdi?.emisorRfc ?? '',
+    rr: effectiveCfdi?.receptorRfc ?? '',
+    tt: effectiveCfdi?.tipoComprobante === 'P' ? '0' : String(effectiveCfdi?.total ?? 0)
   });
   const selloSuffix = preview?.timbre.selloCfd ? preview.timbre.selloCfd.slice(-8) : '';
   if (selloSuffix) satParams.set('fe', selloSuffix);
   const satVerifUrl = `https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?${satParams.toString()}`;
 
-  const isNonContabilizable =
-    effectiveCfdi.statusSat === 'CANCELADO' || effectiveCfdi.tipoComprobante === 'T';
+  const isNonContabilizable = Boolean(
+    effectiveCfdi && (effectiveCfdi.statusSat === 'CANCELADO' || effectiveCfdi.tipoComprobante === 'T')
+  );
   const isContabilizarDisabled = isWriteBlocked || isNonContabilizable;
 
   return (
@@ -179,33 +174,36 @@ export function CfdiInvoicePreviewModal({
       iconTone="blue"
       title="Inspector y Visor de CFDI 4.0"
       subtitle={
-        <span className="inline-flex items-center gap-1.5 font-mono">
-          <span className="truncate">UUID: {effectiveCfdi.uuid.slice(0, 18)}...</span>
-          <IconButton
-            size="sm"
-            variant="ghost"
-            onClick={() => copyToClipboard(effectiveCfdi.uuid, 'UUID')}
-            title="Copiar UUID completo"
-            ariaLabel="Copiar UUID completo"
-            className="text-slate-600 hover:text-blue-700"
-            icon={
-              copiedText === 'UUID' ? (
-                <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-              )
-            }
-          />
-          <span className="sr-only" aria-live="polite">
-            {copiedText === 'UUID' ? 'UUID copiado al portapapeles' : ''}
+        effectiveCfdi ? (
+          <span className="inline-flex items-center gap-1.5 font-mono">
+            <span className="truncate">UUID: {effectiveCfdi.uuid.slice(0, 18)}...</span>
+            <IconButton
+              size="sm"
+              variant="ghost"
+              onClick={() => copyToClipboard(effectiveCfdi.uuid, 'UUID')}
+              title="Copiar UUID completo"
+              ariaLabel="Copiar UUID completo"
+              className="text-slate-600 hover:text-blue-700"
+              icon={
+                copiedText === 'UUID' ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                )
+              }
+            />
+            <span className="sr-only" aria-live="polite">
+              {copiedText === 'UUID' ? 'UUID copiado al portapapeles' : ''}
+            </span>
           </span>
-        </span>
+        ) : undefined
       }
       closeLabel="Cerrar vista previa"
       dialogClassName="print:[&>header]:hidden print:[&>div]:p-0"
       bodyClassName="scrollable-panel"
       headerExtra={
-        <div className="flex flex-wrap items-center gap-1.5">
+        effectiveCfdi ? (
+          <div className="flex flex-wrap items-center gap-1.5">
           <a
             href={satVerifUrl}
             target="_blank"
@@ -264,7 +262,7 @@ export function CfdiInvoicePreviewModal({
               }
               onClick={() => {
                 if (isContabilizarDisabled) return;
-                dialogRef.current?.close();
+                onClose();
                 onContabilizar(effectiveCfdi);
               }}
               aria-label="Contabilizar comprobante y generar póliza"
@@ -274,19 +272,22 @@ export function CfdiInvoicePreviewModal({
             </Button>
           )}
         </div>
+        ) : undefined
       }
       headerTabs={
-        <TabBar
-          tabs={PREVIEW_TABS}
-          activeId={activeTab}
-          onSelect={setActiveTab}
-          idPrefix="cfdi-prev-tab-"
-          ariaLabel="Vistas del comprobante CFDI"
-          panelId={`cfdi-prev-panel-${activeTab}`}
-        />
+        effectiveCfdi ? (
+          <TabBar
+            tabs={PREVIEW_TABS}
+            activeId={activeTab}
+            onSelect={setActiveTab}
+            idPrefix="cfdi-prev-tab-"
+            ariaLabel="Vistas del comprobante CFDI"
+            panelId={`cfdi-prev-panel-${activeTab}`}
+          />
+        ) : undefined
       }
     >
-      {activeTab === 'FACTURA' && (
+      {effectiveCfdi && activeTab === 'FACTURA' && (
         <div role="tabpanel" id="cfdi-prev-panel-FACTURA" aria-labelledby="cfdi-prev-tab-FACTURA">
           <CfdiFacturaTab
             cfdi={effectiveCfdi}
@@ -298,19 +299,19 @@ export function CfdiInvoicePreviewModal({
         </div>
       )}
 
-      {activeTab === 'POLIZA' && (
+      {effectiveCfdi && activeTab === 'POLIZA' && (
         <div role="tabpanel" id="cfdi-prev-panel-POLIZA" aria-labelledby="cfdi-prev-tab-POLIZA">
           <CfdiPolizaTab
             cfdi={effectiveCfdi}
             autoPlan={autoPlan}
             isWriteBlocked={isWriteBlocked}
             onContabilizar={isWriteBlocked ? undefined : onContabilizar}
-            onClose={() => dialogRef.current?.close()}
+            onClose={onClose}
           />
         </div>
       )}
 
-      {activeTab === 'XML' && (
+      {effectiveCfdi && activeTab === 'XML' && (
         <div role="tabpanel" id="cfdi-prev-panel-XML" aria-labelledby="cfdi-prev-tab-XML">
           <CfdiXmlTab
             cfdi={effectiveCfdi}

@@ -45,7 +45,6 @@ export function ReclassifyAccountModal({
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
     const justOpened = isOpen && !prevIsOpenRef.current;
     prevIsOpenRef.current = isOpen;
 
@@ -58,13 +57,6 @@ export function ReclassifyAccountModal({
       const secondId = affectableAccounts.find((a) => a.id !== firstId)?.id || '';
       setFromAccountId(firstId);
       setToAccountId(secondId);
-    }
-
-    if (!dialog) return;
-    if (isOpen) {
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
     }
   }, [isOpen, currentPeriod, affectableAccounts]);
 
@@ -126,8 +118,6 @@ export function ReclassifyAccountModal({
       toast.error('Error al reclasificar cuenta', err.message);
     }
   });
-
-  if (!isOpen) return null;
 
   const isSubmitDisabled =
     reclassifyMutation.isPending ||

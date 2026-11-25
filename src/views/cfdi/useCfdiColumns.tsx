@@ -83,7 +83,7 @@ export function useCfdiColumns({
           const someSelected = filteredCfdis.some((c) => selectedCfdiIds.has(c.id));
           return (
             <div className="flex items-center justify-center">
-              <div className="inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-lg hover:bg-slate-100">
+              <div className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg hover:bg-slate-100">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -106,7 +106,7 @@ export function useCfdiColumns({
           return (
             <div className="flex items-center justify-center">
               <div
-                className="inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-lg hover:bg-slate-100"
+                className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg hover:bg-slate-100"
                 title="Clic para seleccionar (Shift+Clic para rango)"
               >
                 <input
@@ -210,7 +210,7 @@ export function useCfdiColumns({
           const row = info.row.original;
           const totalRet = row.isrRetenido + row.ivaRetenido;
           if (totalRet <= 0) {
-            return <div className="text-right font-mono text-slate-500 whitespace-nowrap tabular-nums">$0.00</div>;
+            return <div className="text-right font-mono text-slate-600 whitespace-nowrap tabular-nums">$0.00</div>;
           }
           return (
             <div className="text-right font-mono text-red-700 font-semibold whitespace-nowrap tabular-nums">

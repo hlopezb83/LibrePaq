@@ -105,6 +105,8 @@ function CfdiActionsCellBase({
             ? 'Modo solo lectura: consulta SAT deshabilitada'
             : isNoCfdi
             ? 'Comprobante extranjero o sin CFDI: no aplica verificación de vigencia ante el SAT'
+            : isVerifySatPending && !isVerifyingThisRow
+            ? 'Hay otra verificación SAT en curso; espera a que termine'
             : 'Consultar vigencia fiscal y Lista 69-B directamente en el SAT'
         }
         aria-label={`Verificar estatus SAT de ${row.serie}-${row.folio}`}
@@ -151,7 +153,7 @@ function CfdiActionsCellBase({
           ariaLabel={`Eliminar CFDI ${row.serie}-${row.folio}`}
           className={
             isWriteBlocked
-              ? 'text-slate-400'
+              ? 'text-slate-600'
               : 'text-slate-600 hover:text-red-700 hover:bg-red-50'
           }
           icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}

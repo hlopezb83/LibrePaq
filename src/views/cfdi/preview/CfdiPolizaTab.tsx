@@ -1,5 +1,5 @@
 import { CheckCircle2, Scale } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, StatusBadge, TableShell } from '../../../components/ui';
+import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge, TableShell } from '../../../components/ui';
 import { formatCurrency } from '../../../lib/formatters';
 import { buildAutoPolizaPlan, fromCents, sumCents } from '../../../shared/accounting-engine';
 import type { CfdiDocument } from '../../../shared/types';
@@ -26,7 +26,7 @@ export function CfdiPolizaTab({
     : 'Vista Previa Sugerida de Póliza Contable';
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300 p-5 shadow-2xs space-y-4">
+    <SectionCard as="div" bodyClassName="mt-0! space-y-4">
       <div className="flex items-center justify-between border-b border-slate-200 pb-3 flex-wrap gap-2">
         <div>
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -166,6 +166,6 @@ export function CfdiPolizaTab({
           }
         />
       )}
-    </div>
+    </SectionCard>
   );
 }
