@@ -1,5 +1,5 @@
 import { AlertCircle, Boxes, CheckCircle2, RefreshCw, RotateCcw, Save, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, FormField, Input, KpiCard, LABEL_CLASS, SectionCard, Select, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, FormField, Input, KpiCard, LoadingState, SectionCard, Select, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { formatCurrency } from '../../lib/formatters';
@@ -103,10 +103,7 @@ export function InventarioCostoTab({
 
   if (isLoading || !data) {
     return (
-      <div role="status" aria-live="polite" aria-busy="true" className="p-10 bg-white rounded-2xl border border-slate-300 text-center text-xs text-slate-600">
-        <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
-        Calculando inventarios y compras netas de la balanza {periodLabel}...
-      </div>
+      <LoadingState title={`Calculando inventarios y compras netas de la balanza ${periodLabel}...`} />
     );
   }
 
@@ -202,12 +199,11 @@ export function InventarioCostoTab({
             />
           </FormField>
 
-          <div>
-            <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
-              <label htmlFor="inv-purchases" className={LABEL_CLASS.replace(' mb-1', '')}>
-                {method === 'PERPETUO' ? 'Entradas Almacén ($)' : 'Compras Netas ($)'}
-              </label>
-              {hasOverride && (
+          <FormField
+            label={method === 'PERPETUO' ? 'Entradas Almacén ($)' : 'Compras Netas ($)'}
+            htmlFor="inv-purchases"
+            labelExtra={
+              hasOverride ? (
                 <button
                   type="button"
                   disabled={isLocked}
@@ -217,8 +213,9 @@ export function InventarioCostoTab({
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" /> Balanza ({formatCurrency(purchasesFromBalance)})
                 </button>
-              )}
-            </div>
+              ) : undefined
+            }
+          >
             <Input
               id="inv-purchases"
               type="number"
@@ -231,7 +228,7 @@ export function InventarioCostoTab({
               onChange={(e) => { setPurchasesInput(e.target.value); setIsDirty(true); setConfirmPoliza(false); }}
               className="font-mono tabular-nums"
             />
-          </div>
+          </FormField>
 
           <FormField label="Inventario Final ($)" htmlFor="inv-final">
             <Input
@@ -280,7 +277,8 @@ export function InventarioCostoTab({
             disabled={isLocked || !polizaPlan}
             title={polizaTitle}
             onClick={handlePolizaClick}
-            leftIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
+            className="max-w-full min-w-0"
+            leftIcon={<Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
           >
             {createPolizaMutation.isPending ? 'Registrando...' : 'Registrar Póliza de Costo de Ventas'}
           </Button>

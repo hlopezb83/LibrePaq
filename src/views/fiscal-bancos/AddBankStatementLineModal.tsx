@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Landmark, Loader2 } from 'lucide-react';
+import { Landmark } from 'lucide-react';
 import { Button, FormField, Input, ModalShell, Select } from '../../components/ui';
 
 interface AddBankStatementLineModalProps {
   addBankModalRef: React.RefObject<HTMLDialogElement | null>;
+  isOpen: boolean;
+  onClose: () => void;
   bFecha: string;
   setBFecha: (d: string) => void;
   bRef: string;
@@ -21,6 +23,8 @@ interface AddBankStatementLineModalProps {
 
 export function AddBankStatementLineModal({
   addBankModalRef,
+  isOpen,
+  onClose,
   bFecha,
   setBFecha,
   bRef,
@@ -41,14 +45,24 @@ export function AddBankStatementLineModal({
     if (bMonto === 0) setMontoDraft('');
   }, [bMonto]);
 
+  useEffect(() => {
+    const dlg = addBankModalRef.current;
+    if (!dlg) return;
+    const handleDialogClose = () => {
+      if (isOpen && !isAddBankLinePending) onClose();
+    };
+    dlg.addEventListener('close', handleDialogClose);
+    return () => dlg.removeEventListener('close', handleDialogClose);
+  }, [addBankModalRef, isOpen, isAddBankLinePending, onClose]);
+
   const handleClose = () => {
-    if (!isAddBankLinePending) addBankModalRef.current?.close();
+    if (!isAddBankLinePending) onClose();
   };
 
   return (
     <ModalShell
       dialogRef={addBankModalRef}
-      isOpen={true}
+      isOpen={isOpen}
       onClose={handleClose}
       title="Registrar Movimiento en Estado de Cuenta"
       subtitle="Captura manual para conciliar partidas"
@@ -69,7 +83,6 @@ export function AddBankStatementLineModal({
             variant="primary"
             loading={isAddBankLinePending}
             disabled={isWriteLocked || bMonto <= 0}
-            leftIcon={isAddBankLinePending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : undefined}
           >
             {isAddBankLinePending ? 'Registrando...' : 'Guardar Partida'}
           </Button>

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Calendar, DollarSign, Plus, Trash2 } from 'lucide-react';
-import { Button, FormField, IconButton, Input, ModalShell, Select, StatusBadge, TabBar, TableShell, type TabBarItem } from '../../components/ui';
+import { Button, FormField, IconButton, InlineConfirm, Input, ModalShell, Select, StatusBadge, TabBar, TableShell, type TabBarItem } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
@@ -45,6 +45,7 @@ export function InpcCatalogModal({
   const [editYear, setEditYear] = useState(activeYear);
   const [editMonth, setEditMonth] = useState(11);
   const [editValue, setEditValue] = useState('');
+  const [confirmDeleteInpc, setConfirmDeleteInpc] = useState<{ year: number; month: number } | null>(null);
   const { copiedKey: copiedCell, copy: copyValue } = useCopyToClipboard<string>(1500);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -78,6 +79,7 @@ export function InpcCatalogModal({
   const deleteInpcMut = useMutation({
     mutationFn: ({ year, month }: { year: number; month: number }) => deleteCustomInpcEntry(companyId, year, month),
     onSuccess: () => {
+      setConfirmDeleteInpc(null);
       void queryClient.invalidateQueries({ queryKey: ['custom-inpc', companyId] });
       toast.info('INPC manual eliminado; se restaura valor oficial.');
     },
@@ -87,16 +89,6 @@ export function InpcCatalogModal({
   const handleCopyValue = (raw: string) => {
     void copyValue(raw, raw);
   };
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (isOpen) {
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -178,17 +170,30 @@ export function InpcCatalogModal({
             {customEntries.length > 0 && (
               <div className="flex flex-wrap items-center gap-1 ml-auto">
                 {customEntries.slice(0, 4).map((ce) => (
-                  <span key={`${ce.year}-${ce.month}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono tabular-nums text-[11px]">
-                    {MONTHS[ce.month - 1]} {ce.year}: {ce.inpcValue.toFixed(3)}
-                    <IconButton
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => deleteInpcMut.mutate({ year: ce.year, month: ce.month })}
-                      ariaLabel={`Eliminar INPC manual ${MONTHS[ce.month - 1]} ${ce.year}`}
-                      icon={<Trash2 className="w-3 h-3" aria-hidden="true" />}
-                      className="text-red-700 hover:text-red-900 hover:bg-red-100"
+                  confirmDeleteInpc?.year === ce.year && confirmDeleteInpc?.month === ce.month ? (
+                    <InlineConfirm
+                      key={`${ce.year}-${ce.month}`}
+                      tone="danger"
+                      message={`¿Eliminar ${MONTHS[ce.month - 1]} ${ce.year}?`}
+                      cancelLabel="Cancelar"
+                      confirmLabel="Eliminar"
+                      busy={deleteInpcMut.isPending}
+                      onCancel={() => setConfirmDeleteInpc(null)}
+                      onConfirm={() => deleteInpcMut.mutate({ year: ce.year, month: ce.month })}
                     />
-                  </span>
+                  ) : (
+                    <span key={`${ce.year}-${ce.month}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono tabular-nums text-[11px]">
+                      {MONTHS[ce.month - 1]} {ce.year}: {ce.inpcValue.toFixed(3)}
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setConfirmDeleteInpc({ year: ce.year, month: ce.month })}
+                        ariaLabel={`Eliminar INPC manual ${MONTHS[ce.month - 1]} ${ce.year}`}
+                        icon={<Trash2 className="w-3 h-3" aria-hidden="true" />}
+                        className="text-red-700 hover:text-red-900 hover:bg-red-100"
+                      />
+                    </span>
+                  )
                 ))}
               </div>
             )}
@@ -197,6 +202,8 @@ export function InpcCatalogModal({
 
         <TableShell
           caption={tab === 'INPC' ? 'Tabla histórica mensual de INPC INEGI' : 'Tabla histórica de Tipo de Cambio DOF Banxico'}
+          stickyHeader
+          maxHeightClassName="max-h-[45vh]"
           className="border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
           tableClassName="text-center"
         >

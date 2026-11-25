@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertCircle, BookOpen, Building, FileSpreadsheet, RefreshCw, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, KpiCard, SectionCard } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, KpiCard, LoadingState, SectionCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
 import type { AccountWithBalance } from '../../shared/types';
@@ -75,15 +75,7 @@ export function ActivosFijosTab({
           />
         </div>
       ) : fa.loadingAssets || !fa.fixedAssetsData ? (
-        <div
-          role="status"
-          aria-live="polite"
-          aria-busy="true"
-          className="p-10 bg-white rounded-2xl border border-slate-300 text-center text-xs text-slate-600"
-        >
-          <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
-          Calculando depreciación mensual contable y actualización fiscal con INPC...
-        </div>
+        <LoadingState title="Calculando depreciación mensual contable y actualización fiscal con INPC..." />
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -158,7 +150,8 @@ export function ActivosFijosTab({
                           : 'Generar póliza mensual de depreciación contable'
                   }
                   onClick={() => setConfirmDepPoliza(true)}
-                  leftIcon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
+                  leftIcon={<Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                  className="max-w-full min-w-0"
                 >
                   {fa.genDepPolizaMutation.isPending
                     ? 'Generando Póliza...'

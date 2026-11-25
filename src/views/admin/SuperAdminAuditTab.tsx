@@ -8,6 +8,7 @@ import { AdminPaginationBar } from './AdminPaginationBar';
 import { AdminSearchInput } from './AdminSearchInput';
 import { AdminTableEmptyState } from './AdminTableEmptyState';
 import { formatAdminDateTime } from './adminFormatters';
+import { AdminAuditMobileList } from './AdminAuditMobileList';
 
 export interface SuperAdminAuditTabProps {
   logs: AdminAuditLogEntry[];
@@ -38,7 +39,7 @@ const ACTION_BADGE_MAP: Array<{ match: string; label: string; tone: BadgeTone }>
   { match: 'resolve_platform_alert', label: 'Actualizó Alerta', tone: 'emerald' }
 ];
 
-function getActionBadge(action: string): { label: string; tone: BadgeTone } {
+export function getActionBadge(action: string): { label: string; tone: BadgeTone } {
   const lower = action.toLowerCase();
   const matched = ACTION_BADGE_MAP.find((item) => lower.includes(item.match));
   if (matched) return { label: matched.label, tone: matched.tone };
@@ -51,7 +52,7 @@ function getActionBadge(action: string): { label: string; tone: BadgeTone } {
   return { label: action, tone: 'slate' };
 }
 
-function formatMetadataValue(value: unknown): string {
+export function formatMetadataValue(value: unknown): string {
   if (value === null || value === undefined) return '—';
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
   try {
@@ -61,7 +62,7 @@ function formatMetadataValue(value: unknown): string {
   }
 }
 
-const TARGET_TYPE_LABELS: Record<string, string> = {
+export const TARGET_TYPE_LABELS: Record<string, string> = {
   company: 'Empresa',
   user: 'Usuario',
   workspace: 'Despacho',
@@ -70,7 +71,7 @@ const TARGET_TYPE_LABELS: Record<string, string> = {
   platform: 'Plataforma'
 };
 
-const METADATA_KEY_LABELS: Record<string, string> = {
+export const METADATA_KEY_LABELS: Record<string, string> = {
   actorRole: 'Rol',
   companyRfc: 'RFC',
   rfc: 'RFC',
@@ -96,7 +97,7 @@ const METADATA_KEY_LABELS: Record<string, string> = {
   companyId: 'ID Empresa'
 };
 
-function formatMetadataSummary(metadata: Record<string, unknown>): string {
+export function formatMetadataSummary(metadata: Record<string, unknown>): string {
   const entries = Object.entries(metadata || {}).filter(([, v]) => v !== undefined && v !== null && v !== '');
   return entries.length === 0
     ? 'Sin detalles adicionales'
@@ -181,11 +182,22 @@ export function SuperAdminAuditTab({
         <AdminErrorBanner message="No se pudo cargar la bitácora de auditoría desde Supabase." onRetry={onRetry} />
       )}
 
+      <AdminAuditMobileList
+        logs={logs}
+        isLoading={isLoading}
+        hasActiveFilters={Boolean(query.search || query.targetType)}
+        onResetFilters={() => onQueryChange({ ...query, page: 1, search: '', targetType: '' })}
+        expandedId={expandedId}
+        onToggleExpand={(id) => setExpandedId(expandedId === id ? null : id)}
+        copiedTargetId={copiedTargetId}
+        onCopyTargetId={(targetId, entryId) => void copyTargetId(targetId, entryId)}
+      />
+
       <TableShell
         caption="Bitácora cronológica de acciones administrativas en LibrePaq Pro"
         stickyHeader
         tableClassName="border-separate border-spacing-0"
-        className="max-h-[65vh]"
+        className="hidden md:block max-h-[65vh]"
       >
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
             <tr>

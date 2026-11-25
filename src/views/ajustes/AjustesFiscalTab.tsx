@@ -230,7 +230,7 @@ export function AjustesFiscalTab({
             <div className="flex items-center gap-2">
               {isFiscalDirty && <StatusBadge tone="amber">Cambios sin guardar</StatusBadge>}
             </div>
-            <div className="flex items-center gap-2 ml-auto">
+            <div className="flex flex-wrap items-center gap-2 ml-auto">
               {isFiscalDirty && !isReadOnly && (
                 <Button
                   variant="secondary"

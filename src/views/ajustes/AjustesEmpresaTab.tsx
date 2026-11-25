@@ -106,12 +106,14 @@ export function AjustesEmpresaTab({
 
               {/* Grid RFC y Código Postal */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between flex-wrap gap-1 min-h-6">
-                    <label htmlFor="set-rfc" className="text-xs font-semibold text-slate-700">
-                      RFC <span className="text-red-700">*</span>
-                    </label>
-                    {isRfcValid && rfcModulo11 && (rfcModulo11.isValidCheckDigit || rfcModulo11.expectedCheckDigit) && (
+                <FormField
+                  htmlFor="set-rfc"
+                  label="RFC"
+                  required
+                  hintId="set-rfc-help"
+                  hint={`${compRfc.length}/12 PM ó 13 PF ${isRfcValid ? '· Formato SAT válido' : '· Estructura incompleta'}`}
+                  labelExtra={
+                    isRfcValid && rfcModulo11 && (rfcModulo11.isValidCheckDigit || rfcModulo11.expectedCheckDigit) ? (
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {rfcModulo11.isValidCheckDigit ? (
                           <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>
@@ -138,8 +140,9 @@ export function AjustesEmpresaTab({
                           </>
                         )}
                       </div>
-                    )}
-                  </div>
+                    ) : undefined
+                  }
+                >
                   <Input
                     id="set-rfc"
                     type="text"
@@ -159,10 +162,7 @@ export function AjustesEmpresaTab({
                     }`}
                     placeholder="BBA830831LJ2"
                   />
-                  <p id="set-rfc-help" className="text-[11px] font-mono text-slate-600">
-                    {compRfc.length}/12 PM ó 13 PF {isRfcValid ? '· Formato SAT válido' : '· Estructura incompleta'}
-                  </p>
-                </div>
+                </FormField>
 
                 <FormField
                   htmlFor="set-cp"
@@ -219,7 +219,7 @@ export function AjustesEmpresaTab({
               </span>
               {isCompanyDirty && <StatusBadge tone="amber">Cambios sin guardar</StatusBadge>}
             </div>
-            <div className="flex items-center gap-2 ml-auto">
+            <div className="flex flex-wrap items-center gap-2 ml-auto">
               {isCompanyDirty && !isReadOnly && (
                 <Button
                   variant="secondary"

@@ -52,18 +52,12 @@ export function Importar69BModal({
   const isSyncing = Boolean(syncProgress);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (isOpen) {
-      setParseResult(null);
-      setParseError(null);
-      setFileName(null);
-      setSyncProgress(null);
-      setIsDragging(false);
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
+    if (!isOpen) return;
+    setParseResult(null);
+    setParseError(null);
+    setFileName(null);
+    setSyncProgress(null);
+    setIsDragging(false);
   }, [isOpen]);
 
   if (!isOpen) return null;

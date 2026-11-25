@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Building2, Calculator, CheckCircle2, RefreshCw, Save, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, LoadingState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
@@ -181,10 +181,7 @@ export function NominaImssTab({
 
   if (loadingCfdis || loadingRep) {
     return (
-      <div role="status" aria-live="polite" aria-busy="true" className="p-10 bg-white rounded-2xl border border-slate-300 text-center text-xs text-slate-600">
-        <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
-        Consolidando CFDIs de Nómina 1.2 (XML real) y balanza de retenciones (216-01-001)...
-      </div>
+      <LoadingState title="Consolidando CFDIs de Nómina 1.2 (XML real) y balanza de retenciones (216-01-001)..." />
     );
   }
 
@@ -230,7 +227,8 @@ export function NominaImssTab({
               disabled={isLocked || !provision}
               onClick={() => provision && setConfirmPoliza(true)}
               title={polizaButtonTitle}
-              leftIcon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
+              className="max-w-full min-w-0"
+              leftIcon={<Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />}
             >
               {createPolizaMutation.isPending ? 'Registrando Póliza...' : 'Registrar Póliza de Provisión SUA + ISN'}
             </Button>

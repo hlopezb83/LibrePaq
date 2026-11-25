@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Check, Copy, Download, FileSpreadsheet, RefreshCw, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
-import { Button, EmptyState, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
+import { AlertTriangle, Check, Copy, Download, FileSpreadsheet, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
+import { Button, EmptyState, KpiCard, LoadingState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
@@ -88,10 +88,7 @@ export function DiotDeclaracionTab({
 
   if (isLoadingDiot || !diotData) {
     return (
-      <div role="status" aria-live="polite" aria-busy="true" className="p-10 bg-white rounded-2xl border border-slate-300 text-center text-xs text-slate-600">
-        <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
-        Calculando operaciones con terceros y determinación de IVA...
-      </div>
+      <LoadingState title="Calculando operaciones con terceros y determinación de IVA..." />
     );
   }
 

@@ -9,6 +9,7 @@ import { AdminSearchInput } from './AdminSearchInput';
 import { AdminTableEmptyState } from './AdminTableEmptyState';
 import { AdminUserRoleControl, AdminUserStatusControl } from './AdminUserRowActions';
 import { AdminUserQuotaModal, type AdminUserQuotaTarget } from './AdminUserQuotaModal';
+import { AdminUsersMobileList } from './AdminUsersMobileList';
 import { ADMIN_ROLE_OPTIONS, formatAdminDate } from './adminFormatters';
 import { exportUsersCsv } from './adminCsvExport';
 
@@ -171,11 +172,26 @@ export function SuperAdminUsersTab({
         </div>
       )}
 
+      <AdminUsersMobileList
+        users={users}
+        isLoading={isLoading}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={() => onQueryChange({ ...query, page: 1, search: '', status: 'ALL', role: 'ALL' })}
+        mutatingUserId={mutatingUserId}
+        copiedEmail={copiedEmail}
+        onCopyEmail={(email, userId) => void copyEmail(email, userId)}
+        onOpenQuotaModal={openQuotaModal}
+        canManageQuotas={canManageQuotas}
+        onViewUserCompanies={onViewUserCompanies}
+        onToggleUserStatus={onToggleUserStatus}
+        onChangeUserRole={onChangeUserRole}
+      />
+
       <TableShell
         caption="Directorio paginado de usuarios registrados y niveles de acceso"
         stickyHeader
         tableClassName="border-separate border-spacing-0"
-        className="max-h-[68vh]"
+        className="hidden md:block max-h-[68vh]"
       >
           <thead className="sticky top-0 z-20 bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
             <tr>

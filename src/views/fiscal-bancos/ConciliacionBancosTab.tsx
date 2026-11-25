@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Link2, RefreshCw } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, Kbd } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, Kbd, LoadingState } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
@@ -72,6 +72,8 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
   const toast = useToast();
   const bankPdfModalRef = useRef<HTMLDialogElement | null>(null);
   const [showOnlyPending, setShowOnlyPending] = useState(false);
+  const [isAddLineOpen, setIsAddLineOpen] = useState(false);
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
 
   const companyId = reconData?.account.companyId || activeCompanyId;
   const year = reconData?.ejercicio ?? activeCompany?.currentYear;
@@ -79,6 +81,8 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
 
   useEffect(() => {
     setShowOnlyPending(false);
+    setIsAddLineOpen(false);
+    setIsPdfModalOpen(false);
   }, [companyId, effectiveBankId, year, period]);
 
   const { data: allAccounts = [] } = useQuery({
@@ -138,8 +142,8 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
         csvInputRef={csvInputRef}
         onCsvUpload={onCsvUpload}
         isCsvUploading={props.isCsvUploading}
-        onOpenPdfImport={() => { if (bankPdfModalRef.current && !bankPdfModalRef.current.open) bankPdfModalRef.current.showModal(); }}
-        onOpenAddLine={() => { if (addBankModalRef.current && !addBankModalRef.current.open) addBankModalRef.current.showModal(); }}
+        onOpenPdfImport={() => setIsPdfModalOpen(true)}
+        onOpenAddLine={() => setIsAddLineOpen(true)}
         onExportExcel={actions.handleExportExcel}
         onPrintPdf={actions.handlePrintPdf}
         canExport={Boolean(reconData && reconFormula)}
@@ -245,10 +249,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
           />
         </div>
       ) : isLoadingRecon || !reconData || !reconFormula ? (
-        <div role="status" aria-live="polite" aria-busy="true" className="p-10 bg-white rounded-2xl border border-slate-300 text-center text-xs text-slate-600">
-          <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
-          Cargando estado de cuenta bancario y movimientos contables...
-        </div>
+        <LoadingState title="Cargando estado de cuenta bancario y movimientos contables..." />
       ) : (
         <>
           <ConciliacionArithmeticCard
@@ -280,7 +281,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
                 : activeBankLineId
             }
             onTriggerCsvImport={() => csvInputRef.current?.click()}
-            onOpenAddLine={() => { if (addBankModalRef.current && !addBankModalRef.current.open) addBankModalRef.current.showModal(); }}
+            onOpenAddLine={() => setIsAddLineOpen(true)}
             onClearPendingFilter={() => setShowOnlyPending(false)}
           />
           <BankBookMovementsTable
@@ -304,6 +305,8 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
 
       <AddBankStatementLineModal
         addBankModalRef={addBankModalRef}
+        isOpen={isAddLineOpen}
+        onClose={() => setIsAddLineOpen(false)}
         bFecha={props.bFecha} setBFecha={props.setBFecha} bRef={props.bRef} setBRef={props.setBRef}
         bDesc={props.bDesc} setBDesc={props.setBDesc} bTipo={props.bTipo} setBTipo={props.setBTipo}
         bMonto={props.bMonto} setBMonto={props.setBMonto} onAddBankLineSubmit={props.onAddBankLineSubmit}
@@ -311,7 +314,8 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
       />
 
       <BankPdfImportModal
-        dialogRef={bankPdfModalRef} companyId={companyId} accountId={effectiveBankId}
+        dialogRef={bankPdfModalRef} isOpen={isPdfModalOpen} onClose={() => setIsPdfModalOpen(false)}
+        companyId={companyId} accountId={effectiveBankId}
         isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnly}
         onImported={(importedCompanyId) => invalidateAccountingQueries(queryClient, ['bank-reconciliation', 'dashboard'], importedCompanyId)}
         onFeedback={(msg, type) => (type === 'error' ? toast.error(msg) : toast.success(msg))}

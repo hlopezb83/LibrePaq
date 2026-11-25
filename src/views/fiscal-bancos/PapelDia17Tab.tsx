@@ -1,5 +1,5 @@
 import { AlertCircle, Calculator, Check, Copy, FileText, Loader2, RefreshCw, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, LoadingState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { calculateDia17Deadline } from '../../shared/date-utils';
 import {
@@ -81,10 +81,7 @@ export function PapelDia17Tab({
 
   if (loadingWp || !workpaper) {
     return (
-      <div role="status" aria-live="polite" aria-busy="true" className="p-10 bg-white rounded-2xl border border-slate-300 text-center text-xs text-slate-600">
-        <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
-        Calculando Papel de Trabajo Fiscal Día 17 (ISR Provisional + IVA Definitivo + Fluctuación Cambiaria)...
-      </div>
+      <LoadingState title="Calculando Papel de Trabajo Fiscal Día 17 (ISR Provisional + IVA Definitivo + Fluctuación Cambiaria)..." />
     );
   }
 
@@ -158,6 +155,7 @@ export function PapelDia17Tab({
               aria-busy={genTaxProvisionMutation.isPending}
               title={isWriteLocked ? lockTitle : hasUnsavedParams ? unsavedTitle : 'Contabilizar provisión mensual de ISR e IVA'}
               onClick={() => genTaxProvisionMutation.mutate()}
+              className="max-w-full min-w-0"
               leftIcon={
                 genTaxProvisionMutation.isPending
                   ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

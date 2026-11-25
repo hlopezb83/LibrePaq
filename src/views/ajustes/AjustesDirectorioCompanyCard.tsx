@@ -122,13 +122,15 @@ export function AjustesDirectorioCompanyCard({
             />
           )}
           {isCurrent && companiesCount > 1 && canDeleteCompany && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-haspopup="dialog"
               onClick={() => setConfirmDeleteCompany(!confirmDeleteCompany)}
-              className="text-[11px] text-slate-600 hover:text-red-700 font-semibold underline cursor-pointer py-1"
+              className="text-[11px] text-slate-600 hover:text-red-700 underline"
             >
               Opciones de baja
-            </button>
+            </Button>
           )}
         </div>
       </div>

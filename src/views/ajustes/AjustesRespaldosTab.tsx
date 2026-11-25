@@ -68,13 +68,6 @@ export function AjustesRespaldosTab({
 
   useEffect(() => {
     setConfirmRfcText('');
-    const dlg = restoreDialogRef.current;
-    if (!dlg) return;
-    if (pendingRestore && !dlg.open) {
-      dlg.showModal();
-    } else if (!pendingRestore && dlg.open) {
-      dlg.close();
-    }
   }, [pendingRestore]);
 
   const isRfcMismatch = Boolean(

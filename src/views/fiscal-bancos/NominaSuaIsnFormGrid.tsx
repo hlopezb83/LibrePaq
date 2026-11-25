@@ -1,4 +1,4 @@
-import { FormField, Input, LABEL_CLASS, Select } from '../../components/ui';
+import { FormField, Input, Select } from '../../components/ui';
 import { MEXICO_ISN_RATES, type PayrollExtendedAmarre } from '../../shared/engine/payroll-summary.engine';
 
 export interface NominaSuaIsnFormGridProps {
@@ -79,11 +79,10 @@ export function NominaSuaIsnFormGrid({
         />
       </FormField>
 
-      <div>
-        <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
-          <label htmlFor="isn-base-input" className={LABEL_CLASS.replace(' mb-1', '')}>
-            Base Gravable ISN ($)
-          </label>
+      <FormField
+        label="Base Gravable ISN ($)"
+        htmlFor="isn-base-input"
+        labelExtra={
           <button
             type="button"
             disabled={isLocked}
@@ -93,7 +92,8 @@ export function NominaSuaIsnFormGrid({
           >
             Usar nómina
           </button>
-        </div>
+        }
+      >
         <Input
           id="isn-base-input"
           type="number"
@@ -106,7 +106,7 @@ export function NominaSuaIsnFormGrid({
           onChange={(e) => onBaseChange(e.target.value)}
           className="font-mono tabular-nums"
         />
-      </div>
+      </FormField>
 
       <FormField label="IMSS Patronal ($)" htmlFor="sua-imss-input">
         <Input
@@ -136,11 +136,10 @@ export function NominaSuaIsnFormGrid({
         />
       </FormField>
 
-      <div>
-        <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
-          <label htmlFor="sua-infonavit-input" className={LABEL_CLASS.replace(' mb-1', '')}>
-            INFONAVIT 5% ($)
-          </label>
+      <FormField
+        label="INFONAVIT 5% ($)"
+        htmlFor="sua-infonavit-input"
+        labelExtra={
           <button
             type="button"
             disabled={isLocked}
@@ -150,7 +149,8 @@ export function NominaSuaIsnFormGrid({
           >
             Estimar 5%
           </button>
-        </div>
+        }
+      >
         <Input
           id="sua-infonavit-input"
           type="number"
@@ -162,7 +162,7 @@ export function NominaSuaIsnFormGrid({
           onChange={(e) => onInfonavitChange(e.target.value)}
           className="font-mono tabular-nums"
         />
-      </div>
+      </FormField>
     </div>
   );
 }

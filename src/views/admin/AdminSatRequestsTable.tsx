@@ -1,4 +1,4 @@
-import { SectionCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
+import { EmptyState, LoadingState, SectionCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import type { AdminSatHealthResponse } from '../../shared/admin-types';
 import { formatAdminDateTime } from './adminFormatters';
 import { SatCompanyRfcCell } from './AdminSatFielTable';
@@ -30,6 +30,19 @@ export function AdminSatRequestsTable({ recentRequests, isLoading, onInspectComp
         caption="Solicitudes recientes al servicio de descarga masiva del SAT"
         stickyHeader
         maxHeightClassName="max-h-[55vh]"
+        isEmpty={!recentRequests || recentRequests.length === 0}
+        emptyState={
+          isLoading ? (
+            <LoadingState title="Cargando solicitudes recientes..." />
+          ) : (
+            <EmptyState
+              variant="dashed"
+              tone="slate"
+              title="Sin solicitudes SAT recientes"
+              description="No hay solicitudes SAT recientes registradas."
+            />
+          )
+        }
         className="border border-slate-200 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         tableClassName="text-xs border-separate border-spacing-0"
       >
@@ -44,33 +57,25 @@ export function AdminSatRequestsTable({ recentRequests, isLoading, onInspectComp
           </tr>
         </thead>
         <tbody className="text-slate-800">
-          {!recentRequests || recentRequests.length === 0 ? (
-            <tr>
-              <td colSpan={6} className="py-8 text-center text-slate-600 border-b border-slate-200">
-                {isLoading ? 'Cargando solicitudes recientes...' : 'No hay solicitudes SAT recientes registradas.'}
+          {(recentRequests ?? []).map((req) => (
+            <tr key={req.id} className="hover:bg-slate-50/80">
+              <SatCompanyRfcCell companyName={req.companyName} companyRfc={req.companyRfc} onInspectCompanyRfc={onInspectCompanyRfc} />
+              <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 border-b border-slate-200">{req.tipoSolicitud}</td>
+              <td className="py-2.5 px-3.5 border-b border-slate-200">
+                <StatusBadge tone={getRequestStatusTone(req.estadoSolicitud)}>
+                  {req.estadoSolicitud}
+                </StatusBadge>
               </td>
+              <td className="py-2.5 px-3.5 max-w-xs border-b border-slate-200">
+                <span className="font-mono font-bold text-slate-900 mr-1.5">{req.codigoEstadoSat || '—'}</span>
+                <span className="text-[11px] text-slate-700 line-clamp-2" title={req.mensajeSat}>
+                  {req.mensajeSat || 'Sin mensaje adicional'}
+                </span>
+              </td>
+              <td className="py-2.5 px-3.5 text-right font-semibold font-mono tabular-nums border-b border-slate-200">{req.cfdisDescargados.toLocaleString('es-MX')}</td>
+              <td className="py-2.5 px-3.5 text-right text-slate-700 whitespace-nowrap border-b border-slate-200">{formatAdminDateTime(req.createdAt)}</td>
             </tr>
-          ) : (
-            recentRequests.map((req) => (
-              <tr key={req.id} className="hover:bg-slate-50/80">
-                <SatCompanyRfcCell companyName={req.companyName} companyRfc={req.companyRfc} onInspectCompanyRfc={onInspectCompanyRfc} />
-                <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 border-b border-slate-200">{req.tipoSolicitud}</td>
-                <td className="py-2.5 px-3.5 border-b border-slate-200">
-                  <StatusBadge tone={getRequestStatusTone(req.estadoSolicitud)}>
-                    {req.estadoSolicitud}
-                  </StatusBadge>
-                </td>
-                <td className="py-2.5 px-3.5 max-w-xs border-b border-slate-200">
-                  <span className="font-mono font-bold text-slate-900 mr-1.5">{req.codigoEstadoSat || '—'}</span>
-                  <span className="text-[11px] text-slate-700 line-clamp-2" title={req.mensajeSat}>
-                    {req.mensajeSat || 'Sin mensaje adicional'}
-                  </span>
-                </td>
-                <td className="py-2.5 px-3.5 text-right font-semibold font-mono tabular-nums border-b border-slate-200">{req.cfdisDescargados.toLocaleString('es-MX')}</td>
-                <td className="py-2.5 px-3.5 text-right text-slate-700 whitespace-nowrap border-b border-slate-200">{formatAdminDateTime(req.createdAt)}</td>
-              </tr>
-            ))
-          )}
+          ))}
         </tbody>
       </TableShell>
     </SectionCard>

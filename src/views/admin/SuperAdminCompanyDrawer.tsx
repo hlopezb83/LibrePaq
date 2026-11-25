@@ -37,13 +37,6 @@ export function SuperAdminCompanyDrawer({
     resetCopy();
   }, [companyId, resetCopy]);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (companyId && !dialog.open) dialog.showModal();
-    else if (!companyId && dialog.open) dialog.close();
-  }, [companyId]);
-
   const { data: detail, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-company-detail', companyId],
     queryFn: () => apiClient.getAdminCompanyDetail(companyId!),

@@ -250,7 +250,7 @@ export function ActivosFijosForm({
         </FormField>
       )}
 
-      <div className={`flex items-end gap-2 ${isEditing ? 'lg:col-span-3' : 'lg:col-span-4'}`}>
+      <div className={`flex flex-wrap items-end gap-2 ${isEditing ? 'lg:col-span-3' : 'lg:col-span-4'}`}>
         <Button
           type="submit"
           variant="primary"
