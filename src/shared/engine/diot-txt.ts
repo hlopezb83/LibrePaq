@@ -24,6 +24,8 @@ export interface DiotTxtRowInput {
   actosPagados16: number; actosPagados8?: number; actosPagados0?: number; actosExentos?: number;
   actosNoObjeto?: number; actosNoObjetoExtranjero?: number; iepsPagado?: number;
   ivaAcreditable16: number; ivaAcreditable8?: number; ivaRetenido: number;
+  ivaAcreditableImportacionesTangibles?: number;
+  ivaAcreditableImportacionesIntangibles?: number;
   idFiscal?: string; pais?: string; nacionalidad?: string; jurisdiccionFiscal?: string;
   regionFronteriza?: 'NORTE' | 'SUR';
   ivaNoAcreditable16?: number; ivaNoAcreditable16Prorrata?: number;
@@ -32,6 +34,7 @@ export interface DiotTxtRowInput {
   ivaNoAcreditableImportacionesIntangibles?: number; ivaNoAcreditableImportacionesIntangiblesProrrata?: number;
   importacionesTangibles16?: number; importacionesIntangibles16?: number; importacionesExentas?: number;
   devolucionesMxn?: number; devoluciones8?: number;
+  devolucionesImportacionesTangibles?: number; devolucionesImportacionesIntangibles?: number;
   /** Convención SAT DIOT 2025/2026 campo 54: '01' = Sí manifiesta efectos fiscales. */
   manifestacionEfectos?: string;
 }
@@ -58,7 +61,10 @@ export function buildDiot54BatchLine(row: DiotTxtRowInput): string {
   if (row.tipoTercero === '04') {
     cols[2] = safeStr(row.rfc).toUpperCase();
   } else if (row.tipoTercero === '05') {
-    const idFiscal = safeStr(row.idFiscal) || (row.rfc !== 'XEXX010101000' ? safeStr(row.rfc) : '');
+    const cleanRfc = safeStr(row.rfc).toUpperCase();
+    const idFiscal =
+      safeStr(row.idFiscal) ||
+      (cleanRfc && cleanRfc !== 'XEXX010101000' && cleanRfc !== 'XAXX010101000' ? cleanRfc : '');
     const pais = safeStr(row.pais).toUpperCase() || 'USA';
     cols[3] = idFiscal;
     cols[4] = safeStr(row.nombre);
@@ -80,17 +86,22 @@ export function buildDiot54BatchLine(row: DiotTxtRowInput): string {
     cols[28] = roundAmt(row.ivaNoAcreditable8Prorrata);
   }
 
+  const op = cols[1] as DiotTipoOperacion;
   cols[11] = roundAmt(row.actosPagados16);
-  cols[12] = roundAmt(row.devolucionesMxn);
+  cols[12] = op === '07' || op === '08' ? '' : roundAmt(row.devolucionesMxn);
   cols[13] = roundAmt(row.importacionesTangibles16);
+  cols[14] = roundAmt(row.devolucionesImportacionesTangibles ?? (op === '07' ? row.devolucionesMxn : 0));
   cols[15] = roundAmt(row.importacionesIntangibles16);
+  cols[16] = roundAmt(row.devolucionesImportacionesIntangibles ?? (op === '08' ? row.devolucionesMxn : 0));
   cols[21] = roundAmt(row.ivaAcreditable16 > 0 ? row.ivaAcreditable16 : 0);
+  cols[23] = roundAmt(row.ivaAcreditableImportacionesTangibles);
+  cols[25] = roundAmt(row.ivaAcreditableImportacionesIntangibles);
   cols[35] = roundAmt(row.ivaNoAcreditable16);
   cols[36] = roundAmt(row.ivaNoAcreditable16Prorrata);
   cols[39] = roundAmt(row.ivaNoAcreditableImportacionesTangibles);
   cols[40] = roundAmt(row.ivaNoAcreditableImportacionesTangiblesProrrata);
+  cols[43] = roundAmt(row.ivaNoAcreditableImportacionesIntangibles);
   cols[44] = roundAmt(row.ivaNoAcreditableImportacionesIntangiblesProrrata);
-  cols[46] = roundAmt(row.ivaNoAcreditableImportacionesIntangibles);
   cols[47] = roundAmt(row.ivaRetenido);
   cols[48] = roundAmt(row.importacionesExentas);
   cols[49] = roundAmt(row.actosExentos);
@@ -110,6 +121,8 @@ export function validateDiotBatchLines(
     const cols = r.batchLine.split('|');
     const checks: Array<[number, number, string]> = [
       [12, 11, 'Campo 13 devoluciones 16% supera Campo 12 actos pagados 16%'],
+      [14, 13, 'Campo 15 devoluciones imp. tangibles 16% supera Campo 14 importaciones tangibles 16%'],
+      [16, 15, 'Campo 17 devoluciones imp. intangibles 16% supera Campo 16 importaciones intangibles 16%'],
       [8, 7, 'Campo 9 devoluciones FN 8% supera Campo 8 actos FN 8%'],
       [10, 9, 'Campo 11 devoluciones FS 8% supera Campo 10 actos FS 8%']
     ];
@@ -213,11 +226,23 @@ export function resolveDiotDocAmounts(
     const inferredRatio = netBase > 0 ? rawIvaMxn / netBase : 0.16;
     const inferredIsRate8 = Math.abs(inferredRatio - 0.08) < 0.015 || (thirdParty?.tasaIvaDefault === 8 && rawIvaMxn > 0 && Math.abs(inferredRatio - 0.16) >= 0.015);
     const isObjetoImp01 = !isCreditNote && tb?.objetoImp === '01' && tb.iva16 + tb.iva8 === 0 && doc.ivaTrasladado === 0;
+    const hasForeignTaxedBreakdown = hasBreakdown && (tb.base16 > 0 || tb.base8 > 0);
+    const hasExplicitForeignZero =
+      hasBreakdown && tb.base0 > 0 && (tb.objetoImp === '02' || (!doc.isForeignNoCfdi && tb.objetoImp !== '01'));
+    const isForeignExento =
+      concLower.includes('exento') || (hasBreakdown && tb.baseExento > 0 && tb.base0 === 0);
+    const isForeignNoObj =
+      Boolean(options?.isForeign) &&
+      isExemptOrZero &&
+      !isObjetoImp01 &&
+      !hasForeignTaxedBreakdown &&
+      !isForeignExento &&
+      !hasExplicitForeignZero;
 
     if (!isCreditNote) {
       subtotal16 = hasBreakdown ? tb.base16 * tc : !isExemptOrZero && !inferredIsRate8 ? netBase : 0;
       subtotal8 = hasBreakdown ? tb.base8 * tc : !isExemptOrZero && inferredIsRate8 ? netBase : 0;
-      if (isObjetoImp01) {
+      if (isObjetoImp01 || isForeignNoObj) {
         const noObjAmt = hasBreakdown ? (tb.baseExento || tb.base0 || 0) * tc || netBase : netBase;
         if (options?.isForeign) actosNoObjetoExtranjero = noObjAmt;
         else actosNoObjeto = noObjAmt;
@@ -242,20 +267,28 @@ export function resolveDiotDocAmounts(
   }
 
   let importacionesTangibles16 = 0, importacionesIntangibles16 = 0, importacionesExentas = 0;
+  let devolucionImportacionesTangibles = 0, devolucionImportacionesIntangibles = 0;
   if (isTangibleImport) {
     importacionesTangibles16 = subtotal16; subtotal16 = 0; importacionesExentas = baseExenta; baseExenta = 0;
+    devolucionImportacionesTangibles = devolucion16; devolucion16 = 0;
   } else if (isIntangibleImport) {
     importacionesIntangibles16 = subtotal16; subtotal16 = 0; importacionesExentas = baseExenta; baseExenta = 0;
+    devolucionImportacionesIntangibles = devolucion16; devolucion16 = 0;
   }
 
   const c16 = applyIvaCreditability(rawIva16, dedPct, prorationFactor);
   const c8 = applyIvaCreditability(rawIva8, dedPct, prorationFactor);
+  const isImport = isTangibleImport || isIntangibleImport;
   return {
     isCreditNote, subtotal16, subtotal8, importacionesTangibles16, importacionesIntangibles16,
     importacionesExentas, baseCero, baseExenta, actosNoObjeto, actosNoObjetoExtranjero,
-    iepsPagado, devolucion16, devolucion8, iva16Mxn: c16.acreditable, iva8Mxn: c8.acreditable,
-    ivaNoAcreditable16: !isTangibleImport && !isIntangibleImport ? c16.noDed : 0,
-    ivaNoAcreditable16Prorrata: !isTangibleImport && !isIntangibleImport ? c16.prorrata : 0,
+    iepsPagado, devolucion16, devolucion8, devolucionImportacionesTangibles, devolucionImportacionesIntangibles,
+    iva16Mxn: !isImport ? c16.acreditable : 0,
+    iva8Mxn: c8.acreditable,
+    ivaImportacionesTangiblesMxn: isTangibleImport ? c16.acreditable : 0,
+    ivaImportacionesIntangiblesMxn: isIntangibleImport ? c16.acreditable : 0,
+    ivaNoAcreditable16: !isImport ? c16.noDed : 0,
+    ivaNoAcreditable16Prorrata: !isImport ? c16.prorrata : 0,
     ivaNoAcreditable8: c8.noDed, ivaNoAcreditable8Prorrata: c8.prorrata,
     ivaNoAcreditableImportacionesTangibles: isTangibleImport ? c16.noDed : 0,
     ivaNoAcreditableImportacionesTangiblesProrrata: isTangibleImport ? c16.prorrata : 0,

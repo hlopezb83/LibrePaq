@@ -1,5 +1,6 @@
 import { truncXml, type SatSolicitudTipo } from './sat-anexo24-auxiliaries';
-import type { Poliza, PolizaMovement } from './types';
+import { resolveValidBankAccountNumber } from './sat-anexo24-helpers';
+import type { Poliza, PolizaMovement, ThirdPartyRecord } from './types';
 
 export interface Anexo24CfdiMetadata {
   total: number;
@@ -9,6 +10,8 @@ export interface Anexo24CfdiMetadata {
   formaPago?: string;
   ctaDest?: string;
   bancoDestNal?: string;
+  idFiscal?: string;
+  emisorNombre?: string;
 }
 
 export interface SatAnexo24Options {
@@ -22,6 +25,7 @@ export interface SatAnexo24Options {
   numTramite?: string;
   strictSolicitud?: boolean;
   cfdiLookup?: ReadonlyMap<string, Anexo24CfdiMetadata>;
+  thirdParties?: readonly ThirdPartyRecord[];
 }
 
 const RFC_EXTRACT_REGEX = /[A-Z&Ñ]{3,4}\d{6}[A-Z0-9]{3}/i;
@@ -91,6 +95,7 @@ export function resolveMovementCounterpart(
   return {
     rawUuid,
     upperUuid,
+    rawRfc,
     cfdiInfo,
     thirdPartyRfc,
     missingCounterpartRfc,
@@ -132,46 +137,47 @@ export function buildBankPaymentNode(
   );
   const rfcAttr = truncXml((mov.beneficiaryRfc?.trim() || thirdPartyRfc).toUpperCase(), 13);
   const monto = rawAmount.toFixed(2);
-  const ctaOri = truncXml(mov.accountOri?.trim() || mov.accountCode, 50);
-  const bancoOri = mov.bankCodeOri?.trim() || inferSatBankCode(mov.accountName);
+  const rawCtaOri = resolveValidBankAccountNumber(mov.accountOri);
+  const ctaOri = rawCtaOri ? truncXml(rawCtaOri, 50) : '';
+  const rawBancoOri = (mov.bankCodeOri?.trim() || inferSatBankCode(mov.accountName) || '').trim();
+  const bancoOri = /^\d{3}$/.test(rawBancoOri) ? rawBancoOri : '';
   const hint = `${ref} ${mov.concepto || ''} ${poliza.concepto || ''}`;
+  const explicitMethod = (mov.paymentMethodSat || '').trim();
+  const hasExplicitMethod = /^\d{2}$/.test(explicitMethod) && explicitMethod !== '00';
 
   // XSD Anexo 24 v1.3: Cheque y Transferencia solo aplican en egresos (abonos a 102-*)
   if (isEgreso) {
-    const isCheque =
-      Boolean(mov.chequeNum?.trim()) ||
-      mov.paymentMethodSat === '02' ||
-      /\b(?:CHQ|CHEQUE)\b|^CH-?\d+/i.test(hint);
+    const isCheque = hasExplicitMethod
+      ? explicitMethod === '02'
+      : Boolean(mov.chequeNum?.trim()) || /\b(?:CHQ|CHEQUE)\b|^CH-?\d+/i.test(hint);
     if (isCheque) {
       const rawCheque = mov.chequeNum?.trim() || (ref && !/^S\/N$/i.test(ref) ? ref : '');
-      if (rawCheque && bancoOri) {
+      if (rawCheque && bancoOri && ctaOri) {
         const numCheque = truncXml(rawCheque, 20);
         return `\n    <PLZ:Cheque Num="${numCheque}" BanEmisNal="${truncXml(bancoOri, 3)}" CtaOri="${ctaOri}" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
       }
       return `\n    <PLZ:OtrMetodoPago MetPagoPol="02" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
     }
 
-    const isTransfer =
-      Boolean(mov.accountDest?.trim() && mov.bankCodeDest?.trim()) ||
-      mov.paymentMethodSat === '03' ||
-      /\b(?:SPEI|TRANSF(?:ERENCIA)?|TRF|TEF)\b/i.test(hint);
+    const isTransfer = hasExplicitMethod
+      ? explicitMethod === '03'
+      : Boolean(mov.accountDest?.trim() && mov.bankCodeDest?.trim()) ||
+        /\b(?:SPEI|TRANSF(?:ERENCIA)?|TRF|TEF)\b/i.test(hint);
     if (isTransfer) {
-      const rawCtaDest = (
-        mov.accountDest ||
-        cfdiInfo?.ctaDest ||
-        (ref && !/^0+$/.test(ref) ? ref : '')
-      ).trim();
+      const rawCtaDest = resolveValidBankAccountNumber(
+        mov.accountDest || cfdiInfo?.ctaDest || (ref && !/^0+$/.test(ref) ? ref : '')
+      );
       const rawBancoDest = (mov.bankCodeDest || cfdiInfo?.bancoDestNal || '').trim();
-      if (rawCtaDest && rawBancoDest && bancoOri) {
-        return `\n    <PLZ:Transferencia CtaOri="${ctaOri}" BancoOriNal="${truncXml(bancoOri, 3)}" CtaDest="${truncXml(rawCtaDest, 50)}" BancoDestNal="${truncXml(rawBancoDest, 3)}" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
+      const bancoDest = /^\d{3}$/.test(rawBancoDest) ? rawBancoDest : '';
+      if (ctaOri && bancoOri && rawCtaDest && bancoDest) {
+        return `\n    <PLZ:Transferencia CtaOri="${ctaOri}" BancoOriNal="${truncXml(bancoOri, 3)}" CtaDest="${truncXml(rawCtaDest, 50)}" BancoDestNal="${truncXml(bancoDest, 3)}" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
       }
       return `\n    <PLZ:OtrMetodoPago MetPagoPol="03" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
     }
   }
 
-  const metPago =
-    mov.paymentMethodSat && /^\d{2}$/.test(mov.paymentMethodSat.trim())
-      ? mov.paymentMethodSat.trim()
-      : inferOtherPaymentMethodCode(hint, cfdiInfo?.formaPago);
+  const metPago = hasExplicitMethod
+    ? explicitMethod
+    : inferOtherPaymentMethodCode(hint, cfdiInfo?.formaPago);
   return `\n    <PLZ:OtrMetodoPago MetPagoPol="${metPago}" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
 }

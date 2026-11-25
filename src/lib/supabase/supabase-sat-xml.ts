@@ -4,9 +4,10 @@ import {
   type SatAnexo24Options,
   type SatXmlType
 } from '../../shared/sat-anexo24';
-import type { Poliza } from '../../shared/types';
+import type { Poliza, ThirdPartyRecord } from '../../shared/types';
 import { getRequiredSupabase } from '../supabase';
 import { supabaseCfdi } from './supabase-cfdi';
+import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
 import { chunkArray } from './supabase-pagination';
 import { supabasePolizas } from './supabase-polizas';
 import { supabaseReportsAndDashboard } from './supabase-reports-dashboard';
@@ -58,8 +59,12 @@ export async function getSatXml(
 ): Promise<{ filename: string; type: string; xml: string; warnings?: string[] }> {
   const reportData = await supabaseReportsAndDashboard.getReports(companyId, year, period);
   const needsPolizas =
-    type === 'polizas' || type === 'auxiliar_folios' || type === 'auxiliar_cuentas';
-  const needsCfdiLookup = type === 'polizas' || type === 'auxiliar_folios';
+    type === 'polizas' ||
+    type === 'auxiliar_folios' ||
+    type === 'xf' ||
+    type === 'auxiliar_cuentas' ||
+    type === 'xc';
+  const needsCfdiLookup = type === 'polizas' || type === 'auxiliar_folios' || type === 'xf';
 
   let polizas = needsPolizas
     ? reportData.periodo === 13
@@ -93,8 +98,13 @@ export async function getSatXml(
   }
 
   let cfdiLookup: Map<string, Anexo24CfdiMetadata> | undefined;
+  let thirdParties: ThirdPartyRecord[] | undefined;
   if (needsCfdiLookup) {
-    const cfdis = await supabaseCfdi.getCfdis(companyId, { includeXml: false });
+    const [cfdis, tps] = await Promise.all([
+      supabaseCfdi.getCfdis(companyId, { includeXml: false }),
+      supabaseFiscalAndAssets.getThirdParties(companyId)
+    ]);
+    thirdParties = tps;
     cfdiLookup = new Map<string, Anexo24CfdiMetadata>();
     for (const c of cfdis) {
       if (c.uuid) {
@@ -104,7 +114,8 @@ export async function getSatXml(
           rfcContraparte: counterpartRfc,
           moneda: c.moneda,
           tipoCambio: c.tipoCambio,
-          formaPago: c.formaPago
+          formaPago: c.formaPago,
+          emisorNombre: c.emisorNombre
         });
       }
     }
@@ -117,6 +128,6 @@ export async function getSatXml(
     type,
     trialBalance,
     polizas,
-    { ...options, cfdiLookup }
+    { ...options, cfdiLookup, thirdParties }
   );
 }

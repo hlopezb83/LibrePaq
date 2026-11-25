@@ -47,8 +47,10 @@ export interface DiotComputationParams {
 
 const ACCUM_KEYS = [
   'actosPagados16', 'actosPagados8', 'actosPagados0', 'actosExentos', 'iepsPagado',
-  'ivaAcreditable16Only', 'ivaAcreditable8', 'ivaRetenido', 'isrRetenido', 'totalPagado',
-  'devolucionesMxn', 'devoluciones8', 'importacionesTangibles16', 'importacionesIntangibles16',
+  'ivaAcreditable16Only', 'ivaAcreditable8', 'ivaAcreditableImportacionesTangibles',
+  'ivaAcreditableImportacionesIntangibles', 'ivaRetenido', 'isrRetenido', 'totalPagado',
+  'devolucionesMxn', 'devoluciones8', 'devolucionesImportacionesTangibles',
+  'devolucionesImportacionesIntangibles', 'importacionesTangibles16', 'importacionesIntangibles16',
   'importacionesExentas', 'actosNoObjeto', 'actosNoObjetoExtranjero', 'ivaNoAcreditable16',
   'ivaNoAcreditable16Prorrata', 'ivaNoAcreditable8', 'ivaNoAcreditable8Prorrata',
   'ivaNoAcreditableImportacionesTangibles', 'ivaNoAcreditableImportacionesTangiblesProrrata',
@@ -92,9 +94,12 @@ function computeReconstructedIvaTrasladado(trialBalance: readonly AccountWithBal
   if (tbIvaCobrado > 0) return tbIvaCobrado;
   const netCobradoCents = sumCents(ivaCobradoAccs.map((a) => a.periodCredits - a.periodCharges));
   const sum208ChargesCents = sumCents(ivaCobradoAccs.map((a) => a.periodCharges));
-  const hasProvisionCred = trialBalance.some(
-    (a) => a.isAffectable !== false && (a.code === '213-01-001' || a.code === '113-01-001' || a.satGroupCode === '213.01' || a.satGroupCode === '113.01') && (toCents(a.periodCredits) > 0 || toCents(a.periodCharges) > 0)
-  );
+  const hasProvisionCred = trialBalance.some((a) => {
+    if (a.isAffectable === false) return false;
+    const is213 = a.code === '213-01-001' || a.satGroupCode === '213.01';
+    const is113 = a.code === '113-01-001' || a.satGroupCode === '113.01';
+    return (is213 && toCents(a.periodCredits) > 0) || (is113 && toCents(a.periodCharges) > 0);
+  });
   return netCobradoCents === 0 && sum208ChargesCents > 0 && hasProvisionCred ? fromCents(sum208ChargesCents) : 0;
 }
 
@@ -127,14 +132,6 @@ export function computeDiotReportData({
 
   const paidRecibidos = cfdis.filter((c) => {
     if (c.direction !== 'RECIBIDO' || c.statusSat === 'CANCELADO' || c.tipoComprobante === 'T' || c.tipoComprobante === 'N') return false;
-    if (c.isForeignNoCfdi) {
-      if (c.polizaId && polizaIdsInPeriod.has(c.polizaId)) return true;
-      if (!c.polizaId) {
-        const cal = parseCalendarDate(c.fecha, ejercicio, targetPeriod);
-        return cal.year === ejercicio && cal.month === targetPeriod;
-      }
-      return false;
-    }
     if (!c.polizaId || !polizaIdsInPeriod.has(c.polizaId)) return false;
     if (c.tipoComprobante === 'E') {
       if (c.metodoPago === 'PPD') return false;
@@ -159,7 +156,7 @@ export function computeDiotReportData({
 
   let unpostedPaidCfdisCount = 0;
   for (const c of cfdis) {
-    if (c.direction !== 'RECIBIDO' || c.statusSat === 'CANCELADO' || c.tipoComprobante === 'T' || c.tipoComprobante === 'N' || c.isForeignNoCfdi) continue;
+    if (c.direction !== 'RECIBIDO' || c.statusSat === 'CANCELADO' || c.tipoComprobante === 'T' || c.tipoComprobante === 'N') continue;
     if (c.metodoPago !== 'PUE' && c.tipoComprobante !== 'P') continue;
     const cal = parseCalendarDate(c.tipoComprobante === 'P' ? (c.fechaPago || c.fecha) : c.fecha, ejercicio, periodo);
     if (cal.year === ejercicio && cal.month === periodo && (!c.polizaId || !polizaIdsInPeriod.has(c.polizaId))) unpostedPaidCfdisCount += 1;
@@ -173,21 +170,26 @@ export function computeDiotReportData({
 
   for (const doc of paidRecibidos) {
     const rfc = doc.emisorRfc.trim().toUpperCase();
+    const upperUuid = (doc.uuid || '').trim().toUpperCase();
     const docNameUpper = doc.emisorNombre.trim().toUpperCase();
-    const isGenericForeignRfc = rfc === 'XEXX010101000' || rfc.startsWith('XEXX');
+    const isGastoSinCfdi = upperUuid.startsWith('NOCFDI-') || rfc === 'XAXX010101000';
+    const isGenericForeignRfc = !isGastoSinCfdi && (rfc === 'XEXX010101000' || rfc.startsWith('XEXX'));
+    const isRealForeignNoCfdi = Boolean(doc.isForeignNoCfdi) && !isGastoSinCfdi;
     const matchedForeignTp = isGenericForeignRfc
       ? foreignThirdParties.find((tp) => tp.rfc.trim().toUpperCase() === rfc && normVendor(tp.nombre) === normVendor(doc.emisorNombre)) ??
         (foreignThirdParties.length === 1 && foreignNamesMatch(foreignThirdParties[0]!.nombre, doc.emisorNombre) ? foreignThirdParties[0] : undefined)
       : undefined;
     const thirdParty = isGenericForeignRfc ? matchedForeignTp : thirdPartyByRfc.get(rfc);
-    const tipoTercero: DiotTipoTercero = thirdParty?.tipoTerceroDiot ?? (doc.isForeignNoCfdi || isGenericForeignRfc ? '05' : '04');
+    const tipoTercero: DiotTipoTercero = isGastoSinCfdi
+      ? (thirdParty?.tipoTerceroDiot && thirdParty.tipoTerceroDiot !== '05' ? thirdParty.tipoTerceroDiot : '04')
+      : (thirdParty?.tipoTerceroDiot ?? (isRealForeignNoCfdi || isGenericForeignRfc ? '05' : '04'));
     const concLower = doc.conceptoPrincipal.toLowerCase();
     const inferredOp = thirdParty?.tipoOperacionDiot ??
       (concLower.includes('pedimento') || concLower.includes('aduana') ? '07'
         : concLower.includes('renta') || concLower.includes('arrendamiento') ? '06'
         : concLower.includes('honorario') || concLower.includes('auditor') || concLower.includes('consultor') ? '03' : '85');
     const tipoOperacion = normalizeDiotTipoOperacion(inferredOp, tipoTercero);
-    const isForeign = tipoTercero === '05' || isGenericForeignRfc || Boolean(doc.isForeignNoCfdi);
+    const isForeign = !isGastoSinCfdi && (tipoTercero === '05' || isGenericForeignRfc || isRealForeignNoCfdi);
     const amt = resolveDiotDocAmounts(doc, thirdParty, { prorationFactor, tipoOperacion, isForeign });
     const sign = amt.isCreditNote ? -1 : 1;
     const groupKey = isForeign ? `${rfc}::${thirdParty?.idFiscal?.trim() || docNameUpper}::${tipoOperacion}` : `${rfc}::${tipoOperacion}`;
@@ -197,25 +199,40 @@ export function computeDiotReportData({
       actosExentos: amt.baseExenta, iepsPagado: amt.iepsPagado,
       ivaAcreditable16Only: fromCents(toCents(sign * amt.iva16Mxn)),
       ivaAcreditable8: fromCents(toCents(sign * amt.iva8Mxn)),
+      ivaAcreditableImportacionesTangibles: fromCents(toCents(sign * amt.ivaImportacionesTangiblesMxn)),
+      ivaAcreditableImportacionesIntangibles: fromCents(toCents(sign * amt.ivaImportacionesIntangiblesMxn)),
       ivaRetenido: sign * amt.ivaRetenidoMxn, isrRetenido: sign * amt.isrRetenidoMxn, totalPagado: sign * amt.totalMxn,
       devolucionesMxn: amt.devolucion16, devoluciones8: amt.devolucion8,
+      devolucionesImportacionesTangibles: amt.devolucionImportacionesTangibles,
+      devolucionesImportacionesIntangibles: amt.devolucionImportacionesIntangibles,
       importacionesTangibles16: amt.importacionesTangibles16, importacionesIntangibles16: amt.importacionesIntangibles16,
       importacionesExentas: amt.importacionesExentas, actosNoObjeto: amt.actosNoObjeto,
-      actosNoObjetoExtranjero: amt.actosNoObjetoExtranjero, ivaNoAcreditable16: amt.ivaNoAcreditable16,
-      ivaNoAcreditable16Prorrata: amt.ivaNoAcreditable16Prorrata, ivaNoAcreditable8: amt.ivaNoAcreditable8,
-      ivaNoAcreditable8Prorrata: amt.ivaNoAcreditable8Prorrata,
-      ivaNoAcreditableImportacionesTangibles: amt.ivaNoAcreditableImportacionesTangibles,
-      ivaNoAcreditableImportacionesTangiblesProrrata: amt.ivaNoAcreditableImportacionesTangiblesProrrata,
-      ivaNoAcreditableImportacionesIntangibles: amt.ivaNoAcreditableImportacionesIntangibles,
-      ivaNoAcreditableImportacionesIntangiblesProrrata: amt.ivaNoAcreditableImportacionesIntangiblesProrrata
+      actosNoObjetoExtranjero: amt.actosNoObjetoExtranjero,
+      ivaNoAcreditable16: sign * amt.ivaNoAcreditable16,
+      ivaNoAcreditable16Prorrata: sign * amt.ivaNoAcreditable16Prorrata,
+      ivaNoAcreditable8: sign * amt.ivaNoAcreditable8,
+      ivaNoAcreditable8Prorrata: sign * amt.ivaNoAcreditable8Prorrata,
+      ivaNoAcreditableImportacionesTangibles: sign * amt.ivaNoAcreditableImportacionesTangibles,
+      ivaNoAcreditableImportacionesTangiblesProrrata: sign * amt.ivaNoAcreditableImportacionesTangiblesProrrata,
+      ivaNoAcreditableImportacionesIntangibles: sign * amt.ivaNoAcreditableImportacionesIntangibles,
+      ivaNoAcreditableImportacionesIntangiblesProrrata: sign * amt.ivaNoAcreditableImportacionesIntangiblesProrrata
     };
+
+    const sumRowIvaAcred = (r: Record<AccumKey, number>) =>
+      fromCents(
+        toCents(r.ivaAcreditable16Only) +
+          toCents(r.ivaAcreditable8) +
+          toCents(r.ivaAcreditableImportacionesTangibles) +
+          toCents(r.ivaAcreditableImportacionesIntangibles)
+      );
 
     const existing = byRfcOp.get(groupKey);
     if (!existing) {
+      const initAcc = Object.fromEntries(ACCUM_KEYS.map((k) => [k, fromCents(toCents(delta[k]))])) as Record<AccumKey, number>;
       const created: InternalDiotRow = {
         rfc, nombre: doc.emisorNombre, tipoTercero, tipoOperacion,
-        ...Object.fromEntries(ACCUM_KEYS.map((k) => [k, fromCents(toCents(delta[k]))])) as Record<AccumKey, number>,
-        ivaAcreditable16: fromCents(toCents(delta.ivaAcreditable16Only) + toCents(delta.ivaAcreditable8)),
+        ...initAcc,
+        ivaAcreditable16: sumRowIvaAcred(initAcc),
         cfdiCount: 1, batchLine: '',
         pais: thirdParty?.pais ?? undefined, nacionalidad: thirdParty?.nacionalidad ?? undefined,
         jurisdiccionFiscal: thirdParty?.jurisdiccionFiscal ?? undefined, idFiscal: thirdParty?.idFiscal ?? undefined,
@@ -224,22 +241,30 @@ export function computeDiotReportData({
       byRfcOp.set(groupKey, created);
     } else {
       for (const k of ACCUM_KEYS) existing[k] = fromCents(toCents(existing[k]) + toCents(delta[k]));
-      existing.ivaAcreditable16 = fromCents(toCents(existing.ivaAcreditable16Only) + toCents(existing.ivaAcreditable8));
+      existing.ivaAcreditable16 = sumRowIvaAcred(existing);
       existing.cfdiCount += 1;
     }
   }
 
-  const rows: DiotSupplierRow[] = Array.from(byRfcOp.values()).map((r) => ({
+  const internalRows = Array.from(byRfcOp.values());
+  const rows: DiotSupplierRow[] = internalRows.map((r) => ({
     rfc: r.rfc, nombre: r.nombre, tipoTercero: r.tipoTercero,
     tipoOperacion: r.tipoOperacion as DiotSupplierRow['tipoOperacion'],
     actosPagados16: r.actosPagados16, actosPagados8: r.actosPagados8, actosPagados0: r.actosPagados0,
     actosExentos: r.actosExentos, iepsPagado: r.iepsPagado, ivaAcreditable16: r.ivaAcreditable16,
     ivaRetenido: r.ivaRetenido, isrRetenido: r.isrRetenido, totalPagado: r.totalPagado,
     cfdiCount: r.cfdiCount,
+    ...(r.importacionesTangibles16 ? { importacionesTangibles16: r.importacionesTangibles16 } : {}),
+    ...(r.importacionesIntangibles16 ? { importacionesIntangibles16: r.importacionesIntangibles16 } : {}),
     batchLine: buildDiot54BatchLine({ ...r, ivaAcreditable16: r.ivaAcreditable16Only })
-  }));
+  } as DiotSupplierRow));
 
-  const actosPagados16 = fromCents(sumCents(rows.map((r) => r.actosPagados16)) + sumCents(rows.map((r) => r.actosPagados8 || 0)));
+  const actosPagados16 = fromCents(
+    sumCents(internalRows.map((r) => r.actosPagados16)) +
+      sumCents(internalRows.map((r) => r.actosPagados8 || 0)) +
+      sumCents(internalRows.map((r) => r.importacionesTangibles16)) +
+      sumCents(internalRows.map((r) => r.importacionesIntangibles16))
+  );
   const ivaAcreditable16 = fromCents(sumCents(rows.map((r) => r.ivaAcreditable16)));
   const ivaRetenido = fromCents(sumCents(rows.map((r) => r.ivaRetenido)));
   const isrRetenido = fromCents(sumCents(rows.map((r) => r.isrRetenido)));

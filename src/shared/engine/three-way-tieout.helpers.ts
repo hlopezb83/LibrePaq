@@ -185,10 +185,15 @@ export function computeSatAddPillar(
       if (isCashFlow && !isCreditNote) {
         eligibleCash = true;
       } else if (isCreditNote && doc.metodoPago !== 'PPD') {
-        const relList = (doc.uuidRelacionado || '')
-          .split(/[\s,;]+/)
-          .map((u) => u.trim().toUpperCase())
-          .filter(Boolean);
+        const relList = [
+          ...(doc.uuidRelacionado || '')
+            .split(/[\s,;]+/)
+            .map((u) => u.trim().toUpperCase())
+            .filter(Boolean),
+          ...(doc.relatedDocs ?? [])
+            .map((dr) => (dr.idDocumento || '').trim().toUpperCase())
+            .filter(Boolean)
+        ];
         eligibleCash = !relList.some((u) => ppdUuids.has(u) && !paidUuidsUpToPeriod.has(u));
       }
     }
@@ -238,11 +243,21 @@ export function detectManualIvaCauses(
 
 export function detectCancelledCfdisWithLivePoliza(
   cfdis: readonly CfdiDocument[],
-  polizas: readonly Poliza[]
+  polizas: readonly Poliza[],
+  ejercicio?: number,
+  periodo?: number
 ): CancelledCfdiWithLivePoliza[] {
+  const hasScope = ejercicio !== undefined && periodo !== undefined;
+  const activePolizas = hasScope
+    ? polizas.filter(
+        (p) =>
+          p.ejercicio === ejercicio &&
+          (p.periodo === periodo || (periodo === 13 && p.periodo === 12))
+      )
+    : polizas;
   const polById = new Map<string, Poliza>();
   const polByUuid = new Map<string, Poliza>();
-  for (const p of polizas) {
+  for (const p of activePolizas) {
     polById.set(p.id, p);
     const uuids = [p.cfdiUuid, ...(p.cfdiUuids ?? []), ...p.movements.map((m) => m.cfdiUuid)];
     for (const u of uuids) {
@@ -258,6 +273,7 @@ export function detectCancelledCfdisWithLivePoliza(
     const upperUuid = (doc.uuid || '').trim().toUpperCase();
     if (!upperUuid || seen.has(upperUuid)) continue;
     const linkedPol = (doc.polizaId ? polById.get(doc.polizaId) : undefined) ?? polByUuid.get(upperUuid);
+    if (hasScope && !linkedPol) continue;
     const livePolizaId = linkedPol?.id ?? doc.polizaId ?? null;
     if (!livePolizaId) continue;
     seen.add(upperUuid);

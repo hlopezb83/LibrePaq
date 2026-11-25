@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCompany } from '../../context/CompanyContext';
@@ -8,6 +8,7 @@ import { apiClient } from '../../lib/api-client';
 import { downloadBlobFile } from '../../lib/formatters';
 import { exportActiveReportCsv } from './reportesCsvExport';
 import { getTodayLocalIso } from '../../shared/date-utils';
+import { detectCancelledCfdisWithLivePoliza } from '../../shared/engine/three-way-tieout.helpers';
 import {
   isValidSatNumOrden,
   isValidSatNumTramite,
@@ -121,6 +122,29 @@ export function useReportesManager() {
     enabled: Boolean(activeCompanyId && activeTab === 'ANUAL')
   });
 
+  const { data: balanzaCfdis = [] } = useQuery({
+    queryKey: ['cfdis', activeCompanyId],
+    queryFn: () => apiClient.getCfdis(activeCompanyId),
+    enabled: Boolean(activeCompanyId && activeTab === 'BALANZA')
+  });
+
+  const { data: balanzaPolizas = [] } = useQuery({
+    queryKey: ['polizas', activeCompanyId, currentYear, currentPeriod],
+    queryFn: () => apiClient.getPolizas(activeCompanyId, currentYear, currentPeriod),
+    enabled: Boolean(activeCompanyId && activeTab === 'BALANZA')
+  });
+
+  const cancelledCfdisWithPoliza = useMemo(
+    () =>
+      detectCancelledCfdisWithLivePoliza(
+        balanzaCfdis,
+        balanzaPolizas,
+        data?.ejercicio ?? currentYear,
+        data?.periodo ?? currentPeriod
+      ),
+    [balanzaCfdis, balanzaPolizas, data?.ejercicio, data?.periodo, currentYear, currentPeriod]
+  );
+
   const validOrdenQuery =
     !anexo24Options.numOrden.trim() || isValidSatNumOrden(anexo24Options.numOrden)
       ? anexo24Options.numOrden.trim().toUpperCase() || undefined
@@ -145,6 +169,8 @@ export function useReportesManager() {
       currentPeriod,
       anexo24Options.tipoEnvio,
       anexo24Options.fechaModBal,
+      anexo24Options.balanzaLevel,
+      anexo24Options.omitZeroAccounts,
       anexo24Options.tipoSolicitud,
       validOrdenQuery,
       validTramiteQuery
@@ -153,6 +179,8 @@ export function useReportesManager() {
       apiClient.getSatXml(activeCompanyId, satXmlType, currentYear, currentPeriod, {
         tipoEnvio: anexo24Options.tipoEnvio,
         fechaModBal: anexo24Options.fechaModBal,
+        balanzaLevel: anexo24Options.balanzaLevel,
+        omitZeroAccounts: anexo24Options.omitZeroAccounts,
         tipoSolicitud: anexo24Options.tipoSolicitud,
         numOrden: validOrdenQuery,
         numTramite: validTramiteQuery
@@ -198,6 +226,7 @@ export function useReportesManager() {
     isErrorXml,
     xmlError,
     refetchXml,
+    cancelledCfdisWithPoliza,
     handleDownloadXml,
     handleExportBalanzaCsv
   };

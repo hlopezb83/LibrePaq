@@ -1,5 +1,10 @@
 import { escapeXmlAttr } from './cfdi-xml';
-import type { AccountWithBalance, Company, Poliza } from './types';
+import {
+  createUniqueSatPolizaIdResolver,
+  isGastoSinCfdiComprobante,
+  resolveForeignTaxId
+} from './sat-anexo24-helpers';
+import type { AccountWithBalance, Company, Poliza, ThirdPartyRecord } from './types';
 
 export type SatSolicitudTipo = 'AF' | 'FC' | 'DE' | 'CO';
 
@@ -9,6 +14,8 @@ export interface Anexo24AuxCfdiMeta {
   moneda?: string;
   tipoCambio?: number;
   formaPago?: string;
+  idFiscal?: string;
+  emisorNombre?: string;
 }
 
 export interface Anexo24AuxOptions {
@@ -18,6 +25,7 @@ export interface Anexo24AuxOptions {
   strictSolicitud?: boolean;
   counterpartRfc?: string;
   cfdiLookup?: ReadonlyMap<string, Anexo24AuxCfdiMeta>;
+  thirdParties?: readonly ThirdPartyRecord[];
 }
 
 export const SAT_NUM_ORDEN_REGEX = /^[A-Z]{3}[0-6]\d{6}\/\d{2}$/;
@@ -164,20 +172,17 @@ export function buildAuxiliarFoliosXml(
   const { tipoSolicitud, reqSolicitudAttr } = solicitudAttrs;
 
   const detNodes: string[] = [];
+  const resolvePolId = createUniqueSatPolizaIdResolver();
   for (const p of polizas) {
-    const polId = truncXml(`${p.tipo}-${p.folio}`, 50);
+    const polId = resolvePolId(p);
     const fecha = p.fecha ? p.fecha.slice(0, 10) : `${year}-${mesStr}-01`;
     const compNodes: string[] = [];
     const seenUuids = new Set<string>();
 
     const appendCfdiNode = (
-      rawUuidInput: string,
-      fallbackAmount: number,
-      movConcepto?: string | null,
-      movRfc?: string | null,
-      movMoneda?: string | null,
-      movTipoCambio?: number | null,
-      movCfdiTotal?: number | null
+      rawUuidInput: string, fallbackAmount: number, movConcepto?: string | null,
+      movRfc?: string | null, movMoneda?: string | null, movTipoCambio?: number | null,
+      movCfdiTotal?: number | null, movBeneficiaryName?: string | null
     ) => {
       const rawUuid = rawUuidInput.trim();
       const upperUuid = rawUuid.toUpperCase();
@@ -185,30 +190,17 @@ export function buildAuxiliarFoliosXml(
       seenUuids.add(upperUuid);
 
       const cfdiInfo = options?.cfdiLookup?.get(upperUuid);
-      const extractedRfc =
-        movConcepto?.match(RFC_EXTRACT_REGEX)?.[0] ||
-        p.concepto?.match(RFC_EXTRACT_REGEX)?.[0];
-      const rawRfc = (
-        cfdiInfo?.rfcContraparte ||
-        movRfc ||
-        options?.counterpartRfc ||
-        extractedRfc ||
-        'XAXX010101000'
-      ).toUpperCase();
-      const thirdPartyRfc =
-        rawRfc === company.rfc.toUpperCase() ? 'XAXX010101000' : truncXml(rawRfc, 13);
+      const extractedRfc = movConcepto?.match(RFC_EXTRACT_REGEX)?.[0] || p.concepto?.match(RFC_EXTRACT_REGEX)?.[0];
+      const rawRfc = (cfdiInfo?.rfcContraparte || movRfc || options?.counterpartRfc || extractedRfc || 'XAXX010101000').toUpperCase();
+      const thirdPartyRfc = rawRfc === company.rfc.toUpperCase() ? 'XAXX010101000' : truncXml(rawRfc, 13);
       const monedaRaw = (cfdiInfo?.moneda || movMoneda || 'MXN').toUpperCase();
       const tcVal = cfdiInfo?.tipoCambio || movTipoCambio || 1;
-      const fxAttrs =
-        monedaRaw !== 'MXN' && monedaRaw !== 'XXX'
-          ? ` Moneda="${truncXml(monedaRaw, 3)}" TipCamb="${tcVal.toFixed(4)}"`
-          : '';
-      const montoReal =
-        cfdiInfo?.total && cfdiInfo.total > 0
-          ? cfdiInfo.total
-          : movCfdiTotal && movCfdiTotal > 0
-            ? movCfdiTotal
-            : fallbackAmount;
+      const fxAttrs = monedaRaw !== 'MXN' && monedaRaw !== 'XXX'
+        ? ` Moneda="${truncXml(monedaRaw, 3)}" TipCamb="${tcVal.toFixed(4)}"`
+        : '';
+      const montoReal = cfdiInfo?.total && cfdiInfo.total > 0
+        ? cfdiInfo.total
+        : movCfdiTotal && movCfdiTotal > 0 ? movCfdiTotal : fallbackAmount;
       const monto = (Number.isFinite(montoReal) ? montoReal : 0).toFixed(2);
 
       if (UUID_V4_LIKE_REGEX.test(upperUuid)) {
@@ -217,9 +209,14 @@ export function buildAuxiliarFoliosXml(
         compNodes.push(
           `    <RepAux:ComprNal UUID_CFDI="${truncXml(upperUuid, 36)}" MontoTotal="${monto}" RFC="${thirdPartyRfc}"${metPagoAttr}${fxAttrs}/>`
         );
-      } else {
+      } else if (!isGastoSinCfdiComprobante(upperUuid, rawRfc)) {
+        const taxId = resolveForeignTaxId({
+          rawRfc, thirdPartyRfc, cfdiIdFiscal: cfdiInfo?.idFiscal,
+          cfdiEmisorNombre: cfdiInfo?.emisorNombre, movBeneficiaryName, movRfc,
+          polizaConcepto: p.concepto, thirdParties: options?.thirdParties
+        });
         compNodes.push(
-          `    <RepAux:ComprExt NumFactExt="${truncXml(rawUuid, 36)}" TaxID="${thirdPartyRfc}" MontoTotal="${monto}"${fxAttrs}/>`
+          `    <RepAux:ComprExt NumFactExt="${truncXml(rawUuid, 36)}" TaxID="${truncXml(taxId, 30)}" MontoTotal="${monto}"${fxAttrs}/>`
         );
       }
     };
@@ -229,13 +226,8 @@ export function buildAuxiliarFoliosXml(
       const rawUuid = (m.cfdiUuid || p.cfdiUuid || '').trim();
       if (!rawUuid) continue;
       appendCfdiNode(
-        rawUuid,
-        m.cargo > 0 ? m.cargo : m.abono,
-        m.concepto,
-        m.rfcContraparte,
-        m.cfdiMoneda,
-        m.cfdiTipoCambio,
-        m.cfdiTotal
+        rawUuid, m.cargo > 0 ? m.cargo : m.abono, m.concepto, m.rfcContraparte,
+        m.cfdiMoneda, m.cfdiTipoCambio, m.cfdiTotal, m.beneficiaryName
       );
     }
 
@@ -289,8 +281,9 @@ export function buildAuxiliarCuentasXml(
     Array<{ fecha: string; polId: string; concepto: string; debe: string; haber: string }>
   >();
 
+  const resolvePolId = createUniqueSatPolizaIdResolver();
   for (const p of polizas) {
-    const polId = truncXml(`${p.tipo}-${p.folio}`, 50);
+    const polId = resolvePolId(p);
     const fecha = p.fecha ? p.fecha.slice(0, 10) : `${year}-${mesStr}-01`;
     for (const m of p.movements || []) {
       const code = (m.accountCode || '').trim();

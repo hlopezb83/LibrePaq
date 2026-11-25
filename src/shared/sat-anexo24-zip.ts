@@ -6,6 +6,7 @@ import {
   isValidSatNumTramite,
   type SatSolicitudTipo
 } from './sat-anexo24-auxiliaries';
+import { decodeXmlEntities } from './sat-anexo24-helpers';
 import type { Company } from './types';
 
 export interface BuildSatAnexo24ZipInput {
@@ -80,27 +81,45 @@ export function filterBalanzaXmlClientSide(
 ): string {
   if (!xml || (!options?.omitZeroAccounts && options?.balanzaLevel !== 'N2')) return xml;
   const lines = xml.split('\n');
-  const filtered = lines.filter((line) => {
+  const levelFiltered = lines.filter((line) => {
     if (!line.includes('<BCE:Ctas ')) return true;
     if (options?.balanzaLevel === 'N2') {
-      const m = /NumCta="([^"]+)"/.exec(line);
-      const numCta = m?.[1] ?? '';
-      if (/^\d{3}-\d{2}-\d{3}$/.test(numCta) && !numCta.endsWith('-000')) {
-        return false;
-      }
-    }
-    if (options?.omitZeroAccounts) {
-      const sIni = Number(/SaldoIni="([^"]+)"/.exec(line)?.[1] ?? '0');
-      const debe = Number(/Debe="([^"]+)"/.exec(line)?.[1] ?? '0');
-      const haber = Number(/Haber="([^"]+)"/.exec(line)?.[1] ?? '0');
-      const sFin = Number(/SaldoFin="([^"]+)"/.exec(line)?.[1] ?? '0');
-      if (Math.abs(sIni) < 0.005 && Math.abs(debe) < 0.005 && Math.abs(haber) < 0.005 && Math.abs(sFin) < 0.005) {
-        return false;
-      }
+      const numCta = /NumCta="([^"]+)"/.exec(line)?.[1] ?? '';
+      if (/^\d{3}-\d{2}-\d{3}-.+/.test(numCta)) return false;
     }
     return true;
   });
-  return filtered.join('\n');
+
+  if (!options?.omitZeroAccounts) return levelFiltered.join('\n');
+
+  const retainedNonZero = new Set<string>();
+  const isZeroLine = (line: string) => {
+    const sIni = Number(/SaldoIni="([^"]+)"/.exec(line)?.[1] ?? '0');
+    const debe = Number(/Debe="([^"]+)"/.exec(line)?.[1] ?? '0');
+    const haber = Number(/Haber="([^"]+)"/.exec(line)?.[1] ?? '0');
+    const sFin = Number(/SaldoFin="([^"]+)"/.exec(line)?.[1] ?? '0');
+    return Math.abs(sIni) < 0.005 && Math.abs(debe) < 0.005 && Math.abs(haber) < 0.005 && Math.abs(sFin) < 0.005;
+  };
+  for (const line of levelFiltered) {
+    if (!line.includes('<BCE:Ctas ') || isZeroLine(line)) continue;
+    const numCta = /NumCta="([^"]+)"/.exec(line)?.[1] ?? '';
+    if (!numCta) continue;
+    retainedNonZero.add(numCta);
+    const m3 = /^(\d{3})-\d{2}-\d{3}/.exec(numCta);
+    if (m3?.[1]) retainedNonZero.add(`${m3[1]}-00-000`);
+    const m2 = /^(\d{3}-\d{2})-\d{3}/.exec(numCta);
+    if (m2?.[1]) retainedNonZero.add(`${m2[1]}-000`);
+    const m4 = /^(\d{3}-\d{2}-\d{3})-.+/.exec(numCta);
+    if (m4?.[1]) retainedNonZero.add(m4[1]);
+  }
+
+  return levelFiltered
+    .filter((line) => {
+      if (!line.includes('<BCE:Ctas ')) return true;
+      const numCta = /NumCta="([^"]+)"/.exec(line)?.[1] ?? '';
+      return retainedNonZero.has(numCta);
+    })
+    .join('\n');
 }
 
 /** Pre-validador XSD real de Anexo 24 v1.3 para CT, BN/BC, PL, XF y XC. */
@@ -121,7 +140,8 @@ export function validateAnexo24XmlXsd(
 
   if (!xml.includes('Version="1.3"')) errors.push('Falta atributo obligatorio Version="1.3".');
   const rfcMatch = /\bRFC="([^"]*)"/.exec(xml);
-  if (!rfcMatch?.[1] || !/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/i.test(rfcMatch[1])) {
+  const decodedRfc = rfcMatch?.[1] ? decodeXmlEntities(rfcMatch[1]).trim() : '';
+  if (!decodedRfc || !/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/i.test(decodedRfc)) {
     errors.push('Atributo RFC inválido o ausente en el nodo raíz.');
   }
   const mesMatch = /\bMes="(\d{2})"/.exec(xml);
@@ -158,7 +178,7 @@ export function validateAnexo24XmlXsd(
       for (const m of ctas) {
         const numCta = m[1] ?? '';
         const saldoFin = Number(m[2] ?? '0');
-        if (/^[4-7]\d{2}/.test(numCta) && Math.abs(saldoFin) >= 0.01) {
+        if (/^(?:[4-7]\d{2}|801)/.test(numCta) && Math.abs(saldoFin) >= 0.01) {
           openResults.push(`${numCta} ($${saldoFin.toFixed(2)})`);
         }
       }
