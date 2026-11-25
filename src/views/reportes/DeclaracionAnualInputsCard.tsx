@@ -111,10 +111,9 @@ export function DeclaracionAnualInputsCard({
 
   if (isPfResico) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 text-xs text-slate-700">
-        <strong className="text-slate-900 block mb-0.5">RESICO Persona Física (Art. 113-F LISR)</strong>
+      <AlertBanner tone="info" title="RESICO Persona Física (Art. 113-F LISR)">
         El cálculo anual se determina directamente sobre los ingresos efectivamente cobrados (sin ajuste por inflación INPC, CUCA ni CUFIN).
-      </div>
+      </AlertBanner>
     );
   }
 

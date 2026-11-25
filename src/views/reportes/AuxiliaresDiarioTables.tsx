@@ -50,8 +50,8 @@ export function DiarioGeneralTable({
             polizas.flatMap((p) =>
               p.movements.map((m) => (
                 <tr key={m.id} className="hover:bg-blue-50/30">
-                  <td className="py-2 px-3 font-mono whitespace-nowrap">{formatShortDate(p.fecha)}</td>
-                  <td className="py-2 px-3 font-mono font-bold text-blue-900 whitespace-nowrap">{p.tipo} #{p.folio}</td>
+                  <td className="py-2 px-3 font-mono tabular-nums whitespace-nowrap">{formatShortDate(p.fecha)}</td>
+                  <td className="py-2 px-3 font-mono tabular-nums font-bold text-blue-900 whitespace-nowrap">{p.tipo} #{p.folio}</td>
                   <td className="py-2 px-3 font-mono whitespace-nowrap">
                     <button type="button" onClick={() => onSelectAccount(m.accountId)} className="text-blue-800 hover:underline font-bold cursor-pointer">
                       {m.accountCode}
@@ -130,8 +130,8 @@ export function AuxiliaresAccountBlocks({
                 <tbody className="divide-y divide-slate-100">
                   {b.entries.map((e) => (
                     <tr key={e.movementId} className="hover:bg-blue-50/30">
-                      <td className="py-1.5 px-3 font-mono whitespace-nowrap">{formatShortDate(e.fecha)}</td>
-                      <td className="py-1.5 px-3 font-mono font-semibold text-blue-900 whitespace-nowrap">{e.tipoPoliza} #{e.folioPoliza}</td>
+                      <td className="py-1.5 px-3 font-mono tabular-nums whitespace-nowrap">{formatShortDate(e.fecha)}</td>
+                      <td className="py-1.5 px-3 font-mono tabular-nums font-semibold text-blue-900 whitespace-nowrap">{e.tipoPoliza} #{e.folioPoliza}</td>
                       <td className="py-1.5 px-3 font-mono text-slate-600 whitespace-nowrap">{e.referencia}</td>
                       <td className="py-1.5 px-3 text-slate-700">{e.concepto}</td>
                       <td className="py-1.5 px-3 font-mono text-[11px] text-slate-500 whitespace-nowrap" title={e.cfdiUuid || undefined}>{e.cfdiUuid ? `${e.cfdiUuid.slice(0, 8)}…` : '—'}</td>

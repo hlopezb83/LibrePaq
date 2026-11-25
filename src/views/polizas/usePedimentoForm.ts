@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDefaultDateForPeriod } from '../../lib/formatters';
 import { getOfficialDofExchangeRate } from '../../shared/sat-inpc-catalog';
 import type { Account } from '../../shared/types';
-import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
 import { isPolizaDateInDifferentPeriod } from './filterPolizas';
 
 export function parseNonNegNumber(raw: string): number {
@@ -19,7 +18,7 @@ export function sanitizeDecimalInput(raw: string): string {
 
 export interface UsePedimentoFormParams {
   isOpen: boolean;
-  onClose: () => void;
+  onClose?: () => void;
   currentYear: number;
   currentPeriod: number;
   isPeriodLocked?: boolean;
@@ -36,12 +35,10 @@ export interface UsePedimentoFormParams {
 
 export function usePedimentoForm({
   isOpen,
-  onClose,
   currentYear,
   currentPeriod,
   isPeriodLocked = false,
   isReadOnlyClient = false,
-  isSaving = false,
   accounts,
   onSavePoliza
 }: UsePedimentoFormParams) {
@@ -74,7 +71,6 @@ export function usePedimentoForm({
   const [cuentaGastoId, setCuentaGastoId] = useState(defaultGastoAcc?.id || '');
 
   const dialogRef = useRef<HTMLDialogElement>(null);
-  useDialogLightDismiss(dialogRef, isSaving ? undefined : onClose, { isOpen });
 
   useEffect(() => {
     if (!isOpen) return;

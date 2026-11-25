@@ -66,14 +66,14 @@ export function DeliverableDia17Doc({
   return (
     <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-6 sm:p-8 space-y-5">
       <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 min-w-0">
           {logoDataUrl && (
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{firmName}</div>
-            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5">{company.name}</h2>
-            <div className="text-xs font-mono text-slate-600">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500 break-words">{firmName}</div>
+            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
+            <div className="text-xs font-mono text-slate-600 break-words">
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal}
             </div>
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
@@ -84,7 +84,7 @@ export function DeliverableDia17Doc({
             </div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono shrink-0">
+        <div className="text-right text-[11px] text-slate-600 font-mono shrink-0 whitespace-nowrap">
           <div>Folio: DOC-FIS-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
           <div className="text-amber-800 font-bold mt-1">Vencimiento: {fechaVencimientoDia17}</div>
@@ -92,87 +92,87 @@ export function DeliverableDia17Doc({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs dia17-grid">
-        <div className="border border-slate-200 rounded-lg p-3.5 flex flex-col justify-between bg-white dia17-card">
+        <div className="border border-slate-200 rounded-lg p-3.5 flex flex-col justify-between bg-white dia17-card min-w-0">
           <div>
             <div className="font-bold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 p-1.5 rounded mb-2 dia17-card-title">
               {isrSectionTitle}
             </div>
             <div className="space-y-1 tabular-nums">
-              <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                <span>Ingresos cobrados / nominales del mes</span>
-                <span className="font-mono">{formatCurrency(fiscalData.isrProvisional.ingresosPeriodo)}</span>
+              <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                <span className="min-w-0">Ingresos cobrados / nominales del mes</span>
+                <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.isrProvisional.ingresosPeriodo)}</span>
               </div>
               {!isResicoPf && (
-                <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                  <span>Ingresos acumulados (P01–{pCode})</span>
-                  <span className="font-mono">{formatCurrency(fiscalData.isrProvisional.ingresosAcumuladosEjercicio)}</span>
+                <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                  <span className="min-w-0">Ingresos acumulados (P01–{pCode})</span>
+                  <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.isrProvisional.ingresosAcumuladosEjercicio)}</span>
                 </div>
               )}
               {(isResicoPm || isPfGeneral) ? (
                 <>
-                  <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                    <span>(−) Deducciones del mes</span>
-                    <span className="font-mono">-{formatCurrency(fiscalData.isrProvisional.deduccionesAutorizadasPeriodo)}</span>
+                  <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                    <span className="min-w-0">(−) Deducciones del mes</span>
+                    <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.isrProvisional.deduccionesAutorizadasPeriodo)}</span>
                   </div>
-                  <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                    <span>(−) Deducciones acumuladas (P01–{pCode})</span>
-                    <span className="font-mono">-{formatCurrency(dedAcum)}</span>
+                  <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                    <span className="min-w-0">(−) Deducciones acumuladas (P01–{pCode})</span>
+                    <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(dedAcum)}</span>
                   </div>
                 </>
               ) : !isResicoPf ? (
-                <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                  <span>(×) Coeficiente de utilidad (Art. 14)</span>
-                  <span className="font-mono">{fiscalData.isrProvisional.coeficienteUtilidadAplicado.toFixed(4)}</span>
+                <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                  <span className="min-w-0">(×) Coeficiente de utilidad (Art. 14)</span>
+                  <span className="font-mono whitespace-nowrap shrink-0">{fiscalData.isrProvisional.coeficienteUtilidadAplicado.toFixed(4)}</span>
                 </div>
               ) : null}
 
               {!isResicoPf && (
                 <>
                   {(fiscalData.isrProvisional.ptuPagadaAplicada ?? 0) > 0 && (
-                    <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                      <span>(−) PTU pagada deducible</span>
-                      <span className="font-mono">-{formatCurrency(fiscalData.isrProvisional.ptuPagadaAplicada ?? 0)}</span>
+                    <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                      <span className="min-w-0">(−) PTU pagada deducible</span>
+                      <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.isrProvisional.ptuPagadaAplicada ?? 0)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between gap-3 text-slate-900 font-semibold dia17-row">
-                    <span>(=) Utilidad fiscal estimada</span>
-                    <span className="font-mono">{formatCurrency(fiscalData.isrProvisional.utilidadFiscalEstimada)}</span>
+                  <div className="flex justify-between gap-3 text-slate-900 font-semibold dia17-row min-w-0">
+                    <span className="min-w-0">(=) Utilidad fiscal estimada</span>
+                    <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.isrProvisional.utilidadFiscalEstimada)}</span>
                   </div>
-                  <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                    <span>(−) Pérdidas fiscales aplicadas</span>
-                    <span className="font-mono">-{formatCurrency(fiscalData.isrProvisional.perdidasFiscalesAplicadas)}</span>
+                  <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                    <span className="min-w-0">(−) Pérdidas fiscales aplicadas</span>
+                    <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.isrProvisional.perdidasFiscalesAplicadas)}</span>
                   </div>
                 </>
               )}
 
-              <div className="flex justify-between gap-3 text-slate-900 font-semibold dia17-row">
-                <span>(=) Base gravable ISR</span>
-                <span className="font-mono">{formatCurrency(fiscalData.isrProvisional.baseGravableIsr)}</span>
+              <div className="flex justify-between gap-3 text-slate-900 font-semibold dia17-row min-w-0">
+                <span className="min-w-0">(=) Base gravable ISR</span>
+                <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.isrProvisional.baseGravableIsr)}</span>
               </div>
-              <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                <span>{isPfGeneral ? 'Tasa efectiva Tarifa Art. 106' : '(×) Tasa de ISR'}</span>
-                <span className="font-mono">{fiscalData.isrProvisional.tasaIsrPct.toFixed(2)}%</span>
+              <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                <span className="min-w-0">{isPfGeneral ? 'Tasa efectiva Tarifa Art. 106' : '(×) Tasa de ISR'}</span>
+                <span className="font-mono whitespace-nowrap shrink-0">{fiscalData.isrProvisional.tasaIsrPct.toFixed(2)}%</span>
               </div>
-              <div className="flex justify-between gap-3 text-slate-900 font-semibold dia17-row">
-                <span>(=) ISR causado</span>
-                <span className="font-mono">{formatCurrency(fiscalData.isrProvisional.isrCausado)}</span>
+              <div className="flex justify-between gap-3 text-slate-900 font-semibold dia17-row min-w-0">
+                <span className="min-w-0">(=) ISR causado</span>
+                <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.isrProvisional.isrCausado)}</span>
               </div>
               {!isResicoPf && (
-                <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                  <span>(−) Pagos provisionales anteriores</span>
-                  <span className="font-mono">-{formatCurrency(fiscalData.isrProvisional.pagosProvisionalesPrevios)}</span>
+                <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                  <span className="min-w-0">(−) Pagos provisionales anteriores</span>
+                  <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.isrProvisional.pagosProvisionalesPrevios)}</span>
                 </div>
               )}
-              <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                <span>(−) ISR retenido acreditable</span>
-                <span className="font-mono">-{formatCurrency(fiscalData.isrProvisional.isrRetenidoPeriodo)}</span>
+              <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                <span className="min-w-0">(−) ISR retenido acreditable</span>
+                <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.isrProvisional.isrRetenidoPeriodo)}</span>
               </div>
             </div>
           </div>
           <div className="mt-2">
-            <div className="pt-1.5 border-t-2 border-slate-800 font-bold flex justify-between text-slate-900 bg-slate-50 p-1.5 rounded">
-              <span>(=) ISR a cargo</span>
-              <span className="font-mono text-blue-900 font-extrabold">
+            <div className="pt-1.5 border-t-2 border-slate-800 font-bold flex justify-between gap-3 text-slate-900 bg-slate-50 p-1.5 rounded min-w-0">
+              <span className="min-w-0">(=) ISR a cargo</span>
+              <span className="font-mono tabular-nums text-blue-900 font-extrabold whitespace-nowrap shrink-0">
                 {formatCurrency(fiscalData.isrProvisional.isrNetoAPagar)}
               </span>
             </div>
@@ -184,36 +184,36 @@ export function DeliverableDia17Doc({
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 dia17-col-right">
-          <div className="border border-slate-200 rounded-lg p-3.5 bg-white dia17-card">
+        <div className="flex flex-col gap-4 dia17-col-right min-w-0">
+          <div className="border border-slate-200 rounded-lg p-3.5 bg-white dia17-card min-w-0">
             <div className="font-bold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 p-1.5 rounded mb-2 dia17-card-title">
               2. IVA definitivo (Art. 5-D LIVA)
             </div>
             <div className="space-y-1 tabular-nums">
-              <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                <span>Actos gravados cobrados al 16%</span>
-                <span className="font-mono">{formatCurrency(fiscalData.ivaDefinitivo.actosGravadosCobrado16)}</span>
+              <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                <span className="min-w-0">Actos gravados cobrados al 16%</span>
+                <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.ivaDefinitivo.actosGravadosCobrado16)}</span>
               </div>
-              <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                <span>IVA trasladado cobrado</span>
-                <span className="font-mono">{formatCurrency(fiscalData.ivaDefinitivo.ivaTrasladadoCobrado)}</span>
+              <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                <span className="min-w-0">IVA trasladado cobrado</span>
+                <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.ivaDefinitivo.ivaTrasladadoCobrado)}</span>
               </div>
-              <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                <span>(−) IVA acreditable pagado</span>
-                <span className="font-mono">-{formatCurrency(fiscalData.ivaDefinitivo.ivaAcreditablePagado)}</span>
+              <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                <span className="min-w-0">(−) IVA acreditable pagado</span>
+                <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.ivaDefinitivo.ivaAcreditablePagado)}</span>
               </div>
-              <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                <span>(−) IVA retenido acreditable (por clientes)</span>
-                <span className="font-mono">-{formatCurrency(ivaRetAcred)}</span>
+              <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                <span className="min-w-0">(−) IVA retenido acreditable (por clientes)</span>
+                <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(ivaRetAcred)}</span>
               </div>
-              <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                <span>(−) Saldo a favor de periodos anteriores</span>
-                <span className="font-mono">-{formatCurrency(fiscalData.ivaDefinitivo.saldoFavorIvaAcreditable)}</span>
+              <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                <span className="min-w-0">(−) Saldo a favor de periodos anteriores</span>
+                <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.ivaDefinitivo.saldoFavorIvaAcreditable)}</span>
               </div>
             </div>
-            <div className="mt-2 pt-1.5 border-t-2 border-slate-800 font-bold flex justify-between text-slate-900 bg-slate-50 p-1.5 rounded">
-              <span>(=) IVA a cargo</span>
-              <span className="font-mono text-blue-900 font-extrabold">
+            <div className="mt-2 pt-1.5 border-t-2 border-slate-800 font-bold flex justify-between gap-3 text-slate-900 bg-slate-50 p-1.5 rounded min-w-0">
+              <span className="min-w-0">(=) IVA a cargo</span>
+              <span className="font-mono tabular-nums text-blue-900 font-extrabold whitespace-nowrap shrink-0">
                 {formatCurrency(fiscalData.ivaDefinitivo.ivaNetoAPagar)}
               </span>
             </div>
@@ -224,37 +224,37 @@ export function DeliverableDia17Doc({
             )}
           </div>
 
-          <div className="border border-slate-200 rounded-lg p-3.5 bg-white dia17-card">
+          <div className="border border-slate-200 rounded-lg p-3.5 bg-white dia17-card min-w-0">
             <div className="font-bold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 p-1.5 rounded mb-2 dia17-card-title">
               3. Retenciones por enterar (Desglose SAT)
             </div>
             <div className="space-y-1 tabular-nums">
               {retDesglose.length > 0 ? (
                 retDesglose.map((r) => (
-                  <div key={`${r.code}-${r.tipo}`} className="flex justify-between gap-3 text-slate-700 dia17-row">
-                    <span>
-                      <span className="font-mono text-[10px] text-slate-500 mr-1">{r.code}</span>
+                  <div key={`${r.code}-${r.tipo}`} className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                    <span className="min-w-0">
+                      <span className="font-mono text-[10px] text-slate-500 mr-1 whitespace-nowrap">{r.code}</span>
                       {r.name}
                     </span>
-                    <span className="font-mono">{formatCurrency(r.amount)}</span>
+                    <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(r.amount)}</span>
                   </div>
                 ))
               ) : (
                 <>
-                  <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                    <span>ISR retenido por enterar</span>
-                    <span className="font-mono">{formatCurrency(fiscalData.resumenLineaCapturaSat.retencionesIsrPorEnterar)}</span>
+                  <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                    <span className="min-w-0">ISR retenido por enterar</span>
+                    <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.resumenLineaCapturaSat.retencionesIsrPorEnterar)}</span>
                   </div>
-                  <div className="flex justify-between gap-3 text-slate-700 dia17-row">
-                    <span>IVA retenido (Art. 1-A LIVA)</span>
-                    <span className="font-mono">{formatCurrency(fiscalData.resumenLineaCapturaSat.retencionesIvaPorEnterar)}</span>
+                  <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                    <span className="min-w-0">IVA retenido (Art. 1-A LIVA)</span>
+                    <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.resumenLineaCapturaSat.retencionesIvaPorEnterar)}</span>
                   </div>
                 </>
               )}
             </div>
-            <div className="mt-2 pt-1.5 border-t-2 border-slate-800 font-bold flex justify-between text-slate-900 bg-slate-50 p-1.5 rounded">
-              <span>(=) Total retenciones</span>
-              <span className="font-mono text-blue-900 font-extrabold">{formatCurrency(totalRetenciones)}</span>
+            <div className="mt-2 pt-1.5 border-t-2 border-slate-800 font-bold flex justify-between gap-3 text-slate-900 bg-slate-50 p-1.5 rounded min-w-0">
+              <span className="min-w-0">(=) Total retenciones</span>
+              <span className="font-mono tabular-nums text-blue-900 font-extrabold whitespace-nowrap shrink-0">{formatCurrency(totalRetenciones)}</span>
             </div>
           </div>
         </div>

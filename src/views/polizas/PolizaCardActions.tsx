@@ -2,13 +2,12 @@ import {
   Check,
   Copy,
   CopyPlus,
-  Loader2,
   Pencil,
   Printer,
   RotateCcw,
   Trash2
 } from 'lucide-react';
-import { InlineConfirm } from '../../components/ui';
+import { Button, IconButton, InlineConfirm } from '../../components/ui';
 import type { Poliza } from '../../shared/types';
 
 interface PolizaCardActionsProps {
@@ -64,40 +63,44 @@ export function PolizaCardActions({
   return (
     <div className="flex flex-wrap items-center gap-1.5 no-print">
       {onPrintPoliza && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => onPrintPoliza(pol)}
           title="Imprimir / Exportar póliza en PDF formal"
           aria-label={`Imprimir PDF de póliza ${pol.tipo} #${pol.folio}`}
-          className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition cursor-pointer"
+          leftIcon={<Printer className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />}
+          className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0"
         >
-          <Printer className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
           <span className="hidden sm:inline">PDF</span>
-        </button>
+        </Button>
       )}
 
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         onClick={() => onCopyPoliza(pol)}
         title="Copiar asiento contable al portapapeles (texto formal con sumas iguales)"
         aria-label={`Copiar asiento de póliza ${pol.tipo} #${pol.folio}`}
-        className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition cursor-pointer"
+        leftIcon={
+          copiedPolizaId === pol.id ? (
+            <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+          ) : (
+            <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+          )
+        }
+        className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0"
       >
         {copiedPolizaId === pol.id ? (
-          <>
-            <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-            <span className="text-emerald-700 font-semibold">Copiado</span>
-          </>
+          <span className="text-emerald-700 font-semibold">Copiado</span>
         ) : (
-          <>
-            <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-            <span className="hidden sm:inline">Copiar Asiento</span>
-          </>
+          <span className="hidden sm:inline">Copiar Asiento</span>
         )}
-      </button>
+      </Button>
 
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         disabled={isWriteBlocked}
         onClick={() => onDuplicate(pol)}
         title={
@@ -108,15 +111,13 @@ export function PolizaCardActions({
             : 'Duplicar esta póliza como plantilla para un nuevo registro'
         }
         aria-label={`Duplicar póliza ${pol.tipo} #${pol.folio}`}
-        className={`min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
-          isWriteBlocked
-            ? 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
-            : 'text-blue-800 bg-blue-50 border border-blue-200 hover:bg-blue-100 cursor-pointer'
+        leftIcon={<CopyPlus className="w-3.5 h-3.5" aria-hidden="true" />}
+        className={`min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 ${
+          isWriteBlocked ? '' : 'text-blue-800! bg-blue-50! border-blue-200! hover:bg-blue-100!'
         }`}
       >
-        <CopyPlus className="w-3.5 h-3.5" aria-hidden="true" />
         <span className="hidden sm:inline">Duplicar</span>
-      </button>
+      </Button>
 
       {canReverse && (
         confirmReverseId === pol.id ? (
@@ -132,10 +133,11 @@ export function PolizaCardActions({
             onCancel={() => onCancelReverse?.()}
           />
         ) : (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={isReversing}
             disabled={isWriteBlocked || isReversing}
-            aria-busy={isReversing}
             onClick={() => {
               if (isWriteBlocked) return;
               if (onRequestReverse) onRequestReverse(pol.id);
@@ -149,24 +151,19 @@ export function PolizaCardActions({
                 : 'Generar Póliza Inversa (Reversión)'
             }
             aria-label={`Generar Póliza Inversa (Reversión) de ${pol.tipo} #${pol.folio}`}
-            className={`min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
-              isWriteBlocked || isReversing
-                ? 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
-                : 'text-amber-900 bg-amber-50 border border-amber-200 hover:bg-amber-100 cursor-pointer'
+            leftIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
+            className={`min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 ${
+              isWriteBlocked || isReversing ? '' : 'text-amber-900! bg-amber-50! border-amber-200! hover:bg-amber-100!'
             }`}
           >
-            {isReversing ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            )}
             <span className="hidden sm:inline">{isReversing ? 'Revirtiendo...' : 'Revertir'}</span>
-          </button>
+          </Button>
         )
       )}
 
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         disabled={isWriteBlocked}
         onClick={() => onEdit(pol)}
         title={
@@ -177,15 +174,11 @@ export function PolizaCardActions({
             : 'Editar póliza'
         }
         aria-label={`Editar póliza ${pol.tipo} #${pol.folio}`}
-        className={`min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
-          isWriteBlocked
-            ? 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
-            : 'text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer'
-        }`}
+        leftIcon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
+        className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0"
       >
-        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
         <span>Editar</span>
-      </button>
+      </Button>
 
       {confirmDeleteId === pol.id ? (
         <InlineConfirm
@@ -198,8 +191,9 @@ export function PolizaCardActions({
           onCancel={onCancelDelete}
         />
       ) : (
-        <button
-          type="button"
+        <IconButton
+          size="sm"
+          variant="ghost"
           disabled={isWriteBlocked}
           onClick={() => {
             if (!isWriteBlocked) onRequestDelete(pol.id);
@@ -211,15 +205,10 @@ export function PolizaCardActions({
               ? 'Periodo bloqueado ante el SAT'
               : 'Eliminar póliza'
           }
-          aria-label={`Eliminar póliza ${pol.tipo} #${pol.folio}`}
-          className={`min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-1.5 rounded-lg transition ${
-            isWriteBlocked
-              ? 'opacity-40 cursor-not-allowed text-slate-400'
-              : 'text-slate-500 hover:text-red-700 hover:bg-red-50 cursor-pointer'
-          }`}
-        >
-          <Trash2 className="w-4 h-4" aria-hidden="true" />
-        </button>
+          ariaLabel={`Eliminar póliza ${pol.tipo} #${pol.folio}`}
+          className="text-slate-500 hover:text-red-700 hover:bg-red-50"
+          icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+        />
       )}
     </div>
   );

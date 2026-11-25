@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
+import { INPUT_SM_CLASS, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { Account, BusinessSegment, CfdiDocument } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
@@ -101,7 +102,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
           <div className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-500 font-mono">
             <span>
               Saldo:{' '}
-              <strong className="text-slate-800">
+              <strong className="text-slate-800 tabular-nums">
                 {formatCurrency(
                   'finalBalance' in currentAcc && typeof currentAcc.finalBalance === 'number'
                     ? currentAcc.finalBalance
@@ -174,7 +175,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
               prev.map((item, i) => (i === idx ? { ...item, referencia: val } : item))
             );
           }}
-          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-blue-600 focus:outline-none"
+          className={`${INPUT_SM_CLASS} font-mono`}
         />
       </td>
 
@@ -221,10 +222,11 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
               prev.map((item, i) => (i === idx ? { ...item, concepto: val } : item))
             );
           }}
-          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-blue-600 focus:outline-none"
+          className={INPUT_SM_CLASS}
         />
         {cfdiUuids.length > 0 && (
-          <select
+          <Select
+            size="sm"
             aria-label={`UUID CFDI partida ${idx + 1}`}
             value={mov.cfdiUuid ?? ''}
             onChange={(e) => {
@@ -233,7 +235,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
                 prev.map((item, i) => (i === idx ? { ...item, cfdiUuid: val } : item))
               );
             }}
-            className="w-full px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-[10px] font-mono text-slate-600"
+            className="py-1! bg-slate-50! border-slate-200! text-[10px]! font-mono text-slate-600"
           >
             <option value="">UUID: Predeterminado cabecera</option>
             {cfdiUuids.map((u) => {
@@ -252,10 +254,11 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
                 </option>
               );
             })}
-          </select>
+          </Select>
         )}
         {businessSegments.length > 0 && (
-          <select
+          <Select
+            size="sm"
             aria-label={`Segmento de negocio partida ${idx + 1}`}
             value={mov.businessSegmentId ?? ''}
             onChange={(e) => {
@@ -264,7 +267,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
                 prev.map((item, i) => (i === idx ? { ...item, businessSegmentId: val } : item))
               );
             }}
-            className="w-full px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-[10px] text-slate-700"
+            className="py-1! bg-slate-50! border-slate-200! text-[10px]! text-slate-700"
           >
             <option value="">Segmento: Sin asignar</option>
             {businessSegments.filter((s) => s.isActive || s.id === mov.businessSegmentId).map((s) => (
@@ -272,7 +275,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
                 {s.code} — {s.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </td>
 

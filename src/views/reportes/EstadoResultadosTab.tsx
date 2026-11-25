@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, Download, Loader2, TrendingUp } from 'lucide-react';
-import { Button, Select, StatusBadge } from '../../components/ui';
+import { Download, Loader2, TrendingUp } from 'lucide-react';
+import { AlertBanner, Button, Select, StatusBadge } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
@@ -21,8 +21,8 @@ interface EstadoResultadosTabProps {
 const fmtPct = (amount: number, base: number) =>
   !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
 
-const fmtMomPct = (cur: number, prev: number, period?: number) => {
-  if (period === 13) return 'N/A — Cierre';
+const fmtVarPct = (cur: number, prev: number, period?: number) => {
+  if (period === 13) return '—';
   return Math.abs(prev) < 0.01 ? 'N/A' : `${cur >= prev ? '+' : ''}${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
 };
 
@@ -129,8 +129,13 @@ export function EstadoResultadosTab({
             <span className="flex items-center gap-2 font-mono tabular-nums whitespace-nowrap shrink-0 text-[11px]">
               <span className={`w-22 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-600'}`}>{formatCurrency(mesVal)}</span>
               <span className="w-12 text-right text-slate-500">{fmtPct(mesVal, mesSales)}</span>
-              <span className="w-22 text-right text-slate-500">{formatCurrency(prevMesVal)}</span>
-              <span className={`w-13 text-right ${effectivePeriod === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal, effectivePeriod)}</span>
+              <span className="w-22 text-right">{formatCurrency(prevMesVal)}</span>
+              <span
+                className={`w-14 text-right ${effectivePeriod === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+                title={effectivePeriod === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
+              >
+                {fmtVarPct(mesVal, prevMesVal, effectivePeriod)}
+              </span>
               <span className={`w-24 text-right ${ytdVal < 0 ? 'text-red-700' : ''}`}>{formatCurrency(ytdVal)}</span>
               <span className="w-12 text-right text-slate-600">{fmtPct(ytdVal, er.totalIngresos)}</span>
             </span>
@@ -150,7 +155,12 @@ export function EstadoResultadosTab({
         <span className={`w-22 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-700'}`}>{formatCurrency(mesVal)}</span>
         <span className="w-12 text-right text-slate-500">{fmtPct(mesVal, mesSales)}</span>
         <span className="w-22 text-right text-slate-500">{formatCurrency(prevMesVal)}</span>
-        <span className={`w-13 text-right ${effectivePeriod === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal, effectivePeriod)}</span>
+        <span
+          className={`w-14 text-right ${effectivePeriod === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+          title={effectivePeriod === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
+        >
+          {fmtVarPct(mesVal, prevMesVal, effectivePeriod)}
+        </span>
         <span className={`w-24 text-right ${ytdVal < 0 ? 'text-red-700' : 'text-slate-900'}`}>{formatCurrency(ytdVal)}</span>
         <span className={`w-12 text-right ${ytdVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtPct(ytdVal, er.totalIngresos)}</span>
       </span>
@@ -174,14 +184,18 @@ export function EstadoResultadosTab({
           </div>
           <div className="text-xs text-slate-600">{periodLabel} • Cifras expresadas en Pesos Mexicanos (MXN)</div>
         </div>
-        <div className="flex flex-col items-end gap-2 shrink-0 no-print">
+        <div className="flex flex-col items-start sm:items-end gap-2 shrink-0 no-print w-full sm:w-auto">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-6 h-6 text-blue-700 hidden sm:block" aria-hidden="true" />
-            <StatusBadge tone="emerald" shape="tag">NIF B-3 Mes, MoM + Acum.</StatusBadge>
+            <span title="Variación Mensual % y Acumulado del Ejercicio">
+              <StatusBadge tone="emerald" shape="tag">
+                NIF B-3 Mes, Var. Mensual + Acum.
+              </StatusBadge>
+            </span>
           </div>
           {segments.length > 0 && (
-            <div className="flex items-center gap-2">
-              <div className="w-56">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
+              <div className="w-full sm:w-56">
                 <Select
                   size="sm"
                   aria-label="Filtrar por segmento de negocio"
@@ -200,6 +214,13 @@ export function EstadoResultadosTab({
                 variant="export"
                 size="sm"
                 disabled={isWaitingSegment || (Boolean(selectedSegmentId) && isSegmentError)}
+                title={
+                  isWaitingSegment
+                    ? 'Cargando Estado de Resultados del segmento...'
+                    : Boolean(selectedSegmentId) && isSegmentError
+                      ? 'Corrige o cambia el segmento con error antes de exportar'
+                      : undefined
+                }
                 leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
                 onClick={() => {
                   const exportData: FinancialStatementsResponse = segmentReports ?? {
@@ -227,10 +248,9 @@ export function EstadoResultadosTab({
       </div>
 
       {selectedSegmentId && isSegmentError ? (
-        <div role="alert" className="p-6 rounded-xl border border-red-200 bg-red-50 text-red-800 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{segmentError instanceof Error ? segmentError.message : 'No se pudo cargar el Estado de Resultados del segmento.'}</span>
-        </div>
+        <AlertBanner tone="danger" liveMode="alert">
+          {segmentError instanceof Error ? segmentError.message : 'No se pudo cargar el Estado de Resultados del segmento.'}
+        </AlertBanner>
       ) : isWaitingSegment ? (
         <div role="status" aria-live="polite" aria-busy="true" className="p-8 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs flex items-center justify-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
@@ -245,7 +265,7 @@ export function EstadoResultadosTab({
               <span className="w-22 text-right">Del Mes</span>
               <span className="w-12 text-right">% Mes</span>
               <span className="w-22 text-right">Mes Ant.</span>
-              <span className="w-13 text-right">MoM %</span>
+              <span className="w-14 text-right" title="Variación Mensual (%)">Var. %</span>
               <span className="w-24 text-right">Acum. Ejerc.</span>
               <span className="w-12 text-right">% Acum.</span>
             </span>
@@ -293,7 +313,7 @@ export function EstadoResultadosTab({
             <div>
               <div className="text-sm font-bold">{isLoss ? '(=) Pérdida Neta del Ejercicio' : '(=) Utilidad Neta del Ejercicio'}</div>
               <div className="text-xs text-slate-300">
-                Del Mes: <strong className="font-mono tabular-nums text-cyan-300">{formatCurrency(p?.utilidadNeta ?? 0)}</strong> ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: <strong className="font-mono tabular-nums text-slate-200">{formatCurrency(pm?.utilidadNeta ?? 0)}</strong> ({fmtMomPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, effectivePeriod)}) • Margen Acum.: <strong className={`${isLoss ? 'text-red-300' : 'text-emerald-300'} font-mono tabular-nums`}>{fmtPct(er.utilidadNeta, er.totalIngresos)}</strong>
+                Del Mes: <strong className="font-mono tabular-nums text-cyan-300">{formatCurrency(p?.utilidadNeta ?? 0)}</strong> ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: <strong className="font-mono tabular-nums text-slate-200">{formatCurrency(pm?.utilidadNeta ?? 0)}</strong> (<span title="Variación Mensual %">{fmtVarPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, effectivePeriod)}</span>) • Margen Acum.: <strong className={`${isLoss ? 'text-red-300' : 'text-emerald-300'} font-mono tabular-nums`}>{fmtPct(er.utilidadNeta, er.totalIngresos)}</strong>
               </div>
             </div>
             <div className={`text-xl font-bold font-mono tabular-nums whitespace-nowrap ${isLoss ? 'text-red-400' : 'text-emerald-400'}`}>

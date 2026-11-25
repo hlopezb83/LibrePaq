@@ -1,4 +1,4 @@
-import { Input, Select } from '../../components/ui';
+import { Input, SegmentedControl, Select } from '../../components/ui';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { PolizaPeriodScope } from './filterPolizas';
 
@@ -43,31 +43,19 @@ export function PolizasAdvancedFilterRow({
   return (
     <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
       {setPeriodScope && (
-        <div
-          className="erp-tab-scroller flex items-center gap-1.5 md:flex-wrap"
-          role="group"
-          aria-label="Rango de periodos"
-        >
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-bold text-slate-600 shrink-0">Periodo:</span>
-          {[
-            { id: 'CURRENT' as const, label: `Mes Actual (P${String(currentPeriod ?? 1).padStart(2, '0')})` },
-            { id: 'YTD' as const, label: `Ene–P${String(currentPeriod ?? 12).padStart(2, '0')}` },
-            { id: 'RANGE' as const, label: 'Rango' }
-          ].map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              aria-pressed={periodScope === opt.id}
-              onClick={() => setPeriodScope(opt.id)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                periodScope === opt.id
-                  ? 'bg-blue-700 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+          <SegmentedControl
+            ariaLabel="Rango de periodos"
+            size="sm"
+            value={periodScope}
+            onChange={setPeriodScope}
+            options={[
+              { id: 'CURRENT', label: `Mes Actual (P${String(currentPeriod ?? 1).padStart(2, '0')})` },
+              { id: 'YTD', label: `Ene–P${String(currentPeriod ?? 12).padStart(2, '0')}` },
+              { id: 'RANGE', label: 'Rango' }
+            ]}
+          />
           {periodScope === 'RANGE' && setPeriodFrom && setPeriodTo && (
             <div className="inline-flex flex-wrap items-center gap-1.5 ml-1">
               <label htmlFor="polizas-period-from" className="visually-hidden">
@@ -140,6 +128,7 @@ export function PolizasAdvancedFilterRow({
                 min="0"
                 step="0.01"
                 value={minAmount}
+                onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => setMinAmount(e.target.value)}
                 placeholder="Mínimo"
                 className={`w-24! font-mono tabular-nums text-[11px] ${
@@ -164,6 +153,7 @@ export function PolizasAdvancedFilterRow({
                 min="0"
                 step="0.01"
                 value={maxAmount}
+                onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => setMaxAmount(e.target.value)}
                 placeholder="Máximo"
                 className={`w-24! font-mono tabular-nums text-[11px] ${

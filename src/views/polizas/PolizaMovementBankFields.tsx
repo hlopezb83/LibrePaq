@@ -1,5 +1,6 @@
 import React from 'react';
 import { Landmark } from 'lucide-react';
+import { INPUT_SM_CLASS } from '../../components/ui';
 import type { DraftMovement } from './poliza-editor.types';
 
 interface PolizaMovementBankFieldsProps {
@@ -52,14 +53,14 @@ export function PolizaMovementBankFields({
       </button>
 
       {isExpanded && (
-        <div className="mt-1.5 p-2 rounded-lg border border-blue-200 bg-blue-50/40 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px]">
+        <div className="mt-1.5 p-2 rounded-lg border border-blue-200 bg-blue-50/40 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[10px]">
           <label className="block">
-            <span className="text-slate-600 font-semibold block">Método SAT</span>
+            <span className="text-slate-600 font-semibold block mb-0.5">Método SAT</span>
             <select
               aria-label={`Método pago SAT partida ${idx + 1}`}
               value={mov.paymentMethodSat ?? ''}
               onChange={(e) => updateField('paymentMethodSat', e.target.value)}
-              className="w-full px-1.5 py-1 rounded border border-slate-300 bg-white text-[10px]"
+              className={`${INPUT_SM_CLASS} px-2! py-1! text-[11px]!`}
             >
               <option value="">Auto</option>
               <option value="03">03 - Transferencia</option>
@@ -71,7 +72,7 @@ export function PolizaMovementBankFields({
           </label>
 
           <label className="block">
-            <span className="text-slate-600 font-semibold block">Banco Ori (3 díg.)</span>
+            <span className="text-slate-600 font-semibold block mb-0.5">Banco Ori (3 díg.)</span>
             <input
               type="text"
               maxLength={3}
@@ -79,12 +80,12 @@ export function PolizaMovementBankFields({
               placeholder="Ej. 012"
               value={mov.bankCodeOri ?? ''}
               onChange={(e) => updateField('bankCodeOri', e.target.value)}
-              className="w-full px-1.5 py-1 rounded border border-slate-300 bg-white font-mono"
+              className={`${INPUT_SM_CLASS} px-2! py-1! text-[11px]! font-mono`}
             />
           </label>
 
           <label className="block">
-            <span className="text-slate-600 font-semibold block">Cuenta / CLABE Ori</span>
+            <span className="text-slate-600 font-semibold block mb-0.5">Cuenta / CLABE Ori</span>
             <input
               type="text"
               maxLength={50}
@@ -92,12 +93,12 @@ export function PolizaMovementBankFields({
               placeholder="Cuenta origen"
               value={mov.accountOri ?? ''}
               onChange={(e) => updateField('accountOri', e.target.value)}
-              className="w-full px-1.5 py-1 rounded border border-slate-300 bg-white font-mono"
+              className={`${INPUT_SM_CLASS} px-2! py-1! text-[11px]! font-mono`}
             />
           </label>
 
           <label className="block">
-            <span className="text-slate-600 font-semibold block">Banco Dest (3 díg.)</span>
+            <span className="text-slate-600 font-semibold block mb-0.5">Banco Dest (3 díg.)</span>
             <input
               type="text"
               maxLength={3}
@@ -105,12 +106,12 @@ export function PolizaMovementBankFields({
               placeholder="Ej. 014"
               value={mov.bankCodeDest ?? ''}
               onChange={(e) => updateField('bankCodeDest', e.target.value)}
-              className="w-full px-1.5 py-1 rounded border border-slate-300 bg-white font-mono"
+              className={`${INPUT_SM_CLASS} px-2! py-1! text-[11px]! font-mono`}
             />
           </label>
 
           <label className="block">
-            <span className="text-slate-600 font-semibold block">Cuenta / CLABE Dest</span>
+            <span className="text-slate-600 font-semibold block mb-0.5">Cuenta / CLABE Dest</span>
             <input
               type="text"
               maxLength={50}
@@ -118,12 +119,12 @@ export function PolizaMovementBankFields({
               placeholder="Cuenta destino"
               value={mov.accountDest ?? ''}
               onChange={(e) => updateField('accountDest', e.target.value)}
-              className="w-full px-1.5 py-1 rounded border border-slate-300 bg-white font-mono"
+              className={`${INPUT_SM_CLASS} px-2! py-1! text-[11px]! font-mono`}
             />
           </label>
 
           <label className="block">
-            <span className="text-slate-600 font-semibold block">Beneficiario</span>
+            <span className="text-slate-600 font-semibold block mb-0.5">Beneficiario</span>
             <input
               type="text"
               maxLength={120}
@@ -131,12 +132,12 @@ export function PolizaMovementBankFields({
               placeholder="Nombre o Razón Social"
               value={mov.beneficiaryName ?? ''}
               onChange={(e) => updateField('beneficiaryName', e.target.value)}
-              className="w-full px-1.5 py-1 rounded border border-slate-300 bg-white"
+              className={`${INPUT_SM_CLASS} px-2! py-1! text-[11px]!`}
             />
           </label>
 
           <label className="block">
-            <span className="text-slate-600 font-semibold block">RFC Beneficiario</span>
+            <span className="text-slate-600 font-semibold block mb-0.5">RFC Beneficiario</span>
             <input
               type="text"
               maxLength={13}
@@ -144,12 +145,12 @@ export function PolizaMovementBankFields({
               placeholder="XAXX010101000"
               value={mov.beneficiaryRfc ?? ''}
               onChange={(e) => updateField('beneficiaryRfc', e.target.value.toUpperCase())}
-              className="w-full px-1.5 py-1 rounded border border-slate-300 bg-white font-mono uppercase"
+              className={`${INPUT_SM_CLASS} px-2! py-1! text-[11px]! font-mono uppercase`}
             />
           </label>
 
           <label className="block">
-            <span className="text-slate-600 font-semibold block">Núm. Cheque</span>
+            <span className="text-slate-600 font-semibold block mb-0.5">Núm. Cheque</span>
             <input
               type="text"
               maxLength={20}
@@ -157,7 +158,7 @@ export function PolizaMovementBankFields({
               placeholder="Ej. CH-0042"
               value={mov.chequeNum ?? ''}
               onChange={(e) => updateField('chequeNum', e.target.value)}
-              className="w-full px-1.5 py-1 rounded border border-slate-300 bg-white font-mono"
+              className={`${INPUT_SM_CLASS} px-2! py-1! text-[11px]! font-mono`}
             />
           </label>
         </div>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, BookText, Download, FileSpreadsheet, Loader2, Printer, RefreshCw } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
-import { Button, EmptyState, FormField, LABEL_CLASS, Select, TabBar, type TabBarItem } from '../../components/ui';
+import { Button, ClearFiltersButton, EmptyState, FormField, Input, LABEL_CLASS, Select, TabBar, type TabBarItem } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
@@ -206,13 +206,7 @@ export function AuxiliaresDiarioTab({
               disabled={isLoading || !hasContent}
               title={!hasContent ? emptyExportTitle : 'Exportar reporte a Excel (.xlsx)'}
               onClick={() => void handleExportXlsx()}
-              leftIcon={
-                isExporting ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                )
-              }
+              leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
             >
               Excel (.XLSX)
             </Button>
@@ -229,9 +223,9 @@ export function AuxiliaresDiarioTab({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-200 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-200 items-end">
           <FormField label="Periodo Desde" htmlFor="aux-period-from">
-            <Select id="aux-period-from" size="sm" value={periodFrom} onChange={(e) => setPeriodFrom(Number(e.target.value))} className="font-mono">
+            <Select id="aux-period-from" size="sm" value={periodFrom} onChange={(e) => setPeriodFrom(Number(e.target.value))} className="font-mono tabular-nums">
               {MESES_SAT.map((m) => (
                 <option key={m.periodo} value={m.periodo}>P{String(m.periodo).padStart(2, '0')} - {m.nombre}</option>
               ))}
@@ -239,7 +233,7 @@ export function AuxiliaresDiarioTab({
           </FormField>
 
           <FormField label="Periodo Hasta" htmlFor="aux-period-to">
-            <Select id="aux-period-to" size="sm" value={periodTo} onChange={(e) => setPeriodTo(Number(e.target.value))} className="font-mono">
+            <Select id="aux-period-to" size="sm" value={periodTo} onChange={(e) => setPeriodTo(Number(e.target.value))} className="font-mono tabular-nums">
               {MESES_SAT.map((m) => (
                 <option key={m.periodo} value={m.periodo}>P{String(m.periodo).padStart(2, '0')} - {m.nombre}</option>
               ))}
@@ -247,14 +241,28 @@ export function AuxiliaresDiarioTab({
           </FormField>
 
           <FormField label="Fecha Desde (Opcional)" htmlFor="aux-date-from">
-            <input id="aux-date-from" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono text-slate-900" />
+            <Input
+              id="aux-date-from"
+              size="sm"
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="font-mono tabular-nums"
+            />
           </FormField>
 
           <FormField label="Fecha Hasta (Opcional)" htmlFor="aux-date-to">
             <div className="flex items-center gap-1.5">
-              <input id="aux-date-to" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono text-slate-900" />
+              <Input
+                id="aux-date-to"
+                size="sm"
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="font-mono tabular-nums"
+              />
               {(dateFrom || dateTo) && (
-                <button type="button" onClick={() => { setDateFrom(''); setDateTo(''); }} className="text-[11px] font-semibold text-blue-700 hover:underline whitespace-nowrap cursor-pointer">Limpiar</button>
+                <ClearFiltersButton label="Limpiar" onClick={() => { setDateFrom(''); setDateTo(''); }} />
               )}
             </div>
           </FormField>
@@ -281,7 +289,7 @@ export function AuxiliaresDiarioTab({
                   placeholder="Buscar cuenta final..."
                 />
               </div>
-              <label htmlFor="aux-only-activity" className="flex items-center gap-2 pb-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+              <label htmlFor="aux-only-activity" className="sm:col-span-2 flex items-center gap-2 pb-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
                 <input id="aux-only-activity" type="checkbox" checked={onlyWithActivity} onChange={(e) => setOnlyWithActivity(e.target.checked)} className="rounded border-slate-300 text-blue-700" />
                 <span>Solo cuentas con saldo o movimiento</span>
               </label>

@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, ShieldAlert } from 'lucide-react';
-import { Button, ClearFiltersButton, SearchInput, StatusBadge } from '../../components/ui';
+import { Button, ClearFiltersButton, SearchInput, SegmentedControl, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 
 export type BalanzaLevelScope = 'ALL' | 'MAYOR' | 'SUBCUENTAS' | 'AFECTABLES';
@@ -76,7 +76,7 @@ export function BalanzaToolbar({
           clearLabel="Limpiar búsqueda en balanza"
           containerClassName="w-full sm:w-64 no-print"
         />
-        <span aria-live="polite" className="text-[11px] font-mono text-slate-600 no-print whitespace-nowrap">
+        <span aria-live="polite" className="text-[11px] font-mono tabular-nums text-slate-600 no-print whitespace-nowrap">
           Mostrando {filteredCount} de {totalCount} cuentas
         </span>
         {activeFilterCount > 0 && (
@@ -85,27 +85,13 @@ export function BalanzaToolbar({
       </div>
 
       <div className="flex flex-wrap items-center gap-3 no-print max-w-full">
-        <div
-          className="inline-flex items-center rounded-xl bg-slate-200/70 p-0.5 border border-slate-300 text-xs shadow-2xs erp-tab-scroller max-w-full"
-          role="group"
-          aria-label="Filtrar por nivel contable"
-        >
-          {LEVEL_OPTIONS.map((lvl) => (
-            <button
-              key={lvl.id}
-              type="button"
-              aria-pressed={levelScope === lvl.id}
-              onClick={() => onLevelScopeChange(lvl.id)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
-                levelScope === lvl.id
-                  ? 'bg-white text-blue-900 shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {lvl.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          ariaLabel="Filtrar por nivel contable"
+          size="sm"
+          value={levelScope}
+          onChange={onLevelScopeChange}
+          options={LEVEL_OPTIONS}
+        />
 
         <label
           htmlFor="balanza-hide-zero"
