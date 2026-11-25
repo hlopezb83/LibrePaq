@@ -95,14 +95,6 @@ export function CfdiContabilizarModal({
     ? [selectedCfdi.serie, selectedCfdi.folio].filter(Boolean).join('-') || 'S/F'
     : 'S/F';
 
-  const handleClose = () => {
-    if (dialogRef.current?.open) {
-      dialogRef.current.close();
-    } else {
-      onClose();
-    }
-  };
-
   const opLabel = !selectedCfdi
     ? 'Cuenta de Operación'
     : selectedCfdi.tipoComprobante === 'P'
@@ -125,7 +117,7 @@ export function CfdiContabilizarModal({
     <ModalShell
       dialogRef={dialogRef}
       isOpen={Boolean(selectedCfdi)}
-      onClose={handleClose}
+      onClose={onClose}
       maxWidth="3xl"
       titleId="modal-contabilizar-title"
       icon={<Sparkles className="w-5 h-5" aria-hidden="true" />}
@@ -144,7 +136,7 @@ export function CfdiContabilizarModal({
       footer={
         selectedCfdi ? (
           <>
-            <Button variant="secondary" size="md" onClick={handleClose}>
+            <Button variant="secondary" size="md" onClick={onClose}>
               Cancelar
             </Button>
             <Button

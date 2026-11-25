@@ -8,6 +8,7 @@ import { SatGroupCodePicker } from './SatGroupCodePicker';
 
 export interface AccountEditorModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
+  isOpen: boolean;
   editingAccountId: string | null;
   editingIsAffectable?: boolean;
   isAffectable?: boolean;
@@ -41,7 +42,7 @@ export interface AccountEditorModalProps {
 }
 
 export function AccountEditorModal({
-  dialogRef, editingAccountId, editingIsAffectable = true, isAffectable = true, setIsAffectable,
+  dialogRef, isOpen, editingAccountId, editingIsAffectable = true, isAffectable = true, setIsAffectable,
   isJanLocked = false, activeCompany, currentYear, formError, parentCode, setParentCode,
   parentAccounts, accounts, code, setCode, name, setName,
   satGroupCode, setSatGroupCode, type, setType, nature, setNature,
@@ -91,7 +92,7 @@ export function AccountEditorModal({
   return (
     <ModalShell
       dialogRef={dialogRef}
-      isOpen={Boolean(editingAccountId || code)}
+      isOpen={isOpen}
       onClose={onClose}
       busy={isSaving}
       titleId="modal-account-title"
@@ -286,7 +287,7 @@ export function AccountEditorModal({
                   tone="amber"
                   shape="tag"
                   icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />}
-                  className="text-[9px]!"
+                  className="text-[11px]!"
                 >
                   {financialLockBadge}
                 </StatusBadge>
@@ -314,7 +315,7 @@ export function AccountEditorModal({
                   tone="amber"
                   shape="tag"
                   icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />}
-                  className="text-[9px]!"
+                  className="text-[11px]!"
                 >
                   Bloqueado
                 </StatusBadge>

@@ -1,5 +1,5 @@
 import { CheckCircle2, Copy, FileCheck, Receipt, Sparkles } from 'lucide-react';
-import { Button, IconButton, StatusBadge } from '../../../components/ui';
+import { Button, IconButton, SectionCard, StatusBadge } from '../../../components/ui';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { useToast } from '../../../context/ToastContext';
 
@@ -40,7 +40,7 @@ export function SatCelebrationSuccessCard({
   };
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-white border border-emerald-300 shadow-2xs space-y-3.5">
+    <SectionCard as="div" className="border-emerald-300!" bodyClassName="mt-0! space-y-3.5">
       {/* Encabezado de Éxito SAT */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5">
@@ -144,6 +144,6 @@ export function SatCelebrationSuccessCard({
           <span>Todas las facturas de este periodo ya cuentan con póliza contable asociada.</span>
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

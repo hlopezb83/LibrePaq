@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
-import { Button, EmptyState } from '../components/ui';
+import { Button, EmptyState, SectionCard } from '../components/ui';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import { useUIModal } from '../context/UIModalContext';
 import { AccountEditorModal } from './catalogo/AccountEditorModal';
@@ -56,6 +56,7 @@ export function CatalogoCuentasView() {
     confirmDeleteId,
     setConfirmDeleteId,
     deletingAccountId,
+    isEditorOpen,
     editingAccountId,
     editingIsAffectable,
     isAffectable,
@@ -160,7 +161,7 @@ export function CatalogoCuentasView() {
         onResetFilters={resetFilters}
       />
 
-      <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
+      <SectionCard className="p-0! overflow-hidden" bodyClassName="mt-0!">
         <CatalogoKeyboardShortcutsBar selectedAccount={selectedAccount} isWriteBlocked={isWriteBlocked} />
 
         {isError ? (
@@ -208,10 +209,11 @@ export function CatalogoCuentasView() {
             onResetFilters={resetFilters}
           />
         )}
-      </div>
+      </SectionCard>
 
       <AccountEditorModal
         dialogRef={dialogRef}
+        isOpen={isEditorOpen}
         editingAccountId={editingAccountId}
         editingIsAffectable={editingIsAffectable}
         isAffectable={isAffectable}

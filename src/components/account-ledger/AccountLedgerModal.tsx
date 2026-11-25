@@ -3,6 +3,7 @@ import { AlertTriangle, BookOpen, Download, Loader2, Printer, RefreshCw } from '
 import { MESES_SAT } from '../../shared/sat-constants';
 import {
   Button,
+  ClearFiltersButton,
   EmptyState,
   ModalShell,
   SearchInput,
@@ -69,6 +70,7 @@ export function AccountLedgerModal({
       dialogRef={dialogRef}
       isOpen={Boolean(accountId)}
       onClose={requestDialogClose}
+      busy={isExporting}
       usePortal
       maxWidth="5xl"
       titleId="ledger-modal-title"
@@ -139,6 +141,7 @@ export function AccountLedgerModal({
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
               <SearchInput
                 size="sm"
+                autoFocus
                 value={ledgerSearch}
                 onChange={setLedgerSearch}
                 containerClassName="flex-1 min-w-[180px] max-w-xs"
@@ -195,6 +198,15 @@ export function AccountLedgerModal({
                   { id: 'FULL_YEAR', label: 'Todo el año' }
                 ]}
               />
+
+              {(ledgerSearch.trim().length > 0 || effectiveFrom !== currentPeriod || effectiveTo !== currentPeriod) && (
+                <ClearFiltersButton
+                  onClick={() => {
+                    setLedgerSearch('');
+                    applyRangePreset('CURRENT');
+                  }}
+                />
+              )}
             </div>
 
             <div

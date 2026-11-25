@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, RefreshCw } from 'lucide-react';
-import { Button, EmptyState } from '../components/ui';
+import { Button, EmptyState, SectionCard } from '../components/ui';
 import { CfdiInvoicePreviewModal } from './cfdi/preview/CfdiInvoicePreviewModal';
 import { CfdiAlertsBanners } from './cfdi/CfdiAlertsBanners';
 import { CfdiBatchActionBar } from './cfdi/CfdiBatchActionBar';
@@ -32,7 +32,9 @@ export function AddCfdiView() {
     xmlModalRef, contabilizarModalRef, simModalRef, fileInputRef,
     tab, setTab, tipoFilter, setTipoFilter, metodoFilter, setMetodoFilter,
     statusSatFilter, setStatusSatFilter, formaPagoFilter, setFormaPagoFilter,
-    searchQuery, setSearchQuery, selectedCfdi,
+    searchQuery, setSearchQuery,
+    contabilizarCfdi, setContabilizarCfdi, xmlViewerCfdi, setXmlViewerCfdi,
+    isSimulatorOpen, setIsSimulatorOpen,
     operationAccountCode, setOperationAccountCode, counterAccountCode, setCounterAccountCode,
     selectedCfdiIds, setSelectedCfdiIds, previewInvoiceCfdi, setPreviewInvoiceCfdi,
     isDragging, setIsDragging, isUploadingFiles, uploadBatchProgress, isExportingZip, copiedUuid,
@@ -69,7 +71,7 @@ export function AddCfdiView() {
           fileInputRef.current?.click();
         } else if (key === 's' && !isReadOnlyClient) {
           e.preventDefault();
-          if (simModalRef.current && !simModalRef.current.open) simModalRef.current.showModal();
+          setIsSimulatorOpen(true);
         } else if (key === 'f') {
           e.preventDefault();
           document.getElementById('add-search')?.focus();
@@ -78,7 +80,7 @@ export function AddCfdiView() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [fileInputRef, simModalRef, isReadOnlyClient]);
+  }, [fileInputRef, isReadOnlyClient, setIsSimulatorOpen]);
 
   useEffect(() => {
     setDismissedCancelledIds(new Set());
@@ -166,11 +168,7 @@ export function AddCfdiView() {
         onExportZip={() => void handleExportZipSelected()}
         isExportingZip={isExportingZip}
         hasVisibleCfdis={filteredCfdis.length > 0}
-        onOpenSimulator={() => {
-          if (simModalRef.current && !simModalRef.current.open) {
-            simModalRef.current.showModal();
-          }
-        }}
+        onOpenSimulator={() => setIsSimulatorOpen(true)}
         activeCompany={activeCompany}
         activeCompanyId={activeCompanyId}
         currentYear={currentYear}
@@ -229,7 +227,7 @@ export function AddCfdiView() {
         onResetFilters={resetFilters}
       />
 
-      <div id="cfdi-table-wrapper" className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
+      <SectionCard id="cfdi-table-wrapper" className="p-0! overflow-hidden" bodyClassName="mt-0!">
         {isError ? (
           <div role="alert">
             <EmptyState
@@ -283,7 +281,7 @@ export function AddCfdiView() {
             onUploadXmlClick={() => fileInputRef.current?.click()}
           />
         )}
-      </div>
+      </SectionCard>
 
       <CfdiInvoicePreviewModal
         cfdi={previewInvoiceCfdi}
@@ -297,7 +295,7 @@ export function AddCfdiView() {
 
       <CfdiContabilizarModal
         dialogRef={contabilizarModalRef}
-        selectedCfdi={selectedCfdi}
+        selectedCfdi={contabilizarCfdi}
         operationAccountCode={operationAccountCode}
         setOperationAccountCode={setOperationAccountCode}
         counterAccountCode={counterAccountCode}
@@ -307,11 +305,11 @@ export function AddCfdiView() {
         isPending={autoPolizaMutation.isPending}
         isPeriodLocked={isPeriodLocked}
         isReadOnlyClient={isReadOnlyClient}
-        onClose={() => contabilizarModalRef.current?.close()}
+        onClose={() => setContabilizarCfdi(null)}
         onConfirm={(opts) => {
-          if (selectedCfdi) {
+          if (contabilizarCfdi) {
             autoPolizaMutation.mutate({
-              cfdiId: selectedCfdi.id,
+              cfdiId: contabilizarCfdi.id,
               operationAccountCode: operationAccountCode || undefined,
               counterAccountCode: counterAccountCode || undefined,
               deductiblePct: opts?.deductiblePct
@@ -322,20 +320,21 @@ export function AddCfdiView() {
 
       <CfdiXmlViewerModal
         dialogRef={xmlModalRef}
-        selectedCfdi={selectedCfdi}
+        selectedCfdi={xmlViewerCfdi}
         onDownloadXml={handleDownloadSelectedXml}
-        onClose={() => xmlModalRef.current?.close()}
+        onClose={() => setXmlViewerCfdi(null)}
       />
 
       <CfdiSimulatorModal
         dialogRef={simModalRef}
+        isOpen={isSimulatorOpen}
         activeCompany={activeCompany}
         activeCompanyId={activeCompanyId}
         currentYear={currentYear}
         currentPeriod={currentPeriod}
         onSubmit={handleSimulateSubmit}
         isPending={uploadXmlMutation.isPending}
-        onClose={() => simModalRef.current?.close()}
+        onClose={() => setIsSimulatorOpen(false)}
       />
     </div>
   );

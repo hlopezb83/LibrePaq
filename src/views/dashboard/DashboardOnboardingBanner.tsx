@@ -70,8 +70,8 @@ export function DashboardOnboardingBanner({
               </StatusBadge>
             )}
             {regimenFiscal && (
-              <StatusBadge tone="slate" className="hidden lg:inline-flex max-w-xs truncate">
-                {regimenFiscal}
+              <StatusBadge tone="slate" className="hidden lg:inline-flex max-w-xs">
+                <span className="truncate">{regimenFiscal}</span>
               </StatusBadge>
             )}
             <span className="text-[11px] text-slate-600 font-medium hidden sm:inline">

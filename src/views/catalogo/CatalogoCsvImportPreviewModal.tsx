@@ -44,25 +44,15 @@ export function CatalogoCsvImportPreviewModal({
     setConfirmUnbalanced(false);
   }, [preview]);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (preview) {
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [preview]);
-
-  if (!preview) return null;
-
   const isUnbalancedBalanza = Boolean(
-    preview.balanzaValidation && !preview.balanzaValidation.isBalanced
+    preview?.balanzaValidation && !preview.balanzaValidation.isBalanced
   );
-  const canConfirm =
+  const canConfirm = Boolean(
+    preview &&
     preview.allValidRows.length > 0 &&
     !isImporting &&
-    (!isUnbalancedBalanza || confirmUnbalanced);
+    (!isUnbalancedBalanza || confirmUnbalanced)
+  );
 
   return (
     <ModalShell
@@ -74,46 +64,49 @@ export function CatalogoCsvImportPreviewModal({
       title={
         <span className="inline-flex items-center gap-2 flex-wrap">
           <span>Vista Previa de Importación de Catálogo</span>
-          {preview.fileFormat && (
+          {preview?.fileFormat && (
             <StatusBadge tone="purple">{FORMAT_LABELS[preview.fileFormat]}</StatusBadge>
           )}
         </span>
       }
-      subtitle={preview.fileName}
+      subtitle={preview?.fileName}
       icon={<FileSpreadsheet className="w-5 h-5" aria-hidden="true" />}
       iconTone="blue"
       maxWidth="2xl"
       closeLabel="Cerrar vista previa de importación"
       footerJustify="between"
       footer={
-        <>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={downloadCatalogoTemplateCsv}
-            leftIcon={<Download className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
-          >
-            Descargar plantilla CSV
-          </Button>
-
-          <div className="flex items-center gap-2">
-            <Button variant="secondary" size="md" disabled={isImporting} onClick={onClose}>
-              Cancelar
-            </Button>
+        preview ? (
+          <>
             <Button
-              variant="primary"
-              size="md"
-              loading={isImporting}
-              disabled={!canConfirm}
-              onClick={onConfirm}
-              leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+              variant="secondary"
+              size="sm"
+              onClick={downloadCatalogoTemplateCsv}
+              leftIcon={<Download className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
             >
-              {isImporting ? 'Importando...' : `Importar ${preview.allValidRows.length} cuentas`}
+              Descargar plantilla CSV
             </Button>
-          </div>
-        </>
+
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="md" disabled={isImporting} onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
+                loading={isImporting}
+                disabled={!canConfirm}
+                onClick={onConfirm}
+                leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+              >
+                {isImporting ? 'Importando...' : `Importar ${preview.allValidRows.length} cuentas`}
+              </Button>
+            </div>
+          </>
+        ) : undefined
       }
     >
+      {preview && (
       <div className="space-y-3 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <KpiCard label="Cuentas Nuevas" value={preview.toCreate.length} tone="emerald" className="p-3!" />
@@ -261,6 +254,7 @@ export function CatalogoCsvImportPreviewModal({
           </AlertBanner>
         )}
       </div>
+      )}
     </ModalShell>
   );
 }

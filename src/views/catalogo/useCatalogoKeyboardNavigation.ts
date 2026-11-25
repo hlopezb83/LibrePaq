@@ -120,9 +120,15 @@ export function useCatalogoKeyboardNavigation({
         return;
       }
 
+      const focusedRowId =
+        activeElement instanceof HTMLElement && activeElement.id.startsWith('acc-row-')
+          ? activeElement.id.slice('acc-row-'.length)
+          : null;
       const currentSelected =
         selectedIndex >= 0 && selectedIndex < filteredAccounts.length
           ? filteredAccounts[selectedIndex] ?? null
+          : focusedRowId
+          ? filteredAccounts.find((a) => a.id === focusedRowId) ?? null
           : null;
 
       const isCtrlD = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd';

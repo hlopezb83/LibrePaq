@@ -31,7 +31,9 @@ export function useAddCfdiManager() {
   const simModalRef = useRef<HTMLDialogElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [selectedCfdi, setSelectedCfdi] = useState<CfdiDocument | null>(null);
+  const [contabilizarCfdi, setContabilizarCfdi] = useState<CfdiDocument | null>(null);
+  const [xmlViewerCfdi, setXmlViewerCfdi] = useState<CfdiDocument | null>(null);
+  const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
   const [operationAccountCode, setOperationAccountCode] = useState<string>('');
   const [counterAccountCode, setCounterAccountCode] = useState<string>('');
   const [previewInvoiceCfdi, setPreviewInvoiceCfdi] = useState<CfdiDocument | null>(null);
@@ -49,12 +51,11 @@ export function useAddCfdiManager() {
   });
 
   useEffect(() => {
-    setSelectedCfdi(null);
+    setContabilizarCfdi(null);
+    setXmlViewerCfdi(null);
     setConfirmDeleteCfdiId(null);
     setPreviewInvoiceCfdi(null);
-    if (contabilizarModalRef.current?.open) contabilizarModalRef.current.close();
-    if (simModalRef.current?.open) simModalRef.current.close();
-    if (xmlModalRef.current?.open) xmlModalRef.current.close();
+    setIsSimulatorOpen(false);
   }, [activeCompanyId]);
 
   useBeforeUnloadGuard(isUploadingFiles);
@@ -142,8 +143,8 @@ export function useAddCfdiManager() {
     isReadOnlyClient,
     currentYear,
     currentPeriod,
-    simModalRef,
-    contabilizarModalRef,
+    onUploadXmlSuccess: () => setIsSimulatorOpen(false),
+    onAutoPolizaSuccess: () => setContabilizarCfdi(null),
     setConfirmDeleteCfdiId,
     setSelectedCfdiIds
   });
@@ -214,7 +215,7 @@ export function useAddCfdiManager() {
 
   const openContabilizarModal = (cfdi: CfdiDocument) => {
     if (isWriteBlocked) return;
-    setSelectedCfdi(cfdi);
+    setContabilizarCfdi(cfdi);
     let defaults = { operationAccountCode: '', counterAccountCode: '' };
     try {
       defaults = resolveDefaultAccountsForCfdi(cfdi, accounts);
@@ -223,16 +224,10 @@ export function useAddCfdiManager() {
     }
     setOperationAccountCode(defaults.operationAccountCode);
     setCounterAccountCode(defaults.counterAccountCode);
-    if (contabilizarModalRef.current && !contabilizarModalRef.current.open) {
-      contabilizarModalRef.current.showModal();
-    }
   };
 
   const openXmlViewer = (cfdi: CfdiDocument) => {
-    setSelectedCfdi(cfdi);
-    if (xmlModalRef.current && !xmlModalRef.current.open) {
-      xmlModalRef.current.showModal();
-    }
+    setXmlViewerCfdi(cfdi);
   };
 
   const handleCopyUuid = (uuid: string) => {
@@ -242,19 +237,19 @@ export function useAddCfdiManager() {
   };
 
   const handleDownloadSelectedXml = () => {
-    if (!selectedCfdi) return;
-    void downloadCfdiXmlFile(selectedCfdi, toast);
+    if (!xmlViewerCfdi) return;
+    void downloadCfdiXmlFile(xmlViewerCfdi, toast);
   };
 
   const previewMovements = useMemo(
     () =>
       buildContabilizarPreviewMovements(
-        selectedCfdi,
+        contabilizarCfdi,
         affectableAccounts,
         operationAccountCode,
         counterAccountCode
       ),
-    [selectedCfdi, operationAccountCode, counterAccountCode, affectableAccounts]
+    [contabilizarCfdi, operationAccountCode, counterAccountCode, affectableAccounts]
   );
 
   const hasActiveFilters =
@@ -301,7 +296,9 @@ export function useAddCfdiManager() {
     xmlModalRef, contabilizarModalRef, simModalRef, fileInputRef,
     tab, setTab, tipoFilter, setTipoFilter, metodoFilter, setMetodoFilter,
     statusSatFilter, setStatusSatFilter, formaPagoFilter, setFormaPagoFilter,
-    searchQuery, setSearchQuery, selectedCfdi, setSelectedCfdi,
+    searchQuery, setSearchQuery,
+    contabilizarCfdi, setContabilizarCfdi, xmlViewerCfdi, setXmlViewerCfdi,
+    isSimulatorOpen, setIsSimulatorOpen,
     operationAccountCode, setOperationAccountCode, counterAccountCode, setCounterAccountCode,
     selectedCfdiIds, setSelectedCfdiIds, previewInvoiceCfdi, setPreviewInvoiceCfdi,
     isDragging, setIsDragging, isUploadingFiles, uploadBatchProgress, isExportingZip,

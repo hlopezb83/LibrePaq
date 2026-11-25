@@ -106,6 +106,9 @@ export function SatRequestsHistoryCard({
               />
             }
           >
+            <span className="sm:hidden">
+              {isVerifyingPending ? '...' : 'Verificar'}
+            </span>
             <span className="hidden sm:inline">
               {isVerifyingPending ? 'Consultando...' : 'Comprobar con el SAT'}
             </span>
@@ -208,7 +211,7 @@ export function SatRequestsHistoryCard({
                           </StatusBadge>
                         </span>
                         {r.mensajeSat && (
-                          <span className="text-[10px] text-amber-900 font-sans max-w-xs md:text-right">
+                          <span className="text-[11px] text-amber-900 font-sans max-w-xs md:text-right">
                             {r.mensajeSat}
                           </span>
                         )}

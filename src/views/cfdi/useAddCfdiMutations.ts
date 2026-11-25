@@ -1,4 +1,4 @@
-import { type RefObject, useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries, type AccountingQueryScope } from '../../lib/api-client';
@@ -23,8 +23,6 @@ export interface UseAddCfdiMutationsParams {
   isReadOnlyClient?: boolean;
   currentYear: number;
   currentPeriod: number;
-  simModalRef?: RefObject<HTMLDialogElement | null>;
-  contabilizarModalRef?: RefObject<HTMLDialogElement | null>;
   onUploadXmlSuccess?: () => void;
   onAutoPolizaSuccess?: () => void;
   setConfirmDeleteCfdiId: (id: string | null) => void;
@@ -37,8 +35,6 @@ export function useAddCfdiMutations({
   isReadOnlyClient = false,
   currentYear,
   currentPeriod,
-  simModalRef,
-  contabilizarModalRef,
   onUploadXmlSuccess,
   onAutoPolizaSuccess,
   setConfirmDeleteCfdiId,
@@ -74,7 +70,6 @@ type BatchAutoPolizaFn = (
         : `CFDI ${created.serie}-${created.folio} (${created.tipoComprobante} • ${created.uuid.slice(0, 8)}...)`;
       toast.success(`${tag} registrado en la Bóveda ADD.`);
       onUploadXmlSuccess?.();
-      simModalRef?.current?.close();
     },
     onError: (err: Error) => toast.error(err.message)
   });
@@ -102,7 +97,6 @@ type BatchAutoPolizaFn = (
     onSuccess: (poliza) => {
       invalidateAccountingQueries(queryClient, POLIZA_SCOPES);
       onAutoPolizaSuccess?.();
-      contabilizarModalRef?.current?.close();
       toast.success(
         `¡Póliza ${poliza.tipo} #${poliza.folio} generada por ${formatCurrency(poliza.totalCargos)}!`
       );

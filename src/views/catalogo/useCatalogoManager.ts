@@ -35,6 +35,7 @@ export function useCatalogoManager() {
   const [replaceBaseCatalog, setReplaceBaseCatalog] = useState(false);
   const [isImportingCsv, setIsImportingCsv] = useState(false);
 
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
   const [editingIsAffectable, setEditingIsAffectable] = useState(true);
   const [isAffectable, setIsAffectable] = useState(true);
@@ -54,8 +55,8 @@ export function useCatalogoManager() {
     setConfirmDeleteId(null);
     setLedgerAccountId(null);
     setEditingAccountId(null);
+    setIsEditorOpen(false);
     setCsvPreview(null);
-    if (dialogRef.current?.open) dialogRef.current.close();
   }, [activeCompanyId]);
 
   const { data: accounts = [], isLoading, isError, error, refetch } = useQuery({
@@ -98,7 +99,7 @@ export function useCatalogoManager() {
 
   const closeEditorModal = () => {
     setFormError(null);
-    if (dialogRef.current?.open) dialogRef.current.close();
+    setIsEditorOpen(false);
   };
 
   const openCreateModal = () => {
@@ -122,7 +123,7 @@ export function useCatalogoManager() {
     setLevel(nextLevel);
     setIsAffectable(nextLevel >= 3);
     setInitialBalanceRaw('0');
-    if (dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
+    setIsEditorOpen(true);
     focusAccountName();
   };
 
@@ -140,7 +141,7 @@ export function useCatalogoManager() {
     setLevel(acc.level);
     setIsAffectable(acc.isAffectable);
     setInitialBalanceRaw(String(acc.initialBalance ?? 0));
-    if (dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
+    setIsEditorOpen(true);
     focusAccountName();
   };
 
@@ -166,7 +167,7 @@ export function useCatalogoManager() {
     setLevel(nextLevel);
     setIsAffectable(nextLevel >= 3);
     setInitialBalanceRaw('0');
-    if (dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
+    setIsEditorOpen(true);
     focusAccountName();
   };
 
@@ -327,7 +328,7 @@ export function useCatalogoManager() {
     isPeriodLocked, isJanLocked, isReadOnlyClient, isWriteBlocked, dialogRef, csvImportRef,
     accounts, isLoading, isError, error, refetch, parentAccounts, ...filters,
     formError, confirmDeleteId, setConfirmDeleteId, ledgerAccountId, setLedgerAccountId,
-    editingAccountId, editingIsAffectable, isAffectable, setIsAffectable,
+    isEditorOpen, editingAccountId, editingIsAffectable, isAffectable, setIsAffectable,
     code, setCode, name, setName,
     parentCode, setParentCode, satGroupCode, setSatGroupCode,
     type, setType, nature, setNature, level, setLevel,

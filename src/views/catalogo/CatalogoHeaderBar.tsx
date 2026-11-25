@@ -5,7 +5,6 @@ import {
   DropdownMenu,
   Kbd,
   PageHeader,
-  getButtonClasses,
   type DropdownMenuItem
 } from '../../components/ui';
 
@@ -84,28 +83,20 @@ export function CatalogoHeaderBar({
           />
 
           <div className="hidden lg:contents">
-            <span
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={isWriteBlocked}
+              onClick={() => csvImportRef.current?.click()}
               title={
                 isWriteBlocked
                   ? blockedReason
                   : 'Importar catálogo de cuentas desde archivo CSV, TXT CONTPAQi o XML Anexo 24'
               }
-              className={isWriteBlocked ? 'inline-flex cursor-not-allowed' : 'inline-flex'}
+              leftIcon={<Upload className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
             >
-              <label
-                htmlFor="catalogo-import-csv"
-                className={getButtonClasses(
-                  'secondary',
-                  'md',
-                  `focus-within:ring-2 focus-within:ring-blue-600 focus-within:ring-offset-1 ${
-                    isWriteBlocked ? 'opacity-50 pointer-events-none' : ''
-                  }`
-                )}
-              >
-                <Upload className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
-                <span>Importar CSV / CONTPAQi / XML</span>
-              </label>
-            </span>
+              Importar CSV / CONTPAQi / XML
+            </Button>
 
             {onOpenReclassify && (
               <Button
@@ -164,10 +155,7 @@ export function CatalogoHeaderBar({
           >
             <span>Nueva Cuenta</span>
             {!isWriteBlocked && (
-              <Kbd
-                tone="dark"
-                className="hidden sm:inline-flex bg-blue-800! border-blue-400/50! text-blue-100!"
-              >
+              <Kbd tone="primary" className="hidden sm:inline-flex">
                 Alt+N
               </Kbd>
             )}

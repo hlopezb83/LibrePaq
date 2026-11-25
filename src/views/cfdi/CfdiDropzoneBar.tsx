@@ -9,11 +9,12 @@ import {
   UploadCloud
 } from 'lucide-react';
 import {
+  AlertBanner,
   Button,
   Kbd,
   PageHeader,
+  StatusBadge,
   TabBar,
-  getButtonClasses,
   type TabBarItem
 } from '../../components/ui';
 import { CfdiDropzoneSecondaryActions } from './CfdiDropzoneSecondaryActions';
@@ -193,40 +194,41 @@ export function CfdiDropzoneBar({
                     <span>Descargar del SAT (e.firma)</span>
                   </Button>
 
-                  <label
-                    htmlFor="cfdi-dropzone-upload"
-                    aria-busy={isUploadingFiles}
+                  <input
+                    id="cfdi-dropzone-upload"
+                    ref={fileInputRef}
+                    type="file"
+                    disabled={isUploadingFiles}
+                    accept=".xml,text/xml,.zip,application/zip,application/x-zip-compressed"
+                    multiple
+                    onChange={handleFileUpload}
+                    className="sr-only"
+                  />
+                  <Button
+                    variant="primary"
+                    size="md"
+                    loading={isUploadingFiles}
+                    disabled={isUploadingFiles}
+                    onClick={() => fileInputRef.current?.click()}
                     title={
                       isUploadingFiles
                         ? 'Importando archivos XML...'
                         : 'Subir archivos XML o ZIP locales a la Bóveda ADD (Alt+U)'
                     }
-                    className={`${getButtonClasses('primary', 'md')} focus-within:ring-2 focus-within:ring-blue-600 focus-within:ring-offset-1 ${
-                      isUploadingFiles ? 'opacity-50 cursor-not-allowed' : ''
-                    }`}
+                    leftIcon={
+                      <UploadCloud
+                        className={`w-3.5 h-3.5 ${isUploadingFiles ? 'animate-pulse' : ''}`}
+                        aria-hidden="true"
+                      />
+                    }
+                    rightIcon={
+                      <Kbd tone="primary" className="hidden sm:inline-flex">
+                        Alt+U
+                      </Kbd>
+                    }
                   >
-                    <input
-                      id="cfdi-dropzone-upload"
-                      ref={fileInputRef}
-                      type="file"
-                      disabled={isUploadingFiles}
-                      accept=".xml,text/xml,.zip,application/zip,application/x-zip-compressed"
-                      multiple
-                      onChange={handleFileUpload}
-                      className="sr-only"
-                    />
-                    <UploadCloud
-                      className={`w-3.5 h-3.5 ${isUploadingFiles ? 'animate-pulse' : ''}`}
-                      aria-hidden="true"
-                    />
-                    <span>{isUploadingFiles ? 'Importando XMLs...' : 'Subir XMLs / ZIP'}</span>
-                    <Kbd
-                      tone="dark"
-                      className="hidden sm:inline-flex bg-blue-800! border-blue-400/50! text-blue-100!"
-                    >
-                      Alt+U
-                    </Kbd>
-                  </label>
+                    {isUploadingFiles ? 'Importando XMLs...' : 'Subir XMLs / ZIP'}
+                  </Button>
                 </>
               )}
 
@@ -255,59 +257,55 @@ export function CfdiDropzoneBar({
 
       {/* Banner de progreso y advertencia de permanencia */}
       {uploadBatchProgress && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="bg-blue-50 border border-blue-300 rounded-2xl p-3.5 text-xs font-semibold text-blue-950 space-y-2"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>
-              Importando XMLs en lotes secuenciales de 200 ({uploadBatchProgress.currentBatch}/
-              {uploadBatchProgress.totalBatches})... Mantén esta pestaña abierta.
-            </span>
-            <span className="font-mono tabular-nums bg-white px-2 py-0.5 rounded-lg border border-blue-200">
+        <AlertBanner
+          tone="blue"
+          liveMode="status"
+          icon={<UploadCloud className="w-4 h-4 animate-pulse" aria-hidden="true" />}
+          title={`Importando XMLs en lotes secuenciales de 200 (${uploadBatchProgress.currentBatch}/${uploadBatchProgress.totalBatches})...`}
+          action={
+            <StatusBadge tone="blue" shape="tag">
               {uploadBatchProgress.processed} / {uploadBatchProgress.total} archivos XML ({uploadPct}%)
-            </span>
-          </div>
+            </StatusBadge>
+          }
+        >
+          <span>Mantén esta pestaña abierta.</span>
           <div
             role="progressbar"
             aria-label="Progreso de importación de archivos XML"
             aria-valuenow={uploadPct}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="w-full bg-blue-200/80 rounded-full h-2 overflow-hidden"
+            className="w-full bg-blue-200/80 rounded-full h-2 overflow-hidden mt-2"
           >
             <div
               className="bg-blue-700 h-2 rounded-full transition-all duration-150 ease-out"
               style={{ width: `${Math.max(4, uploadPct)}%` }}
             />
           </div>
-        </div>
+        </AlertBanner>
       )}
 
       {batchProgress && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="bg-emerald-50 border border-emerald-300 rounded-2xl p-4 shadow-2xs space-y-2"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-emerald-950">
-            <span className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-emerald-600 animate-spin shrink-0" aria-hidden="true" />
-              <span>Contabilizando comprobantes en lote... Por favor mantén esta pestaña abierta.</span>
-            </span>
-            <span className="font-mono bg-white px-2 py-0.5 rounded-lg border border-emerald-300 text-emerald-900 shadow-2xs tabular-nums">
+        <AlertBanner
+          tone="success"
+          liveMode="status"
+          icon={<Sparkles className="w-4 h-4 animate-spin" aria-hidden="true" />}
+          title="Contabilizando comprobantes en lote..."
+          action={
+            <StatusBadge tone="emerald" shape="tag">
               {batchProgress.current} de {batchProgress.total} pólizas (
               {Math.round((batchProgress.current / batchProgress.total) * 100)}%)
-            </span>
-          </div>
+            </StatusBadge>
+          }
+        >
+          <span>Por favor mantén esta pestaña abierta.</span>
           <div
             role="progressbar"
             aria-label="Progreso de contabilización en lote"
             aria-valuenow={Math.round((batchProgress.current / batchProgress.total) * 100)}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="w-full bg-emerald-200/80 rounded-full h-2.5 overflow-hidden"
+            className="w-full bg-emerald-200/80 rounded-full h-2.5 overflow-hidden mt-2"
           >
             <div
               className="bg-emerald-700 h-2.5 rounded-full transition-all duration-150 ease-out"
@@ -316,7 +314,7 @@ export function CfdiDropzoneBar({
               }}
             />
           </div>
-        </div>
+        </AlertBanner>
       )}
 
       {/* Panel de Descarga Masiva del SAT con e.firma */}

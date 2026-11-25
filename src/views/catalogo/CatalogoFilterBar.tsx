@@ -82,7 +82,11 @@ export function CatalogoFilterBar({
     {
       id: 'RED_BALANCES' as QuickFilterType,
       label: 'Saldos Rojos / Invertidos',
-      count: quickFilterCounts.RED_BALANCES
+      count: quickFilterCounts.RED_BALANCES,
+      icon:
+        quickFilterCounts.RED_BALANCES > 0 ? (
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+        ) : undefined
     }
   ];
 
@@ -176,48 +180,15 @@ export function CatalogoFilterBar({
           <Filter className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
           Filtros Rápidos:
         </span>
-        {quickFilterPills.map((pill) => {
-          const isActive = quickFilter === pill.id;
-          const isRedPill = pill.id === 'RED_BALANCES';
-          return (
-            <button
-              key={pill.id}
-              type="button"
-              onClick={() => setQuickFilter(pill.id)}
-              aria-pressed={isActive}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer border ${
-                isActive
-                  ? isRedPill
-                    ? 'bg-red-700 text-white border-red-700 shadow-2xs'
-                    : 'bg-blue-700 text-white border-blue-700 shadow-2xs'
-                  : isRedPill && pill.count > 0
-                  ? 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100'
-                  : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/80'
-              }`}
-            >
-              {isRedPill && pill.count > 0 && (
-                <AlertTriangle
-                  className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-amber-600'}`}
-                  aria-hidden="true"
-                />
-              )}
-              <span>{pill.label}</span>
-              <span
-                className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded-full font-mono tabular-nums text-[10px] font-bold ${
-                  isActive
-                    ? isRedPill
-                      ? 'bg-red-800 text-red-100'
-                      : 'bg-blue-800 text-blue-100'
-                    : isRedPill && pill.count > 0
-                    ? 'bg-amber-200 text-amber-900'
-                    : 'bg-white text-slate-600 border border-slate-200'
-                }`}
-              >
-                {pill.count}
-              </span>
-            </button>
-          );
-        })}
+        <TabBar
+          mode="group"
+          tabs={quickFilterPills}
+          activeId={quickFilter}
+          onSelect={setQuickFilter}
+          idPrefix="catalogo-quick-filter-"
+          ariaLabel="Filtros rápidos de cuentas"
+          className="flex-1 min-w-0"
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">

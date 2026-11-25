@@ -9,7 +9,6 @@ import { exportAccountLedgerXlsx } from '../../lib/excel-export';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountLedgerEntry } from '../../shared/types';
-import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
 
 export function buildLedgerPeriodSuffix(effectiveFrom: number, effectiveTo: number): string {
   const fromStr = String(effectiveFrom).padStart(2, '0');
@@ -34,15 +33,8 @@ export function useAccountLedger(
   const [isExporting, setIsExporting] = useState(false);
 
   const requestDialogClose = () => {
-    const dialog = dialogRef.current;
-    if (dialog?.open) {
-      dialog.close();
-      return;
-    }
     onClose();
   };
-
-  useDialogLightDismiss(dialogRef, onClose);
 
   useEffect(() => {
     setLedgerSearch('');
@@ -59,16 +51,6 @@ export function useAccountLedger(
       if (accountId) requestDialogClose();
     }
   }, [companyId, accountId]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (accountId) {
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [accountId]);
 
   const setPeriodFrom = (nextFrom: number) => {
     setPeriodFromState(nextFrom);

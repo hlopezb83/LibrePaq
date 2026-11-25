@@ -99,6 +99,13 @@ export function CatalogoTable({
     }
   }, [selectedAccountId, rows, rowVirtualizer]);
 
+  useEffect(() => {
+    const tableEl = wrapperRef.current?.querySelector('table');
+    if (tableEl) {
+      tableEl.setAttribute('role', 'treegrid');
+    }
+  }, [isLoading, rows.length]);
+
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalSize = rowVirtualizer.getTotalSize();
   const paddingTop = virtualRows.length > 0 ? (virtualRows[0]?.start ?? 0) : 0;
@@ -112,7 +119,21 @@ export function CatalogoTable({
       <TableShell
         caption="Catálogo de cuentas contables SAT Anexo 24"
         stickyHeader
-        className="w-full max-w-full min-w-0 overflow-y-auto min-h-[300px] max-h-[calc(100dvh-280px)]"
+        isEmpty={!isLoading && rows.length === 0}
+        emptyState={
+          <EmptyState
+            tone="blue"
+            icon={<FolderTree className="w-6 h-6" aria-hidden="true" />}
+            title="No se encontraron cuentas contables"
+            description="No hay cuentas que coincidan con la búsqueda o filtros aplicados en el catálogo."
+            actions={
+              onResetFilters ? (
+                <ClearFiltersButton onClick={onResetFilters} />
+              ) : undefined
+            }
+          />
+        }
+        className="w-full max-w-full min-w-0 overflow-y-auto min-h-[240px] max-h-[calc(100dvh-280px)]"
       >
         <thead className="sticky top-0 z-10">
           {table.getHeaderGroups().map((headerGroup) => (
@@ -152,22 +173,6 @@ export function CatalogoTable({
                 </div>
               </td>
             </tr>
-          ) : rows.length === 0 ? (
-            <tr>
-              <td colSpan={columns.length} className="p-0">
-                <EmptyState
-                  tone="blue"
-                  icon={<FolderTree className="w-6 h-6" aria-hidden="true" />}
-                  title="No se encontraron cuentas contables"
-                  description="No hay cuentas que coincidan con la búsqueda o filtros aplicados en el catálogo."
-                  actions={
-                    onResetFilters ? (
-                      <ClearFiltersButton onClick={onResetFilters} />
-                    ) : undefined
-                  }
-                />
-              </td>
-            </tr>
           ) : (
             <>
               {paddingTop > 0 && (
@@ -191,12 +196,8 @@ export function CatalogoTable({
                     id={`acc-row-${acc.id}`}
                     key={row.id}
                     onClick={() => onSelectAccount(acc.id)}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget) return;
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onSelectAccount(acc.id);
-                      }
+                    onFocus={(e) => {
+                      if (e.target === e.currentTarget) onSelectAccount(acc.id);
                     }}
                     tabIndex={isRovingTarget ? 0 : -1}
                     aria-selected={isSelected}
@@ -216,7 +217,9 @@ export function CatalogoTable({
                         key={cell.id}
                         className={`py-2 px-1.5 ${
                           cell.column.id === 'actions'
-                            ? `md:sticky md:right-0 ${stickyActionsBg} group-hover:bg-slate-50 md:shadow-[-1px_0_0_#e2e8f0]`
+                            ? `md:sticky md:right-0 ${stickyActionsBg} ${
+                                isSelected ? 'group-hover:bg-blue-50' : 'group-hover:bg-slate-50'
+                              } md:shadow-[-1px_0_0_#e2e8f0]`
                             : ''
                         }`}
                       >

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Code2, Copy } from 'lucide-react';
-import { Button, SearchInput, SegmentedControl, StatusBadge } from '../../../components/ui';
+import { AlertBanner, Button, ClearFiltersButton, SearchInput, SegmentedControl, StatusBadge } from '../../../components/ui';
 import { apiClient } from '../../../lib/api-client';
 import { parseCfdiPreview } from '../../../shared/cfdi-preview-parser';
 import type { CfdiDocument } from '../../../shared/types';
@@ -160,11 +160,14 @@ export function CfdiXmlTab({ cfdi, copiedText, copyToClipboard, isLoadingXml }: 
       />
 
       {isReconstructed && (
-        <div className="px-3 py-2 rounded-xl bg-amber-950/60 border border-amber-700/60 text-amber-200 text-[11px] font-sans">
+        <AlertBanner
+          tone="warning"
+          className="bg-amber-950/60! border-amber-700/60! text-amber-200! text-[11px] font-sans"
+        >
           {loadingNow
             ? 'Cargando XML original desde la Bóveda Digital ADD...'
             : 'Nota: El archivo XML original no está almacenado en este registro; esta vista y la copia resumen se reconstruyen con los metadatos fiscales, conceptos y timbre registrados en bóveda.'}
-        </div>
+        </AlertBanner>
       )}
 
       {viewMode === 'RAW' ? (
@@ -172,19 +175,19 @@ export function CfdiXmlTab({ cfdi, copiedText, copyToClipboard, isLoadingXml }: 
           <code>{filteredRawXml}</code>
         </pre>
       ) : (
-      <div className="space-y-2.5 overflow-x-auto text-[11px] leading-relaxed">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Nodos XML del CFDI"
+        className="space-y-2.5 overflow-x-auto text-[11px] leading-relaxed"
+      >
         {!hasAnyMatchingNode && (
           <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-center space-y-2 font-sans">
             <p>Sin nodos XML que coincidan con &ldquo;{xmlSearch.trim()}&rdquo;.</p>
             {xmlSearch.trim() && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setXmlSearch('')}
-                className="dark-focus-ring bg-slate-800 hover:bg-slate-700 text-slate-100 border-slate-600"
-              >
-                Limpiar búsqueda
-              </Button>
+              <div className="flex justify-center">
+                <ClearFiltersButton onClick={() => setXmlSearch('')} label="Limpiar búsqueda" />
+              </div>
             )}
           </div>
         )}
