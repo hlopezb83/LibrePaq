@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Loader2, ShieldAlert, Sparkles } from 'lucide-react';
+import { ShieldAlert, Sparkles } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
 import { AlertBanner, Button, FormField, ModalShell, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
@@ -172,13 +172,7 @@ export function CfdiContabilizarModal({
                   ? 'El asiento proyectado no tiene movimientos válidos o está descuadrado'
                   : undefined
               }
-              leftIcon={
-                isPending || isSavingRule ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Sparkles className="w-4 h-4" aria-hidden="true" />
-                )
-              }
+              leftIcon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
             >
               {isPending || isSavingRule ? 'Generando Póliza...' : 'Confirmar y Generar Póliza'}
             </Button>
@@ -238,7 +232,7 @@ export function CfdiContabilizarModal({
 
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
             <div>
-              <div className="text-slate-500">Tipo CFDI</div>
+              <div className="text-slate-600">Tipo CFDI</div>
               <div className="font-bold text-slate-900 mt-0.5 flex flex-wrap items-center gap-1">
                 <span>
                   {selectedCfdi.tipoComprobante === 'P'
@@ -258,25 +252,34 @@ export function CfdiContabilizarModal({
               </div>
             </div>
             <div>
-              <div className="text-slate-500">Base / Subtotal</div>
+              <div className="text-slate-600">Base / Subtotal</div>
               <div className="font-mono font-bold text-slate-900 mt-0.5 tabular-nums">
                 {formatCurrency(selectedCfdi.subtotal)}
               </div>
             </div>
             <div>
-              <div className="text-slate-500">IVA Trasladado</div>
+              <div className="text-slate-600">IVA Trasladado</div>
               <div className="font-mono font-bold text-slate-900 mt-0.5 tabular-nums">
                 {formatCurrency(selectedCfdi.ivaTrasladado)}
               </div>
             </div>
             <div>
-              <div className="text-slate-500">Retenciones</div>
-              <div className="font-mono font-bold text-red-700 mt-0.5 tabular-nums">
-                -{formatCurrency(selectedCfdi.isrRetenido + selectedCfdi.ivaRetenido)}
-              </div>
+              <div className="text-slate-600">Retenciones</div>
+              {(() => {
+                const totalRet = (selectedCfdi.isrRetenido || 0) + (selectedCfdi.ivaRetenido || 0);
+                return (
+                  <div
+                    className={`font-mono font-bold mt-0.5 tabular-nums ${
+                      totalRet > 0 ? 'text-red-700' : 'text-slate-700'
+                    }`}
+                  >
+                    {totalRet > 0 ? `-${formatCurrency(totalRet)}` : formatCurrency(0)}
+                  </div>
+                );
+              })()}
             </div>
             <div>
-              <div className="text-slate-500">Total Neto</div>
+              <div className="text-slate-600">Total Neto</div>
               <div className="font-mono font-bold text-blue-800 mt-0.5 tabular-nums">
                 {formatCurrency(selectedCfdi.total)}
               </div>
@@ -285,33 +288,33 @@ export function CfdiContabilizarModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label={opLabel} htmlFor="auto-op-account">
-              <div className={isWriteBlocked ? 'pointer-events-none opacity-60' : ''}>
-                <AccountPickerCombobox
-                  accounts={affectableAccounts}
-                  value={selectedOpAccountId}
-                  ariaLabel={opLabel}
-                  onChange={(accountId) => {
-                    if (isWriteBlocked) return;
-                    const found = affectableAccounts.find((a) => a.id === accountId);
-                    if (found) setOperationAccountCode(found.code);
-                  }}
-                />
-              </div>
+              <AccountPickerCombobox
+                id="auto-op-account"
+                disabled={isWriteBlocked}
+                accounts={affectableAccounts}
+                value={selectedOpAccountId}
+                ariaLabel={opLabel}
+                onChange={(accountId) => {
+                  if (isWriteBlocked) return;
+                  const found = affectableAccounts.find((a) => a.id === accountId);
+                  if (found) setOperationAccountCode(found.code);
+                }}
+              />
             </FormField>
 
             <FormField label={counterLabel} htmlFor="auto-counter-account">
-              <div className={isWriteBlocked ? 'pointer-events-none opacity-60' : ''}>
-                <AccountPickerCombobox
-                  accounts={affectableAccounts}
-                  value={selectedCounterAccountId}
-                  ariaLabel={counterLabel}
-                  onChange={(accountId) => {
-                    if (isWriteBlocked) return;
-                    const found = affectableAccounts.find((a) => a.id === accountId);
-                    if (found) setCounterAccountCode(found.code);
-                  }}
-                />
-              </div>
+              <AccountPickerCombobox
+                id="auto-counter-account"
+                disabled={isWriteBlocked}
+                accounts={affectableAccounts}
+                value={selectedCounterAccountId}
+                ariaLabel={counterLabel}
+                onChange={(accountId) => {
+                  if (isWriteBlocked) return;
+                  const found = affectableAccounts.find((a) => a.id === accountId);
+                  if (found) setCounterAccountCode(found.code);
+                }}
+              />
             </FormField>
           </div>
 

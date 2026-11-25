@@ -88,23 +88,7 @@ export function CfdiPolizaPreviewTable({
           <tfoot aria-live="polite" className="bg-slate-100/90 border-t-2 border-slate-300 font-bold text-xs">
             <tr>
               <td colSpan={3} className="py-2.5 px-3 text-slate-800">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span>Sumas Iguales:</span>
-                  {isBalanced ? (
-                    <StatusBadge
-                      tone="emerald"
-                      icon={<Check className="w-3 h-3" aria-hidden="true" />}
-                    >
-                      Póliza Cuadrada
-                    </StatusBadge>
-                  ) : !hasMovements ? (
-                    <StatusBadge tone="red">Sin movimientos</StatusBadge>
-                  ) : (
-                    <StatusBadge tone="amber" className="tabular-nums">
-                      Diferencia: {formatCurrency(diffCents / 100)}
-                    </StatusBadge>
-                  )}
-                </div>
+                <span>Sumas Iguales:</span>
               </td>
               <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-900">
                 {formatCurrency(totalCargos)}

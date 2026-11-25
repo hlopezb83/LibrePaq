@@ -1,5 +1,12 @@
 import { AlertTriangle, Filter, ShieldCheck } from 'lucide-react';
-import { ClearFiltersButton, SearchInput, TabBar } from '../../components/ui';
+import {
+  Button,
+  ClearFiltersButton,
+  SearchInput,
+  SegmentedControl,
+  StatusBadge,
+  TabBar
+} from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 
 export type QuickFilterType =
@@ -103,10 +110,11 @@ export function CatalogoFilterBar({
           <div
             role="group"
             aria-label="Expandir o contraer árbol de cuentas"
-            className="inline-flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs"
+            className="inline-flex items-center gap-1.5"
           >
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={hasFlatFilterActive}
               onClick={expandAllNodes}
               title={
@@ -115,12 +123,12 @@ export function CatalogoFilterBar({
                   : 'Desplegar todas las subcuentas del catálogo contable (niveles 1 a 4)'
               }
               aria-label="Desplegar todas las subcuentas del catálogo contable"
-              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-white transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               Expandir Todo
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={hasFlatFilterActive}
               onClick={collapseToMayor}
               title={
@@ -129,43 +137,28 @@ export function CatalogoFilterBar({
                   : 'Contraer árbol contable a cuentas de Mayor (niveles 1 y 2)'
               }
               aria-label="Contraer árbol a cuentas de Mayor"
-              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-white transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               Contraer a Mayor
-            </button>
+            </Button>
           </div>
 
-          <div
-            className="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200 text-xs"
-            role="group"
-            aria-label="Nivel de visualización del catálogo"
+          <SegmentedControl
+            ariaLabel="Nivel de visualización del catálogo"
+            value={levelFilter === 'MAYOR' ? 'MAYOR' : 'ALL'}
+            onChange={(lv: 'ALL' | 'MAYOR') => setLevelFilter(lv)}
+            options={[
+              { id: 'ALL', label: 'Árbol' },
+              { id: 'MAYOR', label: 'Mayor (N1-N2)' }
+            ]}
+          />
+
+          <StatusBadge
+            tone="slate"
+            icon={<ShieldCheck className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />}
+            className="font-mono tabular-nums"
           >
-            {[
-              { id: 'ALL' as const, label: 'Árbol' },
-              { id: 'MAYOR' as const, label: 'Mayor (N1-N2)' }
-            ].map((lv) => (
-              <button
-                key={lv.id}
-                type="button"
-                aria-pressed={levelFilter === lv.id}
-                onClick={() => setLevelFilter(lv.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                  levelFilter === lv.id
-                    ? 'bg-white text-blue-800 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {lv.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-            <span className="font-mono tabular-nums text-[11px]">
-              <strong>{filteredCount}</strong>/{totalCount}
-            </span>
-          </div>
+            <strong>{filteredCount}</strong>/{totalCount}
+          </StatusBadge>
         </div>
       </div>
 
@@ -179,8 +172,8 @@ export function CatalogoFilterBar({
       />
 
       <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-0.5 flex items-center gap-1.5 shrink-0">
-          <Filter className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mr-0.5 flex items-center gap-1.5 shrink-0">
+          <Filter className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
           Filtros Rápidos:
         </span>
         {quickFilterPills.map((pill) => {

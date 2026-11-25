@@ -3,7 +3,6 @@ import {
   ArrowRight,
   FileCode2,
   Landmark,
-  Loader2,
   Scale,
   ShieldAlert,
   ShieldCheck,
@@ -182,13 +181,7 @@ export function DashboardAuditBar({
                     ? `Generar pólizas del lote mostrado (${pendingCfdis.length} de ${kpis.cfdisPendientesContabilizar} pendientes)`
                     : `Generar pólizas de los ${pendingCfdis.length} archivos XML pendientes en 1 clic`
                 }
-                leftIcon={
-                  isBatchAutoPolizaPending ? (
-                    <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Sparkles className="w-3 h-3" aria-hidden="true" />
-                  )
-                }
+                leftIcon={<Sparkles className="w-3 h-3" aria-hidden="true" />}
               >
                 {isBatchAutoPolizaPending
                   ? 'Contabilizando...'
@@ -253,13 +246,13 @@ export function DashboardAuditBar({
           footerRight={
             <Link
               to="/fiscal-bancos"
-              className={`inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
-                bankTone === 'neutral'
-                  ? 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300'
-                  : bankTone === 'warning'
-                  ? 'bg-amber-700 hover:bg-amber-800 text-white border-amber-800'
-                  : 'bg-white hover:bg-emerald-100 text-emerald-900 border-emerald-200'
-              }`}
+              className={
+                bankTone === 'warning'
+                  ? getButtonClasses('primary', 'sm', 'bg-amber-700 hover:bg-amber-800')
+                  : bankTone === 'success'
+                  ? getButtonClasses('export-outline', 'sm')
+                  : getButtonClasses('secondary', 'sm')
+              }
             >
               <span>
                 {bankTone === 'neutral'
@@ -307,13 +300,13 @@ export function DashboardAuditBar({
           footerRight={
             <Link
               to="/reportes"
-              className={`inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
+              className={
                 !isTrialBalanced
-                  ? 'bg-red-700 hover:bg-red-800 text-white border-red-800'
+                  ? getButtonClasses('danger', 'sm')
                   : !hasActivity
-                  ? 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300'
-                  : 'bg-white hover:bg-emerald-100 text-emerald-900 border-emerald-200'
-              }`}
+                  ? getButtonClasses('secondary', 'sm')
+                  : getButtonClasses('export-outline', 'sm')
+              }
             >
               <span>{!isTrialBalanced ? 'Auditar Descuadre' : 'Ver Balanza Anexo 24'}</span>
               <ArrowRight className="w-3 h-3" aria-hidden="true" />

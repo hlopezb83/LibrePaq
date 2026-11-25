@@ -132,7 +132,7 @@ export function CfdiSimulatorModal({
               onChange={(e) => handleModeChange(e.target.value as ForeignNoCfdiMode)}
               className="font-semibold"
             >
-              <option value="EXTRANJERO">Comprobante Extranjero (Invoice)</option>
+              <option value="EXTRANJERO">Comprobante Extranjero (Factura / Invoice)</option>
               <option value="GASTO_SIN_CFDI">Gasto Sin CFDI (Nacional)</option>
             </Select>
           </FormField>
@@ -278,7 +278,11 @@ export function CfdiSimulatorModal({
             />
           </FormField>
 
-          <FormField label="% Deducible" htmlFor="foreign-deductible">
+          <FormField
+            label="% Deducible"
+            htmlFor="foreign-deductible"
+            className="col-span-2 sm:col-span-1"
+          >
             <Select
               id="foreign-deductible"
               value={deductiblePct}
@@ -294,7 +298,12 @@ export function CfdiSimulatorModal({
 
         <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono text-slate-700 flex flex-wrap items-center justify-between gap-2">
           <span className="tabular-nums">
-            Total {moneda}: {totalOrig.toFixed(2)} {moneda !== 'MXN' ? `(TC ${effectiveTc.toFixed(4)})` : ''}
+            Total {moneda}:{' '}
+            {totalOrig.toLocaleString('es-MX', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2
+            })}{' '}
+            {moneda !== 'MXN' ? `(TC ${effectiveTc.toFixed(4)})` : ''}
           </span>
           <strong className="text-blue-800 tabular-nums">
             Equivalente MXN: {formatCurrency(totalMxn)}

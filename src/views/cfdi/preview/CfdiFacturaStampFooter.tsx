@@ -113,7 +113,13 @@ export function CfdiFacturaStampFooter({ cfdi, preview }: CfdiFacturaStampFooter
               <div key={`tras-${t.impuesto}-${idx}`} className="flex justify-between gap-2 text-slate-700">
                 <span className="font-sans">
                   (+) {formatTaxLabel(t.impuesto)} Trasladado ({formatTrasladoFactor(t.tipoFactor, t.tasaOCuota)}
-                  {t.base > 0 ? ` • Base ${formatCurrency(t.base)}` : ''}):
+                  {t.base > 0 ? (
+                    <>
+                      {' '}
+                      • Base <span className="tabular-nums">{formatCurrency(t.base)}</span>
+                    </>
+                  ) : null}
+                  ):
                 </span>
                 <span className="font-semibold text-slate-900 tabular-nums shrink-0">
                   {formatCurrency(t.importe)}

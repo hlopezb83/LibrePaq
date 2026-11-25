@@ -31,7 +31,7 @@ export function CatalogoHeaderBar({
       title="Catálogo de Cuentas SAT (Anexo 24) y Libro Mayor"
       subtitle={
         <>
-          Árbol jerárquico plegable: haz clic en <strong>▼/▶</strong> para contraer nodos o en cualquier cuenta para abrir su{' '}
+          Árbol jerárquico plegable: haz clic en <strong>▶/▼</strong> para contraer nodos o en cualquier cuenta para abrir su{' '}
           <strong>Libro Mayor</strong>
         </>
       }
@@ -39,33 +39,37 @@ export function CatalogoHeaderBar({
       iconTone="blue"
       actions={
         <div className="flex flex-wrap items-center gap-2 no-print">
-          <label
-            htmlFor="catalogo-import-csv"
+          <span
             title={
               isWriteBlocked
                 ? blockedReason
                 : 'Importar catálogo de cuentas desde archivo CSV, TXT CONTPAQi o XML Anexo 24'
             }
-            className={getButtonClasses(
-              'secondary',
-              'md',
-              `focus-within:ring-2 focus-within:ring-blue-600 focus-within:ring-offset-1 ${
-                isWriteBlocked ? 'opacity-50 pointer-events-none cursor-not-allowed' : ''
-              }`
-            )}
+            className={isWriteBlocked ? 'inline-flex cursor-not-allowed' : 'inline-flex'}
           >
-            <input
-              id="catalogo-import-csv"
-              ref={csvImportRef}
-              type="file"
-              accept=".csv,.txt,.xml,text/csv,text/xml,application/xml"
-              disabled={isWriteBlocked}
-              onChange={onImportCsv}
-              className="visually-hidden"
-            />
-            <Upload className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-            <span>Importar CSV / CONTPAQi / XML</span>
-          </label>
+            <label
+              htmlFor="catalogo-import-csv"
+              className={getButtonClasses(
+                'secondary',
+                'md',
+                `focus-within:ring-2 focus-within:ring-blue-600 focus-within:ring-offset-1 ${
+                  isWriteBlocked ? 'opacity-50 pointer-events-none' : ''
+                }`
+              )}
+            >
+              <input
+                id="catalogo-import-csv"
+                ref={csvImportRef}
+                type="file"
+                accept=".csv,.txt,.xml,text/csv,text/xml,application/xml"
+                disabled={isWriteBlocked}
+                onChange={onImportCsv}
+                className="visually-hidden"
+              />
+              <Upload className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+              <span>Importar CSV / CONTPAQi / XML</span>
+            </label>
+          </span>
 
           {onOpenReclassify && (
             <Button

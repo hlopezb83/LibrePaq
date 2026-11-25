@@ -26,7 +26,7 @@ export function CfdiComplementoPagosPanel({ pagos }: { pagos: CfdiPreviewPagoIte
               Fecha Pago: <strong className="text-slate-900">{pago.fechaPago || 'N/D'}</strong> • Forma:{' '}
               <strong>{pago.formaDePagoP || 'N/D'}</strong> • Moneda: <strong>{pago.monedaP}</strong>
               {pago.monedaP !== 'MXN' || pago.tipoCambioP !== '1' ? (
-                <> • TipoCambioP: <strong>{pago.tipoCambioP}</strong></>
+                <> • TipoCambioP: <strong className="tabular-nums">{pago.tipoCambioP}</strong></>
               ) : null}
               {pago.numOperacion && <> • Operación: <strong>{pago.numOperacion}</strong></>}
             </span>
@@ -63,7 +63,7 @@ export function CfdiComplementoPagosPanel({ pagos }: { pagos: CfdiPreviewPagoIte
                             <>
                               {' • ImpuestosDR: '}
                               {d.impuestosDr.map((tx, txIdx) => (
-                                <span key={txIdx} className="inline-block mr-1.5">
+                                <span key={txIdx} className="inline-block mr-1.5 tabular-nums">
                                   {tx.tipo === 'Retencion' ? 'Ret' : 'Tras'} {formatTaxCode(tx.impuesto)} (Base {formatCurrency(tx.base)}: {formatCurrency(tx.importe)})
                                 </span>
                               ))}
@@ -105,19 +105,19 @@ export function CfdiComplementoNominaPanel({ nomina }: { nomina: CfdiPreviewNomi
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-white p-3 rounded-xl border border-indigo-200 font-mono text-[11px]">
         <div>
-          <span className="text-slate-500 font-sans block">Periodo de Pago</span>
+          <span className="text-slate-600 font-sans block">Periodo de Pago</span>
           <strong className="text-slate-900">{nomina.fechaInicialPago || 'N/D'} al {nomina.fechaFinalPago || 'N/D'}</strong>
         </div>
         <div>
-          <span className="text-slate-500 font-sans block">Fecha Pago / Días</span>
+          <span className="text-slate-600 font-sans block">Fecha Pago / Días</span>
           <strong className="text-slate-900 tabular-nums">{nomina.fechaPago || 'N/D'} ({nomina.numDiasPagados} d)</strong>
         </div>
         <div>
-          <span className="text-slate-500 font-sans block">Empleado / CURP</span>
+          <span className="text-slate-600 font-sans block">Empleado / CURP</span>
           <strong className="text-slate-900 break-all">{nomina.numEmpleado || 'S/N'} • {nomina.curp || 'N/D'}</strong>
         </div>
         <div>
-          <span className="text-slate-500 font-sans block">NSS / SDI</span>
+          <span className="text-slate-600 font-sans block">NSS / SDI</span>
           <strong className="text-slate-900 tabular-nums">{nomina.numSeguridadSocial || 'N/D'} • {formatCurrency(nomina.salarioDiarioIntegrado)}</strong>
         </div>
       </div>

@@ -11,6 +11,19 @@ export interface DashboardTrendSectionProps {
   onUpdatePeriod: (year: number, period: number) => void;
 }
 
+function formatCompactCurrency(val: number): string {
+  if (val === 0) return '$0';
+  const abs = Math.abs(val);
+  const sign = val < 0 ? '-' : '';
+  if (abs >= 1_000_000) {
+    return `${sign}$${(abs / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}$${(abs / 1_000).toFixed(abs >= 10_000 ? 0 : 1).replace(/\.0$/, '')}k`;
+  }
+  return `${sign}$${Math.round(abs)}`;
+}
+
 export function DashboardTrendSection({
   companyYear,
   currentPeriod,
@@ -57,8 +70,8 @@ export function DashboardTrendSection({
           />
         ) : (
           <div className="space-y-2.5">
-            <div className="w-full max-w-full overflow-x-clip">
-              <div className="relative h-60 w-full flex items-end justify-between gap-0.5 sm:gap-1 pt-20 pb-2 pl-16 pr-1 border-b border-slate-200">
+            <div className="w-full max-w-full overflow-x-auto">
+              <div className="relative h-60 w-full min-w-[360px] flex items-end justify-between gap-0.5 sm:gap-1 pt-20 pb-2 pl-14 pr-1 border-b border-slate-200">
                 {/* Líneas horizontales de referencia y escala Y */}
                 <div
                   aria-hidden="true"
@@ -66,10 +79,10 @@ export function DashboardTrendSection({
                 >
                   {[maxBar, midBar, 0].map((val, i) => (
                     <div key={i} className="relative w-full">
-                      <span className="absolute -top-2 left-0 w-14 text-right text-[10px] font-mono tabular-nums text-slate-600 truncate">
-                        {formatCurrency(val)}
+                      <span className="absolute -top-2 left-0 w-12 text-right text-[10px] font-mono tabular-nums text-slate-600 whitespace-nowrap">
+                        {formatCompactCurrency(val)}
                       </span>
-                      <div className="ml-16 border-b border-dashed border-slate-200" />
+                      <div className="ml-14 border-b border-dashed border-slate-200" />
                     </div>
                   ))}
                 </div>

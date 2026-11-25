@@ -185,15 +185,23 @@ export function AccountEditorModal({
             </Select>
           </FormField>
 
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label htmlFor="acc-code" className="block text-xs font-semibold text-slate-700">
-                Código ({activeCompany?.maskFormat || 'XXX-XX-XXX'}) <span className="text-red-700">*</span>
-              </label>
+          <FormField
+            label={`Código (${activeCompany?.maskFormat || 'XXX-XX-XXX'})`}
+            htmlFor="acc-code"
+            required
+            labelExtra={
               <StatusBadge tone={effectiveAffectable ? 'emerald' : 'amber'} shape="tag">
                 N{computedLevel} · {effectiveAffectable ? 'Afectable' : 'Mayor'}
               </StatusBadge>
-            </div>
+            }
+            error={
+              isDuplicateCode
+                ? `El código ${trimmedCode} ya existe en el catálogo.`
+                : isMaskInvalid
+                ? 'Usa segmentos alfanuméricos separados por guion (ej. 601-01-006).'
+                : undefined
+            }
+          >
             <div className="flex items-center gap-1.5">
               <Input
                 id="acc-code"
@@ -224,17 +232,7 @@ export function AccountEditorModal({
                 </Button>
               )}
             </div>
-            {isDuplicateCode && (
-              <p role="alert" className="text-[11px] text-red-700 font-semibold mt-1">
-                El código {trimmedCode} ya existe en el catálogo.
-              </p>
-            )}
-            {!isDuplicateCode && isMaskInvalid && (
-              <p role="alert" className="text-[11px] text-red-700 font-semibold mt-1">
-                Usa segmentos alfanuméricos separados por guion (ej. 601-01-006).
-              </p>
-            )}
-          </div>
+          </FormField>
         </div>
 
         {!editingAccountId && computedLevel === 2 && setIsAffectable && (
@@ -285,36 +283,62 @@ export function AccountEditorModal({
             </Select>
           </FormField>
 
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label htmlFor="acc-nature" className="block text-xs font-semibold text-slate-700">Naturaleza</label>
-              {financialLockBadge && (
-                <StatusBadge tone="amber" shape="tag" icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />} className="text-[9px]!">
+          <FormField
+            label="Naturaleza"
+            htmlFor="acc-nature"
+            labelExtra={
+              financialLockBadge ? (
+                <StatusBadge
+                  tone="amber"
+                  shape="tag"
+                  icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />}
+                  className="text-[9px]!"
+                >
                   {financialLockBadge}
                 </StatusBadge>
-              )}
-            </div>
-            <Select id="acc-nature" disabled={isFinancialFieldsLocked} title={financialLockTitle} value={nature} onChange={(e) => setNature(e.target.value as 'DEUDORA' | 'ACREEDORA')}>
+              ) : undefined
+            }
+          >
+            <Select
+              id="acc-nature"
+              disabled={isFinancialFieldsLocked}
+              title={financialLockTitle}
+              value={nature}
+              onChange={(e) => setNature(e.target.value as 'DEUDORA' | 'ACREEDORA')}
+            >
               <option value="DEUDORA">DEUDORA (Cargos +)</option>
               <option value="ACREEDORA">ACREEDORA (Abonos +)</option>
             </Select>
-          </div>
+          </FormField>
 
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label htmlFor="acc-init-bal" className="block text-xs font-semibold text-slate-700">Saldo Apertura</label>
-              {financialLockBadge && (
-                <StatusBadge tone="amber" shape="tag" icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />} className="text-[9px]!">
+          <FormField
+            label="Saldo Apertura"
+            htmlFor="acc-init-bal"
+            labelExtra={
+              financialLockBadge ? (
+                <StatusBadge
+                  tone="amber"
+                  shape="tag"
+                  icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />}
+                  className="text-[9px]!"
+                >
                   Bloqueado
                 </StatusBadge>
-              )}
-            </div>
+              ) : undefined
+            }
+          >
             <Input
-              id="acc-init-bal" type="text" inputMode="decimal" disabled={isFinancialFieldsLocked} title={financialLockTitle}
-              value={initialBalanceRaw} onChange={(e) => setInitialBalanceRaw(e.target.value.replace(/[^0-9.-]/g, ''))}
-              placeholder="0.00" className="font-mono tabular-nums text-right"
+              id="acc-init-bal"
+              type="text"
+              inputMode="decimal"
+              disabled={isFinancialFieldsLocked}
+              title={financialLockTitle}
+              value={initialBalanceRaw}
+              onChange={(e) => setInitialBalanceRaw(e.target.value.replace(/[^0-9.-]/g, ''))}
+              placeholder="0.00"
+              className="font-mono tabular-nums text-right"
             />
-          </div>
+          </FormField>
         </div>
       </form>
     </ModalShell>

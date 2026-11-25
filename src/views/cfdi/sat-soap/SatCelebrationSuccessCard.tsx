@@ -1,5 +1,5 @@
 import { CheckCircle2, Copy, FileCheck, Receipt, Sparkles } from 'lucide-react';
-import { Button, StatusBadge } from '../../../components/ui';
+import { Button, IconButton, StatusBadge } from '../../../components/ui';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { useToast } from '../../../context/ToastContext';
 
@@ -72,15 +72,15 @@ export function SatCelebrationSuccessCard({
           >
             {latestCompleted.idSolicitudSat.slice(0, 8)}...
           </strong>
-          <button
-            type="button"
+          <IconButton
+            size="sm"
+            variant="ghost"
             onClick={handleCopyFolio}
             title="Copiar Folio SAT"
-            aria-label="Copiar Folio SAT al portapapeles"
-            className="p-0.5 text-slate-500 hover:text-slate-800 transition cursor-pointer"
-          >
-            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+            ariaLabel="Copiar Folio SAT al portapapeles"
+            className="text-slate-600 hover:text-slate-900"
+            icon={<Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+          />
         </div>
       </div>
 

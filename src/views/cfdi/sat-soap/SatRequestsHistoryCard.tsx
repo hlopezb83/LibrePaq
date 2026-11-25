@@ -11,7 +11,7 @@ import {
   RefreshCw,
   XCircle
 } from 'lucide-react';
-import { Button, StatusBadge } from '../../../components/ui';
+import { Button, IconButton, StatusBadge } from '../../../components/ui';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { useToast } from '../../../context/ToastContext';
 import { translateSatErrorCode } from './satErrorTranslator';
@@ -62,7 +62,7 @@ export function SatRequestsHistoryCard({
           className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left cursor-pointer"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <History className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+            <History className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
             <span className="text-xs font-bold text-slate-800 truncate">
               Bitácora de Solicitudes y Descargas SAT
             </span>
@@ -149,7 +149,7 @@ export function SatRequestsHistoryCard({
                           ? 'Emitidas (Ingresos)'
                           : 'Recibidas (Gastos)'}
                       </span>
-                      <span className="text-slate-500" aria-hidden="true">
+                      <span className="text-slate-600" aria-hidden="true">
                         •
                       </span>
                       <span className="text-slate-600 text-[11px]">
@@ -165,15 +165,15 @@ export function SatRequestsHistoryCard({
                       >
                         {r.idSolicitudSat}
                       </strong>
-                      <button
-                        type="button"
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
                         onClick={() => handleCopy(r.idSolicitudSat)}
-                        aria-label={`Copiar folio SAT ${r.idSolicitudSat}`}
+                        ariaLabel={`Copiar folio SAT ${r.idSolicitudSat}`}
                         title="Copiar Folio SAT"
-                        className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center p-1 rounded text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-                      >
-                        <Copy className="w-3 h-3" aria-hidden="true" />
-                      </button>
+                        className="text-slate-600 hover:text-slate-900"
+                        icon={<Copy className="w-3 h-3" aria-hidden="true" />}
+                      />
                     </div>
                   </div>
 
@@ -242,7 +242,7 @@ export function SatRequestsHistoryCard({
                       </span>
                     )}
 
-                    <span className="text-[11px] text-slate-500 font-mono hidden sm:inline">
+                    <span className="text-[11px] text-slate-600 font-mono hidden sm:inline tabular-nums">
                       {r.createdAt?.slice(5, 16).replace('T', ' ')}
                     </span>
                   </div>

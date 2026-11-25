@@ -6,7 +6,7 @@ import {
   ChevronRight,
   Copy
 } from 'lucide-react';
-import { StatusBadge } from '../../components/ui';
+import { IconButton, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { AccountWithBalance } from '../../shared/types';
 import { CatalogoActionsCell } from './CatalogoActionsCell';
@@ -85,8 +85,9 @@ export function useCatalogoColumns({
                 </span>
 
                 {isParent ? (
-                  <button
-                    type="button"
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
                     aria-expanded={!isCollapsed}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -94,19 +95,19 @@ export function useCatalogoColumns({
                       onSelectAccount(row.id);
                     }}
                     title={isCollapsed ? 'Expandir subcuentas' : 'Contraer subcuentas'}
-                    aria-label={
+                    ariaLabel={
                       isCollapsed
                         ? `Expandir subcuentas de ${row.code}`
                         : `Contraer subcuentas de ${row.code}`
                     }
-                    className="min-w-[24px] min-h-[24px] inline-flex items-center justify-center p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
-                  >
-                    {isCollapsed ? (
-                      <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                  </button>
+                    icon={
+                      isCollapsed ? (
+                        <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                      )
+                    }
+                  />
                 ) : (
                   <span
                     title="Cuenta Afectable (registra pólizas)"
@@ -129,22 +130,24 @@ export function useCatalogoColumns({
                   {info.getValue()}
                 </button>
 
-                <button
-                  type="button"
+                <IconButton
+                  size="sm"
+                  variant="ghost"
                   onClick={(e) => {
                     e.stopPropagation();
                     onCopyCode(row.code);
                   }}
                   title={copiedCode === row.code ? 'Código copiado' : 'Copiar código contable'}
-                  aria-label={`Copiar código ${row.code}`}
-                  className="min-w-[24px] min-h-[24px] inline-flex items-center justify-center p-1 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50 transition cursor-pointer"
-                >
-                  {copiedCode === row.code ? (
-                    <Check className="w-2.5 h-2.5 text-emerald-600" aria-hidden="true" />
-                  ) : (
-                    <Copy className="w-2.5 h-2.5" aria-hidden="true" />
-                  )}
-                </button>
+                  ariaLabel={`Copiar código ${row.code}`}
+                  className="text-slate-600 hover:text-blue-700 hover:bg-blue-50"
+                  icon={
+                    copiedCode === row.code ? (
+                      <Check className="w-3 h-3 text-emerald-600" aria-hidden="true" />
+                    ) : (
+                      <Copy className="w-3 h-3" aria-hidden="true" />
+                    )
+                  }
+                />
               </div>
             );
           }

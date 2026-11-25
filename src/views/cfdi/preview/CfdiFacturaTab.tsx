@@ -127,7 +127,7 @@ export function CfdiFacturaTab({
         </div>
 
         <div className="sm:text-right space-y-1.5 bg-slate-50 p-4 rounded-xl border border-slate-200 min-w-0">
-          <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+          <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">
             Folio Fiscal / Serie
           </div>
           <div className="text-base font-bold font-mono text-blue-900 break-words">
@@ -156,7 +156,7 @@ export function CfdiFacturaTab({
       {/* Datos del Receptor / Cliente */}
       <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
         <div className="min-w-0">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">
+          <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider block mb-0.5">
             Datos del Receptor
           </span>
           <div className="font-bold text-slate-900 text-sm break-words">{cfdi.receptorNombre}</div>
@@ -172,7 +172,7 @@ export function CfdiFacturaTab({
           </div>
         </div>
         <div className="sm:text-right space-y-0.5 min-w-0">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">
+          <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider block mb-0.5">
             Uso del CFDI y Método de Pago
           </span>
           <div className="font-mono text-slate-800">
@@ -182,7 +182,7 @@ export function CfdiFacturaTab({
             Método de Pago: <strong>{cfdi.metodoPago}</strong> (Forma {cfdi.formaPago})
           </div>
           <div className="font-mono text-slate-800">
-            Moneda: <strong>{cfdi.moneda}</strong> (TC: {cfdi.tipoCambio})
+            Moneda: <strong>{cfdi.moneda}</strong> (TC: <span className="tabular-nums">{cfdi.tipoCambio}</span>)
           </div>
         </div>
       </div>
@@ -205,21 +205,22 @@ export function CfdiFacturaTab({
                 <td className="py-3 px-3 font-mono text-blue-800 font-semibold align-top">
                   <div>{concepto.claveProdServ}</div>
                   {concepto.noIdentificacion && (
-                    <div className="text-[11px] text-slate-500 font-normal">
+                    <div className="text-[11px] text-slate-600 font-normal">
                       No. ID: {concepto.noIdentificacion}
                     </div>
                   )}
                 </td>
                 <td className="py-3 px-3 align-top">
                   <div className="font-medium text-slate-900">{concepto.descripcion}</div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-600">
                     {concepto.unidad || 'Unidad'} ({concepto.claveUnidad}){' '}
                     <span aria-hidden="true">•</span> ObjetoImp:{' '}
                     {formatObjetoImpLabel(concepto.objetoImp)}
                     {concepto.descuento > 0 && (
                       <>
                         {' '}
-                        <span aria-hidden="true">•</span> Desc: {formatCurrency(concepto.descuento)}
+                        <span aria-hidden="true">•</span> Desc:{' '}
+                        <span className="tabular-nums">{formatCurrency(concepto.descuento)}</span>
                       </>
                     )}
                   </div>

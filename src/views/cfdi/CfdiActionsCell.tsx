@@ -7,7 +7,7 @@ import {
   Sparkles,
   Trash2
 } from 'lucide-react';
-import { Button, InlineConfirm } from '../../components/ui';
+import { Button, IconButton, InlineConfirm } from '../../components/ui';
 import type { CfdiDocument } from '../../shared/types';
 
 interface CfdiActionsCellProps {
@@ -104,7 +104,7 @@ function CfdiActionsCellBase({
           isReadOnlyClient
             ? 'Modo solo lectura: consulta SAT deshabilitada'
             : isNoCfdi
-            ? 'Comprobante extranjero o sin CFDI: no aplica verificación SAT SOAP'
+            ? 'Comprobante extranjero o sin CFDI: no aplica verificación de vigencia ante el SAT'
             : 'Consultar vigencia fiscal y Lista 69-B directamente en el SAT'
         }
         aria-label={`Verificar estatus SAT de ${row.serie}-${row.folio}`}
@@ -133,7 +133,7 @@ function CfdiActionsCellBase({
         XML
       </Button>
       {!row.polizaId && (
-        <Button
+        <IconButton
           variant="ghost"
           size="sm"
           disabled={isWriteBlocked}
@@ -148,15 +148,14 @@ function CfdiActionsCellBase({
               ? 'Periodo bloqueado ante el SAT'
               : 'Eliminar CFDI no contabilizado del ADD'
           }
-          aria-label={`Eliminar CFDI ${row.serie}-${row.folio}`}
+          ariaLabel={`Eliminar CFDI ${row.serie}-${row.folio}`}
           className={
             isWriteBlocked
-              ? 'p-1.5 text-slate-400'
-              : 'p-1.5 text-slate-500 hover:text-red-700 hover:bg-red-50'
+              ? 'text-slate-400'
+              : 'text-slate-600 hover:text-red-700 hover:bg-red-50'
           }
-        >
-          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-        </Button>
+          icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+        />
       )}
     </div>
   );
