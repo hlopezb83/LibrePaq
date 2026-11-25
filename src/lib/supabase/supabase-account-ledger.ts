@@ -87,6 +87,7 @@ export const supabaseAccountLedger = {
         }
         const children = childrenByParent.get(curr.code) ?? [];
         for (const ch of children) {
+          if (ch.type === 'ORDEN' && curr.type !== 'ORDEN') continue;
           if (!visited.has(ch.code)) queue.push(ch);
         }
       }
@@ -96,6 +97,7 @@ export const supabaseAccountLedger = {
         const rootSeg = targetAcc.code.split('-')[0] ?? targetAcc.code;
         const prefix = targetAcc.level === 1 ? rootSeg.slice(0, 1) : `${rootSeg}-`;
         for (const acc of reportsStart.trialBalance) {
+          if (acc.type === 'ORDEN' && targetAcc.type !== 'ORDEN') continue;
           if (acc.isAffectable && acc.code.startsWith(prefix)) {
             descendantCodes.add(acc.code);
             descendantIds.add(acc.id);

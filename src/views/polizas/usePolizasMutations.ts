@@ -99,7 +99,8 @@ export function usePolizasMutations({
       );
       const primaryUuid = normalizedUuids[0] || null;
       if (editingPolizaId) {
-        return apiClient.updatePoliza(editingPolizaId, {
+        const updatePayload = {
+          companyId: activeCompanyId,
           tipo,
           fecha,
           periodo: editingPolizaPeriodo === 13 ? 13 : undefined,
@@ -107,7 +108,8 @@ export function usePolizasMutations({
           cfdiUuid: primaryUuid,
           cfdiUuids: normalizedUuids,
           movements
-        });
+        };
+        return apiClient.updatePoliza(editingPolizaId, updatePayload);
       }
       const parsedFecha = parseCalendarDate(
         fecha,

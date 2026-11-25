@@ -134,26 +134,6 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
             setMovements={setMovements}
           />
         )}
-        {businessSegments.length > 0 && (
-          <select
-            aria-label={`Segmento de negocio partida ${idx + 1}`}
-            value={mov.businessSegmentId ?? ''}
-            onChange={(e) => {
-              const val = e.target.value || null;
-              setMovements((prev) =>
-                prev.map((item, i) => (i === idx ? { ...item, businessSegmentId: val } : item))
-              );
-            }}
-            className="w-full px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-[10px] text-slate-700"
-          >
-            <option value="">Segmento: Sin asignar</option>
-            {businessSegments.filter((s) => s.isActive || s.id === mov.businessSegmentId).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.code} — {s.name}
-              </option>
-            ))}
-          </select>
-        )}
       </td>
 
       <td className="p-2 w-28">
@@ -196,26 +176,6 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
           }}
           className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-blue-600 focus:outline-none"
         />
-        {businessSegments.length > 0 && (
-          <select
-            aria-label={`Segmento de negocio partida ${idx + 1}`}
-            value={mov.businessSegmentId ?? ''}
-            onChange={(e) => {
-              const val = e.target.value || null;
-              setMovements((prev) =>
-                prev.map((item, i) => (i === idx ? { ...item, businessSegmentId: val } : item))
-              );
-            }}
-            className="w-full px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-[10px] text-slate-700"
-          >
-            <option value="">Segmento: Sin asignar</option>
-            {businessSegments.filter((s) => s.isActive || s.id === mov.businessSegmentId).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.code} — {s.name}
-              </option>
-            ))}
-          </select>
-        )}
       </td>
 
       <td className="p-2 min-w-[220px] space-y-1">

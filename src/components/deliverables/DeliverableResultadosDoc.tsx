@@ -25,8 +25,10 @@ interface DeliverableResultadosDocProps {
 const fmtPct = (amount: number, base: number) =>
   !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
 
-const fmtMomPct = (cur: number, prev: number) =>
-  Math.abs(prev) < 0.01 ? 'N/A' : `${cur >= prev ? '+' : ''}${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
+const fmtMomPct = (cur: number, prev: number, period?: number) => {
+  if (period === 13) return 'N/A — Cierre';
+  return Math.abs(prev) < 0.01 ? 'N/A' : `${cur >= prev ? '+' : ''}${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
+};
 
 const signedYtd = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA') =>
   acc.nature === expected ? acc.finalBalance : -acc.finalBalance;
@@ -72,7 +74,16 @@ export function DeliverableResultadosDoc({
 
   const renderRows = (items: AccountWithBalance[], expected: 'ACREEDORA' | 'DEUDORA') =>
     items
-      .filter((a) => !hideZeroAccounts || Math.abs(a.finalBalance) >= 0.01 || Math.abs(signedMes(a, expected)) >= 0.01)
+      .filter((a) => {
+        if (!hideZeroAccounts) return true;
+        const prevAcc = prevAccMap.get(a.code);
+        const prevMesVal = prevAcc ? signedMes(prevAcc, expected) : 0;
+        return (
+          Math.abs(a.finalBalance) >= 0.01 ||
+          Math.abs(signedMes(a, expected)) >= 0.01 ||
+          Math.abs(prevMesVal) >= 0.01
+        );
+      })
       .map((a) => {
         const ytdVal = signedYtd(a, expected);
         const mesVal = signedMes(a, expected);
@@ -93,7 +104,7 @@ export function DeliverableResultadosDoc({
               <span className={`w-20 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-600'}`}>{formatCurrency(mesVal)}</span>
               <span className="w-11 text-right text-slate-500">{fmtPct(mesVal, mesSales)}</span>
               <span className="w-20 text-right text-slate-500">{formatCurrency(prevMesVal)}</span>
-              <span className={`w-12 text-right ${mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal)}</span>
+              <span className={`w-12 text-right ${period === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal, period)}</span>
               <span className={`w-24 text-right ${ytdVal < 0 ? 'text-red-700 font-semibold' : a.level === 2 ? 'font-bold text-slate-900' : 'text-slate-700'}`}>{formatCurrency(ytdVal)}</span>
               <span className="w-11 text-right text-slate-600">{fmtPct(ytdVal, incomeStatement.totalIngresos)}</span>
             </div>
@@ -108,7 +119,7 @@ export function DeliverableResultadosDoc({
         <span className={`w-20 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-700'}`}>{formatCurrency(mesVal)}</span>
         <span className="w-11 text-right text-slate-500">{fmtPct(mesVal, mesSales)}</span>
         <span className="w-20 text-right text-slate-500">{formatCurrency(prevMesVal)}</span>
-        <span className={`w-12 text-right ${mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal)}</span>
+        <span className={`w-12 text-right ${period === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal, period)}</span>
         <span className={`w-24 text-right font-extrabold ${ytdVal < 0 ? 'text-red-700' : 'text-slate-900'}`}>{formatCurrency(ytdVal)}</span>
         <span className="w-11 text-right text-slate-600">{fmtPct(ytdVal, incomeStatement.totalIngresos)}</span>
       </div>
@@ -206,7 +217,7 @@ export function DeliverableResultadosDoc({
             <div>
               <span className="uppercase tracking-wide">{isLoss ? '(=) PÉRDIDA NETA DEL EJERCICIO:' : '(=) UTILIDAD NETA DEL EJERCICIO:'}</span>
               <div className="text-[11px] font-normal text-slate-300">
-                Del Mes: {formatCurrency(p?.utilidadNeta ?? 0)} ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: {formatCurrency(pm?.utilidadNeta ?? 0)} ({fmtMomPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0)})
+                Del Mes: {formatCurrency(p?.utilidadNeta ?? 0)} ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: {formatCurrency(pm?.utilidadNeta ?? 0)} ({fmtMomPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, period)})
               </div>
             </div>
             <div className={`flex items-center gap-3 tabular-nums whitespace-nowrap ${isLoss ? 'text-red-400' : 'text-emerald-300'}`}>

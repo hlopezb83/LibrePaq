@@ -4,7 +4,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { MESES_SAT } from '../../shared/sat-constants';
-import { calculateDia17Deadline } from '../../shared/date-utils';
+import { calculateDia17Deadline, getLastDateForPeriod } from '../../shared/date-utils';
 import { computeExtendedFinancialStatements } from '../../shared/engine/extended-statements.engine';
 import type { Company } from '../../shared/types';
 import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
@@ -96,9 +96,11 @@ export function useExecutiveDeliverables({
     enabled: isOpen && year > 2000
   });
 
+  const asOfIso = useMemo(() => getLastDateForPeriod(year, period), [year, period]);
+
   const { data: agingData } = useQuery({
-    queryKey: ['cxc-cxp', company.id],
-    queryFn: () => apiClient.getCxcCxpAging(company.id),
+    queryKey: ['cxc-cxp', company.id, asOfIso],
+    queryFn: () => apiClient.getCxcCxpAging(company.id, asOfIso),
     enabled: isOpen
   });
 
@@ -106,7 +108,6 @@ export function useExecutiveDeliverables({
     () =>
       (reportsData?.trialBalance ?? [])
         .filter((a) => a.isAffectable && (a.code.startsWith('102') || a.satGroupCode?.startsWith('102')))
-        .slice(0, 5)
         .map((a) => a.id),
     [reportsData]
   );

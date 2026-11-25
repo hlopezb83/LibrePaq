@@ -100,7 +100,10 @@ polizasRoutes.put('/polizas/:id', async (c) => {
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
     if (denied) return denied;
 
-    const payload = validatePolizaPayload(raw);
+    const payload = validatePolizaPayload({
+      ...raw,
+      companyId: raw.companyId ?? row.company_id
+    });
     if (payload.companyId !== row.company_id) {
       return c.json({ error: 'No se permite reasignar una póliza a otra empresa' }, 403);
     }

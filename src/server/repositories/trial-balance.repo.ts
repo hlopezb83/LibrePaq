@@ -1,9 +1,6 @@
 import { db } from '../connection';
 import { fromCents, toCents } from '../../shared/accounting-engine';
-import {
-  isResultOfExerciseAccount,
-  resolveAccumulatedEarningsAccount
-} from '../../shared/engine/financial-reports-helpers';
+import { resolveAccumulatedEarningsAccount } from '../../shared/engine/financial-reports-helpers';
 import {
   registerClosingMovementsForTrialBalance,
   rollUpTrialBalanceAccounts,
@@ -24,9 +21,6 @@ export function computeTrialBalance(
   const accounts = getAccounts(companyId);
   if (accounts.length === 0) return [];
 
-  const resultAccIds = new Set(
-    accounts.filter((a) => isResultOfExerciseAccount(a)).map((a) => a.id)
-  );
   const hasPriorRow = db
     .query('SELECT 1 as found FROM polizas WHERE company_id = ? AND ejercicio < ? LIMIT 1')
     .get(companyId, ejercicio) as { found: number } | null;
@@ -56,54 +50,21 @@ export function computeTrialBalance(
   let priorRolloverCargoCents = 0;
   let priorRolloverAbonoCents = 0;
 
+  for (const r of priorRows) {
+    priorChargesCentsMap.set(r.account_id, toCents(r.sum_cargo));
+    priorCreditsCentsMap.set(r.account_id, toCents(r.sum_abono));
+  }
+
   if (hasPriorYearMovements) {
-    // Re-query prior-year movements on 305-* (Resultado del Ejercicio) separately so only prior-year 305-* rolls into 301-02-001
-    const prior305Rows = db
-      .query(`
-        SELECT m.account_id, COALESCE(SUM(m.cargo), 0) as sum_cargo, COALESCE(SUM(m.abono), 0) as sum_abono
-        FROM poliza_movements m
-        INNER JOIN polizas p ON m.poliza_id = p.id
-        WHERE p.company_id = ? AND p.ejercicio < ?
-        GROUP BY m.account_id
-      `)
-      .all(companyId, ejercicio) as Array<{ account_id: string; sum_cargo: number; sum_abono: number }>;
-    const prior305CargoMap = new Map<string, number>();
-    const prior305AbonoMap = new Map<string, number>();
-    for (const r of prior305Rows) {
-      if (resultAccIds.has(r.account_id)) {
-        const c = toCents(r.sum_cargo);
-        const a = toCents(r.sum_abono);
-        prior305CargoMap.set(r.account_id, c);
-        prior305AbonoMap.set(r.account_id, a);
-        priorRolloverCargoCents += c;
-        priorRolloverAbonoCents += a;
-      }
-    }
-    for (const r of priorRows) {
-      const c = toCents(r.sum_cargo) - (prior305CargoMap.get(r.account_id) || 0);
-      const a = toCents(r.sum_abono) - (prior305AbonoMap.get(r.account_id) || 0);
-      if (c !== 0) priorChargesCentsMap.set(r.account_id, c);
-      if (a !== 0) priorCreditsCentsMap.set(r.account_id, a);
-    }
     for (const acc of accounts) {
       if (!acc.isAffectable) continue;
-      if (
-        acc.type !== 'INGRESOS' &&
-        acc.type !== 'COSTOS' &&
-        acc.type !== 'GASTOS' &&
-        !isResultOfExerciseAccount(acc)
-      ) {
+      if (acc.type !== 'INGRESOS' && acc.type !== 'COSTOS' && acc.type !== 'GASTOS') {
         continue;
       }
       const initCents = toCents(acc.initialBalance);
       if (initCents === 0) continue;
       if (acc.nature === 'ACREEDORA') priorRolloverAbonoCents += initCents;
       else priorRolloverCargoCents += initCents;
-    }
-  } else {
-    for (const r of priorRows) {
-      priorChargesCentsMap.set(r.account_id, toCents(r.sum_cargo));
-      priorCreditsCentsMap.set(r.account_id, toCents(r.sum_abono));
     }
   }
 

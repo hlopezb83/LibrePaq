@@ -4,7 +4,10 @@ import { fromCents, toCents } from './invariants-and-math';
 export function computeTrialBalanceTotals(
   computedAccounts: readonly AccountWithBalance[]
 ): FinancialStatementsResponse['totals'] {
-  const tbRoots = computedAccounts.filter((a) => a.level === 1 || !a.parentCode);
+  const accountCodes = new Set(computedAccounts.map((a) => a.code));
+  const tbRoots = computedAccounts.filter(
+    (a) => a.level === 1 || !a.parentCode || !accountCodes.has(a.parentCode)
+  );
   let totalChgCents = 0;
   let totalCredCents = 0;
   let initDeudorCents = 0;
@@ -172,7 +175,7 @@ export function rollUpTrialBalanceAccounts(
       acc.type === 'ACTIVO' ||
       acc.type === 'PASIVO' ||
       acc.type === 'ORDEN' ||
-      (acc.type === 'CAPITAL' && !isResultOfExerciseAccount(acc));
+      acc.type === 'CAPITAL';
     const allowOpening = !zeroResults || isPersistentAcc;
     const openingCents =
       acc.isAffectable && allowOpening ? toCents(acc.initialBalance) : 0;

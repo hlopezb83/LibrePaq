@@ -56,10 +56,10 @@ export function computeFinancialStatementsData(
   const isPersistentBalanceAcc = new Map(
     accounts.map((a) => [
       a.id,
-      (a.type === 'ACTIVO' ||
+      a.type === 'ACTIVO' ||
         a.type === 'PASIVO' ||
         a.type === 'ORDEN' ||
-        (a.type === 'CAPITAL' && !isResultOfExerciseAccount(a)))
+        a.type === 'CAPITAL'
     ])
   );
 
@@ -105,17 +105,13 @@ export function computeFinancialStatementsData(
     }
   }
 
-  // Cuando zeroResultInitialBalances anula initialBalance de cuentas P&L y 305-* entre ejercicios,
+  // Cuando zeroResultInitialBalances anula initialBalance de cuentas P&L entre ejercicios,
   // trasladar el neto de esos saldos iniciales a Utilidades Acumuladas para mantener A = P + C.
+  // 305-* se mantiene como cuenta persistente de Capital hasta el Traspaso de Asamblea.
   if (hasPriorYearMovements) {
     for (const acc of accounts) {
       if (!acc.isAffectable) continue;
-      if (
-        acc.type !== 'INGRESOS' &&
-        acc.type !== 'COSTOS' &&
-        acc.type !== 'GASTOS' &&
-        !isResultOfExerciseAccount(acc)
-      ) {
+      if (acc.type !== 'INGRESOS' && acc.type !== 'COSTOS' && acc.type !== 'GASTOS') {
         continue;
       }
       const initCents = toCents(acc.initialBalance);

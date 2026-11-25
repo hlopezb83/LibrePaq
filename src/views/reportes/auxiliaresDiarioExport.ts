@@ -2,95 +2,14 @@ import writeXlsx, { type SheetData } from 'write-excel-file/browser';
 import { formatCurrency } from '../../lib/formatters';
 import { sanitizeSpreadsheetText } from '../../shared/date-utils';
 import { fromCents, toCents } from '../../shared/accounting-engine';
-import type { AccountWithBalance, Company, Poliza } from '../../shared/types';
+import type { Company, Poliza } from '../../shared/types';
+import {
+  buildAuxiliarAccountBlocks,
+  formatAuxiliarDateRangeSuffix,
+  type AuxiliarAccountBlock
+} from './auxiliaresRangeBuilder';
 
-export interface AuxiliarAccountBlock {
-  account: AccountWithBalance;
-  initialBalance: number;
-  totalCharges: number;
-  totalCredits: number;
-  finalBalance: number;
-  entries: Array<{
-    movementId: string;
-    polizaId: string;
-    fecha: string;
-    periodo: number;
-    tipoPoliza: string;
-    folioPoliza: number;
-    referencia: string;
-    concepto: string;
-    cfdiUuid: string | null;
-    cargo: number;
-    abono: number;
-    runningBalance: number;
-  }>;
-}
-
-export function buildAuxiliarAccountBlocks(params: {
-  accountsStart: readonly AccountWithBalance[];
-  polizas: readonly Poliza[];
-  codeFrom: string;
-  codeTo: string;
-  onlyWithActivity: boolean;
-}): AuxiliarAccountBlock[] {
-  const { accountsStart, polizas, codeFrom, codeTo, onlyWithActivity } = params;
-  const minCode = codeFrom <= codeTo ? codeFrom : codeTo;
-  const maxCode = codeFrom <= codeTo ? codeTo : codeFrom;
-
-  const targetAccounts = accountsStart
-    .filter((a) => a.isAffectable && a.code >= minCode && a.code <= maxCode)
-    .sort((a, b) => a.code.localeCompare(b.code));
-
-  const movsByCode = new Map<string, AuxiliarAccountBlock['entries']>();
-  for (const pol of polizas) {
-    for (const m of pol.movements) {
-      const list = movsByCode.get(m.accountCode) ?? [];
-      list.push({
-        movementId: m.id,
-        polizaId: pol.id,
-        fecha: pol.fecha,
-        periodo: pol.periodo,
-        tipoPoliza: pol.tipo,
-        folioPoliza: pol.folio,
-        referencia: m.referencia || '',
-        concepto: m.concepto || pol.concepto,
-        cfdiUuid: m.cfdiUuid ?? pol.cfdiUuid ?? null,
-        cargo: m.cargo,
-        abono: m.abono,
-        runningBalance: 0
-      });
-      movsByCode.set(m.accountCode, list);
-    }
-  }
-
-  const blocks: AuxiliarAccountBlock[] = [];
-  for (const acc of targetAccounts) {
-    const rawEntries = movsByCode.get(acc.code) ?? [];
-    if (onlyWithActivity && rawEntries.length === 0 && Math.abs(acc.initialBalanceComputed) < 0.01) {
-      continue;
-    }
-    let runningCents = toCents(acc.initialBalanceComputed);
-    let chgCents = 0;
-    let credCents = 0;
-    const entries = rawEntries.map((e) => {
-      const cCents = toCents(e.cargo);
-      const aCents = toCents(e.abono);
-      chgCents += cCents;
-      credCents += aCents;
-      runningCents += acc.nature === 'DEUDORA' ? cCents - aCents : aCents - cCents;
-      return { ...e, runningBalance: fromCents(runningCents) };
-    });
-    blocks.push({
-      account: acc,
-      initialBalance: acc.initialBalanceComputed,
-      totalCharges: fromCents(chgCents),
-      totalCredits: fromCents(credCents),
-      finalBalance: fromCents(runningCents),
-      entries
-    });
-  }
-  return blocks;
-}
+export { buildAuxiliarAccountBlocks, type AuxiliarAccountBlock };
 
 const sCell = (val: string, bold = false) => ({
   type: String as typeof String,
@@ -103,12 +22,15 @@ export async function exportDiarioGeneralXlsx(params: {
   ejercicio: number;
   periodFrom: number;
   periodTo: number;
+  dateFrom?: string;
+  dateTo?: string;
   polizas: readonly Poliza[];
 }): Promise<void> {
-  const { company, ejercicio, periodFrom, periodTo, polizas } = params;
+  const { company, ejercicio, periodFrom, periodTo, dateFrom, dateTo, polizas } = params;
+  const dateSuffix = formatAuxiliarDateRangeSuffix(dateFrom, dateTo);
   const rows: SheetData = [
     [sCell(`${company.name} (${company.rfc})`, true)],
-    [sCell(`Diario General - Ejercicio ${ejercicio} (P${String(periodFrom).padStart(2, '0')} a P${String(periodTo).padStart(2, '0')})`, true)],
+    [sCell(`Diario General - Ejercicio ${ejercicio} (P${String(periodFrom).padStart(2, '0')} a P${String(periodTo).padStart(2, '0')})${dateSuffix}`, true)],
     [],
     [
       sCell('Fecha', true),
@@ -172,12 +94,15 @@ export async function exportAuxiliaresRangeXlsx(params: {
   ejercicio: number;
   periodFrom: number;
   periodTo: number;
+  dateFrom?: string;
+  dateTo?: string;
   blocks: readonly AuxiliarAccountBlock[];
 }): Promise<void> {
-  const { company, ejercicio, periodFrom, periodTo, blocks } = params;
+  const { company, ejercicio, periodFrom, periodTo, dateFrom, dateTo, blocks } = params;
+  const dateSuffix = formatAuxiliarDateRangeSuffix(dateFrom, dateTo);
   const rows: SheetData = [
     [sCell(`${company.name} (${company.rfc})`, true)],
-    [sCell(`Auxiliar de Movimientos - Ejercicio ${ejercicio} (P${String(periodFrom).padStart(2, '0')} a P${String(periodTo).padStart(2, '0')})`, true)],
+    [sCell(`Auxiliar de Movimientos - Ejercicio ${ejercicio} (P${String(periodFrom).padStart(2, '0')} a P${String(periodTo).padStart(2, '0')})${dateSuffix}`, true)],
     [],
     [
       sCell('Cuenta', true),
@@ -284,14 +209,16 @@ export function printDiarioOrAuxiliarReport(params: {
   ejercicio: number;
   effectiveFrom: number;
   effectiveTo: number;
+  dateFrom?: string;
+  dateTo?: string;
   codeFrom: string;
   codeTo: string;
   polizas: readonly Poliza[];
   diarioTotals: { cargos: number; abonos: number };
   auxiliarBlocks: readonly AuxiliarAccountBlock[];
 }): boolean {
-  const { mode, company, ejercicio, effectiveFrom, effectiveTo, codeFrom, codeTo, polizas, diarioTotals, auxiliarBlocks } = params;
-  const pLabel = `P${String(effectiveFrom).padStart(2, '0')} a P${String(effectiveTo).padStart(2, '0')} · Ejercicio ${ejercicio}`;
+  const { mode, company, ejercicio, effectiveFrom, effectiveTo, dateFrom, dateTo, codeFrom, codeTo, polizas, diarioTotals, auxiliarBlocks } = params;
+  const pLabel = `P${String(effectiveFrom).padStart(2, '0')} a P${String(effectiveTo).padStart(2, '0')} · Ejercicio ${ejercicio}${formatAuxiliarDateRangeSuffix(dateFrom, dateTo)}`;
 
   if (mode === 'DIARIO') {
     const rowsHtml = polizas

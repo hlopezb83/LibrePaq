@@ -1,12 +1,13 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BookmarkCheck, Pencil, Play, Plus, Trash2 } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, FormField, Input, ModalShell, Select, StatusBadge } from '../../components/ui';
+import { BookmarkCheck, Plus } from 'lucide-react';
+import { AlertBanner, Button, FormField, Input, ModalShell, Select } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
-import { formatCurrency } from '../../lib/formatters';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
 import type { Account, PolizaTemplate, PolizaTemplateMovement, PolizaType } from '../../shared/types';
+import { validatePolizaTemplateDraft } from './polizaTemplateHelpers';
+import { PolizaTemplatesSavedList } from './PolizaTemplatesSavedList';
 
 interface PolizaTemplatesModalProps {
   isOpen: boolean;
@@ -32,13 +33,24 @@ export function PolizaTemplatesModal({
   const queryClient = useQueryClient();
   const toast = useToast();
 
+  const validAffectable = useMemo(
+    () => affectableAccounts.filter((a) => a.isAffectable),
+    [affectableAccounts]
+  );
+  const validAffectableCodes = useMemo(
+    () => new Set(validAffectable.map((a) => a.code)),
+    [validAffectable]
+  );
+
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [tipo, setTipo] = useState<PolizaType>('DIARIO');
   const [conceptoDefault, setConceptoDefault] = useState('');
+  const [amountMode, setAmountMode] = useState<'FIXED' | 'PCT'>('FIXED');
+  const [formError, setFormError] = useState<string | null>(null);
   const [rows, setRows] = useState<PolizaTemplateMovement[]>(() => [
-    { accountCode: affectableAccounts[0]?.code || '601-01-003', concepto: '', cargoFixed: 1000, abonoFixed: 0 },
-    { accountCode: affectableAccounts[1]?.code || '102-01-001', concepto: '', cargoFixed: 0, abonoFixed: 1000 }
+    { accountCode: validAffectable[0]?.code || '601-01-003', concepto: '', cargoFixed: 1000, abonoFixed: 0 },
+    { accountCode: validAffectable[1]?.code || '102-01-001', concepto: '', cargoFixed: 0, abonoFixed: 1000 }
   ]);
 
   const resetForm = () => {
@@ -46,9 +58,11 @@ export function PolizaTemplatesModal({
     setName('');
     setTipo('DIARIO');
     setConceptoDefault('');
+    setAmountMode('FIXED');
+    setFormError(null);
     setRows([
-      { accountCode: affectableAccounts[0]?.code || '601-01-003', concepto: '', cargoFixed: 1000, abonoFixed: 0 },
-      { accountCode: affectableAccounts[1]?.code || '102-01-001', concepto: '', cargoFixed: 0, abonoFixed: 1000 }
+      { accountCode: validAffectable[0]?.code || '601-01-003', concepto: '', cargoFixed: 1000, abonoFixed: 0 },
+      { accountCode: validAffectable[1]?.code || '102-01-001', concepto: '', cargoFixed: 0, abonoFixed: 1000 }
     ]);
   };
 
@@ -83,9 +97,19 @@ export function PolizaTemplatesModal({
     onError: (err: Error) => toast.error(err.message)
   });
 
+  const validation = useMemo(
+    () => validatePolizaTemplateDraft({ name, rows, affectableAccounts: validAffectable }),
+    [name, rows, validAffectable]
+  );
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (isWriteBlocked || !name.trim() || rows.length === 0) return;
+    if (isWriteBlocked) return;
+    if (!validation.isValid) {
+      setFormError(validation.error);
+      return;
+    }
+    setFormError(null);
     saveMutation.mutate();
   };
 
@@ -94,7 +118,21 @@ export function PolizaTemplatesModal({
     setName(t.name);
     setTipo(t.tipo);
     setConceptoDefault(t.conceptoDefault);
+    setFormError(null);
+    const hasPct = t.movementsJson.some((m) => Number(m.cargoPct || 0) > 0 || Number(m.abonoPct || 0) > 0);
+    setAmountMode(hasPct ? 'PCT' : 'FIXED');
     setRows(t.movementsJson.length > 0 ? t.movementsJson : []);
+  };
+
+  const switchMode = (nextMode: 'FIXED' | 'PCT') => {
+    setAmountMode(nextMode);
+    setRows((prev) =>
+      prev.map((r) =>
+        nextMode === 'PCT'
+          ? { ...r, cargoFixed: 0, abonoFixed: 0, cargoPct: r.cargoPct ?? 0, abonoPct: r.abonoPct ?? 0 }
+          : { ...r, cargoPct: 0, abonoPct: 0, cargoFixed: r.cargoFixed ?? 0, abonoFixed: r.abonoFixed ?? 0 }
+      )
+    );
   };
 
   if (!isOpen) return null;
@@ -138,69 +176,126 @@ export function PolizaTemplatesModal({
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
+            {formError && <AlertBanner tone="danger">{formError}</AlertBanner>}
+            {validation.missingAccountCodes.length > 0 && (
+              <AlertBanner tone="warning">
+                Cuentas no encontradas o no afectables: {Array.from(new Set(validation.missingAccountCodes.filter(Boolean))).join(', ') || 'sin seleccionar'}. Selecciona manualmente una cuenta afectable antes de guardar.
+              </AlertBanner>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-slate-700">Partidas de la plantilla</span>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                leftIcon={<Plus className="w-3 h-3" aria-hidden="true" />}
-                onClick={() => setRows((prev) => [...prev, { accountCode: affectableAccounts[0]?.code || '', concepto: '', cargoFixed: 0, abonoFixed: 0 }])}
-              >
-                Partida
-              </Button>
-            </div>
-            {rows.map((r, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                <select
-                  aria-label={`Cuenta plantilla partida ${idx + 1}`}
-                  value={r.accountCode}
-                  onChange={(e) => setRows((prev) => prev.map((it, i) => (i === idx ? { ...it, accountCode: e.target.value } : it)))}
-                  className="col-span-4 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-[11px]"
-                >
-                  {affectableAccounts.map((a) => (
-                    <option key={a.id} value={a.code}>{a.code} — {a.name}</option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  aria-label={`Concepto plantilla partida ${idx + 1}`}
-                  placeholder="Concepto partida..."
-                  value={r.concepto ?? ''}
-                  onChange={(e) => setRows((prev) => prev.map((it, i) => (i === idx ? { ...it, concepto: e.target.value } : it)))}
-                  className="col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px]"
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  aria-label={`Cargo plantilla partida ${idx + 1}`}
-                  placeholder="Cargo"
-                  value={r.cargoFixed ?? 0}
-                  onChange={(e) => setRows((prev) => prev.map((it, i) => (i === idx ? { ...it, cargoFixed: Number(e.target.value) || 0, abonoFixed: 0 } : it)))}
-                  className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-mono text-[11px]"
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  aria-label={`Abono plantilla partida ${idx + 1}`}
-                  placeholder="Abono"
-                  value={r.abonoFixed ?? 0}
-                  onChange={(e) => setRows((prev) => prev.map((it, i) => (i === idx ? { ...it, abonoFixed: Number(e.target.value) || 0, cargoFixed: 0 } : it)))}
-                  className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-mono text-[11px]"
-                />
-                <button
+              <div className="flex items-center gap-2">
+                <div className="inline-flex rounded-lg border border-slate-300 bg-white overflow-hidden text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => switchMode('FIXED')}
+                    className={`px-2 py-1 font-semibold cursor-pointer ${amountMode === 'FIXED' ? 'bg-blue-700 text-white' : 'text-slate-700'}`}
+                  >
+                    Importe ($)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('PCT')}
+                    className={`px-2 py-1 font-semibold cursor-pointer ${amountMode === 'PCT' ? 'bg-blue-700 text-white' : 'text-slate-700'}`}
+                  >
+                    Porcentaje (%)
+                  </button>
+                </div>
+                <Button
                   type="button"
-                  disabled={rows.length <= 2}
-                  onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
-                  className="col-span-1 text-red-600 disabled:opacity-30 cursor-pointer text-center font-bold"
-                  aria-label={`Quitar partida ${idx + 1}`}
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<Plus className="w-3 h-3" aria-hidden="true" />}
+                  onClick={() => setRows((prev) => [...prev, { accountCode: '', concepto: '', cargoFixed: 0, abonoFixed: 0, cargoPct: 0, abonoPct: 0 }])}
                 >
-                  ×
-                </button>
+                  Partida
+                </Button>
               </div>
-            ))}
+            </div>
+            {rows.map((r, idx) => {
+              const isMissingAcc = !r.accountCode || !validAffectableCodes.has(r.accountCode);
+              const cargoVal = amountMode === 'PCT' ? (r.cargoPct ?? 0) : (r.cargoFixed ?? 0);
+              const abonoVal = amountMode === 'PCT' ? (r.abonoPct ?? 0) : (r.abonoFixed ?? 0);
+              return (
+                <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                  <select
+                    aria-label={`Cuenta plantilla partida ${idx + 1}`}
+                    value={r.accountCode}
+                    onChange={(e) => setRows((prev) => prev.map((it, i) => (i === idx ? { ...it, accountCode: e.target.value } : it)))}
+                    className={`col-span-4 px-2 py-1.5 rounded-lg border bg-white font-mono text-[11px] ${isMissingAcc ? 'border-amber-500 bg-amber-50' : 'border-slate-300'}`}
+                  >
+                    <option value="">-- Seleccionar cuenta afectable --</option>
+                    {r.accountCode && !validAffectableCodes.has(r.accountCode) && (
+                      <option value={r.accountCode} disabled>
+                        ⚠ {r.accountCode} (No existe / no afectable)
+                      </option>
+                    )}
+                    {validAffectable.map((a) => (
+                      <option key={a.id} value={a.code}>{a.code} — {a.name}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    aria-label={`Concepto plantilla partida ${idx + 1}`}
+                    placeholder="Concepto partida..."
+                    value={r.concepto ?? ''}
+                    onChange={(e) => setRows((prev) => prev.map((it, i) => (i === idx ? { ...it, concepto: e.target.value } : it)))}
+                    className="col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px]"
+                  />
+                  <input
+                    type="number"
+                    step={amountMode === 'PCT' ? '0.01' : '0.01'}
+                    min="0"
+                    aria-label={`${amountMode === 'PCT' ? 'Cargo %' : 'Cargo'} plantilla partida ${idx + 1}`}
+                    placeholder={amountMode === 'PCT' ? 'Cargo %' : 'Cargo'}
+                    value={cargoVal}
+                    onChange={(e) => {
+                      const val = Math.max(0, Number(e.target.value) || 0);
+                      setRows((prev) =>
+                        prev.map((it, i) =>
+                          i === idx
+                            ? amountMode === 'PCT'
+                              ? { ...it, cargoPct: val, abonoPct: 0, cargoFixed: 0, abonoFixed: 0 }
+                              : { ...it, cargoFixed: val, abonoFixed: 0, cargoPct: 0, abonoPct: 0 }
+                            : it
+                        )
+                      );
+                    }}
+                    className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-mono text-[11px]"
+                  />
+                  <input
+                    type="number"
+                    step={amountMode === 'PCT' ? '0.01' : '0.01'}
+                    min="0"
+                    aria-label={`${amountMode === 'PCT' ? 'Abono %' : 'Abono'} plantilla partida ${idx + 1}`}
+                    placeholder={amountMode === 'PCT' ? 'Abono %' : 'Abono'}
+                    value={abonoVal}
+                    onChange={(e) => {
+                      const val = Math.max(0, Number(e.target.value) || 0);
+                      setRows((prev) =>
+                        prev.map((it, i) =>
+                          i === idx
+                            ? amountMode === 'PCT'
+                              ? { ...it, abonoPct: val, cargoPct: 0, cargoFixed: 0, abonoFixed: 0 }
+                              : { ...it, abonoFixed: val, cargoFixed: 0, cargoPct: 0, abonoPct: 0 }
+                            : it
+                        )
+                      );
+                    }}
+                    className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-mono text-[11px]"
+                  />
+                  <button
+                    type="button"
+                    disabled={rows.length <= 2}
+                    onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
+                    className="col-span-1 text-red-600 disabled:opacity-30 cursor-pointer text-center font-bold"
+                    aria-label={`Quitar partida ${idx + 1}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
           <div className="flex items-center justify-end gap-2">
@@ -212,58 +307,16 @@ export function PolizaTemplatesModal({
         </form>
       )}
 
-      {templates.length === 0 ? (
-        <EmptyState
-          variant="dashed"
-          tone="slate"
-          icon={<BookmarkCheck className="w-5 h-5" aria-hidden="true" />}
-          title="Sin pre-pólizas guardadas"
-          description="Crea una plantilla arriba o usa «Guardar como plantilla» dentro del editor de pólizas."
-        />
-      ) : (
-        <div className="space-y-2">
-          {templates.map((tpl) => {
-            const sumCargo = tpl.movementsJson.reduce((s, m) => s + Number(m.cargoFixed || 0), 0);
-            return (
-              <div key={tpl.id} className="p-3 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900">{tpl.name}</span>
-                    <StatusBadge tone="blue" shape="tag">{tpl.tipo}</StatusBadge>
-                    <span className="font-mono text-[11px] text-slate-500">
-                      {tpl.movementsJson.length} partidas {sumCargo > 0 ? `· ${formatCurrency(sumCargo)}` : ''}
-                    </span>
-                  </div>
-                  {tpl.conceptoDefault && <p className="text-[11px] text-slate-600 truncate">{tpl.conceptoDefault}</p>}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {!isWriteBlocked && (
-                    <>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        leftIcon={<Play className="w-3 h-3" aria-hidden="true" />}
-                        onClick={() => {
-                          onClose();
-                          onApplyTemplate(tpl);
-                        }}
-                      >
-                        Usar
-                      </Button>
-                      <Button variant="ghost" size="sm" aria-label={`Editar ${tpl.name}`} onClick={() => startEdit(tpl)}>
-                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                      </Button>
-                      <Button variant="ghost" size="sm" aria-label={`Eliminar ${tpl.name}`} onClick={() => deleteMutation.mutate(tpl.id)}>
-                        <Trash2 className="w-3.5 h-3.5 text-red-600" aria-hidden="true" />
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <PolizaTemplatesSavedList
+        templates={templates}
+        isWriteBlocked={isWriteBlocked}
+        onUse={(tpl) => {
+          onClose();
+          onApplyTemplate(tpl);
+        }}
+        onEdit={startEdit}
+        onDelete={(id) => deleteMutation.mutate(id)}
+      />
     </ModalShell>
   );
 }

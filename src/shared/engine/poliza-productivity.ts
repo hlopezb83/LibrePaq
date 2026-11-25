@@ -19,6 +19,15 @@ export interface InversePolizaDraft {
     cargo: number;
     abono: number;
     cfdiUuid: null;
+    paymentMethodSat?: string | null;
+    bankCodeOri?: string | null;
+    accountOri?: string | null;
+    bankCodeDest?: string | null;
+    accountDest?: string | null;
+    beneficiaryName?: string | null;
+    beneficiaryRfc?: string | null;
+    chequeNum?: string | null;
+    businessSegmentId?: string | null;
   }>;
   totalCargos: number;
   totalAbonos: number;
@@ -47,7 +56,16 @@ export function buildInversePolizaDraft(
     concepto: `Reverso: ${m.concepto || source.concepto}`,
     cargo: fromCents(toCents(m.abono)),
     abono: fromCents(toCents(m.cargo)),
-    cfdiUuid: null
+    cfdiUuid: null,
+    paymentMethodSat: m.paymentMethodSat ?? null,
+    bankCodeOri: m.bankCodeOri ?? null,
+    accountOri: m.accountOri ?? null,
+    bankCodeDest: m.bankCodeDest ?? null,
+    accountDest: m.accountDest ?? null,
+    beneficiaryName: m.beneficiaryName ?? null,
+    beneficiaryRfc: m.beneficiaryRfc ?? null,
+    chequeNum: m.chequeNum ?? null,
+    businessSegmentId: m.businessSegmentId ?? null
   }));
 
   const totalCargosCents = sumCents(movements.map((m) => m.cargo));

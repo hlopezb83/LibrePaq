@@ -3,9 +3,10 @@ import { formatBalanceCutoffLabel, formatIncomePeriodLabel, sanitizeSpreadsheetT
 import type {
   AccountWithBalance,
   Company,
-  FinancialStatementsResponse,
-  FiscalWorkpaperResponse
+  FinancialStatementsResponse
 } from '../shared/types';
+
+export { buildDia17SheetData } from './excel-dia17-sheet';
 
 export const xStr = (val: string | null | undefined, bold = false) => ({
   type: String,
@@ -121,7 +122,11 @@ export function buildEstadoResultadosSheetData(
   const safeMesPct = (val: number) =>
     !(p?.totalIngresos) || Math.abs(p.totalIngresos) < 0.01 ? '0.0%' : formatVerticalPct(val, p.totalIngresos);
   const momPct = (cur: number, prev: number) =>
-    Math.abs(prev) < 0.01 ? 'N/A' : `${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
+    period === 13
+      ? 'N/A — Cierre'
+      : Math.abs(prev) < 0.01
+        ? 'N/A'
+        : `${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
 
   const prevAccMap = new Map<string, AccountWithBalance>();
   if (prevMonthIncomeStatement) {
@@ -139,7 +144,15 @@ export function buildEstadoResultadosSheetData(
 
   const filterList = (list: AccountWithBalance[], expected: 'DEUDORA' | 'ACREEDORA') =>
     hideZeroAccounts
-      ? list.filter((a) => Math.abs(a.finalBalance) >= 0.01 || Math.abs(signedMes(a, expected)) >= 0.01)
+      ? list.filter((a) => {
+          const prevAcc = prevAccMap.get(a.code);
+          const prevMes = prevAcc ? signedMes(prevAcc, expected) : 0;
+          return (
+            Math.abs(a.finalBalance) >= 0.01 ||
+            Math.abs(signedMes(a, expected)) >= 0.01 ||
+            Math.abs(prevMes) >= 0.01
+          );
+        })
       : list;
 
   const mapRow = (label: string, a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA'): SheetData[number] => {
@@ -273,73 +286,4 @@ export function buildBalanceGeneralSheetData(
     [xStr('TOTAL CAPITAL CONTABLE', true), xStr('300'), xStr('Total Capital Contable', true), xStr(''), xNum(totalCapital, true)],
     [xStr('TOTAL PASIVO Y CAPITAL', true), xStr(''), xStr('Suma de Pasivo y Capital Contable', true), xStr(''), xNum(bg.totalPasivoMasCapital, true)]
   ];
-}
-
-export function buildDia17SheetData(
-  fiscalData: FiscalWorkpaperResponse | null | undefined,
-  company: Company,
-  year: number,
-  period: number,
-  mesLabel: string
-): SheetData {
-  const isr = fiscalData?.isrProvisional;
-  const iva = fiscalData?.ivaDefinitivo;
-  const cap = fiscalData?.resumenLineaCapturaSat;
-  const isPf = company.rfc.trim().length === 13;
-  const isResico = Boolean(isr?.esResico);
-  const isResicoPf = isResico && isPf;
-  const isResicoPm = isResico && !isPf;
-  const isPfGeneral = isPf && !isResico;
-  const cutoff = formatBalanceCutoffLabel(year, period, mesLabel);
-
-  const rows: SheetData = [
-    [xStr('LIBREPAQ PRO ERP — PAPEL DE TRABAJO IMPUESTOS FEDERALES (DÍA 17 SAT)', true)],
-    [xStr(`${company.name} | RFC: ${company.rfc} | ${cutoff}`, true)],
-    [xStr(`Régimen Fiscal: ${company.regimenFiscal} | Cifras en MXN`)],
-    [],
-    [
-      { value: 'Concepto Fiscal SAT', fontWeight: 'bold' },
-      { value: 'Fundamento Legal / Base', fontWeight: 'bold' },
-      { value: 'Importe Determinado MXN', fontWeight: 'bold', align: 'right' }
-    ],
-    [xStr('Ingresos Cobrados / Nominales Periodo'), xStr(isResico ? 'RESICO Flujo' : isPfGeneral ? 'Art. 106 LISR' : 'Art. 14 / 16 LISR'), xNum(isr?.ingresosPeriodo ?? 0)]
-  ];
-
-  if (!isResicoPf) {
-    rows.push([xStr('Ingresos Acumulables del Ejercicio'), xStr('Acumulado Anual'), xNum(isr?.ingresosAcumuladosEjercicio ?? 0)]);
-  }
-  if (isResicoPm || isPfGeneral) {
-    rows.push(
-      [xStr('(-) Deducciones Autorizadas del Mes'), xStr('Flujo de Efectivo'), xNum(isr?.deduccionesAutorizadasPeriodo ?? 0)],
-      [xStr('(-) Deducciones Acumuladas del Ejercicio'), xStr('Acumulado Anual'), xNum(isr?.deduccionesAcumuladasEjercicio ?? isr?.deduccionesAutorizadasPeriodo ?? 0)]
-    );
-  } else if (!isResicoPf) {
-    rows.push([xStr('Coeficiente de Utilidad Aplicado'), xStr('Art. 14 Fracc. I LISR'), xNum(isr?.coeficienteUtilidadAplicado ?? 0, false, '0.0000')]);
-  }
-  if (!isResicoPf) {
-    if ((isr?.ptuPagadaAplicada ?? 0) > 0) {
-      rows.push([xStr('(-) PTU Pagada Deducible'), xStr('Art. 14 / 106 LISR'), xNum(isr?.ptuPagadaAplicada ?? 0)]);
-    }
-    rows.push(
-      [xStr('(=) Utilidad Fiscal Estimada'), xStr('Resultado Fiscal Acumulado'), xNum(isr?.utilidadFiscalEstimada ?? 0)],
-      [xStr('(-) Pérdidas Fiscales Aplicadas'), xStr('Art. 57 LISR'), xNum(isr?.perdidasFiscalesAplicadas ?? 0)]
-    );
-  }
-
-  rows.push(
-    [xStr('(=) Base Gravable ISR'), xStr(isResicoPf ? 'Art. 113-E LISR (Mensual)' : isPfGeneral ? 'Tarifa Art. 106 LISR' : 'Base Gravable ISR'), xNum(isr?.baseGravableIsr ?? 0)],
-    [xStr('ISR Causado'), xStr(`Tasa Efectiva ${(isr?.tasaIsrPct ?? 30).toFixed(2)}%`), xNum(isr?.isrCausado ?? 0)],
-    ...(!isResicoPf ? [[xStr('(-) Pagos Provisionales Previos'), xStr('Acreditamiento'), xNum(isr?.pagosProvisionalesPrevios ?? 0)] as SheetData[number]] : []),
-    [xStr('(-) ISR Retenido Acreditable'), xStr('Art. 14 / 106 / 113-E LISR'), xNum(isr?.isrRetenidoPeriodo ?? 0)],
-    [xStr('(=) ISR Neto a Pagar Periodo', true), xStr('Línea de Captura Día 17'), xNum(isr?.isrNetoAPagar ?? 0, true)],
-    [xStr('IVA Trasladado Cobrado'), xStr('Art. 1 / 1-B LIVA'), xNum(iva?.ivaTrasladadoCobrado ?? 0)],
-    [xStr('(-) IVA Acreditable Pagado'), xStr('Art. 4 / 5 LIVA'), xNum(iva?.ivaAcreditablePagado ?? 0)],
-    [xStr('(-) IVA Retenido Acreditable (por Clientes)'), xStr('Art. 1-A / 5 LIVA'), xNum(iva?.ivaRetenidoAcreditable ?? 0)],
-    [xStr('(-) Saldo a Favor IVA Previo'), xStr('Art. 6 LIVA'), xNum(iva?.saldoFavorIvaAcreditable ?? 0)],
-    [xStr('(=) IVA Neto a Pagar', true), xStr('Liquidación Mensual LIVA'), xNum(iva?.ivaNetoAPagar ?? 0, true)],
-    [xStr('Retenciones de ISR por Enterar'), xStr('Art. 96 / 106 / 113-J LISR'), xNum(cap?.retencionesIsrPorEnterar ?? 0)],
-    [xStr('Retenciones de IVA por Enterar'), xStr('Art. 1-A LIVA'), xNum(cap?.retencionesIvaPorEnterar ?? 0)],
-    [xStr('TOTAL ESTIMADO LÍNEA CAPTURA', true), xStr('SAT Día 17 Oficial', true), xNum(cap?.totalEstimadoDia17 ?? 0, true)]
-  );
-  return rows;
 }

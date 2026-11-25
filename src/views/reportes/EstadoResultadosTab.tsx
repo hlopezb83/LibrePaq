@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { TrendingUp } from 'lucide-react';
-import { Select, StatusBadge } from '../../components/ui';
+import { AlertCircle, Download, Loader2, TrendingUp } from 'lucide-react';
+import { Button, Select, StatusBadge } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
 import { formatIncomePeriodLabel } from '../../shared/date-utils';
 import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
+import { exportActiveReportCsv } from './reportesCsvExport';
 
 interface EstadoResultadosTabProps {
   company: Company;
@@ -20,8 +21,10 @@ interface EstadoResultadosTabProps {
 const fmtPct = (amount: number, base: number) =>
   !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
 
-const fmtMomPct = (cur: number, prev: number) =>
-  Math.abs(prev) < 0.01 ? 'N/A' : `${cur >= prev ? '+' : ''}${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
+const fmtMomPct = (cur: number, prev: number, period?: number) => {
+  if (period === 13) return 'N/A — Cierre';
+  return Math.abs(prev) < 0.01 ? 'N/A' : `${cur >= prev ? '+' : ''}${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
+};
 
 const signedYtd = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA') =>
   acc.nature === expected ? acc.finalBalance : -acc.finalBalance;
@@ -50,13 +53,18 @@ export function EstadoResultadosTab({
     enabled: Boolean(company.id)
   });
 
-  const { data: segmentReports } = useQuery({
-    queryKey: ['reports-by-segment', company.id, ejercicio, effectivePeriod, selectedSegmentId],
+  const {
+    data: segmentReports,
+    isLoading: isLoadingSegment,
+    isError: isSegmentError,
+    error: segmentError
+  } = useQuery({
+    queryKey: ['reports', company.id, ejercicio, effectivePeriod, selectedSegmentId],
     queryFn: () => ronda11Client.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId),
     enabled: Boolean(company.id && selectedSegmentId)
   });
 
-  const { data: prevMonthReports } = useQuery({
+  const { data: prevMonthReports, isLoading: isLoadingPrevMonth } = useQuery({
     queryKey: ['reports', company.id, prevTarget.year, prevTarget.period, selectedSegmentId],
     queryFn: () =>
       selectedSegmentId
@@ -65,8 +73,9 @@ export function EstadoResultadosTab({
     enabled: Boolean(company.id && prevTarget.year > 2000)
   });
 
-  const er = segmentReports?.incomeStatement ?? incomeStatement;
-  const prevEr = prevMonthReports?.incomeStatement ?? null;
+  const isWaitingSegment = Boolean(selectedSegmentId && (isLoadingSegment || !segmentReports));
+  const er = selectedSegmentId ? (segmentReports?.incomeStatement ?? incomeStatement) : incomeStatement;
+  const prevEr = !isLoadingPrevMonth ? (prevMonthReports?.incomeStatement ?? null) : null;
   const p = er.periodTotals;
   const pm = prevEr?.periodTotals;
   const mesSales = p?.totalIngresos ?? 0;
@@ -121,7 +130,7 @@ export function EstadoResultadosTab({
               <span className={`w-22 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-600'}`}>{formatCurrency(mesVal)}</span>
               <span className="w-12 text-right text-slate-500">{fmtPct(mesVal, mesSales)}</span>
               <span className="w-22 text-right text-slate-500">{formatCurrency(prevMesVal)}</span>
-              <span className={`w-13 text-right ${mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal)}</span>
+              <span className={`w-13 text-right ${effectivePeriod === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal, effectivePeriod)}</span>
               <span className={`w-24 text-right ${ytdVal < 0 ? 'text-red-700' : ''}`}>{formatCurrency(ytdVal)}</span>
               <span className="w-12 text-right text-slate-600">{fmtPct(ytdVal, er.totalIngresos)}</span>
             </span>
@@ -141,7 +150,7 @@ export function EstadoResultadosTab({
         <span className={`w-22 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-700'}`}>{formatCurrency(mesVal)}</span>
         <span className="w-12 text-right text-slate-500">{fmtPct(mesVal, mesSales)}</span>
         <span className="w-22 text-right text-slate-500">{formatCurrency(prevMesVal)}</span>
-        <span className={`w-13 text-right ${mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal)}</span>
+        <span className={`w-13 text-right ${effectivePeriod === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal, effectivePeriod)}</span>
         <span className={`w-24 text-right ${ytdVal < 0 ? 'text-red-700' : 'text-slate-900'}`}>{formatCurrency(ytdVal)}</span>
         <span className={`w-12 text-right ${ytdVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtPct(ytdVal, er.totalIngresos)}</span>
       </span>
@@ -171,25 +180,63 @@ export function EstadoResultadosTab({
             <StatusBadge tone="emerald" shape="tag">NIF B-3 Mes, MoM + Acum.</StatusBadge>
           </div>
           {segments.length > 0 && (
-            <div className="w-60">
-              <Select
+            <div className="flex items-center gap-2">
+              <div className="w-56">
+                <Select
+                  size="sm"
+                  aria-label="Filtrar por segmento de negocio"
+                  value={selectedSegmentId}
+                  onChange={(e) => setSelectedSegmentId(e.target.value)}
+                >
+                  <option value="">Todos los segmentos (Consolidado)</option>
+                  {segments.map((seg) => (
+                    <option key={seg.id} value={seg.id}>
+                      {seg.code} — {seg.name}{!seg.isActive ? ' (Inactivo)' : ''}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Button
+                variant="export"
                 size="sm"
-                aria-label="Filtrar por segmento de negocio"
-                value={selectedSegmentId}
-                onChange={(e) => setSelectedSegmentId(e.target.value)}
+                disabled={isWaitingSegment || (Boolean(selectedSegmentId) && isSegmentError)}
+                leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
+                onClick={() => {
+                  const exportData: FinancialStatementsResponse = segmentReports ?? {
+                    company,
+                    ejercicio,
+                    periodo: effectivePeriod,
+                    trialBalance: [],
+                    totals: { initialDeudor: 0, initialAcreedor: 0, totalCargos: 0, totalAbonos: 0, finalDeudor: 0, finalAcreedor: 0 },
+                    incomeStatement: er,
+                    balanceSheet: { activos: [], totalActivo: 0, pasivos: [], totalPasivo: 0, capital: [], totalCapitalBase: 0, utilidadEjercicio: er.utilidadNeta, totalPasivoMasCapital: 0, isBalanced: true }
+                  };
+                  exportActiveReportCsv({
+                    activeTab: 'RESULTADOS',
+                    data: exportData,
+                    prevMonthIncomeStatement: prevEr,
+                    segmentLabel: activeSeg ? `${activeSeg.code} — ${activeSeg.name}` : null
+                  });
+                }}
               >
-                <option value="">Todos los segmentos (Consolidado)</option>
-                {segments.map((seg) => (
-                  <option key={seg.id} value={seg.id}>
-                    {seg.code} — {seg.name}{!seg.isActive ? ' (Inactivo)' : ''}
-                  </option>
-                ))}
-              </Select>
+                CSV
+              </Button>
             </div>
           )}
         </div>
       </div>
 
+      {selectedSegmentId && isSegmentError ? (
+        <div role="alert" className="p-6 rounded-xl border border-red-200 bg-red-50 text-red-800 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{segmentError instanceof Error ? segmentError.message : 'No se pudo cargar el Estado de Resultados del segmento.'}</span>
+        </div>
+      ) : isWaitingSegment ? (
+        <div role="status" aria-live="polite" aria-busy="true" className="p-8 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs flex items-center justify-center gap-2">
+          <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
+          <span>Cargando Estado de Resultados del segmento seleccionado...</span>
+        </div>
+      ) : (
       <div tabIndex={0} role="region" aria-label="Detalle del Estado de Resultados Integral NIF B-3" className="overflow-x-auto max-w-full">
         <div className="min-w-[720px] space-y-5">
           <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border border-slate-200 px-3 py-2 rounded-lg">
@@ -246,7 +293,7 @@ export function EstadoResultadosTab({
             <div>
               <div className="text-sm font-bold">{isLoss ? '(=) Pérdida Neta del Ejercicio' : '(=) Utilidad Neta del Ejercicio'}</div>
               <div className="text-xs text-slate-300">
-                Del Mes: <strong className="font-mono tabular-nums text-cyan-300">{formatCurrency(p?.utilidadNeta ?? 0)}</strong> ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: <strong className="font-mono tabular-nums text-slate-200">{formatCurrency(pm?.utilidadNeta ?? 0)}</strong> ({fmtMomPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0)}) • Margen Acum.: <strong className={`${isLoss ? 'text-red-300' : 'text-emerald-300'} font-mono tabular-nums`}>{fmtPct(er.utilidadNeta, er.totalIngresos)}</strong>
+                Del Mes: <strong className="font-mono tabular-nums text-cyan-300">{formatCurrency(p?.utilidadNeta ?? 0)}</strong> ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: <strong className="font-mono tabular-nums text-slate-200">{formatCurrency(pm?.utilidadNeta ?? 0)}</strong> ({fmtMomPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, effectivePeriod)}) • Margen Acum.: <strong className={`${isLoss ? 'text-red-300' : 'text-emerald-300'} font-mono tabular-nums`}>{fmtPct(er.utilidadNeta, er.totalIngresos)}</strong>
               </div>
             </div>
             <div className={`text-xl font-bold font-mono tabular-nums whitespace-nowrap ${isLoss ? 'text-red-400' : 'text-emerald-400'}`}>
@@ -255,6 +302,7 @@ export function EstadoResultadosTab({
           </div>
         </div>
       </div>
+      )}
 
       <div className="pt-10 mt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-8 text-center text-xs text-slate-600 print-signatures">
         <div className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full"><div className="font-bold text-slate-900">Auxiliar Contable</div><div className="text-[11px] text-slate-600 mt-0.5">Elaboró</div></div>

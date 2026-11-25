@@ -36,8 +36,10 @@ export function DeliverableBancosCxcDoc({
 }: DeliverableBancosCxcDocProps) {
   if (bankReconciliations.length === 0 && !agingData) return null;
   const cutoff = formatBalanceCutoffLabel(year, period, mesNombre);
-  const topCxc = agingData ? buildTopCounterpartyAging(agingData.cxcItems, 8) : [];
-  const topCxp = agingData ? buildTopCounterpartyAging(agingData.cxpItems, 8) : [];
+  const TOP_COUNTERPARTY_LIMIT = 15;
+  const MAX_PENDING_PDF_ROWS = 12;
+  const topCxc = agingData ? buildTopCounterpartyAging(agingData.cxcItems, TOP_COUNTERPARTY_LIMIT) : [];
+  const topCxp = agingData ? buildTopCounterpartyAging(agingData.cxpItems, TOP_COUNTERPARTY_LIMIT) : [];
 
   return (
     <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-6 sm:p-8 space-y-5 print-page-break mb-8">
@@ -67,6 +69,8 @@ export function DeliverableBancosCxcDoc({
           ...s.pendingBank.map((l) => ({ origen: 'Banco No Reg.', fecha: l.fecha, ref: l.referencia, desc: l.descripcion, cargo: l.cargoBanco, abono: l.abonoBanco })),
           ...s.pendingBooks.map((b) => ({ origen: 'Libros Tránsito', fecha: b.fecha, ref: b.polizaFolio, desc: b.concepto, cargo: b.cargoContable, abono: b.abonoContable }))
         ];
+        const visiblePending = pendingRows.slice(0, MAX_PENDING_PDF_ROWS);
+        const hiddenPendingCount = Math.max(0, pendingRows.length - visiblePending.length);
         return (
           <section key={recon.account.id} className="border border-slate-200 rounded-lg overflow-hidden text-xs space-y-2 pb-2 avoid-page-break">
             <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-900 flex flex-wrap justify-between gap-2">
@@ -95,6 +99,20 @@ export function DeliverableBancosCxcDoc({
                 </div>
               </div>
             </div>
+            <div className="px-3">
+              <div className={`rounded border px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums text-[11px] font-bold ${
+                !s.hasCapturedBankBalance
+                  ? 'border-slate-200 bg-slate-50 text-slate-700'
+                  : s.isCuadrada
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                    : 'border-red-200 bg-red-50 text-red-900'
+              }`}>
+                <span className="font-sans uppercase text-[10px]">
+                  Diferencia Bilateral (Banco − Libros) · {s.isCuadrada ? 'CUADRADA' : s.hasCapturedBankBalance ? 'CON DIFERENCIA' : 'SIN SALDO BANCO'}
+                </span>
+                <span>{s.hasCapturedBankBalance ? formatCurrency(s.diferenciaCuadre) : 'Pendiente'}</span>
+              </div>
+            </div>
             {pendingRows.length > 0 && (
               <div className="px-3 overflow-x-auto">
                 <table className="w-full border-collapse font-mono tabular-nums text-[11px]">
@@ -109,7 +127,7 @@ export function DeliverableBancosCxcDoc({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {pendingRows.slice(0, 12).map((r, idx) => (
+                    {visiblePending.map((r, idx) => (
                       <tr key={`${r.origen}-${r.ref}-${idx}`}>
                         <td className="py-1 px-2 font-sans text-slate-700 whitespace-nowrap">{r.origen}</td>
                         <td className="py-1 px-2 whitespace-nowrap">{r.fecha}</td>
@@ -121,6 +139,11 @@ export function DeliverableBancosCxcDoc({
                     ))}
                   </tbody>
                 </table>
+                {hiddenPendingCount > 0 && (
+                  <p className="mt-1 text-[10px] font-sans text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                    Se muestran {visiblePending.length} de {pendingRows.length} partidas en tránsito ({hiddenPendingCount} partida(s) adicionales fuera de esta vista PDF; consulta el detalle completo en Excel/CSV).
+                  </p>
+                )}
               </div>
             )}
           </section>
@@ -131,7 +154,7 @@ export function DeliverableBancosCxcDoc({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
           <section className="border border-slate-200 rounded-lg overflow-hidden avoid-page-break">
             <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-900">
-              Top Clientes por Saldo / Vencimiento (CxC)
+              Top {TOP_COUNTERPARTY_LIMIT} Clientes por Saldo / Vencimiento (CxC)
             </div>
             <table className="w-full border-collapse font-mono tabular-nums text-[11px]">
               <thead>
@@ -159,7 +182,7 @@ export function DeliverableBancosCxcDoc({
 
           <section className="border border-slate-200 rounded-lg overflow-hidden avoid-page-break">
             <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-900">
-              Top Proveedores por Saldo / Vencimiento (CxP)
+              Top {TOP_COUNTERPARTY_LIMIT} Proveedores por Saldo / Vencimiento (CxP)
             </div>
             <table className="w-full border-collapse font-mono tabular-nums text-[11px]">
               <thead>

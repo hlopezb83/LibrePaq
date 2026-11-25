@@ -18,6 +18,12 @@ interface PolizaImportModalProps {
   isReadOnlyClient: boolean;
 }
 
+interface RawImportSource {
+  fileName: string;
+  textContent?: string;
+  arrayBuffer?: ArrayBuffer;
+}
+
 export function PolizaImportModal({
   isOpen,
   onClose,
@@ -32,15 +38,32 @@ export function PolizaImportModal({
   const queryClient = useQueryClient();
 
   const [fileName, setFileName] = useState('');
-  const [preview, setPreview] = useState<PolizaImportPreview | null>(null);
+  const [rawSource, setRawSource] = useState<RawImportSource | null>(null);
   const [isImporting, setIsImporting] = useState(false);
 
+  const yearsToCheck = useMemo(() => {
+    const years = new Set<number>([currentYear]);
+    if (rawSource) {
+      const basePreview = buildPolizaImportPreview({
+        ...rawSource,
+        affectableAccounts,
+        lockedPeriods: new Set()
+      });
+      for (const p of basePreview.polizas) {
+        if (p.ejercicio >= 2000 && p.ejercicio <= 2100) years.add(p.ejercicio);
+      }
+    }
+    return Array.from(years).sort((a, b) => a - b);
+  }, [rawSource, affectableAccounts, currentYear]);
+
   const { data: lockChecks = [] } = useQuery({
-    queryKey: ['period-locks-import', companyId, currentYear],
+    queryKey: ['period-locks-import', companyId, yearsToCheck.join(',')],
     queryFn: () =>
       Promise.all(
-        Array.from({ length: 13 }, (_, idx) =>
-          apiClient.getPeriodLock(companyId, currentYear, idx + 1).catch(() => null)
+        yearsToCheck.flatMap((year) =>
+          Array.from({ length: 13 }, (_, idx) =>
+            apiClient.getPeriodLock(companyId, year, idx + 1).catch(() => null)
+          )
         )
       ),
     enabled: isOpen && Boolean(companyId)
@@ -54,19 +77,27 @@ export function PolizaImportModal({
     return set;
   }, [lockChecks]);
 
+  const preview = useMemo<PolizaImportPreview | null>(() => {
+    if (!rawSource) return null;
+    return buildPolizaImportPreview({
+      ...rawSource,
+      affectableAccounts,
+      lockedPeriods
+    });
+  }, [rawSource, affectableAccounts, lockedPeriods]);
+
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
     const lower = file.name.toLowerCase();
+    const buffer = await file.arrayBuffer();
     if (lower.endsWith('.xlsx')) {
-      const buffer = await file.arrayBuffer();
-      setPreview(buildPolizaImportPreview({ fileName: file.name, arrayBuffer: buffer, affectableAccounts, lockedPeriods }));
+      setRawSource({ fileName: file.name, arrayBuffer: buffer });
     } else {
-      const buffer = await file.arrayBuffer();
       let text = new TextDecoder('utf-8').decode(buffer);
       if (text.includes('\uFFFD')) text = new TextDecoder('windows-1252').decode(buffer);
-      setPreview(buildPolizaImportPreview({ fileName: file.name, textContent: text, affectableAccounts, lockedPeriods }));
+      setRawSource({ fileName: file.name, textContent: text });
     }
     e.target.value = '';
   };
@@ -107,7 +138,7 @@ export function PolizaImportModal({
       if (failedMessages.length > 0) {
         toast.error('Algunas pólizas no se pudieron importar', failedMessages[0]!);
       } else if (createdCount > 0) {
-        setPreview(null);
+        setRawSource(null);
         setFileName('');
         onClose();
       }
@@ -146,6 +177,10 @@ export function PolizaImportModal({
         </>
       }
     >
+      {isReadOnlyClient && (
+        <AlertBanner tone="info">Modo solo lectura: puedes previsualizar archivos pero no importar pólizas.</AlertBanner>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 bg-slate-50/70">
         <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold cursor-pointer">
           <Upload className="w-4 h-4" aria-hidden="true" />
@@ -173,6 +208,12 @@ export function PolizaImportModal({
 
       {preview && preview.globalErrors.length > 0 && (
         <AlertBanner tone="danger">{preview.globalErrors.join(' · ')}</AlertBanner>
+      )}
+
+      {preview && preview.globalWarnings.length > 0 && (
+        <AlertBanner tone="warning" title="Alertas de folios / fusión en el archivo">
+          {preview.globalWarnings.join(' · ')}
+        </AlertBanner>
       )}
 
       {preview && (
@@ -215,7 +256,7 @@ export function PolizaImportModal({
                   <td className="py-2 px-3 text-right font-mono">{pol.movements.length}</td>
                   <td className="py-2 px-3 text-right font-mono">{formatCurrency(pol.totalCargos)}</td>
                   <td className="py-2 px-3 text-right font-mono">{formatCurrency(pol.totalAbonos)}</td>
-                  <td className="py-2 px-3">
+                  <td className="py-2 px-3 space-y-1">
                     {pol.canImport ? (
                       <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>Lista</StatusBadge>
                     ) : (
@@ -225,6 +266,9 @@ export function PolizaImportModal({
                       >
                         {pol.errors.join(' · ')}
                       </StatusBadge>
+                    )}
+                    {pol.warnings.length > 0 && (
+                      <div className="text-[10px] font-semibold text-amber-800">{pol.warnings.join(' · ')}</div>
                     )}
                   </td>
                 </tr>
