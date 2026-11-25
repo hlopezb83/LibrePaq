@@ -3,6 +3,7 @@ import { getDefaultDateForPeriod } from '../../lib/formatters';
 import { getOfficialDofExchangeRate } from '../../shared/sat-inpc-catalog';
 import type { Account } from '../../shared/types';
 import { isPolizaDateInDifferentPeriod } from './filterPolizas';
+import { buildPedimentoDraftMovements, pickDefaultAffectableAccount } from './pedimentoMovements';
 
 export function parseNonNegNumber(raw: string): number {
   const val = Number.parseFloat(raw);
@@ -44,15 +45,15 @@ export function usePedimentoForm({
 }: UsePedimentoFormParams) {
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
   const defaultIvaAcc = useMemo(
-    () => accounts.find((a) => a.code === '118-01-001' || a.code.startsWith('118')) ?? accounts[0],
+    () => pickDefaultAffectableAccount(accounts, '118-01-001', '118'),
     [accounts]
   );
   const defaultGastoAcc = useMemo(
-    () => accounts.find((a) => a.code === '601-01-005' || a.code.startsWith('601')) ?? accounts[0],
+    () => pickDefaultAffectableAccount(accounts, '601-01-005', '601'),
     [accounts]
   );
   const defaultBancoAcc = useMemo(
-    () => accounts.find((a) => a.code === '102-01-001' || a.code.startsWith('102')) ?? accounts[0],
+    () => pickDefaultAffectableAccount(accounts, '102-01-001', '102'),
     [accounts]
   );
 
@@ -125,26 +126,15 @@ export function usePedimentoForm({
       tipo: 'EGRESO',
       fecha,
       concepto: conceptoPoliza,
-      movements: [
-        {
-          accountCode: cuentaIvaCode,
-          concepto: `IVA Acreditable Aduana Pedimento ${pedimentoCompleto}`,
-          cargo: ivaPagado,
-          abono: 0
-        },
-        {
-          accountCode: cuentaGastoCode,
-          concepto: `DTA y Prevalidación Aduanal Pedimento ${pedimentoCompleto}`,
-          cargo: Math.round((dta + prv) * 100) / 100,
-          abono: 0
-        },
-        {
-          accountCode: cuentaBancoCode,
-          concepto: `Liquidación Contribuciones al Comercio Exterior Ped. ${pedimentoCompleto}`,
-          cargo: 0,
-          abono: totalDesembolso
-        }
-      ]
+      movements: buildPedimentoDraftMovements({
+        pedimentoCompleto,
+        ivaPagado,
+        dta,
+        prv,
+        cuentaIvaCode,
+        cuentaGastoCode,
+        cuentaBancoCode
+      })
     });
   };
 

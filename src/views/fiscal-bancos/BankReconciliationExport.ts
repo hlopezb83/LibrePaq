@@ -14,8 +14,13 @@ export interface BankReconciliationProof {
   cargosBancoNoRegistrados: number;
   saldoConciliadoLibros: number;
   diferenciaCuadre: number;
+  /** Diferencia absorbida como redondeo (|dif| <= $0.05, distinta de cero); 0 si cuadra exacto o excede la tolerancia. */
+  redondeo: number;
   isCuadrada: boolean;
 }
+
+/** Tolerancia de redondeo de la conciliación aritmética: ±$0.05 (alineada a manual-match). */
+export const BANK_ROUNDING_TOLERANCE_CENTS = 5;
 
 export function computeBankReconciliationProof(
   reconData: BankReconciliationResponse,
@@ -43,7 +48,8 @@ export function computeBankReconciliationProof(
     cargosBancoNoRegistrados: fromCents(cargosBancoNoRegCents),
     saldoConciliadoLibros: fromCents(conciliadoLibrosCents),
     diferenciaCuadre: fromCents(diffCents),
-    isCuadrada: diffCents === 0
+    redondeo: diffCents !== 0 && Math.abs(diffCents) <= BANK_ROUNDING_TOLERANCE_CENTS ? fromCents(diffCents) : 0,
+    isCuadrada: Math.abs(diffCents) <= BANK_ROUNDING_TOLERANCE_CENTS
   };
 }
 

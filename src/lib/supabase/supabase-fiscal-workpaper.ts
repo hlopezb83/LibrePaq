@@ -14,6 +14,7 @@ import {
   computeNet113RetainedIsrCents,
   type Isr113MovementLike
 } from '../../shared/engine/fiscal-trial-balance-retentions.helper';
+import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 import { getDefaultDateForPeriod } from '../formatters';
 import type {
   FiscalWorkpaperResponse,
@@ -25,6 +26,7 @@ import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { supabaseCfdi } from './supabase-cfdi';
 import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
+import { fetchSupabaseCustomInpcEntries } from './supabase-fiscal-assets-helpers';
 import { fetchAllRows } from './supabase-pagination';
 import { supabasePolizas } from './supabase-polizas';
 
@@ -93,11 +95,12 @@ async function resolveSupabaseTaxParams(
   const company = companies.find((c) => c.id === companyId);
   if (!company) return resolveDynamicTaxParametersAsync({ periodo, byPeriod, fallback0, hasActivity: false, computeMonthWp: () => Promise.reject(new Error('unused')) });
 
-  const [cfdis, rules, thirdParties, fixedAssetsRes] = await Promise.all([
+  const [cfdis, rules, thirdParties, fixedAssetsRes, customInpcEntries] = await Promise.all([
     supabaseCfdi.getCfdis(company.id),
     supabaseAccountingRules.listAccountingRules(company.id),
     supabaseFiscalAndAssets.getThirdParties(company.id),
-    supabaseFiscalAndAssets.getFixedAssets(company.id, ejercicio, cutoff)
+    supabaseFiscalAndAssets.getFixedAssets(company.id, ejercicio, cutoff),
+    fetchSupabaseCustomInpcEntries(company.id)
   ]);
 
   return resolveDynamicTaxParametersAsync({
@@ -121,6 +124,7 @@ async function resolveSupabaseTaxParams(
         rules,
         thirdParties,
         fixedAssets: fixedAssetsRes.assets,
+        customInpcEntries,
         ytdIsrRetenidoCharges: ytd,
         periodPolizas: pols
       });
@@ -220,14 +224,15 @@ export const supabaseFiscalWorkpaper = {
     const ejercicio = year || company.currentYear || 2026;
     const periodo = period || company.currentPeriod || 10;
 
-    const [parameters, trialBalance, cfdis, thirdParties, rules, periodPolizas, fixedAssetsRes] = await Promise.all([
+    const [parameters, trialBalance, cfdis, thirdParties, rules, periodPolizas, fixedAssetsRes, customInpcEntries] = await Promise.all([
       this.getTaxParameters(company.id, ejercicio, periodo),
       supabaseCompaniesAndAccounts.getAccounts(company.id, ejercicio, periodo),
       supabaseCfdi.getCfdis(company.id),
       supabaseFiscalAndAssets.getThirdParties(company.id),
       supabaseAccountingRules.listAccountingRules(company.id),
       supabasePolizas.getPolizas(company.id, ejercicio, periodo),
-      supabaseFiscalAndAssets.getFixedAssets(company.id, ejercicio, periodo)
+      supabaseFiscalAndAssets.getFixedAssets(company.id, ejercicio, periodo),
+      fetchSupabaseCustomInpcEntries(company.id)
     ]);
 
     const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
@@ -248,6 +253,7 @@ export const supabaseFiscalWorkpaper = {
       rules,
       thirdParties,
       fixedAssets: fixedAssetsRes.assets,
+      customInpcEntries,
       ytdIsrRetenidoCharges,
       periodPolizas
     });
@@ -265,16 +271,7 @@ export const supabaseFiscalWorkpaper = {
     const periodo = period || company.currentPeriod || 10;
 
     const existingPolizas = await supabasePolizas.getPolizas(companyId, ejercicio, periodo);
-    const hasExistingTaxProvision = existingPolizas.some((p) => {
-      const lower = p.concepto.toLowerCase();
-      return (
-        lower.includes('provisión de impuestos federales') ||
-        lower.includes('provision de impuestos federales') ||
-        p.movements.some(
-          (m) => m.referencia === `ISR-M${periodo}` || m.referencia === `IVA-M${periodo}`
-        )
-      );
-    });
+    const hasExistingTaxProvision = existingPolizas.some((p) => isTaxProvisionPoliza(p, periodo));
     if (hasExistingTaxProvision) {
       throw new Error(
         `Ya existe una póliza de provisión de impuestos ISR/IVA para ${ejercicio}-${String(periodo).padStart(2, '0')}. Elimínala antes de regenerar.`

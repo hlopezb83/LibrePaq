@@ -13,6 +13,7 @@ import {
   resolveDrPaymentInfo,
   type ParcialidadEntry
 } from './cxc-cxp-helpers';
+import { collectCancelledRepTargets } from './cxc-cxp-cancelled-rep';
 
 export interface CxcCxpDocumentRowWithFx extends CxcCxpDocumentRow {
   diferenciaCambiariaMxn?: number;
@@ -44,6 +45,7 @@ export function computeCxcCxpAging(params: {
     (c) => (!companyId || !c.companyId || c.companyId === companyId) && c.statusSat !== 'CANCELADO'
   );
 
+  const cancelledRepTargets = collectCancelledRepTargets(cfdis, companyId);
   const ppdInvoices = companyCfdis.filter(
     (c) =>
       c.tipoComprobante === 'I' &&
@@ -155,12 +157,16 @@ export function computeCxcCxpAging(params: {
       let remOrig = Math.max(0, invOrigCents - paidOrigCents);
 
       let minInsolutoOrigCents: number | undefined;
+      // P1-09: si existe un REP cancelado ligado a esta factura, el saldo insoluto declarado por los
+      // REP vigentes ya no es confiable (pudo calcularse sobre un pago cancelado): se usa solo la suma de pagos.
+      const hasCancelledRep = cancelledRepTargets.has(uuidUpper);
       let latestPaymentTc = 0;
       for (const e of entries) {
         if (e.paymentCurrency === invCurrency && e.paymentTc && e.paymentTc > 0) {
           latestPaymentTc = e.paymentTc;
         }
         if (
+          !hasCancelledRep &&
           e.drCurrency === invCurrency &&
           e.impSaldoInsolutoDr !== undefined &&
           (e.impSaldoInsolutoDr > 0 || e.drIsValidZero)
@@ -174,6 +180,8 @@ export function computeCxcCxpAging(params: {
         remOrig = Math.min(remOrig, minInsolutoOrigCents);
       }
       remainingOrigCents = remOrig;
+      // Valuación MXN: lo pagado queda a su TC histórico de pago (realizada); el remanente en divisa
+      // se valúa al TC del último pago aplicado en esa moneda (o al TC del CFDI si no hay pagos).
       const effectiveRate = latestPaymentTc > 0 ? latestPaymentTc : tc;
       saldoInsolutoCents = remOrig <= 0 ? 0 : Math.round(remOrig * effectiveRate);
       const settledOrigCents = Math.max(0, invOrigCents - remOrig);

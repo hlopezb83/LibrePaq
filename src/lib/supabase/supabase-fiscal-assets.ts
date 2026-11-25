@@ -4,8 +4,6 @@ import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import {
   buildDepreciationPolizaPlan,
-  fromCents,
-  sumCents,
   toCents,
   computeFixedAssetWithDepreciation
 } from '../../shared/accounting-engine';
@@ -24,7 +22,6 @@ import {
   type UpdateFixedAssetPayload
 } from './supabase-fiscal-assets-dep';
 import type {
-  CustomInpcEntry,
   FixedAssetCategory,
   FixedAssetRecord,
   FixedAssetsResponse,
@@ -34,8 +31,10 @@ import type {
   VehicleCapType
 } from '../../shared/types';
 import type { BajaIvaRatePct } from '../../shared/engine/fixed-assets.engine';
+import { computeFixedAssetsTotals } from '../../shared/engine/fixed-assets-totals';
 import {
   fetchPeriodLockRecord,
+  fetchSupabaseCustomInpcEntries,
   mapSupabaseFixedAsset,
   mapSupabaseThirdParty,
   saveThirdPartyWithClient,
@@ -112,20 +111,10 @@ export const supabaseFiscalAndAssets = {
         .range(from, to)
     );
 
-    const [periodPolizas, customInpcRes] = await Promise.all([
+    const [periodPolizas, customInpcEntries] = await Promise.all([
       supabasePolizas.getPolizas(companyId, effYear, effPeriod),
-      supabase
-        .from('custom_inpc_entries')
-        .select('company_id, year, month, inpc_value, source')
-        .eq('company_id', companyId)
+      fetchSupabaseCustomInpcEntries(companyId)
     ]);
-    const customInpcEntries: CustomInpcEntry[] = (customInpcRes.data ?? []).map((r: Record<string, unknown>) => ({
-      companyId: String(r.company_id),
-      year: Number(r.year),
-      month: Number(r.month),
-      inpcValue: Number(r.inpc_value),
-      source: r.source ? String(r.source) : 'MANUAL'
-    }));
     const alreadyDepreciatedThisPeriod = hasExistingDepreciationPoliza(periodPolizas);
     const depreciatedAssetCodes = alreadyDepreciatedThisPeriod
       ? extractDepreciatedAssetCodes(periodPolizas)
@@ -141,13 +130,7 @@ export const supabaseFiscalAndAssets = {
 
     return {
       assets,
-      totals: {
-        totalMoi: fromCents(sumCents(assets.map((a) => a.montoOriginalInversion))),
-        totalDepreciacionMensualContable: fromCents(sumCents(assets.map((a) => a.depreciacionMensualContable))),
-        totalDepreciacionMensualFiscal: fromCents(sumCents(assets.map((a) => a.depreciacionMensualFiscalActualizada))),
-        totalDepreciacionAcumulada: fromCents(sumCents(assets.map((a) => a.depreciacionAcumuladaTotal))),
-        totalValorNetoEnLibros: fromCents(sumCents(assets.map((a) => a.valorNetoEnLibros)))
-      }
+      totals: computeFixedAssetsTotals(assets)
     };
   },
 
@@ -292,7 +275,8 @@ export const supabaseFiscalAndAssets = {
     const mesNombre = MESES_SAT.find((m) => m.periodo === periodo)?.nombre || `M${periodo}`;
     const periodLabel = `${mesNombre} ${ejercicio}`;
 
-    const plan = buildDepreciationPolizaPlan(faResponse.assets, accounts, periodLabel, periodCtx);
+    const customInpcEntries = await fetchSupabaseCustomInpcEntries(companyId);
+    const plan = buildDepreciationPolizaPlan(faResponse.assets, accounts, periodLabel, periodCtx, customInpcEntries);
     const fecha = getDefaultDateForPeriod(ejercicio, periodo);
 
     const poliza = await supabasePolizas.createPoliza({
@@ -313,7 +297,7 @@ export const supabaseFiscalAndAssets = {
       try {
         await applySupabaseAssetPostDepreciationUpdates(companyId, faResponse.assets, includedCodes, periodCtx);
       } catch (err) {
-        await supabasePolizas.deletePoliza(poliza.id).catch(() => {});
+        await supabasePolizas.deletePoliza(poliza.id, { skipAssetRevert: true }).catch(() => {});
         throw err;
       }
     }

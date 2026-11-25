@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { readBodyCompanyId, readQueryCompanyId } from '../auth-actor';
+import { readBodyCompanyId, readQueryCompanyId, resolveRequestActorAsync } from '../auth-actor';
 import {
   executeSatSoapMassiveDownload,
   generateAndInstallTestFielForCompany,
@@ -7,6 +7,8 @@ import {
   getSatDownloadRequests,
   saveFielCredentialsForCompany
 } from '../db';
+import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
+import { MAX_SAT_69B_BATCH, upsertSat69BBatchRepo } from '../repositories/sat-69b.repo';
 import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
 
 export const satRoutes = new Hono();
@@ -103,6 +105,43 @@ satRoutes.post('/sat/soap-download', async (c) => {
   } catch (err) {
     const { message, status } = errorStatus(err);
     return c.json({ error: message }, status);
+  }
+});
+
+/**
+ * P1-1: carga del padrón oficial 69-B en SQLite (`sat_efos_69b`), tabla global compartida por
+ * todas las empresas, por lo que solo la puede escribir un SUPERADMIN de plataforma.
+ */
+satRoutes.post('/sat/69b-batch', async (c) => {
+  try {
+    const actor = await resolveRequestActorAsync(c);
+    if (actor.authError) return c.json({ ok: false, error: actor.authError }, 401);
+    const role = resolveCallerPlatformRoleRepo(actor.userId || '', actor.userEmail || '');
+    if (role !== 'SUPERADMIN') {
+      return c.json(
+        { ok: false, error: 'FORBIDDEN: Solo un SuperAdmin puede cargar el padrón 69-B.' },
+        403
+      );
+    }
+
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!Array.isArray(body.records)) {
+      return c.json({ ok: false, error: 'records debe ser un arreglo' }, 400);
+    }
+    if (body.records.length > MAX_SAT_69B_BATCH) {
+      return c.json(
+        {
+          ok: false,
+          error: `Máximo ${MAX_SAT_69B_BATCH} registros por lote en 69b-batch (recibidos: ${body.records.length})`
+        },
+        400
+      );
+    }
+    const result = upsertSat69BBatchRepo(body.records);
+    return c.json({ ok: true, action: 'UPSERT_69B_BATCH', ...result }, 200);
+  } catch (err) {
+    const { message, status } = errorStatus(err);
+    return c.json({ ok: false, error: message }, status);
   }
 });
 

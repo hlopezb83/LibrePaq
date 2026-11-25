@@ -33,6 +33,21 @@ function getFielEncryptionKeySecret(): string {
   return '';
 }
 
+/** RFC de la e.firma de prueba/demo (envoltorio JSON LIBRE_CONTPAQ_SAT_FIEL_CER_V1). */
+export const SAT_TEST_FIEL_RFC = 'CEJ2106158A0';
+
+function readRuntimeEnv(name: string): string {
+  const denoEnv = (globalThis as { Deno?: { env?: { get?: (k: string) => string | undefined } } }).Deno?.env;
+  const fromDeno = denoEnv?.get?.(name);
+  if (fromDeno) return fromDeno;
+  if (typeof process !== 'undefined' && process.env?.[name]) return String(process.env[name]);
+  return '';
+}
+
+function isTestFielAllowed(): boolean {
+  return readRuntimeEnv('ALLOW_SAT_TEST_FIEL').trim().toLowerCase() === 'true';
+}
+
 async function deriveFielAesGcmKey(secret: string, usages: KeyUsage[]): Promise<CryptoKey> {
   const trimmed = secret.trim();
   if (!trimmed) {
@@ -219,7 +234,12 @@ export function parseAndDecryptFiel(params: {
   try {
     const asJson = JSON.parse(cerBuffer.toString('utf8'));
     if (asJson && asJson.kind === 'LIBRE_CONTPAQ_SAT_FIEL_CER_V1' && asJson.publicKeyDerBase64) {
-      rfcTitular = asJson.rfc || rfcTitular;
+      // P0-02: el envoltorio JSON de prueba solo es válido para el RFC demo o con bandera explícita de sandbox.
+      const wrapperRfc = String(asJson.rfc || '').trim().toUpperCase();
+      if (wrapperRfc !== SAT_TEST_FIEL_RFC && !isTestFielAllowed()) {
+        throw new Error('El archivo .cer de prueba solo se permite en entornos de pruebas (sandbox/demo).');
+      }
+      rfcTitular = wrapperRfc || rfcTitular;
       nombreTitular = asJson.nombre || nombreTitular;
       numeroSerie = asJson.serialNumber || numeroSerie;
       validFrom = asJson.validFrom || validFrom;
@@ -230,7 +250,10 @@ export function parseAndDecryptFiel(params: {
         type: 'spki'
       }).export({ type: 'spki', format: 'pem' }).toString();
     }
-  } catch {
+  } catch (wrapperErr) {
+    if (wrapperErr instanceof Error && wrapperErr.message.includes('solo se permite en entornos de pruebas')) {
+      throw wrapperErr;
+    }
     // No es JSON de prueba
   }
 

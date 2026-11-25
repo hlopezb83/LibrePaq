@@ -186,7 +186,7 @@ describe('Ronda 12 Fase 5 — Bancos, CxC/CxP, Activos Fijos + INPC, Nómina/SUA
   });
 
   test('Bug 3a: INPC manual (custom_inpc_entries), baja mismo año, cuenta 15x obligatoria, IVA 16%/0%/EXENTO y mapFixedAssetRow', () => {
-    const customInpc = [{ year: 2026, month: 9, inpcValue: 160.0 }, { year: 2026, month: 6, inpcValue: 158.0 }];
+    const customInpc = [{ year: 2026, month: 8, inpcValue: 160.0 }, { year: 2026, month: 9, inpcValue: 160.0 }, { year: 2026, month: 6, inpcValue: 158.0 }];
     expect(getInpcMedioPeriodo(2026, 9, customInpc)).toBe(160.0);
 
     const assetSameYear: FixedAssetRecord = {
@@ -209,7 +209,7 @@ describe('Ronda 12 Fase 5 — Bancos, CxC/CxP, Activos Fijos + INPC, Nómina/SUA
       createdAt: '2026-08-10'
     };
 
-    // Adquirido en Ago (8), baja en Oct (10) -> medioMonth entre [9..9] = Septiembre (custom 160.0), nunca mayo (5)!
+    // Adquirido en Ago (8), baja en Oct (10) -> Art. 31 LISR (Ronda 16): inicio-1+floor(3/2) = Agosto (custom 160.0), nunca mayo (5)!
     const disp = computeFixedAssetDisposalSummary(assetSameYear, '2026-10-20', 80000, undefined, customInpc);
     expect(disp.factorActualizacionBaja).toBe(Math.floor((160.0 / 145.462) * 10000) / 10000);
 

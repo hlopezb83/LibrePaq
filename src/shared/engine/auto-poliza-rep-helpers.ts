@@ -1,5 +1,6 @@
 import type { Account, CfdiDocument, CfdiRelatedDocMeta, PolizaType } from '../types';
-import { stripXmlAddenda } from '../xml-utils';
+export { extractNominaPayrollSplits } from './auto-poliza-nomina-splits';
+import { parseXmlRetencionDrByDocUuid } from './auto-poliza-rep-retention-xml';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import { computeRepDocBreakdown, extractRegimenEmisorFromXml } from './auto-poliza-related';
 import type { AutoPolizaMovementDraft, AutoPolizaOverrides } from './auto-poliza-types';
@@ -91,45 +92,6 @@ export function resolvePendingIvaRetentionAccount(accounts: readonly Account[]):
   return findPendingRetentionAccount(accounts, 'IVA') ?? resolveFiscalAccount(accounts, 'IVA_RETENIDO_POR_PAGAR');
 }
 
-export function extractNominaPayrollSplits(xmlRaw: string): {
-  hasOtroPagoTags: boolean;
-  subsidioCents: number;
-  otherPagosCents: number;
-  hasDeduccionTags: boolean;
-  imssObreroCents: number;
-  otherNonIsrDeduccionesCents: number;
-} {
-  const clean = stripXmlAddenda(xmlRaw || '');
-  let hasOtroPagoTags = false;
-  let subsidioCents = 0;
-  let otherPagosCents = 0;
-  const otroRe = /<(?:[a-z0-9_]+:)?OtroPago\b([^>]*)\/?>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = otroRe.exec(clean)) !== null) {
-    hasOtroPagoTags = true;
-    const attrs = m[1] ?? '';
-    const tipo = /TipoOtroPago=["']([^"']+)["']/i.exec(attrs)?.[1] ?? '';
-    const imp = Number.parseFloat(/Importe=["']([0-9]+(?:\.[0-9]+)?)["']/i.exec(attrs)?.[1] ?? '0') || 0;
-    if (tipo === '002') subsidioCents += toCents(imp);
-    else otherPagosCents += toCents(imp);
-  }
-
-  let hasDeduccionTags = false;
-  let imssObreroCents = 0;
-  let otherNonIsrDeduccionesCents = 0;
-  const dedRe = /<(?:[a-z0-9_]+:)?Deduccion\b([^>]*)\/?>/gi;
-  while ((m = dedRe.exec(clean)) !== null) {
-    hasDeduccionTags = true;
-    const attrs = m[1] ?? '';
-    const tipo = /TipoDeduccion=["']([^"']+)["']/i.exec(attrs)?.[1] ?? '';
-    const imp = Number.parseFloat(/Importe=["']([0-9]+(?:\.[0-9]+)?)["']/i.exec(attrs)?.[1] ?? '0') || 0;
-    if (tipo === '002') continue;
-    if (tipo === '001') imssObreroCents += toCents(imp);
-    else otherNonIsrDeduccionesCents += toCents(imp);
-  }
-  return { hasOtroPagoTags, subsidioCents, otherPagosCents, hasDeduccionTags, imssObreroCents, otherNonIsrDeduccionesCents };
-}
-
 function appendRepRetentions(
   cfdi: CfdiDocument,
   accounts: readonly Account[],
@@ -169,9 +131,13 @@ function appendRepRetentions(
     }
   };
 
-  const hasPerDocRetMeta = breakdown.entries.some(
-    (e) => (e.meta?.isrRetenidoMxn ?? 0) > 0 || (e.meta?.ivaRetenidoMxn ?? 0) > 0
-  );
+  const headerCur = (cfdi.moneda || 'MXN').toUpperCase();
+  const headerTc = headerCur !== 'MXN' && cfdi.tipoCambio > 0 ? cfdi.tipoCambio : 1;
+  const xmlRet = parseXmlRetencionDrByDocUuid(cfdi.xmlRaw, headerCur, headerTc);
+  const hasPerDocRetMeta =
+    breakdown.entries.some(
+      (e) => (e.meta?.isrRetenidoMxn ?? 0) > 0 || (e.meta?.ivaRetenidoMxn ?? 0) > 0
+    ) || breakdown.entries.some((e) => xmlRet.has(e.docUuid));
 
   if (hasPerDocRetMeta) {
     const singleDoc = breakdown.entries.length === 1;
@@ -183,15 +149,22 @@ function appendRepRetentions(
       const fxScale = e.histMxnCents > 0 ? e.payMxnCents / e.histMxnCents : 1;
       const rawIsrMxn = e.meta?.isrRetenidoMxn ?? 0;
       const rawIvaMxn = e.meta?.ivaRetenidoMxn ?? 0;
+      const xr = rawIsrMxn <= 0 && rawIvaMxn <= 0 ? xmlRet.get(e.docUuid) : undefined;
+      const histFromPay = (p: number): number =>
+        e.payMxnCents > 0 ? Math.round(p * (e.histMxnCents / e.payMxnCents)) : p;
 
-      if (rawIsrMxn > 0 || (singleDoc && cfdi.isrRetenido > 0)) {
-        const p = singleDoc && cfdi.isrRetenido > 0 ? toMxnCents(cfdi.isrRetenido, cfdi) : Math.round(toCents(rawIsrMxn) * docRatio * fxScale);
-        const h = singleDoc && cfdi.isrRetenido > 0 && e.payMxnCents > 0 ? Math.round(p * (e.histMxnCents / e.payMxnCents)) : Math.round(toCents(rawIsrMxn) * docRatio);
+      const xmlIsr = xr?.isrCents ?? 0;
+      if (rawIsrMxn > 0 || xmlIsr > 0 || (singleDoc && cfdi.isrRetenido > 0)) {
+        const useCfdi = singleDoc && cfdi.isrRetenido > 0;
+        const p = useCfdi ? toMxnCents(cfdi.isrRetenido, cfdi) : xmlIsr > 0 ? xmlIsr : Math.round(toCents(rawIsrMxn) * docRatio * fxScale);
+        const h = useCfdi && e.payMxnCents > 0 ? histFromPay(p) : xmlIsr > 0 ? histFromPay(p) : Math.round(toCents(rawIsrMxn) * docRatio);
         pushPair(accPendIsr, resolveRecibidoIsrRetentionAccount(cfdi, accounts, e.meta), h, p, 'ISR', true);
       }
-      if (rawIvaMxn > 0 || (singleDoc && cfdi.ivaRetenido > 0)) {
-        const p = singleDoc && cfdi.ivaRetenido > 0 ? toMxnCents(cfdi.ivaRetenido, cfdi) : Math.round(toCents(rawIvaMxn) * docRatio * fxScale);
-        const h = singleDoc && cfdi.ivaRetenido > 0 && e.payMxnCents > 0 ? Math.round(p * (e.histMxnCents / e.payMxnCents)) : Math.round(toCents(rawIvaMxn) * docRatio);
+      const xmlIva = xr?.ivaCents ?? 0;
+      if (rawIvaMxn > 0 || xmlIva > 0 || (singleDoc && cfdi.ivaRetenido > 0)) {
+        const useCfdi = singleDoc && cfdi.ivaRetenido > 0;
+        const p = useCfdi ? toMxnCents(cfdi.ivaRetenido, cfdi) : xmlIva > 0 ? xmlIva : Math.round(toCents(rawIvaMxn) * docRatio * fxScale);
+        const h = useCfdi && e.payMxnCents > 0 ? histFromPay(p) : xmlIva > 0 ? histFromPay(p) : Math.round(toCents(rawIvaMxn) * docRatio);
         pushPair(accPendIva, resolveFiscalAccount(accounts, 'IVA_RETENIDO_POR_PAGAR'), h, p, 'IVA', false);
       }
     }

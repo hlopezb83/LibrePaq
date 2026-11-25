@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
-import { getAuthHeaders, handleResponse } from '../../lib/api/api-helpers';
-import { isSupabaseConfigured } from '../../lib/supabase';
-import { supabaseFiscalAndAssets } from '../../lib/supabase/supabase-fiscal-assets';
 import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import { checkRfc69BStatus } from '../../shared/sat-69b';
@@ -74,11 +71,6 @@ export function usePadronProveedores({
   const [editingRfc, setEditingRfc] = useState<string | null>(null);
   const [is69BModalOpen, setIs69BModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-
-  const usingCloud =
-    typeof window !== 'undefined' &&
-    isSupabaseConfigured &&
-    (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'));
 
   const handleRolChange = useCallback((nextRol: 'PROVEEDOR' | 'CLIENTE' | 'AMBOS') => {
     setTpRol(nextRol);
@@ -195,13 +187,7 @@ export function usePadronProveedores({
         jurisdiccionFiscal:
           tpTipoTercero === '05' && paisNorm === 'ZZZ' ? tpJurisdiccionFiscal.trim() || null : null
       };
-      if (usingCloud) return supabaseFiscalAndAssets.saveThirdParty(payload);
-      const res = await fetch('/api/third-parties', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify(payload)
-      });
-      return handleResponse<ThirdPartyRecord>(res);
+      return apiClient.saveThirdParty(payload);
     },
     onSuccess: (saved) => {
       const targetCompanyId = saved.companyId || companyId;
@@ -223,12 +209,7 @@ export function usePadronProveedores({
       if (isReadOnlyClient || isReadOnlyWriteBlocked()) {
         throw new Error(isReadOnlyWriteBlocked() ? getReadOnlyWriteErrorMessage() : 'Modo solo lectura: no es posible eliminar terceros.');
       }
-      if (usingCloud) return supabaseFiscalAndAssets.deleteThirdParty(companyId, thirdPartyId);
-      const res = await fetch(`/api/third-parties/${encodeURIComponent(thirdPartyId)}`, {
-        method: 'DELETE',
-        headers: getAuthHeaders()
-      });
-      return handleResponse<{ deleted: boolean }>(res);
+      return apiClient.deleteThirdParty(companyId, thirdPartyId);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['third-parties', companyId] });

@@ -49,12 +49,17 @@ export function isValidMigrationAccountCode(code: string): boolean {
 }
 
 /** Clasifica cuentas por prefijo numérico incluyendo 7xx (RIF) en INGRESOS/GASTOS, nunca ORDEN. */
-export function inferTypeFromCode(code: string, rawTypeHint?: string): AccountType {
-  return inferAccountTypeFromCode(code, rawTypeHint);
+export function inferTypeFromCode(code: string, rawTypeHint?: string, satGroupCode?: string): AccountType {
+  return inferAccountTypeFromCode(code, rawTypeHint, satGroupCode);
 }
 
-export function inferNatureFromType(type: AccountType, rawNat?: string, code?: string): AccountNature {
-  return inferAccountNatureFromCode(type, rawNat, code);
+export function inferNatureFromType(
+  type: AccountType,
+  rawNat?: string,
+  code?: string,
+  satGroupCode?: string
+): AccountNature {
+  return inferAccountNatureFromCode(type, rawNat, code, satGroupCode);
 }
 
 const CONTPAQI_TYPE_KEY_MAP: Record<string, { type: AccountType; nature: AccountNature }> = {
@@ -75,7 +80,8 @@ const CONTPAQI_TYPE_KEY_MAP: Record<string, { type: AccountType; nature: Account
 /** Resuelve rubro y naturaleza en CONTPAQi TXT soportando claves oficiales A–L y hints de 2 letras (AD/PA/etc.). */
 export function resolveContpaqiTypeAndNature(
   code: string,
-  rawHint?: string
+  rawHint?: string,
+  satGroupCode?: string
 ): { type: AccountType; nature: AccountNature } {
   const hint = (rawHint || '').trim().toUpperCase();
   const mapped = CONTPAQI_TYPE_KEY_MAP[hint];
@@ -91,8 +97,8 @@ export function resolveContpaqiTypeAndNature(
     }
     return mapped;
   }
-  const type = inferTypeFromCode(code, hint);
-  const nature = inferNatureFromType(type, hint, code);
+  const type = inferTypeFromCode(code, hint, satGroupCode);
+  const nature = inferNatureFromType(type, hint, code, satGroupCode);
   return { type, nature };
 }
 
@@ -282,14 +288,15 @@ export function parseContpaqiTxtCatalog(text: string): CatalogoMigrationParseRes
       continue;
     }
 
-    const { type, nature } = resolveContpaqiTypeAndNature(rawCode, rawTypeOrNat);
+    const { type, nature } = resolveContpaqiTypeAndNature(rawCode, rawTypeOrNat, rawSat || undefined);
     const level = inferLevelFromCode(rawCode);
     const parsedBal = Number(rawBal.replace(/[$,\s]/g, ''));
 
     tempRows.push({
       code: rawCode,
       name: rawName,
-      parentCode: rawParent && isValidMigrationAccountCode(rawParent) ? rawParent : undefined,
+      parentCode:
+        rawParent && rawParent !== rawCode && isValidMigrationAccountCode(rawParent) ? rawParent : undefined,
       satGroupCode: rawSat || undefined,
       type,
       nature,

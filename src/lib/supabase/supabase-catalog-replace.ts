@@ -2,7 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import {
   inferAccountNatureFromCode,
-  inferAccountTypeFromCode
+  inferAccountTypeFromCode,
+  normalizeParentCode,
+  validateAccountParentGraph
 } from '../../shared/catalogs/account-classification';
 import { MESES_SAT, SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type { AccountNature, AccountType } from '../../shared/types';
@@ -54,7 +56,7 @@ export function buildAtomicReplaceCatalogPayload(
 ) {
   const parentSet = new Set<string>();
   for (const r of rows) {
-    const p = r?.parentCode ? String(r.parentCode).trim() : '';
+    const p = normalizeParentCode(r?.code?.trim() ?? '', r?.parentCode);
     if (p) parentSet.add(p);
   }
 
@@ -62,8 +64,9 @@ export function buildAtomicReplaceCatalogPayload(
   for (const r of rows.slice(0, SAFETY_BOUNDS.MAX_CSV_ROWS)) {
     if (!r || !r.code || !r.name) continue;
     const code = r.code.trim();
-    const type: AccountType = (r.type as AccountType) || inferAccountTypeFromCode(code);
-    const nature: AccountNature = inferAccountNatureFromCode(type, r.nature, code);
+    const rawSat = r.satGroupCode?.trim() || undefined;
+    const type: AccountType = (r.type as AccountType) || inferAccountTypeFromCode(code, undefined, rawSat);
+    const nature: AccountNature = inferAccountNatureFromCode(type, r.nature, code, rawSat);
     const segments = code.split('-');
     const inferredLevel =
       segments.length <= 1
@@ -84,7 +87,7 @@ export function buildAtomicReplaceCatalogPayload(
       : r.isAffectable !== undefined
         ? Boolean(r.isAffectable)
         : level >= 3;
-    const parentCode = r.parentCode ? String(r.parentCode).trim() : null;
+    const parentCode = normalizeParentCode(code, r.parentCode);
     const initialBalance = fromCents(toCents(Number(r.initialBalance ?? 0)));
 
     deduped.set(code, {
@@ -96,10 +99,22 @@ export function buildAtomicReplaceCatalogPayload(
       nature,
       level,
       isAffectable,
-      satGroupCode: r.satGroupCode?.trim() || code.slice(0, 3),
+      satGroupCode: rawSat || code.slice(0, 3),
       currency: r.currency === 'USD' ? 'USD' : 'MXN',
       initialBalance
     });
+  }
+
+  const issues = validateAccountParentGraph(
+    Array.from(deduped.values()).map((d) => ({
+      code: String(d.code),
+      parentCode: d.parentCode as string | null,
+      level: d.level as number
+    })),
+    { requireKnownParent: true }
+  );
+  if (issues.length > 0) {
+    throw new Error(`Jerarquía de cuentas inválida: ${issues.map((x) => x.message).join(' ')}`);
   }
 
   return Array.from(deduped.values());

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { beforeAll, afterAll, describe, expect, test } from 'bun:test';
 import {
   decodeSatSerialNumber,
   computeSha1Base64,
@@ -12,6 +12,14 @@ import {
 import { generateTestFielCredentials } from '../src/server/sat-soap';
 
 describe('SAT SOAP Edge Function Crypto Helpers', () => {
+  const prevAllowTest = process.env.ALLOW_SAT_TEST_FIEL;
+  beforeAll(() => {
+    process.env.ALLOW_SAT_TEST_FIEL = 'true';
+  });
+  afterAll(() => {
+    if (prevAllowTest === undefined) delete process.env.ALLOW_SAT_TEST_FIEL;
+    else process.env.ALLOW_SAT_TEST_FIEL = prevAllowTest;
+  });
   test('decodes SAT 20-digit serial number from hex ascii', () => {
     const hexSerial = '3030303031303030303030373132303033363534';
     expect(decodeSatSerialNumber(hexSerial)).toBe('00001000000712003654');

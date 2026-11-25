@@ -50,16 +50,20 @@ export interface FixedAssetDisposalSummary {
   gananciaOPerdidaFiscal: number;
 }
 
-function resolveDisposalMedioMonth(fechaAdquisicion: string | undefined, bajaYear: number, bajaMonth: number): number {
+/**
+ * Art. 31 LISR (actualización en enajenación): INPC del último mes de la primera mitad
+ * del periodo de uso dentro del ejercicio de la baja. Mes = inicio - 1 + floor(mesesUso / 2).
+ * Inicio = mes de adquisición si se adquirió en el mismo ejercicio; en otro caso, enero.
+ */
+export function resolveDisposalMedioMonth(fechaAdquisicion: string | undefined, bajaYear: number, bajaMonth: number): number {
+  const safeBaja = Math.min(12, Math.max(1, bajaMonth));
+  let startM = 1;
   if (fechaAdquisicion) {
     const acq = parseCalendarDate(fechaAdquisicion, bajaYear, 1);
-    if (acq.year === bajaYear) {
-      const startM = Math.min(12, acq.month + 1);
-      const endM = Math.max(acq.month, bajaMonth - 1);
-      return endM >= startM ? Math.floor((startM + endM) / 2) : acq.month;
-    }
+    if (acq.year === bajaYear) startM = Math.min(safeBaja, Math.max(1, acq.month));
   }
-  return Math.max(1, Math.floor(bajaMonth / 2));
+  const usedMonths = Math.max(1, safeBaja - startM + 1);
+  return Math.min(safeBaja, Math.max(startM, startM - 1 + Math.floor(usedMonths / 2)));
 }
 
 export function computeFixedAssetDisposalSummary(

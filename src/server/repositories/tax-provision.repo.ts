@@ -4,6 +4,7 @@ import {
   buildTaxProvisionMovements
 } from '../../shared/accounting-engine';
 import { getDefaultDateForPeriod } from '../../shared/date-utils';
+import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 import type { Poliza } from '../../shared/types';
 import { getAccounts } from './accounts.repo';
 import { createPolizaTransaction, getPolizas } from './polizas.repo';
@@ -59,14 +60,7 @@ export function generateTaxProvisionPoliza(
   assertPeriodOpen(companyId, ejercicio, periodo);
 
   const existing = getPolizas(companyId, ejercicio, periodo);
-  const hasProvisionPoliza = existing.some((p) => {
-    const lower = p.concepto.toLowerCase();
-    return (
-      lower.includes('provisión de impuestos') ||
-      lower.includes('provision de impuestos') ||
-      p.movements.some((m) => m.referencia === `ISR-M${periodo}` || m.referencia === `IVA-M${periodo}`)
-    );
-  });
+  const hasProvisionPoliza = existing.some((p) => isTaxProvisionPoliza(p, periodo));
   assertAccountingInvariant(
     !hasProvisionPoliza,
     'DUPLICATE_TAX_PROVISION',

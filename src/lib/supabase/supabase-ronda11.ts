@@ -12,7 +12,7 @@ import { fetchAllRows } from './supabase-pagination';
 import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
 import { createReadOnlyGuardedClient } from '../support-impersonation';
 import {
-  clearSegmentMovementsInCloud,
+  deleteBusinessSegmentInCloud,
   resolveClientDespachoNameWithClient
 } from './supabase-ronda11-helpers';
 
@@ -260,13 +260,7 @@ const rawRonda11Client = {
 
   async deleteBusinessSegment(id: string, companyId: string): Promise<{ deleted: boolean }> {
     if (useCloudRonda11() && supabase) {
-      await clearSegmentMovementsInCloud(id, companyId);
-      const { error } = await supabase
-        .from('business_segments')
-        .delete()
-        .eq('id', id)
-        .eq('company_id', companyId);
-      if (error) throw new Error(error.message);
+      await deleteBusinessSegmentInCloud(id, companyId);
       return { deleted: true };
     }
     const res = await fetchWithTimeout(
@@ -298,7 +292,7 @@ const rawRonda11Client = {
         fetchAllRows(async (from, to) =>
           supabase!
             .from('poliza_movements')
-            .select('account_id, cargo, abono, business_segment_id, polizas!inner(company_id, ejercicio, periodo, origin)')
+            .select('account_id, poliza_id, cargo, abono, business_segment_id, polizas!inner(company_id, ejercicio, periodo, origin)')
             .eq('polizas.company_id', companyId)
             .eq('business_segment_id', segmentId)
             .lte('polizas.ejercicio', year)

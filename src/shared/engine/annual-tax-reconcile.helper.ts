@@ -2,6 +2,7 @@ import type { AnnualFiscalReconciliation, AnnualInflationResult } from '../types
 import type { AccountWithBalance } from '../types/core.types';
 import type { CustomInpcEntry, FiscalLossCarryforward } from '../types';
 import { computeArt57LossCarryforwards, pickEvalAccounts } from './annual-tax-balances.helper';
+import { isNonCfdiCashDeductionAccount } from './fiscal-trial-balance.helper';
 import { fromCents, toCents } from './invariants-and-math';
 
 export function getOfficialUmaAnual(ejercicio: number): number {
@@ -82,10 +83,12 @@ export function summarizeLedgerAndReconcile(params: {
       } else {
         gastosOpCents += signedBal;
         if (acc.code.startsWith('601-01-006') || sat.startsWith('613')) depContableCents += Math.max(0, signedBal);
-        if (
-          ['601-01-007', '601-01-008', '601-01-011', '601-02-001', '601-02-002', '601-26-001', '601-58-001'].includes(acc.code) ||
-          ['601.26', '601.27', '601.28', '601.29', '601.58'].includes(sat)
-        ) {
+        // P1-01: misma clasificación que la conciliación mensual, excluyendo depreciación (ya en depContableCents).
+        const isDepreciationLike =
+          acc.code.startsWith('601-01-006') ||
+          sat.startsWith('613') ||
+          /depreciaci[oó]n|deducci[oó]n\s*(fiscal|de\s*inversiones)/i.test(acc.name);
+        if (!isDepreciationLike && isNonCfdiCashDeductionAccount(acc)) {
           nonCfdiImssIsnCents += Math.max(0, signedBal);
         }
       }

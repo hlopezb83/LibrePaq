@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
+import { upsert69BBatchToLocalServer } from '../../lib/api/sat-69b.api';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import {
   checkRfcsAgainstCloud69B,
@@ -165,6 +166,20 @@ export function Importar69BModal({
         const msg = err instanceof Error ? err.message : String(err);
         setParseError(`Error sincronizando padrón 69-B con la nube: ${msg}`);
         toast.error(`Error subiendo padrón 69-B a la nube: ${msg}`);
+        setSyncProgress(null);
+        return;
+      }
+    }
+
+    if (isSuperAdmin && !isSupabaseConfigured) {
+      try {
+        setParseError(null);
+        setSyncProgress({ done: 0, total: array.length });
+        await upsert69BBatchToLocalServer(array, (done, total) => setSyncProgress({ done, total }));
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setParseError(`Error guardando padrón 69-B en el servidor local: ${msg}`);
+        toast.error(`Error guardando padrón 69-B en el servidor local: ${msg}`);
         setSyncProgress(null);
         return;
       }

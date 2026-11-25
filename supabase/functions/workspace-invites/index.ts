@@ -18,6 +18,15 @@ import {
   type DespachoRole,
   type WorkspaceInvitesReqBody
 } from './helpers.ts';
+import {
+  assignCompanyAccess,
+  escapeLikePattern,
+  guardSocioSelfChange,
+  isReadOnlySupport,
+  MUTATING_ACTIONS,
+  normalizeCompanyIds,
+  resolveRoleOverride
+} from './member-guards.ts';
 
 Deno.serve(async (req: Request) => {
   const headers = { ...corsHeaders(req.headers.get('Origin')), 'Content-Type': 'application/json' };
@@ -43,12 +52,16 @@ Deno.serve(async (req: Request) => {
     const wsId = String(body.workspaceId || '').trim();
     const nowIso = new Date().toISOString();
 
+    if (MUTATING_ACTIONS.has(action) && isReadOnlySupport(ctx)) {
+      return jsonResponse({ ok: false, error: 'Soporte de solo lectura no puede modificar el despacho' }, 403, headers);
+    }
+
     if (action === 'ACCEPT_PENDING_INVITES') {
       if (!ctx.email) return jsonResponse({ ok: true, acceptedCount: 0 }, 200, headers);
       const { data: pending } = await supabase
         .from('workspace_members')
         .select('id')
-        .eq('email', ctx.email)
+        .ilike('email', escapeLikePattern(ctx.email))
         .eq('status', 'INVITADO');
       const ids = (pending || []).map((r) => String(r.id));
       if (ids.length > 0) {
@@ -148,9 +161,7 @@ Deno.serve(async (req: Request) => {
       if (!email.includes('@') || !VALID_ROLES.has(role)) {
         return jsonResponse({ ok: false, error: 'Correo válido y rol válido son requeridos' }, 400, headers);
       }
-      const cids = Array.isArray(body.companyIds)
-        ? Array.from(new Set(body.companyIds.filter((c) => typeof c === 'string' && c.trim().length > 0).map((c) => c.trim())))
-        : [];
+      const cids = normalizeCompanyIds(body.companyIds);
       if (role === 'CLIENTE_LECTURA' && cids.length === 0) {
         return jsonResponse(
           { ok: false, error: 'Debes asignar al menos una empresa explícita al invitar a un usuario CLIENTE_LECTURA' },
@@ -161,12 +172,14 @@ Deno.serve(async (req: Request) => {
       const companyAuthErr = await assertCompaniesBelongToWorkspace(supabase, wsId, cids, ctx);
       if (companyAuthErr) return jsonResponse({ ok: false, error: companyAuthErr }, 403, headers);
 
-      const { data: existing } = await supabase
+      const { data: existingRows } = await supabase
         .from('workspace_members')
         .select('*')
         .eq('workspace_id', wsId)
-        .eq('email', email)
-        .maybeSingle();
+        .ilike('email', escapeLikePattern(email))
+        .order('created_at', { ascending: true });
+      const existing =
+        (existingRows || []).find((r) => String(r.status) !== 'REVOCADO') || (existingRows || [])[0] || null;
 
       const accessScope = cids.length > 0 || role === 'CLIENTE_LECTURA' ? 'RESTRICTED' : 'ALL_COMPANIES';
       let memberRow: Record<string, unknown>;
@@ -253,6 +266,14 @@ Deno.serve(async (req: Request) => {
           headers
         );
       }
+      const demoteErr = role !== 'SOCIO' ? guardSocioSelfChange(existingMember, ctx, 'DEMOTE') : null;
+      if (demoteErr) return jsonResponse({ ok: false, error: demoteErr }, 403, headers);
+      if (role === 'CLIENTE_LECTURA') {
+        await supabase.from('company_member_access').update({ role_override: null }).eq('member_id', mid);
+        assignedList.forEach((a) => {
+          a.role_override = null;
+        });
+      }
 
       const accessScope = assignedList.length > 0 || role === 'CLIENTE_LECTURA' ? 'RESTRICTED' : 'ALL_COMPANIES';
       const { data, error } = await supabase
@@ -269,6 +290,15 @@ Deno.serve(async (req: Request) => {
     if (action === 'REVOKE_MEMBER') {
       const mid = String(body.memberId || '').trim();
       if (!mid) return jsonResponse({ ok: false, error: 'memberId requerido' }, 400, headers);
+      const { data: target } = await supabase
+        .from('workspace_members')
+        .select('*')
+        .eq('id', mid)
+        .eq('workspace_id', wsId)
+        .maybeSingle();
+      if (!target) return jsonResponse({ ok: false, error: 'Miembro no encontrado' }, 404, headers);
+      const revokeErr = guardSocioSelfChange(target, ctx, 'REVOKE');
+      if (revokeErr) return jsonResponse({ ok: false, error: revokeErr }, 403, headers);
       const { data, error } = await supabase
         .from('workspace_members')
         .update({ status: 'REVOCADO', updated_at: nowIso })
@@ -290,9 +320,7 @@ Deno.serve(async (req: Request) => {
         .eq('workspace_id', wsId)
         .maybeSingle();
       if (!member) return jsonResponse({ ok: false, error: 'Miembro no encontrado en el despacho' }, 404, headers);
-      const cids = Array.isArray(body.companyIds)
-        ? Array.from(new Set(body.companyIds.filter((c) => typeof c === 'string' && c.trim().length > 0).map((c) => c.trim())))
-        : [];
+      const cids = normalizeCompanyIds(body.companyIds);
       if (String(member.role || '').toUpperCase() === 'CLIENTE_LECTURA' && cids.length === 0) {
         return jsonResponse(
           { ok: false, error: 'Un usuario CLIENTE_LECTURA requiere al menos una empresa asignada' },
@@ -300,28 +328,24 @@ Deno.serve(async (req: Request) => {
           headers
         );
       }
+      const restrictErr = cids.length > 0 ? guardSocioSelfChange(member, ctx, 'RESTRICT') : null;
+      if (restrictErr) return jsonResponse({ ok: false, error: restrictErr }, 403, headers);
       const companyAuthErr = await assertCompaniesBelongToWorkspace(supabase, wsId, cids, ctx);
       if (companyAuthErr) return jsonResponse({ ok: false, error: companyAuthErr }, 403, headers);
 
-      const roleOverride = body.roleOverride && VALID_ROLES.has(body.roleOverride as DespachoRole) ? body.roleOverride : null;
+      const roleOverride = resolveRoleOverride(member.role, body.roleOverride);
       const accessScope =
         cids.length > 0 || String(member.role || '').toUpperCase() === 'CLIENTE_LECTURA'
           ? 'RESTRICTED'
           : 'ALL_COMPANIES';
-      await supabase.from('company_member_access').delete().eq('member_id', mid);
-      if (cids.length > 0) {
-        const { error: insErr } = await supabase.from('company_member_access').insert(
-          cids.map((cid) => ({
-            id: `cma_${crypto.randomUUID().slice(0, 12)}`,
-            company_id: cid,
-            member_id: mid,
-            user_id: member.user_id ?? null,
-            role_override: roleOverride,
-            created_at: nowIso
-          }))
-        );
-        if (insErr) return jsonResponse({ ok: false, error: insErr.message }, 500, headers);
-      }
+      const assigned = await assignCompanyAccess(supabase, {
+        workspaceId: wsId,
+        member,
+        companyIds: cids,
+        roleOverride,
+        nowIso
+      });
+      if (!assigned.ok) return jsonResponse({ ok: false, error: assigned.error }, assigned.status, headers);
       await supabase
         .from('workspace_members')
         .update({ access_scope: accessScope, updated_at: nowIso })

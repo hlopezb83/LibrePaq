@@ -174,13 +174,15 @@ describe('Ronda 12 Fase 3 — Regresiones DIOT 54, Anexo 24 v1.3 y Amarre 3-Vía
     const rowImpT = diot.rows.find((r) => r.rfc === 'IMP010101AA1')!;
     const colsT = rowImpT.batchLine.split('|');
     expect(colsT[13]).toBe('5000'); // C14 importaciones tangibles
-    expect(colsT[23]).toBe('640');  // C24 IVA acred imp tangibles (800 * 0.8)
+    expect(colsT[24]).toBe('640');  // C25 IVA acred imp tangibles proporcional (800 * 0.8)
+    expect(colsT[23]).toBe('');     // C24 íntegro vacío cuando aplica proporción
     expect(colsT[21]).toBe('');     // No mezclado en C22 nacional
 
     const rowImpI = diot.rows.find((r) => r.rfc === 'INT010101AA1')!;
     const colsI = rowImpI.batchLine.split('|');
     expect(colsI[15]).toBe('4000'); // C16 importaciones intangibles
-    expect(colsI[25]).toBe('256');  // C26 IVA acred imp intangibles (640 * 0.5 * 0.8)
+    expect(colsI[26]).toBe('256');  // C27 IVA acred imp intangibles proporcional (640 * 0.5 * 0.8)
+    expect(colsI[25]).toBe('');     // C26 íntegro vacío cuando aplica proporción
     expect(colsI[21]).toBe('');     // No mezclado en C22 nacional
     expect(colsI[43]).toBe('320');  // C44 ivaNoAcreditableImportacionesIntangibles (640 * 0.5)
     expect(colsI[44]).toBe('64');   // C45 ivaNoAcreditableImportacionesIntangiblesProrrata (320 * 0.2)

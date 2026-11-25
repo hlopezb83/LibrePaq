@@ -11,6 +11,7 @@ const shouldUseSupabase =
 
 const rawClient = shouldUseSupabase ? supabaseInventory : inventoryApi;
 
-export const inventoryClient: typeof rawClient = withGuestDemoClient(
-  createReadOnlyGuardedClient(rawClient, new Set(['saveInventoryPeriod']))
+export const inventoryClient: typeof rawClient = createReadOnlyGuardedClient(
+  withGuestDemoClient(rawClient),
+  new Set(['saveInventoryPeriod'])
 );

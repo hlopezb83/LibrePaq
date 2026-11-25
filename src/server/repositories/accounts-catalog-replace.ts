@@ -2,9 +2,12 @@ import { db } from '../connection';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/accounting-engine';
 import {
   inferAccountNatureFromCode,
-  inferAccountTypeFromCode
+  inferAccountTypeFromCode,
+  normalizeParentCode,
+  validateAccountParentGraph
 } from '../../shared/catalogs/account-classification';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
+import { ensureAccountingRulesTable, deactivateOrphanAccountingRules } from './accounting-rules.repo';
 import type { Account, AccountNature, AccountType } from '../../shared/types';
 import { assertPeriodOpen } from './period-locks.repo';
 
@@ -56,12 +59,18 @@ export function batchImportAccountsCatalogHelper(
   const existingByCode = new Map(existingAccounts.map((a) => [a.code, a]));
   const parentCodesWithChildren = new Set<string>();
   for (const a of existingAccounts) {
-    if (a.parentCode) parentCodesWithChildren.add(a.parentCode);
-  }
-  for (let i = 0; i < bound; i += 1) {
-    const p = rows[i]?.parentCode?.trim();
+    const p = normalizeParentCode(a.code, a.parentCode);
     if (p) parentCodesWithChildren.add(p);
   }
+  for (let i = 0; i < bound; i += 1) {
+    const p = normalizeParentCode(rows[i]?.code ?? '', rows[i]?.parentCode);
+    if (p) parentCodesWithChildren.add(p);
+  }
+  const preexistingCodes = new Set(existingByCode.keys());
+  const graph = new Map<string, { code: string; parentCode: string | null; level?: number }>(
+    existingAccounts.map((a) => [a.code, { code: a.code, parentCode: normalizeParentCode(a.code, a.parentCode), level: a.level }])
+  );
+  const touchedCodes = new Set<string>();
   let checkedAllLocks = false;
 
   const tx = db.transaction(() => {
@@ -69,8 +78,9 @@ export function batchImportAccountsCatalogHelper(
       const r = rows[i];
       if (!r || !r.code || !r.name) continue;
       const code = r.code.trim();
-      const inferredType: AccountType = r.type || inferAccountTypeFromCode(code);
-      const inferredNature: AccountNature = inferAccountNatureFromCode(inferredType, r.nature, code);
+      const rawSat = r.satGroupCode?.trim() || undefined;
+      const inferredType: AccountType = r.type || inferAccountTypeFromCode(code, undefined, rawSat);
+      const inferredNature: AccountNature = inferAccountNatureFromCode(inferredType, r.nature, code, rawSat);
       const segments = code.split('-');
       const inferredLevel =
         segments.length <= 1
@@ -86,7 +96,7 @@ export function batchImportAccountsCatalogHelper(
         r.level !== undefined && Number.isInteger(r.level) && r.level >= 1 && r.level <= SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL
           ? r.level
           : inferredLevel;
-      const satGroupCode = r.satGroupCode || code.slice(0, 3);
+      const satGroupCode = rawSat || code.slice(0, 3);
       const nextBalCents = toCents(r.initialBalance ?? 0);
 
       const prev = existingByCode.get(code);
@@ -115,11 +125,26 @@ export function batchImportAccountsCatalogHelper(
         checkedAllLocks = true;
       }
 
-      const incomingParent =
-        r.parentCode !== undefined && r.parentCode !== null && String(r.parentCode).trim() !== ''
-          ? String(r.parentCode).trim()
+      const incomingParent = normalizeParentCode(code, r.parentCode);
+      const resolvedParentCode = incomingParent ?? normalizeParentCode(code, prev?.parentCode);
+      if (resolvedParentCode && resolvedParentCode !== (prev?.parentCode ?? null) && preexistingCodes.has(resolvedParentCode)) {
+        const parent = existingByCode.get(resolvedParentCode);
+        const parentMov = parent
+          ? (db.query('SELECT COUNT(*) as c FROM poliza_movements WHERE account_id = ?').get(parent.id) as { c: number } | null)
           : null;
-      const resolvedParentCode = incomingParent ?? prev?.parentCode ?? null;
+        assertAccountingInvariant(
+          (parentMov?.c ?? 0) === 0,
+          'PARENT_HAS_MOVEMENTS',
+          `No se puede crear la subcuenta ${code} bajo ${resolvedParentCode} porque la cuenta padre ya tiene movimientos contables.`
+        );
+        assertAccountingInvariant(
+          !parent || toCents(parent.initialBalance) === 0,
+          'PARENT_HAS_INITIAL_BALANCE',
+          `No se puede crear la subcuenta ${code} bajo ${resolvedParentCode} porque la cuenta padre tiene saldo inicial.`
+        );
+      }
+      graph.set(code, { code, parentCode: resolvedParentCode, level });
+      touchedCodes.add(code);
       const isAffectable = parentCodesWithChildren.has(code)
         ? false
         : hasMovements
@@ -164,6 +189,12 @@ export function batchImportAccountsCatalogHelper(
         });
       }
     }
+    const issues = validateAccountParentGraph([...graph.values()], { onlyCodes: touchedCodes });
+    assertAccountingInvariant(
+      issues.length === 0,
+      'INVALID_ACCOUNT_HIERARCHY',
+      issues.map((x) => x.message).join(' ')
+    );
   });
 
   tx();
@@ -206,7 +237,7 @@ export function replaceCompanyCatalogAtomic(
 ): { importedCount: number; updatedCount: number } {
   const parentSet = new Set<string>();
   for (const r of rows) {
-    const p = r?.parentCode ? String(r.parentCode).trim() : '';
+    const p = normalizeParentCode(r?.code?.trim() ?? '', r?.parentCode);
     if (p) parentSet.add(p);
   }
 
@@ -228,8 +259,9 @@ export function replaceCompanyCatalogAtomic(
   for (const r of rows.slice(0, SAFETY_BOUNDS.MAX_CSV_ROWS)) {
     if (!r || !r.code || !r.name) continue;
     const code = r.code.trim();
-    const type: AccountType = r.type || inferAccountTypeFromCode(code);
-    const nature: AccountNature = inferAccountNatureFromCode(type, r.nature, code);
+    const rawSat = r.satGroupCode?.trim() || undefined;
+    const type: AccountType = r.type || inferAccountTypeFromCode(code, undefined, rawSat);
+    const nature: AccountNature = inferAccountNatureFromCode(type, r.nature, code, rawSat);
     const segments = code.split('-');
     const inferredLevel =
       segments.length <= 1
@@ -253,16 +285,24 @@ export function replaceCompanyCatalogAtomic(
     deduped.set(code, {
       code,
       name: r.name.trim(),
-      parentCode: r.parentCode ? String(r.parentCode).trim() : null,
+      parentCode: normalizeParentCode(code, r.parentCode),
       type,
       nature,
       level,
       isAffectable,
-      satGroupCode: r.satGroupCode?.trim() || code.slice(0, 3),
+      satGroupCode: rawSat || code.slice(0, 3),
       initialBalance: fromCents(toCents(r.initialBalance ?? 0))
     });
   }
 
+  const graphIssues = validateAccountParentGraph([...deduped.values()], { requireKnownParent: true });
+  assertAccountingInvariant(
+    graphIssues.length === 0,
+    'INVALID_ACCOUNT_HIERARCHY',
+    graphIssues.map((x) => x.message).join(' ')
+  );
+
+  ensureAccountingRulesTable(db);
   let importedCount = 0;
   const tx = db.transaction(() => {
     const eligibility = checkCatalogReplaceEligibilitySqlite(companyId);
@@ -301,6 +341,7 @@ export function replaceCompanyCatalogAtomic(
       );
       importedCount += 1;
     }
+    deactivateOrphanAccountingRules(companyId);
   });
 
   tx();

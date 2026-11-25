@@ -7,9 +7,26 @@ import {
   normalizePolizaImportTipo,
   parseContpaqiTxtGroups,
   parseDelimitedLine,
+  parsePolizaImportPeriodo,
   parseXlsxToRows,
   type RawImportGroup
 } from './polizaImportFormats';
+
+/** Ronda 16 (P2-10): coherencia entre la columna Periodo y la fecha calendario. */
+function validatePolizaImportPeriodo(g: RawImportGroup, validDate: boolean): string[] {
+  if (g.periodoInvalido) {
+    return [`Periodo "${g.periodoInvalido}" inválido (usa 1..13; 13 = Ajuste/Cierre Anual)`];
+  }
+  if (!validDate || g.periodo === undefined || g.periodo === null) return [];
+  const month = Number(g.fecha.slice(5, 7));
+  if (g.periodo === 13 && month !== 12) {
+    return ['El Periodo 13 (Ajuste/Cierre Anual) solo admite fechas de diciembre'];
+  }
+  if (g.periodo !== 13 && g.periodo !== month) {
+    return [`El Periodo ${g.periodo} no coincide con el mes de la fecha (${month})`];
+  }
+  return [];
+}
 
 export interface ParsedPolizaImportMovement {
   accountCode: string;
@@ -90,6 +107,7 @@ function parseTabularGroups(tableRows: string[][], globalErrors: string[]): RawI
   const iCargo = findPrioritizedCol(headers, ['cargo', 'debe']);
   const iAbono = findPrioritizedCol(headers, ['abono', 'haber']);
   const iUuid = findPrioritizedCol(headers, ['uuid']);
+  const iPeriodo = findPrioritizedCol(headers, ['periodo', 'mes contable']);
 
   if (iFecha < 0 || iCuenta < 0 || iCargo < 0 || iAbono < 0) {
     globalErrors.push('Faltan columnas requeridas (Fecha, Cuenta, Cargo, Abono).');
@@ -107,13 +125,26 @@ function parseTabularGroups(tableRows: string[][], globalErrors: string[]): RawI
     const grupo = iGrupo >= 0 ? (cols[iGrupo] || '').trim() : '';
     const rowConceptoPol = iConceptoPol >= 0 ? (cols[iConceptoPol] || '').trim() : '';
     const concepto = rowConceptoPol || `Póliza importada ${fecha}`;
-    const key = `${fecha}__${tipo}__${grupo || concepto}`;
+    const rawPeriodo = iPeriodo >= 0 ? (cols[iPeriodo] || '') : '';
+    const periodo = parsePolizaImportPeriodo(rawPeriodo);
+    const periodoKey = periodo === 13 ? '__P13' : '';
+    const key = `${fecha}${periodoKey}__${tipo}__${grupo || concepto}`;
     let grp = groupMap.get(key);
     if (!grp) {
-      grp = { key, fecha, tipo, folio: grupo || undefined, concepto, warnings: [], rows: [] };
+      grp = {
+        key,
+        fecha,
+        tipo,
+        folio: grupo || undefined,
+        concepto,
+        periodo: periodo ?? undefined,
+        periodoInvalido: periodo === null ? rawPeriodo.trim() : undefined,
+        warnings: [],
+        rows: []
+      };
       groupMap.set(key, grp);
       if (grupo) {
-        const folioKey = `${tipo}__${grupo}`;
+        const folioKey = `${tipo}${periodoKey}__${grupo}`;
         const prev = folioDatesSeen.get(folioKey);
         if (prev && prev.fecha !== fecha) {
           const msg = `Folio duplicado "${grupo}" (${tipo}) en fechas distintas (${prev.fecha} y ${fecha}).`;
@@ -199,7 +230,10 @@ export function buildPolizaImportPreview(params: {
 
   const polizas: ParsedPolizaImportItem[] = rawGroups.map((g) => {
     const validDate = isValidCalendarIsoDate(g.fecha);
-    const resolvedPeriod = validDate ? resolvePolizaYearPeriod(g.fecha) : { ejercicio: 0, periodo: 0 };
+    const resolvedPeriod = validDate
+      ? resolvePolizaYearPeriod(g.fecha, g.periodo ?? null)
+      : { ejercicio: 0, periodo: 0 };
+    const periodoErrors = validatePolizaImportPeriodo(g, validDate);
     const isPeriodLocked =
       resolvedPeriod.ejercicio > 0 &&
       lockedPeriods.has(`${resolvedPeriod.ejercicio}:${resolvedPeriod.periodo}`);
@@ -241,6 +275,7 @@ export function buildPolizaImportPreview(params: {
     const isBalanced = totalCargosCents === totalAbonosCents && totalCargosCents > 0;
     const errors: string[] = [];
     if (!validDate) errors.push('Fecha inválida (usa fecha calendario real YYYY-MM-DD)');
+    errors.push(...periodoErrors);
     if (isPeriodLocked) {
       errors.push(`Periodo ${resolvedPeriod.ejercicio}-P${String(resolvedPeriod.periodo).padStart(2, '0')} bloqueado`);
     }

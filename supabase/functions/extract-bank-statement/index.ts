@@ -6,6 +6,7 @@
  * Deploy: bunx supabase functions deploy extract-bank-statement --no-verify-jwt
  */
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { authenticateActiveUser, authorizeCompanyRole } from '../_shared/admin-edge-auth.ts';
 import {
   extractBankStatementMovements,
   validateBankPdfRequest,
@@ -62,31 +63,24 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
   if (!supabaseUrl || !anonKey) return fail('UNAUTHORIZED');
 
-  const supabase = createClient(supabaseUrl, anonKey);
-  const { data: userData, error: userError } = await supabase.auth.getUser(token);
-  if (userError || !userData?.user) return fail('UNAUTHORIZED');
-
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  const profileClient = serviceRoleKey
-    ? createClient(supabaseUrl, serviceRoleKey)
-    : createClient(supabaseUrl, anonKey, {
-        global: { headers: { Authorization: `Bearer ${token}` } }
-      });
-  const { data: profile } = await profileClient
-    .from('user_profiles')
-    .select('status')
-    .eq('id', userData.user.id)
-    .maybeSingle();
-  if (String(profile?.status || '').trim().toUpperCase() === 'SUSPENDIDO') {
-    return fail('FORBIDDEN', 'Acceso denegado: cuenta suspendida');
-  }
+  if (!serviceRoleKey) return fail('FORBIDDEN', 'Configuración incompleta');
+  const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  const auth = await authenticateActiveUser(req, adminClient);
+  if (!auth.ok) return fail(auth.status === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN', auth.error);
 
-  let body: { data?: unknown; mimeType?: unknown };
+  let body: { data?: unknown; mimeType?: unknown; companyId?: unknown };
   try {
     body = await req.json();
   } catch {
     return fail('INVALID_INPUT');
   }
+
+  // Ronda 16 P2-03: exige empresa explícita y rol AUXILIAR o superior (bloquea SUPPORT_READONLY y CLIENTE_LECTURA).
+  const companyId = typeof body.companyId === 'string' ? body.companyId.trim() : '';
+  if (!companyId) return fail('INVALID_INPUT', 'companyId requerido');
+  const authz = await authorizeCompanyRole(adminClient, auth, companyId, 'AUXILIAR');
+  if (!authz.ok) return fail('FORBIDDEN', authz.error);
 
   const invalid = validateBankPdfRequest(body.data, body.mimeType);
   if (invalid) return fail(invalid);

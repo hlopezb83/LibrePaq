@@ -17,6 +17,7 @@ import {
   enrichRonda11SupabaseThirdParty,
   exportRonda11BackupTables
 } from './supabase-backup-ronda11';
+import { exportPolizaPedimentos } from './supabase-backup-pedimentos';
 import {
   batchImportAccountsWithClient,
   type BatchImportAccountRow
@@ -83,6 +84,8 @@ export const supabaseBackupRestore = {
       enrichRonda11SupabaseFixedAsset(mapSupabaseFixedAsset(r), r)
     );
 
+    const polizaPedimentos = await exportPolizaPedimentos(client, polizas.map((p) => p.id));
+
     const periodLocks: PeriodLock[] = (rawPeriodLocks as Array<Record<string, unknown>>).map((r) => ({
       companyId: String(r.company_id),
       ejercicio: Number(r.ejercicio),
@@ -133,6 +136,7 @@ export const supabaseBackupRestore = {
       polizaCfdis: optionalTables.polizaCfdis,
       bankReconciliationClosures: optionalTables.bankReconciliationClosures,
       deliverableBranding: optionalTables.deliverableBranding,
+      polizaPedimentos,
       businessSegments: ronda11Tables.businessSegments,
       polizaTemplates: ronda11Tables.polizaTemplates,
       customInpcEntries: ronda11Tables.customInpcEntries,

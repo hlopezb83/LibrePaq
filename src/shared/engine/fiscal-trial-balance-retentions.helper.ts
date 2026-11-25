@@ -98,6 +98,28 @@ export function computeNet113RetainedIsrCents(
 }
 
 /**
+ * Abonos de periodo en `113-01-002` (IVA retenido a favor) que NO son provisión/acreditamiento
+ * (cancelaciones / NC emitidas): se restan de `periodCharges` para depurar `tbIvaFavor` (Ronda 16 · P2-01).
+ */
+export function extractIvaFavorPeriodDeductionsCents(
+  accIvaFavor: AccountWithBalance | undefined,
+  periodPolizas?: readonly Poliza[]
+): number {
+  if (!accIvaFavor || !periodPolizas || periodPolizas.length === 0) return 0;
+  let deductionCents = 0;
+  for (const p of periodPolizas) {
+    for (const m of p.movements) {
+      if (m.accountId !== accIvaFavor.id && m.accountCode !== accIvaFavor.code) continue;
+      const abonoCents = Math.max(0, toCents(m.abono));
+      if (abonoCents > 0 && !isProvisionOrAcred113Abono(m.referencia, m.concepto)) {
+        deductionCents += abonoCents;
+      }
+    }
+  }
+  return deductionCents;
+}
+
+/**
  * Extrae del periodo los cargos contaminados (subsidio/local) y abonos por NC
  * emitidas sobre `113-02-001` para depurar `periodCharges` en la balanza del mes.
  */

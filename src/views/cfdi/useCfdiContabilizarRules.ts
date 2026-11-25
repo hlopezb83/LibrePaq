@@ -12,9 +12,14 @@ import {
   buildRelatedCfdiOverridesFromRows,
   type RelatedCfdiDbRowLike
 } from '../../shared/engine/auto-poliza-related';
-import { checkRfc69BStatus } from '../../shared/sat-69b';
 import type { Account, CfdiDocument, ThirdPartyRecord } from '../../shared/types';
 import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
+import {
+  isCreditNoteOnPpd,
+  isCashOrBankAccountCode,
+  resolveRelatedDeductiblePct
+} from './cfdiContabilizarOptions';
+import { useCfdiEfosState } from './useCfdiEfosState';
 
 export interface PreviewMovementRow {
   code: string;
@@ -92,10 +97,11 @@ export function useCfdiContabilizarRules({
   }, [selectedCfdi, thirdParties]);
 
   const isRep = selectedCfdi?.tipoComprobante === 'P';
+  const isCreditNote = selectedCfdi?.tipoComprobante === 'E';
   const { data: companyCfdis = [] } = useQuery<CfdiDocument[]>({
     queryKey: ['cfdis', companyId],
     queryFn: () => apiClient.getCfdis(companyId),
-    enabled: Boolean(companyId && isRep)
+    enabled: Boolean(companyId && (isRep || isCreditNote))
   });
 
   const relatedOverrides = useMemo(() => {
@@ -143,10 +149,22 @@ export function useCfdiContabilizarRules({
     [selectedCfdi, rules]
   );
 
+  const relatedIsPpd = relatedOverrides.relatedIsPpd;
+  const dropBankCounter = isCreditNoteOnPpd(selectedCfdi, relatedIsPpd);
+  const relatedCreditNoteDedPct =
+    isCreditNote && selectedCfdi?.direction === 'RECIBIDO'
+      ? resolveRelatedDeductiblePct(relatedOverrides.relatedDocsMetaByUuid)
+      : undefined;
+
   useEffect(() => {
     setRememberRule(false);
     setHasExplicitDeductibleEdit(false);
   }, [selectedCfdi?.id]);
+
+  // NC (Tipo E) sobre CFDI PPD: la contra-cuenta es CxC/CxP, nunca 101/102.
+  useEffect(() => {
+    if (dropBankCounter && isCashOrBankAccountCode(counterAccountCode)) setCounterAccountCode('');
+  }, [dropBankCounter, counterAccountCode, setCounterAccountCode]);
 
   const appliedKeyRef = useRef<string>('');
   useEffect(() => {
@@ -158,7 +176,7 @@ export function useCfdiContabilizarRules({
     }
     if (matchedRule && affectableAccounts.length === 0) return;
 
-    const key = `${selectedCfdi.id}:${matchedRule?.id ?? 'none'}:${relatedOverrides.deductiblePct ?? 'none'}`;
+    const key = `${selectedCfdi.id}:${matchedRule?.id ?? 'none'}:${relatedOverrides.deductiblePct ?? 'none'}:${relatedCreditNoteDedPct ?? 'none'}`;
     if (appliedKeyRef.current === key) return;
     appliedKeyRef.current = key;
 
@@ -178,15 +196,16 @@ export function useCfdiContabilizarRules({
       ) {
         setCounterAccountCode(matchedRule.counterAccountCode);
       }
-      setDeductiblePctState(matchedRule.deductiblePct);
+      setDeductiblePctState(relatedCreditNoteDedPct ?? matchedRule.deductiblePct);
     } else {
-      setDeductiblePctState(selectedCfdi.deductiblePct ?? 100);
+      setDeductiblePctState(relatedCreditNoteDedPct ?? selectedCfdi.deductiblePct ?? 100);
     }
   }, [
     selectedCfdi,
     isRep,
     matchedRule,
     relatedOverrides.deductiblePct,
+    relatedCreditNoteDedPct,
     affectableAccounts,
     setOperationAccountCode,
     setCounterAccountCode
@@ -198,9 +217,12 @@ export function useCfdiContabilizarRules({
     }
     try {
       const plan = buildAutoPolizaPlan(selectedCfdi, affectableAccounts, {
-        ...(isRep ? relatedOverrides : {}),
+        ...(isRep || isCreditNote ? relatedOverrides : {}),
         operationAccountCode: operationAccountCode || undefined,
-        counterAccountCode: counterAccountCode || undefined,
+        counterAccountCode:
+          dropBankCounter && isCashOrBankAccountCode(counterAccountCode)
+            ? undefined
+            : counterAccountCode || undefined,
         rules,
         thirdParty: matchedThirdParty,
         ...(isRep && !hasExplicitDeductibleEdit ? {} : { deductiblePct })
@@ -218,6 +240,8 @@ export function useCfdiContabilizarRules({
   }, [
     selectedCfdi,
     isRep,
+    isCreditNote,
+    dropBankCounter,
     relatedOverrides,
     affectableAccounts,
     operationAccountCode,
@@ -278,35 +302,15 @@ export function useCfdiContabilizarRules({
     }
   };
 
-  const counterpartyRfc = selectedCfdi
-    ? (selectedCfdi.direction === 'EMITIDO' ? selectedCfdi.receptorRfc : selectedCfdi.emisorRfc).trim().toUpperCase()
-    : '';
-  const efosState = useMemo(() => {
-    const efosCheck = counterpartyRfc ? checkRfc69BStatus(counterpartyRfc) : { isEfos: false, status: 'LIMPIO' as const };
-    const valEfosUpper = String(selectedCfdi?.validacionEfos || '').trim().toUpperCase();
-    const tp69B = matchedThirdParty?.estatus69B;
-    const isEfosWarning =
-      efosCheck.isEfos ||
-      tp69B === 'PRESUNTO_EFOS' ||
-      tp69B === 'DEFINITIVO_EFOS' ||
-      valEfosUpper.startsWith('100') ||
-      valEfosUpper.includes('PRESUNT') ||
-      valEfosUpper.includes('DEFINITIV');
-    const isEfosDefinitivoBlocked =
-      efosCheck.status === 'DEFINITIVO_EFOS' ||
-      tp69B === 'DEFINITIVO_EFOS' ||
-      valEfosUpper.startsWith('100') ||
-      valEfosUpper.includes('DEFINITIV');
-    const efosSituacionLabel =
-      ('record' in efosCheck ? efosCheck.record?.situacion : undefined) ||
-      (tp69B === 'DEFINITIVO_EFOS' ? 'DEFINITIVO' : tp69B === 'PRESUNTO_EFOS' ? 'PRESUNTO' : valEfosUpper || 'EFOS');
-    return { isEfosWarning, isEfosDefinitivoBlocked, efosSituacionLabel };
-  }, [counterpartyRfc, selectedCfdi?.validacionEfos, matchedThirdParty]);
+
+  const efos = useCfdiEfosState(selectedCfdi, matchedThirdParty);
 
   return {
     matchedRule,
     matchedThirdParty,
-    ...efosState,
+    ...efos,
+    dropBankCounter,
+    relatedIsPpd,
     deductiblePct,
     hasExplicitDeductibleEdit,
     setDeductiblePct,

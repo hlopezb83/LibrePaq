@@ -187,6 +187,8 @@ export function ReportesView() {
             mesNombre={mesNombre}
             trialBalance={data.trialBalance}
             previousTrialBalance={prevReports?.trialBalance ?? null}
+            closingMovementsByAccountId={data.closingMovementsByAccountId ?? null}
+            previousClosingMovementsByAccountId={prevReports?.closingMovementsByAccountId ?? null}
             isLoadingPrevReports={isLoadingPrevReports}
             onSelectAccount={openLedger}
           />

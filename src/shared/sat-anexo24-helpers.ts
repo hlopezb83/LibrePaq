@@ -7,6 +7,51 @@ function truncXmlAttr(value: string | null | undefined, maxChars: number): strin
   return escapeXmlAttr(sliced);
 }
 
+const VALID_MET_PAGOS = new Set<string>([
+  '01', '02', '03', '04', '05', '06', '07', '08', '09', '10',
+  '11', '12', '13', '14', '15', '16', '17', '98', '99'
+]);
+
+/** Mapeo estricto al catálogo `c_MetPagos` del Anexo 24 (01..17, 98, 99); cualquier otro valor (p. ej. 28 de c_FormaPago) -> 99. */
+export function normalizeMetPago(raw: string | null | undefined): string {
+  const clean = (raw ?? '').trim();
+  return VALID_MET_PAGOS.has(clean) ? clean : '99';
+}
+
+/** Formatea importes a 2 decimales evitando `-0.00` y valores no finitos. */
+export function fmtAnexoAmount(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return '0.00';
+  const s = n.toFixed(2);
+  return s === '-0.00' ? '0.00' : s;
+}
+
+export function isForeignCurrency(moneda: string | null | undefined): boolean {
+  const m = (moneda ?? '').trim().toUpperCase();
+  return m !== '' && m !== 'MXN' && m !== 'XXX';
+}
+
+/**
+ * `MontoTotal` en MXN: el total del CFDI (en su moneda original) se multiplica por el TipoCambio.
+ * El importe de respaldo contable (cargo/abono) ya está en MXN y no se convierte.
+ */
+export function resolveMontoTotalMxn(params: {
+  cfdiTotal?: number | null;
+  movCfdiTotal?: number | null;
+  fallback: number;
+  moneda?: string | null;
+  tipoCambio?: number | null;
+}): string {
+  const source =
+    params.cfdiTotal && params.cfdiTotal > 0
+      ? params.cfdiTotal
+      : params.movCfdiTotal && params.movCfdiTotal > 0
+        ? params.movCfdiTotal
+        : null;
+  if (source === null) return fmtAnexoAmount(params.fallback);
+  const tc = params.tipoCambio && params.tipoCambio > 0 ? params.tipoCambio : 1;
+  return fmtAnexoAmount(isForeignCurrency(params.moneda) ? source * tc : source);
+}
+
 /** Des-escapa entidades XML básicas para validar atributos como RFC con `&amp;`. */
 export function decodeXmlEntities(raw: string): string {
   return raw

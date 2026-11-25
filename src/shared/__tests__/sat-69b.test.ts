@@ -83,4 +83,13 @@ describe('SAT Anexo 69-B Blacklist Engine', () => {
     const malformedResult = parseSat69BCsv('random text without commas\nfoo bar baz');
     expect(malformedResult.total).toBe(0);
   });
+
+  it('keeps conclusive status (DESVIRTUADO) over a later PRESUNTO duplicate (P0-7)', () => {
+    const csv = [
+      '1;ABC010101AB1;EMPRESA X;Desvirtuado;500-05;03/06/2024;04/06/2024',
+      '2;ABC010101AB1;EMPRESA X;Presunto;500-05;03/01/2025;04/01/2025'
+    ].join('\n');
+    const result = parseSat69BCsv(csv);
+    expect(result.records.get('ABC010101AB1')?.status).toBe('DESVIRTUADO');
+  });
 });

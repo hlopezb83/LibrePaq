@@ -13,6 +13,7 @@ const rawClient = shouldUseSupabase ? supabaseAccountingRules : accountingRulesA
 
 const WRITE_METHODS = new Set(['upsertAccountingRule', 'deleteAccountingRule']);
 
-export const accountingRulesClient: typeof rawClient = withGuestDemoClient(
-  createReadOnlyGuardedClient(rawClient, WRITE_METHODS)
+export const accountingRulesClient: typeof rawClient = createReadOnlyGuardedClient(
+  withGuestDemoClient(rawClient),
+  WRITE_METHODS
 );

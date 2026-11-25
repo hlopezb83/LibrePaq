@@ -11,6 +11,10 @@ import {
   updatePolizaHeaderWithFolioRetry
 } from './supabase-polizas-cfdi-helpers';
 import {
+  revertSupabaseAssetLinksForDeletedPoliza,
+  snapshotPolizaForAssetRevert
+} from './supabase-polizas-asset-links';
+import {
   assertSupabasePeriodOpen,
   buildPolizaMovementInsertRows,
   clearSupabaseBankMatchesForPoliza,
@@ -273,7 +277,10 @@ export const supabasePolizas = {
     return { updated: true };
   },
 
-  async deletePoliza(polizaId: string): Promise<{ deleted: boolean }> {
+  async deletePoliza(
+    polizaId: string,
+    opts: { skipAssetRevert?: boolean } = {}
+  ): Promise<{ deleted: boolean }> {
     if (!supabase) return { deleted: false };
 
     const { data: existingPol } = await supabase
@@ -296,8 +303,10 @@ export const supabasePolizas = {
     const movIds = await cleanupDeletedPolizaLinks(compId, polizaId);
     await clearSupabaseBankMatchesForPoliza(polizaId, movIds);
 
+    const assetSnapshot = opts.skipAssetRevert ? null : await snapshotPolizaForAssetRevert(compId, polizaId);
     const { error } = await supabase.from('polizas').delete().eq('id', polizaId);
     if (error) throw new Error(error.message);
+    if (assetSnapshot) await revertSupabaseAssetLinksForDeletedPoliza(assetSnapshot);
     logCompanyAuditEvent({
       companyId: String(existingPol.company_id),
       action: 'POLIZA_DELETE',

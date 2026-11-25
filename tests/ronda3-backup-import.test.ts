@@ -254,6 +254,11 @@ describe('Ronda 3 — BUG-06 Backup/Restore SQLite & Supabase Mappers', () => {
               }
             };
           },
+          select() {
+            return {
+              eq: () => ({ order: () => ({ range: async () => ({ data: [], error: null }) }) })
+            };
+          },
           async upsert(data: Record<string, unknown> | Array<Record<string, unknown>>, opts?: { onConflict?: string }) {
             const rows = Array.isArray(data) ? data : [data];
             upsertCalls.push({ table, rows, onConflict: opts?.onConflict });

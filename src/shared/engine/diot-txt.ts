@@ -1,10 +1,20 @@
-import type { CfdiDocument, CfdiRelatedDoc, ThirdPartyRecord } from '../types';
+import type { CfdiDocument, ThirdPartyRecord } from '../types';
 import type { DiotTipoOperacion } from '../types/ronda11.types';
-import { fromCents, toCents } from './invariants-and-math';
+import {
+  applyIvaCreditability,
+  computePago20BasesWithoutBreakdown,
+  resolveDrPaidMxnForDiot,
+  type DiotInheritedPago
+} from './diot-pago-amounts';
+import { validateDiotBatchLines, type DiotBatchValidationWarning } from './diot-validation';
 import { roundArt20Cff } from './sat-dyp-formatter';
 
 export type DiotTipoTercero = '04' | '05' | '15';
-export type { DiotTipoOperacion };
+export type { DiotTipoOperacion, DiotInheritedPago, DiotBatchValidationWarning };
+export { computePago20BasesWithoutBreakdown, resolveDrPaidMxnForDiot, validateDiotBatchLines };
+
+/** RFC genérico nacional que SAT exige en el Campo 3 para el tercero global (tipo 15, operación 87). */
+export const DIOT_GLOBAL_RFC = 'XAXX010101000';
 
 export const VALID_DIOT_OPERACIONES: ReadonlySet<DiotTipoOperacion> = new Set([
   '02', '03', '06', '07', '08', '85', '87'
@@ -26,6 +36,10 @@ export interface DiotTxtRowInput {
   ivaAcreditable16: number; ivaAcreditable8?: number; ivaRetenido: number;
   ivaAcreditableImportacionesTangibles?: number;
   ivaAcreditableImportacionesIntangibles?: number;
+  /** Porción de cada IVA acreditable sujeta a proporción (Campos 19/21/23/25/27); el resto va íntegro (18/20/22/24/26). */
+  ivaAcreditable16Proporcional?: number; ivaAcreditable8Proporcional?: number;
+  ivaAcreditableImportacionesTangiblesProporcional?: number;
+  ivaAcreditableImportacionesIntangiblesProporcional?: number;
   idFiscal?: string; pais?: string; nacionalidad?: string; jurisdiccionFiscal?: string;
   regionFronteriza?: 'NORTE' | 'SUR';
   ivaNoAcreditable16?: number; ivaNoAcreditable16Prorrata?: number;
@@ -37,10 +51,6 @@ export interface DiotTxtRowInput {
   devolucionesImportacionesTangibles?: number; devolucionesImportacionesIntangibles?: number;
   /** Convención SAT DIOT 2025/2026 campo 54: '01' = Sí manifiesta efectos fiscales. */
   manifestacionEfectos?: string;
-}
-
-export interface DiotBatchValidationWarning {
-  rfc: string; nombre: string; message: string;
 }
 
 /**
@@ -60,6 +70,8 @@ export function buildDiot54BatchLine(row: DiotTxtRowInput): string {
 
   if (row.tipoTercero === '04') {
     cols[2] = safeStr(row.rfc).toUpperCase();
+  } else if (row.tipoTercero === '15') {
+    cols[2] = DIOT_GLOBAL_RFC;
   } else if (row.tipoTercero === '05') {
     const cleanRfc = safeStr(row.rfc).toUpperCase();
     const idFiscal =
@@ -72,16 +84,23 @@ export function buildDiot54BatchLine(row: DiotTxtRowInput): string {
     cols[6] = pais === 'ZZZ' ? safeStr(row.jurisdiccionFiscal || row.nacionalidad) : '';
   }
 
+  // Campos de IVA acreditable: íntegro (par) y proporcional (impar siguiente).
+  const splitAcred = (total: number | undefined, prop: number | undefined): [string, string] => {
+    const t = Math.max(0, total || 0);
+    const p = Math.min(t, Math.max(0, prop || 0));
+    return [roundAmt(t - p), roundAmt(p)];
+  };
+
   if (row.regionFronteriza === 'SUR') {
     cols[9] = roundAmt(row.actosPagados8);
     cols[10] = roundAmt(row.devoluciones8);
-    cols[19] = roundAmt(row.ivaAcreditable8);
+    [cols[19], cols[20]] = splitAcred(row.ivaAcreditable8, row.ivaAcreditable8Proporcional);
     cols[31] = roundAmt(row.ivaNoAcreditable8);
     cols[32] = roundAmt(row.ivaNoAcreditable8Prorrata);
   } else {
     cols[7] = roundAmt(row.actosPagados8);
     cols[8] = roundAmt(row.devoluciones8);
-    cols[17] = roundAmt(row.ivaAcreditable8);
+    [cols[17], cols[18]] = splitAcred(row.ivaAcreditable8, row.ivaAcreditable8Proporcional);
     cols[27] = roundAmt(row.ivaNoAcreditable8);
     cols[28] = roundAmt(row.ivaNoAcreditable8Prorrata);
   }
@@ -93,9 +112,13 @@ export function buildDiot54BatchLine(row: DiotTxtRowInput): string {
   cols[14] = roundAmt(row.devolucionesImportacionesTangibles ?? (op === '07' ? row.devolucionesMxn : 0));
   cols[15] = roundAmt(row.importacionesIntangibles16);
   cols[16] = roundAmt(row.devolucionesImportacionesIntangibles ?? (op === '08' ? row.devolucionesMxn : 0));
-  cols[21] = roundAmt(row.ivaAcreditable16 > 0 ? row.ivaAcreditable16 : 0);
-  cols[23] = roundAmt(row.ivaAcreditableImportacionesTangibles);
-  cols[25] = roundAmt(row.ivaAcreditableImportacionesIntangibles);
+  [cols[21], cols[22]] = splitAcred(row.ivaAcreditable16, row.ivaAcreditable16Proporcional);
+  [cols[23], cols[24]] = splitAcred(
+    row.ivaAcreditableImportacionesTangibles, row.ivaAcreditableImportacionesTangiblesProporcional
+  );
+  [cols[25], cols[26]] = splitAcred(
+    row.ivaAcreditableImportacionesIntangibles, row.ivaAcreditableImportacionesIntangiblesProporcional
+  );
   cols[35] = roundAmt(row.ivaNoAcreditable16);
   cols[36] = roundAmt(row.ivaNoAcreditable16Prorrata);
   cols[39] = roundAmt(row.ivaNoAcreditableImportacionesTangibles);
@@ -112,99 +135,33 @@ export function buildDiot54BatchLine(row: DiotTxtRowInput): string {
   return cols.join('|');
 }
 
-/** Valida que Campo 13 <= Campo 12 (y devoluciones 8% <= actos 8%) en líneas DIOT de 54 campos. */
-export function validateDiotBatchLines(
-  rows: ReadonlyArray<{ rfc: string; nombre: string; batchLine: string }>
-): DiotBatchValidationWarning[] {
-  const warnings: DiotBatchValidationWarning[] = [];
-  for (const r of rows) {
-    const cols = r.batchLine.split('|');
-    const checks: Array<[number, number, string]> = [
-      [12, 11, 'Campo 13 devoluciones 16% supera Campo 12 actos pagados 16%'],
-      [14, 13, 'Campo 15 devoluciones imp. tangibles 16% supera Campo 14 importaciones tangibles 16%'],
-      [16, 15, 'Campo 17 devoluciones imp. intangibles 16% supera Campo 16 importaciones intangibles 16%'],
-      [8, 7, 'Campo 9 devoluciones FN 8% supera Campo 8 actos FN 8%'],
-      [10, 9, 'Campo 11 devoluciones FS 8% supera Campo 10 actos FS 8%']
-    ];
-    for (const [devIdx, actIdx, label] of checks) {
-      const dev = Number(cols[devIdx] || 0);
-      const act = Number(cols[actIdx] || 0);
-      if (dev > act) warnings.push({ rfc: r.rfc, nombre: r.nombre, message: `${label} ($${dev} > $${act}).` });
-    }
-  }
-  return warnings;
-}
-
 /** Genera el contenido TXT completo del layout DIOT SAT 2025/2026 (54 campos delimitados por `|`). */
 export function generateDiotTxt(rows: readonly DiotTxtRowInput[]): string {
   return rows.map((r) => buildDiot54BatchLine(r)).join('\n');
 }
 
-export function resolveDrPaidMxnForDiot(dr: CfdiRelatedDoc, doc: CfdiDocument, fallbackTc: number): number {
-  const imp = Number(dr.impPagado || 0);
-  if (imp <= 0) return 0;
-  const monedaDr = dr.monedaDr?.toUpperCase();
-  if (monedaDr === 'MXN') return imp;
-  const pagoMoneda = (dr.pagoMoneda || doc.moneda || 'MXN').toUpperCase();
-  if (pagoMoneda === 'MXN') {
-    return monedaDr && monedaDr !== 'MXN' && dr.equivalenciaDr && dr.equivalenciaDr > 0 ? imp / dr.equivalenciaDr : imp;
-  }
-  if ((dr.pagoTipoCambio || 0) > 0) {
-    const tcP = dr.pagoTipoCambio!;
-    if (!monedaDr || monedaDr === pagoMoneda) return imp * tcP;
-    return dr.equivalenciaDr && dr.equivalenciaDr > 0 ? (imp / dr.equivalenciaDr) * tcP : imp * tcP;
-  }
-  return doc.moneda && doc.moneda !== 'MXN' ? imp * fallbackTc : imp;
-}
-
-export function computePago20BasesWithoutBreakdown(
-  doc: CfdiDocument, tc: number, concLower: string, thirdParty?: ThirdPartyRecord
-) {
-  const drTotalMxn = (doc.relatedDocs ?? []).reduce((sum, dr) => sum + resolveDrPaidMxnForDiot(dr, doc, tc), 0);
-  const rawTotalMxn = doc.total > 0 ? doc.total * tc : doc.subtotal * tc;
-  const paidTotalMxn = drTotalMxn > 0 ? drTotalMxn : rawTotalMxn;
-  if (paidTotalMxn <= 0) return { base16: 0, base8: 0, base0: 0, baseExenta: 0, ivaMxn: 0, paidTotalMxn: 0 };
-  if (doc.ivaTrasladado > 0) {
-    const ivaMxn = doc.ivaTrasladado * tc;
-    const base = doc.subtotal > 0 ? doc.subtotal * tc : Math.max(0, paidTotalMxn - ivaMxn);
-    const ratio = base > 0 ? ivaMxn / base : 0.16;
-    return Math.abs(ratio - 0.08) < 0.015
-      ? { base16: 0, base8: base, base0: 0, baseExenta: 0, ivaMxn, paidTotalMxn }
-      : { base16: base, base8: 0, base0: 0, baseExenta: 0, ivaMxn, paidTotalMxn };
-  }
-  const rate = thirdParty?.tasaIvaDefault;
-  if (rate === 0) return { base16: 0, base8: 0, base0: paidTotalMxn, baseExenta: 0, ivaMxn: 0, paidTotalMxn };
-  if (concLower.includes('exento') && rate === undefined) {
-    return { base16: 0, base8: 0, base0: 0, baseExenta: paidTotalMxn, ivaMxn: 0, paidTotalMxn };
-  }
-  const paidCents = toCents(paidTotalMxn);
-  const div = rate === 8 ? 1.08 : 1.16;
-  const baseCents = Math.round(paidCents / div);
-  const ivaMxn = fromCents(paidCents - baseCents);
-  return rate === 8
-    ? { base16: 0, base8: fromCents(baseCents), base0: 0, baseExenta: 0, ivaMxn, paidTotalMxn }
-    : { base16: fromCents(baseCents), base8: 0, base0: 0, baseExenta: 0, ivaMxn, paidTotalMxn };
-}
-
-function applyIvaCreditability(rawIva: number, dedPct: number, prorationFactor: number) {
-  if (rawIva <= 0) return { acreditable: 0, noDed: 0, prorrata: 0 };
-  const afterDed = rawIva * (dedPct / 100);
-  const acreditable = afterDed * prorationFactor;
-  return { acreditable, noDed: Math.max(0, rawIva - afterDed), prorrata: Math.max(0, afterDed - acreditable) };
-}
-
 export function resolveDiotDocAmounts(
   doc: CfdiDocument,
   thirdParty?: ThirdPartyRecord,
-  options?: { prorationFactor?: number; tipoOperacion?: DiotTipoOperacion; isForeign?: boolean }
+  options?: {
+    prorationFactor?: number; tipoOperacion?: DiotTipoOperacion; isForeign?: boolean; inherited?: DiotInheritedPago;
+  }
 ) {
   const concLower = doc.conceptoPrincipal.toLowerCase();
   const tc = doc.moneda && doc.moneda !== 'MXN' && (doc.tipoCambio || 1) > 0 ? doc.tipoCambio || 1 : 1;
   const netBase = Math.max(0, doc.subtotal - (doc.descuento || 0)) * tc;
   const isCreditNote = doc.tipoComprobante === 'E';
   const tb = doc.taxBreakdown;
-  const hasBreakdown = tb != null && (tb.base16 > 0 || tb.base8 > 0 || tb.base0 > 0 || tb.baseExento > 0 || tb.ieps > 0);
-  const dedPct = Math.max(0, Math.min(100, doc.deductiblePct ?? thirdParty?.deductiblePct ?? 100));
+  const inherited = options?.inherited;
+  const rawHasBreakdown = tb != null && (tb.base16 > 0 || tb.base8 > 0 || tb.base0 > 0 || tb.baseExento > 0 || tb.ieps > 0);
+  // P0-10: un REP sin impuestos explícitos (fallback sintético) hereda tasa del CFDI PPD original.
+  const useInheritedRate =
+    doc.tipoComprobante === 'P' && Boolean(tb?.isSyntheticFallback) && (inherited?.rate !== undefined || inherited?.exento === true);
+  const hasBreakdown = rawHasBreakdown && !useInheritedRate;
+  const inheritDed =
+    doc.tipoComprobante === 'P' && inherited?.deductiblePct !== undefined &&
+    (doc.deductiblePct === undefined || doc.deductiblePct === 100);
+  const dedPct = Math.max(0, Math.min(100, inheritDed ? inherited!.deductiblePct! : doc.deductiblePct ?? thirdParty?.deductiblePct ?? 100));
   const prorationFactor = Math.max(0, Math.min(1, options?.prorationFactor ?? 1));
   const op = options?.tipoOperacion;
   const isTangibleImport = op === '07' || /\b(pedimento|aduana|importaci[oó]n\s+(de\s+)?bienes|despacho\s+aduanal)\b/i.test(concLower);
@@ -215,7 +172,7 @@ export function resolveDiotDocAmounts(
   let rawIva16 = 0, rawIva8 = 0, totalMxn = doc.total * tc;
 
   if (doc.tipoComprobante === 'P' && !hasBreakdown) {
-    const p20 = computePago20BasesWithoutBreakdown(doc, tc, concLower, thirdParty);
+    const p20 = computePago20BasesWithoutBreakdown(doc, tc, concLower, thirdParty, inherited);
     const isP20Rate8 = p20.base8 > 0 && p20.base16 === 0;
     subtotal16 = p20.base16; subtotal8 = p20.base8; baseCero = p20.base0; baseExenta = p20.baseExenta;
     rawIva16 = isP20Rate8 ? 0 : p20.ivaMxn; rawIva8 = isP20Rate8 ? p20.ivaMxn : 0;
@@ -247,8 +204,16 @@ export function resolveDiotDocAmounts(
         if (options?.isForeign) actosNoObjetoExtranjero = noObjAmt;
         else actosNoObjeto = noObjAmt;
       } else {
-        baseCero = hasBreakdown ? tb.base0 * tc : isExemptOrZero && !concLower.includes('exento') ? netBase : 0;
-        baseExenta = hasBreakdown ? tb.baseExento * tc : isExemptOrZero && concLower.includes('exento') ? netBase : 0;
+        // P1-4: extranjero exento (sin CFDI) viene normalizado como base0; se reclasifica a exento.
+        const foreignExentoFromZero =
+          Boolean(options?.isForeign || doc.isForeignNoCfdi) && concLower.includes('exento') &&
+          hasBreakdown && tb.baseExento === 0 && tb.base0 > 0 && tb.base16 === 0 && tb.base8 === 0;
+        baseCero = hasBreakdown
+          ? (foreignExentoFromZero ? 0 : tb.base0 * tc)
+          : isExemptOrZero && !concLower.includes('exento') ? netBase : 0;
+        baseExenta = hasBreakdown
+          ? (foreignExentoFromZero ? tb.base0 * tc : tb.baseExento * tc)
+          : isExemptOrZero && concLower.includes('exento') ? netBase : 0;
       }
       iepsPagado = hasBreakdown ? tb.ieps * tc : 0;
     }
@@ -268,6 +233,11 @@ export function resolveDiotDocAmounts(
 
   let importacionesTangibles16 = 0, importacionesIntangibles16 = 0, importacionesExentas = 0;
   let devolucionImportacionesTangibles = 0, devolucionImportacionesIntangibles = 0;
+  if ((isTangibleImport || isIntangibleImport) && doc.isForeignNoCfdi && !isCreditNote && subtotal16 === 0) {
+    // P1-4: importación 07/08 de extranjero sin CFDI (sin IVA de pedimento): el valor va a Campos 14/16.
+    subtotal16 = baseCero + actosNoObjetoExtranjero + actosNoObjeto;
+    baseCero = 0; actosNoObjetoExtranjero = 0; actosNoObjeto = 0;
+  }
   if (isTangibleImport) {
     importacionesTangibles16 = subtotal16; subtotal16 = 0; importacionesExentas = baseExenta; baseExenta = 0;
     devolucionImportacionesTangibles = devolucion16; devolucion16 = 0;
@@ -279,14 +249,23 @@ export function resolveDiotDocAmounts(
   const c16 = applyIvaCreditability(rawIva16, dedPct, prorationFactor);
   const c8 = applyIvaCreditability(rawIva8, dedPct, prorationFactor);
   const isImport = isTangibleImport || isIntangibleImport;
+  // P0-9: con proporción < 1 el IVA acreditable se declara en los campos "proporcional" (19/21/23/25/27).
+  const useProp = prorationFactor < 1;
+  const iva16Mxn = !isImport ? c16.acreditable : 0;
+  const ivaTang = isTangibleImport ? c16.acreditable : 0;
+  const ivaIntang = isIntangibleImport ? c16.acreditable : 0;
   return {
     isCreditNote, subtotal16, subtotal8, importacionesTangibles16, importacionesIntangibles16,
     importacionesExentas, baseCero, baseExenta, actosNoObjeto, actosNoObjetoExtranjero,
     iepsPagado, devolucion16, devolucion8, devolucionImportacionesTangibles, devolucionImportacionesIntangibles,
-    iva16Mxn: !isImport ? c16.acreditable : 0,
+    iva16Mxn,
     iva8Mxn: c8.acreditable,
-    ivaImportacionesTangiblesMxn: isTangibleImport ? c16.acreditable : 0,
-    ivaImportacionesIntangiblesMxn: isIntangibleImport ? c16.acreditable : 0,
+    ivaImportacionesTangiblesMxn: ivaTang,
+    ivaImportacionesIntangiblesMxn: ivaIntang,
+    iva16Proporcional: useProp ? iva16Mxn : 0,
+    iva8Proporcional: useProp ? c8.acreditable : 0,
+    ivaImportacionesTangiblesProporcional: useProp ? ivaTang : 0,
+    ivaImportacionesIntangiblesProporcional: useProp ? ivaIntang : 0,
     ivaNoAcreditable16: !isImport ? c16.noDed : 0,
     ivaNoAcreditable16Prorrata: !isImport ? c16.prorrata : 0,
     ivaNoAcreditable8: c8.noDed, ivaNoAcreditable8Prorrata: c8.prorrata,

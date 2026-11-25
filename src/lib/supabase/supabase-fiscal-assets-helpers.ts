@@ -2,12 +2,28 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
 import { logCompanyAuditEvent } from './audit-logger';
 import type {
+  CustomInpcEntry,
   Efos69BStatus,
   FixedAssetCategory,
   FixedAssetRecord,
   PeriodLock,
   ThirdPartyRecord
 } from '../../shared/types';
+
+export async function fetchSupabaseCustomInpcEntries(companyId: string): Promise<CustomInpcEntry[]> {
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from('custom_inpc_entries')
+    .select('company_id, year, month, inpc_value, source')
+    .eq('company_id', companyId);
+  return (data ?? []).map((r: Record<string, unknown>) => ({
+    companyId: String(r.company_id),
+    year: Number(r.year),
+    month: Number(r.month),
+    inpcValue: Number(r.inpc_value),
+    source: r.source ? String(r.source) : 'MANUAL'
+  }));
+}
 
 export type ThirdPartyWithBackupAliases = ThirdPartyRecord & {
   deductiblePct?: number;

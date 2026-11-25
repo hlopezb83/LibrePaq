@@ -13,15 +13,23 @@ import { reconstructGrossIvaAfterProvision } from './fiscal-trial-balance.helper
 import { fromCents, sumCents, toCents } from './invariants-and-math';
 import {
   buildDiot54BatchLine,
+  DIOT_GLOBAL_RFC,
   generateDiotTxt,
   normalizeDiotTipoOperacion,
   resolveDiotDocAmounts,
+  resolveDrPaidMxnForDiot,
   validateDiotBatchLines,
   type DiotBatchValidationWarning,
   type DiotTipoOperacion,
   type DiotTipoTercero,
   type DiotTxtRowInput
 } from './diot-txt';
+import {
+  addPaidToUuidMap,
+  buildRecibidoByUuid,
+  creditNoteCapFactor,
+  resolveInheritedPago
+} from './diot-pago-inheritance';
 
 export {
   buildDiot54BatchLine,
@@ -54,7 +62,9 @@ const ACCUM_KEYS = [
   'importacionesExentas', 'actosNoObjeto', 'actosNoObjetoExtranjero', 'ivaNoAcreditable16',
   'ivaNoAcreditable16Prorrata', 'ivaNoAcreditable8', 'ivaNoAcreditable8Prorrata',
   'ivaNoAcreditableImportacionesTangibles', 'ivaNoAcreditableImportacionesTangiblesProrrata',
-  'ivaNoAcreditableImportacionesIntangibles', 'ivaNoAcreditableImportacionesIntangiblesProrrata'
+  'ivaNoAcreditableImportacionesIntangibles', 'ivaNoAcreditableImportacionesIntangiblesProrrata',
+  'ivaAcreditable16Proporcional', 'ivaAcreditable8Proporcional',
+  'ivaAcreditableImportacionesTangiblesProporcional', 'ivaAcreditableImportacionesIntangiblesProporcional'
 ] as const;
 
 type AccumKey = (typeof ACCUM_KEYS)[number];
@@ -113,6 +123,8 @@ export function computeDiotReportData({
   const targetPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
   const ppdInvoiceUuids = new Set<string>();
   const paidDocUuidsAllUpToPeriod = new Set<string>();
+  const paidMxnByUuid = new Map<string, number>();
+  const cfdiByUuid = buildRecibidoByUuid(cfdis);
 
   for (const c of cfdis) {
     if (c.direction !== 'RECIBIDO' || c.statusSat === 'CANCELADO') continue;
@@ -123,8 +135,14 @@ export function computeDiotReportData({
     const isPaidUp = (c.polizaId && polizaIdsInPeriod.has(c.polizaId)) || (Boolean(c.polizaId) && (cal.year < ejercicio || (cal.year === ejercicio && cal.month <= targetPeriod)));
     if (!isPaidUp) continue;
     if (c.tipoComprobante === 'P') {
+      const fallbackTc = c.moneda && c.moneda !== 'MXN' && (c.tipoCambio || 1) > 0 ? c.tipoCambio || 1 : 1;
       for (const u of (c.uuidRelacionado || '').split(/[\s,;]+/)) if (u.trim()) paidDocUuidsAllUpToPeriod.add(u.trim().toUpperCase());
-      for (const dr of c.relatedDocs ?? []) if (dr.idDocumento) paidDocUuidsAllUpToPeriod.add(dr.idDocumento.trim().toUpperCase());
+      for (const dr of c.relatedDocs ?? []) {
+        if (!dr.idDocumento) continue;
+        const drUuid = dr.idDocumento.trim().toUpperCase();
+        paidDocUuidsAllUpToPeriod.add(drUuid);
+        addPaidToUuidMap(paidMxnByUuid, drUuid, resolveDrPaidMxnForDiot(dr, c, fallbackTc));
+      }
     } else if (c.metodoPago === 'PUE' && c.tipoComprobante !== 'E' && upperUuid) {
       paidDocUuidsAllUpToPeriod.add(upperUuid);
     }
@@ -190,17 +208,25 @@ export function computeDiotReportData({
         : concLower.includes('honorario') || concLower.includes('auditor') || concLower.includes('consultor') ? '03' : '85');
     const tipoOperacion = normalizeDiotTipoOperacion(inferredOp, tipoTercero);
     const isForeign = !isGastoSinCfdi && (tipoTercero === '05' || isGenericForeignRfc || isRealForeignNoCfdi);
-    const amt = resolveDiotDocAmounts(doc, thirdParty, { prorationFactor, tipoOperacion, isForeign });
+    const amt = resolveDiotDocAmounts(doc, thirdParty, {
+      prorationFactor, tipoOperacion, isForeign, inherited: resolveInheritedPago(doc, cfdiByUuid)
+    });
     const sign = amt.isCreditNote ? -1 : 1;
+    // P0-10: una NC (Tipo E) de una factura PPD no puede exceder lo efectivamente pagado de esa factura.
+    const capScale = amt.isCreditNote ? creditNoteCapFactor(doc, ppdInvoiceUuids, paidMxnByUuid, amt.totalMxn) : 1;
     const groupKey = isForeign ? `${rfc}::${thirdParty?.idFiscal?.trim() || docNameUpper}::${tipoOperacion}` : `${rfc}::${tipoOperacion}`;
 
-    const delta: Record<AccumKey, number> = {
+    const rawDelta: Record<AccumKey, number> = {
       actosPagados16: amt.subtotal16, actosPagados8: amt.subtotal8, actosPagados0: amt.baseCero,
       actosExentos: amt.baseExenta, iepsPagado: amt.iepsPagado,
       ivaAcreditable16Only: fromCents(toCents(sign * amt.iva16Mxn)),
       ivaAcreditable8: fromCents(toCents(sign * amt.iva8Mxn)),
       ivaAcreditableImportacionesTangibles: fromCents(toCents(sign * amt.ivaImportacionesTangiblesMxn)),
       ivaAcreditableImportacionesIntangibles: fromCents(toCents(sign * amt.ivaImportacionesIntangiblesMxn)),
+      ivaAcreditable16Proporcional: fromCents(toCents(sign * amt.iva16Proporcional)),
+      ivaAcreditable8Proporcional: fromCents(toCents(sign * amt.iva8Proporcional)),
+      ivaAcreditableImportacionesTangiblesProporcional: fromCents(toCents(sign * amt.ivaImportacionesTangiblesProporcional)),
+      ivaAcreditableImportacionesIntangiblesProporcional: fromCents(toCents(sign * amt.ivaImportacionesIntangiblesProporcional)),
       ivaRetenido: sign * amt.ivaRetenidoMxn, isrRetenido: sign * amt.isrRetenidoMxn, totalPagado: sign * amt.totalMxn,
       devolucionesMxn: amt.devolucion16, devoluciones8: amt.devolucion8,
       devolucionesImportacionesTangibles: amt.devolucionImportacionesTangibles,
@@ -217,6 +243,9 @@ export function computeDiotReportData({
       ivaNoAcreditableImportacionesIntangibles: sign * amt.ivaNoAcreditableImportacionesIntangibles,
       ivaNoAcreditableImportacionesIntangiblesProrrata: sign * amt.ivaNoAcreditableImportacionesIntangiblesProrrata
     };
+    const delta = capScale < 1
+      ? (Object.fromEntries(ACCUM_KEYS.map((k) => [k, rawDelta[k] * capScale])) as Record<AccumKey, number>)
+      : rawDelta;
 
     const sumRowIvaAcred = (r: Record<AccumKey, number>) =>
       fromCents(
@@ -230,7 +259,7 @@ export function computeDiotReportData({
     if (!existing) {
       const initAcc = Object.fromEntries(ACCUM_KEYS.map((k) => [k, fromCents(toCents(delta[k]))])) as Record<AccumKey, number>;
       const created: InternalDiotRow = {
-        rfc, nombre: doc.emisorNombre, tipoTercero, tipoOperacion,
+        rfc: tipoTercero === '15' ? DIOT_GLOBAL_RFC : rfc, nombre: doc.emisorNombre, tipoTercero, tipoOperacion,
         ...initAcc,
         ivaAcreditable16: sumRowIvaAcred(initAcc),
         cfdiCount: 1, batchLine: '',

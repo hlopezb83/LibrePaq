@@ -4,6 +4,7 @@ import { assertAccountingInvariant, fromCents, toCents } from '../../shared/acco
 import type { Account, CfdiDocument, CompanyBackupBundle, Poliza } from '../../shared/types';
 
 export interface SqliteExtendedBackupBundle extends CompanyBackupBundle {
+  polizaPedimentos?: Array<Record<string, unknown>>;
   payrollPeriodSettings?: Array<{
     companyId: string;
     ejercicio: number;
@@ -92,6 +93,9 @@ export function ensureBackupSqliteColumns(): void {
   const cfdiCols = db.query('PRAGMA table_info(cfdi_documents)').all() as Array<{ name: string }>;
   if (cfdiCols.length > 0 && !cfdiCols.some((c) => c.name === 'fecha_pago')) {
     db.exec('ALTER TABLE cfdi_documents ADD COLUMN fecha_pago TEXT;');
+  }
+  if (cfdiCols.length > 0 && !cfdiCols.some((c) => c.name === 'created_at')) {
+    db.exec('ALTER TABLE cfdi_documents ADD COLUMN created_at TEXT;');
   }
 }
 
@@ -220,8 +224,8 @@ export function restoreSqliteCfdis(companyId: string, cfdis: CfdiDocument[]): vo
       subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total,
       metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat,
       validacion_efos, es_cancelable, estatus_cancelacion, poliza_id,
-      deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs, xml_raw
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs, xml_raw, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   for (const c of cfdis) {
     assertNoCrossTenantRowId('cfdi_documents', c.id, companyId);
@@ -262,7 +266,8 @@ export function restoreSqliteCfdis(companyId: string, cfdis: CfdiDocument[]): vo
       c.isForeignNoCfdi ? 1 : 0,
       c.taxBreakdown ? JSON.stringify(c.taxBreakdown) : null,
       c.relatedDocs ? JSON.stringify(c.relatedDocs) : null,
-      c.xmlRaw || ''
+      c.xmlRaw || '',
+      c.createdAt || c.fecha
     );
   }
 }

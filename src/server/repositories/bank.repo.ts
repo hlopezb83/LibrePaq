@@ -312,9 +312,15 @@ export function unmatchBankLineTransaction(lineId: string): {
   const company = getCompanyById(bLine.company_id);
   if (!company) return { found: true, reconciliation: null };
 
+  // P2-07: la conciliación se recalcula en el periodo de la línea (paridad con Supabase), no en el actual de la empresa.
   return {
     found: true,
-    reconciliation: getBankReconciliation(company.id, bLine.account_id, company.currentYear, company.currentPeriod)
+    reconciliation: getBankReconciliation(
+      company.id,
+      bLine.account_id,
+      Number(bLine.ejercicio) || company.currentYear,
+      Number(bLine.periodo) || company.currentPeriod
+    )
   };
 }
 

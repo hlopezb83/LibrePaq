@@ -10,11 +10,8 @@ import {
   buildPersistableTaxParams,
   resolveDynamicTaxParametersSync
 } from '../../shared/engine/fiscal-params-carryforward.helper';
-import {
-  computeNet113RetainedIsrCents,
-  type Isr113MovementLike
-} from '../../shared/engine/fiscal-trial-balance-retentions.helper';
 import { computeDiotReportData } from '../../shared/engine/diot.engine';
+import { normalizeRfc69BKey } from '../../shared/sat-69b';
 import { querySatCfdiStatusSoap } from '../sat-soap';
 import type {
   CxcCxpAgingResponse,
@@ -29,6 +26,8 @@ import { listAccountingRulesRepo } from './accounting-rules.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 import { getPolizas } from './polizas.repo';
 import { getThirdPartiesByCompany } from './third-parties.repo';
+import { listCustomInpcEntriesSqlite } from './fixed-assets-inpc.repo';
+import { getYtd113IsrCharges } from './fiscal-ytd113.repo';
 import { computeTrialBalance } from './trial-balance.repo';
 
 export {
@@ -95,20 +94,6 @@ function mapTaxParamRow(
   };
 }
 
-function getYtd113IsrCharges(companyId: string, ejercicio: number, cutoffPeriod: number): number {
-  const rows = db
-    .query(`
-      SELECT m.cargo, m.abono, m.referencia, m.concepto
-      FROM poliza_movements m
-      INNER JOIN polizas p ON m.poliza_id = p.id
-      INNER JOIN accounts a ON m.account_id = a.id
-      WHERE p.company_id = ? AND p.ejercicio = ? AND p.periodo >= 1 AND p.periodo <= ?
-        AND (a.code = '113-02-001' OR a.sat_group_code = '113.02')
-    `)
-    .all(companyId, ejercicio, cutoffPeriod) as Isr113MovementLike[];
-  return fromCents(computeNet113RetainedIsrCents(rows));
-}
-
 function loadTaxParamMap(companyId: string, ejercicio: number, periodo: number): Map<number, TaxParametersRecord> {
   const rows = db
     .query('SELECT * FROM tax_parameters WHERE company_id = ? AND ejercicio = ? AND periodo <= ? ORDER BY periodo ASC')
@@ -139,6 +124,7 @@ function resolveTaxParamsFromMap(
   const fixedAssets = hasActivity
     ? (db.query('SELECT * FROM fixed_assets WHERE company_id = ?').all(company!.id) as FixedAssetDbRow[]).map(mapFixedAssetRow)
     : [];
+  const customInpcEntries = hasActivity ? listCustomInpcEntriesSqlite(company!.id) : [];
   return resolveDynamicTaxParametersSync({
     periodo,
     byPeriod,
@@ -155,6 +141,7 @@ function resolveTaxParamsFromMap(
         rules,
         thirdParties,
         fixedAssets,
+        customInpcEntries,
         ytdIsrRetenidoCharges: getYtd113IsrCharges(company!.id, ejercicio, m),
         periodPolizas: getPolizas(company!.id, ejercicio, m)
       })
@@ -253,6 +240,7 @@ export function getFiscalWorkpaperReport(
     rules,
     thirdParties,
     fixedAssets,
+    customInpcEntries: listCustomInpcEntriesSqlite(company.id),
     ytdIsrRetenidoCharges,
     periodPolizas
   });
@@ -310,7 +298,7 @@ export async function verifyCfdisSatBatchRepo(
 
         let validacionEfos: string = res.validacionEfos;
         if (validacionEfos === '200_LIMPIO') {
-          const efosRow = efosStmt.get(cfdi.emisorRfc.trim().toUpperCase()) as {
+          const efosRow = efosStmt.get(normalizeRfc69BKey(cfdi.emisorRfc)) as {
             situacion?: string;
           } | null;
           const sit = String(efosRow?.situacion || '').toUpperCase();

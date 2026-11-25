@@ -398,6 +398,24 @@ describe('Ronda 7 — Ola 1: Seguridad Multi-Tenant, RBAC Despacho, Edge Functio
         periodCharges: 0,
         periodCredits: 0,
         finalBalance: 0
+      },
+      {
+        id: 'acc_bank',
+        companyId: 'comp_1',
+        code: '102-01-001',
+        name: 'Bancos Nacionales',
+        parentCode: '102-01',
+        type: 'ACTIVO',
+        nature: 'DEUDORA',
+        level: 3,
+        isAffectable: true,
+        satGroupCode: '102.01',
+        currency: 'MXN',
+        initialBalance: 0,
+        initialBalanceComputed: 0,
+        periodCharges: 0,
+        periodCredits: 0,
+        finalBalance: 0
       }
     ];
 

@@ -20,13 +20,7 @@ const WRITE_METHODS = new Set([
   'recordCompanyAuditLog'
 ]);
 
-const guardedClient: typeof rawClient = createReadOnlyGuardedClient(
-  rawClient,
-  WRITE_METHODS
-);
-
-/** Dispatcher de RBAC del despacho y bitácora contable (Demo Sandbox vs Supabase Cloud vs servidor local). */
-export const workspaceRbacClient: typeof rawClient = new Proxy(guardedClient, {
+const demoAwareClient: typeof rawClient = new Proxy(rawClient, {
   get(target, prop, receiver) {
     if (typeof prop === 'string' && isGuestDemoMode()) {
       const demoFn = Reflect.get(guestDemoRbac, prop, guestDemoRbac);
@@ -37,3 +31,9 @@ export const workspaceRbacClient: typeof rawClient = new Proxy(guardedClient, {
     return Reflect.get(target, prop, receiver);
   }
 });
+
+/** Dispatcher de RBAC del despacho y bitácora contable (Demo Sandbox vs Supabase Cloud vs servidor local). */
+export const workspaceRbacClient: typeof rawClient = createReadOnlyGuardedClient(
+  demoAwareClient,
+  WRITE_METHODS
+);

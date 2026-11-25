@@ -1,9 +1,10 @@
 import type { Efos69BStatus } from './types';
+import { pickMostConclusive69B, type Sat69BSituacion } from './sat-69b-precedence';
 
 export interface Sat69BRecord {
   rfc: string;
   nombre: string;
-  situacion: 'PRESUNTO' | 'DEFINITIVO' | 'DESVIRTUADO' | 'FAVORABLE';
+  situacion: Sat69BSituacion;
   status: Efos69BStatus;
   fechaOficio?: string;
   publicacionDof?: string;
@@ -17,13 +18,6 @@ export interface Sat69BParseResult {
   desvirtuados: number;
   favorables: number;
 }
-
-const STATUS_PRECEDENCE: Readonly<Record<Efos69BStatus, number>> = {
-  DEFINITIVO_EFOS: 4,
-  PRESUNTO_EFOS: 3,
-  DESVIRTUADO: 2,
-  LIMPIO: 1
-};
 
 const RFC_REGEX = /^[A-Z&Ñ]{3,4}\d{6}[A-Z0-9]{3}$/;
 
@@ -233,9 +227,6 @@ export function parseSat69BCsv(csvContent: string): Sat69BParseResult {
     if (!resolvedStatus) continue;
 
     const prev = records.get(rfcCandidate);
-    if (prev && STATUS_PRECEDENCE[prev.status] > STATUS_PRECEDENCE[resolvedStatus.status]) {
-      continue;
-    }
 
     const { publicacionDof, fechaOficio } = extractDofAndOficio(
       tokens,
@@ -244,14 +235,20 @@ export function parseSat69BCsv(csvContent: string): Sat69BParseResult {
       headerCols
     );
 
-    records.set(rfcCandidate, {
+    const candidate: Sat69BRecord = {
       rfc: rfcCandidate,
       nombre: nombreCandidate,
       situacion: resolvedStatus.situacion,
       status: resolvedStatus.status,
       ...(fechaOficio ? { fechaOficio } : {}),
       publicacionDof
-    });
+    };
+    // P0-7: precedencia conclusiva (DEFINITIVO/DESVIRTUADO/FAVORABLE sobre PRESUNTO; fecha más reciente).
+    const winner = pickMostConclusive69B(prev, candidate);
+    records.set(
+      rfcCandidate,
+      winner.nombre || !prev?.nombre ? winner : { ...winner, nombre: prev.nombre }
+    );
   }
 
   let presuntos = 0;

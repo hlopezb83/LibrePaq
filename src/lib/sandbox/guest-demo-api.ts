@@ -22,6 +22,7 @@ import { guestDemoExtras } from './guest-demo-extras';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
 import { createGuestDemoCompany } from './guest-demo-company';
 import { buildGuestDemoBankAndOps } from './guest-demo-bank-and-ops';
+import { guestDemoFiscalAssets } from './guest-demo-fiscal-assets';
 
 function getCompanyOrFirst(companyId: string): Company {
   const s = getGuestDemoState();
@@ -72,6 +73,7 @@ export const guestDemoApi = {
   ...guestDemoExtras,
   ...guestDemoPolizasCfdi,
   ...guestDemoBankAndOps,
+  ...guestDemoFiscalAssets,
 
   async getCompanies(): Promise<Company[]> {
     return [...getGuestDemoState().companies];

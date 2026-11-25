@@ -4,19 +4,35 @@ export { parsePago20Complement } from './cfdi-xml-pago';
 
 export { findNode, findNodes, getAttr, type XmlNode };
 
+function numAttr(node: unknown, name: string): number {
+  return parseFloat(getAttr(node, name) || '0') || 0;
+}
+
 export function parseNomina12Complement(doc: XmlNode, baseSubtotal: number, baseDescuento = 0) {
-  const nominaAttrs = findNode(doc, 'Nomina');
-  const rawFechaPago = getAttr(nominaAttrs, 'FechaPago');
+  // Ronda 16 (P0-18): iterar TODOS los nodos <nomina12:Nomina> y acumular sus totales.
+  const nominaNodes = findNodes(doc, 'Nomina');
+  if (nominaNodes.length === 0) {
+    const single = findNode(doc, 'Nomina');
+    if (single) nominaNodes.push(single);
+  }
+  const rawFechaPago = nominaNodes.map((n) => getAttr(n, 'FechaPago')).find((f) => f !== '') ?? '';
   const fechaPago = rawFechaPago ? rawFechaPago.slice(0, 10) : null;
-  const deduccionesAttrs = findNode(doc, 'Deducciones');
-  const rawTotalPercepciones = getAttr(nominaAttrs, 'TotalPercepciones');
-  const totalPercepciones =
-    rawTotalPercepciones !== '' ? parseFloat(rawTotalPercepciones) || 0 : baseSubtotal;
-  const totalOtrosPagos = parseFloat(getAttr(nominaAttrs, 'TotalOtrosPagos') || '0') || 0;
-  const totalImpuestosRet =
-    parseFloat(getAttr(deduccionesAttrs, 'TotalImpuestosRetenidos') || '0') || 0;
-  const totalOtrasDed = parseFloat(getAttr(deduccionesAttrs, 'TotalOtrasDeducciones') || '0') || 0;
-  const totalDeducciones = parseFloat(getAttr(nominaAttrs, 'TotalDeducciones') || '0') || 0;
+  const hasRawPercepciones = nominaNodes.some((n) => getAttr(n, 'TotalPercepciones') !== '');
+  let totalPercepciones = 0;
+  let totalOtrosPagos = 0;
+  let totalImpuestosRet = 0;
+  let totalOtrasDed = 0;
+  let totalDeducciones = 0;
+  for (const n of nominaNodes) {
+    const ded = findNode(n, 'Deducciones');
+    totalPercepciones += numAttr(n, 'TotalPercepciones');
+    totalOtrosPagos += numAttr(n, 'TotalOtrosPagos');
+    totalDeducciones += numAttr(n, 'TotalDeducciones');
+    totalImpuestosRet += numAttr(ded, 'TotalImpuestosRetenidos');
+    totalOtrasDed += numAttr(ded, 'TotalOtrasDeducciones');
+  }
+  if (!hasRawPercepciones) totalPercepciones = baseSubtotal;
+  const rawTotalPercepciones = hasRawPercepciones ? String(totalPercepciones) : '';
 
   const subtotal =
     rawTotalPercepciones !== ''
@@ -199,7 +215,10 @@ export function extractCfdiTaxBreakdown(
         iva16 = ivaFallback;
       }
     } else if (netSub > 0) {
-      if (firstObjetoImp === '01' || firstObjetoImp === '03' || firstObjetoImp === '04') baseExento = netSub;
+      // Ronda 16 (P2-06): solo IEPS (003) sin IVA -> la base no es objeto de IVA (exenta).
+      const onlyIeps =
+        traslados.length > 0 && traslados.every((t) => getAttr(t, 'Impuesto') === '003');
+      if (onlyIeps || firstObjetoImp === '01' || firstObjetoImp === '03' || firstObjetoImp === '04') baseExento = netSub;
       else base0 = netSub;
     }
   }

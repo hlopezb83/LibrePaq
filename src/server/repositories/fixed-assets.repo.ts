@@ -4,7 +4,6 @@ import {
   buildDepreciationPolizaPlan,
   computeFixedAssetWithDepreciation,
   fromCents,
-  sumCents,
   toCents
 } from '../../shared/accounting-engine';
 import {
@@ -25,6 +24,7 @@ import {
   upsertCustomInpcEntrySqlite
 } from './fixed-assets-inpc.repo';
 import { createPolizaTransaction, deletePolizaTransaction, getPolizas } from './polizas.repo';
+import { computeFixedAssetsTotals } from '../../shared/engine/fixed-assets-totals';
 import { assertPeriodOpen } from './period-locks.repo';
 
 export { deleteCustomInpcEntrySqlite, listCustomInpcEntriesSqlite, upsertCustomInpcEntrySqlite };
@@ -64,13 +64,7 @@ export function getFixedAssetsResponse(companyId: string, year?: number, period?
   );
   return {
     assets,
-    totals: {
-      totalMoi: fromCents(sumCents(assets.map((a) => a.montoOriginalInversion))),
-      totalDepreciacionMensualContable: fromCents(sumCents(assets.map((a) => a.depreciacionMensualContable))),
-      totalDepreciacionMensualFiscal: fromCents(sumCents(assets.map((a) => a.depreciacionMensualFiscalActualizada))),
-      totalDepreciacionAcumulada: fromCents(sumCents(assets.map((a) => a.depreciacionAcumuladaTotal))),
-      totalValorNetoEnLibros: fromCents(sumCents(assets.map((a) => a.valorNetoEnLibros)))
-    }
+    totals: computeFixedAssetsTotals(assets)
   };
 }
 
@@ -323,7 +317,7 @@ export function generateMonthlyDepreciationPoliza(
     });
     tx();
   } catch (err) {
-    deletePolizaTransaction(poliza.id);
+    deletePolizaTransaction(poliza.id, { skipAssetRevert: true });
     throw err;
   }
 

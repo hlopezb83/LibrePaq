@@ -21,6 +21,7 @@ export async function resolveClientDespachoNameWithClient(company: {
       .from('despacho_deliverable_branding')
       .select('firm_name')
       .eq('scope_key', `comp_${company.id}`)
+      .eq('company_id', company.id)
       .maybeSingle();
     const firmName = typeof brand?.firm_name === 'string' ? brand.firm_name.trim() : '';
     if (firmName && firmName !== DEFAULT_FIRM_NAME) return firmName;
@@ -65,4 +66,40 @@ export async function clearSegmentMovementsInCloud(
       .in('id', idChunk);
     if (error) throw new Error(error.message);
   }
+}
+
+function isMissingRpcError(error: { code?: string; message?: string }): boolean {
+  const msg = (error.message || '').toLowerCase();
+  return (
+    error.code === 'PGRST202' ||
+    error.code === '42883' ||
+    msg.includes('could not find the function') ||
+    msg.includes('does not exist')
+  );
+}
+
+/**
+ * Elimina un segmento de negocio de forma atómica vía delete_business_segment_atomic
+ * (valida period_locks antes de limpiar poliza_movements.business_segment_id).
+ * Si el RPC aún no está desplegado, cae al flujo legado (los triggers de período siguen aplicando).
+ */
+export async function deleteBusinessSegmentInCloud(
+  segmentId: string,
+  companyId: string
+): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.rpc('delete_business_segment_atomic', {
+    p_company_id: companyId,
+    p_segment_id: segmentId
+  });
+  if (!error) return;
+  if (!isMissingRpcError(error)) throw new Error(error.message);
+
+  await clearSegmentMovementsInCloud(segmentId, companyId);
+  const { error: delErr } = await supabase
+    .from('business_segments')
+    .delete()
+    .eq('id', segmentId)
+    .eq('company_id', companyId);
+  if (delErr) throw new Error(delErr.message);
 }

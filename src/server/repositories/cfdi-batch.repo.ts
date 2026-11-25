@@ -12,7 +12,6 @@ import {
 } from '../../shared/cfdi-xml-foreign';
 import {
   buildConcentratedBatchGroups,
-  checkCfdi69BBlock,
   getCfdiAccountingDate,
   getCfdiCounterpartyRfc,
   type BatchPreparedCfdiPlan
@@ -37,7 +36,7 @@ import { getCompanyById } from './companies.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 import { getPolizaById, insertMovementStmt, insertPolizaStmt, maxFolioQuery } from './polizas.repo';
 import {
-  getLocalSat69BSituacion,
+  assertLocalCfdi69BAllowed,
   resolveLocalThirdPartyForCfdi,
   stripUndefinedAutoPolizaOverrides
 } from './cfdi-repo-helpers';
@@ -158,7 +157,7 @@ export function batchUploadCfdiXmlStrings(
 }
 
 export function batchGenerateAutoPolizasFromCfdiIds(
-  cfdiIds: readonly string[],
+  cfdiIdsRaw: readonly string[],
   overrides?: AutoPolizaOverrides
 ): {
   createdPolizas: Poliza[];
@@ -169,6 +168,8 @@ export function batchGenerateAutoPolizasFromCfdiIds(
   failedCount: number;
   errors: Array<{ cfdiId: string; error: string }>;
 } {
+  // P2-01: deduplicar IDs (evita CFDI_CONCURRENT_CLAIM y partidas duplicadas en pólizas concentradas).
+  const cfdiIds = Array.from(new Set(cfdiIdsRaw.filter((id) => typeof id === 'string' && id.length > 0)));
   const createdPolizas: Poliza[] = [];
   let skipped = 0;
   const errors: Array<{ cfdiId: string; error: string }> = [];
@@ -185,17 +186,6 @@ export function batchGenerateAutoPolizasFromCfdiIds(
             continue;
           }
           try {
-            if (!overrides?.allowEfos69B) {
-              const rfc = getCfdiCounterpartyRfc(cfdi);
-              const tp = resolveLocalThirdPartyForCfdi(cfdi.companyId, cfdi);
-              const overrideTp69B = (overrides?.thirdParty as { estatus69B?: string } | null | undefined)?.estatus69B;
-              const efos = checkCfdi69BBlock(
-                cfdi,
-                overrideTp69B ?? tp?.estatus69B,
-                getLocalSat69BSituacion(rfc)
-              );
-              if (efos.isBlocked) throw new Error(efos.reason);
-            }
             createdPolizas.push(generateAutoPolizaFromCfdiId(id, overrides));
           } catch (err) {
             errors.push({ cfdiId: id, error: err instanceof Error ? err.message : String(err) });
@@ -231,11 +221,7 @@ export function batchGenerateAutoPolizasFromCfdiIds(
       const rfc = getCfdiCounterpartyRfc(cfdi);
       const thirdParty = resolveLocalThirdPartyForCfdi(company.id, cfdi);
       const effTp = overrides?.thirdParty ?? thirdParty;
-      if (!overrides?.allowEfos69B) {
-        const overrideTp69B = (effTp as { estatus69B?: string } | null | undefined)?.estatus69B;
-        const efos = checkCfdi69BBlock(cfdi, overrideTp69B ?? thirdParty?.estatus69B, getLocalSat69BSituacion(rfc));
-        if (efos.isBlocked) throw new Error(efos.reason);
-      }
+      assertLocalCfdi69BAllowed(cfdi, thirdParty, overrides);
       const accountingDate = getCfdiAccountingDate(cfdi);
       const { year, month: period } = parseCalendarDate(accountingDate, company.currentYear, company.currentPeriod);
       assertPeriodOpen(company.id, year, period);

@@ -9,6 +9,7 @@ import {
   type AutoPolizaMovementDraft
 } from './auto-poliza.engine';
 import { roundArt20Cff } from './sat-dyp-formatter';
+import { capIvaRetenidoFavorCents, computeIsrProvisionApplication } from './tax-provision-isr.helper';
 import {
   appendIvaNoAcreditableMovements,
   buildExchangeFluctuationMovements,
@@ -38,35 +39,8 @@ export function buildTaxProvisionMovements(
   ejercicio: number,
   options?: TaxProvisionOptions
 ): AutoPolizaMovementDraft[] {
-  const isrNetoCents = toCents(wp.isrProvisional.isrNetoAPagar);
-  const isrCausadoCents = toCents(wp.isrProvisional.isrCausado);
-  const pagosPreviosCents = toCents(wp.isrProvisional.pagosProvisionalesPrevios);
-  const isrRetFavorCents = toCents(wp.isrProvisional.isrRetenidoPeriodo);
-  const isrRetMesRawCents = toCents(
-    wp.isrProvisional.isrRetenidoMesActual ?? wp.isrProvisional.isrRetenidoPeriodo
-  );
-  const accIsrRetFavorRaw =
-    accounts.find((a) => a.isAffectable && (a.code === '113-02-001' || a.satGroupCode === '113.02')) ?? null;
-  const accIsrRetBal = accIsrRetFavorRaw as (Account & Partial<AccountWithBalance>) | null;
-  const has113Activity =
-    accIsrRetBal !== null &&
-    typeof accIsrRetBal.finalBalance === 'number' &&
-    (accIsrRetBal.finalBalance > 0 ||
-      (accIsrRetBal.periodCharges ?? 0) > 0 ||
-      (accIsrRetBal.periodCredits ?? 0) > 0);
-  const remaining113Cents = has113Activity
-    ? Math.max(0, toCents(accIsrRetBal!.finalBalance ?? 0))
-    : Number.MAX_SAFE_INTEGER;
-  const isrAntesRetCents =
-    isrCausadoCents > 0
-      ? Math.max(0, isrCausadoCents - pagosPreviosCents)
-      : isrNetoCents + isrRetFavorCents;
-  const targetRetCents = has113Activity ? isrRetFavorCents : isrRetMesRawCents;
-  const isrRetAplicadoMesCents =
-    targetRetCents > 0
-      ? Math.min(isrAntesRetCents, targetRetCents, remaining113Cents)
-      : 0;
-  const isrGastoCents = isrNetoCents + isrRetAplicadoMesCents;
+  const { isrNetoCents, isrRetAplicadoMesCents, isrGastoCents } = computeIsrProvisionApplication(wp, accounts);
+  const ivaRetFavorCents = capIvaRetenidoFavorCents(toCents(wp.ivaDefinitivo.ivaRetenidoAcreditable ?? 0), accounts);
 
   const ivaCobradoCents = toCents(wp.ivaDefinitivo.ivaTrasladadoCobrado);
   const ivaPagadoCents = toCents(wp.ivaDefinitivo.ivaAcreditablePagado);
@@ -197,7 +171,7 @@ export function buildTaxProvisionMovements(
             )
           : 0;
       const ivaPorPagarCents = ivaCobradoCents - creditedIvaCents;
-      const retFavorCents = toCents(wp.ivaDefinitivo.ivaRetenidoAcreditable ?? 0);
+      const retFavorCents = ivaRetFavorCents;
       const saldoFavorAntCents = toCents(wp.ivaDefinitivo.saldoFavorIvaAcreditable ?? 0);
       const retAplicadaCents = Math.min(ivaPorPagarCents, retFavorCents);
       const retFavorExcedenteCents = retFavorCents - retAplicadaCents;
@@ -259,7 +233,7 @@ export function buildTaxProvisionMovements(
       );
     } else {
       push208Subaccounts(movements, ivaCobradoAccounts, accIvaCobrado, ivaCobradoCents, `IVA-M${periodo}`);
-      const retFavorCents = toCents(wp.ivaDefinitivo.ivaRetenidoAcreditable ?? 0);
+      const retFavorCents = ivaRetFavorCents;
       const effectiveCreditedCents = Math.min(ivaPagadoCents, total118BookCents);
       const saldoFavorCents = Math.max(0, effectiveCreditedCents - ivaCobradoCents + retFavorCents);
       if (saldoFavorCents > 0) {

@@ -103,6 +103,8 @@ export interface CfdiTaxBreakdown {
   baseExento: number;
   ieps: number;
   objetoImp?: string;
+  /** REP sin impuestos explícitos: base0 fabricada = monto pagado; la DIOT hereda la tasa del PPD original. */
+  isSyntheticFallback?: boolean;
 }
 
 export interface CfdiRelatedDoc {
@@ -173,6 +175,7 @@ export interface CfdiDocument {
   xmlRaw: string;
   taxBreakdown?: CfdiTaxBreakdown | null;
   relatedDocs?: CfdiRelatedDoc[] | null;
+  createdAt?: string;
 }
 
 export interface DashboardSummary {
@@ -208,10 +211,15 @@ export interface DashboardTrialBalanceSummary {
   difference: number;
 }
 
+/** Ronda 16 (P0-24): movimientos de pólizas CIERRE_ANUAL por account_id, serializables (JSON). */
+export type ClosingMovementsRecord = Record<string, { cargoCents: number; abonoCents: number }>;
+
 export interface FinancialStatementsResponse {
   company: Company;
   ejercicio: number;
   periodo: number;
+  /** Solo en Periodo 13 con póliza CIERRE_ANUAL: permite reconstruir saldos pre-cierre en el cliente. */
+  closingMovementsByAccountId?: ClosingMovementsRecord;
   trialBalance: AccountWithBalance[];
   totals: {
     initialDeudor: number;

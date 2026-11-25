@@ -1,6 +1,8 @@
 import { db, mapCfdiRow, type CfdiDbRow } from '../connection';
 import { getThirdPartiesByCompany, getThirdPartyByRfc } from './third-parties.repo';
 import { parseCalendarDate } from '../../shared/date-utils';
+import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
+import { normalizeRfc69BKey } from '../../shared/sat-69b';
 import type { CfdiDocument, ThirdPartyRecord } from '../../shared/types';
 import type { AutoPolizaOverrides } from '../../shared/accounting-engine';
 import { assertPeriodOpen } from './period-locks.repo';
@@ -107,12 +109,35 @@ export function resolveLocalThirdPartyForCfdi(
 }
 
 export function getLocalSat69BSituacion(rfc: string): string | null {
+  const key = normalizeRfc69BKey(rfc);
+  if (!key) return null;
   try {
     const row = db
       .query('SELECT situacion FROM sat_efos_69b WHERE rfc = ? LIMIT 1')
-      .get(rfc) as { situacion?: string } | null;
+      .get(key) as { situacion?: string } | null;
     return row?.situacion ?? null;
   } catch {
     return null;
   }
 }
+
+/**
+ * Art. 69-B CFF: DEFINITIVO siempre bloquea; PRESUNTO solo se omite con `allowEfos69B: true`;
+ * EMITIDO nunca bloquea. Lanza `EFOS_69B_BLOCKED` si corresponde.
+ */
+export function assertLocalCfdi69BAllowed(
+  cfdi: CfdiDocument,
+  localThirdParty: ThirdPartyRecord | null | undefined,
+  overrides?: AutoPolizaOverrides
+): void {
+  const overrideTp69B = (overrides?.thirdParty as { estatus69B?: string } | null | undefined)?.estatus69B;
+  const rfc = (cfdi.direction === 'RECIBIDO' ? cfdi.emisorRfc : cfdi.receptorRfc).trim().toUpperCase();
+  const efos = checkCfdi69BBlock(
+    cfdi,
+    overrideTp69B ?? localThirdParty?.estatus69B,
+    cfdi.direction === 'EMITIDO' ? null : getLocalSat69BSituacion(rfc),
+    { allowEfos69B: overrides?.allowEfos69B === true }
+  );
+  if (efos.isBlocked) throw new Error(efos.reason);
+}
+

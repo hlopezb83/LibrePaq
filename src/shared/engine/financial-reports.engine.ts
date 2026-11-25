@@ -1,8 +1,10 @@
 import { fromCents, toCents } from './invariants-and-math';
 import {
   computeTrialBalanceTotals,
+  getRegisteredClosingMovements,
   registerClosingMovementsForTrialBalance,
   rollUpTrialBalanceAccounts,
+  serializeClosingMovements,
   sumResultOfExerciseCents,
   type ClosingMovementCents
 } from './financial-reports-rollup';
@@ -24,10 +26,13 @@ import type {
   FinancialStatementsResponse
 } from '../types';
 
+import { scopeMovementsToSegment } from './financial-reports-segments';
+
 export { rollUpTrialBalanceAccounts };
 
 export interface JoinedPolizaMovementInput {
   account_id: string;
+  poliza_id?: string;
   cargo: number;
   abono: number;
   business_segment_id?: string | null;
@@ -43,16 +48,15 @@ export interface JoinedPolizaMovementInput {
  */
 export function computeFinancialStatementsData(
   company: Company,
-  accounts: AccountWithBalance[],
+  catalogAccounts: AccountWithBalance[],
   movs: JoinedPolizaMovementInput[],
   ejercicio: number,
   periodo: number,
   options?: { businessSegmentId?: string | null }
 ): FinancialStatementsResponse {
   const segmentFilter = options?.businessSegmentId?.trim() || null;
-  const scopedMovs = segmentFilter
-    ? movs.filter((row) => (row.business_segment_id ?? null) === segmentFilter)
-    : movs;
+  // Ronda 16 (P0-25): segmento activo => contrapartida técnica por póliza mixta descuadrada.
+  const { accounts, movs: scopedMovs } = scopeMovementsToSegment(catalogAccounts, movs, segmentFilter);
   const isPersistentBalanceAcc = new Map(
     accounts.map((a) => [
       a.id,
@@ -108,7 +112,7 @@ export function computeFinancialStatementsData(
   // Cuando zeroResultInitialBalances anula initialBalance de cuentas P&L entre ejercicios,
   // trasladar el neto de esos saldos iniciales a Utilidades Acumuladas para mantener A = P + C.
   // 305-* se mantiene como cuenta persistente de Capital hasta el Traspaso de Asamblea.
-  if (hasPriorYearMovements) {
+  if (hasPriorYearMovements && !segmentFilter) {
     for (const acc of accounts) {
       if (!acc.isAffectable) continue;
       if (acc.type !== 'INGRESOS' && acc.type !== 'COSTOS' && acc.type !== 'GASTOS') {
@@ -140,11 +144,9 @@ export function computeFinancialStatementsData(
     priorCreditsMap,
     currentChargesMap,
     currentCreditsMap,
-    { zeroResultInitialBalances: hasPriorYearMovements || Boolean(segmentFilter) }
+    { zeroResultInitialBalances: hasPriorYearMovements, zeroAllInitialBalances: Boolean(segmentFilter) }
   );
-  if (closingMovementsMap.size > 0) {
-    registerClosingMovementsForTrialBalance(computedAccounts, closingMovementsMap);
-  }
+  registerClosingMovementsForTrialBalance(computedAccounts, closingMovementsMap);
   return buildFinancialStatementsFromTrialBalance(
     company,
     computedAccounts,
@@ -166,11 +168,12 @@ export function buildFinancialStatementsFromTrialBalance(
   options?: { closingMovementsByAccountId?: ReadonlyMap<string, ClosingMovementCents> }
 ): FinancialStatementsResponse {
   const totals = computeTrialBalanceTotals(computedAccounts);
+  const closingMap = options?.closingMovementsByAccountId ?? getRegisteredClosingMovements(computedAccounts);
 
   const { isPreCloseP13, accounts: erSourceAccounts } = normalizePostCloseP13Accounts(
     computedAccounts,
     periodo,
-    options?.closingMovementsByAccountId
+    closingMap
   );
   const erLeafIds = getLeafIds(erSourceAccounts);
 
@@ -276,6 +279,7 @@ export function buildFinancialStatementsFromTrialBalance(
     company,
     ejercicio,
     periodo,
+    closingMovementsByAccountId: periodo === 13 ? serializeClosingMovements(closingMap) : undefined,
     trialBalance: computedAccounts,
     totals,
     incomeStatement: {

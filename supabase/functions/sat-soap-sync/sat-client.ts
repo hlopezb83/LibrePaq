@@ -65,7 +65,7 @@ export async function resolveCompanyFielCredentials(
   supabase: SupabaseClient,
   companyId: string,
   initialRfc = ''
-): Promise<{ cerBase64: string; privateKeyPem: string; companyRfc: string }> {
+): Promise<{ cerBase64: string; privateKeyPem: string; companyRfc: string; rfcMismatch: boolean }> {
   let cerBase64 = '';
   let privateKeyPem = '';
 
@@ -75,24 +75,26 @@ export async function resolveCompanyFielCredentials(
     .eq('company_id', companyId)
     .maybeSingle();
 
-  if (creds) {
+  const { data: comp } = await supabase
+    .from('companies')
+    .select('rfc')
+    .eq('id', companyId)
+    .maybeSingle();
+
+  const dbCompanyRfc = String(comp?.rfc || '').trim().toUpperCase();
+  const fielRfc = String(creds?.rfc_titular || '').trim().toUpperCase();
+
+  // P0-02: la e.firma almacenada debe pertenecer al RFC de la empresa.
+  const rfcMismatch = Boolean(creds && dbCompanyRfc && fielRfc !== dbCompanyRfc);
+
+  if (creds && !rfcMismatch) {
     cerBase64 = creds.cer_base64 || '';
     privateKeyPem = creds.private_key_pem
       ? await decryptPrivateKeyIfNeeded(creds.private_key_pem)
       : '';
   }
 
-  let dbRfc = creds?.rfc_titular || '';
-  if (!dbRfc) {
-    const { data: comp } = await supabase
-      .from('companies')
-      .select('rfc')
-      .eq('id', companyId)
-      .maybeSingle();
-    if (comp?.rfc) dbRfc = comp.rfc;
-  }
+  const companyRfc = dbCompanyRfc || fielRfc || initialRfc;
 
-  const companyRfc = dbRfc || initialRfc;
-
-  return { cerBase64, privateKeyPem, companyRfc };
+  return { cerBase64, privateKeyPem, companyRfc, rfcMismatch };
 }

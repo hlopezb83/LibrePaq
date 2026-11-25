@@ -17,6 +17,7 @@ import type {
   BankStatementLine,
   CfdiDocument,
   Company,
+  CustomInpcEntry,
   FixedAssetRecord,
   PeriodLock,
   Poliza,
@@ -40,6 +41,7 @@ export interface GuestDemoState {
   periodLocks: PeriodLock[];
   thirdParties: ThirdPartyRecord[];
   fixedAssets: FixedAssetRecord[];
+  customInpcEntries: CustomInpcEntry[];
   taxParameters: TaxParametersRecord[];
   accountingRules: AccountingRuleRecord[];
   annualSnapshots: AnnualTaxInputs[];
@@ -237,6 +239,7 @@ function createInitialGuestDemoState(): GuestDemoState {
     periodLocks: [],
     thirdParties: [],
     fixedAssets: [],
+    customInpcEntries: [],
     taxParameters: [],
     accountingRules: [],
     annualSnapshots: [],

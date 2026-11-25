@@ -4,6 +4,8 @@ import { AccountPickerCombobox } from '../../components/account-picker/AccountPi
 import { AlertBanner, Button, FormField, ModalShell, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { Account, CfdiDocument } from '../../shared/types';
+import { filterCounterAccounts, resolveContabilizarLabels } from './cfdiContabilizarOptions';
+import { CfdiEfosBanner } from './CfdiEfosBanner';
 import { CfdiPolizaPreviewTable } from './CfdiPolizaPreviewTable';
 import { CfdiRuleLearningBar } from './CfdiRuleLearningBar';
 import { useCfdiContabilizarRules } from './useCfdiContabilizarRules';
@@ -29,7 +31,7 @@ export interface CfdiContabilizarModalProps {
   isPending: boolean;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
-  onConfirm: (opts?: { deductiblePct?: number }) => void;
+  onConfirm: (opts?: { deductiblePct?: number; allowEfos69B?: boolean; dropCounterAccount?: boolean }) => void;
 }
 
 export function CfdiContabilizarModal({
@@ -51,7 +53,14 @@ export function CfdiContabilizarModal({
   const {
     matchedRule,
     isEfosWarning,
-    isEfosDefinitivoBlocked,
+    isEfosBlocked,
+    efosLevel,
+    canOverrideEfos,
+    efosConfirmed,
+    setEfosConfirmed,
+    allowEfos69B,
+    dropBankCounter,
+    relatedIsPpd,
     efosSituacionLabel,
     deductiblePct,
     hasExplicitDeductibleEdit,
@@ -76,6 +85,11 @@ export function CfdiContabilizarModal({
     [affectableAccounts, operationAccountCode]
   );
 
+  const counterAccounts = useMemo(
+    () => filterCounterAccounts(selectedCfdi, relatedIsPpd, affectableAccounts),
+    [selectedCfdi, relatedIsPpd, affectableAccounts]
+  );
+
   const selectedCounterAccountId = useMemo(
     () => affectableAccounts.find((a) => a.code === counterAccountCode)?.id ?? '',
     [affectableAccounts, counterAccountCode]
@@ -95,23 +109,7 @@ export function CfdiContabilizarModal({
     ? [selectedCfdi.serie, selectedCfdi.folio].filter(Boolean).join('-') || 'S/F'
     : 'S/F';
 
-  const opLabel = !selectedCfdi
-    ? 'Cuenta de Operación'
-    : selectedCfdi.tipoComprobante === 'P'
-    ? selectedCfdi.direction === 'EMITIDO'
-      ? 'Cuenta de Cliente que se Liquida (Abono)'
-      : 'Cuenta de Proveedor que se Liquida (Cargo)'
-    : selectedCfdi.direction === 'EMITIDO'
-    ? 'Cuenta de Ingresos (Abono Subtotal)'
-    : 'Cuenta de Costo o Gasto (Cargo Subtotal)';
-
-  const counterLabel = !selectedCfdi
-    ? 'Contracuenta'
-    : selectedCfdi.tipoComprobante === 'P' || selectedCfdi.metodoPago === 'PUE'
-    ? 'Cuenta Bancaria de Flujo'
-    : selectedCfdi.direction === 'EMITIDO'
-    ? 'Cuenta de Cliente (PPD Crédito)'
-    : 'Cuenta de Proveedor (PPD Crédito)';
+  const { opLabel, counterLabel } = resolveContabilizarLabels(selectedCfdi);
 
   return (
     <ModalShell
@@ -148,7 +146,7 @@ export function CfdiContabilizarModal({
               disabled={
                 isWriteBlocked ||
                 isCancelled ||
-                isEfosDefinitivoBlocked ||
+                isEfosBlocked ||
                 isPending ||
                 isSavingRule ||
                 !isBalanced
@@ -158,8 +156,8 @@ export function CfdiContabilizarModal({
                   ? 'Edición deshabilitada en periodo bloqueado o solo lectura'
                   : isCancelled
                   ? 'Este CFDI está CANCELADO ante el SAT y no debe contabilizarse.'
-                  : isEfosDefinitivoBlocked
-                  ? 'Contabilización bloqueada: contraparte en Lista 69-B SAT (EFOS Definitivo).'
+                  : isEfosBlocked
+                  ? 'Contabilización bloqueada: contraparte en Lista 69-B SAT (EFOS). Un Presunto recibido requiere confirmación explícita.'
                   : !isBalanced
                   ? 'El asiento proyectado no tiene movimientos válidos o está descuadrado'
                   : undefined
@@ -180,7 +178,7 @@ export function CfdiContabilizarModal({
             if (
               isWriteBlocked ||
               isCancelled ||
-              isEfosDefinitivoBlocked ||
+              isEfosBlocked ||
               isPending ||
               isSavingRule ||
               !isBalanced
@@ -189,7 +187,13 @@ export function CfdiContabilizarModal({
             }
             await saveLearnedRuleIfEnabled();
             const isRep = selectedCfdi.tipoComprobante === 'P';
-            onConfirm(isRep && !hasExplicitDeductibleEdit ? undefined : { deductiblePct });
+            const base = isRep && !hasExplicitDeductibleEdit ? {} : { deductiblePct };
+            const opts = {
+              ...base,
+              ...(allowEfos69B ? { allowEfos69B: true } : {}),
+              ...(dropBankCounter ? { dropCounterAccount: true } : {})
+            };
+            onConfirm(Object.keys(opts).length > 0 ? opts : undefined);
           }}
           className="space-y-3.5"
         >
@@ -204,15 +208,16 @@ export function CfdiContabilizarModal({
           )}
 
           {isEfosWarning && (
-            <AlertBanner
-              tone="danger"
-              icon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />}
-              title={`${selectedCfdi.direction === 'EMITIDO' ? 'Receptor' : 'Emisor'} en Lista Negra SAT (Art. 69-B CFF - ${efosSituacionLabel})`}
-            >
-              El RFC <strong>{counterpartyRfc}</strong> está catalogado como EFOS por la autoridad
-              fiscal. Los comprobantes fiscales presuntamente no producen efectos deducibles ni
-              acreditables.
-            </AlertBanner>
+            <CfdiEfosBanner
+              direction={selectedCfdi.direction}
+              rfc={counterpartyRfc}
+              situacionLabel={efosSituacionLabel}
+              level={efosLevel}
+              canOverride={canOverrideEfos}
+              confirmed={efosConfirmed}
+              onConfirmedChange={setEfosConfirmed}
+              disabled={isWriteBlocked}
+            />
           )}
 
           {selectedCfdi.tipoComprobante === 'P' && (
@@ -298,7 +303,7 @@ export function CfdiContabilizarModal({
               <AccountPickerCombobox
                 id="auto-counter-account"
                 disabled={isWriteBlocked}
-                accounts={affectableAccounts}
+                accounts={counterAccounts}
                 value={selectedCounterAccountId}
                 ariaLabel={counterLabel}
                 onChange={(accountId) => {

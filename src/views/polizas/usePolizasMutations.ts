@@ -8,6 +8,7 @@ import { parseCalendarDate } from '../../shared/date-utils';
 import { buildInversePolizaDraft } from '../../shared/engine/poliza-productivity';
 import type { AccountWithBalance, Poliza, PolizaType } from '../../shared/types';
 import type { DraftMovement } from './PolizaEditorModal';
+import { buildPedimentoMovementsForAccounts } from './pedimentoMovements';
 
 const POLIZA_INVALIDATION_SCOPES: ReadonlyArray<AccountingQueryScope> = [
   'polizas',
@@ -99,11 +100,12 @@ export function usePolizasMutations({
       );
       const primaryUuid = normalizedUuids[0] || null;
       if (editingPolizaId) {
+        const editedFecha = parseCalendarDate(fecha, currentYear, 12);
         const updatePayload = {
           companyId: activeCompanyId,
           tipo,
           fecha,
-          periodo: editingPolizaPeriodo === 13 ? 13 : undefined,
+          periodo: editingPolizaPeriodo === 13 && editedFecha.month === 12 ? 13 : undefined,
           concepto,
           cfdiUuid: primaryUuid,
           cfdiUuids: normalizedUuids,
@@ -216,15 +218,7 @@ export function usePolizasMutations({
             : `El periodo P${String(currentPeriod).padStart(2, '0')}/${currentYear} está bloqueado ante el SAT.`
         );
       }
-      const mappedMovements = pedimentoData.movements.map((mov) => {
-        const found = accounts.find((a) => a.code === mov.accountCode);
-        return {
-          accountId: found?.id ?? `acc_${mov.accountCode.replace(/-/g, '_')}`,
-          concepto: mov.concepto,
-          cargo: mov.cargo,
-          abono: mov.abono
-        };
-      });
+      const mappedMovements = buildPedimentoMovementsForAccounts(pedimentoData.movements, accounts);
 
       return apiClient.createPoliza({
         companyId: activeCompanyId,

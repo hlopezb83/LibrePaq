@@ -75,10 +75,14 @@ export function resolveRepBaseCents(doc: CfdiDocument, tc: number): number {
     doc.relatedDocs && doc.relatedDocs.length > 0 && !(doc.moneda === 'MXN' && hasForeignDr && doc.total > 0)
       ? sumCents(doc.relatedDocs.map((dr) => dr.impPagado * tc))
       : toCents(doc.total * tc);
-  if (doc.subtotal > 0 && toCents(doc.subtotal * tc) <= grossPaidCents) {
+  // El monto pagado/total viene neto de retenciones (ISR/IVA): se reconstruye el bruto antes de retener
+  // para que la base no quede subestimada (Ronda 16 · P2-02).
+  const retentionsCents = toCents(Math.max(0, doc.isrRetenido ?? 0) * tc) + toCents(Math.max(0, doc.ivaRetenido ?? 0) * tc);
+  const grossBeforeRetCents = grossPaidCents + retentionsCents;
+  if (doc.subtotal > 0 && toCents(doc.subtotal * tc) <= grossBeforeRetCents) {
     return toCents(doc.subtotal * tc);
   }
-  return Math.max(0, grossPaidCents - toCents(doc.ivaTrasladado * tc));
+  return Math.max(0, grossBeforeRetCents - toCents(doc.ivaTrasladado * tc));
 }
 
 export function resolveNonFixedAssetBaseCents(

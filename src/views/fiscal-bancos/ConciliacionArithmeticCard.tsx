@@ -147,6 +147,11 @@ export function ConciliacionArithmeticCard({
                 {hasCapturedBankBalance ? formatCurrency(proof.saldoConciliadoBanco) : 'Pendiente'}
               </strong>
             </span>
+            {hasCapturedBankBalance && proof.redondeo !== 0 && (
+              <span title="Diferencia menor o igual a ±$0.05 absorbida como redondeo">
+                (±) Redondeo ±$0.05: <strong className="text-slate-800">{formatCurrency(proof.redondeo)}</strong>
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap lg:justify-end">

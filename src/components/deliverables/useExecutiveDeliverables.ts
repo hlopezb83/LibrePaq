@@ -119,7 +119,9 @@ export function useExecutiveDeliverables({
     return computeExtendedFinancialStatements({
       company, ejercicio: year, periodo: period,
       currentTrialBalance: reportsData.trialBalance,
-      previousTrialBalance: prevReportsData?.trialBalance ?? null
+      previousTrialBalance: prevReportsData?.trialBalance ?? null,
+      currentClosingMovements: reportsData.closingMovementsByAccountId ?? null,
+      previousClosingMovements: prevReportsData?.closingMovementsByAccountId ?? null
     });
   }, [company, year, period, reportsData, prevReportsData]);
 

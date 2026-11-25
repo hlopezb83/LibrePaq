@@ -4,8 +4,10 @@ import type { CompanyBackupBundle } from '../../shared/types';
 import { chunkArray } from './supabase-pagination';
 import {
   clearOptionalBackupTables,
-  restoreOptionalBackupTables
+  restoreOptionalBackupTables,
+  type ExtendedBackupBundle
 } from './supabase-backup-optional';
+import { clearPolizaPedimentos, restorePolizaPedimentos } from './supabase-backup-pedimentos';
 import {
   clearRonda11BackupTables,
   restoreRonda11BackupTables
@@ -33,6 +35,7 @@ export async function clearCompanyChildTables(
 
   await clearOptionalBackupTables(client, companyId);
   await clearRonda11BackupTables(client, companyId);
+  await clearPolizaPedimentos(client, companyId);
   const tables = [
     'bank_statement_lines',
     'cfdi_documents',
@@ -131,6 +134,12 @@ export async function restoreBackupChildTables(
     }
   }
 
+  await restorePolizaPedimentos(
+    client,
+    (bundle as ExtendedBackupBundle).polizaPedimentos,
+    (bundle.polizas || []).map((p) => p.id)
+  );
+
   if (Array.isArray(bundle.cfdis) && bundle.cfdis.length > 0) {
     const cfdisToUpsert = bundle.cfdis.map((c) => ({
       id: c.id,
@@ -169,7 +178,8 @@ export async function restoreBackupChildTables(
       is_foreign_no_cfdi: Boolean(c.isForeignNoCfdi ?? false),
       tax_breakdown: c.taxBreakdown ?? null,
       related_docs: c.relatedDocs ?? null,
-      xml_raw: c.xmlRaw || ''
+      xml_raw: c.xmlRaw || '',
+      created_at: c.createdAt || c.fecha || new Date().toISOString()
     }));
     for (const chunk of chunkArray(cfdisToUpsert, 100)) {
       await assertTableUpsert(client, 'cfdi_documents', chunk, { onConflict: 'id' });

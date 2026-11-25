@@ -1,14 +1,30 @@
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import { jsonResponse } from '../_shared/admin-edge-auth.ts';
+import {
+  SITUACION_69B_PRECEDENCE,
+  normalizeTotalLiteral,
+  periodKey,
+  rank69BSituacion,
+  resolveCfdiEffectivePeriod,
+  resolveSatTotalLiteral
+} from './verify-helpers.ts';
 
 export type SatVerifyAction = 'VERIFY_BATCH' | 'CHECK_69B' | 'UPSERT_69B_BATCH';
 
+/**
+ * Ítem de VERIFY_BATCH. Solo `cfdiId` es autoritativo: uuid/emisorRfc/receptorRfc/total enviados por el
+ * cliente se IGNORAN (se leen de `cfdi_documents`, con `Comprobante@Total` literal de `xml_raw`).
+ */
 export interface VerifyBatchItemInput {
   cfdiId: string;
-  uuid: string;
-  emisorRfc: string;
-  receptorRfc: string;
-  total: number;
+  /** @deprecated ignorado por el servidor */
+  uuid?: string;
+  /** @deprecated ignorado por el servidor */
+  emisorRfc?: string;
+  /** @deprecated ignorado por el servidor */
+  receptorRfc?: string;
+  /** @deprecated ignorado por el servidor */
+  total?: number;
 }
 
 export interface VerifyBatchPayload {
@@ -40,6 +56,7 @@ export interface Upsert69BBatchPayload {
 export type SatStatusVerifyPayload = VerifyBatchPayload | Check69BPayload | Upsert69BBatchPayload;
 
 export type Sat69BSituacion = 'PRESUNTO' | 'DEFINITIVO' | 'DESVIRTUADO' | 'SENTENCIA_FAVORABLE';
+export { SITUACION_69B_PRECEDENCE };
 export type ThirdParty69BStatus = 'LIMPIO' | 'PRESUNTO_EFOS' | 'DEFINITIVO_EFOS' | 'DESVIRTUADO';
 
 const SAT_CONSULTA_URL = 'https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc';
@@ -57,14 +74,19 @@ function sanitizeCdata(value: string): string {
 export function buildConsultaCfdiSoapEnvelope(item: {
   emisorRfc: string;
   receptorRfc: string;
-  total: number;
+  total: number | string;
   uuid: string;
 }): string {
   const re = sanitizeCdata(String(item.emisorRfc || '').trim().toUpperCase());
   const rr = sanitizeCdata(String(item.receptorRfc || '').trim().toUpperCase());
   const uuid = sanitizeCdata(String(item.uuid || '').trim().toUpperCase());
   const totalNum = Number(item.total);
-  const tt = Number.isFinite(totalNum) ? totalNum.toFixed(6) : '0.000000';
+  const tt =
+    typeof item.total === 'string' && /^\d+(\.\d+)?$/.test(item.total.trim())
+      ? normalizeTotalLiteral(item.total.trim())
+      : Number.isFinite(totalNum)
+        ? totalNum.toFixed(6)
+        : '0.000000';
   const expresion = `?re=${re}&rr=${rr}&tt=${tt}&id=${uuid}`;
 
   return `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tem="http://tempuri.org/">
@@ -92,6 +114,13 @@ interface ExistingCfdiRow {
   uuid: string;
   status_sat: string | null;
   poliza_id: string | null;
+  emisor_rfc: string | null;
+  receptor_rfc: string | null;
+  total: number | string | null;
+  xml_raw: string | null;
+  tipo_comprobante: string | null;
+  fecha: string | null;
+  fecha_pago: string | null;
 }
 
 export interface VerifyBatchItemResult {
@@ -108,58 +137,68 @@ export interface VerifyBatchItemResult {
   polizaId: string | null;
   cancelledWithPoliza: boolean;
   updated: boolean;
+  /** true si el mes efectivo del CFDI está cerrado: se consultó al SAT pero NO se mutó `status_sat`. */
+  periodLocked?: boolean;
   error?: string;
+}
+
+function failedResult(
+  cfdiId: string,
+  existing: ExistingCfdiRow | undefined,
+  extra: Partial<VerifyBatchItemResult>
+): VerifyBatchItemResult {
+  return {
+    cfdiId,
+    uuid: String(existing?.uuid || '').trim().toUpperCase(),
+    ok: false,
+    estado: null,
+    statusSat: existing?.status_sat ?? null,
+    previousStatusSat: existing?.status_sat ?? null,
+    estatusCancelacion: null,
+    codigoEstatus: null,
+    esCancelable: null,
+    validacionEfos: null,
+    polizaId: existing?.poliza_id ?? null,
+    cancelledWithPoliza: false,
+    updated: false,
+    ...extra
+  };
 }
 
 async function verifySingleCfdiItem(params: {
   supabase: SupabaseClient;
   companyId: string;
-  item: VerifyBatchItemInput;
+  cfdiId: string;
   existing: ExistingCfdiRow | undefined;
+  lockedPeriods: Set<string>;
 }): Promise<VerifyBatchItemResult> {
-  const { supabase, companyId, item, existing } = params;
-  const cfdiId = String(item.cfdiId || '').trim();
-  const uuid = String(item.uuid || '').trim().toUpperCase();
+  const { supabase, companyId, cfdiId, existing, lockedPeriods } = params;
 
-  if (!cfdiId || !uuid || !item.emisorRfc || !item.receptorRfc) {
-    return {
-      cfdiId,
-      uuid,
-      ok: false,
-      estado: null,
-      statusSat: existing?.status_sat ?? null,
-      previousStatusSat: existing?.status_sat ?? null,
-      estatusCancelacion: null,
-      codigoEstatus: null,
-      esCancelable: null,
-      validacionEfos: null,
-      polizaId: existing?.poliza_id ?? null,
-      cancelledWithPoliza: false,
-      updated: false,
-      error: 'Ítem incompleto: se requieren cfdiId, uuid, emisorRfc y receptorRfc'
-    };
+  if (!cfdiId) {
+    return failedResult('', undefined, { error: 'Ítem incompleto: se requiere cfdiId' });
   }
-
   if (!existing) {
-    return {
-      cfdiId,
-      uuid,
-      ok: false,
-      estado: null,
-      statusSat: null,
-      previousStatusSat: null,
-      estatusCancelacion: null,
-      codigoEstatus: null,
-      esCancelable: null,
-      validacionEfos: null,
-      polizaId: null,
-      cancelledWithPoliza: false,
-      updated: false,
-      error: 'CFDI no encontrado para esta empresa'
-    };
+    return failedResult(cfdiId, undefined, { error: 'CFDI no encontrado para esta empresa' });
   }
 
-  const soapBody = buildConsultaCfdiSoapEnvelope(item);
+  // Datos autoritativos: SIEMPRE desde cfdi_documents (nunca del cliente).
+  const uuid = String(existing.uuid || '').trim().toUpperCase();
+  const emisorRfc = String(existing.emisor_rfc || '').trim().toUpperCase();
+  const receptorRfc = String(existing.receptor_rfc || '').trim().toUpperCase();
+  if (!uuid || !emisorRfc || !receptorRfc) {
+    return failedResult(cfdiId, existing, {
+      error: 'CFDI sin uuid/emisor/receptor en cfdi_documents; no se puede consultar al SAT'
+    });
+  }
+  const total = resolveSatTotalLiteral({
+    xmlRaw: existing.xml_raw,
+    tipoComprobante: existing.tipo_comprobante,
+    fallbackTotal: existing.total
+  });
+  const eff = resolveCfdiEffectivePeriod(existing);
+  const periodLocked = eff ? lockedPeriods.has(periodKey(eff.ejercicio, eff.periodo)) : false;
+
+  const soapBody = buildConsultaCfdiSoapEnvelope({ emisorRfc, receptorRfc, total, uuid });
   let xmlText = '';
 
   try {
@@ -174,43 +213,19 @@ async function verifySingleCfdiItem(params: {
     });
 
     if (!res.ok) {
-      return {
-        cfdiId,
-        uuid,
-        ok: false,
-        estado: null,
-        statusSat: existing.status_sat ?? null,
-        previousStatusSat: existing.status_sat ?? null,
-        estatusCancelacion: null,
+      return failedResult(cfdiId, existing, {
         codigoEstatus: `HTTP_${res.status}`,
-        esCancelable: null,
-        validacionEfos: null,
-        polizaId: existing.poliza_id ?? null,
-        cancelledWithPoliza: false,
-        updated: false,
         error: `El servicio del SAT devolvió HTTP ${res.status}. Estado local conservado sin cambios.`
-      };
+      });
     }
 
     xmlText = await res.text();
   } catch (netErr: unknown) {
     const errMsg = netErr instanceof Error ? netErr.message : 'Timeout o error de red con el SAT';
-    return {
-      cfdiId,
-      uuid,
-      ok: false,
-      estado: null,
-      statusSat: existing.status_sat ?? null,
-      previousStatusSat: existing.status_sat ?? null,
-      estatusCancelacion: null,
+    return failedResult(cfdiId, existing, {
       codigoEstatus: 'N - Error de comunicación o timeout con el SAT',
-      esCancelable: null,
-      validacionEfos: null,
-      polizaId: existing.poliza_id ?? null,
-      cancelledWithPoliza: false,
-      updated: false,
       error: `Error/timeout de red consultando al SAT (${errMsg}). Estado local conservado sin cambios.`
-    };
+    });
   }
 
   const estadoRaw = extractXmlTagValue(xmlText, 'Estado');
@@ -223,27 +238,46 @@ async function verifySingleCfdiItem(params: {
   const isCancelado = Boolean(estadoRaw && /^cancelado$/i.test(estadoRaw));
 
   if (!isVigente && !isCancelado) {
+    return failedResult(cfdiId, existing, {
+      estado: estadoRaw,
+      estatusCancelacion,
+      codigoEstatus,
+      esCancelable,
+      validacionEfos,
+      error: estadoRaw
+        ? `SAT respondió estado no concluyente ('${estadoRaw}'). Estado local conservado sin cambios.`
+        : 'Respuesta SOAP del SAT sin etiqueta <a:Estado> válida. Estado local conservado sin cambios.'
+    });
+  }
+
+  const newStatusSat: 'VIGENTE' | 'CANCELADO' = isCancelado ? 'CANCELADO' : 'VIGENTE';
+  const polizaId = existing.poliza_id ?? null;
+  const cancelledWithPoliza = newStatusSat === 'CANCELADO' && Boolean(polizaId);
+
+  if (periodLocked) {
+    // Periodo cerrado (period_locks): informar lo que dice el SAT pero NO mutar cfdi_documents.
+    const differs = String(existing.status_sat || '').toUpperCase() !== newStatusSat;
     return {
       cfdiId,
       uuid,
-      ok: false,
-      estado: estadoRaw,
-      statusSat: existing.status_sat ?? null,
+      ok: true,
+      estado: isCancelado ? 'Cancelado' : 'Vigente',
+      statusSat: newStatusSat,
       previousStatusSat: existing.status_sat ?? null,
       estatusCancelacion,
       codigoEstatus,
       esCancelable,
       validacionEfos,
-      polizaId: existing.poliza_id ?? null,
-      cancelledWithPoliza: false,
+      polizaId,
+      cancelledWithPoliza,
       updated: false,
-      error: estadoRaw
-        ? `SAT respondió estado no concluyente ('${estadoRaw}'). Estado local conservado sin cambios.`
-        : 'Respuesta SOAP del SAT sin etiqueta <a:Estado> válida. Estado local conservado sin cambios.'
+      periodLocked: true,
+      error: differs
+        ? `Periodo ${eff?.periodo}/${eff?.ejercicio} cerrado: el SAT reporta ${newStatusSat} pero el estado local no se modificó.`
+        : undefined
     };
   }
 
-  const newStatusSat: 'VIGENTE' | 'CANCELADO' = isCancelado ? 'CANCELADO' : 'VIGENTE';
   const { error: updErr } = await supabase
     .from('cfdi_documents')
     .update({
@@ -256,26 +290,16 @@ async function verifySingleCfdiItem(params: {
     .eq('company_id', companyId);
 
   if (updErr) {
-    return {
-      cfdiId,
-      uuid,
-      ok: false,
+    return failedResult(cfdiId, existing, {
       estado: isCancelado ? 'Cancelado' : 'Vigente',
-      statusSat: existing.status_sat ?? null,
-      previousStatusSat: existing.status_sat ?? null,
       estatusCancelacion,
       codigoEstatus,
       esCancelable,
       validacionEfos,
-      polizaId: existing.poliza_id ?? null,
-      cancelledWithPoliza: newStatusSat === 'CANCELADO' && Boolean(existing.poliza_id),
-      updated: false,
+      cancelledWithPoliza,
       error: `Error al actualizar cfdi_documents: ${updErr.message}`
-    };
+    });
   }
-
-  const polizaId = existing.poliza_id ?? null;
-  const cancelledWithPoliza = newStatusSat === 'CANCELADO' && Boolean(polizaId);
 
   return {
     cfdiId,
@@ -327,6 +351,7 @@ export async function handleVerifyBatch(
           vigentes: 0,
           cancelados: 0,
           errors: 0,
+          periodLocked: 0,
           cancelledWithPolizaCount: 0
         }
       },
@@ -335,6 +360,7 @@ export async function handleVerifyBatch(
     );
   }
 
+  // Solo cfdiId es autoritativo; se descartan uuid/emisorRfc/receptorRfc/total del cliente.
   const cfdiIds = Array.from(
     new Set(payload.items.map((it) => String(it?.cfdiId || '').trim()).filter(Boolean))
   );
@@ -343,7 +369,9 @@ export async function handleVerifyBatch(
   if (cfdiIds.length > 0) {
     const { data: rows, error: fetchErr } = await supabase
       .from('cfdi_documents')
-      .select('id, uuid, status_sat, poliza_id')
+      .select(
+        'id, uuid, status_sat, poliza_id, emisor_rfc, receptor_rfc, total, xml_raw, tipo_comprobante, fecha, fecha_pago'
+      )
       .eq('company_id', payload.companyId)
       .in('id', cfdiIds);
 
@@ -360,16 +388,34 @@ export async function handleVerifyBatch(
     }
   }
 
+  const lockedPeriods = new Set<string>();
+  const { data: lockRows, error: lockErr } = await supabase
+    .from('period_locks')
+    .select('ejercicio, periodo')
+    .eq('company_id', payload.companyId)
+    .eq('is_locked', true);
+  if (lockErr) {
+    return jsonResponse(
+      { ok: false, error: `Error consultando period_locks: ${lockErr.message}` },
+      500,
+      headers
+    );
+  }
+  for (const lr of (lockRows || []) as Array<{ ejercicio: number; periodo: number }>) {
+    lockedPeriods.add(periodKey(Number(lr.ejercicio), Number(lr.periodo)));
+  }
+
   const results: VerifyBatchItemResult[] = [];
-  for (let i = 0; i < payload.items.length; i += SAT_BATCH_CONCURRENCY) {
-    const chunk = payload.items.slice(i, i + SAT_BATCH_CONCURRENCY);
+  for (let i = 0; i < cfdiIds.length; i += SAT_BATCH_CONCURRENCY) {
+    const chunk = cfdiIds.slice(i, i + SAT_BATCH_CONCURRENCY);
     const chunkResults = await Promise.all(
-      chunk.map((item) =>
+      chunk.map((cfdiId) =>
         verifySingleCfdiItem({
           supabase,
           companyId: payload.companyId,
-          item,
-          existing: existingMap.get(String(item?.cfdiId || '').trim())
+          cfdiId,
+          existing: existingMap.get(cfdiId),
+          lockedPeriods
         })
       )
     );
@@ -393,6 +439,7 @@ export async function handleVerifyBatch(
     vigentes: results.filter((r) => r.ok && r.statusSat === 'VIGENTE').length,
     cancelados: results.filter((r) => r.ok && r.statusSat === 'CANCELADO').length,
     errors: results.filter((r) => !r.ok).length,
+    periodLocked: results.filter((r) => r.periodLocked).length,
     cancelledWithPolizaCount: alerts.length
   };
 
@@ -412,13 +459,6 @@ export async function handleVerifyBatch(
 function normalizeRfc(raw: string): string {
   return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9&Ñ]/g, '');
 }
-
-const SITUACION_69B_PRECEDENCE: Record<Sat69BSituacion, number> = {
-  DEFINITIVO: 4,
-  PRESUNTO: 3,
-  DESVIRTUADO: 2,
-  SENTENCIA_FAVORABLE: 1
-};
 
 function parseValidEfosSituacion(raw: unknown): {
   situacion: Sat69BSituacion;
@@ -519,7 +559,18 @@ export async function handleCheck69B(
   const rfcsByThirdPartyStatus = new Map<ThirdParty69BStatus, string[]>();
   const seenMatchRfcs = new Set<string>();
 
+  const bestRowByRfc = new Map<string, Record<string, unknown>>();
   for (const row of efosRows) {
+    const rfc = normalizeRfc(String(row.rfc ?? ''));
+    if (!rfc) continue;
+    const prev = bestRowByRfc.get(rfc);
+    const rank = rank69BSituacion(row.situacion ?? row.estatus ?? row.status);
+    if (!prev || rank > rank69BSituacion(prev.situacion ?? prev.estatus ?? prev.status)) {
+      bestRowByRfc.set(rfc, row);
+    }
+  }
+
+  for (const row of bestRowByRfc.values()) {
     const rfc = normalizeRfc(String(row.rfc ?? ''));
     if (!rfc || seenMatchRfcs.has(rfc)) continue;
     seenMatchRfcs.add(rfc);
@@ -632,9 +683,40 @@ export async function handleUpsert69BBatch(
     });
   }
 
-  const rows = Array.from(deduped.values());
+  let rows = Array.from(deduped.values());
+
+  // Un estatus viejo/menos conclusivo no puede pisar uno ya guardado (p. ej. PRESUNTO sobre DESVIRTUADO).
+  let skippedConclusiveCount = 0;
+  if (rows.length > 0) {
+    const existingRank = new Map<string, number>();
+    for (let i = 0; i < rows.length; i += 200) {
+      const rfcChunk = rows.slice(i, i + 200).map((r) => r.rfc);
+      const { data: existingRows, error: exErr } = await supabase
+        .from('sat_efos_69b')
+        .select('rfc, situacion')
+        .in('rfc', rfcChunk);
+      if (exErr) {
+        return jsonResponse(
+          { ok: false, error: `Error consultando padrón 69-B existente: ${exErr.message}` },
+          500,
+          headers
+        );
+      }
+      for (const ex of (existingRows || []) as Array<{ rfc: string; situacion: string | null }>) {
+        existingRank.set(normalizeRfc(ex.rfc), rank69BSituacion(ex.situacion));
+      }
+    }
+    const kept = rows.filter((r) => (existingRank.get(r.rfc) ?? 0) <= rank69BSituacion(r.situacion));
+    skippedConclusiveCount = rows.length - kept.length;
+    rows = kept;
+  }
+
   if (rows.length === 0) {
-    return jsonResponse({ ok: true, action: 'UPSERT_69B_BATCH', upsertedCount: 0 }, 200, headers);
+    return jsonResponse(
+      { ok: true, action: 'UPSERT_69B_BATCH', upsertedCount: 0, skippedConclusiveCount },
+      200,
+      headers
+    );
   }
 
   for (let i = 0; i < rows.length; i += 500) {
@@ -653,7 +735,8 @@ export async function handleUpsert69BBatch(
     {
       ok: true,
       action: 'UPSERT_69B_BATCH',
-      upsertedCount: rows.length
+      upsertedCount: rows.length,
+      skippedConclusiveCount
     },
     200,
     headers

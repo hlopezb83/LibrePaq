@@ -121,7 +121,8 @@ export function mapSupabaseCfdi(
     isForeignNoCfdi: Boolean(row.is_foreign_no_cfdi ?? false),
     taxBreakdown: parseJsonField<CfdiTaxBreakdown>(row.tax_breakdown),
     relatedDocs: parseJsonField<CfdiRelatedDoc[]>(row.related_docs),
-    xmlRaw: row.xml_raw ? String(row.xml_raw) : ''
+    xmlRaw: row.xml_raw ? String(row.xml_raw) : '',
+    createdAt: row.created_at ? String(row.created_at) : undefined
   };
 }
 

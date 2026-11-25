@@ -59,7 +59,7 @@ async function fetchSat69BSituacionByRfcs(
  */
 export async function runBatchAutoPolizaWithClient(
   client: SupabaseClient | null,
-  cfdiIds: string[],
+  cfdiIdsRaw: string[],
   options?: AutoPolizaClientOptions,
   onProgress?: (current: number, total: number) => void
 ): Promise<{
@@ -68,6 +68,8 @@ export async function runBatchAutoPolizaWithClient(
   failedCount: number;
   errors: Array<{ cfdiId: string; uuid?: string; error: string }>;
 }> {
+  // P2-01: deduplicar IDs para no duplicar partidas ni reclamar dos veces el mismo CFDI.
+  const cfdiIds = Array.from(new Set(cfdiIdsRaw.filter(Boolean)));
   const createdPolizas: Poliza[] = [];
   const errors: Array<{ cfdiId: string; uuid?: string; error: string }> = [];
   const uuidById = new Map<string, string>();
@@ -94,8 +96,13 @@ export async function runBatchAutoPolizaWithClient(
     }
   }
 
-  const allRfcs = Array.from(cfdiById.values()).map((c) => getCfdiCounterpartyRfc(c)).filter(Boolean);
-  const sat69bMap = options?.allowEfos69B ? new Map<string, string>() : await fetchSat69BSituacionByRfcs(client, allRfcs);
+  const allRfcs = Array.from(cfdiById.values())
+    .filter((c) => c.direction !== 'EMITIDO')
+    .map((c) => getCfdiCounterpartyRfc(c))
+    .filter(Boolean);
+  // 69-B: siempre se consulta el padrón (DEFINITIVO bloquea incluso con allowEfos69B).
+  const sat69bMap = await fetchSat69BSituacionByRfcs(client, allRfcs);
+  const efosOptions = { allowEfos69B: options?.allowEfos69B === true };
 
   if (groupingMode === 'PER_CFDI') {
     for (let i = 0; i < cfdiIds.length; i++) {
@@ -103,10 +110,10 @@ export async function runBatchAutoPolizaWithClient(
       try {
         const doc = cfdiById.get(id);
         const batchCtx = doc ? contextByCompanyId.get(doc.companyId) : undefined;
-        if (doc && !options?.allowEfos69B) {
+        if (doc) {
           const rfc = getCfdiCounterpartyRfc(doc);
           const tp = resolveBatchContextThirdParty(batchCtx, doc);
-          const efos = checkCfdi69BBlock(doc, tp?.estatus69B, sat69bMap.get(rfc));
+          const efos = checkCfdi69BBlock(doc, tp?.estatus69B, sat69bMap.get(rfc), efosOptions);
           if (efos.isBlocked) throw new Error(efos.reason);
         }
         if (!client) throw new Error('Supabase no disponible');
@@ -141,10 +148,8 @@ export async function runBatchAutoPolizaWithClient(
       const batchCtx = contextByCompanyId.get(cfdi.companyId);
       const rfc = getCfdiCounterpartyRfc(cfdi);
       const tp = resolveBatchContextThirdParty(batchCtx, cfdi);
-      if (!options?.allowEfos69B) {
-        const efos = checkCfdi69BBlock(cfdi, tp?.estatus69B, sat69bMap.get(rfc));
-        if (efos.isBlocked) throw new Error(efos.reason);
-      }
+      const efos = checkCfdi69BBlock(cfdi, tp?.estatus69B, sat69bMap.get(rfc), efosOptions);
+      if (efos.isBlocked) throw new Error(efos.reason);
       const accounts = batchCtx?.accounts ?? [];
       const relatedOverrides = await fetchRelatedCfdiOverrides(client, cfdi);
       const plan = buildAutoPolizaPlan(cfdi, accounts, {

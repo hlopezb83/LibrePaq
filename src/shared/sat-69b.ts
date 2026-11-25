@@ -5,6 +5,7 @@ import {
   type Sat69BParseResult,
   type Sat69BRecord
 } from './sat-69b-parser';
+import { normalizeSat69BSituacion, pickMostConclusive69B } from './sat-69b-precedence';
 
 export {
   decodeSat69BCsvBytes,
@@ -12,6 +13,13 @@ export {
   type Sat69BParseResult,
   type Sat69BRecord
 };
+export {
+  isConclusive69B,
+  normalizeSat69BSituacion,
+  parse69BDateMs,
+  pickMostConclusive69B,
+  type Sat69BSituacion
+} from './sat-69b-precedence';
 
 // Catálogo base con RFCs muestra de EFOS reales publicados en DOF por el SAT
 // para asegurar protección preventiva inmediata desde el primer arranque
@@ -194,16 +202,7 @@ export function merge69BCloudMatches(
   for (const m of matches) {
     const cleanRfc = normalizeRfc69BKey(m.rfc);
     if (!cleanRfc) continue;
-    const upperSit = String(m.situacion || '').toUpperCase();
-    const situacion: Sat69BRecord['situacion'] | null = upperSit.includes('DEFINITIV')
-      ? 'DEFINITIVO'
-      : upperSit.includes('DESVIRTUAD')
-        ? 'DESVIRTUADO'
-        : upperSit.includes('FAVORABLE') || upperSit.includes('SENTENCIA')
-          ? 'FAVORABLE'
-          : upperSit.includes('PRESUNT')
-            ? 'PRESUNTO'
-            : null;
+    const situacion: Sat69BRecord['situacion'] | null = normalizeSat69BSituacion(m.situacion);
     if (!situacion && !m.estatus69b) continue;
     const resolvedSituacion: Sat69BRecord['situacion'] =
       situacion ??
@@ -223,14 +222,18 @@ export function merge69BCloudMatches(
           : resolvedSituacion === 'FAVORABLE'
             ? 'LIMPIO'
             : 'PRESUNTO_EFOS');
-    db.set(cleanRfc, {
+    const incoming: Sat69BRecord = {
       rfc: cleanRfc,
       nombre: m.nombre || '',
       situacion: resolvedSituacion,
       status,
       ...(m.fechaOficio ? { fechaOficio: m.fechaOficio } : {}),
       ...(m.publicacionDof ? { publicacionDof: m.publicacionDof } : {})
-    });
+    };
+    // P0-7: un PRESUNTO tardío de la nube no pisa un estatus conclusivo local (y viceversa).
+    const prev = db.get(cleanRfc);
+    const winner = pickMostConclusive69B(prev, incoming, { tie: 'next' });
+    db.set(cleanRfc, winner.nombre || !prev?.nombre ? winner : { ...winner, nombre: prev.nombre });
   }
 }
 

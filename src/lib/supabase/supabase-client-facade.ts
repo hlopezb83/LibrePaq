@@ -15,6 +15,11 @@ import { supabaseAdminEnterpriseApi } from './supabase-admin-enterprise';
 import { supabaseAdminOpsApi } from './supabase-admin-ops';
 import { supabaseBackupRestore } from './supabase-backup-restore';
 import { supabaseClosingAndVerification } from './supabase-closing-verification';
+import {
+  deleteCustomInpcEntry,
+  listCustomInpcEntries,
+  upsertCustomInpcEntry
+} from './supabase-custom-inpc';
 
 export const supabaseCloudApi = {
   ...supabaseCompaniesAndAccounts,
@@ -33,7 +38,10 @@ export const supabaseCloudApi = {
   ...supabaseAdminEnterpriseApi,
   ...supabaseAdminOpsApi,
   ...supabaseBackupRestore,
-  ...supabaseClosingAndVerification
+  ...supabaseClosingAndVerification,
+  listCustomInpcEntries,
+  upsertCustomInpcEntry,
+  deleteCustomInpcEntry
 };
 
 export default supabaseCloudApi;

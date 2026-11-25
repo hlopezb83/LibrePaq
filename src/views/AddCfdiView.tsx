@@ -311,8 +311,10 @@ export function AddCfdiView() {
             autoPolizaMutation.mutate({
               cfdiId: contabilizarCfdi.id,
               operationAccountCode: operationAccountCode || undefined,
-              counterAccountCode: counterAccountCode || undefined,
-              deductiblePct: opts?.deductiblePct
+              counterAccountCode: opts?.dropCounterAccount ? undefined : counterAccountCode || undefined,
+              deductiblePct: opts?.deductiblePct,
+              direction: contabilizarCfdi.direction,
+              ...(opts?.allowEfos69B === true ? { allowEfos69B: true } : {})
             });
           }
         }}

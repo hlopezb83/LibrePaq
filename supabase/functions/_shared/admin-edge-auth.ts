@@ -117,6 +117,11 @@ export async function authenticateAdminRequest(
   };
 }
 
+/** Escapa `%`, `_` y `\` para comparar un valor literal con `.ilike()` (case-insensitive). */
+export function escapeLikeLiteral(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 export interface CompanyRoleResolution {
   role: EffectiveCompanyRole | null;
   canWrite: boolean;
@@ -222,8 +227,11 @@ export async function resolveEffectiveCompanyRole(
     ) {
       candidate = 'SOCIO';
     } else if (restricted.length > 0) {
+      // P1-21: la asignación solo vale dentro del mismo despacho de la empresa y CLIENTE_LECTURA ignora role_override.
       const match = restricted.find((r) => String(r.company_id) === companyId);
-      if (match) candidate = (match.role_override || m.role) as DespachoRole;
+      if (match && orgId !== null && mWorkspaceId === orgId) {
+        candidate = (mRole === 'CLIENTE_LECTURA' ? mRole : match.role_override || m.role) as DespachoRole;
+      }
     } else if (
       orgId !== null &&
       mWorkspaceId === orgId &&
@@ -318,4 +326,33 @@ export async function authorizeCompanyRole(
   }
 
   return { ok: true, companyRole: resolved.role! };
+}
+
+/**
+ * Indica si el usuario solo tiene membresías de despacho de solo lectura (todas CLIENTE_LECTURA).
+ * Sin ninguna membresía (cuenta propia, p. ej. onboarding) devuelve false: es dueño de su espacio.
+ */
+export async function hasOnlyReadOnlyMemberships(
+  supabase: SupabaseClient,
+  userId: string,
+  userEmail: string
+): Promise<boolean> {
+  const email = userEmail.trim().toLowerCase();
+  const { data: byUser } = await supabase
+    .from('workspace_members')
+    .select('id, user_id, email, role')
+    .eq('status', 'ACTIVO')
+    .eq('user_id', userId);
+  const rows: Record<string, unknown>[] = [...(byUser || [])];
+  if (email) {
+    const { data: byEmail } = await supabase
+      .from('workspace_members')
+      .select('id, user_id, email, role')
+      .eq('status', 'ACTIVO')
+      .is('user_id', null)
+      .ilike('email', escapeLikeLiteral(email));
+    rows.push(...(byEmail || []));
+  }
+  if (rows.length === 0) return false;
+  return rows.every((m) => String(m.role || '').trim().toUpperCase() === 'CLIENTE_LECTURA');
 }

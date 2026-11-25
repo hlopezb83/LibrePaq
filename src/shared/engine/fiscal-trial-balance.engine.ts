@@ -13,20 +13,22 @@ import type { AccountingRuleRecord } from '../types/accounting-rules.types';
 import { computeCashBasisFiscalSummary } from './cash-basis-fiscal.engine';
 import { computeFiscalWorkpaper } from './fiscal.engine';
 import {
-  computeFixedAssetsCashBasisDeductionCents,
   hasUnpaidPpdInvoicesByDirection,
   isImss216Account,
   isIvaRetentionAccount,
-  isNonCfdiCashDeductionAccount,
   isPpdPendingRetentionAccount,
   reconstructGrossIvaAfterProvision,
   resolve216SatGroupCode,
   resolveOpenUsdPpdCfdis
 } from './fiscal-trial-balance.helper';
+import { computeNonCfdiCashDeductionsCents } from './fiscal-trial-balance-cash-deductions.helper';
+import type { CustomInpcInput } from './fiscal-trial-balance-assets.helper';
 import {
   computeNet216AccountCents,
-  extract113PeriodDeductionsCents
+  extract113PeriodDeductionsCents,
+  extractIvaFavorPeriodDeductionsCents
 } from './fiscal-trial-balance-retentions.helper';
+import { normalizePostCloseP13Accounts } from './financial-reports-helpers';
 import { fromCents, sumCents, toCents } from './invariants-and-math';
 
 /**
@@ -47,20 +49,23 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
   fixedAssets?: readonly FixedAssetRecord[];
   ytdIsrRetenidoCharges?: number;
   periodPolizas?: readonly Poliza[];
+  customInpcEntries?: CustomInpcInput;
 }): FiscalWorkpaperResponse {
   const {
     company,
     ejercicio,
     periodo,
     parameters,
-    trialBalance,
     cfdis,
     rules,
     thirdParties,
     fixedAssets,
     ytdIsrRetenidoCharges,
-    periodPolizas
+    periodPolizas,
+    customInpcEntries
   } = params;
+  // P0-07: en P13 con cierre anual las cuentas de resultados quedan en $0; se reconstruye el pre-cierre.
+  const trialBalance = normalizePostCloseP13Accounts(params.trialBalance, periodo).accounts;
 
   const ingresosAccounts = trialBalance.filter((a) => a.isAffectable && a.type === 'INGRESOS');
   const egresosAccounts = trialBalance.filter(
@@ -220,7 +225,12 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
     ? fromCents(Math.min(toCents(rawIsrMes), Math.max(0, toCents(accIsrFavor!.finalBalance))))
     : rawIsrMes;
 
-  const tbIvaFavor = Math.max(0, accIvaFavor?.periodCharges ?? 0);
+  const tbIvaFavor = Math.max(
+    0,
+    fromCents(
+      toCents(accIvaFavor?.periodCharges ?? 0) - extractIvaFavorPeriodDeductionsCents(accIvaFavor, periodPolizas)
+    )
+  );
   const ivaRetenidoFavorPeriodo = useCashFlow
     ? cashResult.ivaRetenidoFavorPeriodo > 0
       ? cashResult.ivaRetenidoFavorPeriodo
@@ -281,40 +291,19 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
   }
 
   const includeNonCfdiPayrollAndDep = useCashFlow && !esResicoPf;
-  let extraDedPeriodoCents = 0;
-  let extraDedAcumCents = 0;
-  if (includeNonCfdiPayrollAndDep) {
-    let hasExplicit613Dep = false;
-    for (const a of egresosAccounts) {
-      if (!isNonCfdiCashDeductionAccount(a)) continue;
-      const pCents = Math.max(0, toCents(a.periodCharges - a.periodCredits));
-      const aCents = Math.max(
-        0,
-        toCents(a.nature === 'ACREEDORA' ? -a.finalBalance : a.finalBalance)
-      );
-      if ((a.satGroupCode ?? '').startsWith('613') && (pCents > 0 || aCents > 0)) {
-        hasExplicit613Dep = true;
-      }
-      extraDedPeriodoCents += pCents;
-      extraDedAcumCents += aCents;
-    }
-    if (!hasExplicit613Dep) {
-      const faDep = computeFixedAssetsCashBasisDeductionCents(fixedAssets, cfdis, ejercicio, periodo);
-      if (faDep.hasEligibleAssets) {
-        extraDedPeriodoCents += faDep.depPeriodCents;
-        extraDedAcumCents += faDep.depAcumCents;
-      } else if (!fixedAssets || fixedAssets.length === 0) {
-        const accDep = trialBalance.find((a) => a.isAffectable && a.code === '601-01-006');
-        if (accDep) {
-          extraDedPeriodoCents += Math.max(0, toCents(accDep.periodCharges - accDep.periodCredits));
-          extraDedAcumCents += Math.max(
-            0,
-            toCents(accDep.nature === 'ACREEDORA' ? -accDep.finalBalance : accDep.finalBalance)
-          );
-        }
-      }
-    }
-  }
+  const nonCfdiDed = includeNonCfdiPayrollAndDep
+    ? computeNonCfdiCashDeductionsCents({
+        trialBalance,
+        egresosAccounts,
+        fixedAssets,
+        cfdis,
+        ejercicio,
+        periodo,
+        customInpcEntries
+      })
+    : { periodoCents: 0, acumCents: 0 };
+  const extraDedPeriodoCents = nonCfdiDed.periodoCents;
+  const extraDedAcumCents = nonCfdiDed.acumCents;
   const cashDedPeriodo = fromCents(toCents(cashResult.deduccionesPeriodo) + extraDedPeriodoCents);
   const cashDedAcum = fromCents(toCents(cashResult.deduccionesAcumuladas) + extraDedAcumCents);
   const effectiveCashSummary =

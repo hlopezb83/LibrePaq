@@ -1,5 +1,6 @@
 import { XMLParser } from 'fast-xml-parser';
 import { fromCents, toCents } from '../../shared/accounting-engine';
+import { normalizeParentCode, parseSignedAmount } from '../../shared/catalogs/account-classification';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type { AccountWithBalance } from '../../shared/types';
 import type { CatalogoCsvSkippedRow, ParsedCatalogoCsvRow } from './catalogoCsvIo';
@@ -56,22 +57,24 @@ export function parseAnexo24XmlCatalogOrBalanza(
         });
         return;
       }
-      const subCtaDe = node['@_SubCtaDe']
-        ? normalizeMigrationAccountCode(String(node['@_SubCtaDe']))
-        : null;
+      const subCtaDe = normalizeParentCode(
+        code,
+        node['@_SubCtaDe'] ? normalizeMigrationAccountCode(String(node['@_SubCtaDe'])) : null
+      );
       const nivelNum = Number(node['@_Nivel'] ?? 0);
       const level =
         Number.isInteger(nivelNum) && nivelNum >= 1 && nivelNum <= SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL
           ? nivelNum
           : inferLevelFromCode(code);
-      const type = inferTypeFromCode(code);
-      const nature = inferNatureFromType(type, String(node['@_Natur'] ?? ''), code);
+      const satGroupCode = node['@_CodAgrup'] ? String(node['@_CodAgrup']).trim() : undefined;
+      const type = inferTypeFromCode(code, undefined, satGroupCode);
+      const nature = inferNatureFromType(type, String(node['@_Natur'] ?? ''), code, satGroupCode);
 
       rawRows.push({
         code,
         name,
         parentCode: subCtaDe,
-        satGroupCode: node['@_CodAgrup'] ? String(node['@_CodAgrup']).trim() : undefined,
+        satGroupCode,
         type,
         nature,
         level,
@@ -122,21 +125,24 @@ export function parseAnexo24XmlCatalogOrBalanza(
       }
       const ex = existingByCode.get(code) ?? existingByCode.get(`${code}-000`);
       const resolvedCode = ex ? ex.code : code;
-      const type = ex?.type ?? inferTypeFromCode(resolvedCode);
-      const nature = ex?.nature ?? inferNatureFromType(type, undefined, resolvedCode);
+      const satGroupCode = ex?.satGroupCode ?? resolvedCode.slice(0, 3);
+      const type = ex?.type ?? inferTypeFromCode(resolvedCode, undefined, satGroupCode);
+      // BN.xml no trae naturaleza: se deduce del catálogo SAT (excepciones 108/172/173/183/503/304.02/305.02, etc.).
+      const nature =
+        ex?.nature ?? inferNatureFromType(type, String(node['@_Natur'] ?? ''), resolvedCode, satGroupCode);
       const level = ex?.level ?? inferLevelFromCode(resolvedCode);
-      const saldoIniCents = toCents(Number(node['@_SaldoIni'] ?? 0));
-      const saldoFinCents = toCents(Number(node['@_SaldoFin'] ?? node['@_SaldoIni'] ?? 0));
+      const saldoIniCents = toCents(parseSignedAmount(node['@_SaldoIni']));
+      const saldoFinCents = toCents(parseSignedAmount(node['@_SaldoFin'] ?? node['@_SaldoIni']));
       const selectedBalCents = balanceField === 'SaldoFin' ? saldoFinCents : saldoIniCents;
-      const debeCents = toCents(Number(node['@_Debe'] ?? 0));
-      const haberCents = toCents(Number(node['@_Haber'] ?? 0));
+      const debeCents = Math.abs(toCents(parseSignedAmount(node['@_Debe'])));
+      const haberCents = Math.abs(toCents(parseSignedAmount(node['@_Haber'])));
 
       parsedNodes.push({
         row: {
           code: resolvedCode,
           name: ex?.name ?? `Cuenta ${resolvedCode}`,
           parentCode: ex?.parentCode ?? undefined,
-          satGroupCode: ex?.satGroupCode ?? resolvedCode.slice(0, 3),
+          satGroupCode,
           type,
           nature,
           level,
@@ -229,8 +235,10 @@ export function parseAnexo24XmlCatalogOrBalanza(
     let totalDebeCents = 0;
     let totalHaberCents = 0;
     for (const n of nodesForBalance) {
-      if (n.row.nature === 'DEUDORA') totalDeudorCents += n.selectedBalCents;
-      else totalAcreedorCents += n.selectedBalCents;
+      // Saldo negativo = saldo en el lado contrario a la naturaleza de la cuenta.
+      const onDeudorSide = (n.row.nature === 'DEUDORA') === (n.selectedBalCents >= 0);
+      if (onDeudorSide) totalDeudorCents += Math.abs(n.selectedBalCents);
+      else totalAcreedorCents += Math.abs(n.selectedBalCents);
       totalDebeCents += n.debeCents;
       totalHaberCents += n.haberCents;
     }

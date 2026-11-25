@@ -10,6 +10,24 @@ import {
   toMxnCents
 } from './auto-poliza-helpers';
 
+/** Cuenta por código exacto o agrupador SAT mayor; sin fallback genérico (P0-16/P0-18). */
+function resolveNominaAccount(
+  accounts: readonly Account[],
+  code: string,
+  satMajor: string,
+  label: string
+): Account {
+  const found =
+    accounts.find((a) => a.isAffectable && a.code === code) ??
+    accounts.find((a) => a.isAffectable && (a.satGroupCode || '').startsWith(satMajor)) ??
+    accounts.find((a) => a.isAffectable && a.code.startsWith(`${satMajor}-`));
+  assertAccountingInvariant(
+    found !== undefined,
+    'ACCOUNT_NOT_FOUND',
+    `No se encontró la cuenta ${code} (${label}) requerida para la póliza de nómina.`
+  );
+  return found;
+}
 export function buildPayrollNominaMovements(
   cfdi: CfdiDocument,
   accounts: readonly Account[],
@@ -35,14 +53,25 @@ export function buildPayrollNominaMovements(
   const subsidioCents = nomSplits.hasOtroPagoTags
     ? Math.min(otrosPagosCents, nomSplits.subsidioCents)
     : otrosPagosCents;
-  const nonSubsidioOtrosCents = Math.max(0, otrosPagosCents - subsidioCents);
-  const sueldosGravadosCents = Math.max(0, subtotalCents - subsidioCents);
+  const isrReintegroCents = Math.min(otrosPagosCents - subsidioCents, nomSplits.isrReintegroCents);
+  const viaticosCents = Math.min(
+    otrosPagosCents - subsidioCents - isrReintegroCents,
+    nomSplits.viaticosCents
+  );
+  const nonSubsidioOtrosCents = Math.max(
+    0,
+    otrosPagosCents - subsidioCents - isrReintegroCents - viaticosCents
+  );
+  const sueldosGravadosCents = Math.max(
+    0,
+    subtotalCents - subsidioCents - isrReintegroCents - viaticosCents
+  );
 
   const isrCents = toMxnCents(cfdi.isrRetenido, cfdi);
   const imssDescuentoCents = toMxnCents(cfdi.descuento, cfdi);
   let totalCents = toMxnCents(cfdi.total, cfdi);
 
-  const cargosTotal = sueldosGravadosCents + subsidioCents;
+  const cargosTotal = sueldosGravadosCents + subsidioCents + isrReintegroCents + viaticosCents;
   const abonosTotal = isrCents + imssDescuentoCents + totalCents;
   if (cargosTotal !== abonosTotal) {
     totalCents += cargosTotal - abonosTotal;
@@ -66,6 +95,15 @@ export function buildPayrollNominaMovements(
       makeDraft(accSubsidio, ref, subsidioCents, 0, `Subsidio al Empleo Nómina ${ref}`)
     );
   }
+  if (isrReintegroCents > 0) {
+    movements.push(
+      makeDraft(accIsrRetPorPagar, ref, isrReintegroCents, 0, `Reintegro/compensación ISR Nómina ${ref}`)
+    );
+  }
+  if (viaticosCents > 0) {
+    const accViaticos = resolveNominaAccount(accounts, '107-01-001', '107', 'Viáticos / Deudores diversos');
+    movements.push(makeDraft(accViaticos, ref, viaticosCents, 0, `Viáticos Nómina ${ref}`));
+  }
   if (isrCents > 0) {
     movements.push(
       makeDraft(accIsrRetPorPagar, ref, 0, isrCents, `Retenciones ISR Nómina ${ref}`)
@@ -73,11 +111,26 @@ export function buildPayrollNominaMovements(
   }
   if (imssDescuentoCents > 0) {
     const accOtrasRet = resolveFiscalAccount(accounts, 'OTRAS_CUENTAS_POR_PAGAR');
-    if (nomSplits.hasDeduccionTags && nomSplits.otherNonIsrDeduccionesCents > 0) {
+    const hasSplit =
+      nomSplits.hasDeduccionTags &&
+      (nomSplits.otherNonIsrDeduccionesCents > 0 ||
+        nomSplits.deduccion211Cents > 0 ||
+        nomSplits.deduccion107Cents > 0);
+    if (hasSplit) {
       const imssPart = Math.min(imssDescuentoCents, nomSplits.imssObreroCents);
-      const otherPart = Math.max(0, imssDescuentoCents - imssPart);
+      const ded211 = Math.min(imssDescuentoCents - imssPart, nomSplits.deduccion211Cents);
+      const ded107 = Math.min(imssDescuentoCents - imssPart - ded211, nomSplits.deduccion107Cents);
+      const otherPart = Math.max(0, imssDescuentoCents - imssPart - ded211 - ded107);
       if (imssPart > 0) {
         movements.push(makeDraft(accOtrasRet, ref, 0, imssPart, `Cuotas Obreras IMSS ${ref}`));
+      }
+      if (ded211 > 0) {
+        const acc211 = resolveNominaAccount(accounts, '211-01-001', '211', 'Deducciones por pagar');
+        movements.push(makeDraft(acc211, ref, 0, ded211, `Deducciones nómina por pagar ${ref}`));
+      }
+      if (ded107 > 0) {
+        const acc107 = resolveNominaAccount(accounts, '107-01-001', '107', 'Deudores diversos');
+        movements.push(makeDraft(acc107, ref, 0, ded107, `Descuento a deudores/empleado nómina ${ref}`));
       }
       if (otherPart > 0) {
         const accOtherDed =
@@ -90,8 +143,7 @@ export function buildPayrollNominaMovements(
         makeDraft(accOtrasRet, ref, 0, imssDescuentoCents, `Cuotas Obreras IMSS / Descuentos ${ref}`)
       );
     }
-  }
-  if (totalCents < 0) {
+  }  if (totalCents < 0) {
     const accDeudores = resolveEmployeeReceivableAccount(accounts, accBancos);
     movements.push(
       makeDraft(

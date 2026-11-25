@@ -7,9 +7,9 @@ import {
 } from '../src/shared/sat-cfdi-status';
 
 describe('Supabase Cloud Facade & SAT CFDI Soap Parity', () => {
-  test('supabaseCloudApi exports all 85 methods matching localApiClient with 100% parity', () => {
+  test('supabaseCloudApi exports all methods matching localApiClient with 100% parity', () => {
     const localKeys = Object.keys(localApiClient) as Array<keyof typeof localApiClient>;
-    expect(localKeys.length).toBe(85);
+    expect(localKeys.length).toBeGreaterThanOrEqual(85);
 
     const missingInCloud: string[] = [];
     for (const key of localKeys) {

@@ -106,11 +106,19 @@ export function buildAutoPolizaPlan(
   const isGastoSinCfdi = Boolean(
     cfdi.isForeignNoCfdi && cfdi.emisorRfc?.trim().toUpperCase() === 'XAXX010101000'
   );
+  const relatedKey = (cfdi.uuidRelacionado || '').trim().toUpperCase();
+  const relatedDedPct =
+    cfdi.tipoComprobante === 'E' && relatedKey
+      ? overrides?.relatedDocsMetaByUuid?.[relatedKey]?.deductiblePct
+      : undefined;
   const resolvedDeductiblePct = isRep
     ? overrides?.deductiblePct
     : isGastoSinCfdi
       ? (overrides?.deductiblePct ?? cfdi.deductiblePct ?? 0)
-      : (overrides?.deductiblePct ?? matchedRule?.deductiblePct ?? cfdi.deductiblePct);
+      : (overrides?.deductiblePct ??
+        relatedDedPct ??
+        matchedRule?.deductiblePct ??
+        cfdi.deductiblePct);
 
   const effectiveOverrides: AutoPolizaOverrides | undefined =
     overrides || matchedRule || resolvedDeductiblePct !== undefined
@@ -147,8 +155,10 @@ export function buildAutoPolizaPlan(
     Boolean(cfdi.moneda && cfdi.moneda.toUpperCase() !== 'MXN') && (cfdi.tipoCambio || 1) > 1;
   const maxRoundingCents = isForeign ? Math.max(5, Math.ceil((cfdi.tipoCambio || 1) * 2)) : 5;
   if (diffCents !== 0 && Math.abs(diffCents) <= maxRoundingCents && built.movements.length > 0) {
+    // P1-03: el redondeo nunca se absorbe en Caja/Bancos (101/102), Clientes (105) ni Proveedores (201).
     const resultLine =
-      built.movements.find((m) => /^[45678]/.test(m.accountCode)) ?? built.movements[0];
+      built.movements.find((m) => /^[45678]/.test(m.accountCode)) ??
+      built.movements.find((m) => !/^(101|102|105|201)/.test(m.accountCode));
     if (resultLine) {
       if (resultLine.cargo > 0 && toCents(resultLine.cargo) > diffCents) {
         resultLine.cargo = fromCents(toCents(resultLine.cargo) - diffCents);

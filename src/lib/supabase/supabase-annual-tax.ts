@@ -4,6 +4,7 @@ import {
   computeAnnualFixedAssetFiscalDeduction,
   computeAnnualProvisionalPayments
 } from '../../shared/engine/annual-tax-balances.helper';
+import { resolveAnnualXmlDeductedUuids } from '../../shared/engine/annual-tax-assets.helper';
 import {
   computeAnnualTaxSummary,
   resolveAnnualInpcPair
@@ -23,6 +24,7 @@ import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
 import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
+import { assertSupabaseFiscalLossPeriodsOpen } from './supabase-annual-tax-losses-guard';
 
 function mapSnapshot(
   row: Record<string, unknown> | null,
@@ -125,9 +127,10 @@ export const supabaseAnnualTax = {
 
   async upsertFiscalLoss(
     companyId: string,
-    payload: Omit<FiscalLossCarryforward, 'id' | 'companyId' | 'updatedAt'> & { id?: string }
+    payload: Omit<FiscalLossCarryforward, 'id' | 'companyId' | 'updatedAt'> & { id?: string; ejercicio?: number }
   ): Promise<FiscalLossCarryforward[]> {
     if (!supabase) throw new Error('Supabase no disponible');
+    await assertSupabaseFiscalLossPeriodsOpen(companyId, payload.ejercicio);
     const sb = getRequiredSupabase();
     const original = fromCents(Math.max(0, toCents(payload.originalAmount)));
     const applied = fromCents(Math.max(0, toCents(payload.appliedAmount)));
@@ -152,8 +155,9 @@ export const supabaseAnnualTax = {
     return this.listFiscalLosses(companyId);
   },
 
-  async deleteFiscalLoss(companyId: string, lossId: string): Promise<FiscalLossCarryforward[]> {
+  async deleteFiscalLoss(companyId: string, lossId: string, ejercicio?: number): Promise<FiscalLossCarryforward[]> {
     if (!supabase) throw new Error('Supabase no disponible');
+    await assertSupabaseFiscalLossPeriodsOpen(companyId, ejercicio);
     const { error } = await getRequiredSupabase()
       .from('fiscal_loss_carryforwards')
       .delete()
@@ -243,7 +247,12 @@ export const supabaseAnnualTax = {
     );
     const cfdis = rawCfdiRows.map((r) => mapSupabaseCfdi(r));
     const assets = rawAssets.map((a) => mapAsset(a as Record<string, unknown>));
-    const fixedAssetsFiscalDeduction = computeAnnualFixedAssetFiscalDeduction(assets, targetYear, customInpcEntries);
+    const fixedAssetsFiscalDeduction = computeAnnualFixedAssetFiscalDeduction(
+      assets,
+      targetYear,
+      customInpcEntries,
+      resolveAnnualXmlDeductedUuids(company, cfdis, targetYear)
+    );
     const inputs = mapSnapshot((snapRes.data as Record<string, unknown> | null) ?? null, company.id, targetYear, customInpcEntries);
     const taxRows = (taxRes.data ?? []) as Array<Record<string, unknown>>;
     const taxRow = taxRows[0] ?? null;

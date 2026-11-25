@@ -2,10 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
-import { getAuthHeaders, handleResponse } from '../../lib/api/api-helpers';
 import { isSupabaseConfigured } from '../../lib/supabase';
-import { listCustomInpcEntries } from '../../lib/supabase/supabase-custom-inpc';
-import { supabaseFiscalAndAssets } from '../../lib/supabase/supabase-fiscal-assets';
 import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
 import {
   hasExistingDepreciationPoliza,
@@ -79,7 +76,7 @@ export function useActivosFijos({
 
   const { data: customInpcEntries = [] } = useQuery({
     queryKey: ['custom-inpc', companyId],
-    queryFn: () => listCustomInpcEntries(companyId),
+    queryFn: () => apiClient.listCustomInpcEntries(companyId),
     enabled: Boolean(companyId)
   });
 
@@ -238,15 +235,7 @@ export function useActivosFijos({
   const retireAssetMutation = useMutation({
     mutationFn: async (payload: { assetId: string; fechaBaja: string; precioVenta: number; generatePoliza: boolean; cuentaCobroCode: string; ivaRatePct?: BajaIvaRatePct }) => {
       assertWritable();
-      if (usingCloud) {
-        return supabaseFiscalAndAssets.retireFixedAsset(payload.assetId, payload);
-      }
-      const res = await fetch(`/api/fixed-assets/${encodeURIComponent(payload.assetId)}/baja`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify(payload)
-      });
-      return handleResponse<{ assets: unknown; poliza: unknown }>(res);
+      return apiClient.retireFixedAsset(payload.assetId, payload);
     },
     onSuccess: () => {
       setBajaModalAsset(null);

@@ -52,8 +52,12 @@ export interface ParsedCfdiPayload {
 export function extractNominaOtrosPagos(xmlRaw: string): number {
   const clean = stripXmlAddenda(xmlRaw);
   if (!clean || !clean.includes('TotalOtrosPagos')) return 0;
-  const m = /TotalOtrosPagos=["']([0-9]+(?:\.[0-9]+)?)["']/i.exec(clean);
-  return m?.[1] ? Number.parseFloat(m[1]) || 0 : 0;
+  // Ronda 16 (P0-18): suma TODOS los nodos <nomina12:Nomina>, no solo el primero.
+  let sum = 0;
+  for (const m of clean.matchAll(/TotalOtrosPagos=["']([0-9]+(?:\.[0-9]+)?)["']/gi)) {
+    sum += Number.parseFloat(m[1] ?? '0') || 0;
+  }
+  return Number(sum.toFixed(2));
 }
 
 let cachedXmlParser: XMLParser | null = null;

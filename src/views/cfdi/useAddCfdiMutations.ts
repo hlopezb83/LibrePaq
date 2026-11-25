@@ -6,6 +6,7 @@ import { formatCurrency } from '../../lib/formatters';
 import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
 import { deleteCfdisInBatches } from './cfdiXmlUploadHelpers';
+import { sanitizeAllowEfos69B } from './cfdiContabilizarOptions';
 import type { CfdiDocument, Poliza, SatBatchVerifyResult } from '../../shared/types';
 
 const POLIZA_SCOPES: ReadonlyArray<AccountingQueryScope> = [
@@ -80,6 +81,9 @@ type BatchAutoPolizaFn = (
       operationAccountCode?: string;
       counterAccountCode?: string;
       deductiblePct?: number;
+      /** Confirmación explícita 69-B (solo CFDI RECIBIDO con EFOS Presunto). */
+      allowEfos69B?: boolean;
+      direction?: CfdiDocument['direction'];
     }) => {
       if (isWriteBlocked) {
         throw new Error(
@@ -91,7 +95,9 @@ type BatchAutoPolizaFn = (
       return apiClient.autoPolizaFromCfdi(params.cfdiId, {
         operationAccountCode: params.operationAccountCode,
         counterAccountCode: params.counterAccountCode,
-        ...(params.deductiblePct !== undefined ? { deductiblePct: params.deductiblePct } : {})
+        ...(params.deductiblePct !== undefined ? { deductiblePct: params.deductiblePct } : {}),
+        // Nunca para EMITIDO ni sin confirmación explícita.
+        ...(sanitizeAllowEfos69B(params.direction, params.allowEfos69B) ? { allowEfos69B: true } : {})
       });
     },
     onSuccess: (poliza) => {

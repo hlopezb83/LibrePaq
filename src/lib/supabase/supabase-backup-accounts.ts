@@ -2,7 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import {
   inferAccountNatureFromCode,
-  inferAccountTypeFromCode
+  inferAccountTypeFromCode,
+  normalizeParentCode,
+  validateAccountParentGraph
 } from '../../shared/catalogs/account-classification';
 import type { AccountNature, AccountType } from '../../shared/types';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
@@ -34,7 +36,7 @@ export async function batchImportAccountsWithClient(
     fetchAllRows((from, to) =>
       client
         .from('accounts')
-        .select('id, code, parent_code, initial_balance, nature, currency, is_affectable')
+        .select('id, code, parent_code, level, initial_balance, nature, currency, is_affectable')
         .eq('company_id', companyId)
         .order('id')
         .range(from, to)
@@ -49,6 +51,7 @@ export async function batchImportAccountsWithClient(
     {
       id: string;
       parentCode: string | null;
+      level?: number;
       initialBalance: number;
       nature: string;
       currency: 'MXN' | 'USD';
@@ -62,12 +65,13 @@ export async function batchImportAccountsWithClient(
     const c = String(row.code ?? '').trim();
     if (!c) continue;
     const id = String(row.id);
-    const parentCode = row.parent_code ? String(row.parent_code).trim() : null;
+    const parentCode = normalizeParentCode(c, row.parent_code ? String(row.parent_code) : null);
     if (parentCode) parentCodesWithChildren.add(parentCode);
     existingIds.push(id);
     existingByCode.set(c, {
       id,
       parentCode,
+      level: Number.isInteger(Number(row.level)) && Number(row.level) >= 1 ? Number(row.level) : undefined,
       initialBalance: Number(row.initial_balance ?? 0),
       nature: String(row.nature ?? ''),
       currency: row.currency === 'USD' ? 'USD' : 'MXN',
@@ -76,7 +80,7 @@ export async function batchImportAccountsWithClient(
   }
 
   for (const r of rows) {
-    const incomingParent = r?.parentCode ? String(r.parentCode).trim() : '';
+    const incomingParent = normalizeParentCode(r?.code?.trim() ?? '', r?.parentCode);
     if (incomingParent) parentCodesWithChildren.add(incomingParent);
   }
 
@@ -93,6 +97,10 @@ export async function batchImportAccountsWithClient(
     }
   }
 
+  const preexistingCodes = new Set(existingByCode.keys());
+  const graph = new Map<string, { code: string; parentCode: string | null; level?: number }>();
+  for (const [c, e] of existingByCode) graph.set(c, { code: c, parentCode: e.parentCode, level: e.level });
+  const touchedCodes = new Set<string>();
   let needsPeriodCheck = false;
   let importedCount = 0;
   let updatedCount = 0;
@@ -101,8 +109,9 @@ export async function batchImportAccountsWithClient(
   for (const r of rows) {
     if (!r || !r.code || !r.name) continue;
     const code = r.code.trim();
-    const dType: AccountType = (r.type as AccountType) || inferAccountTypeFromCode(code);
-    const nature: AccountNature = inferAccountNatureFromCode(dType, r.nature, code);
+    const rawSat = r.satGroupCode?.trim() || undefined;
+    const dType: AccountType = (r.type as AccountType) || inferAccountTypeFromCode(code, undefined, rawSat);
+    const nature: AccountNature = inferAccountNatureFromCode(dType, r.nature, code, rawSat);
     const initialBalance = fromCents(toCents(Number(r.initialBalance || 0)));
     const level =
       r.level !== undefined && Number(r.level) >= 1
@@ -138,11 +147,19 @@ export async function batchImportAccountsWithClient(
             ? prev.isAffectable
             : level >= 3;
 
-    const incomingParent =
-      r.parentCode !== undefined && r.parentCode !== null && String(r.parentCode).trim() !== ''
-        ? String(r.parentCode).trim()
-        : null;
-    const resolvedParentCode = incomingParent ?? prev?.parentCode ?? null;
+    const incomingParent = normalizeParentCode(code, r.parentCode);
+    const resolvedParentCode = incomingParent ?? normalizeParentCode(code, prev?.parentCode);
+    if (resolvedParentCode && resolvedParentCode !== (prev?.parentCode ?? null) && preexistingCodes.has(resolvedParentCode)) {
+      const parent = existingByCode.get(resolvedParentCode);
+      if (parent && accountsWithMovements.has(parent.id)) {
+        throw new Error('No se puede crear la subcuenta ' + code + ' bajo ' + resolvedParentCode + ' porque la cuenta padre ya tiene movimientos contables.');
+      }
+      if (parent && toCents(parent.initialBalance) !== 0) {
+        throw new Error('No se puede crear la subcuenta ' + code + ' bajo ' + resolvedParentCode + ' porque la cuenta padre tiene saldo inicial.');
+      }
+    }
+    graph.set(code, { code, parentCode: resolvedParentCode, level });
+    touchedCodes.add(code);
     const resolvedCurrency = r.currency === 'USD' ? 'USD' : r.currency === 'MXN' ? 'MXN' : prev?.currency ?? 'MXN';
     const resolvedId = prev?.id || r.id || `${companyId}_${code}`;
 
@@ -160,11 +177,16 @@ export async function batchImportAccountsWithClient(
       level,
       type: (r.type as AccountType) || dType,
       nature,
-      sat_group_code: r.satGroupCode?.trim() || code.slice(0, 3),
+      sat_group_code: rawSat || code.slice(0, 3),
       is_affectable: isAffectable,
       currency: resolvedCurrency,
       initial_balance: initialBalance
     });
+  }
+
+  const hierarchyIssues = validateAccountParentGraph([...graph.values()], { onlyCodes: touchedCodes });
+  if (hierarchyIssues.length > 0) {
+    throw new Error('Jerarquía de cuentas inválida: ' + hierarchyIssues.map((x) => x.message).join(' '));
   }
 
   if (needsPeriodCheck) {

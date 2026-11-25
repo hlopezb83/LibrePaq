@@ -1,7 +1,9 @@
-import type { AccountWithBalance, Company } from '../types';
+import type { AccountWithBalance, ClosingMovementsRecord, Company } from '../types';
 import type { CashFlowLineItem, CashFlowStatementData, ComparativeAccountRow, EquityChangesRow, EquityChangesStatementData, ExtendedFinancialStatementsResponse } from '../types/extended-statements.types';
 import { buildFinancialStatementsFromTrialBalance } from './financial-reports.engine';
+import { computeAssetSaleResultCents } from './extended-statements-helpers';
 import { isIsrExpenseAccount, normalizePostCloseP13Accounts } from './financial-reports-helpers';
+import { deserializeClosingMovements } from './financial-reports-rollup';
 import { fromCents, toCents } from './invariants-and-math';
 
 type EquityBucket = 'capitalSocial' | 'reservaLegal' | 'resultadosAcumulados' | 'resultadoEjercicio';
@@ -109,7 +111,8 @@ function buildCashFlowStatement(
   currentLeaves: readonly AccountWithBalance[],
   utilidadNetaFlowCents: number,
   priorYearNetIncomeCarryCents: number,
-  useComparativeOpening: boolean
+  useComparativeOpening: boolean,
+  assetSaleResultCents = 0
 ): CashFlowStatementData {
   const acc = { cashBegin: 0, cashEnd: 0, clientes: 0, inv: 0, actCirc: 0, prov: 0, pasCirc: 0, af: 0, noCirc: 0, depAc: 0, deudaLp: 0, capSoc: 0, capOtr: 0 };
   for (const { sample, beginCents, endCents } of pairs) {
@@ -139,7 +142,9 @@ function buildCashFlowStatement(
   const ajustesPartidasVirtuales: CashFlowLineItem[] = deprGasto !== 0
     ? [{ code: '601-01-006', label: 'Depreciación y amortización del periodo', amount: fromCents(deprGasto), satReference: 'NIF B-2 / 601-01-006' }]
     : lineIfNonZero('171', 'Depreciación acumulada del periodo (ajuste virtual)', acc.depAc, 'SAT 171');
-  const virtualTotal = deprGasto !== 0 ? deprGasto : acc.depAc;
+  // Ronda 16 (P1-12): utilidad/pérdida en venta de activos no es flujo operativo; su producto va a Inversión.
+  if (assetSaleResultCents !== 0) ajustesPartidasVirtuales.push(...lineIfNonZero('ENAJ', '(Utilidad) / Pérdida en venta de activos fijos', -assetSaleResultCents, 'NIF B-2 / Art. 31 LISR'));
+  const virtualTotal = (deprGasto !== 0 ? deprGasto : acc.depAc) - assetSaleResultCents;
   const deprResidual = deprGasto !== 0 ? acc.depAc - deprGasto : 0;
 
   const cambiosCapitalTrabajo = [
@@ -154,9 +159,10 @@ function buildCashFlowStatement(
 
   const actividadesInversion = [
     ...lineIfNonZero('15x', 'Adquisición / Baja de Activos Fijos e Inversiones', -acc.af, 'SAT 151-179'),
-    ...lineIfNonZero('171/18x', 'Otros Activos No Circulantes y Bajas de Depreciación', -acc.noCirc + deprResidual, 'SAT 171/18x')
+    ...lineIfNonZero('171/18x', 'Otros Activos No Circulantes y Bajas de Depreciación', -acc.noCirc + deprResidual, 'SAT 171/18x'),
+    ...lineIfNonZero('ENAJ', 'Utilidad / (Pérdida) contable por enajenación de activos fijos (producto de la venta)', assetSaleResultCents, 'NIF B-2')
   ];
-  const flujoInv = -acc.af - acc.noCirc + deprResidual;
+  const flujoInv = -acc.af - acc.noCirc + deprResidual + assetSaleResultCents;
 
   const equityOtherCash = acc.capOtr - priorYearNetIncomeCarryCents;
   const actividadesFinanciamiento = [
@@ -301,12 +307,15 @@ export function computeExtendedFinancialStatements(params: {
   periodo: number;
   currentTrialBalance: readonly AccountWithBalance[];
   previousTrialBalance?: readonly AccountWithBalance[] | null;
+  /** Ronda 16 (P0-24): movimientos CIERRE_ANUAL serializados de FinancialStatementsResponse (P13). */
+  currentClosingMovements?: ClosingMovementsRecord | null;
+  previousClosingMovements?: ClosingMovementsRecord | null;
 }): ExtendedFinancialStatementsResponse {
   const { company, ejercicio, periodo, currentTrialBalance, previousTrialBalance } = params;
-  const normalizedCurrTB = normalizePostCloseP13Accounts(currentTrialBalance, periodo).accounts;
+  const normalizedCurrTB = normalizePostCloseP13Accounts(currentTrialBalance, periodo, deserializeClosingMovements(params.currentClosingMovements)).accounts;
   const hasPrev = hasNonZeroTrialActivity(previousTrialBalance);
   const normalizedPrevTB = hasPrev
-    ? normalizePostCloseP13Accounts(previousTrialBalance ?? [], 13).accounts
+    ? normalizePostCloseP13Accounts(previousTrialBalance ?? [], 13, deserializeClosingMovements(params.previousClosingMovements)).accounts
     : null;
 
   const currNetCents = toCents(buildFinancialStatementsFromTrialBalance(company, normalizedCurrTB, ejercicio, periodo).incomeStatement.utilidadNeta);
@@ -325,7 +334,7 @@ export function computeExtendedFinancialStatements(params: {
     cashFlowWindowLabel: hasPrev
       ? `Acumulado YTD ${ejercicio} vs. Cierre ${ejercicio - 1}`
       : `Periodo ${periodo} / ${ejercicio} (Movimientos del periodo — sin ejercicio ${ejercicio - 1})`,
-    cashFlow: buildCashFlowStatement(pairs, selectLeafAccounts(normalizedCurrTB), flowNetCents, hasPrev ? prevNetCents : 0, hasPrev),
+    cashFlow: buildCashFlowStatement(pairs, selectLeafAccounts(normalizedCurrTB), flowNetCents, hasPrev ? prevNetCents : 0, hasPrev, computeAssetSaleResultCents(selectLeafAccounts(normalizedCurrTB), hasPrev)),
     equityChanges: buildEquityChangesStatement(pairs, prevNetCents, currNetCents, flowNetCents, hasPrev),
     comparative: buildComparativeRows(normalizedCurrTB, normalizedPrevTB)
   };

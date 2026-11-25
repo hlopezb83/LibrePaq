@@ -8,12 +8,12 @@ import {
   hasExistingDepreciationPoliza,
   type BajaIvaRatePct
 } from '../../shared/engine/fixed-assets.engine';
-import type { CustomInpcEntry, FixedAssetCategory, FixedAssetRecord, Poliza, VehicleCapType } from '../../shared/types';
+import type { FixedAssetCategory, FixedAssetRecord, Poliza, VehicleCapType } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
 import { fetchAllRows } from './supabase-pagination';
 import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
-import { mapSupabaseFixedAsset } from './supabase-fiscal-assets-helpers';
+import { fetchSupabaseCustomInpcEntries, mapSupabaseFixedAsset } from './supabase-fiscal-assets-helpers';
 
 export interface UpdateFixedAssetPayload {
   codigo?: string;
@@ -119,20 +119,10 @@ export async function executeSupabaseFixedAssetBaja(
 
   let createdPoliza: Poliza | null = null;
   if (payload.generatePoliza !== false) {
-    const [accounts, customInpcRes] = await Promise.all([
+    const [accounts, customInpcEntries] = await Promise.all([
       supabaseCompaniesAndAccounts.getAccounts(asset.companyId, bajaDate.year, bajaDate.month),
-      sb
-        .from('custom_inpc_entries')
-        .select('company_id, year, month, inpc_value, source')
-        .eq('company_id', asset.companyId)
+      fetchSupabaseCustomInpcEntries(asset.companyId)
     ]);
-    const customInpcEntries: CustomInpcEntry[] = (customInpcRes.data ?? []).map((r: Record<string, unknown>) => ({
-      companyId: String(r.company_id),
-      year: Number(r.year),
-      month: Number(r.month),
-      inpcValue: Number(r.inpc_value),
-      source: r.source ? String(r.source) : 'MANUAL'
-    }));
     const plan = buildFixedAssetDisposalPolizaPlan({
       asset,
       accounts,

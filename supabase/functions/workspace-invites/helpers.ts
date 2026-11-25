@@ -100,6 +100,7 @@ export async function isWorkspaceSocio(
   ctx: CallerContext
 ): Promise<boolean> {
   if (ctx.isSuper) return true;
+  if (ctx.isSupport) return false;
   if (wsId === ctx.userId || wsId === ctx.defaultWsId) return true;
   const { data } = await supabase
     .from('workspace_members')

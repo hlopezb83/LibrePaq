@@ -8,6 +8,10 @@ export interface RawImportGroup {
   tipo: PolizaType;
   folio?: string;
   concepto: string;
+  /** Ronda 16 (P2-10): periodo contable explícito 1..13 (13 = Ajuste/Cierre Anual). */
+  periodo?: number | null;
+  /** Valor crudo no válido capturado en la columna/indicador de periodo. */
+  periodoInvalido?: string;
   warnings: string[];
   rows: Array<{
     code: string;
@@ -17,6 +21,26 @@ export interface RawImportGroup {
     abono: number;
     uuid: string | null;
   }>;
+}
+
+/**
+ * Ronda 16 (P2-10): interpreta la columna opcional "Periodo" (1..13).
+ * Acepta `13`, `P13`, `M13`, `Periodo 13`, `Cierre`, `Ajuste`. Devuelve `undefined` si está vacía
+ * y `null` si el valor no es interpretable.
+ */
+export function parsePolizaImportPeriodo(raw: string | null | undefined): number | null | undefined {
+  const s = String(raw ?? '').trim().toUpperCase();
+  if (!s) return undefined;
+  if (/^(CIERRE|AJUSTE|CIERRE ANUAL|AJUSTE ANUAL)$/.test(s)) return 13;
+  const m = /^(?:P|M|PERIODO|MES)?\s*[-_ ]?\s*(\d{1,2})$/.exec(s);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n >= 1 && n <= 13 ? n : null;
+}
+
+/** Indicador de periodo 13 / póliza de cierre en el registro P de CONTPAQi TXT. */
+function isContpaqiClosingToken(token: string): boolean {
+  return /^(P13|M13|PERIODO[-_ ]?13|MES[-_ ]?13|CIERRE|CIERRE[-_ ]?ANUAL|AJUSTE[-_ ]?13)$/i.test(token.trim());
 }
 
 export function normalizePolizaImportTipo(raw: string): PolizaType {
@@ -172,16 +196,28 @@ export function parseContpaqiTxtGroups(lines: string[]): RawImportGroup[] {
       const fecha = normalizePolizaImportDate(parts[1] || '');
       const tipo = normalizePolizaImportTipo(parts[2] || 'DIARIO');
       const folio = parts[3] || String(groups.length + 1);
-      const concepto = parts.slice(4).join(' ').trim() || `Póliza importada ${folio}`;
+      const tail = parts.slice(4);
+      const isClosing = tail.some((t) => isContpaqiClosingToken(t));
+      const concepto =
+        tail.filter((t) => !isContpaqiClosingToken(t)).join(' ').trim() || `Póliza importada ${folio}`;
       const warnings: string[] = [];
-      const folioKey = `${fecha.slice(0, 7)}__${tipo}__${folio}`;
+      const folioKey = `${fecha.slice(0, 7)}${isClosing ? '#13' : ''}__${tipo}__${folio}`;
       const prevFolio = folioSeen.get(folioKey);
       if (prevFolio) {
         const msg = `Folio duplicado "${folio}" (${tipo}) en el archivo; revisa antes de importar.`;
         warnings.push(msg);
         if (!prevFolio.warnings.includes(msg)) prevFolio.warnings.push(msg);
       }
-      current = { key: `${fecha}_${tipo}_${folio}_${i}`, fecha, tipo, folio, concepto, warnings, rows: [] };
+      current = {
+        key: `${fecha}_${tipo}_${folio}_${i}`,
+        fecha,
+        tipo,
+        folio,
+        concepto,
+        periodo: isClosing ? 13 : undefined,
+        warnings,
+        rows: []
+      };
       if (!prevFolio) folioSeen.set(folioKey, current);
       groups.push(current);
     } else if (/^M\b/i.test(parts[0] || '') && current) {

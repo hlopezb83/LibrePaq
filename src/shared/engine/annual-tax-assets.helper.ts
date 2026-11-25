@@ -1,7 +1,8 @@
-import type { CustomInpcEntry } from '../types';
+import type { CfdiDocument, Company, CustomInpcEntry } from '../types';
 import type { FixedAssetRecord as FaRecord } from '../types/fiscal.types';
 import { parseCalendarDate } from '../date-utils';
 import { calculateInpcFactor, getInpcMedioPeriodo } from '../sat-inpc-catalog';
+import { collectXmlDeductedUuids } from './fiscal-trial-balance-assets.helper';
 import { fromCents, toCents } from './invariants-and-math';
 
 const LISR_ART36_AUTO_COMBUSTION_CAP_CENTS = 17_500_000;
@@ -53,16 +54,20 @@ function monthFiscalBaseDepCents(
  * Suma la deducción fiscal anual actualizada de inversiones (Art. 31 LISR):
  * - Activos vigentes: meses de uso en `ejercicio` con INPC de mitad de periodo (soporta `custom_inpc_entries`).
  * - `TOTALMENTE_DEPRECIADO`: concluye meses restantes sin off-by-one en año de adquisición o cierre.
+ * - Regímenes de flujo (PM RESICO / PF Art. 152): xmlDeductedUuids excluye activos con CFDI ya deducido al 100%.
  * - `BAJA`: meses completos previos a `baja.month` con `medioMonth` en `[startM .. baja.month - 1]`
  *   más el saldo pendiente por deducir actualizado (Art. 31 sexto párrafo LISR).
  */
 export function computeAnnualFixedAssetFiscalDeduction(
   assets: readonly FaRecord[],
   ejercicio: number,
-  customInpcEntries?: ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>
+  customInpcEntries?: ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>,
+  xmlDeductedUuids?: ReadonlySet<string>
 ): number {
   let totalCents = 0;
   for (const asset of assets) {
+    const assetUuid = (asset.cfdiUuid || '').trim().toUpperCase();
+    if (assetUuid && xmlDeductedUuids?.has(assetUuid)) continue;
     const acq = parseCalendarDate(asset.fechaAdquisicion || `${ejercicio}-01-01`, ejercicio, 1);
     if (acq.year > ejercicio) continue;
     const moiCents = Math.max(0, toCents(asset.montoOriginalInversion));
@@ -141,4 +146,22 @@ export function computeAnnualFixedAssetFiscalDeduction(
     }
   }
   return fromCents(totalCents);
+}
+
+/**
+ * UUIDs de CFDIs de gasto ya deducidos al 100% en regímenes de flujo (PM RESICO 626 / PF Art. 152).
+ * Devuelve undefined en PM General y RESICO PF para no alterar la depreciación fiscal (Ronda 16 · P1-01).
+ */
+export function resolveAnnualXmlDeductedUuids(
+  company: Pick<Company, 'regimenFiscal' | 'rfc'>,
+  cfdis: readonly CfdiDocument[] | undefined,
+  ejercicio: number
+): Set<string> | undefined {
+  if (!cfdis || cfdis.length === 0) return undefined;
+  const regimen = (company.regimenFiscal || '601').slice(0, 3);
+  const isPf = company.rfc.trim().length === 13;
+  const esResico = regimen === '626';
+  if (esResico && isPf) return undefined;
+  if (!esResico && !isPf) return undefined;
+  return collectXmlDeductedUuids(cfdis, ejercicio, 12);
 }

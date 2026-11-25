@@ -9,6 +9,34 @@ import { sumCents } from '../engine/invariants-and-math';
 describe('Tax Provision Engine — Provisión de Impuestos Federales e IVA Definitivo', () => {
   const mockAccounts: Account[] = [
     {
+      id: 'acc-clientes',
+      companyId: 'comp-1',
+      code: '105-01-099',
+      name: 'Clientes Nacionales',
+      parentCode: '105-00-000',
+      type: 'ACTIVO',
+      nature: 'DEUDORA',
+      level: 3,
+      isAffectable: true,
+      satGroupCode: '105.01',
+      currency: 'MXN',
+      initialBalance: 0
+    },
+    {
+      id: 'acc-util-cambiaria',
+      companyId: 'comp-1',
+      code: '702-01-001',
+      name: 'Utilidad Cambiaria',
+      parentCode: '702-00-000',
+      type: 'INGRESOS',
+      nature: 'ACREEDORA',
+      level: 3,
+      isAffectable: true,
+      satGroupCode: '702.01',
+      currency: 'MXN',
+      initialBalance: 0
+    },
+    {
       id: 'acc-banco',
       companyId: 'comp-1',
       code: '102-01-001',
@@ -287,7 +315,7 @@ describe('Tax Provision Engine — Provisión de Impuestos Federales e IVA Defin
 
     expect(result.concept).toContain('T.C. DOF $20.0000');
     expect(result.movements).toHaveLength(2);
-    expect(result.movements[0]?.accountCode).toBe('102-01-001');
+    expect(result.movements[0]?.accountCode).toBe('105-01-099');
     expect(result.movements[0]?.cargo).toBe(500);
     expect(result.movements[1]?.accountCode).toBe('702-01-001');
     expect(result.movements[1]?.abono).toBe(500);

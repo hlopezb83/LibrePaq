@@ -1,6 +1,5 @@
 import { SAFETY_BOUNDS } from '../sat-constants';
-import { checkRfc69BStatus } from '../sat-69b';
-import type { CfdiDocument, Efos69BStatus, PolizaType } from '../types';
+import type { CfdiDocument, PolizaType } from '../types';
 import type {
   AutoPolizaMovementDraft,
   AutoPolizaPlan,
@@ -53,62 +52,12 @@ export function getCfdiAccountingDate(
     : cfdi.fecha;
 }
 
-/**
- * Evalúa si un CFDI debe bloquearse por Art. 69-B CFF (EFOS Presunto o Definitivo)
- * consultando `validacionEfos` SAT, padrón `third_parties` y lista local 69-B.
- */
-export function checkCfdi69BBlock(
-  cfdi: Pick<CfdiDocument, 'direction' | 'emisorRfc' | 'receptorRfc' | 'validacionEfos'>,
-  thirdPartyEstatus69B?: Efos69BStatus | string | null,
-  db69BSituacion?: string | null
-): { isBlocked: boolean; rfc: string; situacion?: string; reason?: string } {
-  const rfc = getCfdiCounterpartyRfc(cfdi);
-  const valEfos = String(cfdi.validacionEfos || '').trim().toUpperCase();
-  if (valEfos && (valEfos.startsWith('100') || valEfos.includes('PRESUNT') || valEfos.includes('DEFINITIV'))) {
-    return {
-      isBlocked: true,
-      rfc,
-      situacion: valEfos,
-      reason: `EFOS_69B_BLOCKED: El RFC ${rfc} tiene estatus EFOS ante el SAT (${valEfos}).`
-    };
-  }
-
-  const tpStatus = String(thirdPartyEstatus69B || '').trim().toUpperCase();
-  if (tpStatus === 'PRESUNTO_EFOS' || tpStatus === 'DEFINITIVO_EFOS') {
-    return {
-      isBlocked: true,
-      rfc,
-      situacion: tpStatus,
-      reason: `EFOS_69B_BLOCKED: El RFC ${rfc} figura en Art. 69-B CFF (${tpStatus}).`
-    };
-  }
-
-  const dbSit = String(db69BSituacion || '').trim().toUpperCase();
-  if (dbSit.includes('PRESUNT') || dbSit.includes('DEFINITIV')) {
-    return {
-      isBlocked: true,
-      rfc,
-      situacion: dbSit,
-      reason: `EFOS_69B_BLOCKED: El RFC ${rfc} figura en padrón SAT 69-B (${dbSit}).`
-    };
-  }
-
-  const staticCheck = checkRfc69BStatus(rfc);
-  if (
-    staticCheck.isEfos &&
-    staticCheck.record?.situacion !== 'FAVORABLE'
-  ) {
-    const sit = staticCheck.record?.situacion || 'EFOS';
-    return {
-      isBlocked: true,
-      rfc,
-      situacion: sit,
-      reason: `EFOS_69B_BLOCKED: El RFC ${rfc} está catalogado como ${sit} en el Art. 69-B CFF.`
-    };
-  }
-
-  return { isBlocked: false, rfc };
-}
+export { checkCfdi69BBlock } from './efos-69b-block';
+export type {
+  Cfdi69BBlockOptions,
+  Cfdi69BBlockResult,
+  Efos69BSeverity
+} from './efos-69b-block';
 
 function buildGroupKey(
   item: BatchPreparedCfdiPlan,
@@ -161,7 +110,11 @@ export function buildConcentratedBatchGroups(
   mode: BatchPolizaGroupingMode = 'PER_CFDI'
 ): ConcentratedPolizaGroup[] {
   const buckets = new Map<string, BatchPreparedCfdiPlan[]>();
+  const seenCfdiIds = new Set<string>();
   for (const item of items) {
+    // P2-01: un mismo CFDI nunca debe duplicarse dentro de un lote/póliza concentrada.
+    if (seenCfdiIds.has(item.cfdi.id)) continue;
+    seenCfdiIds.add(item.cfdi.id);
     const key = buildGroupKey(item, mode);
     const list = buckets.get(key);
     if (list) list.push(item);

@@ -210,7 +210,7 @@ export function enrichRonda11SqliteExport(
   fixedAssets: FixedAssetRecord[];
 } {
   const cfdiRows = db
-    .query('SELECT id, validacion_efos, es_cancelable, estatus_cancelacion, deductible_pct, is_foreign_no_cfdi FROM cfdi_documents WHERE company_id = ?')
+    .query('SELECT id, validacion_efos, es_cancelable, estatus_cancelacion, deductible_pct, is_foreign_no_cfdi, created_at FROM cfdi_documents WHERE company_id = ?')
     .all(companyId) as Array<Record<string, unknown>>;
   const cfdiExtra = new Map(cfdiRows.map((r) => [String(r.id), r]));
 
@@ -241,7 +241,8 @@ export function enrichRonda11SqliteExport(
         esCancelable: ex.es_cancelable ? String(ex.es_cancelable) : null,
         estatusCancelacion: ex.estatus_cancelacion ? String(ex.estatus_cancelacion) : null,
         deductiblePct: Number(ex.deductible_pct ?? 100),
-        isForeignNoCfdi: Boolean(ex.is_foreign_no_cfdi)
+        isForeignNoCfdi: Boolean(ex.is_foreign_no_cfdi),
+        createdAt: ex.created_at ? String(ex.created_at) : undefined
       };
     }),
     polizas: polizas.map((p) => ({

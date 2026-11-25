@@ -1,6 +1,7 @@
 import { getRequiredSupabase } from '../supabase';
 import type { BankReconciliationResponse, BankStatementLine, Poliza } from '../../shared/types';
 import { fetchAllRows } from './supabase-pagination';
+import { bankLineDedupKey, isOnOrBeforeCutoff } from '../../shared/engine/bank-line-dedup';
 
 export function mapBankStatementLine(
   l: Record<string, unknown>,
@@ -105,27 +106,16 @@ export interface IncomingBankCsvLine {
   abonoBanco: number;
 }
 
-function bankLineOccurrenceKey(item: {
-  fecha: unknown;
-  concepto: unknown;
-  cargo: unknown;
-  abono: unknown;
-}): string {
-  const fecha = String(item.fecha || '').slice(0, 10);
-  const concepto = String(item.concepto || '').trim().replace(/\s+/g, ' ').toLowerCase();
-  const cargo = Number(item.cargo || 0).toFixed(2);
-  const abono = Number(item.abono || 0).toFixed(2);
-  return `${fecha}|${concepto}|${cargo}|${abono}`;
-}
-
 /**
- * Deduplica movimientos bancarios por conteo de ocurrencias sobre `(fecha, concepto, cargo, abono)`,
+ * Deduplica movimientos bancarios por conteo de ocurrencias sobre `(fecha, referencia, descripcion, cargo, abono)`
+ * (P0-21: paridad con SQLite; la referencia real forma parte de la llave y las sintéticas se normalizan),
  * preservando cargos/abonos repetidos legítimos en el mismo día (ej. dos comisiones o retiros idénticos).
  */
 export function deduplicateBankLinesByOccurrence<T extends IncomingBankCsvLine>(
   incoming: readonly T[],
   existing: ReadonlyArray<{
     fecha?: unknown;
+    referencia?: unknown;
     descripcion?: unknown;
     cargo_banco?: unknown;
     abono_banco?: unknown;
@@ -133,21 +123,23 @@ export function deduplicateBankLinesByOccurrence<T extends IncomingBankCsvLine>(
 ): T[] {
   const existingCounts = new Map<string, number>();
   for (const row of existing) {
-    const key = bankLineOccurrenceKey({
-      fecha: row.fecha,
-      concepto: row.descripcion,
-      cargo: row.cargo_banco,
-      abono: row.abono_banco
+    const key = bankLineDedupKey({
+      fecha: String(row.fecha || ''),
+      referencia: row.referencia == null ? null : String(row.referencia),
+      descripcion: row.descripcion == null ? null : String(row.descripcion),
+      cargoBanco: Number(row.cargo_banco || 0),
+      abonoBanco: Number(row.abono_banco || 0)
     });
     existingCounts.set(key, (existingCounts.get(key) ?? 0) + 1);
   }
   const result: T[] = [];
   for (const line of incoming) {
-    const key = bankLineOccurrenceKey({
+    const key = bankLineDedupKey({
       fecha: line.fecha,
-      concepto: line.descripcion,
-      cargo: line.cargoBanco,
-      abono: line.abonoBanco
+      referencia: line.referencia,
+      descripcion: line.descripcion,
+      cargoBanco: line.cargoBanco,
+      abonoBanco: line.abonoBanco
     });
     const remaining = existingCounts.get(key) ?? 0;
     if (remaining > 0) {
@@ -215,8 +207,11 @@ export function buildBankReconciliationViewRows(params: {
   statementLines: BankStatementLine[];
   bookMovements: BankReconciliationResponse['bookMovements'];
 } {
-  const { allMappedLines, allPolizas, n1MatchedIds, n1MovsByLineId, accountId, accountCode, currentYear, currentPeriod } = params;
-  const isPrior = (y: number, p: number) => y < currentYear || (y === currentYear && p < currentPeriod);
+  const { allPolizas, n1MatchedIds, n1MovsByLineId, accountId, accountCode, currentYear, currentPeriod } = params;
+  // P1-07: corte histórico `<= (ejercicio, periodo)`; nunca solo igualdad de periodo.
+  const allMappedLines = params.allMappedLines.filter((l) =>
+    isOnOrBeforeCutoff(l.ejercicio, l.periodo, currentYear, currentPeriod)
+  );
   const isCurrent = (y: number, p: number) => y === currentYear && p === currentPeriod;
 
   const matchedMovementIds = new Set<string>([
@@ -224,8 +219,8 @@ export function buildBankReconciliationViewRows(params: {
     ...n1MatchedIds
   ]);
 
-  const polizasUpToPeriod = allPolizas.filter(
-    (p) => isCurrent(p.ejercicio, p.periodo) || isPrior(p.ejercicio, p.periodo)
+  const polizasUpToPeriod = allPolizas.filter((p) =>
+    isOnOrBeforeCutoff(p.ejercicio, p.periodo, currentYear, currentPeriod)
   );
   const currentPeriodMovIds = new Set<string>();
   const movementFolioMap = new Map<string, string>();

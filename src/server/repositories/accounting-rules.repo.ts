@@ -38,6 +38,7 @@ const ACCOUNTING_RULES_DDL = `
     deductible_pct REAL NOT NULL DEFAULT 100 CHECK (deductible_pct >= 0 AND deductible_pct <= 100),
     priority INTEGER NOT NULL DEFAULT 10,
     auto_learned INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
@@ -47,6 +48,37 @@ const ACCOUNTING_RULES_DDL = `
 
 export function ensureAccountingRulesTable(database: SqliteDdlTarget = db): void {
   database.exec(ACCOUNTING_RULES_DDL);
+  if (database.query) {
+    const cols = database.query('PRAGMA table_info(accounting_rules)').all() as Array<{ name: string }>;
+    if (!cols.some((c) => c.name === 'is_active')) {
+      database.exec('ALTER TABLE accounting_rules ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1');
+    }
+  }
+}
+
+/**
+ * Desactiva (is_active = 0) las reglas cuya cuenta operativa o contrapartida ya no existe
+ * en el catálogo de la empresa (p. ej. tras reemplazar el catálogo). No las borra.
+ */
+export function deactivateOrphanAccountingRules(companyId: string): { deactivated: string[] } {
+  ensureAccountingRulesTable(db);
+  const orphans = db
+    .query(
+      `SELECT r.id FROM accounting_rules r
+       WHERE r.company_id = ? AND r.is_active = 1
+         AND (
+           NOT EXISTS (SELECT 1 FROM accounts a WHERE a.company_id = r.company_id AND a.code = r.operation_account_code)
+           OR (
+             r.counter_account_code IS NOT NULL AND TRIM(r.counter_account_code) <> ''
+             AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.company_id = r.company_id AND a.code = r.counter_account_code)
+           )
+         )`
+    )
+    .all(companyId) as Array<{ id: string }>;
+  const mark = db.prepare('UPDATE accounting_rules SET is_active = 0, updated_at = ? WHERE id = ? AND company_id = ?');
+  const now = new Date().toISOString();
+  for (const o of orphans) mark.run(now, o.id, companyId);
+  return { deactivated: orphans.map((o) => o.id) };
 }
 
 function mapAccountingRuleRow(row: AccountingRuleDbRow): AccountingRuleRecord {
@@ -75,12 +107,15 @@ function normalizeOptionalUpper(val?: string | null): string | null {
   return clean.length > 0 ? clean : null;
 }
 
-export function listAccountingRulesRepo(companyId: string): AccountingRuleRecord[] {
+export function listAccountingRulesRepo(
+  companyId: string,
+  opts: { includeInactive?: boolean } = {}
+): AccountingRuleRecord[] {
   ensureAccountingRulesTable(db);
   const rows = db
     .query(
       `SELECT * FROM accounting_rules
-       WHERE company_id = ?
+       WHERE company_id = ?${opts.includeInactive ? '' : ' AND is_active = 1'}
        ORDER BY priority ASC, updated_at DESC`
     )
     .all(companyId) as AccountingRuleDbRow[];
@@ -170,6 +205,7 @@ export function upsertAccountingRuleRepo(
       deductible_pct = excluded.deductible_pct,
       priority = excluded.priority,
       auto_learned = excluded.auto_learned,
+      is_active = 1,
       updated_at = excluded.updated_at
   `).run(
     targetId,

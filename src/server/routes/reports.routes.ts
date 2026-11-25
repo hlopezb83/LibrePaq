@@ -135,7 +135,7 @@ reportsRoutes.get('/sat-xml', (c) => {
       : getPolizas(company.id, year, period)
     : [];
 
-  if (type === 'polizas' && polizas.length > 0) {
+  if ((type === 'polizas' || needsCfdiLookup) && polizas.length > 0) {
     polizas = enrichSqlitePolizaBankFields(polizas);
   }
 

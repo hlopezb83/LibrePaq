@@ -27,6 +27,11 @@ import {
   restoreSqlitePolizas,
   restoreSqliteThirdPartiesAndBank
 } from './backup-restore-helpers.repo';
+import {
+  clearSqlitePolizaPedimentos,
+  exportSqlitePolizaPedimentos,
+  restoreSqlitePolizaPedimentos
+} from './backup-restore-pedimentos.repo';
 
 export function restoreCompanyBackupBundle(bundle: CompanyBackupBundle, actorUserId?: string | null): Company {
   assertAccountingInvariant(Boolean(bundle && bundle.company && bundle.company.rfc), 'INVALID_BACKUP_BUNDLE', 'El archivo de respaldo JSON no tiene una estructura válida de LibrePaq.');
@@ -66,6 +71,7 @@ export function restoreCompanyBackupBundle(bundle: CompanyBackupBundle, actorUse
 
     clearOptionalSqliteBackupTables(comp.id);
     clearRonda11SqliteBackupTables(comp.id);
+    clearSqlitePolizaPedimentos(comp.id);
     db.prepare('DELETE FROM polizas WHERE company_id = ?').run(comp.id);
     db.prepare('DELETE FROM cfdi_documents WHERE company_id = ?').run(comp.id);
     db.prepare('DELETE FROM bank_statement_lines WHERE company_id = ?').run(comp.id);
@@ -90,6 +96,8 @@ export function restoreCompanyBackupBundle(bundle: CompanyBackupBundle, actorUse
     if (Array.isArray(bundle.polizas) && bundle.polizas.length > 0) {
       restoreSqlitePolizas(comp.id, bundle.polizas);
     }
+
+    restoreSqlitePolizaPedimentos(comp.id, (bundle as SqliteExtendedBackupBundle).polizaPedimentos);
 
     if (Array.isArray(bundle.cfdis) && bundle.cfdis.length > 0) {
       restoreSqliteCfdis(comp.id, bundle.cfdis);
@@ -254,6 +262,7 @@ export function exportCompanyBackupBundle(
     periodLocks,
     taxParameters,
     bankStatementLines,
+    polizaPedimentos: exportSqlitePolizaPedimentos(company.id),
     ...optionalTables,
     ...ronda11Tables
   };

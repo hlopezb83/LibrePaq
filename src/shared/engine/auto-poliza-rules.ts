@@ -4,6 +4,12 @@ import { inferExpenseAccountForCfdi, resolveFiscalAccount } from './auto-poliza-
 import { appendRecibidoDeductibleMovements } from './auto-poliza-deductible';
 import { buildPayrollNominaMovements } from './auto-poliza-nomina';
 import {
+  appendCreditNoteFxDifference,
+  creditNoteHistoricCounterCents,
+  isCashOrBankAccountRef,
+  resolveCreditNoteHistoricTc
+} from './auto-poliza-credit-note-fx';
+import {
   buildPaymentRepMovements,
   computeNonIvaTaxCents,
   extractCfdiRuleContext,
@@ -25,9 +31,14 @@ export function buildCreditNoteEgresoMovements(
   const {
     esRecibido, esPagado, ref, ivaCents, isrRetCents, ivaRetCents, totalCents,
     localRetenidoCents, iepsCents, localTrasladadoCents,
-    effectiveSubtotalCents, emitidaSubtotalCents, opOverride, counterOverride
+    effectiveSubtotalCents, emitidaSubtotalCents, opOverride, counterOverride: rawCounterOverride
   } = extractCfdiRuleContext(cfdi, overrides);
   const movements: AutoPolizaMovementDraft[] = [];
+  // P1-03: una NC sobre PPD / forma no efectivo jamás debe fugarse a 101/102 por override manual.
+  const counterOverride =
+    !esPagado && isCashOrBankAccountRef(accounts, rawCounterOverride) ? undefined : rawCounterOverride;
+  const historicTc = esPagado ? undefined : resolveCreditNoteHistoricTc(cfdi, overrides);
+  const counterCents = creditNoteHistoricCounterCents(cfdi, historicTc, totalCents);
 
   if (esRecibido) {
     const accGasto = inferExpenseAccountForCfdi(cfdi, accounts, opOverride);
@@ -41,7 +52,7 @@ export function buildCreditNoteEgresoMovements(
       : resolveFiscalAccount(accounts, 'IVA_PENDIENTE_PAGO');
 
     movements.push(
-      makeDraft(accContrapartida, ref, totalCents, 0, `Nota de Crédito proveedor ${cfdi.emisorNombre}`)
+      makeDraft(accContrapartida, ref, counterCents, 0, `Nota de Crédito proveedor ${cfdi.emisorNombre}`)
     );
     if (isrRetCents > 0) {
       const accIsrRet = esPagado
@@ -71,6 +82,7 @@ export function buildCreditNoteEgresoMovements(
       deductiblePct: overrides?.deductiblePct,
       isCreditNoteReversal: true
     });
+    if (historicTc) appendCreditNoteFxDifference(movements, accounts, ref);
     return {
       polizaType: overrides?.polizaType ?? 'DIARIO',
       polizaConcept: `Nota de Crédito Recibida ${ref} - ${cfdi.emisorNombre}`,
@@ -117,8 +129,9 @@ export function buildCreditNoteEgresoMovements(
     movements.push(makeDraft(accLocalRet, ref, 0, localRetenidoCents, `Ajuste Retención Local Nota Crédito ${ref}`));
   }
   movements.push(
-    makeDraft(accContrapartida, ref, 0, totalCents, `Aplicación Nota de Crédito a ${cfdi.receptorNombre}`)
+    makeDraft(accContrapartida, ref, 0, counterCents, `Aplicación Nota de Crédito a ${cfdi.receptorNombre}`)
   );
+  if (historicTc) appendCreditNoteFxDifference(movements, accounts, ref);
 
   return {
     polizaType: overrides?.polizaType ?? 'DIARIO',

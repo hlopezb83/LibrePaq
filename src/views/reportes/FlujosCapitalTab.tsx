@@ -6,7 +6,7 @@ import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import { exportExtendedStatementsXlsx } from '../../lib/excel-export';
 import { formatCurrency } from '../../lib/formatters';
 import { computeExtendedFinancialStatements } from '../../shared/engine/extended-statements.engine';
-import type { AccountWithBalance, Company } from '../../shared/types';
+import type { AccountWithBalance, ClosingMovementsRecord, Company } from '../../shared/types';
 import { FlujosCapitalFlowPanel } from './FlujosCapitalFlowPanel';
 
 type SubTabId = 'FLUJOS' | 'CAPITAL' | 'COMPARATIVO';
@@ -18,6 +18,8 @@ interface FlujosCapitalTabProps {
   mesNombre: string;
   trialBalance: readonly AccountWithBalance[];
   previousTrialBalance?: readonly AccountWithBalance[] | null;
+  closingMovementsByAccountId?: ClosingMovementsRecord | null;
+  previousClosingMovementsByAccountId?: ClosingMovementsRecord | null;
   isLoadingPrevReports?: boolean;
   onSelectAccount?: (accountId: string) => void;
 }
@@ -29,7 +31,7 @@ const SUB_TABS: ReadonlyArray<TabBarItem<SubTabId>> = [
 ];
 
 export function FlujosCapitalTab({
-  company, ejercicio, periodo, mesNombre, trialBalance, previousTrialBalance, isLoadingPrevReports = false, onSelectAccount
+  company, ejercicio, periodo, mesNombre, trialBalance, previousTrialBalance, closingMovementsByAccountId, previousClosingMovementsByAccountId, isLoadingPrevReports = false, onSelectAccount
 }: FlujosCapitalTabProps) {
   const toast = useToast();
   const [activeSubTab, setActiveSubTab] = useState<SubTabId>('FLUJOS');
@@ -38,8 +40,8 @@ export function FlujosCapitalTab({
 
   const effectivePeriodo = periodo ?? company.currentPeriod ?? 12;
   const data = useMemo(
-    () => computeExtendedFinancialStatements({ company, ejercicio, periodo: effectivePeriodo, currentTrialBalance: trialBalance, previousTrialBalance }),
-    [company, ejercicio, effectivePeriodo, trialBalance, previousTrialBalance]
+    () => computeExtendedFinancialStatements({ company, ejercicio, periodo: effectivePeriodo, currentTrialBalance: trialBalance, previousTrialBalance, currentClosingMovements: closingMovementsByAccountId, previousClosingMovements: previousClosingMovementsByAccountId }),
+    [company, ejercicio, effectivePeriodo, trialBalance, previousTrialBalance, closingMovementsByAccountId, previousClosingMovementsByAccountId]
   );
   const comparativeRows = useMemo(
     () => (hideZeroRows ? data.comparative.filter((r) => Math.abs(r.currentBalance) >= 0.01 || Math.abs(r.previousBalance) >= 0.01) : data.comparative),

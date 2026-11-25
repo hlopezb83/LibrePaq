@@ -52,8 +52,9 @@ export function createPolizaFromBankLineTransaction(
   const accountsById = new Map(accounts.map((a) => [a.id, a]));
   validateDoubleEntryMovements(plan.movements, accountsById);
 
-  const lineYear = parseInt(bLine.fecha.slice(0, 4), 10) || company.currentYear;
-  const linePeriod = parseInt(bLine.fecha.slice(5, 7), 10) || company.currentPeriod;
+  // P2-07: el periodo de la póliza es el de la línea bancaria (ejercicio/periodo persistidos), con respaldo en la fecha.
+  const lineYear = Number(bLine.ejercicio) || parseInt(bLine.fecha.slice(0, 4), 10) || company.currentYear;
+  const linePeriod = Number(bLine.periodo) || parseInt(bLine.fecha.slice(5, 7), 10) || company.currentPeriod;
 
   // Candado Fiscal: Garantizar que el periodo no esté cerrado antes de afectar bancos/pólizas
   assertPeriodOpen(company.id, lineYear, linePeriod);

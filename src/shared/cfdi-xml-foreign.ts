@@ -26,7 +26,10 @@ export interface ForeignNoCfdiPayload {
   formaPago?: string;
   fecha?: string;
   deductiblePct?: number;
-  tipoOperacionDiot?: '03' | '06' | '85';
+  /** 07/08: importación de bienes tangibles / intangibles de un proveedor extranjero sin CFDI. */
+  tipoOperacionDiot?: '03' | '06' | '07' | '08' | '85';
+  /** Acto exento (IVA 0 sin tasa 0%): va a Campo 50 en lugar de Campo 51. */
+  exento?: boolean;
 }
 
 export interface NormalizedForeignNoCfdiRecord {
@@ -58,7 +61,7 @@ export interface NormalizedForeignNoCfdiRecord {
   mode: ForeignNoCfdiMode;
   taxId: string;
   country: string;
-  tipoOperacionDiot: '03' | '06' | '85';
+  tipoOperacionDiot: '03' | '06' | '07' | '08' | '85';
   taxBreakdown: CfdiTaxBreakdown;
   xmlRaw: '';
 }
@@ -114,8 +117,10 @@ export function normalizeForeignNoCfdiRecord(
   const uuid = buildNonSatExternalIdentifier(mode, numFactExt, fecha);
   const defaultDed = mode === 'EXTRANJERO' ? 100 : 0;
   const deductiblePct = clampDeductiblePct(payload.deductiblePct ?? defaultDed);
-  const tipoOperacionDiot: '03' | '06' | '85' =
-    payload.tipoOperacionDiot === '03' || payload.tipoOperacionDiot === '06' ? payload.tipoOperacionDiot : '85';
+  const rawOp = payload.tipoOperacionDiot;
+  const tipoOperacionDiot: NormalizedForeignNoCfdiRecord['tipoOperacionDiot'] =
+    rawOp === '03' || rawOp === '06' || rawOp === '07' || rawOp === '08' ? rawOp : '85';
+  const isExento = ivaTrasladado === 0 && (payload.exento === true || /exento/i.test(String(payload.conceptoPrincipal || '')));
 
   return {
     uuid,
@@ -152,8 +157,8 @@ export function normalizeForeignNoCfdiRecord(
       iva16: ivaTrasladado,
       base8: 0,
       iva8: 0,
-      base0: ivaTrasladado > 0 ? 0 : subtotal,
-      baseExento: 0,
+      base0: ivaTrasladado > 0 || isExento ? 0 : subtotal,
+      baseExento: isExento ? subtotal : 0,
       ieps: 0
     },
     xmlRaw: ''

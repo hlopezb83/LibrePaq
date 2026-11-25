@@ -108,7 +108,17 @@ export function resolveRequestActor(c: Context): ResolvedActor {
   const rawUserName =
     (c.req.header('X-User-Name') || c.req.header('x-user-name') || '').trim() || null;
 
-  if (bearerToken && jwtSecret) {
+  if (jwtSecret) {
+    // P2-02: con SUPABASE_JWT_SECRET definido, jamás se confía en cabeceras X-User-* sin Bearer JWT válido.
+    if (!bearerToken) {
+      return {
+        userId: null,
+        userEmail: null,
+        userName: null,
+        verifiedByJwt: false,
+        authError: 'Autenticación Bearer JWT requerida.'
+      };
+    }
     const verified = verifySupabaseHs256Jwt(bearerToken, jwtSecret);
     if (!verified) {
       return {

@@ -4,6 +4,7 @@ import { companiesAndAccountsApi } from './api/companies-and-accounts.api';
 import { polizasAndCfdiApi } from './api/polizas-and-cfdi.api';
 import { fiscalAndBankApi } from './api/fiscal-and-bank.api';
 import { adminApi } from './api/admin.api';
+import { fiscalLocalOpsApi } from './api/fiscal-local-ops.api';
 import { isSupabaseConfigured } from './supabase';
 import { supabaseCloudApi } from './supabase/supabase-client-facade';
 import { isGuestDemoMode } from './sandbox/guest-demo-mode';
@@ -38,7 +39,15 @@ export type AccountingQueryScope =
   | 'payroll-settings'
   | 'annual-tax'
   | 'auxiliares-diario'
-  | 'accounting-rules';
+  | 'accounting-rules'
+  | 'custom-inpc'
+  | 'annual-tax-losses'
+  | 'business-segments'
+  | 'reports-by-segment'
+  | 'poliza-templates'
+  | 'cxc-cxp-bank-lines'
+  | 'deliverables-bank-recon'
+  | 'catalog-replace-eligibility';
 
 export const DEFAULT_ACCOUNTING_SCOPES: ReadonlyArray<AccountingQueryScope> = [
   'dashboard',
@@ -61,7 +70,15 @@ export const DEFAULT_ACCOUNTING_SCOPES: ReadonlyArray<AccountingQueryScope> = [
   'payroll-settings',
   'annual-tax',
   'auxiliares-diario',
-  'accounting-rules'
+  'accounting-rules',
+  'custom-inpc',
+  'annual-tax-losses',
+  'business-segments',
+  'reports-by-segment',
+  'poliza-templates',
+  'cxc-cxp-bank-lines',
+  'deliverables-bank-recon',
+  'catalog-replace-eligibility'
 ];
 
 /**
@@ -99,6 +116,7 @@ export const localApiClient = {
   ...companiesAndAccountsApi,
   ...polizasAndCfdiApi,
   ...fiscalAndBankApi,
+  ...fiscalLocalOpsApi,
   ...adminApi
 };
 

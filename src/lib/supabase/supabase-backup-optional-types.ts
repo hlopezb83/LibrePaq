@@ -58,6 +58,8 @@ export type ExtendedBackupBundle = CompanyBackupBundle & {
   polizaCfdis?: BackupPolizaCfdi[];
   bankReconciliationClosures?: BackupBankReconciliationClosure[];
   deliverableBranding?: BackupDeliverableBranding[];
+  /** Filas crudas (snake_case) de poliza_pedimentos; solo si la tabla existe en el origen. */
+  polizaPedimentos?: Array<Record<string, unknown>>;
 };
 
 export type UpsertRow = Record<string, unknown>;

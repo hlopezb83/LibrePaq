@@ -13,6 +13,7 @@ import {
   type UploadBatchProgress
 } from './cfdiXmlUploadHelpers';
 import { exportCfdisCsv } from './exportCfdisCsv';
+import { detectRelatedIsPpd } from './cfdiContabilizarOptions';
 import { exportCfdisZip } from './exportCfdisZip';
 import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
@@ -218,7 +219,9 @@ export function useAddCfdiManager() {
     setContabilizarCfdi(cfdi);
     let defaults = { operationAccountCode: '', counterAccountCode: '' };
     try {
-      defaults = resolveDefaultAccountsForCfdi(cfdi, accounts);
+      defaults = resolveDefaultAccountsForCfdi(cfdi, accounts, {
+        relatedIsPpd: cfdi.tipoComprobante === 'E' ? detectRelatedIsPpd(cfdi, cfdis) : undefined
+      });
     } catch {
       defaults = { operationAccountCode: '', counterAccountCode: '' };
     }

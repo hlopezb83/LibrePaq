@@ -331,8 +331,14 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
       path.resolve(process.cwd(), 'src/views/cfdi/CfdiContabilizarModal.tsx'),
       'utf8'
     );
-    expect(modalSrc).toContain('isEfosDefinitivoBlocked');
-    expect(modalSrc).toContain('isRep && !hasExplicitDeductibleEdit ? undefined : { deductiblePct }');
+    // Ronda 16: el estado EFOS vive en useCfdiEfosState (el modal consume isEfosBlocked).
+    const efosStateSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/views/cfdi/useCfdiEfosState.ts'),
+      'utf8'
+    );
+    expect(efosStateSrc).toContain('isEfosDefinitivoBlocked');
+    expect(modalSrc).toContain('isEfosBlocked');
+    expect(modalSrc).toContain('isRep && !hasExplicitDeductibleEdit ? {} : { deductiblePct }');
   });
 
   test('3. [P0] Multi-doc REP conserva deductiblePct por documento y no es pisado por options undefined', async () => {

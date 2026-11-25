@@ -5,6 +5,7 @@ import {
   computeAnnualFixedAssetFiscalDeduction,
   computeAnnualProvisionalPayments
 } from '../../shared/engine/annual-tax-balances.helper';
+import { resolveAnnualXmlDeductedUuids } from '../../shared/engine/annual-tax-assets.helper';
 import { computeAnnualTaxSummary, resolveAnnualInpcPair } from '../../shared/engine/annual-tax.engine';
 import { computeNet113RetainedIsrCents } from '../../shared/engine/fiscal-trial-balance-retentions.helper';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -285,7 +286,10 @@ export function getAnnualTaxSummaryRepo(
   const { trialBalance, monthlyBalancesByPeriod } = buildAnnualMonthlyBalancesFromMovements(accounts, joinedMovs, targetYear);
   const assets = (db.query('SELECT * FROM fixed_assets WHERE company_id = ?').all(company.id) as FixedAssetDbRow[]).map(mapFixedAssetRow);
   const customInpcEntries = listCustomInpcEntriesSqlite(company.id);
-  const fixedAssetsFiscalDeduction = computeAnnualFixedAssetFiscalDeduction(assets, targetYear, customInpcEntries);
+  const cfdis = getCfdiDocuments(company.id);
+  const fixedAssetsFiscalDeduction = computeAnnualFixedAssetFiscalDeduction(
+    assets, targetYear, customInpcEntries, resolveAnnualXmlDeductedUuids(company, cfdis, targetYear)
+  );
   const taxRows = db
     .query('SELECT periodo, pagos_provisionales_anteriores, perdidas_fiscales_pendientes FROM tax_parameters WHERE company_id = ? AND ejercicio = ? ORDER BY periodo DESC')
     .all(company.id, targetYear) as Array<{ periodo: number; pagos_provisionales_anteriores: number; perdidas_fiscales_pendientes: number }>;
@@ -295,7 +299,6 @@ export function getAnnualTaxSummaryRepo(
     taxParameterRows: taxRows.map((r) => ({ periodo: Number(r.periodo ?? 0), pagosProvisionalesAnteriores: Number(r.pagos_provisionales_anteriores ?? 0) }))
   });
   const inputs = getAnnualTaxInputsRepo(company.id, targetYear, customInpcEntries);
-  const cfdis = getCfdiDocuments(company.id);
   const rules = listAccountingRulesRepo(company.id);
   const thirdParties = getThirdPartiesByCompany(company.id);
   const lossCarryforwards = listFiscalLossesRepo(company.id, userId);

@@ -401,7 +401,7 @@ describe('Ronda 7 — Ola 2: Core, ADD/CFDI 4.0, CxC/CxP, Nómina, Catálogos y 
 
     // Occurrence-count deduplication preserves legitimate second identical withdrawal
     const existingDbRows = [
-      { fecha: '2026-10-15', descripcion: 'COMISION SPEI', cargo_banco: 50, abono_banco: 0 }
+      { fecha: '2026-10-15', referencia: 'R1', descripcion: 'COMISION SPEI', cargo_banco: 50, abono_banco: 0 }
     ];
     const incomingLines = [
       { fecha: '2026-10-15', referencia: 'R1', descripcion: 'COMISION SPEI', cargoBanco: 50, abonoBanco: 0 },

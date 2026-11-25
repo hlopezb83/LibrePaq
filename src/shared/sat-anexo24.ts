@@ -4,7 +4,6 @@ import {
   assertSolicitudAttrsIfStrict,
   buildAnexo24SolicitudAttrs,
   buildAuxiliarCuentasXml,
-  buildAuxiliarFoliosXml,
   computeCatalogoRetainedTree,
   hasEmptyAnexo24Body,
   isLevel1StructuralRubro,
@@ -12,10 +11,13 @@ import {
   isValidSatNumTramite,
   truncXml
 } from './sat-anexo24-auxiliaries';
+import { buildAuxiliarFoliosXml } from './sat-anexo24-folios';
 import {
   createUniqueSatPolizaIdResolver,
+  fmtAnexoAmount,
   isGastoSinCfdiComprobante,
-  resolveForeignTaxId
+  resolveForeignTaxId,
+  resolveMontoTotalMxn
 } from './sat-anexo24-helpers';
 import {
   buildBankPaymentNode,
@@ -142,16 +144,16 @@ ${ctasXml}
             const numCta = truncXml(m.accountCode, 100);
             const desCta = truncXml(m.accountName, 200);
             const movConcepto = truncXml(m.concepto || p.concepto || 'Movimiento contable', 300);
-            const fmtVal = (n: number) => (Number.isFinite(n) && n !== 0 ? n : 0).toFixed(2);
-            const debe = fmtVal(m.cargo || 0);
-            const haber = fmtVal(m.abono || 0);
+            const debe = fmtAnexoAmount(m.cargo || 0);
+            const haber = fmtAnexoAmount(m.abono || 0);
 
             const uuidsForMov = [
               ...(m.cfdiUuid?.trim() ? [m.cfdiUuid.trim().toUpperCase()] : []),
               ...(idx === attachHeaderIdx ? unassignedHeaderUuids : [])
             ];
 
-            let compNodes = '';
+            const compNalNodes: string[] = [];
+            const compExtNodes: string[] = [];
             for (const candUuid of uuidsForMov) {
               if (!candUuid || emittedPolizaUuids.has(candUuid)) continue;
               emittedPolizaUuids.add(candUuid);
@@ -160,17 +162,15 @@ ${ctasXml}
                 polMissingRfcWarned = true;
                 warnings.push(`Póliza ${polId}: falta RFC de contraparte; se usó XAXX010101000.`);
               }
-              const montoReal =
-                resolved.cfdiInfo?.total && resolved.cfdiInfo.total > 0
-                  ? resolved.cfdiInfo.total
-                  : m.cfdiTotal && m.cfdiTotal > 0
-                    ? m.cfdiTotal
-                    : m.cargo > 0
-                      ? m.cargo
-                      : m.abono;
-              const monto = montoReal.toFixed(2);
+              const monto = resolveMontoTotalMxn({
+                cfdiTotal: resolved.cfdiInfo?.total,
+                movCfdiTotal: m.cfdiTotal,
+                fallback: m.cargo > 0 ? m.cargo : m.abono,
+                moneda: resolved.monedaRaw,
+                tipoCambio: resolved.tcVal
+              });
               if (UUID_V4_LIKE_REGEX.test(candUuid)) {
-                compNodes += `\n    <PLZ:CompNal UUID_CFDI="${truncXml(candUuid, 36)}" RFC="${resolved.thirdPartyRfc}" MontoTotal="${monto}"${resolved.fxAttrs}/>`;
+                compNalNodes.push(`\n    <PLZ:CompNal UUID_CFDI="${truncXml(candUuid, 36)}" RFC="${resolved.thirdPartyRfc}" MontoTotal="${monto}"${resolved.fxAttrs}/>`);
               } else if (!isGastoSinCfdiComprobante(candUuid, resolved.rawRfc)) {
                 const taxId = resolveForeignTaxId({
                   rawRfc: resolved.rawRfc,
@@ -182,9 +182,11 @@ ${ctasXml}
                   polizaConcepto: p.concepto,
                   thirdParties: options?.thirdParties
                 });
-                compNodes += `\n    <PLZ:CompExt NumFactExt="${truncXml(candUuid, 36)}" TaxID="${truncXml(taxId, 30)}" MontoTotal="${monto}"${resolved.fxAttrs}/>`;
+                compExtNodes.push(`\n    <PLZ:CompExt NumFactExt="${truncXml(candUuid, 36)}" TaxID="${truncXml(taxId, 30)}" MontoTotal="${monto}"${resolved.fxAttrs}/>`);
               }
             }
+            // XSD v1.3: CompNal* precede a CompExt*; se concatenan ambos sin perder ninguno.
+            const compNodes = [...compNalNodes, ...compExtNodes].join('');
 
             const primaryCounterpart = resolveMovementCounterpart(cleanRfc, p, m, options);
             const paymentNode = buildBankPaymentNode(
@@ -253,10 +255,7 @@ ${polizasXml}
     })
     .map((acc) => {
       const numCta = truncXml(acc.code, 100);
-      const fmtVal = (n: number) => {
-        const safe = Number.isFinite(n) && n !== 0 ? n : 0;
-        return safe.toFixed(2);
-      };
+      const fmtVal = fmtAnexoAmount;
       const saldoIni = fmtVal(acc.initialBalanceComputed || 0);
       const debe = fmtVal(acc.periodCharges || 0);
       const haber = fmtVal(acc.periodCredits || 0);

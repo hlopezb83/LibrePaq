@@ -1,4 +1,4 @@
-import { fromCents, sumCents } from '../../shared/engine/invariants-and-math';
+import { fromCents, sumCents, toCents } from '../../shared/engine/invariants-and-math';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { Account, Poliza, PolizaType } from '../../shared/types';
@@ -252,8 +252,9 @@ export function buildPolizaMovementInsertRows(
       account_name: m.accountName || cached?.name || '',
       referencia: m.referencia || '',
       concepto: m.concepto || defaultConcepto,
-      cargo: Number(m.cargo || 0),
-      abono: Number(m.abono || 0),
+      // Ronda 16 (P2-09): persistir exactamente lo validado en centavos (paridad SQLite).
+      cargo: fromCents(toCents(Number(m.cargo || 0))),
+      abono: fromCents(toCents(Number(m.abono || 0))),
       cfdi_uuid: movUuid,
       payment_method_sat: m.paymentMethodSat || null,
       bank_code_ori: m.bankCodeOri || null,

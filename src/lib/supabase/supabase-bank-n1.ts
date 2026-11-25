@@ -48,13 +48,13 @@ async function fetchMatches(companyId: string): Promise<BankN1MatchRecord[]> {
 
 export const supabaseBankN1 = {
   async extractBankPdfStatement(
-    _companyId: string,
+    companyId: string,
     data: string,
     mimeType = 'application/pdf'
   ): Promise<ExtractBankPdfResponse> {
     const { data: resData, error } = await getRequiredSupabase().functions.invoke<ExtractBankPdfResponse>(
       'extract-bank-statement',
-      { body: { data, mimeType } }
+      { body: { companyId, data, mimeType } }
     );
     if (error) {
       return {

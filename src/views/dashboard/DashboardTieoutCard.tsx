@@ -58,8 +58,9 @@ export function DashboardTieoutCard({ company, mesActualNombre }: DashboardTieou
     isFetching: fetchingPol,
     refetch: refetchPol
   } = useQuery({
-    queryKey: ['polizas', company.id, ejercicio, periodo],
-    queryFn: () => apiClient.getPolizas(company.id, ejercicio, periodo),
+    // Año completo ('ALL'): el motor filtra por periodo y necesita 1..periodo para alertar cancelados/desfases.
+    queryKey: ['polizas', company.id, ejercicio, 'ALL'],
+    queryFn: () => apiClient.getPolizas(company.id, ejercicio, 'ALL'),
     enabled: Boolean(company.id)
   });
 
@@ -98,7 +99,7 @@ export function DashboardTieoutCard({ company, mesActualNombre }: DashboardTieou
   );
 
   const hasTieoutActivity =
-    polizas.length > 0 ||
+    polizas.some((p) => p.ejercicio === ejercicio && p.periodo === periodo) ||
     tieout.satAdd.pendingCfdisCount > 0 ||
     tieout.diot.suppliersCount > 0 ||
     tieout.causes.length > 0 ||

@@ -3,10 +3,10 @@ import { fromCents, toCents } from '../../shared/accounting-engine';
 import type {
   AccountLedgerEntry,
   AccountLedgerResponse,
-  AccountWithBalance,
   Company,
   PolizaType
 } from '../../shared/types';
+import { buildLedgerAccountFilter, collectLedgerDescendants } from '../../shared/engine/ledger-descendants';
 import { mapSupabaseCompany, supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
 import { supabaseReportsAndDashboard } from './supabase-reports-dashboard';
@@ -58,56 +58,15 @@ export const supabaseAccountLedger = {
       reportsEnd?.trialBalance.find((a) => a.id === targetAcc.id || a.code === targetAcc.code) ??
       targetAcc;
 
-    // Recolectar códigos y IDs de subcuentas afectables
-    const descendantCodes = new Set<string>();
-    const descendantIds = new Set<string>();
+    // Recolectar ids y códigos de subcuentas afectables (paridad con el repo SQLite)
+    const { ids: descendantIds } = collectLedgerDescendants(
+      reportsStart.trialBalance,
+      targetAcc
+    );
+    const ledgerAccountCodeById = new Map(reportsStart.trialBalance.map((a) => [a.id, a.code]));
 
-    if (targetAcc.isAffectable) {
-      descendantCodes.add(targetAcc.code);
-      descendantIds.add(targetAcc.id);
-    } else {
-      const childrenByParent = new Map<string, AccountWithBalance[]>();
-      for (const acc of reportsStart.trialBalance) {
-        if (!acc.parentCode) continue;
-        const list = childrenByParent.get(acc.parentCode) ?? [];
-        list.push(acc);
-        childrenByParent.set(acc.parentCode, list);
-      }
-
-      const visited = new Set<string>();
-      const queue: AccountWithBalance[] = [targetAcc];
-      const maxSteps = reportsStart.trialBalance.length + 1;
-      for (let step = 0; step < maxSteps && queue.length > 0; step += 1) {
-        const curr = queue.shift()!;
-        if (visited.has(curr.code)) continue;
-        visited.add(curr.code);
-        if (curr.isAffectable) {
-          descendantCodes.add(curr.code);
-          descendantIds.add(curr.id);
-        }
-        const children = childrenByParent.get(curr.code) ?? [];
-        for (const ch of children) {
-          if (ch.type === 'ORDEN' && curr.type !== 'ORDEN') continue;
-          if (!visited.has(ch.code)) queue.push(ch);
-        }
-      }
-
-      // Respaldo para catálogos legados sin parentCode enlazado
-      if (descendantCodes.size === 0) {
-        const rootSeg = targetAcc.code.split('-')[0] ?? targetAcc.code;
-        const prefix = targetAcc.level === 1 ? rootSeg.slice(0, 1) : `${rootSeg}-`;
-        for (const acc of reportsStart.trialBalance) {
-          if (acc.type === 'ORDEN' && targetAcc.type !== 'ORDEN') continue;
-          if (acc.isAffectable && acc.code.startsWith(prefix)) {
-            descendantCodes.add(acc.code);
-            descendantIds.add(acc.id);
-          }
-        }
-      }
-    }
-
-    const codesArray = Array.from(descendantCodes);
-    if (codesArray.length === 0) {
+    const idsArray = Array.from(descendantIds);
+    if (idsArray.length === 0) {
       return {
         account: targetAcc,
         ejercicio,
@@ -122,7 +81,12 @@ export const supabaseAccountLedger = {
 
     // Consultar movimientos en Supabase paginados y por lotes para evitar el límite de 1,000 filas
     const movementsData: Array<Record<string, unknown>> = [];
-    for (const codeChunk of chunkArray(codesArray, 100)) {
+    for (const idChunk of chunkArray(idsArray, 100)) {
+      // Prioriza account_id (estable ante renombres de código); el código cubre movimientos legados.
+      const codeChunk = idChunk
+        .map((id) => ledgerAccountCodeById.get(id))
+        .filter((c): c is string => Boolean(c));
+      const orFilter = buildLedgerAccountFilter(idChunk, codeChunk);
       const chunkRows = await fetchAllRows(async (from, to) => {
         let query = getRequiredSupabase()
           .from('poliza_movements')
@@ -145,7 +109,7 @@ export const supabaseAccountLedger = {
           ? query.gte('polizas.periodo', periodo).lte('polizas.periodo', effectiveTo)
           : query.eq('polizas.periodo', periodo);
         return query
-          .in('account_code', codeChunk)
+          .or(orFilter)
           .order('id', { ascending: true })
           .range(from, to);
       });

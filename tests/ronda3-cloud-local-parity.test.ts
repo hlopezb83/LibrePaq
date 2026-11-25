@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import { accountingRulesClient } from '../src/lib/accounting-rules-client';
+import { setGuestDemoMode } from '../src/lib/sandbox/guest-demo-mode';
 import { annualTaxClient } from '../src/lib/annual-tax-client';
 import { apiClient } from '../src/lib/api-client';
 import { bankN1Client } from '../src/lib/bank-n1-client';
@@ -75,6 +76,7 @@ describe('Ronda 3 — Paridad Cloud-Local & Seguridad Cliente (BUG-12, BUG-20, B
     expect(isReadOnlySupportMode()).toBe(false);
     expect(isReadOnlyWriteBlocked()).toBe(false);
 
+    setGuestDemoMode(false);
     setClientReadOnlyMode(true);
     expect(isReadOnlyClientMode()).toBe(true);
     expect(isReadOnlySupportMode()).toBe(false);

@@ -9,6 +9,7 @@ import {
 import { chunkArray } from '../../shared/array-utils';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type { AccountWithBalance, CfdiDocument } from '../../shared/types';
+import { isCashOrBankAccountCode, sanitizeCounterAccountCode } from './cfdiContabilizarOptions';
 
 export interface UploadBatchProgress {
   currentBatch: number;
@@ -243,6 +244,22 @@ function findMovementByPrefixes(
 /** Suggests initial operation & counter accounts when opening the contabilizar modal. */
 export function resolveDefaultAccountsForCfdi(
   cfdi: CfdiDocument,
+  accounts: AccountWithBalance[],
+  opts?: { relatedIsPpd?: boolean }
+): { operationAccountCode: string; counterAccountCode: string } {
+  const base = resolveDefaultAccountsRaw(cfdi, accounts);
+  if (!base.counterAccountCode || sanitizeCounterAccountCode(cfdi, opts?.relatedIsPpd, base.counterAccountCode)) return base;
+  const kind = cfdi.direction === 'EMITIDO' ? 'CLIENTES_NACIONALES' : 'PROVEEDORES_NACIONALES';
+  try {
+    const code = resolveFiscalAccount(accounts, kind).code;
+    return { ...base, counterAccountCode: isCashOrBankAccountCode(code) ? '' : code };
+  } catch {
+    return { ...base, counterAccountCode: '' };
+  }
+}
+
+function resolveDefaultAccountsRaw(
+  cfdi: CfdiDocument,
   accounts: AccountWithBalance[]
 ): { operationAccountCode: string; counterAccountCode: string } {
   if (accounts.length === 0) {
@@ -303,14 +320,8 @@ export function resolveDefaultAccountsForCfdi(
         findMovementByPrefixes(nonTaxMovements, ['401-', '402-', '403-']) ??
         resolveFiscalAccount(accounts, 'INGRESOS_TASA_16').code;
       const counterCode =
-        findMovementByPrefixes(
-          nonTaxMovements,
-          esPue ? ['102-', '101-'] : ['105-']
-        ) ??
-        resolveFiscalAccount(
-          accounts,
-          esPue ? 'BANCO_PRINCIPAL' : 'CLIENTES_NACIONALES'
-        ).code;
+        findMovementByPrefixes(nonTaxMovements, esPue ? ['102-', '101-'] : ['105-']) ??
+        resolveFiscalAccount(accounts, esPue ? 'BANCO_PRINCIPAL' : 'CLIENTES_NACIONALES').code;
       return { operationAccountCode: opCode, counterAccountCode: counterCode };
     }
 
@@ -318,14 +329,8 @@ export function resolveDefaultAccountsForCfdi(
       findMovementByPrefixes(nonTaxMovements, ['601-', '501-', '15', '115-']) ??
       inferExpenseAccountForCfdi(cfdi, accounts).code;
     const counterCode =
-      findMovementByPrefixes(
-        nonTaxMovements,
-        esPue ? ['102-', '101-'] : ['201-', '205-']
-      ) ??
-      resolveFiscalAccount(
-        accounts,
-        esPue ? 'BANCO_PRINCIPAL' : 'PROVEEDORES_NACIONALES'
-      ).code;
+      findMovementByPrefixes(nonTaxMovements, esPue ? ['102-', '101-'] : ['201-', '205-']) ??
+      resolveFiscalAccount(accounts, esPue ? 'BANCO_PRINCIPAL' : 'PROVEEDORES_NACIONALES').code;
     return { operationAccountCode: opCode, counterAccountCode: counterCode };
   } catch {
     return { operationAccountCode: '', counterAccountCode: '' };

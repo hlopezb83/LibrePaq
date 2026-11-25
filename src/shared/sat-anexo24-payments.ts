@@ -1,5 +1,5 @@
 import { truncXml, type SatSolicitudTipo } from './sat-anexo24-auxiliaries';
-import { resolveValidBankAccountNumber } from './sat-anexo24-helpers';
+import { fmtAnexoAmount, normalizeMetPago, resolveValidBankAccountNumber } from './sat-anexo24-helpers';
 import type { Poliza, PolizaMovement, ThirdPartyRecord } from './types';
 
 export interface Anexo24CfdiMetadata {
@@ -110,10 +110,8 @@ function inferOtherPaymentMethodCode(hint: string, formaPago?: string): string {
   if (/\b(?:CHQ|CHEQUE)\b|^CH-?\d+/i.test(hint)) return '02';
   if (/\b(?:SPEI|TRANSF(?:ERENCIA)?|TRF|TEF|DEP)\b|dep[oó]sito/i.test(hint)) return '03';
   if (/\bTDC\b|tarjeta.*cr[eé]dito/i.test(hint)) return '04';
-  if (/\b(?:TDD|TARJETA)\b/i.test(hint)) return '28';
-  const cleanFp = (formaPago || '').trim();
-  if (/^\d{2}$/.test(cleanFp) && cleanFp !== '00') return cleanFp;
-  return '99';
+  if (/\b(?:TDD|TARJETA)\b/i.test(hint)) return '99';
+  return normalizeMetPago(formaPago);
 }
 
 export function buildBankPaymentNode(
@@ -136,7 +134,7 @@ export function buildBankPaymentNode(
     300
   );
   const rfcAttr = truncXml((mov.beneficiaryRfc?.trim() || thirdPartyRfc).toUpperCase(), 13);
-  const monto = rawAmount.toFixed(2);
+  const monto = fmtAnexoAmount(rawAmount);
   const rawCtaOri = resolveValidBankAccountNumber(mov.accountOri);
   const ctaOri = rawCtaOri ? truncXml(rawCtaOri, 50) : '';
   const rawBancoOri = (mov.bankCodeOri?.trim() || inferSatBankCode(mov.accountName) || '').trim();
@@ -177,7 +175,7 @@ export function buildBankPaymentNode(
   }
 
   const metPago = hasExplicitMethod
-    ? explicitMethod
+    ? normalizeMetPago(explicitMethod)
     : inferOtherPaymentMethodCode(hint, cfdiInfo?.formaPago);
   return `\n    <PLZ:OtrMetodoPago MetPagoPol="${metPago}" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
 }

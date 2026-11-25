@@ -7,6 +7,7 @@
  * (La verificación de sesión se hace aquí con auth.getUser, compatible con las nuevas API keys.)
  */
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { authenticateActiveUser, hasOnlyReadOnlyMemberships } from '../_shared/admin-edge-auth.ts';
 import { extractCsfFields, validateCsfRequest, type CsfFailureCode } from './handler.ts';
 
 const ALLOWED_ORIGINS = new Set([
@@ -55,23 +56,17 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   if (!supabaseUrl || !anonKey) return fail('UNAUTHORIZED');
 
-  const supabase = createClient(supabaseUrl, anonKey);
-  const { data: userData, error: userError } = await supabase.auth.getUser(token);
-  if (userError || !userData?.user) return fail('UNAUTHORIZED');
-
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  const profileClient = serviceRoleKey
-    ? createClient(supabaseUrl, serviceRoleKey)
-    : createClient(supabaseUrl, anonKey, {
-        global: { headers: { Authorization: `Bearer ${token}` } }
-      });
-  const { data: profile } = await profileClient
-    .from('user_profiles')
-    .select('status')
-    .eq('id', userData.user.id)
-    .maybeSingle();
-  if (String(profile?.status || '').trim().toUpperCase() === 'SUSPENDIDO') {
-    return fail('FORBIDDEN', 'Acceso denegado: cuenta suspendida');
+  if (!serviceRoleKey) return fail('FORBIDDEN', 'Configuración incompleta');
+  const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  const auth = await authenticateActiveUser(req, adminClient);
+  if (!auth.ok) return fail(auth.status === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN', auth.error);
+  // Ronda 16 P2-03: bloquea SUPPORT_READONLY y usuarios cuyo único acceso es de solo lectura (CLIENTE_LECTURA).
+  if (auth.platformRole === 'SUPPORT_READONLY') {
+    return fail('FORBIDDEN', 'Acceso denegado: soporte de solo lectura no tiene permisos de operación');
+  }
+  if (auth.platformRole !== 'SUPERADMIN' && (await hasOnlyReadOnlyMemberships(adminClient, auth.user.id, auth.user.email))) {
+    return fail('FORBIDDEN', 'Acceso denegado: tu rol es de solo lectura');
   }
 
   // 2. Validación de entrada.

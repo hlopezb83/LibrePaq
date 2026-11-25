@@ -5,15 +5,19 @@ import { Button, FormField, IconButton, InlineConfirm, Input, ModalShell, Select
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
-import {
-  deleteCustomInpcEntry,
-  listCustomInpcEntries,
-  upsertCustomInpcEntry
-} from '../../lib/supabase/supabase-custom-inpc';
+import { apiClient, invalidateAccountingQueries, type AccountingQueryScope } from '../../lib/api-client';
 import {
   OFFICIAL_DOF_EXCHANGE_RATES,
   OFFICIAL_INPC_TABLE
 } from '../../shared/sat-inpc-catalog';
+
+/** Cachés que dependen del INPC manual (depreciación fiscal, papel de trabajo y declaración anual). */
+export const INPC_DEPENDENT_SCOPES: ReadonlyArray<AccountingQueryScope> = [
+  'custom-inpc',
+  'fixed-assets',
+  'fiscal-workpaper',
+  'annual-tax'
+];
 
 const INPC_TABS: ReadonlyArray<TabBarItem<'INPC' | 'DOF'>> = [
   { id: 'INPC', label: 'INPC Oficial INEGI (2015 - 2026+)', icon: <Calendar className="w-3.5 h-3.5" aria-hidden="true" /> },
@@ -51,7 +55,7 @@ export function InpcCatalogModal({
 
   const { data: customEntries = [] } = useQuery({
     queryKey: ['custom-inpc', companyId],
-    queryFn: () => listCustomInpcEntries(companyId),
+    queryFn: () => apiClient.listCustomInpcEntries(companyId),
     enabled: Boolean(isOpen && companyId)
   });
 
@@ -61,15 +65,18 @@ export function InpcCatalogModal({
     return m;
   }, [customEntries]);
 
+  const invalidateInpcDependents = () =>
+    invalidateAccountingQueries(queryClient, INPC_DEPENDENT_SCOPES, companyId);
+
   const saveInpcMut = useMutation({
-    mutationFn: () => upsertCustomInpcEntry({
+    mutationFn: () => apiClient.upsertCustomInpcEntry({
       companyId,
       year: editYear,
       month: editMonth,
       inpcValue: Number.parseFloat(editValue)
     }),
     onSuccess: (saved) => {
-      void queryClient.invalidateQueries({ queryKey: ['custom-inpc', companyId] });
+      invalidateInpcDependents();
       setEditValue('');
       toast.success(`INPC ${MONTHS[saved.month - 1]} ${saved.year} guardado (${saved.inpcValue.toFixed(3)}).`);
     },
@@ -77,10 +84,10 @@ export function InpcCatalogModal({
   });
 
   const deleteInpcMut = useMutation({
-    mutationFn: ({ year, month }: { year: number; month: number }) => deleteCustomInpcEntry(companyId, year, month),
+    mutationFn: ({ year, month }: { year: number; month: number }) => apiClient.deleteCustomInpcEntry(companyId, year, month),
     onSuccess: () => {
       setConfirmDeleteInpc(null);
-      void queryClient.invalidateQueries({ queryKey: ['custom-inpc', companyId] });
+      invalidateInpcDependents();
       toast.info('INPC manual eliminado; se restaura valor oficial.');
     },
     onError: (err: Error) => toast.error(err.message)

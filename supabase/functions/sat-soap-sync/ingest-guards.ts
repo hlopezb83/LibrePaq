@@ -1,0 +1,115 @@
+import type { SupabaseClient } from './sat-client.ts';
+
+/**
+ * Guardas de ingesta SAT (Ronda 16 / P0-03).
+ * La ingesta corre con service_role (omite RLS y triggers de cliente), por lo que debe
+ * respetar explícitamente candados de periodo y cupo mensual de CFDIs del despacho.
+ */
+
+export interface IngestCandidate {
+  fecha?: string | null;
+}
+
+export interface IngestGuardResult<T> {
+  allowed: T[];
+  skippedLocked: number;
+  skippedQuota: number;
+}
+
+const CDMX_UTC_OFFSET = '-06:00';
+
+/** Mes efectivo (ejercicio, periodo) tomando la fecha del CFDI tal como la emite el SAT (hora local CDMX). */
+export function effectivePeriodFromFecha(fecha?: string | null): { ejercicio: number; periodo: number } | null {
+  const m = String(fecha || '').match(/^(\d{4})-(\d{2})/);
+  if (!m) return null;
+  const ejercicio = Number(m[1]);
+  const periodo = Number(m[2]);
+  if (!Number.isFinite(ejercicio) || periodo < 1 || periodo > 12) return null;
+  return { ejercicio, periodo };
+}
+
+export function cdmxMonthStartIso(now: Date = new Date()): string {
+  const ym = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Mexico_City',
+    year: 'numeric',
+    month: '2-digit'
+  }).format(now);
+  const [year, month] = ym.split('-');
+  return `${year}-${month}-01T00:00:00${CDMX_UTC_OFFSET}`;
+}
+
+async function loadLockedPeriods(supabase: SupabaseClient, companyId: string): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from('period_locks')
+    .select('ejercicio, periodo')
+    .eq('company_id', companyId)
+    .eq('is_locked', true);
+  if (error) throw new Error(`No se pudo verificar los candados de periodo: ${error.message}`);
+  const locked = new Set<string>();
+  for (const row of (data || []) as Array<{ ejercicio: number; periodo: number }>) {
+    locked.add(`${Number(row.ejercicio)}-${Number(row.periodo)}`);
+  }
+  return locked;
+}
+
+async function resolveRemainingQuota(supabase: SupabaseClient, companyId: string): Promise<number | null> {
+  const { data: company } = await supabase
+    .from('companies')
+    .select('organization_id')
+    .eq('id', companyId)
+    .maybeSingle();
+  const orgId = String(company?.organization_id || '').trim();
+  if (!orgId) return null;
+
+  const { data: quota } = await supabase
+    .from('workspace_quotas')
+    .select('max_cfdis_per_month')
+    .eq('workspace_id', orgId)
+    .maybeSingle();
+  const max = Number(quota?.max_cfdis_per_month);
+  if (!quota || !Number.isFinite(max) || max < 0) return null;
+
+  const { data: orgCompanies } = await supabase.from('companies').select('id').eq('organization_id', orgId);
+  const companyIds = ((orgCompanies || []) as Array<{ id: string }>).map((c) => c.id);
+  if (!companyIds.includes(companyId)) companyIds.push(companyId);
+
+  const { count, error } = await supabase
+    .from('cfdi_documents')
+    .select('id', { count: 'exact', head: true })
+    .in('company_id', companyIds)
+    .gte('created_at', cdmxMonthStartIso());
+  if (error) throw new Error(`No se pudo verificar el cupo mensual de CFDIs: ${error.message}`);
+  return Math.max(0, Math.trunc(max) - (count ?? 0));
+}
+
+/** Descarta CFDIs en periodos cerrados y trunca al cupo mensual restante del workspace. */
+export async function applyIngestGuards<T extends IngestCandidate>(
+  supabase: SupabaseClient,
+  companyId: string,
+  candidates: T[]
+): Promise<IngestGuardResult<T>> {
+  if (candidates.length === 0) return { allowed: [], skippedLocked: 0, skippedQuota: 0 };
+
+  const locked = await loadLockedPeriods(supabase, companyId);
+  const unlocked: T[] = [];
+  let skippedLocked = 0;
+  for (const item of candidates) {
+    const period = effectivePeriodFromFecha(item.fecha);
+    if (period && locked.has(`${period.ejercicio}-${period.periodo}`)) {
+      skippedLocked += 1;
+      continue;
+    }
+    unlocked.push(item);
+  }
+  if (unlocked.length === 0) return { allowed: [], skippedLocked, skippedQuota: 0 };
+
+  const remaining = await resolveRemainingQuota(supabase, companyId);
+  if (remaining === null || unlocked.length <= remaining) {
+    return { allowed: unlocked, skippedLocked, skippedQuota: 0 };
+  }
+  return {
+    allowed: unlocked.slice(0, remaining),
+    skippedLocked,
+    skippedQuota: unlocked.length - remaining
+  };
+}

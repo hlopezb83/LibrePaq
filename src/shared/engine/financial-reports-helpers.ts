@@ -19,10 +19,11 @@ export type PnlBucket =
   | 'ISR';
 
 export function getCodePrefixNumber(acc: Pick<Account, 'code' | 'satGroupCode'>): number {
-  const codeMatch = (acc.code || '').trim().match(/^(\d{3})/);
-  if (codeMatch?.[1]) return Number(codeMatch[1]);
+  // Ronda 16 (P1-06): el grupo SAT manda sobre el prefijo del código (catálogos personalizados).
   const satMatch = (acc.satGroupCode || '').trim().match(/^(\d{3})/);
-  return satMatch?.[1] ? Number(satMatch[1]) : 0;
+  if (satMatch?.[1]) return Number(satMatch[1]);
+  const codeMatch = (acc.code || '').trim().match(/^(\d{3})/);
+  return codeMatch?.[1] ? Number(codeMatch[1]) : 0;
 }
 
 /**

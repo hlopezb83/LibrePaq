@@ -9,6 +9,7 @@ import {
   escapeXmlAttr
 } from './crypto-helpers.ts';
 import { parseCfdiFull, type ParsedCfdiFull } from './cfdi-full-parser.ts';
+import { applyIngestGuards } from './ingest-guards.ts';
 import {
   getSatAuthToken,
   jsonResponse,
@@ -50,18 +51,39 @@ export async function handleStoreFiel(
     );
   }
 
+  // P0-02: el RFC autoritativo es el de la empresa en BD, nunca el enviado por el cliente.
+  const { data: companyRow } = await supabase
+    .from('companies')
+    .select('rfc')
+    .eq('id', payload.companyId)
+    .maybeSingle();
+  const companyRfc = String(companyRow?.rfc || '').trim().toUpperCase();
+  if (!companyRfc) {
+    return jsonResponse({ ok: false, error: 'No se encontró el RFC de la empresa para validar la e.firma.' }, 400, headers);
+  }
+
   let fielData;
   try {
     fielData = parseAndDecryptFiel({
       cerBase64,
       keyBase64,
       passphrase: payload.passphrase,
-      fallbackRfc: payload.companyRfc,
       fallbackName: payload.companyName
     });
   } catch (fielErr: unknown) {
     const msg = fielErr instanceof Error ? fielErr.message : String(fielErr);
     return jsonResponse({ ok: false, error: msg }, 400, headers);
+  }
+
+  if (String(fielData.rfcTitular || '').trim().toUpperCase() !== companyRfc) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: `El RFC de la e.firma (${fielData.rfcTitular}) no coincide con el RFC de la empresa (${companyRfc}).`
+      },
+      400,
+      headers
+    );
   }
 
   const storedPrivateKeyPem = await encryptPrivateKeyIfConfigured(fielData.privateKeyPem);
@@ -318,6 +340,13 @@ export async function handleSolicitaDescarga(
   } = payload;
 
   const creds = await resolveCompanyFielCredentials(supabase, companyId, companyRfc);
+  if (creds.rfcMismatch) {
+    return jsonResponse(
+      { ok: false, error: 'La e.firma almacenada no corresponde al RFC de la empresa. Vuelve a registrar la e.firma correcta.' },
+      400,
+      headers
+    );
+  }
   companyRfc = creds.companyRfc;
   if (!companyRfc) {
     return jsonResponse({ ok: false, error: 'companyRfc es requerido para la solicitud al SAT' }, 400, headers);
@@ -433,6 +462,8 @@ interface IngestPackageResult {
   hadInsertErrors: boolean;
   truncatedAtLimit: boolean;
   downloadedZip: boolean;
+  skippedLocked?: number;
+  skippedQuota?: number;
 }
 
 const MAX_XML_FILES_PER_PACKAGE = 2500;
@@ -572,10 +603,13 @@ async function ingestSatPackage(params: {
     });
   }
 
+  // P0-03: service_role omite RLS/triggers → validar candados de periodo y cupo mensual.
+  const guarded = await applyIngestGuards(supabase, companyId, toInsert as Array<Record<string, unknown> & { fecha?: string }>);
+
   let totalIngested = 0;
   let hadInsertErrors = false;
-  for (let i = 0; i < toInsert.length; i += 50) {
-    const batch = toInsert.slice(i, i + 50);
+  for (let i = 0; i < guarded.allowed.length; i += 50) {
+    const batch = guarded.allowed.slice(i, i + 50);
     const { error: insErr } = await supabase
       .from('cfdi_documents')
       .upsert(batch, { onConflict: 'company_id,uuid', ignoreDuplicates: true });
@@ -591,7 +625,9 @@ async function ingestSatPackage(params: {
     totalParsed: parsedList.length,
     hadInsertErrors,
     truncatedAtLimit,
-    downloadedZip
+    downloadedZip,
+    skippedLocked: guarded.skippedLocked,
+    skippedQuota: guarded.skippedQuota
   };
 }
 
@@ -600,11 +636,19 @@ export async function handleVerificaDescarga(
   payload: SatRequestPayload,
   headers: Record<string, string>
 ): Promise<Response> {
-  const { cerBase64, privateKeyPem, companyRfc } = await resolveCompanyFielCredentials(
+  const { cerBase64, privateKeyPem, companyRfc, rfcMismatch } = await resolveCompanyFielCredentials(
     supabase,
     payload.companyId,
     payload.companyRfc || ''
   );
+
+  if (rfcMismatch) {
+    return jsonResponse(
+      { ok: false, error: 'La e.firma almacenada no corresponde al RFC de la empresa. Vuelve a registrar la e.firma correcta.' },
+      400,
+      headers
+    );
+  }
 
   if (!privateKeyPem || !cerBase64) {
     return jsonResponse({ ok: false, error: 'Credenciales e.firma no encontradas para verificar.' }, 400, headers);
@@ -696,6 +740,8 @@ export async function handleVerificaDescarga(
           if (idsPaquetes.length === 0) idsPaquetes.push(`${reqItem.id_solicitud_sat}_01`);
 
           let skippedDuplicatesTotal = 0;
+          let skippedLockedTotal = 0;
+          let skippedQuotaTotal = 0;
           let totalParsedAll = 0;
           let downloadedAnyNonEmptyZip = false;
           for (const idPaq of idsPaquetes) {
@@ -715,6 +761,8 @@ export async function handleVerificaDescarga(
               if (pkgRes.downloadedZip) downloadedAnyNonEmptyZip = true;
               if (pkgRes.hadInsertErrors) hadAnyPackageError = true;
               if (pkgRes.truncatedAtLimit) truncatedAtLimitAny = true;
+              skippedLockedTotal += pkgRes.skippedLocked ?? 0;
+              skippedQuotaTotal += pkgRes.skippedQuota ?? 0;
             } catch (paqErr) {
               hadAnyPackageError = true;
               console.warn('[Error descargando paquete SAT]', idPaq, paqErr);
@@ -730,6 +778,9 @@ export async function handleVerificaDescarga(
           } else if (truncatedAtLimitAny) {
             nuevoEstado = 'PARCIAL';
             nuevoMensaje = `SAT 5000: Descarga parcial (${totalIngested} nuevos, ${skippedDuplicatesTotal} existentes): el paquete superó el límite de ${MAX_XML_FILES_PER_PACKAGE} XML o 80 MB. Divide el periodo en rangos más cortos para descargar los comprobantes faltantes.`;
+          } else if (skippedLockedTotal > 0 || skippedQuotaTotal > 0) {
+            nuevoEstado = 'PARCIAL';
+            nuevoMensaje = `SAT 5000: Descarga parcial (${totalIngested} nuevos). ${skippedLockedTotal} comprobantes omitidos por pertenecer a periodos cerrados y ${skippedQuotaTotal} por exceder el cupo mensual de CFDIs del plan. Reabre el periodo o amplía el cupo y vuelve a solicitar el rango.`;
           } else if (totalIngested > 0) {
             nuevoEstado = 'TERMINADA';
             nuevoMensaje = `SAT 5000: ${totalIngested} comprobantes descargados e integrados exitosamente a la Bóveda ADD.`;

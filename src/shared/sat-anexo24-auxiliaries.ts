@@ -1,9 +1,5 @@
 import { escapeXmlAttr } from './cfdi-xml';
-import {
-  createUniqueSatPolizaIdResolver,
-  isGastoSinCfdiComprobante,
-  resolveForeignTaxId
-} from './sat-anexo24-helpers';
+import { createUniqueSatPolizaIdResolver, fmtAnexoAmount } from './sat-anexo24-helpers';
 import type { AccountWithBalance, Company, Poliza, ThirdPartyRecord } from './types';
 
 export type SatSolicitudTipo = 'AF' | 'FC' | 'DE' | 'CO';
@@ -35,10 +31,11 @@ export function isLevel1StructuralRubro(acc: Pick<AccountWithBalance, 'isAffecta
   if (acc.isAffectable) return false;
   const code = (acc.code || '').trim();
   const satCode = (acc.satGroupCode || '').trim();
+  // Rubros estructurales 100..900 (incl. 700/800/900) no son CodAgrup válidos en CT.xml ni filas de BN.xml.
   return (
-    /^[1-6]00-00-000$/.test(code) ||
-    /^[1-6]00$/.test(satCode) ||
-    (acc.level === 1 && /^[1-6]00/.test(code))
+    /^[1-9]00-00-000$/.test(code) ||
+    /^[1-9]00$/.test(satCode) ||
+    (acc.level === 1 && /^[1-9]00/.test(code))
   );
 }
 
@@ -149,113 +146,6 @@ export function computeCatalogoRetainedTree(
   });
 }
 
-const UUID_V4_LIKE_REGEX = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i;
-const RFC_EXTRACT_REGEX = /[A-Z&Ñ]{3,4}\d{6}[A-Z0-9]{3}/i;
-
-/**
- * Generador XSD v1.3 para Auxiliar de Folios de Comprobantes (XF.xml):
- * AuxiliarFolios_1_3.xsd
- */
-export function buildAuxiliarFoliosXml(
-  company: Company,
-  year: number,
-  period: number,
-  polizas: readonly Poliza[],
-  options?: Anexo24AuxOptions
-): { filename: string; type: string; xml: string } {
-  const mes = Math.max(1, Math.min(12, period));
-  const mesStr = String(mes).padStart(2, '0');
-  const cleanRfc = (company.rfc || '').trim().toUpperCase();
-  const safeRfc = truncXml(cleanRfc, 13);
-  const solicitudAttrs = buildAnexo24SolicitudAttrs(options);
-  assertSolicitudAttrsIfStrict(solicitudAttrs, options?.strictSolicitud);
-  const { tipoSolicitud, reqSolicitudAttr } = solicitudAttrs;
-
-  const detNodes: string[] = [];
-  const resolvePolId = createUniqueSatPolizaIdResolver();
-  for (const p of polizas) {
-    const polId = resolvePolId(p);
-    const fecha = p.fecha ? p.fecha.slice(0, 10) : `${year}-${mesStr}-01`;
-    const compNodes: string[] = [];
-    const seenUuids = new Set<string>();
-
-    const appendCfdiNode = (
-      rawUuidInput: string, fallbackAmount: number, movConcepto?: string | null,
-      movRfc?: string | null, movMoneda?: string | null, movTipoCambio?: number | null,
-      movCfdiTotal?: number | null, movBeneficiaryName?: string | null
-    ) => {
-      const rawUuid = rawUuidInput.trim();
-      const upperUuid = rawUuid.toUpperCase();
-      if (!upperUuid || seenUuids.has(upperUuid)) return;
-      seenUuids.add(upperUuid);
-
-      const cfdiInfo = options?.cfdiLookup?.get(upperUuid);
-      const extractedRfc = movConcepto?.match(RFC_EXTRACT_REGEX)?.[0] || p.concepto?.match(RFC_EXTRACT_REGEX)?.[0];
-      const rawRfc = (cfdiInfo?.rfcContraparte || movRfc || options?.counterpartRfc || extractedRfc || 'XAXX010101000').toUpperCase();
-      const thirdPartyRfc = rawRfc === company.rfc.toUpperCase() ? 'XAXX010101000' : truncXml(rawRfc, 13);
-      const monedaRaw = (cfdiInfo?.moneda || movMoneda || 'MXN').toUpperCase();
-      const tcVal = cfdiInfo?.tipoCambio || movTipoCambio || 1;
-      const fxAttrs = monedaRaw !== 'MXN' && monedaRaw !== 'XXX'
-        ? ` Moneda="${truncXml(monedaRaw, 3)}" TipCamb="${tcVal.toFixed(4)}"`
-        : '';
-      const montoReal = cfdiInfo?.total && cfdiInfo.total > 0
-        ? cfdiInfo.total
-        : movCfdiTotal && movCfdiTotal > 0 ? movCfdiTotal : fallbackAmount;
-      const monto = (Number.isFinite(montoReal) ? montoReal : 0).toFixed(2);
-
-      if (UUID_V4_LIKE_REGEX.test(upperUuid)) {
-        const realFormaPago = (cfdiInfo?.formaPago || '').trim();
-        const metPagoAttr = realFormaPago ? ` MetPagoAux="${truncXml(realFormaPago, 2)}"` : '';
-        compNodes.push(
-          `    <RepAux:ComprNal UUID_CFDI="${truncXml(upperUuid, 36)}" MontoTotal="${monto}" RFC="${thirdPartyRfc}"${metPagoAttr}${fxAttrs}/>`
-        );
-      } else if (!isGastoSinCfdiComprobante(upperUuid, rawRfc)) {
-        const taxId = resolveForeignTaxId({
-          rawRfc, thirdPartyRfc, cfdiIdFiscal: cfdiInfo?.idFiscal,
-          cfdiEmisorNombre: cfdiInfo?.emisorNombre, movBeneficiaryName, movRfc,
-          polizaConcepto: p.concepto, thirdParties: options?.thirdParties
-        });
-        compNodes.push(
-          `    <RepAux:ComprExt NumFactExt="${truncXml(rawUuid, 36)}" TaxID="${truncXml(taxId, 30)}" MontoTotal="${monto}"${fxAttrs}/>`
-        );
-      }
-    };
-
-    const movements = p.movements || [];
-    for (const m of movements) {
-      const rawUuid = (m.cfdiUuid || p.cfdiUuid || '').trim();
-      if (!rawUuid) continue;
-      appendCfdiNode(
-        rawUuid, m.cargo > 0 ? m.cargo : m.abono, m.concepto, m.rfcContraparte,
-        m.cfdiMoneda, m.cfdiTipoCambio, m.cfdiTotal, m.beneficiaryName
-      );
-    }
-
-    const extraHeaderUuids = [...(p.cfdiUuids || []), ...(p.cfdiUuid ? [p.cfdiUuid] : [])];
-    for (const rawHeaderUuid of extraHeaderUuids) {
-      if (!rawHeaderUuid) continue;
-      appendCfdiNode(rawHeaderUuid, p.totalCargos || p.totalAbonos || 0);
-    }
-
-    if (compNodes.length > 0) {
-      detNodes.push(
-        `  <RepAux:DetAuxFol NumUnIdenPol="${polId}" Fecha="${fecha}">\n${compNodes.join('\n')}\n  </RepAux:DetAuxFol>`
-      );
-    }
-  }
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<RepAux:RepAuxFol xmlns:RepAux="http://www.sat.gob.mx/esquemas/ContabilidadE/1_3/AuxiliarFolios" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sat.gob.mx/esquemas/ContabilidadE/1_3/AuxiliarFolios http://www.sat.gob.mx/esquemas/ContabilidadE/1_3/AuxiliarFolios/AuxiliarFolios_1_3.xsd" Version="1.3" RFC="${safeRfc}" Mes="${mesStr}" Anio="${year}" TipoSolicitud="${tipoSolicitud}"${reqSolicitudAttr}>
-${detNodes.join('\n')}
-</RepAux:RepAuxFol>`;
-
-  return {
-    filename: `${cleanRfc}${year}${mesStr}XF.xml`,
-    type: 'Auxiliar de Folios Anexo 24 (1.3)',
-    xml
-  };
-}
-
 /**
  * Generador XSD v1.3 para Auxiliar de Cuentas y Subcuentas (XC.xml):
  * AuxiliarCtas_1_3.xsd
@@ -293,8 +183,8 @@ export function buildAuxiliarCuentasXml(
         fecha,
         polId,
         concepto: truncXml(m.concepto || p.concepto || 'Movimiento contable', 300),
-        debe: (Number.isFinite(m.cargo) ? m.cargo : 0).toFixed(2),
-        haber: (Number.isFinite(m.abono) ? m.abono : 0).toFixed(2)
+        debe: fmtAnexoAmount(m.cargo),
+        haber: fmtAnexoAmount(m.abono)
       });
       movsByAccount.set(code, list);
     }
@@ -305,8 +195,8 @@ export function buildAuxiliarCuentasXml(
     .map((acc) => {
       const numCta = truncXml(acc.code, 100);
       const desCta = truncXml(acc.name, 200);
-      const saldoIni = (Number.isFinite(acc.initialBalanceComputed) ? acc.initialBalanceComputed : 0).toFixed(2);
-      const saldoFin = (Number.isFinite(acc.finalBalance) ? acc.finalBalance : 0).toFixed(2);
+      const saldoIni = fmtAnexoAmount(acc.initialBalanceComputed);
+      const saldoFin = fmtAnexoAmount(acc.finalBalance);
       const detalles = [...(movsByAccount.get(acc.code) ?? [])]
         .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.polId.localeCompare(b.polId))
         .map(

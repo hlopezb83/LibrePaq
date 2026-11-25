@@ -15,15 +15,14 @@ import { parseCalendarDate } from '../../shared/date-utils';
 import { isCfdiBelongingToCompany } from '../../shared/xml-utils';
 import type { CfdiDocument, Company, Poliza } from '../../shared/types';
 export { batchGenerateAutoPolizasFromCfdiIds, batchUploadCfdiXmlStrings } from './cfdi-batch.repo';
-import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
 import { getCompanyById } from './companies.repo';
 import { getAccounts } from './accounts.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 import { getPolizaById, insertMovementStmt, insertPolizaStmt, maxFolioQuery } from './polizas.repo';
 import { listAccountingRulesRepo } from './accounting-rules.repo';
 import {
+  assertLocalCfdi69BAllowed,
   deleteCfdiRecordHelper,
-  getLocalSat69BSituacion,
   mapCfdiRowWithExtras,
   resolveLocalThirdPartyForCfdi,
   stripUndefinedAutoPolizaOverrides,
@@ -197,24 +196,10 @@ export function generateAutoPolizaFromCfdiId(
   const accById = new Map(accounts.map((a) => [a.id, a]));
 
   // Fase 3: Consultar Padrón Fiscal por RFC (con desambiguación para XEXX010101000), Art. 69-B y reglas
-  const counterpartyRfc = (
-    cfdi.direction === 'RECIBIDO' ? cfdi.emisorRfc : cfdi.receptorRfc
-  )
-    .trim()
-    .toUpperCase();
   const thirdParty = resolveLocalThirdPartyForCfdi(company.id, cfdi);
   const effectiveThirdParty = overrides?.thirdParty ?? thirdParty;
-  if (!overrides?.allowEfos69B) {
-    const overrideTp69B = (effectiveThirdParty as { estatus69B?: string } | null | undefined)?.estatus69B;
-    const efos = checkCfdi69BBlock(
-      cfdi,
-      overrideTp69B ?? thirdParty?.estatus69B,
-      getLocalSat69BSituacion(counterpartyRfc)
-    );
-    if (efos.isBlocked) {
-      throw new Error(efos.reason);
-    }
-  }
+  // 69-B: DEFINITIVO siempre bloquea; PRESUNTO solo con allowEfos69B; EMITIDO nunca.
+  assertLocalCfdi69BAllowed(cfdi, thirdParty, overrides);
   const rules = overrides?.rules ?? listAccountingRulesRepo(company.id);
 
   let derivedRelated: Partial<AutoPolizaOverrides> = {};

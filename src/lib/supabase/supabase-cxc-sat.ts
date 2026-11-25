@@ -15,10 +15,14 @@ interface SatVerifyEdgeItemResult {
   polizaId: string | null;
   cancelledWithPoliza: boolean;
   updated: boolean;
+  /** El mes efectivo del CFDI está cerrado: el servidor consultó al SAT pero NO mutó `status_sat`. */
+  periodLocked?: boolean;
   error?: string;
 }
 
 export interface SatBatchVerifyResultWithErrors extends SatBatchVerifyResult {
+  /** CFDIs en periodo bloqueado cuyo `status_sat` no se modificó. */
+  periodLockedCount?: number;
   failedCount: number;
   errors: Array<{ cfdiId: string; uuid: string; error: string }>;
 }
@@ -105,6 +109,28 @@ export async function checkRfcsAgainstCloud69B(
   return { checkedCount: normalized.length, matches: allMatches };
 }
 
+/** Rango de resolución 69-B: SENTENCIA_FAVORABLE > DEFINITIVO > DESVIRTUADO > PRESUNTO. */
+function rank69BRecord(situacion: unknown): number {
+  const s = String(situacion ?? '').toUpperCase();
+  if (s.includes('SENTENCIA') || s.includes('FAVORABLE')) return 4;
+  if (s.includes('DEFINITIV')) return 3;
+  if (s.includes('DESVIRTUAD')) return 2;
+  if (s.includes('PRESUNT')) return 1;
+  return 0;
+}
+
+/** Deduplica por RFC conservando la resolución más conclusiva (un estatus viejo no pisa uno conclusivo). */
+export function dedupe69BRecordsByPrecedence(records: Sat69BRecord[]): Sat69BRecord[] {
+  const best = new Map<string, Sat69BRecord>();
+  for (const r of records) {
+    const key = String(r.rfc || '').trim().toUpperCase();
+    if (!key) continue;
+    const prev = best.get(key);
+    if (!prev || rank69BRecord(r.situacion) >= rank69BRecord(prev.situacion)) best.set(key, r);
+  }
+  return Array.from(best.values());
+}
+
 /** Sube el padrón completo 69-B en lotes de ~1,000 RFCs a `public.sat_efos_69b`. */
 export async function upsert69BBatchToCloud(
   records: Sat69BRecord[],
@@ -113,8 +139,9 @@ export async function upsert69BBatchToCloud(
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase Cloud no está configurado en este entorno.');
   }
-  const batches = chunkArray(records, 1000);
+  const batches = chunkArray(dedupe69BRecordsByPrecedence(records), 1000);
   let upsertedCount = 0;
+  const uniqueTotal = batches.reduce((acc, b) => acc + b.length, 0);
 
   for (let i = 0; i < batches.length; i++) {
     const chunk = batches[i]!;
@@ -136,7 +163,7 @@ export async function upsert69BBatchToCloud(
     if (error) throw new Error(await extractEdgeErrorMessage(error));
     if (data && !data.ok) throw new Error(data.error || 'Error guardando padrón 69-B en la nube');
     upsertedCount += data?.upsertedCount ?? chunk.length;
-    opts?.onProgress?.(Math.min((i + 1) * 1000, records.length), records.length);
+    opts?.onProgress?.(Math.min((i + 1) * 1000, uniqueTotal), uniqueTotal);
   }
 
   return { upsertedCount };
@@ -165,19 +192,14 @@ export const supabaseCxcSat = {
 
     const cfdiRows: Array<{
       id: string;
-      uuid: string;
-      emisor_rfc: string;
-      receptor_rfc: string;
-      total: number;
       poliza_id: string | null;
-      tipo_comprobante?: string | null;
       status_sat?: string | null;
     }> = [];
 
     for (const idChunk of chunkArray(uniqueIds, 100)) {
       const { data, error } = await supabase
         .from('cfdi_documents')
-        .select('id, uuid, emisor_rfc, receptor_rfc, total, poliza_id, tipo_comprobante, status_sat')
+        .select('id, poliza_id, status_sat')
         .eq('company_id', companyId)
         .in('id', idChunk);
       if (error) throw new Error(error.message);
@@ -193,15 +215,11 @@ export const supabaseCxcSat = {
     const allItems: SatBatchVerifyResultWithErrors['items'] = [];
     const errors: Array<{ cfdiId: string; uuid: string; error: string }> = [];
     let updatedCount = 0;
+    let periodLockedCount = 0;
 
     for (const batchRows of chunkArray(cfdiRows, 50)) {
-      const itemsPayload = batchRows.map((r) => ({
-        cfdiId: r.id,
-        uuid: r.uuid,
-        emisorRfc: r.emisor_rfc,
-        receptorRfc: r.receptor_rfc,
-        total: String(r.tipo_comprobante || '').toUpperCase() === 'P' ? 0 : Number(r.total || 0)
-      }));
+      // El servidor ignora cualquier dato fiscal del cliente: lee uuid/RFCs/Total (xml_raw) de cfdi_documents.
+      const itemsPayload = batchRows.map((r) => ({ cfdiId: r.id }));
 
       const { data: edgeData, error: edgeError } =
         await supabase.functions.invoke<SatVerifyEdgeResponse>('sat-status-verify', {
@@ -243,6 +261,7 @@ export const supabaseCxcSat = {
         const cancelledWithPoliza =
           Boolean(res.cancelledWithPoliza) || (statusSat === 'CANCELADO' && hadPoliza);
         if (res.updated) updatedCount += 1;
+        if (res.periodLocked) periodLockedCount += 1;
         allItems.push({
           cfdiId: res.cfdiId,
           uuid: res.uuid,
@@ -258,6 +277,7 @@ export const supabaseCxcSat = {
       checkedCount: allItems.length,
       updatedCount,
       cancelledWithPolizaCount: allItems.filter((item) => item.cancelledWithPoliza).length,
+      periodLockedCount,
       failedCount: errors.length,
       errors,
       items: allItems

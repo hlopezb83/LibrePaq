@@ -72,10 +72,10 @@ export function resolveDrPaymentInfo(
           ? invTc
           : pTc;
     paidMxn = dr.impPagado * rate;
-  } else if (singleRelatedDoc && paymentDoc.total > 0 && pCurrency === 'MXN') {
-    paidMxn = paymentDoc.total;
   } else if (dr.equivalenciaDr && dr.equivalenciaDr > 0) {
     paidMxn = (dr.impPagado / dr.equivalenciaDr) * pTc;
+  } else if (singleRelatedDoc && paymentDoc.total > 0 && pCurrency === 'MXN') {
+    paidMxn = paymentDoc.total;
   } else {
     paidMxn = dr.impPagado * invTc;
   }

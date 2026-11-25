@@ -11,6 +11,7 @@ import type { Poliza, PolizaType } from '../../shared/types';
 import { getAccounts } from './accounts.repo';
 import { ensureBankN1MatchesTable } from './bank-n1.repo';
 import { assertPeriodOpen } from './period-locks.repo';
+import { revertAssetLinksForDeletedPolizaTx } from './polizas-asset-links.repo';
 import {
   collectPolizaCfdiUuidsRepo,
   getPolizaById,
@@ -318,7 +319,7 @@ export function updatePolizaTransaction(
   return true;
 }
 
-export function deletePolizaTransaction(polizaId: string): boolean {
+export function deletePolizaTransaction(polizaId: string, opts: { skipAssetRevert?: boolean } = {}): boolean {
   const existing = db.query('SELECT * FROM polizas WHERE id = ?').get(polizaId) as PolizaDbRow | null;
   if (!existing) return false;
 
@@ -336,6 +337,9 @@ export function deletePolizaTransaction(polizaId: string): boolean {
       linkedDocs.map((d) => d.uuid)
     );
     clearBankMatchesForPolizaTx(polizaId);
+    if (!opts.skipAssetRevert) {
+      revertAssetLinksForDeletedPolizaTx(polizaId, existing.company_id, existing.concepto, existing.origin);
+    }
     const res = db.prepare('DELETE FROM polizas WHERE id = ?').run(polizaId);
     return res.changes > 0;
   });

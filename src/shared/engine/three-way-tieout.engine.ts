@@ -6,22 +6,23 @@ import type {
   Poliza
 } from '../types';
 import { fromCents, sumCents, toCents } from './invariants-and-math';
+import { computeContabilidadPillar, sumDiotDevolucionesCents } from './three-way-tieout-libros';
+import { detectCfdiPeriodMismatch, type CfdiPeriodMismatch } from './three-way-tieout-period';
 import {
   computeSatAddPillar,
   detectCancelledCfdisWithLivePoliza,
   detectManualIvaCauses,
-  isIvaAccount,
-  isMonthlyIvaProvisionPoliza,
   type CancelledCfdiWithLivePoliza
 } from './three-way-tieout.helpers';
 
-export type { CancelledCfdiWithLivePoliza };
+export type { CancelledCfdiWithLivePoliza, CfdiPeriodMismatch };
 export type TieoutTrafficLight = 'VERDE' | 'AMARILLO' | 'ROJO';
 
 export type TieoutCauseCode =
   | 'MANUAL_IVA_SIN_CFDI'
   | 'CFDIS_PENDIENTES'
   | 'CFDIS_CANCELADOS_CON_POLIZA'
+  | 'CFDIS_DESFASE_PERIODO'
   | 'DISCREPANCIA_ADD_LIBROS'
   | 'DISCREPANCIA_DIOT_LIBROS';
 
@@ -79,120 +80,7 @@ export interface ThreeWayTieoutResult {
   };
   causes: TieoutCause[];
   cancelledWithLivePoliza: CancelledCfdiWithLivePoliza[];
-}
-
-const isRevenueCode = (code: string) =>
-  code.startsWith('401') || code.startsWith('402') || code.startsWith('403');
-
-const isExpenseResultCode = (code: string) =>
-  !code.startsWith('601-01-006') &&
-  (code.startsWith('501') ||
-    code.startsWith('502') ||
-    code.startsWith('601') ||
-    code.startsWith('602') ||
-    code.startsWith('603') ||
-    code.startsWith('801-01-002'));
-
-const isFixedAssetCode = (code: string) => /^15[1-7]/.test(code);
-
-const isExpenseOrAssetCode = (code: string) =>
-  isExpenseResultCode(code) || code.startsWith('115') || isFixedAssetCode(code);
-
-function computeContabilidadPillar(params: {
-  trialBalance: readonly AccountWithBalance[];
-  polizas: readonly Poliza[];
-  cfdis: readonly CfdiDocument[];
-  ejercicio: number;
-  periodo: number;
-}) {
-  const { trialBalance, polizas, cfdis, ejercicio, periodo } = params;
-  const affectable = trialBalance.filter((a) => a.isAffectable !== false);
-  let ingCents = 0;
-  let gasCents = 0;
-  let iva208Cents = 0;
-  let iva118Cents = 0;
-  let bancosCargosCents = 0;
-  let bancosAbonosCents = 0;
-
-  for (const acc of affectable) {
-    const code = (acc.code || '').trim();
-    const charges = toCents(acc.periodCharges);
-    const credits = toCents(acc.periodCredits);
-    const ivaKind = isIvaAccount(code, acc.satGroupCode);
-
-    if (isRevenueCode(code)) {
-      ingCents += credits - charges;
-    } else if (isFixedAssetCode(code)) {
-      gasCents += charges;
-    } else if (isExpenseOrAssetCode(code)) {
-      gasCents += charges - credits;
-    } else if (ivaKind === 'IVA_208') {
-      iva208Cents += credits - charges;
-    } else if (ivaKind === 'IVA_118') {
-      iva118Cents += charges - credits;
-    } else if (code.startsWith('102')) {
-      bancosCargosCents += charges;
-      bancosAbonosCents += credits;
-    }
-  }
-
-  const nominaUuids = new Set<string>();
-  const nominaPolizaIds = new Set<string>();
-  for (const doc of cfdis) {
-    if (doc.statusSat === 'CANCELADO' || doc.tipoComprobante !== 'N') continue;
-    const upper = (doc.uuid || '').trim().toUpperCase();
-    if (upper) nominaUuids.add(upper);
-    if (doc.polizaId) nominaPolizaIds.add(doc.polizaId);
-  }
-
-  for (const pol of polizas) {
-    if (pol.ejercicio !== ejercicio || pol.periodo !== periodo) continue;
-
-    if (isMonthlyIvaProvisionPoliza(pol)) {
-      for (const m of pol.movements) {
-        const mCode = (m.accountCode || '').trim();
-        const ivaKind = isIvaAccount(mCode);
-        if (ivaKind === 'IVA_208') iva208Cents -= toCents(m.abono) - toCents(m.cargo);
-        else if (ivaKind === 'IVA_118') iva118Cents -= toCents(m.cargo) - toCents(m.abono);
-        else if (mCode.startsWith('801-01-002')) gasCents -= toCents(m.cargo) - toCents(m.abono);
-      }
-    }
-
-    const origin = String((pol as { origin?: string }).origin || '');
-    if (periodo === 13 && origin === 'CIERRE_ANUAL') {
-      for (const m of pol.movements) {
-        const code = (m.accountCode || '').trim();
-        if (isRevenueCode(code)) ingCents -= toCents(m.abono) - toCents(m.cargo);
-        else if (isExpenseResultCode(code)) gasCents -= toCents(m.cargo) - toCents(m.abono);
-      }
-      continue;
-    }
-
-    const polUuids = [pol.cfdiUuid, ...(pol.cfdiUuids ?? [])]
-      .map((u) => (u || '').trim().toUpperCase())
-      .filter(Boolean);
-    const isPolNomina =
-      nominaPolizaIds.has(pol.id) || polUuids.some((u) => nominaUuids.has(u));
-
-    for (const m of pol.movements) {
-      const movUuid = (m.cfdiUuid || '').trim().toUpperCase();
-      const isMovNomina = movUuid ? nominaUuids.has(movUuid) : isPolNomina;
-      if (!isMovNomina) continue;
-      if (isExpenseResultCode((m.accountCode || '').trim())) {
-        gasCents -= toCents(m.cargo) - toCents(m.abono);
-      }
-    }
-  }
-
-  return {
-    ingCents,
-    gasCents,
-    iva208Cents,
-    iva118Cents,
-    bancosCargosCents,
-    bancosAbonosCents,
-    bancosNetoCents: bancosCargosCents - bancosAbonosCents
-  };
+  periodMismatch: CfdiPeriodMismatch[];
 }
 
 /**
@@ -211,8 +99,10 @@ export function computeThreeWayTieout({
   const libros = computeContabilidadPillar({ trialBalance, polizas, cfdis, ejercicio, periodo });
   const cancelledWithLivePoliza = detectCancelledCfdisWithLivePoliza(cfdis, polizas, ejercicio, periodo);
 
+  const periodMismatch = detectCfdiPeriodMismatch(cfdis, polizas, ejercicio, periodo);
+
   const diotRows = diotReport?.rows ?? [];
-  const diotActosTotalCents =
+  const diotActosBrutosCents =
     diotRows.length > 0
       ? sumCents(
           diotRows.map(
@@ -226,6 +116,8 @@ export function computeThreeWayTieout({
           )
         )
       : toCents(diotReport?.totals.actosPagados16 ?? 0);
+  // Las devoluciones/descuentos DIOT (campos 9/11/13/15/17) restan de los actos pagados brutos.
+  const diotActosTotalCents = diotActosBrutosCents - sumDiotDevolucionesCents(diotRows);
   const diotGravadosCents = toCents(diotReport?.totals.actosPagados16 ?? 0);
   const diotIvaCents = toCents(diotReport?.totals.ivaAcreditable16 ?? 0);
 
@@ -256,6 +148,17 @@ export function computeThreeWayTieout({
       detail: `UUID(s) afectados: ${cancelledWithLivePoliza.slice(0, 3).map((c) => c.uuid).join(', ')}${cancelledWithLivePoliza.length > 3 ? '…' : ''}.`,
       amountImpact: fromCents(sumCents(cancelledWithLivePoliza.map((c) => c.total))),
       targetRoute: '/add'
+    });
+  }
+
+  if (periodMismatch.length > 0) {
+    causes.push({
+      code: 'CFDIS_DESFASE_PERIODO',
+      severity: 'MEDIUM',
+      title: `${periodMismatch.length} CFDI(s) contabilizado(s) en un periodo distinto al de su fecha`,
+      detail: `Ej.: ${periodMismatch.slice(0, 3).map((m) => `${m.polizaFolio} (CFDI ${m.cfdiPeriodo}/${m.cfdiEjercicio} → póliza ${m.polizaPeriodo}/${m.polizaEjercicio})`).join(', ')}${periodMismatch.length > 3 ? '…' : ''}.`,
+      amountImpact: 0,
+      targetRoute: '/polizas'
     });
   }
 
@@ -339,6 +242,7 @@ export function computeThreeWayTieout({
       deltaIvaAcreditableDiot: fromCents(deltaIvaDiotCents)
     },
     causes,
-    cancelledWithLivePoliza
+    cancelledWithLivePoliza,
+    periodMismatch
   };
 }

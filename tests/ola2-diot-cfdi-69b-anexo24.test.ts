@@ -139,7 +139,8 @@ describe('Ola 2 — P0-1 DIOT 54 campos & Pagos 2.0', () => {
     const globalCols = lines[2]!.split('|');
     expect(globalCols).toHaveLength(54);
     expect(globalCols[0]).toBe('15');
-    expect(globalCols[2]).toBe('');
+    expect(globalCols[2]).toBe('XAXX010101000'); // P0-8: tipo 15 / op 87 exige RFC genérico en Campo 3
+    expect(globalCols[1]).toBe('87');
     expect(globalCols[11]).toBe('5000');
     expect(globalCols[21]).toBe('800');
     expect(globalCols[53]).toBe('01');

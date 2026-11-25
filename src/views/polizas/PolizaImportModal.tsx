@@ -202,10 +202,10 @@ export function PolizaImportModal({
           onClick={() =>
             downloadCsvFile(
               'plantilla_importar_polizas.csv',
-              ['Fecha', 'Tipo', 'Folio', 'Concepto Poliza', 'Cuenta', 'Referencia', 'Concepto Partida', 'Cargo', 'Abono', 'UUID'],
+              ['Fecha', 'Periodo', 'Tipo', 'Folio', 'Concepto Poliza', 'Cuenta', 'Referencia', 'Concepto Partida', 'Cargo', 'Abono', 'UUID'],
               [
-                [`${currentYear}-01-15`, 'EGRESO', '1', 'Pago servicios administrativos', affectableAccounts[0]?.code || '601-01-003', 'FAC-101', 'Honorarios', 1000, 0, ''],
-                [`${currentYear}-01-15`, 'EGRESO', '1', 'Pago servicios administrativos', affectableAccounts[1]?.code || '102-01-001', 'FAC-101', 'Salida banco', 0, 1000, '']
+                [`${currentYear}-01-15`, '1', 'EGRESO', '1', 'Pago servicios administrativos', affectableAccounts[0]?.code || '601-01-003', 'FAC-101', 'Honorarios', 1000, 0, ''],
+                [`${currentYear}-01-15`, '1', 'EGRESO', '1', 'Pago servicios administrativos', affectableAccounts[1]?.code || '102-01-001', 'FAC-101', 'Salida banco', 0, 1000, '']
               ]
             )
           }
@@ -239,7 +239,7 @@ export function PolizaImportModal({
           tone="slate"
           icon={<Upload className="w-5 h-5" aria-hidden="true" />}
           title="Selecciona un archivo para previsualizar"
-          description="Soporta CSV, Excel (.xlsx) y layout CONTPAQi TXT (registros P/M)."
+          description="Soporta CSV, Excel (.xlsx) y layout CONTPAQi TXT (registros P/M). Columna opcional Periodo (1..13; 13 = Ajuste/Cierre Anual) o indicador P13/CIERRE en el registro P."
         />
       ) : (
         <TableShell

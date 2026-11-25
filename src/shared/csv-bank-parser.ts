@@ -1,4 +1,5 @@
 import { SAFETY_BOUNDS } from './sat-constants';
+import { buildHeaderColumnMap, netCargoAbono, type BankCsvColumnMap } from './csv-bank-columns';
 
 const MONTH_MAP: Readonly<Record<string, number>> = {
   ene: 1, jan: 1,
@@ -132,25 +133,6 @@ function parseCleanMoney(val: string | undefined): number {
   return Number(signed.toFixed(2));
 }
 
-function normalizeHeaderToken(raw: string): string {
-  return raw
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, ' ')
-    .trim();
-}
-
-interface BankCsvColumnMap {
-  fechaIdx: number;
-  refIdx: number;
-  descIdx: number;
-  cargoIdx: number;
-  abonoIdx: number;
-  montoIdx: number;
-  tipoIdx: number;
-}
-
 function parseCargoAbonoFlag(raw: string | undefined): 'CARGO' | 'ABONO' | null {
   const norm = (raw ?? '')
     .normalize('NFD')
@@ -166,36 +148,6 @@ function parseCargoAbonoFlag(raw: string | undefined): 'CARGO' | 'ABONO' | null 
     return 'ABONO';
   }
   return null;
-}
-
-function buildHeaderColumnMap(headerCols: string[]): BankCsvColumnMap | null {
-  if (headerCols.length < 3) return null;
-  const norm = headerCols.map(normalizeHeaderToken);
-  const findIdx = (re: RegExp, skip?: ReadonlySet<number>) =>
-    norm.findIndex((h, idx) => !skip?.has(idx) && re.test(h));
-  const fechaIdx = findIdx(/\b(fecha|date|fec)\b/);
-  const montoIdx = findIdx(/\b(monto|importe|cantidad|valor)\b/);
-  const tipoIdx = norm.findIndex(
-    (h, idx) =>
-      idx !== fechaIdx &&
-      idx !== montoIdx &&
-      (h === 'c a' ||
-        h === 'ca' ||
-        h === 'd c' ||
-        h === 'dc' ||
-        /\b(tipo|naturaleza|signo|indicador|dr cr|cargo abono|abono cargo|debito credito|credito debito)\b/.test(h))
-  );
-  const skipCore = new Set([fechaIdx, montoIdx, tipoIdx].filter((i) => i >= 0));
-  const refIdx = findIdx(/\b(ref|referencia|folio|docto|documento|clave|autorizacion|cheque|operacion)\b/, skipCore);
-  const descIdx = findIdx(/\b(concepto|descripcion|detalle|movimiento|leyenda|narrativa)\b/, skipCore);
-  const skipAll = new Set([...skipCore, refIdx, descIdx].filter((i) => i >= 0));
-  const cargoIdx = findIdx(/\b(cargo|cargos|retiro|retiros|debito|egreso|salida)\b/, skipAll);
-  const abonoIdx = findIdx(/\b(abono|abonos|deposito|depositos|credito|ingreso|entrada)\b/, skipAll);
-
-  const hasAmountOrDesc = cargoIdx >= 0 || abonoIdx >= 0 || montoIdx >= 0 || descIdx >= 0;
-  if (fechaIdx < 0 || !hasAmountOrDesc) return null;
-
-  return { fechaIdx, refIdx, descIdx: descIdx >= 0 ? descIdx : refIdx, cargoIdx, abonoIdx, montoIdx, tipoIdx };
 }
 
 function buildIndicatorOrSignedRow(
@@ -296,11 +248,11 @@ export function parseBankStatementCsv(
       const referencia = (colMap.refIdx >= 0 ? cols[colMap.refIdx] : '') || `CSV-${100 + i}`;
 
       if (colMap.cargoIdx >= 0 || colMap.abonoIdx >= 0) {
-        const cargoBanco = colMap.cargoIdx >= 0 ? Math.abs(parseCleanMoney(cols[colMap.cargoIdx])) : 0;
-        const abonoBanco = colMap.abonoIdx >= 0 ? Math.abs(parseCleanMoney(cols[colMap.abonoIdx])) : 0;
-        if (cargoBanco > 0 || abonoBanco > 0) {
-          parsed.push({ fecha, referencia, descripcion, cargoBanco, abonoBanco });
-        }
+        const netted = netCargoAbono(
+          colMap.cargoIdx >= 0 ? parseCleanMoney(cols[colMap.cargoIdx]) : 0,
+          colMap.abonoIdx >= 0 ? parseCleanMoney(cols[colMap.abonoIdx]) : 0
+        );
+        if (netted) parsed.push({ fecha, referencia, descripcion, ...netted });
       } else if (colMap.montoIdx >= 0) {
         const ind = colMap.tipoIdx >= 0 ? cols[colMap.tipoIdx] : undefined;
         const item = buildIndicatorOrSignedRow(fecha, referencia, descripcion, parseCleanMoney(cols[colMap.montoIdx]), ind);
@@ -322,15 +274,13 @@ export function parseBankStatementCsv(
       );
       if (item) parsed.push(item);
     } else if (cols.length >= 5) {
-      const cargoBanco = Math.abs(parseCleanMoney(cols[3]));
-      const abonoBanco = Math.abs(parseCleanMoney(cols[4]));
-      if (cargoBanco > 0 || abonoBanco > 0) {
+      const netted = netCargoAbono(parseCleanMoney(cols[3]), parseCleanMoney(cols[4]));
+      if (netted) {
         parsed.push({
           fecha,
           referencia: cols[1] || `CSV-${100 + i}`,
           descripcion: cols[2] || `Movimiento importado CSV #${i}`,
-          cargoBanco,
-          abonoBanco
+          ...netted
         });
       }
     } else if (cols.length === 4 && lastFlag) {

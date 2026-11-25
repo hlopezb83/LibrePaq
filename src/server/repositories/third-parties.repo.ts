@@ -152,12 +152,15 @@ export function upsertThirdPartyRecord(
     deductiblePct?: number;
   }
 ): ThirdPartyRecord {
-  const cleanRfc = input.rfc.trim().toUpperCase();
+  const isGlobal15 = input.tipoTerceroDiot === '15';
+  // P0-8: tercero global (15) siempre se reporta con RFC genérico XAXX010101000 y operación 87.
+  const cleanRfc = isGlobal15 ? 'XAXX010101000' : input.rfc.trim().toUpperCase();
   const cleanNombre = input.nombre.trim();
-  const cleanIdFiscal = input.idFiscal?.trim() || null;
-  const cleanPais = input.pais?.trim().toUpperCase() || null;
+  const cleanIdFiscal = isGlobal15 ? null : input.idFiscal?.trim() || null;
+  const cleanPais = isGlobal15 ? null : input.pais?.trim().toUpperCase() || null;
   const cleanJuris = cleanPais === 'ZZZ' ? (input.jurisdiccionFiscal?.trim() || null) : null;
   const cleanRegion = input.regionFronteriza === 'SUR' ? 'SUR' : 'NORTE';
+  const cleanTipoOperacion = isGlobal15 ? '87' : input.tipoOperacionDiot;
   const cleanDeductiblePct = Math.max(0, Math.min(100, Math.round(Number(input.deductiblePct ?? 100))));
   const now = new Date().toISOString();
 
@@ -184,7 +187,7 @@ export function upsertThirdPartyRecord(
       WHERE id = ?
     `).run(
       cleanRfc, cleanNombre, input.rol, input.cuentaOperacionCode, input.cuentaContrapartidaCode,
-      input.tipoTerceroDiot, input.tipoOperacionDiot, input.tasaIvaDefault, input.estatus69B,
+      input.tipoTerceroDiot, cleanTipoOperacion, input.tasaIvaDefault, input.estatus69B,
       cleanIdFiscal, cleanPais, cleanJuris, cleanRegion, cleanDeductiblePct, now, id
     );
   } else {
@@ -196,7 +199,7 @@ export function upsertThirdPartyRecord(
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id, companyId, cleanRfc, cleanNombre, input.rol, input.cuentaOperacionCode, input.cuentaContrapartidaCode,
-      input.tipoTerceroDiot, input.tipoOperacionDiot, input.tasaIvaDefault, input.estatus69B,
+      input.tipoTerceroDiot, cleanTipoOperacion, input.tasaIvaDefault, input.estatus69B,
       cleanIdFiscal, cleanPais, cleanJuris, cleanRegion, cleanDeductiblePct, now
     );
   }

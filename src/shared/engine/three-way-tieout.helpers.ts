@@ -1,4 +1,5 @@
 import type { CfdiDocument, Company, Poliza } from '../types';
+import { resolveDrPaidMxnForDiot } from './diot-txt';
 import { sumCents, toCents } from './invariants-and-math';
 
 export interface CancelledCfdiWithLivePoliza {
@@ -82,7 +83,7 @@ function resolveDocBaseMxnCents(doc: CfdiDocument): number {
   if (doc.tipoComprobante === 'P') {
     const grossCents =
       doc.relatedDocs && doc.relatedDocs.length > 0
-        ? sumCents(doc.relatedDocs.map((dr) => dr.impPagado * tc))
+        ? sumCents(doc.relatedDocs.map((dr) => resolveDrPaidMxnForDiot(dr, doc, tc)))
         : toCents(doc.total * tc);
     if (doc.subtotal > 0 && toCents(doc.subtotal * tc) <= grossCents) {
       return toCents(doc.subtotal * tc);
@@ -101,7 +102,7 @@ function resolveDocIvaMxnCents(doc: CfdiDocument): number {
   return toCents((doc.ivaTrasladado || 0) * tc);
 }
 
-function parseDocYearMonth(dateStr: string | null | undefined): { year: number; month: number } | null {
+export function parseDocYearMonth(dateStr: string | null | undefined): { year: number; month: number } | null {
   const clean = (dateStr ?? '').trim();
   const match = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(clean);
   if (!match) return null;
@@ -175,6 +176,10 @@ export function computeSatAddPillar(
     const sign = isCreditNote ? -1 : 1;
     const baseCents = sign * resolveDocBaseMxnCents(doc);
     const ivaCents = sign * resolveDocIvaMxnCents(doc);
+    // IVA acreditable (RECIBIDO) solo en la proporción deducible del CFDI (default 100%)
+    const rawPct = Number(doc.deductiblePct ?? 100);
+    const dedFactor = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) / 100 : 1;
+    const ivaAcredDocCents = doc.direction === 'RECIBIDO' ? Math.round(ivaCents * dedFactor) : ivaCents;
 
     // 1. Ingresos / Gastos: PM 601 usa devengado (I/E incl. PPD, sin P); RESICO/PF usa flujo (PUE+P-E)
     const includeAccrualBase =
@@ -206,7 +211,7 @@ export function computeSatAddPillar(
     // 2. IVA (118/208): siempre sigue flujo de efectivo (PUE + REP - NC elegible)
     if (eligibleCash) {
       if (doc.direction === 'EMITIDO') ivaTrasCents += ivaCents;
-      else ivaAcredCents += ivaCents;
+      else ivaAcredCents += ivaAcredDocCents;
     }
   }
 
@@ -251,8 +256,7 @@ export function detectCancelledCfdisWithLivePoliza(
   const activePolizas = hasScope
     ? polizas.filter(
         (p) =>
-          p.ejercicio === ejercicio &&
-          (p.periodo === periodo || (periodo === 13 && p.periodo === 12))
+          p.ejercicio === ejercicio && p.periodo >= 1 && p.periodo <= Math.max(1, periodo)
       )
     : polizas;
   const polById = new Map<string, Poliza>();

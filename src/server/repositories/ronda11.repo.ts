@@ -245,7 +245,7 @@ export function getSegmentFinancialStatementsRepo(
 
   const movRows = db
     .query(`
-      SELECT m.account_id, m.cargo, m.abono, m.business_segment_id,
+      SELECT m.account_id, m.poliza_id, m.cargo, m.abono, m.business_segment_id,
              p.company_id, p.ejercicio, p.periodo, p.origin
       FROM poliza_movements m
       INNER JOIN polizas p ON p.id = m.poliza_id
@@ -253,6 +253,7 @@ export function getSegmentFinancialStatementsRepo(
     `)
     .all(companyId, ejercicio, segmentId) as Array<{
     account_id: string;
+    poliza_id: string;
     cargo: number;
     abono: number;
     business_segment_id: string | null;
@@ -264,6 +265,7 @@ export function getSegmentFinancialStatementsRepo(
 
   const joined: JoinedPolizaMovementInput[] = movRows.map((m) => ({
     account_id: m.account_id,
+    poliza_id: m.poliza_id,
     cargo: Number(m.cargo || 0),
     abono: Number(m.abono || 0),
     business_segment_id: m.business_segment_id,

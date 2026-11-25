@@ -16,7 +16,6 @@ import { downloadBlobFile } from '../../lib/formatters';
 import type { SatXmlType } from '../../shared/sat-anexo24';
 import {
   buildSatAnexo24Zip,
-  filterBalanzaXmlClientSide,
   validateAnexo24XmlXsd
 } from '../../shared/sat-anexo24-zip';
 import { Anexo24OptionsBar, type Anexo24UiOptions } from './Anexo24OptionsBar';
@@ -64,10 +63,8 @@ export function Anexo24Tab({
   const { copiedKey, copy } = useCopyToClipboard<'xml'>(1800);
   const copiedXml = copiedKey === 'xml';
 
-  const effectiveXml =
-    satXmlData?.xml && satXmlType === 'balanza'
-      ? filterBalanzaXmlClientSide(satXmlData.xml, anexo24Options)
-      : (satXmlData?.xml ?? '');
+  // El servidor ya aplica balanzaLevel/omitZeroAccounts al generar BN/BC; no se re-filtra el XML en cliente.
+  const effectiveXml = satXmlData?.xml ?? '';
 
   const xsdValidation = satXmlData
     ? validateAnexo24XmlXsd(satXmlType, effectiveXml, anexo24Options)
@@ -88,11 +85,6 @@ export function Anexo24Tab({
 
   const handleDownloadFilteredXml = () => {
     if (!satXmlData) return;
-    if (satXmlType === 'balanza' && (anexo24Options.balanzaLevel === 'N2' || anexo24Options.omitZeroAccounts)) {
-      downloadBlobFile(satXmlData.filename, effectiveXml, 'application/xml;charset=utf-8');
-      toast.success(`XML Anexo 24 descargado: ${satXmlData.filename}`);
-      return;
-    }
     onDownloadXml();
   };
 

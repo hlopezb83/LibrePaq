@@ -8,6 +8,12 @@ import type {
 } from '../../shared/types';
 import { buildPeriodQuery, fetchWithTimeout, handleResponse } from './api-helpers';
 
+/** `allowEfos69B` solo viaja como `true` (confirmación explícita); nunca se envía `false`/indefinido. */
+function stripFalseEfosFlag<T extends { allowEfos69B?: boolean }>(options: T): T {
+  const { allowEfos69B, ...rest } = options;
+  return (allowEfos69B === true ? { ...rest, allowEfos69B: true } : rest) as T;
+}
+
 export const polizasAndCfdiApi = {
   getPolizas: (companyId: string, year?: number, period?: number | 'ALL') => {
     const qs =
@@ -137,12 +143,14 @@ export const polizasAndCfdiApi = {
       operationAccountCode?: string;
       counterAccountCode?: string;
       deductiblePct?: number;
+      /** Solo con confirmación explícita del usuario (CFDI RECIBIDO con EFOS 69-B Presunto). */
+      allowEfos69B?: boolean;
     }
   ) =>
     fetchWithTimeout(`/api/cfdis/${encodeURIComponent(cfdiId)}/auto-poliza`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(options || {})
+      body: JSON.stringify(stripFalseEfosFlag(options || {}))
     }).then((r) => handleResponse<Poliza>(r)),
 
   batchAutoPolizaFromCfdis: (
@@ -151,13 +159,14 @@ export const polizasAndCfdiApi = {
       operationAccountCode?: string;
       counterAccountCode?: string;
       deductiblePct?: number;
+      allowEfos69B?: boolean;
     },
     _onProgress?: (current: number, total: number) => void
   ) =>
     fetchWithTimeout('/api/cfdis/batch-auto-poliza', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cfdiIds, ...options })
+      body: JSON.stringify({ cfdiIds, ...stripFalseEfosFlag(options || {}) })
     }).then((r) => handleResponse<{ createdPolizas: Poliza[]; count: number }>(r)),
 
   deleteCfdi: (cfdiId: string) =>

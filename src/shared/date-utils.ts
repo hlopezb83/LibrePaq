@@ -60,7 +60,9 @@ export function resolvePolizaYearPeriod(
   fallbackMonth = 10
 ): { ejercicio: number; periodo: number; isoDate: string } {
   const parts = parseCalendarDate(fecha, fallbackYear, fallbackMonth);
-  if (explicitPeriodo === 13) {
+  // Ronda 16 (P1-11): el Mes 13 (Ajuste/Cierre Anual) solo existe para fechas de diciembre.
+  // Si la fecha editada/importada cae en otro mes, la póliza regresa a su periodo calendario.
+  if (explicitPeriodo === 13 && parts.month === 12) {
     return {
       ejercicio: parts.year,
       periodo: 13,

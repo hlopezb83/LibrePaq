@@ -125,6 +125,7 @@ export async function loadDeliverableBranding(
       .from('despacho_deliverable_branding')
       .select('*')
       .eq('scope_key', `comp_${companyId}`)
+      .eq('company_id', companyId)
       .maybeSingle();
 
     if (error || !data) return local;

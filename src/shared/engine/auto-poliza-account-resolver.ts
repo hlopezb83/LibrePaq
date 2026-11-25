@@ -2,6 +2,11 @@ import type { Account, CfdiDocument } from '../types';
 import type { AccountingRuleRecord } from '../types/accounting-rules.types';
 import { FISCAL_ACCOUNT_ROLES, type FiscalAccountRoleKey } from '../sat-constants';
 import { assertAccountingInvariant } from './invariants-and-math';
+import {
+  findAccountByRoleMajor,
+  satMajorOf,
+  STRICT_FISCAL_MAJOR_GROUPS
+} from './auto-poliza-account-matching';
 
 /**
  * NASA Power of 10 - Reglas 8 y 9 (H-02, H-05):
@@ -39,6 +44,10 @@ export function resolveFiscalAccount(
   );
   if (bySatCode) return bySatCode;
 
+  // Ronda 16 (P0-16): prefijo mayor `satGroupCode` y máscara de 4 dígitos ANTES de cualquier fallback.
+  const byMajor = findAccountByRoleMajor(accounts, roleKey, role.satGroupCode);
+  if (byMajor) return byMajor;
+
   const blockGenericFallback =
     ('noGenericAssetFallback' in role && Boolean(role.noGenericAssetFallback)) ||
     role.satGroupCode.startsWith('110') ||
@@ -53,6 +62,13 @@ export function resolveFiscalAccount(
       `No se encontró cuenta contable específica (${role.code} ni 113-02-001) para el rol ${roleKey}. Crea o habilita la cuenta antes de contabilizar.`
     );
   }
+
+  // Cuentas fiscales, bancos y cartera: nunca caer en un fallback genérico por tipo.
+  assertAccountingInvariant(
+    !STRICT_FISCAL_MAJOR_GROUPS.has(satMajorOf(role.satGroupCode)),
+    'ACCOUNT_NOT_FOUND',
+    `No se encontró cuenta contable específica (${role.code}, agrupador ${role.satGroupCode}) para el rol ${roleKey}. Crea o habilita la cuenta en el catálogo antes de contabilizar.`
+  );
 
   const byFallbackType = accounts.find(
     (a) => a.isAffectable && a.type === role.fallbackType

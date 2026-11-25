@@ -1,4 +1,4 @@
-import type { Account, AccountWithBalance, FinancialStatementsResponse } from '../types';
+import type { Account, AccountWithBalance, ClosingMovementsRecord, FinancialStatementsResponse } from '../types';
 import { fromCents, toCents } from './invariants-and-math';
 
 export function computeTrialBalanceTotals(
@@ -78,6 +78,29 @@ export function getRegisteredClosingMovements(
   trialBalance: readonly AccountWithBalance[]
 ): ReadonlyMap<string, ClosingMovementCents> | undefined {
   return closingMovementsRegistry.get(trialBalance);
+}
+
+/** Ronda 16 (P0-24): Map -> objeto JSON (el WeakMap no sobrevive a `c.json()` ni a `fetch`). */
+export function serializeClosingMovements(
+  closingMap: ReadonlyMap<string, ClosingMovementCents> | undefined
+): ClosingMovementsRecord | undefined {
+  if (!closingMap || closingMap.size === 0) return undefined;
+  const out: ClosingMovementsRecord = {};
+  for (const [accountId, cm] of closingMap) {
+    out[accountId] = { cargoCents: cm.cargoCents, abonoCents: cm.abonoCents };
+  }
+  return out;
+}
+
+/** Ronda 16 (P0-24): objeto JSON -> Map consumible por `normalizePostCloseP13Accounts`. */
+export function deserializeClosingMovements(
+  record: ClosingMovementsRecord | ReadonlyMap<string, ClosingMovementCents> | null | undefined
+): ReadonlyMap<string, ClosingMovementCents> | undefined {
+  if (!record) return undefined;
+  if (record instanceof Map) return record.size > 0 ? record : undefined;
+  const entries = Object.entries(record as ClosingMovementsRecord);
+  if (entries.length === 0) return undefined;
+  return new Map(entries.map(([id, cm]) => [id, { cargoCents: cm.cargoCents, abonoCents: cm.abonoCents }]));
 }
 
 /**
@@ -161,7 +184,7 @@ export function rollUpTrialBalanceAccounts(
   priorCreditsMap: ReadonlyMap<string, number>,
   currentChargesMap: ReadonlyMap<string, number>,
   currentCreditsMap: ReadonlyMap<string, number>,
-  options?: { zeroResultInitialBalances?: boolean }
+  options?: { zeroResultInitialBalances?: boolean; zeroAllInitialBalances?: boolean }
 ): AccountWithBalance[] {
   const byCode = new Map<string, AccountWithBalance>();
   const zeroResults = Boolean(options?.zeroResultInitialBalances);
@@ -176,7 +199,7 @@ export function rollUpTrialBalanceAccounts(
       acc.type === 'PASIVO' ||
       acc.type === 'ORDEN' ||
       acc.type === 'CAPITAL';
-    const allowOpening = !zeroResults || isPersistentAcc;
+    const allowOpening = !options?.zeroAllInitialBalances && (!zeroResults || isPersistentAcc);
     const openingCents =
       acc.isAffectable && allowOpening ? toCents(acc.initialBalance) : 0;
     const initCents = acc.isAffectable

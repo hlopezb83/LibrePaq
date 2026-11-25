@@ -14,10 +14,9 @@ const rawClient = shouldUseSupabase ? supabaseBankN1 : bankN1Api;
 
 const WRITE_METHODS = new Set(['applyBankN1Matches', 'importBankPdfLines']);
 
-const guardedClient = createReadOnlyGuardedClient(rawClient, WRITE_METHODS);
-
-export const bankN1Client: typeof rawClient = withGuestDemoClient(
-  new Proxy(guardedClient, {
+export const bankN1Client: typeof rawClient = createReadOnlyGuardedClient(
+  withGuestDemoClient(
+    new Proxy(rawClient, {
     get(target, prop, receiver) {
       if (typeof prop === 'string' && isGuestDemoMode()) {
         const val = Reflect.get(target, prop, receiver);
@@ -32,4 +31,4 @@ export const bankN1Client: typeof rawClient = withGuestDemoClient(
       return Reflect.get(target, prop, receiver);
     }
   })
-);
+), WRITE_METHODS);

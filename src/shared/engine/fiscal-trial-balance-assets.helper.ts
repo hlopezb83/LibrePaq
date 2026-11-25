@@ -1,24 +1,20 @@
-import type { CfdiDocument, FixedAssetRecord } from '../types';
+import type { CfdiDocument, CustomInpcEntry, FixedAssetRecord } from '../types';
 import { parseCalendarDate } from '../date-utils';
 import { computeFixedAssetWithDepreciation } from './fixed-assets.engine';
 import { toCents } from './invariants-and-math';
 
+export type CustomInpcInput = ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>;
+
 /**
- * Calcula la deducción fiscal mensual y acumulada de activos fijos en regímenes
- * de flujo de efectivo (PM RESICO 626 / PF 612), excluyendo activos ya deducidos
- * vía CFDI de gasto (no I0x), incluyendo meses completos previos a `BAJA` y
- * corrigiendo el inicio post-adquisición en `TOTALMENTE_DEPRECIADO`.
+ * UUIDs de CFDIs recibidos (no I0x) ya deducidos al 100% en flujo de efectivo hasta `cutoff`
+ * (PUE de ingreso o documentos relacionados en REP). Un activo fijo ligado a uno de estos UUID
+ * no debe deducirse otra vez vía depreciación fiscal (Art. 31 LISR).
  */
-export function computeFixedAssetsCashBasisDeductionCents(
-  fixedAssets: readonly FixedAssetRecord[] | undefined,
+export function collectXmlDeductedUuids(
   cfdis: readonly CfdiDocument[],
   ejercicio: number,
-  periodo: number
-): { depPeriodCents: number; depAcumCents: number; hasEligibleAssets: boolean } {
-  if (!fixedAssets || fixedAssets.length === 0) {
-    return { depPeriodCents: 0, depAcumCents: 0, hasEligibleAssets: false };
-  }
-  const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
+  cutoff: number
+): Set<string> {
   const cfdiByUuid = new Map(
     cfdis.filter((c) => c.statusSat !== 'CANCELADO' && c.uuid).map((c) => [c.uuid.trim().toUpperCase(), c])
   );
@@ -38,6 +34,28 @@ export function computeFixedAssetsCashBasisDeductionCents(
       }
     }
   }
+  return xmlDeductedUuids;
+}
+
+/**
+ * Calcula la deducción fiscal mensual y acumulada de activos fijos en regímenes
+ * de flujo de efectivo (PM RESICO 626 / PF 612), excluyendo activos ya deducidos
+ * vía CFDI de gasto (no I0x), incluyendo meses completos previos a `BAJA`,
+ * corrigiendo el inicio post-adquisición en `TOTALMENTE_DEPRECIADO` y respetando
+ * el INPC manual (`custom_inpc_entries`) capturado por el contador.
+ */
+export function computeFixedAssetsCashBasisDeductionCents(
+  fixedAssets: readonly FixedAssetRecord[] | undefined,
+  cfdis: readonly CfdiDocument[],
+  ejercicio: number,
+  periodo: number,
+  customInpcEntries?: CustomInpcInput
+): { depPeriodCents: number; depAcumCents: number; hasEligibleAssets: boolean } {
+  if (!fixedAssets || fixedAssets.length === 0) {
+    return { depPeriodCents: 0, depAcumCents: 0, hasEligibleAssets: false };
+  }
+  const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
+  const xmlDeductedUuids = collectXmlDeductedUuids(cfdis, ejercicio, cutoff);
   let depPeriodCents = 0, depAcumCents = 0, hasEligibleAssets = false;
   for (const asset of fixedAssets) {
     const assetUuid = (asset.cfdiUuid || '').trim().toUpperCase();
@@ -69,7 +87,8 @@ export function computeFixedAssetsCashBasisDeductionCents(
       if (m > 12 || m > assetCutoff) break;
       const calc = computeFixedAssetWithDepreciation(
         { ...asset, estatus: 'ACTIVO', mesesDepreciadosPrevios: beforeYear + (isTotalDep ? idx : extra) },
-        { ejercicio, periodo: m }
+        { ejercicio, periodo: m },
+        customInpcEntries
       );
       const fCents = toCents(calc.depreciacionMensualFiscalActualizada);
       if (fCents > 0) {

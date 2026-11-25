@@ -1,30 +1,11 @@
 import type { Database } from 'bun:sqlite';
 import type { BankLineDbRow } from '../connection';
-import { assertAccountingInvariant, fromCents, toCents } from '../../shared/accounting-engine';
+import { assertAccountingInvariant, toCents } from '../../shared/accounting-engine';
+import { bankLineDedupKey, isOnOrBeforeCutoff, isSyntheticBankRef } from '../../shared/engine/bank-line-dedup';
 import type { BankReconciliationResponse, BankStatementLine } from '../../shared/types';
 import { assertPeriodOpen } from './period-locks.repo';
 
-export function isSyntheticBankRef(ref: string | null | undefined): boolean {
-  const clean = (ref ?? '').trim().toUpperCase();
-  return !clean || clean === 'MOV-BANCO' || /^CSV-\d+$/.test(clean);
-}
-
-export function bankLineDedupKey(params: {
-  fecha: string;
-  referencia?: string | null;
-  descripcion?: string | null;
-  cargoBanco?: number;
-  abonoBanco?: number;
-}): string {
-  const fecha = params.fecha.slice(0, 10);
-  const normDesc = (params.descripcion ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-  const cargo = fromCents(toCents(params.cargoBanco)).toFixed(2);
-  const abono = fromCents(toCents(params.abonoBanco)).toFixed(2);
-  const refPart = isSyntheticBankRef(params.referencia)
-    ? '__SYNTHETIC__'
-    : (params.referencia ?? '').trim().toUpperCase();
-  return `${fecha}|${refPart}|${normDesc}|${cargo}|${abono}`;
-}
+export { bankLineDedupKey, isSyntheticBankRef };
 
 export function isCompatibleBankMovementSign(params: {
   cargoBanco: number;
@@ -105,7 +86,12 @@ export function buildSqliteReconRows(params: {
   statementLines: BankStatementLine[];
   bookMovements: BankReconciliationResponse['bookMovements'];
 } {
-  const { allMappedLines, bookRows, matchedMovementIds, n1MovsByLineId, ejercicio, periodo } = params;
+  const { matchedMovementIds, n1MovsByLineId, ejercicio, periodo } = params;
+  // P1-07: corte histórico `<= (ejercicio, periodo)`; nunca solo igualdad de periodo.
+  const allMappedLines = params.allMappedLines.filter((l) => isOnOrBeforeCutoff(l.ejercicio, l.periodo, ejercicio, periodo));
+  const bookRows = params.bookRows.filter((b) =>
+    isOnOrBeforeCutoff(Number(b.ejercicio), Number(b.periodo), ejercicio, periodo)
+  );
   const isCurrent = (y: number, p: number) => y === ejercicio && p === periodo;
   const currentPeriodMovIds = new Set(
     bookRows.filter((b) => isCurrent(Number(b.ejercicio), Number(b.periodo))).map((b) => b.movement_id)

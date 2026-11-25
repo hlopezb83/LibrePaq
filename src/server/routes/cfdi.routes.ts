@@ -109,7 +109,9 @@ cfdiRoutes.post('/cfdis/batch-auto-poliza', async (c) => {
     const nonStr = rejectNonStringBodyCompanyId(c, body);
     if (nonStr) return nonStr;
     const cfdiIds = Array.isArray(body.cfdiIds)
-      ? body.cfdiIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+      ? Array.from(
+          new Set(body.cfdiIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))
+        )
       : [];
 
     if (cfdiIds.length > 0) {
@@ -220,7 +222,9 @@ cfdiRoutes.post('/companies/:companyId/cfdis/verify-sat-batch', async (c) => {
     const { userId } = resolveRequestActor(c);
     const body = (await c.req.json().catch(() => ({}))) as { cfdiIds?: unknown };
     const cfdiIds = Array.isArray(body.cfdiIds)
-      ? body.cfdiIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+      ? Array.from(
+          new Set(body.cfdiIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))
+        )
       : [];
     const res = await verifyCfdisSatBatchRepo(companyId, cfdiIds, userId);
     return c.json(res);

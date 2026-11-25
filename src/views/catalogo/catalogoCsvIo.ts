@@ -170,7 +170,7 @@ export function parseCatalogoCsvWithReport(text: string): {
     tempRows.push({
       code: rawCode,
       name: rawName,
-      parentCode: rawParent || undefined,
+      parentCode: rawParent && rawParent !== rawCode ? rawParent : undefined,
       satGroupCode: (cols[colSat] ?? '').trim() || undefined,
       type: parsedType,
       nature: parsedNature,

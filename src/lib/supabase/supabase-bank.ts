@@ -9,6 +9,7 @@ import { findBankReconciliationMatches } from '../../shared/engine/bank-and-clos
 import type { BankReconciliationResponse } from '../../shared/types';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { fetchAllRows } from './supabase-pagination';
+import { isOnOrBeforeCutoff } from '../../shared/engine/bank-line-dedup';
 import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
 import {
   buildBankReconciliationViewRows,
@@ -62,7 +63,7 @@ export const supabaseBank = {
 
     const allMappedLines = lines
       .map((l) => mapBankStatementLine(l as Record<string, unknown>, effectiveAcc.id))
-      .filter((l) => l.ejercicio < currentYear! || (l.ejercicio === currentYear && l.periodo <= currentPeriod!));
+      .filter((l) => isOnOrBeforeCutoff(l.ejercicio, l.periodo, currentYear!, currentPeriod!));
 
     const allLineIds = new Set(allMappedLines.filter((l) => Boolean(l.matchedMovementId)).map((l) => l.id));
     const [n1Map, allPolizas, saldoBancoCierre] = await Promise.all([

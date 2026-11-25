@@ -158,7 +158,7 @@ export async function runAutoPolizaFromCfdiWithClient(
     hasPreloadedTp
       ? Promise.resolve(resolveBatchContextThirdParty(batchContext, cfdi))
       : fetchThirdPartyForCfdiWithClient(client, cfdi),
-    options?.allowEfos69B
+    cfdi.direction === 'EMITIDO'
       ? Promise.resolve(null)
       : fetchSat69BSituacionByRfcWithClient(client, counterpartRfc),
     batchContext?.rules !== undefined
@@ -169,11 +169,12 @@ export async function runAutoPolizaFromCfdiWithClient(
       : fetchCompanyAccountsForPoliza(cfdi.companyId, client)
   ]);
 
-  if (!options?.allowEfos69B) {
-    const efos = checkCfdi69BBlock(cfdi, tpFetched?.estatus69B, db69BSit);
-    if (efos.isBlocked) {
-      throw new Error(efos.reason);
-    }
+  // 69-B: DEFINITIVO siempre bloquea; PRESUNTO solo con allowEfos69B; EMITIDO nunca.
+  const efos = checkCfdi69BBlock(cfdi, tpFetched?.estatus69B, db69BSit, {
+    allowEfos69B: options?.allowEfos69B === true
+  });
+  if (efos.isBlocked) {
+    throw new Error(efos.reason);
   }
 
   const relatedOverrides = await fetchRelatedCfdiOverrides(client, cfdi);

@@ -233,6 +233,12 @@ export function buildBankLinePolizaPlan(params: {
     `La cuenta bancaria ${bankAcc.code} (${bankAcc.name}) es acumulativa (de mayor) y no permite cargos ni abonos directos.`
   );
 
+  // P2-07: una línea bancaria es cargo XOR abono; nunca ambos ni ninguno.
+  assertAccountingInvariant(
+    (toCents(cargoBanco) > 0) !== (toCents(abonoBanco) > 0),
+    'BANK_LINE_CARGO_XOR_ABONO',
+    'La línea bancaria debe tener cargo o abono (no ambos ni ninguno) para generar la póliza.'
+  );
   const isWithdrawal = toCents(cargoBanco) > 0;
   const amountCents = isWithdrawal ? toCents(cargoBanco) : toCents(abonoBanco);
   const tipo: PolizaType = isWithdrawal ? 'EGRESO' : 'INGRESO';

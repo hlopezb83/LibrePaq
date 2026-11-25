@@ -97,7 +97,7 @@ export function buildRelatedCfdiOverridesFromRows(
 
   const allowScalarTc = requestedUuidCount <= 1 && foreignCount === 1 && singleForeignTc !== undefined;
   const allowScalarDeductible =
-    tipoComprobante === 'P' &&
+    (tipoComprobante === 'P' || tipoComprobante === 'E') &&
     requestedUuidCount <= 1 &&
     deductibleRowsCount === 1 &&
     singleDeductiblePct !== undefined;
@@ -182,8 +182,20 @@ function resolveDrMxnAmounts(
   const drCur = (dr.monedaDr || pCur).toUpperCase();
   const isForeign = drCur !== 'MXN' || pCur !== 'MXN';
   if (drCur === 'MXN') {
-    const mxn = toCents(dr.impPagado);
-    return { isForeign, payMxnCents: mxn, histMxnCents: mxn };
+    const histMxn = toCents(dr.impPagado);
+    // Ronda 16 (P1-04): MonedaP != MXN y MonedaDR == MXN -> el pago bancario real es
+    // Monto(MonedaP) = ImpPagado * EquivalenciaDR convertido al TC de pago.
+    if (
+      pCur !== 'MXN' &&
+      pTc > 0 &&
+      dr.equivalenciaDr &&
+      dr.equivalenciaDr > 0 &&
+      Math.abs(dr.equivalenciaDr * pTc - 1) < 0.05
+    ) {
+      const payMxn = Math.round(histMxn * dr.equivalenciaDr * pTc);
+      return { isForeign, payMxnCents: payMxn, histMxnCents: histMxn };
+    }
+    return { isForeign, payMxnCents: histMxn, histMxnCents: histMxn };
   }
   const effectivePayRate = pCur === 'MXN' ? 1 : pTc;
   const payMxnCents =

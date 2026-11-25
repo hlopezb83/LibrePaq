@@ -21,6 +21,20 @@ export function computeDashboardCashCoverage(efectivoBancos: number, totalPasivo
   return totalPasivo > 0 ? (efectivoBancos / totalPasivo).toFixed(2) : 'S/D';
 }
 
+/**
+ * Ronda 16 (P1-06): el grupo SAT de la cuenta manda sobre el prefijo del código
+ * (catálogos personalizados); el código solo se usa si la cuenta no tiene grupo SAT.
+ * group usa notación SAT (208.01, 101).
+ */
+export function matchesSatGroup(
+  acc: Pick<AccountWithBalance, 'code' | 'satGroupCode'>,
+  group: string
+): boolean {
+  const sat = (acc.satGroupCode || '').trim();
+  if (/^\d{3}/.test(sat)) return sat.startsWith(group);
+  return (acc.code || '').startsWith(group.replace('.', '-'));
+}
+
 function sumCashGroupCents(
   trialBalance: readonly AccountWithBalance[],
   byCode: ReadonlyMap<string, AccountWithBalance>,
@@ -33,7 +47,7 @@ function sumCashGroupCents(
   const leaves = trialBalance.filter(
     (a) =>
       a.isAffectable !== false &&
-      (a.code.startsWith(prefix) || a.satGroupCode?.startsWith(prefix))
+      matchesSatGroup(a, prefix)
   );
   return leaves.reduce(
     (sum, a) => sum + (a.nature === 'DEUDORA' ? 1 : -1) * toCents(a.finalBalance),
@@ -143,12 +157,12 @@ export function buildDashboardKpisFromTrialBalance(params: {
     const iva208Leafs = trialBalance.filter(
       (a) =>
         a.isAffectable !== false &&
-        (a.code.startsWith('208-01') || a.satGroupCode?.startsWith('208.01'))
+        matchesSatGroup(a, '208.01')
     );
     const iva118Leafs = trialBalance.filter(
       (a) =>
         a.isAffectable !== false &&
-        (a.code.startsWith('118-01') || a.satGroupCode?.startsWith('118.01'))
+        matchesSatGroup(a, '118.01')
     );
     const ivaCobradoMesCents =
       iva208Leafs.length > 0

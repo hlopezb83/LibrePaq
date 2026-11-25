@@ -49,7 +49,7 @@ const rawAnnualTaxClient = {
     lossId: string,
     ejercicio?: number
   ): Promise<FiscalLossCarryforward[]> => {
-    if (shouldUseSupabase) return supabaseAnnualTax.deleteFiscalLoss(companyId, lossId);
+    if (shouldUseSupabase) return supabaseAnnualTax.deleteFiscalLoss(companyId, lossId, ejercicio);
     const q = ejercicio ? `?year=${encodeURIComponent(String(ejercicio))}` : '';
     return fetchWithTimeout(
       `/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses/${encodeURIComponent(lossId)}${q}`,
@@ -58,9 +58,7 @@ const rawAnnualTaxClient = {
   }
 };
 
-export const annualTaxClient: typeof rawAnnualTaxClient = withGuestDemoClient(
-  createReadOnlyGuardedClient(
-    rawAnnualTaxClient,
-    new Set(['saveAnnualTaxInputs', 'upsertFiscalLoss', 'deleteFiscalLoss'])
-  )
+export const annualTaxClient: typeof rawAnnualTaxClient = createReadOnlyGuardedClient(
+  withGuestDemoClient(rawAnnualTaxClient),
+  new Set(['saveAnnualTaxInputs', 'upsertFiscalLoss', 'deleteFiscalLoss'])
 );

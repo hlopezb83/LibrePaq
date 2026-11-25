@@ -132,7 +132,11 @@ export function parsePago20Complement(doc: XmlNode, fallbackUuidRel: string | nu
   const fechaPago = rawFechaPago ? rawFechaPago.slice(0, 10) : null;
 
   const distinctCurrencies = new Set(pagoGroups.map((g) => g.pagoMoneda));
-  const hasMixedCurrencies = distinctCurrencies.size > 1;
+  // Varios <Pago> en la misma moneda extranjera con TipoCambioP distinto: convertir cada uno a MXN.
+  const distinctRates = new Set(
+    pagoGroups.filter((g) => g.pagoMoneda !== 'MXN').map((g) => g.pagoTipoCambio)
+  );
+  const hasMixedCurrencies = distinctCurrencies.size > 1 || distinctRates.size > 1;
   const hasTotalesMxn = pagoTotales !== null && getAttr(pagoTotales, 'MontoTotalPagos') !== '';
 
   let montoTotalPagos = parseFloat(getAttr(pagoTotales, 'MontoTotalPagos') || '0') || 0;
@@ -269,7 +273,9 @@ export function parsePago20Complement(doc: XmlNode, fallbackUuidRel: string | nu
       iva8: 0,
       base0: round2(Math.max(0, subtotal - baseEx)),
       baseExento: baseEx,
-      ieps: 0
+      ieps: 0,
+      // P0-10: la base0 es fabricada; el motor DIOT hereda tasa/deducibilidad del PPD original.
+      isSyntheticFallback: true
     };
   }
 
