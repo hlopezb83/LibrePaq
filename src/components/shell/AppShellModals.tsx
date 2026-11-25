@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import type { Company, AccountWithBalance, Poliza } from '../../shared/types';
 import type { CommandPaletteNavItem } from '../command-palette/CommandPaletteModal';
 import type { ToastContextType } from '../../context/ToastContext';
@@ -102,6 +102,14 @@ export function AppShellModals({
   isWorkspaceEmpty = false
 }: AppShellModalsProps) {
   const { isModalOpen, closeModal, deliverablesTab, openDeliverables } = useUIModal();
+  const [hasOpenedDeliverables, setHasOpenedDeliverables] = useState(false);
+  const isDeliverablesOpen = isModalOpen('DELIVERABLES');
+
+  useEffect(() => {
+    if (isDeliverablesOpen && !hasOpenedDeliverables) {
+      setHasOpenedDeliverables(true);
+    }
+  }, [isDeliverablesOpen, hasOpenedDeliverables]);
 
   return (
     <Suspense fallback={null}>
@@ -119,6 +127,8 @@ export function AppShellModals({
         <CommandPaletteModal
           dialogRef={cmdDialogRef}
           inputRef={cmdInputRef}
+          isOpen={isModalOpen('COMMAND_PALETTE')}
+          onClose={() => closeModal('COMMAND_PALETTE')}
           query={cmdQuery}
           onQueryChange={setCmdQuery}
           navItems={navItems}
@@ -199,14 +209,18 @@ export function AppShellModals({
 
       {/* Modal de Autenticación y Acceso a la Nube */}
       {hasOpenedAuth && (
-        <AuthModal dialogRef={authDialogRef} />
+        <AuthModal
+          dialogRef={authDialogRef}
+          isOpen={isModalOpen('AUTH')}
+          onClose={() => closeModal('AUTH')}
+        />
       )}
 
       {/* Modal Centralizado de Entregables Contables y Fiscales */}
-      {activeCompany && isModalOpen('DELIVERABLES') && (
+      {activeCompany && (hasOpenedDeliverables || isDeliverablesOpen) && (
         <ExecutiveDeliverablePackageModal
           key={activeCompany.id}
-          isOpen={true}
+          isOpen={isDeliverablesOpen}
           onClose={() => closeModal('DELIVERABLES')}
           company={activeCompany}
           year={activeCompany.currentYear}

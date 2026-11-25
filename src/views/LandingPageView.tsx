@@ -16,19 +16,20 @@ export function LandingPageView() {
   const { user, isGuest, startGuestDemo } = useAuth();
   const navigate = useNavigate();
   const authDialogRef = useRef<HTMLDialogElement>(null);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signup');
   const [isOpeningDemo, setIsOpeningDemo] = useState(false);
 
   const openSignupAuth = () => {
     setAuthMode('signup');
     trackAnalyticsEvent('click_cta_comenzar_gratis', { location: 'landing', mode: 'signup' });
-    if (authDialogRef.current && !authDialogRef.current.open) authDialogRef.current.showModal();
+    setIsAuthOpen(true);
   };
 
   const openSigninAuth = () => {
     setAuthMode('signin');
     trackAnalyticsEvent('click_cta_iniciar_sesion', { location: 'navbar', mode: 'signin' });
-    if (authDialogRef.current && !authDialogRef.current.open) authDialogRef.current.showModal();
+    setIsAuthOpen(true);
   };
 
   const handleOpenDemo = async () => {
@@ -55,7 +56,12 @@ export function LandingPageView() {
       </a>
 
       {/* Diálogo de Autenticación Supabase / Google OAuth */}
-      <AuthModal dialogRef={authDialogRef} initialMode={authMode} />
+      <AuthModal
+        dialogRef={authDialogRef}
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        initialMode={authMode}
+      />
 
       {/* 1. Header / Barra de Navegación Sticky */}
       <LandingNavbar user={user} onOpenAuth={openSignupAuth} onOpenSignIn={openSigninAuth} />

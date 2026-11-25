@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { Button, SectionCard, getButtonClasses } from './ui';
 
 interface Props {
   children: ReactNode;
@@ -35,44 +36,48 @@ export class AppErrorBoundary extends Component<Props, State> {
       const msg = this.state.error?.message || 'Error inesperado en el módulo contable';
 
       return (
-        <div
-          role="alert"
-          className="p-6 my-4 bg-white rounded-2xl border border-red-200 shadow-2xs text-center max-w-xl mx-auto"
-        >
-          <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 border border-red-200 flex items-center justify-center mx-auto mb-3">
-            <AlertTriangle className="w-6 h-6" aria-hidden="true" />
-          </div>
-          <h3 className="text-base font-bold text-slate-900 mb-1">
-            Interrupción en el Módulo Contable
-          </h3>
-          <p className="text-xs text-slate-600 mb-3 leading-relaxed">
-            Ocurrió un error inesperado al procesar la vista. Tu empresa activa, menú de navegación y sesión permanecen intactos.
-          </p>
-          <details className="max-w-md mx-auto mb-4 text-left bg-slate-50 rounded-xl border border-slate-200 p-2.5">
-            <summary className="text-xs font-semibold text-slate-700 cursor-pointer select-none">
-              Ver detalle técnico del error
-            </summary>
-            <div className="mt-2 pt-2 border-t border-slate-200 text-xs font-mono text-red-700 overflow-x-auto">
-              {msg}
+        <div role="alert" className="my-4 max-w-xl mx-auto">
+          <SectionCard
+            as="div"
+            className="dark-surface bg-[#0a1120]! border-red-500/30! text-center"
+            bodyClassName="flex flex-col items-center"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-red-950/70 text-red-300 border border-red-800/70 flex items-center justify-center mx-auto mb-3">
+              <AlertTriangle className="w-6 h-6" aria-hidden="true" />
             </div>
-          </details>
-          <div className="flex items-center justify-center gap-2">
-            <button
-              type="button"
-              onClick={this.reset}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition cursor-pointer shadow-xs"
-            >
-              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Reintentar Vista</span>
-            </button>
-            <a
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-300 transition"
-            >
-              <Home className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-              <span>Ir al Tablero</span>
-            </a>
-          </div>
+            <h3 className="text-base font-bold text-slate-100 mb-1">
+              Interrupción en el Módulo Contable
+            </h3>
+            <p className="text-xs text-slate-300 mb-3 leading-relaxed">
+              Ocurrió un error inesperado al procesar la vista. Tu empresa activa, menú de navegación y sesión permanecen intactos.
+            </p>
+            <details className="max-w-md w-full mx-auto mb-4 text-left bg-slate-950/90 rounded-xl border border-slate-800 p-2.5">
+              <summary className="text-xs font-semibold text-slate-200 cursor-pointer select-none">
+                Ver detalle técnico del error
+              </summary>
+              <div className="mt-2 pt-2 border-t border-slate-800 text-xs font-mono text-red-300 overflow-x-auto">
+                {msg}
+              </div>
+            </details>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button
+                variant="export"
+                surface="dark"
+                size="md"
+                onClick={this.reset}
+                leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+              >
+                Reintentar Vista
+              </Button>
+              <a
+                href="/"
+                className={getButtonClasses('secondary', 'md', '', 'dark')}
+              >
+                <Home className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Ir al Tablero</span>
+              </a>
+            </div>
+          </SectionCard>
         </div>
       );
     }

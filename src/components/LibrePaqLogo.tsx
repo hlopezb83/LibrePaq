@@ -131,7 +131,7 @@ export function LibrePaqLogo({
   };
 
   const subtitleSizes = {
-    xs: 'text-[9px]',
+    xs: 'text-[10px]',
     sm: 'text-[10px]',
     md: 'text-[11px]',
     lg: 'text-xs',
@@ -174,7 +174,7 @@ export function LibrePaqLogo({
         {showSubtitle && (
           <p
             className={`${subCls} font-medium tracking-tight truncate leading-none mt-1 ${
-              isDark ? 'text-slate-400' : 'text-slate-500'
+              isDark ? 'text-slate-300' : 'text-slate-600'
             }`}
           >
             Sistema Contable &amp; Fiscal

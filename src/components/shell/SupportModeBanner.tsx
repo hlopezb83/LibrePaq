@@ -25,13 +25,13 @@ export function SupportModeBanner({ session, onExit, isExiting = false }: Suppor
             <span className="font-bold text-amber-100 truncate max-w-[min(260px,65vw)]" title={session.companyName}>
               {session.companyName}
             </span>
-            <StatusBadge tone="amber" shape="tag" className="bg-amber-900/90! border-amber-700! text-amber-100!">
+            <StatusBadge tone="amber" surface="dark" shape="tag">
               {session.companyRfc}
             </StatusBadge>
             <StatusBadge
               tone="amber"
+              surface="dark"
               icon={<ShieldAlert className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />}
-              className="bg-amber-800/90! border-amber-600! text-amber-50!"
             >
               Solo lectura — Escritura bloqueada
             </StatusBadge>

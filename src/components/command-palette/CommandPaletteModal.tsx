@@ -5,13 +5,15 @@ import { useCommandPaletteItems, type FlattenedItem } from './useCommandPaletteI
 import type { CommandPaletteNavItem } from './commandPaletteTypes';
 import { CommandPaletteCompanyConfirm } from './CommandPaletteCompanyConfirm';
 import { CommandPaletteResultOption } from './CommandPaletteResultOption';
-import { EmptyState, IconButton, Kbd, ModalShell } from '../ui';
+import { EmptyState, IconButton, Input, Kbd, ModalShell } from '../ui';
 
 export type { CommandPaletteNavItem };
 
 export interface CommandPaletteModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
   inputRef: React.RefObject<HTMLInputElement | null>;
+  isOpen: boolean;
+  onClose: () => void;
   query: string;
   onQueryChange: (val: string) => void;
   navItems: CommandPaletteNavItem[];
@@ -34,6 +36,8 @@ export interface CommandPaletteModalProps {
 export function CommandPaletteModal({
   dialogRef,
   inputRef,
+  isOpen,
+  onClose,
   query,
   onQueryChange,
   navItems,
@@ -52,29 +56,18 @@ export function CommandPaletteModal({
   isOwner = false,
   isWorkspaceEmpty = false
 }: CommandPaletteModalProps) {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [pendingSwitchCompany, setPendingSwitchCompany] = useState<Company | null>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const wasPendingConfirmRef = useRef(false);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    setIsDialogOpen(dialog.open);
-    if (typeof MutationObserver === 'undefined') return;
-    const observer = new MutationObserver(() => {
-      setIsDialogOpen(dialog.open);
-      if (!dialog.open) setPendingSwitchCompany(null);
-    });
-    observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
-    return () => observer.disconnect();
-  }, [dialogRef]);
+    if (!isOpen) setPendingSwitchCompany(null);
+  }, [isOpen]);
 
   const closePalette = () => {
     setPendingSwitchCompany(null);
-    setIsDialogOpen(false);
-    if (dialogRef.current?.open) dialogRef.current.close();
+    onClose();
   };
 
   const handleRequestCompanySwitch = (companyId: string) => {
@@ -176,7 +169,7 @@ export function CommandPaletteModal({
   return (
     <ModalShell
       dialogRef={dialogRef}
-      isOpen={isDialogOpen}
+      isOpen={isOpen}
       deferClose={Boolean(pendingSwitchCompany)}
       onClose={() => {
         if (pendingSwitchCompany) {
@@ -201,14 +194,15 @@ export function CommandPaletteModal({
       headerExtra={<Kbd tone="dark" className="hidden sm:inline-flex">Ctrl+K</Kbd>}
       headerTabs={
         !pendingSwitchCompany ? (
-          <div className="flex items-center gap-2 bg-[#111C35] border border-slate-700/80 rounded-xl px-3 py-2 focus-within:border-cyan-400">
+          <div className="flex items-center gap-2 bg-[#111C35] border border-slate-700/80 rounded-xl px-3 py-2 focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-cyan-400/60">
             <Search className="w-4 h-4 text-slate-300 shrink-0" aria-hidden="true" />
             <label htmlFor="cmd-palette-input" className="visually-hidden">
               Buscador universal de módulos, acciones, cuentas contables y pólizas
             </label>
-            <input
+            <Input
               ref={inputRef}
               id="cmd-palette-input"
+              surface="dark"
               type="text"
               role="combobox"
               aria-expanded={flattenedItems.length > 0}
@@ -223,7 +217,7 @@ export function CommandPaletteModal({
               onChange={(e) => onQueryChange(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Escribe una acción, cuenta (102-01), póliza o módulo..."
-              className="w-full text-sm font-medium text-white placeholder:text-slate-300 bg-transparent border-none focus:outline-none"
+              className="text-sm font-medium bg-transparent border-none px-0 py-0 focus:ring-0 focus:border-transparent"
             />
             {query.trim().length > 0 && (
               <IconButton

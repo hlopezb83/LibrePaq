@@ -95,7 +95,7 @@ export function AppShellTopHeader({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1 min-w-0">
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-600 truncate">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 truncate">
                     {wsPrefixMatch ? (
                       <>
                         <span className="hidden sm:inline">{wsPrefixMatch[1]}</span>
@@ -110,8 +110,8 @@ export function AppShellTopHeader({
                   <span className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-800 transition leading-tight">
                     {activeCompany.name}
                   </span>
-                  <span className="font-mono text-[9px] font-bold text-slate-800 bg-white px-1.5 py-0.5 rounded border border-slate-300/90 shadow-2xs shrink-0 inline-flex items-center gap-0.5">
-                    <span className="hidden @[840px]:inline text-[8px] font-semibold text-slate-600 uppercase">RFC</span>
+                  <span className="font-mono text-[10px] font-bold text-slate-800 bg-white px-1.5 py-0.5 rounded border border-slate-300/90 shadow-2xs shrink-0 inline-flex items-center gap-0.5">
+                    <span className="hidden @[840px]:inline text-[10px] font-semibold text-slate-600 uppercase">RFC</span>
                     <span>{activeCompany.rfc}</span>
                   </span>
                 </div>
@@ -131,7 +131,7 @@ export function AppShellTopHeader({
                   <Briefcase className="w-3.5 h-3.5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 max-w-[180px] sm:max-w-[240px]">
-                  <span className="block text-[9px] font-bold uppercase tracking-wider text-blue-700 leading-tight">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-blue-700 leading-tight">
                     Despacho Activo
                   </span>
                   <span className="block text-xs font-bold text-slate-900 truncate leading-tight">

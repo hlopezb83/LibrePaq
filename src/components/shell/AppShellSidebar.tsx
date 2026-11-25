@@ -265,15 +265,15 @@ export function AppShellSidebar({
 
         <nav id="primary-sidebar-nav" aria-label="Menú principal" className="px-2 pt-2 pb-6 lg:p-2 flex-1 space-y-1.5 lg:space-y-1">
           {!sidebarCollapsed && (
-            <div className="px-2.5 py-1 flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="px-2.5 py-1 flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
               <span>{isOwner ? 'Consola de Propietario' : 'Módulos Contables'}</span>
               {!isOwner && isReadOnlyClient && effectiveCompanyRole === 'CLIENTE_LECTURA' ? (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-900/70 text-sky-200 border border-sky-700/70 text-[9px] font-semibold normal-case tracking-normal">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-900/70 text-sky-200 border border-sky-700/70 text-[10px] font-semibold normal-case tracking-normal">
                   <Eye className="w-2.5 h-2.5" aria-hidden="true" />
                   Solo lectura
                 </span>
               ) : (
-                <span className="font-mono text-[9px] text-slate-400">
+                <span className="font-mono text-[10px] text-slate-300">
                   Alt+1..7
                 </span>
               )}

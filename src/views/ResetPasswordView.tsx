@@ -237,34 +237,34 @@ export function ResetPasswordView() {
             )}
 
             <FormField label="Nueva Contraseña (mínimo 6 caracteres)" htmlFor="new-password" required>
-              <div className="relative">
-                <Input
-                  id="new-password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  aria-invalid={Boolean(errorMsg)}
-                  aria-describedby={errorMsg ? 'reset-password-error' : undefined}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (errorMsg) setErrorMsg(null);
-                  }}
-                  leftAddon={<Lock className="w-4 h-4 text-slate-600" aria-hidden="true" />}
-                  className="pl-9 pr-11 py-2.5 text-sm"
-                  placeholder="••••••••"
-                />
-                <IconButton
-                  size="sm"
-                  variant="ghost"
-                  ariaLabel={showPassword ? 'Ocultar contraseñas' : 'Mostrar contraseñas'}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  icon={showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2"
-                />
-              </div>
+              <Input
+                id="new-password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={6}
+                autoComplete="new-password"
+                aria-invalid={Boolean(errorMsg)}
+                aria-describedby={errorMsg ? 'reset-password-error' : undefined}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errorMsg) setErrorMsg(null);
+                }}
+                leftAddon={<Lock className="w-4 h-4 text-slate-600" aria-hidden="true" />}
+                rightAddonInteractive
+                rightAddon={
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    ariaLabel={showPassword ? 'Ocultar contraseñas' : 'Mostrar contraseñas'}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    icon={showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                  />
+                }
+                className="py-2.5 text-sm"
+                placeholder="••••••••"
+              />
             </FormField>
 
             <FormField label="Confirmar Nueva Contraseña" htmlFor="confirm-password" required>

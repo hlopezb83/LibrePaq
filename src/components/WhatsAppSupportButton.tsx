@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouterState } from '@tanstack/react-router';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { trackAnalyticsEvent } from '../lib/analytics';
+import { IconButton } from './ui';
 
 // Número oficial de soporte por WhatsApp (10 dígitos con lada México +52)
 // Se puede sobreescribir vía variable de entorno VITE_WHATSAPP_SUPPORT_PHONE
@@ -114,17 +115,14 @@ export function WhatsAppSupportButton({
             </p>
           </div>
         </div>
-        <button
+        <IconButton
           ref={closeBtnRef}
-          type="button"
+          size="sm"
+          variant="ghost"
           onClick={() => closePopover(true)}
-          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-          aria-label="Cerrar ventana de WhatsApp"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+          ariaLabel="Cerrar ventana de WhatsApp"
+          icon={<X className="w-4 h-4" aria-hidden="true" />}
+        />
       </div>
 
       {/* Mensaje tipo WhatsApp bubble */}
@@ -178,7 +176,7 @@ export function WhatsAppSupportButton({
           aria-expanded={isOpen}
           aria-label={isOpen ? 'Cerrar soporte por WhatsApp' : 'Abrir soporte por WhatsApp'}
           title="Soporte directo por WhatsApp con un especialista fiscal"
-          className="dark-focus-ring inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#111C35] hover:bg-slate-800 text-emerald-300 hover:text-emerald-200 border border-emerald-700/60 font-mono text-[10px] font-semibold transition cursor-pointer"
+          className="dark-focus-ring inline-flex items-center gap-1.5 min-h-[24px] px-2 py-1 rounded-md bg-[#111C35] hover:bg-slate-800 text-emerald-300 hover:text-emerald-200 border border-emerald-700/60 font-mono text-[11px] font-semibold transition cursor-pointer"
         >
           <svg className="w-3 h-3 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.288.043.088.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.044.102-.115.434-.506.549-.68.116-.173.232-.144.39-.086.159.058 1.011.477 1.184.564.174.087.289.13.332.203.043.072.043.419-.101.824z" />

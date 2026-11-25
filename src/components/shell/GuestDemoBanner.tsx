@@ -41,20 +41,20 @@ export function GuestDemoBanner({
             onClick={onOpenAuth}
             leftIcon={<Sparkles className="w-3 h-3 text-yellow-300" aria-hidden="true" />}
             rightIcon={<ArrowRight className="w-3 h-3" aria-hidden="true" />}
-            className="font-extrabold text-[11px] py-1!"
+            className="font-extrabold text-[11px]"
           >
             Crear Mi Cuenta Gratis ($0)
           </Button>
 
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             loading={isSigningOut}
             onClick={onSignOut}
             aria-label={isSigningOut ? 'Saliendo de la Empresa Ejemplo' : 'Salir de la Empresa Ejemplo'}
             title={isSigningOut ? 'Saliendo de la Empresa Ejemplo...' : 'Salir de la Empresa Ejemplo'}
             leftIcon={<LogOut className="w-3 h-3" aria-hidden="true" />}
-            className="text-slate-950! hover:text-black! hover:bg-black/10! text-[11px] px-1.5! py-1!"
+            className="text-[11px]"
           >
             <span className="hidden sm:inline">{isSigningOut ? 'Saliendo...' : 'Salir'}</span>
           </Button>

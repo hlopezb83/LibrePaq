@@ -41,11 +41,10 @@ export function WizardStep4Fiel({
           </p>
         </div>
         <Button
-          variant="secondary"
+          variant={skipFiel ? 'warning' : 'secondary'}
           size="sm"
           aria-pressed={skipFiel}
           onClick={() => setSkipFiel((prev) => !prev)}
-          className={skipFiel ? 'bg-amber-100! text-amber-900! border-amber-300!' : ''}
         >
           {skipFiel ? 'e.firma omitida (Clic para configurar)' : 'Configurar después'}
         </Button>
@@ -130,26 +129,26 @@ export function WizardStep4Fiel({
           </div>
 
           <FormField label="Contraseña de Clave Privada (.key)" htmlFor="wizard-fiel-pass" required>
-            <div className="relative">
-              <Input
-                id="wizard-fiel-pass"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="off"
-                value={fielPassword}
-                onChange={(e) => setFielPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="pr-11 py-2 text-sm"
-              />
-              <IconButton
-                size="sm"
-                variant="ghost"
-                ariaLabel={showPassword ? 'Ocultar contraseña de clave privada' : 'Mostrar contraseña de clave privada'}
-                aria-pressed={showPassword}
-                onClick={() => setShowPassword((prev) => !prev)}
-                icon={showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2"
-              />
-            </div>
+            <Input
+              id="wizard-fiel-pass"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="off"
+              value={fielPassword}
+              onChange={(e) => setFielPassword(e.target.value)}
+              placeholder="••••••••••••"
+              rightAddonInteractive
+              rightAddon={
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  ariaLabel={showPassword ? 'Ocultar contraseña de clave privada' : 'Mostrar contraseña de clave privada'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  icon={showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                />
+              }
+              className="py-2 text-sm"
+            />
           </FormField>
 
           <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-slate-200">

@@ -77,22 +77,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const openModalWithRef = useCallback((ref: React.RefObject<HTMLDialogElement | null>, hasOpened: boolean, setHasOpened: (v: boolean) => void, onOpened?: () => void, modalId?: UIModalId) => {
     if (modalId && !isModalOpen(modalId)) openModal(modalId);
-    const showSafe = (attempt = 0) => {
-      const el = ref.current;
-      if (el) { if (!el.open) el.showModal(); onOpened?.(); }
-      else if (attempt < 80) setTimeout(() => showSafe(attempt + 1), 50);
-    };
     if (!hasOpened) setHasOpened(true);
-    requestAnimationFrame(() => showSafe(0));
+    if (!onOpened) return;
+    const focusSafe = (attempt = 0) => {
+      const el = ref.current;
+      if (el?.open) { onOpened(); }
+      else if (attempt < 80) setTimeout(() => focusSafe(attempt + 1), 50);
+    };
+    requestAnimationFrame(() => focusSafe(0));
   }, [isModalOpen, openModal]);
 
   const openCompanySwitcherModal = useCallback(() => openModalWithRef(switcherDialogRef, hasOpenedSwitcher, setHasOpenedSwitcher, () => switcherDialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus(), 'COMPANY_SWITCHER'), [openModalWithRef, hasOpenedSwitcher]);
   const openShortcutsModal = useCallback(() => openModalWithRef(shortcutsDialogRef, hasOpenedShortcuts, setHasOpenedShortcuts, () => shortcutsDialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus(), 'SHORTCUTS'), [openModalWithRef, hasOpenedShortcuts]);
   const openNewCompanyModal = useCallback(() => openModalWithRef(wizardDialogRef, hasOpenedWizard, setHasOpenedWizard, () => wizardDialogRef.current?.querySelector<HTMLInputElement>('#wizard-comp-name')?.focus(), 'COMPANY_WIZARD'), [openModalWithRef, hasOpenedWizard]);
-  const openAuthModal = useCallback(() => openModalWithRef(authDialogRef, hasOpenedAuth, setHasOpenedAuth, () => authDialogRef.current?.querySelector<HTMLInputElement>('#auth-fullname, #auth-email')?.focus()), [openModalWithRef, hasOpenedAuth]);
+  const openAuthModal = useCallback(() => openModalWithRef(authDialogRef, hasOpenedAuth, setHasOpenedAuth, () => authDialogRef.current?.querySelector<HTMLInputElement>('#auth-fullname, #auth-email')?.focus(), 'AUTH'), [openModalWithRef, hasOpenedAuth]);
   const openCommandPaletteModal = useCallback(() => {
     setCmdQuery('');
-    openModalWithRef(cmdDialogRef, hasOpenedCmd, setHasOpenedCmd, () => cmdInputRef.current?.focus());
+    openModalWithRef(cmdDialogRef, hasOpenedCmd, setHasOpenedCmd, () => cmdInputRef.current?.focus(), 'COMMAND_PALETTE');
   }, [openModalWithRef, hasOpenedCmd]);
 
   useEffect(() => { if (isModalOpen('COMPANY_WIZARD')) openNewCompanyModal(); }, [isModalOpen, openNewCompanyModal]);

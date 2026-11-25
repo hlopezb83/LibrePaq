@@ -12,8 +12,7 @@ import {
   Sparkles,
   Zap
 } from 'lucide-react';
-import { Button, getButtonClasses } from '../../components/ui';
-import { handleTablistKeyDown } from '../../hooks/useTablistKeyboard';
+import { Button, TabBar, getButtonClasses } from '../../components/ui';
 import { LandingInteractivePreview } from './LandingInteractivePreview';
 
 const PREVIEW_TABS = [
@@ -197,34 +196,14 @@ export function LandingHeroSection({
             </div>
 
             {/* Pestañas de la maqueta interactiva */}
-            <div
-              role="tablist"
-              aria-label="Vistas previas interactivas del sistema"
-              className="grid grid-cols-2 min-[480px]:flex min-[480px]:flex-wrap items-center gap-1 bg-slate-200/80 p-1 rounded-lg text-[11px] sm:text-xs font-medium max-w-full"
-            >
-              {PREVIEW_TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  id={`hero-preview-tab-${tab.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={activePreviewTab === tab.id}
-                  aria-controls={`hero-preview-panel-${tab.id}`}
-                  tabIndex={activePreviewTab === tab.id ? 0 : -1}
-                  onClick={() => setActivePreviewTab(tab.id)}
-                  onKeyDown={(e) =>
-                    handleTablistKeyDown(e, PREVIEW_TABS, activePreviewTab, setActivePreviewTab, 'hero-preview-tab-')
-                  }
-                  className={`min-h-[40px] px-2.5 sm:px-3 py-1 rounded-md transition cursor-pointer whitespace-nowrap shrink-0 flex items-center justify-center ${
-                    activePreviewTab === tab.id
-                      ? 'bg-white text-blue-700 font-bold shadow-xs'
-                      : 'text-slate-700 hover:text-slate-900'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <TabBar
+              tabs={PREVIEW_TABS}
+              activeId={activePreviewTab}
+              onSelect={setActivePreviewTab}
+              idPrefix="hero-preview-tab-"
+              ariaLabel="Vistas previas interactivas del sistema"
+              panelId={`hero-preview-panel-${activePreviewTab}`}
+            />
           </div>
 
           {/* Contenido dinámico según la pestaña de vista previa */}

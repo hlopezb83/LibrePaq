@@ -58,7 +58,7 @@ export function AppShellSidebarNavItem({
         ? 'bg-amber-500 text-slate-950 font-bold shadow-sm border border-amber-400'
         : 'bg-blue-700 text-white shadow-sm font-medium border border-blue-500/30'
       : isLockedModule
-      ? 'text-slate-400 hover:bg-[#111C35]/70 hover:text-slate-200 border border-transparent opacity-80'
+      ? 'text-slate-300 hover:bg-[#111C35]/70 hover:text-slate-100 border border-transparent opacity-80'
       : 'text-slate-300 hover:bg-[#111C35] hover:text-white border border-transparent'
   }`;
 
@@ -68,10 +68,10 @@ export function AppShellSidebarNavItem({
         ? 'text-slate-950'
         : 'text-white'
       : isLockedModule
-      ? 'text-slate-400'
+      ? 'text-slate-300'
       : isOwner
       ? 'text-amber-400 group-hover:text-amber-300'
-      : 'text-slate-400 group-hover:text-blue-400'
+      : 'text-slate-300 group-hover:text-blue-400'
   }`;
 
   const content = (
@@ -82,15 +82,15 @@ export function AppShellSidebarNavItem({
         <div className="truncate flex items-center justify-between gap-1">
           <span className="text-xs font-semibold truncate">{displayLabel}</span>
           {isLockedModule ? (
-            <Lock className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+            <Lock className="w-3 h-3 text-slate-300 shrink-0" aria-hidden="true" />
           ) : (
             <span
-              className={`text-[9px] font-mono ${
+              className={`text-[10px] font-mono ${
                 isActive
                   ? isOwner
                     ? 'text-slate-950 font-bold'
                     : 'text-white font-semibold'
-                  : 'text-slate-400 group-hover:text-slate-200'
+                  : 'text-slate-300 group-hover:text-slate-100'
               }`}
             >
               {item.shortcut}
@@ -103,7 +103,7 @@ export function AppShellSidebarNavItem({
               ? isOwner
                 ? 'text-slate-900'
                 : 'text-blue-100'
-              : 'text-slate-400'
+              : 'text-slate-300'
           }`}
         >
           {displaySublabel}
@@ -111,7 +111,7 @@ export function AppShellSidebarNavItem({
       </div>
       {sidebarCollapsed && (
         <span
-          className={`hidden lg:flex items-center justify-center text-[9px] font-mono font-semibold mt-0.5 ${
+          className={`hidden lg:flex items-center justify-center text-[10px] font-mono font-semibold mt-0.5 ${
             isActive
               ? isOwner
                 ? 'text-slate-950 font-bold'

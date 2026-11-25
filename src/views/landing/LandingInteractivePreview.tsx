@@ -44,11 +44,11 @@ export function LandingInteractivePreview({ activePreviewTab }: LandingInteracti
             aria-label="Ejemplo de póliza contable cuadrada"
             className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs"
           >
-            <table className="w-full min-w-[560px] text-xs text-left">
+            <table className="landing-table w-full min-w-[560px] text-xs text-left">
               <caption className="sr-only">
                 Ejemplo de póliza contable cuadrada con cuentas SAT, cargos y abonos
               </caption>
-              <thead className="bg-slate-50 text-slate-600 font-mono uppercase text-[10px] border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-600 font-mono uppercase text-[11px] border-b border-slate-200">
                 <tr>
                   <th scope="col" className="py-2.5 px-3">Cuenta SAT</th>
                   <th scope="col" className="py-2.5 px-3">Nombre de la Cuenta</th>
@@ -180,11 +180,11 @@ export function LandingInteractivePreview({ activePreviewTab }: LandingInteracti
             aria-label="Vista previa de balanza de comprobación SAT Anexo 24"
             className="rounded-xl border border-slate-200 overflow-x-auto text-xs font-mono shadow-xs"
           >
-            <table className="w-full min-w-[500px] text-xs text-left">
+            <table className="landing-table w-full min-w-[500px] text-xs text-left">
               <caption className="sr-only">
                 Balanza de Comprobación SAT Anexo 24 con código agrupador, saldo inicial y saldo final
               </caption>
-              <thead className="bg-slate-50 text-slate-700 font-mono uppercase text-[10px] border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-700 font-mono uppercase text-[11px] border-b border-slate-200">
                 <tr>
                   <th scope="col" className="py-2 px-3">Código SAT</th>
                   <th scope="col" className="py-2 px-3">Nombre Cuenta</th>
@@ -233,19 +233,19 @@ export function LandingInteractivePreview({ activePreviewTab }: LandingInteracti
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-[10px] text-slate-600 uppercase font-semibold">Ingresos Nominales Acumulados</p>
+              <p className="text-[11px] text-slate-600 uppercase font-semibold">Ingresos Nominales Acumulados</p>
               <p className="text-lg font-bold text-slate-900 mt-1 tabular-nums">$4,850,200.00</p>
-              <p className="text-[10px] text-blue-700 mt-1 font-semibold">Coeficiente Utilidad: 0.1845</p>
+              <p className="text-[11px] text-blue-700 mt-1 font-semibold">Coeficiente Utilidad: 0.1845</p>
             </div>
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-[10px] text-slate-600 uppercase font-semibold">ISR a Enterar (Día 17)</p>
+              <p className="text-[11px] text-slate-600 uppercase font-semibold">ISR a Enterar (Día 17)</p>
               <p className="text-lg font-bold text-amber-800 mt-1 tabular-nums">$42,358.57</p>
-              <p className="text-[10px] text-slate-600 mt-1">Menos pagos previos: $226,100.00</p>
+              <p className="text-[11px] text-slate-600 mt-1">Menos pagos previos: $226,100.00</p>
             </div>
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-[10px] text-slate-600 uppercase font-semibold">IVA a Pagar / Saldo a Favor</p>
+              <p className="text-[11px] text-slate-600 uppercase font-semibold">IVA a Pagar / Saldo a Favor</p>
               <p className="text-lg font-bold text-emerald-700 mt-1 tabular-nums">$18,450.00</p>
-              <p className="text-[10px] text-emerald-700 mt-1 font-semibold">Causado $96,000.00 - Acreditable $77,550.00</p>
+              <p className="text-[11px] text-emerald-700 mt-1 font-semibold">Causado $96,000.00 - Acreditable $77,550.00</p>
             </div>
           </div>
         </div>

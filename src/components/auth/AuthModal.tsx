@@ -21,16 +21,16 @@ import { translateAuthError } from './authErrorTranslator';
 
 export interface AuthModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
+  isOpen?: boolean;
   initialMode?: 'signin' | 'signup';
   onClose?: () => void;
 }
 
-export function AuthModal({ dialogRef, initialMode = 'signup', onClose }: AuthModalProps) {
+export function AuthModal({ dialogRef, isOpen = false, initialMode = 'signup', onClose }: AuthModalProps) {
   const { user, isGuest, signInWithEmail, signUpWithEmail, signInWithGoogle, signOut, resetPassword } =
     useAuth();
   const hasActiveAccountSession = Boolean(user && !isGuest);
 
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,18 +46,6 @@ export function AuthModal({ dialogRef, initialMode = 'signup', onClose }: AuthMo
     setErrorTarget(null);
   }, [initialMode]);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    setIsDialogOpen(dialog.open);
-    if (typeof MutationObserver === 'undefined') return;
-    const observer = new MutationObserver(() => {
-      setIsDialogOpen(dialog.open);
-    });
-    observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
-    return () => observer.disconnect();
-  }, [dialogRef]);
-
   const resetModalState = useCallback(() => {
     setMode(initialMode);
     setMessage(null);
@@ -66,10 +54,8 @@ export function AuthModal({ dialogRef, initialMode = 'signup', onClose }: AuthMo
 
   const handleClose = useCallback(() => {
     resetModalState();
-    setIsDialogOpen(false);
-    if (dialogRef.current?.open) dialogRef.current.close();
     onClose?.();
-  }, [dialogRef, onClose, resetModalState]);
+  }, [onClose, resetModalState]);
 
   const setErrorMessage = (rawError: string) => {
     const text = translateAuthError(rawError);
@@ -171,7 +157,7 @@ export function AuthModal({ dialogRef, initialMode = 'signup', onClose }: AuthMo
   return (
     <ModalShell
       dialogRef={dialogRef}
-      isOpen={isDialogOpen}
+      isOpen={isOpen}
       onClose={handleClose}
       surface="dark"
       maxWidth="md"

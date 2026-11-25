@@ -50,7 +50,7 @@ export function WizardStep3Banking({
           </span>
         </div>
         <Button
-          variant="secondary"
+          variant={isBankingOmitted ? 'warning' : 'secondary'}
           size="sm"
           aria-pressed={isBankingOmitted}
           onClick={() => {
@@ -63,7 +63,6 @@ export function WizardStep3Banking({
               setCreateOpeningEntry(false);
             }
           }}
-          className={isBankingOmitted ? 'bg-amber-100! text-amber-900! border-amber-300!' : ''}
         >
           {isBankingOmitted ? 'Omitir por ahora (Activo)' : 'Omitir por ahora'}
         </Button>

@@ -1,6 +1,6 @@
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { MESES_SAT } from '../../shared/sat-constants';
-import { IconButton } from '../ui';
+import { IconButton, Select } from '../ui';
 
 interface AppShellTopHeaderPeriodProps {
   currentPeriod: number;
@@ -35,36 +35,40 @@ export function AppShellTopHeaderPeriod({
         <label htmlFor="period-selector" className="visually-hidden">
           Periodo Contable
         </label>
-        <select
+        <Select
           id="period-selector"
           name="currentPeriod"
+          size="sm"
           value={currentPeriod}
           onChange={(e) => updatePeriod(currentYear, Number(e.target.value))}
-          className="text-[11px] sm:text-xs font-bold text-slate-800 bg-transparent cursor-pointer min-w-0 max-w-full"
+          containerClassName="min-w-0 max-w-full"
+          className="text-[11px] sm:text-xs font-bold text-slate-800 bg-transparent border-transparent py-1 pl-1.5 pr-6"
         >
           {MESES_SAT.map((m) => (
             <option key={m.periodo} value={m.periodo}>
               P{String(m.periodo).padStart(2, '0')} - {m.periodo === 13 ? 'Cierre Anual' : m.nombre}
             </option>
           ))}
-        </select>
-        <span className="text-slate-400 text-xs mx-1 shrink-0" aria-hidden="true">/</span>
+        </Select>
+        <span className="text-slate-400 text-xs mx-0.5 shrink-0" aria-hidden="true">/</span>
         <label htmlFor="year-selector" className="visually-hidden">
           Ejercicio Fiscal
         </label>
-        <select
+        <Select
           id="year-selector"
           name="currentYear"
+          size="sm"
           value={currentYear}
           onChange={(e) => updatePeriod(Number(e.target.value), currentPeriod)}
-          className="text-[11px] sm:text-xs font-bold font-mono text-blue-800 bg-transparent cursor-pointer shrink-0 pr-0.5"
+          containerClassName="shrink-0"
+          className="text-[11px] sm:text-xs font-bold font-mono text-blue-800 bg-transparent border-transparent py-1 pl-1.5 pr-6"
         >
           {years.map((yr) => (
             <option key={yr} value={yr}>
               {yr}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <IconButton

@@ -67,6 +67,7 @@ export function AuthCredentialsForm({
             id="auth-fullname"
             name="name"
             type="text"
+            surface="dark"
             autoComplete="name"
             enterKeyHint="next"
             required
@@ -79,7 +80,7 @@ export function AuthCredentialsForm({
             }}
             leftAddon={<User className="w-4 h-4 text-slate-300" aria-hidden="true" />}
             placeholder="Ej. C.P. Héctor López o Despacho Fiscal"
-            className="min-h-[40px] pl-9 bg-[#111C35]! border-slate-700/80! text-white! placeholder:text-slate-400!"
+            className="min-h-[40px]"
           />
         </FormField>
       )}
@@ -96,6 +97,7 @@ export function AuthCredentialsForm({
           id="auth-email"
           name={mode === 'signin' ? 'username' : 'email'}
           type="email"
+          surface="dark"
           autoComplete={mode === 'signin' ? 'username' : 'email'}
           autoCapitalize="none"
           autoCorrect="off"
@@ -111,7 +113,7 @@ export function AuthCredentialsForm({
           }}
           leftAddon={<Mail className="w-4 h-4 text-slate-300" aria-hidden="true" />}
           placeholder="contador@despacho.mx"
-          className="min-h-[40px] pl-9 bg-[#111C35]! border-slate-700/80! text-white! placeholder:text-slate-400!"
+          className="min-h-[40px]"
         />
       </FormField>
 
@@ -135,6 +137,7 @@ export function AuthCredentialsForm({
             id="auth-password"
             name="password"
             type={showPassword ? 'text' : 'password'}
+            surface="dark"
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
             enterKeyHint="done"
             required
@@ -160,7 +163,7 @@ export function AuthCredentialsForm({
               />
             }
             placeholder={mode === 'signup' ? 'Mínimo 6 caracteres' : 'Tu contraseña de acceso'}
-            className="min-h-[40px] pl-9 bg-[#111C35]! border-slate-700/80! text-white! placeholder:text-slate-400!"
+            className="min-h-[40px]"
           />
         </FormField>
       )}
