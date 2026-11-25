@@ -46,6 +46,7 @@ export const BASE_ACCOUNTS_PASIVO_CAPITAL: ReadonlyArray<SeedAccount> = [
   acc('PASIVO', '210-01-001', 'Sueldos y Salarios por Pagar', '210-00-000', 3, true, '210.01'),
   acc('PASIVO', '211-00-000', 'Provisiones y Cuotas de Seguridad Social por Pagar', '200-00-000', 2, false, '211'),
   acc('PASIVO', '211-01-001', 'Cuotas IMSS / Infonavit / RCV por Pagar', '211-00-000', 3, true, '211.01'),
+  acc('PASIVO', '211-01-002', 'Cuotas Patronales IMSS / RCV / INFONAVIT SUA por Pagar', '211-00-000', 3, true, '211.01'),
   acc('PASIVO', '216-00-000', 'Impuestos Retenidos por Pagar', '200-00-000', 2, false, '216'),
   acc('PASIVO', '216-01-001', 'Retenciones de ISR por Sueldos y Salarios', '216-00-000', 3, true, '216.01', 15200),
   acc('PASIVO', '216-01-002', 'Retenciones de IVA por Pagar', '216-00-000', 3, true, '216.10'),

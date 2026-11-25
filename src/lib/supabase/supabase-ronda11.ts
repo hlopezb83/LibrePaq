@@ -10,8 +10,11 @@ import type {
 } from '../../shared/types';
 import { fetchAllRows } from './supabase-pagination';
 import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
-
-const DEFAULT_FIRM_NAME = 'Despacho Contable y Fiscal Integral S.C.';
+import { createReadOnlyGuardedClient } from '../support-impersonation';
+import {
+  clearSegmentMovementsInCloud,
+  resolveClientDespachoNameWithClient
+} from './supabase-ronda11-helpers';
 
 function useCloudRonda11(): boolean {
   return (
@@ -62,32 +65,10 @@ export async function resolveClientDespachoName(company: {
   id: string;
   organizationId?: string | null;
 }): Promise<string | null> {
-  if (!supabase || !company.id) return null;
-  try {
-    const { data: brand } = await supabase
-      .from('despacho_deliverable_branding')
-      .select('firm_name')
-      .eq('scope_key', `comp_${company.id}`)
-      .maybeSingle();
-    const firmName = typeof brand?.firm_name === 'string' ? brand.firm_name.trim() : '';
-    if (firmName && firmName !== DEFAULT_FIRM_NAME) return firmName;
-
-    if (company.organizationId) {
-      const { data: org } = await supabase
-        .from('organizations')
-        .select('name')
-        .eq('id', company.organizationId)
-        .maybeSingle();
-      const orgName = typeof org?.name === 'string' ? org.name.trim() : '';
-      if (orgName) return orgName;
-    }
-    return firmName || null;
-  } catch {
-    return null;
-  }
+  return resolveClientDespachoNameWithClient(company);
 }
 
-export const ronda11Client = {
+const rawRonda11Client = {
   async listPolizaTemplates(companyId: string): Promise<PolizaTemplate[]> {
     if (!companyId) return [];
     if (useCloudRonda11() && supabase) {
@@ -279,6 +260,7 @@ export const ronda11Client = {
 
   async deleteBusinessSegment(id: string, companyId: string): Promise<{ deleted: boolean }> {
     if (useCloudRonda11() && supabase) {
+      await clearSegmentMovementsInCloud(id, companyId);
       const { error } = await supabase
         .from('business_segments')
         .delete()
@@ -339,3 +321,17 @@ export const ronda11Client = {
     return handleResponse<FinancialStatementsResponse>(res);
   }
 };
+
+const RONDA11_WRITE_METHODS = new Set([
+  'createPolizaTemplate',
+  'updatePolizaTemplate',
+  'deletePolizaTemplate',
+  'createBusinessSegment',
+  'updateBusinessSegment',
+  'deleteBusinessSegment'
+]);
+
+export const ronda11Client: typeof rawRonda11Client = createReadOnlyGuardedClient(
+  rawRonda11Client,
+  RONDA11_WRITE_METHODS
+);

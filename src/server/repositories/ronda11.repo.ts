@@ -10,6 +10,7 @@ import type {
   PolizaType
 } from '../../shared/types';
 import { getCompanyById } from './companies.repo';
+import { assertPeriodOpen } from './period-locks.repo';
 
 export interface Ronda11MovementExtraFields {
   paymentMethodSat?: string | null;
@@ -187,9 +188,37 @@ export function updateBusinessSegmentRepo(
 }
 
 export function deleteBusinessSegmentRepo(id: string, companyId: string): boolean {
-  db.prepare('UPDATE poliza_movements SET business_segment_id = NULL WHERE business_segment_id = ?').run(id);
-  const res = db.prepare('DELETE FROM business_segments WHERE id = ? AND company_id = ?').run(id, companyId);
-  return res.changes > 0;
+  const existing = db
+    .query('SELECT id FROM business_segments WHERE id = ? AND company_id = ?')
+    .get(id, companyId) as { id: string } | null;
+  if (!existing) return false;
+
+  const affectedPeriods = db
+    .query(`
+      SELECT DISTINCT p.ejercicio, p.periodo
+      FROM poliza_movements m
+      INNER JOIN polizas p ON p.id = m.poliza_id
+      WHERE m.business_segment_id = ? AND p.company_id = ?
+    `)
+    .all(id, companyId) as Array<{ ejercicio: number; periodo: number }>;
+
+  for (const per of affectedPeriods) {
+    assertPeriodOpen(companyId, Number(per.ejercicio), Number(per.periodo));
+  }
+
+  const tx = db.transaction(() => {
+    db.prepare(`
+      UPDATE poliza_movements
+      SET business_segment_id = NULL
+      WHERE business_segment_id = ?
+        AND poliza_id IN (SELECT id FROM polizas WHERE company_id = ?)
+    `).run(id, companyId);
+    const res = db
+      .prepare('DELETE FROM business_segments WHERE id = ? AND company_id = ?')
+      .run(id, companyId);
+    return res.changes > 0;
+  });
+  return tx();
 }
 
 export function getSegmentFinancialStatementsRepo(

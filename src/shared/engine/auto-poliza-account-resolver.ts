@@ -39,6 +39,21 @@ export function resolveFiscalAccount(
   );
   if (bySatCode) return bySatCode;
 
+  const blockGenericFallback =
+    ('noGenericAssetFallback' in role && Boolean(role.noGenericAssetFallback)) ||
+    role.satGroupCode.startsWith('110') ||
+    role.satGroupCode.startsWith('113');
+
+  if (blockGenericFallback) {
+    const fallback113 = accounts.find((a) => a.isAffectable && a.code === '113-02-001');
+    if (fallback113) return fallback113;
+    assertAccountingInvariant(
+      false,
+      'ACCOUNT_NOT_FOUND',
+      `No se encontró cuenta contable específica (${role.code} ni 113-02-001) para el rol ${roleKey}. Crea o habilita la cuenta antes de contabilizar.`
+    );
+  }
+
   const byFallbackType = accounts.find(
     (a) => a.isAffectable && a.type === role.fallbackType
   );
@@ -54,7 +69,7 @@ export function resolveFiscalAccount(
 }
 
 /**
- * Resuelve la cuenta de Gastos No Deducibles (801-01-001 / rol GASTO_NO_DEDUCIBLE o fallback 801).
+ * Resuelve la cuenta de Gastos No Deducibles (801-01-002 / 801-01-001 / 801-* antes que satGroupCode).
  */
 export function resolveNonDeductibleAccount(accounts: readonly Account[]): Account {
   assertAccountingInvariant(
@@ -67,9 +82,6 @@ export function resolveNonDeductibleAccount(accounts: readonly Account[]): Accou
   const byRole = accounts.find((a) => a.code === role.code && a.isAffectable);
   if (byRole) return byRole;
 
-  const bySat = accounts.find((a) => a.satGroupCode === role.satGroupCode && a.isAffectable);
-  if (bySat) return bySat;
-
   const by801Exact = accounts.find((a) => a.code === '801-01-001' && a.isAffectable);
   if (by801Exact) return by801Exact;
 
@@ -77,6 +89,9 @@ export function resolveNonDeductibleAccount(accounts: readonly Account[]): Accou
     (a) => (a.code === '801' || a.code.startsWith('801-')) && a.isAffectable
   );
   if (by801Prefix) return by801Prefix;
+
+  const bySat = accounts.find((a) => a.satGroupCode === role.satGroupCode && a.isAffectable);
+  if (bySat) return bySat;
 
   return resolveFiscalAccount(accounts, 'GASTO_IMPUESTO_UTILIDAD');
 }

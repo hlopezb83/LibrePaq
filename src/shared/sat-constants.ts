@@ -50,15 +50,17 @@ export const FISCAL_ACCOUNT_ROLES = {
   },
   SUBSIDIO_EMPLEO_POR_APLICAR: {
     code: '110-01-001',
-    aliases: [],
+    aliases: ['113-02-001'],
     satGroupCode: '110.01',
-    fallbackType: 'ACTIVO' as const
+    fallbackType: 'ACTIVO' as const,
+    noGenericAssetFallback: true as const
   },
   IMPUESTOS_LOCALES_RETENIDOS_ACREDITABLES: {
     code: '113-03-001',
-    aliases: [],
+    aliases: ['113-02-001'],
     satGroupCode: '113.03',
-    fallbackType: 'ACTIVO' as const
+    fallbackType: 'ACTIVO' as const,
+    noGenericAssetFallback: true as const
   },
   IVA_ACREDITABLE_PAGADO: {
     code: '118-01-001',
@@ -243,6 +245,12 @@ export const FISCAL_ACCOUNT_ROLES = {
   OTRAS_CUENTAS_POR_PAGAR: {
     code: '211-01-001',
     aliases: ['201-01-099', '201-01-001'],
+    satGroupCode: '211.01',
+    fallbackType: 'PASIVO' as const
+  },
+  CUOTAS_PATRONALES_SUA_POR_PAGAR: {
+    code: '211-01-002',
+    aliases: ['211-01-001'],
     satGroupCode: '211.01',
     fallbackType: 'PASIVO' as const
   },
