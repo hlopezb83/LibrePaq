@@ -9,7 +9,7 @@ import {
   Landmark,
   TrendingUp
 } from 'lucide-react';
-import { KpiCard, StatusBadge } from '../../components/ui';
+import { KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { DashboardSummary } from '../../shared/types';
 
@@ -136,10 +136,7 @@ export function DashboardKpisGrid({
       </section>
 
       {/* Cédula Rápida de Posición Financiera y Estatus Fiscal SAT */}
-      <section
-        aria-label="Posición financiera y estatus fiscal SAT"
-        className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-3.5 sm:p-4 text-xs"
-      >
+      <SectionCard bodyClassName="mt-0!" className="text-xs">
         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-0 sm:divide-x divide-slate-200">
           <button
             type="button"
@@ -248,7 +245,7 @@ export function DashboardKpisGrid({
             </div>
           </div>
         </div>
-      </section>
+      </SectionCard>
     </>
   );
 }

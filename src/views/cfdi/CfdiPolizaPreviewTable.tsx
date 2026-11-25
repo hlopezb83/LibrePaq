@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { StatusBadge } from '../../components/ui';
+import { StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { CfdiPreviewMovement } from './CfdiContabilizarModal';
 
@@ -39,9 +39,12 @@ export function CfdiPolizaPreviewTable({
         )}
       </div>
 
-      <div className="overflow-x-auto scrollable-panel">
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
+      <TableShell
+        caption="Vista previa de la póliza contable (Partida Doble)"
+        className="scrollable-panel"
+        tableClassName="text-xs"
+      >
+        <thead>
             <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
               <th scope="col" className="py-2 px-3">
                 Cuenta
@@ -98,8 +101,7 @@ export function CfdiPolizaPreviewTable({
               </td>
             </tr>
           </tfoot>
-        </table>
-      </div>
+      </TableShell>
     </div>
   );
 }

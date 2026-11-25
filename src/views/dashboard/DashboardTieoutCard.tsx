@@ -10,7 +10,7 @@ import {
   Scale,
   ShieldAlert
 } from 'lucide-react';
-import { AlertBanner, Button, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, SectionCard, StatusBadge } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { computeThreeWayTieout } from '../../shared/engine/three-way-tieout.engine';
@@ -162,33 +162,25 @@ export function DashboardTieoutCard({ company, mesActualNombre }: DashboardTieou
   ];
 
   return (
-    <section
-      aria-label="Amarre Integral 3-Vías SAT ADD, Contabilidad y DIOT"
-      className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden"
-    >
-      <div className="p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0">
-            <Scale className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm font-bold text-slate-900">
-                Amarre Integral 3-Vías ({mesActualNombre} {ejercicio})
-              </h2>
-              <span role="status" aria-live="polite" className="inline-flex">
-                <StatusBadge tone={badgeTone} icon={statusIcon}>
-                  {statusLabel}
-                </StatusBadge>
-              </span>
-            </div>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Cruce automático en pesos ($): <strong>SAT ADD</strong> (PUE+REP neto NC) vs{' '}
-              <strong>Contabilidad</strong> (401/501/601/208/118/102) vs <strong>DIOT</strong>.
-            </p>
-          </div>
-        </div>
-
+    <SectionCard
+      className="overflow-hidden"
+      icon={<Scale className="w-4 h-4" aria-hidden="true" />}
+      iconTone="blue"
+      title={`Amarre Integral 3-Vías (${mesActualNombre} ${ejercicio})`}
+      badge={
+        <span role="status" aria-live="polite" className="inline-flex">
+          <StatusBadge tone={badgeTone} icon={statusIcon}>
+            {statusLabel}
+          </StatusBadge>
+        </span>
+      }
+      subtitle={
+        <>
+          Cruce automático en pesos ($): <strong>SAT ADD</strong> (PUE+REP neto NC) vs{' '}
+          <strong>Contabilidad</strong> (401/501/601/208/118/102) vs <strong>DIOT</strong>.
+        </>
+      }
+      actions={
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular-nums min-w-0">
             {deltaPills.map((pill) => {
@@ -230,36 +222,35 @@ export function DashboardTieoutCard({ company, mesActualNombre }: DashboardTieou
             {expanded ? 'Ocultar detalle' : 'Ver detalle 3-Vías'}
           </Button>
         </div>
-      </div>
-
+      }
+      bodyClassName={!isError && !expanded ? 'hidden' : 'mt-4 space-y-4'}
+    >
       {isError && (
-        <div className="mx-4 mb-4">
-          <AlertBanner
-            tone="danger"
-            action={
-              <Button
-                variant="danger-outline"
-                size="sm"
-                loading={isFetching}
-                onClick={handleRetry}
-                leftIcon={
-                  <RefreshCw
-                    className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`}
-                    aria-hidden="true"
-                  />
-                }
-              >
-                {isFetching ? 'Reintentando...' : 'Reintentar'}
-              </Button>
-            }
-          >
-            No fue posible consultar todas las fuentes del amarre 3-Vías (Balanza, ADD, Pólizas o
-            DIOT).
-          </AlertBanner>
-        </div>
+        <AlertBanner
+          tone="danger"
+          action={
+            <Button
+              variant="danger-outline"
+              size="sm"
+              loading={isFetching}
+              onClick={handleRetry}
+              leftIcon={
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+              }
+            >
+              {isFetching ? 'Reintentando...' : 'Reintentar'}
+            </Button>
+          }
+        >
+          No fue posible consultar todas las fuentes del amarre 3-Vías (Balanza, ADD, Pólizas o
+          DIOT).
+        </AlertBanner>
       )}
 
       {expanded && <DashboardTieoutDetail tieout={tieout} hasTieoutActivity={hasTieoutActivity} />}
-    </section>
+    </SectionCard>
   );
 }

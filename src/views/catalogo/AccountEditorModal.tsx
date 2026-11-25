@@ -1,14 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Layers, Lock, Sparkles } from 'lucide-react';
-import {
-  AlertBanner,
-  Button,
-  FormField,
-  Input,
-  ModalShell,
-  Select,
-  StatusBadge
-} from '../../components/ui';
+import { AlertBanner, Button, Checkbox, FormField, Input, ModalShell, Select, StatusBadge } from '../../components/ui';
 import type { AccountType, AccountWithBalance, Company } from '../../shared/types';
 import { AccountEditorSubtitle } from './AccountEditorHeader';
 import { isValidAccountMask } from './catalogoCsvIo';
@@ -236,10 +228,12 @@ export function AccountEditorModal({
         </div>
 
         {!editingAccountId && computedLevel === 2 && setIsAffectable && (
-          <label className="flex items-center gap-2 p-2.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs font-semibold text-blue-950 cursor-pointer select-none">
-            <input type="checkbox" checked={isAffectable} onChange={(e) => setIsAffectable(e.target.checked)} className="rounded border-blue-400 text-blue-700 focus:ring-blue-600" />
-            <span>Cuenta N2 afectable (permite recibir pólizas y saldo inicial directamente)</span>
-          </label>
+          <Checkbox
+            checked={isAffectable}
+            onChange={setIsAffectable}
+            containerClassName="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200"
+            label="Cuenta N2 afectable (permite recibir pólizas y saldo inicial directamente)"
+          />
         )}
 
         <FormField label="Nombre de la Cuenta Contable" htmlFor="acc-name" required>

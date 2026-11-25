@@ -83,7 +83,7 @@ export function useCfdiColumns({
           const someSelected = filteredCfdis.some((c) => selectedCfdiIds.has(c.id));
           return (
             <div className="flex items-center justify-center">
-              <label className="inline-flex items-center cursor-pointer">
+              <div className="inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-lg hover:bg-slate-100">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -93,10 +93,10 @@ export function useCfdiColumns({
                     }
                   }}
                   onChange={toggleSelectAll}
-                  className="w-4 h-4 rounded text-blue-700 border-slate-300 focus:ring-blue-600 cursor-pointer"
+                  className="w-4 h-4 rounded border-slate-300 accent-blue-700 cursor-pointer"
                   aria-label="Seleccionar todos los comprobantes visibles"
                 />
-              </label>
+              </div>
             </div>
           );
         },
@@ -105,8 +105,8 @@ export function useCfdiColumns({
           const isSelected = selectedCfdiIds.has(row.id);
           return (
             <div className="flex items-center justify-center">
-              <label
-                className="inline-flex items-center justify-center min-w-[32px] min-h-[32px] cursor-pointer rounded-lg hover:bg-slate-100"
+              <div
+                className="inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-lg hover:bg-slate-100"
                 title="Clic para seleccionar (Shift+Clic para rango)"
               >
                 <input
@@ -120,10 +120,10 @@ export function useCfdiColumns({
                     shiftKeyRef.current = false;
                     toggleSelectOne(row.id, useRange);
                   }}
-                  className="w-4 h-4 rounded text-blue-700 border-slate-300 focus:ring-blue-600 cursor-pointer"
+                  className="w-4 h-4 rounded border-slate-300 accent-blue-700 cursor-pointer"
                   aria-label={`Seleccionar CFDI ${row.serie}-${row.folio}`}
                 />
-              </label>
+              </div>
             </div>
           );
         }

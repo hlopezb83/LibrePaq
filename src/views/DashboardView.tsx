@@ -112,7 +112,6 @@ export function DashboardView() {
         efosAlertCount={efosSummary.efosCount}
         isPeriodLocked={isPeriodLocked}
         isReadOnly={isReadOnly}
-        onOpenDeliverables={() => openDeliverables()}
       />
 
       {/* Ruta de Arranque Guiada para nuevas empresas sin operaciones */}

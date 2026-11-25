@@ -1,5 +1,5 @@
 import { CheckCircle2, Scale } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, StatusBadge } from '../../../components/ui';
+import { AlertBanner, Button, EmptyState, StatusBadge, TableShell } from '../../../components/ui';
 import { formatCurrency } from '../../../lib/formatters';
 import { buildAutoPolizaPlan, fromCents, sumCents } from '../../../shared/accounting-engine';
 import type { CfdiDocument } from '../../../shared/types';
@@ -51,8 +51,12 @@ export function CfdiPolizaTab({
             <span className="text-slate-900">{autoPlan.polizaConcept}</span>
           </div>
 
-          <div className="border border-slate-300 rounded-xl overflow-hidden overflow-x-auto scrollable-panel">
-            <table className="w-full text-left text-xs">
+          <div className="border border-slate-300 rounded-xl overflow-hidden">
+            <TableShell
+              caption="Detalle de movimientos de la póliza contable"
+              className="scrollable-panel"
+              tableClassName="text-xs"
+            >
               <thead>
                 <tr className="bg-slate-100 border-b border-slate-300 text-[11px] font-bold uppercase text-slate-600">
                   <th scope="col" className="py-2.5 px-3">
@@ -106,7 +110,7 @@ export function CfdiPolizaTab({
                   </td>
                 </tr>
               </tfoot>
-            </table>
+            </TableShell>
           </div>
 
           <AlertBanner

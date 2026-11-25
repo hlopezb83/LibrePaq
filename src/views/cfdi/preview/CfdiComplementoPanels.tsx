@@ -1,4 +1,5 @@
 import { Banknote, Users } from 'lucide-react';
+import { StatusBadge, TableShell } from '../../../components/ui';
 import { formatCurrency } from '../../../lib/formatters';
 import type { CfdiPreviewNomina, CfdiPreviewPagoItem } from '../../../shared/cfdi-preview-parser';
 
@@ -35,8 +36,12 @@ export function CfdiComplementoPagosPanel({ pagos }: { pagos: CfdiPreviewPagoIte
             </span>
           </div>
           {pago.doctosRelacionados.length > 0 && (
-            <div className="overflow-x-auto print:overflow-visible border border-slate-200 rounded-lg">
-              <table className="w-full text-left border-collapse text-[11px]">
+            <div className="border border-slate-200 rounded-lg overflow-hidden print:overflow-visible">
+              <TableShell
+                caption="Documentos relacionados del Complemento de Pagos 2.0"
+                className="print:overflow-visible"
+                tableClassName="text-[11px]"
+              >
                 <thead>
                   <tr className="bg-slate-100 border-b border-slate-200 text-slate-600 font-bold uppercase">
                     <th scope="col" className="py-1.5 px-2.5">CFDI Relacionado (UUID / MonedaDR)</th>
@@ -78,7 +83,7 @@ export function CfdiComplementoPagosPanel({ pagos }: { pagos: CfdiPreviewPagoIte
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </TableShell>
             </div>
           )}
         </div>
@@ -98,9 +103,9 @@ export function CfdiComplementoNominaPanel({ nomina }: { nomina: CfdiPreviewNomi
           <Users className="w-4 h-4 text-indigo-700 shrink-0" aria-hidden="true" />
           <span>Complemento de Nómina Digital {nomina.version}</span>
         </div>
-        <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-indigo-100 text-indigo-900 border border-indigo-200">
+        <StatusBadge tone="purple" className="font-mono">
           {nomina.tipoNomina === 'E' ? 'Nómina Extraordinaria (E)' : 'Nómina Ordinaria (O)'}
-        </span>
+        </StatusBadge>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-white p-3 rounded-xl border border-indigo-200 font-mono text-[11px]">

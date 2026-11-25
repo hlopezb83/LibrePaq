@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Code2, Copy } from 'lucide-react';
-import { Button, SearchInput, SegmentedControl } from '../../../components/ui';
+import { Button, SearchInput, SegmentedControl, StatusBadge } from '../../../components/ui';
 import { apiClient } from '../../../lib/api-client';
 import { parseCfdiPreview } from '../../../shared/cfdi-preview-parser';
 import type { CfdiDocument } from '../../../shared/types';
@@ -107,9 +107,12 @@ export function CfdiXmlTab({ cfdi, copiedText, copyToClipboard, isLoadingXml }: 
             Estructura Jerárquica del XML CFDI {preview.comprobante.version}
           </span>
           {isReconstructed && (
-            <span className="px-2 py-0.5 rounded-full bg-amber-950 text-amber-200 border border-amber-700/70 font-sans text-[11px] font-semibold">
+            <StatusBadge
+              tone="amber"
+              className="font-sans bg-amber-950! text-amber-200! border-amber-700/70!"
+            >
               Vista reconstruida (sin XML original)
-            </span>
+            </StatusBadge>
           )}
         </div>
 

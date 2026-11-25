@@ -89,6 +89,7 @@ export function AccountLedgerTable({
     <SectionCard as="div" className="p-0! rounded-xl! overflow-hidden">
       <TableShell
         stickyHeader
+        maxHeightClassName="max-h-[60vh]"
         caption={`Movimientos auxiliares de la cuenta ${data.account.code} ${data.account.name} en ${mesNombre} ${data.ejercicio}`}
         isEmpty={filteredEntries.length === 0}
         emptyIcon={<SearchX className="w-5 h-5" aria-hidden="true" />}

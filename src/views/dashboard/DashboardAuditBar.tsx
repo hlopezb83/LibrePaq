@@ -10,7 +10,7 @@ import {
   Zap
 } from 'lucide-react';
 import { formatCurrency } from '../../lib/formatters';
-import { Button, StatusBadge, getButtonClasses } from '../../components/ui';
+import { Button, Kbd, SectionCard, StatusBadge, getButtonClasses } from '../../components/ui';
 import type {
   BankReconciliationResponse,
   CfdiDocument,
@@ -86,25 +86,12 @@ export function DashboardAuditBar({
     : 'success';
 
   return (
-    <section
-      aria-label="Accesos directos a módulos pendientes y auditoría fiscal"
-      className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 sm:p-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 shrink-0 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center">
-            <Zap className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-sm font-bold text-slate-900">
-              Auditoría y Tareas Prioritarias del Periodo ({mesActualNombre} {companyYear})
-            </h2>
-            <p className="text-[11px] text-slate-600">
-              Acceso directo en 1 clic a los módulos con comprobantes o partidas pendientes
-            </p>
-          </div>
-        </div>
-
+    <SectionCard
+      icon={<Zap className="w-4 h-4" aria-hidden="true" />}
+      iconTone="blue"
+      title={`Auditoría y Tareas Prioritarias del Periodo (${mesActualNombre} ${companyYear})`}
+      subtitle="Acceso directo en 1 clic a los módulos con comprobantes o partidas pendientes"
+      actions={
         <Link
           to="/fiscal-bancos"
           search={{ tab: 'PADRON_RFC' } as unknown as Record<string, string>}
@@ -128,8 +115,8 @@ export function DashboardAuditBar({
             {efosCount > 0 ? `Alerta Art. 69-B: ${efosCount} EFOS` : 'Padrón Art. 69-B: 0 EFOS'}
           </StatusBadge>
         </Link>
-      </div>
-
+      }
+    >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         <DashboardAuditCard
           icon={FileCode2}
@@ -189,7 +176,7 @@ export function DashboardAuditBar({
               </Button>
             ) : (
               <span className="text-[10px] font-mono text-slate-600">
-                Atajo: <kbd className="bg-white px-1 rounded border border-slate-300">Alt+2</kbd>
+                Atajo: <Kbd>Alt+2</Kbd>
               </span>
             )
           }
@@ -240,7 +227,7 @@ export function DashboardAuditBar({
           }
           footerLeft={
             <span className="text-[10px] font-mono text-slate-600">
-              Atajo: <kbd className="bg-white px-1 rounded border border-slate-300">Alt+5</kbd>
+              Atajo: <Kbd>Alt+5</Kbd>
             </span>
           }
           footerRight={
@@ -294,7 +281,7 @@ export function DashboardAuditBar({
           }
           footerLeft={
             <span className="text-[10px] font-mono text-slate-600">
-              Atajo: <kbd className="bg-white px-1 rounded border border-slate-300">Alt+6</kbd>
+              Atajo: <Kbd>Alt+6</Kbd>
             </span>
           }
           footerRight={
@@ -314,6 +301,6 @@ export function DashboardAuditBar({
           }
         />
       </div>
-    </section>
+    </SectionCard>
   );
 }

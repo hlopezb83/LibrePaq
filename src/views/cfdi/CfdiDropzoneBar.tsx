@@ -10,8 +10,8 @@ import {
 } from 'lucide-react';
 import {
   Button,
+  Kbd,
   PageHeader,
-  StatusBadge,
   TabBar,
   getButtonClasses,
   type TabBarItem
@@ -190,14 +190,7 @@ export function CfdiDropzoneBar({
                       )
                     }
                   >
-                    <span>Descargar del SAT</span>
-                    <StatusBadge
-                      tone={showSoapFielPanel ? 'blue' : 'slate'}
-                      shape="tag"
-                      className={showSoapFielPanel ? 'bg-blue-800/80 text-white border-blue-400/50' : ''}
-                    >
-                      e.firma
-                    </StatusBadge>
+                    <span>Descargar del SAT (e.firma)</span>
                   </Button>
 
                   <label
@@ -227,9 +220,12 @@ export function CfdiDropzoneBar({
                       aria-hidden="true"
                     />
                     <span>{isUploadingFiles ? 'Importando XMLs...' : 'Subir XMLs / ZIP'}</span>
-                    <kbd className="hidden sm:inline font-mono text-[9px] bg-blue-800 px-1 py-0.5 rounded border border-blue-400/50 text-blue-100">
+                    <Kbd
+                      tone="dark"
+                      className="hidden sm:inline-flex bg-blue-800! border-blue-400/50! text-blue-100!"
+                    >
                       Alt+U
-                    </kbd>
+                    </Kbd>
                   </label>
                 </>
               )}

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { AlertCircle, ArrowRight, CheckCircle2, ClipboardCheck, Clock, Printer } from 'lucide-react';
-import { Button, StatusBadge } from '../../components/ui';
+import { Button, SectionCard, StatusBadge } from '../../components/ui';
 import { parseNavTarget } from '../../components/shell/parseNavTarget';
 
 export interface DashboardClosingCycleStep {
@@ -43,15 +43,12 @@ export function DashboardClosingCycle({
   onOpenDeliverables
 }: DashboardClosingCycleProps) {
   return (
-    <section className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-        <div className="flex items-center gap-2">
-          <ClipboardCheck className="w-4 h-4 text-blue-700" aria-hidden="true" />
-          <h2 className="text-sm font-bold text-slate-900">
-            Ciclo Contable Mensual y Cierre ({mesActualNombre} {companyYear})
-          </h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <SectionCard
+      icon={<ClipboardCheck className="w-4 h-4" aria-hidden="true" />}
+      iconTone="blue"
+      title={`Ciclo Contable Mensual y Cierre (${mesActualNombre} ${companyYear})`}
+      actions={
+        <>
           <StatusBadge
             tone={completedChecks === 5 ? 'emerald' : 'slate'}
             icon={
@@ -73,9 +70,9 @@ export function DashboardClosingCycle({
           >
             Dossier de Cierre (PDF)
           </Button>
-        </div>
-      </div>
-
+        </>
+      }
+    >
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5">
         {closingChecks.map((check) => {
           const parsedTarget = parseNavTarget(check.to);
@@ -135,6 +132,6 @@ export function DashboardClosingCycle({
           );
         })}
       </div>
-    </section>
+    </SectionCard>
   );
 }

@@ -5,12 +5,11 @@ import {
   FileCode2,
   LayoutDashboard,
   Lock,
-  Printer,
   ReceiptText,
   ShieldAlert,
   Sparkles
 } from 'lucide-react';
-import { Button, PageHeader, StatusBadge, getButtonClasses } from '../../components/ui';
+import { PageHeader, StatusBadge, getButtonClasses } from '../../components/ui';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { Company } from '../../shared/types';
 
@@ -21,7 +20,6 @@ export interface DashboardHeaderBarProps {
   efosAlertCount?: number;
   isPeriodLocked?: boolean;
   isReadOnly?: boolean;
-  onOpenDeliverables: () => void;
 }
 
 export function DashboardHeaderBar({
@@ -30,8 +28,7 @@ export function DashboardHeaderBar({
   cfdisPendientesCount,
   efosAlertCount = 0,
   isPeriodLocked = false,
-  isReadOnly = false,
-  onOpenDeliverables
+  isReadOnly = false
 }: DashboardHeaderBarProps) {
   const isAnnualAdjustment = company.currentPeriod === 13;
   const nextMonthPeriod = company.currentPeriod === 12 ? 1 : company.currentPeriod + 1;
@@ -107,14 +104,6 @@ export function DashboardHeaderBar({
       }
       actions={
         <>
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={onOpenDeliverables}
-            leftIcon={<Printer className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
-          >
-            Dossier de Cierre (PDF)
-          </Button>
           <Link to="/add" className={getButtonClasses('secondary', 'md')}>
             <FileCode2 className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
             <span>Bóveda ADD ({cfdisPendientesCount} pendientes)</span>

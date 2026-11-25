@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Download, FileSpreadsheet } from 'lucide-react';
-import { AlertBanner, Button, KpiCard, ModalShell, Select, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, Checkbox, KpiCard, ModalShell, Select, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import {
   downloadCatalogoTemplateCsv,
@@ -151,18 +151,17 @@ export function CatalogoCsvImportPreviewModal({
         )}
 
         {!hasPolizas && onChangeReplaceBaseCatalog && (
-          <label className="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={replaceBaseCatalog}
-              onChange={(e) => onChangeReplaceBaseCatalog(e.target.checked)}
-              className="mt-0.5 rounded border-amber-400 text-amber-700 focus:ring-amber-600"
-            />
-            <span className="text-[11px] text-amber-950">
-              <strong className="block">Reemplazar catálogo base</strong>
-              Elimina las cuentas base precargadas antes de importar el nuevo catálogo (disponible porque la empresa aún no tiene pólizas).
-            </span>
-          </label>
+          <Checkbox
+            checked={replaceBaseCatalog}
+            onChange={onChangeReplaceBaseCatalog}
+            containerClassName="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200"
+            label={<span className="font-bold text-amber-950">Reemplazar catálogo base</span>}
+            description={
+              <span className="text-amber-950">
+                Elimina las cuentas base precargadas antes de importar el nuevo catálogo (disponible porque la empresa aún no tiene pólizas).
+              </span>
+            }
+          />
         )}
 
         {preview.balanzaValidation && (
@@ -189,17 +188,16 @@ export function CatalogoCsvImportPreviewModal({
                 <div>Haber: <strong>{formatCurrency(preview.balanzaValidation.totalHaber)}</strong></div>
               </div>
               {isUnbalancedBalanza && (
-                <label className="flex items-start gap-2 pt-1.5 border-t border-red-200 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={confirmUnbalanced}
-                    onChange={(e) => setConfirmUnbalanced(e.target.checked)}
-                    className="mt-0.5 rounded border-red-400 text-red-700 focus:ring-red-600"
-                  />
-                  <span className="text-[11px] font-semibold text-red-950">
-                    Confirmo importar esta balanza aun con el descuadre detectado entre Deudor/Acreedor o Debe/Haber.
-                  </span>
-                </label>
+                <Checkbox
+                  checked={confirmUnbalanced}
+                  onChange={setConfirmUnbalanced}
+                  containerClassName="pt-1.5 border-t border-red-200"
+                  label={
+                    <span className="text-[11px] font-semibold text-red-950">
+                      Confirmo importar esta balanza aun con el descuadre detectado entre Deudor/Acreedor o Debe/Haber.
+                    </span>
+                  }
+                />
               )}
             </div>
           </AlertBanner>

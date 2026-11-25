@@ -1,5 +1,5 @@
 import { Sparkles } from 'lucide-react';
-import { Select, StatusBadge } from '../../components/ui';
+import { Checkbox, Select, StatusBadge } from '../../components/ui';
 import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
 
 const DEDUCTIBLE_PRESETS = [100, 53, 50, 47, 25, 10, 8.5, 0] as const;
@@ -49,29 +49,23 @@ export function CfdiRuleLearningBar({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
-        <label
-          htmlFor="cfdi-remember-rule"
-          className={`inline-flex items-center gap-2 select-none text-slate-800 font-medium min-w-0 ${
-            disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
-          }`}
-        >
-          <input
-            id="cfdi-remember-rule"
-            type="checkbox"
-            checked={rememberRule}
-            disabled={disabled}
-            onChange={(e) => setRememberRule(e.target.checked)}
-            className="w-4 h-4 shrink-0 rounded border-slate-300 text-blue-700 focus:ring-blue-600 disabled:cursor-not-allowed"
-          />
-          <span className="break-words">
-            {matchedRule
-              ? 'Actualizar regla contable guardada para este RFC'
-              : 'Recordar regla contable para este RFC'}{' '}
-            {counterpartyRfc && (
-              <span className="font-mono font-bold text-slate-900">({counterpartyRfc})</span>
-            )}
-          </span>
-        </label>
+        <Checkbox
+          id="cfdi-remember-rule"
+          checked={rememberRule}
+          disabled={disabled}
+          onChange={setRememberRule}
+          containerClassName="min-w-0 flex-1"
+          label={
+            <span className="break-words">
+              {matchedRule
+                ? 'Actualizar regla contable guardada para este RFC'
+                : 'Recordar regla contable para este RFC'}{' '}
+              {counterpartyRfc && (
+                <span className="font-mono font-bold text-slate-900">({counterpartyRfc})</span>
+              )}
+            </span>
+          }
+        />
 
         {direction === 'RECIBIDO' && (
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0 w-full sm:w-auto">
