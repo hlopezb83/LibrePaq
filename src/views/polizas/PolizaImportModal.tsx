@@ -1,9 +1,8 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Lock, Upload } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, ModalShell, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, ModalShell, StatusBadge, TableShell } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
-import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { downloadCsvFile, formatCurrency } from '../../lib/formatters';
 import type { Account } from '../../shared/types';
@@ -33,7 +32,6 @@ export function PolizaImportModal({
   isReadOnlyClient
 }: PolizaImportModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  useDialogLightDismiss(dialogRef, onClose, { isOpen });
   const toast = useToast();
   const queryClient = useQueryClient();
 
@@ -149,12 +147,23 @@ export function PolizaImportModal({
 
   if (!isOpen) return null;
 
+  const importDisabledReason = isImporting
+    ? 'Importación en curso...'
+    : isReadOnlyClient
+      ? 'Modo solo lectura: no es posible importar pólizas'
+      : !preview
+        ? 'Selecciona primero un archivo CSV, XLSX o TXT para previsualizar'
+        : preview.validCount === 0
+          ? 'No hay pólizas válidas para importar'
+          : undefined;
+
   return (
     <ModalShell
       dialogRef={dialogRef}
       isOpen={isOpen}
       onClose={onClose}
       usePortal
+      busy={isImporting}
       maxWidth="5xl"
       titleId="poliza-import-modal-title"
       closeLabel="Cerrar importador de pólizas"
@@ -165,11 +174,12 @@ export function PolizaImportModal({
       bodyClassName="space-y-4 scrollable-panel text-xs"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={isImporting}>Cancelar</Button>
+          <Button variant="secondary" onClick={onClose} disabled={isImporting}>Cancelar</Button>
           <Button
             variant="primary"
             loading={isImporting}
             disabled={isReadOnlyClient || isImporting || !preview || preview.validCount === 0}
+            title={importDisabledReason}
             onClick={() => void handleImportValid()}
           >
             {isImporting ? 'Importando...' : `Importar ${preview?.validCount ?? 0} Póliza(s) Válida(s)`}
@@ -182,7 +192,7 @@ export function PolizaImportModal({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 bg-slate-50/70">
-        <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold cursor-pointer">
+        <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 transition-colors">
           <Upload className="w-4 h-4" aria-hidden="true" />
           <span>{fileName ? `Archivo: ${fileName}` : 'Seleccionar CSV / XLSX / CONTPAQi TXT'}</span>
           <input type="file" accept=".csv,.xlsx,.txt" onChange={(e) => void handleFileChange(e)} className="sr-only" />
@@ -234,48 +244,51 @@ export function PolizaImportModal({
           description="Soporta CSV, Excel (.xlsx) y layout CONTPAQi TXT (registros P/M)."
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
-                <th scope="col" className="py-2 px-3">Fecha</th>
-                <th scope="col" className="py-2 px-3">Tipo</th>
-                <th scope="col" className="py-2 px-3">Concepto</th>
-                <th scope="col" className="py-2 px-3 text-right">Partidas</th>
-                <th scope="col" className="py-2 px-3 text-right">Cargos</th>
-                <th scope="col" className="py-2 px-3 text-right">Abonos</th>
-                <th scope="col" className="py-2 px-3">Validación</th>
+        <TableShell
+          caption="Vista previa de pólizas detectadas en el archivo a importar"
+          className="rounded-xl border border-slate-200"
+          tableClassName="text-xs"
+        >
+          <thead>
+            <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
+              <th scope="col" className="py-2 px-3">Fecha</th>
+              <th scope="col" className="py-2 px-3">Tipo</th>
+              <th scope="col" className="py-2 px-3">Concepto</th>
+              <th scope="col" className="py-2 px-3 text-right">Partidas</th>
+              <th scope="col" className="py-2 px-3 text-right">Cargos</th>
+              <th scope="col" className="py-2 px-3 text-right">Abonos</th>
+              <th scope="col" className="py-2 px-3">Validación</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {preview.polizas.map((pol) => (
+              <tr key={pol.key} className={pol.canImport ? '' : 'bg-red-50/40'}>
+                <td className="py-2 px-3 font-mono tabular-nums whitespace-nowrap">{pol.fecha}</td>
+                <td className="py-2 px-3"><StatusBadge tone="slate" shape="tag">{pol.tipo}</StatusBadge></td>
+                <td className="py-2 px-3 max-w-xs truncate">{pol.concepto}</td>
+                <td className="py-2 px-3 text-right font-mono tabular-nums">{pol.movements.length}</td>
+                <td className="py-2 px-3 text-right font-mono tabular-nums">{formatCurrency(pol.totalCargos)}</td>
+                <td className="py-2 px-3 text-right font-mono tabular-nums">{formatCurrency(pol.totalAbonos)}</td>
+                <td className="py-2 px-3 space-y-1">
+                  {pol.canImport ? (
+                    <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>Lista</StatusBadge>
+                  ) : (
+                    <StatusBadge
+                      tone="red"
+                      className="whitespace-normal! text-left"
+                      icon={pol.isPeriodLocked ? <Lock className="w-3 h-3 shrink-0" aria-hidden="true" /> : <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                    >
+                      {pol.errors.join(' · ')}
+                    </StatusBadge>
+                  )}
+                  {pol.warnings.length > 0 && (
+                    <div className="text-[10px] font-semibold text-amber-800">{pol.warnings.join(' · ')}</div>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {preview.polizas.map((pol) => (
-                <tr key={pol.key} className={pol.canImport ? '' : 'bg-red-50/40'}>
-                  <td className="py-2 px-3 font-mono whitespace-nowrap">{pol.fecha}</td>
-                  <td className="py-2 px-3"><StatusBadge tone="slate" shape="tag">{pol.tipo}</StatusBadge></td>
-                  <td className="py-2 px-3 max-w-xs truncate">{pol.concepto}</td>
-                  <td className="py-2 px-3 text-right font-mono">{pol.movements.length}</td>
-                  <td className="py-2 px-3 text-right font-mono">{formatCurrency(pol.totalCargos)}</td>
-                  <td className="py-2 px-3 text-right font-mono">{formatCurrency(pol.totalAbonos)}</td>
-                  <td className="py-2 px-3 space-y-1">
-                    {pol.canImport ? (
-                      <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>Lista</StatusBadge>
-                    ) : (
-                      <StatusBadge
-                        tone="red"
-                        icon={pol.isPeriodLocked ? <Lock className="w-3 h-3" aria-hidden="true" /> : <AlertTriangle className="w-3 h-3" aria-hidden="true" />}
-                      >
-                        {pol.errors.join(' · ')}
-                      </StatusBadge>
-                    )}
-                    {pol.warnings.length > 0 && (
-                      <div className="text-[10px] font-semibold text-amber-800">{pol.warnings.join(' · ')}</div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </TableShell>
       )}
     </ModalShell>
   );

@@ -31,7 +31,6 @@ export function ExecutiveDeliverablePackageModal({
     const dialog = d.dialogRef.current;
     if (!dialog) return;
     dialog.id = 'executive-deliverable-modal';
-    dialog.querySelector(':scope > header')?.classList.add('no-print');
   }, [isOpen, d.dialogRef]);
 
   if (!isOpen) return null;
@@ -69,10 +68,11 @@ export function ExecutiveDeliverablePackageModal({
       isOpen={isOpen}
       onClose={onClose}
       usePortal
+      busy={d.isExporting}
       maxWidth="6xl"
       titleId="executive-deliverables-title"
       closeLabel="Cerrar ventana de entregables"
-      dialogClassName="printable-modal-dialog"
+      dialogClassName="printable-modal-dialog [&>header]:print:hidden"
       bodyClassName="bg-slate-100/60 scrollable-panel printable-dossier sm:p-6"
       icon={<FileCheck2 className="w-5 h-5" aria-hidden="true" />}
       iconTone="blue"

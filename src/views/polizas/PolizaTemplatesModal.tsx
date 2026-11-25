@@ -1,9 +1,8 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BookmarkCheck, Plus } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input, ModalShell, Select } from '../../components/ui';
+import { BookmarkCheck, Plus, X } from 'lucide-react';
+import { AlertBanner, Button, FormField, IconButton, Input, ModalShell, SegmentedControl, Select } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
-import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
 import type { Account, PolizaTemplate, PolizaTemplateMovement, PolizaType } from '../../shared/types';
 import { validatePolizaTemplateDraft } from './polizaTemplateHelpers';
@@ -29,7 +28,6 @@ export function PolizaTemplatesModal({
   onApplyTemplate
 }: PolizaTemplatesModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  useDialogLightDismiss(dialogRef, onClose, { isOpen });
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -137,12 +135,15 @@ export function PolizaTemplatesModal({
 
   if (!isOpen) return null;
 
+  const isBusy = saveMutation.isPending || deleteMutation.isPending;
+
   return (
     <ModalShell
       dialogRef={dialogRef}
       isOpen={isOpen}
       onClose={onClose}
       usePortal
+      busy={isBusy}
       maxWidth="4xl"
       titleId="poliza-templates-modal-title"
       closeLabel="Cerrar catálogo de pre-pólizas"
@@ -151,7 +152,7 @@ export function PolizaTemplatesModal({
       title="Pre-pólizas y Pólizas Recurrentes (CONTPAQi)"
       subtitle="Administra plantillas contables reutilizables y aplícalas en 1 clic al capturar una póliza."
       bodyClassName="space-y-4 scrollable-panel text-xs"
-      footer={<Button variant="ghost" onClick={onClose}>Cerrar</Button>}
+      footer={<Button variant="secondary" onClick={onClose} disabled={isBusy}>Cerrar</Button>}
     >
       {isWriteBlocked && (
         <AlertBanner tone="info">Modo solo lectura o periodo bloqueado: solo puedes consultar pre-pólizas.</AlertBanner>
@@ -184,23 +185,17 @@ export function PolizaTemplatesModal({
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-slate-700">Partidas de la plantilla</span>
-              <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-lg border border-slate-300 bg-white overflow-hidden text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => switchMode('FIXED')}
-                    className={`px-2 py-1 font-semibold cursor-pointer ${amountMode === 'FIXED' ? 'bg-blue-700 text-white' : 'text-slate-700'}`}
-                  >
-                    Importe ($)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => switchMode('PCT')}
-                    className={`px-2 py-1 font-semibold cursor-pointer ${amountMode === 'PCT' ? 'bg-blue-700 text-white' : 'text-slate-700'}`}
-                  >
-                    Porcentaje (%)
-                  </button>
-                </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <SegmentedControl
+                  ariaLabel="Modo de captura de partidas"
+                  size="sm"
+                  value={amountMode}
+                  onChange={switchMode}
+                  options={[
+                    { id: 'FIXED', label: 'Importe ($)' },
+                    { id: 'PCT', label: 'Porcentaje (%)' }
+                  ]}
+                />
                 <Button
                   type="button"
                   variant="secondary"
@@ -217,12 +212,14 @@ export function PolizaTemplatesModal({
               const cargoVal = amountMode === 'PCT' ? (r.cargoPct ?? 0) : (r.cargoFixed ?? 0);
               const abonoVal = amountMode === 'PCT' ? (r.abonoPct ?? 0) : (r.abonoFixed ?? 0);
               return (
-                <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                  <select
+                <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                  <Select
+                    size="sm"
+                    containerClassName="sm:col-span-4"
                     aria-label={`Cuenta plantilla partida ${idx + 1}`}
                     value={r.accountCode}
                     onChange={(e) => setRows((prev) => prev.map((it, i) => (i === idx ? { ...it, accountCode: e.target.value } : it)))}
-                    className={`col-span-4 px-2 py-1.5 rounded-lg border bg-white font-mono text-[11px] ${isMissingAcc ? 'border-amber-500 bg-amber-50' : 'border-slate-300'}`}
+                    className={`font-mono text-[11px] ${isMissingAcc ? 'border-amber-500 bg-amber-50' : ''}`}
                   >
                     <option value="">-- Seleccionar cuenta afectable --</option>
                     {r.accountCode && !validAffectableCodes.has(r.accountCode) && (
@@ -233,19 +230,23 @@ export function PolizaTemplatesModal({
                     {validAffectable.map((a) => (
                       <option key={a.id} value={a.code}>{a.code} — {a.name}</option>
                     ))}
-                  </select>
-                  <input
+                  </Select>
+                  <Input
                     type="text"
+                    size="sm"
                     aria-label={`Concepto plantilla partida ${idx + 1}`}
                     placeholder="Concepto partida..."
                     value={r.concepto ?? ''}
                     onChange={(e) => setRows((prev) => prev.map((it, i) => (i === idx ? { ...it, concepto: e.target.value } : it)))}
-                    className="col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px]"
+                    className="sm:col-span-3 text-[11px]"
                   />
-                  <input
+                  <Input
                     type="number"
-                    step={amountMode === 'PCT' ? '0.01' : '0.01'}
+                    size="sm"
+                    inputMode="decimal"
+                    step="0.01"
                     min="0"
+                    onWheel={(e) => e.currentTarget.blur()}
                     aria-label={`${amountMode === 'PCT' ? 'Cargo %' : 'Cargo'} plantilla partida ${idx + 1}`}
                     placeholder={amountMode === 'PCT' ? 'Cargo %' : 'Cargo'}
                     value={cargoVal}
@@ -261,12 +262,15 @@ export function PolizaTemplatesModal({
                         )
                       );
                     }}
-                    className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-mono text-[11px]"
+                    className="sm:col-span-2 text-right font-mono tabular-nums text-[11px]"
                   />
-                  <input
+                  <Input
                     type="number"
-                    step={amountMode === 'PCT' ? '0.01' : '0.01'}
+                    size="sm"
+                    inputMode="decimal"
+                    step="0.01"
                     min="0"
+                    onWheel={(e) => e.currentTarget.blur()}
                     aria-label={`${amountMode === 'PCT' ? 'Abono %' : 'Abono'} plantilla partida ${idx + 1}`}
                     placeholder={amountMode === 'PCT' ? 'Abono %' : 'Abono'}
                     value={abonoVal}
@@ -282,25 +286,35 @@ export function PolizaTemplatesModal({
                         )
                       );
                     }}
-                    className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-mono text-[11px]"
+                    className="sm:col-span-2 text-right font-mono tabular-nums text-[11px]"
                   />
-                  <button
-                    type="button"
-                    disabled={rows.length <= 2}
-                    onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
-                    className="col-span-1 text-red-600 disabled:opacity-30 cursor-pointer text-center font-bold"
-                    aria-label={`Quitar partida ${idx + 1}`}
-                  >
-                    ×
-                  </button>
+                  <div className="sm:col-span-1 flex justify-end sm:justify-center">
+                    <IconButton
+                      size="sm"
+                      variant="ghost"
+                      ariaLabel={`Quitar partida ${idx + 1}`}
+                      disabled={rows.length <= 2}
+                      title={rows.length <= 2 ? 'Se requieren al menos 2 partidas' : `Quitar partida ${idx + 1}`}
+                      onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
+                      className="text-red-600 hover:bg-red-50"
+                      icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
+                    />
+                  </div>
                 </div>
               );
             })}
           </div>
 
           <div className="flex items-center justify-end gap-2">
-            {editingId && <Button type="button" variant="ghost" size="sm" onClick={resetForm}>Cancelar edición</Button>}
-            <Button type="submit" variant="primary" size="sm" loading={saveMutation.isPending} disabled={saveMutation.isPending || !name.trim()}>
+            {editingId && <Button type="button" variant="secondary" size="sm" onClick={resetForm}>Cancelar edición</Button>}
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              loading={saveMutation.isPending}
+              disabled={saveMutation.isPending || !name.trim()}
+              title={!name.trim() ? 'Captura un nombre para guardar la pre-póliza' : undefined}
+            >
               {editingId ? 'Actualizar Pre-póliza' : 'Guardar Pre-póliza'}
             </Button>
           </div>
@@ -310,6 +324,7 @@ export function PolizaTemplatesModal({
       <PolizaTemplatesSavedList
         templates={templates}
         isWriteBlocked={isWriteBlocked}
+        deletingId={deleteMutation.isPending ? (deleteMutation.variables ?? null) : null}
         onUse={(tpl) => {
           onClose();
           onApplyTemplate(tpl);

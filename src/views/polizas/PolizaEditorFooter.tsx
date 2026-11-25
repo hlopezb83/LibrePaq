@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { AlertCircle, BookmarkPlus, CheckCircle2, Info, Loader2, Lock, Scale } from 'lucide-react';
-import { Button, InlineConfirm, StatusBadge } from '../../components/ui';
+import { AlertCircle, BookmarkPlus, CheckCircle2, Info, Lock, Scale, X } from 'lucide-react';
+import { Button, IconButton, InlineConfirm, Input, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 
 interface PolizaEditorFooterProps {
@@ -106,20 +106,22 @@ export function PolizaEditorFooter({
           <>
             {onSaveAsTemplate && !isPeriodLocked && !isEmpty && (
               namingTemplate ? (
-                <div className="flex items-center gap-1.5">
-                  <input
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Input
+                    size="sm"
                     type="text"
                     value={templateName}
                     onChange={(e) => setTemplateName(e.target.value)}
                     placeholder="Nombre plantilla..."
                     aria-label="Nombre de la pre-póliza"
-                    className="px-2 py-1 rounded-lg border border-slate-300 text-xs w-40"
+                    className="w-full sm:w-40!"
                   />
                   <Button
                     variant="secondary"
                     size="sm"
                     disabled={isSavingTemplate || !templateName.trim()}
                     loading={isSavingTemplate}
+                    title={!templateName.trim() ? 'Captura un nombre para la plantilla' : undefined}
                     onClick={async () => {
                       if (!templateName.trim()) return;
                       await onSaveAsTemplate(templateName.trim());
@@ -129,9 +131,13 @@ export function PolizaEditorFooter({
                   >
                     Guardar
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setNamingTemplate(false)}>
-                    ×
-                  </Button>
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    ariaLabel="Cancelar guardado como plantilla"
+                    onClick={() => setNamingTemplate(false)}
+                    icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
+                  />
                 </div>
               ) : (
                 <Button
@@ -160,10 +166,13 @@ export function PolizaEditorFooter({
               Cancelar
             </Button>
 
-            <button
+            <Button
               ref={submitButtonRef}
               type="submit"
               form="poliza-form"
+              variant="primary"
+              size="md"
+              loading={isPendingSave}
               disabled={!isBalanced || isPendingSave || isPeriodLocked}
               title={
                 isPeriodLocked
@@ -185,15 +194,15 @@ export function PolizaEditorFooter({
                   ? 'Guardar cambios de la póliza'
                   : 'Guardar y aplicar póliza'
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-2xs transition whitespace-normal sm:whitespace-nowrap shrink-0"
+              leftIcon={
+                isPeriodLocked ? (
+                  <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )
+              }
+              className="whitespace-normal sm:whitespace-nowrap"
             >
-              {isPendingSave ? (
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-              ) : isPeriodLocked ? (
-                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-              ) : (
-                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              )}
               <span>
                 {isPendingSave ? (
                   'Guardando...'
@@ -208,7 +217,7 @@ export function PolizaEditorFooter({
                   </>
                 )}
               </span>
-            </button>
+            </Button>
           </>
         )}
       </div>

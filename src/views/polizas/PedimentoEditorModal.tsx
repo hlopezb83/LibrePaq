@@ -1,6 +1,6 @@
 import { Anchor, Calculator, CheckCircle2, DollarSign, FileText } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
-import { AlertBanner, Button, Input, ModalShell, Select, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, FormField, Input, ModalShell, Select, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { Account } from '../../shared/types';
 import { sanitizeDecimalInput, usePedimentoForm } from './usePedimentoForm';
@@ -125,47 +125,42 @@ export function PedimentoEditorModal({
             </StatusBadge>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono">
-            <div>
-              <label htmlFor="ped-ano" className="block text-[10px] font-bold text-slate-600 mb-1">Año (2) *</label>
+            <FormField htmlFor="ped-ano" label="Año (2)" required>
               <Input
                 id="ped-ano" size="sm" type="text" required minLength={2} maxLength={2}
                 inputMode="numeric" pattern="[0-9]{2}" value={f.ano}
                 onChange={(e) => f.setAno(e.target.value.replace(/\D/g, '').slice(0, 2))}
-                placeholder="26"
+                placeholder="26" className="tabular-nums"
               />
-            </div>
-            <div>
-              <label htmlFor="ped-aduana" className="block text-[10px] font-bold text-slate-600 mb-1">Aduana (2) *</label>
+            </FormField>
+            <FormField htmlFor="ped-aduana" label="Aduana (2)" required>
               <Input
                 id="ped-aduana" size="sm" type="text" autoFocus required minLength={2} maxLength={2}
                 inputMode="numeric" pattern="[0-9]{2}" value={f.aduana}
                 onChange={(e) => f.setAduana(e.target.value.replace(/\D/g, '').slice(0, 2))}
-                placeholder="Ej. 24"
+                placeholder="Ej. 24" className="tabular-nums"
               />
-            </div>
-            <div>
-              <label htmlFor="ped-patente" className="block text-[10px] font-bold text-slate-600 mb-1">Patente (4) *</label>
+            </FormField>
+            <FormField htmlFor="ped-patente" label="Patente (4)" required>
               <Input
                 id="ped-patente" size="sm" type="text" required minLength={4} maxLength={4}
                 inputMode="numeric" pattern="[0-9]{4}" value={f.patente}
                 onChange={(e) => f.setPatente(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                placeholder="Ej. 3820"
+                placeholder="Ej. 3820" className="tabular-nums"
               />
-            </div>
-            <div className="sm:col-span-2">
-              <label htmlFor="ped-consecutivo" className="block text-[10px] font-bold text-slate-600 mb-1">Consecutivo (7) *</label>
+            </FormField>
+            <FormField htmlFor="ped-consecutivo" label="Consecutivo (7)" required className="sm:col-span-2">
               <Input
                 id="ped-consecutivo" size="sm" type="text" required minLength={7} maxLength={7}
                 inputMode="numeric" pattern="[0-9]{7}" value={f.consecutivo}
                 onChange={(e) => f.setConsecutivo(e.target.value.replace(/\D/g, '').slice(0, 7))}
-                placeholder="Ej. 4001234"
+                placeholder="Ej. 4001234" className="tabular-nums"
               />
-            </div>
+            </FormField>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div>
-              <label htmlFor="ped-clave" className="block text-[10px] font-bold text-slate-600 mb-1">Clave de Pedimento</label>
+            <FormField htmlFor="ped-clave" label="Clave de Pedimento">
               <Select
                 id="ped-clave" size="sm" value={f.clave}
                 onChange={(e) => f.setClave(e.target.value as 'A1' | 'IN' | 'AF')}
@@ -175,17 +170,16 @@ export function PedimentoEditorModal({
                 <option value="IN">IN - Temporal para Elaboración / IMMEX</option>
                 <option value="AF">AF - Importación Activo Fijo</option>
               </Select>
-            </div>
-            <div>
-              <label htmlFor="ped-fecha" className="block text-[10px] font-bold text-slate-600 mb-1">Fecha de Pago</label>
+            </FormField>
+            <FormField htmlFor="ped-fecha" label="Fecha de Pago">
               <Input
                 id="ped-fecha" size="sm" type="date" value={f.fecha}
                 onChange={(e) => f.setFecha(e.target.value)}
                 className="font-mono tabular-nums"
               />
-            </div>
+            </FormField>
             <div>
-              <span className="block text-[10px] font-bold text-slate-600 mb-1">Tipo Cambio DOF</span>
+              <span className="block text-xs font-semibold text-slate-700 mb-1">Tipo Cambio DOF</span>
               <div className="flex items-center gap-1 font-mono tabular-nums text-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-100/60">
                 <DollarSign className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                 <span>${f.tcSugerido.toFixed(4)} MXN</span>
@@ -197,53 +191,50 @@ export function PedimentoEditorModal({
         <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="font-bold text-slate-800">2. Liquidación al Comercio Exterior</span>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={f.handleAutoCalcIva}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900 cursor-pointer underline"
+              leftIcon={<Calculator className="w-3.5 h-3.5" aria-hidden="true" />}
+              className="text-blue-700! hover:bg-blue-50!"
             >
-              <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
               Calcular IVA 16% automáticamente
-            </button>
+            </Button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums">
-            <div>
-              <label htmlFor="ped-valor-aduana" className="block text-[10px] font-bold text-slate-600 mb-1">Valor Aduana ($)</label>
+            <FormField htmlFor="ped-valor-aduana" label="Valor Aduana ($)">
               <Input
                 id="ped-valor-aduana" size="sm" type="text" inputMode="decimal" placeholder="0.00"
                 value={f.valorAduanaRaw}
                 onChange={(e) => f.setValorAduanaRaw(sanitizeDecimalInput(e.target.value))}
                 className="text-right tabular-nums"
               />
-            </div>
-            <div>
-              <label htmlFor="ped-dta" className="block text-[10px] font-bold text-slate-600 mb-1">DTA ($)</label>
+            </FormField>
+            <FormField htmlFor="ped-dta" label="DTA ($)">
               <Input
                 id="ped-dta" size="sm" type="text" inputMode="decimal" placeholder="0.00"
                 value={f.dtaRaw}
                 onChange={(e) => f.setDtaRaw(sanitizeDecimalInput(e.target.value))}
                 className="text-right tabular-nums"
               />
-            </div>
-            <div>
-              <label htmlFor="ped-prv" className="block text-[10px] font-bold text-slate-600 mb-1">Prevalidación PRV ($)</label>
+            </FormField>
+            <FormField htmlFor="ped-prv" label="Prevalidación PRV ($)">
               <Input
                 id="ped-prv" size="sm" type="text" inputMode="decimal" placeholder="0.00"
                 value={f.prvRaw}
                 onChange={(e) => f.setPrvRaw(sanitizeDecimalInput(e.target.value))}
                 className="text-right tabular-nums"
               />
-            </div>
-            <div>
-              <label htmlFor="ped-iva-pagado" className="block text-[10px] font-bold text-emerald-800 mb-1">IVA Aduanal ($) *</label>
+            </FormField>
+            <FormField htmlFor="ped-iva-pagado" label={<span className="text-emerald-800">IVA Aduanal ($)</span>} required>
               <Input
                 id="ped-iva-pagado" size="sm" type="text" inputMode="decimal" placeholder="0.00" required
                 value={f.ivaPagadoRaw}
                 onChange={(e) => f.setIvaPagadoRaw(sanitizeDecimalInput(e.target.value))}
                 className="border-emerald-400! bg-emerald-50/50! font-bold text-emerald-950! text-right tabular-nums"
               />
-            </div>
+            </FormField>
           </div>
         </div>
 

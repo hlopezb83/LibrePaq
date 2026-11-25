@@ -1,5 +1,6 @@
 import React from 'react';
 import { Trash2, Zap } from 'lucide-react';
+import { IconButton, INPUT_SM_CLASS } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { DraftMovement } from './poliza-editor.types';
 
@@ -50,6 +51,7 @@ export function PolizaMovementAmountCells({
           aria-label={`Cargo partida ${idx + 1}`}
           value={mov.cargo || ''}
           placeholder="0.00"
+          onWheel={(e) => e.currentTarget.blur()}
           onFocus={() => onRowFocus(idx)}
           onKeyDown={(e) => {
             if (['e', 'E', '+', '-'].includes(e.key)) {
@@ -87,7 +89,7 @@ export function PolizaMovementAmountCells({
               )
             );
           }}
-          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono tabular-nums text-right focus:ring-1 focus:ring-blue-600 focus:outline-none"
+          className={`${INPUT_SM_CLASS} font-mono tabular-nums text-right`}
         />
         {difference < 0 && !mov.cargo && !mov.abono && (
           <button
@@ -116,6 +118,7 @@ export function PolizaMovementAmountCells({
           aria-label={`Abono partida ${idx + 1}`}
           value={mov.abono || ''}
           placeholder="0.00"
+          onWheel={(e) => e.currentTarget.blur()}
           onFocus={() => onRowFocus(idx)}
           onKeyDown={(e) => {
             if (['e', 'E', '+', '-'].includes(e.key)) {
@@ -148,7 +151,7 @@ export function PolizaMovementAmountCells({
               )
             );
           }}
-          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono tabular-nums text-right focus:ring-1 focus:ring-blue-600 focus:outline-none"
+          className={`${INPUT_SM_CLASS} font-mono tabular-nums text-right`}
         />
         {difference > 0 && !mov.cargo && !mov.abono && (
           <button
@@ -167,14 +170,14 @@ export function PolizaMovementAmountCells({
 
       <td className="p-2 text-center w-10">
         {movementsCount > 2 && (
-          <button
-            type="button"
-            aria-label={`Eliminar partida ${idx + 1}`}
+          <IconButton
+            size="sm"
+            variant="ghost"
+            ariaLabel={`Eliminar partida ${idx + 1}`}
             onClick={() => onDeleteRow(idx)}
-            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center p-1 text-slate-600 hover:text-red-700 cursor-pointer rounded hover:bg-red-50 transition"
-          >
-            <Trash2 className="w-4 h-4" aria-hidden="true" />
-          </button>
+            className="text-slate-600 hover:text-red-700 hover:bg-red-50"
+            icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+          />
         )}
       </td>
     </>

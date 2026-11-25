@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import { Cloud, ImagePlus, Trash2 } from 'lucide-react';
+import { AlertBanner, Button, FormField, Input, Textarea } from '../ui';
 
 interface DeliverableConfigTabProps {
   firmName: string;
@@ -101,58 +102,49 @@ export function DeliverableConfigTab({
           </p>
         </div>
         {onSaveBranding && !isReadOnly && (
-          <button
-            type="button"
-            disabled={isSavingBranding}
-            aria-busy={isSavingBranding}
+          <Button
+            variant="primary"
+            size="md"
+            loading={isSavingBranding}
             onClick={onSaveBranding}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-xs font-bold text-white transition cursor-pointer"
+            leftIcon={<Cloud className="w-3.5 h-3.5" aria-hidden="true" />}
           >
-            <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isSavingBranding ? 'Guardando...' : 'Guardar en la Nube'}</span>
-          </button>
+            {isSavingBranding ? 'Guardando...' : 'Guardar en la Nube'}
+          </Button>
         )}
       </div>
 
       {isReadOnly && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs text-blue-900">
+        <AlertBanner tone="blue">
           Modo solo lectura: visualizas el membrete oficial configurado por tu despacho contable.
-        </div>
+        </AlertBanner>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-        <div>
-          <label htmlFor="deliv-firm-name" className="block font-semibold text-slate-700 mb-1">Firma Contable / Despacho Auditor</label>
-          <input id="deliv-firm-name" type="text" disabled={isReadOnly} value={firmName} onChange={(e) => setFirmName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 disabled:bg-slate-100" />
-        </div>
-        <div>
-          <label htmlFor="deliv-issuance-city" className="block font-semibold text-slate-700 mb-1">Lugar de Emisión</label>
-          <input id="deliv-issuance-city" type="text" disabled={isReadOnly} value={issuanceCity} onChange={(e) => setIssuanceCity(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 disabled:bg-slate-100" />
-        </div>
-        <div>
-          <label htmlFor="deliv-issuance-date" className="block font-semibold text-slate-700 mb-1">Fecha Formal de Emisión</label>
-          <input id="deliv-issuance-date" type="text" disabled={isReadOnly} value={issuanceDate} onChange={(e) => setIssuanceDate(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 disabled:bg-slate-100" />
-        </div>
-        <div>
-          <label htmlFor="deliv-preparer-name" className="block font-semibold text-slate-700 mb-1">Preparó / Elaboró (Contador o Auxiliar)</label>
-          <input id="deliv-preparer-name" type="text" disabled={isReadOnly} value={preparerName} onChange={(e) => setPreparerName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 disabled:bg-slate-100" />
-        </div>
-        <div>
-          <label htmlFor="deliv-auditor-name" className="block font-semibold text-slate-700 mb-1">Contador Público / Auditor (Revisó)</label>
-          <input id="deliv-auditor-name" type="text" disabled={isReadOnly} value={auditorName} onChange={(e) => setAuditorName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 disabled:bg-slate-100" />
-        </div>
-        <div>
-          <label htmlFor="deliv-auditor-cedula" className="block font-semibold text-slate-700 mb-1">Cédula Profesional del Auditor</label>
-          <input id="deliv-auditor-cedula" type="text" disabled={isReadOnly} value={auditorCedula} onChange={(e) => setAuditorCedula(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 disabled:bg-slate-100" />
-        </div>
-        <div>
-          <label htmlFor="deliv-legal-rep-name" className="block font-semibold text-slate-700 mb-1">Representante Legal (Autorizó)</label>
-          <input id="deliv-legal-rep-name" type="text" disabled={isReadOnly} value={legalRepName} onChange={(e) => setLegalRepName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 disabled:bg-slate-100" />
-        </div>
-        <div>
-          <label htmlFor="deliv-legal-rep-title" className="block font-semibold text-slate-700 mb-1">Cargo o Título Legal</label>
-          <input id="deliv-legal-rep-title" type="text" disabled={isReadOnly} value={legalRepTitle} onChange={(e) => setLegalRepTitle(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 disabled:bg-slate-100" />
-        </div>
+        <FormField htmlFor="deliv-firm-name" label="Firma Contable / Despacho Auditor">
+          <Input id="deliv-firm-name" type="text" disabled={isReadOnly} value={firmName} onChange={(e) => setFirmName(e.target.value)} />
+        </FormField>
+        <FormField htmlFor="deliv-issuance-city" label="Lugar de Emisión">
+          <Input id="deliv-issuance-city" type="text" disabled={isReadOnly} value={issuanceCity} onChange={(e) => setIssuanceCity(e.target.value)} />
+        </FormField>
+        <FormField htmlFor="deliv-issuance-date" label="Fecha Formal de Emisión">
+          <Input id="deliv-issuance-date" type="text" disabled={isReadOnly} value={issuanceDate} onChange={(e) => setIssuanceDate(e.target.value)} />
+        </FormField>
+        <FormField htmlFor="deliv-preparer-name" label="Preparó / Elaboró (Contador o Auxiliar)">
+          <Input id="deliv-preparer-name" type="text" disabled={isReadOnly} value={preparerName} onChange={(e) => setPreparerName(e.target.value)} />
+        </FormField>
+        <FormField htmlFor="deliv-auditor-name" label="Contador Público / Auditor (Revisó)">
+          <Input id="deliv-auditor-name" type="text" disabled={isReadOnly} value={auditorName} onChange={(e) => setAuditorName(e.target.value)} />
+        </FormField>
+        <FormField htmlFor="deliv-auditor-cedula" label="Cédula Profesional del Auditor">
+          <Input id="deliv-auditor-cedula" type="text" disabled={isReadOnly} value={auditorCedula} onChange={(e) => setAuditorCedula(e.target.value)} />
+        </FormField>
+        <FormField htmlFor="deliv-legal-rep-name" label="Representante Legal (Autorizó)">
+          <Input id="deliv-legal-rep-name" type="text" disabled={isReadOnly} value={legalRepName} onChange={(e) => setLegalRepName(e.target.value)} />
+        </FormField>
+        <FormField htmlFor="deliv-legal-rep-title" label="Cargo o Título Legal">
+          <Input id="deliv-legal-rep-title" type="text" disabled={isReadOnly} value={legalRepTitle} onChange={(e) => setLegalRepTitle(e.target.value)} />
+        </FormField>
       </div>
 
       <div className="border-t border-slate-200 pt-4 space-y-3 text-xs">
@@ -169,14 +161,23 @@ export function DeliverableConfigTab({
                 <input id="deliv-logo-upload" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={handleLogoFileChange} className="sr-only" />
               </label>
               {logoDataUrl && (
-                <button type="button" onClick={() => setLogoDataUrl('')} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer">
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Quitar
-                </button>
+                <Button
+                  variant="danger-outline"
+                  size="sm"
+                  onClick={() => setLogoDataUrl('')}
+                  leftIcon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
+                  Quitar
+                </Button>
               )}
             </div>
           )}
         </div>
-        {logoError && <p role="alert" className="text-red-700 font-medium">{logoError}</p>}
+        {logoError && (
+          <AlertBanner tone="danger" liveMode="alert">
+            {logoError}
+          </AlertBanner>
+        )}
         {logoDataUrl && (
           <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 inline-flex items-center gap-3">
             <img src={logoDataUrl} alt="Logotipo del despacho" className="max-h-12 w-auto object-contain rounded" />
@@ -184,20 +185,16 @@ export function DeliverableConfigTab({
           </div>
         )}
 
-        <div>
-          <label htmlFor="deliv-accountant-notes" className="block font-bold text-slate-900 mb-1">
-            Notas Ejecutivas del Contador / Observaciones a Socios
-          </label>
-          <textarea
+        <FormField htmlFor="deliv-accountant-notes" label="Notas Ejecutivas del Contador / Observaciones a Socios">
+          <Textarea
             id="deliv-accountant-notes"
             rows={3}
             disabled={isReadOnly}
             value={accountantNotes}
             onChange={(e) => setAccountantNotes(e.target.value)}
             placeholder="Ej. Comentarios sobre flujo de efectivo, variaciones de márgenes, cumplimiento SAT Día 17 o recomendaciones fiscales..."
-            className="w-full px-3 py-2 rounded-xl border border-slate-300 disabled:bg-slate-100"
           />
-        </div>
+        </FormField>
       </div>
 
       <fieldset className="border-t border-slate-200 pt-4">
@@ -221,9 +218,9 @@ export function DeliverableConfigTab({
       </fieldset>
 
       <div className="flex justify-end pt-2">
-        <button type="button" onClick={onPreviewDossier} className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-xs font-semibold text-white cursor-pointer">
+        <Button variant="primary" size="md" onClick={onPreviewDossier}>
           Ver Vista Previa del Dossier →
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -104,41 +104,46 @@ export function PolizaEditorHeader({
             Plantillas Rápidas:
           </span>
           <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => applyQuickTemplate('GASTO_16')}
               title="Gasto general pagado con IVA acreditable 16% (Atajo: Alt+1)"
-              className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-blue-50 text-slate-800 border border-slate-300 cursor-pointer transition shadow-2xs"
+              className="py-1! text-[11px]!"
             >
               <span>1. Gasto 16% (Egreso)</span>
-              <kbd className="hidden sm:inline font-mono text-[9px] bg-slate-100 text-slate-600 px-1 py-0.5 rounded border border-slate-300 ml-1.5 font-bold">
+              <kbd className="hidden sm:inline font-mono text-[9px] bg-slate-100 text-slate-600 px-1 py-0.5 rounded border border-slate-300 ml-1 font-bold">
                 Alt+1
               </kbd>
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => applyQuickTemplate('VENTA_PPD')}
               title="Venta a crédito PPD con IVA trasladado no cobrado (Atajo: Alt+2)"
-              className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-blue-50 text-slate-800 border border-slate-300 cursor-pointer transition shadow-2xs"
+              className="py-1! text-[11px]!"
             >
               <span>2. Venta PPD 16% (Diario)</span>
-              <kbd className="hidden sm:inline font-mono text-[9px] bg-slate-100 text-slate-600 px-1 py-0.5 rounded border border-slate-300 ml-1.5 font-bold">
+              <kbd className="hidden sm:inline font-mono text-[9px] bg-slate-100 text-slate-600 px-1 py-0.5 rounded border border-slate-300 ml-1 font-bold">
                 Alt+2
               </kbd>
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => applyQuickTemplate('PAGO_IMPUESTOS')}
               title="Pago de impuestos federales ISR e IVA en bancos (Atajo: Alt+3)"
-              className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-blue-50 text-slate-800 border border-slate-300 cursor-pointer transition shadow-2xs"
+              className="py-1! text-[11px]!"
             >
               <span>3. Pago de Impuestos (Egreso)</span>
-              <kbd className="hidden sm:inline font-mono text-[9px] bg-slate-100 text-slate-600 px-1 py-0.5 rounded border border-slate-300 ml-1.5 font-bold">
+              <kbd className="hidden sm:inline font-mono text-[9px] bg-slate-100 text-slate-600 px-1 py-0.5 rounded border border-slate-300 ml-1 font-bold">
                 Alt+3
               </kbd>
-            </button>
+            </Button>
             {polizaTemplates.length > 0 && applySavedTemplate && (
-              <select
+              <Select
+                size="sm"
+                containerClassName="w-full sm:w-auto"
                 aria-label="Aplicar pre-póliza guardada"
                 defaultValue=""
                 onChange={(e) => {
@@ -148,7 +153,7 @@ export function PolizaEditorHeader({
                     e.target.value = '';
                   }
                 }}
-                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 text-blue-900 border border-blue-200 cursor-pointer"
+                className="py-1! text-[11px]! font-semibold bg-blue-50! text-blue-900! border-blue-200!"
               >
                 <option value="">Aplicar pre-póliza ({polizaTemplates.length})...</option>
                 {polizaTemplates.map((t) => (
@@ -156,7 +161,7 @@ export function PolizaEditorHeader({
                     {t.name} ({t.tipo})
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </div>
         </div>

@@ -260,7 +260,7 @@ export function FlujosCapitalTab({
           </div>
 
           {isLoadingPrevReports ? (
-            <AlertBanner tone="blue" className="aria-busy">
+            <AlertBanner tone="blue">
               Consultando saldos comparativos del {prevYearHeader}...
             </AlertBanner>
           ) : !data.hasPreviousComparative ? (

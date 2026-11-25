@@ -9,6 +9,7 @@ import type {
   Company,
   CxcCxpAgingResponse
 } from '../../shared/types';
+import { TableShell } from '../ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
 
 interface DeliverableBancosCxcDocProps {
@@ -75,7 +76,7 @@ export function DeliverableBancosCxcDoc({
           <section key={recon.account.id} className="border border-slate-200 rounded-lg overflow-hidden text-xs space-y-2 pb-2 avoid-page-break">
             <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-900 flex flex-wrap justify-between gap-2">
               <span>Conciliación Bancaria: {recon.account.code} — {recon.account.name}</span>
-              <span className="font-mono text-[10px] text-slate-700">
+              <span className="font-mono tabular-nums text-[10px] text-slate-700">
                 {recon.summary.movimientosConciliados} conciliados • {s.pendingBank.length + s.pendingBooks.length} en tránsito
               </span>
             </div>
@@ -114,8 +115,11 @@ export function DeliverableBancosCxcDoc({
               </div>
             </div>
             {pendingRows.length > 0 && (
-              <div className="px-3 overflow-x-auto">
-                <table className="w-full border-collapse font-mono tabular-nums text-[11px]">
+              <div className="px-3">
+                <TableShell
+                  caption={`Partidas en tránsito de ${recon.account.code} ${recon.account.name}`}
+                  tableClassName="font-mono tabular-nums text-[11px]"
+                >
                   <thead>
                     <tr className="bg-slate-50 border-y border-slate-200 font-sans text-[10px] uppercase text-slate-600">
                       <th scope="col" className="text-left py-1 px-2">Origen</th>
@@ -138,7 +142,7 @@ export function DeliverableBancosCxcDoc({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </TableShell>
                 {hiddenPendingCount > 0 && (
                   <p className="mt-1 text-[10px] font-sans text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
                     Se muestran {visiblePending.length} de {pendingRows.length} partidas en tránsito ({hiddenPendingCount} partida(s) adicionales fuera de esta vista PDF; consulta el detalle completo en Excel/CSV).
@@ -152,11 +156,14 @@ export function DeliverableBancosCxcDoc({
 
       {agingData && (topCxc.length > 0 || topCxp.length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-          <section className="border border-slate-200 rounded-lg overflow-hidden avoid-page-break">
+          <section className="border border-slate-200 rounded-lg overflow-hidden avoid-page-break min-w-0">
             <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-900">
               Top {TOP_COUNTERPARTY_LIMIT} Clientes por Saldo / Vencimiento (CxC)
             </div>
-            <table className="w-full border-collapse font-mono tabular-nums text-[11px]">
+            <TableShell
+              caption={`Top ${TOP_COUNTERPARTY_LIMIT} clientes por saldo y vencimiento`}
+              tableClassName="font-mono tabular-nums text-[11px]"
+            >
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 font-sans text-[10px] uppercase text-slate-600">
                   <th scope="col" className="text-left py-1 px-2">Cliente</th>
@@ -171,20 +178,23 @@ export function DeliverableBancosCxcDoc({
                 ) : topCxc.map((c) => (
                   <tr key={`${c.rfc}-${c.nombre}`}>
                     <td className="py-1 px-2 font-sans text-slate-800 truncate max-w-[170px]" title={`${c.rfc} · ${c.nombre}`}>{c.nombre}</td>
-                    <td className="py-1 px-2 text-right">{c.maxDaysPast}d</td>
-                    <td className="py-1 px-2 text-right text-red-700">{formatCurrency(c.vencidoMas30Mxn)}</td>
-                    <td className="py-1 px-2 text-right font-bold">{formatCurrency(c.saldoInsolutoMxn)}</td>
+                    <td className="py-1 px-2 text-right whitespace-nowrap">{c.maxDaysPast}d</td>
+                    <td className="py-1 px-2 text-right text-red-700 whitespace-nowrap">{formatCurrency(c.vencidoMas30Mxn)}</td>
+                    <td className="py-1 px-2 text-right font-bold whitespace-nowrap">{formatCurrency(c.saldoInsolutoMxn)}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TableShell>
           </section>
 
-          <section className="border border-slate-200 rounded-lg overflow-hidden avoid-page-break">
+          <section className="border border-slate-200 rounded-lg overflow-hidden avoid-page-break min-w-0">
             <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-900">
               Top {TOP_COUNTERPARTY_LIMIT} Proveedores por Saldo / Vencimiento (CxP)
             </div>
-            <table className="w-full border-collapse font-mono tabular-nums text-[11px]">
+            <TableShell
+              caption={`Top ${TOP_COUNTERPARTY_LIMIT} proveedores por saldo y vencimiento`}
+              tableClassName="font-mono tabular-nums text-[11px]"
+            >
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 font-sans text-[10px] uppercase text-slate-600">
                   <th scope="col" className="text-left py-1 px-2">Proveedor</th>
@@ -199,13 +209,13 @@ export function DeliverableBancosCxcDoc({
                 ) : topCxp.map((p) => (
                   <tr key={`${p.rfc}-${p.nombre}`}>
                     <td className="py-1 px-2 font-sans text-slate-800 truncate max-w-[170px]" title={`${p.rfc} · ${p.nombre}`}>{p.nombre}</td>
-                    <td className="py-1 px-2 text-right">{p.maxDaysPast}d</td>
-                    <td className="py-1 px-2 text-right text-red-700">{formatCurrency(p.vencidoMas30Mxn)}</td>
-                    <td className="py-1 px-2 text-right font-bold">{formatCurrency(p.saldoInsolutoMxn)}</td>
+                    <td className="py-1 px-2 text-right whitespace-nowrap">{p.maxDaysPast}d</td>
+                    <td className="py-1 px-2 text-right text-red-700 whitespace-nowrap">{formatCurrency(p.vencidoMas30Mxn)}</td>
+                    <td className="py-1 px-2 text-right font-bold whitespace-nowrap">{formatCurrency(p.saldoInsolutoMxn)}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TableShell>
           </section>
         </div>
       )}

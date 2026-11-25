@@ -25,8 +25,8 @@ interface DeliverableResultadosDocProps {
 const fmtPct = (amount: number, base: number) =>
   !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
 
-const fmtMomPct = (cur: number, prev: number, period?: number) => {
-  if (period === 13) return 'N/A — Cierre';
+const fmtVarPct = (cur: number, prev: number, period?: number) => {
+  if (period === 13) return '—';
   return Math.abs(prev) < 0.01 ? 'N/A' : `${cur >= prev ? '+' : ''}${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
 };
 
@@ -104,7 +104,12 @@ export function DeliverableResultadosDoc({
               <span className={`w-20 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-600'}`}>{formatCurrency(mesVal)}</span>
               <span className="w-11 text-right text-slate-500">{fmtPct(mesVal, mesSales)}</span>
               <span className="w-20 text-right text-slate-500">{formatCurrency(prevMesVal)}</span>
-              <span className={`w-12 text-right ${period === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal, period)}</span>
+              <span
+                className={`w-14 text-right ${period === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+                title={period === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
+              >
+                {fmtVarPct(mesVal, prevMesVal, period)}
+              </span>
               <span className={`w-24 text-right ${ytdVal < 0 ? 'text-red-700 font-semibold' : a.level === 2 ? 'font-bold text-slate-900' : 'text-slate-700'}`}>{formatCurrency(ytdVal)}</span>
               <span className="w-11 text-right text-slate-600">{fmtPct(ytdVal, incomeStatement.totalIngresos)}</span>
             </div>
@@ -119,7 +124,12 @@ export function DeliverableResultadosDoc({
         <span className={`w-20 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-700'}`}>{formatCurrency(mesVal)}</span>
         <span className="w-11 text-right text-slate-500">{fmtPct(mesVal, mesSales)}</span>
         <span className="w-20 text-right text-slate-500">{formatCurrency(prevMesVal)}</span>
-        <span className={`w-12 text-right ${period === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtMomPct(mesVal, prevMesVal, period)}</span>
+        <span
+          className={`w-14 text-right ${period === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+          title={period === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
+        >
+          {fmtVarPct(mesVal, prevMesVal, period)}
+        </span>
         <span className={`w-24 text-right font-extrabold ${ytdVal < 0 ? 'text-red-700' : 'text-slate-900'}`}>{formatCurrency(ytdVal)}</span>
         <span className="w-11 text-right text-slate-600">{fmtPct(ytdVal, incomeStatement.totalIngresos)}</span>
       </div>
@@ -140,7 +150,7 @@ export function DeliverableResultadosDoc({
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal}
             </div>
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
-              Estado de Resultados Integral (NIF B-3) — Del Mes, MoM y Acum. Ejercicio
+              Estado de Resultados Integral (NIF B-3) — Del Mes, Var. Mensual y Acum. Ejercicio
             </div>
             <div className="text-[11px] text-slate-500">{periodLabel} • Cifras en Pesos Mexicanos (MXN)</div>
           </div>
@@ -160,7 +170,7 @@ export function DeliverableResultadosDoc({
                 <span className="w-20 text-right">Del Mes</span>
                 <span className="w-11 text-right">% Mes</span>
                 <span className="w-20 text-right">Mes Ant.</span>
-                <span className="w-12 text-right">MoM %</span>
+                <span className="w-14 text-right" title="Variación Mensual (%)">Var. %</span>
                 <span className="w-24 text-right">Acum. Ejerc.</span>
                 <span className="w-11 text-right">% Acum.</span>
               </div>
@@ -217,7 +227,7 @@ export function DeliverableResultadosDoc({
             <div>
               <span className="uppercase tracking-wide">{isLoss ? '(=) PÉRDIDA NETA DEL EJERCICIO:' : '(=) UTILIDAD NETA DEL EJERCICIO:'}</span>
               <div className="text-[11px] font-normal text-slate-300">
-                Del Mes: {formatCurrency(p?.utilidadNeta ?? 0)} ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: {formatCurrency(pm?.utilidadNeta ?? 0)} ({fmtMomPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, period)})
+                Del Mes: {formatCurrency(p?.utilidadNeta ?? 0)} ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: {formatCurrency(pm?.utilidadNeta ?? 0)} (<span title="Variación Mensual %">{fmtVarPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, period)}</span>)
               </div>
             </div>
             <div className={`flex items-center gap-3 tabular-nums whitespace-nowrap ${isLoss ? 'text-red-400' : 'text-emerald-300'}`}>

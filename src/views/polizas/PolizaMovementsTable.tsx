@@ -109,16 +109,17 @@ export function PolizaMovementsTable({
           </Button>
 
           {Math.abs(difference) >= 0.01 && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={autoBalanceDifference}
               title="Genera o completa la partida de contrapartida para igualar Cargos y Abonos"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 cursor-pointer transition font-mono tabular-nums"
+              leftIcon={<Scale className="w-3.5 h-3.5" aria-hidden="true" />}
+              rightIcon={<Zap className="w-3 h-3" aria-hidden="true" />}
+              className="bg-amber-100! text-amber-900! border-amber-300! hover:bg-amber-200! font-mono tabular-nums"
             >
-              <Scale className="w-3.5 h-3.5" aria-hidden="true" />
-              <Zap className="w-3 h-3" aria-hidden="true" />
               <span>Cuadrar Asiento ({formatCurrency(Math.abs(difference))})</span>
-            </button>
+            </Button>
           )}
 
           <Button

@@ -71,14 +71,14 @@ export function DeliverableCoverAndRatiosDoc({
   return (
     <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-6 sm:p-8 space-y-5 print-page-break mb-8">
       <div className="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 min-w-0">
           {logoDataUrl && (
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-14 w-auto object-contain rounded shrink-0" />
           )}
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-blue-900">{firmName}</div>
-            <h2 className="text-2xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5">{company.name}</h2>
-            <div className="text-xs font-mono text-slate-600 mt-0.5">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-bold uppercase tracking-widest text-blue-900 break-words">{firmName}</div>
+            <h2 className="text-2xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
+            <div className="text-xs font-mono text-slate-600 mt-0.5 break-words">
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal} • CP {company.codigoPostal}
             </div>
             <div className="text-xs font-bold text-slate-800 mt-1.5 uppercase">
@@ -87,7 +87,7 @@ export function DeliverableCoverAndRatiosDoc({
             <div className="text-[11px] text-slate-600">{cutoff} • Cifras en Pesos Mexicanos (MXN)</div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono shrink-0">
+        <div className="text-right text-[11px] text-slate-600 font-mono shrink-0 whitespace-nowrap">
           <div>Folio: DOSSIER-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
         </div>
@@ -95,9 +95,9 @@ export function DeliverableCoverAndRatiosDoc({
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         {kpiCards.map((c) => (
-          <div key={c.label} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+          <div key={c.label} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 min-w-0">
             <div className="text-[10px] font-bold uppercase text-slate-600">{c.label}</div>
-            <div className={`mt-1 text-base font-extrabold font-mono tabular-nums ${c.tone}`}>{c.val}</div>
+            <div className={`mt-1 text-base font-extrabold font-mono tabular-nums whitespace-nowrap overflow-hidden text-ellipsis ${c.tone}`}>{c.val}</div>
           </div>
         ))}
       </div>

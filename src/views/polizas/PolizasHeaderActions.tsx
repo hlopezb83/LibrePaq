@@ -164,9 +164,10 @@ export function PolizasHeaderActions({
         </Button>
 
         <div className="relative order-2 sm:order-2 shrink-0">
-          <button
+          <Button
             ref={menuButtonRef}
-            type="button"
+            variant="secondary"
+            size="md"
             aria-haspopup="menu"
             aria-expanded={isMenuOpen}
             aria-label="Más acciones y herramientas fiscales de pólizas"
@@ -186,20 +187,18 @@ export function PolizasHeaderActions({
                 });
               }
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-              isMenuOpen
-                ? 'bg-blue-50 border-blue-300 text-blue-800'
-                : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700 shadow-2xs'
-            }`}
+            rightIcon={
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-500 transition-transform ${isMenuOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            }
+            className={isMenuOpen ? 'bg-blue-50! border-blue-300! text-blue-800!' : ''}
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 sm:hidden" aria-hidden="true" />
             <span className="sm:hidden">Acciones</span>
             <span className="hidden sm:inline">Herramientas</span>
-            <ChevronDown
-              className={`w-3.5 h-3.5 text-slate-500 transition-transform ${isMenuOpen ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </button>
+          </Button>
 
           {isMenuOpen && (
             <div

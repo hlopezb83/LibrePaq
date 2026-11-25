@@ -1,9 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRightLeft, CheckCircle2 } from 'lucide-react';
-import { AlertBanner, Button, ModalShell, StatusBadge } from '../../components/ui';
+import { AlertTriangle, ArrowRightLeft, CheckCircle2, Loader2 } from 'lucide-react';
+import { AlertBanner, Button, ModalShell, StatusBadge, TableShell } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
-import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { analyzeAsambleaTraspaso } from '../../shared/engine/asamblea-traspaso.engine';
@@ -31,7 +30,6 @@ export function AsambleaTraspasoModal({
   accounts
 }: AsambleaTraspasoModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  useDialogLightDismiss(dialogRef, onClose, { isOpen });
   const toast = useToast();
   const queryClient = useQueryClient();
   const [allowOverrideManual, setAllowOverrideManual] = useState(false);
@@ -79,12 +77,25 @@ export function AsambleaTraspasoModal({
     analysis.isJanuary &&
     (!analysis.hasExistingManualPoliza || allowOverrideManual);
 
+  const submitDisabledReason = createMutation.isPending
+    ? 'Generando póliza de traspaso...'
+    : isReadOnlyClient
+      ? 'Modo solo lectura: no es posible generar pólizas'
+      : isPeriodLocked
+        ? 'El periodo actual está bloqueado ante el SAT'
+        : !analysis.isJanuary
+          ? `Disponible únicamente en Periodo 01 (Enero ${currentYear})`
+          : analysis.hasExistingManualPoliza && !allowOverrideManual
+            ? 'Confirma el traspaso adicional en el aviso superior'
+            : analysis.blockReason || (!analysis.suggestedDraft ? 'No hay borrador de traspaso disponible' : undefined);
+
   return (
     <ModalShell
       dialogRef={dialogRef}
       isOpen={isOpen}
       onClose={onClose}
       usePortal
+      busy={createMutation.isPending}
       maxWidth="2xl"
       titleId="asamblea-traspaso-title"
       closeLabel="Cerrar traspaso de resultados de asamblea"
@@ -95,11 +106,12 @@ export function AsambleaTraspasoModal({
       bodyClassName="space-y-4 text-xs scrollable-panel"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Cerrar</Button>
+          <Button variant="secondary" onClick={onClose} disabled={createMutation.isPending}>Cerrar</Button>
           <Button
             variant="primary"
             loading={createMutation.isPending}
             disabled={!canSubmit || createMutation.isPending}
+            title={!canSubmit || createMutation.isPending ? submitDisabledReason : undefined}
             onClick={() => createMutation.mutate()}
           >
             Generar Póliza de Traspaso
@@ -120,7 +132,10 @@ export function AsambleaTraspasoModal({
       )}
 
       {isLoading ? (
-        <p className="text-slate-600">Verificando pólizas existentes sobre 305-01-001...</p>
+        <div role="status" className="flex items-center gap-2 text-slate-600 py-2">
+          <Loader2 className="w-4 h-4 animate-spin shrink-0 text-blue-700" aria-hidden="true" />
+          <span>Verificando pólizas existentes sobre 305-01-001...</span>
+        </div>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -129,7 +144,7 @@ export function AsambleaTraspasoModal({
               <div className="font-mono font-bold text-slate-900 mt-0.5">
                 {analysis.sourceAccount ? `${analysis.sourceAccount.code} · ${analysis.sourceAccount.name}` : 'No encontrada'}
               </div>
-              <div className="text-sm font-mono font-extrabold text-blue-900 mt-1">
+              <div className="text-sm font-mono font-extrabold text-blue-900 tabular-nums mt-1">
                 {formatCurrency(analysis.saldo305)} ({analysis.direction})
               </div>
             </div>
@@ -146,7 +161,7 @@ export function AsambleaTraspasoModal({
               <p>
                 Se detectaron pólizas previas sobre <strong>305-01-001</strong> en {currentYear}:
               </p>
-              <ul className="list-disc pl-5 mt-1 space-y-0.5 font-mono text-[11px]">
+              <ul className="list-disc pl-5 mt-1 space-y-0.5 font-mono tabular-nums text-[11px]">
                 {analysis.matchingPolizas.map((m) => (
                   <li key={m.polizaId}>
                     {m.tipo} #{m.folio} ({m.fecha}) — {m.concepto} ({formatCurrency(m.amount)})
@@ -176,7 +191,7 @@ export function AsambleaTraspasoModal({
                 <span>Vista previa de asiento de traspaso</span>
                 <StatusBadge tone="blue" shape="tag">{analysis.suggestedDraft.fecha}</StatusBadge>
               </div>
-              <table className="w-full text-left border-collapse">
+              <TableShell caption="Vista previa de asiento de traspaso de asamblea">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600">
                     <th scope="col" className="py-1.5 px-3">Cuenta</th>
@@ -190,12 +205,12 @@ export function AsambleaTraspasoModal({
                     <tr key={m.accountCode}>
                       <td className="py-1.5 px-3 font-bold">{m.accountCode} — <span className="font-sans font-normal">{m.accountName}</span></td>
                       <td className="py-1.5 px-3 font-sans">{m.concepto}</td>
-                      <td className="py-1.5 px-3 text-right">{m.cargo > 0 ? formatCurrency(m.cargo) : '—'}</td>
-                      <td className="py-1.5 px-3 text-right">{m.abono > 0 ? formatCurrency(m.abono) : '—'}</td>
+                      <td className="py-1.5 px-3 text-right tabular-nums">{m.cargo > 0 ? formatCurrency(m.cargo) : '—'}</td>
+                      <td className="py-1.5 px-3 text-right tabular-nums">{m.abono > 0 ? formatCurrency(m.abono) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </TableShell>
             </div>
           )}
         </>

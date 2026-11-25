@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FileCode2, Plus, Sparkles, X } from 'lucide-react';
+import { Button, IconButton, Input, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { CfdiDocument } from '../../shared/types';
 import { isValidSatUuid } from './polizaDirtyCheck';
@@ -62,7 +63,9 @@ export function PolizaMultiCfdiBar({
 
         <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto max-w-full min-w-0">
           {availableToLink.length > 0 ? (
-            <select
+            <Select
+              size="sm"
+              containerClassName="w-full sm:w-auto max-w-full sm:max-w-xs min-w-0"
               aria-label="Seleccionar CFDI para asociar a la póliza"
               value={selectedAddUuid}
               onChange={(e) => {
@@ -75,7 +78,7 @@ export function PolizaMultiCfdiBar({
                 }
                 setSelectedAddUuid('');
               }}
-              className="w-full sm:w-auto max-w-full sm:max-w-xs min-w-0 px-2.5 py-1.5 rounded-xl border border-blue-300 bg-white text-xs font-mono text-slate-800 cursor-pointer"
+              className="rounded-xl! border-blue-300! font-mono text-slate-800"
             >
               <option value="">
                 {cfdiUuids.length === 0 && !editingPolizaId
@@ -88,7 +91,7 @@ export function PolizaMultiCfdiBar({
                   {c.direction === 'EMITIDO' ? c.receptorNombre : c.emisorNombre}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
             <span className="text-[11px] text-blue-900/80 bg-white/80 border border-blue-200 rounded-xl px-2.5 py-1.5 max-w-full">
               Sin CFDIs pendientes en ADD (puedes pegar un UUID manual)
@@ -97,7 +100,8 @@ export function PolizaMultiCfdiBar({
 
           <div className="flex flex-col items-start gap-1 w-full sm:w-auto max-w-full min-w-0">
             <div className="inline-flex flex-wrap items-center gap-1 w-full sm:w-auto max-w-full min-w-0">
-              <input
+              <Input
+                size="sm"
                 type="text"
                 value={manualUuidInput}
                 onChange={(e) => setManualUuidInput(e.target.value.toUpperCase())}
@@ -111,30 +115,30 @@ export function PolizaMultiCfdiBar({
                 aria-label="Pegar UUID CFDI manual"
                 aria-invalid={isManualUuidInvalid}
                 aria-describedby={isManualUuidInvalid ? 'manual-uuid-error' : undefined}
-                className={`flex-1 sm:flex-initial w-full sm:w-48 min-w-0 max-w-full px-2.5 py-1.5 rounded-xl border bg-white text-[11px] font-mono text-slate-800 uppercase ${
+                className={`flex-1 sm:flex-initial w-full sm:w-48 min-w-0 max-w-full rounded-xl! text-[11px] font-mono text-slate-800 uppercase ${
                   isManualUuidInvalid
-                    ? 'border-red-500 ring-1 ring-red-500/30'
-                    : 'border-blue-300'
+                    ? 'border-red-500! ring-1 ring-red-500/30'
+                    : 'border-blue-300!'
                 }`}
               />
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 disabled={!hasManualInput || isManualUuidInvalid}
                 title={
                   isManualUuidInvalid
-                    ? 'Ingresa un UUID SAT válido (8-4-4-4-12 hex) o folio EXT-/NOCFDI-'
+                    ? 'Ingresa un UUID de 36 caracteres o folio EXT-/NOCFDI-'
                     : 'Vincular UUID a la póliza'
                 }
                 onClick={handleLinkManualUuid}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                leftIcon={<Plus className="w-3 h-3" aria-hidden="true" />}
               >
-                <Plus className="w-3 h-3" aria-hidden="true" />
                 Vincular
-              </button>
+              </Button>
             </div>
             {isManualUuidInvalid && (
               <span id="manual-uuid-error" role="alert" className="text-[10px] font-semibold text-red-700">
-                Formato inválido (UUID SAT o EXT- / NOCFDI-)
+                Formato inválido (UUID de 36 caracteres o EXT- / NOCFDI-)
               </span>
             )}
           </div>
@@ -155,14 +159,14 @@ export function PolizaMultiCfdiBar({
                   {match ? `${match.serie}-${match.folio} (${formatCurrency(match.total)}) · ` : ''}
                   {u.slice(0, 12)}...
                 </span>
-                <button
-                  type="button"
+                <IconButton
+                  size="sm"
+                  variant="ghost"
                   onClick={() => onRemoveCfdiUuid(u)}
-                  aria-label={`Desvincular UUID ${u}`}
-                  className="min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded text-slate-600 hover:text-red-700 hover:bg-red-50 cursor-pointer transition"
-                >
-                  <X className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
+                  ariaLabel={`Desvincular UUID ${u}`}
+                  className="min-w-[24px]! min-h-[24px]! w-6! h-6! text-slate-600 hover:text-red-700 hover:bg-red-50"
+                  icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
+                />
               </span>
             );
           })}

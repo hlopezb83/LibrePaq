@@ -67,7 +67,7 @@ export function BalanceGeneralTab({
             </span>
             {acc.name}
           </span>
-          <span className={`flex items-center gap-3 font-mono shrink-0 ${displayBal < 0 ? 'text-red-700' : ''}`}>
+          <span className={`flex items-center gap-3 font-mono tabular-nums shrink-0 ${displayBal < 0 ? 'text-red-700' : ''}`}>
             <span>{formatCurrency(displayBal)}</span>
             <span className="w-12 text-right text-[11px] text-slate-500">
               {fmtPct(displayBal, balanceSheet.totalActivo)}
@@ -80,7 +80,7 @@ export function BalanceGeneralTab({
   const renderSubtotal = (label: string, amount: number) => (
     <div className="pt-1.5 pb-1 border-t border-slate-200 flex justify-between gap-2 text-xs font-bold text-slate-800 px-2 bg-slate-50/70 rounded min-w-0">
       <span className="min-w-0 break-words">{label}</span>
-      <span className="flex items-center gap-3 font-mono shrink-0">
+      <span className="flex items-center gap-3 font-mono tabular-nums shrink-0">
         <span className={amount < 0 ? 'text-red-700' : ''}>{formatCurrency(amount)}</span>
         <span className="w-12 text-right text-[11px] text-slate-500">
           {fmtPct(amount, balanceSheet.totalActivo)}
@@ -110,11 +110,6 @@ export function BalanceGeneralTab({
           </div>
           <div className="text-right hidden sm:block shrink-0">
             <Scale className="w-8 h-8 text-blue-700 ml-auto" aria-hidden="true" />
-            <StatusBadge tone={isBalanced ? 'emerald' : 'amber'} shape="tag" className="mt-1">
-              {isBalanced
-                ? 'Ecuación Cuadrada (A = P + C)'
-                : `Descuadre: ${formatCurrency(Math.abs(balanceSheet.totalActivo - balanceSheet.totalPasivoMasCapital))}`}
-            </StatusBadge>
           </div>
         </div>
       </div>
@@ -130,9 +125,9 @@ export function BalanceGeneralTab({
       >
         <span className="font-semibold">
           {isBalanced ? 'Ecuación Contable Cuadrada' : 'Ecuación Contable con Diferencia'}: Total Activo (
-          <strong className="font-mono">{formatCurrency(balanceSheet.totalActivo)}</strong>) {isBalanced ? '=' : '≠'}{' '}
+          <strong className="font-mono tabular-nums">{formatCurrency(balanceSheet.totalActivo)}</strong>) {isBalanced ? '=' : '≠'}{' '}
           Pasivo + Capital Contable (
-          <strong className="font-mono">{formatCurrency(balanceSheet.totalPasivoMasCapital)}</strong>)
+          <strong className="font-mono tabular-nums">{formatCurrency(balanceSheet.totalPasivoMasCapital)}</strong>)
         </span>
       </AlertBanner>
 
@@ -260,7 +255,7 @@ export function BalanceGeneralTab({
                       <span className="underline decoration-dotted underline-offset-2">
                         305-01-001 Resultado ({isLoss ? 'Pérdida' : 'Utilidad'}) del Ejercicio Actual
                       </span>
-                      <span className="flex items-center gap-3 font-mono shrink-0">
+                      <span className="flex items-center gap-3 font-mono tabular-nums shrink-0">
                         <span>{formatCurrency(balanceSheet.utilidadEjercicio)}</span>
                         <span className={`w-12 text-right text-[11px] ${isLoss ? 'text-red-700' : 'text-emerald-700'}`}>
                           {fmtPct(balanceSheet.utilidadEjercicio, balanceSheet.totalActivo)}
@@ -276,7 +271,7 @@ export function BalanceGeneralTab({
                       <span>
                         305-01-001 Resultado ({isLoss ? 'Pérdida' : 'Utilidad'}) del Ejercicio Actual
                       </span>
-                      <span className="flex items-center gap-3 font-mono shrink-0">
+                      <span className="flex items-center gap-3 font-mono tabular-nums shrink-0">
                         <span>{formatCurrency(balanceSheet.utilidadEjercicio)}</span>
                         <span className={`w-12 text-right text-[11px] ${isLoss ? 'text-red-700' : 'text-emerald-700'}`}>
                           {fmtPct(balanceSheet.utilidadEjercicio, balanceSheet.totalActivo)}

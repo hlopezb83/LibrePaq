@@ -7,7 +7,6 @@ import { MESES_SAT } from '../../shared/sat-constants';
 import { calculateDia17Deadline, getLastDateForPeriod } from '../../shared/date-utils';
 import { computeExtendedFinancialStatements } from '../../shared/engine/extended-statements.engine';
 import type { Company } from '../../shared/types';
-import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { exportDeliverablesXlsx } from '../../lib/excel-export';
 import { exportAllDeliverablesCsv } from './deliverableCsvExport';
@@ -31,13 +30,12 @@ interface UseExecutiveDeliverablesParams {
 }
 
 export function useExecutiveDeliverables({
-  company, year, period, isOpen, onClose, initialTab = 'DOSSIER'
+  company, year, period, isOpen, initialTab = 'DOSSIER'
 }: UseExecutiveDeliverablesParams) {
   const toast = useToast();
   const { isReadOnlyClient, isReadOnlySupportMode } = useCompany();
   const isReadOnly = isReadOnlyClient || isReadOnlySupportMode;
   const dialogRef = useRef<HTMLDialogElement>(null);
-  useDialogLightDismiss(dialogRef, onClose, { isOpen });
 
   const [activeTab, setActiveTabState] = useState<DeliverableTabId>(initialTab);
   const [isExporting, setIsExporting] = useState(false);
@@ -56,13 +54,6 @@ export function useExecutiveDeliverables({
   ].filter(Boolean).length;
   const { copiedKey, copy: copySummaryToClipboard } = useCopyToClipboard<'summary'>(3000);
   const copiedSummary = copiedKey === 'summary';
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (isOpen) { if (!dialog.open) dialog.showModal(); }
-    else if (dialog.open) dialog.close();
-  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && initialTab) setActiveTabState(initialTab);
