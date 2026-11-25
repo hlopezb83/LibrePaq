@@ -203,6 +203,7 @@ export function LandingHeroSection({
               idPrefix="hero-preview-tab-"
               ariaLabel="Vistas previas interactivas del sistema"
               panelId={`hero-preview-panel-${activePreviewTab}`}
+              className="[&_[role=tab]]:min-h-[40px]"
             />
           </div>
 

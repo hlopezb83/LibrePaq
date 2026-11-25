@@ -148,7 +148,8 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
   it('Módulos Fiscal-Bancos preservan mejoras Palette de teclado, ARIA live y carga', () => {
     const conciliacion = readSrc('src/views/fiscal-bancos/ConciliacionBancosTab.tsx');
     expect(conciliacion).toContain("e.key !== 'Escape'");
-    expect(conciliacion).toContain('aria-live="polite"');
+    expect(conciliacion).toContain('<LoadingState');
+    expect(readSrc('src/components/ui/LoadingState.tsx')).toContain('aria-live="polite"');
     expect(conciliacion).toContain('Esc');
 
     const cxc = readSrc('src/views/fiscal-bancos/CxcCxpTab.tsx');
