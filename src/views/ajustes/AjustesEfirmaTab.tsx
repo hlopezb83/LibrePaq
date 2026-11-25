@@ -2,7 +2,6 @@ import type { DragEvent, FormEvent } from 'react';
 import {
   FileCode2,
   KeyRound,
-  Loader2,
   Save,
   ShieldAlert,
   ShieldCheck,
@@ -37,7 +36,7 @@ function makeFielDropHandlers(
 function getDropzoneClass(isReadOnly: boolean, hasFile: boolean): string {
   const base =
     'relative border-2 border-dashed rounded-xl p-3.5 text-center flex flex-col items-center justify-center gap-1 transition focus-within:outline-2 focus-within:outline-blue-700 focus-within:outline-offset-2 focus-within:border-blue-600';
-  if (isReadOnly) return `${base} border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed opacity-70`;
+  if (isReadOnly) return `${base} border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed opacity-70`;
   if (hasFile) return `${base} border-emerald-300 bg-emerald-50/40 text-emerald-900 cursor-pointer`;
   return `${base} border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/30 cursor-pointer`;
 }
@@ -84,45 +83,43 @@ export function AjustesEfirmaTab({
         <div className="lg:col-span-1 space-y-4">
           <div className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-4">
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-blue-700" />
+              <KeyRound className="w-4 h-4 text-blue-700" aria-hidden="true" />
               Estado de la e.firma (FIEL)
             </h2>
 
-            <div
-              className={`p-4 rounded-xl border flex items-start gap-3 ${
+            <AlertBanner
+              tone={
                 fielStatus?.hasCredentials && !fielStatus.isExpired && fielStatus.hasPrivateKey
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  ? 'success'
                   : fielStatus?.hasCredentials && !fielStatus.isExpired
-                    ? 'bg-blue-50 border-blue-200 text-blue-900'
+                    ? 'blue'
                     : fielStatus?.isExpired
-                      ? 'bg-red-50 border-red-200 text-red-900'
-                      : 'bg-amber-50 border-amber-200 text-amber-900'
-              }`}
+                      ? 'danger'
+                      : 'warning'
+              }
+              icon={
+                fielStatus?.hasCredentials && !fielStatus.isExpired
+                  ? <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                  : <ShieldAlert className="w-4 h-4" aria-hidden="true" />
+              }
+              title={
+                fielStatus?.hasCredentials && !fielStatus.isExpired && fielStatus.hasPrivateKey
+                  ? 'e.firma Autorizada y Activa para SAT'
+                  : fielStatus?.hasCredentials && !fielStatus.isExpired
+                    ? 'Certificado Cargado · Falta Contraseña'
+                    : fielStatus?.isExpired
+                      ? 'Certificado e.firma Expirado'
+                      : 'Sin Credenciales e.firma'
+              }
             >
-              {fielStatus?.hasCredentials && !fielStatus.isExpired ? (
-                <ShieldCheck className={`w-5 h-5 shrink-0 mt-0.5 ${fielStatus.hasPrivateKey ? 'text-emerald-600' : 'text-blue-600'}`} aria-hidden="true" />
-              ) : (
-                <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
-              )}
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wide">
-                  {fielStatus?.hasCredentials && !fielStatus.isExpired && fielStatus.hasPrivateKey
-                    ? 'e.firma Autorizada y Activa para SAT'
-                    : fielStatus?.hasCredentials && !fielStatus.isExpired
-                      ? 'Certificado Cargado · Falta Contraseña'
-                      : fielStatus?.isExpired
-                        ? 'Certificado e.firma Expirado'
-                        : 'Sin Credenciales e.firma'}
-                </div>
-                <p className="text-[11px] mt-0.5 opacity-90">
-                  {fielStatus?.hasCredentials
-                    ? (fielStatus.hasPrivateKey
-                        ? `Registrado y firmado digitalmente para ${fielStatus.nombreTitular || activeCompany.name}.`
-                        : 'Archivos .cer y .key registrados. Ingresa tu contraseña abajo para activar la descarga del SAT.')
-                    : 'Carga los archivos .cer y .key para habilitar la descarga masiva directa del SAT.'}
-                </p>
-              </div>
-            </div>
+              <span className="block text-[11px]">
+                {fielStatus?.hasCredentials
+                  ? (fielStatus.hasPrivateKey
+                      ? `Registrado y firmado digitalmente para ${fielStatus.nombreTitular || activeCompany.name}.`
+                      : 'Archivos .cer y .key registrados. Ingresa tu contraseña abajo para activar la descarga del SAT.')
+                  : 'Carga los archivos .cer y .key para habilitar la descarga masiva directa del SAT.'}
+              </span>
+            </AlertBanner>
 
             {fielStatus?.hasCredentials && (
               <div className="space-y-2.5 text-xs text-slate-700 border-t border-slate-200 pt-3">
@@ -219,7 +216,7 @@ export function AjustesEfirmaTab({
                     onChange={(e) => setCerFile(e.target.files?.[0] || null)}
                     className="sr-only"
                   />
-                  <FileCode2 className={`w-5 h-5 ${cerFile ? 'text-emerald-600' : 'text-slate-500'}`} aria-hidden="true" />
+                  <FileCode2 className={`w-5 h-5 ${cerFile ? 'text-emerald-600' : 'text-slate-600'}`} aria-hidden="true" />
                   <span className="text-xs font-bold truncate max-w-full">
                     {cerFile ? cerFile.name : fielStatus?.hasCredentials ? 'Archivo .cer registrado (clic o arrastra)' : 'Seleccionar o arrastrar .cer'}
                   </span>
@@ -246,7 +243,7 @@ export function AjustesEfirmaTab({
                     onChange={(e) => setKeyFile(e.target.files?.[0] || null)}
                     className="sr-only"
                   />
-                  <KeyRound className={`w-5 h-5 ${keyFile || fielStatus?.hasCredentials ? 'text-emerald-600' : 'text-slate-500'}`} aria-hidden="true" />
+                  <KeyRound className={`w-5 h-5 ${keyFile || fielStatus?.hasCredentials ? 'text-emerald-600' : 'text-slate-600'}`} aria-hidden="true" />
                   <span className="text-xs font-bold truncate max-w-full">
                     {keyFile ? keyFile.name : fielStatus?.hasCredentials ? 'Archivo .key registrado (clic o arrastra)' : 'Seleccionar o arrastrar .key'}
                   </span>
@@ -314,13 +311,7 @@ export function AjustesEfirmaTab({
                         ? 'Ingresa la contraseña de tu clave privada .key'
                         : 'Cifrar y validar credenciales SAT'
                 }
-                leftIcon={
-                  isUploadingFiel ? (
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Save className="w-4 h-4" aria-hidden="true" />
-                  )
-                }
+                leftIcon={<Save className="w-4 h-4" aria-hidden="true" />}
               >
                 {isUploadingFiel
                   ? 'Validando con SAT...'

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Loader2, Megaphone, Send } from 'lucide-react';
-import { AlertBanner, Button, FormField, INPUT_BASE_CLASS, Input, getButtonClasses } from '../../components/ui';
+import { AlertTriangle, Megaphone, Send } from 'lucide-react';
+import { AlertBanner, Button, FormField, Input, SegmentedControl, Textarea } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import { useToast } from '../../context/ToastContext';
-import { AdminActiveBroadcastCard, BROADCAST_TYPE_STYLES, type BroadcastType } from './AdminActiveBroadcastCard';
+import { AdminActiveBroadcastCard, BROADCAST_ALERT_TONES, type BroadcastType } from './AdminActiveBroadcastCard';
 import { AdminErrorBanner } from './AdminErrorBanner';
 import { formatAdminDateTime, toDatetimeLocalValue, toIsoOrNull } from './adminFormatters';
 
@@ -14,11 +14,11 @@ const EXPIRATION_PRESETS = [
   { label: '+7 días', hours: 24 * 7 }
 ] as const;
 
-const TYPE_OPTIONS = [
+const TYPE_OPTIONS: ReadonlyArray<{ id: BroadcastType; label: string }> = [
   { id: 'info', label: 'Informativo' },
   { id: 'warning', label: 'Advertencia' },
   { id: 'success', label: 'Novedad' }
-] as const;
+];
 
 export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boolean }) {
   const toast = useToast();
@@ -118,9 +118,6 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
     setPendingPayload({ title: title.trim(), message: message.trim(), type, expiresAt });
   };
 
-  const previewStyle = BROADCAST_TYPE_STYLES[type];
-  const PreviewIcon = previewStyle.icon;
-
   return (
     <div className="bg-white border border-slate-300/80 rounded-2xl p-5 shadow-2xs space-y-4">
       <div>
@@ -194,23 +191,30 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
               </FormField>
               <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                 {EXPIRATION_PRESETS.map((preset) => (
-                  <button
+                  <Button
                     key={preset.label}
-                    type="button"
+                    variant="secondary"
+                    size="sm"
                     disabled={isPending}
                     onClick={() => {
                       setExpiresAtInput(toDatetimeLocalValue(new Date(Date.now() + preset.hours * 3_600_000).toISOString()));
                       if (pendingPayload) setPendingPayload(null);
                     }}
-                    className="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold border border-slate-200 transition cursor-pointer disabled:opacity-50"
+                    className="rounded-full py-0.5 text-[11px]"
                   >
                     {preset.label}
-                  </button>
+                  </Button>
                 ))}
                 {expiresAtInput && (
-                  <button type="button" disabled={isPending} onClick={() => { setExpiresAtInput(''); if (pendingPayload) setPendingPayload(null); }} className="px-2 py-0.5 rounded-full bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold border border-slate-300 transition cursor-pointer disabled:opacity-50">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => { setExpiresAtInput(''); if (pendingPayload) setPendingPayload(null); }}
+                    className="rounded-full py-0.5 text-[11px] border-slate-300"
+                  >
                     Sin expiración
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -225,7 +229,7 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
               </span>
             }
           >
-            <textarea
+            <Textarea
               id="broadcast-message"
               name="broadcastMessage"
               maxLength={1000}
@@ -235,23 +239,31 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
               onChange={(e) => { setMessage(e.target.value); if (pendingPayload) setPendingPayload(null); }}
               rows={3}
               placeholder="Escribe el mensaje claro que verán todos los contadores..."
-              className={`${INPUT_BASE_CLASS} resize-y`}
+              className="resize-y"
             />
           </FormField>
 
           {(title.trim() || message.trim()) && (
-            <div role="region" aria-label="Vista previa del comunicado" className={`p-3 rounded-xl border text-xs flex items-start gap-2.5 ${previewStyle.box}`}>
-              <PreviewIcon className={`w-4 h-4 shrink-0 mt-0.5 ${previewStyle.iconClass}`} aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-700">Vista previa en vivo</p>
-                <p className="font-bold break-words">{title.trim() || 'Título del comunicado'}</p>
-                {message.trim() && <p className="text-[11px] text-slate-800 break-words">{message.trim()}</p>}
+            <div role="region" aria-label="Vista previa del comunicado">
+              <AlertBanner
+                tone={BROADCAST_ALERT_TONES[type]}
+                liveMode="none"
+                title={
+                  <>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                      Vista previa en vivo
+                    </span>
+                    <span className="font-bold break-words">{title.trim() || 'Título del comunicado'}</span>
+                  </>
+                }
+              >
+                {message.trim() && <p className="text-[11px] text-slate-800 break-words mt-0.5">{message.trim()}</p>}
                 {expiresAtInput && (
                   <p className="text-[11px] text-slate-700 mt-0.5">
                     Vigente hasta: {formatAdminDateTime(toIsoOrNull(expiresAtInput) || expiresAtInput)}
                   </p>
                 )}
-              </div>
+              </AlertBanner>
             </div>
           )}
 
@@ -270,7 +282,6 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
                     size="sm"
                     disabled={publishMutation.isPending}
                     loading={publishMutation.isPending}
-                    leftIcon={publishMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : undefined}
                     onClick={() => publishMutation.mutate(pendingPayload)}
                   >
                     {publishMutation.isPending ? 'Publicando...' : 'Confirmar y Publicar'}
@@ -285,26 +296,32 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
             <div>
               <span id="broadcast-type-label" className="block text-xs font-bold text-slate-700 mb-1">Tipo de Alerta</span>
-              <div role="group" aria-labelledby="broadcast-type-label" className="flex flex-wrap gap-2">
-                {TYPE_OPTIONS.map((t) => (
-                  <button key={t.id} type="button" disabled={isPending} aria-pressed={type === t.id} onClick={() => { setType(t.id); if (pendingPayload) setPendingPayload(null); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer disabled:opacity-50 ${type === t.id ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                size="sm"
+                ariaLabel="Tipo de Alerta"
+                options={TYPE_OPTIONS}
+                value={type}
+                onChange={(nextType) => {
+                  if (!isPending) {
+                    setType(nextType);
+                    if (pendingPayload) setPendingPayload(null);
+                  }
+                }}
+              />
             </div>
 
-            <button
+            <Button
               ref={publishBtnRef}
               type="submit"
+              variant="primary"
+              size="md"
+              loading={publishMutation.isPending}
               disabled={isPending || !title.trim() || !message.trim()}
-              aria-busy={publishMutation.isPending || undefined}
               title={!title.trim() || !message.trim() ? 'Ingresa título y mensaje para publicar' : undefined}
-              className={getButtonClasses('primary', 'md')}
+              leftIcon={<Send className="w-3.5 h-3.5" aria-hidden="true" />}
             >
-              <Send className="w-3.5 h-3.5" aria-hidden="true" />
               {publishMutation.isPending ? 'Publicando...' : currentBroadcast?.active ? 'Actualizar Comunicado' : 'Publicar Comunicado en Vivo'}
-            </button>
+            </Button>
           </div>
         </form>
       ) : (

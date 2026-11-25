@@ -155,7 +155,7 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
             <p className="text-xs text-slate-600">Asigna cuentas automáticas y % de deducibilidad (Art. 28 LISR) al contabilizar CFDI.</p>
           </div>
         </div>
-        <StatusBadge tone="blue" shape="tag" className="px-2.5 py-1 rounded-full text-[11px]">
+        <StatusBadge tone="blue" shape="pill">
           {rules.length} {rules.length === 1 ? 'regla activa' : 'reglas activas'}
         </StatusBadge>
       </div>
@@ -180,6 +180,7 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
           <FormField htmlFor="rule-account" label="Cuenta Operativa">
             {!isReadOnly && affectableAccounts.length > 0 ? (
               <AccountPickerCombobox
+                id="rule-account"
                 accounts={affectableAccounts}
                 value={operationAccountId}
                 onChange={(accountId) => {
@@ -195,20 +196,23 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
           </FormField>
           <FormField
             htmlFor="rule-counter-account"
-            label={
-              <span className="inline-flex items-center justify-between w-full gap-2">
-                <span>Contrapartida (Opc.)</span>
-                {counterAccountCode && !isReadOnly && (
-                  <button type="button" onClick={() => setCounterAccountCode('')} className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-blue-700 hover:underline cursor-pointer">
-                    <X className="w-2.5 h-2.5" aria-hidden="true" />
-                    Automática
-                  </button>
-                )}
-              </span>
+            label="Contrapartida (Opc.)"
+            labelExtra={
+              counterAccountCode && !isReadOnly ? (
+                <button
+                  type="button"
+                  onClick={() => setCounterAccountCode('')}
+                  className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                >
+                  <X className="w-2.5 h-2.5" aria-hidden="true" />
+                  Automática
+                </button>
+              ) : undefined
             }
           >
             {!isReadOnly && validCounterAccounts.length > 0 ? (
               <AccountPickerCombobox
+                id="rule-counter-account"
                 accounts={validCounterAccounts}
                 value={counterAccountId}
                 onChange={(accountId) => {

@@ -229,7 +229,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
       )}
 
       {isErrorRecon ? (
-        <div role="alert">
+        <div role="alert" className="max-w-lg mx-auto my-8">
           <EmptyState
             variant="card"
             tone="red"
@@ -247,6 +247,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
         </div>
       ) : isLoadingRecon || !reconData || !reconFormula ? (
         <div role="status" aria-live="polite" aria-busy="true" className="p-10 bg-white rounded-2xl border border-slate-300 text-center text-xs text-slate-600">
+          <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
           Cargando estado de cuenta bancario y movimientos contables...
         </div>
       ) : (

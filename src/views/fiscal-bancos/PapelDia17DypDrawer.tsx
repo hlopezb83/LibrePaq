@@ -1,5 +1,6 @@
 import { Check, ChevronDown, ChevronUp, ClipboardList, Copy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Button, StatusBadge, type BadgeTone } from '../../components/ui';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { buildSatDypCasillas } from '../../shared/engine/sat-dyp-formatter';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
@@ -13,11 +14,11 @@ export interface PapelDia17DypDrawerProps {
   copiedFullGuide: boolean;
 }
 
-const SECTION_BADGES: Record<'ISR' | 'IVA' | 'RETENCIONES' | 'TOTAL', string> = {
-  ISR: 'bg-blue-50 text-blue-800 border-blue-200',
-  IVA: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  RETENCIONES: 'bg-amber-50 text-amber-900 border-amber-200',
-  TOTAL: 'bg-blue-700 text-white border-blue-700'
+const SECTION_TONES: Record<'ISR' | 'IVA' | 'RETENCIONES' | 'TOTAL', BadgeTone> = {
+  ISR: 'blue',
+  IVA: 'emerald',
+  RETENCIONES: 'amber',
+  TOTAL: 'blue'
 };
 
 const SECTION_TITLES: Record<'ISR' | 'IVA' | 'RETENCIONES' | 'TOTAL', string> = {
@@ -52,6 +53,7 @@ export function PapelDia17DypDrawer({
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (document.querySelector('dialog[open]')) return;
         e.preventDefault();
         setIsOpen(false);
         toggleBtnRef.current?.focus();
@@ -75,31 +77,27 @@ export function PapelDia17DypDrawer({
           <ClipboardList className="w-4 h-4 text-blue-700" aria-hidden="true" />
           <span>Guía DyP Casilla por Casilla (Art. 20 CFF · Pesos Enteros)</span>
           {isOpen ? (
-            <ChevronUp className="w-4 h-4 text-slate-500" aria-hidden="true" />
+            <ChevronUp className="w-4 h-4 text-slate-600" aria-hidden="true" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-slate-500" aria-hidden="true" />
+            <ChevronDown className="w-4 h-4 text-slate-600" aria-hidden="true" />
           )}
         </button>
 
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="secondary"
           disabled={hasUnsavedParams}
           title={hasUnsavedParams ? unsavedTitle : 'Copiar todas las casillas de la guía DyP'}
           onClick={onCopyFullGuide}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          leftIcon={
+            copiedFullGuide
+              ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+              : <Copy className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+          }
+          className={copiedFullGuide ? 'text-emerald-700' : ''}
         >
-          {copiedFullGuide ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-              <span className="text-emerald-700">Guía Copiada</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
-              <span>Copiar Guía Completa</span>
-            </>
-          )}
-        </button>
+          {copiedFullGuide ? 'Guía Copiada' : 'Copiar Guía Completa'}
+        </Button>
       </div>
 
       {isOpen && (
@@ -117,9 +115,13 @@ export function PapelDia17DypDrawer({
               return (
                 <div key={section} className="border border-slate-200 rounded-xl overflow-hidden">
                   <div className="px-3 py-1.5 bg-slate-100/80 border-b border-slate-200 flex items-center gap-2">
-                    <span className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${SECTION_BADGES[section]}`}>
+                    <StatusBadge
+                      tone={SECTION_TONES[section]}
+                      shape="tag"
+                      className={section === 'TOTAL' ? 'bg-blue-700 text-white border-blue-700' : ''}
+                    >
                       {section}
-                    </span>
+                    </StatusBadge>
                     <span className="text-[11px] font-bold text-slate-800">{SECTION_TITLES[section]}</span>
                   </div>
                   <div className="divide-y divide-slate-200">
@@ -134,25 +136,25 @@ export function PapelDia17DypDrawer({
                         >
                           <div className="min-w-0">
                             <div className="text-slate-900 font-medium break-words">{c.label}</div>
-                            <div className="text-[11px] text-slate-500">{c.satFieldHint}</div>
+                            <div className="text-[11px] text-slate-600">{c.satFieldHint}</div>
                           </div>
                           <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                             <span className="font-mono tabular-nums font-bold text-slate-900">{c.formatted}</span>
-                            <button
-                              type="button"
+                            <Button
+                              size="sm"
+                              variant="secondary"
                               disabled={hasUnsavedParams}
                               title={hasUnsavedParams ? unsavedTitle : `Copiar ${c.label}`}
                               aria-label={`Copiar ${c.label}: ${c.valuePesos}`}
                               onClick={() => void copyCasilla(String(c.valuePesos), c.id)}
-                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200 text-[11px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                              leftIcon={
+                                isCopied
+                                  ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+                                  : <Copy className="w-3 h-3" aria-hidden="true" />
+                              }
                             >
-                              {isCopied ? (
-                                <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" />
-                              ) : (
-                                <Copy className="w-3 h-3" aria-hidden="true" />
-                              )}
-                              <span>{isCopied ? 'Copiado' : 'Copiar'}</span>
-                            </button>
+                              {isCopied ? 'Copiado' : 'Copiar'}
+                            </Button>
                           </div>
                         </div>
                       );

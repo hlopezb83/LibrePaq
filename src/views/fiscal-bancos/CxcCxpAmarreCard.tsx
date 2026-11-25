@@ -1,5 +1,5 @@
 import { CheckCircle2, Scale, AlertTriangle } from 'lucide-react';
-import { StatusBadge } from '../../components/ui';
+import { KpiCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, sumCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance } from '../../shared/types';
@@ -62,20 +62,23 @@ export function CxcCxpAmarreCard({ mode, carteraTotal, trialBalance, isLoading }
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-          <span className="text-[11px] text-slate-600 block">{balanzaLabel} ({amarre.accountCount} ctas)</span>
-          <strong className="font-mono text-sm text-slate-900 tabular-nums">{formatCurrency(amarre.saldoBalanza)}</strong>
-        </div>
-        <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-          <span className="text-[11px] text-slate-600 block">Saldo Cartera PPD (CFDIs)</span>
-          <strong className="font-mono text-sm text-blue-900 tabular-nums">{formatCurrency(amarre.saldoCarteraPpd)}</strong>
-        </div>
-        <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-          <span className="text-[11px] text-slate-600 block">Diferencia (Balanza − Cartera PPD)</span>
-          <strong className={`font-mono text-sm tabular-nums ${amarre.isCuadrado ? 'text-emerald-700' : 'text-amber-800'}`}>
-            {formatCurrency(amarre.diferencia)}
-          </strong>
-        </div>
+        <KpiCard
+          label={`${balanzaLabel} (${amarre.accountCount} ctas)`}
+          value={formatCurrency(amarre.saldoBalanza)}
+          className="p-3 sm:p-3.5 bg-slate-50"
+        />
+        <KpiCard
+          label="Saldo Cartera PPD (CFDIs)"
+          value={formatCurrency(amarre.saldoCarteraPpd)}
+          valueClassName="text-blue-900"
+          className="p-3 sm:p-3.5 bg-slate-50"
+        />
+        <KpiCard
+          label="Diferencia (Balanza − Cartera PPD)"
+          value={formatCurrency(amarre.diferencia)}
+          valueClassName={amarre.isCuadrado ? 'text-emerald-700' : 'text-amber-800'}
+          className="p-3 sm:p-3.5 bg-slate-50"
+        />
       </div>
 
       {!isLoading && !amarre.isCuadrado && (

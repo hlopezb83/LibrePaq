@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Loader2 } from 'lucide-react';
+import { Button } from '../../components/ui';
 
 export interface AdminPaginationBarProps {
   page: number;
@@ -9,9 +10,6 @@ export interface AdminPaginationBarProps {
   onPageChange: (nextPage: number) => void;
   isFetching?: boolean;
 }
-
-const BTN_CLASS =
-  'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-800 border border-slate-300 font-semibold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
 
 export function AdminPaginationBar({
   page,
@@ -49,59 +47,59 @@ export function AdminPaginationBar({
 
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         {safeTotalPages > 2 && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => onPageChange(1)}
             disabled={prevDisabled}
             title={prevDisabled ? prevDisabledReason : undefined}
             aria-label="Primera página"
-            className={BTN_CLASS}
+            leftIcon={<ChevronsLeft className="w-3.5 h-3.5" aria-hidden="true" />}
           >
-            <ChevronsLeft className="w-3.5 h-3.5" aria-hidden="true" />
             Primera
-          </button>
+          </Button>
         )}
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => onPageChange(safePage - 1)}
           disabled={prevDisabled}
           title={prevDisabled ? prevDisabledReason : undefined}
           aria-label="Página anterior"
-          className={BTN_CLASS}
+          leftIcon={<ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />}
         >
-          <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
           Anterior
-        </button>
+        </Button>
 
         <span className="px-2 font-semibold text-slate-800 tabular-nums">
           Página {safePage} de {safeTotalPages}
         </span>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => onPageChange(safePage + 1)}
           disabled={nextDisabled}
           title={nextDisabled ? nextDisabledReason : undefined}
           aria-label="Página siguiente"
-          className={BTN_CLASS}
+          rightIcon={<ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
         >
           Siguiente
-          <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
+        </Button>
 
         {safeTotalPages > 2 && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => onPageChange(safeTotalPages)}
             disabled={nextDisabled}
             title={nextDisabled ? nextDisabledReason : undefined}
             aria-label="Última página"
-            className={BTN_CLASS}
+            rightIcon={<ChevronsRight className="w-3.5 h-3.5" aria-hidden="true" />}
           >
             Última
-            <ChevronsRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          </Button>
         )}
       </div>
     </nav>

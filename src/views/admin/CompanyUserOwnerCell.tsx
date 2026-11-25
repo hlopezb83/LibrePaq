@@ -1,4 +1,5 @@
 import { Crown, Database, Mail, UserCheck } from 'lucide-react';
+import { StatusBadge } from '../../components/ui';
 import type { AdminCompanySummary } from '../../shared/admin-types';
 
 interface CompanyUserOwnerCellProps {
@@ -15,9 +16,7 @@ export function CompanyUserOwnerCell({ company }: CompanyUserOwnerCellProps) {
           <Database className="w-3.5 h-3.5" aria-hidden="true" />
         </div>
         <div>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-            Sistema / Demo
-          </span>
+          <StatusBadge tone="slate">Sistema / Demo</StatusBadge>
           <p className="text-[11px] text-slate-600 mt-0.5">Sin usuario asignado</p>
         </div>
       </div>
@@ -47,14 +46,13 @@ export function CompanyUserOwnerCell({ company }: CompanyUserOwnerCellProps) {
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="font-bold text-slate-900 truncate">{company.userFullName}</span>
           {company.userIsSuperAdmin ? (
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-              <Crown className="w-2.5 h-2.5 text-amber-700" aria-hidden="true" /> SuperAdmin
-            </span>
+            <StatusBadge tone="amber" icon={<Crown className="w-2.5 h-2.5" aria-hidden="true" />}>
+              SuperAdmin
+            </StatusBadge>
           ) : (
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <UserCheck className="w-2.5 h-2.5" aria-hidden="true" />
+            <StatusBadge tone="emerald" icon={<UserCheck className="w-2.5 h-2.5" aria-hidden="true" />}>
               Cliente
-            </span>
+            </StatusBadge>
           )}
         </div>
 
@@ -63,9 +61,9 @@ export function CompanyUserOwnerCell({ company }: CompanyUserOwnerCellProps) {
             <Mail className="w-3 h-3 text-slate-600 shrink-0" aria-hidden="true" />
             <span className="truncate">{company.userEmail}</span>
             {company.userProvider && (
-              <span className="uppercase font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+              <StatusBadge tone="slate" shape="tag" className="uppercase font-mono text-[10px]">
                 {company.userProvider}
-              </span>
+              </StatusBadge>
             )}
           </p>
         ) : (

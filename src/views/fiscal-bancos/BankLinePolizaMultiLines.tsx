@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
-import { Button, Input, Select } from '../../components/ui';
+import { Button, IconButton, Input, Select, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
@@ -66,7 +66,7 @@ export function BankLinePolizaMultiLines({
       </div>
 
       <div className="space-y-2 max-h-52 overflow-y-auto">
-        {rows.map((r) => (
+        {rows.map((r, idx) => (
           <div key={r.id} className="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-lg border border-slate-200">
             <div className="sm:col-span-5">
               <Select
@@ -104,7 +104,7 @@ export function BankLinePolizaMultiLines({
                 aria-label="Importe"
                 value={r.amount}
                 onChange={(e) => updateRow(r.id, { amount: Math.max(0, Number(e.target.value) || 0) })}
-                className="font-mono text-right text-[11px]"
+                className="font-mono tabular-nums text-right text-[11px]"
               />
             </div>
             <div className="sm:col-span-2">
@@ -119,21 +119,21 @@ export function BankLinePolizaMultiLines({
               />
             </div>
             <div className="sm:col-span-1 flex justify-end">
-              <button
-                type="button"
+              <IconButton
+                size="sm"
+                variant="ghost"
                 disabled={rows.length <= 1}
-                aria-label="Eliminar contracuenta"
+                ariaLabel={`Eliminar partida ${idx + 1}`}
                 onClick={() => onChange(rows.filter((x) => x.id !== r.id))}
-                className="p-1.5 rounded text-slate-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-40 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
+                className="text-slate-600 hover:text-red-700 hover:bg-red-50"
+                icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+              />
             </div>
           </div>
         ))}
       </div>
 
-      <div className={`flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono px-2 py-1 rounded ${diffCents === 0 ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900'}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums px-2 py-1 rounded ${diffCents === 0 ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900'}`}>
         <span>Cargos: {formatCurrency(fromCents(totalCargosCents))} · Abonos: {formatCurrency(fromCents(totalAbonosCents))}</span>
         <strong>{diffCents === 0 ? 'Partida doble cuadrada' : `Descuadre: ${formatCurrency(fromCents(diffCents))}`}</strong>
       </div>
@@ -168,7 +168,11 @@ export function BankLineSinglePreviewTable(props: {
       <div className="px-3 py-1.5 bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-700">
         Previsualización de Póliza (Partida Doble)
       </div>
-      <table className="w-full text-[11px]">
+      <TableShell
+        caption="Previsualización de póliza de partida doble"
+        className="overflow-x-auto"
+        tableClassName="text-[11px]"
+      >
         <thead>
           <tr className="border-b border-slate-200 text-slate-600">
             <th scope="col" className="py-1.5 px-3 text-left">Cuenta</th>
@@ -178,14 +182,17 @@ export function BankLineSinglePreviewTable(props: {
         </thead>
         <tbody className="divide-y divide-slate-200 font-mono tabular-nums">
           {rows.map((r, i) => (
-            <tr key={`${r.label}-${i}`}>
-              <td className="py-1.5 px-3 text-slate-800">{r.label}</td>
+            <tr
+              key={`${r.label}-${i}`}
+              aria-label={`${r.label}: debe ${r.debe > 0 ? formatCurrency(r.debe) : 'cero'}, haber ${r.haber > 0 ? formatCurrency(r.haber) : 'cero'}`}
+            >
+              <th scope="row" className="py-1.5 px-3 font-normal text-left text-slate-800">{r.label}</th>
               <td className="py-1.5 px-3 text-right text-slate-900">{r.debe > 0 ? formatCurrency(r.debe) : '—'}</td>
               <td className="py-1.5 px-3 text-right text-slate-900">{r.haber > 0 ? formatCurrency(r.haber) : '—'}</td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </TableShell>
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { CheckCircle2, Loader2, X } from 'lucide-react';
+import { CheckCircle2, X } from 'lucide-react';
+import { Button, IconButton } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { BankN1MatchProposal } from '../../shared/types/bank-n1.types';
 
@@ -37,32 +38,29 @@ export function ConciliacionN1Panel({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="secondary"
             disabled={isApplying}
             onClick={onDiscardAll}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             Descartar
-          </button>
-          <button
-            type="button"
-            disabled={isApplying || isLocked}
+          </Button>
+          <Button
+            size="sm"
+            variant="export"
+            loading={isApplying}
+            disabled={isLocked}
             title={
               isLocked
                 ? 'Edición deshabilitada en periodo bloqueado o modo solo lectura'
                 : 'Aplicar todas las propuestas agrupadas detectadas'
             }
             onClick={onApplyAll}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
           >
-            {isApplying ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-            )}
             {isApplying ? 'Aplicando...' : `Aplicar Grupos (${proposals.length})`}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -101,15 +99,15 @@ export function ConciliacionN1Panel({
                   )}
                 </div>
               </div>
-              <button
-                type="button"
+              <IconButton
+                size="md"
+                variant="ghost"
                 disabled={isApplying}
-                aria-label={`Quitar propuesta ${proposalLabel}`}
+                ariaLabel={`Quitar propuesta ${proposalLabel}`}
                 onClick={() => onRemoveProposal(p.bankLineId)}
-                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:text-red-700 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed self-end sm:self-center cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
+                className="text-slate-600 hover:text-red-700 hover:bg-red-50 self-end sm:self-center"
+                icon={<X className="w-4 h-4" aria-hidden="true" />}
+              />
             </div>
           );
         })}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Search, X } from 'lucide-react';
-import { INPUT_SM_CLASS } from '../../components/ui';
+import { Loader2 } from 'lucide-react';
+import { SearchInput } from '../../components/ui';
 
 export interface AdminSearchInputProps {
   id: string;
@@ -24,7 +24,6 @@ export function AdminSearchInput({
   className = 'w-full sm:w-64'
 }: AdminSearchInputProps) {
   const [inputValue, setInputValue] = useState(value);
-  const inputRef = useRef<HTMLInputElement>(null);
   const onDebouncedChangeRef = useRef(onDebouncedChange);
 
   useEffect(() => {
@@ -44,57 +43,39 @@ export function AdminSearchInput({
     return () => clearTimeout(timer);
   }, [inputValue, value]);
 
-  const handleClear = () => {
-    setInputValue('');
-    onDebouncedChangeRef.current('');
-    inputRef.current?.focus();
+  const handleChange = (next: string) => {
+    setInputValue(next);
+    if (next === '' && value !== '') {
+      onDebouncedChangeRef.current('');
+    }
   };
 
   return (
-    <search className={`relative ${className}`}>
+    <div className={`relative ${className}`}>
       <label htmlFor={id} className="visually-hidden">
         {label}
       </label>
-      {isFetching ? (
-        <Loader2
-          className="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none animate-spin"
-          aria-hidden="true"
-        />
-      ) : (
-        <Search
-          className="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-          aria-hidden="true"
-        />
-      )}
-      <input
-        ref={inputRef}
+      <SearchInput
         id={id}
-        type="search"
+        size="sm"
         value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape' && inputValue) {
-            e.preventDefault();
-            handleClear();
-          }
-        }}
+        onChange={handleChange}
+        placeholder={placeholder}
+        clearLabel={clearAriaLabel}
         autoCorrect="off"
         autoCapitalize="none"
         spellCheck={false}
         enterKeyHint="search"
-        placeholder={placeholder}
-        className={`${INPUT_SM_CLASS} pl-9 pr-9 rounded-xl [&::-webkit-search-cancel-button]:appearance-none`}
+        className={`rounded-xl ${isFetching ? 'pr-14' : ''}`}
       />
-      {inputValue && (
-        <button
-          type="button"
-          onClick={handleClear}
-          aria-label={clearAriaLabel}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-7 min-w-7 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
-        >
-          <X className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
+      {isFetching && (
+        <Loader2
+          className={`w-3.5 h-3.5 text-slate-600 pointer-events-none animate-spin absolute top-1/2 -translate-y-1/2 ${
+            inputValue ? 'right-8' : 'right-2.5'
+          }`}
+          aria-hidden="true"
+        />
       )}
-    </search>
+    </div>
   );
 }

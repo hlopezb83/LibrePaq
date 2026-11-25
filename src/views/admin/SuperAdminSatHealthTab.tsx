@@ -97,7 +97,7 @@ export function SuperAdminSatHealthTab({
               disabled={isLoading}
               loading={isLoading}
               title={isLoading ? 'Consultando telemetría SAT...' : 'Actualizar telemetría de salud SAT'}
-              leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />}
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
             >
               {isLoading ? 'Consultando...' : 'Actualizar Salud SAT'}
             </Button>
@@ -153,7 +153,7 @@ export function SuperAdminSatHealthTab({
                       {SAT_CODE_HINTS[item.code] || 'Respuesta reportada por WebService SAT'}
                     </p>
                   </div>
-                  <StatusBadge tone="amber" shape="tag" className="px-2.5 py-0.5 rounded-full text-xs shrink-0 tabular-nums">
+                  <StatusBadge tone="amber" shape="pill" className="shrink-0 tabular-nums">
                     {item.count.toLocaleString('es-MX')}
                   </StatusBadge>
                 </div>

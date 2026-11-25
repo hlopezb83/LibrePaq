@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { CheckCircle2, Eye, Loader2, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Eye, ShieldCheck } from 'lucide-react';
+import { Button, StatusBadge } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import { startSupportSession, useSupportSession } from '../../lib/support-impersonation';
 import { useToast } from '../../context/ToastContext';
@@ -90,10 +91,12 @@ export function AdminCompanySupportBar({
             Modo Soporte en Vivo y Trazabilidad
           </p>
           {isActiveSupportForCompany && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
-              <CheckCircle2 className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+            <StatusBadge
+              tone="emerald"
+              icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}
+            >
               Sesión activa en esta empresa
-            </span>
+            </StatusBadge>
           )}
         </div>
         <p className="text-blue-900/80">
@@ -101,27 +104,28 @@ export function AdminCompanySupportBar({
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2 shrink-0">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={isBusy}
-          aria-busy={inspectMutation.isPending}
+          loading={inspectMutation.isPending}
           title={isBusy ? 'Acción de soporte en curso...' : 'Asentar en bitácora la inspección administrativa sin cambiar de pantalla'}
           onClick={() => inspectMutation.mutate()}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-300 bg-white hover:bg-blue-100 text-blue-900 text-xs font-bold transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          leftIcon={
+            supportLogged ? (
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+            ) : (
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            )
+          }
         >
-          {inspectMutation.isPending ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-          ) : supportLogged ? (
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-          ) : (
-            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-          )}
-          <span>{supportLogged ? 'Registrada' : 'Registrar en bitácora'}</span>
-        </button>
-        <button
-          type="button"
+          {supportLogged ? 'Registrada' : 'Registrar en bitácora'}
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
           disabled={isBusy || isActiveSupportForCompany}
-          aria-busy={enteringSupport}
+          loading={enteringSupport}
           title={
             isActiveSupportForCompany
               ? 'Ya tienes abierta una sesión de soporte en esta empresa'
@@ -130,15 +134,10 @@ export function AdminCompanySupportBar({
                 : 'Abrir las vistas contables del cliente en Modo Soporte de solo lectura'
           }
           onClick={() => void handleOpenSupportView()}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-bold transition cursor-pointer"
+          leftIcon={<Eye className="w-3.5 h-3.5" aria-hidden="true" />}
         >
-          {enteringSupport ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-          )}
-          <span>{isActiveSupportForCompany ? 'Modo Soporte Activo' : 'Abrir en Modo Soporte'}</span>
-        </button>
+          {isActiveSupportForCompany ? 'Modo Soporte Activo' : 'Abrir en Modo Soporte'}
+        </Button>
       </div>
     </div>
   );

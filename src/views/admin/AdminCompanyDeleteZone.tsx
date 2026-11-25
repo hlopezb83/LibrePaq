@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Loader2, Trash2 } from 'lucide-react';
+import { AlertTriangle, Trash2 } from 'lucide-react';
+import { Button, FormField, Input } from '../../components/ui';
 
 interface AdminCompanyDeleteZoneProps {
   companyId: string;
@@ -59,14 +60,15 @@ export function AdminCompanyDeleteZone({
           </p>
         </div>
         {!showDeleteZone && (
-          <button
+          <Button
             ref={deleteTriggerRef}
-            type="button"
+            variant="danger-outline"
+            size="sm"
             onClick={() => setShowDeleteZone(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-red-300 text-red-800 hover:bg-red-100 text-xs font-bold transition cursor-pointer shrink-0"
+            leftIcon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
           >
-            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Depurar / Eliminar Empresa
-          </button>
+            Depurar / Eliminar Empresa
+          </Button>
         )}
       </div>
       {showDeleteZone && (
@@ -82,40 +84,48 @@ export function AdminCompanyDeleteZone({
           }}
           className="p-3 rounded-lg bg-white border border-red-200 space-y-2.5 text-xs"
         >
-          <label htmlFor="confirm-delete-rfc" className="block font-semibold text-slate-800">
-            Escribe el RFC exacto <span className="font-mono font-bold text-red-700">{companyRfc}</span>{' '}
-            {companyName ? (
+          <FormField
+            htmlFor="confirm-delete-rfc"
+            label={
               <>
-                para eliminar definitivamente <span className="font-bold text-slate-900">{companyName}</span>:
+                Escribe el RFC exacto <span className="font-mono font-bold text-red-700">{companyRfc}</span>{' '}
+                {companyName ? (
+                  <>
+                    para eliminar definitivamente <span className="font-bold text-slate-900">{companyName}</span>:
+                  </>
+                ) : (
+                  'para confirmar:'
+                )}
               </>
-            ) : (
-              'para confirmar:'
-            )}
-          </label>
-          <input
-            id="confirm-delete-rfc"
-            type="text"
-            disabled={isDeleting}
-            value={confirmRfc}
-            onChange={(e) => setConfirmRfc(e.target.value)}
-            placeholder={companyRfc}
-            autoComplete="off"
-            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-          />
+            }
+          >
+            <Input
+              id="confirm-delete-rfc"
+              type="text"
+              size="sm"
+              disabled={isDeleting}
+              value={confirmRfc}
+              onChange={(e) => setConfirmRfc(e.target.value)}
+              placeholder={companyRfc}
+              autoComplete="off"
+              className="font-mono"
+            />
+          </FormField>
           <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               autoFocus
               disabled={isDeleting}
               onClick={closeDeleteZone}
-              className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               Cancelar
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
               disabled={!isRfcMatch || isDeleting}
-              aria-busy={isDeleting}
+              loading={isDeleting}
               title={
                 isDeleting
                   ? 'Eliminando empresa y registros...'
@@ -124,11 +134,9 @@ export function AdminCompanyDeleteZone({
                     : undefined
               }
               onClick={() => void handleDelete()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold cursor-pointer"
             >
-              {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
-              <span>{isDeleting ? 'Eliminando...' : 'Confirmar Eliminación'}</span>
-            </button>
+              {isDeleting ? 'Eliminando...' : 'Confirmar Eliminación'}
+            </Button>
           </div>
         </div>
       )}

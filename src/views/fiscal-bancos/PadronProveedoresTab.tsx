@@ -211,7 +211,7 @@ export function PadronProveedoresTab({
         </div>
 
         {isErrorTp ? (
-          <div role="alert">
+          <div role="alert" className="max-w-lg mx-auto my-6">
             <EmptyState
               variant="dashed"
               tone="red"
@@ -231,6 +231,7 @@ export function PadronProveedoresTab({
           </div>
         ) : loadingTp ? (
           <div role="status" aria-live="polite" aria-busy="true" className="p-8 text-center text-xs text-slate-600">
+            <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
             Cargando padrón fiscal de terceros...
           </div>
         ) : (

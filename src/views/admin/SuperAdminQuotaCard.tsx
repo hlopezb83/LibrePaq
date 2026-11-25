@@ -1,6 +1,6 @@
 import { useEffect, useId } from 'react';
-import { Gauge, Loader2, Lock, RotateCcw, Save, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input, Select } from '../../components/ui';
+import { Gauge, Lock, RotateCcw, Save, Sparkles } from 'lucide-react';
+import { AlertBanner, Button, FormField, Input, Select, Textarea } from '../../components/ui';
 import type { WorkspacePlanTier } from '../../shared/admin-types';
 import { AdminErrorBanner } from './AdminErrorBanner';
 import {
@@ -33,7 +33,6 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
   const maxCfdisId = `${baseId}-maxCfdisPerMonth`;
   const maxStorageId = `${baseId}-maxStorageMb`;
   const storageHintId = `${baseId}-maxStorageMb-hint`;
-  const validationErrorId = `${baseId}-validation-error`;
   const notesId = `${baseId}-notes`;
 
   const {
@@ -70,15 +69,15 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
         </h3>
         <div className="flex items-center gap-2">
           {canEdit && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={disabled}
               onClick={applyPlanPreset}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-[11px] font-semibold text-slate-700 transition cursor-pointer"
+              leftIcon={<Sparkles className="w-3 h-3 text-blue-600" aria-hidden="true" />}
             >
-              <Sparkles className="w-3 h-3 text-blue-600" aria-hidden="true" />
               Aplicar sugeridos del plan
-            </button>
+            </Button>
           )}
           {quotaQuery.isLoading && (
             <span role="status" className="text-[11px] text-slate-600">Cargando cuota...</span>
@@ -129,7 +128,6 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
               value={maxCompaniesInput}
               onChange={(e) => setMaxCompaniesInput(e.target.value)}
               aria-invalid={!companiesValid}
-              aria-describedby={validationError ? validationErrorId : undefined}
               disabled={disabled}
               className="font-mono tabular-nums"
             />
@@ -147,13 +145,12 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
               value={maxCfdisInput}
               onChange={(e) => setMaxCfdisInput(e.target.value)}
               aria-invalid={!cfdisValid}
-              aria-describedby={validationError ? validationErrorId : undefined}
               disabled={disabled}
               className="font-mono tabular-nums"
             />
           </FormField>
 
-          <FormField htmlFor={maxStorageId} label="Almacenamiento (MB)" hint="Mín. 10 MB">
+          <FormField htmlFor={maxStorageId} label="Almacenamiento (MB)" hint="Mín. 10 MB" hintId={storageHintId}>
             <Input
               size="sm"
               id={maxStorageId}
@@ -165,7 +162,7 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
               value={maxStorageInput}
               onChange={(e) => setMaxStorageInput(e.target.value)}
               aria-invalid={!storageValid}
-              aria-describedby={validationError ? `${storageHintId} ${validationErrorId}` : storageHintId}
+              aria-describedby={storageHintId}
               disabled={disabled}
               className="font-mono tabular-nums"
             />
@@ -173,21 +170,21 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
         </div>
 
         {validationError && (
-          <p id={validationErrorId} role="alert" className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5">
+          <AlertBanner tone="danger" liveMode="alert">
             {validationError}
-          </p>
+          </AlertBanner>
         )}
 
         <FormField htmlFor={notesId} label="Notas operativas">
-          <textarea
+          <Textarea
             id={notesId}
             name="notes"
+            size="sm"
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             disabled={disabled}
             placeholder="Acuerdo comercial, vigencia o exención temporal..."
-            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs disabled:bg-slate-100 disabled:text-slate-600 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
           />
         </FormField>
 
@@ -210,13 +207,7 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
             disabled={disabled || !isDirty || !isValid}
             loading={isSaving}
             title={saveTitle}
-            leftIcon={
-              isSaving ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <Save className="w-3.5 h-3.5" aria-hidden="true" />
-              )
-            }
+            leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
           >
             {isSaving ? 'Guardando...' : 'Guardar Cuota'}
           </Button>

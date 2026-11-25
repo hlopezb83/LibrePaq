@@ -1,4 +1,5 @@
 import { Coins, Sparkles } from 'lucide-react';
+import { Button, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
 
@@ -21,13 +22,13 @@ export function PapelDia17IsrCard({ workpaper, period }: { workpaper: FiscalWork
 
   return (
     <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-2.5">
-      <div className="border-b border-slate-200 pb-2 flex items-center justify-between gap-2">
+      <div className="border-b border-slate-200 pb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-blue-800">
           1. Pago Provisional ISR ({isrMethodLabel})
         </h3>
-        <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-blue-50 text-blue-800 font-semibold shrink-0">
+        <StatusBadge tone="blue" shape="tag" className="shrink-0">
           Tasa {workpaper.isrProvisional.tasaIsrPct}%
-        </span>
+        </StatusBadge>
       </div>
       <dl className="space-y-1.5 text-xs font-mono tabular-nums">
         <div className="flex justify-between">
@@ -128,13 +129,13 @@ export function PapelDia17IsrCard({ workpaper, period }: { workpaper: FiscalWork
 export function PapelDia17IvaCard({ workpaper }: { workpaper: FiscalWorkpaperResponse }) {
   return (
     <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-2.5">
-      <div className="border-b border-slate-200 pb-2 flex items-center justify-between">
+      <div className="border-b border-slate-200 pb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800">
           2. Determinación Definitiva de IVA (Flujo)
         </h3>
-        <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-semibold">
+        <StatusBadge tone="emerald" shape="tag" className="shrink-0">
           LIVA Art. 1-B / 5
-        </span>
+        </StatusBadge>
       </div>
       <dl className="space-y-1.5 text-xs font-mono tabular-nums">
         <div className="flex justify-between">
@@ -222,14 +223,14 @@ export function PapelDia17UsdCard({
   const noExchangeDiff = workpaper.fluctuacionCambiaria.diferenciaCambiariaMxn === 0;
   return (
     <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-2.5">
-      <div className="border-b border-slate-200 pb-2 flex items-center justify-between gap-2">
+      <div className="border-b border-slate-200 pb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
           <Coins className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
           3. Fluctuación Cambiaria USD (NIF B-15)
         </h3>
-        <span className="font-mono tabular-nums text-[11px] px-2 py-0.5 rounded bg-amber-50 text-amber-900 font-semibold shrink-0">
+        <StatusBadge tone="amber" shape="tag" className="tabular-nums shrink-0">
           TC {workpaper.fluctuacionCambiaria.tipoCambioDofCierre.toFixed(4)}
-        </span>
+        </StatusBadge>
       </div>
 
       <div className="space-y-2 text-xs">
@@ -279,9 +280,10 @@ export function PapelDia17UsdCard({
           </div>
         </dl>
 
-        <button
-          type="button"
-          disabled={genExchangePolizaMutation.isPending || isLocked || noExchangeDiff || hasUnsavedParams}
+        <Button
+          variant="secondary"
+          loading={genExchangePolizaMutation.isPending}
+          disabled={isLocked || noExchangeDiff || hasUnsavedParams}
           title={
             isLocked
               ? (isReadOnlyClient ? 'Modo solo lectura' : 'Periodo fiscal bloqueado ante el SAT')
@@ -292,13 +294,13 @@ export function PapelDia17UsdCard({
                   : 'Generar póliza de utilidad o pérdida cambiaria USD'
           }
           onClick={() => genExchangePolizaMutation.mutate()}
-          className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition"
+          leftIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
+          className="w-full mt-2 bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300"
         >
-          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
           {genExchangePolizaMutation.isPending
             ? 'Generando Póliza USD...'
             : 'Generar Póliza Fluctuación USD'}
-        </button>
+        </Button>
       </div>
     </div>
   );

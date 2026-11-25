@@ -200,18 +200,16 @@ export function AjustesEquipoMemberRow({
       {assignedCompanies.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {assignedCompanies.slice(0, 3).map((c) => (
-            <span
-              key={c.id}
-              title={`${c.rfc} · ${c.name}`}
-              className="inline-block px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[10px] font-semibold text-slate-700"
-            >
-              {c.rfc}
+            <span key={c.id} title={`${c.rfc} · ${c.name}`}>
+              <StatusBadge tone="slate" shape="tag">
+                {c.rfc}
+              </StatusBadge>
             </span>
           ))}
           {assignedCompanies.length > 3 && (
-            <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-600">
+            <StatusBadge tone="slate" shape="tag">
               +{assignedCompanies.length - 3}
-            </span>
+            </StatusBadge>
           )}
         </div>
       )}
@@ -221,25 +219,21 @@ export function AjustesEquipoMemberRow({
   const actionsControl = (
     <div className="flex flex-wrap items-center justify-end gap-1.5">
       {!isRevoked && (
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="secondary"
           onClick={() => onCopyInstructions(m)}
           title="Copiar enlace de acceso e instrucciones para este colaborador o cliente"
           aria-label={`Copiar enlace e instrucciones de acceso para ${m.email}`}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer"
+          leftIcon={
+            isCopied
+              ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+              : <Copy className="w-3 h-3 text-slate-600" aria-hidden="true" />
+          }
+          className={isCopied ? 'text-emerald-700 text-[11px]' : 'text-[11px]'}
         >
-          {isCopied ? (
-            <>
-              <Check className="w-3 h-3 text-emerald-600" aria-hidden="true" />
-              <span className="text-emerald-700">Copiado</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3 h-3 text-slate-500" aria-hidden="true" />
-              <span>Copiar acceso</span>
-            </>
-          )}
-        </button>
+          {isCopied ? 'Copiado' : 'Copiar acceso'}
+        </Button>
       )}
 
       {confirmRevokeId === m.id ? (

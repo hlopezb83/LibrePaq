@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Check, Copy, Download, FileSpreadsheet, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Download, FileSpreadsheet, RefreshCw, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
 import { Button, EmptyState, KpiCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
@@ -89,6 +89,7 @@ export function DiotDeclaracionTab({
   if (isLoadingDiot || !diotData) {
     return (
       <div role="status" aria-live="polite" aria-busy="true" className="p-10 bg-white rounded-2xl border border-slate-300 text-center text-xs text-slate-600">
+        <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
         Calculando operaciones con terceros y determinación de IVA...
       </div>
     );
@@ -205,13 +206,13 @@ export function DiotDeclaracionTab({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <Button
               variant="secondary"
               disabled={!hasRows}
               title={!hasRows ? noRowsTitle : 'Exportar cédula DIOT a Excel (.CSV)'}
               onClick={onExportDiotCsv}
-              leftIcon={<Download className="w-4 h-4 text-slate-500" aria-hidden="true" />}
+              leftIcon={<Download className="w-4 h-4 text-slate-600" aria-hidden="true" />}
             >
               Exportar Excel (.CSV)
             </Button>
@@ -220,9 +221,10 @@ export function DiotDeclaracionTab({
               disabled={!hasRows}
               title={!hasRows ? noRowsTitle : `Descargar archivo batch ${diotData.filename}`}
               onClick={onDownloadDiotTxt}
-              leftIcon={<Download className="w-4 h-4" aria-hidden="true" />}
+              leftIcon={<Download className="w-4 h-4 shrink-0" aria-hidden="true" />}
+              className="max-w-full min-w-0"
             >
-              Descargar Carga Batch ({diotData.filename})
+              <span className="truncate max-w-full">Descargar Carga Batch ({diotData.filename})</span>
             </Button>
           </div>
         </div>
@@ -251,8 +253,8 @@ export function DiotDeclaracionTab({
         />
 
         <div className="p-4 bg-slate-50 text-slate-900 border-t border-slate-200 space-y-2">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-mono font-semibold text-slate-700">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-mono font-semibold text-slate-700 truncate max-w-full">
               Vista Previa Carga Batch SAT ({diotData.filename})
             </span>
             <Button

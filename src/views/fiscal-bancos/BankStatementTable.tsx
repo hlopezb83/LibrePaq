@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle2, Landmark, Lock, Plus, Sparkles, Trash2, Unlink, UploadCloud } from 'lucide-react';
-import { Button, ClearFiltersButton, EmptyState, InlineConfirm, StatusBadge } from '../../components/ui';
+import { Button, ClearFiltersButton, EmptyState, IconButton, InlineConfirm, StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankReconciliationResponse } from '../../shared/types';
 
@@ -67,15 +67,12 @@ export function BankStatementTable({
         </span>
       </div>
 
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label="Tabla de estado de cuenta bancario"
-        className="overflow-x-auto max-h-[380px] overflow-y-auto focus:outline-none focus:ring-2 focus:ring-blue-600"
+      <TableShell
+        caption="Movimientos del estado de cuenta bancario"
+        stickyHeader
+        className="max-h-[380px] overflow-y-auto focus:outline-none focus:ring-2 focus:ring-blue-600"
       >
-        <table className="w-full text-left border-collapse erp-sticky-table">
-          <caption className="visually-hidden">Movimientos del estado de cuenta bancario</caption>
-          <thead className="sticky top-0 z-10">
+        <thead className="sticky top-0 z-10">
             <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
               <th scope="col" className="py-2.5 px-4 w-[110px]">Fecha</th>
               <th scope="col" className="py-2.5 px-4 w-[130px]">Referencia</th>
@@ -229,16 +226,16 @@ export function BankStatementTable({
                                 />
                               </div>
                             ) : (
-                              <button
-                                type="button"
+                              <IconButton
+                                size="sm"
+                                variant="secondary"
                                 disabled={isDeletePending || isLocked}
                                 onClick={() => setConfirmDeleteId(line.id)}
                                 title={isLocked ? lockReason : 'Eliminar línea bancaria mal importada'}
-                                aria-label={`Eliminar movimiento bancario ${line.referencia}`}
-                                className="p-1.5 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 border border-slate-200 hover:border-red-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                              </button>
+                                ariaLabel={`Eliminar movimiento bancario ${line.referencia}`}
+                                className="text-slate-600 hover:text-red-700 hover:bg-red-50 border-slate-200 hover:border-red-200"
+                                icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                              />
                             )
                           )}
                         </div>
@@ -292,8 +289,7 @@ export function BankStatementTable({
               </tr>
             </tfoot>
           )}
-        </table>
+        </TableShell>
       </div>
-    </div>
   );
 }

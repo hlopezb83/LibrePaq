@@ -1,4 +1,5 @@
 import { Building2, Calendar, FileCode2, Keyboard, Sparkles } from 'lucide-react';
+import { Kbd } from '../../components/ui';
 
 export function AjustesAtajosTab() {
   return (
@@ -15,7 +16,6 @@ export function AjustesAtajosTab() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Categoría: Navegación */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
@@ -23,39 +23,28 @@ export function AjustesAtajosTab() {
             </h3>
             <div className="space-y-1.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
-                <span className="text-slate-700">Módulos principales (Dashboard a Ajustes)</span>
-                <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold shrink-0">
-                  Alt + 1 .. 7
-                </kbd>
+                <span className="text-slate-700">Módulos principales (Tablero a Ajustes)</span>
+                <Kbd size="sm" className="bg-white shrink-0">Alt + 1 .. 7</Kbd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
                 <span className="text-slate-700">Buscador global de cuentas y comandos</span>
-                <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold shrink-0">
-                  Ctrl + K
-                </kbd>
+                <Kbd size="sm" className="bg-white shrink-0">Ctrl + K</Kbd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
                 <span className="text-slate-700">Colapsar / Expandir barra lateral</span>
-                <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold shrink-0">
-                  Ctrl + B
-                </kbd>
+                <Kbd size="sm" className="bg-white shrink-0">Ctrl + B</Kbd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
                 <span className="text-slate-700">Abrir guía rápida de atajos / ayuda</span>
-                <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold shrink-0">
-                  F1
-                </kbd>
+                <Kbd size="sm" className="bg-white shrink-0">F1</Kbd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
-                <span className="text-slate-700">Cerrar diálogo o cancelar acción inline</span>
-                <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold shrink-0">
-                  Esc
-                </kbd>
+                <span className="text-slate-700">Cerrar ventana o cancelar confirmación en pantalla</span>
+                <Kbd size="sm" className="bg-white shrink-0">Esc</Kbd>
               </div>
             </div>
           </div>
 
-          {/* Categoría: Periodos y Ejercicios */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
@@ -65,31 +54,22 @@ export function AjustesAtajosTab() {
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
                 <span className="text-slate-700">Retroceder al mes anterior</span>
                 <div className="flex items-center gap-2 shrink-0">
-                  <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold">
-                    Alt + [
-                  </kbd>
-                  <span className="text-slate-500 text-[11px]">o</span>
-                  <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold">
-                    Alt + RePág
-                  </kbd>
+                  <Kbd size="sm" className="bg-white">Alt + [</Kbd>
+                  <span className="text-slate-600 text-[11px]">o</span>
+                  <Kbd size="sm" className="bg-white">Alt + RePág</Kbd>
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
                 <span className="text-slate-700">Avanzar al mes siguiente</span>
                 <div className="flex items-center gap-2 shrink-0">
-                  <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold">
-                    Alt + ]
-                  </kbd>
-                  <span className="text-slate-500 text-[11px]">o</span>
-                  <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold">
-                    Alt + AvPág
-                  </kbd>
+                  <Kbd size="sm" className="bg-white">Alt + ]</Kbd>
+                  <span className="text-slate-600 text-[11px]">o</span>
+                  <Kbd size="sm" className="bg-white">Alt + AvPág</Kbd>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Categoría: Pólizas */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
               <FileCode2 className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
@@ -97,55 +77,40 @@ export function AjustesAtajosTab() {
             </h3>
             <div className="space-y-1.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
-                <span className="text-slate-700">Abrir modal de nueva póliza</span>
-                <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold shrink-0">
-                  Alt + N
-                </kbd>
+                <span className="text-slate-700">Abrir ventana de nueva póliza</span>
+                <Kbd size="sm" className="bg-white shrink-0">Alt + N</Kbd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
                 <span className="text-slate-700">Guardar póliza activa</span>
-                <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold shrink-0">
-                  Ctrl + Enter
-                </kbd>
+                <Kbd size="sm" className="bg-white shrink-0">Ctrl + Enter</Kbd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
-                <span className="text-slate-700">Auto-cuadre de saldo en renglón</span>
-                <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold shrink-0">
-                  = (tecla igual)
-                </kbd>
+                <span className="text-slate-700">Cuadrar importe automático en renglón</span>
+                <Kbd size="sm" className="bg-white shrink-0">= (tecla igual)</Kbd>
               </div>
             </div>
           </div>
 
-          {/* Categoría: Catálogo y ADD */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
-              Bóveda ADD y Catálogo
+              Bóveda CFDI (ADD) y Catálogo
             </h3>
             <div className="space-y-1.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
-                <span className="text-slate-700">Subir XML de factura en ADD</span>
-                <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold shrink-0">
-                  Alt + U
-                </kbd>
+                <span className="text-slate-700">Subir XML de factura en Bóveda CFDI</span>
+                <Kbd size="sm" className="bg-white shrink-0">Alt + U</Kbd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
                 <span className="text-slate-700">Abrir captura manual de CFDIs</span>
-                <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold shrink-0">
-                  Alt + S
-                </kbd>
+                <Kbd size="sm" className="bg-white shrink-0">Alt + S</Kbd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 py-1">
                 <span className="text-slate-700">Crear nueva cuenta contable</span>
                 <div className="flex items-center gap-2 shrink-0">
-                  <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold">
-                    Insert
-                  </kbd>
-                  <span className="text-slate-500 text-[11px]">o</span>
-                  <kbd className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[11px] font-bold">
-                    Alt + N
-                  </kbd>
+                  <Kbd size="sm" className="bg-white">Insert</Kbd>
+                  <span className="text-slate-600 text-[11px]">o</span>
+                  <Kbd size="sm" className="bg-white">Alt + N</Kbd>
                 </div>
               </div>
             </div>

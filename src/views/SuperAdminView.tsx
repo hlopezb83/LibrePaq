@@ -7,6 +7,7 @@ import {
 import {
   AlertBanner,
   Button,
+  EmptyState,
   PageHeader,
   StatusBadge,
   TabBar,
@@ -71,7 +72,7 @@ export function SuperAdminView() {
 
   if (m.authLoading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center gap-3">
+      <div role="status" className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center gap-3">
         <Loader2 className="w-7 h-7 animate-spin text-blue-600" aria-hidden="true" />
         <p className="text-xs font-semibold text-slate-600">Verificando permisos administrativos...</p>
       </div>
@@ -80,17 +81,20 @@ export function SuperAdminView() {
 
   if (!m.hasAdminAccess) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-red-100 border border-red-200 text-red-600 flex items-center justify-center mb-4 shadow-sm">
-          <ShieldAlert className="w-8 h-8" aria-hidden="true" />
-        </div>
-        <h1 className="text-xl font-bold text-slate-900 mb-1">Acceso Restringido — Consola de Plataforma</h1>
-        <p className="text-xs text-slate-600 max-w-md mb-5 leading-relaxed">
-          Esta vista es de uso exclusivo para el equipo autorizado de LibrePaq Pro. Tu cuenta actual ({m.user?.email || 'Visitante'}) no cuenta con un rol administrativo.
-        </p>
-        <Link to="/" className={getButtonClasses('primary', 'md')}>
-          Volver al Tablero Contable
-        </Link>
+      <div className="min-h-[60vh] flex items-center justify-center p-6">
+        <EmptyState
+          variant="card"
+          tone="red"
+          icon={<ShieldAlert className="w-7 h-7" aria-hidden="true" />}
+          title="Acceso Restringido — Consola de Plataforma"
+          description={`Esta vista es de uso exclusivo para el equipo autorizado de LibrePaq Pro. Tu cuenta actual (${m.user?.email || 'Visitante'}) no cuenta con un rol administrativo.`}
+          actions={
+            <Link to="/" className={getButtonClasses('primary', 'md')}>
+              Volver al Tablero Contable
+            </Link>
+          }
+          className="max-w-lg w-full"
+        />
       </div>
     );
   }
@@ -163,7 +167,7 @@ export function SuperAdminView() {
             disabled={m.isRefreshing}
             loading={m.isRefreshing}
             title={m.isRefreshing ? 'Actualizando datos administrativos...' : 'Actualizar datos de la consola'}
-            leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${m.isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />}
+            leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
             onClick={() => void m.refetchAll()}
           >
             {m.isRefreshing ? 'Actualizando...' : 'Actualizar'}

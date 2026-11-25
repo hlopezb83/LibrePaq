@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, BookOpen, Building, FileSpreadsheet, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertCircle, BookOpen, Building, FileSpreadsheet, RefreshCw, Sparkles } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, KpiCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
@@ -52,7 +52,7 @@ export function ActivosFijosTab({
   return (
     <div className="space-y-5">
       {fa.isErrorAssets ? (
-        <div role="alert">
+        <div role="alert" className="max-w-lg mx-auto my-8">
           <EmptyState
             variant="card"
             tone="red"
@@ -81,6 +81,7 @@ export function ActivosFijosTab({
           aria-busy="true"
           className="p-10 bg-white rounded-2xl border border-slate-300 text-center text-xs text-slate-600"
         >
+          <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
           Calculando depreciación mensual contable y actualización fiscal con INPC...
         </div>
       ) : (
@@ -157,13 +158,7 @@ export function ActivosFijosTab({
                           : 'Generar póliza mensual de depreciación contable'
                   }
                   onClick={() => setConfirmDepPoliza(true)}
-                  leftIcon={
-                    fa.genDepPolizaMutation.isPending ? (
-                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    )
-                  }
+                  leftIcon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
                 >
                   {fa.genDepPolizaMutation.isPending
                     ? 'Generando Póliza...'
@@ -203,7 +198,6 @@ export function ActivosFijosTab({
                             onSuccess: () => setConfirmDepPoliza(false)
                           });
                         }}
-                        leftIcon={fa.genDepPolizaMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : undefined}
                       >
                         {fa.genDepPolizaMutation.isPending ? 'Generando...' : 'Confirmar Póliza'}
                       </Button>

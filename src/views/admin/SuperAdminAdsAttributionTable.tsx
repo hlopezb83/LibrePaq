@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Download, Megaphone, TrendingUp } from 'lucide-react';
+import { Button, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { downloadCsvFile } from '../../lib/formatters';
 import { getTodayLocalIso } from '../../shared/date-utils';
@@ -145,17 +146,17 @@ export function SuperAdminAdsAttributionTable({
           </p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="md"
           onClick={handleExportOfflineCsv}
           disabled={isLoading || gclidLeads.length === 0}
           title={gclidLeads.length === 0 ? 'Sin registros con GCLID para exportar' : undefined}
           aria-label={`Exportar CSV de conversiones offline con GCLID (${gclidLeads.length} registros)`}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-slate-200 disabled:text-slate-600 text-white text-xs font-bold shadow-xs transition cursor-pointer disabled:cursor-not-allowed shrink-0"
+          leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
         >
-          <Download className="w-3.5 h-3.5" aria-hidden="true" />
           Exportar CSV GCLID ({isLoading ? '...' : gclidLeads.length})
-        </button>
+        </Button>
       </div>
 
       {isError && (
@@ -202,16 +203,12 @@ export function SuperAdminAdsAttributionTable({
         ))}
       </div>
 
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label="Tabla de atribución por campaña y palabra clave"
-        className="overflow-x-auto max-h-[60vh] border border-slate-200 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+      <TableShell
+        caption="Atribución de usuarios registrados agrupados por campaña UTM y término de búsqueda"
+        stickyHeader
+        tableClassName="border-separate border-spacing-0"
+        className="max-h-[60vh]"
       >
-        <table className="w-full text-left text-xs border-separate border-spacing-0">
-          <caption className="visually-hidden">
-            Atribución de usuarios registrados agrupados por campaña UTM y término de búsqueda
-          </caption>
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
             <tr>
               <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Campaña (utm_campaign)</th>
@@ -242,7 +239,9 @@ export function SuperAdminAdsAttributionTable({
                 message="Aún no hay registros de clientes disponibles para calcular la atribución."
               />
             ) : (
-              campaignRows.map((row) => (
+              campaignRows.map((row) => {
+                const pctTone: BadgeTone = row.activationPct >= 50 ? 'emerald' : row.activationPct > 0 ? 'amber' : 'slate';
+                return (
                 <tr key={row.key} className="hover:bg-slate-50/80 transition">
                   <th scope="row" className="py-2.5 px-3.5 font-bold text-slate-900 text-left border-b border-slate-200">{row.campaign}</th>
                   <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 border-b border-slate-200">{row.term}</td>
@@ -255,18 +254,16 @@ export function SuperAdminAdsAttributionTable({
                   <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-slate-700 border-b border-slate-200">{row.gclidCount.toLocaleString('es-MX')}</td>
                   <td className="py-2.5 px-3.5 text-right font-semibold font-mono tabular-nums border-b border-slate-200">{row.activatedCount.toLocaleString('es-MX')}</td>
                   <td className="py-2.5 px-3.5 text-right border-b border-slate-200">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold font-mono tabular-nums ${
-                      row.activationPct >= 50 ? 'bg-emerald-100 text-emerald-900' : row.activationPct > 0 ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'
-                    }`}>
+                    <StatusBadge tone={pctTone} className="font-mono tabular-nums">
                       {row.activationPct}%
-                    </span>
+                    </StatusBadge>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
-        </table>
-      </div>
+      </TableShell>
     </div>
   );
 }

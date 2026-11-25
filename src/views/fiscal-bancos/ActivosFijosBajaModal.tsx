@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArchiveX, Loader2 } from 'lucide-react';
+import { ArchiveX } from 'lucide-react';
 import { Button, FormField, Input, ModalShell, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import { listCustomInpcEntries } from '../../lib/supabase/supabase-custom-inpc';
@@ -95,7 +95,7 @@ export function ActivosFijosBajaModal({
             form="fa-baja-form"
             variant="danger"
             loading={isSubmitting}
-            leftIcon={isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <ArchiveX className="w-3.5 h-3.5" aria-hidden="true" />}
+            leftIcon={<ArchiveX className="w-3.5 h-3.5" aria-hidden="true" />}
           >
             {isSubmitting ? 'Procesando Baja...' : 'Confirmar Baja'}
           </Button>
@@ -112,10 +112,10 @@ export function ActivosFijosBajaModal({
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <FormField label="Fecha de Baja / Enajenación" htmlFor="baja-fecha" required>
-            <Input id="baja-fecha" size="sm" type="date" required value={fechaBaja} onChange={(e) => setFechaBaja(e.target.value)} className="font-mono" />
+            <Input id="baja-fecha" size="sm" type="date" required value={fechaBaja} onChange={(e) => setFechaBaja(e.target.value)} className="font-mono tabular-nums" />
           </FormField>
           <FormField label="Precio de Venta s/IVA ($ MXN)" htmlFor="baja-precio">
-            <Input id="baja-precio" size="sm" type="number" min="0" step="0.01" value={precioVenta} onChange={(e) => setPrecioVenta(e.target.value)} className="font-mono" />
+            <Input id="baja-precio" size="sm" type="number" min="0" step="0.01" value={precioVenta} onChange={(e) => setPrecioVenta(e.target.value)} className="font-mono tabular-nums" />
           </FormField>
           <FormField label="IVA Enajenación" htmlFor="baja-iva-rate">
             <Select
@@ -149,8 +149,8 @@ export function ActivosFijosBajaModal({
               </Select>
             </FormField>
             <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-[11px] space-y-0.5">
-              <div className="flex justify-between"><span>IVA Trasladado (208-01-001):</span><span className="font-mono font-semibold">{formatCurrency(ivaAmount)}</span></div>
-              <div className="flex justify-between font-bold text-blue-950"><span>Total a Cobrar:</span><span className="font-mono">{formatCurrency(totalCobro)}</span></div>
+              <div className="flex justify-between"><span>IVA Trasladado (208-01-001):</span><span className="font-mono tabular-nums font-semibold">{formatCurrency(ivaAmount)}</span></div>
+              <div className="flex justify-between font-bold text-blue-950"><span>Total a Cobrar:</span><span className="font-mono tabular-nums">{formatCurrency(totalCobro)}</span></div>
             </div>
           </div>
         )}
@@ -158,22 +158,22 @@ export function ActivosFijosBajaModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
           <div className="space-y-1">
             <div className="font-bold text-slate-700 uppercase text-[11px]">Resultado Contable (NIF C-6)</div>
-            <div className="flex justify-between"><span>MOI:</span><span className="font-mono">{formatCurrency(asset.montoOriginalInversion)}</span></div>
-            <div className="flex justify-between"><span>Dep. Acumulada:</span><span className="font-mono">{formatCurrency(disposal.depAcumuladaContable)}</span></div>
-            <div className="flex justify-between"><span>Valor Neto Libros:</span><span className="font-mono">{formatCurrency(disposal.valorNetoContable)}</span></div>
+            <div className="flex justify-between"><span>MOI:</span><span className="font-mono tabular-nums">{formatCurrency(asset.montoOriginalInversion)}</span></div>
+            <div className="flex justify-between"><span>Dep. Acumulada:</span><span className="font-mono tabular-nums">{formatCurrency(disposal.depAcumuladaContable)}</span></div>
+            <div className="flex justify-between"><span>Valor Neto Libros:</span><span className="font-mono tabular-nums">{formatCurrency(disposal.valorNetoContable)}</span></div>
             <div className={`flex justify-between font-bold ${disposal.utilidadOPerdidaContable >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
               <span>{disposal.utilidadOPerdidaContable >= 0 ? 'Utilidad Contable:' : 'Pérdida Contable:'}</span>
-              <span className="font-mono">{formatCurrency(Math.abs(disposal.utilidadOPerdidaContable))}</span>
+              <span className="font-mono tabular-nums">{formatCurrency(Math.abs(disposal.utilidadOPerdidaContable))}</span>
             </div>
           </div>
           <div className="space-y-1">
             <div className="font-bold text-slate-700 uppercase text-[11px]">Resultado Fiscal (Art. 31 LISR)</div>
-            <div className="flex justify-between"><span>Saldo Pendiente Fiscal:</span><span className="font-mono">{formatCurrency(disposal.saldoPendienteFiscal)}</span></div>
-            <div className="flex justify-between"><span>Factor INPC Baja:</span><span className="font-mono">{disposal.factorActualizacionBaja.toFixed(4)}</span></div>
-            <div className="flex justify-between"><span>Costo Fiscal Actualizado:</span><span className="font-mono">{formatCurrency(disposal.costoFiscalActualizado)}</span></div>
+            <div className="flex justify-between"><span>Saldo Pendiente Fiscal:</span><span className="font-mono tabular-nums">{formatCurrency(disposal.saldoPendienteFiscal)}</span></div>
+            <div className="flex justify-between"><span>Factor INPC Baja:</span><span className="font-mono tabular-nums">{disposal.factorActualizacionBaja.toFixed(4)}</span></div>
+            <div className="flex justify-between"><span>Costo Fiscal Actualizado:</span><span className="font-mono tabular-nums">{formatCurrency(disposal.costoFiscalActualizado)}</span></div>
             <div className={`flex justify-between font-bold ${disposal.gananciaOPerdidaFiscal >= 0 ? 'text-amber-800' : 'text-emerald-700'}`}>
               <span>{disposal.gananciaOPerdidaFiscal >= 0 ? 'Ganancia Acumulable:' : 'Pérdida Deducible:'}</span>
-              <span className="font-mono">{formatCurrency(Math.abs(disposal.gananciaOPerdidaFiscal))}</span>
+              <span className="font-mono tabular-nums">{formatCurrency(Math.abs(disposal.gananciaOPerdidaFiscal))}</span>
             </div>
           </div>
         </div>
