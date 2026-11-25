@@ -79,7 +79,7 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
 
           {/* Plan Pro (Destacado - $0 Promoción) */}
           <div className="mt-3 md:mt-0 p-5 sm:p-8 pt-7 sm:pt-8 rounded-2xl bg-gradient-to-b from-blue-50/70 via-white to-white border-2 border-blue-600 flex flex-col justify-between relative shadow-xl shadow-blue-500/10">
-            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-blue-600 text-white font-extrabold text-[10px] sm:text-xs uppercase tracking-wider font-mono shadow-md flex items-center gap-1 whitespace-nowrap">
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-blue-700 text-white font-extrabold text-[10px] sm:text-xs uppercase tracking-wider font-mono shadow-md flex items-center gap-1 whitespace-nowrap">
               <Zap className="w-3.5 h-3.5 fill-current text-yellow-300 shrink-0" aria-hidden="true" />
               <span>100% Gratis por Lanzamiento</span>
             </div>
@@ -137,7 +137,7 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
             <button
               type="button"
               onClick={onOpenAuth}
-              className="mt-8 w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm transition-all shadow-lg shadow-blue-600/25 text-center cursor-pointer"
+              className="mt-8 w-full py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm transition-all shadow-lg shadow-blue-600/25 text-center cursor-pointer"
             >
               Activar Plan Pro Gratis
             </button>
@@ -222,7 +222,7 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
           <button
             type="button"
             onClick={onOpenAuth}
-            className="shrink-0 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-sm"
+            className="shrink-0 px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-sm"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
             <span>Crear Cuenta y Probar Respaldo</span>

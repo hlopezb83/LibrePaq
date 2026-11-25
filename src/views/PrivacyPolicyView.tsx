@@ -52,7 +52,7 @@ export function PrivacyPolicyView() {
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Política de Privacidad y Protección de Datos
             </h1>
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-slate-600">
               Última actualización: 28 de octubre de 2026 • Conforme a la LFPDPPP y Políticas de Google API Services
             </p>
           </div>
@@ -150,7 +150,7 @@ export function PrivacyPolicyView() {
               <li>Solicitar la eliminación definitiva de tu cuenta y de tus registros contables de nuestros servidores en la nube.</li>
             </ul>
             <p className="text-sm text-slate-600 mt-2">
-              Para ejercer tus derechos ARCO o plantear cualquier consulta sobre privacidad, contacta a nuestro oficial de privacidad al correo: <a href="mailto:privacidad@librepaq.com" className="text-blue-600 font-semibold underline">privacidad@librepaq.com</a>.
+              Para ejercer tus derechos ARCO o plantear cualquier consulta sobre privacidad, contacta a nuestro oficial de privacidad al correo: <a href="mailto:privacidad@librepaq.com" className="text-blue-700 font-semibold underline">privacidad@librepaq.com</a>.
             </p>
           </section>
         </div>
@@ -160,8 +160,8 @@ export function PrivacyPolicyView() {
       <footer className="max-w-4xl mx-auto px-4 sm:px-6 pt-2 pb-24 sm:pb-20 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
         <p>© {new Date().getFullYear()} LibrePaq Pro • librepaq.com</p>
         <div className="flex items-center gap-4">
-          <Link to="/terms" className="hover:text-blue-600 transition font-medium">Términos y Condiciones</Link>
-          <Link to="/" className="hover:text-blue-600 transition">Volver al Inicio</Link>
+          <Link to="/terms" className="hover:text-blue-700 transition font-medium">Términos y Condiciones</Link>
+          <Link to="/" className="hover:text-blue-700 transition">Volver al Inicio</Link>
         </div>
       </footer>
     </div>

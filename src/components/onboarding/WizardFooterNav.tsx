@@ -68,7 +68,7 @@ export function WizardFooterNav({
                 ? 'Completa Razón Social, RFC válido y Código Postal de 5 dígitos'
                 : undefined
             }
-            leftIcon={!isPending ? <Zap className="w-3.5 h-3.5 fill-current" aria-hidden="true" /> : undefined}
+            leftIcon={<Zap className="w-3.5 h-3.5 fill-current" aria-hidden="true" />}
             onClick={onQuickCreate}
           >
             {isPending ? 'Creando...' : 'Crear Empresa Rápido'}
@@ -87,7 +87,7 @@ export function WizardFooterNav({
             variant="primary"
             size="lg"
             loading={isPending}
-            leftIcon={!isPending ? <Sparkles className="w-4 h-4" aria-hidden="true" /> : undefined}
+            leftIcon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
             onClick={onSubmitWizard}
           >
             {isPending ? 'Creando Empresa...' : '¡Crear Empresa y Comenzar!'}

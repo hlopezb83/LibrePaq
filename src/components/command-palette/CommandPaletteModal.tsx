@@ -1,15 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
-import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
+import { Building2, Search, X } from 'lucide-react';
 import type { AccountWithBalance, Company, Poliza } from '../../shared/types';
-import {
-  useCommandPaletteItems,
-  type FlattenedItem
-} from './useCommandPaletteItems';
+import { useCommandPaletteItems, type FlattenedItem } from './useCommandPaletteItems';
 import type { CommandPaletteNavItem } from './commandPaletteTypes';
 import { CommandPaletteCompanyConfirm } from './CommandPaletteCompanyConfirm';
 import { CommandPaletteResultOption } from './CommandPaletteResultOption';
-import { Button, EmptyState } from '../ui';
+import { EmptyState, IconButton, Kbd, ModalShell } from '../ui';
 
 export type { CommandPaletteNavItem };
 
@@ -56,19 +52,35 @@ export function CommandPaletteModal({
   isOwner = false,
   isWorkspaceEmpty = false
 }: CommandPaletteModalProps) {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [pendingSwitchCompany, setPendingSwitchCompany] = useState<Company | null>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const wasPendingConfirmRef = useRef(false);
-  useDialogLightDismiss(dialogRef, () => {
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    setIsDialogOpen(dialog.open);
+    if (typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(() => {
+      setIsDialogOpen(dialog.open);
+      if (!dialog.open) setPendingSwitchCompany(null);
+    });
+    observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    return () => observer.disconnect();
+  }, [dialogRef]);
+
+  const closePalette = () => {
     setPendingSwitchCompany(null);
-    dialogRef.current?.close();
-  });
+    setIsDialogOpen(false);
+    if (dialogRef.current?.open) dialogRef.current.close();
+  };
 
   const handleRequestCompanySwitch = (companyId: string) => {
     const target = companies.find((c) => c.id === companyId);
     if (!target || target.id === activeCompany?.id) {
-      dialogRef.current?.close();
+      closePalette();
       onSelectCompany?.(companyId);
       return;
     }
@@ -109,30 +121,20 @@ export function CommandPaletteModal({
 
   const executeItem = (item: FlattenedItem) => {
     const isSwitchingOtherCompany =
-      item.category === 'COMPANIES' &&
-      item.id !== `comp-${activeCompany?.id ?? ''}`;
-    if (!isSwitchingOtherCompany) {
-      dialogRef.current?.close();
-    }
+      item.category === 'COMPANIES' && item.id !== `comp-${activeCompany?.id ?? ''}`;
+    if (!isSwitchingOtherCompany) closePalette();
     item.action();
   };
 
+  useEffect(() => { setHighlightedIndex(0); }, [query]);
   useEffect(() => {
-    setHighlightedIndex(0);
-  }, [query]);
-
-  useEffect(() => {
-    setHighlightedIndex((prev) =>
-      flattenedItems.length === 0 ? 0 : Math.min(prev, flattenedItems.length - 1)
-    );
+    setHighlightedIndex((prev) => (flattenedItems.length === 0 ? 0 : Math.min(prev, flattenedItems.length - 1)));
   }, [flattenedItems.length]);
 
   useEffect(() => {
     if (pendingSwitchCompany) {
       wasPendingConfirmRef.current = true;
-      requestAnimationFrame(() => {
-        dialogRef.current?.querySelector<HTMLInputElement>('#cmd-switch-rfc-confirm')?.focus();
-      });
+      requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLInputElement>('#cmd-switch-rfc-confirm')?.focus());
     } else if (wasPendingConfirmRef.current) {
       wasPendingConfirmRef.current = false;
       requestAnimationFrame(() => inputRef.current?.focus());
@@ -140,22 +142,17 @@ export function CommandPaletteModal({
   }, [pendingSwitchCompany, dialogRef, inputRef]);
 
   useEffect(() => {
-    const el = itemRefs.current[highlightedIndex];
-    if (el) {
-      el.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-    }
+    itemRefs.current[highlightedIndex]?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
   }, [highlightedIndex]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (pendingSwitchCompany && e.key !== 'Escape') return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (flattenedItems.length === 0) return;
-      setHighlightedIndex((prev) => (prev + 1) % flattenedItems.length);
+      if (flattenedItems.length > 0) setHighlightedIndex((prev) => (prev + 1) % flattenedItems.length);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (flattenedItems.length === 0) return;
-      setHighlightedIndex((prev) => (prev - 1 + flattenedItems.length) % flattenedItems.length);
+      if (flattenedItems.length > 0) setHighlightedIndex((prev) => (prev - 1 + flattenedItems.length) % flattenedItems.length);
     } else if (e.key === 'Home') {
       e.preventDefault();
       if (flattenedItems.length > 0) setHighlightedIndex(0);
@@ -173,53 +170,40 @@ export function CommandPaletteModal({
       e.preventDefault();
       const currentItem = flattenedItems[highlightedIndex];
       if (currentItem) executeItem(currentItem);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      if (pendingSwitchCompany) {
-        setPendingSwitchCompany(null);
-      } else {
-        dialogRef.current?.close();
-      }
     }
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      closedby="any"
-      aria-labelledby="cmd-palette-title"
-      onClose={() => setPendingSwitchCompany(null)}
-      onCancel={(e) => {
+    <ModalShell
+      dialogRef={dialogRef}
+      isOpen={isDialogOpen}
+      deferClose={Boolean(pendingSwitchCompany)}
+      onClose={() => {
         if (pendingSwitchCompany) {
-          e.preventDefault();
           setPendingSwitchCompany(null);
+        } else {
+          closePalette();
         }
       }}
-      onKeyDown={handleKeyDown}
-      className="no-print rounded-2xl shadow-2xl border border-slate-300 bg-white w-full max-w-2xl max-h-[90dvh] overflow-hidden backdrop:bg-slate-950/40 backdrop:backdrop-blur-xs p-0 m-auto"
-    >
-      {pendingSwitchCompany ? (
-        <CommandPaletteCompanyConfirm
-          activeCompany={activeCompany}
-          targetCompany={pendingSwitchCompany}
-          onCancel={() => setPendingSwitchCompany(null)}
-          onConfirm={() => {
-            const id = pendingSwitchCompany.id;
-            setPendingSwitchCompany(null);
-            dialogRef.current?.close();
-            onSelectCompany?.(id);
-          }}
-        />
-      ) : (
-      <div className="flex flex-col max-h-[90dvh] bg-white divide-y divide-slate-100">
-        {/* Cabecera / Input de búsqueda universal */}
-        <div className="p-2.5 sm:p-3.5 flex items-center gap-2.5 bg-slate-50/70 shrink-0 focus-within:ring-2 focus-within:ring-blue-600/20 focus-within:ring-inset">
-          <div className="w-8 h-8 rounded-xl bg-blue-100/80 text-blue-700 flex items-center justify-center shrink-0 shadow-2xs">
-            <Search className="w-4 h-4" aria-hidden="true" />
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <label htmlFor="cmd-palette-input" id="cmd-palette-title" className="visually-hidden">
+      surface="dark"
+      noPrint
+      maxWidth="2xl"
+      titleId="cmd-palette-title"
+      closeLabel="Cerrar buscador de acciones"
+      icon={pendingSwitchCompany ? <Building2 className="w-5 h-5" aria-hidden="true" /> : <Search className="w-5 h-5" aria-hidden="true" />}
+      iconTone={pendingSwitchCompany ? 'amber' : 'blue'}
+      title={pendingSwitchCompany ? 'Confirmar Cambio de Empresa (RFC)' : 'Buscador de Acciones y Cuentas'}
+      subtitle={
+        pendingSwitchCompany
+          ? 'Verifica que el RFC de destino corresponda a la contabilidad que vas a operar.'
+          : undefined
+      }
+      headerExtra={<Kbd tone="dark" className="hidden sm:inline-flex">Ctrl+K</Kbd>}
+      headerTabs={
+        !pendingSwitchCompany ? (
+          <div className="flex items-center gap-2 bg-[#111C35] border border-slate-700/80 rounded-xl px-3 py-2 focus-within:border-cyan-400">
+            <Search className="w-4 h-4 text-slate-300 shrink-0" aria-hidden="true" />
+            <label htmlFor="cmd-palette-input" className="visually-hidden">
               Buscador universal de módulos, acciones, cuentas contables y pólizas
             </label>
             <input
@@ -237,45 +221,74 @@ export function CommandPaletteModal({
               spellCheck={false}
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
-              placeholder="Escribe un comando, cuenta (102-01), póliza o módulo..."
-              className="w-full text-sm font-medium text-slate-900 placeholder:text-slate-600 bg-transparent border-none focus:outline-none"
+              onKeyDown={handleKeyDown}
+              placeholder="Escribe una acción, cuenta (102-01), póliza o módulo..."
+              className="w-full text-sm font-medium text-white placeholder:text-slate-300 bg-transparent border-none focus:outline-none"
             />
+            {query.trim().length > 0 && (
+              <IconButton
+                surface="dark"
+                size="sm"
+                variant="ghost"
+                ariaLabel="Borrar búsqueda"
+                title="Borrar búsqueda"
+                onClick={() => {
+                  onQueryChange('');
+                  inputRef.current?.focus();
+                }}
+                icon={<X className="w-4 h-4" aria-hidden="true" />}
+              />
+            )}
           </div>
-
-          {query.trim().length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                onQueryChange('');
-                inputRef.current?.focus();
-              }}
-              title="Borrar búsqueda"
-              aria-label="Borrar búsqueda"
-              className="p-1 text-slate-500 hover:text-slate-700 rounded-lg hover:bg-slate-200 transition cursor-pointer"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
-
-          <div className="flex items-center gap-1.5 shrink-0 pl-1 border-l border-slate-200">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => dialogRef.current?.close()}
-              aria-label="Cerrar paleta de comandos"
-              className="font-mono text-[10px]"
-            >
-              ESC
-            </Button>
-          </div>
-        </div>
-
-        {/* Panel de resultados navegable por teclado */}
+        ) : undefined
+      }
+      bodyClassName="p-2.5 sm:p-3 space-y-2"
+      footerJustify="between"
+      footer={
+        !pendingSwitchCompany ? (
+          <>
+            <div className="flex items-center gap-3 text-[11px] text-slate-300">
+              <span className="inline-flex items-center gap-1">
+                <Kbd tone="dark">↑↓</Kbd>
+                <span>Navegar</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Kbd tone="dark">↵</Kbd>
+                <span>Abrir</span>
+              </span>
+              <span className="hidden sm:inline-flex items-center gap-1">
+                <Kbd tone="dark">ESC</Kbd>
+                <span>Cerrar</span>
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-300 font-mono" aria-live="polite">
+              <span className="hidden sm:inline font-semibold">LibrePaq Pro •</span>
+              <span className="tabular-nums">
+                {flattenedItems.length} {flattenedItems.length === 1 ? 'resultado' : 'resultados'}
+              </span>
+            </div>
+          </>
+        ) : undefined
+      }
+    >
+      {pendingSwitchCompany ? (
+        <CommandPaletteCompanyConfirm
+          activeCompany={activeCompany}
+          targetCompany={pendingSwitchCompany}
+          onCancel={() => setPendingSwitchCompany(null)}
+          onConfirm={() => {
+            const id = pendingSwitchCompany.id;
+            closePalette();
+            onSelectCompany?.(id);
+          }}
+        />
+      ) : (
         <div
           id="cmd-palette-listbox"
           role="listbox"
-          aria-label="Resultados de comandos contables"
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-3 scrollable-panel"
+          aria-label="Resultados de acciones contables"
+          onKeyDown={handleKeyDown}
+          className="space-y-3"
         >
           {flattenedItems.length === 0 ? (
             <EmptyState
@@ -289,12 +302,13 @@ export function CommandPaletteModal({
                   tipo de póliza (<code>Diario</code>) o módulo (<code>Balanza</code>).
                 </>
               }
+              className="[&_h3]:text-white [&_p]:text-slate-300"
             />
           ) : (
             groupedCategories.map((group) => (
               <div key={group.categoryTitle} role="group" aria-label={group.categoryTitle} className="space-y-1">
-                <div className="px-2.5 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center justify-between">
-                  <span>{group.categoryTitle}</span>
+                <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                  {group.categoryTitle}
                 </div>
                 {group.entries.map(({ item, globalIndex }) => (
                   <CommandPaletteResultOption
@@ -312,37 +326,7 @@ export function CommandPaletteModal({
             ))
           )}
         </div>
-
-        {/* Barra inferior con atajos de ayuda */}
-        <div className="px-3 sm:px-4 py-2 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <span className="flex items-center gap-1">
-              <kbd className="px-1 py-0.5 font-mono text-[9px] bg-white border border-slate-200 rounded text-slate-700 shadow-2xs">
-                ↑↓
-              </kbd>
-              <span className="text-slate-600">Navegar</span>
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="px-1 py-0.5 font-mono text-[9px] bg-white border border-slate-200 rounded text-slate-700 shadow-2xs">
-                ↵
-              </kbd>
-              <span className="text-slate-600">Abrir</span>
-            </span>
-            <span className="hidden sm:flex items-center gap-1">
-              <kbd className="px-1 py-0.5 font-mono text-[9px] bg-white border border-slate-200 rounded text-slate-700 shadow-2xs">
-                ESC
-              </kbd>
-              <span className="text-slate-600">Cerrar</span>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 text-[10px] text-slate-600 font-mono" aria-live="polite">
-            <span className="hidden sm:inline font-semibold text-slate-600">LibrePaq Pro •</span>
-            <span>{flattenedItems.length} comandos</span>
-          </div>
-        </div>
-      </div>
       )}
-    </dialog>
+    </ModalShell>
   );
 }

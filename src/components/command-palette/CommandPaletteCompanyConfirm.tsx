@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { AlertTriangle, ArrowLeft, Building2, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ShieldCheck } from 'lucide-react';
 import type { Company } from '../../shared/types';
-import { Button } from '../ui';
+import { Button, Checkbox } from '../ui';
 
 interface CommandPaletteCompanyConfirmProps {
   activeCompany: Company | null;
@@ -19,68 +19,52 @@ export function CommandPaletteCompanyConfirm({
   const [confirmed, setConfirmed] = useState(false);
 
   return (
-    <div className="p-4 sm:p-5 space-y-4 bg-white max-h-[92dvh] overflow-y-auto overscroll-contain">
-      <div className="flex items-center gap-2.5">
-        <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
-          <Building2 className="w-4 h-4" aria-hidden="true" />
-        </div>
-        <div>
-          <h3 className="text-sm font-bold text-slate-900">
-            Confirmar Cambio de Empresa (RFC)
-          </h3>
-          <p className="text-xs text-slate-600">
-            Verifica que el RFC de destino corresponda a la contabilidad que vas a operar.
-          </p>
-        </div>
-      </div>
-
+    <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
         {activeCompany && (
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">
-            <span className="text-[10px] font-bold uppercase text-slate-500 block">
+          <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-700 space-y-0.5">
+            <span className="text-[10px] font-bold uppercase text-slate-300 block">
               Empresa Actual
             </span>
-            <span className="font-bold text-slate-800 block truncate">{activeCompany.name}</span>
-            <span className="font-mono text-[11px] text-slate-600 block">
+            <span className="font-bold text-slate-100 block truncate">{activeCompany.name}</span>
+            <span className="font-mono text-[11px] text-slate-300 block">
               RFC: {activeCompany.rfc}
             </span>
           </div>
         )}
-        <div className="p-3 rounded-xl bg-blue-50/70 border-2 border-blue-600 space-y-0.5">
-          <span className="text-[10px] font-bold uppercase text-blue-800 block">
+        <div className="p-3 rounded-xl bg-blue-950/60 border-2 border-blue-500 space-y-0.5">
+          <span className="text-[10px] font-bold uppercase text-blue-200 block">
             Empresa Destino
           </span>
-          <span className="font-bold text-slate-900 block truncate">{targetCompany.name}</span>
-          <span className="font-mono text-[11px] font-bold text-blue-900 block">
+          <span className="font-bold text-white block truncate">{targetCompany.name}</span>
+          <span className="font-mono text-[11px] font-bold text-cyan-200 block">
             RFC: {targetCompany.rfc}
           </span>
         </div>
       </div>
 
-      <label
-        htmlFor="cmd-switch-rfc-confirm"
-        className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 cursor-pointer select-none"
-      >
-        <input
+      <div className="p-3 rounded-xl bg-amber-950/50 border border-amber-700/80 text-xs text-amber-100">
+        <Checkbox
           id="cmd-switch-rfc-confirm"
-          type="checkbox"
           autoFocus
           checked={confirmed}
-          onChange={(e) => setConfirmed(e.target.checked)}
-          className="mt-0.5 w-4 h-4 rounded border-amber-400 text-blue-700 focus:ring-blue-600 cursor-pointer"
+          onChange={setConfirmed}
+          label={
+            <span className="font-semibold leading-snug text-amber-100">
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-300 inline mr-1 -mt-0.5" aria-hidden="true" />
+              Confirmo que deseo cambiar la sesión contable al RFC{' '}
+              <strong className="font-mono text-cyan-200">{targetCompany.rfc}</strong>.
+            </span>
+          }
         />
-        <span className="font-semibold leading-snug">
-          <AlertTriangle className="w-3.5 h-3.5 text-amber-700 inline mr-1 -mt-0.5" aria-hidden="true" />
-          Confirmo que deseo cambiar la sesión contable al RFC{' '}
-          <strong className="font-mono text-blue-900">{targetCompany.rfc}</strong>.
-        </span>
-      </label>
+      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
         <Button
           variant="secondary"
           leftIcon={<ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />}
           onClick={onCancel}
+          className="dark-focus-ring bg-slate-800! hover:bg-slate-700! text-slate-100! border-slate-700!"
         >
           Volver
         </Button>
@@ -90,6 +74,7 @@ export function CommandPaletteCompanyConfirm({
           title={!confirmed ? 'Marca la casilla de confirmación para habilitar el cambio' : undefined}
           leftIcon={<ShieldCheck className="w-4 h-4" aria-hidden="true" />}
           onClick={onConfirm}
+          className="dark-focus-ring"
         >
           Confirmar y Cambiar Empresa
         </Button>

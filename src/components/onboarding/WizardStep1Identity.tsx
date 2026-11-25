@@ -1,11 +1,8 @@
-import {
-  AlertCircle,
-  CheckCircle2,
-  Sparkles
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, Sparkles } from 'lucide-react';
 import { REGIMENES_FISCALES_SAT, MESES_SAT } from '../../shared/sat-constants';
 import type { RfcModulo11Result } from '../../shared/accounting-engine';
 import type { CfdiCompanyCandidate } from '../../shared/cfdi-company-extractor';
+import { Button, FormField, Input, Select, StatusBadge } from '../ui';
 import { WizardXmlAutofillBox } from './WizardXmlAutofillBox';
 import { WizardModulo11Breakdown } from './WizardModulo11Breakdown';
 import { WizardPersonTypeSelector } from './WizardPersonTypeSelector';
@@ -104,6 +101,56 @@ export function WizardStep1Identity({
     onClearModulo11Error();
   };
 
+  const rfcExtra =
+    isRfcValid && rfcModulo11 && (rfcModulo11.isValidCheckDigit || rfcModulo11.expectedCheckDigit) ? (
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {rfcModulo11.isValidCheckDigit ? (
+          <StatusBadge
+            tone="emerald"
+            shape="tag"
+            icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}
+          >
+            <span title={rfcModulo11.message}>Dígito SAT válido</span>
+          </StatusBadge>
+        ) : (
+          <>
+            <StatusBadge
+              tone="amber"
+              shape="tag"
+              icon={<AlertCircle className="w-3 h-3" aria-hidden="true" />}
+            >
+              <span title={rfcModulo11.message}>Dígito esperado: {rfcModulo11.expectedCheckDigit}</span>
+            </StatusBadge>
+            {rfcModulo11.expectedRfc && (
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<Sparkles className="w-3 h-3 text-blue-700" aria-hidden="true" />}
+                onClick={() => {
+                  setRfc(rfcModulo11.expectedRfc!);
+                  setBypassRfcCheckDigit(false);
+                  onClearModulo11Error();
+                }}
+                className="px-2 py-0.5 text-[11px] bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100"
+              >
+                Corregir a {rfcModulo11.expectedCheckDigit}
+              </Button>
+            )}
+          </>
+        )}
+        {rfcModulo11.steps.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={showModulo11Breakdown}
+            onClick={() => setShowModulo11Breakdown(!showModulo11Breakdown)}
+            className="text-[11px] font-medium text-slate-600 hover:text-slate-900 underline ml-0.5 cursor-pointer"
+          >
+            {showModulo11Breakdown ? 'Ocultar detalle' : 'Ver detalle'}
+          </button>
+        )}
+      </div>
+    ) : undefined;
+
   return (
     <div className="space-y-4">
       <WizardXmlAutofillBox
@@ -122,11 +169,14 @@ export function WizardStep1Identity({
         }}
       />
 
-      <div>
-        <label htmlFor="wizard-comp-name" className="block text-xs font-bold text-slate-700 mb-1">
-          Razón Social o Nombre Completo *
-        </label>
-        <input
+      <FormField
+        label="Razón Social o Nombre Completo"
+        htmlFor="wizard-comp-name"
+        required
+        errorId="wizard-name-error"
+        error={showNameError ? 'Captura al menos 3 caracteres para la razón social o nombre.' : undefined}
+      >
+        <Input
           id="wizard-comp-name"
           type="text"
           required
@@ -139,69 +189,26 @@ export function WizardStep1Identity({
               ? 'Ej. Soluciones Contables y Fiscales S.A. de C.V.'
               : 'Ej. Lic. Laura Gómez Morales'
           }
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
+          className="py-2.5 text-sm"
         />
-        {showNameError && (
-          <p id="wizard-name-error" className="mt-1 text-[11px] font-medium text-red-700">
-            Captura al menos 3 caracteres para la razón social o nombre.
-          </p>
-        )}
-      </div>
+      </FormField>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <div className="sm:col-span-1">
-          <div className="flex items-center justify-between mb-1 flex-wrap gap-1">
-            <label htmlFor="wizard-comp-rfc" className="block text-xs font-bold text-slate-700">
-              RFC {personType === 'MORAL' ? '(12 caracteres)' : '(13 caracteres)'} *
-            </label>
-            {isRfcValid && rfcModulo11 && (rfcModulo11.isValidCheckDigit || rfcModulo11.expectedCheckDigit) && (
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {rfcModulo11.isValidCheckDigit ? (
-                  <span
-                    className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1"
-                    title={rfcModulo11.message}
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" /> Dígito SAT válido
-                  </span>
-                ) : (
-                  <>
-                    <span
-                      className="text-[11px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 flex items-center gap-1"
-                      title={rfcModulo11.message}
-                    >
-                      <AlertCircle className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
-                      Dígito esperado: {rfcModulo11.expectedCheckDigit}
-                    </span>
-                    {rfcModulo11.expectedRfc && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRfc(rfcModulo11.expectedRfc!);
-                          setBypassRfcCheckDigit(false);
-                          onClearModulo11Error();
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors shadow-xs cursor-pointer"
-                      >
-                        <Sparkles className="w-3 h-3 text-blue-600" aria-hidden="true" />
-                        Corregir a {rfcModulo11.expectedCheckDigit}
-                      </button>
-                    )}
-                  </>
-                )}
-                {rfcModulo11.steps.length > 0 && (
-                  <button
-                    type="button"
-                    aria-expanded={showModulo11Breakdown}
-                    onClick={() => setShowModulo11Breakdown(!showModulo11Breakdown)}
-                    className="text-[11px] font-medium text-slate-600 hover:text-slate-800 underline ml-0.5 cursor-pointer"
-                  >
-                    {showModulo11Breakdown ? 'Ocultar detalle' : 'Ver detalle'}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-          <input
+        <FormField
+          label={`RFC ${personType === 'MORAL' ? '(12 caracteres)' : '(13 caracteres)'}`}
+          htmlFor="wizard-comp-rfc"
+          required
+          labelExtra={rfcExtra}
+          errorId="wizard-rfc-error"
+          error={
+            showRfcError
+              ? personType === 'MORAL'
+                ? 'Formato esperado: 3 letras + 6 dígitos + 3 caracteres (puedes pegar RFC de 13 para Persona Física).'
+                : 'Formato esperado para Persona Física: 4 letras + 6 dígitos + 3 caracteres.'
+              : undefined
+          }
+        >
+          <Input
             id="wizard-comp-rfc"
             type="text"
             required
@@ -212,28 +219,24 @@ export function WizardStep1Identity({
             value={rfc}
             onChange={(e) => handleRfcChange(e.target.value)}
             placeholder={personType === 'MORAL' ? 'BBA830831LJ2' : 'GODE561231GR8'}
-            className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono uppercase focus:ring-1 ${
+            className={`py-2.5 text-sm font-mono uppercase ${
               isRfcValid
                 ? rfcModulo11?.isValidCheckDigit
-                  ? 'border-emerald-500 bg-emerald-50/20 text-slate-900 focus:border-emerald-600 focus:ring-emerald-600'
-                  : 'border-amber-400 bg-amber-50/20 text-slate-900 focus:border-amber-500 focus:ring-amber-500'
-                : 'border-slate-300 focus:border-blue-700 focus:ring-blue-700'
+                  ? 'border-emerald-500 bg-emerald-50/20'
+                  : 'border-amber-400 bg-amber-50/20'
+                : ''
             }`}
           />
-          {showRfcError && (
-            <p id="wizard-rfc-error" className="mt-1 text-[11px] font-medium text-red-700">
-              {personType === 'MORAL'
-                ? 'Formato esperado: 3 letras + 6 dígitos + 3 caracteres (puedes pegar RFC de 13 para Persona Física).'
-                : 'Formato esperado para Persona Física: 4 letras + 6 dígitos + 3 caracteres.'}
-            </p>
-          )}
-        </div>
+        </FormField>
 
-        <div className="sm:col-span-1">
-          <label htmlFor="wizard-comp-cp" className="block text-xs font-bold text-slate-700 mb-1">
-            Código Postal Fiscal (5 dígitos) *
-          </label>
-          <input
+        <FormField
+          label="Código Postal Fiscal (5 dígitos)"
+          htmlFor="wizard-comp-cp"
+          required
+          errorId="wizard-cp-error"
+          error={showCpError ? 'Ingresa un Código Postal válido de 5 dígitos (no 00000).' : undefined}
+        >
+          <Input
             id="wizard-comp-cp"
             type="text"
             inputMode="numeric"
@@ -245,55 +248,50 @@ export function WizardStep1Identity({
             value={codigoPostal}
             onChange={(e) => setCodigoPostal(e.target.value.replace(/\D/g, ''))}
             placeholder="Ej. 06600"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
+            className="py-2.5 text-sm font-mono"
           />
-          {showCpError && (
-            <p id="wizard-cp-error" className="mt-1 text-[11px] font-medium text-red-700">
-              Ingresa un Código Postal válido de 5 dígitos (no 00000).
-            </p>
-          )}
-        </div>
+        </FormField>
       </div>
 
       {showModulo11Breakdown && rfcModulo11 && rfcModulo11.steps.length > 0 && (
         <WizardModulo11Breakdown personType={personType} rfcModulo11={rfcModulo11} />
       )}
 
-      <div>
-        <label htmlFor="wizard-comp-regimen" className="block text-xs font-bold text-slate-700 mb-1">
-          Régimen Fiscal SAT *
-        </label>
-        <select
+      <FormField
+        label="Régimen Fiscal SAT"
+        htmlFor="wizard-comp-regimen"
+        required
+        hint={
+          regimenFiscal ? (
+            <span className="leading-snug break-words">
+              Seleccionado: <span className="font-medium text-slate-800">{regimenFiscal}</span>
+            </span>
+          ) : undefined
+        }
+      >
+        <Select
           id="wizard-comp-regimen"
           required
           title={regimenFiscal}
           value={regimenFiscal}
           onChange={(e) => setRegimenFiscal(e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:border-blue-700 cursor-pointer"
+          className="py-2.5 text-xs sm:text-sm"
         >
           {selectRegimenes.map((reg) => (
             <option key={reg} value={reg}>
               {reg}
             </option>
           ))}
-        </select>
-        {regimenFiscal && (
-          <p className="mt-1 text-[11px] text-slate-600 leading-snug break-words">
-            Seleccionado: <span className="font-medium text-slate-800">{regimenFiscal}</span>
-          </p>
-        )}
-      </div>
+        </Select>
+      </FormField>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1 pb-2">
-        <div>
-          <label htmlFor="wizard-comp-year" className="block text-xs font-bold text-slate-700 mb-1">
-            Ejercicio Fiscal de Arranque
-          </label>
-          <select
+        <FormField label="Ejercicio Fiscal de Arranque" htmlFor="wizard-comp-year">
+          <Select
             id="wizard-comp-year"
             value={currentYear}
             onChange={(e) => setCurrentYear(Number(e.target.value))}
-            className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold font-mono bg-white cursor-pointer"
+            className="font-bold font-mono"
           >
             {Array.from(new Set([2022, 2023, 2024, 2025, 2026, 2027, currentYear]))
               .sort((a, b) => a - b)
@@ -302,26 +300,23 @@ export function WizardStep1Identity({
                   {yr}
                 </option>
               ))}
-          </select>
-        </div>
+          </Select>
+        </FormField>
 
-        <div>
-          <label htmlFor="wizard-comp-period" className="block text-xs font-bold text-slate-700 mb-1">
-            Mes de Inicio Contable
-          </label>
-          <select
+        <FormField label="Mes de Inicio Contable" htmlFor="wizard-comp-period">
+          <Select
             id="wizard-comp-period"
             value={currentPeriod}
             onChange={(e) => setCurrentPeriod(Number(e.target.value))}
-            className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white cursor-pointer"
+            className="font-bold"
           >
             {MESES_SAT.slice(0, 12).map((m) => (
               <option key={m.periodo} value={m.periodo}>
                 P{String(m.periodo).padStart(2, '0')} - {m.nombre}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </FormField>
       </div>
     </div>
   );

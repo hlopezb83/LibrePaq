@@ -34,7 +34,7 @@ export function LandingComparisonSection() {
             </caption>
             <thead>
               <tr className="border-b border-slate-200 bg-slate-100/80">
-                <th scope="col" className="sticky left-0 z-10 bg-slate-100 py-4 px-3 sm:px-6 font-bold text-slate-800 w-1/3 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Lo que Vive tu Despacho Día a Día</th>
+                <th scope="col" className="sticky left-0 z-10 bg-slate-100 py-4 px-3 sm:px-6 font-bold text-slate-800 max-w-[128px] sm:max-w-none w-[128px] sm:w-1/3 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Lo que Vive tu Despacho Día a Día</th>
                 <th scope="col" className="py-4 px-3 sm:px-6 font-bold text-rose-700 w-1/3">
                   <div className="flex items-center gap-2">
                     <span aria-hidden="true" className="w-2 h-2 rounded-full bg-rose-500" />
@@ -51,7 +51,7 @@ export function LandingComparisonSection() {
             </thead>
             <tbody className="divide-y divide-slate-200 text-slate-700">
               <tr className="group hover:bg-slate-50 transition-colors">
-                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Costo de Licencia Anual</th>
+                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 max-w-[128px] sm:max-w-none shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Costo de Licencia Anual</th>
                 <td className="py-4 px-3 sm:px-6 text-rose-800">
                   <div className="flex items-start gap-2">
                     <X className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" aria-hidden="true" />
@@ -67,7 +67,7 @@ export function LandingComparisonSection() {
               </tr>
 
               <tr className="group hover:bg-slate-50 transition-colors">
-                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Acceso desde Oficina, Casa o Mac</th>
+                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 max-w-[128px] sm:max-w-none shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Acceso desde Oficina, Casa o Mac</th>
                 <td className="py-4 px-3 sm:px-6 text-slate-600">
                   <div className="flex items-start gap-2">
                     <X className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" aria-hidden="true" />
@@ -83,7 +83,7 @@ export function LandingComparisonSection() {
               </tr>
 
               <tr className="group hover:bg-slate-50 transition-colors">
-                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Trabajo en Equipo y Respaldos</th>
+                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 max-w-[128px] sm:max-w-none shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Trabajo en Equipo y Respaldos</th>
                 <td className="py-4 px-3 sm:px-6 text-slate-600">
                   <div className="flex items-start gap-2">
                     <X className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" aria-hidden="true" />
@@ -99,7 +99,7 @@ export function LandingComparisonSection() {
               </tr>
 
               <tr className="group hover:bg-slate-50 transition-colors">
-                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Cuadre de Pólizas y Balanza SAT</th>
+                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 max-w-[128px] sm:max-w-none shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Cuadre de Pólizas y Balanza SAT</th>
                 <td className="py-4 px-3 sm:px-6 text-slate-600">
                   <div className="flex items-start gap-2">
                     <X className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" aria-hidden="true" />
@@ -115,7 +115,7 @@ export function LandingComparisonSection() {
               </tr>
 
               <tr className="group hover:bg-slate-50 transition-colors">
-                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Bóveda CFDI 4.0 vs. ADD</th>
+                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 max-w-[128px] sm:max-w-none shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Bóveda CFDI 4.0 vs. ADD</th>
                 <td className="py-4 px-3 sm:px-6 text-slate-600">
                   <div className="flex items-start gap-2">
                     <X className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" aria-hidden="true" />
@@ -131,7 +131,7 @@ export function LandingComparisonSection() {
               </tr>
 
               <tr className="group hover:bg-slate-50 transition-colors">
-                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Libertad sobre Tu Información</th>
+                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 max-w-[128px] sm:max-w-none shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Libertad sobre Tu Información</th>
                 <td className="py-4 px-3 sm:px-6 text-slate-600">
                   <div className="flex items-start gap-2">
                     <X className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" aria-hidden="true" />
@@ -147,7 +147,7 @@ export function LandingComparisonSection() {
               </tr>
 
               <tr className="group hover:bg-slate-50 transition-colors">
-                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Velocidad de Captura con Teclado</th>
+                <th scope="row" className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-4 px-3 sm:px-6 font-semibold text-slate-900 max-w-[128px] sm:max-w-none shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] sm:shadow-none">Velocidad de Captura con Teclado</th>
                 <td className="py-4 px-3 sm:px-6 text-slate-600">
                   <div className="flex items-start gap-2">
                     <X className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" aria-hidden="true" />

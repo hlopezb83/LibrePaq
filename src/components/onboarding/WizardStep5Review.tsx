@@ -1,6 +1,6 @@
 import { CheckCircle2 } from 'lucide-react';
 import { formatCurrency } from '../../lib/formatters';
-import { StatusBadge } from '../ui';
+import { SectionCard, StatusBadge } from '../ui';
 
 interface WizardStep5ReviewProps {
   name: string;
@@ -35,23 +35,28 @@ export function WizardStep5Review({
 }: WizardStep5ReviewProps) {
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-2xl bg-white border border-slate-300/90 shadow-2xs space-y-2">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="text-[11px] font-bold text-blue-700 uppercase tracking-wider">
-            Resumen de Configuración
+      <SectionCard
+        as="div"
+        title={name}
+        subtitle={
+          <span className="font-mono text-slate-700">
+            RFC: <strong className="text-slate-900">{rfc}</strong> • {regimenFiscal} • CP {codigoPostal}
           </span>
+        }
+        badge={
           <StatusBadge tone="emerald" dot>
-            Listo para inicializar
+            Listo para abrir contabilidad
           </StatusBadge>
-        </div>
-        <div className="text-base font-bold text-slate-900">{name}</div>
-        <div className="text-xs font-mono text-slate-700">
-          RFC: <strong className="text-slate-900">{rfc}</strong> • {regimenFiscal} • CP {codigoPostal}
-        </div>
+        }
+        bodyClassName="mt-2!"
+      >
         <div className="text-xs text-slate-600">
-          Periodo de arranque: <strong className="text-slate-900">P{String(currentPeriod).padStart(2, '0')} - {currentYear}</strong>
+          Periodo de arranque:{' '}
+          <strong className="text-slate-900">
+            P{String(currentPeriod).padStart(2, '0')} - {currentYear}
+          </strong>
         </div>
-      </div>
+      </SectionCard>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
@@ -99,11 +104,11 @@ export function WizardStep5Review({
           <div className="font-mono text-[11px] space-y-0.5 text-slate-700 bg-white p-2.5 rounded-lg border border-emerald-100">
             <div className="flex justify-between">
               <span>Cargo: 102-01-001 ({initialBankName})</span>
-              <strong className="text-emerald-700">{formatCurrency(initialBankBalance)}</strong>
+              <strong className="text-emerald-700 tabular-nums">{formatCurrency(initialBankBalance)}</strong>
             </div>
             <div className="flex justify-between">
               <span>Abono: 301-01-001 (Capital Social Fijo)</span>
-              <strong className="text-emerald-700">{formatCurrency(initialBankBalance)}</strong>
+              <strong className="text-emerald-700 tabular-nums">{formatCurrency(initialBankBalance)}</strong>
             </div>
           </div>
         </div>

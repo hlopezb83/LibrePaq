@@ -1,6 +1,6 @@
-import { AlertTriangle } from 'lucide-react';
 import type { Company } from '../../shared/types';
 import { getCompanyInitials, type CompanyTheme } from './companyThemes';
+import { AlertBanner, Checkbox } from '../ui';
 
 interface CompanySwitchConfirmViewProps {
   activeCompany: Company | null;
@@ -24,11 +24,10 @@ export function CompanySwitchConfirmView({
       {/* Comparativa Visual De -> A */}
       <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
         <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-          Cambio de Contexto Fiscal
+          Cambio de empresa activa
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-          {/* Origen */}
           {activeCompany && (
             <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
@@ -51,7 +50,6 @@ export function CompanySwitchConfirmView({
             </div>
           )}
 
-          {/* Destino */}
           <div className="p-3 rounded-xl bg-blue-50/70 border-2 border-blue-600 shadow-xs space-y-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800 block">
               Nueva Empresa Activa:
@@ -75,45 +73,43 @@ export function CompanySwitchConfirmView({
       </div>
 
       {/* Alerta de Responsabilidad Contable */}
-      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 space-y-2.5">
-        <div className="flex items-start gap-2.5">
-          <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="space-y-1">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-amber-900">
-              Verificación Obligatoria de Cambio de Entidad Fiscal
-            </h3>
-            <p className="text-xs text-amber-900/90 leading-relaxed">
-              Asegúrate de que tus comprobantes digitales (CFDI 4.0), XMLs de nómina, estados de cuenta bancarios y pólizas correspondan estrictamente a{' '}
-              <strong>{pendingTargetCompany.name}</strong> con RFC{' '}
-              <strong className="font-mono">{pendingTargetCompany.rfc}</strong>.
-            </p>
-            <p className="text-[11px] text-amber-800">
-              Trabajar en la empresa equivocada puede distorsionar la Contabilidad Electrónica y generar discrepancias en las declaraciones definitivas ante el SAT.
-            </p>
+      <AlertBanner
+        tone="warning"
+        liveMode="none"
+        title="Verificación Obligatoria de Cambio de Empresa"
+      >
+        <div className="space-y-2.5 mt-1">
+          <p className="text-xs text-amber-950 leading-relaxed">
+            Asegúrate de que tus comprobantes digitales (CFDI 4.0), XMLs de nómina, estados de cuenta bancarios y pólizas correspondan estrictamente a{' '}
+            <strong>{pendingTargetCompany.name}</strong> con RFC{' '}
+            <strong className="font-mono">{pendingTargetCompany.rfc}</strong>.
+          </p>
+          <p className="text-[11px] text-amber-900">
+            Trabajar en la empresa equivocada puede distorsionar la Contabilidad Electrónica y generar discrepancias en las declaraciones definitivas ante el SAT.
+          </p>
+
+          <div className="pt-2 border-t border-amber-200">
+            <Checkbox
+              id="switch-company-ack"
+              autoFocus
+              checked={hasAcknowledged}
+              onChange={setHasAcknowledged}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && hasAcknowledged) {
+                  e.preventDefault();
+                  e.currentTarget.closest('dialog')?.querySelector<HTMLButtonElement>('[data-confirm-switch]')?.click();
+                }
+              }}
+              label={
+                <span className="text-amber-950">
+                  He verificado y confirmo que deseo trabajar sobre la contabilidad del RFC{' '}
+                  <span className="font-mono text-blue-900">{pendingTargetCompany.rfc}</span>.
+                </span>
+              }
+            />
           </div>
         </div>
-
-        <label htmlFor="switch-company-ack" className="flex items-start gap-2.5 pt-2 border-t border-amber-200 cursor-pointer select-none">
-          <input
-            id="switch-company-ack"
-            type="checkbox"
-            autoFocus
-            checked={hasAcknowledged}
-            onChange={(e) => setHasAcknowledged(e.target.checked)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && hasAcknowledged) {
-                e.preventDefault();
-                e.currentTarget.closest('dialog')?.querySelector<HTMLButtonElement>('[data-confirm-switch]')?.click();
-              }
-            }}
-            className="w-4 h-4 mt-0.5 rounded border-amber-400 text-blue-700 focus:ring-blue-600 cursor-pointer"
-          />
-          <span className="text-xs font-bold text-amber-950">
-            He verificado y confirmo que deseo trabajar sobre la contabilidad del RFC{' '}
-            <span className="font-mono text-blue-900">{pendingTargetCompany.rfc}</span>.
-          </span>
-        </label>
-      </div>
+      </AlertBanner>
     </div>
   );
 }

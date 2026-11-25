@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useState } from 'react';
 import { Eye, EyeOff, FileKey2, KeyRound, Lock, ShieldCheck, UploadCloud } from 'lucide-react';
+import { AlertBanner, Button, FormField, IconButton, Input, StatusBadge } from '../ui';
 
 interface WizardStep4FielProps {
   skipFiel: boolean;
@@ -39,18 +40,15 @@ export function WizardStep4Fiel({
             Permite la descarga masiva directa de facturas y complementos desde los servidores del SAT.
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           aria-pressed={skipFiel}
           onClick={() => setSkipFiel((prev) => !prev)}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer shrink-0 ${
-            skipFiel
-              ? 'bg-amber-100 text-amber-900 border-amber-300'
-              : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
-          }`}
+          className={skipFiel ? 'bg-amber-100! text-amber-900! border-amber-300!' : ''}
         >
           {skipFiel ? 'e.firma omitida (Clic para configurar)' : 'Configurar después'}
-        </button>
+        </Button>
       </div>
 
       {!skipFiel ? (
@@ -101,7 +99,7 @@ export function WizardStep4Fiel({
                   accept=".cer"
                   aria-labelledby="wizard-fiel-cer-label"
                   onChange={onCerFileChange}
-                  className="sr-only"
+                  className="visually-hidden"
                 />
               </label>
             </div>
@@ -125,53 +123,48 @@ export function WizardStep4Fiel({
                   accept=".key"
                   aria-labelledby="wizard-fiel-key-label"
                   onChange={onKeyFileChange}
-                  className="sr-only"
+                  className="visually-hidden"
                 />
               </label>
             </div>
           </div>
 
-          <div>
-            <label htmlFor="wizard-fiel-pass" className="block text-xs font-bold text-slate-700 mb-1">
-              Contraseña de Clave Privada (.key) *
-            </label>
+          <FormField label="Contraseña de Clave Privada (.key)" htmlFor="wizard-fiel-pass" required>
             <div className="relative">
-              <input
+              <Input
                 id="wizard-fiel-pass"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="off"
                 value={fielPassword}
                 onChange={(e) => setFielPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full px-3.5 py-2 pr-10 rounded-xl border border-slate-300 bg-white text-sm focus:border-blue-700"
+                className="pr-11 py-2 text-sm"
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
+              <IconButton
+                size="sm"
+                variant="ghost"
+                ariaLabel={showPassword ? 'Ocultar contraseña de clave privada' : 'Mostrar contraseña de clave privada'}
                 aria-pressed={showPassword}
-                aria-label={showPassword ? 'Ocultar contraseña de clave privada' : 'Mostrar contraseña de clave privada'}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
-              </button>
+                onClick={() => setShowPassword((prev) => !prev)}
+                icon={showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2"
+              />
             </div>
-          </div>
+          </FormField>
 
-          <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-slate-200 text-[11px] text-emerald-900 font-semibold">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200">
-              <Lock className="w-3 h-3 text-emerald-700" aria-hidden="true" />
-              Cifrado Local en Memoria
-            </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-900">
-              <ShieldCheck className="w-3 h-3 text-blue-700" aria-hidden="true" />
-              Canal HTTPS WS-Security · Art. 17-D CFF
-            </span>
+          <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-slate-200">
+            <StatusBadge tone="emerald" shape="tag" icon={<Lock className="w-3 h-3" aria-hidden="true" />}>
+              Protección local en tu equipo
+            </StatusBadge>
+            <StatusBadge tone="blue" shape="tag" icon={<ShieldCheck className="w-3 h-3" aria-hidden="true" />}>
+              Conexión cifrada directa con el SAT · Art. 17-D CFF
+            </StatusBadge>
           </div>
         </div>
       ) : (
-        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+        <AlertBanner tone="warning" liveMode="none">
           Podrás cargar tu certificado y clave privada en cualquier momento desde la <strong>Bóveda ADD</strong> para realizar descargas masivas de facturas.
-        </div>
+        </AlertBanner>
       )}
     </div>
   );

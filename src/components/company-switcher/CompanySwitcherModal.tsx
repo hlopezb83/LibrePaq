@@ -8,8 +8,10 @@ import {
   Button,
   ClearFiltersButton,
   EmptyState,
+  Kbd,
   ModalShell,
   SearchInput,
+  SectionCard,
   StatusBadge
 } from '../ui';
 
@@ -88,11 +90,7 @@ export function CompanySwitcherModal({
       iconTone="blue"
       title="Conmutador de Empresa (Multi-RFC)"
       subtitle="Cierra la sesión contable en curso e inicia el espacio de trabajo de la entidad seleccionada."
-      headerExtra={
-        <kbd className="hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
-          Ctrl+E
-        </kbd>
-      }
+      headerExtra={<Kbd size="sm" className="hidden sm:inline-flex">Ctrl+E</Kbd>}
       footerJustify={isReadOnlyClient ? 'end' : 'between'}
       footer={
         !pendingTargetCompany ? (
@@ -206,13 +204,15 @@ export function CompanySwitcherModal({
                 `P${comp.currentPeriod}`;
 
               return (
-                <div
+                <SectionCard
                   key={comp.id}
-                  className={`p-3.5 sm:p-4 rounded-2xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  as="div"
+                  className={`p-3.5! sm:p-4! transition ${
                     isActive
-                      ? 'bg-emerald-50/40 border-emerald-300 shadow-2xs'
-                      : 'bg-white border-slate-200 hover:border-blue-300 hover:shadow-xs'
+                      ? 'bg-emerald-50/40! border-emerald-300!'
+                      : 'border-slate-200! hover:border-blue-300! hover:shadow-xs'
                   }`}
+                  bodyClassName="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <div
@@ -237,8 +237,8 @@ export function CompanySwitcherModal({
                         )}
                       </div>
 
-                      <div className="text-[11px] text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="truncate max-w-xs">{comp.regimenFiscal}</span>
+                      <div className="text-[11px] text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                        <span className="truncate min-w-0 max-w-full">{comp.regimenFiscal}</span>
                         <span className="text-slate-300" aria-hidden="true">•</span>
                         <StatusBadge tone="blue" shape="tag">
                           P{String(comp.currentPeriod).padStart(2, '0')} ({mesNombre}) / {comp.currentYear}
@@ -267,7 +267,7 @@ export function CompanySwitcherModal({
                       </Button>
                     )}
                   </div>
-                </div>
+                </SectionCard>
               );
             })}
           </div>

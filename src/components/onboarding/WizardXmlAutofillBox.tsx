@@ -138,7 +138,7 @@ export function WizardXmlAutofillBox({
                 onClick={() => onSelectCandidate(cand)}
                 className={`p-2 rounded-xl border text-left text-xs transition cursor-pointer ${
                   selected
-                    ? 'bg-emerald-600 text-white border-emerald-700 font-bold shadow-2xs'
+                    ? 'bg-emerald-700 text-white border-emerald-800 font-bold shadow-2xs'
                     : 'bg-white hover:bg-emerald-50 text-slate-800 border-slate-300'
                 }`}
               >

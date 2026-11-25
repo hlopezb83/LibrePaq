@@ -58,31 +58,31 @@ export function LandingInteractivePreview({ activePreviewTab }: LandingInteracti
               </thead>
               <tbody className="divide-y divide-slate-100 font-mono text-slate-800">
                 <tr className="hover:bg-slate-50/80">
-                  <td className="py-2 px-3 font-semibold text-blue-600">102.01.001</td>
+                  <td className="py-2 px-3 font-semibold text-blue-700">102.01.001</td>
                   <td className="py-2 px-3 font-medium text-slate-900">BBVA Bancomer Cta. 4819</td>
                   <td className="py-2 px-3 text-slate-600 font-sans">Transferencia SPEI recibida</td>
                   <td className="py-2 px-3 text-right font-bold text-slate-900 tabular-nums">$116,000.00</td>
-                  <td className="py-2 px-3 text-right text-slate-500 tabular-nums">$0.00</td>
+                  <td className="py-2 px-3 text-right text-slate-600 tabular-nums">$0.00</td>
                 </tr>
                 <tr className="hover:bg-slate-50/80">
-                  <td className="py-2 px-3 font-semibold text-blue-600">105.01.005</td>
+                  <td className="py-2 px-3 font-semibold text-blue-700">105.01.005</td>
                   <td className="py-2 px-3 font-medium text-slate-900">Clientes Nacionales — Alfa S.A.</td>
                   <td className="py-2 px-3 text-slate-600 font-sans">Cancelación saldo exigible</td>
-                  <td className="py-2 px-3 text-right text-slate-500 tabular-nums">$0.00</td>
+                  <td className="py-2 px-3 text-right text-slate-600 tabular-nums">$0.00</td>
                   <td className="py-2 px-3 text-right font-bold text-slate-900 tabular-nums">$116,000.00</td>
                 </tr>
                 <tr className="hover:bg-slate-50/80">
-                  <td className="py-2 px-3 font-semibold text-blue-600">208.01.001</td>
+                  <td className="py-2 px-3 font-semibold text-blue-700">208.01.001</td>
                   <td className="py-2 px-3 font-medium text-slate-900">IVA Trasladado Pendiente</td>
                   <td className="py-2 px-3 text-slate-600 font-sans">Reclasificación fiscal flujo</td>
                   <td className="py-2 px-3 text-right font-bold text-emerald-700 tabular-nums">$16,000.00</td>
-                  <td className="py-2 px-3 text-right text-slate-500 tabular-nums">$0.00</td>
+                  <td className="py-2 px-3 text-right text-slate-600 tabular-nums">$0.00</td>
                 </tr>
                 <tr className="hover:bg-slate-50/80">
-                  <td className="py-2 px-3 font-semibold text-blue-600">209.01.001</td>
+                  <td className="py-2 px-3 font-semibold text-blue-700">209.01.001</td>
                   <td className="py-2 px-3 font-medium text-slate-900">IVA Trasladado Cobrado (Efectivamente Pagado)</td>
                   <td className="py-2 px-3 text-slate-600 font-sans">Causación de IVA Art. 1-B LIVA</td>
-                  <td className="py-2 px-3 text-right text-slate-500 tabular-nums">$0.00</td>
+                  <td className="py-2 px-3 text-right text-slate-600 tabular-nums">$0.00</td>
                   <td className="py-2 px-3 text-right font-bold text-emerald-700 tabular-nums">$16,000.00</td>
                 </tr>
               </tbody>

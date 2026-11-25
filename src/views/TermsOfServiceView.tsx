@@ -52,7 +52,7 @@ export function TermsOfServiceView() {
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Términos y Condiciones de Servicio
             </h1>
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-slate-600">
               Última actualización: 4 de noviembre de 2026 • Conforme al Código de Comercio y legislación mercantil de México
             </p>
           </div>
@@ -141,8 +141,8 @@ export function TermsOfServiceView() {
       <footer className="max-w-4xl mx-auto px-4 sm:px-6 pt-2 pb-24 sm:pb-20 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
         <p>© {new Date().getFullYear()} LibrePaq Pro • librepaq.com</p>
         <div className="flex items-center gap-4">
-          <Link to="/privacy" className="hover:text-blue-600 transition font-medium">Aviso de Privacidad</Link>
-          <Link to="/" className="hover:text-blue-600 transition">Volver al Inicio</Link>
+          <Link to="/privacy" className="hover:text-blue-700 transition font-medium">Aviso de Privacidad</Link>
+          <Link to="/" className="hover:text-blue-700 transition">Volver al Inicio</Link>
         </div>
       </footer>
     </div>

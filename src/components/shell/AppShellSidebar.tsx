@@ -16,6 +16,7 @@ import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
 import { useAuth, checkIsSuperAdmin } from '../../context/AuthContext';
 import { useSupportSession } from '../../lib/support-impersonation';
 import { AppShellSidebarNavItem } from './AppShellSidebarNavItem';
+import { IconButton, Kbd } from '../ui';
 
 interface AppShellSidebarProps {
   sidebarCollapsed: boolean;
@@ -58,9 +59,9 @@ export function AppShellSidebar({
   });
   const activeAdminTab = typeof routerSearch.tab === 'string' ? routerSearch.tab : undefined;
   const isOwner = (hasAdminAccess || checkIsSuperAdmin(user ?? null)) && !supportSession;
-  const cmdPalettePlaceholder = isOwner ? 'Ir a sección o comando...' : 'Buscar cuenta o módulo...';
+  const cmdPalettePlaceholder = isOwner ? 'Ir a sección o acción...' : 'Buscar cuenta o módulo...';
   const cmdPaletteAriaLabel = isOwner
-    ? 'Ir a sección o comando (Ctrl+K)'
+    ? 'Ir a sección o acción (Ctrl+K)'
     : 'Buscar cuenta o módulo (Ctrl+K)';
   const cmdPaletteTitle = isWorkspaceEmpty
     ? 'Da de alta tu primera empresa para usar el buscador universal'
@@ -211,18 +212,18 @@ export function AppShellSidebar({
         {mobileMenuOpen && (
           <div className="flex lg:hidden items-center justify-between px-3 py-2.5 border-b border-[#1E293B] shrink-0">
             <LibrePaqLogo variant="horizontal" size="sm" theme="dark" badge="PRO" showSubtitle={false} />
-            <button
+            <IconButton
               ref={drawerCloseBtnRef}
-              type="button"
+              surface="dark"
+              size="md"
+              variant="ghost"
               onClick={() => {
                 setMobileMenuOpen(false);
                 requestAnimationFrame(() => mobileMenuBtnRef.current?.focus());
               }}
-              aria-label="Cerrar menú de módulos"
-              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#111C35] cursor-pointer"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
+              ariaLabel="Cerrar menú de módulos"
+              icon={<X className="w-4 h-4" aria-hidden="true" />}
+            />
           </div>
         )}
 
@@ -240,9 +241,7 @@ export function AppShellSidebar({
                 <Search className="w-3.5 h-3.5 text-blue-400" aria-hidden="true" />
                 <span>{cmdPalettePlaceholder}</span>
               </span>
-              <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-[#0A1120] text-slate-300 rounded border border-slate-700">
-                Ctrl K
-              </kbd>
+              <Kbd tone="dark">Ctrl K</Kbd>
             </button>
           ) : (
             <button

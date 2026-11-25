@@ -120,7 +120,7 @@ export function WorkspaceEmptyView({
                 loading={isSavingName}
                 disabled={!draftName.trim()}
                 title={!draftName.trim() ? 'Escribe un nombre para tu Despacho Contable' : undefined}
-                leftIcon={!isSavingName ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : undefined}
+                leftIcon={<Check className="w-3.5 h-3.5" aria-hidden="true" />}
               >
                 Guardar
               </Button>
@@ -185,15 +185,9 @@ export function WorkspaceEmptyView({
               className="w-full"
               loading={isProvisioningDemo}
               onClick={() => void handleProvisionDemo()}
-              leftIcon={
-                isProvisioningDemo ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <FlaskConical className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
-                )
-              }
+              leftIcon={<FlaskConical className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />}
             >
-              {isProvisioningDemo ? 'Creando Demo...' : 'Probar Empresa Ejemplo'}
+              {isProvisioningDemo ? 'Creando Empresa Ejemplo...' : 'Probar Empresa Ejemplo'}
             </Button>
           </footer>
         </article>
@@ -227,7 +221,7 @@ export function WorkspaceEmptyView({
                 disabled={isRestoring}
                 accept=".json,application/json"
                 onChange={(e) => void handleRestoreFile(e)}
-                className="sr-only"
+                className="visually-hidden"
               />
               {isRestoring ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />

@@ -94,7 +94,7 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
               </span>
               <Link
                 to="/"
-                className="min-h-[40px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-blue-500/20 flex items-center gap-1.5 group cursor-pointer shrink-0"
+                className="min-h-[40px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-blue-500/20 flex items-center gap-1.5 group cursor-pointer shrink-0"
               >
                 <span className="hidden sm:inline">Ir a Mi Despacho</span>
                 <span className="sm:hidden">Mi Despacho</span>
@@ -131,7 +131,7 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
               <button
                 type="button"
                 onClick={onOpenAuth}
-                className="min-h-[40px] px-2.5 min-[420px]:px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-blue-600/20 flex items-center gap-1 sm:gap-1.5 cursor-pointer group shrink-0 whitespace-nowrap"
+                className="min-h-[40px] px-2.5 min-[420px]:px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-blue-600/20 flex items-center gap-1 sm:gap-1.5 cursor-pointer group shrink-0 whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5 text-yellow-300 shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">Crear Cuenta ($0 Gratis)</span>

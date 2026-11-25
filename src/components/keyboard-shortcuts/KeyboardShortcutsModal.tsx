@@ -5,6 +5,7 @@ import {
   Button,
   ClearFiltersButton,
   EmptyState,
+  Kbd,
   ModalShell,
   SearchInput,
   StatusBadge,
@@ -91,11 +92,7 @@ export function KeyboardShortcutsModal({
         </span>
       }
       subtitle="Diseñado para contadores y captura veloz sin necesidad de usar el ratón"
-      headerExtra={
-        <kbd className="hidden sm:inline-flex items-center px-2 py-1 text-[10px] font-mono font-bold bg-slate-100 text-slate-700 rounded-lg border border-slate-200">
-          ESC para cerrar
-        </kbd>
-      }
+      headerExtra={<Kbd size="sm" className="hidden sm:inline-flex">ESC para cerrar</Kbd>}
       headerTabs={
         <div className="space-y-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -134,13 +131,9 @@ export function KeyboardShortcutsModal({
             <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
             <span className="text-[11px]">
               <strong>Consejo contable:</strong> Presiona{' '}
-              <kbd className="font-mono font-bold bg-white px-1.5 py-0.5 rounded border border-slate-300 text-slate-800">
-                F1
-              </kbd>{' '}
+              <Kbd>F1</Kbd>{' '}
               o{' '}
-              <kbd className="font-mono font-bold bg-white px-1.5 py-0.5 rounded border border-slate-300 text-slate-800">
-                ?
-              </kbd>{' '}
+              <Kbd>?</Kbd>{' '}
               en cualquier vista para abrir esta guía.
             </span>
           </div>
@@ -197,9 +190,9 @@ export function KeyboardShortcutsModal({
                           +
                         </span>
                       )}
-                      <kbd className="inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-md font-mono text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-300 shadow-2xs tracking-tight">
+                      <Kbd size="sm" className="min-w-[26px] h-6">
                         {key}
-                      </kbd>
+                      </Kbd>
                     </React.Fragment>
                   ))}
                 </div>

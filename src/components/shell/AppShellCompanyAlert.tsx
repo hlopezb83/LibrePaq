@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import type { Company } from '../../shared/types';
 import { getCompanyInitials } from '../company-switcher/companyThemes';
-import { StatusBadge } from '../ui';
+import { IconButton, StatusBadge } from '../ui';
 
 interface AppShellCompanyAlertProps {
   company: Company;
@@ -47,18 +47,17 @@ export function AppShellCompanyAlert({
             {company.rfc}
           </StatusBadge>
           <StatusBadge tone="emerald" dot className="hidden md:inline-flex">
-            Contexto verificado
+            Empresa verificada
           </StatusBadge>
         </div>
       </div>
-      <button
-        type="button"
+      <IconButton
+        size="sm"
+        variant="ghost"
         onClick={onDismiss}
-        aria-label="Descartar aviso de cambio de empresa"
-        className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center p-1 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 cursor-pointer shrink-0 transition-colors"
-      >
-        <X className="w-4 h-4" aria-hidden="true" />
-      </button>
+        ariaLabel="Descartar aviso de cambio de empresa"
+        icon={<X className="w-4 h-4" aria-hidden="true" />}
+      />
     </div>
   );
 }
