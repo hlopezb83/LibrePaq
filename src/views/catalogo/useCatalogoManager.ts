@@ -13,6 +13,7 @@ import {
 } from './catalogoCsvIo';
 import { suggestNextCodeForParent } from './catalogoHierarchy';
 import { useCatalogoFilters } from './useCatalogoFilters';
+import { useCatalogoReplaceEligibility } from './useCatalogoReplaceGuard';
 
 export function useCatalogoManager() {
   const { activeCompany, activeCompanyId, isReadOnlySupportMode, isReadOnlyClient: rawReadOnlyClient } = useCompany();
@@ -63,14 +64,11 @@ export function useCatalogoManager() {
     enabled: Boolean(activeCompanyId)
   });
 
-  const { data: companyPolizas = [] } = useQuery({
-    queryKey: ['polizas', activeCompanyId, currentYear, 'ALL'],
-    queryFn: () => apiClient.getPolizas(activeCompanyId, currentYear, 'ALL'),
-    enabled: Boolean(activeCompanyId)
+  const { hasPolizas } = useCatalogoReplaceEligibility({
+    activeCompanyId,
+    currentYear,
+    accounts
   });
-  const hasPolizas =
-    companyPolizas.length > 0 ||
-    accounts.some((a) => a.periodCharges > 0 || a.periodCredits > 0);
 
   const { data: periodLock } = useQuery({
     queryKey: ['period-lock', activeCompanyId, currentYear, currentPeriod],

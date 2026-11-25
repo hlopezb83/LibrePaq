@@ -1,0 +1,308 @@
+import { db } from '../connection';
+import { assertAccountingInvariant, fromCents, toCents } from '../../shared/accounting-engine';
+import {
+  inferAccountNatureFromCode,
+  inferAccountTypeFromCode
+} from '../../shared/catalogs/account-classification';
+import { SAFETY_BOUNDS } from '../../shared/sat-constants';
+import type { Account, AccountNature, AccountType } from '../../shared/types';
+import { assertPeriodOpen } from './period-locks.repo';
+
+export function assertNoLockedPeriodsOnSqlite(companyId: string): void {
+  const lockedRow = db
+    .query(
+      'SELECT ejercicio, periodo FROM period_locks WHERE company_id = ? AND is_locked = 1 ORDER BY ejercicio ASC, periodo ASC LIMIT 1'
+    )
+    .get(companyId) as { ejercicio: number; periodo: number } | null;
+  if (lockedRow) {
+    assertPeriodOpen(companyId, Number(lockedRow.ejercicio), Number(lockedRow.periodo));
+  }
+}
+
+export function batchImportAccountsCatalogHelper(
+  companyId: string,
+  existingAccounts: Account[],
+  rows: ReadonlyArray<{
+    code: string;
+    name: string;
+    parentCode?: string | null;
+    type?: AccountType;
+    nature?: AccountNature;
+    level?: number;
+    satGroupCode?: string;
+    isAffectable?: boolean;
+    initialBalance?: number;
+  }>
+): { importedCount: number; updatedCount: number } {
+  const bound = Math.min(rows.length, SAFETY_BOUNDS.MAX_CSV_ROWS);
+  let importedCount = 0;
+  let updatedCount = 0;
+
+  const upsertAcc = db.prepare(`
+    INSERT INTO accounts (
+      id, company_id, code, name, parent_code, type, nature, level, is_affectable, sat_group_code, currency, initial_balance
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', ?)
+    ON CONFLICT(company_id, code) DO UPDATE SET
+      name = excluded.name,
+      parent_code = excluded.parent_code,
+      type = excluded.type,
+      nature = excluded.nature,
+      level = excluded.level,
+      is_affectable = excluded.is_affectable,
+      sat_group_code = excluded.sat_group_code,
+      initial_balance = excluded.initial_balance
+  `);
+
+  const existingByCode = new Map(existingAccounts.map((a) => [a.code, a]));
+  const parentCodesWithChildren = new Set<string>();
+  for (const a of existingAccounts) {
+    if (a.parentCode) parentCodesWithChildren.add(a.parentCode);
+  }
+  for (let i = 0; i < bound; i += 1) {
+    const p = rows[i]?.parentCode?.trim();
+    if (p) parentCodesWithChildren.add(p);
+  }
+  let checkedAllLocks = false;
+
+  const tx = db.transaction(() => {
+    for (let i = 0; i < bound; i += 1) {
+      const r = rows[i];
+      if (!r || !r.code || !r.name) continue;
+      const code = r.code.trim();
+      const inferredType: AccountType = r.type || inferAccountTypeFromCode(code);
+      const inferredNature: AccountNature = inferAccountNatureFromCode(inferredType, r.nature, code);
+      const segments = code.split('-');
+      const inferredLevel =
+        segments.length <= 1
+          ? 1
+          : Math.max(
+              1,
+              Math.min(
+                SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL,
+                segments.filter((seg) => !/^0+$/.test(seg)).length
+              )
+            );
+      const level =
+        r.level !== undefined && Number.isInteger(r.level) && r.level >= 1 && r.level <= SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL
+          ? r.level
+          : inferredLevel;
+      const satGroupCode = r.satGroupCode || code.slice(0, 3);
+      const nextBalCents = toCents(r.initialBalance ?? 0);
+
+      const prev = existingByCode.get(code);
+      let hasMovements = false;
+      if (prev) {
+        const movRow = db
+          .query('SELECT COUNT(*) as c FROM poliza_movements WHERE account_id = ?')
+          .get(prev.id) as { c: number } | null;
+        hasMovements = (movRow?.c ?? 0) > 0;
+        const diffBal = toCents(prev.initialBalance) !== nextBalCents;
+        const diffNat = prev.nature !== inferredNature;
+        const diffType = prev.type !== inferredType;
+        if (diffNat || diffType) {
+          assertAccountingInvariant(
+            !hasMovements,
+            'ACCOUNT_HAS_MOVEMENTS',
+            `No se puede cambiar la naturaleza o rubro de la cuenta ${code} porque ya tiene movimientos contables registrados.`
+          );
+        }
+        if ((diffBal || diffNat || diffType) && !checkedAllLocks) {
+          assertNoLockedPeriodsOnSqlite(companyId);
+          checkedAllLocks = true;
+        }
+      } else if (nextBalCents !== 0 && !checkedAllLocks) {
+        assertNoLockedPeriodsOnSqlite(companyId);
+        checkedAllLocks = true;
+      }
+
+      const incomingParent =
+        r.parentCode !== undefined && r.parentCode !== null && String(r.parentCode).trim() !== ''
+          ? String(r.parentCode).trim()
+          : null;
+      const resolvedParentCode = incomingParent ?? prev?.parentCode ?? null;
+      const isAffectable = parentCodesWithChildren.has(code)
+        ? false
+        : hasMovements
+          ? true
+          : r.isAffectable !== undefined
+            ? r.isAffectable
+            : prev
+              ? prev.isAffectable
+              : level >= 3;
+
+      upsertAcc.run(
+        `${companyId}_${code}`,
+        companyId,
+        code,
+        r.name.trim(),
+        resolvedParentCode,
+        inferredType,
+        inferredNature,
+        level,
+        isAffectable ? 1 : 0,
+        satGroupCode,
+        fromCents(nextBalCents)
+      );
+
+      if (prev) {
+        updatedCount += 1;
+      } else {
+        importedCount += 1;
+        existingByCode.set(code, {
+          id: `${companyId}_${code}`,
+          companyId,
+          code,
+          name: r.name.trim(),
+          parentCode: resolvedParentCode,
+          type: inferredType,
+          nature: inferredNature,
+          level,
+          isAffectable,
+          satGroupCode,
+          currency: 'MXN',
+          initialBalance: fromCents(nextBalCents)
+        });
+      }
+    }
+  });
+
+  tx();
+  return { importedCount, updatedCount };
+}
+
+export function checkCatalogReplaceEligibilitySqlite(companyId: string): {
+  canReplace: boolean;
+  hasPolizas: boolean;
+  hasBankLines: boolean;
+} {
+  const polRow = db
+    .query('SELECT 1 as ok FROM polizas WHERE company_id = ? LIMIT 1')
+    .get(companyId) as { ok?: number } | null;
+  const bankRow = db
+    .query('SELECT 1 as ok FROM bank_statement_lines WHERE company_id = ? LIMIT 1')
+    .get(companyId) as { ok?: number } | null;
+  const hasPolizas = Boolean(polRow);
+  const hasBankLines = Boolean(bankRow);
+  return {
+    canReplace: !hasPolizas && !hasBankLines,
+    hasPolizas,
+    hasBankLines
+  };
+}
+
+export function replaceCompanyCatalogAtomic(
+  companyId: string,
+  rows: ReadonlyArray<{
+    code: string;
+    name: string;
+    parentCode?: string | null;
+    type?: AccountType;
+    nature?: AccountNature;
+    level?: number;
+    satGroupCode?: string;
+    isAffectable?: boolean;
+    initialBalance?: number;
+  }>
+): { importedCount: number; updatedCount: number } {
+  const parentSet = new Set<string>();
+  for (const r of rows) {
+    const p = r?.parentCode ? String(r.parentCode).trim() : '';
+    if (p) parentSet.add(p);
+  }
+
+  const deduped = new Map<
+    string,
+    {
+      code: string;
+      name: string;
+      parentCode: string | null;
+      type: AccountType;
+      nature: AccountNature;
+      level: number;
+      isAffectable: boolean;
+      satGroupCode: string;
+      initialBalance: number;
+    }
+  >();
+
+  for (const r of rows.slice(0, SAFETY_BOUNDS.MAX_CSV_ROWS)) {
+    if (!r || !r.code || !r.name) continue;
+    const code = r.code.trim();
+    const type: AccountType = r.type || inferAccountTypeFromCode(code);
+    const nature: AccountNature = inferAccountNatureFromCode(type, r.nature, code);
+    const segments = code.split('-');
+    const inferredLevel =
+      segments.length <= 1
+        ? 1
+        : Math.max(
+            1,
+            Math.min(
+              SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL,
+              segments.filter((seg) => !/^0+$/.test(seg)).length
+            )
+          );
+    const level =
+      r.level !== undefined && Number.isInteger(r.level) && r.level >= 1 && r.level <= SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL
+        ? r.level
+        : inferredLevel;
+    const isAffectable = parentSet.has(code)
+      ? false
+      : r.isAffectable !== undefined
+        ? r.isAffectable
+        : level >= 3;
+    deduped.set(code, {
+      code,
+      name: r.name.trim(),
+      parentCode: r.parentCode ? String(r.parentCode).trim() : null,
+      type,
+      nature,
+      level,
+      isAffectable,
+      satGroupCode: r.satGroupCode?.trim() || code.slice(0, 3),
+      initialBalance: fromCents(toCents(r.initialBalance ?? 0))
+    });
+  }
+
+  let importedCount = 0;
+  const tx = db.transaction(() => {
+    const eligibility = checkCatalogReplaceEligibilitySqlite(companyId);
+    assertAccountingInvariant(
+      !eligibility.hasPolizas,
+      'CATALOG_REPLACE_BLOCKED',
+      'No se puede reemplazar el catálogo porque existen pólizas registradas en la empresa.'
+    );
+    assertAccountingInvariant(
+      !eligibility.hasBankLines,
+      'CATALOG_REPLACE_BLOCKED',
+      'No se puede reemplazar el catálogo porque existen estados de cuenta bancarios registrados.'
+    );
+    assertNoLockedPeriodsOnSqlite(companyId);
+
+    db.prepare('DELETE FROM accounts WHERE company_id = ?').run(companyId);
+    const ins = db.prepare(`
+      INSERT INTO accounts (
+        id, company_id, code, name, parent_code, type, nature, level, is_affectable, sat_group_code, currency, initial_balance
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', ?)
+    `);
+
+    for (const item of deduped.values()) {
+      ins.run(
+        `${companyId}_${item.code}`,
+        companyId,
+        item.code,
+        item.name,
+        item.parentCode,
+        item.type,
+        item.nature,
+        item.level,
+        item.isAffectable ? 1 : 0,
+        item.satGroupCode,
+        item.initialBalance
+      );
+      importedCount += 1;
+    }
+  });
+
+  tx();
+  return { importedCount, updatedCount: 0 };
+}

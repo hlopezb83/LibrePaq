@@ -36,7 +36,11 @@ import {
 import { getCompanyById } from './companies.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 import { getPolizaById, insertMovementStmt, insertPolizaStmt, maxFolioQuery } from './polizas.repo';
-import { getThirdPartyByRfc } from './third-parties.repo';
+import {
+  getLocalSat69BSituacion,
+  resolveLocalThirdPartyForCfdi,
+  stripUndefinedAutoPolizaOverrides
+} from './cfdi-repo-helpers';
 
 /** Registra un Comprobante Extranjero o Gasto Sin CFDI sin UUID SAT falso y sincroniza proveedor DIOT 05. */
 export function insertForeignNoCfdiRecord(
@@ -44,6 +48,13 @@ export function insertForeignNoCfdiRecord(
   payload: ForeignNoCfdiPayload
 ): CfdiDocument {
   const norm = normalizeForeignNoCfdiRecord(payload, company);
+  const { year, month: period } = parseCalendarDate(
+    norm.fecha,
+    company.currentYear,
+    company.currentPeriod
+  );
+  assertPeriodOpen(company.id, year, period);
+
   const existing = db
     .query('SELECT id FROM cfdi_documents WHERE company_id = ? AND uuid = ?')
     .get(company.id, norm.uuid) as { id: string } | null;
@@ -146,17 +157,6 @@ export function batchUploadCfdiXmlStrings(
   return { uploaded, skippedDuplicates, rejectedForeign, rejectedErrors };
 }
 
-function getDb69BSituacion(rfc: string): string | null {
-  try {
-    const row = db
-      .query('SELECT situacion FROM sat_efos_69b WHERE rfc = ? LIMIT 1')
-      .get(rfc) as { situacion?: string } | null;
-    return row?.situacion ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export function batchGenerateAutoPolizasFromCfdiIds(
   cfdiIds: readonly string[],
   overrides?: AutoPolizaOverrides
@@ -166,6 +166,7 @@ export function batchGenerateAutoPolizasFromCfdiIds(
   created: number;
   skipped: number;
   failed: number;
+  failedCount: number;
   errors: Array<{ cfdiId: string; error: string }>;
 } {
   const createdPolizas: Poliza[] = [];
@@ -186,8 +187,13 @@ export function batchGenerateAutoPolizasFromCfdiIds(
           try {
             if (!overrides?.allowEfos69B) {
               const rfc = getCfdiCounterpartyRfc(cfdi);
-              const tp = getThirdPartyByRfc(cfdi.companyId, rfc);
-              const efos = checkCfdi69BBlock(cfdi, tp?.estatus69B, getDb69BSituacion(rfc));
+              const tp = resolveLocalThirdPartyForCfdi(cfdi.companyId, cfdi);
+              const overrideTp69B = (overrides?.thirdParty as { estatus69B?: string } | null | undefined)?.estatus69B;
+              const efos = checkCfdi69BBlock(
+                cfdi,
+                overrideTp69B ?? tp?.estatus69B,
+                getLocalSat69BSituacion(rfc)
+              );
               if (efos.isBlocked) throw new Error(efos.reason);
             }
             createdPolizas.push(generateAutoPolizaFromCfdiId(id, overrides));
@@ -198,10 +204,20 @@ export function batchGenerateAutoPolizasFromCfdiIds(
       });
       tx();
     }
-    return { createdPolizas, count: createdPolizas.length, created: createdPolizas.length, skipped, failed: errors.length, errors };
+    return {
+      createdPolizas,
+      count: createdPolizas.length,
+      created: createdPolizas.length,
+      skipped,
+      failed: errors.length,
+      failedCount: errors.length,
+      errors
+    };
   }
 
   const preparedByCompany = new Map<string, BatchPreparedCfdiPlan[]>();
+  const effectiveDedByCfdiId = new Map<string, number>();
+  const cleanOverrides = stripUndefinedAutoPolizaOverrides(overrides);
   for (const id of cfdiIds) {
     if (!id) continue;
     const cfdi = getCfdiById(id);
@@ -213,9 +229,11 @@ export function batchGenerateAutoPolizasFromCfdiIds(
       const company = getCompanyById(cfdi.companyId);
       assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
       const rfc = getCfdiCounterpartyRfc(cfdi);
-      const thirdParty = getThirdPartyByRfc(company.id, rfc);
+      const thirdParty = resolveLocalThirdPartyForCfdi(company.id, cfdi);
+      const effTp = overrides?.thirdParty ?? thirdParty;
       if (!overrides?.allowEfos69B) {
-        const efos = checkCfdi69BBlock(cfdi, thirdParty?.estatus69B, getDb69BSituacion(rfc));
+        const overrideTp69B = (effTp as { estatus69B?: string } | null | undefined)?.estatus69B;
+        const efos = checkCfdi69BBlock(cfdi, overrideTp69B ?? thirdParty?.estatus69B, getLocalSat69BSituacion(rfc));
         if (efos.isBlocked) throw new Error(efos.reason);
       }
       const accountingDate = getCfdiAccountingDate(cfdi);
@@ -232,8 +250,18 @@ export function batchGenerateAutoPolizasFromCfdiIds(
           derivedRelated = buildRelatedCfdiOverridesFromRows(relRows, cfdi.tipoComprobante, relUuids.length);
         }
       }
-      const plan = buildAutoPolizaPlan(cfdi, accounts, { ...derivedRelated, ...overrides, rules, thirdParty: overrides?.thirdParty ?? thirdParty });
+      const plan = buildAutoPolizaPlan(cfdi, accounts, { ...derivedRelated, ...cleanOverrides, rules, thirdParty: effTp });
       validateDoubleEntryMovements(plan.movements, new Map(accounts.map((a) => [a.id, a])));
+      if (cfdi.tipoComprobante === 'I' || cfdi.tipoComprobante === 'E') {
+        const isGastoSinCfdi = Boolean(cfdi.isForeignNoCfdi && cfdi.emisorRfc.trim().toUpperCase() === 'XAXX010101000');
+        effectiveDedByCfdiId.set(
+          cfdi.id,
+          clampDeductiblePct(
+            overrides?.deductiblePct ??
+              (isGastoSinCfdi ? cfdi.deductiblePct ?? 0 : derivedRelated.deductiblePct ?? plan.matchedRule?.deductiblePct ?? cfdi.deductiblePct)
+          )
+        );
+      }
       const list = preparedByCompany.get(company.id) ?? [];
       list.push({ cfdi, plan, accountingDate, year, period, counterpartyRfc: rfc });
       preparedByCompany.set(company.id, list);
@@ -256,10 +284,18 @@ export function batchGenerateAutoPolizasFromCfdiIds(
             insertMovementStmt.run(`${polizaId}_m${idx + 1}`, polizaId, m.accountId, m.accountCode, m.accountName, m.referencia, m.concepto, m.cargo, m.abono, m.cfdiUuid);
           });
           const cfdiPh = grp.cfdiIds.map(() => '?').join(',');
-          if (overrides?.deductiblePct !== undefined) {
-            db.prepare(`UPDATE cfdi_documents SET poliza_id = ?, deductible_pct = ? WHERE id IN (${cfdiPh})`).run(polizaId, clampDeductiblePct(overrides.deductiblePct), ...grp.cfdiIds);
-          } else {
-            db.prepare(`UPDATE cfdi_documents SET poliza_id = ? WHERE id IN (${cfdiPh})`).run(polizaId, ...grp.cfdiIds);
+          const claimRes = db
+            .prepare(`UPDATE cfdi_documents SET poliza_id = ? WHERE id IN (${cfdiPh}) AND poliza_id IS NULL`)
+            .run(polizaId, ...grp.cfdiIds);
+          assertAccountingInvariant(
+            claimRes.changes === grp.cfdiIds.length,
+            'CFDI_CONCURRENT_CLAIM',
+            'Uno o más CFDIs del lote ya fueron contabilizados concurrentemente.'
+          );
+          const dedStmt = db.prepare('UPDATE cfdi_documents SET deductible_pct = ? WHERE id = ? AND poliza_id = ?');
+          for (const cid of grp.cfdiIds) {
+            const pct = effectiveDedByCfdiId.get(cid);
+            if (pct !== undefined) dedStmt.run(pct, cid, polizaId);
           }
           const insLink = db.prepare('INSERT OR IGNORE INTO poliza_cfdis (id, company_id, poliza_id, cfdi_uuid) VALUES (?, ?, ?, ?)');
           for (const u of grp.cfdiUuids) {
@@ -276,5 +312,13 @@ export function batchGenerateAutoPolizasFromCfdiIds(
     }
   }
 
-  return { createdPolizas, count: createdPolizas.length, created: createdPolizas.length, skipped, failed: errors.length, errors };
+  return {
+    createdPolizas,
+    count: createdPolizas.length,
+    created: createdPolizas.length,
+    skipped,
+    failed: errors.length,
+    failedCount: errors.length,
+    errors
+  };
 }

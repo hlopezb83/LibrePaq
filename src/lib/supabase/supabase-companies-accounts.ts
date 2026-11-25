@@ -11,6 +11,11 @@ import {
   propagateOpenAccountNameToMovements,
   resolveActiveOrganizationId
 } from './supabase-accounts-helpers';
+import {
+  checkCatalogReplaceEligibilityInSupabase,
+  replaceCompanyCatalogInSupabase,
+  type ReplaceCatalogRowInput
+} from './supabase-catalog-replace';
 import { mapSupabaseCompany, mapSupabaseAccount } from './supabase-mappers';
 import { fetchAllRows } from './supabase-pagination';
 import { seedCompanyDefaultsInSupabase } from './supabase-company-seeder';
@@ -48,6 +53,7 @@ export const supabaseCompaniesAndAccounts = {
     name: string; rfc: string; regimenFiscal: string; codigoPostal: string;
     currentYear?: number; currentPeriod?: number;
     catalogPreset?: 'SAT_STANDARD' | 'RESICO_SIMPLIFIED' | 'CUSTOM';
+    replaceBaseCatalog?: boolean;
     initialBankName?: string; initialBankAccount?: string; initialBankBalance?: number;
     createOpeningEntry?: boolean; fielCerBase64?: string; fielKeyBase64?: string;
     fielPassword?: string; organizationId?: string | null;
@@ -78,7 +84,8 @@ export const supabaseCompaniesAndAccounts = {
 
     await seedCompanyDefaultsInSupabase(supabase, {
       companyId, cleanRfc, name: payload.name, currentYear, currentPeriod,
-      catalogPreset: payload.catalogPreset, initialBankName: payload.initialBankName,
+      catalogPreset: payload.catalogPreset, replaceBaseCatalog: payload.replaceBaseCatalog,
+      initialBankName: payload.initialBankName,
       initialBankAccount: payload.initialBankAccount, initialBankBalance: payload.initialBankBalance,
       createOpeningEntry: payload.createOpeningEntry, fielCerBase64: payload.fielCerBase64,
       fielKeyBase64: payload.fielKeyBase64, fielPassword: payload.fielPassword
@@ -316,5 +323,20 @@ export const supabaseCompaniesAndAccounts = {
     const { error } = await supabase.from('accounts').delete().eq('id', accountId);
     if (error) throw new Error(error.message);
     return { deleted: true, hasMovements: false };
+  },
+
+  async checkCatalogReplaceEligibility(
+    companyId: string
+  ): Promise<{ canReplace: boolean; hasPolizas: boolean; hasBankLines: boolean }> {
+    if (!supabase) return { canReplace: false, hasPolizas: false, hasBankLines: false };
+    return checkCatalogReplaceEligibilityInSupabase(supabase, companyId);
+  },
+
+  async replaceCompanyCatalog(
+    companyId: string,
+    rows: ReplaceCatalogRowInput[]
+  ): Promise<{ importedCount: number; updatedCount: number }> {
+    if (!supabase) throw new Error('Supabase no disponible');
+    return replaceCompanyCatalogInSupabase(supabase, companyId, rows);
   }
 };

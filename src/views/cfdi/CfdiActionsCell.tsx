@@ -43,6 +43,7 @@ function CfdiActionsCellBase({
 }: CfdiActionsCellProps) {
   const isConfirmingDelete = confirmDeleteCfdiId === row.id;
   const isCancelledSat = row.statusSat === 'CANCELADO';
+  const isNoCfdi = Boolean(row.isForeignNoCfdi) || /^(?:EXT|NOCFDI)-/i.test(row.uuid || '');
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
   const isContabilizarDisabled = isWriteBlocked || isCancelledSat || row.tipoComprobante === 'T';
 
@@ -97,11 +98,13 @@ function CfdiActionsCellBase({
         variant="secondary"
         size="sm"
         loading={isVerifyingThisRow}
-        disabled={isVerifySatPending || isReadOnlyClient}
+        disabled={isVerifySatPending || isReadOnlyClient || isNoCfdi}
         onClick={() => onVerifySat(row.id)}
         title={
           isReadOnlyClient
             ? 'Modo solo lectura: consulta SAT deshabilitada'
+            : isNoCfdi
+            ? 'Comprobante extranjero o sin CFDI: no aplica verificación SAT SOAP'
             : 'Consultar vigencia fiscal y Lista 69-B directamente en el SAT'
         }
         aria-label={`Verificar estatus SAT de ${row.serie}-${row.folio}`}

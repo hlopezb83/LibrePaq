@@ -1,3 +1,7 @@
+import {
+  inferAccountNatureFromCode,
+  inferAccountTypeFromCode
+} from '../../shared/catalogs/account-classification';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type { AccountNature, AccountType } from '../../shared/types';
 import type { CatalogoCsvSkippedRow, ParsedCatalogoCsvRow } from './catalogoCsvIo';
@@ -46,38 +50,11 @@ export function isValidMigrationAccountCode(code: string): boolean {
 
 /** Clasifica cuentas por prefijo numérico incluyendo 7xx (RIF) en INGRESOS/GASTOS, nunca ORDEN. */
 export function inferTypeFromCode(code: string, rawTypeHint?: string): AccountType {
-  const hint = (rawTypeHint || '').trim().toUpperCase();
-  if (hint && hint !== 'A' && hint !== 'D' && hint !== 'ACREEDORA' && hint !== 'DEUDORA') {
-    if (hint === 'ACTIVO' || hint.startsWith('ACT') || /^A[AD]$/.test(hint)) return 'ACTIVO';
-    if (hint === 'PASIVO' || hint.startsWith('P')) return 'PASIVO';
-    if (hint === 'COSTOS' || hint.startsWith('COSTO')) return 'COSTOS';
-    if (hint === 'CAPITAL' || hint.startsWith('C')) return 'CAPITAL';
-    if (hint === 'INGRESOS' || hint.startsWith('I')) return 'INGRESOS';
-    if (hint === 'GASTOS' || hint.startsWith('E') || hint.startsWith('G')) return 'GASTOS';
-    if (hint === 'ORDEN' || hint.startsWith('O')) return 'ORDEN';
-  }
-
-  const first = code.charAt(0);
-  if (first === '1') return 'ACTIVO';
-  if (first === '2') return 'PASIVO';
-  if (first === '3') return 'CAPITAL';
-  if (first === '4') return 'INGRESOS';
-  if (first === '5') return 'COSTOS';
-  if (first === '6') return 'GASTOS';
-  if (first === '7') {
-    const clean3 = code.replace(/[^0-9]/g, '').slice(0, 3);
-    return clean3 === '702' || clean3 === '704' ? 'INGRESOS' : 'GASTOS';
-  }
-  return 'ORDEN';
+  return inferAccountTypeFromCode(code, rawTypeHint);
 }
 
-export function inferNatureFromType(type: AccountType, rawNat?: string): AccountNature {
-  const n = (rawNat || '').trim().toUpperCase();
-  if (n === 'D' || n === 'DEUDORA' || n.endsWith('D')) return 'DEUDORA';
-  if (n === 'A' || n === 'ACREEDORA' || n.endsWith('A')) return 'ACREEDORA';
-  return type === 'PASIVO' || type === 'CAPITAL' || type === 'INGRESOS'
-    ? 'ACREEDORA'
-    : 'DEUDORA';
+export function inferNatureFromType(type: AccountType, rawNat?: string, code?: string): AccountNature {
+  return inferAccountNatureFromCode(type, rawNat, code);
 }
 
 const CONTPAQI_TYPE_KEY_MAP: Record<string, { type: AccountType; nature: AccountNature }> = {
@@ -103,6 +80,9 @@ export function resolveContpaqiTypeAndNature(
   const hint = (rawHint || '').trim().toUpperCase();
   const mapped = CONTPAQI_TYPE_KEY_MAP[hint];
   if (mapped) {
+    if (hint === 'H' && code.startsWith('4')) {
+      return { type: 'INGRESOS', nature: 'DEUDORA' };
+    }
     if (hint === 'H' && code.startsWith('5')) {
       return { type: 'COSTOS', nature: 'DEUDORA' };
     }
@@ -112,7 +92,7 @@ export function resolveContpaqiTypeAndNature(
     return mapped;
   }
   const type = inferTypeFromCode(code, hint);
-  const nature = inferNatureFromType(type, hint);
+  const nature = inferNatureFromType(type, hint, code);
   return { type, nature };
 }
 
@@ -205,6 +185,10 @@ function parseContpaqiSpaceLine(rawLine: string): {
   let rawTypeOrNat = '';
   let rawBal = '';
 
+  const hasContpaqiMetaTail =
+    tailTokens.some((t) => /^(?:19|20)\d{6}$/.test(t)) ||
+    (tailTokens.filter((t) => /^[01]$/.test(t)).length >= 2 && tailTokens.includes('11'));
+
   for (const tok of tailTokens) {
     if (/^\d{3}\.\d{2}(?:\.\d+)?$/.test(tok)) {
       rawSat = tok;
@@ -220,7 +204,14 @@ function parseContpaqiSpaceLine(rawLine: string): {
       rawParent = normalizeMigrationAccountCode(tok);
     } else if (/^-?\$?[\d,]+(?:\.\d+)?$/.test(tok)) {
       const cleaned = tok.replace(/[$,]/g, '');
-      if (tok.includes('.') || Number(cleaned) > 10 || !rawBal) {
+      const hasDecimalOrCurrency = tok.includes('.') || tok.includes('$') || tok.includes(',');
+      if (hasContpaqiMetaTail && !hasDecimalOrCurrency) {
+        continue;
+      }
+      if (!hasDecimalOrCurrency && cleaned === '11') {
+        continue;
+      }
+      if (hasDecimalOrCurrency || Number(cleaned) > 100 || !rawBal) {
         rawBal = tok;
       }
     }
@@ -254,7 +245,19 @@ export function parseContpaqiTxtCatalog(text: string): CatalogoMigrationParseRes
       const c4 = cols[4] ?? '';
       const c5 = cols[5] ?? '';
       const c6 = cols[6] ?? '';
-      if (/^\d{3}\.\d{2}/.test(c3)) {
+      const isOfficialContpaqiLayout =
+        cols.length >= 8 ||
+        (cols.length >= 6 &&
+          !/^\d{3}\.\d{2}/.test(c3) &&
+          !isValidMigrationAccountCode(normalizeMigrationAccountCode(c3)) &&
+          /^(?:[A-L]|A[AD]|P[AD]|C[AD]|I[AD]|E[AD]|G[AD]|O[AD])$/i.test(c5));
+
+      if (isOfficialContpaqiLayout) {
+        rawParent = normalizeMigrationAccountCode(c4);
+        rawTypeOrNat = c5;
+        rawSat = cols.slice(6).find((c) => /^\d{3}\.\d{2}(?:\.\d+)?$/.test(c)) ?? '';
+        rawBal = cols.slice(13).find((c) => /^-?\$?[\d,]+\.\d+$/.test(c)) ?? '';
+      } else if (/^\d{3}\.\d{2}/.test(c3)) {
         rawSat = c3;
         rawTypeOrNat = c4;
         rawBal = c5;

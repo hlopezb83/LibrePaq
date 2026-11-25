@@ -42,8 +42,25 @@ export async function querySatCfdiStatusSoap(params: {
   total: number;
   uuid: string;
   currentStatus?: 'VIGENTE' | 'CANCELADO';
+  isForeignNoCfdi?: boolean;
 }): Promise<SatCfdiStatusCheckResult> {
   const soapEnvelopeXml = buildSatConsultaCfdiSoapXml(params);
+
+  const isNoCfdi =
+    Boolean(params.isForeignNoCfdi) ||
+    /^(?:EXT|NOCFDI)-/i.test(String(params.uuid || '').trim());
+  if (isNoCfdi) {
+    return {
+      uuid: params.uuid,
+      codigoEstatus: 'N - Comprobante sin CFDI / extranjero no verificable ante el SAT.',
+      estadoSat: params.currentStatus || 'VIGENTE',
+      esCancelable: 'No aplica (sin CFDI)',
+      estatusCancelacion: 'No aplica',
+      validacionEfos: 'NO_VERIFICADO_TIMEOUT_SAT',
+      soapEnvelopeXml,
+      modoConsulta: 'OFFLINE_UNVERIFIED'
+    };
+  }
 
   try {
     const controller = new AbortController();

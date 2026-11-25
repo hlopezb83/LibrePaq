@@ -1,4 +1,4 @@
-import { db, mapCfdiRow, type CfdiDbRow } from '../connection';
+import { db } from '../connection';
 import {
   assertAccountingInvariant,
   buildAutoPolizaPlan,
@@ -15,35 +15,20 @@ import { parseCalendarDate } from '../../shared/date-utils';
 import { isCfdiBelongingToCompany } from '../../shared/xml-utils';
 import type { CfdiDocument, Company, Poliza } from '../../shared/types';
 export { batchGenerateAutoPolizasFromCfdiIds, batchUploadCfdiXmlStrings } from './cfdi-batch.repo';
+import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
 import { getCompanyById } from './companies.repo';
 import { getAccounts } from './accounts.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 import { getPolizaById, insertMovementStmt, insertPolizaStmt, maxFolioQuery } from './polizas.repo';
-import { getThirdPartyByRfc } from './third-parties.repo';
 import { listAccountingRulesRepo } from './accounting-rules.repo';
-
-type CfdiRowExtra = CfdiDbRow & {
-  validacion_efos?: string | null;
-  es_cancelable?: string | null;
-  estatus_cancelacion?: string | null;
-  deductible_pct?: number | null;
-  is_foreign_no_cfdi?: number | boolean | null;
-};
-
-function mapCfdiWithExtras(r: CfdiRowExtra): CfdiDocument {
-  const base = mapCfdiRow(r);
-  return {
-    ...base,
-    validacionEfos: r.validacion_efos ? String(r.validacion_efos) : null,
-    esCancelable: r.es_cancelable ? String(r.es_cancelable) : null,
-    estatusCancelacion: r.estatus_cancelacion ? String(r.estatus_cancelacion) : null,
-    deductiblePct:
-      r.deductible_pct !== undefined && r.deductible_pct !== null
-        ? Number(r.deductible_pct)
-        : undefined,
-    isForeignNoCfdi: Boolean(r.is_foreign_no_cfdi ?? false)
-  };
-}
+import {
+  deleteCfdiRecordHelper,
+  getLocalSat69BSituacion,
+  mapCfdiRowWithExtras,
+  resolveLocalThirdPartyForCfdi,
+  stripUndefinedAutoPolizaOverrides,
+  type CfdiRowExtra
+} from './cfdi-repo-helpers';
 
 export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolean }): CfdiDocument[] {
   const projection = opts?.includeXml
@@ -53,7 +38,8 @@ export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolea
        c.clave_prod_serv, c.moneda, c.tipo_cambio, c.subtotal, c.descuento, c.iva_trasladado,
        c.isr_retenido, c.iva_retenido, c.total, c.metodo_pago, c.forma_pago, c.uso_cfdi,
        c.uuid_relacionado, c.status_sat, c.validacion_efos, c.es_cancelable, c.estatus_cancelacion,
-       c.poliza_id, c.deductible_pct, c.is_foreign_no_cfdi, c.tax_breakdown, c.related_docs, '' as xml_raw`;
+       c.poliza_id, c.deductible_pct, c.is_foreign_no_cfdi, c.tax_breakdown, c.related_docs,
+       CASE WHEN c.tipo_comprobante = 'N' OR (c.tipo_comprobante = 'P' AND (c.fecha_pago IS NULL OR c.fecha_pago = '')) THEN c.xml_raw ELSE '' END as xml_raw`;
 
   const rows = db
     .query(`
@@ -65,7 +51,7 @@ export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolea
     `)
     .all(companyId) as CfdiRowExtra[];
 
-  return rows.map(mapCfdiWithExtras);
+  return rows.map(mapCfdiRowWithExtras);
 }
 
 export function getCfdiXml(cfdiId: string): string | null {
@@ -84,7 +70,7 @@ export function getCfdiById(cfdiId: string): CfdiDocument | null {
       WHERE c.id = ?
     `)
     .get(cfdiId) as CfdiRowExtra | null;
-  return row ? mapCfdiWithExtras(row) : null;
+  return row ? mapCfdiRowWithExtras(row) : null;
 }
 
 let _insertCfdiStmt: ReturnType<typeof db.prepare> | null = null;
@@ -172,23 +158,7 @@ export function deleteCfdiRecord(cfdiId: string): {
   hasPoliza: boolean;
   deleted: boolean;
 } {
-  const row = db
-    .query('SELECT id, company_id, fecha, poliza_id FROM cfdi_documents WHERE id = ?')
-    .get(cfdiId) as { id: string; company_id: string; fecha: string; poliza_id: string | null } | null;
-
-  if (!row) return { found: false, hasPoliza: false, deleted: false };
-  if (row.poliza_id) return { found: true, hasPoliza: true, deleted: false };
-
-  const now = new Date();
-  const { year, month: period } = parseCalendarDate(
-    row.fecha,
-    now.getFullYear(),
-    now.getMonth() + 1
-  );
-  assertPeriodOpen(row.company_id, year, period);
-
-  const res = db.prepare('DELETE FROM cfdi_documents WHERE id = ?').run(cfdiId);
-  return { found: true, hasPoliza: false, deleted: res.changes > 0 };
+  return deleteCfdiRecordHelper(cfdiId);
 }
 
 /**
@@ -226,10 +196,25 @@ export function generateAutoPolizaFromCfdiId(
   const accounts = getAccounts(company.id);
   const accById = new Map(accounts.map((a) => [a.id, a]));
 
-  // Fase 3: Consultar Padrón Fiscal por RFC y reglas contables aprendidas
-  const counterpartyRfc =
-    cfdi.direction === 'RECIBIDO' ? cfdi.emisorRfc : cfdi.receptorRfc;
-  const thirdParty = getThirdPartyByRfc(company.id, counterpartyRfc);
+  // Fase 3: Consultar Padrón Fiscal por RFC (con desambiguación para XEXX010101000), Art. 69-B y reglas
+  const counterpartyRfc = (
+    cfdi.direction === 'RECIBIDO' ? cfdi.emisorRfc : cfdi.receptorRfc
+  )
+    .trim()
+    .toUpperCase();
+  const thirdParty = resolveLocalThirdPartyForCfdi(company.id, cfdi);
+  const effectiveThirdParty = overrides?.thirdParty ?? thirdParty;
+  if (!overrides?.allowEfos69B) {
+    const overrideTp69B = (effectiveThirdParty as { estatus69B?: string } | null | undefined)?.estatus69B;
+    const efos = checkCfdi69BBlock(
+      cfdi,
+      overrideTp69B ?? thirdParty?.estatus69B,
+      getLocalSat69BSituacion(counterpartyRfc)
+    );
+    if (efos.isBlocked) {
+      throw new Error(efos.reason);
+    }
+  }
   const rules = overrides?.rules ?? listAccountingRulesRepo(company.id);
 
   let derivedRelated: Partial<AutoPolizaOverrides> = {};
@@ -258,11 +243,12 @@ export function generateAutoPolizaFromCfdiId(
     }
   }
 
+  const cleanOverrides = stripUndefinedAutoPolizaOverrides(overrides);
   const plan = buildAutoPolizaPlan(cfdi, accounts, {
     ...derivedRelated,
-    ...overrides,
+    ...cleanOverrides,
     rules,
-    thirdParty: overrides?.thirdParty ?? thirdParty
+    thirdParty: effectiveThirdParty
   });
   validateDoubleEntryMovements(plan.movements, accById);
 
@@ -308,17 +294,33 @@ export function generateAutoPolizaFromCfdiId(
       );
     }
 
+    const isGastoSinCfdi = Boolean(
+      cfdi.isForeignNoCfdi && cfdi.emisorRfc.trim().toUpperCase() === 'XAXX010101000'
+    );
     const persistedDed = clampDeductiblePct(
-      overrides?.deductiblePct ?? derivedRelated.deductiblePct ?? plan.matchedRule?.deductiblePct ?? cfdi.deductiblePct
+      overrides?.deductiblePct ??
+        (isGastoSinCfdi
+          ? cfdi.deductiblePct ?? 0
+          : derivedRelated.deductiblePct ?? plan.matchedRule?.deductiblePct ?? cfdi.deductiblePct)
     );
     if (cfdi.tipoComprobante !== 'P') {
-      db.prepare('UPDATE cfdi_documents SET poliza_id = ?, deductible_pct = ? WHERE id = ?').run(
-        polizaId,
-        persistedDed,
-        cfdi.id
+      const claimRes = db
+        .prepare('UPDATE cfdi_documents SET poliza_id = ?, deductible_pct = ? WHERE id = ? AND poliza_id IS NULL')
+        .run(polizaId, persistedDed, cfdi.id);
+      assertAccountingInvariant(
+        claimRes.changes === 1,
+        'CFDI_CONCURRENT_CLAIM',
+        'Este CFDI ya fue contabilizado concurrentemente por otra operación.'
       );
     } else {
-      db.prepare('UPDATE cfdi_documents SET poliza_id = ? WHERE id = ?').run(polizaId, cfdi.id);
+      const claimRes = db
+        .prepare('UPDATE cfdi_documents SET poliza_id = ? WHERE id = ? AND poliza_id IS NULL')
+        .run(polizaId, cfdi.id);
+      assertAccountingInvariant(
+        claimRes.changes === 1,
+        'CFDI_CONCURRENT_CLAIM',
+        'Este CFDI ya fue contabilizado concurrentemente por otra operación.'
+      );
     }
     db.prepare(
       'INSERT OR IGNORE INTO poliza_cfdis (id, company_id, poliza_id, cfdi_uuid) VALUES (?, ?, ?, ?)'

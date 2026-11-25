@@ -7,12 +7,18 @@ import {
   toCents,
   validateAccountHierarchy
 } from '../../shared/accounting-engine';
-import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type {
   Account,
   AccountNature,
   AccountType
 } from '../../shared/types';
+import {
+  batchImportAccountsCatalogHelper,
+  checkCatalogReplaceEligibilitySqlite,
+  replaceCompanyCatalogAtomic
+} from './accounts-catalog-replace';
+
+export { checkCatalogReplaceEligibilitySqlite, replaceCompanyCatalogAtomic };
 
 export function seedAccountsForCompany(companyId: string, scale = 1): Map<string, string> {
   return seedAccountsForCompanyOnDb(db, companyId, scale);
@@ -217,130 +223,5 @@ export function batchImportAccountsCatalog(
     initialBalance?: number;
   }>
 ): { importedCount: number; updatedCount: number } {
-  const bound = Math.min(rows.length, SAFETY_BOUNDS.MAX_CSV_ROWS);
-  let importedCount = 0;
-  let updatedCount = 0;
-
-  const upsertAcc = db.prepare(`
-    INSERT INTO accounts (
-      id, company_id, code, name, parent_code, type, nature, level, is_affectable, sat_group_code, currency, initial_balance
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', ?)
-    ON CONFLICT(company_id, code) DO UPDATE SET
-      name = excluded.name,
-      type = excluded.type,
-      nature = excluded.nature,
-      level = excluded.level,
-      sat_group_code = excluded.sat_group_code,
-      initial_balance = excluded.initial_balance
-  `);
-
-  const existingAccounts = getAccounts(companyId);
-  const existingByCode = new Map(existingAccounts.map((a) => [a.code, a]));
-  let checkedAllLocks = false;
-
-  const tx = db.transaction(() => {
-    for (let i = 0; i < bound; i += 1) {
-      const r = rows[i];
-      if (!r || !r.code || !r.name) continue;
-      const code = r.code.trim();
-      const firstDigit = code.charAt(0);
-      const inferredType: AccountType =
-        r.type ||
-        (firstDigit === '1'
-          ? 'ACTIVO'
-          : firstDigit === '2'
-            ? 'PASIVO'
-            : firstDigit === '3'
-              ? 'CAPITAL'
-              : firstDigit === '4'
-                ? 'INGRESOS'
-                : firstDigit === '5'
-                  ? 'COSTOS'
-                  : 'GASTOS');
-      const inferredNature: AccountNature =
-        r.nature ||
-        (inferredType === 'PASIVO' || inferredType === 'CAPITAL' || inferredType === 'INGRESOS'
-          ? 'ACREEDORA'
-          : 'DEUDORA');
-      const segments = code.split('-');
-      const inferredLevel =
-        segments.length <= 1
-          ? 1
-          : Math.max(
-              1,
-              Math.min(
-                SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL,
-                segments.filter((seg) => !/^0+$/.test(seg)).length
-              )
-            );
-      const level =
-        r.level !== undefined && Number.isInteger(r.level) && r.level >= 1 && r.level <= SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL
-          ? r.level
-          : inferredLevel;
-      const isAffectable = r.isAffectable !== undefined ? r.isAffectable : level >= 3;
-      const satGroupCode = r.satGroupCode || code.slice(0, 3);
-      const nextBalCents = toCents(r.initialBalance ?? 0);
-
-      const prev = existingByCode.get(code);
-      if (prev) {
-        const diffBal = toCents(prev.initialBalance) !== nextBalCents;
-        const diffNat = prev.nature !== inferredNature;
-        const diffType = prev.type !== inferredType;
-        if (diffNat || diffType) {
-          const movRow = db
-            .query('SELECT COUNT(*) as c FROM poliza_movements WHERE account_id = ?')
-            .get(prev.id) as { c: number } | null;
-          assertAccountingInvariant(
-            (movRow?.c ?? 0) === 0,
-            'ACCOUNT_HAS_MOVEMENTS',
-            `No se puede cambiar la naturaleza o rubro de la cuenta ${code} porque ya tiene movimientos contables registrados.`
-          );
-        }
-        if ((diffBal || diffNat || diffType) && !checkedAllLocks) {
-          assertNoLockedPeriodsSqlite(companyId);
-          checkedAllLocks = true;
-        }
-      } else if (nextBalCents !== 0 && !checkedAllLocks) {
-        assertNoLockedPeriodsSqlite(companyId);
-        checkedAllLocks = true;
-      }
-
-      upsertAcc.run(
-        `${companyId}_${code}`,
-        companyId,
-        code,
-        r.name.trim(),
-        r.parentCode ?? null,
-        inferredType,
-        inferredNature,
-        level,
-        isAffectable ? 1 : 0,
-        satGroupCode,
-        fromCents(nextBalCents)
-      );
-
-      if (prev) {
-        updatedCount += 1;
-      } else {
-        importedCount += 1;
-        existingByCode.set(code, {
-          id: `${companyId}_${code}`,
-          companyId,
-          code,
-          name: r.name.trim(),
-          parentCode: r.parentCode ?? null,
-          type: inferredType,
-          nature: inferredNature,
-          level,
-          isAffectable,
-          satGroupCode,
-          currency: 'MXN',
-          initialBalance: fromCents(nextBalCents)
-        });
-      }
-    }
-  });
-
-  tx();
-  return { importedCount, updatedCount };
+  return batchImportAccountsCatalogHelper(companyId, getAccounts(companyId), rows);
 }
