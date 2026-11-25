@@ -292,8 +292,9 @@ describe('Ronda 11 Suite 3 — Paridad CONTPAQi, Extranjeros Sin CFDI, Bancos, A
       precioVenta: 150_000
     });
     expect(bajaPlan.isBalanced).toBe(true);
-    expect(bajaPlan.totalCargo).toBe(240_000);
-    expect(bajaPlan.totalAbono).toBe(240_000);
+    // 150k venta + 24k IVA 16% + 60k dep. acum + 30k pérdida = 264k (240k activo + 24k IVA trasladado)
+    expect(bajaPlan.totalCargo).toBe(264_000);
+    expect(bajaPlan.totalAbono).toBe(264_000);
 
     // Nómina 4 rubros + INFONAVIT 5% sobre SalarioBaseCotApor * NumDiasPagados con tope 25 UMAs
     const uma2026 = getUmaDiaria(2026);

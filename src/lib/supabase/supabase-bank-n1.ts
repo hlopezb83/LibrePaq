@@ -181,13 +181,15 @@ export const supabaseBankN1 = {
         matched_amount: mov.amount
       }));
 
-      const { error: updErr } = await supabase
+      const { data: lockedRows, error: updErr } = await supabase
         .from('bank_statement_lines')
         .update({ matched_movement_id: rowsToInsert[0]?.movement_id ?? null })
         .eq('id', item.bankLineId)
         .eq('company_id', companyId)
-        .is('matched_movement_id', null);
+        .is('matched_movement_id', null)
+        .select('id');
       if (updErr) throw new Error(updErr.message);
+      if (!lockedRows || lockedRows.length === 0) continue;
 
       const { error: insErr } = await supabase
         .from('bank_statement_matches')

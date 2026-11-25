@@ -1,14 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ArchiveX, Loader2 } from 'lucide-react';
 import { Button, FormField, Input, ModalShell, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
-import { computeFixedAssetDisposalSummary } from '../../shared/engine/fixed-assets.engine';
+import { listCustomInpcEntries } from '../../lib/supabase/supabase-custom-inpc';
+import {
+  computeFixedAssetDisposalSummary,
+  type BajaIvaRatePct,
+  type CustomInpcLike
+} from '../../shared/engine/fixed-assets.engine';
+import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance, FixedAssetWithCalculation } from '../../shared/types';
 
 interface ActivosFijosBajaModalProps {
   asset: FixedAssetWithCalculation | null;
   defaultDate: string;
   accounts: readonly AccountWithBalance[];
+  customInpcEntries?: readonly CustomInpcLike[];
   isSubmitting: boolean;
   onClose: () => void;
   onConfirm: (payload: {
@@ -17,6 +25,7 @@ interface ActivosFijosBajaModalProps {
     precioVenta: number;
     generatePoliza: boolean;
     cuentaCobroCode: string;
+    ivaRatePct: BajaIvaRatePct;
   }) => void;
 }
 
@@ -24,6 +33,7 @@ export function ActivosFijosBajaModal({
   asset,
   defaultDate,
   accounts,
+  customInpcEntries: customInpcEntriesProp,
   isSubmitting,
   onClose,
   onConfirm
@@ -31,9 +41,17 @@ export function ActivosFijosBajaModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [fechaBaja, setFechaBaja] = useState(defaultDate);
   const [precioVenta, setPrecioVenta] = useState('0');
+  const [ivaRatePct, setIvaRatePct] = useState<BajaIvaRatePct>(16);
   const [generatePoliza, setGeneratePoliza] = useState(true);
   const cobroAccounts = accounts.filter((a) => a.isAffectable && (a.code.startsWith('102') || a.code.startsWith('107')));
   const [cuentaCobroCode, setCuentaCobroCode] = useState(cobroAccounts[0]?.code ?? '102-01-001');
+
+  const { data: fetchedCustomInpc = [] } = useQuery({
+    queryKey: ['custom-inpc', asset?.companyId],
+    queryFn: () => listCustomInpcEntries(asset!.companyId),
+    enabled: Boolean(asset?.companyId) && customInpcEntriesProp === undefined
+  });
+  const effectiveCustomInpc = customInpcEntriesProp ?? fetchedCustomInpc;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -43,6 +61,7 @@ export function ActivosFijosBajaModal({
     }
     setFechaBaja(defaultDate);
     setPrecioVenta('0');
+    setIvaRatePct(16);
     setGeneratePoliza(true);
     setCuentaCobroCode(cobroAccounts[0]?.code ?? '102-01-001');
     if (dialog && !dialog.open) dialog.showModal();
@@ -50,7 +69,11 @@ export function ActivosFijosBajaModal({
 
   if (!asset) return null;
   const parsedSale = Math.max(0, Number.parseFloat(precioVenta) || 0);
-  const disposal = computeFixedAssetDisposalSummary(asset, fechaBaja, parsedSale);
+  const saleCents = toCents(parsedSale);
+  const ivaCents = saleCents > 0 && ivaRatePct === 16 ? Math.round(saleCents * 0.16) : 0;
+  const ivaAmount = fromCents(ivaCents);
+  const totalCobro = fromCents(saleCents + ivaCents);
+  const disposal = computeFixedAssetDisposalSummary(asset, fechaBaja, parsedSale, undefined, effectiveCustomInpc);
 
   return (
     <ModalShell
@@ -83,16 +106,31 @@ export function ActivosFijosBajaModal({
         id="fa-baja-form"
         onSubmit={(e) => {
           e.preventDefault();
-          onConfirm({ assetId: asset.id, fechaBaja, precioVenta: parsedSale, generatePoliza, cuentaCobroCode });
+          onConfirm({ assetId: asset.id, fechaBaja, precioVenta: parsedSale, generatePoliza, cuentaCobroCode, ivaRatePct });
         }}
         className="space-y-4 text-xs"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <FormField label="Fecha de Baja / Enajenación" htmlFor="baja-fecha" required>
             <Input id="baja-fecha" size="sm" type="date" required value={fechaBaja} onChange={(e) => setFechaBaja(e.target.value)} className="font-mono" />
           </FormField>
           <FormField label="Precio de Venta s/IVA ($ MXN)" htmlFor="baja-precio">
             <Input id="baja-precio" size="sm" type="number" min="0" step="0.01" value={precioVenta} onChange={(e) => setPrecioVenta(e.target.value)} className="font-mono" />
+          </FormField>
+          <FormField label="IVA Enajenación" htmlFor="baja-iva-rate">
+            <Select
+              id="baja-iva-rate"
+              size="sm"
+              value={String(ivaRatePct)}
+              onChange={(e) => {
+                const v = e.target.value;
+                setIvaRatePct(v === 'EXENTO' ? 'EXENTO' : v === '0' ? 0 : 16);
+              }}
+            >
+              <option value="16">16% (Tasa General)</option>
+              <option value="0">0% (Tasa 0%)</option>
+              <option value="EXENTO">Exento</option>
+            </Select>
           </FormField>
         </div>
 
@@ -102,13 +140,19 @@ export function ActivosFijosBajaModal({
         </label>
 
         {generatePoliza && parsedSale > 0 && (
-          <FormField label="Cuenta de Cobro (Bancos / Deudores)" htmlFor="baja-cuenta-cobro">
-            <Select id="baja-cuenta-cobro" size="sm" value={cuentaCobroCode} onChange={(e) => setCuentaCobroCode(e.target.value)} className="font-mono">
-              {cobroAccounts.map((a) => (
-                <option key={a.id} value={a.code}>{a.code} — {a.name}</option>
-              ))}
-            </Select>
-          </FormField>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <FormField label="Cuenta de Cobro (Bancos / Deudores)" htmlFor="baja-cuenta-cobro">
+              <Select id="baja-cuenta-cobro" size="sm" value={cuentaCobroCode} onChange={(e) => setCuentaCobroCode(e.target.value)} className="font-mono">
+                {cobroAccounts.map((a) => (
+                  <option key={a.id} value={a.code}>{a.code} — {a.name}</option>
+                ))}
+              </Select>
+            </FormField>
+            <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-[11px] space-y-0.5">
+              <div className="flex justify-between"><span>IVA Trasladado (208-01-001):</span><span className="font-mono font-semibold">{formatCurrency(ivaAmount)}</span></div>
+              <div className="flex justify-between font-bold text-blue-950"><span>Total a Cobrar:</span><span className="font-mono">{formatCurrency(totalCobro)}</span></div>
+            </div>
+          </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">

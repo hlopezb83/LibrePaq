@@ -24,6 +24,7 @@ import {
   type UpdateFixedAssetPayload
 } from './supabase-fiscal-assets-dep';
 import type {
+  CustomInpcEntry,
   FixedAssetCategory,
   FixedAssetRecord,
   FixedAssetsResponse,
@@ -32,6 +33,7 @@ import type {
   ThirdPartyRecord,
   VehicleCapType
 } from '../../shared/types';
+import type { BajaIvaRatePct } from '../../shared/engine/fixed-assets.engine';
 import {
   fetchPeriodLockRecord,
   mapSupabaseFixedAsset,
@@ -58,7 +60,7 @@ export const supabaseFiscalAndAssets = {
     return data.map((t: Record<string, unknown>) => mapSupabaseThirdParty(t));
   },
 
-  async saveThirdParty(payload: Omit<ThirdPartyRecord, 'id' | 'updatedAt'>): Promise<ThirdPartyRecord> {
+  async saveThirdParty(payload: Omit<ThirdPartyRecord, 'id' | 'updatedAt'> & { id?: string | null }): Promise<ThirdPartyRecord> {
     if (!supabase) throw new Error('Supabase no disponible');
     return saveThirdPartyWithClient(supabase, payload);
   },
@@ -110,7 +112,20 @@ export const supabaseFiscalAndAssets = {
         .range(from, to)
     );
 
-    const periodPolizas = await supabasePolizas.getPolizas(companyId, effYear, effPeriod);
+    const [periodPolizas, customInpcRes] = await Promise.all([
+      supabasePolizas.getPolizas(companyId, effYear, effPeriod),
+      supabase
+        .from('custom_inpc_entries')
+        .select('company_id, year, month, inpc_value, source')
+        .eq('company_id', companyId)
+    ]);
+    const customInpcEntries: CustomInpcEntry[] = (customInpcRes.data ?? []).map((r: Record<string, unknown>) => ({
+      companyId: String(r.company_id),
+      year: Number(r.year),
+      month: Number(r.month),
+      inpcValue: Number(r.inpc_value),
+      source: r.source ? String(r.source) : 'MANUAL'
+    }));
     const alreadyDepreciatedThisPeriod = hasExistingDepreciationPoliza(periodPolizas);
     const depreciatedAssetCodes = alreadyDepreciatedThisPeriod
       ? extractDepreciatedAssetCodes(periodPolizas)
@@ -122,7 +137,7 @@ export const supabaseFiscalAndAssets = {
       alreadyDepreciatedThisPeriod,
       depreciatedAssetCodes
     };
-    const assets = rawAssets.map((a) => computeFixedAssetWithDepreciation(a, periodCtx));
+    const assets = rawAssets.map((a) => computeFixedAssetWithDepreciation(a, periodCtx, customInpcEntries));
 
     return {
       assets,
@@ -216,7 +231,7 @@ export const supabaseFiscalAndAssets = {
 
   async retireFixedAsset(
     assetId: string,
-    payload: { fechaBaja: string; precioVenta: number; generatePoliza?: boolean; cuentaCobroCode?: string }
+    payload: { fechaBaja: string; precioVenta: number; generatePoliza?: boolean; cuentaCobroCode?: string; ivaRatePct?: BajaIvaRatePct }
   ): Promise<{ assets: FixedAssetsResponse; poliza: Poliza | null }> {
     if (!supabase) throw new Error('Supabase no disponible');
     const { companyId, effYear, effPeriod, poliza } = await executeSupabaseFixedAssetBaja(assetId, payload);

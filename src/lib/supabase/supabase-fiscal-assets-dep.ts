@@ -5,9 +5,10 @@ import {
   buildFixedAssetDisposalPolizaPlan,
   computeAssetPostDepreciationUpdate,
   extractDepreciatedAssetCodes,
-  hasExistingDepreciationPoliza
+  hasExistingDepreciationPoliza,
+  type BajaIvaRatePct
 } from '../../shared/engine/fixed-assets.engine';
-import type { FixedAssetCategory, FixedAssetRecord, Poliza, VehicleCapType } from '../../shared/types';
+import type { CustomInpcEntry, FixedAssetCategory, FixedAssetRecord, Poliza, VehicleCapType } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
 import { fetchAllRows } from './supabase-pagination';
 import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
@@ -104,7 +105,7 @@ export async function executeSupabaseFixedAssetUpdate(
 
 export async function executeSupabaseFixedAssetBaja(
   assetId: string,
-  payload: { fechaBaja: string; precioVenta: number; generatePoliza?: boolean; cuentaCobroCode?: string }
+  payload: { fechaBaja: string; precioVenta: number; generatePoliza?: boolean; cuentaCobroCode?: string; ivaRatePct?: BajaIvaRatePct }
 ): Promise<{ companyId: string; effYear: number; effPeriod: number; poliza: Poliza | null }> {
   const sb = getRequiredSupabase();
   const { data: existing, error: fetchErr } = await sb.from('fixed_assets').select('*').eq('id', assetId).maybeSingle();
@@ -118,13 +119,28 @@ export async function executeSupabaseFixedAssetBaja(
 
   let createdPoliza: Poliza | null = null;
   if (payload.generatePoliza !== false) {
-    const accounts = await supabaseCompaniesAndAccounts.getAccounts(asset.companyId, bajaDate.year, bajaDate.month);
+    const [accounts, customInpcRes] = await Promise.all([
+      supabaseCompaniesAndAccounts.getAccounts(asset.companyId, bajaDate.year, bajaDate.month),
+      sb
+        .from('custom_inpc_entries')
+        .select('company_id, year, month, inpc_value, source')
+        .eq('company_id', asset.companyId)
+    ]);
+    const customInpcEntries: CustomInpcEntry[] = (customInpcRes.data ?? []).map((r: Record<string, unknown>) => ({
+      companyId: String(r.company_id),
+      year: Number(r.year),
+      month: Number(r.month),
+      inpcValue: Number(r.inpc_value),
+      source: r.source ? String(r.source) : 'MANUAL'
+    }));
     const plan = buildFixedAssetDisposalPolizaPlan({
       asset,
       accounts,
       fechaBaja: payload.fechaBaja,
       precioVenta: payload.precioVenta,
-      cuentaCobroCode: payload.cuentaCobroCode
+      cuentaCobroCode: payload.cuentaCobroCode,
+      customInpcEntries,
+      ivaRatePct: payload.ivaRatePct ?? 16
     });
     createdPoliza = await supabasePolizas.createPoliza({
       companyId: asset.companyId,
@@ -138,16 +154,29 @@ export async function executeSupabaseFixedAssetBaja(
     });
   }
 
-  const { error } = await sb
-    .from('fixed_assets')
-    .update({
-      estatus: 'BAJA',
-      fecha_baja: payload.fechaBaja,
-      precio_venta: Math.max(0, payload.precioVenta),
-      baja_poliza_id: createdPoliza?.id ?? null
-    })
-    .eq('id', assetId);
-  if (error) throw new Error(error.message);
+  try {
+    const { data: updatedRows, error } = await sb
+      .from('fixed_assets')
+      .update({
+        estatus: 'BAJA',
+        fecha_baja: payload.fechaBaja,
+        precio_venta: Math.max(0, payload.precioVenta),
+        baja_poliza_id: createdPoliza?.id ?? null
+      })
+      .eq('id', assetId)
+      .eq('company_id', asset.companyId)
+      .neq('estatus', 'BAJA')
+      .select('id');
+    if (error) throw new Error(error.message);
+    if (!updatedRows || updatedRows.length === 0) {
+      throw new Error('No se pudo actualizar el activo fijo a estatus BAJA (posible baja concurrente).');
+    }
+  } catch (err) {
+    if (createdPoliza) {
+      await supabasePolizas.deletePoliza(createdPoliza.id).catch(() => {});
+    }
+    throw err;
+  }
 
   logCompanyAuditEvent({
     companyId: asset.companyId,

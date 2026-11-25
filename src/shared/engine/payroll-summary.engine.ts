@@ -7,8 +7,6 @@ import type {
   SuaAndIsnMovement,
   SuaAndIsnProvisionResult
 } from '../types/payroll-summary.types';
-import { extractNominaOtrosPagos } from '../cfdi-xml';
-import { parseCalendarDate } from '../date-utils';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import {
   assertAccountingInvariant,
@@ -16,6 +14,12 @@ import {
   toCents,
   validateDoubleEntryMovements
 } from './invariants-and-math';
+import {
+  filterPeriodNominaCfdis,
+  isPayrollNetoPaymentPoliza,
+  parseNominaCfdiMetrics,
+  sumTrialAccs
+} from './payroll-summary-helpers';
 
 export const MEXICO_ISN_RATES: readonly IsnStateRate[] = [
   { code: 'AGS', name: 'Aguascalientes', ratePct: 2.5 }, { code: 'BCN', name: 'Baja California', ratePct: 4.25, notes: '1.80% + sobretasa' },
@@ -35,71 +39,6 @@ export const MEXICO_ISN_RATES: readonly IsnStateRate[] = [
   { code: 'TLA', name: 'Tlaxcala', ratePct: 3.0 }, { code: 'VER', name: 'Veracruz', ratePct: 3.0 },
   { code: 'YUC', name: 'Yucatán', ratePct: 3.0 }, { code: 'ZAC', name: 'Zacatecas', ratePct: 3.5 }
 ];
-
-function extractAttrNumber(xmlRaw: string, attrName: string): number | null {
-  if (!xmlRaw || !xmlRaw.includes(attrName)) return null;
-  const match = new RegExp(`${attrName}=["']([0-9]+(?:\\.[0-9]+)?)["']`, 'i').exec(xmlRaw);
-  if (!match?.[1]) return null;
-  const val = Number.parseFloat(match[1]);
-  return Number.isFinite(val) ? val : null;
-}
-
-function extractImssObreroFromXml(xmlRaw: string): number | null {
-  if (!xmlRaw || !xmlRaw.includes('TipoDeduccion')) return null;
-  const tagRe = /<(?:[a-z0-9_]+:)?Deduccion\b([^>]*)\/?>/gi;
-  let totalCents = 0;
-  let match: RegExpExecArray | null;
-  while ((match = tagRe.exec(xmlRaw)) !== null) {
-    const attrs = match[1] ?? '';
-    if (!/TipoDeduccion=["']001["']/i.test(attrs)) continue;
-    const impMatch = /Importe=["']([0-9]+(?:\.[0-9]+)?)["']/i.exec(attrs);
-    if (impMatch?.[1]) {
-      totalCents += toCents(Number.parseFloat(impMatch[1]));
-    }
-  }
-  return fromCents(totalCents);
-}
-
-function extractSubsidioEmpleo(xmlRaw: string): number {
-  if (!xmlRaw) return 0;
-  if (/<(?:[a-z0-9_]+:)?Otros?Pagos?\b/i.test(xmlRaw)) {
-    const otroPagoRe = /<(?:[a-z0-9_]+:)?OtroPago\b([^>]*)\/?>/gi;
-    let totalCents = 0;
-    let match: RegExpExecArray | null;
-    while ((match = otroPagoRe.exec(xmlRaw)) !== null) {
-      const attrs = match[1] ?? '';
-      if (!/TipoOtroPago=["']002["']/i.test(attrs)) continue;
-      const impMatch = /Importe=["']([0-9]+(?:\.[0-9]+)?)["']/i.exec(attrs);
-      if (impMatch?.[1]) totalCents += toCents(Number.parseFloat(impMatch[1]));
-    }
-    return fromCents(totalCents);
-  }
-  const otrosPagos = extractNominaOtrosPagos(xmlRaw);
-  return otrosPagos > 0 ? otrosPagos : 0;
-}
-
-function filterPeriodNominaCfdis(cfdis: readonly CfdiDocument[], ejercicio: number, periodo: number): CfdiDocument[] {
-  return cfdis.filter((c) => {
-    const effectiveDate = c.fechaPago || c.fecha;
-    if (c.statusSat !== 'VIGENTE' || c.tipoComprobante !== 'N' || c.direction !== 'EMITIDO' || !effectiveDate) return false;
-    const { year, month } = parseCalendarDate(effectiveDate, 0, 0);
-    return year === ejercicio && month === periodo;
-  });
-}
-
-function parseNominaCfdiMetrics(cfdi: CfdiDocument) {
-  const rate = cfdi.moneda && cfdi.moneda.toUpperCase() !== 'MXN' && cfdi.tipoCambio > 0 ? cfdi.tipoCambio : 1;
-  const subsidio = extractSubsidioEmpleo(cfdi.xmlRaw);
-  const xmlPercepciones = extractAttrNumber(cfdi.xmlRaw, 'TotalPercepciones');
-  const percepciones = xmlPercepciones !== null ? xmlPercepciones : Math.max(0, fromCents(toCents(cfdi.subtotal) - toCents(subsidio)));
-  const gravado = extractAttrNumber(cfdi.xmlRaw, 'TotalGravado') ?? percepciones;
-  const exento = extractAttrNumber(cfdi.xmlRaw, 'TotalExento') ?? Math.max(0, fromCents(toCents(percepciones) - toCents(gravado)));
-  const isrRet = cfdi.isrRetenido > 0 ? cfdi.isrRetenido : (extractAttrNumber(cfdi.xmlRaw, 'TotalImpuestosRetenidos') ?? 0);
-  const imssObrero = extractImssObreroFromXml(cfdi.xmlRaw) ?? 0;
-  const numDiasPagados = extractAttrNumber(cfdi.xmlRaw, 'NumDiasPagados') ?? 0;
-  const sbc = extractAttrNumber(cfdi.xmlRaw, 'SalarioBaseCotApor') ?? 0;
-  return { rate, subsidio, percepciones, gravado, exento, isrRet, imssObrero, numDiasPagados, sbc };
-}
 
 export function computePayrollPeriodSummary(params: {
   cfdis: readonly CfdiDocument[];
@@ -153,7 +92,7 @@ function resolvePayrollAccount(
   preferredCodes: readonly string[],
   nameHints: readonly string[],
   targetType: Account['type'],
-  fallbackRole: 'SUELDOS_Y_SALARIOS' | 'OTRAS_CUENTAS_POR_PAGAR'
+  fallbackRole: 'SUELDOS_Y_SALARIOS' | 'OTRAS_CUENTAS_POR_PAGAR' | 'CUOTAS_PATRONALES_SUA_POR_PAGAR'
 ): Account {
   const affectable = accounts.filter((a) => a.isAffectable);
   for (const code of preferredCodes) {
@@ -183,7 +122,7 @@ export function computeSuaAndIsnProvision(inputs: SuaAndIsnInputs, accounts: rea
 
   const accGastoSua = resolvePayrollAccount(accounts, ['601-01-007', '601-01-008', '601-02-001', '601-26-001'], ['cuota', 'imss', 'infonavit', 'sar', 'rcv'], 'GASTOS', 'SUELDOS_Y_SALARIOS');
   const accGastoIsn = resolvePayrollAccount(accounts, ['601-01-011', '601-02-002', '601-58-001'], ['nomina', 'nómina', 'sobre nomina', 'sobre nómina', 'isn', 'estatal'], 'GASTOS', 'SUELDOS_Y_SALARIOS');
-  const accPasivoSua = resolvePayrollAccount(accounts, ['211-01-002', '211-01-001', '211-02-001'], ['imss', 'infonavit', 'cuotas'], 'PASIVO', 'OTRAS_CUENTAS_POR_PAGAR');
+  const accPasivoSua = resolvePayrollAccount(accounts, ['211-01-002', '211-02-001'], ['patronal', 'sua'], 'PASIVO', 'CUOTAS_PATRONALES_SUA_POR_PAGAR');
   const accPasivoIsn = resolvePayrollAccount(accounts, ['213-01-004', '213-01-003', '213-02-001', '211-01-003'], ['isn', 'impuesto sobre nómina', 'impuesto sobre nomina', 'impuestos estatales'], 'PASIVO', 'OTRAS_CUENTAS_POR_PAGAR');
 
   const ref = inputs.referencia?.trim() || `SUA-ISN-${inputs.ejercicio}-${String(inputs.periodo).padStart(2, '0')}`;
@@ -233,22 +172,13 @@ export interface PayrollExtendedAmarre {
   summary: PayrollPeriodSummary;
   rubros: PayrollAmarreRubro[];
   exentosStats: { totalGravado: number; totalExento: number; deducible53Pct: number; deducible47Pct: number; noDeducible47Pct: number; noDeducible53Pct: number };
-  infonavitEstimate: { umaDiaria: number; baseSbcCapped: number; infonavit5Pct: number; usedXmlSbc: boolean; receiptsWithSbc: number };
+  infonavitEstimate: { umaDiaria: number; baseSbcCapped: number; infonavit5Pct: number; usedXmlSbc: boolean; receiptsWithSbc: number; totalReceipts: number; warning: string | null };
   receipts: PayrollReceiptDetail[];
 }
 
-export function getUmaDiaria(ejercicio: number): number {
-  return ejercicio >= 2026 ? 117.31 : ejercicio === 2025 ? 113.14 : 108.57;
-}
-
-function sumTrialAccs(accs: readonly AccountWithBalance[], side: 'cargo' | 'abono'): number {
-  let cents = 0;
-  for (const a of accs) {
-    const primary = toCents(side === 'cargo' ? a.periodCharges : a.periodCredits);
-    const other = toCents(side === 'cargo' ? a.periodCredits : a.periodCharges);
-    cents += primary > 0 || other > 0 ? primary : Math.max(0, toCents(a.finalBalance));
-  }
-  return cents;
+export function getUmaDiaria(ejercicio: number, periodo?: number): number {
+  const umaYear = periodo === 1 ? ejercicio - 1 : ejercicio;
+  return umaYear >= 2026 ? 117.31 : umaYear === 2025 ? 113.14 : 108.57;
 }
 
 export function computePayrollExtendedAmarre(params: {
@@ -257,7 +187,9 @@ export function computePayrollExtendedAmarre(params: {
   const { cfdis, trialBalance, polizas = [], ejercicio, periodo } = params;
   const summary = computePayrollPeriodSummary({ cfdis, trialBalance, ejercicio, periodo });
   const nominaCfdis = filterPeriodNominaCfdis(cfdis, ejercicio, periodo);
-  const umaDiaria = getUmaDiaria(ejercicio);
+  const umaDiaria = getUmaDiaria(ejercicio, periodo);
+  const maxDaysInMonth = periodo >= 1 && periodo <= 12 ? new Date(ejercicio, periodo, 0).getDate() : 30;
+  const usedDaysByEmp = new Map<string, number>();
   let gravadoCents = 0, exentoCents = 0, sbcBaseCents = 0, receiptsWithSbc = 0;
   const nominaUuids = new Set<string>();
   const receipts: PayrollReceiptDetail[] = [];
@@ -265,9 +197,15 @@ export function computePayrollExtendedAmarre(params: {
   for (const cfdi of nominaCfdis) {
     nominaUuids.add(cfdi.uuid.toUpperCase());
     const m = parseNominaCfdiMetrics(cfdi);
-    if (m.sbc > 0 && m.numDiasPagados > 0) {
+    if (m.tipoNomina !== 'E' && m.sbc > 0 && m.numDiasPagados > 0) {
+      const empKey = (cfdi.receptorRfc || cfdi.id).trim().toUpperCase();
+      const prevDays = usedDaysByEmp.get(empKey) ?? 0;
+      const effectiveDays = Math.min(m.numDiasPagados, Math.max(0, maxDaysInMonth - prevDays));
+      usedDaysByEmp.set(empKey, prevDays + effectiveDays);
       receiptsWithSbc += 1;
-      sbcBaseCents += Math.round(toCents(Math.min(m.sbc, 25 * umaDiaria) * m.numDiasPagados) * m.rate);
+      if (effectiveDays > 0) {
+        sbcBaseCents += Math.round(toCents(Math.min(m.sbc, 25 * umaDiaria) * effectiveDays) * m.rate);
+      }
     }
     gravadoCents += Math.round(toCents(m.gravado) * m.rate);
     exentoCents += Math.round(toCents(m.exento) * m.rate);
@@ -287,14 +225,13 @@ export function computePayrollExtendedAmarre(params: {
   }
 
   const sueldosAccs = trialBalance.filter((a) => a.isAffectable && (a.code === '601-01-001' || (a.code.startsWith('601-') && /sueldo|salario|aguinaldo|vacacion|prima|bono|prevision|nomina/i.test(a.name))));
-  const imssAccs = trialBalance.filter((a) => a.isAffectable && a.code.startsWith('211-01') && !/patronal|sua/i.test(a.name));
+  const imssAccs = trialBalance.filter((a) => a.isAffectable && a.code.startsWith('211-01') && a.code !== '211-01-002' && !/patronal|sua|\bisn\b|sobre n[oó]mina/i.test(a.name));
   const sueldosLibrosCents = sumTrialAccs(sueldosAccs, 'cargo');
   const imssLibrosCents = sumTrialAccs(imssAccs, 'abono');
 
   let bancosNetoCents = 0;
   for (const p of polizas) {
-    const isPayrollPoliza = (p.cfdiUuid && nominaUuids.has(p.cfdiUuid.toUpperCase())) || (p.cfdiUuids ?? []).some((u) => nominaUuids.has(u.toUpperCase())) || /n[oó]mina|sueldo|salario/i.test(p.concepto);
-    if (!isPayrollPoliza) continue;
+    if (!isPayrollNetoPaymentPoliza(p, nominaUuids)) continue;
     for (const mov of p.movements) {
       if (mov.accountCode.startsWith('102-') || mov.accountCode.startsWith('101-')) bancosNetoCents += toCents(mov.abono);
     }
@@ -311,6 +248,10 @@ export function computePayrollExtendedAmarre(params: {
   ];
 
   const ded53Cents = Math.round(exentoCents * 0.53), ded47Cents = Math.round(exentoCents * 0.47);
+  const sbcWarning =
+    nominaCfdis.length > 0 && receiptsWithSbc < nominaCfdis.length
+      ? `Solo ${receiptsWithSbc} de ${nominaCfdis.length} recibos incluyen SBC ordinario (TipoNomina="O"); verifica el cálculo INFONAVIT.`
+      : null;
   return {
     summary, rubros,
     exentosStats: {
@@ -318,7 +259,7 @@ export function computePayrollExtendedAmarre(params: {
       deducible53Pct: fromCents(ded53Cents), deducible47Pct: fromCents(ded47Cents),
       noDeducible47Pct: fromCents(exentoCents - ded53Cents), noDeducible53Pct: fromCents(exentoCents - ded47Cents)
     },
-    infonavitEstimate: { umaDiaria, baseSbcCapped: fromCents(sbcBaseCents), infonavit5Pct: fromCents(Math.round(sbcBaseCents * 0.05)), usedXmlSbc: receiptsWithSbc > 0, receiptsWithSbc },
+    infonavitEstimate: { umaDiaria, baseSbcCapped: fromCents(sbcBaseCents), infonavit5Pct: fromCents(Math.round(sbcBaseCents * 0.05)), usedXmlSbc: receiptsWithSbc > 0, receiptsWithSbc, totalReceipts: nominaCfdis.length, warning: sbcWarning },
     receipts
   };
 }

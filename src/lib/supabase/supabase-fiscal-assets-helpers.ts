@@ -67,25 +67,45 @@ export function mapSupabaseFixedAsset(f: Record<string, unknown>): FixedAssetRec
 
 export async function saveThirdPartyWithClient(
   client: SupabaseClient,
-  payload: Omit<ThirdPartyWithBackupAliases, 'id' | 'updatedAt'>
+  payload: Omit<ThirdPartyWithBackupAliases, 'id' | 'updatedAt'> & { id?: string | null }
 ): Promise<ThirdPartyWithBackupAliases> {
   const cleanRfc = payload.rfc.trim().toUpperCase();
   const cleanNombre = payload.nombre.trim();
   const cleanIdFiscal = payload.idFiscal?.trim() || null;
   const isForeign = payload.tipoTerceroDiot === '05';
 
-  let lookup = client
-    .from('third_parties')
-    .select('id')
-    .eq('company_id', payload.companyId)
-    .eq('rfc', cleanRfc);
-  lookup = isForeign
-    ? lookup.eq('tipo_tercero_diot', '05').eq('nombre', cleanNombre)
-    : lookup.neq('tipo_tercero_diot', '05');
-  const { data: existingRows, error: lookupErr } = await lookup.limit(1);
-  if (lookupErr) throw new Error(lookupErr.message);
+  let existingId: string | undefined;
+  const requestedId = payload.id?.trim();
+  if (requestedId) {
+    const { data: byIdRows, error: byIdErr } = await client
+      .from('third_parties')
+      .select('id')
+      .eq('company_id', payload.companyId)
+      .eq('id', requestedId)
+      .limit(1);
+    if (byIdErr) throw new Error(byIdErr.message);
+    existingId = (byIdRows?.[0] as { id?: string } | undefined)?.id;
+  }
 
-  const existingId = (existingRows?.[0] as { id?: string } | undefined)?.id;
+  if (!existingId) {
+    let lookup = client
+      .from('third_parties')
+      .select('id')
+      .eq('company_id', payload.companyId)
+      .eq('rfc', cleanRfc);
+    if (isForeign) {
+      lookup = lookup.eq('tipo_tercero_diot', '05').eq('nombre', cleanNombre);
+      lookup = cleanIdFiscal
+        ? lookup.eq('id_fiscal', cleanIdFiscal)
+        : lookup.or('id_fiscal.is.null,id_fiscal.eq.');
+    } else {
+      lookup = lookup.neq('tipo_tercero_diot', '05');
+    }
+    const { data: existingRows, error: lookupErr } = await lookup.limit(1);
+    if (lookupErr) throw new Error(lookupErr.message);
+    existingId = (existingRows?.[0] as { id?: string } | undefined)?.id;
+  }
+
   const id = existingId
     ? String(existingId)
     : isForeign

@@ -3,6 +3,7 @@ import { AlertCircle, RefreshCw, ShieldAlert, Users } from 'lucide-react';
 import { Button, ClearFiltersButton, EmptyState, SearchInput } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { checkRfcsAgainstCloud69B } from '../../lib/supabase/supabase-cxc-sat';
+import { isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
 import type { AccountWithBalance } from '../../shared/types';
 import { Importar69BModal } from './Importar69BModal';
 import { PadronProveedoresForm } from './PadronProveedoresForm';
@@ -78,7 +79,7 @@ export function PadronProveedoresTab({
 
   const checkedCloudKeyRef = useRef<string>('');
   useEffect(() => {
-    if (!companyId || thirdParties.length === 0) return;
+    if (isReadOnly || isReadOnlyWriteBlocked() || !companyId || thirdParties.length === 0) return;
     const rfcs = thirdParties.map((tp) => tp.rfc).filter((r) => r.length >= 12);
     const key = `${companyId}::${rfcs.join(',')}`;
     if (rfcs.length === 0 || checkedCloudKeyRef.current === key) return;
@@ -88,7 +89,7 @@ export function PadronProveedoresTab({
         if (res.matches.length > 0) void refetchTp();
       })
       .catch(() => undefined);
-  }, [companyId, thirdParties, refetchTp]);
+  }, [isReadOnly, companyId, thirdParties, refetchTp]);
 
   useEffect(() => {
     if (!initialRfcToClassify) return;

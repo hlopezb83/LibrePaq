@@ -7,11 +7,19 @@ import type {
 import { getTodayLocalIso, parseCalendarDate } from '../date-utils';
 import { fromCents, sumCents, toCents } from './invariants-and-math';
 import {
+  allocateCreditNoteEntries,
   diffCalendarDays,
   resolveCurrencyRate,
   resolveDrPaymentInfo,
   type ParcialidadEntry
 } from './cxc-cxp-helpers';
+
+export interface CxcCxpDocumentRowWithFx extends CxcCxpDocumentRow {
+  diferenciaCambiariaMxn?: number;
+  diferenciaCambiariaRealizadaMxn?: number;
+  diferenciaCambiariaNoRealizadaMxn?: number;
+  saldoOriginalRestante?: number;
+}
 
 function classifyBucket(daysPast: number): CxcCxpAgingBucket {
   if (daysPast <= 30) return '0_30';
@@ -48,6 +56,7 @@ export function computeCxcCxpAging(params: {
   }
 
   const parcialidadesByUuid = new Map<string, ParcialidadEntry[]>();
+  const appliedMxnCentsByUuid = new Map<string, number>();
   const pushParcialidad = (targetUuid: string, entry: ParcialidadEntry) => {
     const list = parcialidadesByUuid.get(targetUuid);
     if (list) list.push(entry);
@@ -55,76 +64,55 @@ export function computeCxcCxpAging(params: {
   };
 
   for (const doc of companyCfdis) {
-    if (doc.tipoComprobante === 'P') {
-      if (doc.relatedDocs && doc.relatedDocs.length > 0) {
-        const singleDoc = doc.relatedDocs.length === 1;
-        for (const dr of doc.relatedDocs) {
-          const drFechaPago = parseCalendarDate(dr.fechaPago ?? doc.fechaPago ?? doc.fecha).isoDate;
-          if (drFechaPago > asOfDate) continue;
-          const targetUuid = (dr.idDocumento || '').trim().toUpperCase();
-          if (!targetUuid) continue;
-          const targetDoc = ppdByUuid.get(targetUuid);
-          const info = resolveDrPaymentInfo(doc, dr, targetDoc, singleDoc);
-          const isValidZero =
-            dr.impSaldoInsoluto === 0 && (dr.impSaldoAnt <= 0 || dr.impPagado >= dr.impSaldoAnt - 0.01);
-          pushParcialidad(targetUuid, {
-            paymentUuid: doc.uuid,
-            fechaPago: drFechaPago,
-            numParcialidad: dr.numParcialidad || 1,
-            impPagadoMxn: fromCents(toCents(info.paidMxn)),
-            impPagadoOrig: info.paidOrig !== undefined ? fromCents(toCents(info.paidOrig)) : undefined,
-            impSaldoInsolutoDr: dr.impSaldoInsoluto,
-            drIsValidZero: isValidZero,
-            drCurrency: info.drCurrency,
-            paymentTc: info.effectiveTc,
-            paymentCurrency: info.paymentCurrency
-          });
-        }
-      } else if (doc.uuidRelacionado) {
-        const fechaPago = parseCalendarDate(doc.fechaPago || doc.fecha).isoDate;
-        if (fechaPago > asOfDate) continue;
-        const targetUuid = doc.uuidRelacionado.trim().toUpperCase();
+    if (doc.tipoComprobante !== 'P') continue;
+    if (doc.relatedDocs && doc.relatedDocs.length > 0) {
+      const singleDoc = doc.relatedDocs.length === 1;
+      for (const dr of doc.relatedDocs) {
+        const drFechaPago = parseCalendarDate(dr.fechaPago ?? doc.fechaPago ?? doc.fecha).isoDate;
+        if (drFechaPago > asOfDate) continue;
+        const targetUuid = (dr.idDocumento || '').trim().toUpperCase();
+        if (!targetUuid) continue;
         const targetDoc = ppdByUuid.get(targetUuid);
-        const docCur = (doc.moneda || 'MXN').toUpperCase();
-        const docRate = resolveCurrencyRate(doc);
-        const paidMxn = doc.total * docRate;
-        const invCur = (targetDoc?.moneda || 'MXN').toUpperCase();
-        const paidOrig =
-          invCur !== 'MXN'
-            ? docCur === invCur
-              ? doc.total
-              : paidMxn / (targetDoc ? resolveCurrencyRate(targetDoc) : 1)
-            : undefined;
+        const info = resolveDrPaymentInfo(doc, dr, targetDoc, singleDoc);
+        const paidMxnCents = toCents(info.paidMxn);
+        appliedMxnCentsByUuid.set(targetUuid, (appliedMxnCentsByUuid.get(targetUuid) ?? 0) + paidMxnCents);
+        const isValidZero =
+          dr.impSaldoInsoluto === 0 && (dr.impSaldoAnt <= 0 || dr.impPagado >= dr.impSaldoAnt - 0.01);
         pushParcialidad(targetUuid, {
           paymentUuid: doc.uuid,
-          fechaPago,
-          numParcialidad: 1,
-          impPagadoMxn: fromCents(toCents(paidMxn)),
-          impPagadoOrig: paidOrig !== undefined ? fromCents(toCents(paidOrig)) : undefined,
-          paymentTc: docRate,
-          paymentCurrency: docCur
+          fechaPago: drFechaPago,
+          numParcialidad: dr.numParcialidad || 1,
+          impPagadoMxn: fromCents(paidMxnCents),
+          impPagadoOrig: info.paidOrig !== undefined ? fromCents(toCents(info.paidOrig)) : undefined,
+          impSaldoInsolutoDr: dr.impSaldoInsoluto,
+          drIsValidZero: isValidZero,
+          drCurrency: info.drCurrency,
+          paymentTc: info.effectiveTc,
+          paymentCurrency: info.paymentCurrency
         });
       }
-    } else if (doc.tipoComprobante === 'E' && doc.uuidRelacionado) {
+    } else if (doc.uuidRelacionado) {
       const fechaPago = parseCalendarDate(doc.fechaPago || doc.fecha).isoDate;
       if (fechaPago > asOfDate) continue;
       const targetUuid = doc.uuidRelacionado.trim().toUpperCase();
       const targetDoc = ppdByUuid.get(targetUuid);
       const docCur = (doc.moneda || 'MXN').toUpperCase();
       const docRate = resolveCurrencyRate(doc);
-      const creditMxn = doc.total * docRate;
+      const paidMxn = doc.total * docRate;
+      const paidMxnCents = toCents(paidMxn);
+      appliedMxnCentsByUuid.set(targetUuid, (appliedMxnCentsByUuid.get(targetUuid) ?? 0) + paidMxnCents);
       const invCur = (targetDoc?.moneda || 'MXN').toUpperCase();
       const paidOrig =
         invCur !== 'MXN'
           ? docCur === invCur
             ? doc.total
-            : creditMxn / (targetDoc ? resolveCurrencyRate(targetDoc) : 1)
+            : paidMxn / (targetDoc ? resolveCurrencyRate(targetDoc) : 1)
           : undefined;
       pushParcialidad(targetUuid, {
         paymentUuid: doc.uuid,
         fechaPago,
-        numParcialidad: 0,
-        impPagadoMxn: fromCents(toCents(creditMxn)),
+        numParcialidad: 1,
+        impPagadoMxn: fromCents(paidMxnCents),
         impPagadoOrig: paidOrig !== undefined ? fromCents(toCents(paidOrig)) : undefined,
         paymentTc: docRate,
         paymentCurrency: docCur
@@ -132,10 +120,17 @@ export function computeCxcCxpAging(params: {
     }
   }
 
+  for (const doc of companyCfdis) {
+    if (doc.tipoComprobante !== 'E') continue;
+    const fechaPago = parseCalendarDate(doc.fechaPago || doc.fecha).isoDate;
+    if (fechaPago > asOfDate) continue;
+    allocateCreditNoteEntries(doc, fechaPago, ppdByUuid, appliedMxnCentsByUuid, pushParcialidad);
+  }
+
   const cxcBucketsCents = emptyBuckets();
   const cxpBucketsCents = emptyBuckets();
-  const cxcItems: CxcCxpDocumentRow[] = [];
-  const cxpItems: CxcCxpDocumentRow[] = [];
+  const cxcItems: CxcCxpDocumentRowWithFx[] = [];
+  const cxpItems: CxcCxpDocumentRowWithFx[] = [];
 
   for (const inv of ppdInvoices) {
     const uuidUpper = (inv.uuid || '').trim().toUpperCase();
@@ -149,20 +144,20 @@ export function computeCxcCxpAging(params: {
     const totalPagadoCents = sumCents(entries.map((e) => e.impPagadoMxn));
 
     let saldoInsolutoCents: number;
+    let fxDiffCents = 0;
+    let fxRealizedCents = 0;
+    let fxUnrealizedCents = 0;
+    let remainingOrigCents: number | undefined;
+
     if (invCurrency !== 'MXN') {
       const invOrigCents = toCents(inv.total);
       const paidOrigCents = sumCents(entries.map((e) => e.impPagadoOrig ?? 0));
-      let remainingOrigCents = Math.max(0, invOrigCents - paidOrigCents);
+      let remOrig = Math.max(0, invOrigCents - paidOrigCents);
 
       let minInsolutoOrigCents: number | undefined;
       let latestPaymentTc = 0;
       for (const e of entries) {
-        if (
-          invCurrency !== 'MXN' &&
-          e.paymentCurrency === invCurrency &&
-          e.paymentTc &&
-          e.paymentTc > 0
-        ) {
+        if (e.paymentCurrency === invCurrency && e.paymentTc && e.paymentTc > 0) {
           latestPaymentTc = e.paymentTc;
         }
         if (
@@ -176,10 +171,15 @@ export function computeCxcCxpAging(params: {
         }
       }
       if (minInsolutoOrigCents !== undefined) {
-        remainingOrigCents = Math.min(remainingOrigCents, minInsolutoOrigCents);
+        remOrig = Math.min(remOrig, minInsolutoOrigCents);
       }
-      const effectiveRate = invCurrency !== 'MXN' && latestPaymentTc > 0 ? latestPaymentTc : tc;
-      saldoInsolutoCents = remainingOrigCents <= 0 ? 0 : Math.round(remainingOrigCents * effectiveRate);
+      remainingOrigCents = remOrig;
+      const effectiveRate = latestPaymentTc > 0 ? latestPaymentTc : tc;
+      saldoInsolutoCents = remOrig <= 0 ? 0 : Math.round(remOrig * effectiveRate);
+      const settledOrigCents = Math.max(0, invOrigCents - remOrig);
+      fxRealizedCents = totalPagadoCents - Math.round(settledOrigCents * tc);
+      fxUnrealizedCents = saldoInsolutoCents - Math.round(remOrig * tc);
+      fxDiffCents = totalPagadoCents + saldoInsolutoCents - totalOriginalCents;
     } else {
       saldoInsolutoCents = Math.max(0, totalOriginalCents - totalPagadoCents);
     }
@@ -194,7 +194,7 @@ export function computeCxcCxpAging(params: {
         ? `${inv.serie}-${inv.folio}`
         : inv.folio || inv.serie || inv.uuid.slice(0, 8);
 
-    const row: CxcCxpDocumentRow = {
+    const row: CxcCxpDocumentRowWithFx = {
       cfdiId: inv.id,
       uuid: inv.uuid,
       direction: inv.direction,
@@ -214,7 +214,15 @@ export function computeCxcCxpAging(params: {
         fechaPago,
         numParcialidad,
         impPagadoMxn
-      }))
+      })),
+      ...(invCurrency !== 'MXN'
+        ? {
+            diferenciaCambiariaMxn: fromCents(fxDiffCents),
+            diferenciaCambiariaRealizadaMxn: fromCents(fxRealizedCents),
+            diferenciaCambiariaNoRealizadaMxn: fromCents(fxUnrealizedCents),
+            saldoOriginalRestante: fromCents(remainingOrigCents ?? 0)
+          }
+        : {})
     };
 
     if (inv.direction === 'EMITIDO') {

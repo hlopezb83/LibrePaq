@@ -7,14 +7,15 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { downloadCsvFile } from '../../lib/formatters';
-import { getLastDateForPeriod, getTodayLocalIso } from '../../shared/date-utils';
+import { getLastDateForPeriod, getTodayLocalIso, parseCalendarDate } from '../../shared/date-utils';
 import { findPossibleBankPaymentsForCxcCxp, groupCxcCxpByCounterparty } from '../../shared/engine/cxc-cxp-helpers';
 import type { BankStatementLine, CxcCxpAgingBucket, CxcCxpAgingResponse } from '../../shared/types';
+import { alignTrialBalanceToAsOfDate, CXC_CXP_BUCKET_LABELS, CXC_CXP_BUCKET_META } from './cxcCxpTabHelpers';
 import { computeCxcCxpAmarreSummary, CxcCxpAmarreCard } from './CxcCxpAmarreCard';
 import { exportCxcCxpStatementXlsx, printCxcCxpStatementPdf } from './CxcCxpExport';
 import { CxcCxpHeaderBuckets, type AgingMode } from './CxcCxpHeaderBuckets';
 import { CxcCxpStatementView } from './CxcCxpStatementView';
-import { CxcCxpTable, type BucketMeta } from './CxcCxpTable';
+import { CxcCxpTable } from './CxcCxpTable';
 
 export interface CxcCxpTabProps {
   activeCompanyId: string;
@@ -25,13 +26,6 @@ export interface CxcCxpTabProps {
 type CxcCxpApiClient = typeof apiClient & {
   getCxcCxpAging?: (companyId: string, asOfIso?: string) => Promise<CxcCxpAgingResponse>;
 };
-
-const BUCKET_META: readonly BucketMeta[] = [
-  { key: '0_30', label: '0–30 días', badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-200' },
-  { key: '31_60', label: '31–60 días', badgeClass: 'bg-amber-50 text-amber-900 border-amber-200' },
-  { key: '61_90', label: '61–90 días', badgeClass: 'bg-orange-50 text-orange-950 border-orange-300' },
-  { key: '90_PLUS', label: '+90 días', badgeClass: 'bg-red-50 text-red-900 border-red-300' }
-];
 
 export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCxpTabProps) {
   const navigate = useNavigate();
@@ -78,17 +72,34 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
     enabled: Boolean(activeCompanyId)
   });
 
+  const asOfParts = useMemo(() => parseCalendarDate(asOfIso), [asOfIso]);
+  const isPeriod13Cutoff = Boolean(currentYear && currentPeriod === 13 && asOfIso === periodEndIso);
+  const reportYear = isPeriod13Cutoff ? currentYear! : asOfParts.year;
+  const reportPeriod = isPeriod13Cutoff ? 13 : asOfParts.month;
+  const reportPeriodEndIso = useMemo(() => getLastDateForPeriod(reportYear, reportPeriod), [reportYear, reportPeriod]);
+  const needsAsOfPolizaAlignment = Boolean(activeCompanyId && asOfIso < reportPeriodEndIso);
+
   const {
     data: reportsData,
     isLoading: loadingReports
   } = useQuery({
-    queryKey: ['reports', activeCompanyId, currentYear, currentPeriod],
-    queryFn: () => apiClient.getReports(activeCompanyId, currentYear, currentPeriod),
+    queryKey: ['reports', activeCompanyId, reportYear, reportPeriod],
+    queryFn: () => apiClient.getReports(activeCompanyId, reportYear, reportPeriod),
     enabled: Boolean(activeCompanyId)
   });
 
-  const trialBalance = reportsData?.trialBalance ?? [];
-  const bankAccountIds = useMemo(() => trialBalance.filter((a) => a.isAffectable && a.code.startsWith('102')).slice(0, 3).map((a) => a.id), [trialBalance]);
+  const { data: asOfPolizas = [], isLoading: loadingAsOfPolizas } = useQuery({
+    queryKey: ['polizas', activeCompanyId, reportYear, reportPeriod],
+    queryFn: () => apiClient.getPolizas(activeCompanyId, reportYear, reportPeriod),
+    enabled: needsAsOfPolizaAlignment
+  });
+
+  const rawTrialBalance = reportsData?.trialBalance ?? [];
+  const trialBalance = useMemo(
+    () => (needsAsOfPolizaAlignment ? alignTrialBalanceToAsOfDate(rawTrialBalance, asOfPolizas, asOfIso) : rawTrialBalance),
+    [needsAsOfPolizaAlignment, rawTrialBalance, asOfPolizas, asOfIso]
+  );
+  const bankAccountIds = useMemo(() => rawTrialBalance.filter((a) => a.isAffectable && a.code.startsWith('102')).map((a) => a.id), [rawTrialBalance]);
 
   const { data: bankLines = [] } = useQuery<BankStatementLine[]>({
     queryKey: ['cxc-cxp-bank-lines', activeCompanyId, currentYear, currentPeriod, bankAccountIds.join(',')],
@@ -160,12 +171,11 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
   };
 
   const handleExportCsv = () => {
-    const bucketLabelMap = Object.fromEntries(BUCKET_META.map((b) => [b.key, b.label])) as Record<CxcCxpAgingBucket, string>;
     const headers = ['Cartera', 'RFC', 'RazonSocial', 'SerieFolio', 'UUID', 'Fecha', 'Moneda', 'TotalMXN', 'PagadoMXN', 'SaldoInsolutoMXN', 'DiasAntiguedad', 'Rango'];
     const rows = filteredItems.map((r) => [
       mode, r.rfc, r.nombre, r.serieFolio, r.uuid, r.fecha, r.moneda,
       r.totalOriginalMxn.toFixed(2), r.totalPagadoMxn.toFixed(2), r.saldoInsolutoMxn.toFixed(2),
-      r.daysPast, bucketLabelMap[r.bucket] ?? r.bucket
+      r.daysPast, CXC_CXP_BUCKET_LABELS[r.bucket] ?? r.bucket
     ]);
     downloadCsvFile(`Antiguedad_${mode}_${data.asOfDate}.csv`, headers, rows);
     toast.success(`Cartera ${mode} exportada en CSV (${filteredItems.length} registros).`);
@@ -204,7 +214,7 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
         onToggleCutoff={() => setUsePeriodEndCutoff((prev) => !prev)}
         todayIso={todayIso}
         periodEndIso={periodEndIso}
-        bucketMeta={BUCKET_META}
+        bucketMeta={CXC_CXP_BUCKET_META}
         bucketFilter={bucketFilter}
         onToggleBucket={(key) => setBucketFilter((prev) => (prev === key ? null : key))}
         bucketCounts={bucketCounts}
@@ -213,7 +223,7 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
         itemsCount={items.length}
       />
 
-      <CxcCxpAmarreCard mode={mode} carteraTotal={totalInsoluto} trialBalance={trialBalance} isLoading={loadingReports} />
+      <CxcCxpAmarreCard mode={mode} carteraTotal={totalInsoluto} trialBalance={trialBalance} isLoading={loadingReports || (needsAsOfPolizaAlignment && loadingAsOfPolizas)} />
 
       <div id="cxc-cxp-panel" role="tabpanel" aria-labelledby={`cxc-cxp-mode-${mode}`} className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
         {items.length > 0 && (
@@ -320,7 +330,7 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
           <CxcCxpTable
             mode={mode}
             items={filteredItems}
-            bucketMeta={BUCKET_META}
+            bucketMeta={CXC_CXP_BUCKET_META}
             expandedIds={expandedIds}
             onToggleExpanded={toggleExpanded}
             bankMatchesByCfdiId={bankMatchesByCfdiId}

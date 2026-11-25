@@ -293,6 +293,12 @@ export function NominaImssTab({
           onInfonavitChange={(val) => { setInfonavitInput(val); setConfirmPoliza(false); }}
         />
 
+        {extendedAmarre.infonavitEstimate.warning && (
+          <AlertBanner tone="warning">
+            {extendedAmarre.infonavitEstimate.warning}
+          </AlertBanner>
+        )}
+
         {provision ? (
           <NominaProvisionPreviewTable provision={provision} />
         ) : provisionError ? (
