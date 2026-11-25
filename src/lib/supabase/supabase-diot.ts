@@ -34,7 +34,8 @@ export const supabaseDiot = {
       cfdis,
       polizaIdsInPeriod: new Set(polizas.map((p) => p.id)),
       trialBalance,
-      thirdParties
+      thirdParties,
+      periodPolizas: polizas
     });
   }
 };

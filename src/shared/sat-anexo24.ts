@@ -13,6 +13,11 @@ import {
   truncXml
 } from './sat-anexo24-auxiliaries';
 import {
+  createUniqueSatPolizaIdResolver,
+  isGastoSinCfdiComprobante,
+  resolveForeignTaxId
+} from './sat-anexo24-helpers';
+import {
   buildBankPaymentNode,
   resolveMovementCounterpart,
   type Anexo24CfdiMetadata,
@@ -112,10 +117,11 @@ ${ctasXml}
     assertSolicitudAttrsIfStrict(solicitudAttrs, options?.strictSolicitud);
     const { tipoSolicitud, reqSolicitudAttr } = solicitudAttrs;
     const warnings: string[] = [];
+    const resolvePolId = createUniqueSatPolizaIdResolver();
 
     const polizasXml = polizas
       .map((p) => {
-        const polId = truncXml(`${p.tipo}-${p.folio}`, 50);
+        const polId = resolvePolId(p);
         const fecha = p.fecha ? p.fecha.slice(0, 10) : `${year}-${polMesStr}-01`;
         const concepto = truncXml(p.concepto || `Póliza ${p.tipo} ${p.folio}`, 300);
         const emittedPolizaUuids = new Set<string>();
@@ -165,8 +171,18 @@ ${ctasXml}
               const monto = montoReal.toFixed(2);
               if (UUID_V4_LIKE_REGEX.test(candUuid)) {
                 compNodes += `\n    <PLZ:CompNal UUID_CFDI="${truncXml(candUuid, 36)}" RFC="${resolved.thirdPartyRfc}" MontoTotal="${monto}"${resolved.fxAttrs}/>`;
-              } else {
-                compNodes += `\n    <PLZ:CompExt NumFactExt="${truncXml(candUuid, 36)}" TaxID="${resolved.thirdPartyRfc}" MontoTotal="${monto}"${resolved.fxAttrs}/>`;
+              } else if (!isGastoSinCfdiComprobante(candUuid, resolved.rawRfc)) {
+                const taxId = resolveForeignTaxId({
+                  rawRfc: resolved.rawRfc,
+                  thirdPartyRfc: resolved.thirdPartyRfc,
+                  cfdiIdFiscal: resolved.cfdiInfo?.idFiscal,
+                  cfdiEmisorNombre: resolved.cfdiInfo?.emisorNombre,
+                  movBeneficiaryName: m.beneficiaryName,
+                  movRfc: m.beneficiaryRfc || m.rfcContraparte,
+                  polizaConcepto: p.concepto,
+                  thirdParties: options?.thirdParties
+                });
+                compNodes += `\n    <PLZ:CompExt NumFactExt="${truncXml(candUuid, 36)}" TaxID="${truncXml(taxId, 30)}" MontoTotal="${monto}"${resolved.fxAttrs}/>`;
               }
             }
 
@@ -213,11 +229,26 @@ ${polizasXml}
       : '';
   const fileSuffix = `B${tipoEnvio}.xml`;
 
+  const retainedNonZeroCodes = new Set<string>();
+  if (options?.omitZeroAccounts) {
+    const byCode = new Map(trialBalance.map((a) => [a.code, a]));
+    for (const acc of trialBalance) {
+      if (isZeroBalanceAccount(acc)) continue;
+      let cur: AccountWithBalance | undefined = acc;
+      const visited = new Set<string>();
+      while (cur && !visited.has(cur.code)) {
+        visited.add(cur.code);
+        retainedNonZeroCodes.add(cur.code);
+        cur = cur.parentCode ? byCode.get(cur.parentCode) : undefined;
+      }
+    }
+  }
+
   const balanzaCtasXml = trialBalance
     .filter((acc) => {
       if (isLevel1StructuralRubro(acc)) return false;
-      if (options?.balanzaLevel === 'N2' && acc.level > 2) return false;
-      if (options?.omitZeroAccounts && isZeroBalanceAccount(acc)) return false;
+      if (options?.balanzaLevel === 'N2' && acc.level > 3) return false;
+      if (options?.omitZeroAccounts && !retainedNonZeroCodes.has(acc.code)) return false;
       return true;
     })
     .map((acc) => {

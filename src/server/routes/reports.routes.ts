@@ -14,6 +14,7 @@ import {
   type SatAnexo24Options
 } from '../../shared/sat-anexo24';
 import type { Poliza } from '../../shared/types';
+import { getThirdPartiesByCompany } from '../repositories/third-parties.repo';
 import { buildSatAnexo24Xml, resolveYearAndPeriod } from '../validators';
 import { getAuthorizedCompanyForRoute } from './route-helpers';
 
@@ -114,8 +115,12 @@ reportsRoutes.get('/sat-xml', (c) => {
   );
   const rawTrialBalance = computeTrialBalance(company.id, year, period);
   const needsPolizas =
-    type === 'polizas' || type === 'auxiliar_folios' || type === 'auxiliar_cuentas';
-  const needsCfdiLookup = type === 'polizas' || type === 'auxiliar_folios';
+    type === 'polizas' ||
+    type === 'auxiliar_folios' ||
+    type === 'xf' ||
+    type === 'auxiliar_cuentas' ||
+    type === 'xc';
+  const needsCfdiLookup = type === 'polizas' || type === 'auxiliar_folios' || type === 'xf';
 
   let polizas = needsPolizas
     ? period === 13
@@ -148,8 +153,10 @@ reportsRoutes.get('/sat-xml', (c) => {
   }
 
   let cfdiLookup: Map<string, Anexo24CfdiMetadata> | undefined;
+  let thirdParties: ReturnType<typeof getThirdPartiesByCompany> | undefined;
   if (needsCfdiLookup) {
     const cfdis = getCfdiDocuments(company.id);
+    thirdParties = getThirdPartiesByCompany(company.id);
     cfdiLookup = new Map<string, Anexo24CfdiMetadata>();
     for (const cf of cfdis) {
       if (cf.uuid) {
@@ -158,7 +165,8 @@ reportsRoutes.get('/sat-xml', (c) => {
           rfcContraparte: cf.direction === 'EMITIDO' ? cf.receptorRfc : cf.emisorRfc,
           moneda: cf.moneda,
           tipoCambio: cf.tipoCambio,
-          formaPago: cf.formaPago
+          formaPago: cf.formaPago,
+          emisorNombre: cf.emisorNombre
         });
       }
     }
@@ -174,7 +182,8 @@ reportsRoutes.get('/sat-xml', (c) => {
     numOrden,
     numTramite,
     strictSolicitud: strictParam === '1' || strictParam === 'true',
-    cfdiLookup
+    cfdiLookup,
+    thirdParties
   };
   try {
     return c.json(buildSatAnexo24Xml(company, year, period, type, trialBalance, polizas, options));

@@ -13,6 +13,8 @@ export interface DiotSupplierRowWithEfos {
   cfdiCount: number;
   actosPagados16: number;
   actosPagados8?: number;
+  importacionesTangibles16?: number;
+  importacionesIntangibles16?: number;
   ivaAcreditable16: number;
   ivaRetenido: number;
   isrRetenido: number;
@@ -58,6 +60,18 @@ const EFOS_BADGE_LABELS: Record<Efos69BStatus, string> = {
   DESVIRTUADO: 'Desvirtuado'
 };
 
+function getRowActosPagadosCents(r: DiotSupplierRowWithEfos): number {
+  const cols = r.batchLine ? r.batchLine.split('|') : [];
+  const impTang = r.importacionesTangibles16 ?? Number(cols[13] || 0);
+  const impIntang = r.importacionesIntangibles16 ?? Number(cols[15] || 0);
+  return (
+    toCents(r.actosPagados16) +
+    toCents(r.actosPagados8 ?? 0) +
+    toCents(impTang) +
+    toCents(impIntang)
+  );
+}
+
 export function DiotSuppliersTable({
   rows,
   mesName,
@@ -68,7 +82,7 @@ export function DiotSuppliersTable({
   const { copiedKey, copy: copyBatchLine } = useCopyToClipboard<string>(1800);
   const totalActosPagadosCents =
     rows.length > 0
-      ? rows.reduce((acc, r) => acc + toCents(r.actosPagados16) + toCents(r.actosPagados8 ?? 0), 0)
+      ? rows.reduce((acc, r) => acc + getRowActosPagadosCents(r), 0)
       : toCents(totals.actosPagados16);
 
   return (
@@ -162,7 +176,7 @@ export function DiotSuppliersTable({
                     </span>
                   </td>
                   <td className="py-2.5 px-2.5 text-right font-mono font-semibold text-slate-900 whitespace-nowrap tabular-nums">
-                    {formatCurrency(fromCents(toCents(r.actosPagados16) + toCents(r.actosPagados8 ?? 0)))}
+                    {formatCurrency(fromCents(getRowActosPagadosCents(r)))}
                   </td>
                   <td className={`py-2.5 px-2.5 text-right font-mono whitespace-nowrap tabular-nums ${r.ivaAcreditable16 > 0 ? 'text-slate-900 font-semibold' : 'text-slate-500'}`}>
                     {formatCurrency(r.ivaAcreditable16)}

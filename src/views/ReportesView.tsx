@@ -38,6 +38,7 @@ export function ReportesView() {
     isErrorXml,
     xmlError,
     refetchXml,
+    cancelledCfdisWithPoliza,
     handleDownloadXml,
     handleExportBalanzaCsv
   } = useReportesManager();
@@ -123,8 +124,10 @@ export function ReportesView() {
             trialBalance={data.trialBalance}
             company={data.company}
             ejercicio={data.ejercicio}
+            periodo={data.periodo}
             mesNombre={mesNombre}
             onSelectAccount={openLedger}
+            cancelledCfdisWithPoliza={cancelledCfdisWithPoliza}
           />
         </div>
       )}

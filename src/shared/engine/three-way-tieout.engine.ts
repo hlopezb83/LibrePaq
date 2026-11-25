@@ -85,14 +85,18 @@ const isRevenueCode = (code: string) =>
   code.startsWith('401') || code.startsWith('402') || code.startsWith('403');
 
 const isExpenseResultCode = (code: string) =>
-  code.startsWith('501') ||
-  code.startsWith('502') ||
-  code.startsWith('601') ||
-  code.startsWith('602') ||
-  code.startsWith('603');
+  !code.startsWith('601-01-006') &&
+  (code.startsWith('501') ||
+    code.startsWith('502') ||
+    code.startsWith('601') ||
+    code.startsWith('602') ||
+    code.startsWith('603') ||
+    code.startsWith('801-01-002'));
+
+const isFixedAssetCode = (code: string) => /^15[1-7]/.test(code);
 
 const isExpenseOrAssetCode = (code: string) =>
-  isExpenseResultCode(code) || code.startsWith('115') || /^15[1-7]/.test(code);
+  isExpenseResultCode(code) || code.startsWith('115') || isFixedAssetCode(code);
 
 function computeContabilidadPillar(params: {
   trialBalance: readonly AccountWithBalance[];
@@ -118,6 +122,8 @@ function computeContabilidadPillar(params: {
 
     if (isRevenueCode(code)) {
       ingCents += credits - charges;
+    } else if (isFixedAssetCode(code)) {
+      gasCents += charges;
     } else if (isExpenseOrAssetCode(code)) {
       gasCents += charges - credits;
     } else if (ivaKind === 'IVA_208') {
@@ -144,9 +150,11 @@ function computeContabilidadPillar(params: {
 
     if (isMonthlyIvaProvisionPoliza(pol)) {
       for (const m of pol.movements) {
-        const ivaKind = isIvaAccount((m.accountCode || '').trim());
+        const mCode = (m.accountCode || '').trim();
+        const ivaKind = isIvaAccount(mCode);
         if (ivaKind === 'IVA_208') iva208Cents -= toCents(m.abono) - toCents(m.cargo);
         else if (ivaKind === 'IVA_118') iva118Cents -= toCents(m.cargo) - toCents(m.abono);
+        else if (mCode.startsWith('801-01-002')) gasCents -= toCents(m.cargo) - toCents(m.abono);
       }
     }
 
@@ -201,7 +209,7 @@ export function computeThreeWayTieout({
 }: ThreeWayTieoutInput): ThreeWayTieoutResult {
   const sat = computeSatAddPillar(cfdis, ejercicio, periodo, company);
   const libros = computeContabilidadPillar({ trialBalance, polizas, cfdis, ejercicio, periodo });
-  const cancelledWithLivePoliza = detectCancelledCfdisWithLivePoliza(cfdis, polizas);
+  const cancelledWithLivePoliza = detectCancelledCfdisWithLivePoliza(cfdis, polizas, ejercicio, periodo);
 
   const diotRows = diotReport?.rows ?? [];
   const diotActosTotalCents =
@@ -212,7 +220,9 @@ export function computeThreeWayTieout({
               r.actosPagados16 +
               (r.actosPagados8 || 0) +
               (r.actosPagados0 || 0) +
-              (r.actosExentos || 0)
+              (r.actosExentos || 0) +
+              ((r as { importacionesTangibles16?: number }).importacionesTangibles16 || 0) +
+              ((r as { importacionesIntangibles16?: number }).importacionesIntangibles16 || 0)
           )
         )
       : toCents(diotReport?.totals.actosPagados16 ?? 0);
