@@ -1,5 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
-import { AlertBanner, FormField, Input, Select } from '../../components/ui';
+import { AlertBanner, Checkbox, FormField, Input, Select } from '../../components/ui';
 import {
   isValidSatNumOrden,
   isValidSatNumTramite,
@@ -89,19 +89,13 @@ export function Anexo24OptionsBar({
           </Select>
         </FormField>
 
-        <label
-          htmlFor="anexo24-omit-zero"
-          className="inline-flex items-center gap-1.5 self-end pb-1.5 text-xs font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
-        >
-          <input
-            id="anexo24-omit-zero"
-            type="checkbox"
-            checked={Boolean(options.omitZeroAccounts)}
-            onChange={(e) => onChange({ ...options, omitZeroAccounts: e.target.checked })}
-            className="rounded text-blue-700"
-          />
-          <span>Omitir cuentas en $0.00</span>
-        </label>
+        <Checkbox
+          id="anexo24-omit-zero"
+          checked={Boolean(options.omitZeroAccounts)}
+          onChange={(checked) => onChange({ ...options, omitZeroAccounts: checked })}
+          containerClassName="items-center! self-end pb-1.5"
+          label={<span className="whitespace-nowrap">Omitir cuentas en $0.00</span>}
+        />
       </div>
     );
   }
@@ -140,7 +134,7 @@ export function Anexo24OptionsBar({
           <FormField
             label="Número de Orden SAT (3 letras, 7 dígitos, / y 2 dígitos)"
             htmlFor="anexo24-num-orden"
-            className="min-w-[260px]"
+            className="w-full sm:w-auto sm:min-w-[260px]"
             error={
               ordenInvalid
                 ? 'Formato SAT inválido: inicia con 3 letras, 1 dígito del 0 al 6, 6 dígitos más, diagonal y 2 dígitos finales (ej. ABC1234567/01).'
@@ -174,7 +168,7 @@ export function Anexo24OptionsBar({
           <FormField
             label="Número de Trámite SAT (2 letras + 12 dígitos)"
             htmlFor="anexo24-num-tramite"
-            className="min-w-[260px]"
+            className="w-full sm:w-auto sm:min-w-[260px]"
             error={
               tramiteInvalid
                 ? 'Formato SAT inválido: captura 2 letras mayúsculas seguidas de 12 dígitos numéricos (ej. DE202600000001).'

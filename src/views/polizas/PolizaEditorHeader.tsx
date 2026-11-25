@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { Lock, Wand2 } from 'lucide-react';
-import { AlertBanner, Button, FormField, INPUT_BASE_CLASS, Select } from '../../components/ui';
+import { AlertBanner, Button, FormField, Input, Kbd, Select } from '../../components/ui';
 import type { CfdiDocument, PolizaTemplate, PolizaType } from '../../shared/types';
 import { PolizaMultiCfdiBar } from './PolizaMultiCfdiBar';
 
@@ -112,9 +112,7 @@ export function PolizaEditorHeader({
               className="py-1! text-[11px]!"
             >
               <span>1. Gasto 16% (Egreso)</span>
-              <kbd className="hidden sm:inline font-mono text-[9px] bg-slate-100 text-slate-600 px-1 py-0.5 rounded border border-slate-300 ml-1 font-bold">
-                Alt+1
-              </kbd>
+              <Kbd className="hidden sm:inline-flex ml-1 text-[9px]!">Alt+1</Kbd>
             </Button>
             <Button
               variant="secondary"
@@ -124,9 +122,7 @@ export function PolizaEditorHeader({
               className="py-1! text-[11px]!"
             >
               <span>2. Venta PPD 16% (Diario)</span>
-              <kbd className="hidden sm:inline font-mono text-[9px] bg-slate-100 text-slate-600 px-1 py-0.5 rounded border border-slate-300 ml-1 font-bold">
-                Alt+2
-              </kbd>
+              <Kbd className="hidden sm:inline-flex ml-1 text-[9px]!">Alt+2</Kbd>
             </Button>
             <Button
               variant="secondary"
@@ -136,9 +132,7 @@ export function PolizaEditorHeader({
               className="py-1! text-[11px]!"
             >
               <span>3. Pago de Impuestos (Egreso)</span>
-              <kbd className="hidden sm:inline font-mono text-[9px] bg-slate-100 text-slate-600 px-1 py-0.5 rounded border border-slate-300 ml-1 font-bold">
-                Alt+3
-              </kbd>
+              <Kbd className="hidden sm:inline-flex ml-1 text-[9px]!">Alt+3</Kbd>
             </Button>
             {polizaTemplates.length > 0 && applySavedTemplate && (
               <Select
@@ -199,7 +193,7 @@ export function PolizaEditorHeader({
         </FormField>
 
         <FormField label="Fecha Contable" htmlFor="pol-fecha" required className="min-w-0">
-          <input
+          <Input
             ref={fechaInputRef}
             id="pol-fecha"
             form="poliza-form"
@@ -213,12 +207,12 @@ export function PolizaEditorHeader({
                 focusConcepto();
               }
             }}
-            className={`${INPUT_BASE_CLASS} font-mono tabular-nums`}
+            className="font-mono tabular-nums"
           />
         </FormField>
 
         <FormField label="Concepto General de la Póliza" htmlFor="pol-concepto" required className="min-w-0">
-          <input
+          <Input
             ref={conceptoInputRef}
             id="pol-concepto"
             form="poliza-form"
@@ -234,7 +228,6 @@ export function PolizaEditorHeader({
               }
             }}
             placeholder="Ej. Provisión de servicios profesionales del mes"
-            className={INPUT_BASE_CLASS}
           />
         </FormField>
       </div>

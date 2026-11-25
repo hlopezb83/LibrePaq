@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, BookText, Download, FileSpreadsheet, Loader2, Printer, RefreshCw } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
-import { Button, ClearFiltersButton, EmptyState, FormField, Input, LABEL_CLASS, Select, TabBar, type TabBarItem } from '../../components/ui';
+import { Button, Checkbox, ClearFiltersButton, EmptyState, FormField, Input, LABEL_CLASS, SectionCard, Select, TabBar, type TabBarItem } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
@@ -187,7 +187,7 @@ export function AuxiliaresDiarioTab({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 space-y-3 no-print">
+      <SectionCard as="div" className="p-4! no-print" bodyClassName="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabBar
             mode="group"
@@ -289,14 +289,17 @@ export function AuxiliaresDiarioTab({
                   placeholder="Buscar cuenta final..."
                 />
               </div>
-              <label htmlFor="aux-only-activity" className="sm:col-span-2 flex items-center gap-2 pb-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
-                <input id="aux-only-activity" type="checkbox" checked={onlyWithActivity} onChange={(e) => setOnlyWithActivity(e.target.checked)} className="rounded border-slate-300 text-blue-700" />
-                <span>Solo cuentas con saldo o movimiento</span>
-              </label>
+              <Checkbox
+                id="aux-only-activity"
+                checked={onlyWithActivity}
+                onChange={setOnlyWithActivity}
+                containerClassName="sm:col-span-2 items-center! pb-1.5"
+                label="Solo cuentas con saldo o movimiento"
+              />
             </>
           )}
         </div>
-      </div>
+      </SectionCard>
 
       {isError ? (
         <div role="alert">
@@ -310,10 +313,12 @@ export function AuxiliaresDiarioTab({
           />
         </div>
       ) : isLoading ? (
-        <div role="status" aria-live="polite" aria-busy="true" className="p-10 bg-white rounded-2xl border border-slate-300 text-center text-xs text-slate-600 flex items-center justify-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
-          <span>Generando reporte contable del rango seleccionado...</span>
-        </div>
+        <SectionCard as="div" className="p-10! text-center">
+          <div role="status" aria-live="polite" aria-busy="true" className="text-xs text-slate-600 flex items-center justify-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
+            <span>Generando reporte contable del rango seleccionado...</span>
+          </div>
+        </SectionCard>
       ) : mode === 'DIARIO' ? (
         <DiarioGeneralTable polizas={polizas} diarioTotals={diarioTotals} onSelectAccount={onSelectAccount} />
       ) : (

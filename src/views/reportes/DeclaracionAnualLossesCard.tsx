@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
-import { Button, FormField, IconButton, InlineConfirm, Input, StatusBadge, TableShell } from '../../components/ui';
+import { Button, FormField, IconButton, InlineConfirm, Input, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { annualTaxClient } from '../../lib/annual-tax-client';
@@ -201,7 +201,7 @@ export function DeclaracionAnualLossesCard({
   };
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 sm:p-5 space-y-3">
+    <SectionCard bodyClassName="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
         <div>
           <h3 className="text-sm font-bold text-slate-900">
@@ -326,6 +326,6 @@ export function DeclaracionAnualLossesCard({
           </tbody>
         </TableShell>
       )}
-    </section>
+    </SectionCard>
   );
 }

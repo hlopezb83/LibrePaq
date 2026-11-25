@@ -1,6 +1,6 @@
 import { AlertCircle, FilePlus2, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
-import { Button, EmptyState, getButtonClasses } from '../components/ui';
+import { Button, EmptyState, Kbd, SectionCard, getButtonClasses } from '../components/ui';
 import { useToast } from '../context/ToastContext';
 import { useUIModal } from '../context/UIModalContext';
 import { AsambleaTraspasoModal } from './polizas/AsambleaTraspasoModal';
@@ -125,26 +125,28 @@ export function PolizasView() {
         >
           <span className="visually-hidden">Cargando pólizas del periodo...</span>
           {[0, 1, 2].map((idx) => (
-            <div
-              key={idx}
-              aria-hidden="true"
-              className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 animate-pulse shadow-2xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="h-6 w-24 rounded-lg bg-slate-200" />
-                  <div className="h-4 w-20 rounded bg-slate-200" />
-                  <div className="h-4 w-56 rounded bg-slate-200" />
+            <div key={idx} aria-hidden="true">
+              <SectionCard
+                as="div"
+                className="border-slate-200! p-4! animate-pulse"
+                bodyClassName="space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="h-6 w-24 rounded-lg bg-slate-200" />
+                    <div className="h-4 w-20 rounded bg-slate-200" />
+                    <div className="h-4 w-56 rounded bg-slate-200" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-5 w-28 rounded bg-slate-200" />
+                    <div className="h-6 w-20 rounded-full bg-slate-200" />
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-5 w-28 rounded bg-slate-200" />
-                  <div className="h-6 w-20 rounded-full bg-slate-200" />
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <div className="h-4 w-full rounded bg-slate-100" />
+                  <div className="h-4 w-5/6 rounded bg-slate-100" />
                 </div>
-              </div>
-              <div className="space-y-2 pt-2 border-t border-slate-100">
-                <div className="h-4 w-full rounded bg-slate-100" />
-                <div className="h-4 w-5/6 rounded bg-slate-100" />
-              </div>
+              </SectionCard>
             </div>
           ))}
         </div>
@@ -194,9 +196,9 @@ export function PolizasView() {
                 >
                   <span>Capturar Nueva Póliza</span>
                   {!m.isWriteBlocked && (
-                    <kbd className="font-mono text-[10px] bg-blue-900/80 px-1 py-0.5 rounded border border-blue-500/40 text-blue-200">
+                    <Kbd tone="dark" className="bg-blue-900/80! border-blue-500/40! text-blue-200!">
                       Alt+N
-                    </kbd>
+                    </Kbd>
                   )}
                 </Button>
                 <Link to="/add" className={getButtonClasses('secondary', 'lg')}>

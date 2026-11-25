@@ -71,7 +71,7 @@ export function DeliverableDia17Doc({
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500 break-words">{firmName}</div>
+            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
             <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600 break-words">
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal}
@@ -79,12 +79,12 @@ export function DeliverableDia17Doc({
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
               Papel de Trabajo de Impuestos Federales (Cédula Día 17 SAT)
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-[11px] text-slate-600">
               Determinación Provisional de ISR y Definitiva de IVA • Periodo: <strong>{mesNombre} {year}</strong>
             </div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono shrink-0 whitespace-nowrap">
+        <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0 whitespace-nowrap">
           <div>Folio: DOC-FIS-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
           <div className="text-amber-800 font-bold mt-1">Vencimiento: {fechaVencimientoDia17}</div>
@@ -177,8 +177,8 @@ export function DeliverableDia17Doc({
               </span>
             </div>
             {isrSaldoNoAplicado > 0 && (
-              <p className="mt-1 text-[10px] leading-snug text-slate-500">
-                Los acreditamientos exceden el ISR causado por {formatCurrency(isrSaldoNoAplicado)}; no hay pago a cargo en el periodo.
+              <p className="mt-1 text-[10px] leading-snug text-slate-600">
+                Los acreditamientos exceden el ISR causado por <span className="font-mono tabular-nums">{formatCurrency(isrSaldoNoAplicado)}</span>; no hay pago a cargo en el periodo.
               </p>
             )}
           </div>
@@ -233,7 +233,7 @@ export function DeliverableDia17Doc({
                 retDesglose.map((r) => (
                   <div key={`${r.code}-${r.tipo}`} className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
                     <span className="min-w-0">
-                      <span className="font-mono text-[10px] text-slate-500 mr-1 whitespace-nowrap">{r.code}</span>
+                      <span className="font-mono text-[10px] text-slate-600 mr-1 whitespace-nowrap">{r.code}</span>
                       {r.name}
                     </span>
                     <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(r.amount)}</span>

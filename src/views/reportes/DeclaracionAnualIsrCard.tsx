@@ -1,5 +1,5 @@
 import { Calculator, Landmark, Percent, Scale } from 'lucide-react';
-import { KpiCard } from '../../components/ui';
+import { KpiCard, SectionCard, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type {
   AnnualFiscalReconciliation,
@@ -110,64 +110,62 @@ export function DeclaracionAnualIsrCard({
 
   return (
     <div className="space-y-4">
-      <section className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-          <h3 id="annual-isr-determination-heading" className="text-sm font-bold text-slate-900">
-            Determinación de ISR Anual a Cargo / Favor ({ejercicio})
-          </h3>
-          <Landmark className="w-4 h-4 text-blue-700" aria-hidden="true" />
-        </div>
-
-        <div tabIndex={0} role="region" aria-labelledby="annual-isr-determination-heading" className="overflow-x-auto max-w-full">
-          <table className="w-full text-xs">
-            <caption className="visually-hidden">
-              Determinación de ISR Anual a Cargo o Saldo a Favor del ejercicio {ejercicio}
-            </caption>
-            <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
-              <tr>
-                <th scope="col" className="text-left py-1.5 px-2 font-bold">Concepto Fiscal</th>
-                <th scope="col" className="text-right py-1.5 px-2 font-bold whitespace-nowrap">Importe MXN</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              <tr>
-                <th scope="row" className="py-1.5 px-2 text-left font-semibold text-slate-800">
-                  ISR Causado ({determination.tasaAplicablePct.toFixed(2)}%)
-                </th>
-                <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-slate-900 font-semibold">
-                  {formatCurrency(determination.isrAnualCausado)}
-                </td>
-              </tr>
-              <tr>
-                <th scope="row" className="py-1.5 px-2 text-left font-normal text-slate-700">
-                  (-) Pagos Provisionales Efectuados
-                </th>
-                <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-emerald-700">
-                  {formatNegativeOrZero(determination.pagosProvisionalesEfectuados)}
-                </td>
-              </tr>
-              <tr>
-                <th scope="row" className="py-1.5 px-2 text-left font-normal text-slate-700">
-                  (-) ISR Retenido Acreditable
-                </th>
-                <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-emerald-700">
-                  {formatNegativeOrZero(determination.isrRetenidoAcreditable)}
-                </td>
-              </tr>
-              <tr className={isNetCargo ? 'bg-amber-50/70 font-extrabold text-amber-950' : 'bg-emerald-50/70 font-extrabold text-emerald-950'}>
-                <th scope="row" className="py-2 px-2 text-left font-extrabold text-inherit">{netLabel}</th>
-                <td className="py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap text-inherit">
-                  {formatCurrency(netAmount)}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <SectionCard
+        headingLevel="h3"
+        title={`Determinación de ISR Anual a Cargo / Favor (${ejercicio})`}
+        actions={<Landmark className="w-4 h-4 text-blue-700" aria-hidden="true" />}
+        headerClassName="border-b border-slate-200 pb-2"
+        className="p-4!"
+        bodyClassName="mt-3!"
+      >
+        <TableShell
+          caption={`Determinación de ISR Anual a Cargo o Saldo a Favor del ejercicio ${ejercicio}`}
+          tableClassName="text-xs"
+        >
+          <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
+            <tr>
+              <th scope="col" className="text-left py-1.5 px-2 font-bold">Concepto Fiscal</th>
+              <th scope="col" className="text-right py-1.5 px-2 font-bold whitespace-nowrap">Importe MXN</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            <tr>
+              <th scope="row" className="py-1.5 px-2 text-left font-semibold text-slate-800">
+                ISR Causado ({determination.tasaAplicablePct.toFixed(2)}%)
+              </th>
+              <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-slate-900 font-semibold">
+                {formatCurrency(determination.isrAnualCausado)}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row" className="py-1.5 px-2 text-left font-normal text-slate-700">
+                (-) Pagos Provisionales Efectuados
+              </th>
+              <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-emerald-700">
+                {formatNegativeOrZero(determination.pagosProvisionalesEfectuados)}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row" className="py-1.5 px-2 text-left font-normal text-slate-700">
+                (-) ISR Retenido Acreditable
+              </th>
+              <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-emerald-700">
+                {formatNegativeOrZero(determination.isrRetenidoAcreditable)}
+              </td>
+            </tr>
+            <tr className={isNetCargo ? 'bg-amber-50/70 font-extrabold text-amber-950' : 'bg-emerald-50/70 font-extrabold text-emerald-950'}>
+              <th scope="row" className="py-2 px-2 text-left font-extrabold text-inherit">{netLabel}</th>
+              <td className="py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap text-inherit">
+                {formatCurrency(netAmount)}
+              </td>
+            </tr>
+          </tbody>
+        </TableShell>
+      </SectionCard>
 
       {!isPersonaFisica && (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 space-y-2 text-xs">
+        <SectionCard as="div" className="p-4!" bodyClassName="space-y-2 text-xs">
           <h3 className="text-sm font-bold text-slate-900 border-b border-slate-200 pb-1.5">
             CUCA — Cuenta de Capital de Aportación (Art. 78)
           </h3>
@@ -187,9 +185,9 @@ export function DeclaracionAnualIsrCard({
             <span>(=) CUCA Final</span>
             <span className="font-mono tabular-nums whitespace-nowrap">{formatCurrency(determination.cucaFinal)}</span>
           </div>
-        </div>
+        </SectionCard>
 
-        <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 space-y-2 text-xs">
+        <SectionCard as="div" className="p-4!" bodyClassName="space-y-2 text-xs">
           <h3 className="text-sm font-bold text-slate-900 border-b border-slate-200 pb-1.5">
             CUFIN — Cuenta de Utilidad Fiscal Neta (Art. 77)
           </h3>
@@ -209,7 +207,7 @@ export function DeclaracionAnualIsrCard({
             <span>(=) CUFIN Final</span>
             <span className="font-mono tabular-nums whitespace-nowrap">{formatCurrency(determination.cufinFinal)}</span>
           </div>
-        </div>
+        </SectionCard>
       </div>
       )}
     </div>

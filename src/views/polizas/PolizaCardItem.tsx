@@ -9,7 +9,7 @@ import {
   FileCode2,
   Sparkles
 } from 'lucide-react';
-import { StatusBadge } from '../../components/ui';
+import { Button, IconButton, SectionCard, StatusBadge } from '../../components/ui';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { Poliza } from '../../shared/types';
@@ -80,27 +80,30 @@ function PolizaCardItemBase({
     pol.tipo === 'INGRESO' ? 'emerald' : pol.tipo === 'EGRESO' ? 'amber' : 'blue';
 
   return (
-    <article
-      className={`bg-white rounded-2xl border shadow-2xs overflow-hidden transition avoid-page-break ${
-        isExactMatch ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-slate-300/90'
+    <SectionCard
+      as="div"
+      className={`p-0! overflow-hidden transition avoid-page-break ${
+        isExactMatch ? 'border-blue-500! ring-2 ring-blue-500/30' : ''
       }`}
     >
       <div className="p-4 bg-slate-50/90 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           {compactMode && (
-            <button
-              type="button"
+            <IconButton
+              size="sm"
+              variant="secondary"
               onClick={() => onToggleExpand(pol.id)}
               aria-expanded={isExpanded}
-              aria-label={`Mostrar u ocultar partidas de póliza ${pol.tipo} #${pol.folio}`}
-              className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-1 rounded-lg bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 cursor-pointer"
-            >
-              {isExpanded ? (
-                <ChevronUp className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="w-4 h-4" aria-hidden="true" />
-              )}
-            </button>
+              ariaLabel={`Mostrar u ocultar partidas de póliza ${pol.tipo} #${pol.folio}`}
+              className="min-h-[36px] min-w-[36px] sm:min-h-0! sm:min-w-0! sm:w-7! sm:h-7!"
+              icon={
+                isExpanded ? (
+                  <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                )
+              }
+            />
           )}
           <StatusBadge tone={tipoTone} shape="tag" className="px-2.5 py-1 text-xs shrink-0">
             {pol.tipo} #{pol.folio}
@@ -132,13 +135,14 @@ function PolizaCardItemBase({
                 </StatusBadge>
               )}
               {allUuids.slice(0, 3).map((uuid) => (
-                <button
+                <Button
                   key={uuid}
-                  type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => void copy(uuid, uuid)}
                   title={`Copiar UUID fiscal completo: ${uuid}`}
                   aria-label={`Copiar UUID fiscal ${uuid}`}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200 hover:border-blue-300 transition cursor-pointer group"
+                  className="py-0.5! px-2! gap-1! rounded-md! text-[11px]! font-mono font-normal! bg-slate-100! hover:bg-blue-50! text-slate-700! hover:text-blue-800! border-slate-200! hover:border-blue-300! shadow-none! group"
                 >
                   {copiedUuid === uuid ? (
                     <>
@@ -147,12 +151,12 @@ function PolizaCardItemBase({
                     </>
                   ) : (
                     <>
-                      <FileCode2 className="w-3 h-3 text-slate-500 group-hover:text-blue-600" aria-hidden="true" />
+                      <FileCode2 className="w-3 h-3 text-slate-600 group-hover:text-blue-600" aria-hidden="true" />
                       <span>UUID: {uuid.slice(0, 10)}...</span>
-                      <Copy className="w-2.5 h-2.5 text-slate-500 group-hover:text-blue-600 opacity-75 group-hover:opacity-100" aria-hidden="true" />
+                      <Copy className="w-2.5 h-2.5 text-slate-600 group-hover:text-blue-600 opacity-75 group-hover:opacity-100" aria-hidden="true" />
                     </>
                   )}
-                </button>
+                </Button>
               ))}
               {allUuids.length > 3 && (
                 <span className="text-[10px] font-mono tabular-nums text-slate-500">
@@ -219,7 +223,7 @@ function PolizaCardItemBase({
       </div>
 
       {isExpanded && <PolizaCardMovementsTable pol={pol} onOpenLedger={onOpenLedger} />}
-    </article>
+    </SectionCard>
   );
 }
 

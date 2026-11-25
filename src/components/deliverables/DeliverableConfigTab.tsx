@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import { Cloud, ImagePlus, Trash2 } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input, Textarea } from '../ui';
+import { AlertBanner, Button, Checkbox, FormField, Input, SectionCard, Textarea } from '../ui';
 
 interface DeliverableConfigTabProps {
   firmName: string;
@@ -91,7 +91,7 @@ export function DeliverableConfigTab({
   ];
 
   return (
-    <div className="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-300 p-6 space-y-5 shadow-xs no-print">
+    <SectionCard as="div" className="max-w-3xl mx-auto p-6! no-print" bodyClassName="space-y-5">
       <div className="border-b border-slate-200 pb-3 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-900">
@@ -151,7 +151,7 @@ export function DeliverableConfigTab({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="font-bold text-slate-900">Logotipo del Despacho (Opcional)</div>
-            <p className="text-[11px] text-slate-500">Se muestra en los encabezados impresos y PDF (máx. 500 KB).</p>
+            <p className="text-[11px] text-slate-600">Se muestra en los encabezados impresos y PDF (máx. 500 KB).</p>
           </div>
           {!isReadOnly && (
             <div className="flex items-center gap-2">
@@ -203,17 +203,27 @@ export function DeliverableConfigTab({
         </legend>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
           {docsList.map((doc) => (
-            <label key={doc.id} htmlFor={doc.id} className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
-              <input id={doc.id} type="checkbox" checked={doc.checked} onChange={(e) => doc.set(e.target.checked)} className="rounded text-blue-700" />
-              <span>{doc.label}</span>
-            </label>
+            <div key={doc.id} className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50">
+              <Checkbox
+                id={doc.id}
+                checked={doc.checked}
+                onChange={doc.set}
+                containerClassName="items-center!"
+                label={<span className="font-normal">{doc.label}</span>}
+              />
+            </div>
           ))}
         </div>
         {setHideZeroAccounts && (
-          <label htmlFor="deliv-hide-zero-accounts" className="mt-3 flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs">
-            <input id="deliv-hide-zero-accounts" type="checkbox" checked={hideZeroAccounts} onChange={(e) => setHideZeroAccounts(e.target.checked)} className="rounded text-blue-700" />
-            <span>Ocultar cuentas sin movimiento ni saldo ($0.00) en PDF, Excel y ZIP</span>
-          </label>
+          <div className="mt-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100">
+            <Checkbox
+              id="deliv-hide-zero-accounts"
+              checked={hideZeroAccounts}
+              onChange={setHideZeroAccounts}
+              containerClassName="items-center!"
+              label={<span className="font-normal">Ocultar cuentas sin movimiento ni saldo ($0.00) en PDF, Excel y ZIP</span>}
+            />
+          </div>
         )}
       </fieldset>
 
@@ -222,6 +232,6 @@ export function DeliverableConfigTab({
           Ver Vista Previa del Dossier →
         </Button>
       </div>
-    </div>
+    </SectionCard>
   );
 }

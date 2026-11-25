@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { flexRender, useTable, type SortingState } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
-import { AlertBanner, ClearFiltersButton, EmptyState } from '../../components/ui';
+import { AlertBanner, ClearFiltersButton, EmptyState, SectionCard } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { formatCurrency } from '../../lib/formatters';
 import { toCents } from '../../shared/accounting-engine';
@@ -178,7 +178,7 @@ export function BalanzaTab({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
+    <SectionCard as="div" className="p-0! overflow-hidden">
       <BalanzaToolbar
         isTrialBalanced={isTrialBalanced}
         trialDiff={trialDiff}
@@ -219,7 +219,7 @@ export function BalanzaTab({
         tabIndex={0}
         role="region"
         aria-label="Tabla de Balanza de Comprobación"
-        className="overflow-auto max-h-[min(480px,55dvh)] focus:outline-none focus:ring-2 focus:ring-blue-600"
+        className="erp-table-region overflow-auto max-h-[min(480px,55dvh)]"
       >
         <table className="w-full text-left border-collapse erp-sticky-table">
           <caption className="visually-hidden">
@@ -334,6 +334,6 @@ export function BalanzaTab({
           />
         </table>
       </div>
-    </div>
+    </SectionCard>
   );
 }

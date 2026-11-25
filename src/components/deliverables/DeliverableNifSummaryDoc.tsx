@@ -2,6 +2,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import type { Company, CxcCxpAgingResponse } from '../../shared/types';
 import type { ExtendedFinancialStatementsResponse } from '../../shared/types/extended-statements.types';
+import { TableShell } from '../ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
 
 interface DeliverableNifSummaryDocProps {
@@ -38,7 +39,7 @@ export function DeliverableNifSummaryDoc({
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{firmName}</div>
+            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{firmName}</div>
             <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600">RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {cutoff}</div>
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
@@ -46,7 +47,7 @@ export function DeliverableNifSummaryDoc({
             </div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono shrink-0">
+        <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0">
           <div>Folio: DOC-NIF-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
         </div>
@@ -94,9 +95,7 @@ export function DeliverableNifSummaryDoc({
         <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-900">
           2. Estado de Cambios en el Capital Contable (NIF B-4)
         </div>
-        <div tabIndex={0} role="region" aria-label="Estado de Cambios en el Capital Contable NIF B-4" className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <caption className="visually-hidden">Estado de Cambios en el Capital Contable (NIF B-4)</caption>
+        <TableShell caption="Estado de Cambios en el Capital Contable (NIF B-4)">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-700">
               <th scope="col" className="text-left px-2.5 py-1.5">Concepto</th>
@@ -117,8 +116,7 @@ export function DeliverableNifSummaryDoc({
               </tr>
             ))}
           </tbody>
-        </table>
-        </div>
+        </TableShell>
       </section>
 
       {agingData && (
@@ -127,9 +125,10 @@ export function DeliverableNifSummaryDoc({
             <span>3. Antigüedad de Saldos PPD (CxC Clientes y CxP Proveedores)</span>
             <span className="font-mono text-[10px] text-slate-600 shrink-0">Corte: {agingData.asOfDate}</span>
           </div>
-          <div tabIndex={0} role="region" aria-label="Antigüedad de Saldos PPD" className="overflow-x-auto">
-          <table className="w-full border-collapse font-mono tabular-nums">
-            <caption className="visually-hidden">Antigüedad de Saldos PPD (CxC y CxP)</caption>
+          <TableShell
+            caption="Antigüedad de Saldos PPD (CxC y CxP)"
+            tableClassName="font-mono tabular-nums"
+          >
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-700 font-sans">
                 <th scope="col" className="text-left px-3 py-1.5">Cartera</th>
@@ -158,8 +157,7 @@ export function DeliverableNifSummaryDoc({
                 <td className="text-right px-3 py-1.5 font-bold text-slate-900 whitespace-nowrap">{formatCurrency(agingData.cxpTotal)}</td>
               </tr>
             </tbody>
-          </table>
-          </div>
+          </TableShell>
         </section>
       )}
 

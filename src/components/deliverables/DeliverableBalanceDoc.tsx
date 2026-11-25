@@ -77,16 +77,16 @@ export function DeliverableBalanceDoc({
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{firmName}</div>
+            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{firmName}</div>
             <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600">
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal}
             </div>
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">Estado de Situación Financiera / Balance General (NIF B-6)</div>
-            <div className="text-[11px] text-slate-500">{cutoffLabel} • Cifras en Pesos Mexicanos (MXN)</div>
+            <div className="text-[11px] text-slate-600">{cutoffLabel} • Cifras en Pesos Mexicanos (MXN)</div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono shrink-0">
+        <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0">
           <div>Folio: DOC-SIT-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
           <div className={`${isBalanced ? 'text-emerald-800' : 'text-amber-800'} font-bold mt-1`}>

@@ -1,5 +1,5 @@
 import { BookText, FileSpreadsheet } from 'lucide-react';
-import { EmptyState } from '../../components/ui';
+import { EmptyState, SectionCard, TableShell } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { Poliza } from '../../shared/types';
 import type { AuxiliarAccountBlock } from './auxiliaresDiarioExport';
@@ -14,14 +14,13 @@ export function DiarioGeneralTable({
   onSelectAccount: (accountId: string) => void;
 }) {
   return (
-    <div
-      tabIndex={0}
-      role="region"
-      aria-label="Tabla de Diario General"
-      className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-auto max-h-[min(560px,65dvh)] focus:outline-none focus:ring-2 focus:ring-blue-600"
-    >
-      <table className="w-full text-left border-collapse text-xs erp-sticky-table">
-        <caption className="visually-hidden">Diario General de pólizas contables</caption>
+    <SectionCard as="div" className="p-0! overflow-hidden">
+      <TableShell
+        caption="Diario General de pólizas contables"
+        stickyHeader
+        maxHeightClassName="max-h-[min(560px,65dvh)]"
+        tableClassName="text-xs"
+      >
         <thead className="sticky top-0 z-20">
           <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase text-slate-600">
             <th scope="col" className="py-2.5 px-3 whitespace-nowrap">Fecha</th>
@@ -59,7 +58,7 @@ export function DiarioGeneralTable({
                   </td>
                   <td className="py-2 px-3 text-slate-800">{m.accountName}</td>
                   <td className="py-2 px-3 text-slate-600">{m.concepto || p.concepto}</td>
-                  <td className="py-2 px-3 font-mono text-[11px] text-slate-500 whitespace-nowrap" title={m.cfdiUuid || p.cfdiUuid || undefined}>
+                  <td className="py-2 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap" title={m.cfdiUuid || p.cfdiUuid || undefined}>
                     {(m.cfdiUuid || p.cfdiUuid) ? `${(m.cfdiUuid || p.cfdiUuid)!.slice(0, 8)}…` : '—'}
                   </td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap">{m.cargo > 0 ? formatCurrency(m.cargo) : '—'}</td>
@@ -76,8 +75,8 @@ export function DiarioGeneralTable({
             <td className="py-2.5 px-3 text-right text-cyan-300 whitespace-nowrap">{formatCurrency(diarioTotals.abonos)}</td>
           </tr>
         </tfoot>
-      </table>
-    </div>
+      </TableShell>
+    </SectionCard>
   );
 }
 
@@ -100,7 +99,7 @@ export function AuxiliaresAccountBlocks({
         />
       ) : (
         auxiliarBlocks.map((b) => (
-          <div key={b.account.id} tabIndex={0} role="region" aria-label={`Auxiliar de cuenta ${b.account.code} ${b.account.name}`} className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-x-auto focus:outline-none focus:ring-2 focus:ring-blue-600">
+          <SectionCard key={b.account.id} as="div" className="p-0! overflow-hidden">
             <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
               <button type="button" onClick={() => onSelectAccount(b.account.id)} className="font-bold text-blue-900 hover:underline cursor-pointer">
                 <span className="font-mono mr-1.5">{b.account.code}</span>{b.account.name}
@@ -113,8 +112,10 @@ export function AuxiliaresAccountBlocks({
               </div>
             </div>
             {b.entries.length > 0 && (
-              <table className="w-full text-left border-collapse text-xs">
-                <caption className="visually-hidden">Movimientos auxiliares de {b.account.code} {b.account.name}</caption>
+              <TableShell
+                caption={`Movimientos auxiliares de ${b.account.code} ${b.account.name}`}
+                tableClassName="text-xs"
+              >
                 <thead>
                   <tr className="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
                     <th scope="col" className="py-1.5 px-3">Fecha</th>
@@ -134,16 +135,16 @@ export function AuxiliaresAccountBlocks({
                       <td className="py-1.5 px-3 font-mono tabular-nums font-semibold text-blue-900 whitespace-nowrap">{e.tipoPoliza} #{e.folioPoliza}</td>
                       <td className="py-1.5 px-3 font-mono text-slate-600 whitespace-nowrap">{e.referencia}</td>
                       <td className="py-1.5 px-3 text-slate-700">{e.concepto}</td>
-                      <td className="py-1.5 px-3 font-mono text-[11px] text-slate-500 whitespace-nowrap" title={e.cfdiUuid || undefined}>{e.cfdiUuid ? `${e.cfdiUuid.slice(0, 8)}…` : '—'}</td>
+                      <td className="py-1.5 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap" title={e.cfdiUuid || undefined}>{e.cfdiUuid ? `${e.cfdiUuid.slice(0, 8)}…` : '—'}</td>
                       <td className="py-1.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">{e.cargo > 0 ? formatCurrency(e.cargo) : '—'}</td>
                       <td className="py-1.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">{e.abono > 0 ? formatCurrency(e.abono) : '—'}</td>
                       <td className="py-1.5 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">{formatCurrency(e.runningBalance)}</td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </TableShell>
             )}
-          </div>
+          </SectionCard>
         ))
       )}
     </div>

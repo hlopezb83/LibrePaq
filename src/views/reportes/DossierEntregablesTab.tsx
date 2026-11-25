@@ -1,5 +1,5 @@
 import { CalendarClock, FileCheck2, FileSpreadsheet, Printer, Scale, TrendingUp } from 'lucide-react';
-import { Button, KpiCard, StatusBadge } from '../../components/ui';
+import { Button, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import { formatBalanceCutoffLabel, calculateDia17Deadline } from '../../shared/date-utils';
 import type { DeliverableTabId } from '../../components/deliverables/useExecutiveDeliverables';
@@ -28,7 +28,7 @@ export function DossierEntregablesTab({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-5 sm:p-6">
+      <SectionCard as="div" className="p-5! sm:p-6!">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <StatusBadge tone="blue" icon={<FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />}>
@@ -56,7 +56,7 @@ export function DossierEntregablesTab({
             </Button>
           </div>
         </div>
-      </div>
+      </SectionCard>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard

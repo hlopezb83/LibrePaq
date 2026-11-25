@@ -1,9 +1,11 @@
 import { ListCollapse, ReceiptText, Sparkles } from 'lucide-react';
 import {
+  AlertBanner,
   Button,
   ClearFiltersButton,
   PageHeader,
   SearchInput,
+  SectionCard,
   SegmentedControl,
   TabBar,
   type TabBarItem
@@ -139,7 +141,7 @@ export function PolizasFilterBar({
       />
 
       {/* Barra de Filtros, Modo Compacto, Búsqueda y Sumas Iguales */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-300/90 shadow-2xs space-y-3 no-print">
+      <SectionCard as="div" className="p-4! no-print" bodyClassName="space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <TabBar
@@ -206,18 +208,21 @@ export function PolizasFilterBar({
         </div>
 
         {searchQuery.trim() && (
-          <div className="p-2.5 bg-blue-50/80 border border-blue-200 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs text-blue-900">
-            <span className="flex items-center gap-1.5 font-medium">
-              <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
-              <span>
-                Filtro activo: <strong>&quot;{searchQuery}&quot;</strong> (<span className="font-mono tabular-nums">{filteredPolizas.length}</span>{' '}
-                coincidencia{filteredPolizas.length === 1 ? '' : 's'})
-              </span>
+          <AlertBanner
+            tone="blue"
+            className="py-2! px-3! rounded-xl!"
+            icon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
+            action={
+              <Button variant="ghost" size="sm" onClick={() => setSearchQuery('')} className="text-blue-700! hover:text-blue-900!">
+                Ver todas las pólizas
+              </Button>
+            }
+          >
+            <span className="font-medium">
+              Filtro activo: <strong>&quot;{searchQuery}&quot;</strong> (<span className="font-mono tabular-nums">{filteredPolizas.length}</span>{' '}
+              coincidencia{filteredPolizas.length === 1 ? '' : 's'})
             </span>
-            <Button variant="ghost" size="sm" onClick={() => setSearchQuery('')} className="text-blue-700! hover:text-blue-900!">
-              Ver todas las pólizas
-            </Button>
-          </div>
+          </AlertBanner>
         )}
 
         <PolizasAdvancedFilterRow
@@ -243,7 +248,7 @@ export function PolizasFilterBar({
           periodFrom={periodFrom}
           periodTo={periodTo}
         />
-      </div>
+      </SectionCard>
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Lock, Save } from 'lucide-react';
-import { AlertBanner, Button, Input, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, Input, SectionCard, StatusBadge } from '../../components/ui';
 import type { AnnualTaxInputs, AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
 
 interface DeclaracionAnualInputsCardProps {
@@ -144,7 +144,8 @@ export function DeclaracionAnualInputsCard({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 sm:p-5 space-y-4">
+    <SectionCard as="div">
+      <form onSubmit={handleSubmit} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -250,6 +251,7 @@ export function DeclaracionAnualInputsCard({
           {isSaving ? 'Guardando...' : 'Guardar y Recalcular'}
         </Button>
       </div>
-    </form>
+      </form>
+    </SectionCard>
   );
 }
