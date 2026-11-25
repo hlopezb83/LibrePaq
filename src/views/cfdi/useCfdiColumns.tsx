@@ -150,7 +150,7 @@ export function useCfdiColumns({
                 onClick={() => onPreviewInvoice(row)}
                 title="Ver Representación Impresa (PDF / Factura Oficial)"
                 className={`font-mono font-bold hover:underline flex items-center gap-1 cursor-pointer text-left ${
-                  isCancelled ? 'line-through text-slate-500' : 'text-blue-900 hover:text-blue-700'
+                  isCancelled ? 'line-through decoration-slate-500 text-slate-600' : 'text-blue-900 hover:text-blue-700'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
@@ -190,7 +190,7 @@ export function useCfdiColumns({
       columnHelper.accessor('subtotal', {
         header: () => <div className="text-right whitespace-nowrap">Base / Subtotal</div>,
         cell: (info) => (
-          <div className={`text-right font-mono whitespace-nowrap tabular-nums ${info.row.original.statusSat === 'CANCELADO' ? 'line-through text-slate-500' : 'text-slate-800'}`}>
+          <div className={`text-right font-mono whitespace-nowrap tabular-nums ${info.row.original.statusSat === 'CANCELADO' ? 'line-through decoration-slate-500 text-slate-600' : 'text-slate-800'}`}>
             {formatCurrency(info.getValue())}
           </div>
         )
@@ -198,7 +198,7 @@ export function useCfdiColumns({
       columnHelper.accessor('ivaTrasladado', {
         header: () => <div className="text-right whitespace-nowrap">IVA Trasladado</div>,
         cell: (info) => (
-          <div className={`text-right font-mono whitespace-nowrap tabular-nums ${info.row.original.statusSat === 'CANCELADO' ? 'line-through text-slate-500' : 'text-slate-800'}`}>
+          <div className={`text-right font-mono whitespace-nowrap tabular-nums ${info.row.original.statusSat === 'CANCELADO' ? 'line-through decoration-slate-500 text-slate-600' : 'text-slate-800'}`}>
             {formatCurrency(info.getValue())}
           </div>
         )
@@ -242,7 +242,7 @@ export function useCfdiColumns({
           const isFx = cur !== 'MXN' && cur !== 'XXX';
           return (
             <div className="text-right space-y-0.5">
-              <div className={`font-mono font-bold whitespace-nowrap tabular-nums ${row.statusSat === 'CANCELADO' ? 'line-through text-slate-500' : 'text-slate-900'}`}>
+              <div className={`font-mono font-bold whitespace-nowrap tabular-nums ${row.statusSat === 'CANCELADO' ? 'line-through decoration-slate-500 text-slate-600' : 'text-slate-900'}`}>
                 {formatCurrency(info.getValue())}
               </div>
               {(isFx || row.isForeignNoCfdi) && (

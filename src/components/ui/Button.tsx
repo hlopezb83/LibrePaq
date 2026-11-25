@@ -11,8 +11,9 @@ export type ButtonVariant =
   | 'export-outline';
 
 export type ButtonSize = 'sm' | 'md' | 'lg';
+export type ButtonSurface = 'light' | 'dark';
 
-const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+const LIGHT_VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'bg-blue-700 hover:bg-blue-800 text-white border border-transparent shadow-2xs',
   secondary: 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-2xs',
   ghost: 'bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-transparent',
@@ -20,6 +21,16 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   'danger-outline': 'bg-white hover:bg-red-50 text-red-700 border border-red-300 shadow-2xs',
   export: 'bg-emerald-700 hover:bg-emerald-800 text-white border border-transparent shadow-2xs',
   'export-outline': 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs'
+};
+
+const DARK_VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  primary: 'dark-focus-ring bg-blue-600 hover:bg-blue-500 text-white border border-transparent shadow-2xs',
+  secondary: 'dark-focus-ring bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 shadow-2xs',
+  ghost: 'dark-focus-ring bg-transparent hover:bg-slate-800 text-slate-300 hover:text-white border border-transparent',
+  danger: 'dark-focus-ring bg-red-700 hover:bg-red-600 text-white border border-transparent shadow-2xs',
+  'danger-outline': 'dark-focus-ring bg-slate-900 hover:bg-red-950/60 text-red-300 border border-red-700/70',
+  export: 'dark-focus-ring bg-emerald-700 hover:bg-emerald-600 text-white border border-transparent shadow-2xs',
+  'export-outline': 'dark-focus-ring bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-700/70'
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -31,11 +42,13 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 export function getButtonClasses(
   variant: ButtonVariant = 'secondary',
   size: ButtonSize = 'md',
-  extraClassName = ''
+  extraClassName = '',
+  surface: ButtonSurface = 'light'
 ): string {
+  const variantClasses = surface === 'dark' ? DARK_VARIANT_CLASSES[variant] : LIGHT_VARIANT_CLASSES[variant];
   return [
     'inline-flex items-center justify-center font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0',
-    VARIANT_CLASSES[variant],
+    variantClasses,
     SIZE_CLASSES[size],
     extraClassName
   ]
@@ -47,6 +60,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   ref?: React.Ref<HTMLButtonElement>;
   variant?: ButtonVariant;
   size?: ButtonSize;
+  surface?: ButtonSurface;
   loading?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
@@ -54,12 +68,13 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 /**
  * Botón institucional unificado del ERP LibrePaq Pro.
- * Estandariza radio, pesos tipográficos, contraste WCAG AA y estados de carga con spinner automático.
+ * Estandariza radio, pesos tipográficos, contraste WCAG AA, superficie clara/oscura y spinner automático.
  */
 export function Button({
   ref,
   variant = 'secondary',
   size = 'md',
+  surface = 'light',
   loading = false,
   leftIcon,
   rightIcon,
@@ -75,7 +90,7 @@ export function Button({
       type={type}
       disabled={Boolean(disabled || loading)}
       aria-busy={loading || undefined}
-      className={getButtonClasses(variant, size, className)}
+      className={getButtonClasses(variant, size, className, surface)}
       {...rest}
     >
       {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" /> : leftIcon}

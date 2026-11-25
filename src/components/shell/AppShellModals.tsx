@@ -156,6 +156,7 @@ export function AppShellModals({
       {hasOpenedWizard && (
         <CompanyOnboardingWizardModal
           dialogRef={wizardDialogRef}
+          isOpen={isModalOpen('COMPANY_WIZARD')}
           onClose={() => closeModal('COMPANY_WIZARD')}
           onCompanyCreated={(newId, createdComp) => {
             setLastSwitchedCompany(createdComp || null);
@@ -172,6 +173,8 @@ export function AppShellModals({
       {hasOpenedSwitcher && (
         <CompanySwitcherModal
           dialogRef={switcherDialogRef}
+          isOpen={isModalOpen('COMPANY_SWITCHER')}
+          onClose={() => closeModal('COMPANY_SWITCHER')}
           companies={companies}
           activeCompanyId={activeCompanyId}
           onSelectCompany={(comp) => {
@@ -188,6 +191,8 @@ export function AppShellModals({
       {hasOpenedShortcuts && (
         <KeyboardShortcutsModal
           dialogRef={shortcutsDialogRef}
+          isOpen={isModalOpen('SHORTCUTS')}
+          onClose={() => closeModal('SHORTCUTS')}
           onNavigate={(to) => navigate(parseNavTarget(to))}
         />
       )}

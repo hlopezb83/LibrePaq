@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type React from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useDialogLightDismiss } from '../../hooks/useDialogLightDismiss';
+import { IconButton } from './IconButton';
 
 export type ModalMaxWidth = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl';
 export type ModalIconTone = 'blue' | 'amber' | 'red' | 'emerald' | 'slate';
@@ -67,7 +68,7 @@ export interface ModalShellProps {
 
 /**
  * Contenedor `<dialog>` canónico para todos los modales internos del ERP.
- * Sincroniza `showModal()`/`close()`, evita doble `onClose` en `Escape` y soporta superficie clara u oscura.
+ * Sincroniza `showModal()`/`close()`, auto-enlaza `descriptionId`, evita doble `onClose` en `Escape` y soporta superficie clara u oscura.
  */
 export function ModalShell({
   dialogRef,
@@ -97,6 +98,8 @@ export function ModalShell({
   children
 }: ModalShellProps) {
   const handledByCancelRef = useRef(false);
+  const generatedDescriptionId = useId();
+  const resolvedDescriptionId = subtitle ? (descriptionId ?? generatedDescriptionId) : undefined;
 
   useEffect(() => {
     handledByCancelRef.current = false;
@@ -135,7 +138,7 @@ export function ModalShell({
       ref={dialogRef}
       role={role === 'alertdialog' ? 'alertdialog' : undefined}
       aria-labelledby={titleId}
-      aria-describedby={subtitle ? descriptionId : undefined}
+      aria-describedby={resolvedDescriptionId}
       closedby={busy ? 'none' : 'any'}
       onCancel={(e) => {
         if (busy) {
@@ -179,7 +182,7 @@ export function ModalShell({
               </h2>
               {subtitle && (
                 <p
-                  id={descriptionId}
+                  id={resolvedDescriptionId}
                   className={`text-xs mt-0.5 leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
                 >
                   {subtitle}
@@ -189,19 +192,15 @@ export function ModalShell({
           </div>
           <div className="flex items-center gap-2 shrink-0 ml-auto">
             {headerExtra}
-            <button
-              type="button"
+            <IconButton
+              ariaLabel={closeLabel}
+              size="lg"
+              variant="ghost"
+              surface={surface}
               disabled={busy}
               onClick={onClose}
-              aria-label={closeLabel}
-              className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                isDark
-                  ? 'text-slate-300 hover:text-white hover:bg-slate-800'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <X className="w-5 h-5" aria-hidden="true" />
-            </button>
+              icon={<X className="w-5 h-5" aria-hidden="true" />}
+            />
           </div>
         </div>
         {headerTabs && (

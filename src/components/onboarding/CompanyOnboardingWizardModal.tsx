@@ -14,12 +14,14 @@ import { useCompanyOnboardingWizard } from './useCompanyOnboardingWizard';
 
 interface CompanyOnboardingWizardModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
+  isOpen: boolean;
   onClose?: () => void;
   onCompanyCreated: (companyId: string, company?: Company) => void;
 }
 
 export function CompanyOnboardingWizardModal({
   dialogRef,
+  isOpen,
   onClose,
   onCompanyCreated
 }: CompanyOnboardingWizardModalProps) {
@@ -119,7 +121,7 @@ export function CompanyOnboardingWizardModal({
   return (
     <ModalShell
       dialogRef={dialogRef}
-      isOpen={true}
+      isOpen={isOpen}
       onClose={handleRequestClose}
       deferClose={Boolean(isDirty && !confirmDiscard)}
       busy={createCompanyMutation.isPending}

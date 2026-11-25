@@ -78,7 +78,7 @@ export function KpiCard({
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} aria-pressed={active} className={baseClass}>
+      <button type="button" onClick={onClick} aria-pressed={active} className={`w-full ${baseClass}`}>
         {inner}
       </button>
     );

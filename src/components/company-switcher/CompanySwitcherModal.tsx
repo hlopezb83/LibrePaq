@@ -19,6 +19,8 @@ export { getCompanyInitials, getCompanyTheme, type CompanyTheme };
 
 interface CompanySwitcherModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
+  isOpen: boolean;
+  onClose?: () => void;
   companies: Company[];
   activeCompanyId: string;
   onSelectCompany: (company: Company) => void;
@@ -28,6 +30,8 @@ interface CompanySwitcherModalProps {
 
 export function CompanySwitcherModal({
   dialogRef,
+  isOpen,
+  onClose,
   companies,
   activeCompanyId,
   onSelectCompany,
@@ -59,6 +63,7 @@ export function CompanySwitcherModal({
     setHasAcknowledged(false);
     setSearch('');
     if (dialogRef.current?.open) dialogRef.current.close();
+    onClose?.();
   };
 
   const handleStartSwitch = (target: Company) => {
@@ -80,7 +85,8 @@ export function CompanySwitcherModal({
   return (
     <ModalShell
       dialogRef={dialogRef}
-      isOpen={true}
+      isOpen={isOpen}
+      deferClose={Boolean(pendingTargetCompany)}
       onClose={handleClose}
       noPrint
       maxWidth="2xl"

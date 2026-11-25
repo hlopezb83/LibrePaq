@@ -73,7 +73,7 @@ export interface RadioCardProps {
 }
 
 /**
- * Tarjeta seleccionable con `<input type="radio">` real (`accent-blue-700`) y etiqueta única externa.
+ * Tarjeta seleccionable con `<input type="radio">` real (`accent-blue-700`), área táctil completa y sin doble lectura en lector de pantalla.
  */
 export function RadioCard({
   id,
@@ -89,12 +89,12 @@ export function RadioCard({
 }: RadioCardProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
+  const labelId = `${inputId}-label`;
   const descId = `${inputId}-desc`;
 
   return (
-    <label
-      htmlFor={inputId}
-      className={`flex items-start gap-3 p-3 rounded-xl border transition-colors ${
+    <div
+      className={`relative flex items-start gap-3 p-3 rounded-xl border transition-colors ${
         checked
           ? 'bg-blue-50/70 border-blue-600 ring-1 ring-blue-600/30'
           : 'bg-white border-slate-300 hover:border-slate-400'
@@ -107,21 +107,30 @@ export function RadioCard({
         value={value}
         checked={checked}
         disabled={disabled}
+        aria-labelledby={labelId}
         aria-describedby={description ? descId : undefined}
         onChange={() => onChange(value)}
-        className="mt-0.5 h-4 w-4 shrink-0 accent-blue-700 cursor-pointer disabled:cursor-not-allowed"
+        className="relative z-10 mt-0.5 h-4 w-4 shrink-0 accent-blue-700 cursor-pointer disabled:cursor-not-allowed"
       />
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold text-slate-900 leading-snug">{label}</span>
-          {badge}
-        </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label
+            id={labelId}
+            htmlFor={inputId}
+            className={`text-xs font-bold text-slate-900 leading-snug after:absolute after:inset-0 after:content-[''] ${
+              disabled ? 'cursor-not-allowed' : 'cursor-pointer'
+            }`}
+          >
+            {label}
+          </label>
+          {badge && <span className="relative z-10">{badge}</span>}
+        </div>
         {description && (
-          <span id={descId} className="block text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+          <p id={descId} className="block text-[11px] text-slate-600 mt-0.5 leading-relaxed">
             {description}
-          </span>
+          </p>
         )}
-      </span>
-    </label>
+      </div>
+    </div>
   );
 }

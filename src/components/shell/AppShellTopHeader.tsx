@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   Briefcase,
   ChevronDown,
@@ -55,6 +55,7 @@ export function AppShellTopHeader({
   isSigningOut = false
 }: AppShellTopHeaderProps) {
   const lockConfirmDialogRef = useRef<HTMLDialogElement>(null);
+  const [isLockConfirmOpen, setIsLockConfirmOpen] = useState(false);
   const canTogglePeriodLock =
     !isReadOnlyClient &&
     (effectiveCompanyRole === 'OWNER' ||
@@ -208,7 +209,7 @@ export function AppShellTopHeader({
                   disabled={!canTogglePeriodLock}
                   aria-pressed={isPeriodLocked}
                   onClick={() => {
-                    if (canTogglePeriodLock) lockConfirmDialogRef.current?.showModal();
+                    if (canTogglePeriodLock) setIsLockConfirmOpen(true);
                   }}
                   aria-label={isPeriodLocked ? 'Reabrir periodo contable' : 'Bloquear periodo contable'}
                   leftIcon={
@@ -278,15 +279,16 @@ export function AppShellTopHeader({
       {activeCompany && (
         <PeriodLockConfirmDialog
           dialogRef={lockConfirmDialogRef}
+          isOpen={isLockConfirmOpen}
           isPeriodLocked={isPeriodLocked}
           companyName={activeCompany.name}
           companyRfc={activeCompany.rfc}
           period={activeCompany.currentPeriod}
           year={activeCompany.currentYear}
           isPending={isTogglingLock}
-          onCancel={() => lockConfirmDialogRef.current?.close()}
+          onCancel={() => setIsLockConfirmOpen(false)}
           onConfirm={() => {
-            lockConfirmDialogRef.current?.close();
+            setIsLockConfirmOpen(false);
             onTogglePeriodLock(!isPeriodLocked);
           }}
         />

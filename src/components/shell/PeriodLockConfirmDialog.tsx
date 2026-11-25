@@ -2,8 +2,9 @@ import type React from 'react';
 import { Lock, LockOpen, ShieldAlert } from 'lucide-react';
 import { AlertBanner, Button, ModalShell } from '../ui';
 
-interface PeriodLockConfirmDialogProps {
+export interface PeriodLockConfirmDialogProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
+  isOpen: boolean;
   isPeriodLocked: boolean;
   companyName: string;
   companyRfc: string;
@@ -16,6 +17,7 @@ interface PeriodLockConfirmDialogProps {
 
 export function PeriodLockConfirmDialog({
   dialogRef,
+  isOpen,
   isPeriodLocked,
   companyName,
   companyRfc,
@@ -30,7 +32,7 @@ export function PeriodLockConfirmDialog({
   return (
     <ModalShell
       dialogRef={dialogRef}
-      isOpen={true}
+      isOpen={isOpen}
       onClose={onCancel}
       role="alertdialog"
       maxWidth="md"

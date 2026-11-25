@@ -17,6 +17,7 @@ export type { ShortcutItem };
 
 export interface KeyboardShortcutsModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
+  isOpen: boolean;
   onClose?: () => void;
   onNavigate?: (to: string) => void;
 }
@@ -25,6 +26,7 @@ type ShortcutTabId = 'all' | 'global' | 'cuentas' | 'polizas' | 'cfdi';
 
 export function KeyboardShortcutsModal({
   dialogRef,
+  isOpen,
   onClose,
   onNavigate
 }: KeyboardShortcutsModalProps) {
@@ -75,7 +77,7 @@ export function KeyboardShortcutsModal({
   return (
     <ModalShell
       dialogRef={dialogRef}
-      isOpen={true}
+      isOpen={isOpen}
       onClose={handleClose}
       noPrint
       maxWidth="4xl"

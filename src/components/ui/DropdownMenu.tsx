@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { getButtonClasses, type ButtonSize, type ButtonVariant } from './Button';
@@ -27,7 +27,7 @@ export interface DropdownMenuProps {
 
 /**
  * Menú revelador ligero sobre la Popover API nativa (`popover="auto"` + `popoverTarget`).
- * Usa botones estándar de acción sin `role="menu"` ni `aria-haspopup` para compatibilidad limpia de teclado.
+ * Usa CSS Anchor Positioning con fallback `getBoundingClientRect()` en `beforetoggle` para navegadores sin `position-area`.
  */
 export function DropdownMenu({
   triggerLabel = 'Opciones',
@@ -44,11 +44,53 @@ export function DropdownMenu({
   const rawId = useId();
   const popoverId = `erp-dropdown-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const anchorName = `--anchor-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const popoverEl = popoverRef.current;
+    if (!popoverEl) return;
+
+    const supportsAnchor =
+      typeof CSS !== 'undefined' &&
+      typeof CSS.supports === 'function' &&
+      CSS.supports('position-area: block-end');
+    if (supportsAnchor) return;
+
+    const handleBeforeToggle = (event: Event) => {
+      const toggleEvent = event as Event & { newState?: string };
+      if (toggleEvent.newState !== 'open') return;
+      const triggerEl = triggerRef.current;
+      if (!triggerEl) return;
+
+      const rect = triggerEl.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const pad = 12;
+      const estWidth = Math.max(popoverEl.offsetWidth || 176, 176);
+      const estHeight = Math.max(popoverEl.offsetHeight || 160, 120);
+
+      const left = Math.max(pad, Math.min(rect.left, vw - estWidth - pad));
+      const fitsBelow = rect.bottom + 4 + estHeight <= vh - pad;
+      const top = fitsBelow
+        ? rect.bottom + 4
+        : Math.max(pad, rect.top - estHeight - 4);
+
+      popoverEl.style.position = 'fixed';
+      popoverEl.style.inset = 'auto';
+      popoverEl.style.margin = '0';
+      popoverEl.style.left = `${Math.round(left)}px`;
+      popoverEl.style.top = `${Math.round(top)}px`;
+    };
+
+    popoverEl.addEventListener('beforetoggle', handleBeforeToggle);
+    return () => popoverEl.removeEventListener('beforetoggle', handleBeforeToggle);
+  }, []);
 
   return (
     <div className={`inline-block relative ${className}`.trim()}>
       <button
+        ref={triggerRef}
         type="button"
         popoverTarget={popoverId}
         aria-label={triggerAriaLabel}

@@ -7,7 +7,7 @@ import { useToast } from '../context/ToastContext';
 import type { Company } from '../shared/types';
 import { getCompanyTheme } from './company-switcher/companyThemes';
 import { useAuth, checkIsSuperAdmin } from '../context/AuthContext';
-import { useUIModal } from '../context/UIModalContext';
+import { useUIModal, type UIModalId } from '../context/UIModalContext';
 import { useSupportSession } from '../lib/support-impersonation';
 import { AppShellSidebar } from './shell/AppShellSidebar';
 import { AppShellTopHeader } from './shell/AppShellTopHeader';
@@ -68,14 +68,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   });
   const [cmdQuery, setCmdQuery] = useState('');
-  const { globalLedgerAccountId, openLedger, closeLedger, isModalOpen, closeAllModals } = useUIModal();
+  const { globalLedgerAccountId, openLedger, closeLedger, openModal, isModalOpen, closeAllModals } = useUIModal();
 
   const currentTheme = useMemo(
     () => (activeCompany ? getCompanyTheme(activeCompany.rfc) : getCompanyTheme('')),
     [activeCompany]
   );
 
-  const openModalWithRef = useCallback((ref: React.RefObject<HTMLDialogElement | null>, hasOpened: boolean, setHasOpened: (v: boolean) => void, onOpened?: () => void) => {
+  const openModalWithRef = useCallback((ref: React.RefObject<HTMLDialogElement | null>, hasOpened: boolean, setHasOpened: (v: boolean) => void, onOpened?: () => void, modalId?: UIModalId) => {
+    if (modalId && !isModalOpen(modalId)) openModal(modalId);
     const showSafe = (attempt = 0) => {
       const el = ref.current;
       if (el) { if (!el.open) el.showModal(); onOpened?.(); }
@@ -83,11 +84,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     if (!hasOpened) setHasOpened(true);
     requestAnimationFrame(() => showSafe(0));
-  }, []);
+  }, [isModalOpen, openModal]);
 
-  const openCompanySwitcherModal = useCallback(() => openModalWithRef(switcherDialogRef, hasOpenedSwitcher, setHasOpenedSwitcher, () => switcherDialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus()), [openModalWithRef, hasOpenedSwitcher]);
-  const openShortcutsModal = useCallback(() => openModalWithRef(shortcutsDialogRef, hasOpenedShortcuts, setHasOpenedShortcuts, () => shortcutsDialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus()), [openModalWithRef, hasOpenedShortcuts]);
-  const openNewCompanyModal = useCallback(() => openModalWithRef(wizardDialogRef, hasOpenedWizard, setHasOpenedWizard, () => wizardDialogRef.current?.querySelector<HTMLInputElement>('#wizard-comp-name')?.focus()), [openModalWithRef, hasOpenedWizard]);
+  const openCompanySwitcherModal = useCallback(() => openModalWithRef(switcherDialogRef, hasOpenedSwitcher, setHasOpenedSwitcher, () => switcherDialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus(), 'COMPANY_SWITCHER'), [openModalWithRef, hasOpenedSwitcher]);
+  const openShortcutsModal = useCallback(() => openModalWithRef(shortcutsDialogRef, hasOpenedShortcuts, setHasOpenedShortcuts, () => shortcutsDialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus(), 'SHORTCUTS'), [openModalWithRef, hasOpenedShortcuts]);
+  const openNewCompanyModal = useCallback(() => openModalWithRef(wizardDialogRef, hasOpenedWizard, setHasOpenedWizard, () => wizardDialogRef.current?.querySelector<HTMLInputElement>('#wizard-comp-name')?.focus(), 'COMPANY_WIZARD'), [openModalWithRef, hasOpenedWizard]);
   const openAuthModal = useCallback(() => openModalWithRef(authDialogRef, hasOpenedAuth, setHasOpenedAuth, () => authDialogRef.current?.querySelector<HTMLInputElement>('#auth-fullname, #auth-email')?.focus()), [openModalWithRef, hasOpenedAuth]);
   const openCommandPaletteModal = useCallback(() => {
     setCmdQuery('');

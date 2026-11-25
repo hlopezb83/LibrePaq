@@ -5,6 +5,7 @@ import { EmptyState, type EmptyStateTone } from './EmptyState';
 export interface TableShellProps {
   caption: React.ReactNode;
   stickyHeader?: boolean;
+  maxHeightClassName?: string;
   isEmpty?: boolean;
   emptyState?: React.ReactNode;
   emptyTitle?: React.ReactNode;
@@ -19,11 +20,12 @@ export interface TableShellProps {
 
 /**
  * Contenedor accesible de tabla financiera con región enfocable por teclado, `<caption>` visualmente oculta,
- * cabeceras pegajosas opcionales y respaldo `EmptyState`.
+ * cabeceras pegajosas con scroll vertical controlado y respaldo `EmptyState`.
  */
 export function TableShell({
   caption,
   stickyHeader = false,
+  maxHeightClassName,
   isEmpty = false,
   emptyState,
   emptyTitle = 'Sin registros para mostrar',
@@ -36,6 +38,9 @@ export function TableShell({
   children
 }: TableShellProps) {
   const captionId = useId();
+  const hasCustomMaxH = /\bmax-h-/.test(className);
+  const resolvedMaxHeight = maxHeightClassName ?? (stickyHeader && !hasCustomMaxH ? 'max-h-[70vh]' : '');
+  const stickyContainerClass = stickyHeader ? `${resolvedMaxHeight} overflow-y-auto`.trim() : '';
 
   if (isEmpty) {
     return (
@@ -58,9 +63,11 @@ export function TableShell({
       tabIndex={0}
       role="region"
       aria-labelledby={captionId}
-      className={`overflow-x-auto ${className}`.trim()}
+      className={`erp-table-region overflow-x-auto ${stickyContainerClass} ${className}`.trim()}
     >
-      <table className={`w-full text-left border-collapse ${stickyHeader ? 'erp-sticky-table' : ''} ${tableClassName}`.trim()}>
+      <table
+        className={`w-full text-left border-collapse ${stickyHeader ? 'erp-sticky-table' : ''} ${tableClassName}`.trim()}
+      >
         <caption id={captionId} className="visually-hidden">
           {caption}
         </caption>

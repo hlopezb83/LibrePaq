@@ -239,7 +239,7 @@ export function CfdiTable(props: CfdiTableProps) {
                 const stickyBg = isSelected
                   ? 'bg-blue-50'
                   : isCancelled
-                  ? 'bg-red-50/40'
+                  ? 'bg-slate-50/90'
                   : 'bg-white';
                 return (
                   <tr
@@ -250,7 +250,7 @@ export function CfdiTable(props: CfdiTableProps) {
                       isSelected
                         ? 'bg-blue-50/70 hover:bg-blue-50'
                         : isCancelled
-                        ? 'opacity-70 bg-red-50/30 hover:bg-red-50/50'
+                        ? 'bg-slate-50/90 text-slate-600 hover:bg-slate-100/80'
                         : 'hover:bg-slate-50/70'
                     }`}
                   >

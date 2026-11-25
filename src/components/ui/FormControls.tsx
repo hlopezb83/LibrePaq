@@ -5,7 +5,7 @@ import { ChevronDown, X } from 'lucide-react';
 const LABEL_TEXT_CLASS = 'block text-xs font-semibold text-slate-700';
 export const LABEL_CLASS = `${LABEL_TEXT_CLASS} mb-1`;
 
-const FOCUS_CONTRACT = 'focus:outline-none focus-visible:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/25';
+const FOCUS_CONTRACT = 'focus:border-blue-600 focus:ring-2 focus:ring-blue-600/25';
 
 export const INPUT_BASE_CLASS = `w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-500 transition-colors disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed ${FOCUS_CONTRACT}`;
 
@@ -49,14 +49,22 @@ export function FormField({
         <div className="flex items-center justify-between gap-2 mb-1">
           <label htmlFor={htmlFor} className={LABEL_TEXT_CLASS}>
             {label}
-            {required && <span className="text-red-700 ml-0.5">*</span>}
+            {required && (
+              <span className="text-red-700 ml-0.5" aria-hidden="true">
+                *
+              </span>
+            )}
           </label>
           <div className="shrink-0">{labelExtra}</div>
         </div>
       ) : (
         <label htmlFor={htmlFor} className={LABEL_CLASS}>
           {label}
-          {required && <span className="text-red-700 ml-0.5">*</span>}
+          {required && (
+            <span className="text-red-700 ml-0.5" aria-hidden="true">
+              *
+            </span>
+          )}
         </label>
       )}
       {children}
@@ -75,22 +83,26 @@ export function FormField({
 }
 
 export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
+  ref?: React.Ref<HTMLInputElement>;
   size?: 'md' | 'sm';
   leftAddon?: React.ReactNode;
   rightAddon?: React.ReactNode;
+  rightAddonInteractive?: boolean;
 }
 
-/** Input de texto/numérico estándar con soporte para prefijos o sufijos centrados verticalmente. */
+/** Input de texto/numérico estándar con soporte para prefijos/sufijos, addons interactivos y ref. */
 export function Input({
+  ref,
   size = 'md',
   leftAddon,
   rightAddon,
+  rightAddonInteractive = false,
   className = '',
   ...rest
 }: InputProps) {
   const base = size === 'sm' ? INPUT_SM_CLASS : INPUT_BASE_CLASS;
   if (!leftAddon && !rightAddon) {
-    return <input className={`${base} ${className}`.trim()} {...rest} />;
+    return <input ref={ref} className={`${base} ${className}`.trim()} {...rest} />;
   }
   return (
     <div className="relative">
@@ -100,11 +112,14 @@ export function Input({
         </span>
       )}
       <input
-        className={`${base} ${leftAddon ? 'pl-8' : ''} ${rightAddon ? 'pr-8' : ''} ${className}`.trim()}
+        ref={ref}
+        className={`${base} ${leftAddon ? 'pl-8' : ''} ${rightAddon ? (rightAddonInteractive ? 'pr-10' : 'pr-8') : ''} ${className}`.trim()}
         {...rest}
       />
       {rightAddon && (
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-600">
+        <span
+          className={`${rightAddonInteractive ? 'right-1.5' : 'pointer-events-none right-3'} absolute top-1/2 -translate-y-1/2 text-xs text-slate-600`.trim()}
+        >
           {rightAddon}
         </span>
       )}

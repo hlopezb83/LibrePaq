@@ -281,7 +281,6 @@
 
 /* Evita recorte lateral de pestañas en >= 768px manteniendo .erp-tab-scroller en móvil */
 @media (min-width: 768px) {
-  .fb-tabbar-shell [role="tablist"],
   .erp-tabbar-wrap [role="tablist"],
   .erp-tabbar-wrap [role="group"] {
     flex-wrap: wrap;
@@ -291,33 +290,42 @@
     animation: none;
   }
 
-  .fb-tabbar-shell [role="tablist"] [role="tab"],
   .erp-tabbar-wrap [role="tablist"] [role="tab"] {
     padding-inline: 0.625rem;
   }
 }
 
-/* Menú desplegable nativo con Popover API y posicionamiento progresivo */
-[popover].erp-dropdown-popover {
-  border: 1px solid #cbd5e1;
-  border-radius: 0.75rem;
-  background: #ffffff;
-  box-shadow: 0 20px 25px -5px rgb(15 23 42 / 0.12), 0 8px 10px -6px rgb(15 23 42 / 0.08);
-  padding: 0.25rem;
-}
-
-@supports (position-area: block-end) {
+@layer components {
+  /* Menú desplegable nativo con Popover API y posicionamiento progresivo */
   [popover].erp-dropdown-popover {
-    inset: auto;
-    margin: 0;
-    position-area: block-end span-inline-end;
-    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    box-shadow: 0 20px 25px -5px rgb(15 23 42 / 0.12), 0 8px 10px -6px rgb(15 23 42 / 0.08);
+    padding: 0.25rem;
+  }
+
+  @supports (position-area: block-end) {
+    [popover].erp-dropdown-popover {
+      inset: auto;
+      margin: 0;
+      margin-block-start: 0.25rem;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    }
+  }
+
+  @supports not (position-area: block-end) {
+    [popover].erp-dropdown-popover {
+      max-inline-size: calc(100vw - 1.5rem);
+    }
   }
 }
 
-@supports not (position-area: block-end) {
-  [popover].erp-dropdown-popover {
-    max-inline-size: calc(100vw - 1.5rem);
+@media print {
+  .erp-table-region {
+    max-height: none !important;
+    overflow: visible !important;
   }
 }
 

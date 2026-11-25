@@ -1,5 +1,6 @@
 import type React from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
+import { IconButton } from './IconButton';
 
 export type AlertBannerTone = 'info' | 'blue' | 'warning' | 'danger' | 'success';
 export type AlertBannerLiveMode = 'status' | 'alert' | 'none';
@@ -79,14 +80,14 @@ export function AlertBanner({
         <div className="flex items-center gap-2 shrink-0">
           {action}
           {onDismiss && (
-            <button
-              type="button"
+            <IconButton
+              size="sm"
+              variant="ghost"
+              ariaLabel={dismissLabel}
               onClick={onDismiss}
-              aria-label={dismissLabel}
-              className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg hover:bg-black/5 transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
+              className="hover:bg-black/5! text-current!"
+              icon={<X className="w-4 h-4" aria-hidden="true" />}
+            />
           )}
         </div>
       )}

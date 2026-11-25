@@ -67,7 +67,7 @@ export function CfdiTerceroCell({
   return (
     <div className="max-w-[260px]">
       <div className="font-semibold text-slate-900 flex items-center gap-1.5 flex-wrap">
-        <span className={`truncate ${isCancelled ? 'line-through text-slate-500' : ''}`}>
+        <span className={`truncate ${isCancelled ? 'line-through decoration-slate-500 text-slate-600' : ''}`}>
           {terceroNombre}
         </span>
         <StatusBadge tone="slate" shape="tag" className="font-normal">
@@ -86,13 +86,18 @@ export function CfdiTerceroCell({
         )}
       </div>
       <div
-        className={`text-xs truncate mt-0.5 ${isCancelled ? 'line-through text-slate-500' : 'text-slate-600'}`}
+        className={`text-xs truncate mt-0.5 ${isCancelled ? 'line-through decoration-slate-500 text-slate-600' : 'text-slate-600'}`}
         title={row.conceptoPrincipal}
       >
         {row.conceptoPrincipal}
       </div>
       <div className="flex items-center gap-1 mt-0.5">
-        <span className="text-[10px] font-mono text-slate-600 whitespace-nowrap" title={row.uuid}>
+        <span
+          className={`text-[10px] font-mono text-slate-600 whitespace-nowrap ${
+            isCancelled ? 'line-through decoration-slate-500' : ''
+          }`}
+          title={row.uuid}
+        >
           UUID: {row.uuid.slice(0, 8)}…{row.uuid.slice(-4)}
         </span>
         <IconButton

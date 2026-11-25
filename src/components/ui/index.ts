@@ -1,4 +1,11 @@
-export { Button, getButtonClasses, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
+export {
+  Button,
+  getButtonClasses,
+  type ButtonProps,
+  type ButtonSize,
+  type ButtonSurface,
+  type ButtonVariant
+} from './Button';
 export { PageHeader, type PageHeaderIconTone, type PageHeaderProps } from './PageHeader';
 export { TabBar, type TabBarItem, type TabBarProps } from './TabBar';
 export { ModalShell, type ModalIconTone, type ModalMaxWidth, type ModalShellProps, type ModalSurface } from './ModalShell';
