@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
-import { Button, EmptyState } from '../components/ui';
+import { Button, EmptyState, SectionCard } from '../components/ui';
 import { MESES_SAT } from '../shared/sat-constants';
 import { useUIModal } from '../context/UIModalContext';
 import { ReportesHeaderBar } from './reportes/ReportesHeaderBar';
@@ -88,15 +88,17 @@ export function ReportesView() {
 
   if (isLoading || !data) {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        aria-busy="true"
-        className="p-10 bg-white rounded-2xl border border-slate-300/90 shadow-2xs text-center text-xs text-slate-600 flex items-center justify-center gap-2"
-      >
-        <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
-        <span>Calculando estados financieros y balanza de comprobación...</span>
-      </div>
+      <SectionCard as="div" className="p-10! text-center">
+        <div
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          className="text-xs text-slate-600 flex items-center justify-center gap-2"
+        >
+          <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
+          <span>Calculando estados financieros y balanza de comprobación...</span>
+        </div>
+      </SectionCard>
     );
   }
 

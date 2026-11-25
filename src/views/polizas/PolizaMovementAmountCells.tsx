@@ -1,6 +1,6 @@
 import React from 'react';
 import { Trash2, Zap } from 'lucide-react';
-import { IconButton, INPUT_SM_CLASS } from '../../components/ui';
+import { Button, IconButton, Input } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { DraftMovement } from './poliza-editor.types';
 
@@ -40,10 +40,11 @@ export function PolizaMovementAmountCells({
   return (
     <>
       <td className="p-2 w-36 text-right">
-        <input
+        <Input
           ref={(el) => {
             cargoRefs.current[idx] = el;
           }}
+          size="sm"
           type="number"
           inputMode="decimal"
           step="0.01"
@@ -89,28 +90,30 @@ export function PolizaMovementAmountCells({
               )
             );
           }}
-          className={`${INPUT_SM_CLASS} font-mono tabular-nums text-right`}
+          className="font-mono tabular-nums text-right"
         />
         {difference < 0 && !mov.cargo && !mov.abono && (
-          <button
-            type="button"
+          <Button
+            variant="export-outline"
+            size="sm"
             tabIndex={-1}
             onClick={() => applyBalanceToRow(idx, 'cargo')}
             title="Pulsa = o clic para cuadrar este cargo"
-            className="mt-1 w-full text-[10px] font-mono tabular-nums font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 px-1 py-0.5 rounded cursor-pointer flex items-center justify-center gap-1 transition shadow-2xs"
+            leftIcon={<Zap className="w-3 h-3" aria-hidden="true" />}
+            className="mt-1 w-full text-[10px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!"
           >
-            <Zap className="w-3 h-3" aria-hidden="true" />
             <span>Cuadrar</span>
             <span>{formatCurrency(Math.abs(difference))}</span>
-          </button>
+          </Button>
         )}
       </td>
 
       <td className="p-2 w-36 text-right">
-        <input
+        <Input
           ref={(el) => {
             abonoRefs.current[idx] = el;
           }}
+          size="sm"
           type="number"
           inputMode="decimal"
           step="0.01"
@@ -151,20 +154,21 @@ export function PolizaMovementAmountCells({
               )
             );
           }}
-          className={`${INPUT_SM_CLASS} font-mono tabular-nums text-right`}
+          className="font-mono tabular-nums text-right"
         />
         {difference > 0 && !mov.cargo && !mov.abono && (
-          <button
-            type="button"
+          <Button
+            variant="export-outline"
+            size="sm"
             tabIndex={-1}
             onClick={() => applyBalanceToRow(idx, 'abono')}
             title="Pulsa = o clic para cuadrar este abono"
-            className="mt-1 w-full text-[10px] font-mono tabular-nums font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 px-1 py-0.5 rounded cursor-pointer flex items-center justify-center gap-1 transition shadow-2xs"
+            leftIcon={<Zap className="w-3 h-3" aria-hidden="true" />}
+            className="mt-1 w-full text-[10px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!"
           >
-            <Zap className="w-3 h-3" aria-hidden="true" />
             <span>Cuadrar</span>
             <span>{formatCurrency(difference)}</span>
-          </button>
+          </Button>
         )}
       </td>
 

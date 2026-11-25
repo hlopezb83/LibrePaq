@@ -9,7 +9,7 @@ import {
   FileCode2,
   RefreshCw
 } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, StatusBadge, TabBar, type TabBarItem } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge, TabBar, type TabBarItem } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { downloadBlobFile } from '../../lib/formatters';
@@ -119,7 +119,7 @@ export function Anexo24Tab({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-5 sm:p-6 space-y-4">
+    <SectionCard as="div" className="p-5! sm:p-6!" bodyClassName="space-y-4">
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="min-w-0">
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -311,6 +311,6 @@ export function Anexo24Tab({
           </pre>
         </figure>
       )}
-    </div>
+    </SectionCard>
   );
 }

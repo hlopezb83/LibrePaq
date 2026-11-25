@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, ShieldAlert } from 'lucide-react';
-import { Button, ClearFiltersButton, SearchInput, SegmentedControl, StatusBadge } from '../../components/ui';
+import { Button, Checkbox, ClearFiltersButton, SearchInput, SegmentedControl, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 
 export type BalanzaLevelScope = 'ALL' | 'MAYOR' | 'SUBCUENTAS' | 'AFECTABLES';
@@ -58,12 +58,16 @@ export function BalanzaToolbar({
           </StatusBadge>
         ) : (
           <StatusBadge tone="amber" icon={<AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />}>
-            Diferencia en Balanza: {formatCurrency(trialDiff)}
+            <span>
+              Diferencia en Balanza: <span className="font-mono tabular-nums">{formatCurrency(trialDiff)}</span>
+            </span>
           </StatusBadge>
         )}
         {cancelledCount > 0 && (
           <StatusBadge tone="red" icon={<ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />}>
-            {cancelledCount} CFDI(s) cancelado(s) con póliza viva
+            <span>
+              <span className="font-mono tabular-nums">{cancelledCount}</span> CFDI(s) cancelado(s) con póliza viva
+            </span>
           </StatusBadge>
         )}
         <SearchInput
@@ -93,19 +97,17 @@ export function BalanzaToolbar({
           options={LEVEL_OPTIONS}
         />
 
-        <label
-          htmlFor="balanza-hide-zero"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
-        >
-          <input
-            id="balanza-hide-zero"
-            type="checkbox"
-            checked={hideZeroBalances}
-            onChange={(e) => onToggleHideZero(e.target.checked)}
-            className="rounded text-blue-700"
-          />
-          <span>Omitir cuentas en $0.00 {zeroCount > 0 && `(${zeroCount})`}</span>
-        </label>
+        <Checkbox
+          id="balanza-hide-zero"
+          checked={hideZeroBalances}
+          onChange={onToggleHideZero}
+          containerClassName="items-center!"
+          label={
+            <span className="whitespace-nowrap">
+              Omitir cuentas en $0.00{zeroCount > 0 && <span className="font-mono tabular-nums"> ({zeroCount})</span>}
+            </span>
+          }
+        />
 
         {onExportCsv && (
           <Button

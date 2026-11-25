@@ -2,6 +2,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import { computeExecutiveFinancialRatios } from '../../shared/engine/financial-ratios.engine';
 import type { Company, FinancialStatementsResponse, FiscalWorkpaperResponse } from '../../shared/types';
+import { TableShell } from '../ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
 
 interface DeliverableCoverAndRatiosDocProps {
@@ -87,7 +88,7 @@ export function DeliverableCoverAndRatiosDoc({
             <div className="text-[11px] text-slate-600">{cutoff} • Cifras en Pesos Mexicanos (MXN)</div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono shrink-0 whitespace-nowrap">
+        <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0 whitespace-nowrap">
           <div>Folio: DOSSIER-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
         </div>
@@ -106,9 +107,7 @@ export function DeliverableCoverAndRatiosDoc({
         <div className="bg-slate-100 px-3.5 py-2 font-bold uppercase text-[11px] text-slate-900 border-b border-slate-200">
           Indicadores y Razones Financieras Clave (NIF A-3)
         </div>
-        <div tabIndex={0} role="region" aria-label="Indicadores y Razones Financieras Clave" className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <caption className="visually-hidden">Indicadores y Razones Financieras Clave (NIF A-3)</caption>
+        <TableShell caption="Indicadores y Razones Financieras Clave (NIF A-3)">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-600">
               <th scope="col" className="text-left py-1.5 px-3">Razón Financiera</th>
@@ -127,8 +126,7 @@ export function DeliverableCoverAndRatiosDoc({
               </tr>
             ))}
           </tbody>
-        </table>
-        </div>
+        </TableShell>
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-xs space-y-1.5 avoid-page-break">

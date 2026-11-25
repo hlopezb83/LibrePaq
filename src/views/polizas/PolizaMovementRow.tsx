@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
-import { INPUT_SM_CLASS, Select } from '../../components/ui';
+import { Input, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { Account, BusinessSegment, CfdiDocument } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
@@ -138,10 +138,11 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
       </td>
 
       <td className="p-2 w-28">
-        <input
+        <Input
           ref={(el) => {
             referenciaRefs.current[idx] = el;
           }}
+          size="sm"
           type="text"
           aria-label={`Referencia partida ${idx + 1}`}
           value={mov.referencia}
@@ -175,15 +176,16 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
               prev.map((item, i) => (i === idx ? { ...item, referencia: val } : item))
             );
           }}
-          className={`${INPUT_SM_CLASS} font-mono`}
+          className="font-mono"
         />
       </td>
 
       <td className="p-2 min-w-[220px] space-y-1">
-        <input
+        <Input
           ref={(el) => {
             conceptoRefs.current[idx] = el;
           }}
+          size="sm"
           type="text"
           aria-label={`Concepto partida ${idx + 1}`}
           value={mov.concepto}
@@ -222,7 +224,6 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
               prev.map((item, i) => (i === idx ? { ...item, concepto: val } : item))
             );
           }}
-          className={INPUT_SM_CLASS}
         />
         {cfdiUuids.length > 0 && (
           <Select

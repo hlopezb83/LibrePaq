@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AlertCircle, BookmarkPlus, CheckCircle2, Info, Lock, Scale, X } from 'lucide-react';
-import { Button, IconButton, InlineConfirm, Input, StatusBadge } from '../../components/ui';
+import { Button, IconButton, InlineConfirm, Input, Kbd, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 
 interface PolizaEditorFooterProps {
@@ -85,7 +85,7 @@ export function PolizaEditorFooter({
               Descuadre {formatCurrency(Math.abs(difference))} ({difference > 0 ? 'Falta Haber' : 'Falta Debe'})
             </StatusBadge>
             <span className="text-[11px] text-slate-600 font-mono tabular-nums truncate">
-              Pulsa <kbd className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300 font-bold">=</kbd> para cuadrar
+              Pulsa <Kbd className="bg-white!">=</Kbd> para cuadrar
             </span>
           </>
         )}

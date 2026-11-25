@@ -102,10 +102,10 @@ export function DeliverableResultadosDoc({
             </span>
             <div className="flex items-center gap-2 font-mono tabular-nums whitespace-nowrap shrink-0 text-[11px]">
               <span className={`w-20 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-600'}`}>{formatCurrency(mesVal)}</span>
-              <span className="w-11 text-right text-slate-500">{fmtPct(mesVal, mesSales)}</span>
-              <span className="w-20 text-right text-slate-500">{formatCurrency(prevMesVal)}</span>
+              <span className="w-11 text-right text-slate-600">{fmtPct(mesVal, mesSales)}</span>
+              <span className="w-20 text-right text-slate-600">{formatCurrency(prevMesVal)}</span>
               <span
-                className={`w-14 text-right ${period === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+                className={`w-14 text-right ${period === 13 ? 'text-slate-600' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
                 title={period === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
               >
                 {fmtVarPct(mesVal, prevMesVal, period)}
@@ -122,10 +122,10 @@ export function DeliverableResultadosDoc({
       <span className="min-w-0 truncate">{label}</span>
       <div className="flex items-center gap-2 font-mono tabular-nums whitespace-nowrap shrink-0 text-[11px]">
         <span className={`w-20 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-700'}`}>{formatCurrency(mesVal)}</span>
-        <span className="w-11 text-right text-slate-500">{fmtPct(mesVal, mesSales)}</span>
-        <span className="w-20 text-right text-slate-500">{formatCurrency(prevMesVal)}</span>
+        <span className="w-11 text-right text-slate-600">{fmtPct(mesVal, mesSales)}</span>
+        <span className="w-20 text-right text-slate-600">{formatCurrency(prevMesVal)}</span>
         <span
-          className={`w-14 text-right ${period === 13 ? 'text-slate-500' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+          className={`w-14 text-right ${period === 13 ? 'text-slate-600' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
           title={period === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
         >
           {fmtVarPct(mesVal, prevMesVal, period)}
@@ -144,7 +144,7 @@ export function DeliverableResultadosDoc({
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{firmName}</div>
+            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{firmName}</div>
             <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600">
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal}
@@ -152,10 +152,10 @@ export function DeliverableResultadosDoc({
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
               Estado de Resultados Integral (NIF B-3) — Del Mes, Var. Mensual y Acum. Ejercicio
             </div>
-            <div className="text-[11px] text-slate-500">{periodLabel} • Cifras en Pesos Mexicanos (MXN)</div>
+            <div className="text-[11px] text-slate-600">{periodLabel} • Cifras en Pesos Mexicanos (MXN)</div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono shrink-0">
+        <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0">
           <div>Folio: DOC-RES-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
         </div>

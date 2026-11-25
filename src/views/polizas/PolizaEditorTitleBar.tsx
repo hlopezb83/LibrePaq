@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { HelpCircle, Lock, X } from 'lucide-react';
-import { StatusBadge } from '../../components/ui';
+import { Button, IconButton, Kbd, StatusBadge } from '../../components/ui';
 import type { Company, PolizaType } from '../../shared/types';
 
 export function PolizaEditorTitle({
@@ -92,23 +92,24 @@ export function PolizaShortcutsPopover({ editingPolizaId }: { editingPolizaId: s
 
   return (
     <div className="relative" ref={popoverRef}>
-      <button
+      <Button
         ref={shortcutsButtonRef}
-        type="button"
+        variant="secondary"
+        size="sm"
         aria-expanded={showShortcuts}
         aria-haspopup="dialog"
         aria-label="Ver atajos rápidos de teclado CONTPAQi"
         onClick={() => setShowShortcuts((prev) => !prev)}
         title="Ver atajos rápidos de teclado CONTPAQi"
-        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition ${
+        leftIcon={<HelpCircle className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
+        className={`text-[11px]! shadow-none! ${
           showShortcuts
-            ? 'bg-blue-50 border-blue-300 text-blue-800'
-            : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+            ? 'bg-blue-50! border-blue-300! text-blue-800!'
+            : 'bg-slate-50! hover:bg-slate-100! border-slate-200! text-slate-700!'
         }`}
       >
-        <HelpCircle className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
         <span className="hidden sm:inline">Atajos</span>
-      </button>
+      </Button>
 
       {showShortcuts && (
         <div
@@ -118,28 +119,28 @@ export function PolizaShortcutsPopover({ editingPolizaId }: { editingPolizaId: s
         >
           <div className="font-bold text-slate-900 pb-1 border-b border-slate-200 flex items-center justify-between">
             <span>Atajos Rápidos CONTPAQi</span>
-            <button
-              type="button"
+            <IconButton
+              size="sm"
+              variant="ghost"
+              ariaLabel="Cerrar lista de atajos"
               onClick={() => {
                 setShowShortcuts(false);
                 requestAnimationFrame(() => shortcutsButtonRef.current?.focus());
               }}
-              aria-label="Cerrar lista de atajos"
-              className="text-slate-500 hover:text-slate-800 p-0.5 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
+              className="min-h-0! min-w-0! w-6! h-6! text-slate-600 hover:text-slate-900"
+              icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
+            />
           </div>
           <ul className="space-y-1 font-mono text-[10.5px]">
-            <li><kbd className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300 font-bold">Tab / Enter</kbd> Avanzar celda</li>
-            <li><kbd className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300 font-bold">&quot; / F3</kbd> Copiar renglón superior</li>
-            <li><kbd className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300 font-bold">= / Espacio</kbd> Auto-cuadrar diferencia</li>
+            <li><Kbd>Tab / Enter</Kbd> Avanzar celda</li>
+            <li><Kbd>&quot; / F3</Kbd> Copiar renglón superior</li>
+            <li><Kbd>= / Espacio</Kbd> Auto-cuadrar diferencia</li>
             {!editingPolizaId && (
-              <li><kbd className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300 font-bold">Alt+1..3</kbd> Plantillas rápidas</li>
+              <li><Kbd>Alt+1..3</Kbd> Plantillas rápidas</li>
             )}
-            <li><kbd className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300 font-bold">F4</kbd> Desglosar IVA 16%</li>
-            <li><kbd className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300 font-bold">F2</kbd> Abrir catálogo de cuentas</li>
-            <li><kbd className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300 font-bold">Ctrl+Enter</kbd> Guardar y aplicar</li>
+            <li><Kbd>F4</Kbd> Desglosar IVA 16%</li>
+            <li><Kbd>F2</Kbd> Abrir catálogo de cuentas</li>
+            <li><Kbd>Ctrl+Enter</Kbd> Guardar y aplicar</li>
           </ul>
         </div>
       )}

@@ -1,5 +1,5 @@
 import { BookOpen, FileCode2 } from 'lucide-react';
-import { StatusBadge } from '../../components/ui';
+import { StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { Poliza } from '../../shared/types';
 
@@ -13,11 +13,8 @@ export function PolizaCardMovementsTable({
   onOpenLedger
 }: PolizaCardMovementsTableProps) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left border-collapse">
-        <caption className="visually-hidden">
-          Partidas de la póliza {pol.tipo} #{pol.folio}
-        </caption>
+    <>
+      <TableShell caption={`Partidas de la póliza ${pol.tipo} #${pol.folio}`}>
         <thead>
           <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600 bg-slate-50/90">
             <th scope="col" className="py-2 px-4 w-40 whitespace-nowrap">
@@ -110,10 +107,10 @@ export function PolizaCardMovementsTable({
             </td>
           </tr>
         </tfoot>
-      </table>
+      </TableShell>
 
       {/* Bloques de firmas contables para impresión y auditoría */}
-      <div className="px-4 sm:px-6 py-3 bg-slate-50/60 border-t border-slate-200 hidden print:grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 text-center text-[11px] text-slate-500">
+      <div className="px-4 sm:px-6 py-3 bg-slate-50/60 border-t border-slate-200 hidden print:grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 text-center text-[11px] text-slate-600">
         <div className="pt-4 border-t border-slate-300">
           <strong className="text-slate-700 block">ELABORÓ</strong>
           <span>Auxiliar / Contador General</span>
@@ -127,6 +124,6 @@ export function PolizaCardMovementsTable({
           <span>Dirección / Representante Legal</span>
         </div>
       </div>
-    </div>
+    </>
   );
 }

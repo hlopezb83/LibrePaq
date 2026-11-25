@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowRightLeft, CheckCircle2, Loader2 } from 'lucide-react';
-import { AlertBanner, Button, ModalShell, StatusBadge, TableShell } from '../../components/ui';
+import { AlertBanner, Button, Checkbox, ModalShell, StatusBadge, TableShell } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
@@ -168,14 +168,12 @@ export function AsambleaTraspasoModal({
                   </li>
                 ))}
               </ul>
-              <label className="mt-2 inline-flex items-center gap-1.5 font-sans font-semibold cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={allowOverrideManual}
-                  onChange={(e) => setAllowOverrideManual(e.target.checked)}
-                />
-                <span>Confirmo que requiero generar un traspaso adicional</span>
-              </label>
+              <Checkbox
+                containerClassName="mt-2 font-sans"
+                checked={allowOverrideManual}
+                onChange={setAllowOverrideManual}
+                label="Confirmo que requiero generar un traspaso adicional"
+              />
             </AlertBanner>
           ) : analysis.blockReason ? (
             <AlertBanner tone="info">{analysis.blockReason}</AlertBanner>

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { AlertCircle, AlertTriangle, FileCheck2, RefreshCw } from 'lucide-react';
 import type { Company } from '../../shared/types';
-import { AlertBanner, Button, EmptyState, ModalShell, StatusBadge } from '../ui';
+import { AlertBanner, Button, Checkbox, EmptyState, ModalShell, SectionCard, StatusBadge } from '../ui';
 import { DeliverableConfigTab } from './DeliverableConfigTab';
 import { DeliverableCoverAndRatiosDoc } from './DeliverableCoverAndRatiosDoc';
 import { DeliverableBalanzaDoc } from './DeliverableBalanzaDoc';
@@ -153,26 +153,37 @@ export function ExecutiveDeliverablePackageModal({
         )}
 
         {!d.isErrorData && d.isLoadingData && d.activeTab !== 'CONFIG' && (
-          <div role="status" aria-live="polite" aria-busy="true" className="max-w-lg mx-auto my-8 p-8 bg-white rounded-2xl border border-slate-200 text-center text-xs text-slate-600 shadow-2xs">
-            Calculando estados financieros y cédula Día 17 para impresión...
-          </div>
+          <SectionCard as="div" className="max-w-lg mx-auto my-8 border-slate-200! p-8! text-center">
+            <div role="status" aria-live="polite" aria-busy="true" className="text-xs text-slate-600">
+              Calculando estados financieros y cédula Día 17 para impresión...
+            </div>
+          </SectionCard>
         )}
 
         {d.activeTab === 'DOSSIER' && !d.isErrorData && !d.isLoadingData && (
           <div className="max-w-5xl mx-auto mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs shadow-2xs no-print">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="font-bold text-slate-800">Secciones ({d.selectedDocsCount}/6):</span>
+              <span className="font-bold text-slate-800">
+                Secciones (<span className="font-mono tabular-nums">{d.selectedDocsCount}/6</span>):
+              </span>
               {quickToggles.map((doc) => (
-                <label key={doc.id} htmlFor={doc.id} className="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
-                  <input id={doc.id} type="checkbox" checked={doc.checked} onChange={(e) => doc.set(e.target.checked)} className="rounded text-blue-700" />
-                  <span>{doc.label}</span>
-                </label>
+                <Checkbox
+                  key={doc.id}
+                  id={doc.id}
+                  checked={doc.checked}
+                  onChange={doc.set}
+                  containerClassName="items-center!"
+                  label={<span className="font-normal select-none text-slate-700">{doc.label}</span>}
+                />
               ))}
             </div>
-            <label htmlFor="quick-hide-zero" className="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-700 font-medium">
-              <input id="quick-hide-zero" type="checkbox" checked={d.hideZeroAccounts} onChange={(e) => d.setHideZeroAccounts(e.target.checked)} className="rounded text-blue-700" />
-              <span>Ocultar $0.00</span>
-            </label>
+            <Checkbox
+              id="quick-hide-zero"
+              checked={d.hideZeroAccounts}
+              onChange={d.setHideZeroAccounts}
+              containerClassName="items-center!"
+              label={<span className="font-medium select-none text-slate-700">Ocultar $0.00</span>}
+            />
           </div>
         )}
 

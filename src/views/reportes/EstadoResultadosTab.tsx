@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Loader2, TrendingUp } from 'lucide-react';
-import { AlertBanner, Button, Select, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, SectionCard, Select, StatusBadge } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
@@ -170,7 +170,7 @@ export function EstadoResultadosTab({
   const activeSeg = segments.find((s) => s.id === selectedSegmentId);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-3.5 sm:p-6 max-w-5xl mx-auto space-y-5">
+    <SectionCard as="div" className="p-3.5! sm:p-6! max-w-5xl mx-auto" bodyClassName="space-y-5">
       <div className="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight break-words">{company.name}</h2>
@@ -329,6 +329,6 @@ export function EstadoResultadosTab({
         <div className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full"><div className="font-bold text-slate-900">C.P. Auditor / Contador General</div><div className="text-[11px] text-slate-600 mt-0.5">Revisó (Cédula Prof. Titulado)</div></div>
         <div className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full"><div className="font-bold text-slate-900">{company.name}</div><div className="text-[11px] text-slate-600 mt-0.5">Autorizó (Representante Legal)</div></div>
       </div>
-    </div>
+    </SectionCard>
   );
 }

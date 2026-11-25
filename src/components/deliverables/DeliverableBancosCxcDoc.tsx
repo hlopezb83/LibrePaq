@@ -50,7 +50,7 @@ export function DeliverableBancosCxcDoc({
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{firmName}</div>
+            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{firmName}</div>
             <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600">RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {cutoff}</div>
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
@@ -58,7 +58,7 @@ export function DeliverableBancosCxcDoc({
             </div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono shrink-0">
+        <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0">
           <div>Folio: DOC-BCX-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
         </div>
@@ -174,7 +174,7 @@ export function DeliverableBancosCxcDoc({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {topCxc.length === 0 ? (
-                  <tr><td colSpan={4} className="py-2 px-2 text-center font-sans text-slate-500">Sin saldos pendientes.</td></tr>
+                  <tr><td colSpan={4} className="py-2 px-2 text-center font-sans text-slate-600">Sin saldos pendientes.</td></tr>
                 ) : topCxc.map((c) => (
                   <tr key={`${c.rfc}-${c.nombre}`}>
                     <td className="py-1 px-2 font-sans text-slate-800 truncate max-w-[170px]" title={`${c.rfc} · ${c.nombre}`}>{c.nombre}</td>
@@ -205,7 +205,7 @@ export function DeliverableBancosCxcDoc({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {topCxp.length === 0 ? (
-                  <tr><td colSpan={4} className="py-2 px-2 text-center font-sans text-slate-500">Sin saldos pendientes.</td></tr>
+                  <tr><td colSpan={4} className="py-2 px-2 text-center font-sans text-slate-600">Sin saldos pendientes.</td></tr>
                 ) : topCxp.map((p) => (
                   <tr key={`${p.rfc}-${p.nombre}`}>
                     <td className="py-1 px-2 font-sans text-slate-800 truncate max-w-[170px]" title={`${p.rfc} · ${p.nombre}`}>{p.nombre}</td>

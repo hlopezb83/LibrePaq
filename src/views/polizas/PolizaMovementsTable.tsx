@@ -1,6 +1,6 @@
 import React from 'react';
 import { Calculator, Plus, Scale, Zap } from 'lucide-react';
-import { Button } from '../../components/ui';
+import { Button, Kbd, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { Account, BusinessSegment, CfdiDocument } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
@@ -93,8 +93,8 @@ export function PolizaMovementsTable({
           <span className="text-xs font-bold text-slate-800">
             Movimientos Contables (<span className="font-mono tabular-nums">{movements.length}</span> partidas)
           </span>
-          <span className="text-[11px] text-slate-500 font-mono">
-            • Pulsa <kbd className="bg-white px-1 py-0.5 rounded border border-slate-200 font-bold">=</kbd> para cuadrar
+          <span className="text-[11px] text-slate-600 font-mono">
+            • Pulsa <Kbd className="bg-white!">=</Kbd> para cuadrar
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -146,10 +146,11 @@ export function PolizaMovementsTable({
         </div>
       </div>
 
-      <div className="w-full min-w-0 max-w-full overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-          <caption className="visually-hidden">Partidas del asiento contable en captura</caption>
-          <thead>
+      <TableShell
+        caption="Partidas del asiento contable en captura"
+        className="w-full min-w-0 max-w-full"
+      >
+        <thead>
             <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600 bg-slate-50/90">
               <th scope="col" className="py-2.5 px-3 min-w-[280px]">
                 Cuenta Contable Afectable (Buscar Código o Nombre)
@@ -203,8 +204,7 @@ export function PolizaMovementsTable({
               <td />
             </tr>
           </tfoot>
-        </table>
-      </div>
+      </TableShell>
     </div>
   );
 }
