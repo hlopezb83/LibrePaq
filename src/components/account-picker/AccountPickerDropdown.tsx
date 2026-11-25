@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import type { Virtualizer } from '@tanstack/react-virtual';
 import { formatCurrency } from '../../lib/formatters';
 import type { Account, AccountWithBalance } from '../../shared/types';
+import { Kbd, StatusBadge } from '../ui';
 
 interface AccountPickerDropdownProps {
   floatingRef: (node: HTMLElement | null) => void;
@@ -43,9 +44,11 @@ export function AccountPickerDropdown({
           {filteredAccounts.length} cuenta{filteredAccounts.length === 1 ? '' : 's'} encontrada
           {filteredAccounts.length === 1 ? '' : 's'}
         </span>
-        <span className="font-mono">
-          <kbd className="bg-white px-1 py-0.5 rounded border border-slate-300 text-slate-700">↑↓</kbd> navegar •{' '}
-          <kbd className="bg-white px-1 py-0.5 rounded border border-slate-300 text-slate-700">Enter</kbd> elegir
+        <span className="font-mono flex items-center gap-1">
+          <Kbd>↑↓</Kbd>
+          <span>navegar •</span>
+          <Kbd>Enter</Kbd>
+          <span>elegir</span>
         </span>
       </div>
 
@@ -117,27 +120,21 @@ export function AccountPickerDropdown({
 
                   <div className="flex items-center gap-2 shrink-0 font-mono text-[11px]">
                     {account.satGroupCode && (
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] border ${
-                          isHighlighted
-                            ? 'bg-blue-800 text-white border-blue-400'
-                            : 'bg-slate-100 text-slate-700 border-slate-200'
-                        }`}
+                      <StatusBadge
+                        tone={isHighlighted ? 'blue' : 'slate'}
+                        shape="tag"
+                        className={isHighlighted ? 'bg-blue-800! text-white! border-blue-400!' : ''}
                       >
                         SAT {account.satGroupCode}
-                      </span>
+                      </StatusBadge>
                     )}
-                    <span
-                      className={`font-semibold ${
-                        isHighlighted
-                          ? 'text-white'
-                          : account.nature === 'DEUDORA'
-                            ? 'text-emerald-700'
-                            : 'text-blue-700'
-                      }`}
+                    <StatusBadge
+                      tone={isHighlighted ? 'blue' : account.nature === 'DEUDORA' ? 'emerald' : 'blue'}
+                      shape="tag"
+                      className={isHighlighted ? 'bg-blue-800! text-white! border-blue-400!' : ''}
                     >
                       [{account.nature.charAt(0)}]
-                    </span>
+                    </StatusBadge>
                     {balance !== undefined && (
                       <span
                         className={`font-mono ${

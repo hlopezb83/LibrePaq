@@ -62,19 +62,19 @@ export function CommandPaletteCompanyConfirm({
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
         <Button
           variant="secondary"
+          surface="dark"
           leftIcon={<ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />}
           onClick={onCancel}
-          className="dark-focus-ring bg-slate-800! hover:bg-slate-700! text-slate-100! border-slate-700!"
         >
           Volver
         </Button>
         <Button
           variant="primary"
+          surface="dark"
           disabled={!confirmed}
           title={!confirmed ? 'Marca la casilla de confirmación para habilitar el cambio' : undefined}
           leftIcon={<ShieldCheck className="w-4 h-4" aria-hidden="true" />}
           onClick={onConfirm}
-          className="dark-focus-ring"
         >
           Confirmar y Cambiar Empresa
         </Button>

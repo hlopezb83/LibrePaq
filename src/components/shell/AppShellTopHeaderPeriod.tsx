@@ -27,7 +27,6 @@ export function AppShellTopHeaderPeriod({
         title={currentPeriod <= 1 ? 'Ya estás en el primer periodo del ejercicio (Enero)' : 'Periodo anterior'}
         ariaLabel="Cambiar al periodo contable anterior"
         icon={<ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />}
-        className="min-h-[28px]! min-w-[26px]! w-6.5! h-7!"
       />
 
       <Calendar className="w-3 h-3 text-blue-700 shrink-0 hidden @[380px]:block mx-0.5" aria-hidden="true" />
@@ -76,7 +75,6 @@ export function AppShellTopHeaderPeriod({
         title={currentPeriod >= 13 ? 'Ya estás en el último periodo (Cierre Anual P13)' : 'Periodo siguiente'}
         ariaLabel="Cambiar al periodo contable siguiente"
         icon={<ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
-        className="min-h-[28px]! min-w-[26px]! w-6.5! h-7!"
       />
     </div>
   );

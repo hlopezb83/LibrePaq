@@ -131,47 +131,48 @@ export function AuthCredentialsForm({
             ) : undefined
           }
         >
-          <div className="relative">
-            <Input
-              id="auth-password"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-              enterKeyHint="done"
-              required
-              minLength={6}
-              aria-invalid={isPasswordInvalid}
-              aria-describedby={isPasswordInvalid ? 'auth-alert-msg' : undefined}
-              value={password}
-              onChange={(e) => {
-                onPasswordChange(e.target.value);
-                if (isPasswordInvalid) onClearErrorTarget();
-              }}
-              leftAddon={<Lock className="w-4 h-4 text-slate-300" aria-hidden="true" />}
-              placeholder={mode === 'signup' ? 'Mínimo 6 caracteres' : 'Tu contraseña de acceso'}
-              className="min-h-[40px] pl-9 pr-11 bg-[#111C35]! border-slate-700/80! text-white! placeholder:text-slate-400!"
-            />
-            <IconButton
-              surface="dark"
-              size="sm"
-              variant="ghost"
-              ariaLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              aria-pressed={showPassword}
-              onClick={onToggleShowPassword}
-              icon={showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2"
-            />
-          </div>
+          <Input
+            id="auth-password"
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+            enterKeyHint="done"
+            required
+            minLength={6}
+            aria-invalid={isPasswordInvalid}
+            aria-describedby={isPasswordInvalid ? 'auth-alert-msg' : undefined}
+            value={password}
+            onChange={(e) => {
+              onPasswordChange(e.target.value);
+              if (isPasswordInvalid) onClearErrorTarget();
+            }}
+            leftAddon={<Lock className="w-4 h-4 text-slate-300" aria-hidden="true" />}
+            rightAddonInteractive
+            rightAddon={
+              <IconButton
+                surface="dark"
+                size="sm"
+                variant="ghost"
+                ariaLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-pressed={showPassword}
+                onClick={onToggleShowPassword}
+                icon={showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+              />
+            }
+            placeholder={mode === 'signup' ? 'Mínimo 6 caracteres' : 'Tu contraseña de acceso'}
+            className="min-h-[40px] pl-9 bg-[#111C35]! border-slate-700/80! text-white! placeholder:text-slate-400!"
+          />
         </FormField>
       )}
 
       <Button
         type="submit"
         variant="primary"
+        surface="dark"
         size="lg"
         loading={loading}
         rightIcon={!loading ? <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" /> : undefined}
-        className="w-full dark-focus-ring"
+        className="w-full"
       >
         {loading
           ? 'Procesando...'

@@ -3,6 +3,7 @@ import { BookOpen, Keyboard, ShieldCheck } from 'lucide-react';
 import { sumCents } from '../../shared/accounting-engine';
 import type { AccountWithBalance, Company } from '../../shared/types';
 import { WhatsAppSupportButton } from '../WhatsAppSupportButton';
+import { Kbd } from '../ui';
 
 interface AppShellFooterProps {
   activeCompany: Company;
@@ -58,8 +59,8 @@ export function AppShellFooter({
             className="dark-focus-ring inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#111C35] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 font-mono text-[10px] transition cursor-pointer"
           >
             <Keyboard className="w-3 h-3 text-blue-400" aria-hidden="true" />
-            <span className="hidden sm:inline">Atajos [F1]</span>
-            <span className="sm:hidden">F1</span>
+            <span className="hidden sm:inline">Atajos</span>
+            <Kbd tone="dark">F1</Kbd>
           </button>
           <WhatsAppSupportButton variant="inline" />
           <span className="text-slate-600" aria-hidden="true">|</span>

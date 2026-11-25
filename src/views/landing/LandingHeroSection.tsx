@@ -8,11 +8,11 @@ import {
   FileSpreadsheet,
   FlaskConical,
   HardDrive,
-  Loader2,
   ShieldCheck,
   Sparkles,
   Zap
 } from 'lucide-react';
+import { Button, getButtonClasses } from '../../components/ui';
 import { handleTablistKeyDown } from '../../hooks/useTablistKeyboard';
 import { LandingInteractivePreview } from './LandingInteractivePreview';
 
@@ -81,40 +81,41 @@ export function LandingHeroSection({
           {hasRealSession ? (
             <Link
               to="/"
-              className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm sm:text-base transition-all shadow-xl shadow-blue-600/25 flex items-center justify-center gap-2.5 cursor-pointer group"
+              className={getButtonClasses(
+                'primary',
+                'lg',
+                'w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 font-extrabold text-sm sm:text-base shadow-xl shadow-blue-600/25 gap-2.5 group'
+              )}
             >
               <span>Ir a Mi Despacho</span>
               <ArrowRight className="w-4 sm:w-5 h-4 sm:h-5 group-hover:translate-x-1 transition-transform shrink-0" aria-hidden="true" />
             </Link>
           ) : (
             <>
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="lg"
                 onClick={onOpenAuth}
-                className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm sm:text-base transition-all shadow-xl shadow-blue-600/25 flex items-center justify-center gap-2.5 cursor-pointer group"
+                leftIcon={<Sparkles className="w-4 sm:w-5 h-4 sm:h-5 text-yellow-300 group-hover:rotate-12 transition-transform shrink-0" aria-hidden="true" />}
+                rightIcon={<ArrowRight className="w-4 sm:w-5 h-4 sm:h-5 group-hover:translate-x-1 transition-transform shrink-0" aria-hidden="true" />}
+                className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 font-extrabold text-sm sm:text-base shadow-xl shadow-blue-600/25 gap-2.5 group"
               >
-                <Sparkles className="w-4 sm:w-5 h-4 sm:h-5 text-yellow-300 group-hover:rotate-12 transition-transform shrink-0" aria-hidden="true" />
                 <span>Crear Mi Cuenta Sin Costo</span>
-                <ArrowRight className="w-4 sm:w-5 h-4 sm:h-5 group-hover:translate-x-1 transition-transform shrink-0" aria-hidden="true" />
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                disabled={isOpeningDemo}
-                aria-busy={isOpeningDemo}
+              <Button
+                variant="secondary"
+                size="lg"
+                loading={isOpeningDemo}
                 title={isOpeningDemo ? 'Preparando entorno demo en vivo...' : undefined}
                 onClick={onOpenDemo}
-                className="w-full sm:w-auto px-5 sm:px-7 py-3 sm:py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-300 hover:border-blue-600 font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-wait"
+                leftIcon={<FlaskConical className="w-4 sm:w-5 h-4 sm:h-5 text-amber-600 shrink-0" aria-hidden="true" />}
+                className="w-full sm:w-auto px-5 sm:px-7 py-3 sm:py-3.5 text-slate-900 border-2 border-slate-300 hover:border-blue-600 font-bold text-sm sm:text-base shadow-xs"
               >
-                {isOpeningDemo ? (
-                  <Loader2 className="w-4 sm:w-5 h-4 sm:h-5 text-blue-700 animate-spin shrink-0" aria-hidden="true" />
-                ) : (
-                  <FlaskConical className="w-4 sm:w-5 h-4 sm:h-5 text-amber-600 shrink-0" aria-hidden="true" />
-                )}
                 <span>
                   {isOpeningDemo ? 'Abriendo Demo en Vivo...' : 'Explorar Demo en Vivo (Sin Registro)'}
                 </span>
-              </button>
+              </Button>
             </>
           )}
         </div>

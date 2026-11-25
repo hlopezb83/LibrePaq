@@ -1,4 +1,5 @@
 import { CheckCircle2 } from 'lucide-react';
+import { StatusBadge } from '../../components/ui';
 
 interface LandingInteractivePreviewProps {
   activePreviewTab: 'polizas' | 'boveda' | 'balanza' | 'fiscal';
@@ -12,9 +13,9 @@ export function LandingInteractivePreview({ activePreviewTab }: LandingInteracti
           <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl bg-blue-50/60 border border-blue-200">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono">
+                <StatusBadge tone="emerald" shape="tag" className="px-2 py-0.5 text-[11px]">
                   PÓLIZA DE INGRESOS #042
-                </span>
+                </StatusBadge>
                 <span className="text-xs font-mono text-slate-600">Periodo P10 (Octubre {new Date().getFullYear()})</span>
               </div>
               <p className="text-xs sm:text-sm font-bold text-slate-900 mt-1">
@@ -104,20 +105,20 @@ export function LandingInteractivePreview({ activePreviewTab }: LandingInteracti
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2.5 p-3.5 sm:p-4 rounded-xl bg-blue-50/60 border border-blue-200">
             <div>
-              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300 font-mono">
+              <StatusBadge tone="blue" shape="tag" className="px-2 py-0.5 text-[11px]">
                 BÓVEDA CFDI 4.0 & XML (ADD NUBE)
-              </span>
+              </StatusBadge>
               <p className="text-xs text-slate-600 mt-1">20 Comprobantes fiscales validados ante el SAT con Anexo 20</p>
             </div>
-            <span className="text-xs font-mono text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded border border-emerald-300 font-semibold">
+            <StatusBadge tone="emerald" shape="tag" className="px-2.5 py-1 text-xs">
               Auto-Contabilización: 100%
-            </span>
+            </StatusBadge>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-emerald-800 font-bold bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">CFDI I (Emitido)</span>
+                <StatusBadge tone="emerald" shape="tag">CFDI I (Emitido)</StatusBadge>
                 <span className="text-xs font-mono font-bold text-slate-900">$48,250.00</span>
               </div>
               <p className="text-xs font-semibold text-slate-900 mt-2 truncate">Soluciones Tecnológicas del Bajío</p>
@@ -129,7 +130,7 @@ export function LandingInteractivePreview({ activePreviewTab }: LandingInteracti
 
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-blue-800 font-bold bg-blue-100 px-2 py-0.5 rounded border border-blue-300">CFDI I (Recibido · Gasto)</span>
+                <StatusBadge tone="blue" shape="tag">CFDI I (Recibido · Gasto)</StatusBadge>
                 <span className="text-xs font-mono font-bold text-slate-900">$14,500.00</span>
               </div>
               <p className="text-xs font-semibold text-slate-900 mt-2 truncate">Arrendadora Inmobiliaria del Centro</p>
@@ -141,7 +142,7 @@ export function LandingInteractivePreview({ activePreviewTab }: LandingInteracti
 
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-purple-800 font-bold bg-purple-100 px-2 py-0.5 rounded border border-purple-300">CFDI P (REP 2.0)</span>
+                <StatusBadge tone="purple" shape="tag">CFDI P (REP 2.0)</StatusBadge>
                 <span className="text-xs font-mono font-bold text-slate-900">$29,000.00</span>
               </div>
               <p className="text-xs font-semibold text-slate-900 mt-2 truncate">Complemento de Pago SPEI</p>
@@ -158,14 +159,14 @@ export function LandingInteractivePreview({ activePreviewTab }: LandingInteracti
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2.5 p-3.5 sm:p-4 rounded-xl bg-blue-50/60 border border-blue-200">
             <div>
-              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono">
+              <StatusBadge tone="emerald" shape="tag" className="px-2 py-0.5 text-[11px]">
                 BALANZA DE COMPROBACIÓN SAT ANEXO 24
-              </span>
+              </StatusBadge>
               <p className="text-xs text-slate-600 mt-1">270 Cuentas jerarquizadas N1 a N5 con código agrupador oficial</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-mono text-blue-800 bg-blue-100 px-2.5 py-1 rounded border border-blue-300 font-semibold">XML SAT v1.3</span>
-              <span className="text-xs font-mono text-slate-700 bg-slate-100 px-2.5 py-1 rounded border border-slate-300 font-semibold">Excel Oficial</span>
+              <StatusBadge tone="blue" shape="tag" className="px-2.5 py-1 text-xs">XML SAT v1.3</StatusBadge>
+              <StatusBadge tone="slate" shape="tag" className="px-2.5 py-1 text-xs">Excel Oficial</StatusBadge>
             </div>
           </div>
 
@@ -220,14 +221,14 @@ export function LandingInteractivePreview({ activePreviewTab }: LandingInteracti
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2.5 p-3.5 sm:p-4 rounded-xl bg-blue-50/60 border border-blue-200">
             <div>
-              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 font-mono">
+              <StatusBadge tone="amber" shape="tag" className="px-2 py-0.5 text-[11px]">
                 HOJA DE TRABAJO DÍA 17 (PAGO PROVISIONAL)
-              </span>
+              </StatusBadge>
               <p className="text-xs text-slate-600 mt-1">Cálculo de ISR provisional Art. 14 LISR e IVA definitivo mensual</p>
             </div>
-            <span className="text-xs font-mono text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded border border-emerald-300 font-semibold">
+            <StatusBadge tone="emerald" shape="tag" className="px-2.5 py-1 text-xs">
               INPC Actualizado: 138.412
-            </span>
+            </StatusBadge>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">

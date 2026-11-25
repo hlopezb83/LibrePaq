@@ -40,11 +40,11 @@ export function SupportModeBanner({ session, onExit, isExiting = false }: Suppor
 
         <Button
           variant="secondary"
+          surface="dark"
           size="sm"
           loading={isExiting}
           onClick={onExit}
           leftIcon={<LogOut className="w-3.5 h-3.5" aria-hidden="true" />}
-          className="dark-focus-ring bg-amber-100! hover:bg-white! text-amber-950! border-amber-300! font-bold"
         >
           {isExiting ? 'Saliendo...' : 'Salir de Modo Soporte'}
         </Button>

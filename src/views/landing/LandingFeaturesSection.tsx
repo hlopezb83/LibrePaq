@@ -6,15 +6,16 @@ import {
   Lock,
   Scale
 } from 'lucide-react';
+import { StatusBadge } from '../../components/ui';
 
 export function LandingFeaturesSection() {
   return (
     <section id="caracteristicas" className="scroll-mt-16 py-14 sm:py-20 lg:py-24 bg-slate-50/70 border-t border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-          <span className="px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-mono font-bold uppercase tracking-widest">
+          <StatusBadge tone="blue" className="px-3.5 py-1.5 text-xs font-mono font-bold uppercase tracking-widest">
             Cumplimiento Fiscal 100% SAT
-          </span>
+          </StatusBadge>
           <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">
             Todo lo que Necesita un Despacho Contable en México
           </h2>

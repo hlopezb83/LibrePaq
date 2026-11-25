@@ -5,6 +5,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import type { Account, AccountWithBalance } from '../../shared/types';
 import { AccountPickerDropdown } from './AccountPickerDropdown';
 import { filterAccountPickerOptions } from './accountPickerSearch';
+import { IconButton, Input } from '../ui';
 
 interface AccountPickerComboboxProps {
   id?: string;
@@ -203,80 +204,71 @@ function AccountPickerComboboxBase({
       }}
       className="relative w-full"
     >
-      <div
-        className={`relative flex items-center rounded-xl border transition-colors ${
-          disabled
-            ? 'bg-slate-100 border-slate-300 cursor-not-allowed'
-            : effectiveOpen
-              ? 'bg-white border-blue-600 ring-2 ring-blue-600/20 shadow-xs'
-              : 'bg-white border-slate-300 hover:border-slate-400 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20'
-        }`}
-      >
-        <Search
-          className="w-3.5 h-3.5 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-          aria-hidden="true"
-        />
-        <input
-          id={id}
-          ref={(el) => {
-            inputRef.current = el;
-            onInputRef?.(el);
-          }}
-          type="text"
-          role="combobox"
-          disabled={disabled}
-          aria-expanded={effectiveOpen}
-          aria-controls={effectiveOpen ? listboxId : undefined}
-          aria-activedescendant={
-            effectiveOpen && filteredAccounts[highlightedIndex]
-              ? `${listboxId}-opt-${filteredAccounts[highlightedIndex]?.id}`
-              : undefined
+      <Input
+        id={id}
+        ref={(el) => {
+          inputRef.current = el;
+          onInputRef?.(el);
+        }}
+        type="text"
+        role="combobox"
+        disabled={disabled}
+        aria-expanded={effectiveOpen}
+        aria-controls={effectiveOpen ? listboxId : undefined}
+        aria-activedescendant={
+          effectiveOpen && filteredAccounts[highlightedIndex]
+            ? `${listboxId}-opt-${filteredAccounts[highlightedIndex]?.id}`
+            : undefined
+        }
+        aria-label={ariaLabel}
+        aria-autocomplete="list"
+        autoFocus={autoFocus}
+        value={displayValue}
+        placeholder={placeholder}
+        onFocus={(e) => {
+          if (disabled) return;
+          setIsOpen(true);
+          setIsTyping(false);
+          if (value) {
+            const matchIdx = accounts.findIndex((a) => a.id === value);
+            if (matchIdx >= 0) setHighlightedIndex(matchIdx);
           }
-          aria-label={ariaLabel}
-          aria-autocomplete="list"
-          autoFocus={autoFocus}
-          value={displayValue}
-          placeholder={placeholder}
-          onFocus={(e) => {
-            if (disabled) return;
-            setIsOpen(true);
-            setIsTyping(false);
-            if (value) {
-              const matchIdx = accounts.findIndex((a) => a.id === value);
-              if (matchIdx >= 0) setHighlightedIndex(matchIdx);
+          const target = e.currentTarget;
+          requestAnimationFrame(() => target.select());
+        }}
+        onChange={(e) => {
+          if (disabled) return;
+          setIsTyping(true);
+          setQuery(e.target.value);
+          if (!isOpen) setIsOpen(true);
+        }}
+        onKeyDown={handleKeyDown}
+        leftAddon={<Search className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
+        rightAddonInteractive
+        rightAddon={
+          <IconButton
+            size="sm"
+            variant="ghost"
+            tabIndex={-1}
+            disabled={disabled}
+            ariaLabel="Abrir catálogo de cuentas (F2)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              if (disabled) return;
+              const next = !isOpen;
+              setIsOpen(next);
+              if (next) inputRef.current?.focus();
+            }}
+            icon={
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${effectiveOpen ? 'rotate-180 text-blue-700' : ''}`}
+                aria-hidden="true"
+              />
             }
-            const target = e.currentTarget;
-            requestAnimationFrame(() => target.select());
-          }}
-          onChange={(e) => {
-            if (disabled) return;
-            setIsTyping(true);
-            setQuery(e.target.value);
-            if (!isOpen) setIsOpen(true);
-          }}
-          onKeyDown={handleKeyDown}
-          className="w-full pl-8 pr-9 py-2 rounded-xl bg-transparent text-xs font-mono text-slate-900 placeholder:text-slate-600 disabled:text-slate-600 disabled:cursor-not-allowed focus:outline-none"
-        />
-        <button
-          type="button"
-          tabIndex={-1}
-          disabled={disabled}
-          aria-label="Abrir catálogo de cuentas (F2)"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            if (disabled) return;
-            const next = !isOpen;
-            setIsOpen(next);
-            if (next) inputRef.current?.focus();
-          }}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
-        >
-          <ChevronDown
-            className={`w-3.5 h-3.5 transition-transform duration-200 ${effectiveOpen ? 'rotate-180 text-blue-700' : ''}`}
-            aria-hidden="true"
           />
-        </button>
-      </div>
+        }
+        className={`font-mono ${effectiveOpen ? 'border-blue-600 ring-2 ring-blue-600/20 shadow-xs' : ''}`}
+      />
 
       {effectiveOpen && (
         <AccountPickerDropdown

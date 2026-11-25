@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, Loader2, LogOut, Sparkles } from 'lucide-react';
+import { ArrowRight, LogOut, Sparkles } from 'lucide-react';
 import { LibrePaqLogo } from '../../components/LibrePaqLogo';
+import { Button, StatusBadge, getButtonClasses } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import type { User } from '@supabase/supabase-js';
 
@@ -60,24 +61,24 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
           <nav aria-label="Navegación principal" className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-sm font-semibold text-slate-700">
             <a href="#comparativa" className="hover:text-blue-600 transition-colors flex items-center gap-1.5 whitespace-nowrap">
               <span>vs. CONTPAQi®</span>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+              <StatusBadge tone="blue" shape="tag">
                 Alternativa
-              </span>
+              </StatusBadge>
             </a>
             <a href="#caracteristicas" className="hover:text-blue-600 transition-colors whitespace-nowrap">
               Módulos Fiscales
             </a>
             <a href="#calculadora" className="hover:text-blue-600 transition-colors flex items-center gap-1.5 whitespace-nowrap">
               <span>Calculadora</span>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <StatusBadge tone="emerald" shape="tag">
                 Ahorro
-              </span>
+              </StatusBadge>
             </a>
             <a href="#precios" className="hover:text-blue-600 transition-colors flex items-center gap-1.5 whitespace-nowrap">
               <span>Planes</span>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+              <StatusBadge tone="amber" shape="tag">
                 $0 MXN
-              </span>
+              </StatusBadge>
             </a>
             <a href="#faq" className="hover:text-blue-600 transition-colors whitespace-nowrap">
               Preguntas
@@ -89,55 +90,61 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {user ? (
             <div className="flex items-center gap-1.5 sm:gap-2.5">
-              <span className="hidden 2xl:inline-block text-xs font-mono text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full font-semibold truncate max-w-[180px]">
-                <span aria-hidden="true">●</span> Conectado: {user.email?.split('@')[0]}
-              </span>
+              <StatusBadge
+                tone="emerald"
+                dot
+                className="hidden 2xl:inline-flex font-mono px-3 py-1 truncate max-w-[180px]"
+              >
+                Conectado: {user.email?.split('@')[0]}
+              </StatusBadge>
               <Link
                 to="/"
-                className="min-h-[40px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-blue-500/20 flex items-center gap-1.5 group cursor-pointer shrink-0"
+                className={getButtonClasses(
+                  'primary',
+                  'md',
+                  'min-h-[40px] px-2.5 sm:px-4 py-1.5 sm:py-2 font-bold text-xs sm:text-sm shadow-md shadow-blue-500/20 group'
+                )}
               >
                 <span className="hidden sm:inline">Ir a Mi Despacho</span>
                 <span className="sm:hidden">Mi Despacho</span>
                 <ArrowRight className="w-3.5 sm:w-4 h-3.5 sm:h-4 group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
               </Link>
-              <button
-                type="button"
-                disabled={isSigningOut}
-                aria-busy={isSigningOut}
+              <Button
+                variant="secondary"
+                size="md"
+                loading={isSigningOut}
                 onClick={() => void handleSignOut()}
                 aria-label={isSigningOut ? 'Cerrando sesión...' : 'Cerrar sesión'}
-                className="min-h-[40px] p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-300 hover:border-red-400 bg-white hover:bg-red-50 text-slate-700 hover:text-red-700 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs shrink-0 disabled:opacity-60 disabled:cursor-wait"
+                leftIcon={<LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                className="min-h-[40px] p-2 sm:px-3 sm:py-2 hover:border-red-400 hover:bg-red-50 hover:text-red-700 font-bold"
               >
-                {isSigningOut ? (
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-                ) : (
-                  <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
-                )}
                 <span className="hidden md:inline">
                   {isSigningOut ? 'Saliendo...' : 'Cerrar Sesión'}
                 </span>
-              </button>
+              </Button>
             </div>
           ) : (
             <>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="md"
                 onClick={onOpenSignIn ?? onOpenAuth}
-                className="min-h-[40px] px-2 min-[420px]:px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-slate-700 hover:text-slate-950 hover:bg-slate-100 font-semibold text-xs sm:text-sm transition cursor-pointer shrink-0 whitespace-nowrap inline-flex items-center"
+                className="min-h-[40px] px-2 min-[420px]:px-2.5 sm:px-3 py-1.5 sm:py-2 text-slate-700 hover:text-slate-950 text-xs sm:text-sm whitespace-nowrap"
               >
                 <span className="hidden min-[390px]:inline">Iniciar Sesión</span>
                 <span className="min-[390px]:hidden">Ingresar</span>
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
                 onClick={onOpenAuth}
-                className="min-h-[40px] px-2.5 min-[420px]:px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-blue-600/20 flex items-center gap-1 sm:gap-1.5 cursor-pointer group shrink-0 whitespace-nowrap"
+                leftIcon={<Sparkles className="w-3.5 h-3.5 text-yellow-300 shrink-0" aria-hidden="true" />}
+                rightIcon={<ArrowRight className="hidden min-[380px]:block w-3.5 sm:w-4 h-3.5 sm:h-4 group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />}
+                className="min-h-[40px] px-2.5 min-[420px]:px-3 sm:px-4 py-1.5 sm:py-2 font-bold text-xs sm:text-sm shadow-md shadow-blue-600/20 group whitespace-nowrap"
               >
-                <Sparkles className="w-3.5 h-3.5 text-yellow-300 shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">Crear Cuenta ($0 Gratis)</span>
                 <span className="sm:hidden font-extrabold">Probar Gratis</span>
-                <ArrowRight className="hidden min-[380px]:block w-3.5 sm:w-4 h-3.5 sm:h-4 group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
-              </button>
+              </Button>
             </>
           )}
         </div>

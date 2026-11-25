@@ -1,4 +1,5 @@
 import { Check, Download, HardDrive, Sparkles, Zap } from 'lucide-react';
+import { Button, SectionCard, StatusBadge } from '../../components/ui';
 
 interface LandingPricingSectionProps {
   onOpenAuth: () => void;
@@ -9,10 +10,13 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
     <section id="precios" className="scroll-mt-16 py-14 sm:py-20 lg:py-24 bg-white relative border-t border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-          <span className="px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono font-bold inline-flex items-center gap-1.5 shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+          <StatusBadge
+            tone="emerald"
+            icon={<Sparkles className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />}
+            className="px-3.5 py-1.5 text-xs font-mono font-bold shadow-xs"
+          >
             PROMOCIÓN DE LANZAMIENTO: TODOS LOS PLANES $0 MXN
-          </span>
+          </StatusBadge>
           <h2 className="mt-4 text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">
             Elige Tu Plan Sin Costo — Nosotros Ponemos la Nube
           </h2>
@@ -29,9 +33,9 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
                 <span className="text-xs font-mono font-bold text-slate-600 uppercase tracking-widest">
                   Despacho Inicial
                 </span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                <StatusBadge tone="slate" shape="tag">
                   Siempre $0
-                </span>
+                </StatusBadge>
               </div>
               <h3 className="text-2xl font-bold text-slate-900 mt-2">Prueba Libre</h3>
               <p className="text-sm text-slate-600 mt-2">Para contadores independientes y profesionistas.</p>
@@ -68,13 +72,14 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
               </ul>
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="lg"
               onClick={onOpenAuth}
-              className="mt-8 w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition text-center cursor-pointer border border-slate-300"
+              className="mt-8 w-full py-3 font-bold text-sm"
             >
               Comenzar Gratis
-            </button>
+            </Button>
           </div>
 
           {/* Plan Pro (Destacado - $0 Promoción) */}
@@ -134,13 +139,14 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
               </ul>
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="lg"
               onClick={onOpenAuth}
-              className="mt-8 w-full py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm transition-all shadow-lg shadow-blue-600/25 text-center cursor-pointer"
+              className="mt-8 w-full py-3.5 font-extrabold text-sm shadow-lg shadow-blue-600/25"
             >
               Activar Plan Pro Gratis
-            </button>
+            </Button>
           </div>
 
           {/* Plan Corporativo */}
@@ -189,13 +195,14 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
               </ul>
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="lg"
               onClick={onOpenAuth}
-              className="mt-8 w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition text-center cursor-pointer border border-slate-300"
+              className="mt-8 w-full py-3 font-bold text-sm"
             >
               Comenzar en Corporativo
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -204,30 +211,31 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
         </p>
 
         {/* Soberanía de Datos y Respaldo Local Callout */}
-        <div className="mt-8 max-w-4xl mx-auto p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-5 shadow-xs">
-          <div className="p-3.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
-            <HardDrive className="w-7 h-7" aria-hidden="true" />
-          </div>
-          <div className="flex-1 text-center sm:text-left">
-            <h3 className="text-base font-bold text-slate-900 flex flex-wrap items-center justify-center sm:justify-start gap-2">
-              <span>Soberanía Absoluta de Tus Datos Contables</span>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Tu Información es Tuya
-              </span>
-            </h3>
-            <p className="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed text-pretty">
-              Tu información contable nunca queda atrapada. Trabaja desde cualquier computadora con respaldo automático en la nube y, cuando lo desees, descarga en 1 clic toda tu contabilidad a tu equipo (Excel, archivos XML oficiales del SAT y archivo de restauración completo).
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenAuth}
-            className="shrink-0 px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-sm"
-          >
-            <Download className="w-4 h-4" aria-hidden="true" />
-            <span>Crear Cuenta y Probar Respaldo</span>
-          </button>
-        </div>
+        <SectionCard
+          as="div"
+          headingLevel="h3"
+          iconTone="blue"
+          icon={<HardDrive className="w-5 h-5" aria-hidden="true" />}
+          title="Soberanía Absoluta de Tus Datos Contables"
+          badge={<StatusBadge tone="emerald" shape="tag">Tu Información es Tuya</StatusBadge>}
+          actions={
+            <Button
+              variant="primary"
+              size="md"
+              onClick={onOpenAuth}
+              leftIcon={<Download className="w-4 h-4" aria-hidden="true" />}
+              className="font-bold shadow-sm"
+            >
+              Crear Cuenta y Probar Respaldo
+            </Button>
+          }
+          className="mt-8 max-w-4xl mx-auto bg-slate-50! border-slate-200! sm:p-6"
+          bodyClassName="mt-2!"
+        >
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed text-pretty">
+            Tu información contable nunca queda atrapada. Trabaja desde cualquier computadora con respaldo automático en la nube y, cuando lo desees, descarga en 1 clic toda tu contabilidad a tu equipo (Excel, archivos XML oficiales del SAT y archivo de restauración completo).
+          </p>
+        </SectionCard>
       </div>
     </section>
   );

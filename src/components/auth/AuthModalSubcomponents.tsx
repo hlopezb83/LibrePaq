@@ -23,7 +23,6 @@ export function AuthAlertBanner({
       <AlertBanner
         tone={message.type === 'error' ? 'danger' : 'success'}
         liveMode={message.type === 'error' ? 'alert' : 'status'}
-        className="rounded-xl! py-2.5! px-3!"
       >
         {message.text}
       </AlertBanner>
@@ -72,10 +71,11 @@ export function AuthActiveSessionPanel({
         {onNavigateToDashboard && (
           <Button
             variant="primary"
+            surface="dark"
             size="lg"
             onClick={onNavigateToDashboard}
             rightIcon={<ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />}
-            className="w-full dark-focus-ring"
+            className="w-full"
           >
             Ir a Mi Despacho Contable
           </Button>
@@ -83,11 +83,12 @@ export function AuthActiveSessionPanel({
 
         <Button
           variant="danger-outline"
+          surface="dark"
           size="lg"
           loading={loading}
           onClick={onSignOut}
           leftIcon={<LogOut className="w-3.5 h-3.5" aria-hidden="true" />}
-          className="w-full dark-focus-ring bg-red-950/40! hover:bg-red-900/60! text-red-200! hover:text-white! border-red-800/60!"
+          className="w-full"
         >
           {loading ? 'Cerrando sesión...' : 'Cerrar Sesión del Despacho'}
         </Button>
@@ -129,7 +130,7 @@ export function AuthGoogleButton({ loading, mode, onClick }: AuthGoogleButtonPro
           />
         </svg>
       }
-      className="w-full dark-focus-ring bg-white! hover:bg-slate-100! text-slate-900! font-extrabold! border-slate-200!"
+      className="w-full dark-focus-ring font-extrabold"
     >
       {mode === 'signup' ? 'Crear Cuenta en 1 clic con Google' : 'Continuar con Google'}
     </Button>
@@ -147,13 +148,13 @@ export function AuthModeTabs({ mode, onSelectMode }: AuthModeTabsProps) {
       ariaLabel="Modalidad de acceso"
       tone="dark"
       size="md"
+      fullWidth
       value={mode === 'signup' ? 'signup' : 'signin'}
       onChange={onSelectMode}
       options={[
         { id: 'signup', label: 'Crear Cuenta Gratis' },
         { id: 'signin', label: 'Iniciar Sesión' }
       ]}
-      className="w-full grid grid-cols-2"
     />
   );
 }

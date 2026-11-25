@@ -119,15 +119,16 @@ export function AppShellSidebar({
               <LibrePaqLogo variant="horizontal" size="md" theme="dark" badge="PRO" />
             </div>
 
-            <button
-              type="button"
+            <IconButton
+              surface="dark"
+              size="sm"
+              variant="ghost"
               onClick={() => setSidebarCollapsed(true)}
               title="Colapsar menú lateral (Ctrl+B)"
-              aria-label="Colapsar menú lateral"
-              className="hidden lg:flex p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-[#111C35] transition cursor-pointer"
-            >
-              <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
-            </button>
+              ariaLabel="Colapsar menú lateral"
+              icon={<PanelLeftClose className="w-4 h-4" aria-hidden="true" />}
+              className="hidden lg:inline-flex"
+            />
           </div>
         ) : (
           <>
@@ -135,12 +136,14 @@ export function AppShellSidebar({
               <LibrePaqLogo variant="horizontal" size="sm" theme="dark" badge="PRO" showSubtitle={false} />
             </div>
             <div className="hidden lg:flex flex-col items-center gap-1.5 w-full">
-              <button
-                type="button"
+              <IconButton
+                surface="dark"
+                size="md"
+                variant="ghost"
                 onClick={() => setSidebarCollapsed(false)}
                 title="Expandir menú lateral (Ctrl+B)"
-                aria-label="Expandir menú lateral"
-                className="flex flex-col items-center gap-1 rounded-xl p-1.5 hover:bg-[#111C35] transition cursor-pointer group"
+                ariaLabel="Expandir menú lateral"
+                className="flex-col w-auto! h-auto! gap-1 p-1.5 hover:bg-[#111C35] group"
               >
                 <span className="w-9 h-9 flex items-center justify-center">
                   <LibrePaqIcon size="md" className="group-hover:hidden" />
@@ -153,37 +156,39 @@ export function AppShellSidebar({
                   <ChevronRight className="w-3 h-3" aria-hidden="true" />
                   <span aria-hidden="true">Abrir</span>
                 </span>
-              </button>
+              </IconButton>
             </div>
           </>
         )}
 
         <div className="flex items-center gap-1.5 lg:hidden ml-auto shrink-0">
-          <button
-            type="button"
+          <IconButton
+            surface="dark"
+            size="md"
+            variant="secondary"
             disabled={isWorkspaceEmpty}
             onClick={onOpenCommandPalette}
-            aria-label={cmdPaletteTitle}
+            ariaLabel={cmdPaletteTitle}
             title={cmdPaletteTitle}
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-2 rounded-xl bg-[#111C35] border border-[#1E293B] text-blue-300 hover:text-white disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-          >
-            <Search className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
+            icon={<Search className="w-4 h-4" aria-hidden="true" />}
+          />
+          <IconButton
             ref={mobileMenuBtnRef}
-            type="button"
+            surface="dark"
+            size="md"
+            variant="secondary"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-controls="primary-sidebar-nav"
-            aria-label={mobileMenuOpen ? 'Cerrar menú de módulos' : 'Abrir menú de módulos'}
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-2 rounded-xl bg-[#111C35] border border-[#1E293B] text-slate-200 hover:text-white cursor-pointer"
-          >
-            {mobileMenuOpen ? (
-              <X className="w-4 h-4" aria-hidden="true" />
-            ) : (
-              <Menu className="w-4 h-4" aria-hidden="true" />
-            )}
-          </button>
+            ariaLabel={mobileMenuOpen ? 'Cerrar menú de módulos' : 'Abrir menú de módulos'}
+            icon={
+              mobileMenuOpen ? (
+                <X className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Menu className="w-4 h-4" aria-hidden="true" />
+              )
+            }
+          />
         </div>
       </div>
 
@@ -244,16 +249,17 @@ export function AppShellSidebar({
               <Kbd tone="dark">Ctrl K</Kbd>
             </button>
           ) : (
-            <button
-              type="button"
+            <IconButton
+              surface="dark"
+              size="md"
+              variant="secondary"
               disabled={isWorkspaceEmpty}
               onClick={onOpenCommandPalette}
               title={cmdPaletteTitle}
-              aria-label={cmdPaletteTitle}
-              className="w-full flex items-center justify-center p-2 rounded-xl bg-[#111C35] hover:bg-slate-800 border border-[#1E293B] text-blue-300 hover:text-white disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer"
-            >
-              <Search className="w-4 h-4" aria-hidden="true" />
-            </button>
+              ariaLabel={cmdPaletteTitle}
+              icon={<Search className="w-4 h-4" aria-hidden="true" />}
+              className="w-full"
+            />
           )}
         </div>
 

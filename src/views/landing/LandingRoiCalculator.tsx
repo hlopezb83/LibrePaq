@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Database, Users } from 'lucide-react';
+import { Button, StatusBadge } from '../../components/ui';
 
 interface LandingRoiCalculatorProps {
   onOpenAuth?: () => void;
@@ -21,9 +22,9 @@ export function LandingRoiCalculator({ onOpenAuth }: LandingRoiCalculatorProps) 
     <section id="calculadora" className="scroll-mt-16 py-14 sm:py-20 lg:py-24 bg-white relative border-t border-slate-200">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
-          <span className="px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono font-bold tracking-wider">
+          <StatusBadge tone="emerald" className="px-3.5 py-1.5 text-xs font-mono font-bold tracking-wider">
             CALCULADORA DE RETORNO DE INVERSIÓN
-          </span>
+          </StatusBadge>
           <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">
             Calcula Cuánto Dinero Ahorrará Tu Despacho al Año
           </h2>
@@ -52,22 +53,19 @@ export function LandingRoiCalculator({ onOpenAuth }: LandingRoiCalculatorProps) 
                 ].map((preset) => {
                   const isActive = numRfcs === preset.rfcs && numUsers === preset.users;
                   return (
-                    <button
+                    <Button
                       key={preset.label}
-                      type="button"
+                      variant={isActive ? 'primary' : 'secondary'}
+                      size="sm"
                       aria-pressed={isActive}
                       onClick={() => {
                         setNumRfcs(preset.rfcs);
                         setNumUsers(preset.users);
                       }}
-                      className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer border inline-flex items-center ${
-                        isActive
-                          ? 'bg-blue-700 text-white border-blue-700 shadow-2xs font-bold'
-                          : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
-                      }`}
+                      className="min-h-[40px] px-3 py-2"
                     >
                       {preset.label}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -188,14 +186,16 @@ export function LandingRoiCalculator({ onOpenAuth }: LandingRoiCalculatorProps) 
               Capital directo que tu despacho retiene en lugar de pagar renovaciones y pólizas de soporte.
             </p>
 
-            <button
-              type="button"
+            <Button
+              variant="export"
+              surface="dark"
+              size="lg"
               onClick={onOpenAuth}
-              className="mt-6 w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-all shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
+              rightIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+              className="mt-6 w-full py-3.5 px-4 font-extrabold text-sm shadow-lg shadow-emerald-950/30"
             >
               <span>Empezar a Ahorrar Hoy</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         </div>
       </div>

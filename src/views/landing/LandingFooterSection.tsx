@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 import { LibrePaqLogo } from '../../components/LibrePaqLogo';
+import { Button, getButtonClasses } from '../../components/ui';
 
 interface LandingCtaSectionProps {
   onOpenAuth?: () => void;
@@ -18,18 +19,23 @@ export function LandingCtaSection({ onOpenAuth }: LandingCtaSectionProps) {
         </p>
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
           {onOpenAuth ? (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="lg"
               onClick={onOpenAuth}
-              className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white hover:bg-slate-100 text-blue-900 font-extrabold text-base transition-all shadow-xl shadow-blue-950/20 flex items-center justify-center gap-2 cursor-pointer"
+              rightIcon={<ArrowRight className="w-5 h-5 text-blue-700" aria-hidden="true" />}
+              className="dark-focus-ring w-full sm:w-auto px-8 py-4 text-blue-900 font-extrabold text-base shadow-xl shadow-blue-950/20"
             >
               <span>Acceder al Tablero Fiscal Gratis</span>
-              <ArrowRight className="w-5 h-5 text-blue-700" aria-hidden="true" />
-            </button>
+            </Button>
           ) : (
             <Link
               to="/"
-              className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white hover:bg-slate-100 text-blue-900 font-extrabold text-base transition-all shadow-xl shadow-blue-950/20 flex items-center justify-center gap-2 cursor-pointer"
+              className={getButtonClasses(
+                'secondary',
+                'lg',
+                'dark-focus-ring w-full sm:w-auto px-8 py-4 text-blue-900 font-extrabold text-base shadow-xl shadow-blue-950/20'
+              )}
             >
               <span>Ir a Mi Despacho</span>
               <ArrowRight className="w-5 h-5 text-blue-700" aria-hidden="true" />

@@ -1,14 +1,18 @@
 import { Check, Sparkles, X } from 'lucide-react';
+import { StatusBadge } from '../../components/ui';
 
 export function LandingComparisonSection() {
   return (
     <section id="comparativa" className="scroll-mt-16 py-14 sm:py-20 lg:py-24 bg-slate-50/80 border-t border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-mono font-bold uppercase tracking-wider mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
-            <span>Comparativa Frente a Frente</span>
-          </div>
+          <StatusBadge
+            tone="blue"
+            icon={<Sparkles className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />}
+            className="px-3 py-1 text-xs font-mono font-bold uppercase tracking-wider mb-3"
+          >
+            Comparativa Frente a Frente
+          </StatusBadge>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">
             ¿Por qué los Despachos Están Migrando de CONTPAQi® a LibrePaq Pro?
           </h2>
