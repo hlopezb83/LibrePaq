@@ -259,7 +259,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 p-3 sm:p-4 lg:p-5 pb-20 lg:pb-16 max-w-[1800px] w-full mx-auto focus:outline-none"
+          className="flex-1 min-w-0 p-3 sm:p-4 lg:p-5 pb-20 lg:pb-16 max-w-[1800px] w-full mx-auto focus:outline-none"
         >
           {activeCompany && !isOwner && !user?.user_metadata?.is_guest && isSandboxDemoCompany(activeCompany) && (
             <SandboxDemoBanner

@@ -77,7 +77,7 @@ export function DiotBancosView() {
 
       {/* PESTAÑA 1: CONCILIACIÓN BANCARIA */}
       {activeTab === 'CONCILIACION' && (
-        <div role="tabpanel" id="fb-panel-CONCILIACION" aria-labelledby="fb-tab-CONCILIACION">
+        <div role="tabpanel" id="fb-panel-CONCILIACION" aria-labelledby="fb-tab-CONCILIACION" className="min-w-0 max-w-full">
           <ConciliacionBancosTab
             effectiveBankId={effectiveBankId}
             setSelectedBankId={setSelectedBankId}

@@ -172,6 +172,8 @@ select.erp-select-control {
   -moz-appearance: none;
   appearance: none;
   background-image: none;
+  min-width: 0;
+  max-width: 100%;
 }
 
 select.erp-select-control::picker-icon {
