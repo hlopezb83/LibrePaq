@@ -52,7 +52,7 @@ export function PolizaCardMovementsTable({
                     <BookOpen className="w-3 h-3 text-blue-600 group-hover/acc:text-blue-800" aria-hidden="true" />
                     <span>{mov.accountCode}</span>
                   </span>
-                  <span className="hidden xl:inline text-[10px] text-slate-600 font-sans font-medium group-hover/acc:text-blue-700">
+                  <span className="hidden xl:inline text-[11px] text-slate-600 font-sans font-medium group-hover/acc:text-blue-700">
                     Mayor
                   </span>
                 </button>

@@ -64,7 +64,7 @@ export function PolizaMovementBankFields({
         aria-expanded={isExpanded}
         onClick={onToggle}
         leftIcon={<Landmark className="w-3 h-3" aria-hidden="true" />}
-        className={`py-0.5! px-2! gap-1! rounded-md! text-[10px]! shadow-none! ${
+        className={`py-0.5! px-2! gap-1! rounded-md! text-[11px]! shadow-none! ${
           hasBankData
             ? 'bg-blue-50! text-blue-900! border-blue-200! hover:bg-blue-100!'
             : 'bg-slate-50! text-slate-600! border-slate-200! hover:bg-slate-100!'
@@ -76,7 +76,7 @@ export function PolizaMovementBankFields({
       </Button>
 
       {isExpanded && (
-        <div className="mt-1.5 p-2 rounded-lg border border-blue-200 bg-blue-50/40 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[10px]">
+        <div className="mt-1.5 p-2 rounded-lg border border-blue-200 bg-blue-50/40 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
           <div>
             <label htmlFor={methodId} className="text-slate-600 font-semibold block mb-0.5">
               Método SAT

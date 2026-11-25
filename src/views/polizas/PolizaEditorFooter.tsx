@@ -106,12 +106,33 @@ export function PolizaEditorFooter({
           <>
             {onSaveAsTemplate && !isPeriodLocked && !isEmpty && (
               namingTemplate ? (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape' && !isPendingSave && !isSavingTemplate) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setNamingTemplate(false);
+                    }
+                  }}
+                >
                   <Input
                     size="sm"
                     type="text"
+                    autoFocus
+                    disabled={isPendingSave || isSavingTemplate}
                     value={templateName}
                     onChange={(e) => setTemplateName(e.target.value)}
+                    onKeyDown={async (e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (isPendingSave || isSavingTemplate || !templateName.trim()) return;
+                        await onSaveAsTemplate(templateName.trim());
+                        setTemplateName('');
+                        setNamingTemplate(false);
+                      }
+                    }}
                     placeholder="Nombre plantilla..."
                     aria-label="Nombre de la pre-póliza"
                     className="w-full sm:w-40!"
@@ -119,7 +140,7 @@ export function PolizaEditorFooter({
                   <Button
                     variant="secondary"
                     size="sm"
-                    disabled={isSavingTemplate || !templateName.trim()}
+                    disabled={isPendingSave || isSavingTemplate || !templateName.trim()}
                     loading={isSavingTemplate}
                     title={!templateName.trim() ? 'Captura un nombre para la plantilla' : undefined}
                     onClick={async () => {
@@ -134,6 +155,7 @@ export function PolizaEditorFooter({
                   <IconButton
                     size="sm"
                     variant="ghost"
+                    disabled={isPendingSave || isSavingTemplate}
                     ariaLabel="Cancelar guardado como plantilla"
                     onClick={() => setNamingTemplate(false)}
                     icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -143,6 +165,7 @@ export function PolizaEditorFooter({
                 <Button
                   variant="secondary"
                   size="sm"
+                  disabled={isPendingSave}
                   onClick={() => setNamingTemplate(true)}
                   leftIcon={<BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />}
                 >
@@ -154,6 +177,7 @@ export function PolizaEditorFooter({
               <Button
                 variant="secondary"
                 size="sm"
+                disabled={isPendingSave}
                 onClick={autoBalanceDifference}
                 className="bg-amber-50! border-amber-300! text-amber-900! hover:bg-amber-100!"
                 leftIcon={<Scale className="w-3.5 h-3.5" aria-hidden="true" />}

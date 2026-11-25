@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AlertCircle, AlertTriangle, FileCheck2, RefreshCw } from 'lucide-react';
 import type { Company } from '../../shared/types';
+import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import { AlertBanner, Button, Checkbox, EmptyState, ModalShell, SectionCard, StatusBadge } from '../ui';
 import { DeliverableConfigTab } from './DeliverableConfigTab';
 import { DeliverableCoverAndRatiosDoc } from './DeliverableCoverAndRatiosDoc';
@@ -32,8 +33,6 @@ export function ExecutiveDeliverablePackageModal({
     if (!dialog) return;
     dialog.id = 'executive-deliverable-modal';
   }, [isOpen, d.dialogRef]);
-
-  if (!isOpen) return null;
 
   const defaultFields: string[] = [];
   if (d.firmName === DEFAULT_DELIVERABLE_CONFIG.firmName) defaultFields.push('Firma Contable');
@@ -86,7 +85,8 @@ export function ExecutiveDeliverablePackageModal({
       }
       subtitle={
         <>
-          {company.name} • RFC: <span className="font-mono font-semibold text-slate-800">{company.rfc}</span> • {d.mesNombre} {year}
+          {company.name} • RFC: <span className="font-mono font-semibold text-slate-800">{company.rfc}</span> •{' '}
+          {period === 13 ? formatBalanceCutoffLabel(year, period, d.mesNombre) : `${d.mesNombre} ${year}`}
         </>
       }
       headerExtra={

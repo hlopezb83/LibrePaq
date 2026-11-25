@@ -33,10 +33,26 @@ export function PolizaMovementAmountCells({
   setMovements,
   applyBalanceToRow,
   onRowFocus,
-  onDeleteRow,
-  autoBalanceDifference,
-  onLastRowSubmitFocus
+  onDeleteRow
 }: PolizaMovementAmountCellsProps) {
+  const appendBlankRowAndFocus = () => {
+    setMovements((prev) => [
+      ...prev,
+      {
+        _rowId: crypto.randomUUID(),
+        accountId: '',
+        referencia: mov.referencia || 'REF-01',
+        concepto: '',
+        cargo: 0,
+        abono: 0
+      }
+    ]);
+    requestAnimationFrame(() => {
+      accountRefs.current[idx + 1]?.focus();
+      accountRefs.current[idx + 1]?.select();
+    });
+  };
+
   return (
     <>
       <td className="p-2 w-36 text-right">
@@ -70,8 +86,7 @@ export function PolizaMovementAmountCells({
               e.preventDefault();
               if (mov.cargo > 0) {
                 if (isLastRow) {
-                  if (Math.abs(difference) >= 0.01) autoBalanceDifference();
-                  else onLastRowSubmitFocus();
+                  appendBlankRowAndFocus();
                 } else {
                   accountRefs.current[idx + 1]?.focus();
                   accountRefs.current[idx + 1]?.select();
@@ -100,7 +115,7 @@ export function PolizaMovementAmountCells({
             onClick={() => applyBalanceToRow(idx, 'cargo')}
             title="Pulsa = o clic para cuadrar este cargo"
             leftIcon={<Zap className="w-3 h-3" aria-hidden="true" />}
-            className="mt-1 w-full text-[10px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!"
+            className="mt-1 w-full text-[11px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!"
           >
             <span>Cuadrar</span>
             <span>{formatCurrency(Math.abs(difference))}</span>
@@ -138,8 +153,7 @@ export function PolizaMovementAmountCells({
             if (e.key === 'Enter') {
               e.preventDefault();
               if (isLastRow) {
-                if (Math.abs(difference) >= 0.01) autoBalanceDifference();
-                else onLastRowSubmitFocus();
+                appendBlankRowAndFocus();
               } else {
                 accountRefs.current[idx + 1]?.focus();
                 accountRefs.current[idx + 1]?.select();
@@ -164,7 +178,7 @@ export function PolizaMovementAmountCells({
             onClick={() => applyBalanceToRow(idx, 'abono')}
             title="Pulsa = o clic para cuadrar este abono"
             leftIcon={<Zap className="w-3 h-3" aria-hidden="true" />}
-            className="mt-1 w-full text-[10px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!"
+            className="mt-1 w-full text-[11px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!"
           >
             <span>Cuadrar</span>
             <span>{formatCurrency(difference)}</span>

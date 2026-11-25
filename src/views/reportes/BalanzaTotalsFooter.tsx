@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { BalanzaLevelScope } from './BalanzaToolbar';
 
@@ -46,13 +47,13 @@ export function BalanzaTotalsFooter({
         <td colSpan={4} className="py-3 px-4 text-right uppercase tracking-wider whitespace-nowrap">
           <div className="flex items-center justify-end gap-2 whitespace-nowrap">
             {isAllThreeBalanced ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 whitespace-nowrap">
+              <StatusBadge tone="emerald" surface="dark" shape="tag" className="text-[11px]">
                 Sumas Iguales (3/3) ✔
-              </span>
+              </StatusBadge>
             ) : !isFiltered ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-red-500/20 text-red-300 border border-red-500/40 whitespace-nowrap">
+              <StatusBadge tone="red" surface="dark" shape="tag" className="text-[11px]">
                 Diferencia ({diffInit >= 0.01 ? 'Inicial' : diffMov >= 0.01 ? 'Movimientos' : 'Final'}): {formatCurrency(maxPairDiff)}
-              </span>
+              </StatusBadge>
             ) : null}
             <span>
               {isFiltered
@@ -63,7 +64,7 @@ export function BalanzaTotalsFooter({
         </td>
         <td className="py-3 px-4 text-right whitespace-nowrap">
           <div className="text-emerald-300">D: {formatCurrency(filteredBalanzaTotals.initialDeudor)}</div>
-          <div className="text-slate-400 text-[11px]">
+          <div className="text-slate-300 text-[11px]">
             A: {formatCurrency(filteredBalanzaTotals.initialAcreedor)}
           </div>
         </td>
@@ -75,7 +76,7 @@ export function BalanzaTotalsFooter({
         </td>
         <td className="py-3 px-4 text-right whitespace-nowrap">
           <div className="text-emerald-300">D: {formatCurrency(filteredBalanzaTotals.finalDeudor)}</div>
-          <div className="text-slate-400 text-[11px]">
+          <div className="text-slate-300 text-[11px]">
             A: {formatCurrency(filteredBalanzaTotals.finalAcreedor)}
           </div>
         </td>

@@ -145,8 +145,6 @@ export function PolizaImportModal({
     }
   };
 
-  if (!isOpen) return null;
-
   const importDisabledReason = isImporting
     ? 'Importación en curso...'
     : isReadOnlyClient
@@ -282,7 +280,7 @@ export function PolizaImportModal({
                     </StatusBadge>
                   )}
                   {pol.warnings.length > 0 && (
-                    <div className="text-[10px] font-semibold text-amber-800">{pol.warnings.join(' · ')}</div>
+                    <div className="text-[11px] font-semibold text-amber-800">{pol.warnings.join(' · ')}</div>
                   )}
                 </td>
               </tr>

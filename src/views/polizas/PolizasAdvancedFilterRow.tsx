@@ -79,7 +79,7 @@ export function PolizasAdvancedFilterRow({
                   </option>
                 ))}
               </Select>
-              <span className="text-slate-500">a</span>
+              <span className="text-slate-600">a</span>
               <label htmlFor="polizas-period-to" className="visually-hidden">
                 Periodo final
               </label>
@@ -137,7 +137,7 @@ export function PolizasAdvancedFilterRow({
               />
             </>
           )}
-          <span className="text-slate-400">–</span>
+          <span className="text-slate-600">–</span>
           {setMaxAmount && (
             <>
               <label htmlFor="polizas-max-amount" className="visually-hidden">

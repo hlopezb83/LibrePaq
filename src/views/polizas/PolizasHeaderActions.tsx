@@ -133,7 +133,7 @@ export function PolizasHeaderActions({
           {!isWriteBlocked && (
             <Kbd
               tone="dark"
-              className="hidden sm:inline-flex bg-blue-800! text-blue-100! border-blue-400/50! text-[9px]!"
+              className="hidden sm:inline-flex bg-blue-800! text-blue-100! border-blue-400/50! text-[11px]!"
             >
               Alt+N
             </Kbd>

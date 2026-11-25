@@ -6,7 +6,7 @@ import {
   tableFeatures
 } from '@tanstack/react-table';
 import { BookOpen } from 'lucide-react';
-import { StatusBadge } from '../../components/ui';
+import { Button, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { AccountWithBalance } from '../../shared/types';
 
@@ -123,15 +123,16 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
         header: () => <div className="text-right no-print whitespace-nowrap">Auxiliar</div>,
         cell: (info) => (
           <div className="text-right no-print whitespace-nowrap">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               tabIndex={-1}
               onClick={() => onSelectAccount(info.row.original.id)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 whitespace-nowrap cursor-pointer"
+              leftIcon={<BookOpen className="w-3 h-3" aria-hidden="true" />}
+              className="bg-blue-50! text-blue-800! border-blue-200! hover:bg-blue-100! py-1! px-2! text-[11px]!"
             >
-              <BookOpen className="w-3 h-3" aria-hidden="true" />
               Mayor
-            </button>
+            </Button>
           </div>
         )
       })

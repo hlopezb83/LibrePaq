@@ -63,7 +63,7 @@ export function buildPolizasToolsMenuItems({
       label: (
         <div>
           <span className="font-semibold block text-slate-800">Pre-pólizas / Plantillas</span>
-          <span className="text-[10px] font-normal text-slate-600 leading-tight block">
+          <span className="text-[11px] font-normal text-slate-600 leading-tight block">
             Asientos recurrentes en 1 clic
           </span>
         </div>
@@ -79,7 +79,7 @@ export function buildPolizasToolsMenuItems({
       label: (
         <div>
           <span className="font-semibold block text-slate-800">Importar Pólizas (CSV/XLSX/TXT)</span>
-          <span className="text-[10px] font-normal text-slate-600 leading-tight block">
+          <span className="text-[11px] font-normal text-slate-600 leading-tight block">
             Carga masiva con validación de partida doble
           </span>
         </div>
@@ -98,7 +98,7 @@ export function buildPolizasToolsMenuItems({
           <span className="font-semibold block text-slate-800">
             Traspaso Asamblea {currentPeriod === 1 ? '(Enero)' : '(P01)'}
           </span>
-          <span className="text-[10px] font-normal text-slate-600 leading-tight block">
+          <span className="text-[11px] font-normal text-slate-600 leading-tight block">
             305-01-001 a Resultados Anteriores (sin doble conteo)
           </span>
         </div>
@@ -115,7 +115,7 @@ export function buildPolizasToolsMenuItems({
       label: (
         <div>
           <span className="font-semibold block text-slate-800">Pedimento Aduanal</span>
-          <span className="text-[10px] font-normal text-slate-600 leading-tight block">
+          <span className="text-[11px] font-normal text-slate-600 leading-tight block">
             Importación con IVA y DTA (A1 / IN)
           </span>
         </div>
@@ -133,7 +133,7 @@ export function buildPolizasToolsMenuItems({
         <span className="font-semibold block text-slate-800">
           {isCloseYearPending ? 'Generando Cierre...' : `Cierre Anual ${currentYear} (Mes 13)`}
         </span>
-        <span className="text-[10px] font-normal text-slate-600 leading-tight block">
+        <span className="text-[11px] font-normal text-slate-600 leading-tight block">
           Pérdidas y ganancias del ejercicio {currentYear}
         </span>
       </div>

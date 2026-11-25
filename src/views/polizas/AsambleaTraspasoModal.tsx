@@ -68,8 +68,6 @@ export function AsambleaTraspasoModal({
     onError: (err: Error) => toast.error('Error al generar traspaso', err.message)
   });
 
-  if (!isOpen) return null;
-
   const canSubmit =
     !isReadOnlyClient &&
     !isPeriodLocked &&

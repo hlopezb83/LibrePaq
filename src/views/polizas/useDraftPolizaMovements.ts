@@ -110,17 +110,33 @@ export function useDraftPolizaMovements(
       baseRow.cargo > 0
         ? resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_PAGADO')
         : resolveFiscalAccount(accounts, 'IVA_TRASLADADO_COBRADO');
-    setMovements((prev) => [
-      ...prev,
-      {
-        _rowId: crypto.randomUUID(),
-        accountId: ivaAcc.id,
-        referencia: baseRow.referencia,
-        concepto: `IVA 16% de ${baseRow.referencia || 'operación'}`,
-        cargo: baseRow.cargo > 0 ? fromCents(ivaCents) : 0,
-        abono: baseRow.abono > 0 ? fromCents(ivaCents) : 0
-      }
-    ]);
+    const ivaRowData = {
+      accountId: ivaAcc.id,
+      referencia: baseRow.referencia,
+      concepto: `IVA 16% de ${baseRow.referencia || 'operación'}`,
+      cargo: baseRow.cargo > 0 ? fromCents(ivaCents) : 0,
+      abono: baseRow.abono > 0 ? fromCents(ivaCents) : 0
+    };
+    const nextRow = movements[baseIndex + 1];
+    const isNextRowEmpty =
+      nextRow !== undefined &&
+      nextRow.cargo === 0 &&
+      nextRow.abono === 0 &&
+      !nextRow.concepto.trim();
+
+    if (isNextRowEmpty) {
+      setMovements((prev) =>
+        prev.map((m, idx) => (idx === baseIndex + 1 ? { ...m, ...ivaRowData } : m))
+      );
+    } else {
+      setMovements((prev) => [
+        ...prev,
+        {
+          _rowId: crypto.randomUUID(),
+          ...ivaRowData
+        }
+      ]);
+    }
     toast.info('Línea de IVA 16% Generada', `Calculado sobre ${formatCurrency(fromCents(baseCents))}.`);
   }, [movements, accounts, toast]);
 

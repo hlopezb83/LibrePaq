@@ -60,6 +60,7 @@ export function usePolizasManager() {
   }, [activeCompanyId]);
 
   useEffect(() => {
+    setIsEditorOpen(false);
     setEditingPolizaId(null);
     setEditingPolizaPeriodo(null);
     setTipo('DIARIO');
@@ -71,12 +72,10 @@ export function usePolizasManager() {
     setConfirmReverseId(null);
     setLedgerAccountId(null);
     setCopiedPolizaId(null);
-    if (dialogRef.current?.open) {
-      dialogRef.current.close();
-    }
   }, [activeCompanyId, defaultPeriodDate]);
 
   // Form State
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingPolizaId, setEditingPolizaId] = useState<string | null>(null);
   const [editingPolizaPeriodo, setEditingPolizaPeriodo] = useState<number | null>(null);
 
@@ -84,6 +83,7 @@ export function usePolizasManager() {
     const dialog = dialogRef.current;
     if (!dialog) return;
     const handleDialogClose = () => {
+      setIsEditorOpen(false);
       setEditingPolizaId(null);
       setEditingPolizaPeriodo(null);
     };
@@ -128,7 +128,7 @@ export function usePolizasManager() {
     activeCompanyId, currentYear, currentPeriod, isPeriodLocked, isPeriod13Locked,
     isReadOnlyClient, editingPolizaId, editingPolizaPeriodo, tipo, fecha, concepto,
     cfdiUuid, cfdiUuids, movements, accounts, dialogRef,
-    onSaveSuccess: () => { setEditingPolizaId(null); setEditingPolizaPeriodo(null); },
+    onSaveSuccess: () => { setIsEditorOpen(false); setEditingPolizaId(null); setEditingPolizaPeriodo(null); },
     onPedimentoSuccess: () => setIsPedimentoModalOpen(false),
     setFormError, setConfirmDeleteId, setConfirmReverseId
   });
@@ -168,7 +168,7 @@ export function usePolizasManager() {
         })
       );
       setEditorSessionId((prev) => prev + 1);
-      if (dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
+      setIsEditorOpen(true);
       requestAnimationFrame(() => document.getElementById('pol-concepto')?.focus());
     },
     [setMovements]
@@ -314,7 +314,7 @@ export function usePolizasManager() {
     ...searchFilters, compactMode, setCompactMode,
     expandedIds, setExpandedIds, confirmDeleteId, setConfirmDeleteId,
     confirmReverseId, setConfirmReverseId,
-    ledgerAccountId, setLedgerAccountId, copiedPolizaId, editingPolizaId,
+    ledgerAccountId, setLedgerAccountId, copiedPolizaId, isEditorOpen, setIsEditorOpen, editingPolizaId,
     editorSessionId, initialSnapshot, handleUseActivePeriodDate,
     tipo, setTipo, fecha, setFecha, concepto, setConcepto,
     cfdiUuid, cfdiUuids, formError, setFormError,

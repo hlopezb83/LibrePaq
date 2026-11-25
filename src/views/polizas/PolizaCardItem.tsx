@@ -159,7 +159,7 @@ function PolizaCardItemBase({
                 </Button>
               ))}
               {allUuids.length > 3 && (
-                <span className="text-[10px] font-mono tabular-nums text-slate-500">
+                <span className="text-[11px] font-mono tabular-nums text-slate-600">
                   +{allUuids.length - 3}
                 </span>
               )}
@@ -173,11 +173,11 @@ function PolizaCardItemBase({
         <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5 shrink-0">
           <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums">
             <div>
-              <span className="text-slate-500 mr-1">Cargos:</span>
+              <span className="text-slate-600 mr-1">Cargos:</span>
               <strong className="text-slate-900 tabular-nums">{formatCurrency(pol.totalCargos)}</strong>
             </div>
             <div>
-              <span className="text-slate-500 mr-1">Abonos:</span>
+              <span className="text-slate-600 mr-1">Abonos:</span>
               <strong className="text-slate-900 tabular-nums">{formatCurrency(pol.totalAbonos)}</strong>
             </div>
           </div>

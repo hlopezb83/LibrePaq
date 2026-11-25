@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { flexRender, useTable, type SortingState } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
-import { AlertBanner, ClearFiltersButton, EmptyState, SectionCard } from '../../components/ui';
+import { AlertBanner, ClearFiltersButton, EmptyState, SectionCard, TableShell } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { formatCurrency } from '../../lib/formatters';
 import { toCents } from '../../shared/accounting-engine';
@@ -214,17 +214,12 @@ export function BalanzaTab({
         </div>
       )}
 
-      <div
-        ref={parentRef}
-        tabIndex={0}
-        role="region"
-        aria-label="Tabla de Balanza de Comprobación"
-        className="erp-table-region overflow-auto max-h-[min(480px,55dvh)]"
+      <TableShell
+        scrollContainerRef={parentRef}
+        stickyHeader
+        maxHeightClassName="max-h-[min(480px,55dvh)]"
+        caption={`Balanza de comprobación de ${company.name} en ${mesNombre} ${ejercicio}`}
       >
-        <table className="w-full text-left border-collapse erp-sticky-table">
-          <caption className="visually-hidden">
-            Balanza de comprobación de {company.name} en {mesNombre} {ejercicio}
-          </caption>
           <thead className="sticky top-0 z-20">
             {table.getHeaderGroups().map((hg) => (
               <tr
@@ -260,7 +255,7 @@ export function BalanzaTab({
                             ) : sorted === 'desc' ? (
                               <ArrowDown className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
                             ) : (
-                              <ArrowUpDown className="w-3 h-3 text-slate-500" aria-hidden="true" />
+                              <ArrowUpDown className="w-3 h-3 text-slate-600" aria-hidden="true" />
                             )}
                           </span>
                         </button>
@@ -332,8 +327,7 @@ export function BalanzaTab({
             affectableFilteredCount={rootRowsCount}
             filteredBalanzaTotals={filteredBalanzaTotals}
           />
-        </table>
-      </div>
+      </TableShell>
     </SectionCard>
   );
 }

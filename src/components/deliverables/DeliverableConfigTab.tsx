@@ -1,6 +1,16 @@
 import { useState, type ChangeEvent } from 'react';
 import { Cloud, ImagePlus, Trash2 } from 'lucide-react';
-import { AlertBanner, Button, Checkbox, FormField, Input, SectionCard, Textarea } from '../ui';
+import {
+  AlertBanner,
+  Button,
+  Checkbox,
+  FormField,
+  getButtonClasses,
+  InlineConfirm,
+  Input,
+  SectionCard,
+  Textarea
+} from '../ui';
 
 interface DeliverableConfigTabProps {
   firmName: string;
@@ -65,6 +75,7 @@ export function DeliverableConfigTab({
   onPreviewDossier
 }: DeliverableConfigTabProps) {
   const [logoError, setLogoError] = useState<string | null>(null);
+  const [confirmRemoveLogo, setConfirmRemoveLogo] = useState(false);
 
   const handleLogoFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -154,21 +165,43 @@ export function DeliverableConfigTab({
             <p className="text-[11px] text-slate-600">Se muestra en los encabezados impresos y PDF (máx. 500 KB).</p>
           </div>
           {!isReadOnly && (
-            <div className="flex items-center gap-2">
-              <label htmlFor="deliv-logo-upload" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 font-semibold text-slate-700 cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600">
+            <div className="flex flex-wrap items-center gap-2">
+              <label
+                htmlFor="deliv-logo-upload"
+                className={getButtonClasses(
+                  'secondary',
+                  'sm',
+                  'bg-slate-50! hover:bg-slate-100! focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600'
+                )}
+              >
                 <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Subir Imagen</span>
                 <input id="deliv-logo-upload" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={handleLogoFileChange} className="sr-only" />
               </label>
               {logoDataUrl && (
-                <Button
-                  variant="danger-outline"
-                  size="sm"
-                  onClick={() => setLogoDataUrl('')}
-                  leftIcon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
-                >
-                  Quitar
-                </Button>
+                confirmRemoveLogo ? (
+                  <InlineConfirm
+                    tone="danger"
+                    message="¿Quitar logotipo?"
+                    confirmLabel="Sí, quitar"
+                    cancelLabel="Cancelar"
+                    ariaLabel="Confirmar eliminación de logotipo"
+                    onConfirm={() => {
+                      setLogoDataUrl('');
+                      setConfirmRemoveLogo(false);
+                    }}
+                    onCancel={() => setConfirmRemoveLogo(false)}
+                  />
+                ) : (
+                  <Button
+                    variant="danger-outline"
+                    size="sm"
+                    onClick={() => setConfirmRemoveLogo(true)}
+                    leftIcon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                  >
+                    Quitar
+                  </Button>
+                )
               )}
             </div>
           )}

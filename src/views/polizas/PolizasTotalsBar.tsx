@@ -78,14 +78,14 @@ export function PolizasTotalsBar({
 
       <div className="flex flex-wrap items-center gap-4 font-mono tabular-nums text-xs">
         <div className="flex items-center gap-1.5">
-          <span className="text-slate-500">Total Cargos (Debe):</span>
+          <span className="text-slate-600">Total Cargos (Debe):</span>
           <strong className="text-slate-900 font-bold">
             {formatCurrency(totals.cargos)}
           </strong>
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="text-slate-500">Total Abonos (Haber):</span>
+          <span className="text-slate-600">Total Abonos (Haber):</span>
           <strong className="text-slate-900 font-bold">
             {formatCurrency(totals.abonos)}
           </strong>

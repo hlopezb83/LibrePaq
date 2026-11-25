@@ -58,8 +58,6 @@ export function PedimentoEditorModal({
     ? 'Captura los importes de DTA, PRV o IVA Aduanal mayores a $0.00'
     : 'Generar póliza contable de pedimento';
 
-  if (!isOpen) return null;
-
   return (
     <ModalShell
       dialogRef={f.dialogRef}
@@ -127,7 +125,7 @@ export function PedimentoEditorModal({
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono">
             <FormField htmlFor="ped-ano" label="Año (2)" required>
               <Input
-                id="ped-ano" size="sm" type="text" required minLength={2} maxLength={2}
+                id="ped-ano" size="sm" type="text" autoFocus required minLength={2} maxLength={2}
                 inputMode="numeric" pattern="[0-9]{2}" value={f.ano}
                 onChange={(e) => f.setAno(e.target.value.replace(/\D/g, '').slice(0, 2))}
                 placeholder="26" className="tabular-nums"
@@ -135,7 +133,7 @@ export function PedimentoEditorModal({
             </FormField>
             <FormField htmlFor="ped-aduana" label="Aduana (2)" required>
               <Input
-                id="ped-aduana" size="sm" type="text" autoFocus required minLength={2} maxLength={2}
+                id="ped-aduana" size="sm" type="text" required minLength={2} maxLength={2}
                 inputMode="numeric" pattern="[0-9]{2}" value={f.aduana}
                 onChange={(e) => f.setAduana(e.target.value.replace(/\D/g, '').slice(0, 2))}
                 placeholder="Ej. 24" className="tabular-nums"
@@ -181,7 +179,7 @@ export function PedimentoEditorModal({
             <div>
               <span className="block text-xs font-semibold text-slate-700 mb-1">Tipo Cambio DOF</span>
               <div className="flex items-center gap-1 font-mono tabular-nums text-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-100/60">
-                <DollarSign className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                <DollarSign className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
                 <span>${f.tcSugerido.toFixed(4)} MXN</span>
               </div>
             </div>
@@ -241,36 +239,36 @@ export function PedimentoEditorModal({
         <div className="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200 space-y-2.5">
           <span className="font-bold text-blue-900 block">3. Asignación de Cuentas y Póliza Cuadrada</span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div>
-              <span className="block text-[10px] font-bold text-slate-600 mb-1">Cuenta IVA Aduanal</span>
+            <FormField htmlFor="ped-cuenta-iva" label="Cuenta IVA Aduanal">
               <AccountPickerCombobox
+                id="ped-cuenta-iva"
                 accounts={accounts}
                 value={f.cuentaIvaId}
                 onChange={f.setCuentaIvaId}
                 ariaLabel="Cuenta IVA Aduanal"
                 placeholder="Buscar 118..."
               />
-            </div>
-            <div>
-              <span className="block text-[10px] font-bold text-slate-600 mb-1">Cuenta DTA y Gastos</span>
+            </FormField>
+            <FormField htmlFor="ped-cuenta-gasto" label="Cuenta DTA y Gastos">
               <AccountPickerCombobox
+                id="ped-cuenta-gasto"
                 accounts={accounts}
                 value={f.cuentaGastoId}
                 onChange={f.setCuentaGastoId}
                 ariaLabel="Cuenta DTA y Gastos"
                 placeholder="Buscar 601..."
               />
-            </div>
-            <div>
-              <span className="block text-[10px] font-bold text-slate-600 mb-1">Cuenta Banco / Agente</span>
+            </FormField>
+            <FormField htmlFor="ped-cuenta-banco" label="Cuenta Banco / Agente">
               <AccountPickerCombobox
+                id="ped-cuenta-banco"
                 accounts={accounts}
                 value={f.cuentaBancoId}
                 onChange={f.setCuentaBancoId}
                 ariaLabel="Cuenta Banco o Agente Aduanal"
                 placeholder="Buscar 102 / 201..."
               />
-            </div>
+            </FormField>
           </div>
 
           <div className="space-y-1 font-mono tabular-nums text-[11px] pt-1 border-t border-blue-200">

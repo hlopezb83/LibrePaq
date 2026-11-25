@@ -69,7 +69,7 @@ export function BalanceGeneralTab({
           </span>
           <span className={`flex items-center gap-3 font-mono tabular-nums shrink-0 ${displayBal < 0 ? 'text-red-700' : ''}`}>
             <span>{formatCurrency(displayBal)}</span>
-            <span className="w-12 text-right text-[11px] text-slate-500">
+            <span className="w-12 text-right text-[11px] text-slate-600">
               {fmtPct(displayBal, balanceSheet.totalActivo)}
             </span>
           </span>
@@ -82,7 +82,7 @@ export function BalanceGeneralTab({
       <span className="min-w-0 break-words">{label}</span>
       <span className="flex items-center gap-3 font-mono tabular-nums shrink-0">
         <span className={amount < 0 ? 'text-red-700' : ''}>{formatCurrency(amount)}</span>
-        <span className="w-12 text-right text-[11px] text-slate-500">
+        <span className="w-12 text-right text-[11px] text-slate-600">
           {fmtPct(amount, balanceSheet.totalActivo)}
         </span>
       </span>
@@ -142,7 +142,7 @@ export function BalanceGeneralTab({
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-900 bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl">
               <span>100 — Activo (Recursos y Derechos)</span>
-              <span className="font-mono text-[10px] text-slate-600">Saldo | % Activo</span>
+              <span className="font-mono text-[11px] text-slate-600">Saldo | % Activo</span>
             </div>
 
             <div className="space-y-1.5">
@@ -151,7 +151,7 @@ export function BalanceGeneralTab({
               </div>
               <div className="divide-y divide-slate-100">
                 {actCirc.length === 0 ? (
-                  <p className="text-xs text-slate-500 italic py-2 px-2">Sin movimientos en Activo Circulante.</p>
+                  <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Activo Circulante.</p>
                 ) : (
                   renderRows(actCirc, 'DEUDORA')
                 )}
@@ -165,7 +165,7 @@ export function BalanceGeneralTab({
               </div>
               <div className="divide-y divide-slate-100">
                 {actNoCirc.length === 0 ? (
-                  <p className="text-xs text-slate-500 italic py-2 px-2">Sin movimientos en Activo No Circulante.</p>
+                  <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Activo No Circulante.</p>
                 ) : (
                   renderRows(actNoCirc, 'DEUDORA')
                 )}
@@ -190,7 +190,7 @@ export function BalanceGeneralTab({
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-900 bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl">
                 <span>200 — Pasivo (Obligaciones)</span>
-                <span className="font-mono text-[10px] text-slate-600">Saldo | % Activo</span>
+                <span className="font-mono text-[11px] text-slate-600">Saldo | % Activo</span>
               </div>
               <div className="space-y-1.5">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">
@@ -198,7 +198,7 @@ export function BalanceGeneralTab({
                 </div>
                 <div className="divide-y divide-slate-100">
                   {pasCp.length === 0 ? (
-                    <p className="text-xs text-slate-500 italic py-2 px-2">Sin cuentas de pasivo a corto plazo.</p>
+                    <p className="text-xs text-slate-600 italic py-2 px-2">Sin cuentas de pasivo a corto plazo.</p>
                   ) : (
                     renderRows(pasCp, 'ACREEDORA')
                   )}
@@ -220,7 +220,7 @@ export function BalanceGeneralTab({
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-900 bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl">
                 <span>300 — Capital Contable (Patrimonio)</span>
-                <span className="font-mono text-[10px] text-slate-600">Saldo | % Activo</span>
+                <span className="font-mono text-[11px] text-slate-600">Saldo | % Activo</span>
               </div>
 
               <div className="space-y-1.5">
@@ -229,7 +229,7 @@ export function BalanceGeneralTab({
                 </div>
                 <div className="divide-y divide-slate-100">
                   {capContrib.length === 0 ? (
-                    <p className="text-xs text-slate-500 italic py-2 px-2">Sin movimientos en Capital Contribuido.</p>
+                    <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Capital Contribuido.</p>
                   ) : (
                     renderRows(capContrib, 'ACREEDORA')
                   )}

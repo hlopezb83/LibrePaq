@@ -6,6 +6,7 @@ import {
   Printer
 } from 'lucide-react';
 import { Button, PageHeader, StatusBadge, TabBar, type TabBarItem } from '../../components/ui';
+import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import type { Company } from '../../shared/types';
 
 export type ReportTabId =
@@ -22,6 +23,7 @@ interface ReportesHeaderBarProps {
   company: Company;
   mesNombre: string;
   ejercicio: number;
+  periodo?: number;
   activeTab: ReportTabId;
   isPeriodLocked?: boolean;
   onTabChange: (tab: ReportTabId) => void;
@@ -44,6 +46,7 @@ export function ReportesHeaderBar({
   company,
   mesNombre,
   ejercicio,
+  periodo,
   activeTab,
   isPeriodLocked = false,
   onTabChange,
@@ -80,7 +83,7 @@ export function ReportesHeaderBar({
           </StatusBadge>
         ) : undefined
       }
-      subtitle={`Periodo: ${mesNombre} ${ejercicio} • Análisis Vertical (%) y Formatos Oficiales SAT (${company.rfc})`}
+      subtitle={`Periodo: ${periodo === 13 ? formatBalanceCutoffLabel(ejercicio, periodo, mesNombre) : `${mesNombre} ${ejercicio}`} • Análisis Vertical (%) y Formatos Oficiales SAT (${company.rfc})`}
       actions={
         <div className="flex flex-wrap items-center gap-2 no-print">
           <Button

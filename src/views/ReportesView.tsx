@@ -112,6 +112,7 @@ export function ReportesView() {
         company={data.company}
         mesNombre={mesNombre}
         ejercicio={data.ejercicio}
+        periodo={data.periodo}
         activeTab={activeTab}
         isPeriodLocked={isPeriodLocked}
         onTabChange={setActiveTab}

@@ -2,7 +2,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import { computeExecutiveFinancialRatios } from '../../shared/engine/financial-ratios.engine';
 import type { Company, FinancialStatementsResponse, FiscalWorkpaperResponse } from '../../shared/types';
-import { TableShell } from '../ui';
+import { KpiCard, TableShell } from '../ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
 
 interface DeliverableCoverAndRatiosDocProps {
@@ -70,14 +70,14 @@ export function DeliverableCoverAndRatiosDoc({
   ];
 
   return (
-    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-6 sm:p-8 space-y-5 print-page-break mb-8">
+    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
       <div className="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           {logoDataUrl && (
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-14 w-auto object-contain rounded shrink-0" />
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold uppercase tracking-widest text-blue-900 break-words">{firmName}</div>
+            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
             <h2 className="text-2xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600 mt-0.5 break-words">
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal} • CP {company.codigoPostal}
@@ -94,12 +94,15 @@ export function DeliverableCoverAndRatiosDoc({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
         {kpiCards.map((c) => (
-          <div key={c.label} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 min-w-0">
-            <div className="text-[10px] font-bold uppercase text-slate-600">{c.label}</div>
-            <div className={`mt-1 text-base font-extrabold font-mono tabular-nums whitespace-nowrap overflow-hidden text-ellipsis ${c.tone}`}>{c.val}</div>
-          </div>
+          <KpiCard
+            key={c.label}
+            label={c.label}
+            value={c.val}
+            valueClassName={`text-base ${c.tone}`}
+            className="bg-slate-50/70! p-3! sm:p-3.5!"
+          />
         ))}
       </div>
 
@@ -109,7 +112,7 @@ export function DeliverableCoverAndRatiosDoc({
         </div>
         <TableShell caption="Indicadores y Razones Financieras Clave (NIF A-3)">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-600">
+            <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-600">
               <th scope="col" className="text-left py-1.5 px-3">Razón Financiera</th>
               <th scope="col" className="text-left py-1.5 px-3">Fórmula</th>
               <th scope="col" className="text-right py-1.5 px-3">Resultado</th>
