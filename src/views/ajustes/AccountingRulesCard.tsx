@@ -8,6 +8,7 @@ import {
   EmptyState,
   FormField,
   Input,
+  SectionCard,
   Select,
   StatusBadge
 } from '../../components/ui';
@@ -144,7 +145,7 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
   const counterAccountId = validCounterAccounts.find((a) => a.code === counterAccountCode)?.id ?? '';
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
+    <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
       <div className="p-5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center shrink-0">
@@ -202,7 +203,7 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
                 <button
                   type="button"
                   onClick={() => setCounterAccountCode('')}
-                  className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer"
                 >
                   <X className="w-2.5 h-2.5" aria-hidden="true" />
                   Automática
@@ -298,6 +299,6 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
           ))
         )}
       </div>
-    </div>
+    </SectionCard>
   );
 }

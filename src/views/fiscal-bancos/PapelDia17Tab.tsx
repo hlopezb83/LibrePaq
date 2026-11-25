@@ -1,5 +1,5 @@
 import { AlertCircle, Calculator, Check, Copy, FileText, Loader2, RefreshCw, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { calculateDia17Deadline } from '../../shared/date-utils';
 import {
@@ -98,7 +98,7 @@ export function PapelDia17Tab({
 
   return (
     <div className="space-y-5">
-      <div className="bg-white p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-4">
+      <SectionCard as="div" bodyClassName="space-y-4">
         <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div className="flex items-start gap-2.5 min-w-0">
             <Calculator className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" aria-hidden="true" />
@@ -189,7 +189,7 @@ export function PapelDia17Tab({
             Tienes parámetros modificados sin aplicar. Haz clic en <strong>Recalcular</strong> para actualizar el ISR, IVA y valuación cambiaria.
           </AlertBanner>
         )}
-      </div>
+      </SectionCard>
 
       <PapelDia17SummaryBar
         cap={cap}

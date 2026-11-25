@@ -1,10 +1,10 @@
 import { Building2, Calendar, FileCode2, Keyboard, Sparkles } from 'lucide-react';
-import { Kbd } from '../../components/ui';
+import { Kbd, SectionCard } from '../../components/ui';
 
 export function AjustesAtajosTab() {
   return (
     <section className="space-y-5">
-      <div className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-4">
+      <SectionCard as="div" bodyClassName="space-y-4">
         <div className="border-b border-slate-200 pb-3">
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <Keyboard className="w-4 h-4 text-blue-700" aria-hidden="true" />
@@ -116,7 +116,7 @@ export function AjustesAtajosTab() {
             </div>
           </div>
         </div>
-      </div>
+      </SectionCard>
     </section>
   );
 }

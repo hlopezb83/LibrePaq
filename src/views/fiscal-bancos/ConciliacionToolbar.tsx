@@ -2,7 +2,7 @@ import React from 'react';
 import {
   BookOpen, FileSpreadsheet, Filter, GitMerge, Loader2, Lock, Plus, Printer, RefreshCw, Sparkles, UploadCloud
 } from 'lucide-react';
-import { Button, Select } from '../../components/ui';
+import { Button, SectionCard, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { AccountWithBalance } from '../../shared/types';
 
@@ -42,7 +42,7 @@ export function ConciliacionToolbar({
   const csvDisabled = isWriteLocked || isCsvUploading || !hasBankAccounts;
 
   return (
-    <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-300/90 shadow-2xs space-y-3">
+    <SectionCard as="div" className="p-3.5! sm:p-4!" bodyClassName="space-y-3">
       <div className="flex flex-wrap items-center gap-2.5 min-w-0">
         <label htmlFor="bank-acc-select" className="text-xs font-semibold text-slate-700 whitespace-nowrap">
           Cuenta Bancaria:
@@ -71,7 +71,7 @@ export function ConciliacionToolbar({
           disabled={!hasBankAccounts}
           title={hasBankAccounts ? 'Abrir Libro Mayor de esta cuenta bancaria' : 'No hay cuentas bancarias 102-* configuradas'}
           onClick={() => onOpenLedger(effectiveBankId)}
-          leftIcon={<BookOpen className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />}
+          leftIcon={<BookOpen className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
         >
           Libro Mayor
         </Button>
@@ -104,7 +104,7 @@ export function ConciliacionToolbar({
             }
             className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border shadow-2xs transition focus-within:outline-2 focus-within:outline-blue-600 focus-within:outline-offset-2 ${
               csvDisabled
-                ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-500 border-slate-200'
+                ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-600 border-slate-200'
                 : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700 cursor-pointer'
             }`}
           >
@@ -120,7 +120,7 @@ export function ConciliacionToolbar({
             {isCsvUploading ? (
               <Loader2 className="w-4 h-4 animate-spin text-blue-600" aria-hidden="true" />
             ) : (
-              <UploadCloud className="w-4 h-4 text-slate-500" aria-hidden="true" />
+              <UploadCloud className="w-4 h-4 text-slate-600" aria-hidden="true" />
             )}
             <span>{isCsvUploading ? 'Importando...' : 'Importar CSV / TXT'}</span>
           </label>
@@ -141,7 +141,7 @@ export function ConciliacionToolbar({
             disabled={isWriteLocked || !hasBankAccounts}
             onClick={onOpenAddLine}
             title={isWriteLocked ? lockTitle : !hasBankAccounts ? 'Sin cuenta bancaria 102-*' : 'Agregar Línea Manual al Estado de Cuenta'}
-            leftIcon={isWriteLocked ? <Lock className="w-4 h-4 text-slate-500" aria-hidden="true" /> : <Plus className="w-4 h-4 text-slate-500" aria-hidden="true" />}
+            leftIcon={isWriteLocked ? <Lock className="w-4 h-4 text-slate-600" aria-hidden="true" /> : <Plus className="w-4 h-4 text-slate-600" aria-hidden="true" />}
           >
             Agregar Línea
           </Button>
@@ -191,6 +191,6 @@ export function ConciliacionToolbar({
           </Button>
         </div>
       </div>
-    </div>
+    </SectionCard>
   );
 }

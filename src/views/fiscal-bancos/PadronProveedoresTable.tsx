@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Info, Pencil, ShieldAlert, ShieldCheck, Trash2, Users } from 'lucide-react';
-import { Button, ClearFiltersButton, EmptyState, InlineConfirm, StatusBadge } from '../../components/ui';
+import { Button, ClearFiltersButton, EmptyState, InlineConfirm, StatusBadge, TableShell } from '../../components/ui';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import type { Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 
@@ -40,17 +40,13 @@ export function PadronProveedoresTable({
 }: PadronProveedoresTableProps) {
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   return (
-    <div
-      tabIndex={0}
-      role="region"
-      aria-label="Tabla de padrón fiscal de terceros"
-      className="overflow-x-auto max-h-[420px] overflow-y-auto focus:outline-none focus:ring-2 focus:ring-blue-600 rounded-xl"
+    <TableShell
+      caption="Padrón fiscal de proveedores, clientes y verificación 69-B SAT"
+      stickyHeader
+      maxHeightClassName="max-h-[420px]"
+      className="focus:outline-none focus:ring-2 focus:ring-blue-600 rounded-xl"
     >
-      <table className="w-full text-left border-collapse erp-sticky-table">
-        <caption className="visually-hidden">
-          Padrón fiscal de proveedores, clientes y verificación 69-B SAT
-        </caption>
-        <thead className="sticky top-0 z-10">
+      <thead className="sticky top-0 z-10">
           <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
             <th scope="col" className="py-2.5 px-3">RFC</th>
             <th scope="col" className="py-2.5 px-3">Razón Social</th>
@@ -122,7 +118,7 @@ export function PadronProveedoresTable({
                   <td className="py-2.5 px-3 font-mono text-slate-700 whitespace-nowrap">
                     <div>IVA {tp.tasaIvaDefault}%{tp.tasaIvaDefault === 8 && tp.regionFronteriza ? ` (${tp.regionFronteriza})` : ''} • Op {tp.tipoOperacionDiot}</div>
                     {tp.deductiblePct !== undefined && tp.deductiblePct < 100 && (
-                      <div className="text-[10px] font-bold text-amber-700">Ded. {tp.deductiblePct}%</div>
+                      <div className="text-[11px] font-bold text-amber-700">Ded. {tp.deductiblePct}%</div>
                     )}
                   </td>
                   <td className="py-2.5 px-3 text-center">
@@ -185,7 +181,6 @@ export function PadronProveedoresTable({
             })
           )}
         </tbody>
-      </table>
-    </div>
+    </TableShell>
   );
 }

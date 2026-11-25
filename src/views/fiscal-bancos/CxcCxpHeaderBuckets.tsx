@@ -1,5 +1,5 @@
 import { Clock, Wallet } from 'lucide-react';
-import { KpiCard, TabBar } from '../../components/ui';
+import { KpiCard, SectionCard, TabBar } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { CxcCxpAgingBucket } from '../../shared/types';
 import type { BucketMeta } from './CxcCxpTable';
@@ -45,39 +45,40 @@ export function CxcCxpHeaderBuckets({
 }: CxcCxpHeaderBucketsProps) {
   return (
     <>
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300/90 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0">
-            <Wallet className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-sm font-bold text-slate-900">Control de Cartera PPD y Complementos de Pago 2.0</h2>
-            <div className="flex flex-wrap items-center gap-2 mt-0.5">
-              <p className="text-xs text-slate-600">Antigüedad de saldos insolutos al corte {formatShortDate(asOfDate)}</p>
-              {hasCutoffToggle && periodEndIso && (
-                <button
-                  type="button"
-                  onClick={onToggleCutoff}
-                  className="text-[11px] font-semibold text-blue-700 hover:text-blue-900 underline cursor-pointer"
-                >
-                  {usePeriodEndCutoff
-                    ? `Usar corte hoy (${formatShortDate(todayIso)})`
-                    : `Proyectar fin de periodo (${formatShortDate(periodEndIso)})`}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <TabBar
-          tabs={modeTabs}
-          activeId={mode}
-          onSelect={onModeChange}
-          idPrefix="cxc-cxp-mode-"
-          ariaLabel="Selector de cartera Cuentas por Cobrar o Cuentas por Pagar"
-          panelId="cxc-cxp-panel"
-        />
-      </div>
+      <SectionCard
+        as="div"
+        title="Control de Cartera PPD y Complementos de Pago 2.0"
+        subtitle={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>Antigüedad de saldos insolutos al corte {formatShortDate(asOfDate)}</span>
+            {hasCutoffToggle && periodEndIso && (
+              <button
+                type="button"
+                onClick={onToggleCutoff}
+                className="text-[11px] font-semibold text-blue-700 hover:text-blue-900 underline cursor-pointer"
+              >
+                {usePeriodEndCutoff
+                  ? `Usar corte hoy (${formatShortDate(todayIso)})`
+                  : `Proyectar fin de periodo (${formatShortDate(periodEndIso)})`}
+              </button>
+            )}
+          </span>
+        }
+        icon={<Wallet className="w-4 h-4" aria-hidden="true" />}
+        actions={
+          <TabBar
+            tabs={modeTabs}
+            activeId={mode}
+            onSelect={onModeChange}
+            idPrefix="cxc-cxp-mode-"
+            ariaLabel="Selector de cartera Cuentas por Cobrar o Cuentas por Pagar"
+            panelId="cxc-cxp-panel"
+          />
+        }
+        bodyClassName="mt-0!"
+      >
+        {null}
+      </SectionCard>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {bucketMeta.map((b) => {

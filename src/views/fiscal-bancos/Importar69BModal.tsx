@@ -268,7 +268,7 @@ export function Importar69BModal({
           isDragging ? 'border-blue-600 bg-blue-50/70' : 'border-slate-300 bg-slate-50 hover:bg-slate-100/70'
         }`}
       >
-        <FileSpreadsheet className="w-8 h-8 mx-auto text-slate-500 mb-2" aria-hidden="true" />
+        <FileSpreadsheet className="w-8 h-8 mx-auto text-slate-600 mb-2" aria-hidden="true" />
         <label
           htmlFor="csv-69b-upload"
           title={isSyncing ? 'Sincronización en progreso' : 'Seleccionar o arrastrar Listado_Completo_69-B.csv'}

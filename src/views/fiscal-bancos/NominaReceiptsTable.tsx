@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import { Button, TableShell } from '../../components/ui';
+import { Button, KpiCard, TableShell } from '../../components/ui';
 import type { PayrollExtendedAmarre } from '../../shared/engine/payroll-summary.engine';
 import { formatCurrency } from '../../lib/formatters';
 
@@ -11,24 +11,26 @@ export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAma
   return (
     <div className="space-y-3 pt-2 border-t border-slate-200">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-          <span className="text-[11px] font-semibold text-slate-600 block">Gravado vs. Exento (CFDI N)</span>
-          <span className="font-mono tabular-nums font-bold text-slate-900">
-            {formatCurrency(exentosStats.totalGravado)} / {formatCurrency(exentosStats.totalExento)}
-          </span>
-        </div>
-        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
-          <span className="text-[11px] font-semibold text-emerald-800 block">Exentos Deducibles 53% (No disminuyó)</span>
-          <span className="font-mono tabular-nums font-bold text-emerald-900">
-            Ded. {formatCurrency(exentosStats.deducible53Pct)} · No Ded. {formatCurrency(exentosStats.noDeducible47Pct)}
-          </span>
-        </div>
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
-          <span className="text-[11px] font-semibold text-amber-800 block">Exentos Deducibles 47% (Si disminuyó)</span>
-          <span className="font-mono tabular-nums font-bold text-amber-900">
-            Ded. {formatCurrency(exentosStats.deducible47Pct)} · No Ded. {formatCurrency(exentosStats.noDeducible53Pct)}
-          </span>
-        </div>
+        <KpiCard
+          label="Gravado vs. Exento (CFDI N)"
+          value={`${formatCurrency(exentosStats.totalGravado)} / ${formatCurrency(exentosStats.totalExento)}`}
+          valueClassName="text-sm text-slate-900"
+          className="p-2.5 sm:p-3 bg-slate-50"
+        />
+        <KpiCard
+          tone="emerald"
+          label="Exentos Deducibles 53% (No disminuyó)"
+          value={`Ded. ${formatCurrency(exentosStats.deducible53Pct)} · No Ded. ${formatCurrency(exentosStats.noDeducible47Pct)}`}
+          valueClassName="text-sm text-emerald-900"
+          className="p-2.5 sm:p-3"
+        />
+        <KpiCard
+          tone="amber"
+          label="Exentos Deducibles 47% (Si disminuyó)"
+          value={`Ded. ${formatCurrency(exentosStats.deducible47Pct)} · No Ded. ${formatCurrency(exentosStats.noDeducible53Pct)}`}
+          valueClassName="text-sm text-amber-900"
+          className="p-2.5 sm:p-3"
+        />
       </div>
 
       {receipts.length > 0 && (
@@ -79,11 +81,11 @@ export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAma
                     >
                       <th scope="row" className="px-2.5 py-1.5 font-mono font-normal text-left">
                         <div className="font-semibold text-slate-900">{r.serieFolio}</div>
-                        <div className="text-[10px] text-slate-600">{r.fecha}</div>
+                        <div className="text-[11px] text-slate-600">{r.fecha}</div>
                       </th>
                       <td className="px-2.5 py-1.5">
                         <div className="font-medium text-slate-900 truncate max-w-[180px]" title={r.nombre}>{r.nombre}</div>
-                        <div className="text-[10px] font-mono text-slate-600">{r.rfc}</div>
+                        <div className="text-[11px] font-mono text-slate-600">{r.rfc}</div>
                       </td>
                       <td className="px-2.5 py-1.5 text-right font-mono tabular-nums text-slate-700">
                         {r.numDiasPagados > 0 ? `${r.numDiasPagados}d · ${formatCurrency(r.sbc)}` : '—'}

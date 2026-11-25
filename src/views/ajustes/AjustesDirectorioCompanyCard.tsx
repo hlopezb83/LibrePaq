@@ -61,13 +61,13 @@ export function AjustesDirectorioCompanyCard({
           <span className="bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-800 font-bold flex items-center gap-1">
             RFC: {c.rfc}
             {m11.isValidCheckDigit ? (
-              <span title="Dígito verificador SAT Módulo 11 válido" className="text-emerald-700 text-[10px] ml-0.5 cursor-help">
+              <span title="Dígito verificador SAT Módulo 11 válido" className="text-emerald-700 text-[11px] ml-0.5 cursor-help">
                 ✓ M11
               </span>
             ) : m11.expectedCheckDigit ? (
               <span
                 title={`Dígito verificador SAT Módulo 11 esperado: ${m11.expectedCheckDigit}`}
-                className="text-amber-700 text-[10px] ml-0.5 cursor-help"
+                className="text-amber-700 text-[11px] ml-0.5 cursor-help"
               >
                 ⚠ M11:{m11.expectedCheckDigit}
               </span>

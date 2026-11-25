@@ -1,5 +1,5 @@
 import { AlertTriangle, Bell, CheckCircle2, Info, RefreshCw, RotateCcw, ShieldAlert } from 'lucide-react';
-import { Button, EmptyState, SegmentedControl, StatusBadge, type BadgeTone } from '../../components/ui';
+import { Button, EmptyState, SectionCard, SegmentedControl, StatusBadge, type BadgeTone } from '../../components/ui';
 import type {
   AdminPlatformAlert,
   PlatformAlertCategory,
@@ -75,10 +75,7 @@ export function SuperAdminAlertsPanel({
   const visibleAlerts = statusFilter === 'ALL' ? alerts : alerts.filter((a) => a.status === statusFilter);
 
   return (
-    <section
-      aria-label="Alertas proactivas de plataforma"
-      className="bg-white border border-slate-300/80 rounded-2xl p-5 shadow-2xs space-y-4"
-    >
+    <SectionCard as="div" bodyClassName="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -262,6 +259,6 @@ export function SuperAdminAlertsPanel({
           })}
         </ul>
       )}
-    </section>
+    </SectionCard>
   );
 }

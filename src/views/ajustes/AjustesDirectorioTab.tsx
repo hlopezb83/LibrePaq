@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Activity, Building2, LayoutGrid, Plus, Search, Users } from 'lucide-react';
-import { Button, ClearFiltersButton, EmptyState, SearchInput, SegmentedControl, StatusBadge } from '../../components/ui';
+import { Button, ClearFiltersButton, EmptyState, SearchInput, SectionCard, SegmentedControl, StatusBadge } from '../../components/ui';
 import { useUIModal } from '../../context/UIModalContext';
 import type { Company } from '../../shared/types';
 import { AjustesDirectorioCompanyCard } from './AjustesDirectorioCompanyCard';
@@ -67,7 +67,7 @@ export function AjustesDirectorioTab({
 
   return (
     <section className="space-y-5">
-      <div className="bg-white rounded-2xl border border-slate-300/90 p-4 sm:p-5 shadow-2xs">
+      <SectionCard as="div" bodyClassName="mt-0!">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -128,7 +128,7 @@ export function AjustesDirectorioTab({
             {companies.length === 1 ? 'empresa' : 'empresas'} para &ldquo;{companySearch.trim()}&rdquo;
           </p>
         )}
-      </div>
+      </SectionCard>
 
       {companies.length === 0 ? (
         <EmptyState

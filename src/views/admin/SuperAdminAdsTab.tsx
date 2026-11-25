@@ -1,5 +1,5 @@
 import { ExternalLink, Target, CheckCircle2 } from 'lucide-react';
-import { StatusBadge } from '../../components/ui';
+import { SectionCard, StatusBadge } from '../../components/ui';
 import { DEFAULT_WHATSAPP_PHONE } from '../../components/WhatsAppSupportButton';
 import type { AdminCompanySummary, AdminUserSummary } from '../../shared/admin-types';
 import { SuperAdminAdsAttributionTable } from './SuperAdminAdsAttributionTable';
@@ -25,7 +25,7 @@ export function SuperAdminAdsTab({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-slate-300/80 rounded-2xl p-5 shadow-2xs space-y-4">
+      <SectionCard as="div" bodyClassName="space-y-4">
         <div>
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <Target className="w-5 h-5 text-blue-600" aria-hidden="true" />
@@ -96,7 +96,7 @@ export function SuperAdminAdsTab({
                     Google Ads
                     <span className="visually-hidden"> (abre en nueva pestaña)</span>
                   </p>
-                  <p className="text-[10px] text-slate-600">Campañas, palabras clave y presupuesto</p>
+                  <p className="text-[11px] text-slate-600">Campañas, palabras clave y presupuesto</p>
                 </div>
               </div>
               <ExternalLink className="w-4 h-4 text-slate-600 group-hover:text-blue-600" aria-hidden="true" />
@@ -117,7 +117,7 @@ export function SuperAdminAdsTab({
                     Google Analytics 4
                     <span className="visually-hidden"> (abre en nueva pestaña)</span>
                   </p>
-                  <p className="text-[10px] text-slate-600">Métricas en tiempo real y embudo</p>
+                  <p className="text-[11px] text-slate-600">Métricas en tiempo real y embudo</p>
                 </div>
               </div>
               <ExternalLink className="w-4 h-4 text-slate-600 group-hover:text-amber-600" aria-hidden="true" />
@@ -138,14 +138,14 @@ export function SuperAdminAdsTab({
                     Firebase Hosting
                     <span className="visually-hidden"> (abre en nueva pestaña)</span>
                   </p>
-                  <p className="text-[10px] text-slate-600">Dominio librepaq.com y SSL</p>
+                  <p className="text-[11px] text-slate-600">Dominio librepaq.com y SSL</p>
                 </div>
               </div>
               <ExternalLink className="w-4 h-4 text-slate-600 group-hover:text-orange-600" aria-hidden="true" />
             </a>
           </div>
         </div>
-      </div>
+      </SectionCard>
 
       <SuperAdminAdsAttributionTable
         users={users}

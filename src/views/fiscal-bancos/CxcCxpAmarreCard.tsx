@@ -1,5 +1,5 @@
 import { CheckCircle2, Scale, AlertTriangle } from 'lucide-react';
-import { KpiCard, StatusBadge } from '../../components/ui';
+import { KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, sumCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance } from '../../shared/types';
@@ -37,9 +37,11 @@ export function CxcCxpAmarreCard({ mode, carteraTotal, trialBalance, isLoading }
   const balanzaLabel = mode === 'CXC' ? 'Saldo Balanza (105 Clientes)' : 'Saldo Balanza (201 Proveedores)';
 
   return (
-    <section
-      aria-label="Amarre contable contra balanza"
-      className="bg-white p-4 rounded-2xl border border-slate-300/90 shadow-2xs space-y-2.5 text-xs"
+    <SectionCard
+      as="section"
+      headingLevel="h3"
+      className="p-4! text-xs"
+      bodyClassName="space-y-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -86,6 +88,6 @@ export function CxcCxpAmarreCard({ mode, carteraTotal, trialBalance, isLoading }
           Nota: una diferencia puede corresponder a saldos iniciales de migración, anticipos sin CFDI PPD, facturas PUE contabilizadas a crédito o pólizas pendientes de contabilizar.
         </p>
       )}
-    </section>
+    </SectionCard>
   );
 }

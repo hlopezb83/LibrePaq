@@ -178,7 +178,7 @@ export function InpcCatalogModal({
             {customEntries.length > 0 && (
               <div className="flex flex-wrap items-center gap-1 ml-auto">
                 {customEntries.slice(0, 4).map((ce) => (
-                  <span key={`${ce.year}-${ce.month}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono tabular-nums text-[10px]">
+                  <span key={`${ce.year}-${ce.month}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono tabular-nums text-[11px]">
                     {MONTHS[ce.month - 1]} {ce.year}: {ce.inpcValue.toFixed(3)}
                     <IconButton
                       size="sm"

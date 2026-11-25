@@ -4,6 +4,7 @@ import {
   HardDrive,
   KeyRound,
   Keyboard,
+  Loader2,
   ShieldCheck,
   Sliders,
   Users
@@ -74,8 +75,9 @@ export function AjustesView() {
         aria-labelledby={`ajustes-tab-${activeTab}`}
       >
         {needsActiveCompany && companiesLoading && (
-          <div role="status" aria-live="polite" aria-busy="true" className="bg-white rounded-2xl border border-slate-300/90 p-10 text-center text-xs text-slate-600 shadow-2xs">
-            Cargando información de la empresa seleccionada...
+          <div role="status" aria-live="polite" aria-busy="true" className="bg-white rounded-2xl border border-slate-300/90 p-10 text-center text-xs text-slate-600 shadow-2xs space-y-2">
+            <Loader2 className="w-5 h-5 animate-spin text-blue-600 mx-auto" aria-hidden="true" />
+            <p>Cargando información de la empresa seleccionada...</p>
           </div>
         )}
 

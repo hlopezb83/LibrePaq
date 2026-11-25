@@ -90,7 +90,7 @@ export function CxcCxpStatementView({
                       Posible pago en banco sin REP ({bankAlerts})
                     </StatusBadge>
                   ) : (
-                    <span className="text-slate-500">—</span>
+                    <span className="text-slate-600">—</span>
                   )}
                 </td>
                 <td className="py-2.5 px-3 text-right whitespace-nowrap">

@@ -1,5 +1,5 @@
 import { Check, Copy, Server } from 'lucide-react';
-import { EmptyState, IconButton, StatusBadge, TableShell } from '../../components/ui';
+import { EmptyState, IconButton, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatShortDate } from '../../lib/formatters';
 
@@ -25,7 +25,7 @@ export function AjustesSoapHistoryCard({
   const { copiedKey, copy } = useCopyToClipboard<string>(2000);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-3">
+    <SectionCard as="div" bodyClassName="space-y-3">
       <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
         <Server className="w-4 h-4 text-blue-700" aria-hidden="true" />
         Historial de Descargas del SAT con e.firma
@@ -100,6 +100,6 @@ export function AjustesSoapHistoryCard({
           })}
         </tbody>
       </TableShell>
-    </div>
+    </SectionCard>
   );
 }

@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Eye, RotateCcw, Save, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input, Select, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, FormField, Input, SectionCard, Select, StatusBadge } from '../../components/ui';
 import { REGIMENES_FISCALES_SAT } from '../../shared/sat-constants';
 import type { Company } from '../../shared/types';
 import { AccountingRulesCard } from './AccountingRulesCard';
@@ -70,13 +70,14 @@ export function AjustesEmpresaTab({
       {/* Grid Equilibrado: Formulario Fiscal + Parámetros de Operación */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Columna 1: Formulario de Identidad Fiscal Oficial (CSF) */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!isReadOnly) updateCompanyMutation.mutate();
-          }}
-          className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden flex flex-col justify-between"
-        >
+        <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!isReadOnly) updateCompanyMutation.mutate();
+            }}
+            className="flex flex-col justify-between"
+          >
           <div>
             <div className="p-5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
               <div>
@@ -248,7 +249,8 @@ export function AjustesEmpresaTab({
               </Button>
             </div>
           </div>
-        </form>
+          </form>
+        </SectionCard>
 
         {/* Columna 2: Candado de Periodo + Estructura Contable + Garantía SAT */}
         <AjustesEmpresaComplianceCards

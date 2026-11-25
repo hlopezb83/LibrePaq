@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Layers, Percent, ShieldAlert, TrendingUp } from 'lucide-react';
-import { KpiCard, StatusBadge, type BadgeTone } from '../../components/ui';
+import { KpiCard, SectionCard, StatusBadge, type BadgeTone } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
 
@@ -60,7 +60,7 @@ export function ResicoCashBasisBanner({ workpaper }: ResicoCashBasisBannerProps)
       className="space-y-3.5"
     >
       {showCashOrResico && (
-        <div className={`bg-white p-4 sm:p-5 rounded-2xl border ${alertStyle.border} shadow-2xs space-y-4`}>
+        <SectionCard as="div" className={alertStyle.border} bodyClassName="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
               <TrendingUp className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
@@ -163,11 +163,11 @@ export function ResicoCashBasisBanner({ workpaper }: ResicoCashBasisBannerProps)
               </div>
             </div>
           )}
-        </div>
+        </SectionCard>
       )}
 
       {showIvaBreakdown && iva && (
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-3">
+        <SectionCard as="div" bodyClassName="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2.5 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
               <Layers className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
@@ -203,7 +203,7 @@ export function ResicoCashBasisBanner({ workpaper }: ResicoCashBasisBannerProps)
               className="p-2.5 sm:p-3"
             />
           </div>
-        </div>
+        </SectionCard>
       )}
     </section>
   );

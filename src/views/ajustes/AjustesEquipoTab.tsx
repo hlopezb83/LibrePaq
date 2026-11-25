@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Info, RefreshCw, ShieldCheck, UserPlus, Users } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, FormField, Input, Select, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, Checkbox, EmptyState, FormField, Input, SectionCard, Select, StatusBadge, TableShell } from '../../components/ui';
 import { checkIsSuperAdmin, useAuth } from '../../context/AuthContext';
 import { useCompany } from '../../context/CompanyContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
@@ -151,19 +151,18 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
 
   return (
     <section className="space-y-5">
-      <div className="bg-white rounded-2xl border border-slate-300/90 p-4 sm:p-5 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-blue-700 shrink-0" aria-hidden="true" />
-            <div>
-              <h2 className="text-base font-bold text-slate-900">Equipo del Despacho y Permisos por Empresa</h2>
-              <p className="text-xs text-slate-600">Autoriza contadores, auxiliares o clientes de solo lectura y delimita qué empresas pueden consultar por RFC.</p>
-            </div>
-          </div>
-          <StatusBadge tone="slate" className="self-start">
+      <SectionCard
+        as="div"
+        title="Equipo del Despacho y Permisos por Empresa"
+        subtitle="Autoriza contadores, auxiliares o clientes de solo lectura y delimita qué empresas pueden consultar por RFC."
+        icon={<ShieldCheck className="w-5 h-5" aria-hidden="true" />}
+        actions={
+          <StatusBadge tone="slate">
             Rol activo: {resolveActiveRoleLabel(effectiveCompanyRole)}
           </StatusBadge>
-        </div>
+        }
+        bodyClassName="space-y-4"
+      >
 
         <AjustesEquipoRoleGuide />
 
@@ -215,11 +214,19 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
                   </legend>
                   <div className="flex flex-wrap items-center gap-2">
                     {companies.map((c) => (
-                      <label key={c.id} className="inline-flex items-center gap-1.5 py-1.5 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] cursor-pointer hover:border-blue-300">
-                        <input type="checkbox" checked={inviteCompanyIds.includes(c.id)} onChange={() => setInviteCompanyIds((prev) => (prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]))} className="rounded border-slate-300 text-blue-600 focus:ring-blue-600" />
-                        <span className="font-mono font-semibold text-slate-800">{c.rfc}</span>
-                        <span className="text-slate-600 truncate max-w-[160px]">· {c.name}</span>
-                      </label>
+                      <Checkbox
+                        key={c.id}
+                        checked={inviteCompanyIds.includes(c.id)}
+                        onChange={() => setInviteCompanyIds((prev) => (prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]))}
+                        containerClassName="inline-flex! items-center! gap-1.5! py-1.5 px-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-blue-300"
+                        className="mt-0!"
+                        label={
+                          <span className="inline-flex items-center gap-1 text-[11px]">
+                            <span className="font-mono font-semibold text-slate-800">{c.rfc}</span>
+                            <span className="text-slate-600 font-normal truncate max-w-[160px]">· {c.name}</span>
+                          </span>
+                        }
+                      />
                     ))}
                   </div>
                 </fieldset>
@@ -249,15 +256,16 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
             )}
           </>
         )}
-      </div>
+      </SectionCard>
 
-      <div className="bg-white rounded-2xl border border-slate-300/90 p-4 sm:p-5 shadow-2xs space-y-3">
-        <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-slate-700" aria-hidden="true" />
-          <h3 className="text-sm font-bold text-slate-900">
-            Miembros del Despacho{!isReadOnlyClientRole ? ` (${members.length})` : ''}
-          </h3>
-        </div>
+      <SectionCard
+        as="div"
+        headingLevel="h3"
+        title={`Miembros del Despacho${!isReadOnlyClientRole ? ` (${members.length})` : ''}`}
+        icon={<Users className="w-4 h-4" aria-hidden="true" />}
+        iconTone="slate"
+        bodyClassName="mt-3 space-y-3"
+      >
         {isReadOnlyClientRole ? (
           <p role="status" className="text-xs text-slate-600 p-3 rounded-xl bg-slate-50 border border-slate-200">
             Por seguridad del despacho, el listado de colaboradores y permisos no está visible para el rol Cliente Solo Lectura.
@@ -297,28 +305,29 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
                 <AjustesEquipoMemberRow key={m.id} variant="card" member={m} isEditing={editingMemberId === m.id} {...sharedRowProps} />
               ))}
             </ul>
-            <div tabIndex={0} role="region" aria-label="Tabla de miembros del despacho" className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
-              <table className="w-full text-left text-xs border-collapse">
-                <caption className="visually-hidden">Miembros autorizados y permisos por empresa del despacho</caption>
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
-                    <th scope="col" className="py-2 px-3 font-semibold">Correo</th>
-                    <th scope="col" className="py-2 px-3 font-semibold">Estatus</th>
-                    <th scope="col" className="py-2 px-3 font-semibold">Rol</th>
-                    <th scope="col" className="py-2 px-3 font-semibold">Empresas</th>
-                    <th scope="col" className="py-2 px-3 text-right font-semibold">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {members.map((m) => (
-                    <AjustesEquipoMemberRow key={m.id} variant="table" member={m} isEditing={editingMemberId === m.id} {...sharedRowProps} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TableShell
+              caption="Miembros autorizados y permisos por empresa del despacho"
+              className="hidden md:block rounded-xl border border-slate-200"
+              tableClassName="text-xs"
+            >
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
+                  <th scope="col" className="py-2 px-3 font-semibold">Correo</th>
+                  <th scope="col" className="py-2 px-3 font-semibold">Estatus</th>
+                  <th scope="col" className="py-2 px-3 font-semibold">Rol</th>
+                  <th scope="col" className="py-2 px-3 font-semibold">Empresas</th>
+                  <th scope="col" className="py-2 px-3 text-right font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {members.map((m) => (
+                  <AjustesEquipoMemberRow key={m.id} variant="table" member={m} isEditing={editingMemberId === m.id} {...sharedRowProps} />
+                ))}
+              </tbody>
+            </TableShell>
           </>
         )}
-      </div>
+      </SectionCard>
 
       <AjustesBitacoraCard activeCompany={activeCompany} auditLogs={visibleAuditLogs} isLoading={auditLoading} isError={auditIsError} error={auditError} onRefresh={() => void refetchAudit()} />
     </section>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AlertCircle, RefreshCw, ShieldAlert, Users } from 'lucide-react';
-import { Button, ClearFiltersButton, EmptyState, SearchInput } from '../../components/ui';
+import { Button, ClearFiltersButton, EmptyState, SearchInput, SectionCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { checkRfcsAgainstCloud69B } from '../../lib/supabase/supabase-cxc-sat';
 import { isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
@@ -120,7 +120,7 @@ export function PadronProveedoresTab({
 
   return (
     <div className="space-y-5">
-      <div className="bg-white p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-4">
+      <SectionCard as="div" bodyClassName="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5">
             <Users className="w-5 h-5 text-blue-700" aria-hidden="true" />
@@ -246,7 +246,7 @@ export function PadronProveedoresTab({
             onClearSearch={() => setSearchQuery('')}
           />
         )}
-      </div>
+      </SectionCard>
 
       <Importar69BModal
         isOpen={!isReadOnly && is69BModalOpen}

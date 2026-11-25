@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, Download, FileCheck2, FileSpreadsheet, Printer, RefreshCw, Users } from 'lucide-react';
-import { Button, ClearFiltersButton, EmptyState, SearchInput } from '../../components/ui';
+import { Button, ClearFiltersButton, EmptyState, SearchInput, SectionCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
@@ -225,7 +225,8 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
 
       <CxcCxpAmarreCard mode={mode} carteraTotal={totalInsoluto} trialBalance={trialBalance} isLoading={loadingReports || (needsAsOfPolizaAlignment && loadingAsOfPolizas)} />
 
-      <div id="cxc-cxp-panel" role="tabpanel" aria-labelledby={`cxc-cxp-mode-${mode}`} className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
+      <div id="cxc-cxp-panel" role="tabpanel" aria-labelledby={`cxc-cxp-mode-${mode}`}>
+        <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
         {items.length > 0 && (
           <div className="p-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
             <div className="flex-1 min-w-[220px] max-w-md">
@@ -336,6 +337,7 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
             bankMatchesByCfdiId={bankMatchesByCfdiId}
           />
         )}
+        </SectionCard>
       </div>
     </div>
   );

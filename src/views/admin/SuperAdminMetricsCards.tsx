@@ -3,7 +3,7 @@ import {
   Users, Building2, ReceiptText, FileCode2, ShieldCheck, ExternalLink,
   Activity, FileKey2, AlertTriangle, UserPlus, ArrowRight
 } from 'lucide-react';
-import { KpiCard, StatusBadge, getButtonClasses, type BadgeTone, type KpiTone } from '../../components/ui';
+import { KpiCard, SectionCard, StatusBadge, getButtonClasses, type BadgeTone, type KpiTone } from '../../components/ui';
 import type { AdminPlatformMetrics } from '../../shared/admin-types';
 import { AdminErrorBanner } from './AdminErrorBanner';
 import { formatAdminTime } from './adminFormatters';
@@ -167,7 +167,7 @@ export function SuperAdminMetricsCards({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-slate-300/90 rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <SectionCard as="div" bodyClassName="mt-0! flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 shrink-0">
             <ShieldCheck className="w-5 h-5" aria-hidden="true" />
@@ -194,7 +194,7 @@ export function SuperAdminMetricsCards({
           >
             Supabase Console
             <span className="visually-hidden"> (abre en nueva pestaña)</span>
-            <ExternalLink className="w-3 h-3 text-slate-500" aria-hidden="true" />
+            <ExternalLink className="w-3 h-3 text-slate-600" aria-hidden="true" />
           </a>
           <a
             href="https://console.firebase.google.com"
@@ -204,10 +204,10 @@ export function SuperAdminMetricsCards({
           >
             Firebase Console
             <span className="visually-hidden"> (abre en nueva pestaña)</span>
-            <ExternalLink className="w-3 h-3 text-slate-500" aria-hidden="true" />
+            <ExternalLink className="w-3 h-3 text-slate-600" aria-hidden="true" />
           </a>
         </div>
-      </div>
+      </SectionCard>
 
       {isError && (
         <AdminErrorBanner

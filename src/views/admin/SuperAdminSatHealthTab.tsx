@@ -1,5 +1,5 @@
 import { Activity, AlertTriangle, CheckCircle2, Clock, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
-import { Button, EmptyState, KpiCard, StatusBadge, type KpiTone } from '../../components/ui';
+import { Button, EmptyState, KpiCard, SectionCard, StatusBadge, type KpiTone } from '../../components/ui';
 import type { AdminPlatformAlert, AdminSatHealthResponse, PlatformAlertStatus } from '../../shared/admin-types';
 import { AdminErrorBanner } from './AdminErrorBanner';
 import { AdminSatFielTable } from './AdminSatFielTable';
@@ -77,7 +77,7 @@ export function SuperAdminSatHealthTab({
           onInspectWorkspace={onInspectWorkspace}
         />
       )}
-      <div className="bg-white border border-slate-300/80 rounded-2xl p-5 shadow-2xs space-y-4">
+      <SectionCard as="div" bodyClassName="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -161,7 +161,7 @@ export function SuperAdminSatHealthTab({
             </div>
           )}
         </div>
-      </div>
+      </SectionCard>
 
       <AdminSatFielTable expiringFiels={satHealth?.expiringFiels} onInspectCompanyRfc={onInspectCompanyRfc} />
       <AdminSatRequestsTable recentRequests={satHealth?.recentRequests} isLoading={isLoading} onInspectCompanyRfc={onInspectCompanyRfc} />

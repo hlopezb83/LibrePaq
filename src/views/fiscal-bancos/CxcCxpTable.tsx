@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, Landmark } from 'lucide-react';
-import { IconButton, StatusBadge, type BadgeTone } from '../../components/ui';
+import { IconButton, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { CxcCxpBankMatchInfo } from '../../shared/engine/cxc-cxp-helpers';
@@ -37,19 +37,16 @@ export function CxcCxpTable({
   const totalInsoluto = fromCents(sumCents(items.map((r) => r.saldoInsolutoMxn)));
 
   return (
-    <div
-      tabIndex={0}
-      role="region"
-      aria-label={mode === 'CXC' ? 'Documentos PPD por cobrar' : 'Documentos PPD por pagar'}
-      className="overflow-x-auto max-h-[460px] overflow-y-auto max-w-full"
-    >
+    <>
       <span className="visually-hidden" role="status" aria-live="polite">
         {copiedKey ? 'UUID fiscal copiado al portapapeles' : ''}
       </span>
-      <table className="w-full text-left border-collapse erp-sticky-table">
-        <caption className="visually-hidden">
-          {mode === 'CXC' ? 'Documentos PPD por cobrar' : 'Documentos PPD por pagar'}
-        </caption>
+      <TableShell
+        caption={mode === 'CXC' ? 'Documentos PPD por cobrar' : 'Documentos PPD por pagar'}
+        stickyHeader
+        maxHeightClassName="max-h-[460px]"
+        className="max-w-full"
+      >
         <thead className="sticky top-0 z-10">
           <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
             <th scope="col" className="py-2.5 px-3 w-11"><span className="visually-hidden">Parcialidades</span></th>
@@ -74,18 +71,20 @@ export function CxcCxpTable({
               <Fragment key={row.cfdiId}>
                 <tr className="hover:bg-slate-50/80 transition">
                   <td className="py-2.5 px-3 align-top">
-                    <button
-                      type="button"
+                    <IconButton
+                      size="sm"
+                      variant="ghost"
                       onClick={() => onToggleExpanded(row.cfdiId)}
                       aria-expanded={isExpanded}
                       aria-controls={detailRowId}
-                      aria-label={`${isExpanded ? 'Ocultar' : 'Ver'} parcialidades de ${row.serieFolio || row.uuid.slice(0, 8)}`}
-                      className="p-2 rounded-lg hover:bg-slate-200 text-slate-700 cursor-pointer transition"
-                    >
-                      {isExpanded
-                        ? <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                        : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
-                    </button>
+                      ariaLabel={`${isExpanded ? 'Ocultar' : 'Ver'} parcialidades de ${row.serieFolio || row.uuid.slice(0, 8)}`}
+                      className="text-slate-700 hover:bg-slate-200"
+                      icon={
+                        isExpanded
+                          ? <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                          : <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                      }
+                    />
                   </td>
                   <th scope="row" className="py-2.5 px-3 align-top text-left font-normal min-w-0">
                     <div className="font-semibold text-slate-900">{row.nombre}</div>
@@ -210,7 +209,7 @@ export function CxcCxpTable({
             </tr>
           </tfoot>
         )}
-      </table>
-    </div>
+      </TableShell>
+    </>
   );
 }

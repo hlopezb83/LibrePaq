@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { AlertTriangle, Download, FileSpreadsheet, FolderTree, Loader2, Lock, Upload } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input, ModalShell } from '../../components/ui';
+import { AlertBanner, Button, FormField, Input, ModalShell, SectionCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { downloadCsvFile } from '../../lib/formatters';
 import type { Company, CompanyBackupBundle } from '../../shared/types';
@@ -86,7 +86,7 @@ export function AjustesRespaldosTab({
     <section className="space-y-4">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Tarjeta 1: Exportar Respaldo Completo */}
-        <div className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-3 flex flex-col justify-between min-w-0">
+        <SectionCard as="div" className="flex flex-col min-w-0" bodyClassName="mt-0! flex-1 flex flex-col justify-between space-y-3">
           <div className="space-y-2 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center">
               <Download className="w-5 h-5" aria-hidden="true" />
@@ -125,10 +125,10 @@ export function AjustesRespaldosTab({
               ? 'Generando archivo...'
               : 'Descargar Respaldo Completo'}
           </Button>
-        </div>
+        </SectionCard>
 
         {/* Tarjeta 2: Restaurar Respaldo */}
-        <div className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-3 flex flex-col justify-between min-w-0">
+        <SectionCard as="div" className="flex flex-col min-w-0" bodyClassName="mt-0! flex-1 flex flex-col justify-between space-y-3">
           <div className="space-y-2 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center">
               <Upload className="w-5 h-5" aria-hidden="true" />
@@ -164,10 +164,10 @@ export function AjustesRespaldosTab({
               <span>{isRestoringBackup ? 'Restaurando empresa...' : 'Seleccionar Archivo de Respaldo'}</span>
             </label>
           </div>
-        </div>
+        </SectionCard>
 
         {/* Tarjeta 3: Importar Catálogo CONTPAQi CSV */}
-        <div className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-3 flex flex-col justify-between min-w-0">
+        <SectionCard as="div" className="flex flex-col min-w-0" bodyClassName="mt-0! flex-1 flex flex-col justify-between space-y-3">
           <div className="space-y-2 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 flex items-center justify-center">
               <FolderTree className="w-5 h-5" aria-hidden="true" />
@@ -177,7 +177,7 @@ export function AjustesRespaldosTab({
               Importa hasta miles de cuentas desde Excel / CSV con las columnas estándar de CONTPAQi Contabilidad.
             </p>
             <div
-              className="p-2 rounded-lg bg-purple-50/60 border border-purple-100 text-[10px] text-purple-900 font-mono break-words"
+              className="p-2 rounded-lg bg-purple-50/60 border border-purple-100 text-[11px] text-purple-900 font-mono break-words"
               title="Código, Nombre, Padre, Tipo, Naturaleza, AgrupadorSAT, Afectable, SaldoInicial"
             >
               Cols: Código, Nombre, Padre, Tipo, Naturaleza...
@@ -236,7 +236,7 @@ export function AjustesRespaldosTab({
               Descargar Plantilla CSV Ejemplo
             </Button>
           </div>
-        </div>
+        </SectionCard>
       </div>
 
       <ModalShell

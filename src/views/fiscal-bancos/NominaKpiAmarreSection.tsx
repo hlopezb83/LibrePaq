@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { AlertCircle, BookOpen, CheckCircle2, FileUp, Users } from 'lucide-react';
-import { AlertBanner, Button, KpiCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
+import { AlertBanner, Button, KpiCard, SectionCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import { useUIModal } from '../../context/UIModalContext';
 import { formatCurrency } from '../../lib/formatters';
 import type { PayrollExtendedAmarre } from '../../shared/engine/payroll-summary.engine';
@@ -70,7 +70,7 @@ export function NominaKpiAmarreSection({ summary, extendedAmarre, periodLabel, i
         </div>
       </section>
 
-      <section aria-labelledby="nomina-amarre-heading" className="bg-white p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-3">
+      <SectionCard bodyClassName="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div className="min-w-0">
             <h2 id="nomina-amarre-heading" className="text-sm font-bold text-slate-900">
@@ -197,7 +197,7 @@ export function NominaKpiAmarreSection({ summary, extendedAmarre, periodLabel, i
             No se encontraron recibos de nómina (CFDI Tipo N) vigentes en el periodo {periodLabel}. Si pagaste sueldos, importa los XMLs correspondientes en la <strong>Bóveda Digital (ADD)</strong>.
           </AlertBanner>
         )}
-      </section>
+      </SectionCard>
     </>
   );
 }

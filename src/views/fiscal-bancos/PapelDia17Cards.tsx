@@ -1,5 +1,5 @@
 import { Coins, Sparkles } from 'lucide-react';
-import { Button, StatusBadge } from '../../components/ui';
+import { Button, SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
 
@@ -21,7 +21,7 @@ export function PapelDia17IsrCard({ workpaper, period }: { workpaper: FiscalWork
         : 'Art. 14 C.U.';
 
   return (
-    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-2.5">
+    <SectionCard as="div" bodyClassName="space-y-2.5">
       <div className="border-b border-slate-200 pb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-blue-800">
           1. Pago Provisional ISR ({isrMethodLabel})
@@ -122,13 +122,13 @@ export function PapelDia17IsrCard({ workpaper, period }: { workpaper: FiscalWork
           </dd>
         </div>
       </dl>
-    </div>
+    </SectionCard>
   );
 }
 
 export function PapelDia17IvaCard({ workpaper }: { workpaper: FiscalWorkpaperResponse }) {
   return (
-    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-2.5">
+    <SectionCard as="div" bodyClassName="space-y-2.5">
       <div className="border-b border-slate-200 pb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800">
           2. Determinación Definitiva de IVA (Flujo)
@@ -202,7 +202,7 @@ export function PapelDia17IvaCard({ workpaper }: { workpaper: FiscalWorkpaperRes
             </div>
           )}
       </dl>
-    </div>
+    </SectionCard>
   );
 }
 
@@ -222,7 +222,7 @@ export function PapelDia17UsdCard({
   const isLocked = isPeriodLocked || isReadOnlyClient;
   const noExchangeDiff = workpaper.fluctuacionCambiaria.diferenciaCambiariaMxn === 0;
   return (
-    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-2.5">
+    <SectionCard as="div" bodyClassName="space-y-2.5">
       <div className="border-b border-slate-200 pb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
           <Coins className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
@@ -302,6 +302,6 @@ export function PapelDia17UsdCard({
             : 'Generar Póliza Fluctuación USD'}
         </Button>
       </div>
-    </div>
+    </SectionCard>
   );
 }

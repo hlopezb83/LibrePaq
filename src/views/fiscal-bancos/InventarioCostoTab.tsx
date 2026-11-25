@@ -1,5 +1,5 @@
 import { AlertCircle, Boxes, CheckCircle2, RefreshCw, RotateCcw, Save, Sparkles } from 'lucide-react';
-import { Button, EmptyState, FormField, Input, KpiCard, LABEL_CLASS, Select, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, FormField, Input, KpiCard, LABEL_CLASS, SectionCard, Select, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { formatCurrency } from '../../lib/formatters';
@@ -145,26 +145,26 @@ export function InventarioCostoTab({
         />
       </div>
 
-      <div className="bg-white p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Boxes className="w-5 h-5 text-blue-700 shrink-0" aria-hidden="true" />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-bold text-slate-900">Control de Inventarios y Costo de lo Vendido (Art. 39 LISR)</h2>
-                {isDirty && <StatusBadge tone="amber">Cambios sin guardar</StatusBadge>}
-              </div>
-              <p className="text-xs text-slate-600">
-                Fórmula: Inv. Inicial + {method === 'PERPETUO' ? 'Entradas Almacén' : 'Compras Netas'} − Inv. Final = Costo de Ventas
-              </p>
-            </div>
-          </div>
-          {data.polizaId && (
+      <SectionCard
+        as="div"
+        title={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>Control de Inventarios y Costo de lo Vendido (Art. 39 LISR)</span>
+            {isDirty && <StatusBadge tone="amber">Cambios sin guardar</StatusBadge>}
+          </span>
+        }
+        subtitle={`Fórmula: Inv. Inicial + ${method === 'PERPETUO' ? 'Entradas Almacén' : 'Compras Netas'} − Inv. Final = Costo de Ventas`}
+        icon={<Boxes className="w-5 h-5" aria-hidden="true" />}
+        actions={
+          data.polizaId ? (
             <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>
               Póliza vinculada
             </StatusBadge>
-          )}
-        </div>
+          ) : undefined
+        }
+        headerClassName="border-b border-slate-200 pb-3"
+        bodyClassName="space-y-4"
+      >
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <FormField
@@ -261,7 +261,7 @@ export function InventarioCostoTab({
           onConfirmPoliza={() => createPolizaMutation.mutate()}
         />
 
-        {polizaError && <p role="alert" className="text-xs text-red-700 font-medium">{polizaError}</p>}
+        {polizaError && <AlertBanner tone="danger" liveMode="alert">{polizaError}</AlertBanner>}
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 pt-1">
           <Button
@@ -285,7 +285,7 @@ export function InventarioCostoTab({
             {createPolizaMutation.isPending ? 'Registrando...' : 'Registrar Póliza de Costo de Ventas'}
           </Button>
         </div>
-      </div>
+      </SectionCard>
     </div>
   );
 }
