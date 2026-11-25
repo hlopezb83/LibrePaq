@@ -262,6 +262,8 @@ export function PolizasView() {
       {/* Modal de Captura o Edición de Pólizas */}
       <PolizaEditorModal
         dialogRef={m.dialogRef}
+        isOpen={m.isEditorOpen}
+        onClose={() => m.setIsEditorOpen(false)}
         editingPolizaId={m.editingPolizaId}
         activeCompany={m.activeCompany}
         currentYear={m.currentYear}

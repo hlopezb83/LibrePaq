@@ -32,15 +32,15 @@ export function DeliverableNifSummaryDoc({
   const cutoff = formatBalanceCutoffLabel(year, period, mesNombre);
 
   return (
-    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-6 sm:p-8 space-y-5 print-page-break mb-8">
+    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
       <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           {logoDataUrl && (
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{firmName}</div>
-            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5">{company.name}</h2>
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
+            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600">RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {cutoff}</div>
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
               Flujos de Efectivo (NIF B-2), Capital Contable (NIF B-4) y Antigüedad CxC/CxP
@@ -97,7 +97,7 @@ export function DeliverableNifSummaryDoc({
         </div>
         <TableShell caption="Estado de Cambios en el Capital Contable (NIF B-4)">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-700">
+            <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-700">
               <th scope="col" className="text-left px-2.5 py-1.5">Concepto</th>
               {equityChanges.columns.map((c) => (
                 <th scope="col" key={c.key} className="text-right px-2.5 py-1.5 whitespace-nowrap">{c.label}</th>
@@ -123,14 +123,14 @@ export function DeliverableNifSummaryDoc({
         <section className="border border-slate-200 rounded-lg overflow-hidden text-xs avoid-page-break">
           <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-900 flex justify-between gap-2">
             <span>3. Antigüedad de Saldos PPD (CxC Clientes y CxP Proveedores)</span>
-            <span className="font-mono text-[10px] text-slate-600 shrink-0">Corte: {agingData.asOfDate}</span>
+            <span className="font-mono text-[11px] text-slate-600 shrink-0">Corte: {agingData.asOfDate}</span>
           </div>
           <TableShell
             caption="Antigüedad de Saldos PPD (CxC y CxP)"
             tableClassName="font-mono tabular-nums"
           >
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-700 font-sans">
+              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-700 font-sans">
                 <th scope="col" className="text-left px-3 py-1.5">Cartera</th>
                 <th scope="col" className="text-right px-2.5 py-1.5 whitespace-nowrap">0–30 días</th>
                 <th scope="col" className="text-right px-2.5 py-1.5 whitespace-nowrap">31–60 días</th>

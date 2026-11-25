@@ -54,7 +54,7 @@ export function PolizaEditorSubtitle({
           {activeCompany.rfc}
         </StatusBadge>
       )}
-      <span className="text-slate-400" aria-hidden="true">•</span>
+      <span className="text-slate-600" aria-hidden="true">•</span>
       <span className="font-mono tabular-nums text-[11px] text-blue-700 font-semibold">
         P{String(currentPeriod ?? 1).padStart(2, '0')}/{currentYear ?? 2026}
       </span>
@@ -115,7 +115,7 @@ export function PolizaShortcutsPopover({ editingPolizaId }: { editingPolizaId: s
         <div
           role="dialog"
           aria-label="Atajos de teclado para captura de póliza"
-          className="absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-slate-300 p-3 z-40 text-[11px] text-slate-700 space-y-1.5"
+          className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-slate-300 p-3 z-40 text-[11px] text-slate-700 space-y-1.5"
         >
           <div className="font-bold text-slate-900 pb-1 border-b border-slate-200 flex items-center justify-between">
             <span>Atajos Rápidos CONTPAQi</span>

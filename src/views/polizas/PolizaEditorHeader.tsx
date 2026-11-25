@@ -112,7 +112,7 @@ export function PolizaEditorHeader({
               className="py-1! text-[11px]!"
             >
               <span>1. Gasto 16% (Egreso)</span>
-              <Kbd className="hidden sm:inline-flex ml-1 text-[9px]!">Alt+1</Kbd>
+              <Kbd className="hidden sm:inline-flex ml-1 text-[11px]!">Alt+1</Kbd>
             </Button>
             <Button
               variant="secondary"
@@ -122,7 +122,7 @@ export function PolizaEditorHeader({
               className="py-1! text-[11px]!"
             >
               <span>2. Venta PPD 16% (Diario)</span>
-              <Kbd className="hidden sm:inline-flex ml-1 text-[9px]!">Alt+2</Kbd>
+              <Kbd className="hidden sm:inline-flex ml-1 text-[11px]!">Alt+2</Kbd>
             </Button>
             <Button
               variant="secondary"
@@ -132,7 +132,7 @@ export function PolizaEditorHeader({
               className="py-1! text-[11px]!"
             >
               <span>3. Pago de Impuestos (Egreso)</span>
-              <Kbd className="hidden sm:inline-flex ml-1 text-[9px]!">Alt+3</Kbd>
+              <Kbd className="hidden sm:inline-flex ml-1 text-[11px]!">Alt+3</Kbd>
             </Button>
             {polizaTemplates.length > 0 && applySavedTemplate && (
               <Select

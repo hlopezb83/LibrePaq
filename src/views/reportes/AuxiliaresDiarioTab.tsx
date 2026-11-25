@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, BookText, Download, FileSpreadsheet, Loader2, Printer, RefreshCw } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
-import { Button, Checkbox, ClearFiltersButton, EmptyState, FormField, Input, LABEL_CLASS, SectionCard, Select, TabBar, type TabBarItem } from '../../components/ui';
+import { Button, Checkbox, ClearFiltersButton, EmptyState, FormField, Input, SectionCard, Select, TabBar, type TabBarItem } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
@@ -269,26 +269,26 @@ export function AuxiliaresDiarioTab({
 
           {mode === 'AUXILIAR' && (
             <>
-              <div>
-                <span className={LABEL_CLASS}>Cuenta Desde</span>
+              <FormField htmlFor="aux-cuenta-desde" label="Cuenta Desde">
                 <AccountPickerCombobox
+                  id="aux-cuenta-desde"
                   accounts={affectableAccounts}
                   value={accountFromId}
                   onChange={(accountId) => { const f = affectableAccounts.find((a) => a.id === accountId); if (f) setCodeFrom(f.code); }}
                   ariaLabel="Cuenta Desde"
                   placeholder="Buscar cuenta inicial..."
                 />
-              </div>
-              <div>
-                <span className={LABEL_CLASS}>Cuenta Hasta</span>
+              </FormField>
+              <FormField htmlFor="aux-cuenta-hasta" label="Cuenta Hasta">
                 <AccountPickerCombobox
+                  id="aux-cuenta-hasta"
                   accounts={affectableAccounts}
                   value={accountToId}
                   onChange={(accountId) => { const f = affectableAccounts.find((a) => a.id === accountId); if (f) setCodeTo(f.code); }}
                   ariaLabel="Cuenta Hasta"
                   placeholder="Buscar cuenta final..."
                 />
-              </div>
+              </FormField>
               <Checkbox
                 id="aux-only-activity"
                 checked={onlyWithActivity}

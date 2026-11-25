@@ -70,15 +70,15 @@ export function DeliverableBalanceDoc({
   );
 
   return (
-    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-6 sm:p-8 space-y-5 print-page-break mb-8">
+    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
       <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           {logoDataUrl && (
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{firmName}</div>
-            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5">{company.name}</h2>
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
+            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600">
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal}
             </div>
@@ -98,10 +98,10 @@ export function DeliverableBalanceDoc({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs balance-grid">
         <div className="border border-slate-200 rounded-lg p-3 space-y-2.5 balance-card">
           <div className="font-bold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 p-1.5 rounded">100 — ACTIVO (Bienes y Derechos)</div>
-          <div className="text-[10px] font-bold uppercase text-blue-900 px-1">Activo Circulante</div>
+          <div className="text-[11px] font-bold uppercase text-blue-900 px-1">Activo Circulante</div>
           {renderSectionRows(actCirc, 'DEUDORA')}
           {nif && renderSubtotal('Total Activo Circulante', nif.totalActivoCirculante)}
-          <div className="text-[10px] font-bold uppercase text-blue-900 px-1 pt-1">Activo No Circulante</div>
+          <div className="text-[11px] font-bold uppercase text-blue-900 px-1 pt-1">Activo No Circulante</div>
           {renderSectionRows(actNoCirc, 'DEUDORA')}
           {nif && renderSubtotal('Total Activo No Circulante', nif.totalActivoNoCirculante)}
           <div className="pt-2 border-t-2 border-slate-800 font-bold flex justify-between text-slate-900 balance-total">
@@ -113,12 +113,12 @@ export function DeliverableBalanceDoc({
         <div className="space-y-4 balance-col-right">
           <div className="border border-slate-200 rounded-lg p-3 space-y-2 balance-card">
             <div className="font-bold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 p-1.5 rounded">200 — PASIVO (Obligaciones y Deudas)</div>
-            <div className="text-[10px] font-bold uppercase text-blue-900 px-1">Pasivo a Corto Plazo</div>
+            <div className="text-[11px] font-bold uppercase text-blue-900 px-1">Pasivo a Corto Plazo</div>
             {renderSectionRows(pasCp, 'ACREEDORA')}
             {nif && renderSubtotal('Total Pasivo Corto Plazo', nif.totalPasivoCortoPlazo)}
             {(pasLp.length > 0 || (nif && Math.abs(nif.totalPasivoLargoPlazo) >= 0.01)) && (
               <>
-                <div className="text-[10px] font-bold uppercase text-blue-900 px-1 pt-1">Pasivo a Largo Plazo</div>
+                <div className="text-[11px] font-bold uppercase text-blue-900 px-1 pt-1">Pasivo a Largo Plazo</div>
                 {renderSectionRows(pasLp, 'ACREEDORA')}
                 {nif && renderSubtotal('Total Pasivo Largo Plazo', nif.totalPasivoLargoPlazo)}
               </>
@@ -131,10 +131,10 @@ export function DeliverableBalanceDoc({
 
           <div className="border border-slate-200 rounded-lg p-3 space-y-2 balance-card">
             <div className="font-bold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 p-1.5 rounded">300 — CAPITAL CONTABLE (Patrimonio)</div>
-            <div className="text-[10px] font-bold uppercase text-blue-900 px-1">Capital Contribuido</div>
+            <div className="text-[11px] font-bold uppercase text-blue-900 px-1">Capital Contribuido</div>
             {renderSectionRows(capContrib, 'ACREEDORA')}
             {nif && renderSubtotal('Total Capital Contribuido', nif.totalCapitalContribuido)}
-            <div className="text-[10px] font-bold uppercase text-blue-900 px-1 pt-1">Capital Ganado</div>
+            <div className="text-[11px] font-bold uppercase text-blue-900 px-1 pt-1">Capital Ganado</div>
             {renderSectionRows(capGanado, 'ACREEDORA')}
             <div className={`flex justify-between px-1 py-0.5 font-semibold balance-row ${isLoss ? 'text-red-700' : 'text-blue-900'}`}>
               <span>305-01-001 — {isLoss ? 'Pérdida del Ejercicio Actual:' : 'Utilidad del Ejercicio Actual:'}</span>

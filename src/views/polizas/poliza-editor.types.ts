@@ -30,6 +30,8 @@ export interface DraftMovement {
 
 export interface PolizaEditorModalProps {
   dialogRef: RefObject<HTMLDialogElement | null>;
+  isOpen: boolean;
+  onClose: () => void;
   editingPolizaId: string | null;
   activeCompany?: Company | null;
   currentYear?: number;

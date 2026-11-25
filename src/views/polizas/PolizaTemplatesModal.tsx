@@ -133,8 +133,6 @@ export function PolizaTemplatesModal({
     );
   };
 
-  if (!isOpen) return null;
-
   const isBusy = saveMutation.isPending || deleteMutation.isPending;
 
   return (
@@ -162,7 +160,7 @@ export function PolizaTemplatesModal({
         <form onSubmit={handleSubmit} className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <FormField htmlFor="tpl-name" label="Nombre de la Pre-póliza" required className="sm:col-span-5">
-              <Input id="tpl-name" size="sm" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Renta Mensual Oficina" />
+              <Input id="tpl-name" size="sm" autoFocus required value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Renta Mensual Oficina" />
             </FormField>
             <FormField htmlFor="tpl-tipo" label="Tipo" required className="sm:col-span-2">
               <Select id="tpl-tipo" size="sm" value={tipo} onChange={(e) => setTipo(e.target.value as PolizaType)}>

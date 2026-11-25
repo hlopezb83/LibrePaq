@@ -137,7 +137,7 @@ export function PolizaMultiCfdiBar({
               </Button>
             </div>
             {isManualUuidInvalid && (
-              <span id="manual-uuid-error" role="alert" className="text-[10px] font-semibold text-red-700">
+              <span id="manual-uuid-error" role="alert" className="text-[11px] font-semibold text-red-700">
                 Formato inválido (UUID de 36 caracteres o EXT- / NOCFDI-)
               </span>
             )}

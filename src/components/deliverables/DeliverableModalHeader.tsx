@@ -57,7 +57,7 @@ export function DeliverableHeaderActions({
           copiedSummary ? (
             <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
           ) : (
-            <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+            <Copy className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
           )
         }
       >

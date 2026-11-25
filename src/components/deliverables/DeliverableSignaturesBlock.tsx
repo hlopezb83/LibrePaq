@@ -17,15 +17,15 @@ export function DeliverableSignaturesBlock({
     <div className="pt-8 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center text-xs text-slate-600 avoid-page-break print-signatures">
       <div className="pt-6 border-t border-slate-400">
         <div className="font-bold text-slate-900">{preparerName || 'Auxiliar Contable'}</div>
-        <div className="text-[10px] text-slate-600">Elaboró</div>
+        <div className="text-[11px] text-slate-600">Elaboró</div>
       </div>
       <div className="pt-6 border-t border-slate-400">
         <div className="font-bold text-slate-900">{auditorName}</div>
-        <div className="text-[10px] text-slate-600">Revisó ({auditorCedula})</div>
+        <div className="text-[11px] text-slate-600">Revisó ({auditorCedula})</div>
       </div>
       <div className="pt-6 border-t border-slate-400">
         <div className="font-bold text-slate-900">{legalRepName}</div>
-        <div className="text-[10px] text-slate-600">Autorizó ({legalRepTitle})</div>
+        <div className="text-[11px] text-slate-600">Autorizó ({legalRepTitle})</div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { formatCurrency } from '../../lib/formatters';
 import { formatIncomePeriodLabel } from '../../shared/date-utils';
 import type { Company, AccountWithBalance, FinancialStatementsResponse } from '../../shared/types';
+import { TableShell } from '../ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
 
 interface DeliverableResultadosDocProps {
@@ -72,6 +73,16 @@ export function DeliverableResultadosDoc({
     }
   }
 
+  const numCellClass = 'py-1 px-2 text-right font-mono tabular-nums whitespace-nowrap text-[11px]';
+
+  const renderSectionHeader = (title: string) => (
+    <tr className="bg-slate-100 border-y border-slate-200">
+      <th colSpan={7} scope="colgroup" className="px-3 py-1.5 text-left font-bold uppercase text-[11px] text-slate-800">
+        {title}
+      </th>
+    </tr>
+  );
+
   const renderRows = (items: AccountWithBalance[], expected: 'ACREEDORA' | 'DEUDORA') =>
     items
       .filter((a) => {
@@ -90,62 +101,53 @@ export function DeliverableResultadosDoc({
         const prevAcc = prevAccMap.get(a.code);
         const prevMesVal = prevAcc ? signedMes(prevAcc, expected) : 0;
         return (
-          <div
-            key={a.id}
-            className={`flex items-center justify-between gap-2 py-0.5 ${
-              a.level === 2 ? 'font-bold text-slate-900 bg-slate-50/70 rounded px-2 mt-0.5' : 'pl-6 pr-2 text-slate-700'
-            }`}
-          >
-            <span className={`min-w-0 truncate ${a.level === 2 ? 'font-semibold' : 'text-slate-600'}`}>
+          <tr key={a.id} className={a.level === 2 ? 'font-bold text-slate-900 bg-slate-50/70' : 'text-slate-700'}>
+            <td className={`py-1 pr-2 ${a.level === 2 ? 'pl-2 font-semibold' : 'pl-6 text-slate-600'}`}>
               <span className="font-mono whitespace-nowrap mr-1.5">{a.code}</span>
               <span>— {a.name}</span>
-            </span>
-            <div className="flex items-center gap-2 font-mono tabular-nums whitespace-nowrap shrink-0 text-[11px]">
-              <span className={`w-20 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-600'}`}>{formatCurrency(mesVal)}</span>
-              <span className="w-11 text-right text-slate-600">{fmtPct(mesVal, mesSales)}</span>
-              <span className="w-20 text-right text-slate-600">{formatCurrency(prevMesVal)}</span>
-              <span
-                className={`w-14 text-right ${period === 13 ? 'text-slate-600' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
-                title={period === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
-              >
-                {fmtVarPct(mesVal, prevMesVal, period)}
-              </span>
-              <span className={`w-24 text-right ${ytdVal < 0 ? 'text-red-700 font-semibold' : a.level === 2 ? 'font-bold text-slate-900' : 'text-slate-700'}`}>{formatCurrency(ytdVal)}</span>
-              <span className="w-11 text-right text-slate-600">{fmtPct(ytdVal, incomeStatement.totalIngresos)}</span>
-            </div>
-          </div>
+            </td>
+            <td className={`${numCellClass} ${mesVal < 0 ? 'text-red-700' : 'text-slate-600'}`}>{formatCurrency(mesVal)}</td>
+            <td className={`${numCellClass} text-slate-600`}>{fmtPct(mesVal, mesSales)}</td>
+            <td className={`${numCellClass} text-slate-600`}>{formatCurrency(prevMesVal)}</td>
+            <td
+              className={`${numCellClass} ${period === 13 ? 'text-slate-600' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+              title={period === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
+            >
+              {fmtVarPct(mesVal, prevMesVal, period)}
+            </td>
+            <td className={`${numCellClass} ${ytdVal < 0 ? 'text-red-700 font-semibold' : a.level === 2 ? 'font-bold text-slate-900' : 'text-slate-700'}`}>{formatCurrency(ytdVal)}</td>
+            <td className={`${numCellClass} text-slate-600`}>{fmtPct(ytdVal, incomeStatement.totalIngresos)}</td>
+          </tr>
         );
       });
 
   const renderSubtotal = (label: string, mesVal: number, prevMesVal: number, ytdVal: number, emphasize = false) => (
-    <div className={`flex items-center justify-between gap-2 px-2 pt-1 border-t border-slate-300 font-bold ${emphasize ? 'bg-slate-50 py-1 rounded text-slate-900' : 'text-slate-800'}`}>
-      <span className="min-w-0 truncate">{label}</span>
-      <div className="flex items-center gap-2 font-mono tabular-nums whitespace-nowrap shrink-0 text-[11px]">
-        <span className={`w-20 text-right ${mesVal < 0 ? 'text-red-700' : 'text-slate-700'}`}>{formatCurrency(mesVal)}</span>
-        <span className="w-11 text-right text-slate-600">{fmtPct(mesVal, mesSales)}</span>
-        <span className="w-20 text-right text-slate-600">{formatCurrency(prevMesVal)}</span>
-        <span
-          className={`w-14 text-right ${period === 13 ? 'text-slate-600' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
-          title={period === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
-        >
-          {fmtVarPct(mesVal, prevMesVal, period)}
-        </span>
-        <span className={`w-24 text-right font-extrabold ${ytdVal < 0 ? 'text-red-700' : 'text-slate-900'}`}>{formatCurrency(ytdVal)}</span>
-        <span className="w-11 text-right text-slate-600">{fmtPct(ytdVal, incomeStatement.totalIngresos)}</span>
-      </div>
-    </div>
+    <tr className={`border-t border-slate-300 font-bold ${emphasize ? 'bg-slate-50 text-slate-900' : 'text-slate-800'}`}>
+      <th scope="row" className="py-1.5 px-2 text-left">{label}</th>
+      <td className={`${numCellClass} ${mesVal < 0 ? 'text-red-700' : 'text-slate-700'}`}>{formatCurrency(mesVal)}</td>
+      <td className={`${numCellClass} text-slate-600`}>{fmtPct(mesVal, mesSales)}</td>
+      <td className={`${numCellClass} text-slate-600`}>{formatCurrency(prevMesVal)}</td>
+      <td
+        className={`${numCellClass} ${period === 13 ? 'text-slate-600' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+        title={period === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
+      >
+        {fmtVarPct(mesVal, prevMesVal, period)}
+      </td>
+      <td className={`${numCellClass} font-extrabold ${ytdVal < 0 ? 'text-red-700' : 'text-slate-900'}`}>{formatCurrency(ytdVal)}</td>
+      <td className={`${numCellClass} text-slate-600`}>{fmtPct(ytdVal, incomeStatement.totalIngresos)}</td>
+    </tr>
   );
 
   return (
-    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-6 sm:p-8 space-y-5 print-page-break mb-8">
+    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
       <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           {logoDataUrl && (
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
-          <div>
+          <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{firmName}</div>
-            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5">{company.name}</h2>
+            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600">
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal}
             </div>
@@ -161,79 +163,67 @@ export function DeliverableResultadosDoc({
         </div>
       </div>
 
-      <div tabIndex={0} role="region" aria-label="Detalle del Estado de Resultados Integral NIF B-3" className="overflow-x-auto max-w-full">
-        <div className="min-w-[680px] space-y-3.5 text-xs">
-          <div className="border border-slate-200 rounded-lg overflow-hidden">
-            <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[10px] text-slate-800 flex items-center justify-between gap-2">
-              <span>(+) Ingresos Operativos (Ventas Netas)</span>
-              <div className="flex items-center gap-2 shrink-0 font-mono">
-                <span className="w-20 text-right">Del Mes</span>
-                <span className="w-11 text-right">% Mes</span>
-                <span className="w-20 text-right">Mes Ant.</span>
-                <span className="w-14 text-right" title="Variación Mensual (%)">Var. %</span>
-                <span className="w-24 text-right">Acum. Ejerc.</span>
-                <span className="w-11 text-right">% Acum.</span>
-              </div>
-            </div>
-            <div className="p-2 space-y-1">
-              {renderRows(incomeStatement.ingresos, 'ACREEDORA')}
-              {renderSubtotal('Total de Ingresos Netos', p?.totalIngresos ?? 0, pm?.totalIngresos ?? 0, incomeStatement.totalIngresos)}
-            </div>
-          </div>
+      <div className="space-y-3.5 text-xs">
+        <TableShell
+          caption={`Detalle del Estado de Resultados Integral NIF B-3 de ${company.name} — ${periodLabel}`}
+          tableClassName="min-w-[680px] border border-slate-200 rounded-lg overflow-hidden"
+        >
+          <thead>
+            <tr className="bg-slate-100 border-b border-slate-200 font-bold uppercase text-[11px] text-slate-800">
+              <th scope="col" className="px-3 py-1.5 text-left">Rubro Contable / Concepto</th>
+              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">Del Mes</th>
+              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">% Mes</th>
+              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">Mes Ant.</th>
+              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap" title="Variación Mensual (%)">Var. %</th>
+              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">Acum. Ejerc.</th>
+              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">% Acum.</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {renderSectionHeader('(+) Ingresos Operativos (Ventas Netas)')}
+            {renderRows(incomeStatement.ingresos, 'ACREEDORA')}
+            {renderSubtotal('Total de Ingresos Netos', p?.totalIngresos ?? 0, pm?.totalIngresos ?? 0, incomeStatement.totalIngresos)}
 
-          <div className="border border-slate-200 rounded-lg overflow-hidden">
-            <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-800">(-) Costo de Ventas y Servicios</div>
-            <div className="p-2 space-y-1">
-              {renderRows(incomeStatement.costos, 'DEUDORA')}
-              {renderSubtotal(incomeStatement.utilidadBruta < 0 ? '(=) Pérdida Bruta' : '(=) Utilidad Bruta', p?.utilidadBruta ?? 0, pm?.utilidadBruta ?? 0, incomeStatement.utilidadBruta, true)}
-            </div>
-          </div>
+            {renderSectionHeader('(-) Costo de Ventas y Servicios')}
+            {renderRows(incomeStatement.costos, 'DEUDORA')}
+            {renderSubtotal(incomeStatement.utilidadBruta < 0 ? '(=) Pérdida Bruta' : '(=) Utilidad Bruta', p?.utilidadBruta ?? 0, pm?.utilidadBruta ?? 0, incomeStatement.utilidadBruta, true)}
 
-          <div className="border border-slate-200 rounded-lg overflow-hidden">
-            <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-800">(-) Gastos Generales de Operación y Administración</div>
-            <div className="p-2 space-y-1">
-              {renderRows(incomeStatement.gastos, 'DEUDORA')}
-              {renderSubtotal('Total de Gastos de Operación', p?.totalGastos ?? 0, pm?.totalGastos ?? 0, incomeStatement.totalGastos)}
-              {renderSubtotal(utilOp < 0 ? '(=) Pérdida de Operación' : '(=) Utilidad de Operación', pUtilOp, pmUtilOp, utilOp, true)}
-            </div>
-          </div>
+            {renderSectionHeader('(-) Gastos Generales de Operación y Administración')}
+            {renderRows(incomeStatement.gastos, 'DEUDORA')}
+            {renderSubtotal('Total de Gastos de Operación', p?.totalGastos ?? 0, pm?.totalGastos ?? 0, incomeStatement.totalGastos)}
+            {renderSubtotal(utilOp < 0 ? '(=) Pérdida de Operación' : '(=) Utilidad de Operación', pUtilOp, pmUtilOp, utilOp, true)}
 
-          {(rifProductos.length > 0 || rifGastos.length > 0 || Math.abs(rifNeto) >= 0.01) && (
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
-              <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-800">(+/-) Resultado Integral de Financiamiento (RIF: 702 − 701)</div>
-              <div className="p-2 space-y-1">
+            {(rifProductos.length > 0 || rifGastos.length > 0 || Math.abs(rifNeto) >= 0.01) && (
+              <>
+                {renderSectionHeader('(+/-) Resultado Integral de Financiamiento (RIF: 702 − 701)')}
                 {renderRows(rifProductos, 'ACREEDORA')}
                 {renderRows(rifGastos, 'DEUDORA')}
                 {renderSubtotal('(=) RIF Neto', pRifNeto, pmRifNeto, rifNeto)}
-              </div>
-            </div>
-          )}
+              </>
+            )}
 
-          <div className="border border-slate-200 rounded-lg p-2">
             {renderSubtotal(uai < 0 ? '(=) Pérdida antes de Impuestos (UAI)' : '(=) Utilidad antes de Impuestos (UAI)', pUai, pmUai, uai, true)}
-          </div>
 
-          {((incomeStatement.isrEjercicio && incomeStatement.isrEjercicio.length > 0) || Math.abs(totalIsr) >= 0.01) && (
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
-              <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-800">(-) Provisión de Impuesto a la Utilidad (ISR Ejercicio - NIF D-4)</div>
-              <div className="p-2 space-y-1">
+            {((incomeStatement.isrEjercicio && incomeStatement.isrEjercicio.length > 0) || Math.abs(totalIsr) >= 0.01) && (
+              <>
+                {renderSectionHeader('(-) Provisión de Impuesto a la Utilidad (ISR Ejercicio - NIF D-4)')}
                 {renderRows(incomeStatement.isrEjercicio ?? [], 'DEUDORA')}
                 {renderSubtotal('Total ISR del Ejercicio', pIsr, pmIsr, totalIsr)}
-              </div>
-            </div>
-          )}
+              </>
+            )}
+          </tbody>
+        </TableShell>
 
-          <div className="p-4 rounded-xl bg-slate-900 text-white flex flex-wrap justify-between items-center gap-2 text-sm font-bold font-mono">
-            <div>
-              <span className="uppercase tracking-wide">{isLoss ? '(=) PÉRDIDA NETA DEL EJERCICIO:' : '(=) UTILIDAD NETA DEL EJERCICIO:'}</span>
-              <div className="text-[11px] font-normal text-slate-300">
-                Del Mes: {formatCurrency(p?.utilidadNeta ?? 0)} ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: {formatCurrency(pm?.utilidadNeta ?? 0)} (<span title="Variación Mensual %">{fmtVarPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, period)}</span>)
-              </div>
+        <div className="p-4 rounded-xl bg-slate-900 text-white flex flex-wrap justify-between items-center gap-2 text-sm font-bold font-mono">
+          <div>
+            <span className="uppercase tracking-wide">{isLoss ? '(=) PÉRDIDA NETA DEL EJERCICIO:' : '(=) UTILIDAD NETA DEL EJERCICIO:'}</span>
+            <div className="text-[11px] font-normal text-slate-300">
+              Del Mes: {formatCurrency(p?.utilidadNeta ?? 0)} ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: {formatCurrency(pm?.utilidadNeta ?? 0)} (<span title="Variación Mensual %">{fmtVarPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, period)}</span>)
             </div>
-            <div className={`flex items-center gap-3 tabular-nums whitespace-nowrap ${isLoss ? 'text-red-400' : 'text-emerald-300'}`}>
-              <span className="text-base">{formatCurrency(incomeStatement.utilidadNeta)}</span>
-              <span className="text-xs">({fmtPct(incomeStatement.utilidadNeta, incomeStatement.totalIngresos)})</span>
-            </div>
+          </div>
+          <div className={`flex items-center gap-3 tabular-nums whitespace-nowrap ${isLoss ? 'text-red-400' : 'text-emerald-300'}`}>
+            <span className="text-base">{formatCurrency(incomeStatement.utilidadNeta)}</span>
+            <span className="text-xs">({fmtPct(incomeStatement.utilidadNeta, incomeStatement.totalIngresos)})</span>
           </div>
         </div>
       </div>

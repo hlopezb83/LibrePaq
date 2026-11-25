@@ -62,15 +62,15 @@ export function DeliverableBalanzaDoc({
   });
 
   return (
-    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-6 sm:p-8 space-y-5 print-page-break mb-8">
+    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
       <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           {logoDataUrl && (
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{firmName}</div>
-            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5">{company.name}</h2>
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
+            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600">
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal} • CP {company.codigoPostal}
             </div>
@@ -104,7 +104,7 @@ export function DeliverableBalanzaDoc({
         tableClassName="text-xs"
       >
         <thead>
-          <tr className="border-b-2 border-slate-800 bg-slate-100/80 text-[10px] font-bold uppercase tracking-wider text-slate-700">
+          <tr className="border-b-2 border-slate-800 bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-700">
             <th scope="col" className="py-2 px-2.5">Código</th>
             <th scope="col" className="py-2 px-2.5">Nombre de la Cuenta</th>
             <th scope="col" className="py-2 px-2 text-center">SAT</th>
@@ -129,8 +129,8 @@ export function DeliverableBalanzaDoc({
             >
               <th scope="row" className="py-1 px-2.5 font-mono text-[11px] whitespace-nowrap tabular-nums text-left font-normal">{row.code}</th>
               <td className={`py-1 px-2.5 ${row.level === 3 ? 'pl-6' : ''}`}>{row.name}</td>
-              <td className="py-1 px-2 text-center font-mono text-[10px] text-slate-600 whitespace-nowrap tabular-nums">{row.satGroupCode}</td>
-              <td className="py-1 px-1.5 text-center font-mono text-[10px] font-bold text-slate-700 whitespace-nowrap">{row.nature === 'DEUDORA' ? 'D' : 'A'}</td>
+              <td className="py-1 px-2 text-center font-mono text-[11px] text-slate-600 whitespace-nowrap tabular-nums">{row.satGroupCode}</td>
+              <td className="py-1 px-1.5 text-center font-mono text-[11px] font-bold text-slate-700 whitespace-nowrap">{row.nature === 'DEUDORA' ? 'D' : 'A'}</td>
               <td className="py-1 px-2.5 text-right font-mono whitespace-nowrap tabular-nums">{formatCurrency(row.initialBalanceComputed)}</td>
               <td className="py-1 px-2.5 text-right font-mono whitespace-nowrap tabular-nums">{row.periodCharges > 0 ? formatCurrency(row.periodCharges) : '—'}</td>
               <td className="py-1 px-2.5 text-right font-mono whitespace-nowrap tabular-nums">{row.periodCredits > 0 ? formatCurrency(row.periodCredits) : '—'}</td>

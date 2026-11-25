@@ -1,5 +1,7 @@
 import { formatCurrency } from '../../lib/formatters';
+import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import type { Company, FiscalWorkpaperResponse } from '../../shared/types';
+import { AlertBanner } from '../ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
 
 interface DeliverableDia17DocProps {
@@ -62,11 +64,12 @@ export function DeliverableDia17Doc({
   const totalRetenciones =
     fiscalData.resumenLineaCapturaSat.retencionesIsrPorEnterar +
     fiscalData.resumenLineaCapturaSat.retencionesIvaPorEnterar;
+  const periodLabel = period === 13 ? formatBalanceCutoffLabel(year, period, mesNombre) : `${mesNombre} ${year}`;
 
   return (
-    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-6 sm:p-8 space-y-5">
+    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5">
       <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           {logoDataUrl && (
             <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
@@ -80,7 +83,7 @@ export function DeliverableDia17Doc({
               Papel de Trabajo de Impuestos Federales (Cédula Día 17 SAT)
             </div>
             <div className="text-[11px] text-slate-600">
-              Determinación Provisional de ISR y Definitiva de IVA • Periodo: <strong>{mesNombre} {year}</strong>
+              Determinación Provisional de ISR y Definitiva de IVA • Periodo: <strong>{periodLabel}</strong>
             </div>
           </div>
         </div>
@@ -90,6 +93,12 @@ export function DeliverableDia17Doc({
           <div className="text-amber-800 font-bold mt-1">Vencimiento: {fechaVencimientoDia17}</div>
         </div>
       </div>
+
+      {period === 13 && (
+        <AlertBanner tone="info" title="Nota de Cierre Anual (Periodo 13):">
+          Los pagos provisionales mensuales ante el SAT corresponden a los periodos P01–P12 (Diciembre). En Mes 13 se muestran las cifras base del cierre del ejercicio; los ajustes anuales definitivos se liquidan en la Declaración Anual.
+        </AlertBanner>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs dia17-grid">
         <div className="border border-slate-200 rounded-lg p-3.5 flex flex-col justify-between bg-white dia17-card min-w-0">
@@ -177,7 +186,7 @@ export function DeliverableDia17Doc({
               </span>
             </div>
             {isrSaldoNoAplicado > 0 && (
-              <p className="mt-1 text-[10px] leading-snug text-slate-600">
+              <p className="mt-1 text-[11px] leading-snug text-slate-600">
                 Los acreditamientos exceden el ISR causado por <span className="font-mono tabular-nums">{formatCurrency(isrSaldoNoAplicado)}</span>; no hay pago a cargo en el periodo.
               </p>
             )}
@@ -218,7 +227,7 @@ export function DeliverableDia17Doc({
               </span>
             </div>
             {fiscalData.ivaDefinitivo.saldoFavorIvaRemanente > 0 && (
-              <p className="mt-1 text-[10px] leading-snug text-emerald-800">
+              <p className="mt-1 text-[11px] leading-snug text-emerald-800">
                 Saldo a favor remanente: {formatCurrency(fiscalData.ivaDefinitivo.saldoFavorIvaRemanente)}
               </p>
             )}
@@ -233,7 +242,7 @@ export function DeliverableDia17Doc({
                 retDesglose.map((r) => (
                   <div key={`${r.code}-${r.tipo}`} className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
                     <span className="min-w-0">
-                      <span className="font-mono text-[10px] text-slate-600 mr-1 whitespace-nowrap">{r.code}</span>
+                      <span className="font-mono text-[11px] text-slate-600 mr-1 whitespace-nowrap">{r.code}</span>
                       {r.name}
                     </span>
                     <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(r.amount)}</span>
@@ -262,14 +271,14 @@ export function DeliverableDia17Doc({
 
       <div className="p-4 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm font-bold font-mono shadow-sm">
         <div>
-          <div className="text-[11px] text-slate-400 font-normal uppercase tracking-wider">Línea de Captura Portal SAT (DyP)</div>
+          <div className="text-[11px] text-slate-300 font-normal uppercase tracking-wider">Línea de Captura Portal SAT (DyP)</div>
           <div className="uppercase tracking-wide text-xs sm:text-sm text-slate-100">TOTAL ESTIMADO A PAGAR DÍA 17:</div>
         </div>
         <div className="text-right tabular-nums">
           <div className="text-amber-300 text-lg sm:text-xl font-extrabold font-mono whitespace-nowrap">
             {formatCurrency(fiscalData.resumenLineaCapturaSat.totalEstimadoDia17)}
           </div>
-          <div className="text-[10px] text-slate-400 font-normal">
+          <div className="text-[11px] text-slate-300 font-normal">
             (ISR: {formatCurrency(fiscalData.resumenLineaCapturaSat.isrProvisionalAPagar)} + IVA: {formatCurrency(fiscalData.resumenLineaCapturaSat.ivaDefinitivoAPagar)} + Retenciones: {formatCurrency(totalRetenciones)})
           </div>
         </div>

@@ -99,7 +99,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
           ariaLabel={`Cuenta contable partida ${idx + 1}`}
         />
         {currentAcc && (
-          <div className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-500 font-mono">
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-600 font-mono">
             <span>
               Saldo:{' '}
               <strong className="text-slate-800 tabular-nums">
@@ -121,7 +121,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
             {currentAcc.satGroupCode && (
               <>
                 <span>•</span>
-                <span className="text-slate-500">SAT {currentAcc.satGroupCode}</span>
+                <span className="text-slate-600">SAT {currentAcc.satGroupCode}</span>
               </>
             )}
           </div>
@@ -236,7 +236,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
                 prev.map((item, i) => (i === idx ? { ...item, cfdiUuid: val } : item))
               );
             }}
-            className="py-1! bg-slate-50! border-slate-200! text-[10px]! font-mono text-slate-600"
+            className="py-1! bg-slate-50! border-slate-200! text-[11px]! font-mono text-slate-600"
           >
             <option value="">UUID: Predeterminado cabecera</option>
             {cfdiUuids.map((u) => {
@@ -268,7 +268,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
                 prev.map((item, i) => (i === idx ? { ...item, businessSegmentId: val } : item))
               );
             }}
-            className="py-1! bg-slate-50! border-slate-200! text-[10px]! text-slate-700"
+            className="py-1! bg-slate-50! border-slate-200! text-[11px]! text-slate-700"
           >
             <option value="">Segmento: Sin asignar</option>
             {businessSegments.filter((s) => s.isActive || s.id === mov.businessSegmentId).map((s) => (

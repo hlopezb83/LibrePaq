@@ -15,6 +15,8 @@ export type { DraftMovement, PolizaEditorModalProps };
 
 export function PolizaEditorModal({
   dialogRef,
+  isOpen,
+  onClose,
   editingPolizaId,
   activeCompany,
   currentYear,
@@ -94,7 +96,7 @@ export function PolizaEditorModal({
       return;
     }
     setConfirmDiscard(false);
-    dialogRef.current?.close();
+    onClose();
   };
 
   useEffect(() => {
@@ -145,7 +147,7 @@ export function PolizaEditorModal({
   return (
     <ModalShell
       dialogRef={dialogRef}
-      isOpen={Boolean(editorSessionId > 0 || editingPolizaId)}
+      isOpen={isOpen}
       onClose={handleSafeClose}
       titleId="modal-poliza-title"
       title={
@@ -190,7 +192,7 @@ export function PolizaEditorModal({
           onCancelDiscard={() => setConfirmDiscard(false)}
           onConfirmDiscard={() => {
             setConfirmDiscard(false);
-            dialogRef.current?.close();
+            onClose();
           }}
           onCancel={handleSafeClose}
         />

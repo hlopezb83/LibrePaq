@@ -47,7 +47,7 @@ export function PolizaTemplatesSavedList({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold text-slate-900">{tpl.name}</span>
                 <StatusBadge tone="blue" shape="tag">{tpl.tipo}</StatusBadge>
-                <span className="font-mono tabular-nums text-[11px] text-slate-500">
+                <span className="font-mono tabular-nums text-[11px] text-slate-600">
                   {tpl.movementsJson.length} partidas
                   {sumCargo > 0 ? ` · ${formatCurrency(sumCargo)}` : ''}
                   {sumCargoPct > 0 ? ` · ${sumCargoPct}%` : ''}

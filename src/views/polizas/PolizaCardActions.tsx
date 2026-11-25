@@ -69,7 +69,7 @@ export function PolizaCardActions({
           onClick={() => onPrintPoliza(pol)}
           title="Imprimir / Exportar póliza en PDF formal"
           aria-label={`Imprimir PDF de póliza ${pol.tipo} #${pol.folio}`}
-          leftIcon={<Printer className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />}
+          leftIcon={<Printer className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
           className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0"
         >
           <span className="hidden sm:inline">PDF</span>
@@ -86,7 +86,7 @@ export function PolizaCardActions({
           copiedPolizaId === pol.id ? (
             <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
           ) : (
-            <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+            <Copy className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
           )
         }
         className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0"
@@ -206,7 +206,7 @@ export function PolizaCardActions({
               : 'Eliminar póliza'
           }
           ariaLabel={`Eliminar póliza ${pol.tipo} #${pol.folio}`}
-          className="text-slate-500 hover:text-red-700 hover:bg-red-50"
+          className="text-slate-600 hover:text-red-700 hover:bg-red-50"
           icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
         />
       )}

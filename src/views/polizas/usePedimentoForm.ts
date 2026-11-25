@@ -88,16 +88,6 @@ export function usePedimentoForm({
     setCuentaBancoId(defaultBancoAcc?.id || '');
   }, [isOpen, currentYear, currentPeriod, defaultIvaAcc?.id, defaultGastoAcc?.id, defaultBancoAcc?.id]);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (isOpen) {
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [isOpen]);
-
   const valorAduana = parseNonNegNumber(valorAduanaRaw);
   const dta = parseNonNegNumber(dtaRaw);
   const prv = parseNonNegNumber(prvRaw);
