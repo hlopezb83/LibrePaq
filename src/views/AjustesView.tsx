@@ -4,12 +4,11 @@ import {
   HardDrive,
   KeyRound,
   Keyboard,
-  Loader2,
   ShieldCheck,
   Sliders,
   Users
 } from 'lucide-react';
-import { Button, EmptyState, PageHeader, StatusBadge, TabBar, type TabBarItem } from '../components/ui';
+import { Button, EmptyState, LoadingState, PageHeader, StatusBadge, TabBar, type TabBarItem } from '../components/ui';
 import { AjustesDirectorioTab } from './ajustes/AjustesDirectorioTab';
 import { AjustesEmpresaTab } from './ajustes/AjustesEmpresaTab';
 import { AjustesEfirmaTab } from './ajustes/AjustesEfirmaTab';
@@ -75,10 +74,7 @@ export function AjustesView() {
         aria-labelledby={`ajustes-tab-${activeTab}`}
       >
         {needsActiveCompany && companiesLoading && (
-          <div role="status" aria-live="polite" aria-busy="true" className="bg-white rounded-2xl border border-slate-300/90 p-10 text-center text-xs text-slate-600 shadow-2xs space-y-2">
-            <Loader2 className="w-5 h-5 animate-spin text-blue-600 mx-auto" aria-hidden="true" />
-            <p>Cargando información de la empresa seleccionada...</p>
-          </div>
+          <LoadingState title="Cargando información de la empresa seleccionada..." />
         )}
 
         {needsActiveCompany && !companiesLoading && !activeCompany && (

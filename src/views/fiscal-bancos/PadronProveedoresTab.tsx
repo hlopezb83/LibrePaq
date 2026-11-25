@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AlertCircle, RefreshCw, ShieldAlert, Users } from 'lucide-react';
-import { Button, ClearFiltersButton, EmptyState, SearchInput, SectionCard } from '../../components/ui';
+import { Button, ClearFiltersButton, EmptyState, LoadingState, SearchInput, SectionCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { checkRfcsAgainstCloud69B } from '../../lib/supabase/supabase-cxc-sat';
 import { isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
@@ -230,10 +230,7 @@ export function PadronProveedoresTab({
             />
           </div>
         ) : loadingTp ? (
-          <div role="status" aria-live="polite" aria-busy="true" className="p-8 text-center text-xs text-slate-600">
-            <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
-            Cargando padrón fiscal de terceros...
-          </div>
+          <LoadingState title="Cargando padrón fiscal de terceros..." />
         ) : (
           <PadronProveedoresTable
             thirdParties={filteredThirdParties}

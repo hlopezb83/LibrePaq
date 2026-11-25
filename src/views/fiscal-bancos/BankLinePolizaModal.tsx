@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
-import { AlertBanner, Button, Checkbox, FormField, ModalShell, Select } from '../../components/ui';
+import { Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -45,9 +45,7 @@ export function BankLinePolizaModal({
   };
 
   useEffect(() => {
-    const dialog = dialogRef.current;
     if (!line) {
-      if (dialog?.open) dialog.close();
       setIsDirty(false);
       setConfirmDiscard(false);
       return;
@@ -62,7 +60,6 @@ export function BankLinePolizaModal({
     setMultiRows([{ id: 'bcl_init', accountCode: defaultCode, side: withdrawal ? 'CARGO' : 'ABONO', amount: lineAmt, concepto: line.descripcion || '' }]);
     setIsDirty(false);
     setConfirmDiscard(false);
-    if (dialog && !dialog.open) dialog.showModal();
   }, [line?.id]);
 
   const handleSafeClose = useCallback(() => {
@@ -73,7 +70,6 @@ export function BankLinePolizaModal({
     }
     setConfirmDiscard(false);
     setIsDirty(false);
-    dialogRef.current?.close();
     onClose();
   }, [isSubmitting, isDirty, confirmDiscard, onClose]);
 
@@ -306,19 +302,15 @@ export function BankLinePolizaModal({
           )}
 
           {confirmDiscard && (
-            <AlertBanner
+            <InlineConfirm
               tone="warning"
-              action={
-                <div className="flex items-center gap-1.5">
-                  <Button size="sm" variant="secondary" onClick={() => setConfirmDiscard(false)}>Seguir editando</Button>
-                  <Button size="sm" variant="danger" onClick={() => { setConfirmDiscard(false); setIsDirty(false); dialogRef.current?.close(); onClose(); }}>
-                    Descartar
-                  </Button>
-                </div>
-              }
-            >
-              ¿Descartar cambios en la selección de contracuenta?
-            </AlertBanner>
+              message="¿Descartar cambios en la selección de contracuenta?"
+              cancelLabel="Seguir editando"
+              confirmLabel="Descartar"
+              onCancel={() => setConfirmDiscard(false)}
+              onConfirm={() => { setConfirmDiscard(false); setIsDirty(false); onClose(); }}
+              className="w-full justify-between"
+            />
           )}
         </form>
       )}

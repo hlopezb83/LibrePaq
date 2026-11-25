@@ -86,11 +86,12 @@ export function PadronProveedoresForm({
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3">
-        <div className="lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-            <label htmlFor="tp-rfc" className="block text-xs font-semibold text-slate-700">
-              RFC Proveedor / Cliente <span className="text-red-700">*</span>
-            </label>
+        <FormField
+          label="RFC Proveedor / Cliente"
+          htmlFor="tp-rfc"
+          required
+          className="lg:col-span-2"
+          labelExtra={
             <div className="flex flex-wrap items-center gap-1.5">
               {tpTipoTercero === '05' && tpRfc !== 'XEXX010101000' && (
                 <button
@@ -126,7 +127,8 @@ export function PadronProveedoresForm({
                 </div>
               )}
             </div>
-          </div>
+          }
+        >
           <Input
             id="tp-rfc"
             size="sm"
@@ -140,7 +142,7 @@ export function PadronProveedoresForm({
             placeholder="TLE180920K71"
             className="font-mono uppercase"
           />
-        </div>
+        </FormField>
 
         <FormField label="Razón Social" htmlFor="tp-nombre" required className="lg:col-span-2">
           <Input

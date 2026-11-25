@@ -184,7 +184,7 @@ export function BankStatementTable({
                       )}
                     </td>
                     <td
-                      className="py-2.5 px-4 text-right w-[210px] whitespace-nowrap"
+                      className={`py-2.5 px-4 text-right w-[210px] ${confirmDeleteId === line.id || confirmUnmatchId === line.id ? 'whitespace-normal' : 'whitespace-nowrap'}`}
                       onClick={(e) => e.stopPropagation()}
                     >
                       {!line.matchedMovementId ? (

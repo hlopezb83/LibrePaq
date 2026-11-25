@@ -54,17 +54,12 @@ export function ActivosFijosBajaModal({
   const effectiveCustomInpc = customInpcEntriesProp ?? fetchedCustomInpc;
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!asset) {
-      if (dialog?.open) dialog.close();
-      return;
-    }
+    if (!asset) return;
     setFechaBaja(defaultDate);
     setPrecioVenta('0');
     setIvaRatePct(16);
     setGeneratePoliza(true);
     setCuentaCobroCode(cobroAccounts[0]?.code ?? '102-01-001');
-    if (dialog && !dialog.open) dialog.showModal();
   }, [asset?.id, defaultDate]);
 
   if (!asset) return null;

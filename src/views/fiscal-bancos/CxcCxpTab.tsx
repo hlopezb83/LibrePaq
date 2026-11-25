@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, Download, FileCheck2, FileSpreadsheet, Printer, RefreshCw, Users } from 'lucide-react';
-import { Button, ClearFiltersButton, EmptyState, SearchInput, SectionCard } from '../../components/ui';
+import { Button, ClearFiltersButton, EmptyState, LoadingState, SearchInput, SectionCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
@@ -153,10 +153,7 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
 
   if (isLoading || !data) {
     return (
-      <div role="status" aria-live="polite" aria-busy="true" className="p-10 bg-white rounded-2xl border border-slate-300 text-center text-xs text-slate-600">
-        <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-blue-600" aria-hidden="true" />
-        Calculando antigüedad de saldos CxC / CxP y complementos Pago 2.0...
-      </div>
+      <LoadingState title="Calculando antigüedad de saldos CxC / CxP y complementos Pago 2.0..." />
     );
   }
 

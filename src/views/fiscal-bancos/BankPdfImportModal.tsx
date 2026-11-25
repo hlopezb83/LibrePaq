@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, FileText, Loader2, Sparkles, Trash2, UploadCloud } from 'lucide-react';
-import { AlertBanner, Button, IconButton, Input, ModalShell, StatusBadge, TableShell } from '../../components/ui';
+import { AlertBanner, Button, IconButton, InlineConfirm, Input, ModalShell, StatusBadge, TableShell } from '../../components/ui';
 import { bankN1Client } from '../../lib/bank-n1-client';
 import { formatCurrency } from '../../lib/formatters';
 import { bufferToBase64 } from '../../shared/gemini-csf-extractor';
@@ -8,6 +8,8 @@ import type { ExtractedBankPdfMovement } from '../../shared/types/bank-n1.types'
 
 interface BankPdfImportModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
+  isOpen: boolean;
+  onClose: () => void;
   companyId: string;
   accountId: string;
   isPeriodLocked: boolean;
@@ -36,7 +38,7 @@ function getRowWarning(row: EditableBankPdfRow) {
 }
 
 export function BankPdfImportModal({
-  dialogRef, companyId, accountId, isPeriodLocked, isReadOnlyClient = false, onImported, onFeedback
+  dialogRef, isOpen, onClose, companyId, accountId, isPeriodLocked, isReadOnlyClient = false, onImported, onFeedback
 }: BankPdfImportModalProps) {
   const isLocked = isPeriodLocked || isReadOnlyClient;
   const [rows, setRows] = useState<EditableBankPdfRow[]>([]);
@@ -51,15 +53,19 @@ export function BankPdfImportModal({
   activeKeyRef.current = activeKey;
   const fallbackCounterRef = useRef(0);
 
-  const resetAndClose = useCallback(() => {
+  const resetState = useCallback(() => {
     setRows([]);
     setMeta(null);
     setExtractError(null);
     setIsExtracting(false);
     setIsImporting(false);
     setConfirmDiscard(false);
-    if (dialogRef.current?.open) dialogRef.current.close();
-  }, [dialogRef]);
+  }, []);
+
+  const resetAndClose = useCallback(() => {
+    resetState();
+    onClose();
+  }, [resetState, onClose]);
 
   const handleSafeClose = useCallback(() => {
     if (isImporting) return;
@@ -70,7 +76,7 @@ export function BankPdfImportModal({
     resetAndClose();
   }, [isImporting, rows.length, confirmDiscard, resetAndClose]);
 
-  useEffect(() => { resetAndClose(); }, [companyId, accountId, resetAndClose]);
+  useEffect(() => { resetState(); }, [companyId, accountId, resetState]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -146,7 +152,7 @@ export function BankPdfImportModal({
   return (
     <ModalShell
       dialogRef={dialogRef}
-      isOpen={true}
+      isOpen={isOpen}
       onClose={handleSafeClose}
       deferClose={true}
       busy={isImporting}
@@ -231,7 +237,8 @@ export function BankPdfImportModal({
           <TableShell
             caption="Movimientos extraídos del estado de cuenta bancario PDF"
             stickyHeader
-            className="max-h-[340px] overflow-y-auto border border-slate-200 rounded-xl scrollable-panel"
+            maxHeightClassName="max-h-[340px]"
+            className="border border-slate-200 rounded-xl scrollable-panel"
             tableClassName="text-xs"
           >
             <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600 z-10">
@@ -289,21 +296,15 @@ export function BankPdfImportModal({
       )}
 
       {confirmDiscard && (
-        <AlertBanner
+        <InlineConfirm
           tone="warning"
-          action={
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="secondary" onClick={() => setConfirmDiscard(false)}>
-                Seguir revisando
-              </Button>
-              <Button size="sm" variant="danger" onClick={resetAndClose}>
-                Descartar y cerrar
-              </Button>
-            </div>
-          }
-        >
-          Tienes {rows.length} movimientos extraídos sin importar. ¿Descartarlos y cerrar?
-        </AlertBanner>
+          message={`Tienes ${rows.length} movimientos extraídos sin importar. ¿Descartarlos y cerrar?`}
+          cancelLabel="Seguir revisando"
+          confirmLabel="Descartar y cerrar"
+          onCancel={() => setConfirmDiscard(false)}
+          onConfirm={resetAndClose}
+          className="w-full justify-between"
+        />
       )}
     </ModalShell>
   );

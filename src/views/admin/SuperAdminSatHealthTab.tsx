@@ -1,5 +1,5 @@
 import { Activity, AlertTriangle, CheckCircle2, Clock, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
-import { Button, EmptyState, KpiCard, SectionCard, StatusBadge, type KpiTone } from '../../components/ui';
+import { Button, EmptyState, KpiCard, LoadingState, SectionCard, StatusBadge, type KpiTone } from '../../components/ui';
 import type { AdminPlatformAlert, AdminSatHealthResponse, PlatformAlertStatus } from '../../shared/admin-types';
 import { AdminErrorBanner } from './AdminErrorBanner';
 import { AdminSatFielTable } from './AdminSatFielTable';
@@ -112,7 +112,7 @@ export function SuperAdminSatHealthTab({
         )}
 
         {isLoading && !satHealth && (
-          <p role="status" className="text-xs text-slate-600">Analizando solicitudes SAT y certificados e.firma...</p>
+          <LoadingState title="Analizando solicitudes SAT y certificados e.firma..." />
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">

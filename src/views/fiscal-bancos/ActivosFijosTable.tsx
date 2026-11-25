@@ -114,7 +114,7 @@ export function ActivosFijosTable({
                   </div>
                 )}
               </td>
-              <td className="py-2 px-2.5 text-right whitespace-nowrap">
+              <td className={`py-2 px-2.5 text-right ${confirmDeleteId === asset.id ? 'whitespace-normal' : 'whitespace-nowrap'}`}>
                 {confirmDeleteId === asset.id ? (
                   <InlineConfirm
                     ariaLabel={`Confirmar eliminación de ${asset.codigo}`}

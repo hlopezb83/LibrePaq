@@ -75,7 +75,7 @@ export function AjustesDirectorioTab({
               <h2 className="text-base sm:text-lg font-bold text-slate-900">
                 Directorio de Empresas Registradas (Multi-RFC)
               </h2>
-              <StatusBadge tone="blue" shape="tag" className="px-2.5 py-0.5 rounded-full text-xs">
+              <StatusBadge tone="blue" shape="pill" className="px-2.5 py-0.5 text-xs">
                 {companies.length} {companies.length === 1 ? 'empresa' : 'empresas'}
               </StatusBadge>
             </div>

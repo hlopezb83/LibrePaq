@@ -215,7 +215,7 @@ export function AjustesEfirmaTab({
                     accept=".cer"
                     disabled={isReadOnly}
                     onChange={(e) => setCerFile(e.target.files?.[0] || null)}
-                    className="sr-only"
+                    className="visually-hidden"
                   />
                   <FileCode2 className={`w-5 h-5 ${cerFile ? 'text-emerald-600' : 'text-slate-600'}`} aria-hidden="true" />
                   <span className="text-xs font-bold truncate max-w-full">
@@ -242,7 +242,7 @@ export function AjustesEfirmaTab({
                     accept=".key"
                     disabled={isReadOnly}
                     onChange={(e) => setKeyFile(e.target.files?.[0] || null)}
-                    className="sr-only"
+                    className="visually-hidden"
                   />
                   <KeyRound className={`w-5 h-5 ${keyFile || fielStatus?.hasCredentials ? 'text-emerald-600' : 'text-slate-600'}`} aria-hidden="true" />
                   <span className="text-xs font-bold truncate max-w-full">
@@ -259,28 +259,29 @@ export function AjustesEfirmaTab({
               </div>
 
               <FormField htmlFor="efirma-fiel-pass" label="Contraseña de la Clave Privada" required className="sm:col-span-2">
-                <div className="relative">
-                  <Input
-                    id="efirma-fiel-pass"
-                    name="fielPassword"
-                    type={showFielPass ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    disabled={isReadOnly}
-                    value={fielPass}
-                    onChange={(e) => setFielPass(e.target.value)}
-                    placeholder="Ingresa la contraseña de tu e.firma"
-                    className="pr-20 font-mono"
-                  />
-                  <button
-                    type="button"
-                    aria-pressed={showFielPass}
-                    aria-label={showFielPass ? 'Ocultar contraseña de clave privada' : 'Mostrar contraseña de clave privada'}
-                    onClick={() => setShowFielPass(!showFielPass)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded text-[11px] text-slate-600 hover:text-slate-900 font-semibold cursor-pointer"
-                  >
-                    {showFielPass ? 'Ocultar' : 'Mostrar'}
-                  </button>
-                </div>
+                <Input
+                  id="efirma-fiel-pass"
+                  name="fielPassword"
+                  type={showFielPass ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  disabled={isReadOnly}
+                  value={fielPass}
+                  onChange={(e) => setFielPass(e.target.value)}
+                  placeholder="Ingresa la contraseña de tu e.firma"
+                  className="pr-20 font-mono"
+                  rightAddonInteractive
+                  rightAddon={
+                    <button
+                      type="button"
+                      aria-pressed={showFielPass}
+                      aria-label={showFielPass ? 'Ocultar contraseña de clave privada' : 'Mostrar contraseña de clave privada'}
+                      onClick={() => setShowFielPass(!showFielPass)}
+                      className="px-2 py-1 rounded text-[11px] text-slate-600 hover:text-slate-900 font-semibold cursor-pointer"
+                    >
+                      {showFielPass ? 'Ocultar' : 'Mostrar'}
+                    </button>
+                  }
+                />
               </FormField>
             </div>
 

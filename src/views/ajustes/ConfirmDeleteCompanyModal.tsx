@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { AlertBanner, Button, FormField, Input, ModalShell } from '../../components/ui';
 import type { Company } from '../../shared/types';
 
@@ -21,13 +21,6 @@ export function ConfirmDeleteCompanyModal({
 
   useEffect(() => {
     setRfcInput('');
-    const dlg = dialogRef.current;
-    if (!dlg) return;
-    if (targetCompany && !dlg.open) {
-      dlg.showModal();
-    } else if (!targetCompany && dlg.open) {
-      dlg.close();
-    }
   }, [targetCompany]);
 
   const expectedRfc = targetCompany?.rfc.trim().toUpperCase() ?? '';
@@ -67,7 +60,6 @@ export function ConfirmDeleteCompanyModal({
             disabled={!isRfcMatch || isDeleting}
             loading={isDeleting}
             title={!isRfcMatch ? `Escribe ${expectedRfc} para habilitar la baja definitiva` : undefined}
-            leftIcon={isDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : undefined}
           >
             {isDeleting ? 'Eliminando...' : 'Sí, eliminar permanentemente'}
           </Button>

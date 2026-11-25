@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Gauge } from 'lucide-react';
-import { AlertBanner, Button, ModalShell } from '../../components/ui';
+import { InlineConfirm, ModalShell } from '../../components/ui';
 import { SuperAdminQuotaCard } from './SuperAdminQuotaCard';
 
 export interface AdminUserQuotaTarget {
@@ -46,14 +46,7 @@ export function AdminUserQuotaModal({ target, canEdit = true, onClose }: AdminUs
   };
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (target) {
-      setShowDiscardConfirm(false);
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
+    if (target) setShowDiscardConfirm(false);
   }, [target]);
 
   return (
@@ -80,22 +73,15 @@ export function AdminUserQuotaModal({ target, canEdit = true, onClose }: AdminUs
       bodyClassName="space-y-3"
     >
       {showDiscardConfirm && isDirty && (
-        <AlertBanner
+        <InlineConfirm
           tone="warning"
-          title="Cambios sin guardar"
-          action={
-            <div className="flex items-center gap-2">
-              <Button variant="secondary" size="sm" onClick={() => setShowDiscardConfirm(false)}>
-                Seguir editando
-              </Button>
-              <Button variant="danger" size="sm" onClick={confirmDiscardAndClose}>
-                Descartar y cerrar
-              </Button>
-            </div>
-          }
-        >
-          Tienes cambios sin guardar en la cuota. ¿Deseas descartarlos?
-        </AlertBanner>
+          message="Tienes cambios sin guardar en la cuota. ¿Deseas descartarlos?"
+          cancelLabel="Seguir editando"
+          confirmLabel="Descartar y cerrar"
+          onCancel={() => setShowDiscardConfirm(false)}
+          onConfirm={confirmDiscardAndClose}
+          className="w-full justify-between"
+        />
       )}
 
       {target && (

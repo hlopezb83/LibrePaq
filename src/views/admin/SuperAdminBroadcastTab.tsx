@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Megaphone, Send } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input, SectionCard, SegmentedControl, Textarea } from '../../components/ui';
+import { Megaphone, Send } from 'lucide-react';
+import { AlertBanner, Button, FormField, InlineConfirm, Input, LoadingState, SectionCard, SegmentedControl, Textarea } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import { useToast } from '../../context/ToastContext';
 import { AdminActiveBroadcastCard, BROADCAST_ALERT_TONES, type BroadcastType } from './AdminActiveBroadcastCard';
@@ -138,7 +138,7 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
       )}
 
       {isLoading && !currentBroadcast && (
-        <p role="status" className="text-xs text-slate-600 py-2">Consultando comunicado activo en la plataforma...</p>
+        <LoadingState title="Consultando comunicado activo en la plataforma..." />
       )}
 
       {currentBroadcast?.active && (
@@ -268,29 +268,16 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
           )}
 
           {pendingPayload && (
-            <AlertBanner
+            <InlineConfirm
               tone="warning"
-              icon={<AlertTriangle className="w-4 h-4" aria-hidden="true" />}
-              title="¿Publicar este comunicado global para todos los usuarios activos?"
-              action={
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button variant="secondary" size="sm" autoFocus disabled={publishMutation.isPending} onClick={cancelPending}>
-                    Cancelar
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabled={publishMutation.isPending}
-                    loading={publishMutation.isPending}
-                    onClick={() => publishMutation.mutate(pendingPayload)}
-                  >
-                    {publishMutation.isPending ? 'Publicando...' : 'Confirmar y Publicar'}
-                  </Button>
-                </div>
-              }
-            >
-              El cintillo aparecerá de inmediato en la parte superior de todas las sesiones del despacho.
-            </AlertBanner>
+              message="¿Publicar este comunicado global para todos los usuarios activos? El cintillo aparecerá de inmediato en todas las sesiones del despacho."
+              cancelLabel="Cancelar"
+              confirmLabel={publishMutation.isPending ? 'Publicando...' : 'Confirmar y Publicar'}
+              busy={publishMutation.isPending}
+              onCancel={cancelPending}
+              onConfirm={() => publishMutation.mutate(pendingPayload)}
+              className="w-full justify-between"
+            />
           )}
 
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">

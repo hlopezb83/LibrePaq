@@ -17,6 +17,7 @@ import { AdminTableEmptyState } from './AdminTableEmptyState';
 import { formatAdminDate } from './adminFormatters';
 import { exportCompaniesCsv } from './adminCsvExport';
 import { enrichAndSortCompanies, type CompanySort } from './adminCompaniesHelpers';
+import { AdminCompaniesMobileList } from './AdminCompaniesMobileList';
 
 interface SuperAdminCompaniesTabProps {
   companies: AdminCompanySummary[];
@@ -92,7 +93,7 @@ export function SuperAdminCompaniesTab({
   const renderSortIcon = (ariaState: 'ascending' | 'descending' | 'none') => {
     if (ariaState === 'ascending') return <ArrowUp className="w-3 h-3 text-blue-600 shrink-0" aria-hidden="true" />;
     if (ariaState === 'descending') return <ArrowDown className="w-3 h-3 text-blue-600 shrink-0" aria-hidden="true" />;
-    return <ArrowUpDown className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />;
+    return <ArrowUpDown className="w-3 h-3 text-slate-600 shrink-0" aria-hidden="true" />;
   };
 
   return (
@@ -158,11 +159,21 @@ export function SuperAdminCompaniesTab({
         </div>
       )}
 
+      <AdminCompaniesMobileList
+        companies={sortedCompanies}
+        isLoading={isLoading}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={() => onQueryChange({ ...query, page: 1, search: '', ownerType: 'ALL', fielFilter: 'ALL' })}
+        copiedRfc={copiedRfc}
+        onCopyRfc={(rfc, id) => void copyRfc(rfc, id)}
+        onOpenDrawer={openDrawer}
+      />
+
       <TableShell
         caption="Directorio global paginado de empresas fiscales"
         stickyHeader
         tableClassName="border-separate border-spacing-0"
-        className="@container max-w-full max-h-[68vh]"
+        className="hidden md:block @container max-w-full max-h-[68vh]"
       >
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
             <tr>
