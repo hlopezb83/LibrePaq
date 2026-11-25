@@ -8,6 +8,7 @@ import {
   resolveFiscalAccount,
   type AutoPolizaMovementDraft
 } from './auto-poliza.engine';
+import { roundArt20Cff } from './sat-dyp-formatter';
 
 export interface Iva118SubaccountSlot {
   account: Account;
@@ -282,6 +283,48 @@ export function appendIvaNoAcreditableMovements(
       concepto: 'IVA no acreditable por prorrateo Art. 5 LIVA (Gasto deducible Art. 28 LISR)',
       cargo: fromCents(noAcredTransferred),
       abono: 0
+    });
+  }
+}
+
+export function pushRoundedIvaPayable(
+  movements: AutoPolizaMovementDraft[],
+  accounts: readonly Account[],
+  accIvaPorPagar: Account,
+  rawCents: number,
+  applyArt20: boolean,
+  referencia: string,
+  concepto: string
+): void {
+  if (rawCents <= 0) return;
+  const payableCents = applyArt20 ? roundArt20Cff(rawCents, { isCents: true }) * 100 : rawCents;
+  const roundingDiff = payableCents - rawCents;
+  assertAccountingInvariant(
+    Math.abs(roundingDiff) <= 50,
+    'ART20_ROUNDING_EXCEEDED',
+    'Ajuste por redondeo Art. 20 CFF fuera de rango ±$0.50.'
+  );
+  if (payableCents > 0) {
+    movements.push({
+      accountId: accIvaPorPagar.id,
+      accountCode: accIvaPorPagar.code,
+      accountName: accIvaPorPagar.name,
+      referencia,
+      concepto,
+      cargo: 0,
+      abono: fromCents(payableCents)
+    });
+  }
+  if (roundingDiff !== 0) {
+    const accRound = resolveFiscalAccount(accounts, 'GASTO_NO_DEDUCIBLE');
+    movements.push({
+      accountId: accRound.id,
+      accountCode: accRound.code,
+      accountName: accRound.name,
+      referencia,
+      concepto: 'Ajuste por redondeo fiscal Art. 20 CFF (IVA)',
+      cargo: roundingDiff > 0 ? fromCents(roundingDiff) : 0,
+      abono: roundingDiff < 0 ? fromCents(Math.abs(roundingDiff)) : 0
     });
   }
 }

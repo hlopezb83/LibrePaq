@@ -14,7 +14,6 @@ import { computeCashBasisFiscalSummary } from './cash-basis-fiscal.engine';
 import { computeFiscalWorkpaper } from './fiscal.engine';
 import {
   computeFixedAssetsCashBasisDeductionCents,
-  extractContaminated113PeriodCents,
   hasUnpaidPpdInvoicesByDirection,
   isImss216Account,
   isIvaRetentionAccount,
@@ -24,6 +23,10 @@ import {
   resolve216SatGroupCode,
   resolveOpenUsdPpdCfdis
 } from './fiscal-trial-balance.helper';
+import {
+  computeNet216AccountCents,
+  extract113PeriodDeductionsCents
+} from './fiscal-trial-balance-retentions.helper';
 import { fromCents, sumCents, toCents } from './invariants-and-math';
 
 /**
@@ -172,11 +175,12 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
   const has113Activity =
     accIsrFavor !== undefined &&
     (accIsrFavor.finalBalance > 0 || accIsrFavor.periodCharges > 0 || accIsrFavor.periodCredits > 0);
-  const contaminated113PeriodCents = extractContaminated113PeriodCents(accIsrFavor, periodPolizas);
-  const tbIsrMes = Math.max(0, fromCents(toCents(accIsrFavor?.periodCharges ?? 0) - contaminated113PeriodCents));
+  const deductions113PeriodCents = extract113PeriodDeductionsCents(accIsrFavor, periodPolizas);
+  const tbIsrMes = Math.max(0, fromCents(toCents(accIsrFavor?.periodCharges ?? 0) - deductions113PeriodCents));
+  const hasInit113 = (accIsrFavor?.initialBalance ?? 0) > 0;
   const tbIsrYtd =
     ytdIsrRetenidoCharges !== undefined
-      ? Math.max(ytdIsrRetenidoCharges, tbIsrMes, accIsrFavor?.finalBalance ?? 0)
+      ? Math.max(ytdIsrRetenidoCharges, tbIsrMes, hasInit113 ? (accIsrFavor?.finalBalance ?? 0) : 0)
       : Math.max(tbIsrMes, accIsrFavor?.finalBalance ?? 0);
   const cfdiIsrFavorAcum =
     cashResult.cashBasisSummary.isrRetenidoFavorAcumulado ?? cashResult.isrRetenidoFavorAcumulado ?? 0;
@@ -225,8 +229,7 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
         : tbIvaFavor
     : tbIvaFavor;
 
-  const net216Cents = (a: AccountWithBalance) =>
-    Math.max(0, toCents(a.periodCredits) - toCents(a.periodCharges));
+  const net216Cents = (a: AccountWithBalance) => computeNet216AccountCents(a, periodPolizas);
   const tbIsrPorPagar = fromCents(
     accRetIsrList.reduce((sum, a) => sum + net216Cents(a), 0)
   );
@@ -258,25 +261,23 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
         amount: fromCents(net)
       };
     });
-  if (retencionesDesglose.length === 0) {
-    if (isrRetenidoPorPagar > 0) {
-      retencionesDesglose.push({
-        code: '216-01-001',
-        satGroupCode: '216.04',
-        name: 'ISR Retenido por Pagar (CFDIs)',
-        tipo: 'ISR',
-        amount: isrRetenidoPorPagar
-      });
-    }
-    if (ivaRetenidoPorPagar > 0) {
-      retencionesDesglose.push({
-        code: '216-01-002',
-        satGroupCode: '216.10',
-        name: 'IVA Retenido por Pagar (CFDIs)',
-        tipo: 'IVA',
-        amount: ivaRetenidoPorPagar
-      });
-    }
+  if (!retencionesDesglose.some((r) => r.tipo === 'ISR') && isrRetenidoPorPagar > 0) {
+    retencionesDesglose.push({
+      code: '216-01-001',
+      satGroupCode: '216.04',
+      name: 'ISR Retenido por Pagar (CFDIs)',
+      tipo: 'ISR',
+      amount: isrRetenidoPorPagar
+    });
+  }
+  if (!retencionesDesglose.some((r) => r.tipo === 'IVA') && ivaRetenidoPorPagar > 0) {
+    retencionesDesglose.push({
+      code: '216-01-002',
+      satGroupCode: '216.10',
+      name: 'IVA Retenido por Pagar (CFDIs)',
+      tipo: 'IVA',
+      amount: ivaRetenidoPorPagar
+    });
   }
 
   const includeNonCfdiPayrollAndDep = useCashFlow && !esResicoPf;
@@ -302,7 +303,7 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
       if (faDep.hasEligibleAssets) {
         extraDedPeriodoCents += faDep.depPeriodCents;
         extraDedAcumCents += faDep.depAcumCents;
-      } else {
+      } else if (!fixedAssets || fixedAssets.length === 0) {
         const accDep = trialBalance.find((a) => a.isAffectable && a.code === '601-01-006');
         if (accDep) {
           extraDedPeriodoCents += Math.max(0, toCents(accDep.periodCharges - accDep.periodCredits));

@@ -9,21 +9,28 @@ import {
   resolveAnnualInpcPair
 } from '../../shared/engine/annual-tax.engine';
 import type { JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
+import { computeNet113RetainedIsrCents } from '../../shared/engine/fiscal-trial-balance-retentions.helper';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type {
   AnnualTaxInputs,
   AnnualTaxSummaryResponse,
   SaveAnnualTaxInputsPayload
 } from '../../shared/types/annual-tax.types';
-import type { FixedAssetCategory, FixedAssetRecord } from '../../shared/types/fiscal.types';
+import type { CustomInpcEntry, FixedAssetCategory, FixedAssetRecord } from '../../shared/types/fiscal.types';
 import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
 import { mapSupabaseCfdi } from './supabase-cfdi-mappers';
 import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
-import { fetchAllRows } from './supabase-pagination';
+import { chunkArray, fetchAllRows } from './supabase-pagination';
 import { supabaseAccountingRules } from './supabase-accounting-rules';
+import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
 
-function mapSnapshot(row: Record<string, unknown> | null, companyId: string, ejercicio: number): AnnualTaxInputs {
-  const defaults = resolveAnnualInpcPair(ejercicio);
+function mapSnapshot(
+  row: Record<string, unknown> | null,
+  companyId: string,
+  ejercicio: number,
+  customInpcEntries?: ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>
+): AnnualTaxInputs {
+  const defaults = resolveAnnualInpcPair(ejercicio, undefined, undefined, customInpcEntries);
   if (!row) {
     return {
       companyId,
@@ -99,7 +106,7 @@ function mapFiscalLoss(row: Record<string, unknown>): FiscalLossCarryforward {
 }
 
 const CFDI_ANNUAL_PROJECTION =
-  'id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, poliza_id, tax_breakdown, related_docs';
+  'id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs';
 
 export const supabaseAnnualTax = {
   async listFiscalLosses(companyId: string): Promise<FiscalLossCarryforward[]> {
@@ -164,13 +171,13 @@ export const supabaseAnnualTax = {
     const company = mapSupabaseCompany(cRow as Record<string, unknown>);
     const targetYear = ejercicio && ejercicio > 2000 ? ejercicio : company.currentYear;
 
-    const [rawAccounts, movs, nextJanMovs, snapRes, taxRes, rawAssets, rawCfdis, rules, lossCarryforwards] = await Promise.all([
+    const [rawAccounts, movs, nextJanMovs, snapRes, taxRes, rawAssets, rawCfdis, rules, lossCarryforwards, thirdParties, customInpcRes] = await Promise.all([
       fetchAllRows(async (from, to) =>
         sb.from('accounts').select('*').eq('company_id', company.id).order('code', { ascending: true }).order('id', { ascending: true }).range(from, to)
       ),
       fetchAllRows(async (from, to) =>
         sb.from('poliza_movements')
-          .select('account_id, cargo, abono, polizas!inner(company_id, ejercicio, periodo, origin)')
+          .select('poliza_id, account_id, cargo, abono, referencia, concepto, polizas!inner(company_id, ejercicio, periodo, origin)')
           .eq('polizas.company_id', company.id)
           .lte('polizas.ejercicio', targetYear)
           .order('id', { ascending: true })
@@ -178,7 +185,7 @@ export const supabaseAnnualTax = {
       ),
       fetchAllRows(async (from, to) =>
         sb.from('poliza_movements')
-          .select('account_id, cargo, abono, polizas!inner(company_id, ejercicio, periodo, origin)')
+          .select('poliza_id, account_id, cargo, abono, referencia, concepto, polizas!inner(company_id, ejercicio, periodo, origin)')
           .eq('polizas.company_id', company.id)
           .eq('polizas.ejercicio', targetYear + 1)
           .eq('polizas.periodo', 1)
@@ -194,20 +201,50 @@ export const supabaseAnnualTax = {
         sb.from('cfdi_documents').select(CFDI_ANNUAL_PROJECTION).eq('company_id', company.id).order('fecha', { ascending: false }).order('id', { ascending: true }).range(from, to)
       ),
       supabaseAccountingRules.listAccountingRules(company.id),
-      this.listFiscalLosses(company.id)
+      this.listFiscalLosses(company.id),
+      supabaseFiscalAndAssets.getThirdParties(company.id),
+      sb.from('custom_inpc_entries').select('year, month, inpc_value').eq('company_id', company.id)
     ]);
 
+    const rawCfdiRows = rawCfdis as unknown as Array<Record<string, unknown>>;
+    const nominaIds = rawCfdiRows
+      .filter((r) => r.tipo_comprobante === 'N' && !r.xml_raw && r.id)
+      .map((r) => String(r.id));
+    if (nominaIds.length > 0) {
+      const xmlById = new Map<string, string>();
+      for (const idChunk of chunkArray(nominaIds, 100)) {
+        const { data: xmlRows } = await sb.from('cfdi_documents').select('id, xml_raw').in('id', idChunk);
+        for (const xr of (xmlRows || []) as Array<{ id: string; xml_raw?: string | null }>) {
+          if (xr.xml_raw) xmlById.set(String(xr.id), xr.xml_raw);
+        }
+      }
+      for (const r of rawCfdiRows) {
+        const hydratedXml = xmlById.get(String(r.id));
+        if (hydratedXml) r.xml_raw = hydratedXml;
+      }
+    }
+
+    const customInpcEntries: Array<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>> = (
+      (customInpcRes.error ? [] : customInpcRes.data) ?? []
+    ).map((r: Record<string, unknown>) => ({
+      year: Number(r.year),
+      month: Number(r.month),
+      inpcValue: Number(r.inpc_value)
+    }));
+
     const accounts = rawAccounts.map((r) => mapSupabaseAccount(r as Record<string, unknown>));
-    const joinedMovs = [...movs, ...nextJanMovs] as unknown as JoinedPolizaMovementInput[];
+    const joinedMovs = [...movs, ...nextJanMovs] as unknown as Array<
+      JoinedPolizaMovementInput & { poliza_id?: string | null; referencia?: string | null; concepto?: string | null }
+    >;
     const { trialBalance, monthlyBalancesByPeriod } = buildAnnualMonthlyBalancesFromMovements(
       accounts,
       joinedMovs,
       targetYear
     );
-    const cfdis = rawCfdis.map((r) => mapSupabaseCfdi(r as Record<string, unknown>));
+    const cfdis = rawCfdiRows.map((r) => mapSupabaseCfdi(r));
     const assets = rawAssets.map((a) => mapAsset(a as Record<string, unknown>));
-    const fixedAssetsFiscalDeduction = computeAnnualFixedAssetFiscalDeduction(assets, targetYear);
-    const inputs = mapSnapshot((snapRes.data as Record<string, unknown> | null) ?? null, company.id, targetYear);
+    const fixedAssetsFiscalDeduction = computeAnnualFixedAssetFiscalDeduction(assets, targetYear, customInpcEntries);
+    const inputs = mapSnapshot((snapRes.data as Record<string, unknown> | null) ?? null, company.id, targetYear, customInpcEntries);
     const taxRows = (taxRes.data ?? []) as Array<Record<string, unknown>>;
     const taxRow = taxRows[0] ?? null;
     const paymentsProvisioned = computeAnnualProvisionalPayments({
@@ -222,16 +259,16 @@ export const supabaseAnnualTax = {
     const isrFavorIds = new Set(
       accounts.filter((a) => a.code === '113-02-001' || a.satGroupCode === '113.02').map((a) => a.id)
     );
-    let ytdIsrRetCents = 0;
-    for (const row of joinedMovs) {
-      if (!isrFavorIds.has(row.account_id)) continue;
+    const year113Movs = joinedMovs.filter((row) => {
+      if (!isrFavorIds.has(row.account_id)) return false;
       const p = Array.isArray(row.polizas) ? row.polizas[0] : row.polizas;
-      if (!p || p.ejercicio !== targetYear || p.periodo < 1 || p.periodo > 12) continue;
-      ytdIsrRetCents += Math.max(0, toCents(row.cargo));
-    }
+      return Boolean(p && p.ejercicio === targetYear && p.periodo >= 1 && p.periodo <= 12);
+    });
+    const ytdIsrRetCents = computeNet113RetainedIsrCents(year113Movs);
     const isrFavorAcc = trialBalance.find((a) => a.code === '113-02-001' || a.satGroupCode === '113.02');
+    const init113Cents = Math.max(0, toCents(isrFavorAcc?.initialBalance ?? 0));
     const isrRetenidoAcreditable = fromCents(
-      Math.max(ytdIsrRetCents, Math.max(0, toCents(isrFavorAcc?.finalBalance ?? 0)))
+      Math.max(ytdIsrRetCents, init113Cents > 0 ? Math.max(0, toCents(isrFavorAcc?.finalBalance ?? 0)) : 0)
     );
 
     return computeAnnualTaxSummary({
@@ -246,7 +283,9 @@ export const supabaseAnnualTax = {
       isrRetenidoAcreditable,
       inputs,
       cfdis,
-      rules
+      rules,
+      thirdParties,
+      customInpcEntries
     });
   },
 

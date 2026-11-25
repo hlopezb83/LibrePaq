@@ -1,5 +1,5 @@
 import React, { useState, useSyncExternalStore } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import type { ToastContextType } from '../../context/ToastContext';
 
@@ -90,6 +90,7 @@ export function useAjustesFiscalParams(
   canEditFiscalConfig: boolean,
   toast: ToastContextType
 ) {
+  const queryClient = useQueryClient();
   const { data: fiscalWp, isLoading: isLoadingFiscalWp, refetch: refetchFiscalWp } = useQuery({
     queryKey: ['fiscal-workpaper', activeCompanyId, currentYear, currentPeriod],
     queryFn: () =>
@@ -176,7 +177,9 @@ export function useAjustesFiscalParams(
     },
     onSuccess: () => {
       toast.success('Parámetros fiscales Día 17 actualizados');
-      refetchFiscalWp();
+      void queryClient.invalidateQueries({ queryKey: ['fiscal-workpaper', activeCompanyId, currentYear] });
+      void queryClient.invalidateQueries({ queryKey: ['annual-tax', activeCompanyId, currentYear] });
+      void refetchFiscalWp();
     },
     onError: (err: Error) => {
       toast.error(`Error al guardar parámetros fiscales: ${err.message}`);

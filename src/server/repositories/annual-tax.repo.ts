@@ -6,7 +6,9 @@ import {
   computeAnnualProvisionalPayments
 } from '../../shared/engine/annual-tax-balances.helper';
 import { computeAnnualTaxSummary, resolveAnnualInpcPair } from '../../shared/engine/annual-tax.engine';
+import { computeNet113RetainedIsrCents } from '../../shared/engine/fiscal-trial-balance-retentions.helper';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
+import type { CustomInpcEntry } from '../../shared/types';
 import type { AnnualTaxInputs, AnnualTaxSummaryResponse } from '../../shared/types/annual-tax.types';
 import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
 import { getAccounts } from './accounts.repo';
@@ -14,7 +16,9 @@ import { listAccountingRulesRepo } from './accounting-rules.repo';
 import { getCfdiDocuments } from './cfdi.repo';
 import { getCompanyById } from './companies.repo';
 import { getTaxParameters } from './fiscal.repo';
+import { listCustomInpcEntriesSqlite } from './fixed-assets.repo';
 import { assertPeriodOpen } from './period-locks.repo';
+import { getThirdPartiesByCompany } from './third-parties.repo';
 
 interface AnnualSnapshotDbRow {
   id: string; company_id: string; ejercicio: number;
@@ -121,11 +125,15 @@ export function listFiscalLossesRepo(companyId: string, userId?: string | null):
 export function upsertFiscalLossRepo(
   companyId: string,
   payload: Omit<FiscalLossCarryforward, 'id' | 'companyId' | 'updatedAt'> & { id?: string },
-  userId?: string | null
+  userId?: string | null,
+  ejercicio?: number
 ): FiscalLossCarryforward[] {
   ensureAnnualAndInventoryTables(db);
   const company = getCompanyById(companyId, userId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
+  const targetYear = ejercicio && ejercicio >= 2000 ? Math.round(ejercicio) : company.currentYear;
+  assertPeriodOpen(company.id, targetYear, 12);
+  assertPeriodOpen(company.id, targetYear, 13);
   const lossYear = Math.round(Number(payload.lossYear));
   assertAccountingInvariant(Number.isFinite(lossYear) && lossYear >= 1990 && lossYear <= 2100, 'INVALID_LOSS_YEAR', 'Año de origen de pérdida inválido.');
   const orig = fromCents(Math.max(0, toCents(payload.originalAmount)));
@@ -157,21 +165,33 @@ export function upsertFiscalLossRepo(
   return listFiscalLossesRepo(companyId, userId);
 }
 
-export function deleteFiscalLossRepo(companyId: string, lossId: string, userId?: string | null): FiscalLossCarryforward[] {
+export function deleteFiscalLossRepo(
+  companyId: string,
+  lossId: string,
+  userId?: string | null,
+  ejercicio?: number
+): FiscalLossCarryforward[] {
   ensureAnnualAndInventoryTables(db);
   const company = getCompanyById(companyId, userId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
+  const targetYear = ejercicio && ejercicio >= 2000 ? Math.round(ejercicio) : company.currentYear;
+  assertPeriodOpen(company.id, targetYear, 12);
+  assertPeriodOpen(company.id, targetYear, 13);
   db.prepare('DELETE FROM fiscal_loss_carryforwards WHERE company_id = ? AND id = ?').run(companyId, lossId);
   return listFiscalLossesRepo(companyId, userId);
 }
 
-export function getAnnualTaxInputsRepo(companyId: string, ejercicio: number): AnnualTaxInputs {
+export function getAnnualTaxInputsRepo(
+  companyId: string,
+  ejercicio: number,
+  customInpcEntries?: ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>
+): AnnualTaxInputs {
   ensureAnnualAndInventoryTables(db);
   const row = db
     .query('SELECT * FROM annual_tax_snapshots WHERE company_id = ? AND ejercicio = ?')
     .get(companyId, ejercicio) as AnnualSnapshotDbRow | null;
   if (row) return mapSnapshotRow(row);
-  const defaults = resolveAnnualInpcPair(ejercicio);
+  const defaults = resolveAnnualInpcPair(ejercicio, undefined, undefined, customInpcEntries);
   return {
     companyId, ejercicio, inpcCierreAnterior: defaults.inpcCierreAnterior, inpcCierreActual: defaults.inpcCierreActual,
     cucaInicial: 0, aportacionesCapital: 0, reduccionesCapital: 0,
@@ -244,24 +264,28 @@ export function getAnnualTaxSummaryRepo(
   const accounts = getAccounts(company.id);
   const rawMovs = db
     .query(`
-      SELECT m.account_id, m.cargo, m.abono, p.company_id, p.ejercicio, p.periodo, p.origin
+      SELECT m.poliza_id, m.account_id, m.cargo, m.abono, m.referencia, m.concepto, p.company_id, p.ejercicio, p.periodo, p.origin
       FROM poliza_movements m
       INNER JOIN polizas p ON m.poliza_id = p.id
       WHERE p.company_id = ? AND (p.ejercicio <= ? OR (p.ejercicio = ? AND p.periodo = 1))
     `)
     .all(company.id, targetYear, targetYear + 1) as Array<{
-      account_id: string; cargo: number; abono: number;
+      poliza_id: string; account_id: string; cargo: number; abono: number;
+      referencia?: string | null; concepto?: string | null;
       company_id: string; ejercicio: number; periodo: number; origin?: string | null;
     }>;
 
   const joinedMovs = rawMovs.map((r) => ({
+    poliza_id: r.poliza_id,
     account_id: r.account_id, cargo: r.cargo, abono: r.abono,
+    referencia: r.referencia ?? null, concepto: r.concepto ?? null,
     polizas: { company_id: r.company_id, ejercicio: r.ejercicio, periodo: r.periodo, origin: r.origin ?? null }
   }));
 
   const { trialBalance, monthlyBalancesByPeriod } = buildAnnualMonthlyBalancesFromMovements(accounts, joinedMovs, targetYear);
   const assets = (db.query('SELECT * FROM fixed_assets WHERE company_id = ?').all(company.id) as FixedAssetDbRow[]).map(mapFixedAssetRow);
-  const fixedAssetsFiscalDeduction = computeAnnualFixedAssetFiscalDeduction(assets, targetYear);
+  const customInpcEntries = listCustomInpcEntriesSqlite(company.id);
+  const fixedAssetsFiscalDeduction = computeAnnualFixedAssetFiscalDeduction(assets, targetYear, customInpcEntries);
   const taxRows = db
     .query('SELECT periodo, pagos_provisionales_anteriores, perdidas_fiscales_pendientes FROM tax_parameters WHERE company_id = ? AND ejercicio = ? ORDER BY periodo DESC')
     .all(company.id, targetYear) as Array<{ periodo: number; pagos_provisionales_anteriores: number; perdidas_fiscales_pendientes: number }>;
@@ -270,25 +294,27 @@ export function getAnnualTaxSummaryRepo(
     accounts, movs: joinedMovs, ejercicio: targetYear,
     taxParameterRows: taxRows.map((r) => ({ periodo: Number(r.periodo ?? 0), pagosProvisionalesAnteriores: Number(r.pagos_provisionales_anteriores ?? 0) }))
   });
-  const inputs = getAnnualTaxInputsRepo(company.id, targetYear);
+  const inputs = getAnnualTaxInputsRepo(company.id, targetYear, customInpcEntries);
   const cfdis = getCfdiDocuments(company.id);
   const rules = listAccountingRulesRepo(company.id);
+  const thirdParties = getThirdPartiesByCompany(company.id);
   const lossCarryforwards = listFiscalLossesRepo(company.id, userId);
 
   const isrFavorIds = new Set(accounts.filter((a) => a.code === '113-02-001' || a.satGroupCode === '113.02').map((a) => a.id));
-  let ytdIsrRetCents = 0;
-  for (const row of joinedMovs) {
-    if (!isrFavorIds.has(row.account_id)) continue;
-    if (row.polizas.ejercicio !== targetYear || row.polizas.periodo < 1 || row.polizas.periodo > 12) continue;
-    ytdIsrRetCents += Math.max(0, toCents(row.cargo));
-  }
+  const year113Movs = joinedMovs.filter(
+    (row) => isrFavorIds.has(row.account_id) && row.polizas.ejercicio === targetYear && row.polizas.periodo >= 1 && row.polizas.periodo <= 12
+  );
+  const ytdIsrRetCents = computeNet113RetainedIsrCents(year113Movs);
   const isrFavorAcc = trialBalance.find((a) => a.code === '113-02-001' || a.satGroupCode === '113.02');
-  const isrRetenidoAcreditable = fromCents(Math.max(ytdIsrRetCents, Math.max(0, toCents(isrFavorAcc?.finalBalance ?? 0))));
+  const init113Cents = Math.max(0, toCents(isrFavorAcc?.initialBalance ?? 0));
+  const isrRetenidoAcreditable = fromCents(
+    Math.max(ytdIsrRetCents, init113Cents > 0 ? Math.max(0, toCents(isrFavorAcc?.finalBalance ?? 0)) : 0)
+  );
 
   return computeAnnualTaxSummary({
     company, ejercicio: targetYear, trialBalance, monthlyBalancesByPeriod,
     fixedAssetsFiscalDeduction, paymentsProvisioned,
     perdidasFiscalesPendientes: taxRows[0]?.perdidas_fiscales_pendientes ?? taxParams.perdidasFiscalesPendientes,
-    lossCarryforwards, isrRetenidoAcreditable, inputs, cfdis, rules
+    lossCarryforwards, isrRetenidoAcreditable, inputs, cfdis, rules, thirdParties, customInpcEntries
   });
 }

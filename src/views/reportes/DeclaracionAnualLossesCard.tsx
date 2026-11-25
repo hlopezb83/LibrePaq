@@ -3,20 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
 import { Button, Input, StatusBadge } from '../../components/ui';
+import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
-import { getAuthHeaders, handleResponse } from '../../lib/api/api-helpers';
+import { annualTaxClient } from '../../lib/annual-tax-client';
 import { formatCurrency } from '../../lib/formatters';
-import { isSupabaseConfigured } from '../../lib/supabase';
-import { supabaseAnnualTax } from '../../lib/supabase/supabase-annual-tax';
 import { sanitizeSpreadsheetText } from '../../shared/date-utils';
 import { computeArt57LossCarryforwards } from '../../shared/engine/annual-tax-balances.helper';
 import type { AnnualTaxRegimeType, AnnualTaxSummaryResponse } from '../../shared/types/annual-tax.types';
 import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
-
-const useCloudLosses = () =>
-  typeof window !== 'undefined' &&
-  isSupabaseConfigured &&
-  (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'));
 
 const sCell = (val: string, bold = false) => ({
   type: String as typeof String,
@@ -123,8 +117,14 @@ export function DeclaracionAnualLossesCard({
   companyId,
   ejercicio,
   tipoRegimenAnual,
-  isReadOnly = false
+  isReadOnly: isReadOnlyProp = false
 }: DeclaracionAnualLossesCardProps) {
+  const { isReadOnlySupportMode, isReadOnlyClient, effectiveCompanyRole } = useCompany();
+  const isReadOnly =
+    Boolean(isReadOnlyProp) ||
+    isReadOnlySupportMode ||
+    isReadOnlyClient ||
+    effectiveCompanyRole === 'AUXILIAR';
   const toast = useToast();
   const queryClient = useQueryClient();
   const [lossYear, setLossYear] = useState(String(ejercicio - 1));
@@ -134,36 +134,27 @@ export function DeclaracionAnualLossesCard({
 
   const { data: losses = [] } = useQuery<FiscalLossCarryforward[]>({
     queryKey: ['annual-tax-losses', companyId],
-    queryFn: async () => {
-      if (useCloudLosses()) return supabaseAnnualTax.listFiscalLosses(companyId);
-      const res = await fetch(`/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses`, {
-        headers: getAuthHeaders()
-      });
-      return handleResponse<FiscalLossCarryforward[]>(res);
-    },
+    queryFn: () => annualTaxClient.listFiscalLosses(companyId),
     enabled: Boolean(companyId) && tipoRegimenAnual !== 'PF_RESICO'
   });
 
   const saveMutation = useMutation({
     mutationFn: async () => {
+      if (isReadOnly) {
+        throw new Error('Modo solo lectura: no es posible modificar pérdidas fiscales.');
+      }
       const yr = Math.round(Number(lossYear));
       const orig = Number(originalAmount) || 0;
       const rem = remainingAmount.trim() ? Number(remainingAmount) : orig;
-      const payload = {
+      return annualTaxClient.upsertFiscalLoss(companyId, {
         lossYear: yr,
         originalAmount: orig,
         appliedAmount: Math.max(0, orig - rem),
         remainingAmount: rem,
         inpcFirstUpdateMonth: 7,
-        notes: notes.trim()
-      };
-      if (useCloudLosses()) return supabaseAnnualTax.upsertFiscalLoss(companyId, payload);
-      const res = await fetch(`/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify(payload)
+        notes: notes.trim(),
+        ejercicio
       });
-      return handleResponse<FiscalLossCarryforward[]>(res);
     },
     onSuccess: (next) => {
       queryClient.setQueryData(['annual-tax-losses', companyId], next);
@@ -180,17 +171,18 @@ export function DeclaracionAnualLossesCard({
 
   const deleteMutation = useMutation({
     mutationFn: async (lossId: string) => {
-      if (useCloudLosses()) return supabaseAnnualTax.deleteFiscalLoss(companyId, lossId);
-      const res = await fetch(`/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses/${encodeURIComponent(lossId)}`, {
-        method: 'DELETE',
-        headers: getAuthHeaders()
-      });
-      return handleResponse<FiscalLossCarryforward[]>(res);
+      if (isReadOnly) {
+        throw new Error('Modo solo lectura: no es posible eliminar pérdidas fiscales.');
+      }
+      return annualTaxClient.deleteFiscalLoss(companyId, lossId, ejercicio);
     },
     onSuccess: (next) => {
       queryClient.setQueryData(['annual-tax-losses', companyId], next);
       void queryClient.invalidateQueries({ queryKey: ['annual-tax', companyId, ejercicio] });
       toast.success('Pérdida fiscal eliminada');
+    },
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : 'Error al eliminar pérdida fiscal');
     }
   });
 

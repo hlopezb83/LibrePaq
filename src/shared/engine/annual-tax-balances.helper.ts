@@ -1,12 +1,10 @@
-import type { Account, AccountWithBalance } from '../types/core.types';
-import type { FixedAssetRecord as FaRecord } from '../types/fiscal.types';
+import type { Account, AccountWithBalance, CustomInpcEntry } from '../types';
 import type { FiscalLossCarryforward } from '../types/ronda11.types';
-import { parseCalendarDate } from '../date-utils';
 import { getInpcMedioPeriodo, getOfficialInpc } from '../sat-inpc-catalog';
 import { resolveFiscalAccount } from './auto-poliza.engine';
+import { computeAnnualFixedAssetFiscalDeduction } from './annual-tax-assets.helper';
 import { isResultOfExerciseAccount } from './financial-reports-helpers';
 import { rollUpTrialBalanceAccounts, type JoinedPolizaMovementInput } from './financial-reports.engine';
-import { computeFixedAssetWithDepreciation } from './fixed-assets.engine';
 import { fromCents, toCents } from './invariants-and-math';
 import type { AnnualTaxMonthlyBalance } from './annual-tax.engine';
 import {
@@ -18,6 +16,7 @@ import {
 } from './annual-tax-inflation.helper';
 
 export {
+  computeAnnualFixedAssetFiscalDeduction,
   computeAnnualInflation,
   pickEvalAccounts,
   resolveAnnualInpcPair,
@@ -25,13 +24,19 @@ export {
   truncate4
 };
 
+export type AnnualJoinedPolizaMovementInput = JoinedPolizaMovementInput & {
+  poliza_id?: string | null;
+  referencia?: string | null;
+  concepto?: string | null;
+};
+
 /**
- * Construye los 12 cortes mensuales acumulados (periodos 1..12) y la balanza anual
- * incluyendo ajustes de Periodo 13 (excluyendo `CIERRE_ANUAL`).
+ * Construye los 12 cortes mensuales acumulados (periodos 1..12, excluyendo P13 para Ajuste Anual por Inflación)
+ * y la balanza anual final incluyendo ajustes válidos de Periodo 13 (excluyendo `CIERRE_ANUAL` y cierres manuales).
  */
 export function buildAnnualMonthlyBalancesFromMovements(
   accounts: readonly Account[],
-  movs: readonly JoinedPolizaMovementInput[],
+  movs: readonly AnnualJoinedPolizaMovementInput[],
   ejercicio: number
 ): { trialBalance: AccountWithBalance[]; monthlyBalancesByPeriod: AnnualTaxMonthlyBalance[] } {
   const isBsMap = new Map(
@@ -39,6 +44,15 @@ export function buildAnnualMonthlyBalancesFromMovements(
   );
   const resultAccIds = new Set(
     accounts.filter((a) => isResultOfExerciseAccount(a)).map((a) => a.id)
+  );
+  const isPnlMap = new Map(
+    accounts.map((a) => [
+      a.id,
+      a.type === 'INGRESOS' ||
+        a.type === 'COSTOS' ||
+        a.type === 'GASTOS' ||
+        /^[45678]/.test(a.code || '')
+    ])
   );
 
   const openingCharges = new Map<string, number>();
@@ -54,8 +68,16 @@ export function buildAnnualMonthlyBalancesFromMovements(
     yearMonthCredits.set(m, new Map<string, number>());
   }
 
-  const p13UnoriginedRows: Array<{ account_id: string; cargoCents: number; abonoCents: number }> = [];
-  let p13UnoriginedHitsResultAcc = false;
+  const p13Groups = new Map<
+    string,
+    {
+      origin: string;
+      hasPolizaId: boolean;
+      hitsResultAcc: boolean;
+      hitsPnlAcc: boolean;
+      rows: Array<{ account_id: string; cargoCents: number; abonoCents: number }>;
+    }
+  >();
 
   for (const row of movs) {
     const p = Array.isArray(row.polizas) ? row.polizas[0] : row.polizas;
@@ -79,24 +101,27 @@ export function buildAnnualMonthlyBalancesFromMovements(
     } else if (p.ejercicio === ejercicio && p.periodo === 13) {
       const origin = String(p.origin ?? '').trim();
       if (origin === 'CIERRE_ANUAL') continue;
-      if (origin) {
-        const chgMap = yearMonthCharges.get(12)!;
-        const credMap = yearMonthCredits.get(12)!;
-        chgMap.set(row.account_id, (chgMap.get(row.account_id) || 0) + cargoCents);
-        credMap.set(row.account_id, (credMap.get(row.account_id) || 0) + abonoCents);
-      } else {
-        if (resultAccIds.has(row.account_id)) p13UnoriginedHitsResultAcc = true;
-        p13UnoriginedRows.push({ account_id: row.account_id, cargoCents, abonoCents });
+      const polizaId = row.poliza_id ? String(row.poliza_id).trim() : '';
+      const groupKey = polizaId || (origin ? `__origin_${origin}__` : '__unorigined__');
+      let group = p13Groups.get(groupKey);
+      if (!group) {
+        group = { origin, hasPolizaId: Boolean(polizaId), hitsResultAcc: false, hitsPnlAcc: false, rows: [] };
+        p13Groups.set(groupKey, group);
       }
+      if (resultAccIds.has(row.account_id)) group.hitsResultAcc = true;
+      if (isPnlMap.get(row.account_id)) group.hitsPnlAcc = true;
+      group.rows.push({ account_id: row.account_id, cargoCents, abonoCents });
     }
   }
 
-  if (!p13UnoriginedHitsResultAcc && p13UnoriginedRows.length > 0) {
-    const chgMap = yearMonthCharges.get(12)!;
-    const credMap = yearMonthCredits.get(12)!;
-    for (const r of p13UnoriginedRows) {
-      chgMap.set(r.account_id, (chgMap.get(r.account_id) || 0) + r.cargoCents);
-      credMap.set(r.account_id, (credMap.get(r.account_id) || 0) + r.abonoCents);
+  const p13Charges = new Map<string, number>();
+  const p13Credits = new Map<string, number>();
+  for (const group of p13Groups.values()) {
+    const isManualClosing = group.hitsResultAcc && (group.hitsPnlAcc || (!group.origin && !group.hasPolizaId));
+    if (isManualClosing) continue;
+    for (const r of group.rows) {
+      p13Charges.set(r.account_id, (p13Charges.get(r.account_id) || 0) + r.cargoCents);
+      p13Credits.set(r.account_id, (p13Credits.get(r.account_id) || 0) + r.abonoCents);
     }
   }
 
@@ -134,85 +159,18 @@ export function buildAnnualMonthlyBalancesFromMovements(
     }
   }
 
-  const trialBalance = monthlyBalancesByPeriod[11]?.accounts ?? [];
+  const trialBalance =
+    p13Charges.size > 0 || p13Credits.size > 0
+      ? rollUpTrialBalanceAccounts(
+          accounts,
+          runningPriorCharges,
+          runningPriorCredits,
+          p13Charges,
+          p13Credits,
+          { zeroResultInitialBalances: hasPriorYearMovements }
+        )
+      : (monthlyBalancesByPeriod[11]?.accounts ?? []);
   return { trialBalance: [...trialBalance], monthlyBalancesByPeriod };
-}
-
-/**
- * Suma la deducción fiscal anual actualizada de inversiones (Art. 31 LISR) de los 12 meses,
- * conservando meses completos usados antes de `BAJA` y activos `TOTALMENTE_DEPRECIADO` concluidos en `ejercicio`.
- */
-export function computeAnnualFixedAssetFiscalDeduction(
-  assets: readonly FaRecord[],
-  ejercicio: number
-): number {
-  let totalCents = 0;
-  for (const asset of assets) {
-    const acq = parseCalendarDate(asset.fechaAdquisicion || `${ejercicio}-01-01`, ejercicio, 1);
-    if (acq.year > ejercicio) continue;
-
-    if (asset.estatus === 'BAJA') {
-      if (!asset.fechaBaja) continue;
-      const baja = parseCalendarDate(asset.fechaBaja, ejercicio, 1);
-      if (baja.year < ejercicio) continue;
-      const lastUsedMonth = baja.year > ejercicio ? 12 : baja.month - 1;
-      if (lastUsedMonth <= 0) continue;
-      const monthsBeforeYear = asset.fechaAdquisicion
-        ? Math.max(0, (ejercicio - acq.year) * 12 - acq.month)
-        : Math.max(0, Math.floor(asset.mesesDepreciadosPrevios));
-      let extraMonths = 0;
-      for (let m = 1; m <= lastUsedMonth; m += 1) {
-        const calc = computeFixedAssetWithDepreciation(
-          { ...asset, estatus: 'ACTIVO', mesesDepreciadosPrevios: monthsBeforeYear + extraMonths },
-          { ejercicio, periodo: m }
-        );
-        const fiscalCents = toCents(calc.depreciacionMensualFiscalActualizada);
-        if (fiscalCents > 0) {
-          totalCents += fiscalCents;
-          extraMonths += 1;
-        }
-      }
-      continue;
-    }
-
-    if (asset.estatus === 'TOTALMENTE_DEPRECIADO') {
-      const totalLifeMonths = asset.tasaAnualPct > 0 ? Math.ceil((100 / asset.tasaAnualPct) * 12) : 0;
-      const depTotalMonths = Math.min(
-        totalLifeMonths,
-        Math.max(0, Math.floor(asset.mesesDepreciadosPrevios || totalLifeMonths))
-      );
-      const monthsBeforeYear =
-        acq.year < ejercicio ? (ejercicio - acq.year) * 12 + (1 - acq.month) : 0;
-      const monthsInYear = Math.max(0, Math.min(12, depTotalMonths - monthsBeforeYear));
-      const startMonth = acq.year === ejercicio ? acq.month : 1;
-      for (let i = 0; i < monthsInYear; i += 1) {
-        const period = Math.min(12, startMonth + i);
-        const calc = computeFixedAssetWithDepreciation(
-          { ...asset, estatus: 'ACTIVO', mesesDepreciadosPrevios: monthsBeforeYear + i },
-          { ejercicio, periodo: period }
-        );
-        totalCents += toCents(calc.depreciacionMensualFiscalActualizada);
-      }
-      continue;
-    }
-
-    const monthsBeforeYear = asset.fechaAdquisicion
-      ? Math.max(0, (ejercicio - acq.year) * 12 - acq.month)
-      : Math.max(0, Math.floor(asset.mesesDepreciadosPrevios));
-    let extraMonths = 0;
-    for (let m = 1; m <= 12; m += 1) {
-      const calc = computeFixedAssetWithDepreciation(
-        { ...asset, mesesDepreciadosPrevios: monthsBeforeYear + extraMonths },
-        { ejercicio, periodo: m }
-      );
-      const fiscalCents = toCents(calc.depreciacionMensualFiscalActualizada);
-      if (fiscalCents > 0) {
-        totalCents += fiscalCents;
-        extraMonths += 1;
-      }
-    }
-  }
-  return fromCents(totalCents);
 }
 
 /**
@@ -221,13 +179,14 @@ export function computeAnnualFixedAssetFiscalDeduction(
 export function computeArt57LossCarryforwards(
   losses: readonly FiscalLossCarryforward[],
   ejercicio: number,
-  utilidadFiscalCents: number
+  utilidadFiscalCents: number,
+  customInpcEntries?: ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>
 ): {
   pendientesNominalCents: number;
   actualizadasCents: number;
   aplicadasCents: number;
 } {
-  const inpcJunActual = getInpcMedioPeriodo(ejercicio, 6);
+  const inpcJunActual = getInpcMedioPeriodo(ejercicio, 6, customInpcEntries);
   const eligible = [...losses]
     .filter((l) => l.lossYear < ejercicio && ejercicio - l.lossYear <= 10 && l.remainingAmount > 0)
     .sort((a, b) => a.lossYear - b.lossYear);
@@ -240,14 +199,21 @@ export function computeArt57LossCarryforwards(
   for (const loss of eligible) {
     const remCents = Math.max(0, toCents(loss.remainingAmount));
     let factor = 1;
-    if (loss.inpcLastApplied && loss.inpcLastApplied > 0 && inpcJunActual >= loss.inpcLastApplied) {
-      factor = Math.max(1, truncate4(inpcJunActual / loss.inpcLastApplied));
+    if (loss.inpcLastApplied && loss.inpcLastApplied > 0) {
+      factor =
+        inpcJunActual >= loss.inpcLastApplied
+          ? Math.max(1, truncate4(inpcJunActual / loss.inpcLastApplied))
+          : 1;
     } else {
       const firstMonth = loss.inpcFirstUpdateMonth && loss.inpcFirstUpdateMonth >= 1 && loss.inpcFirstUpdateMonth <= 12
         ? loss.inpcFirstUpdateMonth
         : 7;
-      const inpcFirst = getOfficialInpc(loss.lossYear, firstMonth) ?? getInpcMedioPeriodo(loss.lossYear, firstMonth);
-      const inpcDicLoss = getOfficialInpc(loss.lossYear, 12) ?? getInpcMedioPeriodo(loss.lossYear, 12);
+      const inpcFirst =
+        getOfficialInpc(loss.lossYear, firstMonth, customInpcEntries) ??
+        getInpcMedioPeriodo(loss.lossYear, firstMonth, customInpcEntries);
+      const inpcDicLoss =
+        getOfficialInpc(loss.lossYear, 12, customInpcEntries) ??
+        getInpcMedioPeriodo(loss.lossYear, 12, customInpcEntries);
       const f1 = inpcFirst > 0 && inpcDicLoss >= inpcFirst ? Math.max(1, truncate4(inpcDicLoss / inpcFirst)) : 1;
       const f2 = inpcDicLoss > 0 && inpcJunActual >= inpcDicLoss ? Math.max(1, truncate4(inpcJunActual / inpcDicLoss)) : 1;
       factor = Math.max(1, truncate4(f1 * f2));

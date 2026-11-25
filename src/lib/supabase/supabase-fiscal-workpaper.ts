@@ -6,7 +6,14 @@ import {
   fromCents,
   toCents
 } from '../../shared/accounting-engine';
-import { advanceCarryforwardTaxParameters } from '../../shared/engine/fiscal.engine';
+import {
+  buildPersistableTaxParams,
+  resolveDynamicTaxParametersAsync
+} from '../../shared/engine/fiscal-params-carryforward.helper';
+import {
+  computeNet113RetainedIsrCents,
+  type Isr113MovementLike
+} from '../../shared/engine/fiscal-trial-balance-retentions.helper';
 import { getDefaultDateForPeriod } from '../formatters';
 import type {
   FiscalWorkpaperResponse,
@@ -50,10 +57,10 @@ async function fetchYtd113IsrCharges(
     .filter((a) => a.isAffectable && (a.code === '113-02-001' || a.satGroupCode === '113.02'))
     .map((a) => a.id);
   if (!supabase || isrFavorIds.length === 0) return 0;
-  const ytdMovs = await fetchAllRows<{ cargo?: number; concepto?: string }>(async (from, to) =>
+  const ytdMovs = await fetchAllRows<Isr113MovementLike>(async (from, to) =>
     getRequiredSupabase()
       .from('poliza_movements')
-      .select('cargo, concepto, polizas!inner(company_id, ejercicio, periodo)')
+      .select('cargo, abono, referencia, concepto, polizas!inner(company_id, ejercicio, periodo)')
       .in('account_id', isrFavorIds)
       .eq('polizas.company_id', companyId)
       .eq('polizas.ejercicio', ejercicio)
@@ -62,65 +69,53 @@ async function fetchYtd113IsrCharges(
       .order('id', { ascending: true })
       .range(from, to)
   );
-  const ytdCents = ytdMovs.reduce((sum, r) => {
-    const concept = (r.concepto ?? '').toLowerCase();
-    if (concept.includes('subsidio al empleo') || concept.includes('impuesto local')) return sum;
-    return sum + Math.max(0, toCents(Number(r.cargo ?? 0)));
-  }, 0);
-  return fromCents(ytdCents);
+  return fromCents(computeNet113RetainedIsrCents(ytdMovs));
 }
 
-export const supabaseFiscalWorkpaper = {
-  async getTaxParameters(
-    companyId: string,
-    ejercicio: number,
-    periodo = 0
-  ): Promise<TaxParametersRecord> {
-    const empty = mapSupabaseTaxParamRow(companyId, ejercicio, periodo, null);
-    if (!supabase) return empty;
+async function resolveSupabaseTaxParams(
+  companyId: string,
+  ejercicio: number,
+  periodo: number,
+  byPeriod: ReadonlyMap<number, TaxParametersRecord>
+): Promise<TaxParametersRecord> {
+  const fallback0 = byPeriod.get(0) ?? mapSupabaseTaxParamRow(companyId, ejercicio, 0, null);
+  if (periodo <= 1) {
+    return resolveDynamicTaxParametersAsync({
+      periodo,
+      byPeriod,
+      fallback0,
+      hasActivity: false,
+      computeMonthWp: () => Promise.reject(new Error('unused'))
+    });
+  }
+  const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo - 1));
+  const companies = await supabaseCompaniesAndAccounts.getCompanies();
+  const company = companies.find((c) => c.id === companyId);
+  if (!company) return resolveDynamicTaxParametersAsync({ periodo, byPeriod, fallback0, hasActivity: false, computeMonthWp: () => Promise.reject(new Error('unused')) });
 
-    const { data: rows } = await supabase
-      .from('tax_parameters')
-      .select('*')
-      .eq('company_id', companyId)
-      .eq('ejercicio', ejercicio)
-      .lte('periodo', Math.max(0, periodo))
-      .order('periodo', { ascending: true });
+  const [cfdis, rules, thirdParties, fixedAssetsRes] = await Promise.all([
+    supabaseCfdi.getCfdis(company.id),
+    supabaseAccountingRules.listAccountingRules(company.id),
+    supabaseFiscalAndAssets.getThirdParties(company.id),
+    supabaseFiscalAndAssets.getFixedAssets(company.id, ejercicio, cutoff)
+  ]);
 
-    const byPeriod = new Map<number, TaxParametersRecord>();
-    for (const r of rows ?? []) {
-      const p = Number((r as { periodo?: number }).periodo ?? 0);
-      byPeriod.set(p, mapSupabaseTaxParamRow(companyId, ejercicio, p, r as Record<string, unknown>));
-    }
-    if (periodo <= 0 || byPeriod.has(periodo)) return byPeriod.get(periodo) ?? empty;
-    const fallback0 = byPeriod.get(0) ?? mapSupabaseTaxParamRow(companyId, ejercicio, 0, null);
-    if (periodo === 1) return { ...fallback0, periodo: 1 };
-
-    const priorSaved = Array.from(byPeriod.keys()).filter((p) => p > 0 && p < periodo);
-    const startPeriod = priorSaved.length > 0 ? Math.max(...priorSaved) : 1;
-    let carried: TaxParametersRecord = { ...(byPeriod.get(startPeriod) ?? fallback0), periodo: startPeriod };
-    const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo - 1));
-    const companies = await supabaseCompaniesAndAccounts.getCompanies();
-    const company = companies.find((c) => c.id === companyId);
-    if (!company) return { ...carried, periodo };
-
-    const [cfdis, rules, thirdParties, fixedAssetsRes] = await Promise.all([
-      supabaseCfdi.getCfdis(company.id),
-      supabaseAccountingRules.listAccountingRules(company.id),
-      supabaseFiscalAndAssets.getThirdParties(company.id),
-      supabaseFiscalAndAssets.getFixedAssets(company.id, ejercicio, cutoff)
-    ]);
-    for (let m = startPeriod; m <= cutoff; m += 1) {
+  return resolveDynamicTaxParametersAsync({
+    periodo,
+    byPeriod,
+    fallback0,
+    hasActivity: true,
+    computeMonthWp: async (m, monthParams) => {
       const [tb, pols] = await Promise.all([
         supabaseCompaniesAndAccounts.getAccounts(company.id, ejercicio, m),
         supabasePolizas.getPolizas(company.id, ejercicio, m)
       ]);
       const ytd = await fetchYtd113IsrCharges(company.id, ejercicio, m, tb);
-      const wpM = computeFiscalWorkpaperFromTrialBalance({
+      return computeFiscalWorkpaperFromTrialBalance({
         company,
         ejercicio,
         periodo: m,
-        parameters: carried,
+        parameters: monthParams,
         trialBalance: tb,
         cfdis,
         rules,
@@ -129,9 +124,36 @@ export const supabaseFiscalWorkpaper = {
         ytdIsrRetenidoCharges: ytd,
         periodPolizas: pols
       });
-      carried = advanceCarryforwardTaxParameters(carried, wpM, m + 1);
     }
-    return { ...carried, periodo };
+  });
+}
+
+async function loadSupabaseTaxParamMap(companyId: string, ejercicio: number, periodo: number): Promise<Map<number, TaxParametersRecord>> {
+  const byPeriod = new Map<number, TaxParametersRecord>();
+  if (!supabase) return byPeriod;
+  const { data: rows } = await supabase
+    .from('tax_parameters')
+    .select('*')
+    .eq('company_id', companyId)
+    .eq('ejercicio', ejercicio)
+    .lte('periodo', Math.max(0, periodo))
+    .order('periodo', { ascending: true });
+  for (const r of rows ?? []) {
+    const p = Number((r as { periodo?: number }).periodo ?? 0);
+    byPeriod.set(p, mapSupabaseTaxParamRow(companyId, ejercicio, p, r as Record<string, unknown>));
+  }
+  return byPeriod;
+}
+
+export const supabaseFiscalWorkpaper = {
+  async getTaxParameters(
+    companyId: string,
+    ejercicio: number,
+    periodo = 0
+  ): Promise<TaxParametersRecord> {
+    if (!supabase) return mapSupabaseTaxParamRow(companyId, ejercicio, periodo, null);
+    const byPeriod = await loadSupabaseTaxParamMap(companyId, ejercicio, periodo);
+    return resolveSupabaseTaxParams(companyId, ejercicio, periodo, byPeriod);
   },
 
   async saveTaxParameters(payload: {
@@ -147,23 +169,18 @@ export const supabaseFiscalWorkpaper = {
   }): Promise<TaxParametersRecord> {
     if (!supabase) throw new Error('Supabase no disponible');
     const targetPeriod = payload.periodo ?? 0;
-    const current = await this.getTaxParameters(payload.companyId, payload.ejercicio, targetPeriod);
-    const next: TaxParametersRecord = {
+    const byPeriod = await loadSupabaseTaxParamMap(payload.companyId, payload.ejercicio, targetPeriod);
+    const withoutTarget = new Map(byPeriod);
+    if (targetPeriod > 1) withoutTarget.delete(targetPeriod);
+    const autoCarried = await resolveSupabaseTaxParams(payload.companyId, payload.ejercicio, targetPeriod, withoutTarget);
+    const next = buildPersistableTaxParams({
       companyId: payload.companyId,
       ejercicio: payload.ejercicio,
-      periodo: targetPeriod,
-      coeficienteUtilidad: payload.coeficienteUtilidad ?? current.coeficienteUtilidad,
-      perdidasFiscalesPendientes:
-        payload.perdidasFiscalesPendientes ?? current.perdidasFiscalesPendientes,
-      pagosProvisionalesAnteriores:
-        payload.pagosProvisionalesAnteriores ?? current.pagosProvisionalesAnteriores,
-      saldoFavorIvaAnterior:
-        payload.saldoFavorIvaAnterior ?? current.saldoFavorIvaAnterior,
-      tipoCambioDofCierre:
-        payload.tipoCambioDofCierre ?? current.tipoCambioDofCierre,
-      ptuPagadaEjercicio:
-        payload.ptuPagadaEjercicio ?? current.ptuPagadaEjercicio ?? 0
-    };
+      targetPeriod,
+      input: payload,
+      autoCarried,
+      existingSaved: byPeriod.get(targetPeriod)
+    });
 
     const { error } = await supabase.from('tax_parameters').upsert(
       {
@@ -188,7 +205,7 @@ export const supabaseFiscalWorkpaper = {
       entityId: `${next.ejercicio}-${targetPeriod}`,
       metadata: { ejercicio: next.ejercicio, periodo: targetPeriod, coeficienteUtilidad: next.coeficienteUtilidad }
     });
-    return next;
+    return this.getTaxParameters(payload.companyId, payload.ejercicio, targetPeriod);
   },
 
   async getFiscalWorkpaper(

@@ -6,7 +6,14 @@ import {
   fromCents,
   toCents
 } from '../../shared/accounting-engine';
-import { advanceCarryforwardTaxParameters } from '../../shared/engine/fiscal.engine';
+import {
+  buildPersistableTaxParams,
+  resolveDynamicTaxParametersSync
+} from '../../shared/engine/fiscal-params-carryforward.helper';
+import {
+  computeNet113RetainedIsrCents,
+  type Isr113MovementLike
+} from '../../shared/engine/fiscal-trial-balance-retentions.helper';
 import { computeDiotReportData } from '../../shared/engine/diot.engine';
 import { querySatCfdiStatusSoap } from '../sat-soap';
 import type {
@@ -43,20 +50,17 @@ export function getDiotReport(
   const trialBalance = computeTrialBalance(company.id, ejercicio, periodo);
   const thirdParties = getThirdPartiesByCompany(company.id);
 
-  const polizasPeriodo = (
-    db
-      .query('SELECT id FROM polizas WHERE company_id = ? AND ejercicio = ? AND periodo = ?')
-      .all(company.id, ejercicio, periodo) as Array<{ id: string }>
-  );
+  const periodPolizas = getPolizas(company.id, ejercicio, periodo);
 
   return computeDiotReportData({
     company,
     ejercicio,
     periodo,
     cfdis,
-    polizaIdsInPeriod: new Set(polizasPeriodo.map((p) => p.id)),
+    polizaIdsInPeriod: new Set(periodPolizas.map((p) => p.id)),
     trialBalance,
-    thirdParties
+    thirdParties,
+    periodPolizas
   });
 }
 
@@ -92,19 +96,69 @@ function mapTaxParamRow(
 }
 
 function getYtd113IsrCharges(companyId: string, ejercicio: number, cutoffPeriod: number): number {
-  const ytdRow = db
+  const rows = db
     .query(`
-      SELECT COALESCE(SUM(m.cargo), 0) as sum_cargo
+      SELECT m.cargo, m.abono, m.referencia, m.concepto
       FROM poliza_movements m
       INNER JOIN polizas p ON m.poliza_id = p.id
       INNER JOIN accounts a ON m.account_id = a.id
       WHERE p.company_id = ? AND p.ejercicio = ? AND p.periodo >= 1 AND p.periodo <= ?
         AND (a.code = '113-02-001' OR a.sat_group_code = '113.02')
-        AND LOWER(COALESCE(m.concepto, '')) NOT LIKE '%subsidio al empleo%'
-        AND LOWER(COALESCE(m.concepto, '')) NOT LIKE '%impuesto local%'
     `)
-    .get(companyId, ejercicio, cutoffPeriod) as { sum_cargo: number } | null;
-  return fromCents(toCents(ytdRow?.sum_cargo ?? 0));
+    .all(companyId, ejercicio, cutoffPeriod) as Isr113MovementLike[];
+  return fromCents(computeNet113RetainedIsrCents(rows));
+}
+
+function loadTaxParamMap(companyId: string, ejercicio: number, periodo: number): Map<number, TaxParametersRecord> {
+  const rows = db
+    .query('SELECT * FROM tax_parameters WHERE company_id = ? AND ejercicio = ? AND periodo <= ? ORDER BY periodo ASC')
+    .all(companyId, ejercicio, Math.max(0, periodo)) as TaxParamRow[];
+  const byPeriod = new Map<number, TaxParametersRecord>();
+  for (const r of rows) {
+    const p = Number(r.periodo ?? 0);
+    byPeriod.set(p, mapTaxParamRow(companyId, ejercicio, p, r));
+  }
+  return byPeriod;
+}
+
+function resolveTaxParamsFromMap(
+  companyId: string,
+  ejercicio: number,
+  periodo: number,
+  byPeriod: ReadonlyMap<number, TaxParametersRecord>
+): TaxParametersRecord {
+  const fallback0 = byPeriod.get(0) ?? mapTaxParamRow(companyId, ejercicio, 0, null);
+  if (periodo <= 1) return resolveDynamicTaxParametersSync({ periodo, byPeriod, fallback0, hasActivity: false, computeMonthWp: () => { throw new Error('unused'); } });
+  const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo - 1));
+  const company = getCompanyById(companyId);
+  const cfdis = company ? getCfdiDocuments(company.id) : [];
+  const hasPols = Boolean(company && db.query('SELECT 1 as found FROM polizas WHERE company_id = ? AND ejercicio = ? AND periodo >= 1 AND periodo <= ? LIMIT 1').get(company.id, ejercicio, cutoff));
+  const hasActivity = Boolean(company && (cfdis.length > 0 || hasPols));
+  const rules = hasActivity ? listAccountingRulesRepo(company!.id) : [];
+  const thirdParties = hasActivity ? getThirdPartiesByCompany(company!.id) : [];
+  const fixedAssets = hasActivity
+    ? (db.query('SELECT * FROM fixed_assets WHERE company_id = ?').all(company!.id) as FixedAssetDbRow[]).map(mapFixedAssetRow)
+    : [];
+  return resolveDynamicTaxParametersSync({
+    periodo,
+    byPeriod,
+    fallback0,
+    hasActivity,
+    computeMonthWp: (m, monthParams) =>
+      computeFiscalWorkpaperFromTrialBalance({
+        company: company!,
+        ejercicio,
+        periodo: m,
+        parameters: monthParams,
+        trialBalance: computeTrialBalance(company!.id, ejercicio, m),
+        cfdis,
+        rules,
+        thirdParties,
+        fixedAssets,
+        ytdIsrRetenidoCharges: getYtd113IsrCharges(company!.id, ejercicio, m),
+        periodPolizas: getPolizas(company!.id, ejercicio, m)
+      })
+  });
 }
 
 export function getTaxParameters(
@@ -112,59 +166,8 @@ export function getTaxParameters(
   ejercicio: number,
   periodo = 0
 ): TaxParametersRecord {
-  const rows = db
-    .query(
-      'SELECT * FROM tax_parameters WHERE company_id = ? AND ejercicio = ? AND periodo <= ? ORDER BY periodo ASC'
-    )
-    .all(companyId, ejercicio, Math.max(0, periodo)) as TaxParamRow[];
-
-  const byPeriod = new Map<number, TaxParametersRecord>();
-  for (const r of rows) {
-    const p = Number(r.periodo ?? 0);
-    byPeriod.set(p, mapTaxParamRow(companyId, ejercicio, p, r));
-  }
-  if (periodo <= 0 || byPeriod.has(periodo)) {
-    return byPeriod.get(periodo) ?? mapTaxParamRow(companyId, ejercicio, periodo, null);
-  }
-  const fallback0 = byPeriod.get(0) ?? mapTaxParamRow(companyId, ejercicio, 0, null);
-  if (periodo === 1) return { ...fallback0, periodo: 1 };
-
-  const priorSaved = Array.from(byPeriod.keys()).filter((p) => p > 0 && p < periodo);
-  const startPeriod = priorSaved.length > 0 ? Math.max(...priorSaved) : 1;
-  let carried: TaxParametersRecord = { ...(byPeriod.get(startPeriod) ?? fallback0), periodo: startPeriod };
-  const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo - 1));
-  const company = getCompanyById(companyId);
-  if (!company) return { ...carried, periodo };
-
-  const cfdis = getCfdiDocuments(company.id);
-  const hasPols = db
-    .query('SELECT 1 as found FROM polizas WHERE company_id = ? AND ejercicio = ? AND periodo >= 1 AND periodo <= ? LIMIT 1')
-    .get(company.id, ejercicio, cutoff);
-  if (cfdis.length === 0 && !hasPols) return { ...carried, periodo };
-
-  const rules = listAccountingRulesRepo(company.id);
-  const thirdParties = getThirdPartiesByCompany(company.id);
-  const fixedAssets = (
-    db.query('SELECT * FROM fixed_assets WHERE company_id = ?').all(company.id) as FixedAssetDbRow[]
-  ).map(mapFixedAssetRow);
-
-  for (let m = startPeriod; m <= cutoff; m += 1) {
-    const wpM = computeFiscalWorkpaperFromTrialBalance({
-      company,
-      ejercicio,
-      periodo: m,
-      parameters: carried,
-      trialBalance: computeTrialBalance(company.id, ejercicio, m),
-      cfdis,
-      rules,
-      thirdParties,
-      fixedAssets,
-      ytdIsrRetenidoCharges: getYtd113IsrCharges(company.id, ejercicio, m),
-      periodPolizas: getPolizas(company.id, ejercicio, m)
-    });
-    carried = advanceCarryforwardTaxParameters(carried, wpM, m + 1);
-  }
-  return { ...carried, periodo };
+  const byPeriod = loadTaxParamMap(companyId, ejercicio, periodo);
+  return resolveTaxParamsFromMap(companyId, ejercicio, periodo, byPeriod);
 }
 
 export function saveTaxParameters(
@@ -180,20 +183,18 @@ export function saveTaxParameters(
       assertPeriodOpen(companyId, ejercicio, p);
     }
   }
-  const current = getTaxParameters(companyId, ejercicio, periodo);
-  const next: TaxParametersRecord = {
+  const byPeriod = loadTaxParamMap(companyId, ejercicio, periodo);
+  const withoutTarget = new Map(byPeriod);
+  if (periodo > 1) withoutTarget.delete(periodo);
+  const autoCarried = resolveTaxParamsFromMap(companyId, ejercicio, periodo, withoutTarget);
+  const next = buildPersistableTaxParams({
     companyId,
     ejercicio,
-    periodo,
-    coeficienteUtilidad: input.coeficienteUtilidad ?? current.coeficienteUtilidad,
-    perdidasFiscalesPendientes:
-      input.perdidasFiscalesPendientes ?? current.perdidasFiscalesPendientes,
-    pagosProvisionalesAnteriores:
-      input.pagosProvisionalesAnteriores ?? current.pagosProvisionalesAnteriores,
-    saldoFavorIvaAnterior: input.saldoFavorIvaAnterior ?? current.saldoFavorIvaAnterior,
-    tipoCambioDofCierre: input.tipoCambioDofCierre ?? current.tipoCambioDofCierre,
-    ptuPagadaEjercicio: input.ptuPagadaEjercicio ?? current.ptuPagadaEjercicio ?? 0
-  };
+    targetPeriod: periodo,
+    input,
+    autoCarried,
+    existingSaved: byPeriod.get(periodo)
+  });
 
   db.prepare(`
     INSERT INTO tax_parameters (

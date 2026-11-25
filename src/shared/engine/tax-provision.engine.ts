@@ -14,6 +14,7 @@ import {
   buildExchangeFluctuationMovements,
   credit118Subaccounts,
   push208Subaccounts,
+  pushRoundedIvaPayable,
   resolveIvaCobradoAccounts,
   resolveIvaPagadoAccounts,
   type Iva118SubaccountSlot
@@ -60,9 +61,10 @@ export function buildTaxProvisionMovements(
     isrCausadoCents > 0
       ? Math.max(0, isrCausadoCents - pagosPreviosCents)
       : isrNetoCents + isrRetFavorCents;
+  const targetRetCents = has113Activity ? isrRetFavorCents : isrRetMesRawCents;
   const isrRetAplicadoMesCents =
-    isrRetMesRawCents > 0
-      ? Math.min(isrAntesRetCents, isrRetMesRawCents, remaining113Cents)
+    targetRetCents > 0
+      ? Math.min(isrAntesRetCents, targetRetCents, remaining113Cents)
       : 0;
   const isrGastoCents = isrNetoCents + isrRetAplicadoMesCents;
 
@@ -200,7 +202,13 @@ export function buildTaxProvisionMovements(
       const retAplicadaCents = Math.min(ivaPorPagarCents, retFavorCents);
       const retFavorExcedenteCents = retFavorCents - retAplicadaCents;
       const remanente1Cents = ivaPorPagarCents - retAplicadaCents;
-      const saldoFavorAntAplicadoCents = Math.min(remanente1Cents, saldoFavorAntCents, max113FavorCents);
+      const desiredSaldoFavorAplicadoCents = Math.min(remanente1Cents, saldoFavorAntCents);
+      assertAccountingInvariant(
+        desiredSaldoFavorAplicadoCents <= max113FavorCents,
+        'INSUFFICIENT_IVA_FAVOR_BALANCE',
+        `El saldo contable en ${accIvaFavor.code} ($${fromCents(max113FavorCents).toFixed(2)}) es insuficiente para acreditar $${fromCents(desiredSaldoFavorAplicadoCents).toFixed(2)} de IVA a favor.`
+      );
+      const saldoFavorAntAplicadoCents = desiredSaldoFavorAplicadoCents;
       const ivaNetoCents = remanente1Cents - saldoFavorAntAplicadoCents;
 
       if (retFavorCents > 0) {
@@ -240,34 +248,15 @@ export function buildTaxProvisionMovements(
         });
       }
 
-      if (ivaNetoCents > 0) {
-        const ivaPayableCents = applyArt20 ? roundArt20Cff(ivaNetoCents, { isCents: true }) * 100 : ivaNetoCents;
-        const ivaRoundingDiff = ivaPayableCents - ivaNetoCents;
-        assertAccountingInvariant(Math.abs(ivaRoundingDiff) <= 50, 'ART20_ROUNDING_EXCEEDED', 'Ajuste por redondeo Art. 20 CFF fuera de rango ±$0.50.');
-        if (ivaPayableCents > 0) {
-          movements.push({
-            accountId: accIvaPorPagar.id,
-            accountCode: accIvaPorPagar.code,
-            accountName: accIvaPorPagar.name,
-            referencia: `IVA-M${periodo}`,
-            concepto: `IVA Definitivo por pagar SAT Día 17 (${periodo}/${ejercicio})`,
-            cargo: 0,
-            abono: fromCents(ivaPayableCents)
-          });
-        }
-        if (ivaRoundingDiff !== 0) {
-          const accRound = resolveFiscalAccount(accounts, 'GASTO_NO_DEDUCIBLE');
-          movements.push({
-            accountId: accRound.id,
-            accountCode: accRound.code,
-            accountName: accRound.name,
-            referencia: `IVA-M${periodo}`,
-            concepto: 'Ajuste por redondeo fiscal Art. 20 CFF (IVA)',
-            cargo: ivaRoundingDiff > 0 ? fromCents(ivaRoundingDiff) : 0,
-            abono: ivaRoundingDiff < 0 ? fromCents(Math.abs(ivaRoundingDiff)) : 0
-          });
-        }
-      }
+      pushRoundedIvaPayable(
+        movements,
+        accounts,
+        accIvaPorPagar,
+        ivaNetoCents,
+        applyArt20,
+        `IVA-M${periodo}`,
+        `IVA Definitivo por pagar SAT Día 17 (${periodo}/${ejercicio})`
+      );
     } else {
       push208Subaccounts(movements, ivaCobradoAccounts, accIvaCobrado, ivaCobradoCents, `IVA-M${periodo}`);
       const retFavorCents = toCents(wp.ivaDefinitivo.ivaRetenidoAcreditable ?? 0);
@@ -306,17 +295,15 @@ export function buildTaxProvisionMovements(
         });
       }
       const uncoveredIvaCents = Math.max(0, ivaCobradoCents - effectiveCreditedCents - retFavorCents);
-      if (uncoveredIvaCents > 0) {
-        movements.push({
-          accountId: accIvaPorPagar.id,
-          accountCode: accIvaPorPagar.code,
-          accountName: accIvaPorPagar.name,
-          referencia: `IVA-M${periodo}`,
-          concepto: `IVA trasladado pendiente por diferencia en saldo de 118 (${periodo}/${ejercicio})`,
-          cargo: 0,
-          abono: fromCents(uncoveredIvaCents)
-        });
-      }
+      pushRoundedIvaPayable(
+        movements,
+        accounts,
+        accIvaPorPagar,
+        uncoveredIvaCents,
+        applyArt20,
+        `IVA-M${periodo}`,
+        `IVA trasladado pendiente por diferencia en saldo de 118 (${periodo}/${ejercicio})`
+      );
     }
     appendIvaNoAcreditableMovements(
       movements,
@@ -328,6 +315,12 @@ export function buildTaxProvisionMovements(
       periodo
     );
   }
+
+  assertAccountingInvariant(
+    movements.length >= 2,
+    'NO_TAXES_TO_PROVISION',
+    'No existen movimientos contables suficientes para generar la póliza de provisión ISR/IVA.'
+  );
 
   return movements;
 }

@@ -11,11 +11,13 @@ export function PapelDia17IsrCard({ workpaper, period }: { workpaper: FiscalWork
   const dedAcum =
     workpaper.isrProvisional.deduccionesAcumuladasEjercicio ??
     workpaper.isrProvisional.deduccionesAutorizadasPeriodo;
-  const isrMethodLabel = isResico
-    ? 'RESICO Flujo'
-    : isPfGeneral
-      ? 'Art. 106 LISR — Tarifa Progresiva'
-      : 'Art. 14 C.U.';
+  const isrMethodLabel = isResicoPf
+    ? 'RESICO PF Flujo'
+    : isResicoPm
+      ? 'RESICO PM Flujo'
+      : isPfGeneral
+        ? 'Art. 106 LISR — Tarifa Progresiva'
+        : 'Art. 14 C.U.';
 
   return (
     <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-2.5">
@@ -58,6 +60,14 @@ export function PapelDia17IsrCard({ workpaper, period }: { workpaper: FiscalWork
             </div>
           </>
         )}
+        {!isResicoPf && (workpaper.isrProvisional.ptuPagadaAplicada ?? 0) > 0 && (
+          <div className="flex justify-between">
+            <dt className="font-sans text-slate-600">(-) PTU Pagada Deducible:</dt>
+            <dd className="text-emerald-700">
+              -{formatCurrency(workpaper.isrProvisional.ptuPagadaAplicada ?? 0)}
+            </dd>
+          </div>
+        )}
         {!isResicoPf && (
           <div className="flex justify-between">
             <dt className="font-sans text-slate-600">
@@ -67,14 +77,6 @@ export function PapelDia17IsrCard({ workpaper, period }: { workpaper: FiscalWork
             </dt>
             <dd className="font-semibold text-slate-900">
               {formatCurrency(workpaper.isrProvisional.utilidadFiscalEstimada)}
-            </dd>
-          </div>
-        )}
-        {!isResicoPf && (workpaper.isrProvisional.ptuPagadaAplicada ?? 0) > 0 && (
-          <div className="flex justify-between">
-            <dt className="font-sans text-slate-600">(-) PTU Pagada Deducible:</dt>
-            <dd className="text-emerald-700">
-              -{formatCurrency(workpaper.isrProvisional.ptuPagadaAplicada ?? 0)}
             </dd>
           </div>
         )}
@@ -147,6 +149,14 @@ export function PapelDia17IvaCard({ workpaper }: { workpaper: FiscalWorkpaperRes
             -{formatCurrency(workpaper.ivaDefinitivo.ivaAcreditablePagado)}
           </dd>
         </div>
+        {workpaper.ivaBreakdown && workpaper.ivaBreakdown.prorationFactor < 1 && (
+          <div className="flex justify-between text-[11px] text-amber-800">
+            <dt className="font-sans">Proporción Acreditable Art. 5 LIVA:</dt>
+            <dd className="font-semibold">
+              {(workpaper.ivaBreakdown.prorationFactor * 100).toFixed(2)}%
+            </dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt className="font-sans text-slate-600">(-) IVA Retenido Acreditable (por Clientes):</dt>
           <dd className="text-emerald-700">

@@ -31,8 +31,8 @@ const INFLATION_TIPO_LABELS: Record<AnnualInflationResult['tipo'], string> = {
 };
 
 export function DeclaracionAnualTab({ companyId, ejercicio }: DeclaracionAnualTabProps) {
-  const { activeCompanyId, activeCompany, isReadOnlySupportMode, isReadOnlyClient } = useCompany();
-  const isReadOnly = isReadOnlySupportMode || isReadOnlyClient;
+  const { activeCompanyId, activeCompany, isReadOnlySupportMode, isReadOnlyClient, effectiveCompanyRole } = useCompany();
+  const isReadOnly = isReadOnlySupportMode || isReadOnlyClient || effectiveCompanyRole === 'AUXILIAR';
   const toast = useToast();
   const queryClient = useQueryClient();
   const [showMonthlyInflation, setShowMonthlyInflation] = useState(false);

@@ -1,4 +1,4 @@
-import type { AccountWithBalance } from '../types/core.types';
+import type { AccountWithBalance, CustomInpcEntry } from '../types';
 import type { AnnualInflationMonthlyRow, AnnualInflationResult } from '../types/annual-tax.types';
 import { MESES_SAT } from '../sat-constants';
 import { getLatestPublishedInpc, getOfficialInpc } from '../sat-inpc-catalog';
@@ -21,10 +21,17 @@ export function truncate4(value: number): number {
 export function resolveAnnualInpcPair(
   ejercicio: number,
   inpcAnterior?: number,
-  inpcActual?: number
+  inpcActual?: number,
+  customInpcEntries?: ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>
 ): { inpcCierreAnterior: number; inpcCierreActual: number } {
-  const fallbackAnt = getOfficialInpc(ejercicio - 1, 12) ?? getLatestPublishedInpc() ?? 137.949;
-  const fallbackAct = getOfficialInpc(ejercicio, 12) ?? getLatestPublishedInpc() ?? 143.042;
+  const fallbackAnt =
+    getOfficialInpc(ejercicio - 1, 12, customInpcEntries) ??
+    getLatestPublishedInpc(customInpcEntries) ??
+    137.949;
+  const fallbackAct =
+    getOfficialInpc(ejercicio, 12, customInpcEntries) ??
+    getLatestPublishedInpc(customInpcEntries) ??
+    143.042;
   return {
     inpcCierreAnterior: inpcAnterior !== undefined && Number(inpcAnterior) > 0 ? Number(inpcAnterior) : fallbackAnt,
     inpcCierreActual: inpcActual !== undefined && Number(inpcActual) > 0 ? Number(inpcActual) : fallbackAct
@@ -87,9 +94,15 @@ export function computeAnnualInflation(
   monthlyBalancesByPeriod: AnnualMonthlyBalancesInput,
   fallbackTrialBalance: readonly AccountWithBalance[],
   inpcAnteriorInput?: number,
-  inpcActualInput?: number
+  inpcActualInput?: number,
+  customInpcEntries?: ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>
 ): AnnualInflationResult {
-  const { inpcCierreAnterior, inpcCierreActual } = resolveAnnualInpcPair(ejercicio, inpcAnteriorInput, inpcActualInput);
+  const { inpcCierreAnterior, inpcCierreActual } = resolveAnnualInpcPair(
+    ejercicio,
+    inpcAnteriorInput,
+    inpcActualInput,
+    customInpcEntries
+  );
   const periods = normalizeMonthlyBalances(monthlyBalancesByPeriod, fallbackTrialBalance);
   const monthlyRows: AnnualInflationMonthlyRow[] = [];
   let sumCreditosCents = 0;

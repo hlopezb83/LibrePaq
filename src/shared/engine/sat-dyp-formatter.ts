@@ -77,6 +77,7 @@ export function buildSatDypCasillas(
     push('isr-ing-acum', 'ISR', 'Ingresos acumulados del ejercicio', 'DyP ISR · Total ingresos acumulados', isr.ingresosAcumuladosEjercicio);
   }
   if (isResicoPm || isPfGeneral) {
+    push('isr-ded-mes', 'ISR', 'Deducciones autorizadas del periodo', 'DyP ISR · Deducciones del mes', isr.deduccionesAutorizadasPeriodo);
     push('isr-ded-acum', 'ISR', 'Deducciones autorizadas acumuladas', 'DyP ISR · Deducciones autorizadas', dedAcum);
   }
   if (!isr.esResico && !isPersonaFisica) {
@@ -90,6 +91,9 @@ export function buildSatDypCasillas(
       formatted: cuVal.toFixed(4)
     });
   }
+  if (!isResicoPf && (isr.ptuPagadaAplicada ?? 0) > 0) {
+    push('isr-ptu', 'ISR', 'PTU pagada en el ejercicio disminuible', 'DyP ISR · PTU pagada', isr.ptuPagadaAplicada ?? 0);
+  }
   if (!isResicoPf) {
     push(
       'isr-utilidad',
@@ -100,9 +104,6 @@ export function buildSatDypCasillas(
       'DyP ISR · Utilidad fiscal',
       isr.utilidadFiscalEstimada
     );
-  }
-  if ((isr.ptuPagadaAplicada ?? 0) > 0 && !isResicoPf) {
-    push('isr-ptu', 'ISR', 'PTU pagada en el ejercicio disminuible', 'DyP ISR · PTU pagada', isr.ptuPagadaAplicada ?? 0);
   }
   if (!isResicoPf) {
     push('isr-perdidas', 'ISR', 'Pérdidas fiscales de ejercicios anteriores', 'DyP ISR · Pérdidas por amortizar', isr.perdidasFiscalesAplicadas);
@@ -116,7 +117,8 @@ export function buildSatDypCasillas(
   push('isr-pagar', 'ISR', 'ISR a cargo (Día 17)', 'DyP ISR · Cantidad a pagar', isr.isrNetoAPagar);
 
   const bd = workpaper.ivaBreakdown;
-  if (bd) {
+  const hasBreakdownBases = Boolean(bd && (bd.base16 > 0 || bd.base8 > 0 || bd.base0 > 0 || bd.baseExento > 0));
+  if (bd && hasBreakdownBases) {
     push('iva-b16', 'IVA', 'Valor de actos gravados tasa 16%', 'DyP IVA · Actos 16%', bd.base16);
     if (bd.base16 > 0) push('iva-tras-16', 'IVA', 'IVA trasladado tasa 16%', 'DyP IVA · IVA 16%', bd.base16 * 0.16);
     if (bd.base8 > 0) {
@@ -145,6 +147,9 @@ export function buildSatDypCasillas(
     push('iva-pagar', 'IVA', 'IVA definitivo a cargo', 'DyP IVA · Cantidad a pagar', iva.ivaNetoAPagar);
   } else {
     push('iva-favor-mes', 'IVA', 'Saldo a favor de IVA del periodo', 'DyP IVA · Saldo a favor del mes', saldoFavorMes);
+    if (iva.saldoFavorIvaRemanente > saldoFavorMes) {
+      push('iva-favor-rem', 'IVA', 'Saldo a favor remanente acumulado (próximo mes)', 'DyP IVA · Saldo a favor remanente', iva.saldoFavorIvaRemanente);
+    }
   }
 
   for (const r of workpaper.retencionesDesglose ?? []) {
@@ -201,21 +206,23 @@ export function formatSatDypWorkpaperText(
   const isrLines: string[] = [
     `1. PAGO PROVISIONAL ISR (${isrMethodLabel}) [Pesos enteros Art. 20 CFF]:`,
     `- Ingresos Nominales del Mes: ${fmtDypPesos(isr.ingresosPeriodo)}`,
-    `- Ingresos Acumulados del Ejercicio: ${fmtDypPesos(isr.ingresosAcumuladosEjercicio)}`
+    ...(!isResicoPf ? [`- Ingresos Acumulados del Ejercicio: ${fmtDypPesos(isr.ingresosAcumuladosEjercicio)}`] : [])
   ];
 
   if (isResicoPm || isPfGeneral) {
     isrLines.push(
       `- Deducciones del Mes: -${fmtDypPesos(isr.deduccionesAutorizadasPeriodo)}`,
-      `- Deducciones Acumuladas del Ejercicio: -${fmtDypPesos(dedAcum)}`,
-      `- Utilidad Fiscal (Ingresos - Deducciones): ${fmtDypPesos(isr.utilidadFiscalEstimada)}`
+      `- Deducciones Acumuladas del Ejercicio: -${fmtDypPesos(dedAcum)}`
     );
+    if ((isr.ptuPagadaAplicada ?? 0) > 0) {
+      isrLines.push(`- PTU Pagada Deducible del Ejercicio: -${fmtDypPesos(isr.ptuPagadaAplicada ?? 0)}`);
+    }
+    isrLines.push(`- Utilidad Fiscal (Ingresos - Deducciones): ${fmtDypPesos(isr.utilidadFiscalEstimada)}`);
   } else if (!isResicoPf) {
+    if ((isr.ptuPagadaAplicada ?? 0) > 0) {
+      isrLines.push(`- PTU Pagada Deducible del Ejercicio: -${fmtDypPesos(isr.ptuPagadaAplicada ?? 0)}`);
+    }
     isrLines.push(`- Utilidad Fiscal Estimada: ${fmtDypPesos(isr.utilidadFiscalEstimada)}`);
-  }
-
-  if (!isResicoPf && (isr.ptuPagadaAplicada ?? 0) > 0) {
-    isrLines.push(`- PTU Pagada Deducible del Ejercicio: -${fmtDypPesos(isr.ptuPagadaAplicada ?? 0)}`);
   }
   if (!isResicoPf) {
     isrLines.push(`- Pérdidas Fiscales de Ejercicios Anteriores Amortizadas: -${fmtDypPesos(isr.perdidasFiscalesAplicadas)}`);
@@ -245,7 +252,8 @@ export function formatSatDypWorkpaperText(
   );
 
   const bd = workpaper.ivaBreakdown;
-  const ivaBaseLines = bd
+  const hasBdBases = Boolean(bd && (bd.base16 > 0 || bd.base8 > 0 || bd.base0 > 0 || bd.baseExento > 0));
+  const ivaBaseLines = bd && hasBdBases
     ? [
         `- Bases Actos Cobrados: 16% ${fmtDypPesos(bd.base16)} | 8% ${fmtDypPesos(bd.base8)} | 0% ${fmtDypPesos(bd.base0)} | Exento ${fmtDypPesos(bd.baseExento)} (Prorrateo: ${(bd.prorationFactor * 100).toFixed(2)}%)`
       ]

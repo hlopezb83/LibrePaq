@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import { resolveRequestActor } from '../auth-actor';
 import {
   deleteFiscalLossRepo,
@@ -90,18 +91,26 @@ annualTaxRoutes.get('/companies/:companyId/annual-tax/losses', (c) => {
 annualTaxRoutes.post('/companies/:companyId/annual-tax/losses', async (c) => {
   try {
     const companyId = c.req.param('companyId');
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const { userId } = resolveRequestActor(c);
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const originalAmount = Number(body.originalAmount ?? 0);
+    const appliedAmount = Number(body.appliedAmount ?? 0);
+    const remainingAmount =
+      body.remainingAmount !== undefined && body.remainingAmount !== null
+        ? Number(body.remainingAmount)
+        : fromCents(Math.max(0, toCents(originalAmount - appliedAmount)));
+    const rawYear = body.ejercicio ?? body.year ?? c.req.query('year');
+    const ejercicio = rawYear !== undefined && Number.isFinite(Number(rawYear)) ? Math.round(Number(rawYear)) : undefined;
     const rows = upsertFiscalLossRepo(
       companyId,
       {
         id: body.id ? String(body.id) : undefined,
         lossYear: Number(body.lossYear),
-        originalAmount: Number(body.originalAmount ?? 0),
-        appliedAmount: Number(body.appliedAmount ?? 0),
-        remainingAmount: Number(body.remainingAmount ?? body.originalAmount ?? 0),
+        originalAmount,
+        appliedAmount,
+        remainingAmount,
         inpcFirstUpdateMonth:
           body.inpcFirstUpdateMonth !== undefined && body.inpcFirstUpdateMonth !== null
             ? Number(body.inpcFirstUpdateMonth)
@@ -112,7 +121,8 @@ annualTaxRoutes.post('/companies/:companyId/annual-tax/losses', async (c) => {
             : null,
         notes: body.notes ? String(body.notes) : ''
       },
-      userId
+      userId,
+      ejercicio
     );
     return c.json(rows);
   } catch (err) {
@@ -124,10 +134,12 @@ annualTaxRoutes.post('/companies/:companyId/annual-tax/losses', async (c) => {
 annualTaxRoutes.delete('/companies/:companyId/annual-tax/losses/:lossId', (c) => {
   try {
     const companyId = c.req.param('companyId');
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const { userId } = resolveRequestActor(c);
-    return c.json(deleteFiscalLossRepo(companyId, c.req.param('lossId'), userId));
+    const rawYear = c.req.query('year') ?? c.req.query('ejercicio');
+    const ejercicio = rawYear !== undefined && Number.isFinite(Number(rawYear)) ? Math.round(Number(rawYear)) : undefined;
+    return c.json(deleteFiscalLossRepo(companyId, c.req.param('lossId'), userId, ejercicio));
   } catch (err) {
     const { message, status } = errorStatus(err);
     return c.json({ error: message }, status);
