@@ -8,7 +8,7 @@ import {
   Sparkles,
   Upload
 } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input } from '../../components/ui';
+import { AlertBanner, Button, FormField, Input, SectionCard } from '../../components/ui';
 import { formatShortDate } from '../../lib/formatters';
 import type { Company, FielCredentialStatus } from '../../shared/types';
 import { AjustesSoapHistoryCard, type SoapHistoryItem } from './AjustesSoapHistoryCard';
@@ -81,7 +81,7 @@ export function AjustesEfirmaTab({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Tarjeta de Estado del Certificado Actual */}
         <div className="lg:col-span-1 space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-4">
+          <SectionCard as="div" bodyClassName="space-y-4">
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-blue-700" aria-hidden="true" />
               Estado de la e.firma (FIEL)
@@ -124,23 +124,23 @@ export function AjustesEfirmaTab({
             {fielStatus?.hasCredentials && (
               <div className="space-y-2.5 text-xs text-slate-700 border-t border-slate-200 pt-3">
                 <div>
-                  <span className="text-slate-600 block text-[10px] uppercase font-bold">RFC Titular</span>
+                  <span className="text-slate-600 block text-[11px] uppercase font-bold">RFC Titular</span>
                   <span className="font-mono font-bold text-slate-900">{fielStatus.rfcTitular}</span>
                 </div>
                 <div>
-                  <span className="text-slate-600 block text-[10px] uppercase font-bold">No. de Serie</span>
+                  <span className="text-slate-600 block text-[11px] uppercase font-bold">No. de Serie</span>
                   <span className="font-mono text-slate-800">{fielStatus.numeroSerieCertificado}</span>
                 </div>
                 <div>
-                  <span className="text-slate-600 block text-[10px] uppercase font-bold">Vigencia</span>
+                  <span className="text-slate-600 block text-[11px] uppercase font-bold">Vigencia</span>
                   <span className="text-slate-800">
                     Del {fielStatus.validFrom ? formatShortDate(fielStatus.validFrom) : 'N/A'} al {fielStatus.validTo ? formatShortDate(fielStatus.validTo) : 'N/A'}
                   </span>
                 </div>
                 {fielStatus.sha1Fingerprint && (
                   <div>
-                    <span className="text-slate-600 block text-[10px] uppercase font-bold">Huella del Certificado</span>
-                    <span className="font-mono text-[10px] text-slate-600 break-all">{fielStatus.sha1Fingerprint}</span>
+                    <span className="text-slate-600 block text-[11px] uppercase font-bold">Huella del Certificado</span>
+                    <span className="font-mono text-[11px] text-slate-600 break-all">{fielStatus.sha1Fingerprint}</span>
                   </div>
                 )}
                 {fielStatus.rfcTitular && activeCompany.rfc && fielStatus.rfcTitular !== activeCompany.rfc && (
@@ -170,18 +170,19 @@ export function AjustesEfirmaTab({
                 <p>Carga los archivos oficiales emitidos por el SAT para conectar la descarga masiva con la e.firma de tu cliente.</p>
               </div>
             )}
-          </div>
+          </SectionCard>
         </div>
 
         {/* Formulario de Carga de e.firma */}
         <div className="lg:col-span-2 space-y-4">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!isReadOnly) handleUploadFiel(e);
-            }}
-            className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-4"
-          >
+          <SectionCard as="div" bodyClassName="mt-0!">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!isReadOnly) handleUploadFiel(e);
+              }}
+              className="space-y-4"
+            >
             <div className="border-b border-slate-200 pb-3">
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Upload className="w-4 h-4 text-blue-700" aria-hidden="true" />
@@ -320,7 +321,8 @@ export function AjustesEfirmaTab({
                     : 'Guardar y Validar e.firma'}
               </Button>
             </div>
-          </form>
+            </form>
+          </SectionCard>
 
           {/* Historial de Solicitudes SOAP Recientes */}
           <AjustesSoapHistoryCard

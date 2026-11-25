@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, Copy, Download, FileSpreadsheet, RefreshCw, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
-import { Button, EmptyState, KpiCard, StatusBadge } from '../../components/ui';
+import { Button, EmptyState, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
@@ -149,7 +149,7 @@ export function DiotDeclaracionTab({
         />
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
+      <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
         <div className="p-5 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -273,7 +273,7 @@ export function DiotDeclaracionTab({
               leftIcon={
                 isCopied
                   ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                  : <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                  : <Copy className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
               }
             >
               {isCopied ? '¡Copiado al Portapapeles!' : 'Copiar Contenido .TXT'}
@@ -288,7 +288,7 @@ export function DiotDeclaracionTab({
             </code>
           </pre>
         </div>
-      </div>
+      </SectionCard>
 
       <Importar69BModal
         isOpen={!isReadOnly && is69BModalOpen}

@@ -1,5 +1,5 @@
 import { AlertTriangle, Calculator, CheckCircle2, Clock, Info } from 'lucide-react';
-import { Input, KpiCard, StatusBadge } from '../../components/ui';
+import { Input, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { BankReconciliationResponse, ReconciliationFormulaData } from '../../shared/types';
 import { computeBankReconciliationProof } from './BankReconciliationExport';
@@ -34,7 +34,7 @@ export function ConciliacionArithmeticCard({
     : null;
 
   return (
-    <div className="bg-white text-slate-900 rounded-2xl border border-slate-300/90 p-4 sm:p-5 shadow-2xs space-y-3.5">
+    <SectionCard as="div" className="text-slate-900" bodyClassName="space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
         <div className="flex items-center gap-2 text-xs font-bold text-blue-800 uppercase tracking-wider">
           <Calculator className="w-4 h-4 text-blue-700" aria-hidden="true" />
@@ -168,6 +168,6 @@ export function ConciliacionArithmeticCard({
           </div>
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

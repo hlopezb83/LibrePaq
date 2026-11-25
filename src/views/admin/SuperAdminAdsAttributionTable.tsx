@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Download, Megaphone, TrendingUp } from 'lucide-react';
-import { Button, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
+import { Button, KpiCard, SectionCard, StatusBadge, TableShell, type BadgeTone, type KpiTone } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { downloadCsvFile } from '../../lib/formatters';
 import { getTodayLocalIso } from '../../shared/date-utils';
@@ -29,10 +29,10 @@ interface CampaignRow {
   activationPct: number;
 }
 
-const CHANNEL_META: Record<ChannelKey, { label: string; badgeClass: string; barClass: string }> = {
-  google_ads: { label: 'Google Ads', badgeClass: 'bg-blue-100 text-blue-900 border-blue-300', barClass: 'bg-blue-600' },
-  utm: { label: 'Campañas UTM', badgeClass: 'bg-purple-100 text-purple-900 border-purple-300', barClass: 'bg-purple-600' },
-  organic: { label: 'Orgánico / Directo', badgeClass: 'bg-slate-100 text-slate-800 border-slate-300', barClass: 'bg-slate-600' }
+const CHANNEL_META: Record<ChannelKey, { label: string; tone: BadgeTone; iconTone: KpiTone; barClass: string }> = {
+  google_ads: { label: 'Google Ads', tone: 'blue', iconTone: 'blue', barClass: 'bg-blue-600' },
+  utm: { label: 'Campañas UTM', tone: 'purple', iconTone: 'default', barClass: 'bg-purple-600' },
+  organic: { label: 'Orgánico / Directo', tone: 'slate', iconTone: 'default', barClass: 'bg-slate-600' }
 };
 
 function classifyChannel(user: AdminUserSummary): ChannelKey {
@@ -132,7 +132,7 @@ export function SuperAdminAdsAttributionTable({
   };
 
   return (
-    <div className="bg-white border border-slate-300/80 rounded-2xl p-5 shadow-2xs space-y-5">
+    <SectionCard as="div" bodyClassName="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -142,7 +142,13 @@ export function SuperAdminAdsAttributionTable({
           <p className="text-xs text-slate-600 mt-0.5">
             {isLoading
               ? 'Calculando distribución por canal y activación con empresa fiscal...'
-              : `Distribución por canal de ${totalLeads.toLocaleString('es-MX')} cuentas de clientes y activación con empresa fiscal`}
+              : (
+                <>
+                  Distribución por canal de{' '}
+                  <span className="font-mono tabular-nums font-semibold">{totalLeads.toLocaleString('es-MX')}</span>{' '}
+                  cuentas de clientes y activación con empresa fiscal
+                </>
+              )}
           </p>
         </div>
 
@@ -182,24 +188,27 @@ export function SuperAdminAdsAttributionTable({
               </div>
             ))
           : funnelStats.map((stage) => (
-          <div key={stage.channel} className="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${stage.badgeClass}`}>
-                <Megaphone className="w-3 h-3" aria-hidden="true" />
-                {stage.label}
+          <KpiCard
+            key={stage.channel}
+            label={stage.label}
+            value={stage.count.toLocaleString('es-MX')}
+            icon={<Megaphone className="w-4 h-4" aria-hidden="true" />}
+            iconTone={stage.iconTone}
+            hint={
+              <span className="flex items-center justify-between gap-2 font-mono tabular-nums">
+                <span className="text-slate-700 font-semibold">{stage.sharePct}% del total</span>
+                <span className="text-slate-700 font-semibold">
+                  {stage.activated.toLocaleString('es-MX')} activados ({stage.activationPct}%)
+                </span>
               </span>
-              <span className="text-xs font-mono font-bold text-slate-700">{stage.sharePct}% del total</span>
-            </div>
-            <div className="flex items-baseline justify-between">
-              <p className="text-2xl font-black text-slate-900 tabular-nums">{stage.count.toLocaleString('es-MX')}</p>
-              <p className="text-xs font-semibold text-slate-700">
-                {stage.activated.toLocaleString('es-MX')} activados ({stage.activationPct}%)
-              </p>
-            </div>
-            <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
-              <div className={`h-full rounded-full ${stage.barClass}`} style={{ width: `${stage.sharePct}%` }} />
-            </div>
-          </div>
+            }
+            footer={
+              <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
+                <div className={`h-full rounded-full ${stage.barClass}`} style={{ width: `${stage.sharePct}%` }} />
+              </div>
+            }
+            className="p-4 sm:p-4 bg-slate-50/70"
+          />
         ))}
       </div>
 
@@ -246,9 +255,9 @@ export function SuperAdminAdsAttributionTable({
                   <th scope="row" className="py-2.5 px-3.5 font-bold text-slate-900 text-left border-b border-slate-200">{row.campaign}</th>
                   <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 border-b border-slate-200">{row.term}</td>
                   <td className="py-2.5 px-3.5 border-b border-slate-200">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${CHANNEL_META[row.channel].badgeClass}`}>
+                    <StatusBadge tone={CHANNEL_META[row.channel].tone}>
                       {CHANNEL_META[row.channel].label}
-                    </span>
+                    </StatusBadge>
                   </td>
                   <td className="py-2.5 px-3.5 text-right font-semibold font-mono tabular-nums border-b border-slate-200">{row.usersCount.toLocaleString('es-MX')}</td>
                   <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-slate-700 border-b border-slate-200">{row.gclidCount.toLocaleString('es-MX')}</td>
@@ -264,6 +273,6 @@ export function SuperAdminAdsAttributionTable({
             )}
           </tbody>
       </TableShell>
-    </div>
+    </SectionCard>
   );
 }

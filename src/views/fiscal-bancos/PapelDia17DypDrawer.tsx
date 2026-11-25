@@ -1,6 +1,6 @@
 import { Check, ChevronDown, ChevronUp, ClipboardList, Copy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Button, StatusBadge, type BadgeTone } from '../../components/ui';
+import { Button, SectionCard, StatusBadge, type BadgeTone } from '../../components/ui';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { buildSatDypCasillas } from '../../shared/engine/sat-dyp-formatter';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
@@ -64,7 +64,7 @@ export function PapelDia17DypDrawer({
   }, [isOpen]);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
+    <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
       <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-50 border-b border-slate-200">
         <button
           ref={toggleBtnRef}
@@ -166,6 +166,6 @@ export function PapelDia17DypDrawer({
           </div>
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

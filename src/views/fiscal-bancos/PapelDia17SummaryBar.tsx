@@ -1,4 +1,4 @@
-import { StatusBadge } from '../../components/ui';
+import { SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { FiscalWorkpaperResponse, RetencionDesgloseItem } from '../../shared/types';
 
@@ -16,7 +16,7 @@ export function PapelDia17SummaryBar({
   retencionesDesglose
 }: PapelDia17SummaryBarProps) {
   return (
-    <div className="bg-white text-slate-900 rounded-2xl border border-slate-300/90 shadow-2xs p-4 sm:p-5 space-y-3 text-xs">
+    <SectionCard as="div" className="text-slate-900" bodyClassName="space-y-3 text-xs">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">
           <div>
@@ -25,7 +25,7 @@ export function PapelDia17SummaryBar({
             </span>
             <strong className="text-sm text-slate-900">{formatCurrency(cap.isrProvisionalAPagar)}</strong>
           </div>
-          <span className="text-slate-500 font-bold text-sm" aria-hidden="true">+</span>
+          <span className="text-slate-600 font-bold text-sm" aria-hidden="true">+</span>
           <div>
             <span className="text-[11px] font-sans font-bold uppercase text-slate-600 block">
               IVA Definitivo
@@ -37,7 +37,7 @@ export function PapelDia17SummaryBar({
               </span>
             )}
           </div>
-          <span className="text-slate-500 font-bold text-sm" aria-hidden="true">+</span>
+          <span className="text-slate-600 font-bold text-sm" aria-hidden="true">+</span>
           <div>
             <span className="text-[11px] font-sans font-bold uppercase text-slate-600 block">
               Ret. ISR + IVA
@@ -77,6 +77,6 @@ export function PapelDia17SummaryBar({
           ))}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

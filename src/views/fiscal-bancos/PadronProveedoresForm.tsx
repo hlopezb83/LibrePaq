@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, Plus, Save } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
-import { Button, FormField, Input, LABEL_CLASS, Select, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, FormField, Input, LABEL_CLASS, Select, StatusBadge } from '../../components/ui';
 import type { AccountWithBalance, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 import { PadronExtranjeroSubpanel } from './PadronExtranjeroSubpanel';
 
@@ -68,15 +68,21 @@ export function PadronProveedoresForm({
       className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3"
     >
       {isEditing && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5 text-xs text-blue-900">
+        <AlertBanner
+          tone="blue"
+          liveMode="status"
+          className="py-2! rounded-xl!"
+          action={
+            <Button type="button" size="sm" variant="ghost" onClick={onReset} className="text-blue-800 hover:bg-blue-100">
+              Cancelar edición
+            </Button>
+          }
+        >
           <span className="inline-flex items-center gap-1.5 font-bold">
             <StatusBadge tone="blue">Editando RFC</StatusBadge>
             <span className="font-mono">{tpRfc}</span>
           </span>
-          <Button type="button" size="sm" variant="ghost" onClick={onReset} className="text-blue-800 hover:bg-blue-100">
-            Cancelar edición
-          </Button>
-        </div>
+        </AlertBanner>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3">

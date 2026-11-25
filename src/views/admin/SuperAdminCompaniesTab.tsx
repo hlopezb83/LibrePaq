@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Calendar, Check, Copy, Eye, KeyRound, X } from 'lucide-react';
-import { Button, ClearFiltersButton, IconButton, StatusBadge, TableShell } from '../../components/ui';
+import { Button, ClearFiltersButton, IconButton, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import type {
   AdminCompaniesPageQuery,
   AdminCompanySummary,
@@ -96,7 +96,7 @@ export function SuperAdminCompaniesTab({
   };
 
   return (
-    <div className="bg-white border border-slate-300/80 rounded-2xl p-5 shadow-2xs space-y-4">
+    <SectionCard as="div" bodyClassName="space-y-4">
       <AdminCompaniesFilterBar
         total={total}
         query={query}
@@ -298,6 +298,6 @@ export function SuperAdminCompaniesTab({
         onDeleteCompany={onDeleteCompany}
         isDeletingCompany={isDeletingCompany}
       />
-    </div>
+    </SectionCard>
   );
 }

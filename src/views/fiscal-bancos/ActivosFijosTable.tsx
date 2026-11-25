@@ -108,7 +108,7 @@ export function ActivosFijosTable({
               <td className="py-2 px-2.5 text-center whitespace-nowrap">
                 <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
                 {asset.estatus === 'BAJA' && asset.fechaBaja && (
-                  <div className="text-[10px] font-mono tabular-nums text-slate-600 mt-0.5">
+                  <div className="text-[11px] font-mono tabular-nums text-slate-600 mt-0.5">
                     {formatShortDate(asset.fechaBaja)}
                     {asset.precioVenta != null ? ` · ${formatCurrency(asset.precioVenta)}` : ''}
                   </div>

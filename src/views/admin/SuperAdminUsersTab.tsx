@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Ban, Check, CheckCircle, Copy, Crown, Download, Gauge, Mail, Megaphone, UserCheck, X } from 'lucide-react';
-import { Button, ClearFiltersButton, IconButton, Select, StatusBadge, TableShell } from '../../components/ui';
+import { Button, ClearFiltersButton, IconButton, SectionCard, Select, StatusBadge, TableShell } from '../../components/ui';
 import type { AdminUserSummary, AdminUsersPageQuery, PlatformRole } from '../../shared/admin-types';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
@@ -65,7 +65,7 @@ export function SuperAdminUsersTab({
   };
 
   return (
-    <div className="bg-white border border-slate-300/80 rounded-2xl p-5 shadow-2xs space-y-4">
+    <SectionCard as="div" bodyClassName="space-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -248,7 +248,7 @@ export function SuperAdminUsersTab({
                           >
                             {workspaceLabel}
                           </span>
-                          {u.workspaceId && <p className="text-[10px] font-mono text-slate-600 mt-0.5 truncate" title={u.workspaceId}>{u.workspaceId}</p>}
+                          {u.workspaceId && <p className="text-[11px] font-mono text-slate-600 mt-0.5 truncate" title={u.workspaceId}>{u.workspaceId}</p>}
                         </div>
                       )}
                       {u.workspaceId && (
@@ -279,7 +279,7 @@ export function SuperAdminUsersTab({
                         ) : u.acquisitionSource === 'utm' ? (
                           <StatusBadge tone="blue" shape="tag">Campaña UTM</StatusBadge>
                         ) : (
-                          <span className="text-[10px] text-slate-600">Orgánico / Directo</span>
+                          <span className="text-[11px] text-slate-600">Orgánico / Directo</span>
                         ))}
                       </div>
                     </td>
@@ -325,6 +325,6 @@ export function SuperAdminUsersTab({
         {copiedEmail ? 'Correo electrónico copiado al portapapeles' : ''}
       </span>
       <AdminUserQuotaModal target={quotaTarget} canEdit={canManageQuotas} onClose={closeQuotaModal} />
-    </div>
+    </SectionCard>
   );
 }

@@ -1,5 +1,5 @@
 import { Sparkles, Trash2 } from 'lucide-react';
-import { InlineConfirm, StatusBadge } from '../../components/ui';
+import { IconButton, InlineConfirm, StatusBadge } from '../../components/ui';
 import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
 
 export interface AccountingRuleRowProps {
@@ -66,9 +66,10 @@ export function AccountingRuleRow({
           onConfirm={() => onConfirmDelete(rule.id)}
         />
       ) : (
-        <button
-          type="button"
-          aria-label={`Eliminar regla contable ${ruleLabel}`}
+        <IconButton
+          size="sm"
+          variant="ghost"
+          ariaLabel={`Eliminar regla contable ${ruleLabel}`}
           title={
             isReadOnly
               ? 'Modo solo lectura: no puedes eliminar reglas contables'
@@ -76,10 +77,9 @@ export function AccountingRuleRow({
           }
           disabled={isReadOnly || isDeleting}
           onClick={() => onRequestDelete(rule.id)}
-          className="p-2 rounded-lg text-slate-600 hover:text-red-700 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-        >
-          <Trash2 className="w-4 h-4" aria-hidden="true" />
-        </button>
+          className="text-slate-600 hover:text-red-700 hover:bg-red-50"
+          icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+        />
       )}
     </div>
   );

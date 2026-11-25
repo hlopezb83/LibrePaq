@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { History, RefreshCw, Search } from 'lucide-react';
-import { AlertBanner, Button, ClearFiltersButton, EmptyState, SearchInput } from '../../components/ui';
+import { AlertBanner, Button, ClearFiltersButton, EmptyState, IconButton, SearchInput, SectionCard, TableShell } from '../../components/ui';
 import { MEXICO_TIMEZONE } from '../../shared/date-utils';
 import type { Company } from '../../shared/types';
 import type { CompanyAuditLogRecord } from '../../shared/types/despacho-rbac.types';
@@ -155,14 +155,13 @@ export function AjustesBitacoraCard({
   });
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 p-4 sm:p-5 shadow-2xs space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <History className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
-          <h3 className="text-sm font-bold text-slate-900 truncate">
-            Bitácora Contable {activeCompany ? `— ${activeCompany.name}` : ''}
-          </h3>
-        </div>
+    <SectionCard
+      as="div"
+      headingLevel="h3"
+      title={`Bitácora Contable ${activeCompany ? `— ${activeCompany.name}` : ''}`}
+      icon={<History className="w-4 h-4" aria-hidden="true" />}
+      bodyClassName="mt-3 space-y-3"
+      actions={
         <div className="flex items-center gap-2 w-full sm:w-auto sm:min-w-[280px]">
           <SearchInput
             id="audit-search"
@@ -174,12 +173,12 @@ export function AjustesBitacoraCard({
             clearLabel="Limpiar filtro de bitácora"
             containerClassName="flex-1 min-w-0"
           />
-          <Button
+          <IconButton
             variant="secondary"
             size="sm"
             disabled={isLoading || !activeCompany}
             onClick={onRefresh}
-            aria-label="Actualizar bitácora contable"
+            ariaLabel="Actualizar bitácora contable"
             title={
               !activeCompany
                 ? 'Selecciona una empresa activa'
@@ -187,12 +186,11 @@ export function AjustesBitacoraCard({
                 ? 'Actualizando bitácora...'
                 : 'Actualizar bitácora contable'
             }
-            className="min-w-[34px] min-h-[34px] p-1.5"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          </Button>
+            icon={<RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />}
+          />
         </div>
-      </div>
+      }
+    >
 
       {!activeCompany ? (
         <p className="text-xs text-slate-600">Selecciona una empresa activa para consultar su bitácora.</p>
@@ -252,17 +250,12 @@ export function AjustesBitacoraCard({
             })}
           </ul>
 
-          <div
-            tabIndex={0}
-            role="region"
-            aria-label="Tabla de bitácora contable"
-            className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200"
+          <TableShell
+            caption="Registro de movimientos contables y administrativos de la empresa"
+            className="hidden sm:block rounded-xl border border-slate-200"
+            tableClassName="text-xs"
           >
-            <table className="w-full text-left text-xs border-collapse">
-              <caption className="visually-hidden">
-                Registro de movimientos contables y administrativos de la empresa
-              </caption>
-              <thead>
+            <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
                   <th scope="col" className="py-2 px-3 font-semibold">Fecha (CDMX)</th>
                   <th scope="col" className="py-2 px-3 font-semibold">Usuario</th>
@@ -294,10 +287,9 @@ export function AjustesBitacoraCard({
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+          </TableShell>
         </>
       )}
-    </div>
+    </SectionCard>
   );
 }

@@ -61,7 +61,7 @@ export function CompanyUserOwnerCell({ company }: CompanyUserOwnerCellProps) {
             <Mail className="w-3 h-3 text-slate-600 shrink-0" aria-hidden="true" />
             <span className="truncate">{company.userEmail}</span>
             {company.userProvider && (
-              <StatusBadge tone="slate" shape="tag" className="uppercase font-mono text-[10px]">
+              <StatusBadge tone="slate" shape="tag" className="uppercase font-mono text-[11px]">
                 {company.userProvider}
               </StatusBadge>
             )}

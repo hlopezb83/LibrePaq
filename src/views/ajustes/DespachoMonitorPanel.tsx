@@ -9,7 +9,7 @@ import {
   RefreshCw,
   ShieldAlert
 } from 'lucide-react';
-import { AlertBanner, Button, ClearFiltersButton, EmptyState, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, ClearFiltersButton, EmptyState, SectionCard, StatusBadge } from '../../components/ui';
 import {
   fetchDespachoMonitorRows,
   type DespachoClientHealthRow,
@@ -115,7 +115,7 @@ export function DespachoMonitorPanel({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
+    <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
       <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
         <div>
           <h3 className="text-sm sm:text-base font-bold text-slate-900">
@@ -241,6 +241,6 @@ export function DespachoMonitorPanel({
           />
         </>
       )}
-    </div>
+    </SectionCard>
   );
 }

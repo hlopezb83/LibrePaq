@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Ban, Loader2, RotateCcw } from 'lucide-react';
-import { InlineConfirm, Select, getButtonClasses } from '../../components/ui';
+import { Ban, RotateCcw } from 'lucide-react';
+import { Button, InlineConfirm, Select } from '../../components/ui';
 import type { AdminUserSummary, PlatformRole } from '../../shared/admin-types';
 import { ADMIN_ROLE_OPTIONS } from './adminFormatters';
 
@@ -143,28 +143,23 @@ export function AdminUserStatusControl({
   }
 
   return (
-    <button
+    <Button
       ref={statusBtnRef}
-      type="button"
+      size="sm"
+      variant={isSuspended ? 'export-outline' : 'danger-outline'}
       disabled={isMutating}
-      aria-busy={isMutating || undefined}
+      loading={isMutating}
       title={isMutating ? 'Actualización de usuario en curso...' : undefined}
       onClick={() => setPendingStatus(nextStatus)}
-      className={getButtonClasses(
-        isSuspended ? 'export-outline' : 'danger-outline',
-        'sm',
-        'text-[11px] font-bold'
-      )}
+      leftIcon={
+        isSuspended
+          ? <RotateCcw className="w-3 h-3" aria-hidden="true" />
+          : <Ban className="w-3 h-3" aria-hidden="true" />
+      }
+      className="text-[11px] font-bold"
     >
-      {isMutating ? (
-        <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-      ) : isSuspended ? (
-        <RotateCcw className="w-3 h-3" aria-hidden="true" />
-      ) : (
-        <Ban className="w-3 h-3" aria-hidden="true" />
-      )}
       {isSuspended ? 'Reactivar' : 'Suspender'}
       <span className="visually-hidden"> a {user.fullName}</span>
-    </button>
+    </Button>
   );
 }

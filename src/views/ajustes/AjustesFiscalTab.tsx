@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, Coins, Loader2, RotateCcw, Save } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input, StatusBadge, getButtonClasses } from '../../components/ui';
+import { AlertBanner, Button, FormField, Input, SectionCard, StatusBadge, getButtonClasses } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import { sanitizeFiscalDecimalInput, useSharedPtuDraft } from './useAjustesFiscalParams';
 
@@ -100,13 +100,14 @@ export function AjustesFiscalTab({
         </AlertBanner>
       )}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!isReadOnly) saveFiscalParamsMutation.mutate();
-          }}
-          className="lg:col-span-2 bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-4"
-        >
+        <SectionCard as="div" className="lg:col-span-2" bodyClassName="mt-0!">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!isReadOnly) saveFiscalParamsMutation.mutate();
+            }}
+            className="space-y-4"
+          >
           <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 pb-3">
             <div>
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -258,11 +259,12 @@ export function AjustesFiscalTab({
               </Button>
             </div>
           </div>
-        </form>
+          </form>
+        </SectionCard>
 
         {/* Tarjeta Informativa de la Cédula Actual */}
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-3">
+          <SectionCard as="div" bodyClassName="space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Coins className="w-4 h-4 text-blue-700" aria-hidden="true" />
@@ -309,7 +311,7 @@ export function AjustesFiscalTab({
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
-          </div>
+          </SectionCard>
         </div>
       </div>
     </section>

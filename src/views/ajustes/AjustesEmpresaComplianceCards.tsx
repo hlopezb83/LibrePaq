@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Calculator, FileCheck2, FileCode2, FolderTree, Loader2, Lock, LockOpen, ShieldCheck } from 'lucide-react';
-import { AlertBanner, Button, InlineConfirm, KpiCard, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, InlineConfirm, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import type { Company } from '../../shared/types';
 
 export interface AjustesEmpresaComplianceCardsProps {
@@ -23,7 +23,7 @@ export function AjustesEmpresaComplianceCards({
   return (
     <div className="space-y-5">
       {/* Tarjeta: Candado Fiscal de Periodo */}
-      <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
+      <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
         <div className="p-5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
           <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
             <Lock className="w-4 h-4 text-blue-700" aria-hidden="true" />
@@ -108,10 +108,10 @@ export function AjustesEmpresaComplianceCards({
             </Button>
           )}
         </div>
-      </div>
+      </SectionCard>
 
       {/* Tarjeta: Estructura y Máscara de Cuentas */}
-      <div className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-3">
+      <SectionCard as="div" bodyClassName="space-y-3">
         <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
           <FolderTree className="w-4 h-4 text-blue-700" aria-hidden="true" />
           <span>Estructura y Catálogo Contable</span>
@@ -122,22 +122,22 @@ export function AjustesEmpresaComplianceCards({
             <span className="font-mono font-bold text-blue-900 bg-white px-2 py-0.5 rounded border border-slate-300 inline-block mt-1">
               {compMask}
             </span>
-            <p className="text-[10px] text-slate-600 mt-1">
+            <p className="text-[11px] text-slate-600 mt-1">
               3 niveles estándar reglamentados por Anexo 24.
             </p>
           </div>
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <span className="font-bold text-slate-700 block text-[11px]">Catálogo Oficial</span>
             <span className="text-slate-900 font-bold block mt-1">SAT Anexo 24</span>
-            <p className="text-[10px] text-slate-600 mt-1">
+            <p className="text-[11px] text-slate-600 mt-1">
               Compatible con CONTPAQi Contabilidad.
             </p>
           </div>
         </div>
-      </div>
+      </SectionCard>
 
       {/* Tarjeta: Estándares Fiscales SAT (KPIs blancas limpias) */}
-      <div className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-3.5 text-xs">
+      <SectionCard as="div" bodyClassName="space-y-3.5 text-xs">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
             <ShieldCheck className="w-4 h-4 text-blue-700" aria-hidden="true" />
@@ -183,7 +183,7 @@ export function AjustesEmpresaComplianceCards({
             iconTone="emerald"
           />
         </div>
-      </div>
+      </SectionCard>
     </div>
   );
 }

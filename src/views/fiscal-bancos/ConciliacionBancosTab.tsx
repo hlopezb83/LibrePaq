@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Link2, RefreshCw } from 'lucide-react';
-import { Button, EmptyState } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, Kbd } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
@@ -162,70 +162,69 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
       />
 
       {(selectedLine || selectedBookMovs.length > 0) && !isWriteLocked && (
-        <div
-          role="region"
-          aria-live="polite"
-          aria-label="Emparejamiento manual 1 a 1 y N a 1"
-          className="bg-blue-50 border border-blue-300 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-        >
-          <div className="text-blue-950">
-            {selectedLine && selectedBookMovs.length > 0 ? (
-              <>
-                <strong>Paso 2 — Cruce Manual {selectedBookMovs.length > 1 ? `N:1 (${selectedBookMovs.length} partidas)` : '1:1'}:</strong> Banco{' '}
-                <span className="font-mono">{selectedLine.referencia}</span> ({formatCurrency(highlightAmount ?? 0)}) ↔ Libros{' '}
-                <span className="font-mono">
-                  {selectedBookMovs.length === 1 ? selectedBookMov?.polizaFolio : `${selectedBookMovs.length} pólizas`}
-                </span>{' '}
-                ({formatCurrency(selectedBooksSum)})
-                {manualDiff > 0.05 && (
-                  <span className="ml-2 font-semibold text-red-700">
-                    · Diferencia: {formatCurrency(manualDiff)} (máx. ±$0.05)
-                  </span>
-                )}
-              </>
-            ) : selectedLine ? (
-              <>
-                <strong>Paso 1 de 2:</strong> Partida bancaria <span className="font-mono">{selectedLine.referencia}</span> ({formatCurrency(highlightAmount ?? 0)}) seleccionada. Ahora selecciona una o varias partidas en <strong>2. Movimientos Contables en Libros</strong>.
-              </>
-            ) : (
-              <>
-                <strong>Paso 1 de 2:</strong> {selectedBookMovs.length === 1 ? `Movimiento ${selectedBookMov?.polizaFolio}` : `${selectedBookMovs.length} movimientos en libros`} ({formatCurrency(selectedBooksSum)}) seleccionado(s). Ahora haz clic en la partida bancaria correspondiente en <strong>1. Estado de Cuenta Bancario</strong>.
-              </>
-            )}
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => { actions.setSelectedLineId(null); actions.clearBookMovIds(); }}
-              title="Cancelar selección actual (Esc)"
-            >
-              <span>Limpiar Selección</span>
-              <kbd className="hidden sm:inline-block px-1 py-0.2 rounded border border-slate-300 bg-slate-100 text-[10px] font-mono text-slate-600">Esc</kbd>
-            </Button>
-            {selectedLine && selectedBookMovs.length > 0 && (
+        <AlertBanner
+          tone="blue"
+          liveMode="status"
+          icon={<Link2 className="w-4 h-4" aria-hidden="true" />}
+          action={
+            <div className="flex items-center gap-2 shrink-0">
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
-                loading={actions.manualMatchMutation.isPending}
-                disabled={manualDiff > 0.05}
-                onClick={() =>
-                  actions.manualMatchMutation.mutate({
-                    lineId: selectedLine.id,
-                    movementIds: selectedBookMovs.map((b) => b.movementId)
-                  })
-                }
-                leftIcon={<Link2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                onClick={() => { actions.setSelectedLineId(null); actions.clearBookMovIds(); }}
+                title="Cancelar selección actual (Esc)"
               >
-                {actions.manualMatchMutation.isPending
-                  ? 'Conciliando...'
-                  : selectedBookMovs.length > 1
-                    ? `Conciliar N:1 (${selectedBookMovs.length})`
-                    : 'Conciliar Seleccionados'}
+                <span>Limpiar Selección</span>
+                <Kbd className="hidden sm:inline-flex">Esc</Kbd>
               </Button>
-            )}
-          </div>
-        </div>
+              {selectedLine && selectedBookMovs.length > 0 && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={actions.manualMatchMutation.isPending}
+                  disabled={manualDiff > 0.05}
+                  onClick={() =>
+                    actions.manualMatchMutation.mutate({
+                      lineId: selectedLine.id,
+                      movementIds: selectedBookMovs.map((b) => b.movementId)
+                    })
+                  }
+                  leftIcon={<Link2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
+                  {actions.manualMatchMutation.isPending
+                    ? 'Conciliando...'
+                    : selectedBookMovs.length > 1
+                      ? `Conciliar N:1 (${selectedBookMovs.length})`
+                      : 'Conciliar Seleccionados'}
+                </Button>
+              )}
+            </div>
+          }
+        >
+          {selectedLine && selectedBookMovs.length > 0 ? (
+            <>
+              <strong>Paso 2 — Cruce Manual {selectedBookMovs.length > 1 ? `N:1 (${selectedBookMovs.length} partidas)` : '1:1'}:</strong> Banco{' '}
+              <span className="font-mono">{selectedLine.referencia}</span> (<span className="font-mono tabular-nums">{formatCurrency(highlightAmount ?? 0)}</span>) ↔ Libros{' '}
+              <span className="font-mono">
+                {selectedBookMovs.length === 1 ? selectedBookMov?.polizaFolio : `${selectedBookMovs.length} pólizas`}
+              </span>{' '}
+              (<span className="font-mono tabular-nums">{formatCurrency(selectedBooksSum)}</span>)
+              {manualDiff > 0.05 && (
+                <span className="ml-2 font-semibold font-mono tabular-nums text-red-700">
+                  · Diferencia: {formatCurrency(manualDiff)} (máx. ±$0.05)
+                </span>
+              )}
+            </>
+          ) : selectedLine ? (
+            <>
+              <strong>Paso 1 de 2:</strong> Partida bancaria <span className="font-mono">{selectedLine.referencia}</span> (<span className="font-mono tabular-nums">{formatCurrency(highlightAmount ?? 0)}</span>) seleccionada. Ahora selecciona una o varias partidas en <strong>2. Movimientos Contables en Libros</strong>.
+            </>
+          ) : (
+            <>
+              <strong>Paso 1 de 2:</strong> {selectedBookMovs.length === 1 ? `Movimiento ${selectedBookMov?.polizaFolio}` : `${selectedBookMovs.length} movimientos en libros`} (<span className="font-mono tabular-nums">{formatCurrency(selectedBooksSum)}</span>) seleccionado(s). Ahora haz clic en la partida bancaria correspondiente en <strong>1. Estado de Cuenta Bancario</strong>.
+            </>
+          )}
+        </AlertBanner>
       )}
 
       {isErrorRecon ? (

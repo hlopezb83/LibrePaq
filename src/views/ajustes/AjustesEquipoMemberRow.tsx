@@ -1,5 +1,5 @@
 import { Ban, Building2, Check, Copy, HelpCircle } from 'lucide-react';
-import { Button, InlineConfirm, Select, StatusBadge, type BadgeTone } from '../../components/ui';
+import { Button, Checkbox, InlineConfirm, Select, StatusBadge, type BadgeTone } from '../../components/ui';
 import type { Company } from '../../shared/types';
 import {
   DESPACHO_ROLE_LABELS,
@@ -128,19 +128,19 @@ export function AjustesEquipoMemberRow({
       </legend>
       <div className="flex flex-wrap gap-1.5">
         {companies.map((c) => (
-          <label
+          <Checkbox
             key={c.id}
-            className="inline-flex items-center gap-1.5 text-[11px] py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white cursor-pointer hover:border-blue-300"
-          >
-            <input
-              type="checkbox"
-              checked={editingCompanyIds.includes(c.id)}
-              onChange={() => toggleEditingCompany(c.id)}
-              className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-            />
-            <span className="font-mono font-semibold text-slate-800">{c.rfc}</span>
-            <span className="text-slate-600 truncate max-w-[140px]">· {c.name}</span>
-          </label>
+            checked={editingCompanyIds.includes(c.id)}
+            onChange={() => toggleEditingCompany(c.id)}
+            containerClassName="inline-flex! items-center! gap-1.5! py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white hover:border-blue-300"
+            className="mt-0!"
+            label={
+              <span className="inline-flex items-center gap-1 text-[11px]">
+                <span className="font-mono font-semibold text-slate-800">{c.rfc}</span>
+                <span className="text-slate-600 font-normal truncate max-w-[140px]">· {c.name}</span>
+              </span>
+            }
+          />
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -188,7 +188,7 @@ export function AjustesEquipoMemberRow({
             : 'Editar empresas visibles'
         }
         onClick={() => onStartEditCompanies(m, assignedIds)}
-        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-800 hover:underline disabled:text-slate-500 disabled:no-underline disabled:cursor-not-allowed cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-800 hover:underline disabled:text-slate-600 disabled:no-underline disabled:cursor-not-allowed cursor-pointer"
       >
         <Building2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         <span>

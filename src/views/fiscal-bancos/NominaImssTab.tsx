@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Building2, Calculator, CheckCircle2, RefreshCw, Save, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
@@ -196,7 +196,7 @@ export function NominaImssTab({
     <div className="space-y-5">
       <NominaKpiAmarreSection summary={summary} extendedAmarre={extendedAmarre} periodLabel={periodLabel} isrAccountId={isrAccountId} />
 
-      <section aria-labelledby="nomina-sua-isn-heading" className="bg-white p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-4">
+      <SectionCard bodyClassName="space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Calculator className="w-5 h-5 text-blue-700 shrink-0" aria-hidden="true" />
@@ -304,11 +304,11 @@ export function NominaImssTab({
           <AlertBanner tone="danger">{provisionError}</AlertBanner>
         ) : (
           <div className="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <Building2 className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+            <Building2 className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
             <span>Captura importes patronales o nómina gravable para previsualizar la póliza.</span>
           </div>
         )}
-      </section>
+      </SectionCard>
     </div>
   );
 }

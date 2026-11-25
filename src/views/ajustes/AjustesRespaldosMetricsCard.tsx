@@ -1,5 +1,5 @@
 import { CheckCircle2, Database, FileCode2, Layers, ReceiptText, RefreshCw, ShieldAlert } from 'lucide-react';
-import { Button, KpiCard } from '../../components/ui';
+import { Button, KpiCard, SectionCard } from '../../components/ui';
 
 interface AjustesRespaldosMetricsCardProps {
   companyRfc: string;
@@ -24,7 +24,7 @@ export function AjustesRespaldosMetricsCard({
     isLoadingMetrics ? '...' : isErrorMetrics ? '—' : n.toLocaleString('es-MX');
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 p-5 shadow-2xs space-y-3.5">
+    <SectionCard as="div" bodyClassName="space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
           <Database className="w-4 h-4 text-blue-700" aria-hidden="true" />
@@ -87,6 +87,6 @@ export function AjustesRespaldosMetricsCard({
           }
         />
       </div>
-    </div>
+    </SectionCard>
   );
 }

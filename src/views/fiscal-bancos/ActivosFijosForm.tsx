@@ -1,5 +1,5 @@
 import { Plus, Save, X } from 'lucide-react';
-import { Button, FormField, Input, Select, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, FormField, Input, Select, StatusBadge } from '../../components/ui';
 import type { FixedAssetCategory, FixedAssetRecord, VehicleCapType } from '../../shared/types';
 
 function sanitizeNumberInput(raw: string): number {
@@ -75,20 +75,22 @@ export function ActivosFijosForm({
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs"
     >
       {isEditing && (
-        <div role="status" className="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5 text-xs text-blue-950">
+        <AlertBanner
+          tone="blue"
+          liveMode="status"
+          className="sm:col-span-2 lg:col-span-4 py-2! rounded-xl!"
+          action={
+            <Button type="button" variant="ghost" size="sm" onClick={onCancelEdit} className="text-blue-800 hover:bg-blue-100">
+              Cancelar edición
+            </Button>
+          }
+        >
           <span className="inline-flex items-center gap-2 font-semibold">
             <StatusBadge tone="blue">Editando activo</StatusBadge>
             <span className="font-mono font-bold">{assetCode}</span>
             {assetName && <span className="text-slate-700 truncate">— {assetName}</span>}
           </span>
-          <button
-            type="button"
-            onClick={onCancelEdit}
-            className="text-xs font-semibold text-blue-800 hover:underline cursor-pointer"
-          >
-            Cancelar edición
-          </button>
-        </div>
+        </AlertBanner>
       )}
 
       <FormField label="Código" htmlFor="asset-code" required>
@@ -278,9 +280,14 @@ export function ActivosFijosForm({
       </div>
 
       {assetCat === 'TRANSPORTE_25' && (
-        <p role="note" className="sm:col-span-2 lg:col-span-4 text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
-          <strong>Art. 36 Fracc. II LISR:</strong> Automóviles utilitarios deducibles hasta un MOI de $175,000 MXN ($250,000 MXN en vehículos eléctricos o híbridos).
-        </p>
+        <AlertBanner
+          tone="warning"
+          liveMode="none"
+          title="Art. 36 Fracc. II LISR:"
+          className="sm:col-span-2 lg:col-span-4 py-2! rounded-xl!"
+        >
+          Automóviles utilitarios deducibles hasta un MOI de $175,000 MXN ($250,000 MXN en vehículos eléctricos o híbridos).
+        </AlertBanner>
       )}
     </form>
   );

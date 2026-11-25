@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle2, Landmark, Lock, Plus, Sparkles, Trash2, Unlink, UploadCloud } from 'lucide-react';
-import { Button, ClearFiltersButton, EmptyState, IconButton, InlineConfirm, StatusBadge, TableShell } from '../../components/ui';
+import { Button, ClearFiltersButton, EmptyState, IconButton, InlineConfirm, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankReconciliationResponse } from '../../shared/types';
 
@@ -52,21 +52,19 @@ export function BankStatementTable({
   const totalAbonos = visibleLines.reduce((acc, l) => acc + l.abonoBanco, 0);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
-      <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
-        <div>
-          <h2 className="text-sm font-bold text-slate-900">
-            1. Estado de Cuenta Bancario ({reconData.account.name})
-          </h2>
-          <p className="text-xs text-slate-600">
-            Haz clic en una partida pendiente para resaltar posibles cruces por monto en Libros Contables
-          </p>
-        </div>
-        <span className="text-[11px] font-mono text-slate-600">
+    <SectionCard
+      as="div"
+      title={`1. Estado de Cuenta Bancario (${reconData.account.name})`}
+      subtitle="Haz clic en una partida pendiente para resaltar posibles cruces por monto en Libros Contables"
+      actions={
+        <span className="text-[11px] font-mono tabular-nums text-slate-600">
           {visibleLines.length} de {reconData.statementLines.length} movimientos
         </span>
-      </div>
-
+      }
+      className="p-0! overflow-hidden"
+      headerClassName="p-4 border-b border-slate-200"
+      bodyClassName="mt-0!"
+    >
       <TableShell
         caption="Movimientos del estado de cuenta bancario"
         stickyHeader
@@ -290,6 +288,6 @@ export function BankStatementTable({
             </tfoot>
           )}
         </TableShell>
-      </div>
+      </SectionCard>
   );
 }

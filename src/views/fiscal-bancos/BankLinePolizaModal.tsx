@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
-import { AlertBanner, Button, FormField, ModalShell, Select } from '../../components/ui';
+import { AlertBanner, Button, Checkbox, FormField, ModalShell, Select } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -235,19 +235,16 @@ export function BankLinePolizaModal({
             </div>
           </div>
 
-          <label htmlFor="bank-poliza-multi-toggle" className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              id="bank-poliza-multi-toggle"
-              type="checkbox"
-              checked={multiMode}
-              onChange={(e) => {
-                setMultiMode(e.target.checked);
-                setIsDirty(true);
-              }}
-              className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-            />
-            <span className="font-semibold text-slate-800">Dividir en múltiples contracuentas</span>
-          </label>
+          <Checkbox
+            id="bank-poliza-multi-toggle"
+            checked={multiMode}
+            onChange={(checked) => {
+              setMultiMode(checked);
+              setIsDirty(true);
+            }}
+            label="Dividir en múltiples contracuentas"
+            containerClassName="select-none"
+          />
 
           {multiMode ? (
             <BankLinePolizaMultiLines
@@ -282,20 +279,17 @@ export function BankLinePolizaModal({
                 </Select>
               </FormField>
 
-              <label htmlFor="bank-poliza-iva-toggle" className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  id="bank-poliza-iva-toggle"
-                  type="checkbox"
-                  checked={desglosarIva}
-                  onChange={(e) => {
-                    setDesglosarIva(e.target.checked);
-                    setIsDirty(true);
-                    setConfirmDiscard(false);
-                  }}
-                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                />
-                <span className="font-semibold text-slate-800">Desglosar IVA 16% automáticamente</span>
-              </label>
+              <Checkbox
+                id="bank-poliza-iva-toggle"
+                checked={desglosarIva}
+                onChange={(checked) => {
+                  setDesglosarIva(checked);
+                  setIsDirty(true);
+                  setConfirmDiscard(false);
+                }}
+                label="Desglosar IVA 16% automáticamente"
+                containerClassName="select-none"
+              />
             </>
           )}
 

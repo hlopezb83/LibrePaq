@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layers, Pencil, Plus, Save, Trash2 } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, FormField, IconButton, InlineConfirm, Input, StatusBadge, TableShell } from '../../components/ui';
+import { AlertBanner, Button, Checkbox, EmptyState, FormField, IconButton, InlineConfirm, Input, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
 import type { BusinessSegment } from '../../shared/types';
@@ -78,25 +78,17 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
-      <div className="p-5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0">
-            <Layers className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">
-              Segmentos de Negocio / Centros de Costos (CONTPAQi)
-            </h3>
-            <p className="text-xs text-slate-600">
-              Clasifica partidas de pólizas por sucursal, proyecto o departamento y filtra el Estado de Resultados.
-            </p>
-          </div>
-        </div>
-        <StatusBadge tone="slate">{segments.length} segmentos</StatusBadge>
-      </div>
-
-      <div className="p-5 space-y-4">
+    <SectionCard
+      as="div"
+      headingLevel="h3"
+      title="Segmentos de Negocio / Centros de Costos (CONTPAQi)"
+      subtitle="Clasifica partidas de pólizas por sucursal, proyecto o departamento y filtra el Estado de Resultados."
+      icon={<Layers className="w-4 h-4" aria-hidden="true" />}
+      actions={<StatusBadge tone="slate">{segments.length} segmentos</StatusBadge>}
+      className="p-0! overflow-hidden"
+      headerClassName="p-5 border-b border-slate-200 bg-slate-50/70"
+      bodyClassName="p-5 space-y-4 mt-0!"
+    >
         {!isReadOnly && (
           <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
             <FormField htmlFor="seg-code" label="Código" required className="sm:col-span-3">
@@ -120,15 +112,14 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
                 placeholder="Ej. Sucursal Monterrey / Proyecto Norte"
               />
             </FormField>
-            <label className="sm:col-span-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 py-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isActive}
-                onChange={(e) => setIsActive(e.target.checked)}
-                className="rounded text-blue-700"
-              />
-              <span>Activo</span>
-            </label>
+            <Checkbox
+              id="seg-active"
+              checked={isActive}
+              onChange={setIsActive}
+              label="Activo"
+              containerClassName="sm:col-span-2 items-center! py-2"
+              className="mt-0!"
+            />
             <div className="sm:col-span-3 flex flex-wrap items-center justify-end gap-1.5">
               <Button
                 type="submit"
@@ -239,7 +230,6 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
             </tbody>
           </TableShell>
         )}
-      </div>
-    </div>
+    </SectionCard>
   );
 }

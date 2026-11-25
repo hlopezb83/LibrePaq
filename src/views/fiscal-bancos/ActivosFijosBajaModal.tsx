@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArchiveX } from 'lucide-react';
-import { Button, FormField, Input, ModalShell, Select } from '../../components/ui';
+import { Button, Checkbox, FormField, Input, ModalShell, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import { listCustomInpcEntries } from '../../lib/supabase/supabase-custom-inpc';
 import {
@@ -134,10 +134,12 @@ export function ActivosFijosBajaModal({
           </FormField>
         </div>
 
-        <label htmlFor="baja-gen-poliza" className="flex items-center gap-2 cursor-pointer">
-          <input id="baja-gen-poliza" type="checkbox" checked={generatePoliza} onChange={(e) => setGeneratePoliza(e.target.checked)} className="rounded border-slate-300 text-blue-600" />
-          <span className="font-semibold text-slate-800">Generar póliza contable automática de baja/enajenación</span>
-        </label>
+        <Checkbox
+          id="baja-gen-poliza"
+          checked={generatePoliza}
+          onChange={setGeneratePoliza}
+          label="Generar póliza contable automática de baja/enajenación"
+        />
 
         {generatePoliza && parsedSale > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Megaphone, Send } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input, SegmentedControl, Textarea } from '../../components/ui';
+import { AlertBanner, Button, FormField, Input, SectionCard, SegmentedControl, Textarea } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import { useToast } from '../../context/ToastContext';
 import { AdminActiveBroadcastCard, BROADCAST_ALERT_TONES, type BroadcastType } from './AdminActiveBroadcastCard';
@@ -119,7 +119,7 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
   };
 
   return (
-    <div className="bg-white border border-slate-300/80 rounded-2xl p-5 shadow-2xs space-y-4">
+    <SectionCard as="div" bodyClassName="space-y-4">
       <div>
         <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
           <Megaphone className="w-5 h-5 text-amber-600" aria-hidden="true" />
@@ -250,7 +250,7 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
                 liveMode="none"
                 title={
                   <>
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
                       Vista previa en vivo
                     </span>
                     <span className="font-bold break-words">{title.trim() || 'Título del comunicado'}</span>
@@ -329,6 +329,6 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
           Solo el Dueño de Plataforma puede publicar o retirar comunicados globales.
         </p>
       )}
-    </div>
+    </SectionCard>
   );
 }

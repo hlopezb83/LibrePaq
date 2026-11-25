@@ -1,5 +1,5 @@
 import { CheckCircle2, ReceiptText } from 'lucide-react';
-import { EmptyState, StatusBadge } from '../../components/ui';
+import { Checkbox, EmptyState, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankReconciliationResponse } from '../../shared/types';
 
@@ -30,32 +30,26 @@ export function BankBookMovementsTable({
   const totalAbonos = visibleMovements.reduce((acc, bm) => acc + bm.abonoContable, 0);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
-      <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
-        <div>
-          <h2 className="text-sm font-bold text-slate-900">
-            2. Movimientos Contables Registrados en Libros ({reconData.account.code})
-          </h2>
-          <p className="text-xs text-slate-600">
-            Marca una partida para cruce 1:1 o varias partidas con casilla para cruce manual N:1 sin tope
-          </p>
-        </div>
-        <span className="text-[11px] font-mono text-slate-600">
+    <SectionCard
+      as="div"
+      title={`2. Movimientos Contables Registrados en Libros (${reconData.account.code})`}
+      subtitle="Marca una partida para cruce 1:1 o varias partidas con casilla para cruce manual N:1 sin tope"
+      actions={
+        <span className="text-[11px] font-mono tabular-nums text-slate-600">
           {visibleMovements.length} de {reconData.bookMovements.length} partidas
         </span>
-      </div>
-
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label="Tabla de movimientos contables en libros"
-        className="overflow-x-auto max-h-[380px] overflow-y-auto focus:outline-none focus:ring-2 focus:ring-blue-600"
+      }
+      className="p-0! overflow-hidden"
+      headerClassName="p-4 border-b border-slate-200"
+      bodyClassName="mt-0!"
+    >
+      <TableShell
+        caption="Movimientos contables en libros de la cuenta bancaria"
+        stickyHeader
+        maxHeightClassName="max-h-[380px]"
+        className="focus:outline-none focus:ring-2 focus:ring-blue-600"
       >
-        <table className="w-full text-left border-collapse erp-sticky-table">
-          <caption className="visually-hidden">
-            Movimientos contables en libros de la cuenta bancaria
-          </caption>
-          <thead className="sticky top-0 z-10">
+        <thead className="sticky top-0 z-10">
             <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
               {toggleMov && (
                 <th scope="col" className="py-2.5 px-2.5 w-10 text-center">
@@ -132,17 +126,21 @@ export function BankBookMovementsTable({
                     {toggleMov && (
                       <td className="py-2.5 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                         {!bm.isMatched && (
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={isSelected}
                             onChange={() => toggleMov(bm.movementId)}
-                            aria-label={`Marcar ${bm.polizaFolio} (${formatCurrency(amount)}) para cruce`}
-                            className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 cursor-pointer"
+                            label={
+                              <span className="visually-hidden">
+                                Marcar {bm.polizaFolio} ({formatCurrency(amount)}) para cruce
+                              </span>
+                            }
+                            containerClassName="inline-flex! items-center! gap-0!"
+                            className="mt-0! accent-emerald-700"
                           />
                         )}
                       </td>
                     )}
-                    <td className="py-2.5 px-4 font-mono text-slate-600 w-[110px] whitespace-nowrap">
+                    <td className="py-2.5 px-4 font-mono tabular-nums text-slate-600 w-[110px] whitespace-nowrap">
                       {formatShortDate(bm.fecha)}
                     </td>
                     <td className="py-2.5 px-4 font-mono font-bold text-blue-800 w-[130px] whitespace-nowrap">
@@ -190,8 +188,7 @@ export function BankBookMovementsTable({
               </tr>
             </tfoot>
           )}
-        </table>
-      </div>
-    </div>
+      </TableShell>
+    </SectionCard>
   );
 }

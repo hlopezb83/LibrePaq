@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertCircle, BookOpen, Building, FileSpreadsheet, RefreshCw, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, KpiCard } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, KpiCard, SectionCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
 import type { AccountWithBalance } from '../../shared/types';
@@ -106,7 +106,7 @@ export function ActivosFijosTab({
             />
           </div>
 
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-4">
+          <SectionCard as="div" bodyClassName="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div className="flex items-start gap-2.5 min-w-0">
                 <Building className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" aria-hidden="true" />
@@ -253,7 +253,7 @@ export function ActivosFijosTab({
               onDeleteAsset={(id) => fa.deleteAssetMutation.mutate(id)}
               isDeleting={fa.deleteAssetMutation.isPending || fa.retireAssetMutation.isPending}
             />
-          </div>
+          </SectionCard>
 
           <ActivosFijosBajaModal
             asset={fa.bajaModalAsset}

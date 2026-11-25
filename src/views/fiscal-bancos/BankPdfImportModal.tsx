@@ -181,7 +181,7 @@ export function BankPdfImportModal({
           title={isLocked ? lockReason : 'Seleccionar archivo PDF del estado de cuenta bancario (máx. 7.5 MB)'}
           className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition focus-within:outline-2 focus-within:outline-blue-600 focus-within:outline-offset-2 ${
             isExtracting || isLocked
-              ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-500 border-slate-200'
+              ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-600 border-slate-200'
               : 'bg-blue-700 hover:bg-blue-800 text-white border-blue-700 cursor-pointer shadow-xs'
           }`}
         >
