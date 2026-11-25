@@ -177,6 +177,10 @@ export interface FixedAssetDbRow {
   cuenta_dep_acum_code: string;
   cuenta_gasto_dep_code: string;
   estatus: 'ACTIVO' | 'BAJA';
+  fecha_baja?: string | null;
+  precio_venta?: number | null;
+  baja_poliza_id?: string | null;
+  vehicle_cap_type?: string | null;
   created_at: string;
 }
 
@@ -310,6 +314,10 @@ export function mapFixedAssetRow(r: FixedAssetDbRow): FixedAssetRecord {
     cuentaDepAcumCode: r.cuenta_dep_acum_code,
     cuentaGastoDepCode: r.cuenta_gasto_dep_code,
     estatus: r.estatus,
+    fechaBaja: r.fecha_baja ?? null,
+    precioVenta: r.precio_venta !== undefined && r.precio_venta !== null ? Number(r.precio_venta) : null,
+    bajaPolizaId: r.baja_poliza_id ?? null,
+    vehicleCapType: r.vehicle_cap_type ?? null,
     createdAt: r.created_at
   };
 }

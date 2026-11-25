@@ -1,6 +1,6 @@
 import { buildBankLinePolizaPlan } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
-import { findBankReconciliationMatches } from '../../shared/engine/bank-and-closing.engine';
+import { type BankCounterLineInput, findBankReconciliationMatches } from '../../shared/engine/bank-and-closing.engine';
 import type { AccountWithBalance, BankReconciliationResponse } from '../../shared/types';
 import type { ImportBankPdfLineInput } from '../api/bank-n1.api';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
@@ -109,7 +109,10 @@ export function buildGuestDemoBankOps(
       return { deleted: true, reconciliation: await getBankReconciliation(line.companyId, line.accountId, line.ejercicio, line.periodo) };
     },
 
-    async createPolizaFromBankLine(lineId: string, options?: { counterAccountCode?: string; desglosarIva?: boolean }) {
+    async createPolizaFromBankLine(
+      lineId: string,
+      options?: { counterAccountCode?: string; desglosarIva?: boolean; counterLines?: ReadonlyArray<BankCounterLineInput> }
+    ) {
       const s = getGuestDemoState();
       const line = s.bankLines.find((l) => l.id === lineId);
       if (!line) throw new Error('Movimiento bancario no encontrado');
@@ -126,7 +129,8 @@ export function buildGuestDemoBankOps(
         referencia: line.referencia,
         descripcion: line.descripcion,
         desglosarIva: options?.desglosarIva,
-        counterAccountCode: options?.counterAccountCode
+        counterAccountCode: options?.counterAccountCode,
+        counterLines: options?.counterLines
       });
       const poliza = await guestDemoPolizasCfdi.createPoliza({
         companyId: line.companyId,

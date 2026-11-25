@@ -152,7 +152,12 @@ interface BankCsvColumnMap {
 }
 
 function parseCargoAbonoFlag(raw: string | undefined): 'CARGO' | 'ABONO' | null {
-  const norm = (raw ?? '').trim().toUpperCase().replace(/[^A-Z+-]/g, '');
+  const norm = (raw ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z+-]/g, '');
   if (!norm) return null;
   if (norm === 'C' || norm === 'CARGO' || norm === 'D' || norm === 'DEBITO' || norm === 'DR' || norm === 'RETIRO' || norm === 'EGRESO' || norm === '-') {
     return 'CARGO';
@@ -166,33 +171,31 @@ function parseCargoAbonoFlag(raw: string | undefined): 'CARGO' | 'ABONO' | null 
 function buildHeaderColumnMap(headerCols: string[]): BankCsvColumnMap | null {
   if (headerCols.length < 3) return null;
   const norm = headerCols.map(normalizeHeaderToken);
-  const findIdx = (re: RegExp) => norm.findIndex((h) => re.test(h));
+  const findIdx = (re: RegExp, skip?: ReadonlySet<number>) =>
+    norm.findIndex((h, idx) => !skip?.has(idx) && re.test(h));
   const fechaIdx = findIdx(/\b(fecha|date|fec)\b/);
-  const refIdx = findIdx(/\b(ref|referencia|folio|docto|documento|clave|autorizacion|cheque|operacion)\b/);
-  const descIdx = findIdx(/\b(concepto|descripcion|detalle|movimiento|leyenda|narrativa)\b/);
-  const cargoIdx = findIdx(/\b(cargo|cargos|retiro|retiros|debito|egreso|salida)\b/);
-  const abonoIdx = findIdx(/\b(abono|abonos|deposito|depositos|credito|ingreso|entrada)\b/);
   const montoIdx = findIdx(/\b(monto|importe|cantidad|valor)\b/);
   const tipoIdx = norm.findIndex(
     (h, idx) =>
       idx !== fechaIdx &&
-      idx !== descIdx &&
       idx !== montoIdx &&
-      (h === 'c a' || h === 'ca' || h === 'd c' || /\b(tipo|naturaleza|signo|indicador|dr cr|cargo abono)\b/.test(h))
+      (h === 'c a' ||
+        h === 'ca' ||
+        h === 'd c' ||
+        h === 'dc' ||
+        /\b(tipo|naturaleza|signo|indicador|dr cr|cargo abono|abono cargo|debito credito|credito debito)\b/.test(h))
   );
+  const skipCore = new Set([fechaIdx, montoIdx, tipoIdx].filter((i) => i >= 0));
+  const refIdx = findIdx(/\b(ref|referencia|folio|docto|documento|clave|autorizacion|cheque|operacion)\b/, skipCore);
+  const descIdx = findIdx(/\b(concepto|descripcion|detalle|movimiento|leyenda|narrativa)\b/, skipCore);
+  const skipAll = new Set([...skipCore, refIdx, descIdx].filter((i) => i >= 0));
+  const cargoIdx = findIdx(/\b(cargo|cargos|retiro|retiros|debito|egreso|salida)\b/, skipAll);
+  const abonoIdx = findIdx(/\b(abono|abonos|deposito|depositos|credito|ingreso|entrada)\b/, skipAll);
 
   const hasAmountOrDesc = cargoIdx >= 0 || abonoIdx >= 0 || montoIdx >= 0 || descIdx >= 0;
   if (fechaIdx < 0 || !hasAmountOrDesc) return null;
 
-  return {
-    fechaIdx,
-    refIdx,
-    descIdx: descIdx >= 0 ? descIdx : refIdx,
-    cargoIdx,
-    abonoIdx,
-    montoIdx,
-    tipoIdx
-  };
+  return { fechaIdx, refIdx, descIdx: descIdx >= 0 ? descIdx : refIdx, cargoIdx, abonoIdx, montoIdx, tipoIdx };
 }
 
 function buildIndicatorOrSignedRow(

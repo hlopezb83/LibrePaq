@@ -6,6 +6,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
+import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance, BankReconciliationResponse, ReconciliationFormulaData } from '../../shared/types';
 import { AddBankStatementLineModal } from './AddBankStatementLineModal';
 import { BankBookMovementsTable } from './BankBookMovementsTable';
@@ -105,12 +106,14 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
     reconData?.bookMovements.filter((b) => selectedBookIdSet.has(b.movementId) && !b.isMatched) ?? [];
   const selectedBookMov = selectedBookMovs[0] ?? null;
   const isDepositLine = Boolean(selectedLine && selectedLine.abonoBanco > 0 && selectedLine.cargoBanco === 0);
-  const selectedBooksSum = selectedBookMovs.reduce(
-    (sum, b) => sum + (selectedLine ? (isDepositLine ? b.cargoContable : b.abonoContable) : (b.cargoContable || b.abonoContable)),
-    0
-  );
+  const selectedBooksSignedCents = selectedBookMovs.reduce((sum, b) => {
+    const cCents = toCents(b.cargoContable);
+    const aCents = toCents(b.abonoContable);
+    return sum + (selectedLine ? (isDepositLine ? cCents - aCents : aCents - cCents) : (cCents - aCents));
+  }, 0);
+  const selectedBooksSum = selectedLine ? fromCents(selectedBooksSignedCents) : fromCents(Math.abs(selectedBooksSignedCents));
   const highlightAmount = selectedLine ? (selectedLine.cargoBanco > 0 ? selectedLine.cargoBanco : selectedLine.abonoBanco) : null;
-  const manualDiff = highlightAmount !== null ? Math.abs(selectedBooksSum - highlightAmount) : 0;
+  const manualDiff = highlightAmount !== null ? Math.abs(fromCents(toCents(selectedBooksSum) - toCents(highlightAmount))) : 0;
 
   useEffect(() => {
     if (!selectedLine && selectedBookMovs.length === 0) return;

@@ -113,10 +113,11 @@ export function BankLinePolizaModal({
       const ivaCode = findByHints(['213-01-001', '213'], ['iva', 'impuesto']);
       const half = fromCents(Math.floor(totalCents / 2));
       const rem = fromCents(totalCents - Math.floor(totalCents / 2));
+      const taxSide: 'CARGO' | 'ABONO' = isWithdrawal ? 'CARGO' : 'ABONO';
       setMultiMode(true);
       setMultiRows([
-        { id: 'dyp_isr', accountCode: isrCode, side: 'CARGO', amount: half, concepto: 'Pago ISR Provisional SAT DyP' },
-        { id: 'dyp_iva', accountCode: ivaCode, side: 'CARGO', amount: rem, concepto: 'Pago IVA Definitivo SAT DyP' }
+        { id: 'dyp_isr', accountCode: isrCode, side: taxSide, amount: half, concepto: isWithdrawal ? 'Pago ISR Provisional SAT DyP' : 'Devolución / Compensación ISR SAT' },
+        { id: 'dyp_iva', accountCode: ivaCode, side: taxSide, amount: rem, concepto: isWithdrawal ? 'Pago IVA Definitivo SAT DyP' : 'Devolución IVA SAT' }
       ]);
     } else {
       const mainCode = isWithdrawal

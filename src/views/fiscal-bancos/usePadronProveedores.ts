@@ -4,6 +4,7 @@ import { apiClient } from '../../lib/api-client';
 import { getAuthHeaders, handleResponse } from '../../lib/api/api-helpers';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { supabaseFiscalAndAssets } from '../../lib/supabase/supabase-fiscal-assets';
+import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import { checkRfc69BStatus } from '../../shared/sat-69b';
 import type { AccountWithBalance, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
@@ -69,6 +70,7 @@ export function usePadronProveedores({
   const [tpRegionFronteriza, setTpRegionFronteriza] = useState<'NORTE' | 'SUR'>('NORTE');
   const [tpDeductiblePct, setTpDeductiblePct] = useState<number>(100);
   const [tpEfos, setTpEfos] = useState<Efos69BStatus>('LIMPIO');
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [editingRfc, setEditingRfc] = useState<string | null>(null);
   const [is69BModalOpen, setIs69BModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -88,8 +90,8 @@ export function usePadronProveedores({
   }, []);
 
   const isEditing = useMemo(
-    () => Boolean(editingRfc) || (tpRfc.trim().length >= 12 && thirdParties.some((tp) => tp.rfc === tpRfc.trim())),
-    [editingRfc, thirdParties, tpRfc]
+    () => Boolean(editingId) || Boolean(editingRfc) || (tpRfc.trim().length >= 12 && thirdParties.some((tp) => tp.rfc === tpRfc.trim())),
+    [editingId, editingRfc, thirdParties, tpRfc]
   );
 
   const filteredThirdParties = useMemo(() => {
@@ -105,6 +107,7 @@ export function usePadronProveedores({
 
   const selectThirdPartyForEdit = useCallback((tp: ThirdPartyRecord) => {
     const draft = extractThirdPartyDraft(tp);
+    setEditingId(tp.id);
     setEditingRfc(draft.rfc);
     setTpRfc(draft.rfc);
     setTpNombre(draft.nombre);
@@ -124,6 +127,7 @@ export function usePadronProveedores({
   }, []);
 
   const resetForm = useCallback(() => {
+    setEditingId(null);
     setEditingRfc(null);
     setTpRfc('');
     setTpNombre('');
@@ -168,11 +172,12 @@ export function usePadronProveedores({
 
   const saveThirdPartyMutation = useMutation({
     mutationFn: async () => {
-      if (isReadOnlyClient) {
-        throw new Error('Modo solo lectura: no es posible modificar el padrón de terceros.');
+      if (isReadOnlyClient || isReadOnlyWriteBlocked()) {
+        throw new Error(isReadOnlyWriteBlocked() ? getReadOnlyWriteErrorMessage() : 'Modo solo lectura: no es posible modificar el padrón de terceros.');
       }
       const paisNorm = tpPais.trim().toUpperCase();
       const payload = {
+        ...(editingId ? { id: editingId } : {}),
         companyId,
         rfc: tpRfc,
         nombre: tpNombre,
@@ -215,7 +220,9 @@ export function usePadronProveedores({
 
   const deleteThirdPartyMutation = useMutation({
     mutationFn: async (thirdPartyId: string) => {
-      if (isReadOnlyClient) throw new Error('Modo solo lectura: no es posible eliminar terceros.');
+      if (isReadOnlyClient || isReadOnlyWriteBlocked()) {
+        throw new Error(isReadOnlyWriteBlocked() ? getReadOnlyWriteErrorMessage() : 'Modo solo lectura: no es posible eliminar terceros.');
+      }
       if (usingCloud) return supabaseFiscalAndAssets.deleteThirdParty(companyId, thirdPartyId);
       const res = await fetch(`/api/third-parties/${encodeURIComponent(thirdPartyId)}`, {
         method: 'DELETE',
@@ -232,7 +239,7 @@ export function usePadronProveedores({
   });
 
   const handle69BImportComplete = (count: number) => {
-    if (isReadOnlyClient) return;
+    if (isReadOnlyClient || isReadOnlyWriteBlocked()) return;
     void queryClient.invalidateQueries({ queryKey: ['third-parties', companyId] });
     void queryClient.invalidateQueries({ queryKey: ['diot', companyId] });
     void queryClient.invalidateQueries({ queryKey: ['fiscal-workpaper', companyId] });

@@ -19,9 +19,11 @@ export function NominaKpiAmarreSection({ summary, extendedAmarre, periodLabel, i
   const { openLedger } = useUIModal();
 
   const rubros = extendedAmarre?.rubros ?? [];
-  const hasAnyDiff = rubros.length > 0 ? rubros.some((r) => r.status === 'DIFERENCIA') : summary.amarreStatus === 'DIFERENCIA';
+  const diffRubros = rubros.filter((r) => r.status === 'DIFERENCIA');
+  const hasAnyDiff = rubros.length > 0 ? diffRubros.length > 0 : summary.amarreStatus === 'DIFERENCIA';
+  const isSinNomina = summary.amarreStatus === 'SIN_NOMINA' && !rubros.some((r) => r.librosAmount > 0);
   const amarreMeta: { tone: BadgeTone; label: string } =
-    summary.amarreStatus === 'SIN_NOMINA' && !rubros.some((r) => r.librosAmount > 0)
+    isSinNomina
       ? { tone: 'slate', label: 'SIN NÓMINA EN PERIODO' }
       : hasAnyDiff
         ? { tone: 'red', label: 'CON DIFERENCIA' }
@@ -82,9 +84,9 @@ export function NominaKpiAmarreSection({ summary, extendedAmarre, periodLabel, i
             <StatusBadge
               tone={amarreMeta.tone}
               icon={
-                summary.amarreStatus === 'CUADRADO' ? (
+                !isSinNomina && !hasAnyDiff ? (
                   <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                ) : summary.amarreStatus === 'DIFERENCIA' ? (
+                ) : hasAnyDiff ? (
                   <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
                 ) : undefined
               }
@@ -140,11 +142,11 @@ export function NominaKpiAmarreSection({ summary, extendedAmarre, periodLabel, i
 
         {extendedAmarre && <NominaReceiptsTable extended={extendedAmarre} />}
 
-        {summary.amarreStatus === 'DIFERENCIA' && (
+        {hasAnyDiff && (
           <AlertBanner
             tone="danger"
             action={
-              isrAccountId && (
+              isrAccountId && summary.amarreStatus === 'DIFERENCIA' ? (
                 <Button
                   size="sm"
                   variant="danger-outline"
@@ -153,15 +155,24 @@ export function NominaKpiAmarreSection({ summary, extendedAmarre, periodLabel, i
                 >
                   Ver Libro Mayor ({summary.cuentaIsrCode})
                 </Button>
-              )
+              ) : undefined
             }
           >
-            Existe una discrepancia entre el ISR retenido en los recibos Tipo N y los abonos contabilizados en la cuenta{' '}
-            <strong className="font-mono">{summary.cuentaIsrCode}</strong>. Revisa las pólizas de nómina del periodo o verifica XMLs Tipo N.
+            {diffRubros.length > 0 ? (
+              <>
+                Existen discrepancias entre los CFDIs Tipo N y los registros contables en:{' '}
+                <strong>{diffRubros.map((r) => r.label).join(', ')}</strong>. Revisa las pólizas de nómina y balanza del periodo.
+              </>
+            ) : (
+              <>
+                Existe una discrepancia entre el ISR retenido en los recibos Tipo N y los abonos contabilizados en la cuenta{' '}
+                <strong className="font-mono">{summary.cuentaIsrCode}</strong>. Revisa las pólizas de nómina del periodo o verifica XMLs Tipo N.
+              </>
+            )}
           </AlertBanner>
         )}
 
-        {summary.amarreStatus === 'SIN_NOMINA' && (
+        {isSinNomina && (
           <AlertBanner
             tone="info"
             action={

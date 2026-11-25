@@ -55,11 +55,23 @@ export function syncThirdPartiesFromCfdis(companyId: string): ThirdPartyRecord[]
   const accounts = getAccounts(company.id);
   const now = new Date().toISOString();
 
+  const existingRows = db
+    .query('SELECT rfc, nombre, tipo_tercero_diot FROM third_parties WHERE company_id = ?')
+    .all(company.id) as Array<{ rfc: string; nombre: string; tipo_tercero_diot: string }>;
+  const existingNonForeignRfcs = new Set(
+    existingRows.filter((r) => r.tipo_tercero_diot !== '05').map((r) => r.rfc.trim().toUpperCase())
+  );
+  const existingForeignKeys = new Set(
+    existingRows
+      .filter((r) => r.tipo_tercero_diot === '05')
+      .map((r) => `${r.rfc.trim().toUpperCase()}::${r.nombre.trim().toUpperCase()}`)
+  );
+
   const upsertStmt = db.prepare(`
     INSERT OR IGNORE INTO third_parties (
       id, company_id, rfc, nombre, rol, cuenta_operacion_code, cuenta_contrapartida_code,
       tipo_tercero_diot, tipo_operacion_diot, tasa_iva_default, estatus_69b, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, '04', ?, 16, 'LIMPIO', ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 16, 'LIMPIO', ?)
   `);
 
   const tx = db.transaction(() => {
@@ -68,6 +80,16 @@ export function syncThirdPartiesFromCfdis(companyId: string): ThirdPartyRecord[]
       const rfc = (isRecibido ? doc.emisorRfc : doc.receptorRfc).trim().toUpperCase();
       const nombre = (isRecibido ? doc.emisorNombre : doc.receptorNombre).trim();
       if (!rfc || rfc === company.rfc.toUpperCase()) continue;
+
+      const isForeign = rfc === 'XEXX010101000' || rfc.startsWith('XEXX');
+      if (isForeign) {
+        const fKey = `${rfc}::${nombre.toUpperCase()}`;
+        if (existingForeignKeys.has(fKey)) continue;
+        existingForeignKeys.add(fKey);
+      } else {
+        if (existingNonForeignRfcs.has(rfc)) continue;
+        existingNonForeignRfcs.add(rfc);
+      }
 
       const rol = isRecibido ? 'PROVEEDOR' : 'CLIENTE';
       const opAcc = isRecibido
@@ -85,14 +107,18 @@ export function syncThirdPartiesFromCfdis(companyId: string): ThirdPartyRecord[]
         tipoOp = '03';
       }
 
+      const tpId = isForeign
+        ? `tp_${company.id}_${rfc}_${crypto.randomUUID().slice(0, 6)}`
+        : `tp_${company.id}_${rfc}`;
       upsertStmt.run(
-        `tp_${company.id}_${rfc}`,
+        tpId,
         company.id,
         rfc,
         nombre,
         rol,
         opAcc.code,
         counterAcc.code,
+        isForeign ? '05' : '04',
         tipoOp,
         now
       );
@@ -109,6 +135,7 @@ export function syncThirdPartiesFromCfdis(companyId: string): ThirdPartyRecord[]
 export function upsertThirdPartyRecord(
   companyId: string,
   input: {
+    id?: string | null;
     rfc: string;
     nombre: string;
     rol: 'PROVEEDOR' | 'CLIENTE' | 'AMBOS';
@@ -134,25 +161,29 @@ export function upsertThirdPartyRecord(
   const cleanDeductiblePct = Math.max(0, Math.min(100, Math.round(Number(input.deductiblePct ?? 100))));
   const now = new Date().toISOString();
 
-  const existing = (input.tipoTerceroDiot === '05'
+  const requestedId = input.id?.trim();
+  const byId = requestedId
+    ? (db.query('SELECT id FROM third_parties WHERE id = ? AND company_id = ?').get(requestedId, companyId) as { id: string } | null)
+    : null;
+  const existing = byId ?? ((input.tipoTerceroDiot === '05'
     ? db
         .query("SELECT id FROM third_parties WHERE company_id = ? AND rfc = ? AND tipo_tercero_diot = '05' AND COALESCE(id_fiscal, '') = ? AND nombre = ?")
         .get(companyId, cleanRfc, cleanIdFiscal ?? '', cleanNombre)
     : db
         .query("SELECT id FROM third_parties WHERE company_id = ? AND rfc = ? AND tipo_tercero_diot <> '05'")
-        .get(companyId, cleanRfc)) as { id: string } | null;
+        .get(companyId, cleanRfc)) as { id: string } | null);
 
   const id = existing?.id ?? (input.tipoTerceroDiot === '05' ? `tp_${companyId}_${cleanRfc}_${crypto.randomUUID().slice(0, 6)}` : `tp_${companyId}_${cleanRfc}`);
 
   if (existing) {
     db.prepare(`
       UPDATE third_parties SET
-        nombre = ?, rol = ?, cuenta_operacion_code = ?, cuenta_contrapartida_code = ?,
+        rfc = ?, nombre = ?, rol = ?, cuenta_operacion_code = ?, cuenta_contrapartida_code = ?,
         tipo_tercero_diot = ?, tipo_operacion_diot = ?, tasa_iva_default = ?, estatus_69b = ?,
         id_fiscal = ?, pais = ?, jurisdiccion_fiscal = ?, region_fronteriza = ?, deductible_pct = ?, updated_at = ?
       WHERE id = ?
     `).run(
-      cleanNombre, input.rol, input.cuentaOperacionCode, input.cuentaContrapartidaCode,
+      cleanRfc, cleanNombre, input.rol, input.cuentaOperacionCode, input.cuentaContrapartidaCode,
       input.tipoTerceroDiot, input.tipoOperacionDiot, input.tasaIvaDefault, input.estatus69B,
       cleanIdFiscal, cleanPais, cleanJuris, cleanRegion, cleanDeductiblePct, now, id
     );
