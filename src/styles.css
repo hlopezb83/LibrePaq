@@ -167,6 +167,13 @@
 }
 
 @layer components {
+  /* Suprime el caret nativo de <select> en Chromium/Windows para evitar doble flecha con Lucide ChevronDown */
+  select.erp-select-control {
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: none;
+  }
+
   /* Cabeceras de tabla pegajosas (Sticky Table Headers) para libros contables largos */
   .erp-sticky-table thead th {
     position: sticky;

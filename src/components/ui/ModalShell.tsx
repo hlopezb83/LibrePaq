@@ -99,7 +99,7 @@ export function ModalShell({
 }: ModalShellProps) {
   const handledByCancelRef = useRef(false);
   const generatedDescriptionId = useId();
-  const resolvedDescriptionId = subtitle ? (descriptionId ?? generatedDescriptionId) : undefined;
+  const resolvedDescriptionId = descriptionId ?? (subtitle ? generatedDescriptionId : undefined);
 
   useEffect(() => {
     handledByCancelRef.current = false;
@@ -140,6 +140,13 @@ export function ModalShell({
       aria-labelledby={titleId}
       aria-describedby={resolvedDescriptionId}
       closedby={busy ? 'none' : 'any'}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || e.defaultPrevented || busy) return;
+        if (e.currentTarget.querySelector('[popover]:popover-open')) return;
+        e.preventDefault();
+        handledByCancelRef.current = true;
+        onClose();
+      }}
       onCancel={(e) => {
         if (busy) {
           e.preventDefault();
@@ -190,7 +197,7 @@ export function ModalShell({
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
+          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 ml-auto max-w-full">
             {headerExtra}
             <IconButton
               ariaLabel={closeLabel}

@@ -24,6 +24,7 @@ export {
   Select,
   Textarea,
   type ClearFiltersButtonProps,
+  type ControlSurface,
   type FormFieldProps,
   type InputProps,
   type SelectProps,
@@ -41,3 +42,4 @@ export { TableShell, type TableShellProps } from './TableShell';
 export { Checkbox, RadioCard, type CheckboxProps, type RadioCardProps } from './Checkbox';
 export { Kbd, type KbdProps } from './Kbd';
 export { DropdownMenu, type DropdownMenuItem, type DropdownMenuProps } from './DropdownMenu';
+export { LoadingState, type LoadingStateProps } from './LoadingState';

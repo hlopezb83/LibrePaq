@@ -1,7 +1,7 @@
 import type React from 'react';
 
 export interface KbdProps extends React.HTMLAttributes<HTMLElement> {
-  tone?: 'light' | 'dark';
+  tone?: 'light' | 'dark' | 'primary';
   size?: 'xs' | 'sm';
   children: React.ReactNode;
 }
@@ -19,7 +19,9 @@ export function Kbd({
   const toneClass =
     tone === 'dark'
       ? 'text-slate-200 bg-slate-800 border-slate-600'
-      : 'text-slate-700 bg-slate-100 border-slate-300';
+      : tone === 'primary'
+        ? 'text-blue-800 bg-blue-50 border-blue-200'
+        : 'text-slate-700 bg-slate-100 border-slate-300';
   const sizeClass = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-1.5 py-0.5 text-[10px]';
 
   return (

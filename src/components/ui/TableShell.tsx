@@ -13,6 +13,7 @@ export interface TableShellProps {
   emptyIcon?: React.ReactNode;
   emptyTone?: EmptyStateTone;
   emptyActions?: React.ReactNode;
+  scrollContainerRef?: React.Ref<HTMLDivElement>;
   className?: string;
   tableClassName?: string;
   children: React.ReactNode;
@@ -33,6 +34,7 @@ export function TableShell({
   emptyIcon,
   emptyTone = 'slate',
   emptyActions,
+  scrollContainerRef,
   className = '',
   tableClassName = '',
   children
@@ -60,6 +62,7 @@ export function TableShell({
 
   return (
     <div
+      ref={scrollContainerRef}
       tabIndex={0}
       role="region"
       aria-labelledby={captionId}

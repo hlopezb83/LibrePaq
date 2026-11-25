@@ -17,16 +17,18 @@ const LIGHT_VARIANTS: Record<ButtonVariant, string> = {
   ghost: 'bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-transparent',
   danger: 'bg-red-700 hover:bg-red-800 text-white border border-transparent shadow-2xs',
   'danger-outline': 'bg-white hover:bg-red-50 text-red-700 border border-red-300 shadow-2xs',
+  warning: 'bg-amber-700 hover:bg-amber-800 text-white border border-transparent shadow-2xs',
   export: 'bg-emerald-700 hover:bg-emerald-800 text-white border border-transparent shadow-2xs',
   'export-outline': 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs'
 };
 
 const DARK_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'dark-focus-ring bg-blue-600 hover:bg-blue-500 text-white border border-transparent shadow-2xs',
+  primary: 'dark-focus-ring bg-blue-600 hover:bg-blue-600 text-white border border-transparent shadow-2xs',
   secondary: 'dark-focus-ring bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 shadow-2xs',
   ghost: 'dark-focus-ring bg-transparent hover:bg-slate-800 text-slate-300 hover:text-white border border-transparent',
   danger: 'dark-focus-ring bg-red-700 hover:bg-red-600 text-white border border-transparent shadow-2xs',
   'danger-outline': 'dark-focus-ring bg-slate-900 hover:bg-red-950/60 text-red-300 border border-red-700/70',
+  warning: 'dark-focus-ring bg-amber-700 hover:bg-amber-600 text-white border border-transparent shadow-2xs',
   export: 'dark-focus-ring bg-emerald-700 hover:bg-emerald-600 text-white border border-transparent shadow-2xs',
   'export-outline': 'dark-focus-ring bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-700/70'
 };

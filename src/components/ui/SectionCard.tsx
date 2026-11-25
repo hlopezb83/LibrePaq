@@ -81,7 +81,7 @@ export function SectionCard({
               {subtitle && <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{subtitle}</p>}
             </div>
           </div>
-          {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full min-w-0">{actions}</div>}
         </div>
       )}
       <div className={`${hasHeader ? 'mt-4' : ''} ${bodyClassName}`.trim()}>{children}</div>

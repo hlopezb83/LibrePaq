@@ -22,7 +22,7 @@ const CONTAINER_TONES = {
 
 const CONFIRM_VARIANT: Record<NonNullable<InlineConfirmProps['tone']>, ButtonVariant> = {
   danger: 'danger',
-  warning: 'primary',
+  warning: 'warning',
   primary: 'primary'
 };
 
@@ -70,7 +70,6 @@ export function InlineConfirm({
         size="sm"
         loading={busy}
         onClick={onConfirm}
-        className={tone === 'warning' ? 'bg-amber-700! hover:bg-amber-800!' : ''}
       >
         {confirmLabel}
       </Button>

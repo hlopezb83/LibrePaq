@@ -71,10 +71,13 @@ describe('Ronda 13 — Ola 1: Tokens CSS, Primitivos UI y Accesibilidad P0', () 
       children: <p>Cuerpo</p>
     };
 
-    const lightHtml = renderToStaticMarkup(<ModalShell {...baseProps} />);
+    const lightHtml = renderToStaticMarkup(<ModalShell {...baseProps} descriptionId={undefined} />);
     expect(lightHtml).not.toContain('role="dialog"');
     expect(lightHtml).not.toContain('aria-describedby');
     expect(lightHtml).toContain('flex-wrap items-start justify-between gap-2.5');
+
+    const externalDescHtml = renderToStaticMarkup(<ModalShell {...baseProps} />);
+    expect(externalDescHtml).toContain('aria-describedby="m-desc"');
 
     const alertDarkHtml = renderToStaticMarkup(
       <ModalShell {...baseProps} subtitle="Detalle" role="alertdialog" surface="dark" />
