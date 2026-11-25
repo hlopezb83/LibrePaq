@@ -54,7 +54,7 @@ export function SectionCard({
     <Wrapper
       id={id}
       aria-labelledby={as === 'section' && title ? titleId : undefined}
-      className={`bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 sm:p-5 ${className}`.trim()}
+      className={`min-w-0 max-w-full bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 sm:p-5 ${className}`.trim()}
     >
       {hasHeader && (
         <div className={`flex flex-wrap items-start sm:items-center justify-between gap-3 ${headerClassName}`.trim()}>
@@ -84,7 +84,7 @@ export function SectionCard({
           {actions && <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full min-w-0">{actions}</div>}
         </div>
       )}
-      <div className={`${hasHeader ? 'mt-4' : ''} ${bodyClassName}`.trim()}>{children}</div>
+      <div className={`min-w-0 ${hasHeader ? 'mt-4' : ''} ${bodyClassName}`.trim()}>{children}</div>
     </Wrapper>
   );
 }

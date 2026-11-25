@@ -131,7 +131,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
   }, [selectedLine, selectedBookMovs.length, actions.setSelectedLineId, actions.clearBookMovIds]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 min-w-0 max-w-full">
       <ConciliacionToolbar
         effectiveBankId={effectiveBankId}
         setSelectedBankId={setSelectedBankId}

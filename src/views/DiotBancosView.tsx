@@ -69,7 +69,7 @@ export function DiotBancosView() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 min-w-0 max-w-full">
       {/* Encabezado del Módulo y Pestañas */}
       <div className="fb-tabbar-shell">
         <FiscalBancosTabBar activeTab={activeTab} setActiveTab={setActiveTab} />
