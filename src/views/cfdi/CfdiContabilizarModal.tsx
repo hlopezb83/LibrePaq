@@ -3,7 +3,6 @@ import { Loader2, ShieldAlert, Sparkles } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
 import { AlertBanner, Button, FormField, ModalShell, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
-import { checkRfc69BStatus } from '../../shared/sat-69b';
 import type { Account, CfdiDocument } from '../../shared/types';
 import { CfdiPolizaPreviewTable } from './CfdiPolizaPreviewTable';
 import { CfdiRuleLearningBar } from './CfdiRuleLearningBar';
@@ -30,7 +29,7 @@ export interface CfdiContabilizarModalProps {
   isPending: boolean;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
-  onConfirm: (opts?: { deductiblePct: number }) => void;
+  onConfirm: (opts?: { deductiblePct?: number }) => void;
 }
 
 export function CfdiContabilizarModal({
@@ -51,7 +50,11 @@ export function CfdiContabilizarModal({
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
   const {
     matchedRule,
+    isEfosWarning,
+    isEfosDefinitivoBlocked,
+    efosSituacionLabel,
     deductiblePct,
+    hasExplicitDeductibleEdit,
     setDeductiblePct,
     rememberRule,
     setRememberRule,
@@ -88,7 +91,6 @@ export function CfdiContabilizarModal({
       ? selectedCfdi.receptorRfc
       : selectedCfdi.emisorRfc
     : '';
-  const efosCheck = counterpartyRfc ? checkRfc69BStatus(counterpartyRfc) : { isEfos: false };
   const folioDisplay = selectedCfdi
     ? [selectedCfdi.serie, selectedCfdi.folio].filter(Boolean).join('-') || 'S/F'
     : 'S/F';
@@ -152,13 +154,20 @@ export function CfdiContabilizarModal({
               size="md"
               loading={isPending || isSavingRule}
               disabled={
-                isWriteBlocked || isCancelled || isPending || isSavingRule || !isBalanced
+                isWriteBlocked ||
+                isCancelled ||
+                isEfosDefinitivoBlocked ||
+                isPending ||
+                isSavingRule ||
+                !isBalanced
               }
               title={
                 isWriteBlocked
                   ? 'Edición deshabilitada en periodo bloqueado o solo lectura'
                   : isCancelled
                   ? 'Este CFDI está CANCELADO ante el SAT y no debe contabilizarse.'
+                  : isEfosDefinitivoBlocked
+                  ? 'Contabilización bloqueada: contraparte en Lista 69-B SAT (EFOS Definitivo).'
                   : !isBalanced
                   ? 'El asiento proyectado no tiene movimientos válidos o está descuadrado'
                   : undefined
@@ -182,9 +191,19 @@ export function CfdiContabilizarModal({
           id="cfdi-contabilizar-form"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (isWriteBlocked || isCancelled || isPending || isSavingRule || !isBalanced) return;
+            if (
+              isWriteBlocked ||
+              isCancelled ||
+              isEfosDefinitivoBlocked ||
+              isPending ||
+              isSavingRule ||
+              !isBalanced
+            ) {
+              return;
+            }
             await saveLearnedRuleIfEnabled();
-            onConfirm({ deductiblePct });
+            const isRep = selectedCfdi.tipoComprobante === 'P';
+            onConfirm(isRep && !hasExplicitDeductibleEdit ? undefined : { deductiblePct });
           }}
           className="space-y-3.5"
         >
@@ -198,13 +217,11 @@ export function CfdiContabilizarModal({
             </AlertBanner>
           )}
 
-          {efosCheck.isEfos && (
+          {isEfosWarning && (
             <AlertBanner
               tone="danger"
               icon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />}
-              title={`${selectedCfdi.direction === 'EMITIDO' ? 'Receptor' : 'Emisor'} en Lista Negra SAT (Art. 69-B CFF - ${
-                ('record' in efosCheck ? efosCheck.record?.situacion : undefined) || 'EFOS'
-              })`}
+              title={`${selectedCfdi.direction === 'EMITIDO' ? 'Receptor' : 'Emisor'} en Lista Negra SAT (Art. 69-B CFF - ${efosSituacionLabel})`}
             >
               El RFC <strong>{counterpartyRfc}</strong> está catalogado como EFOS por la autoridad
               fiscal. Los comprobantes fiscales presuntamente no producen efectos deducibles ni

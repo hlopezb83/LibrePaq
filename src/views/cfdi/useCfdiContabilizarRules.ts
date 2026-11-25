@@ -12,7 +12,8 @@ import {
   buildRelatedCfdiOverridesFromRows,
   type RelatedCfdiDbRowLike
 } from '../../shared/engine/auto-poliza-related';
-import type { Account, CfdiDocument } from '../../shared/types';
+import { checkRfc69BStatus } from '../../shared/sat-69b';
+import type { Account, CfdiDocument, ThirdPartyRecord } from '../../shared/types';
 import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
 
 export interface PreviewMovementRow {
@@ -47,15 +48,48 @@ export function useCfdiContabilizarRules({
   const toast = useToast();
 
   const companyId = selectedCfdi?.companyId || activeCompanyId;
-  const [deductiblePct, setDeductiblePct] = useState<number>(100);
+  const [deductiblePct, setDeductiblePctState] = useState<number>(100);
+  const [hasExplicitDeductibleEdit, setHasExplicitDeductibleEdit] = useState<boolean>(false);
   const [rememberRule, setRememberRule] = useState<boolean>(false);
   const [isSavingRule, setIsSavingRule] = useState<boolean>(false);
+
+  const setDeductiblePct = (pct: number) => {
+    setHasExplicitDeductibleEdit(true);
+    setDeductiblePctState(pct);
+  };
 
   const { data: rules = [] } = useQuery<AccountingRuleRecord[]>({
     queryKey: ['accounting-rules', companyId],
     queryFn: () => accountingRulesClient.listAccountingRules(companyId),
     enabled: Boolean(companyId)
   });
+
+  const { data: thirdParties = [] } = useQuery<ThirdPartyRecord[]>({
+    queryKey: ['third-parties', companyId],
+    queryFn: () => apiClient.getThirdParties(companyId),
+    enabled: Boolean(companyId && selectedCfdi)
+  });
+
+  const matchedThirdParty = useMemo(() => {
+    if (!selectedCfdi || thirdParties.length === 0) return null;
+    const targetRfc = (
+      selectedCfdi.direction === 'EMITIDO' ? selectedCfdi.receptorRfc : selectedCfdi.emisorRfc
+    )
+      .trim()
+      .toUpperCase();
+    if (!targetRfc) return null;
+    const byRfc = thirdParties.filter((tp) => tp.rfc.trim().toUpperCase() === targetRfc);
+    if (byRfc.length === 0) return null;
+    if (byRfc.length === 1 && targetRfc !== 'XEXX010101000') return byRfc[0] ?? null;
+    const targetName = (
+      selectedCfdi.direction === 'EMITIDO' ? selectedCfdi.receptorNombre : selectedCfdi.emisorNombre
+    )
+      .trim()
+      .toUpperCase();
+    const byName = byRfc.find((tp) => tp.nombre.trim().toUpperCase() === targetName);
+    if (byName) return byName;
+    return targetRfc === 'XEXX010101000' ? null : (byRfc[0] ?? null);
+  }, [selectedCfdi, thirdParties]);
 
   const isRep = selectedCfdi?.tipoComprobante === 'P';
   const { data: companyCfdis = [] } = useQuery<CfdiDocument[]>({
@@ -111,13 +145,15 @@ export function useCfdiContabilizarRules({
 
   useEffect(() => {
     setRememberRule(false);
+    setHasExplicitDeductibleEdit(false);
   }, [selectedCfdi?.id]);
 
   const appliedKeyRef = useRef<string>('');
   useEffect(() => {
     if (!selectedCfdi) {
       appliedKeyRef.current = '';
-      setDeductiblePct(100);
+      setDeductiblePctState(100);
+      setHasExplicitDeductibleEdit(false);
       return;
     }
     if (matchedRule && affectableAccounts.length === 0) return;
@@ -127,7 +163,8 @@ export function useCfdiContabilizarRules({
     appliedKeyRef.current = key;
 
     if (isRep) {
-      setDeductiblePct(relatedOverrides.deductiblePct ?? 100);
+      setDeductiblePctState(relatedOverrides.deductiblePct ?? 100);
+      setHasExplicitDeductibleEdit(false);
       return;
     }
 
@@ -141,9 +178,9 @@ export function useCfdiContabilizarRules({
       ) {
         setCounterAccountCode(matchedRule.counterAccountCode);
       }
-      setDeductiblePct(matchedRule.deductiblePct);
+      setDeductiblePctState(matchedRule.deductiblePct);
     } else {
-      setDeductiblePct(selectedCfdi.deductiblePct ?? 100);
+      setDeductiblePctState(selectedCfdi.deductiblePct ?? 100);
     }
   }, [
     selectedCfdi,
@@ -165,7 +202,8 @@ export function useCfdiContabilizarRules({
         operationAccountCode: operationAccountCode || undefined,
         counterAccountCode: counterAccountCode || undefined,
         rules,
-        ...(isRep ? {} : { deductiblePct })
+        thirdParty: matchedThirdParty,
+        ...(isRep && !hasExplicitDeductibleEdit ? {} : { deductiblePct })
       });
       return plan.movements.map((m) => ({
         code: m.accountCode,
@@ -185,6 +223,8 @@ export function useCfdiContabilizarRules({
     operationAccountCode,
     counterAccountCode,
     rules,
+    matchedThirdParty,
+    hasExplicitDeductibleEdit,
     deductiblePct,
     fallbackPreviewMovements
   ]);
@@ -238,9 +278,37 @@ export function useCfdiContabilizarRules({
     }
   };
 
+  const counterpartyRfc = selectedCfdi
+    ? (selectedCfdi.direction === 'EMITIDO' ? selectedCfdi.receptorRfc : selectedCfdi.emisorRfc).trim().toUpperCase()
+    : '';
+  const efosState = useMemo(() => {
+    const efosCheck = counterpartyRfc ? checkRfc69BStatus(counterpartyRfc) : { isEfos: false, status: 'LIMPIO' as const };
+    const valEfosUpper = String(selectedCfdi?.validacionEfos || '').trim().toUpperCase();
+    const tp69B = matchedThirdParty?.estatus69B;
+    const isEfosWarning =
+      efosCheck.isEfos ||
+      tp69B === 'PRESUNTO_EFOS' ||
+      tp69B === 'DEFINITIVO_EFOS' ||
+      valEfosUpper.startsWith('100') ||
+      valEfosUpper.includes('PRESUNT') ||
+      valEfosUpper.includes('DEFINITIV');
+    const isEfosDefinitivoBlocked =
+      efosCheck.status === 'DEFINITIVO_EFOS' ||
+      tp69B === 'DEFINITIVO_EFOS' ||
+      valEfosUpper.startsWith('100') ||
+      valEfosUpper.includes('DEFINITIV');
+    const efosSituacionLabel =
+      ('record' in efosCheck ? efosCheck.record?.situacion : undefined) ||
+      (tp69B === 'DEFINITIVO_EFOS' ? 'DEFINITIVO' : tp69B === 'PRESUNTO_EFOS' ? 'PRESUNTO' : valEfosUpper || 'EFOS');
+    return { isEfosWarning, isEfosDefinitivoBlocked, efosSituacionLabel };
+  }, [counterpartyRfc, selectedCfdi?.validacionEfos, matchedThirdParty]);
+
   return {
     matchedRule,
+    matchedThirdParty,
+    ...efosState,
     deductiblePct,
+    hasExplicitDeductibleEdit,
     setDeductiblePct,
     rememberRule,
     setRememberRule,

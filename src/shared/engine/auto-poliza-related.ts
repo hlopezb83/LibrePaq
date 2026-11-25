@@ -185,7 +185,7 @@ function resolveDrMxnAmounts(
     const mxn = toCents(dr.impPagado);
     return { isForeign, payMxnCents: mxn, histMxnCents: mxn };
   }
-  const effectivePayRate = pCur === 'MXN' ? 1 : headerTc > 1 ? headerTc : pTc;
+  const effectivePayRate = pCur === 'MXN' ? 1 : pTc;
   const payMxnCents =
     dr.equivalenciaDr && dr.equivalenciaDr > 0 && pCur !== drCur
       ? Math.round((toCents(dr.impPagado) / dr.equivalenciaDr) * effectivePayRate)

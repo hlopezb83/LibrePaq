@@ -1,16 +1,25 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
 import { buildAutoPolizaPlan } from '../../shared/engine/auto-poliza.engine';
+import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
 import { validateDoubleEntryMovements } from '../../shared/engine/invariants-and-math';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { MESES_SAT } from '../../shared/sat-constants';
-import type { AccountWithBalance, Efos69BStatus, Poliza, ThirdPartyRecord } from '../../shared/types';
+import type { AccountWithBalance, CfdiDocument, Efos69BStatus, Poliza, ThirdPartyRecord } from '../../shared/types';
 import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
 import { logCompanyAuditEvent } from './audit-logger';
 import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { fetchRelatedCfdiOverrides, mapSupabaseCfdi } from './supabase-cfdi-mappers';
+import {
+  fetchSat69BSituacionByRfcWithClient,
+  fetchThirdPartyForCfdiWithClient,
+  mapThirdPartyRowToEntry,
+  resolveThirdPartyFromCandidates,
+  stripUndefinedKeys,
+  type ThirdPartyBatchEntry
+} from './supabase-cfdi-poliza-helpers';
 import { fetchCompanyAccountsFromDb, mapSupabaseAccount } from './supabase-mappers';
 import { fetchAllRows } from './supabase-pagination';
 import { assertSupabasePeriodOpen, mapSupabasePoliza } from './supabase-polizas-mappers';
@@ -35,16 +44,31 @@ export interface AutoPolizaBatchContext {
       estatus69B?: Efos69BStatus;
     }
   >;
+  thirdPartiesByRfc?: Map<string, ThirdPartyBatchEntry[]>;
   periodLocks?: Map<string, boolean>;
 }
 
 const MAX_FOLIO_CONFLICT_RETRIES = 4;
 
-function isUniqueFolioConflict(err: { code?: string; message?: string } | null): boolean {
+export function isUniqueFolioConflict(err: { code?: string; message?: string } | null): boolean {
   if (!err) return false;
   if (err.code === '23505') return true;
   const msg = (err.message || '').toLowerCase();
   return msg.includes('23505') || msg.includes('duplicate key') || msg.includes('uq_polizas_company_folio');
+}
+
+export function resolveBatchContextThirdParty(
+  batchContext: AutoPolizaBatchContext | undefined,
+  cfdi: Pick<CfdiDocument, 'direction' | 'emisorRfc' | 'receptorRfc' | 'emisorNombre' | 'receptorNombre'>
+): ThirdPartyBatchEntry | null {
+  if (!batchContext) return null;
+  const rfc = (cfdi.direction === 'EMITIDO' ? cfdi.receptorRfc : cfdi.emisorRfc).trim().toUpperCase();
+  if (!rfc) return null;
+  const list = batchContext.thirdPartiesByRfc?.get(rfc);
+  if (list && list.length > 0) {
+    return resolveThirdPartyFromCandidates(list, cfdi);
+  }
+  return batchContext.thirdParties?.get(rfc) ?? null;
 }
 
 /**
@@ -74,7 +98,7 @@ export async function preloadAutoPolizaBatchContext(
     fetchAllRows(async (from, to) =>
       client
         .from('third_parties')
-        .select('rfc, rol, cuenta_operacion_code, cuenta_contrapartida_code, estatus_69b')
+        .select('rfc, nombre, id_fiscal, rol, cuenta_operacion_code, cuenta_contrapartida_code, estatus_69b')
         .eq('company_id', companyId)
         .order('rfc', { ascending: true })
         .order('id', { ascending: true })
@@ -86,30 +110,18 @@ export async function preloadAutoPolizaBatchContext(
       .eq('company_id', companyId)
   ]);
 
-  const thirdParties = new Map<
-    string,
-    {
-      rol?: ThirdPartyRecord['rol'];
-      cuentaOperacionCode: string;
-      cuentaContrapartidaCode: string;
-      estatus69B?: Efos69BStatus;
-    }
-  >();
-  for (const row of tpRows as Array<{
-    rfc?: string;
-    rol?: string | null;
-    cuenta_operacion_code?: string | null;
-    cuenta_contrapartida_code?: string | null;
-    estatus_69b?: string | null;
-  }>) {
+  const thirdParties: NonNullable<AutoPolizaBatchContext['thirdParties']> = new Map();
+  const thirdPartiesByRfc = new Map<string, ThirdPartyBatchEntry[]>();
+  for (const row of tpRows as Array<Parameters<typeof mapThirdPartyRowToEntry>[0]>) {
     const rfc = String(row.rfc || '').trim().toUpperCase();
     if (!rfc) continue;
-    thirdParties.set(rfc, {
-      ...(row.rol ? { rol: row.rol as ThirdPartyRecord['rol'] } : {}),
-      cuentaOperacionCode: row.cuenta_operacion_code || '',
-      cuentaContrapartidaCode: row.cuenta_contrapartida_code || '',
-      ...(row.estatus_69b ? { estatus69B: row.estatus_69b as Efos69BStatus } : {})
-    });
+    const entry = mapThirdPartyRowToEntry(row);
+    const list = thirdPartiesByRfc.get(rfc) ?? [];
+    list.push(entry);
+    thirdPartiesByRfc.set(rfc, list);
+    if (rfc !== 'XEXX010101000' || list.length === 1) {
+      thirdParties.set(rfc, entry);
+    }
   }
 
   const periodLocks = new Map<string, boolean>();
@@ -117,7 +129,7 @@ export async function preloadAutoPolizaBatchContext(
     periodLocks.set(`${l.ejercicio}-${l.periodo}`, Boolean(l.is_locked));
   }
 
-  return { accounts, rules, thirdParties, periodLocks };
+  return { accounts, rules, thirdParties, thirdPartiesByRfc, periodLocks };
 }
 
 /**
@@ -149,31 +161,16 @@ export async function runAutoPolizaFromCfdiWithClient(
   }
 
   const counterpartRfc = (cfdi.direction === 'EMITIDO' ? cfdi.receptorRfc : cfdi.emisorRfc).trim().toUpperCase();
-  const hasPreloadedTp = batchContext?.thirdParties !== undefined;
+  const hasPreloadedTp =
+    batchContext?.thirdParties !== undefined || batchContext?.thirdPartiesByRfc !== undefined;
 
-  const [tpFetched, rules, accounts] = await Promise.all([
+  const [tpFetched, db69BSit, rules, accounts] = await Promise.all([
     hasPreloadedTp
-      ? Promise.resolve(batchContext.thirdParties?.get(counterpartRfc) ?? null)
-      : client
-          .from('third_parties')
-          .select('rol, cuenta_operacion_code, cuenta_contrapartida_code')
-          .eq('company_id', cfdi.companyId)
-          .eq('rfc', counterpartRfc)
-          .maybeSingle()
-          .then((res) => {
-            const tpRow = res.data as {
-              rol?: string | null;
-              cuenta_operacion_code?: string | null;
-              cuenta_contrapartida_code?: string | null;
-            } | null;
-            return tpRow
-              ? {
-                  ...(tpRow.rol ? { rol: tpRow.rol as ThirdPartyRecord['rol'] } : {}),
-                  cuentaOperacionCode: tpRow.cuenta_operacion_code || '',
-                  cuentaContrapartidaCode: tpRow.cuenta_contrapartida_code || ''
-                }
-              : null;
-          }),
+      ? Promise.resolve(resolveBatchContextThirdParty(batchContext, cfdi))
+      : fetchThirdPartyForCfdiWithClient(client, cfdi),
+    options?.allowEfos69B
+      ? Promise.resolve(null)
+      : fetchSat69BSituacionByRfcWithClient(client, counterpartRfc),
     batchContext?.rules !== undefined
       ? Promise.resolve(batchContext.rules)
       : supabaseAccountingRules.listAccountingRules(cfdi.companyId),
@@ -182,13 +179,21 @@ export async function runAutoPolizaFromCfdiWithClient(
       : fetchCompanyAccountsFromDb(cfdi.companyId)
   ]);
 
+  if (!options?.allowEfos69B) {
+    const efos = checkCfdi69BBlock(cfdi, tpFetched?.estatus69B, db69BSit);
+    if (efos.isBlocked) {
+      throw new Error(efos.reason);
+    }
+  }
+
   const relatedOverrides = await fetchRelatedCfdiOverrides(client, cfdi);
+  const cleanOptions = stripUndefinedKeys(options);
 
   const plan = buildAutoPolizaPlan(cfdi, accounts, {
-    ...options,
+    ...relatedOverrides,
+    ...cleanOptions,
     rules,
-    thirdParty: tpFetched,
-    ...relatedOverrides
+    thirdParty: tpFetched
   });
 
   if (!plan.isBalanced) {
@@ -276,8 +281,14 @@ export async function runAutoPolizaFromCfdiWithClient(
     }
   }
 
+  const isGastoSinCfdi = Boolean(
+    cfdi.isForeignNoCfdi && cfdi.emisorRfc.trim().toUpperCase() === 'XAXX010101000'
+  );
   const persistedDeductiblePct = clampDeductiblePct(
-    options?.deductiblePct ?? relatedOverrides.deductiblePct ?? plan.matchedRule?.deductiblePct ?? cfdi.deductiblePct
+    options?.deductiblePct ??
+      (isGastoSinCfdi
+        ? cfdi.deductiblePct ?? 0
+        : relatedOverrides.deductiblePct ?? plan.matchedRule?.deductiblePct ?? cfdi.deductiblePct)
   );
   const { data: claimedRows, error: linkErr } = await client
     .from('cfdi_documents')

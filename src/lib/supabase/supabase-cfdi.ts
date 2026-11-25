@@ -40,12 +40,17 @@ export const supabaseCfdi = {
       });
       const rows = data as unknown as Array<Record<string, unknown>>;
       if (opts?.includeXml !== false) {
-        const nominaIds = rows
-          .filter((r) => r.tipo_comprobante === 'N' && !r.xml_raw && r.id)
+        const idsToHydrate = rows
+          .filter(
+            (r) =>
+              !r.xml_raw &&
+              r.id &&
+              (r.tipo_comprobante === 'N' || (r.tipo_comprobante === 'P' && !r.fecha_pago))
+          )
           .map((r) => String(r.id));
-        if (nominaIds.length > 0) {
+        if (idsToHydrate.length > 0) {
           const xmlById = new Map<string, string>();
-          for (const idChunk of chunkArray(nominaIds, 100)) {
+          for (const idChunk of chunkArray(idsToHydrate, 100)) {
             const { data: xmlRows } = await getRequiredSupabase()
               .from('cfdi_documents')
               .select('id, xml_raw')
@@ -301,7 +306,7 @@ export const supabaseCfdi = {
     if (!supabase) return { deleted: false };
     const { data: cfdiRow } = await supabase
       .from('cfdi_documents')
-      .select('company_id, fecha, poliza_id')
+      .select('company_id, fecha, fecha_pago, tipo_comprobante, poliza_id')
       .eq('id', cfdiId)
       .maybeSingle();
 
@@ -309,7 +314,11 @@ export const supabaseCfdi = {
       if (cfdiRow.poliza_id) {
         throw new Error('No se puede eliminar un CFDI asociado a una póliza contable activa');
       }
-      const { year, month: period } = parseCalendarDate(String(cfdiRow.fecha));
+      const effectiveDate =
+        (cfdiRow.tipo_comprobante === 'P' || cfdiRow.tipo_comprobante === 'N') && cfdiRow.fecha_pago
+          ? String(cfdiRow.fecha_pago)
+          : String(cfdiRow.fecha);
+      const { year, month: period } = parseCalendarDate(effectiveDate);
       await assertSupabasePeriodOpen(String(cfdiRow.company_id), year, period);
     }
 

@@ -41,6 +41,7 @@ export async function reverseCancelledCfdiPolizas(params: {
   toast: {
     success: (title: string, desc?: string) => void;
     info: (title: string, desc?: string) => void;
+    warning?: (title: string, desc?: string) => void;
     error: (title: string, desc?: string) => void;
   };
 }): Promise<number> {
@@ -79,8 +80,31 @@ export async function reverseCancelledCfdiPolizas(params: {
 
   const targetFecha = getDefaultDateForPeriod(params.currentYear, params.currentPeriod);
   let createdCount = 0;
+  let blockedConcentratedCount = 0;
 
   for (const pol of targetPolizas) {
+    const polLinkedUuids = Array.from(
+      new Set(
+        [
+          ...(pol.cfdiUuid ? [pol.cfdiUuid] : []),
+          ...(pol.cfdiUuids ?? []),
+          ...pol.movements.map((m) => m.cfdiUuid ?? '')
+        ]
+          .map((u) => u.trim().toUpperCase())
+          .filter(Boolean)
+      )
+    );
+    const otherActiveUuids = polLinkedUuids.filter((u) => !uuidsToReverse.has(u));
+    if (otherActiveUuids.length > 0) {
+      blockedConcentratedCount += 1;
+      const warnFn = params.toast.warning ?? params.toast.error;
+      warnFn(
+        `Reversión masiva bloqueada en ${pol.tipo} #${pol.folio}`,
+        `Esta póliza agrupa ${polLinkedUuids.length} CFDIs (${otherActiveUuids.length} no cancelados). Realiza un ajuste parcial en lugar de revertir toda la póliza.`
+      );
+      continue;
+    }
+
     const expectedPrefix = `Reverso de ${pol.tipo} #${pol.folio}:`;
     const expectedExact = `${expectedPrefix} ${pol.concepto}`;
     const alreadyReversed = allYearPolizas.some(
@@ -108,10 +132,12 @@ export async function reverseCancelledCfdiPolizas(params: {
   }
 
   if (createdCount === 0) {
-    params.toast.info(
-      'Pólizas ya revertidas',
-      'Las pólizas de los CFDIs cancelados ya cuentan con una póliza inversa en el ejercicio.'
-    );
+    if (blockedConcentratedCount === 0) {
+      params.toast.info(
+        'Pólizas ya revertidas',
+        'Las pólizas de los CFDIs cancelados ya cuentan con una póliza inversa en el ejercicio.'
+      );
+    }
     return 0;
   }
 

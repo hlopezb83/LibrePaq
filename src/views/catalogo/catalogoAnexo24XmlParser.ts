@@ -65,7 +65,7 @@ export function parseAnexo24XmlCatalogOrBalanza(
           ? nivelNum
           : inferLevelFromCode(code);
       const type = inferTypeFromCode(code);
-      const nature = inferNatureFromType(type, String(node['@_Natur'] ?? ''));
+      const nature = inferNatureFromType(type, String(node['@_Natur'] ?? ''), code);
 
       rawRows.push({
         code,
@@ -82,7 +82,7 @@ export function parseAnexo24XmlCatalogOrBalanza(
     const parentSet = new Set(rawRows.map((r) => r.parentCode).filter((p): p is string => Boolean(p)));
     const rows = rawRows.map((r) => ({
       ...r,
-      isAffectable: !parentSet.has(r.code) && (r.level ?? 1) >= 2
+      isAffectable: !parentSet.has(r.code)
     }));
 
     return {
@@ -120,10 +120,11 @@ export function parseAnexo24XmlCatalogOrBalanza(
         });
         return;
       }
-      const ex = existingByCode.get(code);
-      const type = ex?.type ?? inferTypeFromCode(code);
-      const nature = ex?.nature ?? inferNatureFromType(type);
-      const level = ex?.level ?? inferLevelFromCode(code);
+      const ex = existingByCode.get(code) ?? existingByCode.get(`${code}-000`);
+      const resolvedCode = ex ? ex.code : code;
+      const type = ex?.type ?? inferTypeFromCode(resolvedCode);
+      const nature = ex?.nature ?? inferNatureFromType(type, undefined, resolvedCode);
+      const level = ex?.level ?? inferLevelFromCode(resolvedCode);
       const saldoIniCents = toCents(Number(node['@_SaldoIni'] ?? 0));
       const saldoFinCents = toCents(Number(node['@_SaldoFin'] ?? node['@_SaldoIni'] ?? 0));
       const selectedBalCents = balanceField === 'SaldoFin' ? saldoFinCents : saldoIniCents;
@@ -132,10 +133,10 @@ export function parseAnexo24XmlCatalogOrBalanza(
 
       parsedNodes.push({
         row: {
-          code,
-          name: ex?.name ?? `Cuenta ${code}`,
+          code: resolvedCode,
+          name: ex?.name ?? `Cuenta ${resolvedCode}`,
           parentCode: ex?.parentCode ?? undefined,
-          satGroupCode: ex?.satGroupCode ?? code.slice(0, 3),
+          satGroupCode: ex?.satGroupCode ?? resolvedCode.slice(0, 3),
           type,
           nature,
           level,
@@ -163,8 +164,63 @@ export function parseAnexo24XmlCatalogOrBalanza(
       }
     }
 
+    if (existingAccounts.length > 0) {
+      const existingChildren = new Map<string, AccountWithBalance[]>();
+      for (const acc of existingAccounts) {
+        if (!acc.parentCode) continue;
+        const list = existingChildren.get(acc.parentCode) ?? [];
+        list.push(acc);
+        existingChildren.set(acc.parentCode, list);
+      }
+      for (const list of existingChildren.values()) {
+        list.sort((a, b) => a.code.localeCompare(b.code));
+      }
+      const findFirstAffectableDescendant = (pCode: string): AccountWithBalance | null => {
+        const queue = [...(existingChildren.get(pCode) ?? [])];
+        const visited = new Set<string>();
+        while (queue.length > 0) {
+          const cur = queue.shift()!;
+          if (visited.has(cur.code)) continue;
+          visited.add(cur.code);
+          if (cur.isAffectable) return cur;
+          queue.push(...(existingChildren.get(cur.code) ?? []));
+        }
+        return null;
+      };
+      const propagatedNodes: typeof parsedNodes = [];
+      for (const n of parsedNodes) {
+        if (parentInXml.has(n.row.code) || n.row.isAffectable !== false || n.selectedBalCents === 0) continue;
+        const targetChild = findFirstAffectableDescendant(n.row.code);
+        if (!targetChild || knownCodes.has(targetChild.code)) continue;
+        knownCodes.add(targetChild.code);
+        parentInXml.add(n.row.code);
+        propagatedNodes.push({
+          row: {
+            code: targetChild.code,
+            name: targetChild.name,
+            parentCode: targetChild.parentCode,
+            satGroupCode: targetChild.satGroupCode,
+            type: targetChild.type,
+            nature: targetChild.nature,
+            level: targetChild.level,
+            isAffectable: true,
+            initialBalance: fromCents(n.selectedBalCents)
+          },
+          selectedBalCents: n.selectedBalCents,
+          debeCents: 0,
+          haberCents: 0,
+          hasExplicitAffectable: true
+        });
+        n.selectedBalCents = 0;
+        n.row.initialBalance = 0;
+      }
+      if (propagatedNodes.length > 0) {
+        parsedNodes.push(...propagatedNodes);
+      }
+    }
+
     const leafNodes = parsedNodes.filter(
-      (n) => !parentInXml.has(n.row.code) && n.row.isAffectable !== false
+      (n) => !parentInXml.has(n.row.code) && (n.row.isAffectable !== false || n.selectedBalCents !== 0)
     );
     const nodesForBalance = leafNodes.length > 0 ? leafNodes : parsedNodes;
 

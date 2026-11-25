@@ -103,8 +103,17 @@ export function buildAutoPolizaPlan(
       ? tpCounterRaw
       : undefined;
 
+  const isGastoSinCfdi = Boolean(
+    cfdi.isForeignNoCfdi && cfdi.emisorRfc?.trim().toUpperCase() === 'XAXX010101000'
+  );
+  const resolvedDeductiblePct = isRep
+    ? overrides?.deductiblePct
+    : isGastoSinCfdi
+      ? (overrides?.deductiblePct ?? cfdi.deductiblePct ?? 0)
+      : (overrides?.deductiblePct ?? matchedRule?.deductiblePct ?? cfdi.deductiblePct);
+
   const effectiveOverrides: AutoPolizaOverrides | undefined =
-    overrides || matchedRule
+    overrides || matchedRule || resolvedDeductiblePct !== undefined
       ? {
           ...overrides,
           operationAccountCode: isRep
@@ -115,9 +124,7 @@ export function buildAutoPolizaPlan(
             : manualCounter ??
               safeRuleCounter ??
               (cfdi.metodoPago === 'PPD' || nonCashNc ? safeTpCounter : undefined),
-          deductiblePct: isRep
-            ? overrides?.deductiblePct
-            : overrides?.deductiblePct ?? matchedRule?.deductiblePct
+          deductiblePct: resolvedDeductiblePct
         }
       : undefined;
 

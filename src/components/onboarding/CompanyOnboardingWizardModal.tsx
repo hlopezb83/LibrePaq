@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import { apiClient } from '../../lib/api-client';
 import type { Company } from '../../shared/types';
 import { AlertBanner, Button, ModalShell } from '../ui';
 import { WIZARD_STEP_SUBTITLES, WizardHeader } from './WizardHeader';
@@ -22,6 +23,30 @@ export function CompanyOnboardingWizardModal({
   onClose,
   onCompanyCreated
 }: CompanyOnboardingWizardModalProps) {
+  const [replaceBaseCatalog, setReplaceBaseCatalog] = useState(false);
+  const replaceBaseCatalogRef = useRef(false);
+  const createOpeningEntryRef = useRef(false);
+  const catalogPresetRef = useRef<'SAT_STANDARD' | 'RESICO_SIMPLIFIED' | 'CUSTOM'>('SAT_STANDARD');
+
+  const handleWrappedCompanyCreated = async (companyId: string, company?: Company) => {
+    const shouldClearBase =
+      catalogPresetRef.current === 'CUSTOM' &&
+      replaceBaseCatalogRef.current &&
+      !createOpeningEntryRef.current;
+    if (shouldClearBase) {
+      const replaceFn = (
+        apiClient as typeof apiClient & {
+          replaceCompanyCatalog?: (cid: string, rows: unknown[]) => Promise<unknown>;
+        }
+      ).replaceCompanyCatalog;
+      if (typeof replaceFn === 'function') {
+        await replaceFn(companyId, []).catch(() => undefined);
+      }
+    }
+    setReplaceBaseCatalog(false);
+    onCompanyCreated(companyId, company);
+  };
+
   const {
     step, personType, setPersonType, name, setName, rfc, setRfc,
     codigoPostal, setCodigoPostal, regimenFiscal, setRegimenFiscal,
@@ -35,7 +60,22 @@ export function CompanyOnboardingWizardModal({
     setBypassRfcCheckDigit, isRfcValid, isDirty, rfcModulo11, canProceedStep1,
     handleCerFileChange, handleKeyFileChange, handleFielDrop,
     createCompanyMutation, quickCreateCompany, nextStep, prevStep, goToStep
-  } = useCompanyOnboardingWizard({ dialogRef, onCompanyCreated });
+  } = useCompanyOnboardingWizard({
+    dialogRef,
+    onCompanyCreated: (cid, comp) => {
+      void handleWrappedCompanyCreated(cid, comp);
+    }
+  });
+
+  catalogPresetRef.current = catalogPreset;
+  replaceBaseCatalogRef.current = replaceBaseCatalog;
+  createOpeningEntryRef.current = createOpeningEntry;
+
+  useEffect(() => {
+    if (catalogPreset !== 'CUSTOM' && replaceBaseCatalog) {
+      setReplaceBaseCatalog(false);
+    }
+  }, [catalogPreset, replaceBaseCatalog]);
 
   const errorAlertRef = useRef<HTMLDivElement>(null);
   const confirmDiscardRef = useRef<HTMLDivElement>(null);
@@ -173,6 +213,8 @@ export function CompanyOnboardingWizardModal({
         <WizardStep2Catalog
           catalogPreset={catalogPreset}
           setCatalogPreset={setCatalogPreset}
+          replaceBaseCatalog={replaceBaseCatalog}
+          setReplaceBaseCatalog={setReplaceBaseCatalog}
         />
       )}
 

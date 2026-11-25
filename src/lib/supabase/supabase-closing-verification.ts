@@ -114,11 +114,32 @@ export const supabaseClosingAndVerification = {
 
     const { data: cfdi, error } = await supabase
       .from('cfdi_documents')
-      .select('id, company_id, uuid, emisor_rfc, receptor_rfc, total, status_sat, tipo_comprobante, poliza_id')
+      .select('id, company_id, uuid, emisor_rfc, receptor_rfc, total, status_sat, tipo_comprobante, poliza_id, is_foreign_no_cfdi')
       .eq('id', cfdiId)
       .single();
 
     if (error || !cfdi) throw new Error('CFDI no encontrado.');
+
+    const isNoCfdi =
+      Boolean((cfdi as { is_foreign_no_cfdi?: boolean | null }).is_foreign_no_cfdi) ||
+      /^(?:EXT|NOCFDI)-/i.test(String(cfdi.uuid || '').trim());
+    if (isNoCfdi) {
+      const offlineEstado: 'VIGENTE' | 'CANCELADO' =
+        String(cfdi.status_sat || 'VIGENTE').toUpperCase() === 'CANCELADO'
+          ? 'CANCELADO'
+          : 'VIGENTE';
+      return {
+        uuid: String(cfdi.uuid || ''),
+        codigoEstatus: 'N - Comprobante extranjero o gasto sin CFDI (sin verificación SAT SOAP).',
+        estadoSat: offlineEstado,
+        esCancelable: 'No aplica (sin CFDI)',
+        estatusCancelacion: 'No aplica',
+        validacionEfos: 'NO_VERIFICADO_TIMEOUT_SAT',
+        soapEnvelopeXml: '',
+        modoConsulta: 'OFFLINE_UNVERIFIED',
+        cancelledWithPoliza: offlineEstado === 'CANCELADO' && Boolean(cfdi.poliza_id)
+      };
+    }
 
     const isPago = String(cfdi.tipo_comprobante || '').toUpperCase() === 'P';
 

@@ -1,5 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fromCents, toCents } from '../../shared/accounting-engine';
+import {
+  inferAccountNatureFromCode,
+  inferAccountTypeFromCode
+} from '../../shared/catalogs/account-classification';
 import type { AccountNature, AccountType } from '../../shared/types';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
@@ -97,23 +101,8 @@ export async function batchImportAccountsWithClient(
   for (const r of rows) {
     if (!r || !r.code || !r.name) continue;
     const code = r.code.trim();
-    const codeDigits = code.replace(/[^0-9]/g, '');
-    const firstDigit = codeDigits[0] || '1';
-    const dType: AccountType =
-      firstDigit === '1'
-        ? 'ACTIVO'
-        : firstDigit === '2'
-          ? 'PASIVO'
-          : firstDigit === '3'
-            ? 'CAPITAL'
-            : firstDigit === '4'
-              ? 'INGRESOS'
-              : firstDigit === '5'
-                ? 'COSTOS'
-                : 'GASTOS';
-    const dNat: AccountNature =
-      dType === 'ACTIVO' || dType === 'COSTOS' || dType === 'GASTOS' ? 'DEUDORA' : 'ACREEDORA';
-    const nature = (r.nature as AccountNature) || dNat;
+    const dType: AccountType = (r.type as AccountType) || inferAccountTypeFromCode(code);
+    const nature: AccountNature = inferAccountNatureFromCode(dType, r.nature, code);
     const initialBalance = fromCents(toCents(Number(r.initialBalance || 0)));
     const level =
       r.level !== undefined && Number(r.level) >= 1

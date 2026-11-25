@@ -31,11 +31,21 @@ export async function seedCompanyDefaultsInSupabase(
     ? `${input.initialBankName} Cta ${input.initialBankAccount || 'Principal'}`
     : null;
 
+  const { data: existingRows, error: existingErr } = await client
+    .from('accounts')
+    .select('code')
+    .eq('company_id', companyId);
+  if (existingErr) throw new Error(`Error verificando cuentas existentes: ${existingErr.message}`);
+  const existingCodes = new Set(
+    ((existingRows ?? []) as Array<{ code?: string }>).map((r) => String(r.code ?? '').trim()).filter(Boolean)
+  );
+
   const accountsToInsert =
     input.replaceBaseCatalog && input.catalogPreset === 'CUSTOM'
       ? []
-      : getSeedAccountsForPreset(input.catalogPreset ?? 'SAT_STANDARD').map(
-          (base) => ({
+      : getSeedAccountsForPreset(input.catalogPreset ?? 'SAT_STANDARD')
+          .filter((base) => !existingCodes.has(base.code))
+          .map((base) => ({
             id: `${companyId}_${base.code}`,
             company_id: companyId,
             code: base.code,
@@ -48,19 +58,24 @@ export async function seedCompanyDefaultsInSupabase(
             sat_group_code: base.satGroupCode,
             currency: base.currency,
             initial_balance: 0.0
-          })
-        );
+          }));
 
   for (let i = 0; i < accountsToInsert.length; i += 100) {
     const chunk = accountsToInsert.slice(i, i + 100);
     const { error: seedErr } = await client.from('accounts').insert(chunk);
     if (seedErr) {
-      console.warn('[Supabase] Advertencia al sembrar lote de cuentas:', seedErr.message);
+      throw new Error(`Error al sembrar lote de cuentas: ${seedErr.message}`);
     }
+    for (const row of chunk) existingCodes.add(row.code);
   }
 
   const bankBalance = Number(input.initialBankBalance || 0);
   if (input.createOpeningEntry && bankBalance > 0) {
+    if (!existingCodes.has('102-01-001') || !existingCodes.has('301-01-001')) {
+      throw new Error(
+        'No se puede crear la póliza de apertura porque faltan las cuentas base 102-01-001 o 301-01-001.'
+      );
+    }
     const polizaId = `pol_${companyId}_apertura`;
     const fecha = `${currentYear}-${String(Math.min(12, currentPeriod)).padStart(2, '0')}-01`;
     const now = new Date().toISOString();

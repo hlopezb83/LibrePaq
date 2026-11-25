@@ -28,7 +28,9 @@ export function PolizaMultiCfdiBar({
 
   const trimmedManualUuid = manualUuidInput.trim().toUpperCase();
   const hasManualInput = trimmedManualUuid.length > 0;
-  const isManualUuidInvalid = hasManualInput && !isValidSatUuid(trimmedManualUuid);
+  const isExternalRef = /^(?:EXT|NOCFDI)-[A-Z0-9_-]{1,32}$/.test(trimmedManualUuid);
+  const isManualUuidInvalid =
+    hasManualInput && !isValidSatUuid(trimmedManualUuid) && !isExternalRef;
 
   const handleLinkManualUuid = () => {
     if (!hasManualInput || isManualUuidInvalid) return;
@@ -105,7 +107,7 @@ export function PolizaMultiCfdiBar({
                     handleLinkManualUuid();
                   }
                 }}
-                placeholder="Pegar UUID SAT (36 caracteres)..."
+                placeholder="UUID SAT o folio EXT-/NOCFDI-..."
                 aria-label="Pegar UUID CFDI manual"
                 aria-invalid={isManualUuidInvalid}
                 aria-describedby={isManualUuidInvalid ? 'manual-uuid-error' : undefined}
@@ -120,7 +122,7 @@ export function PolizaMultiCfdiBar({
                 disabled={!hasManualInput || isManualUuidInvalid}
                 title={
                   isManualUuidInvalid
-                    ? 'Ingresa un UUID SAT válido (8-4-4-4-12 hex)'
+                    ? 'Ingresa un UUID SAT válido (8-4-4-4-12 hex) o folio EXT-/NOCFDI-'
                     : 'Vincular UUID a la póliza'
                 }
                 onClick={handleLinkManualUuid}
@@ -132,7 +134,7 @@ export function PolizaMultiCfdiBar({
             </div>
             {isManualUuidInvalid && (
               <span id="manual-uuid-error" role="alert" className="text-[10px] font-semibold text-red-700">
-                Formato UUID SAT inválido (ej. 550E8400-E29B-41D4-A716-446655440000)
+                Formato inválido (UUID SAT o EXT- / NOCFDI-)
               </span>
             )}
           </div>

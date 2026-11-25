@@ -96,7 +96,7 @@ type BatchAutoPolizaFn = (
       return apiClient.autoPolizaFromCfdi(params.cfdiId, {
         operationAccountCode: params.operationAccountCode,
         counterAccountCode: params.counterAccountCode,
-        deductiblePct: params.deductiblePct
+        ...(params.deductiblePct !== undefined ? { deductiblePct: params.deductiblePct } : {})
       });
     },
     onSuccess: (poliza) => {
@@ -174,8 +174,8 @@ type BatchAutoPolizaFn = (
     onSuccess: (res) => {
       invalidateAccountingQueries(queryClient, POLIZA_SCOPES);
       setSelectedCfdiIds(new Set());
-      const failedCount = res.failedCount ?? 0;
       const errors = res.errors ?? [];
+      const failedCount = res.failedCount ?? (res as { failed?: number }).failed ?? errors.length;
       const firstErr = errors[0]?.error || '';
       const efosCount = errors.filter((e) => e.error.includes('EFOS_69B_BLOCKED') || e.error.includes('69-B')).length;
       if (failedCount > 0) {

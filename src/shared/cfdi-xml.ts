@@ -190,6 +190,16 @@ export function parseCfdiXmlString(
     isrRetenido = imp.isrRetenido;
     ivaRetenido = imp.ivaRetenido;
     taxBreakdown = extractCfdiTaxBreakdown(comprobante, subtotal - descuento, ivaTrasladado);
+    if (tipoComprobante === 'E' && headerUuidsRel.length > 1) {
+      relatedDocs = headerUuidsRel.map((u) => ({
+        idDocumento: u,
+        numParcialidad: 1,
+        impSaldoAnt: 0,
+        impPagado: 0,
+        impSaldoInsoluto: 0,
+        monedaDr: moneda
+      }));
+    }
   }
 
   const firstConcepto = conceptos[0] ?? null;
