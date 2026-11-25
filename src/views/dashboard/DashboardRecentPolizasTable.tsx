@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { AlertCircle, ArrowRight, CheckCircle2, ReceiptText, Sparkles } from 'lucide-react';
-import { EmptyState, StatusBadge, getButtonClasses } from '../../components/ui';
+import { EmptyState, SectionCard, StatusBadge, TableShell, getButtonClasses } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { Poliza } from '../../shared/types';
 
@@ -20,56 +20,50 @@ export function DashboardRecentPolizasTable({
   const isWriteSuppressed = isPeriodLocked || isReadOnly;
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
-      <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-base font-bold text-slate-900">
-            Pólizas Recientes del Periodo ({totalPolizasPeriodo})
-          </h2>
-          <p className="text-xs text-slate-500">
-            Movimientos en diario, ingresos y egresos verificados con Partida Doble
-          </p>
-        </div>
+    <SectionCard
+      className="overflow-hidden"
+      headerClassName="pb-4 border-b border-slate-200"
+      bodyClassName="mt-0! -mx-4 -mb-4 sm:-mx-5 sm:-mb-5"
+      title={`Pólizas Recientes del Periodo (${totalPolizasPeriodo})`}
+      subtitle="Movimientos en diario, ingresos y egresos verificados con Partida Doble"
+      actions={
         <Link
           to="/polizas"
           className="text-xs font-semibold text-blue-700 hover:text-blue-900 inline-flex items-center gap-1"
         >
           Ver todas las pólizas <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </Link>
-      </div>
-
-      {recentPolizas.length === 0 ? (
-        <EmptyState
-          icon={<ReceiptText className="w-5 h-5" aria-hidden="true" />}
-          tone="blue"
-          title="Sin pólizas registradas en este periodo contable"
-          description={
-            isWriteSuppressed
-              ? 'Modo solo consulta: no hay pólizas contables capturadas en este periodo.'
-              : 'Captura una póliza manual o sube facturas XML en la Bóveda ADD para generar asientos automáticamente.'
-          }
-          actions={
-            !isWriteSuppressed ? (
-              <>
-                <Link to="/polizas" className={getButtonClasses('primary', 'md')}>
-                  Capturar Póliza
-                </Link>
-                <Link to="/add" className={getButtonClasses('secondary', 'md')}>
-                  Ir a Bóveda ADD
-                </Link>
-              </>
-            ) : undefined
-          }
-        />
-      ) : (
-        <div
-          className="overflow-x-auto"
-          tabIndex={0}
-          role="region"
-          aria-label="Pólizas recientes del periodo"
-        >
-          <table className="w-full text-left border-collapse erp-sticky-table">
-            <caption className="visually-hidden">Pólizas recientes del periodo</caption>
+      }
+    >
+      <TableShell
+        caption="Pólizas recientes del periodo"
+        stickyHeader
+        isEmpty={recentPolizas.length === 0}
+        emptyState={
+          <EmptyState
+            icon={<ReceiptText className="w-5 h-5" aria-hidden="true" />}
+            tone="blue"
+            title="Sin pólizas registradas en este periodo contable"
+            description={
+              isWriteSuppressed
+                ? 'Modo solo consulta: no hay pólizas contables capturadas en este periodo.'
+                : 'Captura una póliza manual o sube facturas XML en la Bóveda ADD para generar asientos automáticamente.'
+            }
+            actions={
+              !isWriteSuppressed ? (
+                <>
+                  <Link to="/polizas" className={getButtonClasses('primary', 'md')}>
+                    Capturar Póliza
+                  </Link>
+                  <Link to="/add" className={getButtonClasses('secondary', 'md')}>
+                    Ir a Bóveda ADD
+                  </Link>
+                </>
+              ) : undefined
+            }
+          />
+        }
+      >
             <thead>
               <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
                 <th scope="col" className="py-3 px-4">
@@ -188,9 +182,7 @@ export function DashboardRecentPolizasTable({
                 );
               })}
             </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+      </TableShell>
+    </SectionCard>
   );
 }

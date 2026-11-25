@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, CheckCircle2, CloudDownload, Loader2, Sparkles } from 'lucide-react';
-import { Button, EmptyState, StatusBadge, getButtonClasses } from '../../components/ui';
+import { ArrowRight, CheckCircle2, CloudDownload, Sparkles } from 'lucide-react';
+import { Button, EmptyState, SectionCard, StatusBadge, getButtonClasses } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { CfdiDocument } from '../../shared/types';
 
@@ -35,30 +35,30 @@ export function DashboardAddAutomationSection({
   const isAnyPending = isBatchPending || isSinglePending;
 
   return (
-    <section className="lg:col-span-7 bg-white rounded-2xl border border-slate-300/90 shadow-2xs flex flex-col min-w-0">
-      <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-bold text-slate-900">
-              Contabilizador Automático ADD (CFDI 4.0)
-            </h2>
-            {totalPending > 0 && (
-              <StatusBadge tone="amber" className="font-mono tabular-nums">
-                {totalPending} {totalPending === 1 ? 'pendiente' : 'pendientes'}
-              </StatusBadge>
-            )}
-          </div>
-          <p className="text-xs text-slate-600 mt-0.5">
-            Convierte tus archivos XML del SAT en pólizas cuadradas automáticamente sin captura manual
-            {isTruncated && (
-              <span className="ml-1.5 font-semibold text-amber-800">
-                (Mostrando {pendingCfdis.length} de {totalPending} pendientes)
-              </span>
-            )}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+    <SectionCard
+      className="lg:col-span-7 flex flex-col min-w-0"
+      headerClassName="pb-4 border-b border-slate-200"
+      bodyClassName="flex-1"
+      title="Contabilizador Automático ADD (CFDI 4.0)"
+      badge={
+        totalPending > 0 ? (
+          <StatusBadge tone="amber" className="font-mono tabular-nums">
+            {totalPending} {totalPending === 1 ? 'pendiente' : 'pendientes'}
+          </StatusBadge>
+        ) : undefined
+      }
+      subtitle={
+        <>
+          Convierte tus archivos XML del SAT en pólizas cuadradas automáticamente sin captura manual
+          {isTruncated && (
+            <span className="ml-1.5 font-semibold text-amber-800">
+              (Mostrando {pendingCfdis.length} de {totalPending} pendientes)
+            </span>
+          )}
+        </>
+      }
+      actions={
+        <>
           {pendingCfdis.length > 1 && !isWriteSuppressed && (
             <Button
               variant="secondary"
@@ -73,13 +73,7 @@ export function DashboardAddAutomationSection({
                   : `Contabilizar lote de ${pendingCfdis.length} CFDIs pendientes`
               }
               onClick={() => onBatchAutoPoliza(pendingCfdis.map((c) => c.id))}
-              leftIcon={
-                isBatchPending ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Sparkles className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
-                )
-              }
+              leftIcon={<Sparkles className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
             >
               {isBatchPending ? 'Contabilizando...' : `Contabilizar lote (${pendingCfdis.length})`}
             </Button>
@@ -90,11 +84,10 @@ export function DashboardAddAutomationSection({
           >
             Abrir ADD <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
-        </div>
-      </div>
-
-      <div className="p-5 flex-1">
-        {pendingCfdis.length === 0 ? (
+        </>
+      }
+    >
+      {pendingCfdis.length === 0 ? (
           <EmptyState
             tone={(cfdisTotalesPeriodo ?? 0) === 0 ? 'blue' : 'emerald'}
             icon={
@@ -193,13 +186,7 @@ export function DashboardAddAutomationSection({
                             : 'Generar póliza cuadrada desde este CFDI'
                         }
                         onClick={() => onSingleAutoPoliza(cfdi.id)}
-                        leftIcon={
-                          isRowPending ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                          ) : (
-                            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                          )
-                        }
+                        leftIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
                       >
                         {isRowPending ? 'Generando...' : 'Generar Póliza'}
                       </Button>
@@ -212,7 +199,6 @@ export function DashboardAddAutomationSection({
             })}
           </div>
         )}
-      </div>
-    </section>
+    </SectionCard>
   );
 }

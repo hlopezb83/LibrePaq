@@ -10,7 +10,7 @@ const SAT_ERROR_DICTIONARY: Record<string, Omit<SatErrorTranslation, 'code'>> = 
   '300': {
     shortLabel: 'Usuario o FIEL no válidos (300)',
     title: 'Autenticación rechazada por el SAT (Código 300)',
-    explanation: 'El SAT no pudo validar la firma electrónica o el token de sesión.',
+    explanation: 'El SAT no pudo validar la firma electrónica o la credencial de sesión.',
     hint: 'Verifica que la contraseña de tu clave privada (.key) y el archivo .cer correspondan entre sí y vuelve a guardar tu e.firma.'
   },
   '301': {

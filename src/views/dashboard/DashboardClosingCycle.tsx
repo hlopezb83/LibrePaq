@@ -71,7 +71,7 @@ export function DashboardClosingCycle({
             onClick={onOpenDeliverables}
             leftIcon={<Printer className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
           >
-            Generar Entregables
+            Dossier de Cierre (PDF)
           </Button>
         </div>
       </div>
@@ -100,7 +100,7 @@ export function DashboardClosingCycle({
                     aria-hidden="true"
                   />
                 ) : isUnstarted ? (
-                  <Clock className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Clock className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" aria-hidden="true" />
                 ) : (
                   <AlertCircle
                     className="w-4 h-4 text-amber-700 shrink-0 mt-0.5"

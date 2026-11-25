@@ -12,7 +12,7 @@ import {
   Lightbulb,
   Sparkles
 } from 'lucide-react';
-import { Button, StatusBadge, getButtonClasses } from '../../components/ui';
+import { IconButton, StatusBadge, getButtonClasses } from '../../components/ui';
 
 export interface DashboardOnboardingBannerProps {
   companyName?: string;
@@ -73,9 +73,9 @@ export function DashboardOnboardingBanner({
               </StatusBadge>
             )}
             {regimenFiscal && (
-              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200 hidden lg:inline truncate max-w-xs">
+              <StatusBadge tone="slate" className="hidden lg:inline-flex max-w-xs truncate">
                 {regimenFiscal}
-              </span>
+              </StatusBadge>
             )}
             <span className="text-[11px] text-slate-600 font-medium hidden sm:inline">
               Progreso de Arranque:{' '}
@@ -113,24 +113,24 @@ export function DashboardOnboardingBanner({
             </Link>
           )}
 
-          <Button
+          <IconButton
             variant="secondary"
             size="sm"
             onClick={() => setIsCollapsed(!isCollapsed)}
             aria-expanded={!isCollapsed}
             aria-controls="onboarding-guide-steps"
-            aria-label={
+            ariaLabel={
               isCollapsed ? 'Expandir guía de inicio rápido' : 'Minimizar guía de inicio rápido'
             }
             title={isCollapsed ? 'Expandir guía' : 'Minimizar guía'}
-            className="p-2"
-          >
-            {isCollapsed ? (
-              <ChevronDown className="w-4 h-4" aria-hidden="true" />
-            ) : (
-              <ChevronUp className="w-4 h-4" aria-hidden="true" />
-            )}
-          </Button>
+            icon={
+              isCollapsed ? (
+                <ChevronDown className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <ChevronUp className="w-4 h-4" aria-hidden="true" />
+              )
+            }
+          />
         </div>
       </div>
 

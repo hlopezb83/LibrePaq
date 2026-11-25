@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Code2, Copy, Search } from 'lucide-react';
+import { Check, Code2, Copy } from 'lucide-react';
+import { Button, SearchInput, SegmentedControl } from '../../../components/ui';
 import { apiClient } from '../../../lib/api-client';
 import { parseCfdiPreview } from '../../../shared/cfdi-preview-parser';
 import type { CfdiDocument } from '../../../shared/types';
@@ -112,66 +113,48 @@ export function CfdiXmlTab({ cfdi, copiedText, copyToClipboard, isLoadingXml }: 
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg bg-slate-900 border border-slate-700 p-0.5 font-sans text-[11px]" role="group" aria-label="Modo de visualización XML">
-            <button
-              type="button"
-              aria-pressed={viewMode === 'NODES'}
-              onClick={() => setViewMode('NODES')}
-              className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition ${
-                viewMode === 'NODES' ? 'bg-cyan-600 text-white' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              Nodos clave
-            </button>
-            <button
-              type="button"
-              aria-pressed={viewMode === 'RAW'}
-              onClick={() => setViewMode('RAW')}
-              className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition ${
-                viewMode === 'RAW' ? 'bg-cyan-600 text-white' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              XML completo
-            </button>
-          </div>
-          <button
-            type="button"
+        <div className="flex flex-wrap items-center gap-2 font-sans">
+          <SegmentedControl
+            ariaLabel="Modo de visualización XML"
+            tone="dark"
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              { id: 'NODES', label: 'Nodos clave' },
+              { id: 'RAW', label: 'XML completo' }
+            ]}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => copyToClipboard(xmlPayload, 'XML_NODES')}
             aria-label="Copiar nodos XML al portapapeles"
-            className="px-2.5 py-1.5 rounded-lg text-[11px] font-sans font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5 cursor-pointer"
+            className="dark-focus-ring bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700"
+            leftIcon={
+              copiedText === 'XML_NODES' ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+              )
+            }
           >
-            {copiedText === 'XML_NODES' ? (
-              <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-            ) : (
-              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-            )}
             {copiedText === 'XML_NODES' ? 'XML Copiado' : 'Copiar XML'}
-          </button>
+          </Button>
           <span className="sr-only" aria-live="polite">
             {copiedText === 'XML_NODES' ? 'Nodos XML copiados al portapapeles' : ''}
           </span>
         </div>
       </div>
 
-      <div className="relative">
-        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-        <input
-          type="search"
-          value={xmlSearch}
-          onChange={(e) => setXmlSearch(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' && xmlSearch) {
-              e.preventDefault();
-              e.stopPropagation();
-              setXmlSearch('');
-            }
-          }}
-          placeholder="Buscar etiqueta, atributo, RFC o UUID en el XML..."
-          aria-label="Buscar dentro del XML del CFDI"
-          className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-cyan-400"
-        />
-      </div>
+      <SearchInput
+        value={xmlSearch}
+        onChange={setXmlSearch}
+        size="sm"
+        placeholder="Buscar etiqueta, atributo, RFC o UUID en el XML..."
+        ariaLabel="Buscar dentro del XML del CFDI"
+        clearLabel="Limpiar búsqueda en XML"
+        className="font-sans bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 focus:border-cyan-400"
+      />
 
       {isReconstructed && (
         <div className="px-3 py-2 rounded-xl bg-amber-950/60 border border-amber-700/60 text-amber-200 text-[11px] font-sans">
@@ -188,8 +171,18 @@ export function CfdiXmlTab({ cfdi, copiedText, copyToClipboard, isLoadingXml }: 
       ) : (
       <div className="space-y-2.5 overflow-x-auto text-[11px] leading-relaxed">
         {!hasAnyMatchingNode && (
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-center">
-            Sin nodos XML que coincidan con &ldquo;{xmlSearch.trim()}&rdquo;.
+          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-center space-y-2 font-sans">
+            <p>Sin nodos XML que coincidan con &ldquo;{xmlSearch.trim()}&rdquo;.</p>
+            {xmlSearch.trim() && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setXmlSearch('')}
+                className="dark-focus-ring bg-slate-800 hover:bg-slate-700 text-slate-100 border-slate-600"
+              >
+                Limpiar búsqueda
+              </Button>
+            )}
           </div>
         )}
 

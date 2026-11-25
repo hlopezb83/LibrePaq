@@ -5,7 +5,7 @@ import {
 } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { FolderTree } from 'lucide-react';
-import { ClearFiltersButton, EmptyState } from '../../components/ui';
+import { ClearFiltersButton, EmptyState, TableShell } from '../../components/ui';
 import type { AccountWithBalance } from '../../shared/types';
 import { catalogoTableFeatures, useCatalogoColumns } from './useCatalogoColumns';
 
@@ -50,7 +50,7 @@ export function CatalogoTable({
   onCopyCode,
   onResetFilters
 }: CatalogoTableProps) {
-  const parentRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
 
   const columns = useCatalogoColumns({
     collapsedCodes,
@@ -79,7 +79,8 @@ export function CatalogoTable({
 
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
-    getScrollElement: () => parentRef.current,
+    getScrollElement: () =>
+      wrapperRef.current?.querySelector<HTMLDivElement>('[role="region"]') ?? null,
     estimateSize: () => 36,
     overscan: 10
   });
@@ -107,15 +108,12 @@ export function CatalogoTable({
       : 0;
 
   return (
-    <div
-      ref={parentRef}
-      data-catalogo-table="true"
-      className="w-full max-w-full min-w-0 overflow-auto min-h-[300px] max-h-[calc(100dvh-280px)]"
-    >
-      <table className="w-full text-left border-collapse erp-sticky-table">
-        <caption className="visually-hidden">
-          Catálogo de cuentas contables SAT Anexo 24
-        </caption>
+    <div ref={wrapperRef} data-catalogo-table="true">
+      <TableShell
+        caption="Catálogo de cuentas contables SAT Anexo 24"
+        stickyHeader
+        className="w-full max-w-full min-w-0 overflow-y-auto min-h-[300px] max-h-[calc(100dvh-280px)]"
+      >
         <thead className="sticky top-0 z-10">
           {table.getHeaderGroups().map((headerGroup) => (
             <tr
@@ -199,6 +197,7 @@ export function CatalogoTable({
                       }
                     }}
                     tabIndex={isRovingTarget ? 0 : -1}
+                    aria-selected={isSelected}
                     data-selected={isSelected ? 'true' : undefined}
                     className={`transition group cursor-pointer ${
                       isSelected
@@ -233,7 +232,7 @@ export function CatalogoTable({
             </>
           )}
         </tbody>
-      </table>
+      </TableShell>
     </div>
   );
 }

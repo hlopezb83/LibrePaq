@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet } from 'lucide-react';
-import { AlertBanner, Button, ModalShell, Select, StatusBadge } from '../../components/ui';
+import { CheckCircle2, Download, FileSpreadsheet } from 'lucide-react';
+import { AlertBanner, Button, KpiCard, ModalShell, Select, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import {
   downloadCatalogoTemplateCsv,
@@ -91,7 +91,7 @@ export function CatalogoCsvImportPreviewModal({
             variant="secondary"
             size="sm"
             onClick={downloadCatalogoTemplateCsv}
-            leftIcon={<Download className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />}
+            leftIcon={<Download className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
           >
             Descargar plantilla CSV
           </Button>
@@ -116,24 +116,9 @@ export function CatalogoCsvImportPreviewModal({
     >
       <div className="space-y-3 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-            <span className="text-[11px] font-bold text-emerald-800 block">Cuentas Nuevas</span>
-            <span className="text-lg font-mono tabular-nums font-bold text-emerald-950">
-              {preview.toCreate.length}
-            </span>
-          </div>
-          <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
-            <span className="text-[11px] font-bold text-blue-800 block">A Actualizar</span>
-            <span className="text-lg font-mono tabular-nums font-bold text-blue-950">
-              {preview.toUpdate.length}
-            </span>
-          </div>
-          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-            <span className="text-[11px] font-bold text-amber-800 block">Filas Omitidas</span>
-            <span className="text-lg font-mono tabular-nums font-bold text-amber-950">
-              {preview.skipped.length}
-            </span>
-          </div>
+          <KpiCard label="Cuentas Nuevas" value={preview.toCreate.length} tone="emerald" className="p-3!" />
+          <KpiCard label="A Actualizar" value={preview.toUpdate.length} tone="blue" className="p-3!" />
+          <KpiCard label="Filas Omitidas" value={preview.skipped.length} tone="amber" className="p-3!" />
         </div>
 
         {preview.fechaInicioOperaciones && (
@@ -157,7 +142,7 @@ export function CatalogoCsvImportPreviewModal({
               size="sm"
               value={bnBalanceField}
               onChange={(e) => onChangeBnBalanceField(e.target.value as 'SaldoIni' | 'SaldoFin')}
-              containerClassName="w-auto min-w-[230px]"
+              containerClassName="w-full sm:w-auto sm:min-w-[230px]"
             >
               <option value="SaldoIni">SaldoIni (Saldo Inicial del periodo)</option>
               <option value="SaldoFin">SaldoFin (Saldo Final / corte intermedio)</option>
@@ -175,7 +160,7 @@ export function CatalogoCsvImportPreviewModal({
             />
             <span className="text-[11px] text-amber-950">
               <strong className="block">Reemplazar catálogo base</strong>
-              Elimina las cuentas semilla iniciales antes de importar el nuevo catálogo (disponible porque la empresa aún no tiene pólizas).
+              Elimina las cuentas base precargadas antes de importar el nuevo catálogo (disponible porque la empresa aún no tiene pólizas).
             </span>
           </label>
         )}
@@ -221,24 +206,23 @@ export function CatalogoCsvImportPreviewModal({
         )}
 
         {preview.skipped.length > 0 && (
-          <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-300 space-y-1.5">
-            <div className="flex items-center gap-1.5 font-bold text-amber-950">
-              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
-              <span>Filas omitidas por formato o datos incompletos ({preview.skipped.length})</span>
-            </div>
-            <ul className="max-h-32 overflow-y-auto space-y-1 text-[11px] text-amber-900 font-mono">
+          <AlertBanner
+            tone="warning"
+            title={`Filas omitidas por formato o datos incompletos (${preview.skipped.length})`}
+          >
+            <ul className="mt-1.5 max-h-32 overflow-y-auto space-y-1 text-[11px] font-mono tabular-nums">
               {preview.skipped.map((item) => (
                 <li key={item.lineNumber}>
                   <strong>Línea {item.lineNumber}:</strong> {item.reason}
                 </li>
               ))}
             </ul>
-          </div>
+          </AlertBanner>
         )}
 
         {preview.allValidRows.length > 0 ? (
           <div className="border border-slate-200 rounded-xl overflow-hidden">
-            <div className="bg-slate-50 px-3 py-2 border-b border-slate-200 font-bold text-slate-700">
+            <div className="bg-slate-50 px-3 py-2 border-b border-slate-200 font-bold text-slate-700 tabular-nums">
               Muestra de cuentas listas para importar ({preview.allValidRows.length})
             </div>
             <div className="max-h-48 overflow-y-auto divide-y divide-slate-100">
@@ -267,7 +251,7 @@ export function CatalogoCsvImportPreviewModal({
                 );
               })}
               {preview.allValidRows.length > 50 && (
-                <div className="px-3 py-1.5 text-[11px] text-slate-500 text-center">
+                <div className="px-3 py-1.5 text-[11px] text-slate-600 text-center tabular-nums">
                   ... y {preview.allValidRows.length - 50} cuentas adicionales
                 </div>
               )}

@@ -89,31 +89,28 @@ export function DashboardTieoutDetail({ tieout, hasTieoutActivity }: DashboardTi
           <p className="text-xs font-bold text-slate-800">Causas por revisar detectadas:</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {tieout.causes.map((cause) => (
-              <div
+              <AlertBanner
                 key={cause.code}
-                className={`rounded-xl border p-3 flex items-start justify-between gap-3 ${
-                  cause.severity === 'HIGH'
-                    ? 'bg-red-50/80 border-red-200 text-red-950'
-                    : 'bg-amber-50/80 border-amber-200 text-amber-950'
-                }`}
+                tone={cause.severity === 'HIGH' ? 'danger' : 'warning'}
+                liveMode="none"
+                title={cause.title}
+                action={
+                  <Link
+                    to={cause.targetRoute}
+                    search={
+                      cause.targetRoute === '/fiscal-bancos'
+                        ? ({ tab: 'DIOT' } as unknown as Record<string, string>)
+                        : undefined
+                    }
+                    className={getButtonClasses('secondary', 'sm')}
+                  >
+                    <span>Revisar</span>
+                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                  </Link>
+                }
               >
-                <div className="space-y-0.5 text-xs min-w-0">
-                  <p className="font-bold">{cause.title}</p>
-                  <p className="text-[11px] opacity-90">{cause.detail}</p>
-                </div>
-                <Link
-                  to={cause.targetRoute}
-                  search={
-                    cause.targetRoute === '/fiscal-bancos'
-                      ? ({ tab: 'DIOT' } as unknown as Record<string, string>)
-                      : undefined
-                  }
-                  className={getButtonClasses('secondary', 'sm')}
-                >
-                  <span>Revisar</span>
-                  <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                </Link>
-              </div>
+                <span className="block text-[11px] opacity-90">{cause.detail}</span>
+              </AlertBanner>
             ))}
           </div>
         </div>

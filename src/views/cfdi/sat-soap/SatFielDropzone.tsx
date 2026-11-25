@@ -189,7 +189,7 @@ export function SatFielDropzone({
             variant="secondary"
             size="sm"
             disabled={isReadOnlyClient}
-            aria-label={hasCer ? 'Cambiar archivo de certificado (.cer)' : 'Explorar y seleccionar certificado (.cer)'}
+            aria-label={hasCer ? 'Cambiar certificado digital (.cer)' : 'Explorar y seleccionar certificado digital (.cer)'}
             title={isReadOnlyClient ? 'Modo solo lectura: carga deshabilitada' : undefined}
             onClick={() => cerInputRef.current?.click()}
           >

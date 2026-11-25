@@ -1,5 +1,5 @@
 import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react';
-import { InlineConfirm } from '../../components/ui';
+import { Button, IconButton, InlineConfirm } from '../../components/ui';
 import { toCents } from '../../shared/accounting-engine';
 import type { AccountWithBalance } from '../../shared/types';
 
@@ -53,46 +53,45 @@ export function CatalogoActionsCell({
   return (
     <div className="flex items-center justify-end gap-1 whitespace-nowrap">
       {row.level < 4 && (
-        <button
-          type="button"
+        <IconButton
+          size="sm"
+          variant="export-outline"
           disabled={isWriteBlocked}
           onClick={(e) => {
             e.stopPropagation();
             onOpenCreateSubaccount(row);
           }}
           title={isWriteBlocked ? blockedTooltip : `Crear subcuenta hija bajo ${row.code}`}
-          aria-label={`Crear subcuenta bajo ${row.code}`}
-          className="min-w-[26px] min-h-[26px] inline-flex items-center justify-center p-1 rounded-lg text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <Plus className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-        </button>
+          ariaLabel={`Crear subcuenta bajo ${row.code}`}
+          icon={<Plus className="w-3.5 h-3.5" aria-hidden="true" />}
+        />
       )}
-      <button
-        type="button"
+      <Button
+        size="sm"
+        variant="secondary"
         onClick={(e) => {
           e.stopPropagation();
           onOpenLedger(row.id);
         }}
         title={`Ver Libro Mayor / Auxiliar de ${row.code}`}
         aria-label={`Ver Libro Mayor de ${row.code}`}
-        className="min-h-[26px] inline-flex items-center gap-1 px-1.5 py-1 rounded-lg text-[11px] font-semibold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 cursor-pointer"
+        className="min-h-[32px] bg-blue-50! hover:bg-blue-100! text-blue-800! border-blue-200!"
+        leftIcon={<BookOpen className="w-3.5 h-3.5" aria-hidden="true" />}
       >
-        <BookOpen className="w-3 h-3" aria-hidden="true" />
-        <span>Mayor</span>
-      </button>
-      <button
-        type="button"
+        Mayor
+      </Button>
+      <IconButton
+        size="sm"
+        variant="ghost"
         disabled={isWriteBlocked}
         onClick={(e) => {
           e.stopPropagation();
           onOpenEditModal(row);
         }}
         title={isWriteBlocked ? blockedTooltip : `Editar cuenta ${row.code}`}
-        aria-label={`Editar cuenta ${row.code}`}
-        className="min-w-[26px] min-h-[26px] inline-flex items-center justify-center p-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-      >
-        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-      </button>
+        ariaLabel={`Editar cuenta ${row.code}`}
+        icon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
+      />
 
       {canDelete && confirmDeleteId === row.id ? (
         <div onClick={(e) => e.stopPropagation()} className="inline-flex">
@@ -107,19 +106,19 @@ export function CatalogoActionsCell({
           />
         </div>
       ) : (
-        <button
-          type="button"
+        <IconButton
+          size="sm"
+          variant="ghost"
           disabled={!canDelete}
           onClick={(e) => {
             e.stopPropagation();
             if (canDelete) setConfirmDeleteId(row.id);
           }}
           title={deleteBlockReason ?? 'Eliminar cuenta sin movimientos'}
-          aria-label={deleteBlockReason ?? `Eliminar cuenta ${row.code}`}
-          className="min-w-[26px] min-h-[26px] inline-flex items-center justify-center p-1 rounded-lg text-slate-600 hover:text-red-700 hover:bg-red-50 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-600"
-        >
-          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
+          ariaLabel={deleteBlockReason ?? `Eliminar cuenta ${row.code}`}
+          className="hover:text-red-700 hover:bg-red-50 disabled:hover:bg-transparent disabled:hover:text-slate-600"
+          icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+        />
       )}
     </div>
   );

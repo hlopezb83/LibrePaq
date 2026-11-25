@@ -79,22 +79,22 @@ export function SatPendingStatusBanner({
           </div>
         </div>
         <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-          <CloudDownload className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+          <CloudDownload className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
           <div className="text-[11px] leading-tight">
             <div className="font-bold text-slate-700">3. Bóveda ADD</div>
-            <div className="text-[10px] text-slate-500">Auto-descarga de fondo</div>
+            <div className="text-[10px] text-slate-600">Auto-descarga de fondo</div>
           </div>
         </div>
       </div>
 
       <p className="text-[11px] text-slate-700 leading-relaxed">
-        <strong>No necesitas tener la app abierta ni repetir la solicitud</strong>. Nuestro servicio
+        <strong>No necesitas tener la ventana abierta ni repetir la solicitud</strong>. Nuestro servicio
         en segundo plano revisará el avance periódicamente y descargará tus XMLs directamente a la
         Bóveda en cuanto el SAT termine de empaquetarlos.
       </p>
 
       <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1 font-mono text-[11px] text-slate-800">
-        <span className="text-[10px] uppercase font-bold text-slate-500 block">
+        <span className="text-[10px] uppercase font-bold text-slate-600 block">
           Folios oficiales asignados por el SAT:
         </span>
         {pendingRequests.slice(0, 2).map((r) => (

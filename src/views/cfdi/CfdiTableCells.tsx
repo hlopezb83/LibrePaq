@@ -1,5 +1,5 @@
-import { Copy, ShieldAlert } from 'lucide-react';
-import { StatusBadge } from '../../components/ui';
+import { Check, Copy, ShieldAlert } from 'lucide-react';
+import { IconButton, StatusBadge } from '../../components/ui';
 import { checkRfc69BStatus } from '../../shared/sat-69b';
 import type { CfdiDocument } from '../../shared/types';
 
@@ -91,20 +91,25 @@ export function CfdiTerceroCell({
       >
         {row.conceptoPrincipal}
       </div>
-      <div className="flex items-center gap-2 mt-0.5">
+      <div className="flex items-center gap-1 mt-0.5">
         <span className="text-[10px] font-mono text-slate-600 whitespace-nowrap" title={row.uuid}>
           UUID: {row.uuid.slice(0, 8)}…{row.uuid.slice(-4)}
         </span>
-        <button
-          type="button"
+        <IconButton
+          size="sm"
+          variant="ghost"
           onClick={() => handleCopyUuid(row.uuid)}
-          aria-label={`Copiar UUID completo ${row.uuid}`}
-          title="Copiar UUID completo al portapapeles"
-          className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-blue-700 hover:text-blue-900 cursor-pointer whitespace-nowrap"
-        >
-          <Copy className="w-2.5 h-2.5" aria-hidden="true" />
-          {copiedUuid === row.uuid ? 'Copiado' : 'Copiar'}
-        </button>
+          ariaLabel={`Copiar UUID completo ${row.uuid}`}
+          title={copiedUuid === row.uuid ? 'UUID copiado al portapapeles' : 'Copiar UUID completo al portapapeles'}
+          className="text-blue-700 hover:text-blue-900 hover:bg-blue-50"
+          icon={
+            copiedUuid === row.uuid ? (
+              <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+            ) : (
+              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+            )
+          }
+        />
       </div>
     </div>
   );

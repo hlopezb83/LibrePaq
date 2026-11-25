@@ -1,6 +1,5 @@
-import { useState } from 'react';
-import { ChevronDown, FileArchive, FilePlus2, FileSpreadsheet } from 'lucide-react';
-import { Button } from '../../components/ui';
+import { FileArchive, FilePlus2, FileSpreadsheet } from 'lucide-react';
+import { Button, DropdownMenu, type DropdownMenuItem } from '../../components/ui';
 
 interface CfdiDropzoneSecondaryActionsProps {
   isReadOnlyClient: boolean;
@@ -19,7 +18,35 @@ export function CfdiDropzoneSecondaryActions({
   onExportCsv,
   onExportZip
 }: CfdiDropzoneSecondaryActionsProps) {
-  const [showSecondaryMenu, setShowSecondaryMenu] = useState(false);
+  const menuItems: DropdownMenuItem[] = [
+    ...(!isReadOnlyClient
+      ? [
+          {
+            id: 'simulator',
+            label: 'Extranjero / Sin CFDI (Alt+S)',
+            icon: <FilePlus2 className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />,
+            onSelect: onOpenSimulator
+          } satisfies DropdownMenuItem
+        ]
+      : []),
+    {
+      id: 'export-csv',
+      label: 'Exportar Excel',
+      icon: <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />,
+      onSelect: onExportCsv
+    },
+    ...(onExportZip
+      ? [
+          {
+            id: 'export-zip',
+            label: isExportingZip ? 'Empaquetando...' : 'Descargar XML (.zip)',
+            icon: <FileArchive className="w-3.5 h-3.5 text-slate-700" aria-hidden="true" />,
+            disabled: isExportingZip || !hasVisibleCfdis,
+            onSelect: onExportZip
+          } satisfies DropdownMenuItem
+        ]
+      : [])
+  ];
 
   return (
     <>
@@ -66,71 +93,14 @@ export function CfdiDropzoneSecondaryActions({
         )}
       </div>
 
-      <div className="relative lg:hidden">
-        <Button
-          variant="secondary"
-          size="md"
-          aria-expanded={showSecondaryMenu}
-          aria-haspopup="menu"
-          onClick={() => setShowSecondaryMenu((v) => !v)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setShowSecondaryMenu(false);
-          }}
-          rightIcon={<ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
-        >
-          <span>Más acciones</span>
-        </Button>
-        {showSecondaryMenu && (
-          <div
-            role="menu"
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setShowSecondaryMenu(false);
-            }}
-            className="absolute right-0 mt-1.5 w-56 max-w-[calc(100vw-2rem)] rounded-xl bg-white border border-slate-200 shadow-lg p-1.5 z-30 space-y-1 text-xs"
-          >
-            {!isReadOnlyClient && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setShowSecondaryMenu(false);
-                  onOpenSimulator();
-                }}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-              >
-                <FilePlus2 className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
-                <span>Extranjero / Sin CFDI (Alt+S)</span>
-              </button>
-            )}
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setShowSecondaryMenu(false);
-                onExportCsv();
-              }}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left font-semibold text-emerald-800 hover:bg-emerald-50 cursor-pointer"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-              <span>Exportar Excel</span>
-            </button>
-            {onExportZip && (
-              <button
-                type="button"
-                role="menuitem"
-                disabled={isExportingZip || !hasVisibleCfdis}
-                onClick={() => {
-                  setShowSecondaryMenu(false);
-                  onExportZip();
-                }}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
-              >
-                <FileArchive className="w-3.5 h-3.5 text-slate-700" aria-hidden="true" />
-                <span>{isExportingZip ? 'Empaquetando...' : 'Descargar XML (.zip)'}</span>
-              </button>
-            )}
-          </div>
-        )}
+      <div className="lg:hidden">
+        <DropdownMenu
+          triggerLabel="Más acciones"
+          triggerVariant="secondary"
+          triggerSize="md"
+          popoverAriaLabel="Acciones adicionales de Bóveda ADD"
+          items={menuItems}
+        />
       </div>
     </>
   );

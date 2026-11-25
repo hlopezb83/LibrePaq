@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { flexRender, useTable } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { CloudDownload, SearchX, UploadCloud } from 'lucide-react';
-import { Button, EmptyState } from '../../components/ui';
+import { Button, EmptyState, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import {
   cfdiTableFeatures,
@@ -33,7 +33,7 @@ export interface CfdiTableProps extends UseCfdiColumnsProps {
 export function CfdiTable(props: CfdiTableProps) {
   const { filteredCfdis, isLoading, filteredTotals, ...columnProps } = props;
 
-  const parentRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const [sortField, setSortField] = useState<CfdiSortField | null>(null);
   const [sortDir, setSortDir] = useState<CfdiSortDir>('desc');
 
@@ -79,7 +79,8 @@ export function CfdiTable(props: CfdiTableProps) {
 
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
-    getScrollElement: () => parentRef.current,
+    getScrollElement: () =>
+      wrapperRef.current?.querySelector<HTMLDivElement>('[role="region"]') ?? null,
     estimateSize: () => 72,
     overscan: 10
   });
@@ -93,17 +94,15 @@ export function CfdiTable(props: CfdiTableProps) {
       : 0;
 
   return (
-    <div
-      ref={parentRef}
-      className="overflow-x-auto overflow-y-auto min-h-[320px] max-h-[min(68dvh,calc(100dvh-260px))]"
-    >
+    <div ref={wrapperRef}>
       <span className="sr-only" aria-live="polite">
         {props.copiedUuid ? `UUID ${props.copiedUuid} copiado al portapapeles` : ''}
       </span>
-      <table className="w-full text-left border-collapse erp-sticky-table">
-        <caption className="visually-hidden">
-          Comprobantes fiscales digitales en Bóveda ADD
-        </caption>
+      <TableShell
+        caption="Comprobantes fiscales digitales en Bóveda ADD"
+        stickyHeader
+        className="overflow-y-auto min-h-[320px] max-h-[min(68dvh,calc(100dvh-260px))]"
+      >
         <thead className="sticky top-0 z-20">
           {table.getHeaderGroups().map((headerGroup) => (
             <tr
@@ -128,7 +127,7 @@ export function CfdiTable(props: CfdiTableProps) {
                     aria-sort={ariaSort}
                     className={`py-2 px-2.5 ${
                       isActions
-                        ? 'sticky right-0 z-20 bg-slate-50 shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]'
+                        ? 'lg:sticky lg:right-0 lg:z-20 bg-slate-50 lg:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]'
                         : ''
                     }`}
                   >
@@ -262,7 +261,7 @@ export function CfdiTable(props: CfdiTableProps) {
                           key={cell.id}
                           className={`py-2 px-2.5 ${
                             isActions
-                              ? `sticky right-0 z-10 ${stickyBg} shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]`
+                              ? `lg:sticky lg:right-0 lg:z-10 ${stickyBg} lg:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]`
                               : ''
                           }`}
                         >
@@ -316,11 +315,11 @@ export function CfdiTable(props: CfdiTableProps) {
                 {formatCurrency(filteredTotals.total)}
               </td>
               <td />
-              <td className="sticky right-0 z-20 bg-slate-100 shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]" />
+              <td className="lg:sticky lg:right-0 lg:z-20 bg-slate-100 lg:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]" />
             </tr>
           </tfoot>
         )}
-      </table>
+      </TableShell>
     </div>
   );
 }

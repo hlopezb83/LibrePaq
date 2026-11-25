@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   Sparkles
 } from 'lucide-react';
-import { AlertBanner, Button, Input, StatusBadge } from '../../../components/ui';
+import { AlertBanner, Button, FormField, IconButton, Input, StatusBadge } from '../../../components/ui';
 import { SatFielDropzone } from './SatFielDropzone';
 import { SatFielSecuritySeals } from './SatFielSecuritySeals';
 import { triggerDownloadBase64File } from './satSoapHelpers';
@@ -112,7 +112,7 @@ export function SatFielCredentialsCard({
     : saveFielMutation.isPending
     ? 'Validando e.firma ante el SAT...'
     : !cerBase64
-    ? 'Carga el archivo de certificado (.cer) primero'
+    ? 'Carga el certificado digital (.cer) primero'
     : !keyBase64
     ? 'Carga el archivo de clave privada (.key) primero'
     : !passphrase
@@ -128,7 +128,7 @@ export function SatFielCredentialsCard({
               ? 'Actualizar archivos de tu e.firma (.cer y .key)'
               : '1. Conecta la e.firma de tu Empresa (.cer y .key)'}
           </h4>
-          <p className="text-[11px] text-slate-500 mt-0.5">
+          <p className="text-[11px] text-slate-600 mt-0.5">
             {fielStatus?.hasCredentials
               ? 'Carga los nuevos archivos si renovaste tu certificado ante el SAT.'
               : 'Carga tus archivos oficiales emitidos por el SAT y escribe tu contraseña para autorizar descargas.'}
@@ -147,7 +147,7 @@ export function SatFielCredentialsCard({
                   ? 'Modo solo lectura: generación de e.firma demo deshabilitada'
                   : generateTestFielMutation.isPending
                   ? 'Generando certificados demo...'
-                  : 'Generar certificado .cer y llave .key de prueba para Sandbox'
+                  : 'Generar certificado digital (.cer) y llave .key de prueba para simulador'
               }
               onClick={() => generateTestFielMutation.mutate()}
               leftIcon={<Sparkles className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />}
@@ -187,7 +187,7 @@ export function SatFielCredentialsCard({
         accept=".cer,.crt,.pem"
         onChange={handleCerSelect}
         tabIndex={-1}
-        aria-label="Seleccionar certificado e.firma (.cer)"
+        aria-label="Seleccionar certificado digital (.cer) de e.firma"
         className="sr-only"
       />
       <input
@@ -245,38 +245,44 @@ export function SatFielCredentialsCard({
 
       {/* Input de Contraseña con toggle de visibilidad */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
-        <div className="flex-1">
-          <label
-            htmlFor="fiel-passphrase"
-            className="block text-[11px] font-semibold text-slate-700 mb-1"
-          >
-            Contraseña de Clave Privada (<code>.key</code>) *
-          </label>
+        <FormField
+          label={
+            <>
+              Contraseña de Clave Privada (<code>.key</code>)
+            </>
+          }
+          htmlFor="fiel-passphrase"
+          required
+          className="flex-1"
+        >
           <div className="relative">
             <Input
               id="fiel-passphrase"
               type={showPassword ? 'text' : 'password'}
+              required
               disabled={isReadOnlyClient}
               value={passphrase}
               onChange={(e) => setPassphrase(e.target.value)}
               placeholder="Contraseña de tu e.firma SAT..."
-              leftAddon={<Lock className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />}
+              leftAddon={<Lock className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
               className="pr-10 font-mono"
             />
-            <button
-              type="button"
+            <IconButton
+              size="sm"
+              variant="ghost"
               onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-              className="p-1.5 text-slate-600 hover:text-slate-900 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer transition rounded-lg hover:bg-slate-100"
-            >
-              {showPassword ? (
-                <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-            </button>
+              ariaLabel={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2"
+              icon={
+                showPassword ? (
+                  <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                )
+              }
+            />
           </div>
-        </div>
+        </FormField>
 
         <Button
           variant="primary"

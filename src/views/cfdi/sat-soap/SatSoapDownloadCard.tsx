@@ -8,7 +8,7 @@ import {
   Lightbulb,
   Radio
 } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input } from '../../../components/ui';
+import { AlertBanner, Button, FormField, Input, SegmentedControl } from '../../../components/ui';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { getCurrentFiscalPeriod, getTodayLocalIso } from '../../../shared/date-utils';
 import { SatDatePresetBar } from './SatDatePresetBar';
@@ -94,30 +94,27 @@ export function SatSoapDownloadCard({
     isPending: soapDownloadMutation.isPending
   });
 
-  const downloadLabel = soapDownloadMutation.isPending ? (
-    'Firmando con e.firma y descargando facturas del SAT...'
-  ) : !hasCredentials ? (
-    'Conecta la e.firma de tu empresa primero'
-  ) : activePendingInPeriod ? (
-    <span className="inline-flex items-center gap-1.5">
-      <Clock className="w-4 h-4" aria-hidden="true" />
-      <span>
-        Solicitud ya en proceso ante el SAT ({activePendingInPeriod.idSolicitudSat.slice(0, 8)}...)
-      </span>
-    </span>
-  ) : tipoSolicitud === 'AMBOS' ? (
-    `Descargar Gastos e Ingresos del SAT (${fechaInicial} al ${fechaFinal})`
+  const downloadIcon = activePendingInPeriod ? (
+    <Clock className="w-4 h-4" aria-hidden="true" />
   ) : tipoSolicitud === 'EMITIDOS' ? (
-    <span className="inline-flex items-center gap-1.5">
-      <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-      <span>Descargar Facturas Emitidas (Ingresos) ({fechaInicial} al {fechaFinal})</span>
-    </span>
+    <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+  ) : tipoSolicitud === 'RECIBIDOS' ? (
+    <ArrowDownLeft className="w-4 h-4" aria-hidden="true" />
   ) : (
-    <span className="inline-flex items-center gap-1.5">
-      <ArrowDownLeft className="w-4 h-4" aria-hidden="true" />
-      <span>Descargar Facturas Recibidas (Gastos) ({fechaInicial} al {fechaFinal})</span>
-    </span>
+    <CloudDownload className="w-4 h-4" aria-hidden="true" />
   );
+
+  const downloadLabel = soapDownloadMutation.isPending
+    ? 'Firmando con e.firma y descargando facturas del SAT...'
+    : !hasCredentials
+    ? 'Conecta la e.firma de tu empresa primero'
+    : activePendingInPeriod
+    ? `Solicitud ya en proceso ante el SAT (${activePendingInPeriod.idSolicitudSat.slice(0, 8)}...)`
+    : tipoSolicitud === 'AMBOS'
+    ? `Descargar Gastos e Ingresos del SAT (${fechaInicial} al ${fechaFinal})`
+    : tipoSolicitud === 'EMITIDOS'
+    ? `Descargar Facturas Emitidas (Ingresos) (${fechaInicial} al ${fechaFinal})`
+    : `Descargar Facturas Recibidas (Gastos) (${fechaInicial} al ${fechaFinal})`;
 
   return (
     <div className="w-full p-4 sm:p-5 rounded-2xl bg-white border border-slate-300/90 space-y-5 shadow-2xs">
@@ -126,44 +123,30 @@ export function SatSoapDownloadCard({
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
             Descarga de Facturas del Periodo desde el SAT
           </h4>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-600 mt-0.5">
             Elige los comprobantes a sincronizar con tu e.firma directamente a la Bóveda ADD.
           </p>
         </div>
 
         {isDemoCompany && (
-          <div
-            className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0"
-            role="group"
-            aria-label="Modo de ejecución SAT"
-          >
-            <button
-              type="button"
-              aria-pressed={modoEjecucion === 'SAT_LIVE'}
-              onClick={() => setModoEjecucion('SAT_LIVE')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition ${
-                modoEjecucion === 'SAT_LIVE'
-                  ? 'bg-emerald-700 text-white shadow-2xs'
-                  : 'text-slate-600 hover:bg-white'
-              }`}
-            >
-              <Radio className="w-3 h-3" aria-hidden="true" />
-              <span>SAT Live</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={modoEjecucion === 'SANDBOX_CRYPTO'}
-              onClick={() => setModoEjecucion('SANDBOX_CRYPTO')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition ${
-                modoEjecucion === 'SANDBOX_CRYPTO'
-                  ? 'bg-amber-700 text-white shadow-2xs'
-                  : 'text-slate-600 hover:bg-white'
-              }`}
-            >
-              <FlaskConical className="w-3 h-3" aria-hidden="true" />
-              <span>Sandbox Demo</span>
-            </button>
-          </div>
+          <SegmentedControl
+            ariaLabel="Modo de ejecución SAT"
+            value={modoEjecucion}
+            onChange={setModoEjecucion}
+            options={[
+              {
+                id: 'SAT_LIVE',
+                label: 'SAT Real',
+                icon: <Radio className="w-3 h-3" aria-hidden="true" />
+              },
+              {
+                id: 'SANDBOX_CRYPTO',
+                label: 'Simulador Demo',
+                icon: <FlaskConical className="w-3 h-3" aria-hidden="true" />
+              }
+            ]}
+            className="shrink-0"
+          />
         )}
       </div>
 
@@ -201,7 +184,7 @@ export function SatSoapDownloadCard({
                     className={`w-2 h-2 rounded-full ${isSelected ? opt.dotColor : 'bg-slate-300'}`}
                   />
                 </div>
-                <p className="text-[11px] text-slate-500 leading-relaxed">{opt.desc}</p>
+                <p className="text-[11px] text-slate-600 leading-relaxed">{opt.desc}</p>
               </button>
             );
           })}
@@ -272,7 +255,7 @@ export function SatSoapDownloadCard({
           }
           title={downloadDisabledReason}
           onClick={() => soapDownloadMutation.mutate()}
-          leftIcon={<CloudDownload className="w-4 h-4" aria-hidden="true" />}
+          leftIcon={downloadIcon}
           className="w-full py-3"
         >
           {downloadLabel}

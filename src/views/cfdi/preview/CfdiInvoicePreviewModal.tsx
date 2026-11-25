@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   Button,
+  IconButton,
   ModalShell,
   TabBar,
   getButtonClasses,
@@ -180,19 +181,21 @@ export function CfdiInvoicePreviewModal({
       subtitle={
         <span className="inline-flex items-center gap-1.5 font-mono">
           <span className="truncate">UUID: {effectiveCfdi.uuid.slice(0, 18)}...</span>
-          <button
-            type="button"
+          <IconButton
+            size="sm"
+            variant="ghost"
             onClick={() => copyToClipboard(effectiveCfdi.uuid, 'UUID')}
             title="Copiar UUID completo"
-            aria-label="Copiar UUID completo"
-            className="min-w-[24px] min-h-[24px] p-1 inline-flex items-center justify-center rounded-md text-slate-600 hover:text-blue-700 hover:bg-slate-100 cursor-pointer shrink-0"
-          >
-            {copiedText === 'UUID' ? (
-              <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-            ) : (
-              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-            )}
-          </button>
+            ariaLabel="Copiar UUID completo"
+            className="text-slate-600 hover:text-blue-700"
+            icon={
+              copiedText === 'UUID' ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+              )
+            }
+          />
           <span className="sr-only" aria-live="polite">
             {copiedText === 'UUID' ? 'UUID copiado al portapapeles' : ''}
           </span>
@@ -217,17 +220,17 @@ export function CfdiInvoicePreviewModal({
           </a>
 
           {onDownloadXml && (
-            <Button
+            <IconButton
               variant="export"
               size="sm"
               onClick={() => onDownloadXml(effectiveCfdi)}
               title="Descargar archivo XML original"
-              aria-label="Descargar XML original"
-              leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
+              ariaLabel="Descargar XML original"
+              icon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
             />
           )}
 
-          <Button
+          <IconButton
             variant="secondary"
             size="sm"
             onClick={() => {
@@ -239,8 +242,8 @@ export function CfdiInvoicePreviewModal({
               }
             }}
             title="Imprimir representación impresa"
-            aria-label="Imprimir factura"
-            leftIcon={<Printer className="w-3.5 h-3.5" aria-hidden="true" />}
+            ariaLabel="Imprimir factura"
+            icon={<Printer className="w-3.5 h-3.5" aria-hidden="true" />}
           />
 
           {!effectiveCfdi.polizaId && onContabilizar && (
