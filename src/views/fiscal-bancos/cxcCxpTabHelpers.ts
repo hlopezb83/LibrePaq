@@ -4,10 +4,10 @@ import type { AccountWithBalance, CxcCxpAgingBucket, Poliza } from '../../shared
 import type { BucketMeta } from './CxcCxpTable';
 
 export const CXC_CXP_BUCKET_META: readonly BucketMeta[] = [
-  { key: '0_30', label: '0–30 días', badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-200' },
-  { key: '31_60', label: '31–60 días', badgeClass: 'bg-amber-50 text-amber-900 border-amber-200' },
-  { key: '61_90', label: '61–90 días', badgeClass: 'bg-orange-50 text-orange-950 border-orange-300' },
-  { key: '90_PLUS', label: '+90 días', badgeClass: 'bg-red-50 text-red-900 border-red-300' }
+  { key: '0_30', label: '0–30 días', tone: 'emerald', badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-200' },
+  { key: '31_60', label: '31–60 días', tone: 'amber', badgeClass: 'bg-amber-50 text-amber-900 border-amber-200' },
+  { key: '61_90', label: '61–90 días', tone: 'orange', badgeClass: 'bg-orange-50 text-orange-950 border-orange-300' },
+  { key: '90_PLUS', label: '+90 días', tone: 'red', badgeClass: 'bg-red-50 text-red-900 border-red-300' }
 ];
 
 export const CXC_CXP_BUCKET_LABELS = Object.fromEntries(

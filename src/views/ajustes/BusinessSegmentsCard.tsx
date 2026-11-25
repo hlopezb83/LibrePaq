@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Layers, Pencil, Plus, Trash2 } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, FormField, Input, StatusBadge } from '../../components/ui';
+import { Layers, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { AlertBanner, Button, EmptyState, FormField, IconButton, InlineConfirm, Input, StatusBadge, TableShell } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
 import type { BusinessSegment } from '../../shared/types';
@@ -15,6 +15,7 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
   const queryClient = useQueryClient();
   const toast = useToast();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [isActive, setIsActive] = useState(true);
@@ -56,6 +57,7 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
     mutationFn: (id: string) => ronda11Client.deleteBusinessSegment(id, companyId),
     onSuccess: () => {
       toast.success('Segmento de negocio eliminado');
+      setConfirmDeleteId(null);
       if (editingId) resetForm();
       invalidate();
     },
@@ -86,7 +88,7 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
             <h3 className="text-sm font-bold text-slate-900">
               Segmentos de Negocio / Centros de Costos (CONTPAQi)
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-600">
               Clasifica partidas de pólizas por sucursal, proyecto o departamento y filtra el Estado de Resultados.
             </p>
           </div>
@@ -108,7 +110,7 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
                 className="font-mono uppercase"
               />
             </FormField>
-            <FormField htmlFor="seg-name" label="Nombre del Segmento / Centro de Costos" required className="sm:col-span-5">
+            <FormField htmlFor="seg-name" label="Nombre del Segmento / Centro de Costos" required className="sm:col-span-4">
               <Input
                 id="seg-name"
                 size="sm"
@@ -127,20 +129,24 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
               />
               <span>Activo</span>
             </label>
-            <div className="sm:col-span-2 flex items-center gap-1.5">
+            <div className="sm:col-span-3 flex flex-wrap items-center justify-end gap-1.5">
               <Button
                 type="submit"
                 variant="primary"
                 size="sm"
-                className="w-full"
+                className={editingId ? '' : 'w-full'}
                 loading={saveMutation.isPending}
                 disabled={saveMutation.isPending || !code.trim() || !name.trim()}
-                leftIcon={<Plus className="w-3.5 h-3.5" aria-hidden="true" />}
+                leftIcon={
+                  editingId
+                    ? <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                    : <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                }
               >
                 {editingId ? 'Guardar' : 'Agregar'}
               </Button>
               {editingId && (
-                <Button type="button" variant="ghost" size="sm" onClick={resetForm}>
+                <Button type="button" variant="secondary" size="sm" onClick={resetForm}>
                   Cancelar
                 </Button>
               )}
@@ -155,7 +161,9 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
         )}
 
         {isLoading ? (
-          <p className="text-xs text-slate-600">Cargando segmentos...</p>
+          <p role="status" aria-live="polite" aria-busy="true" className="text-xs text-slate-600">
+            Cargando segmentos...
+          </p>
         ) : segments.length === 0 ? (
           <EmptyState
             variant="dashed"
@@ -165,52 +173,71 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
             description="Crea códigos como SUC-01, ADMIN o VENTAS para asignar centros de costos por partida."
           />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
-                  <th scope="col" className="py-2 px-3 font-semibold">Código</th>
-                  <th scope="col" className="py-2 px-3 font-semibold">Nombre</th>
-                  <th scope="col" className="py-2 px-3 font-semibold">Estatus</th>
-                  {!isReadOnly && <th scope="col" className="py-2 px-3 text-right font-semibold">Acciones</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {segments.map((seg) => (
-                  <tr key={seg.id} className="hover:bg-slate-50/70">
-                    <td className="py-2 px-3 font-mono font-bold text-slate-900">{seg.code}</td>
-                    <td className="py-2 px-3 text-slate-800">{seg.name}</td>
-                    <td className="py-2 px-3">
-                      <StatusBadge tone={seg.isActive ? 'emerald' : 'slate'}>
-                        {seg.isActive ? 'Activo' : 'Inactivo'}
-                      </StatusBadge>
+          <TableShell
+            caption="Segmentos de negocio y centros de costos"
+            className="rounded-xl border border-slate-200"
+            tableClassName="text-xs"
+          >
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
+                <th scope="col" className="py-2 px-3 font-semibold">Código</th>
+                <th scope="col" className="py-2 px-3 font-semibold">Nombre</th>
+                <th scope="col" className="py-2 px-3 font-semibold">Estatus</th>
+                {!isReadOnly && <th scope="col" className="py-2 px-3 text-right font-semibold">Acciones</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {segments.map((seg) => (
+                <tr
+                  key={seg.id}
+                  aria-label={`Segmento ${seg.code} ${seg.name}, ${seg.isActive ? 'Activo' : 'Inactivo'}`}
+                  className="hover:bg-slate-50/70"
+                >
+                  <th scope="row" className="py-2 px-3 font-mono font-bold text-slate-900 text-left">{seg.code}</th>
+                  <td className="py-2 px-3 text-slate-800">{seg.name}</td>
+                  <td className="py-2 px-3">
+                    <StatusBadge tone={seg.isActive ? 'emerald' : 'slate'}>
+                      {seg.isActive ? 'Activo' : 'Inactivo'}
+                    </StatusBadge>
+                  </td>
+                  {!isReadOnly && (
+                    <td className="py-2 px-3 text-right whitespace-nowrap">
+                      {confirmDeleteId === seg.id ? (
+                        <InlineConfirm
+                          ariaLabel={`Confirmar eliminación de segmento ${seg.code}`}
+                          tone="danger"
+                          busy={deleteMutation.isPending}
+                          confirmLabel="Eliminar"
+                          cancelLabel="Cancelar"
+                          onCancel={() => setConfirmDeleteId(null)}
+                          onConfirm={() => deleteMutation.mutate(seg.id)}
+                        />
+                      ) : (
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <IconButton
+                            variant="ghost"
+                            size="sm"
+                            ariaLabel={`Editar segmento ${seg.code}`}
+                            onClick={() => startEdit(seg)}
+                            icon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
+                          />
+                          <IconButton
+                            variant="ghost"
+                            size="sm"
+                            disabled={deleteMutation.isPending}
+                            ariaLabel={`Eliminar segmento ${seg.code}`}
+                            onClick={() => setConfirmDeleteId(seg.id)}
+                            className="text-red-700 hover:bg-red-50"
+                            icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                          />
+                        </div>
+                      )}
                     </td>
-                    {!isReadOnly && (
-                      <td className="py-2 px-3 text-right whitespace-nowrap space-x-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Editar segmento ${seg.code}`}
-                          onClick={() => startEdit(seg)}
-                        >
-                          <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={deleteMutation.isPending}
-                          aria-label={`Eliminar segmento ${seg.code}`}
-                          onClick={() => deleteMutation.mutate(seg.id)}
-                        >
-                          <Trash2 className="w-3.5 h-3.5 text-red-600" aria-hidden="true" />
-                        </Button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </TableShell>
         )}
       </div>
     </div>

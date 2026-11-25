@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Calendar, Check, Copy, Eye, KeyRound, X } from 'lucide-react';
-import { Button, ClearFiltersButton, StatusBadge } from '../../components/ui';
+import { Button, ClearFiltersButton, IconButton, StatusBadge, TableShell } from '../../components/ui';
 import type {
   AdminCompaniesPageQuery,
   AdminCompanySummary,
@@ -116,37 +116,40 @@ export function SuperAdminCompaniesTab({
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]" role="region" aria-label="Filtros activos">
           <span className="text-slate-600 font-semibold">Filtros:</span>
           {query.search && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="secondary"
               onClick={() => onQueryChange({ ...query, page: 1, search: '' })}
               aria-label={`Quitar filtro de búsqueda ${query.search}`}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-semibold hover:bg-blue-100 transition cursor-pointer"
+              rightIcon={<X className="w-3 h-3" aria-hidden="true" />}
+              className="rounded-full py-0.5 text-[11px] bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100"
             >
               <span>Búsqueda: &ldquo;{query.search}&rdquo;</span>
-              <X className="w-3 h-3" aria-hidden="true" />
-            </button>
+            </Button>
           )}
           {ownerFilter !== 'ALL' && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="secondary"
               onClick={() => onQueryChange({ ...query, page: 1, ownerType: 'ALL' })}
               aria-label={`Quitar filtro de propietario ${ownerLabel}`}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200 font-semibold hover:bg-slate-200 transition cursor-pointer"
+              rightIcon={<X className="w-3 h-3" aria-hidden="true" />}
+              className="rounded-full py-0.5 text-[11px] bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200"
             >
               <span>Propietario: {ownerLabel}</span>
-              <X className="w-3 h-3" aria-hidden="true" />
-            </button>
+            </Button>
           )}
           {fielFilter !== 'ALL' && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="secondary"
               onClick={() => onQueryChange({ ...query, page: 1, fielFilter: 'ALL' })}
               aria-label={`Quitar filtro de e.firma ${fielLabel}`}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold hover:bg-emerald-100 transition cursor-pointer"
+              rightIcon={<X className="w-3 h-3" aria-hidden="true" />}
+              className="rounded-full py-0.5 text-[11px] bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
             >
               <span>{fielLabel}</span>
-              <X className="w-3 h-3" aria-hidden="true" />
-            </button>
+            </Button>
           )}
           <ClearFiltersButton
             label="Limpiar todo"
@@ -155,9 +158,12 @@ export function SuperAdminCompaniesTab({
         </div>
       )}
 
-      <div tabIndex={0} role="region" aria-labelledby="admin-companies-caption" className="@container overflow-auto max-w-full max-h-[68vh] border border-slate-200 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-        <table className="w-full text-left text-xs border-separate border-spacing-0">
-          <caption id="admin-companies-caption" className="visually-hidden">Directorio global paginado de empresas fiscales</caption>
+      <TableShell
+        caption="Directorio global paginado de empresas fiscales"
+        stickyHeader
+        tableClassName="border-separate border-spacing-0"
+        className="@container max-w-full max-h-[68vh]"
+      >
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
             <tr>
               <th scope="col" className="py-2.5 px-2.5 max-w-[190px] border-b border-slate-200 bg-slate-50 lg:sticky lg:left-0 lg:z-20 lg:border-r lg:border-slate-200">RFC / Empresa</th>
@@ -209,19 +215,19 @@ export function SuperAdminCompaniesTab({
               />
             ) : (
               sortedCompanies.map((c) => (
-                <tr key={c.id} className="group hover:bg-slate-50 transition">
+                <tr key={c.id} aria-label={`${c.name} (${c.rfc})`} className="group hover:bg-slate-50 transition">
                   <th scope="row" className="py-2.5 px-2.5 max-w-[190px] text-left font-normal border-b border-slate-200 bg-white group-hover:bg-slate-50 lg:sticky lg:left-0 lg:border-r lg:border-slate-200 z-[1]">
                     <div className="inline-flex items-center gap-1">
-                      <span className="font-mono font-bold text-xs text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">{c.rfc}</span>
-                      <button
-                        type="button"
+                      <StatusBadge tone="blue" shape="tag" className="font-mono font-bold">{c.rfc}</StatusBadge>
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
                         onClick={() => void copyRfc(c.rfc, c.id)}
-                        aria-label={`Copiar RFC ${c.rfc}`}
+                        ariaLabel={`Copiar RFC ${c.rfc}`}
                         title={copiedRfc === c.id ? 'RFC copiado' : `Copiar RFC ${c.rfc}`}
-                        className="min-h-7 min-w-7 inline-flex items-center justify-center rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50 transition cursor-pointer"
-                      >
-                        {copiedRfc === c.id ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
-                      </button>
+                        className="hover:text-blue-700 hover:bg-blue-50"
+                        icon={copiedRfc === c.id ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
+                      />
                     </div>
                     <button
                       type="button"
@@ -238,10 +244,9 @@ export function SuperAdminCompaniesTab({
                     <p className="font-mono text-[11px] text-slate-600">C.P. {c.codigoPostal}</p>
                   </td>
                   <td className="py-2.5 px-2.5 border-b border-slate-200 whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1 font-mono font-semibold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">
-                      <Calendar className="w-3 h-3 text-slate-600" aria-hidden="true" />
+                    <StatusBadge tone="slate" shape="tag" icon={<Calendar className="w-3 h-3" aria-hidden="true" />} className="font-mono">
                       P{String(c.currentPeriod).padStart(2, '0')} / {c.currentYear}
-                    </span>
+                    </StatusBadge>
                   </td>
                   <td className="py-2.5 px-2.5 border-b border-slate-200 whitespace-nowrap">
                     <div className="flex flex-col items-start gap-1">
@@ -269,8 +274,7 @@ export function SuperAdminCompaniesTab({
               ))
             )}
           </tbody>
-        </table>
-      </div>
+      </TableShell>
 
       <AdminPaginationBar
         page={page}

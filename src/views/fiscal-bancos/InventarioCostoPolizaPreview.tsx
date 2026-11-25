@@ -1,4 +1,5 @@
-import { AlertTriangle, Calculator, Loader2 } from 'lucide-react';
+import { Calculator } from 'lucide-react';
+import { AlertBanner, Button, TableShell } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { CostOfSalesComputation, CostOfSalesPolizaPlan } from '../../shared/types/cost-of-sales.types';
 
@@ -46,43 +47,44 @@ export function InventarioCostoPolizaPreview({
         </div>
 
         {polizaPlan && polizaPlan.movements.length > 0 && (
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-            <table className="w-full text-left border-collapse text-[11px]">
-              <caption className="visually-hidden">Partidas preliminares de la póliza de costo de ventas</caption>
-              <thead>
-                <tr className="bg-slate-100 border-b border-slate-200 text-slate-600 font-bold uppercase">
-                  <th scope="col" className="py-1.5 px-3">Cuenta</th>
-                  <th scope="col" className="py-1.5 px-3">Concepto</th>
-                  <th scope="col" className="py-1.5 px-3 text-right">Debe</th>
-                  <th scope="col" className="py-1.5 px-3 text-right">Haber</th>
+          <TableShell
+            caption="Partidas preliminares de la póliza de costo de ventas"
+            className="rounded-lg border border-slate-200 bg-white"
+            tableClassName="text-[11px]"
+          >
+            <thead>
+              <tr className="bg-slate-100 border-b border-slate-200 text-slate-600 font-bold uppercase">
+                <th scope="col" className="py-1.5 px-3">Cuenta</th>
+                <th scope="col" className="py-1.5 px-3">Concepto</th>
+                <th scope="col" className="py-1.5 px-3 text-right">Debe</th>
+                <th scope="col" className="py-1.5 px-3 text-right">Haber</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 font-mono tabular-nums">
+              {polizaPlan.movements.map((m, i) => (
+                <tr
+                  key={`${m.accountId}-${i}`}
+                  aria-label={`Cuenta ${m.accountCode}: debe ${m.cargo > 0 ? formatCurrency(m.cargo) : 'cero'}, haber ${m.abono > 0 ? formatCurrency(m.abono) : 'cero'}`}
+                >
+                  <th scope="row" className="py-1.5 px-3 font-semibold text-slate-800 whitespace-nowrap text-left">{m.accountCode}</th>
+                  <td className="py-1.5 px-3 font-sans text-slate-700">{m.concepto}</td>
+                  <td className="py-1.5 px-3 text-right text-slate-900 whitespace-nowrap">
+                    {m.cargo > 0 ? formatCurrency(m.cargo) : '—'}
+                  </td>
+                  <td className="py-1.5 px-3 text-right text-slate-900 whitespace-nowrap">
+                    {m.abono > 0 ? formatCurrency(m.abono) : '—'}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 font-mono tabular-nums">
-                {polizaPlan.movements.map((m, i) => (
-                  <tr key={`${m.accountId}-${i}`}>
-                    <td className="py-1.5 px-3 font-semibold text-slate-800 whitespace-nowrap">{m.accountCode}</td>
-                    <td className="py-1.5 px-3 font-sans text-slate-700">{m.concepto}</td>
-                    <td className="py-1.5 px-3 text-right text-slate-900 whitespace-nowrap">
-                      {m.cargo > 0 ? formatCurrency(m.cargo) : '—'}
-                    </td>
-                    <td className="py-1.5 px-3 text-right text-slate-900 whitespace-nowrap">
-                      {m.abono > 0 ? formatCurrency(m.abono) : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </TableShell>
         )}
       </div>
 
       {exceedsAvailable && (
-        <div role="status" aria-live="polite" className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 font-medium">
-          <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
-          <span>
-            El Inventario Final capturado supera la mercancía disponible ({formatCurrency(liveCost.availableMerchandise)}), por lo que el Costo de Ventas se ajustó a <strong className="font-mono">$0.00</strong>.
-          </span>
-        </div>
+        <AlertBanner tone="warning">
+          El Inventario Final capturado supera la mercancía disponible ({formatCurrency(liveCost.availableMerchandise)}), por lo que el Costo de Ventas se ajustó a <strong className="font-mono tabular-nums">$0.00</strong>.
+        </AlertBanner>
       )}
 
       {confirmPoliza && polizaPlan && (
@@ -90,30 +92,34 @@ export function InventarioCostoPolizaPreview({
           role="alertdialog"
           aria-label="Confirmación de póliza de costo de ventas"
           onKeyDown={(e) => { if (e.key === 'Escape') onCancelConfirm(); }}
-          className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
         >
-          <div className="space-y-0.5 text-amber-950">
-            <p className="font-semibold">
+          <AlertBanner
+            tone="warning"
+            liveMode="none"
+            action={
+              <div className="flex items-center gap-2 shrink-0">
+                <Button size="sm" variant="secondary" autoFocus onClick={onCancelConfirm}>
+                  Cancelar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  loading={isSubmitting}
+                  disabled={isLocked}
+                  title={lockReason ?? 'Confirmar y registrar póliza de costo de ventas'}
+                  onClick={onConfirmPoliza}
+                >
+                  {isSubmitting ? 'Registrando...' : 'Confirmar'}
+                </Button>
+              </div>
+            }
+          >
+            <span className="font-semibold">
               {hasExistingPoliza
                 ? 'Ya existe una póliza vinculada en este periodo. Se eliminará la póliza anterior y se generará una nueva póliza de Costo de Ventas.'
                 : `¿Confirmas registrar la póliza de Diario (${formatShortDate(polizaPlan.fecha)}) por Costo de Ventas?`}
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button type="button" autoFocus onClick={onCancelConfirm} className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold cursor-pointer">
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={isLocked || isSubmitting}
-              title={lockReason ?? 'Confirmar y registrar póliza de costo de ventas'}
-              onClick={onConfirmPoliza}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
-              {isSubmitting ? 'Registrando...' : 'Confirmar'}
-            </button>
-          </div>
+            </span>
+          </AlertBanner>
         </div>
       )}
     </>

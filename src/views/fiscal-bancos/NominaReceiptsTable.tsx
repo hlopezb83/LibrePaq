@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { Button, TableShell } from '../../components/ui';
 import type { PayrollExtendedAmarre } from '../../shared/engine/payroll-summary.engine';
 import { formatCurrency } from '../../lib/formatters';
 
@@ -32,41 +33,57 @@ export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAma
 
       {receipts.length > 0 && (
         <div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={expanded}
+            aria-controls="nomina-receipts-panel"
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline cursor-pointer"
+            leftIcon={
+              expanded
+                ? <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                : <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            }
+            className="text-blue-700 hover:text-blue-800 hover:bg-blue-50"
           >
-            {expanded ? <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
             {expanded ? 'Ocultar' : 'Ver'} detalle por recibo ({receipts.length} CFDI{receipts.length === 1 ? '' : 's'})
-          </button>
+          </Button>
 
           {expanded && (
-            <div className="mt-2 overflow-x-auto border border-slate-200 rounded-xl max-h-72">
-              <table className="w-full text-[11px] text-left">
+            <div id="nomina-receipts-panel" className="mt-2">
+              <TableShell
+                caption="Detalle por recibo de nómina CFDI Tipo N"
+                stickyHeader
+                className="border border-slate-200 rounded-xl max-h-72 overflow-y-auto"
+                tableClassName="text-[11px]"
+              >
                 <thead className="bg-slate-100 text-slate-700 uppercase sticky top-0">
                   <tr>
-                    <th className="px-2.5 py-2">Recibo / Fecha</th>
-                    <th className="px-2.5 py-2">Empleado</th>
-                    <th className="px-2.5 py-2 text-right">Días / SBC</th>
-                    <th className="px-2.5 py-2 text-right">Percep.</th>
-                    <th className="px-2.5 py-2 text-right">Gravado</th>
-                    <th className="px-2.5 py-2 text-right">Exento</th>
-                    <th className="px-2.5 py-2 text-right">ISR Ret.</th>
-                    <th className="px-2.5 py-2 text-right">IMSS Obr.</th>
-                    <th className="px-2.5 py-2 text-right">Neto</th>
+                    <th scope="col" className="px-2.5 py-2">Recibo / Fecha</th>
+                    <th scope="col" className="px-2.5 py-2">Empleado</th>
+                    <th scope="col" className="px-2.5 py-2 text-right">Días / SBC</th>
+                    <th scope="col" className="px-2.5 py-2 text-right">Percep.</th>
+                    <th scope="col" className="px-2.5 py-2 text-right">Gravado</th>
+                    <th scope="col" className="px-2.5 py-2 text-right">Exento</th>
+                    <th scope="col" className="px-2.5 py-2 text-right">ISR Ret.</th>
+                    <th scope="col" className="px-2.5 py-2 text-right">IMSS Obr.</th>
+                    <th scope="col" className="px-2.5 py-2 text-right">Neto</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
                   {receipts.map((r) => (
-                    <tr key={r.cfdiId} className="hover:bg-slate-50">
-                      <td className="px-2.5 py-1.5 font-mono">
+                    <tr
+                      key={r.cfdiId}
+                      aria-label={`Recibo ${r.serieFolio} de ${r.nombre}, neto ${formatCurrency(r.netoPagado)}`}
+                      className="hover:bg-slate-50"
+                    >
+                      <th scope="row" className="px-2.5 py-1.5 font-mono font-normal text-left">
                         <div className="font-semibold text-slate-900">{r.serieFolio}</div>
-                        <div className="text-[10px] text-slate-500">{r.fecha}</div>
-                      </td>
+                        <div className="text-[10px] text-slate-600">{r.fecha}</div>
+                      </th>
                       <td className="px-2.5 py-1.5">
                         <div className="font-medium text-slate-900 truncate max-w-[180px]" title={r.nombre}>{r.nombre}</div>
-                        <div className="text-[10px] font-mono text-slate-500">{r.rfc}</div>
+                        <div className="text-[10px] font-mono text-slate-600">{r.rfc}</div>
                       </td>
                       <td className="px-2.5 py-1.5 text-right font-mono tabular-nums text-slate-700">
                         {r.numDiasPagados > 0 ? `${r.numDiasPagados}d · ${formatCurrency(r.sbc)}` : '—'}
@@ -80,7 +97,7 @@ export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAma
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </TableShell>
             </div>
           )}
         </div>

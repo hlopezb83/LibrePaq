@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { AlertCircle, BookOpen, CheckCircle2, FileUp, Users } from 'lucide-react';
-import { AlertBanner, Button, KpiCard, StatusBadge, type BadgeTone } from '../../components/ui';
+import { AlertBanner, Button, KpiCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import { useUIModal } from '../../context/UIModalContext';
 import { formatCurrency } from '../../lib/formatters';
 import type { PayrollExtendedAmarre } from '../../shared/engine/payroll-summary.engine';
@@ -106,22 +106,30 @@ export function NominaKpiAmarreSection({ summary, extendedAmarre, periodLabel, i
         </div>
 
         {rubros.length > 0 && (
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-slate-100 text-[11px] uppercase text-slate-600">
-                <tr>
-                  <th className="px-3 py-2">Rubro Contable / SAT</th>
-                  <th className="px-3 py-2">Cuenta Ref</th>
-                  <th className="px-3 py-2 text-right">CFDI Nómina</th>
-                  <th className="px-3 py-2 text-right">Libros / Bancos</th>
-                  <th className="px-3 py-2 text-right">Diferencia</th>
-                  <th className="px-3 py-2 text-center">Estatus</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 bg-white">
-                {rubros.map((r) => (
-                  <tr key={r.key}>
-                    <td className="px-3 py-2 font-semibold text-slate-900">{r.label}</td>
+          <TableShell
+            caption="Amarre contable de nómina contra libros y bancos"
+            className="border border-slate-200 rounded-xl"
+            tableClassName="text-xs"
+          >
+            <thead className="bg-slate-100 text-[11px] uppercase text-slate-600">
+              <tr>
+                <th scope="col" className="px-3 py-2">Rubro Contable / SAT</th>
+                <th scope="col" className="px-3 py-2">Cuenta Ref</th>
+                <th scope="col" className="px-3 py-2 text-right">CFDI Nómina</th>
+                <th scope="col" className="px-3 py-2 text-right">Libros / Bancos</th>
+                <th scope="col" className="px-3 py-2 text-right">Diferencia</th>
+                <th scope="col" className="px-3 py-2 text-center">Estatus</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 bg-white">
+              {rubros.map((r) => {
+                const statusLabel = r.status === 'CUADRADO' ? 'Cuadrado' : r.status === 'DIFERENCIA' ? 'Diferencia' : 'Sin nómina';
+                return (
+                  <tr
+                    key={r.key}
+                    aria-label={`${r.label}: CFDI ${formatCurrency(r.cfdiAmount)}, Libros ${formatCurrency(r.librosAmount)}, estatus ${statusLabel}`}
+                  >
+                    <th scope="row" className="px-3 py-2 font-semibold text-slate-900 text-left">{r.label}</th>
                     <td className="px-3 py-2 font-mono text-slate-600">{r.cuentaRef}</td>
                     <td className="px-3 py-2 text-right font-mono tabular-nums">{formatCurrency(r.cfdiAmount)}</td>
                     <td className="px-3 py-2 text-right font-mono tabular-nums">{formatCurrency(r.librosAmount)}</td>
@@ -130,14 +138,14 @@ export function NominaKpiAmarreSection({ summary, extendedAmarre, periodLabel, i
                     </td>
                     <td className="px-3 py-2 text-center">
                       <StatusBadge tone={r.status === 'CUADRADO' ? 'emerald' : r.status === 'DIFERENCIA' ? 'red' : 'slate'}>
-                        {r.status === 'CUADRADO' ? 'Cuadrado' : r.status === 'DIFERENCIA' ? 'Diferencia' : 'Sin nómina'}
+                        {statusLabel}
                       </StatusBadge>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                );
+              })}
+            </tbody>
+          </TableShell>
         )}
 
         {extendedAmarre && <NominaReceiptsTable extended={extendedAmarre} />}

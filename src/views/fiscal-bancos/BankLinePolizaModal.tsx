@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { AlertBanner, Button, FormField, ModalShell, Select } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
@@ -35,6 +35,7 @@ export function BankLinePolizaModal({
   const [desglosarIva, setDesglosarIva] = useState(true);
   const [multiMode, setMultiMode] = useState(false);
   const [multiRows, setMultiRows] = useState<MultiCounterRow[]>([]);
+  const [activePreset, setActivePreset] = useState<'COMISION' | 'INTERES' | 'TRASPASO' | 'IMPUESTOS' | 'PPD_IVA' | null>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
@@ -57,6 +58,7 @@ export function BankLinePolizaModal({
     setCounterCode(defaultCode);
     setDesglosarIva(withdrawal);
     setMultiMode(false);
+    setActivePreset(null);
     setMultiRows([{ id: 'bcl_init', accountCode: defaultCode, side: withdrawal ? 'CARGO' : 'ABONO', amount: lineAmt, concepto: line.descripcion || '' }]);
     setIsDirty(false);
     setConfirmDiscard(false);
@@ -136,6 +138,7 @@ export function BankLinePolizaModal({
         { id: 'ppd_iva2', accountCode: ivaPendCode, side: 'ABONO', amount: fromCents(totalCents - Math.round(totalCents / 1.16)), concepto: 'Reclasificación IVA PPD' }
       ]);
     }
+    setActivePreset(preset);
     setIsDirty(true);
     setConfirmDiscard(false);
   };
@@ -152,7 +155,7 @@ export function BankLinePolizaModal({
         line ? (
           <>
             {formatShortDate(line.fecha)} · {line.referencia} · {isWithdrawal ? 'Retiro' : 'Depósito'}{' '}
-            <strong className="font-mono text-slate-900">{formatCurrency(amount)}</strong>
+            <strong className="font-mono tabular-nums text-slate-900">{formatCurrency(amount)}</strong>
           </>
         ) : undefined
       }
@@ -173,11 +176,7 @@ export function BankLinePolizaModal({
               variant="primary"
               loading={isSubmitting}
               disabled={multiMode ? !isMultiBalanced : !counterCode}
-              leftIcon={
-                isSubmitting
-                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                  : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              }
+              leftIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
             >
               {isSubmitting ? 'Generando...' : 'Generar Póliza y Conciliar'}
             </Button>
@@ -215,21 +214,24 @@ export function BankLinePolizaModal({
           <div className="space-y-1.5">
             <span className="block text-[11px] font-bold uppercase text-slate-600">Atajos Rápidos</span>
             <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => applyPreset('COMISION')} className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 cursor-pointer">
-                Comisiones c/IVA
-              </button>
-              <button type="button" onClick={() => applyPreset('INTERES')} className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">
-                Intereses s/IVA
-              </button>
-              <button type="button" onClick={() => applyPreset('TRASPASO')} className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 cursor-pointer">
-                Traspaso entre Cuentas
-              </button>
-              <button type="button" onClick={() => applyPreset('IMPUESTOS')} className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 cursor-pointer">
-                Pago Impuestos SAT (DyP)
-              </button>
-              <button type="button" onClick={() => applyPreset('PPD_IVA')} className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">
-                PPD con IVA
-              </button>
+              {([
+                { id: 'COMISION', label: 'Comisiones c/IVA', cls: 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100' },
+                { id: 'INTERES', label: 'Intereses s/IVA', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' },
+                { id: 'TRASPASO', label: 'Traspaso entre Cuentas', cls: 'bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200' },
+                { id: 'IMPUESTOS', label: 'Pago Impuestos SAT (DyP)', cls: 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100' },
+                { id: 'PPD_IVA', label: 'PPD con IVA', cls: 'bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100' }
+              ] as const).map((p) => (
+                <Button
+                  key={p.id}
+                  size="sm"
+                  variant="secondary"
+                  aria-pressed={activePreset === p.id}
+                  onClick={() => applyPreset(p.id)}
+                  className={activePreset === p.id ? 'ring-2 ring-blue-600 border-blue-600 bg-blue-50 text-blue-900' : p.cls}
+                >
+                  {p.label}
+                </Button>
+              ))}
             </div>
           </div>
 

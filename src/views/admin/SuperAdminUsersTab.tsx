@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Ban, Check, CheckCircle, Copy, Crown, Download, Gauge, Mail, Megaphone, UserCheck, X } from 'lucide-react';
-import { Button, ClearFiltersButton, Select, StatusBadge } from '../../components/ui';
+import { Button, ClearFiltersButton, IconButton, Select, StatusBadge, TableShell } from '../../components/ui';
 import type { AdminUserSummary, AdminUsersPageQuery, PlatformRole } from '../../shared/admin-types';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
@@ -129,22 +129,40 @@ export function SuperAdminUsersTab({
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]" role="region" aria-label="Filtros activos">
           <span className="text-slate-600 font-semibold">Filtros:</span>
           {query.search && (
-            <button type="button" onClick={() => onQueryChange({ ...query, page: 1, search: '' })} aria-label={`Quitar filtro de búsqueda ${query.search}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-semibold hover:bg-blue-100 transition cursor-pointer">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => onQueryChange({ ...query, page: 1, search: '' })}
+              aria-label={`Quitar filtro de búsqueda ${query.search}`}
+              rightIcon={<X className="w-3 h-3" aria-hidden="true" />}
+              className="rounded-full py-0.5 text-[11px] bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100"
+            >
               <span>Búsqueda: &ldquo;{query.search}&rdquo;</span>
-              <X className="w-3 h-3" aria-hidden="true" />
-            </button>
+            </Button>
           )}
           {statusFilter !== 'ALL' && (
-            <button type="button" onClick={() => onQueryChange({ ...query, page: 1, status: 'ALL' })} aria-label={`Quitar filtro de estatus ${statusFilter}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200 font-semibold hover:bg-slate-200 transition cursor-pointer">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => onQueryChange({ ...query, page: 1, status: 'ALL' })}
+              aria-label={`Quitar filtro de estatus ${statusFilter}`}
+              rightIcon={<X className="w-3 h-3" aria-hidden="true" />}
+              className="rounded-full py-0.5 text-[11px] bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200"
+            >
               <span>Estatus: {statusFilter === 'ACTIVO' ? 'Activos' : 'Suspendidos'}</span>
-              <X className="w-3 h-3" aria-hidden="true" />
-            </button>
+            </Button>
           )}
           {roleFilter !== 'ALL' && (
-            <button type="button" onClick={() => onQueryChange({ ...query, page: 1, role: 'ALL' })} aria-label={`Quitar filtro de rol ${roleLabel}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-semibold hover:bg-blue-100 transition cursor-pointer">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => onQueryChange({ ...query, page: 1, role: 'ALL' })}
+              aria-label={`Quitar filtro de rol ${roleLabel}`}
+              rightIcon={<X className="w-3 h-3" aria-hidden="true" />}
+              className="rounded-full py-0.5 text-[11px] bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100"
+            >
               <span>Rol: {roleLabel}</span>
-              <X className="w-3 h-3" aria-hidden="true" />
-            </button>
+            </Button>
           )}
           <ClearFiltersButton
             label="Limpiar todo"
@@ -153,12 +171,15 @@ export function SuperAdminUsersTab({
         </div>
       )}
 
-      <div tabIndex={0} role="region" aria-label="Tabla de usuarios registrados" className="overflow-x-auto max-h-[68vh] border border-slate-200 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-        <table className="w-full text-left text-xs border-separate border-spacing-0">
-          <caption className="visually-hidden">Directorio paginado de usuarios registrados y niveles de acceso</caption>
+      <TableShell
+        caption="Directorio paginado de usuarios registrados y niveles de acceso"
+        stickyHeader
+        tableClassName="border-separate border-spacing-0"
+        className="max-h-[68vh]"
+      >
           <thead className="sticky top-0 z-20 bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
             <tr>
-              <th scope="col" className="lg:sticky lg:left-0 lg:z-30 py-2.5 px-2.5 border-b border-r border-slate-200 bg-slate-50">Usuario / Correo</th>
+              <th scope="col" className="lg:sticky lg:left-0 lg:z-30 py-2.5 px-2.5 border-b lg:border-r border-slate-200 bg-slate-50">Usuario / Correo</th>
               <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50">Despacho / Nivel de acceso</th>
               <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50">Canal / Acceso</th>
               <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50 text-right">Empresas</th>
@@ -190,8 +211,8 @@ export function SuperAdminUsersTab({
                 const workspaceLabel = u.workspaceName || `Despacho — ${u.fullName}`;
 
                 return (
-                  <tr key={u.id} className="group hover:bg-slate-50/80 transition">
-                    <th scope="row" className="lg:sticky lg:left-0 lg:z-10 bg-white group-hover:bg-slate-50 border-b border-r border-slate-200 py-2.5 px-2.5 max-w-[215px] text-left font-normal">
+                  <tr key={u.id} aria-label={`${u.fullName} (${u.email})`} className="group hover:bg-slate-50/80 transition">
+                    <th scope="row" className="lg:sticky lg:left-0 lg:z-10 bg-white group-hover:bg-slate-50 border-b lg:border-r border-slate-200 py-2.5 px-2.5 max-w-[215px] text-left font-normal">
                       <div className="flex items-center gap-2 min-w-0">
                         <div aria-hidden="true" className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0">
                           {u.fullName.slice(0, 2).toUpperCase() || 'CP'}
@@ -201,9 +222,15 @@ export function SuperAdminUsersTab({
                           <div className="text-[11px] text-slate-600 flex items-center gap-1 min-w-0">
                             <Mail className="w-3 h-3 text-slate-600 shrink-0" aria-hidden="true" />
                             <span className="truncate" title={u.email}>{u.email}</span>
-                            <button type="button" onClick={() => void copyEmail(u.email, u.id)} aria-label={`Copiar correo ${u.email}`} title={copiedEmail === u.id ? 'Correo copiado' : `Copiar correo ${u.email}`} className="min-h-7 min-w-7 inline-flex items-center justify-center rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50 transition cursor-pointer shrink-0">
-                              {copiedEmail === u.id ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
-                            </button>
+                            <IconButton
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => void copyEmail(u.email, u.id)}
+                              ariaLabel={`Copiar correo ${u.email}`}
+                              title={copiedEmail === u.id ? 'Correo copiado' : `Copiar correo ${u.email}`}
+                              className="hover:text-blue-700 hover:bg-blue-50 shrink-0"
+                              icon={copiedEmail === u.id ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
+                            />
                           </div>
                         </div>
                       </div>
@@ -225,14 +252,16 @@ export function SuperAdminUsersTab({
                         </div>
                       )}
                       {u.workspaceId && (
-                        <button
-                          type="button"
+                        <Button
+                          size="sm"
+                          variant="secondary"
                           onClick={(e) => openQuotaModal({ userId: u.id, fullName: u.fullName, email: u.email, workspaceId: u.workspaceId!, workspaceName: u.workspaceName }, e.currentTarget)}
                           title={canManageQuotas ? 'Editar plan y cuota del despacho' : 'Consultar plan y cuota del despacho (solo lectura)'}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-bold transition cursor-pointer"
+                          leftIcon={<Gauge className="w-3 h-3" aria-hidden="true" />}
+                          className="border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px]"
                         >
-                          <Gauge className="w-3 h-3" aria-hidden="true" /> {canManageQuotas ? 'Plan / Cuota' : 'Ver Cuota'}<span className="visually-hidden"> de {u.fullName}</span>
-                        </button>
+                          {canManageQuotas ? 'Plan / Cuota' : 'Ver Cuota'}<span className="visually-hidden"> de {u.fullName}</span>
+                        </Button>
                       )}
                       {onChangeUserRole && (
                         <AdminUserRoleControl user={u} currentRole={currentRole} isMutating={isMutating} onChangeUserRole={onChangeUserRole} />
@@ -240,7 +269,9 @@ export function SuperAdminUsersTab({
                     </td>
                     <td className="py-2.5 px-2.5 border-b border-slate-200">
                       <div className="flex flex-col items-start gap-1">
-                        <span className="capitalize font-mono text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">{u.provider}</span>
+                        <StatusBadge tone="slate" shape="tag" className="capitalize font-mono">
+                          {u.provider}
+                        </StatusBadge>
                         {!u.isSuperAdmin && (u.acquisitionSource === 'google_ads' ? (
                           <StatusBadge tone="emerald" shape="tag" icon={<Megaphone className="w-3 h-3" aria-hidden="true" />}>
                             Google Ads
@@ -254,14 +285,15 @@ export function SuperAdminUsersTab({
                     </td>
                     <td className="py-2.5 px-2.5 text-right font-bold font-mono tabular-nums text-slate-900 whitespace-nowrap border-b border-slate-200">
                       {u.companiesCount > 0 && onViewUserCompanies ? (
-                        <button
-                          type="button"
+                        <Button
+                          size="sm"
+                          variant="secondary"
                           aria-label={`Ver ${u.companiesCount} empresas de ${u.fullName}`}
                           onClick={() => onViewUserCompanies(u.email.startsWith('UID ') ? u.id : u.email)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold font-mono tabular-nums transition cursor-pointer"
+                          className="bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 font-bold font-mono tabular-nums"
                         >
                           {u.companiesCount} ver →
-                        </button>
+                        </Button>
                       ) : (
                         <span className="text-slate-600 font-medium font-mono tabular-nums">{u.companiesCount}</span>
                       )}
@@ -286,8 +318,7 @@ export function SuperAdminUsersTab({
               })
             )}
           </tbody>
-        </table>
-      </div>
+      </TableShell>
 
       <AdminPaginationBar page={page} totalPages={totalPages} total={total} pageSize={pageSize} itemLabel="usuarios" isFetching={isFetching} onPageChange={(nextPage) => onQueryChange({ ...query, page: nextPage })} />
       <span className="visually-hidden" aria-live="polite">

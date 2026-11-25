@@ -1,4 +1,4 @@
-import { AlertCircle, Boxes, CheckCircle2, Loader2, RefreshCw, RotateCcw, Save, Sparkles } from 'lucide-react';
+import { AlertCircle, Boxes, CheckCircle2, RefreshCw, RotateCcw, Save, Sparkles } from 'lucide-react';
 import { Button, EmptyState, FormField, Input, KpiCard, LABEL_CLASS, Select, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
@@ -84,7 +84,7 @@ export function InventarioCostoTab({
 
   if (isError) {
     return (
-      <div role="alert">
+      <div role="alert" className="max-w-lg mx-auto my-8">
         <EmptyState
           variant="card"
           tone="red"
@@ -270,7 +270,7 @@ export function InventarioCostoTab({
             disabled={isLocked}
             title={saveTitle}
             onClick={() => saveMutation.mutate()}
-            leftIcon={saveMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Save className="w-3.5 h-3.5" aria-hidden="true" />}
+            leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
           >
             {saveMutation.isPending ? 'Guardando...' : 'Guardar Inventario'}
           </Button>
@@ -280,7 +280,7 @@ export function InventarioCostoTab({
             disabled={isLocked || !polizaPlan}
             title={polizaTitle}
             onClick={handlePolizaClick}
-            leftIcon={createPolizaMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
+            leftIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
           >
             {createPolizaMutation.isPending ? 'Registrando...' : 'Registrar Póliza de Costo de Ventas'}
           </Button>

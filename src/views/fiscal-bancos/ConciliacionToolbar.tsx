@@ -79,20 +79,16 @@ export function ConciliacionToolbar({
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             aria-pressed={showOnlyPending}
             onClick={onTogglePending}
             title="Mostrar únicamente partidas sin conciliar en estado de cuenta y libros"
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-              showOnlyPending
-                ? 'bg-amber-100 border-amber-300 text-amber-950 shadow-2xs'
-                : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700 shadow-2xs'
-            }`}
+            leftIcon={<Filter className="w-3.5 h-3.5" aria-hidden="true" />}
+            className={showOnlyPending ? 'bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-950' : ''}
           >
-            <Filter className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Solo Pendientes</span>
-          </button>
+            Solo Pendientes
+          </Button>
 
           <label
             htmlFor="bank-csv-upload"
@@ -173,12 +169,12 @@ export function ConciliacionToolbar({
 
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <Button
-            variant="export"
+            variant="export-outline"
             loading={isSearchingN1}
             disabled={isApplyingN1 || isWriteLocked || !hasBankAccounts}
             title={isWriteLocked ? lockTitle : !hasBankAccounts ? 'Sin cuenta bancaria 102-*' : 'Buscar grupos de varias pólizas que sumen un solo movimiento bancario'}
             onClick={onProposeN1}
-            leftIcon={isSearchingN1 ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <GitMerge className="w-4 h-4" aria-hidden="true" />}
+            leftIcon={<GitMerge className="w-4 h-4" aria-hidden="true" />}
           >
             {isSearchingN1 ? 'Buscando grupos...' : 'Conciliar Múltiples Pólizas'}
           </Button>
@@ -189,7 +185,7 @@ export function ConciliacionToolbar({
             disabled={isWriteLocked || !hasBankAccounts}
             onClick={onAutoMatch}
             title={isWriteLocked ? lockTitle : !hasBankAccounts ? 'Sin cuenta bancaria 102-*' : 'Emparejar automáticamente movimientos coincidentes'}
-            leftIcon={<RefreshCw className={`w-4 h-4 ${isAutoMatchPending ? 'animate-spin' : ''}`} aria-hidden="true" />}
+            leftIcon={<RefreshCw className="w-4 h-4" aria-hidden="true" />}
           >
             Conciliar Automáticamente
           </Button>

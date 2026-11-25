@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Activity, Building2, LayoutGrid, Plus, Search, Users } from 'lucide-react';
-import { Button, ClearFiltersButton, EmptyState, SearchInput, StatusBadge } from '../../components/ui';
+import { Button, ClearFiltersButton, EmptyState, SearchInput, SegmentedControl, StatusBadge } from '../../components/ui';
 import { useUIModal } from '../../context/UIModalContext';
 import type { Company } from '../../shared/types';
 import { AjustesDirectorioCompanyCard } from './AjustesDirectorioCompanyCard';
@@ -79,7 +79,7 @@ export function AjustesDirectorioTab({
                 {companies.length} {companies.length === 1 ? 'empresa' : 'empresas'}
               </StatusBadge>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-600">
               {canViewDespachoMonitor || canCreateCompany
                 ? 'Conmuta al instante entre razones sociales o supervisa el semáforo fiscal y contable de todo tu despacho.'
                 : 'Consulta las empresas autorizadas para tu usuario en modo solo lectura.'}
@@ -88,34 +88,15 @@ export function AjustesDirectorioTab({
 
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 min-w-0">
             {canViewDespachoMonitor && companies.length > 0 && (
-              <div
-                role="group"
-                aria-label="Modo de vista del directorio"
-                className="inline-flex items-center rounded-xl bg-slate-100 p-0.5 border border-slate-200 text-xs shrink-0"
-              >
-                <button
-                  type="button"
-                  aria-pressed={viewMode === 'tarjetas'}
-                  onClick={() => setViewMode('tarjetas')}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-                    viewMode === 'tarjetas' ? 'bg-white text-blue-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Tarjetas</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={viewMode === 'semaforo'}
-                  onClick={() => setViewMode('semaforo')}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-                    viewMode === 'semaforo' ? 'bg-white text-blue-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Activity className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Tablero Semáforo</span>
-                </button>
-              </div>
+              <SegmentedControl
+                ariaLabel="Modo de vista del directorio"
+                value={viewMode}
+                onChange={setViewMode}
+                options={[
+                  { id: 'tarjetas', label: 'Tarjetas', icon: <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" /> },
+                  { id: 'semaforo', label: 'Tablero Semáforo', icon: <Activity className="w-3.5 h-3.5" aria-hidden="true" /> }
+                ]}
+              />
             )}
 
             <SearchInput

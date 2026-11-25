@@ -1,4 +1,5 @@
 import { ArrowRight, CheckCircle2, FileCode2, KeyRound, Landmark, Lock, LockOpen } from 'lucide-react';
+import { Button, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { DespachoClientHealthRow, FielTrafficLightStatus } from '../../lib/supabase/supabase-despacho-monitor';
 
@@ -33,9 +34,9 @@ export function DespachoMonitorMobileList({
                 <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
                   <span className="break-words">{row.companyName}</span>
                   {isActive && (
-                    <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">
+                    <StatusBadge tone="blue" shape="tag">
                       Activa
-                    </span>
+                    </StatusBadge>
                   )}
                 </div>
                 <div className="font-mono text-[11px] text-slate-600">{row.rfc}</div>
@@ -48,20 +49,18 @@ export function DespachoMonitorMobileList({
                 P{String(row.periodo).padStart(2, '0')}/{row.ejercicio}
               </span>
               {row.periodLockStatus === 'BLOQUEADO_SAT' ? (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">
-                  <Lock className="w-3 h-3" aria-hidden="true" />
+                <StatusBadge tone="amber" shape="tag" icon={<Lock className="w-3 h-3" aria-hidden="true" />}>
                   Bloqueado SAT
-                </span>
+                </StatusBadge>
               ) : (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-semibold">
-                  <LockOpen className="w-3 h-3" aria-hidden="true" />
+                <StatusBadge tone="emerald" shape="tag" icon={<LockOpen className="w-3 h-3" aria-hidden="true" />}>
                   Abierto
-                </span>
+                </StatusBadge>
               )}
               {renderFielBadge(row.fielStatus, row.fielDaysRemaining)}
             </div>
 
-            <div className="grid grid-cols-3 gap-2 text-[11px] bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] bg-slate-50 border border-slate-200 rounded-xl p-2.5">
               <div>
                 <span className="text-slate-600 block">CFDIs Pend.</span>
                 <strong className="font-mono tabular-nums text-slate-900">{row.pendingCfdisCount}</strong>
@@ -84,38 +83,39 @@ export function DespachoMonitorMobileList({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="secondary"
                 onClick={() => onDrillDown(row, 'ADD')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold cursor-pointer"
+                leftIcon={<FileCode2 className="w-3 h-3 text-blue-700" aria-hidden="true" />}
               >
-                <FileCode2 className="w-3 h-3 text-blue-700" aria-hidden="true" />
-                <span>CFDIs</span>
-              </button>
-              <button
-                type="button"
+                CFDIs
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
                 onClick={() => onDrillDown(row, 'DIA17')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold cursor-pointer"
+                leftIcon={<Landmark className="w-3 h-3 text-emerald-700" aria-hidden="true" />}
               >
-                <Landmark className="w-3 h-3 text-emerald-700" aria-hidden="true" />
-                <span>Bancos / Día 17</span>
-              </button>
-              <button
-                type="button"
+                Bancos / Día 17
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
                 onClick={() => onDrillDown(row, 'EFIRMA')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold cursor-pointer"
+                leftIcon={<KeyRound className="w-3 h-3 text-amber-700" aria-hidden="true" />}
               >
-                <KeyRound className="w-3 h-3 text-amber-700" aria-hidden="true" />
-                <span>e.firma</span>
-              </button>
-              <button
-                type="button"
+                e.firma
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
                 onClick={() => onSelectCompany(row.companyId, row.companyName, row.rfc)}
-                className="ml-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 cursor-pointer"
+                rightIcon={<ArrowRight className="w-3 h-3" aria-hidden="true" />}
+                className="ml-auto bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200 font-bold"
               >
-                <span>{isActive ? 'En uso' : 'Abrir'}</span>
-                <ArrowRight className="w-3 h-3" aria-hidden="true" />
-              </button>
+                {isActive ? 'En uso' : 'Abrir'}
+              </Button>
             </div>
           </div>
         );

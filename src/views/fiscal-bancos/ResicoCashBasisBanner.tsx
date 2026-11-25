@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, Layers, Percent, ShieldAlert, TrendingUp } from 'lucide-react';
+import { KpiCard, StatusBadge, type BadgeTone } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
 
@@ -8,28 +9,28 @@ export interface ResicoCashBasisBannerProps {
 
 const THRESHOLD_STYLES: Record<
   'OK' | 'WARNING_80' | 'CRITICAL_95' | 'EXCEEDED',
-  { badge: string; bar: string; border: string; statusText: string }
+  { tone: BadgeTone; bar: string; border: string; statusText: string }
 > = {
   OK: {
-    badge: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+    tone: 'emerald',
     bar: 'bg-emerald-600',
     border: 'border-slate-300/90',
     statusText: 'Dentro de límite anual'
   },
   WARNING_80: {
-    badge: 'bg-amber-50 text-amber-950 border-amber-300',
+    tone: 'amber',
     bar: 'bg-amber-500',
     border: 'border-amber-300',
     statusText: 'Precaución ≥ 80% del tope'
   },
   CRITICAL_95: {
-    badge: 'bg-orange-50 text-orange-950 border-orange-300',
+    tone: 'orange',
     bar: 'bg-orange-600',
     border: 'border-orange-300',
     statusText: 'Alerta crítica ≥ 95% del tope'
   },
   EXCEEDED: {
-    badge: 'bg-red-50 text-red-950 border-red-300',
+    tone: 'red',
     bar: 'bg-red-600',
     border: 'border-red-300',
     statusText: 'Tope anual excedido — Cambio de régimen'
@@ -76,64 +77,62 @@ export function ResicoCashBasisBanner({ workpaper }: ResicoCashBasisBannerProps)
             {alert?.applies && (
               <span
                 role={alert.status === 'EXCEEDED' || alert.status === 'CRITICAL_95' ? 'alert' : 'status'}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold self-start sm:self-auto shrink-0 ${alertStyle.badge}`}
+                className="self-start sm:self-auto shrink-0"
               >
-                {alert.status === 'OK' ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                ) : alert.status === 'EXCEEDED' ? (
-                  <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                ) : (
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                )}
-                <span>{alertStyle.statusText}</span>
+                <StatusBadge
+                  tone={alertStyle.tone}
+                  icon={
+                    alert.status === 'OK' ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    ) : alert.status === 'EXCEEDED' ? (
+                      <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    )
+                  }
+                >
+                  {alertStyle.statusText}
+                </StatusBadge>
               </span>
             )}
           </div>
 
           {cash?.isCashBasisRegime && (
-            <div className={`grid grid-cols-1 sm:grid-cols-2 ${cash.retencionResico125 > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3 text-xs`}>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 min-w-0">
-                <span className="text-[11px] font-semibold text-slate-600 block">
-                  Base Contable Devengada
-                </span>
-                <strong className="font-mono text-sm text-slate-900 tabular-nums mt-0.5 block">
-                  {formatCurrency(cash.baseContableDevengada)}
-                </strong>
-                <span className="text-[11px] text-slate-600 block">Total CFDIs emitidos del periodo</span>
-              </div>
-
-              <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 min-w-0">
-                <span className="text-[11px] font-semibold text-blue-900 block">
-                  Base Fiscal Flujo de Efectivo
-                </span>
-                <strong className="font-mono text-sm text-blue-950 tabular-nums mt-0.5 block">
-                  {formatCurrency(cash.ingresosCobradosFlujo)}
-                </strong>
-                <span className="text-[11px] text-blue-800 font-mono tabular-nums block">
-                  PUE {formatCurrency(cash.pueIngresos)} + REP {formatCurrency(cash.repIngresos)} − NC {formatCurrency(cash.creditNotesRestados)}
-                </span>
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 min-w-0">
-                <span className="text-[11px] font-semibold text-slate-600 block">
-                  Deducciones Pagadas (Flujo)
-                </span>
-                <strong className="font-mono text-sm text-emerald-800 tabular-nums mt-0.5 block">
-                  {formatCurrency(cash.deduccionesPagadasFlujo)}
-                </strong>
-                <span className="text-[11px] text-slate-600 block">Egresos PUE y REP pagados</span>
-              </div>
-
-              {cash.retencionResico125 > 0 && (
-                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 min-w-0">
-                  <span className="text-[11px] font-semibold text-emerald-900 block">
-                    Retención ISR 1.25% RESICO PF
+            <div className={`grid grid-cols-1 sm:grid-cols-2 ${cash.retencionResico125 > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3`}>
+              <KpiCard
+                label="Base Contable Devengada"
+                value={formatCurrency(cash.baseContableDevengada)}
+                hint="Total CFDIs emitidos del periodo"
+                className="p-3 sm:p-3.5 bg-slate-50"
+              />
+              <KpiCard
+                tone="blue"
+                label="Base Fiscal Flujo de Efectivo"
+                value={formatCurrency(cash.ingresosCobradosFlujo)}
+                valueClassName="text-blue-950"
+                hint={
+                  <span className="font-mono tabular-nums text-[11px] text-blue-800">
+                    PUE {formatCurrency(cash.pueIngresos)} + REP {formatCurrency(cash.repIngresos)} − NC {formatCurrency(cash.creditNotesRestados)}
                   </span>
-                  <strong className="font-mono text-sm text-emerald-950 tabular-nums mt-0.5 block">
-                    {formatCurrency(cash.retencionResico125)}
-                  </strong>
-                  <span className="text-[11px] text-emerald-800 block">Acreditable Art. 113-J LISR</span>
-                </div>
+                }
+                className="p-3 sm:p-3.5"
+              />
+              <KpiCard
+                label="Deducciones Pagadas (Flujo)"
+                value={formatCurrency(cash.deduccionesPagadasFlujo)}
+                valueClassName="text-emerald-800"
+                hint="Egresos PUE y REP pagados"
+                className="p-3 sm:p-3.5 bg-slate-50"
+              />
+              {cash.retencionResico125 > 0 && (
+                <KpiCard
+                  tone="emerald"
+                  label="Retención ISR 1.25% RESICO PF"
+                  value={formatCurrency(cash.retencionResico125)}
+                  valueClassName="text-emerald-950"
+                  hint="Acreditable Art. 113-J LISR"
+                  className="p-3 sm:p-3.5"
+                />
               )}
             </div>
           )}
@@ -176,42 +175,33 @@ export function ResicoCashBasisBanner({ workpaper }: ResicoCashBasisBannerProps)
                 Desglose Multi-Tasa de IVA y Factor de Prorrateo (Art. 5 LIVA)
               </h3>
             </div>
-            <span className="inline-flex items-center gap-1 font-mono tabular-nums text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 self-start sm:self-auto shrink-0">
-              <Percent className="w-3 h-3" aria-hidden="true" />
+            <StatusBadge
+              tone="emerald"
+              icon={<Percent className="w-3 h-3" aria-hidden="true" />}
+              className="font-mono tabular-nums self-start sm:self-auto shrink-0"
+            >
               Factor Prorrateo: {(iva.prorationFactor * 100).toFixed(2)}%
-            </span>
+            </StatusBadge>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
-            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 min-w-0">
-              <span className="text-[11px] font-bold uppercase text-slate-600 block">Base 16%</span>
-              <strong className="font-mono text-slate-900 tabular-nums">{formatCurrency(iva.base16)}</strong>
-            </div>
-            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 min-w-0">
-              <span className="text-[11px] font-bold uppercase text-slate-600 block">Base 8% Frontera</span>
-              <strong className="font-mono text-slate-900 tabular-nums">{formatCurrency(iva.base8)}</strong>
-            </div>
-            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 min-w-0">
-              <span className="text-[11px] font-bold uppercase text-slate-600 block">Base 0%</span>
-              <strong className="font-mono text-slate-900 tabular-nums">{formatCurrency(iva.base0)}</strong>
-            </div>
-            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 min-w-0">
-              <span className="text-[11px] font-bold uppercase text-slate-600 block">Base Exento</span>
-              <strong className="font-mono text-slate-900 tabular-nums">{formatCurrency(iva.baseExento)}</strong>
-            </div>
-            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 min-w-0">
-              <span className="text-[11px] font-bold uppercase text-slate-600 block">IEPS Acreditable</span>
-              <strong className="font-mono text-slate-900 tabular-nums">{formatCurrency(iva.iepsAcreditable)}</strong>
-            </div>
-            <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 min-w-0">
-              <span className="text-[11px] font-bold uppercase text-emerald-900 block">IVA Acreditable</span>
-              <strong className="font-mono text-emerald-950 tabular-nums block">
-                {formatCurrency(iva.ivaAcreditableProrrateado)}
-              </strong>
-              <span className="text-[11px] text-emerald-800 font-mono tabular-nums block">
-                Sin prorrateo: {formatCurrency(iva.ivaAcreditableSinProrrateo)}
-              </span>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <KpiCard label="Base 16%" value={formatCurrency(iva.base16)} valueClassName="text-sm text-slate-900" className="p-2.5 sm:p-3 bg-slate-50" />
+            <KpiCard label="Base 8% Frontera" value={formatCurrency(iva.base8)} valueClassName="text-sm text-slate-900" className="p-2.5 sm:p-3 bg-slate-50" />
+            <KpiCard label="Base 0%" value={formatCurrency(iva.base0)} valueClassName="text-sm text-slate-900" className="p-2.5 sm:p-3 bg-slate-50" />
+            <KpiCard label="Base Exento" value={formatCurrency(iva.baseExento)} valueClassName="text-sm text-slate-900" className="p-2.5 sm:p-3 bg-slate-50" />
+            <KpiCard label="IEPS Acreditable" value={formatCurrency(iva.iepsAcreditable)} valueClassName="text-sm text-slate-900" className="p-2.5 sm:p-3 bg-slate-50" />
+            <KpiCard
+              tone="emerald"
+              label="IVA Acreditable"
+              value={formatCurrency(iva.ivaAcreditableProrrateado)}
+              valueClassName="text-sm text-emerald-950"
+              hint={
+                <span className="text-[11px] text-emerald-800 font-mono tabular-nums">
+                  Sin prorrateo: {formatCurrency(iva.ivaAcreditableSinProrrateo)}
+                </span>
+              }
+              className="p-2.5 sm:p-3"
+            />
           </div>
         </div>
       )}

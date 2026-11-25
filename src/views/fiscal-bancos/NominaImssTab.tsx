@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Building2, Calculator, CheckCircle2, Loader2, RefreshCw, Save, Sparkles } from 'lucide-react';
+import { AlertCircle, Building2, Calculator, CheckCircle2, RefreshCw, Save, Sparkles } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
@@ -220,7 +220,7 @@ export function NominaImssTab({
               disabled={isLocked}
               onClick={() => saveSettingsMutation.mutate()}
               title={lockReason ?? 'Guardar estado, tasa ISN y cuotas SUA para este periodo'}
-              leftIcon={saveSettingsMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Save className="w-3.5 h-3.5" aria-hidden="true" />}
+              leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
             >
               {saveSettingsMutation.isPending ? 'Guardando...' : 'Guardar Parámetros'}
             </Button>
@@ -230,7 +230,7 @@ export function NominaImssTab({
               disabled={isLocked || !provision}
               onClick={() => provision && setConfirmPoliza(true)}
               title={polizaButtonTitle}
-              leftIcon={createPolizaMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
+              leftIcon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
             >
               {createPolizaMutation.isPending ? 'Registrando Póliza...' : 'Registrar Póliza de Provisión SUA + ISN'}
             </Button>
@@ -257,7 +257,6 @@ export function NominaImssTab({
                     disabled={isLocked}
                     onClick={() => createPolizaMutation.mutate({ prov: provision, targetCompanyId: activeCompanyId })}
                     title={lockReason ?? 'Confirmar y registrar póliza de diario'}
-                    leftIcon={createPolizaMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : undefined}
                   >
                     {createPolizaMutation.isPending ? 'Registrando...' : 'Confirmar'}
                   </Button>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, FileText, Loader2, Sparkles, Trash2, UploadCloud } from 'lucide-react';
-import { AlertBanner, Button, ModalShell, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, IconButton, Input, ModalShell, StatusBadge, TableShell } from '../../components/ui';
 import { bankN1Client } from '../../lib/bank-n1-client';
 import { formatCurrency } from '../../lib/formatters';
 import { bufferToBase64 } from '../../shared/gemini-csf-extractor';
@@ -169,7 +169,6 @@ export function BankPdfImportModal({
             disabled={isLocked || rows.length === 0}
             title={isLocked ? lockReason : rows.length === 0 ? 'Selecciona un archivo PDF con movimientos primero' : 'Guardar los movimientos detectados en el estado de cuenta bancario'}
             onClick={() => void handleConfirmImport()}
-            leftIcon={isImporting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : undefined}
           >
             {isImporting ? 'Importando...' : `Confirmar Importación (${rows.length})`}
           </Button>
@@ -229,52 +228,63 @@ export function BankPdfImportModal({
             </AlertBanner>
           )}
 
-          <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-slate-200 rounded-xl scrollable-panel">
-            <table className="w-full text-left border-collapse text-xs">
-              <caption className="visually-hidden">Movimientos extraídos del estado de cuenta bancario PDF</caption>
-              <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600 z-10">
-                <tr>
-                  <th scope="col" className="py-2 px-2.5 min-w-[130px]">Fecha</th>
-                  <th scope="col" className="py-2 px-2.5 min-w-[130px]">Referencia</th>
-                  <th scope="col" className="py-2 px-2.5 min-w-[200px]">Descripción</th>
-                  <th scope="col" className="py-2 px-2.5 min-w-[130px] text-right">Cargo $</th>
-                  <th scope="col" className="py-2 px-2.5 min-w-[130px] text-right">Abono $</th>
-                  <th scope="col" className="py-2 px-2.5 min-w-[56px] text-center">Quitar</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {rows.map((row, idx) => {
-                  const warn = getRowWarning(row);
-                  const amountWarnTitle = warn.zeroBoth ? 'Cargo y Abono en $0.00' : warn.bothPositive ? 'Solo Cargo o Abono debe ser mayor a $0.00' : undefined;
-                  const amountCls = warn.zeroBoth || warn.bothPositive ? 'border-amber-500 ring-1 ring-amber-400' : 'border-slate-300';
-                  return (
-                    <tr key={row._rowId} className={warn.any ? 'bg-amber-50/70 hover:bg-amber-50' : 'hover:bg-slate-50'}>
-                      <td className="p-1.5">
-                        <input type="date" value={row.fecha} onChange={(e) => updateRow(row._rowId, 'fecha', e.target.value)} aria-label={`Fecha fila ${idx + 1}`} title={warn.missingDate ? 'Falta fecha válida' : undefined} className={`w-full px-2 py-1 rounded-lg border font-mono text-xs bg-white ${warn.missingDate ? 'border-amber-500 ring-1 ring-amber-400' : 'border-slate-300'}`} />
-                      </td>
-                      <td className="p-1.5">
-                        <input type="text" value={row.referencia} onChange={(e) => updateRow(row._rowId, 'referencia', e.target.value)} aria-label={`Referencia fila ${idx + 1}`} className="w-full px-2 py-1 rounded-lg border border-slate-300 font-mono text-xs bg-white" />
-                      </td>
-                      <td className="p-1.5">
-                        <input type="text" value={row.descripcion} onChange={(e) => updateRow(row._rowId, 'descripcion', e.target.value)} aria-label={`Descripción fila ${idx + 1}`} className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white" />
-                      </td>
-                      <td className="p-1.5">
-                        <input type="number" min="0" step="0.01" value={row.cargo} onChange={(e) => updateRow(row._rowId, 'cargo', Math.max(0, Number(e.target.value || 0)))} aria-label={`Cargo fila ${idx + 1}`} title={amountWarnTitle} className={`w-full px-2 py-1 rounded-lg border font-mono text-right text-xs tabular-nums bg-white ${amountCls}`} />
-                      </td>
-                      <td className="p-1.5">
-                        <input type="number" min="0" step="0.01" value={row.abono} onChange={(e) => updateRow(row._rowId, 'abono', Math.max(0, Number(e.target.value || 0)))} aria-label={`Abono fila ${idx + 1}`} title={amountWarnTitle} className={`w-full px-2 py-1 rounded-lg border font-mono text-right text-xs tabular-nums bg-white ${amountCls}`} />
-                      </td>
-                      <td className="p-1.5 text-center">
-                        <button type="button" onClick={() => setRows((prev) => prev.filter((r) => r._rowId !== row._rowId))} aria-label={`Descartar fila ${idx + 1}`} className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:text-red-700 hover:bg-red-50 cursor-pointer">
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <TableShell
+            caption="Movimientos extraídos del estado de cuenta bancario PDF"
+            stickyHeader
+            className="max-h-[340px] overflow-y-auto border border-slate-200 rounded-xl scrollable-panel"
+            tableClassName="text-xs"
+          >
+            <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600 z-10">
+              <tr>
+                <th scope="col" className="py-2 px-2.5 min-w-[130px]">Fecha</th>
+                <th scope="col" className="py-2 px-2.5 min-w-[130px]">Referencia</th>
+                <th scope="col" className="py-2 px-2.5 min-w-[200px]">Descripción</th>
+                <th scope="col" className="py-2 px-2.5 min-w-[130px] text-right">Cargo $</th>
+                <th scope="col" className="py-2 px-2.5 min-w-[130px] text-right">Abono $</th>
+                <th scope="col" className="py-2 px-2.5 min-w-[56px] text-center">Quitar</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {rows.map((row, idx) => {
+                const warn = getRowWarning(row);
+                const amountWarnTitle = warn.zeroBoth ? 'Cargo y Abono en $0.00' : warn.bothPositive ? 'Solo Cargo o Abono debe ser mayor a $0.00' : undefined;
+                const amountCls = warn.zeroBoth || warn.bothPositive ? 'border-amber-500 ring-1 ring-amber-400' : '';
+                return (
+                  <tr
+                    key={row._rowId}
+                    aria-label={`Movimiento PDF fila ${idx + 1}: ${row.descripcion || row.referencia || 'sin descripción'}`}
+                    className={warn.any ? 'bg-amber-50/70 hover:bg-amber-50' : 'hover:bg-slate-50'}
+                  >
+                    <td className="p-1.5">
+                      <Input size="sm" type="date" value={row.fecha} onChange={(e) => updateRow(row._rowId, 'fecha', e.target.value)} aria-label={`Fecha fila ${idx + 1}`} title={warn.missingDate ? 'Falta fecha válida' : undefined} className={`font-mono ${warn.missingDate ? 'border-amber-500 ring-1 ring-amber-400' : ''}`} />
+                    </td>
+                    <td className="p-1.5">
+                      <Input size="sm" type="text" value={row.referencia} onChange={(e) => updateRow(row._rowId, 'referencia', e.target.value)} aria-label={`Referencia fila ${idx + 1}`} className="font-mono" />
+                    </td>
+                    <td className="p-1.5">
+                      <Input size="sm" type="text" value={row.descripcion} onChange={(e) => updateRow(row._rowId, 'descripcion', e.target.value)} aria-label={`Descripción fila ${idx + 1}`} />
+                    </td>
+                    <td className="p-1.5">
+                      <Input size="sm" type="number" min="0" step="0.01" value={row.cargo} onChange={(e) => updateRow(row._rowId, 'cargo', Math.max(0, Number(e.target.value || 0)))} aria-label={`Cargo fila ${idx + 1}`} title={amountWarnTitle} className={`font-mono text-right tabular-nums ${amountCls}`} />
+                    </td>
+                    <td className="p-1.5">
+                      <Input size="sm" type="number" min="0" step="0.01" value={row.abono} onChange={(e) => updateRow(row._rowId, 'abono', Math.max(0, Number(e.target.value || 0)))} aria-label={`Abono fila ${idx + 1}`} title={amountWarnTitle} className={`font-mono text-right tabular-nums ${amountCls}`} />
+                    </td>
+                    <td className="p-1.5 text-center">
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setRows((prev) => prev.filter((r) => r._rowId !== row._rowId))}
+                        ariaLabel={`Descartar fila ${idx + 1}`}
+                        className="text-slate-600 hover:text-red-700 hover:bg-red-50"
+                        icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </TableShell>
         </>
       )}
 

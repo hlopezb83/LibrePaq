@@ -3,12 +3,11 @@ import {
   Download,
   ExternalLink,
   FileSpreadsheet,
-  Loader2,
   ShieldAlert,
   ShieldCheck,
   Upload
 } from 'lucide-react';
-import { Button, ModalShell } from '../../components/ui';
+import { Button, ModalShell, StatusBadge } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
@@ -226,11 +225,7 @@ export function Importar69BModal({
                     : 'Cargar padrón 69-B para verificación en este navegador'
             }
             onClick={() => void handleApply()}
-            leftIcon={
-              isSyncing
-                ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                : <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-            }
+            leftIcon={<ShieldCheck className="w-4 h-4" aria-hidden="true" />}
           >
             {isSyncing
               ? 'Sincronizando con nube...'
@@ -242,11 +237,11 @@ export function Importar69BModal({
       }
     >
       <div className="bg-blue-50/70 border border-blue-200 p-3.5 rounded-xl space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-bold text-blue-900">Base Activa en LibrePaq:</span>
-          <span className="font-mono tabular-nums font-bold text-blue-800 bg-white px-2 py-0.5 rounded border border-blue-200">
+          <StatusBadge tone="blue" shape="tag" className="tabular-nums">
             {currentDbSize.toLocaleString()} RFCs en lista negra
-          </span>
+          </StatusBadge>
         </div>
         <p className="text-blue-700 text-[11px] leading-relaxed">
           {isSuperAdmin

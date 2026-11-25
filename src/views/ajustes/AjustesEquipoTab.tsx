@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Info, Loader2, RefreshCw, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import { Check, Copy, Info, RefreshCw, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, FormField, Input, Select, StatusBadge } from '../../components/ui';
 import { checkIsSuperAdmin, useAuth } from '../../context/AuthContext';
 import { useCompany } from '../../context/CompanyContext';
@@ -200,7 +200,7 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
                   disabled={!canManageTeam || inviteMutation.isPending}
                   loading={inviteMutation.isPending}
                   title={!canManageTeam ? 'Solo el Titular o un Socio puede autorizar accesos' : undefined}
-                  leftIcon={inviteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <UserPlus className="w-4 h-4" aria-hidden="true" />}
+                  leftIcon={<UserPlus className="w-4 h-4" aria-hidden="true" />}
                 >
                   {inviteMutation.isPending ? 'Guardando...' : 'Autorizar acceso'}
                 </Button>

@@ -1,4 +1,5 @@
 import { ExternalLink, Target, CheckCircle2 } from 'lucide-react';
+import { StatusBadge } from '../../components/ui';
 import { DEFAULT_WHATSAPP_PHONE } from '../../components/WhatsAppSupportButton';
 import type { AdminCompanySummary, AdminUserSummary } from '../../shared/admin-types';
 import { SuperAdminAdsAttributionTable } from './SuperAdminAdsAttributionTable';
@@ -39,10 +40,9 @@ export function SuperAdminAdsTab({
           <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-slate-700">Google Ads Tag</span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-                <CheckCircle2 className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+              <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>
                 Vinculado
-              </span>
+              </StatusBadge>
             </div>
             <p className="font-mono text-sm font-bold text-slate-900">{measurementId}</p>
             <p className="text-[11px] text-slate-600 mt-1">
@@ -53,10 +53,9 @@ export function SuperAdminAdsTab({
           <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-slate-700">Atención WhatsApp</span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-                <CheckCircle2 className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+              <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>
                 En Línea
-              </span>
+              </StatusBadge>
             </div>
             <p className="font-mono text-sm font-bold text-slate-900">+{DEFAULT_WHATSAPP_PHONE}</p>
             <p className="text-[11px] text-slate-600 mt-1">
@@ -67,9 +66,7 @@ export function SuperAdminAdsTab({
           <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-slate-700">Objetivo de Campaña</span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-full">
-                Puja inteligente
-              </span>
+              <StatusBadge tone="blue">Puja inteligente</StatusBadge>
             </div>
             <p className="text-xs font-bold text-slate-900">Registro de nueva cuenta</p>
             <p className="text-[11px] text-slate-600 mt-1">

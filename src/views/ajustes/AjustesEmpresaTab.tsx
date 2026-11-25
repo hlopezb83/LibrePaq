@@ -83,7 +83,7 @@ export function AjustesEmpresaTab({
                 <h3 className="text-sm font-bold text-slate-900">
                   Ficha y Régimen Fiscal (Constancia de Situación Fiscal)
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-600">
                   Modifica los datos fiscales conforme a tu CSF vigente emitida por el SAT.
                 </p>
               </div>
@@ -122,16 +122,17 @@ export function AjustesEmpresaTab({
                               SAT M11: {rfcModulo11.expectedCheckDigit}
                             </StatusBadge>
                             {rfcModulo11.expectedRfc && !isReadOnly && (
-                              <button
-                                type="button"
+                              <Button
+                                size="sm"
+                                variant="secondary"
                                 onClick={() => setCompRfc(rfcModulo11.expectedRfc!)}
                                 title={`Corregir dígito verificador SAT a ${rfcModulo11.expectedRfc}`}
                                 aria-label={`Corregir dígito verificador del RFC a ${rfcModulo11.expectedRfc}`}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition shadow-xs cursor-pointer"
+                                leftIcon={<Sparkles className="w-3 h-3 text-blue-700" aria-hidden="true" />}
+                                className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 py-0.5 px-2"
                               >
-                                <Sparkles className="w-3 h-3 text-blue-600" aria-hidden="true" />
                                 Corregir
-                              </button>
+                              </Button>
                             )}
                           </>
                         )}

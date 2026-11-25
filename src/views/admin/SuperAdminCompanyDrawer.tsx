@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Building2, Calendar, Check, Copy, FileCode2, KeyRound, Landmark, Layers, Loader2, Lock, LockOpen, ReceiptText
 } from 'lucide-react';
-import { AlertBanner, Button, KpiCard, ModalShell, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, IconButton, KpiCard, ModalShell, StatusBadge } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import { canManageBillingAndQuotas } from '../../shared/superadmin';
 import type { PlatformRole } from '../../shared/admin-types';
@@ -74,8 +74,8 @@ export function SuperAdminCompanyDrawer({
       onClose={() => { if (!isDeletingCompany) onClose(); }}
       busy={isDeletingCompany}
       usePortal
-      maxWidth="2xl"
-      dialogClassName="sm:ml-auto sm:mr-4 my-auto"
+      maxWidth="xl"
+      dialogClassName="sm:mx-auto md:ml-auto md:mr-4 my-auto"
       icon={<Building2 className="w-5 h-5" aria-hidden="true" />}
       iconTone="emerald"
       titleId="company-drawer-title"
@@ -83,17 +83,18 @@ export function SuperAdminCompanyDrawer({
       subtitle={
         <span className="inline-flex items-center gap-2 flex-wrap">
           {detail && (
-            <span className="inline-flex items-center gap-1 font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-              {detail.company.rfc}
-              <button
-                type="button"
+            <span className="inline-flex items-center gap-1">
+              <StatusBadge tone="blue" shape="tag" className="font-mono font-bold">
+                {detail.company.rfc}
+              </StatusBadge>
+              <IconButton
+                size="sm"
+                variant="ghost"
                 onClick={() => void copy(detail.company.rfc, 'rfc')}
-                aria-label="Copiar RFC"
+                ariaLabel="Copiar RFC"
                 title={copiedKey === 'rfc' ? 'RFC copiado' : 'Copiar RFC'}
-                className="min-h-7 min-w-7 inline-flex items-center justify-center p-0.5 rounded text-blue-700 hover:bg-blue-100 transition cursor-pointer"
-              >
-                {copiedKey === 'rfc' ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
-              </button>
+                icon={copiedKey === 'rfc' ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
+              />
             </span>
           )}
           <span className="font-mono text-[11px] text-slate-600 break-all">ID: {companyId || '—'}</span>
@@ -103,7 +104,7 @@ export function SuperAdminCompanyDrawer({
       bodyClassName="space-y-4"
     >
       {isLoading ? (
-        <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-600">
+        <div role="status" className="py-12 flex flex-col items-center justify-center gap-2 text-slate-600">
           <Loader2 className="w-6 h-6 animate-spin text-blue-600" aria-hidden="true" />
           <p className="text-xs font-semibold">Cargando expediente fiscal de la empresa...</p>
         </div>
@@ -147,15 +148,15 @@ export function SuperAdminCompanyDrawer({
                 <div className="flex items-center gap-1 min-w-0">
                   <span className="font-mono text-[11px] text-slate-900 truncate">{detail.fielNumeroSerie || 'N/D'}</span>
                   {detail.fielNumeroSerie && (
-                    <button
-                      type="button"
+                    <IconButton
+                      size="sm"
+                      variant="ghost"
                       onClick={() => void copy(detail.fielNumeroSerie!, 'fiel')}
-                      aria-label="Copiar número de serie e.firma"
+                      ariaLabel="Copiar número de serie e.firma"
                       title={copiedKey === 'fiel' ? 'Número de serie copiado' : 'Copiar número de serie e.firma'}
-                      className="min-h-7 min-w-7 inline-flex items-center justify-center p-0.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer shrink-0"
-                    >
-                      {copiedKey === 'fiel' ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
-                    </button>
+                      className="shrink-0"
+                      icon={copiedKey === 'fiel' ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
+                    />
                   )}
                 </div>
               </div>

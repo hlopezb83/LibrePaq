@@ -108,7 +108,7 @@ export function AjustesRespaldosTab({
             className="w-full"
             disabled={isExportingBackup || !allowExportBackup}
             loading={isExportingBackup}
-            title={!allowExportBackup ? 'Descarga de respaldo JSON completo restringida para rol Cliente (Solo lectura)' : undefined}
+            title={!allowExportBackup ? 'Descarga de respaldo contable portátil completo restringida para rol Cliente (Solo lectura)' : undefined}
             leftIcon={
               !allowExportBackup
                 ? <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -274,7 +274,6 @@ export function AjustesRespaldosTab({
               variant={isRfcMismatch ? 'danger' : 'primary'}
               disabled={isRestoringBackup || !canRestoreBackup || !isRfcConfirmMatched}
               loading={isRestoringBackup}
-              leftIcon={isRestoringBackup ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : undefined}
               onClick={confirmRestoreBackup}
             >
               {isRestoringBackup ? 'Restaurando empresa...' : 'Confirmar y restaurar respaldo'}

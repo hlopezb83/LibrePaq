@@ -166,7 +166,7 @@ export function ActivosFijosForm({
           placeholder="0.00"
           value={assetMoi}
           onChange={(e) => setAssetMoi(e.target.value)}
-          className="font-mono"
+          className="font-mono tabular-nums"
         />
       </FormField>
 
@@ -182,7 +182,7 @@ export function ActivosFijosForm({
           title="Meses ya depreciados previamente (ej. migración desde CONTPAQi)"
           value={mesesDepreciadosPrevios}
           onChange={(e) => setMesesDepreciadosPrevios(Math.floor(sanitizeNumberInput(e.target.value)))}
-          className="font-mono"
+          className="font-mono tabular-nums"
         />
       </FormField>
 
@@ -197,7 +197,7 @@ export function ActivosFijosForm({
           disabled={isWriteLocked}
           value={assetInpcAdq}
           onChange={(e) => setAssetInpcAdq(sanitizeNumberInput(e.target.value))}
-          className="font-mono"
+          className="font-mono tabular-nums"
         />
       </FormField>
 
@@ -212,7 +212,7 @@ export function ActivosFijosForm({
           disabled={isWriteLocked}
           value={assetInpcUso}
           onChange={(e) => setAssetInpcUso(sanitizeNumberInput(e.target.value))}
-          className="font-mono"
+          className="font-mono tabular-nums"
         />
       </FormField>
 
@@ -241,9 +241,9 @@ export function ActivosFijosForm({
             value={assetStatus}
             onChange={(e) => setAssetStatus(e.target.value as FixedAssetRecord['estatus'])}
           >
-            <option value="ACTIVO">ACTIVO</option>
-            <option value="BAJA">BAJA</option>
-            <option value="TOTALMENTE_DEPRECIADO">TOTALMENTE DEPRECIADO</option>
+            <option value="ACTIVO">Activo</option>
+            <option value="BAJA">Baja</option>
+            <option value="TOTALMENTE_DEPRECIADO">Totalmente Depreciado</option>
           </Select>
         </FormField>
       )}

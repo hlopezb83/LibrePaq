@@ -1,5 +1,5 @@
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Building2, Download } from 'lucide-react';
-import { Button, Select } from '../../components/ui';
+import { Button, SegmentedControl, Select } from '../../components/ui';
 import type { AdminCompaniesPageQuery } from '../../shared/admin-types';
 import type { CompanySort } from './adminCompaniesHelpers';
 import { AdminSearchInput } from './AdminSearchInput';
@@ -115,37 +115,21 @@ export function AdminCompaniesFilterBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Filtrar empresas por propietario" className="inline-flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] font-bold gap-1">
-          {OWNER_FILTERS.map((btn) => (
-            <button
-              key={btn.id}
-              type="button"
-              aria-pressed={ownerFilter === btn.id}
-              onClick={() => onQueryChange({ ...query, page: 1, ownerType: btn.id })}
-              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                ownerFilter === btn.id ? (btn.id === 'user' ? 'bg-blue-600 text-white shadow-2xs' : 'bg-white text-slate-900 shadow-2xs') : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {btn.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          size="sm"
+          ariaLabel="Filtrar empresas por propietario"
+          options={OWNER_FILTERS}
+          value={ownerFilter}
+          onChange={(ownerType) => onQueryChange({ ...query, page: 1, ownerType })}
+        />
 
-        <div role="group" aria-label="Filtrar empresas por vigencia e.firma" className="inline-flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] font-bold gap-1">
-          {FIEL_FILTERS.map((btn) => (
-            <button
-              key={btn.id}
-              type="button"
-              aria-pressed={fielFilter === btn.id}
-              onClick={() => onQueryChange({ ...query, page: 1, fielFilter: btn.id })}
-              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                fielFilter === btn.id ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {btn.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          size="sm"
+          ariaLabel="Filtrar empresas por vigencia e.firma"
+          options={FIEL_FILTERS}
+          value={fielFilter}
+          onChange={(nextFielFilter) => onQueryChange({ ...query, page: 1, fielFilter: nextFielFilter })}
+        />
       </div>
     </div>
   );

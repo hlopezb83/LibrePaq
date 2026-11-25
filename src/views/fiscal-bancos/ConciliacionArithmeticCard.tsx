@@ -134,7 +134,7 @@ export function ConciliacionArithmeticCard({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-slate-700">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums text-slate-700">
             <span>
               (+) Dep. Tránsito: <strong className="text-emerald-800">+{formatCurrency(proof.cargosContablesEnTransito)}</strong>
             </span>
@@ -150,32 +150,19 @@ export function ConciliacionArithmeticCard({
           </div>
 
           <div className="flex flex-wrap lg:justify-end">
-            <span
-              role="status"
-              aria-live="polite"
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-mono text-xs font-bold border ${
-                !hasCapturedBankBalance
-                  ? 'bg-slate-100 text-slate-800 border-slate-300'
-                  : proof.isCuadrada
-                    ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                    : 'bg-amber-50 text-amber-950 border-amber-300'
-              }`}
-            >
+            <span role="status" aria-live="polite">
               {!hasCapturedBankBalance ? (
-                <>
-                  <Info className="w-3.5 h-3.5 text-blue-700 shrink-0" aria-hidden="true" />
-                  <span>Diferencia: Por capturar</span>
-                </>
+                <StatusBadge tone="slate" icon={<Info className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />} className="font-mono tabular-nums py-1 px-3">
+                  Diferencia: Por capturar
+                </StatusBadge>
               ) : proof.isCuadrada ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
-                  <span>Diferencia: {formatCurrency(proof.diferenciaCuadre)}</span>
-                </>
+                <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />} className="font-mono tabular-nums py-1 px-3">
+                  Diferencia: {formatCurrency(proof.diferenciaCuadre)}
+                </StatusBadge>
               ) : (
-                <>
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />
-                  <span>Diferencia: {formatCurrency(proof.diferenciaCuadre)}</span>
-                </>
+                <StatusBadge tone="amber" icon={<AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />} className="font-mono tabular-nums py-1 px-3">
+                  Diferencia: {formatCurrency(proof.diferenciaCuadre)}
+                </StatusBadge>
               )}
             </span>
           </div>

@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, Landmark } from 'lucide-react';
-import { StatusBadge } from '../../components/ui';
+import { IconButton, StatusBadge, type BadgeTone } from '../../components/ui';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { CxcCxpBankMatchInfo } from '../../shared/engine/cxc-cxp-helpers';
@@ -10,6 +10,7 @@ import type { CxcCxpAgingBucket, CxcCxpDocumentRow } from '../../shared/types';
 export interface BucketMeta {
   key: CxcCxpAgingBucket;
   label: string;
+  tone?: BadgeTone;
   badgeClass: string;
 }
 
@@ -94,24 +95,28 @@ export function CxcCxpTable({
                     <div className="font-semibold text-slate-900">{row.serieFolio || 'S/N'}</div>
                     <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600" title={row.uuid}>
                       <span>{row.uuid.slice(0, 8)}…{row.uuid.slice(-4)} ({row.moneda})</span>
-                      <button
-                        type="button"
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
                         onClick={() => void copy(row.uuid, row.cfdiId)}
-                        aria-label={isUuidCopied ? `UUID ${row.uuid} copiado` : `Copiar UUID completo de ${row.serieFolio || row.uuid.slice(0, 8)}`}
+                        ariaLabel={isUuidCopied ? `UUID ${row.uuid} copiado` : `Copiar UUID completo de ${row.serieFolio || row.uuid.slice(0, 8)}`}
                         title={isUuidCopied ? 'UUID copiado' : 'Copiar UUID completo'}
-                        className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center p-1 rounded hover:bg-slate-200 text-slate-600 hover:text-slate-900 cursor-pointer transition"
-                      >
-                        {isUuidCopied
-                          ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                          : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-                      </button>
+                        icon={
+                          isUuidCopied
+                            ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                            : <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        }
+                      />
                     </div>
                   </td>
                   <td className="py-2.5 px-3 align-top whitespace-nowrap">
                     <div className="text-slate-800">{formatShortDate(row.fecha)}</div>
-                    <span className={`inline-block mt-1 px-2 py-0.5 rounded border text-[11px] font-bold ${bucketInfo.badgeClass}`}>
+                    <StatusBadge
+                      tone={bucketInfo.tone ?? (row.bucket === '0_30' ? 'emerald' : row.bucket === '31_60' ? 'amber' : row.bucket === '61_90' ? 'orange' : 'red')}
+                      className="mt-1"
+                    >
                       {row.daysPast} días ({bucketInfo.label})
-                    </span>
+                    </StatusBadge>
                   </td>
                   <td className="py-2.5 px-3 align-top text-right font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                     {formatCurrency(row.totalOriginalMxn)}

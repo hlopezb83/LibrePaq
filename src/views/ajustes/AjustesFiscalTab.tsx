@@ -252,13 +252,7 @@ export function AjustesFiscalTab({
                       ? 'No hay cambios pendientes por guardar'
                       : 'Guardar parámetros fiscales del periodo'
                 }
-                leftIcon={
-                  saveFiscalParamsMutation.isPending ? (
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Save className="w-4 h-4" aria-hidden="true" />
-                  )
-                }
+                leftIcon={<Save className="w-4 h-4" aria-hidden="true" />}
               >
                 {saveFiscalParamsMutation.isPending ? 'Guardando...' : 'Guardar Parámetros Fiscales'}
               </Button>

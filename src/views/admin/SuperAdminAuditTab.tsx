@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, ClipboardList, Copy, RefreshCw } from 'lucide-react';
-import { Button, Select } from '../../components/ui';
+import { Button, IconButton, Select, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import type { AdminAuditLogEntry, AdminAuditLogsPageQuery } from '../../shared/admin-types';
 import { AdminErrorBanner } from './AdminErrorBanner';
@@ -23,32 +23,32 @@ export interface SuperAdminAuditTabProps {
   onRetry?: () => void;
 }
 
-const ACTION_BADGE_MAP: Array<{ match: string; label: string; className: string }> = [
-  { match: 'broadcast.publish', label: 'Publicó Comunicado', className: 'bg-blue-100 text-blue-900 border-blue-300' },
-  { match: 'publish_broadcast', label: 'Publicó Comunicado', className: 'bg-blue-100 text-blue-900 border-blue-300' },
-  { match: 'clear_broadcast', label: 'Retiró Comunicado', className: 'bg-amber-100 text-amber-950 border-amber-300' },
-  { match: 'start_support_impersonation', label: 'Inicio Modo Soporte', className: 'bg-indigo-100 text-indigo-900 border-indigo-300' },
-  { match: 'end_support_impersonation', label: 'Fin Modo Soporte', className: 'bg-slate-100 text-slate-900 border-slate-300' },
-  { match: 'set_user_role', label: 'Cambió Nivel de Acceso', className: 'bg-purple-100 text-purple-900 border-purple-300' },
-  { match: 'set_user_status', label: 'Cambió Estatus Usuario', className: 'bg-amber-100 text-amber-950 border-amber-300' },
-  { match: 'upsert_workspace_quota', label: 'Actualizó Cuota', className: 'bg-teal-100 text-teal-900 border-teal-300' },
-  { match: 'inspect_tenant', label: 'Inspeccionó Empresa', className: 'bg-sky-100 text-sky-900 border-sky-300' },
-  { match: 'delete_company', label: 'Eliminó Empresa', className: 'bg-red-100 text-red-900 border-red-300' },
-  { match: 'run_health_scan', label: 'Escaneo Salud SAT', className: 'bg-cyan-100 text-cyan-900 border-cyan-300' },
-  { match: 'resolve_platform_alert', label: 'Actualizó Alerta', className: 'bg-emerald-100 text-emerald-900 border-emerald-300' }
+const ACTION_BADGE_MAP: Array<{ match: string; label: string; tone: BadgeTone }> = [
+  { match: 'broadcast.publish', label: 'Publicó Comunicado', tone: 'blue' },
+  { match: 'publish_broadcast', label: 'Publicó Comunicado', tone: 'blue' },
+  { match: 'clear_broadcast', label: 'Retiró Comunicado', tone: 'amber' },
+  { match: 'start_support_impersonation', label: 'Inicio Modo Soporte', tone: 'blue' },
+  { match: 'end_support_impersonation', label: 'Fin Modo Soporte', tone: 'slate' },
+  { match: 'set_user_role', label: 'Cambió Nivel de Acceso', tone: 'purple' },
+  { match: 'set_user_status', label: 'Cambió Estatus Usuario', tone: 'amber' },
+  { match: 'upsert_workspace_quota', label: 'Actualizó Cuota', tone: 'emerald' },
+  { match: 'inspect_tenant', label: 'Inspeccionó Empresa', tone: 'sky' },
+  { match: 'delete_company', label: 'Eliminó Empresa', tone: 'red' },
+  { match: 'run_health_scan', label: 'Escaneo Salud SAT', tone: 'sky' },
+  { match: 'resolve_platform_alert', label: 'Actualizó Alerta', tone: 'emerald' }
 ];
 
-function getActionBadge(action: string): { label: string; className: string } {
+function getActionBadge(action: string): { label: string; tone: BadgeTone } {
   const lower = action.toLowerCase();
   const matched = ACTION_BADGE_MAP.find((item) => lower.includes(item.match));
-  if (matched) return { label: matched.label, className: matched.className };
+  if (matched) return { label: matched.label, tone: matched.tone };
   if (lower.includes('delete') || lower.includes('clear') || lower.includes('revoke')) {
-    return { label: action, className: 'bg-red-100 text-red-900 border-red-300' };
+    return { label: action, tone: 'red' };
   }
   if (lower.includes('create') || lower.includes('publish') || lower.includes('activate') || lower.includes('resolve')) {
-    return { label: action, className: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+    return { label: action, tone: 'emerald' };
   }
-  return { label: action, className: 'bg-slate-100 text-slate-800 border-slate-300' };
+  return { label: action, tone: 'slate' };
 }
 
 function formatMetadataValue(value: unknown): string {
@@ -169,7 +169,7 @@ export function SuperAdminAuditTab({
               loading={isLoading || isFetching}
               title={isLoading || isFetching ? 'Actualizando bitácora...' : 'Actualizar bitácora de auditoría'}
               aria-label="Actualizar bitácora de auditoría"
-              leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading || isFetching ? 'animate-spin' : ''}`} aria-hidden="true" />}
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
             >
               Actualizar
             </Button>
@@ -181,9 +181,12 @@ export function SuperAdminAuditTab({
         <AdminErrorBanner message="No se pudo cargar la bitácora de auditoría desde Supabase." onRetry={onRetry} />
       )}
 
-      <div tabIndex={0} role="region" aria-label="Tabla de eventos de auditoría administrativa" className="overflow-x-auto max-h-[65vh] border border-slate-200 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-        <table className="w-full text-left text-xs border-separate border-spacing-0">
-          <caption className="visually-hidden">Bitácora cronológica de acciones administrativas en LibrePaq Pro</caption>
+      <TableShell
+        caption="Bitácora cronológica de acciones administrativas en LibrePaq Pro"
+        stickyHeader
+        tableClassName="border-separate border-spacing-0"
+        className="max-h-[65vh]"
+      >
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
             <tr>
               <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50 w-10"><span className="visually-hidden">Detalles</span></th>
@@ -221,18 +224,17 @@ export function SuperAdminAuditTab({
                 const metadataEntries = Object.entries(entry.metadata || {}).filter(([, v]) => v !== undefined && v !== null && v !== '');
                 return (
                   <Fragment key={entry.id}>
-                    <tr className="hover:bg-slate-50/80 transition">
+                    <tr aria-label={`${badge.label} por ${entry.actorEmail}`} className="hover:bg-slate-50/80 transition">
                       <td className="py-2 px-2 text-center border-b border-slate-200">
-                        <button
-                          type="button"
+                        <IconButton
+                          size="sm"
+                          variant="ghost"
                           aria-expanded={isExpanded}
                           aria-controls={`audit-meta-${entry.id}`}
-                          aria-label={isExpanded ? `Ocultar detalles de evento ${entry.id}` : `Ver detalles de evento ${entry.id}`}
+                          ariaLabel={isExpanded ? `Ocultar detalles de evento ${entry.id}` : `Ver detalles de evento ${entry.id}`}
                           onClick={() => setExpandedId(isExpanded ? null : entry.id)}
-                          className="inline-flex items-center justify-center min-h-7 min-w-7 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
-                        >
-                          {isExpanded ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
-                        </button>
+                          icon={isExpanded ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
+                        />
                       </td>
                       <th scope="row" className="py-2.5 px-3.5 font-mono text-[11px] font-semibold text-slate-900 whitespace-nowrap text-left border-b border-slate-200">{formatAdminDateTime(entry.createdAt, true)}</th>
                       <td className="py-2.5 px-3.5 border-b border-slate-200">
@@ -240,7 +242,9 @@ export function SuperAdminAuditTab({
                         {entry.actorUserId && <p className="font-mono text-[10px] text-slate-600">{entry.actorUserId}</p>}
                       </td>
                       <td className="py-2.5 px-3.5 whitespace-nowrap border-b border-slate-200">
-                        <span title={entry.action} className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badge.className}`}>{badge.label}</span>
+                        <span title={entry.action}>
+                          <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+                        </span>
                       </td>
                       <td className="py-2.5 px-3.5 border-b border-slate-200">
                         <span className="font-semibold text-slate-800">{TARGET_TYPE_LABELS[entry.targetType] ?? entry.targetType}</span>
@@ -254,14 +258,14 @@ export function SuperAdminAuditTab({
                           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                             <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Metadatos completos ({entry.action})</span>
                             {entry.targetId && (
-                              <button
-                                type="button"
+                              <Button
+                                size="sm"
+                                variant="secondary"
                                 onClick={() => void copyTargetId(entry.targetId as string, entry.id)}
-                                className="inline-flex items-center gap-1 min-h-7 min-w-7 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-800 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+                                leftIcon={copiedTargetId === entry.id ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                               >
-                                {copiedTargetId === entry.id ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
-                                {copiedTargetId === entry.id ? 'ID copiado' : `Copiar ID objetivo`}
-                              </button>
+                                {copiedTargetId === entry.id ? 'ID copiado' : 'Copiar ID objetivo'}
+                              </Button>
                             )}
                           </div>
                           {metadataEntries.length === 0 ? (
@@ -284,8 +288,7 @@ export function SuperAdminAuditTab({
               })
             )}
           </tbody>
-        </table>
-      </div>
+      </TableShell>
 
       <AdminPaginationBar page={page} totalPages={totalPages} total={total} pageSize={pageSize} itemLabel="eventos" isFetching={isFetching} onPageChange={(nextPage) => onQueryChange({ ...query, page: nextPage })} />
       <span className="visually-hidden" aria-live="polite">

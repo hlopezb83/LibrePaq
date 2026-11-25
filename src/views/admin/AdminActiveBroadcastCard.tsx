@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Clock, Info, Trash2 } from 'lucide-react';
+import { Clock, Trash2 } from 'lucide-react';
+import {
+  AlertBanner,
+  IconButton,
+  InlineConfirm,
+  StatusBadge,
+  type AlertBannerTone
+} from '../../components/ui';
 import type { AdminBroadcastMessage } from '../../shared/admin-types';
 import { formatAdminDateTime } from './adminFormatters';
 
 export type BroadcastType = AdminBroadcastMessage['type'];
 
-export const BROADCAST_TYPE_STYLES: Record<
-  BroadcastType,
-  { box: string; icon: typeof Info; iconClass: string }
-> = {
-  warning: { box: 'bg-amber-50 border-amber-300 text-amber-950', icon: AlertCircle, iconClass: 'text-amber-700' },
-  success: { box: 'bg-emerald-50 border-emerald-300 text-emerald-950', icon: CheckCircle2, iconClass: 'text-emerald-700' },
-  info: { box: 'bg-blue-50 border-blue-300 text-blue-950', icon: Info, iconClass: 'text-blue-700' }
+export const BROADCAST_ALERT_TONES: Record<BroadcastType, AlertBannerTone> = {
+  warning: 'warning',
+  success: 'success',
+  info: 'info'
 };
 
 export interface AdminActiveBroadcastCardProps {
@@ -41,78 +45,60 @@ export function AdminActiveBroadcastCard({
     requestAnimationFrame(() => clearTriggerRef.current?.focus());
   };
 
-  const activeStyle = BROADCAST_TYPE_STYLES[broadcast.type];
-  const ActiveIcon = activeStyle.icon;
-
   return (
-    <div className={`p-4 rounded-xl border space-y-3 ${activeStyle.box}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5 min-w-0">
-          <ActiveIcon className={`w-5 h-5 shrink-0 mt-0.5 ${activeStyle.iconClass}`} aria-hidden="true" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-bold uppercase tracking-wider">Aviso Activo:</span>
-              <span className="text-xs font-black">{broadcast.title}</span>
-              {broadcast.expiresAt && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/80 text-slate-700 border border-slate-300">
-                  <Clock className="w-3 h-3" aria-hidden="true" />
-                  Expira: {formatAdminDateTime(broadcast.expiresAt)}
-                </span>
-              )}
-            </div>
-            <p className="text-xs mt-0.5 text-slate-800">{broadcast.message}</p>
-          </div>
-        </div>
-        {canManage && !confirmClear && (
-          <button
+    <AlertBanner
+      tone={BROADCAST_ALERT_TONES[broadcast.type]}
+      liveMode="none"
+      title={
+        <span className="inline-flex items-center gap-2 flex-wrap">
+          <span className="uppercase tracking-wider">Aviso Activo:</span>
+          <span className="font-black">{broadcast.title}</span>
+          {broadcast.expiresAt && (
+            <StatusBadge tone="slate" icon={<Clock className="w-3 h-3" aria-hidden="true" />}>
+              Expira: {formatAdminDateTime(broadcast.expiresAt)}
+            </StatusBadge>
+          )}
+        </span>
+      }
+      action={
+        canManage && !confirmClear ? (
+          <IconButton
             ref={clearTriggerRef}
-            type="button"
+            size="sm"
+            variant="ghost"
             disabled={isPending}
             onClick={() => setConfirmClear(true)}
-            className="p-2 rounded-lg text-slate-700 hover:text-red-700 hover:bg-white/80 disabled:opacity-50 transition cursor-pointer shrink-0"
             title="Desactivar y retirar comunicado"
-            aria-label="Desactivar y retirar comunicado"
-          >
-            <Trash2 className="w-4 h-4" aria-hidden="true" />
-          </button>
-        )}
-      </div>
-
+            ariaLabel="Desactivar y retirar comunicado"
+            icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+            className="hover:text-red-700 hover:bg-white/80"
+          />
+        ) : undefined
+      }
+    >
+      <p className="text-xs mt-1 text-slate-800">{broadcast.message}</p>
       {confirmClear && (
         <div
-          role="alertdialog"
-          aria-modal="false"
-          aria-label="Confirmar retiro del comunicado global"
           onKeyDown={(e) => {
             if (e.key === 'Escape' && !isPending) {
               e.preventDefault();
               cancelConfirmClear();
             }
           }}
-          className="p-3 rounded-lg bg-white border border-red-300 flex flex-wrap items-center justify-between gap-2 text-xs"
+          className="mt-3"
         >
-          <span className="font-bold text-red-900">¿Retirar este comunicado para todos los usuarios?</span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              autoFocus
-              disabled={isPending}
-              onClick={cancelConfirmClear}
-              className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-semibold hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={onClear}
-              className="px-3 py-1 rounded-lg bg-red-700 hover:bg-red-800 text-white font-bold disabled:opacity-50 cursor-pointer"
-            >
-              {isClearing ? 'Retirando...' : 'Sí, retirar aviso'}
-            </button>
-          </div>
+          <InlineConfirm
+            tone="danger"
+            message="¿Retirar este comunicado para todos los usuarios?"
+            confirmLabel={isClearing ? 'Retirando...' : 'Sí, retirar aviso'}
+            cancelLabel="Cancelar"
+            busy={isPending}
+            onConfirm={onClear}
+            onCancel={cancelConfirmClear}
+            ariaLabel="Confirmar retiro del comunicado global"
+          />
         </div>
       )}
-    </div>
+    </AlertBanner>
   );
 }
