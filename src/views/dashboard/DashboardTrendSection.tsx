@@ -1,5 +1,5 @@
 import { BarChart3 } from 'lucide-react';
-import { EmptyState } from '../../components/ui';
+import { EmptyState, SectionCard } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { DashboardSummary } from '../../shared/types';
 
@@ -37,29 +37,25 @@ export function DashboardTrendSection({
   const activeNeto = activeItem ? activeItem.ingresos - activeItem.egresos : 0;
 
   return (
-    <section className="lg:col-span-5 bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 sm:p-5 flex flex-col justify-between min-w-0">
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-bold text-slate-900">
-              Evolución Ingresos vs Egresos
-            </h2>
-            <p className="text-xs text-slate-600">
-              Haz clic en cualquier mes para cambiar de periodo ({companyYear})
-            </p>
-          </div>
-          <div className="flex items-center gap-3 text-[11px] font-semibold">
-            <span className="flex items-center gap-1.5 text-slate-800">
-              <span className="w-2.5 h-2.5 rounded-xs bg-blue-700 inline-block" aria-hidden="true" />
-              Ingresos
-            </span>
-            <span className="flex items-center gap-1.5 text-slate-700">
-              <span className="w-2.5 h-2.5 rounded-xs bg-slate-500 inline-block" aria-hidden="true" />
-              Egresos
-            </span>
-          </div>
+    <SectionCard
+      className="lg:col-span-5 flex flex-col justify-between min-w-0"
+      bodyClassName="flex-1 flex flex-col justify-between"
+      title="Evolución Ingresos vs Egresos"
+      subtitle={`Haz clic en cualquier mes para cambiar de periodo (${companyYear})`}
+      actions={
+        <div className="flex items-center gap-3 text-[11px] font-semibold">
+          <span className="flex items-center gap-1.5 text-slate-800">
+            <span className="w-2.5 h-2.5 rounded-xs bg-blue-700 inline-block" aria-hidden="true" />
+            Ingresos
+          </span>
+          <span className="flex items-center gap-1.5 text-slate-700">
+            <span className="w-2.5 h-2.5 rounded-xs bg-slate-500 inline-block" aria-hidden="true" />
+            Egresos
+          </span>
         </div>
-
+      }
+    >
+      <div>
         {!hasTrendData ? (
           <EmptyState
             variant="dashed"
@@ -70,7 +66,12 @@ export function DashboardTrendSection({
           />
         ) : (
           <div className="space-y-2.5">
-            <div className="w-full max-w-full overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={`Gráfica mensual de ingresos y egresos ${companyYear}`}
+              className="w-full max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 rounded-lg"
+            >
               <div className="relative h-60 w-full min-w-[360px] flex items-end justify-between gap-0.5 sm:gap-1 pt-20 pb-2 pl-14 pr-1 border-b border-slate-200">
                 {/* Líneas horizontales de referencia y escala Y */}
                 <div
@@ -216,6 +217,6 @@ export function DashboardTrendSection({
           </table>
         </div>
       </div>
-    </section>
+    </SectionCard>
   );
 }

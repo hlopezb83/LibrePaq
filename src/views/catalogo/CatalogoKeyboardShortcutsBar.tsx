@@ -1,3 +1,4 @@
+import { Kbd } from '../../components/ui';
 import type { AccountWithBalance } from '../../shared/types';
 
 export interface CatalogoKeyboardShortcutsBarProps {
@@ -13,42 +14,42 @@ export function CatalogoKeyboardShortcutsBar({
     <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[10.5px] text-slate-600 font-mono no-print">
       <div className="hidden md:flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1">
-          <kbd className="px-1 py-0.5 rounded bg-white border border-slate-300 text-slate-700 shadow-2xs font-bold">F3</kbd>
+          <Kbd>F3</Kbd>
           <span>Buscar</span>
         </span>
         <span className="text-slate-300" aria-hidden="true">|</span>
         <span className="inline-flex items-center gap-1">
-          <kbd className="px-1 py-0.5 rounded bg-white border border-slate-300 text-slate-700 shadow-2xs font-bold">↑↓</kbd>
+          <Kbd>↑↓</Kbd>
           <span>Navegar</span>
         </span>
         {!isWriteBlocked && (
           <>
             <span className="text-slate-300" aria-hidden="true">|</span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="px-1 py-0.5 rounded bg-white border border-slate-300 text-slate-700 shadow-2xs font-bold">Enter/F2</kbd>
+              <Kbd>Enter/F2</Kbd>
               <span>Editar</span>
             </span>
             <span className="text-slate-300" aria-hidden="true">|</span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="px-1 py-0.5 rounded bg-white border border-slate-300 text-slate-700 shadow-2xs font-bold">Insert</kbd>
+              <Kbd>Insert</Kbd>
               <span>+ Subcuenta</span>
             </span>
           </>
         )}
         <span className="text-slate-300" aria-hidden="true">|</span>
         <span className="inline-flex items-center gap-1">
-          <kbd className="px-1 py-0.5 rounded bg-white border border-slate-300 text-slate-700 shadow-2xs font-bold">→</kbd>
-          <kbd className="px-1 py-0.5 rounded bg-white border border-slate-300 text-slate-700 shadow-2xs font-bold">←</kbd>
+          <Kbd>→</Kbd>
+          <Kbd>←</Kbd>
           <span>Plegar/Desplegar</span>
         </span>
         <span className="text-slate-300" aria-hidden="true">|</span>
         <span className="inline-flex items-center gap-1">
-          <kbd className="px-1 py-0.5 rounded bg-white border border-slate-300 text-slate-700 shadow-2xs font-bold">Espacio</kbd>
+          <Kbd>Espacio</Kbd>
           <span>Mayor</span>
         </span>
         <span className="text-slate-300" aria-hidden="true">|</span>
         <span className="inline-flex items-center gap-1">
-          <kbd className="px-1 py-0.5 rounded bg-white border border-slate-300 text-slate-700 shadow-2xs font-bold">Esc</kbd>
+          <Kbd>Esc</Kbd>
           <span>Deseleccionar</span>
         </span>
       </div>

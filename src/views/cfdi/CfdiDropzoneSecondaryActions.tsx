@@ -1,5 +1,5 @@
 import { FileArchive, FilePlus2, FileSpreadsheet } from 'lucide-react';
-import { Button, DropdownMenu, type DropdownMenuItem } from '../../components/ui';
+import { Button, DropdownMenu, Kbd, type DropdownMenuItem } from '../../components/ui';
 
 interface CfdiDropzoneSecondaryActionsProps {
   isReadOnlyClient: boolean;
@@ -60,9 +60,7 @@ export function CfdiDropzoneSecondaryActions({
             leftIcon={<FilePlus2 className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
           >
             <span>Extranjero / Sin CFDI</span>
-            <kbd className="font-mono text-[9px] bg-slate-100 px-1 py-0.5 rounded border border-slate-300 text-slate-600">
-              Alt+S
-            </kbd>
+            <Kbd>Alt+S</Kbd>
           </Button>
         )}
         <Button

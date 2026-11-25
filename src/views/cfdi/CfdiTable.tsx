@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { flexRender, useTable } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { CloudDownload, SearchX, UploadCloud } from 'lucide-react';
+import { CloudDownload, Loader2, SearchX, UploadCloud } from 'lucide-react';
 import { Button, EmptyState, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import {
@@ -144,8 +144,13 @@ export function CfdiTable(props: CfdiTableProps) {
           {isLoading ? (
             <tr>
               <td colSpan={columns.length} className="py-12 text-center text-slate-600 font-medium">
-                <div role="status" aria-live="polite">
-                  Cargando comprobantes fiscales de la Bóveda Digital...
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="inline-flex items-center justify-center gap-2 text-xs font-medium text-slate-600"
+                >
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-700 shrink-0" aria-hidden="true" />
+                  <span>Cargando comprobantes fiscales de la Bóveda Digital...</span>
                 </div>
               </td>
             </tr>

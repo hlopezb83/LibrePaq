@@ -1,5 +1,5 @@
 import { AlertCircle, CheckCircle2, FileKey2, KeyRound, ShieldCheck } from 'lucide-react';
-import { AlertBanner, Button, StatusBadge } from '../../../components/ui';
+import { AlertBanner, Button, SectionCard, StatusBadge } from '../../../components/ui';
 import { SatFielCredentialsCard } from './SatFielCredentialsCard';
 import { SatSoapDownloadCard } from './SatSoapDownloadCard';
 import { useSatSoapFielManager } from './useSatSoapFielManager';
@@ -81,62 +81,51 @@ export function SatSoapFielPanel({
   });
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-300/90 shadow-2xs overflow-hidden">
-      {/* Encabezado e.firma + Conexión SAT en superficie blanca limpia */}
-      <div className="px-5 py-4 bg-white border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0">
-            <FileKey2 className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-900">
-                Descarga Masiva de Facturas SAT con e.firma (CFDI 4.0)
-              </h3>
-              <StatusBadge tone="emerald">Conexión Oficial SAT</StatusBadge>
-            </div>
-            <p className="text-xs text-slate-600 mt-0.5">
-              {hasCredentials
-                ? 'Sincroniza y descarga automáticamente todas las facturas del periodo directamente del SAT.'
-                : 'Conecta los certificados de la empresa para descargar automáticamente todas las facturas del periodo directamente del SAT.'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {hasCredentials ? (
-            <>
-              <StatusBadge
-                tone="emerald"
-                icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}
-              >
-                <span>e.firma Activa: {fielStatus?.nombreTitular || fielStatus?.rfcTitular}</span>
-                <span className="text-[10px] opacity-80 font-mono">
-                  (Vigente hasta {fielStatus?.validTo?.slice(0, 10)})
-                </span>
-              </StatusBadge>
-              {!showChangeFiel && !isReadOnlyClient && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowChangeFiel(true)}
-                >
-                  Cambiar e.firma
-                </Button>
-              )}
-            </>
-          ) : (
+    <SectionCard
+      headingLevel="h3"
+      icon={<FileKey2 className="w-5 h-5" aria-hidden="true" />}
+      iconTone="blue"
+      title="Descarga Masiva de Facturas SAT con e.firma (CFDI 4.0)"
+      badge={<StatusBadge tone="emerald">Conexión Oficial SAT</StatusBadge>}
+      subtitle={
+        hasCredentials
+          ? 'Sincroniza y descarga automáticamente todas las facturas del periodo directamente del SAT.'
+          : 'Conecta los certificados de la empresa para descargar automáticamente todas las facturas del periodo directamente del SAT.'
+      }
+      headerClassName="pb-4 border-b border-slate-200"
+      bodyClassName="space-y-4"
+      actions={
+        hasCredentials ? (
+          <>
             <StatusBadge
-              tone="amber"
-              icon={<KeyRound className="w-3.5 h-3.5" aria-hidden="true" />}
+              tone="emerald"
+              icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}
             >
-              Sin e.firma configurada
+              <span>e.firma Activa: {fielStatus?.nombreTitular || fielStatus?.rfcTitular}</span>
+              <span className="text-[10px] opacity-80 font-mono">
+                (Vigente hasta {fielStatus?.validTo?.slice(0, 10)})
+              </span>
             </StatusBadge>
-          )}
-        </div>
-      </div>
-
-      <div className="p-4 sm:p-5 space-y-4">
+            {!showChangeFiel && !isReadOnlyClient && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowChangeFiel(true)}
+              >
+                Cambiar e.firma
+              </Button>
+            )}
+          </>
+        ) : (
+          <StatusBadge
+            tone="amber"
+            icon={<KeyRound className="w-3.5 h-3.5" aria-hidden="true" />}
+          >
+            Sin e.firma configurada
+          </StatusBadge>
+        )
+      }
+    >
         {panelFeedback && (
           <AlertBanner
             tone="success"
@@ -208,7 +197,6 @@ export function SatSoapFielPanel({
           onVerifyPending={handleVerifyPending}
           isVerifyingPending={verifyPendingMutation.isPending}
         />
-      </div>
-    </div>
+    </SectionCard>
   );
 }

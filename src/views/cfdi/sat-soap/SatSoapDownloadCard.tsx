@@ -8,7 +8,7 @@ import {
   Lightbulb,
   Radio
 } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input, SegmentedControl } from '../../../components/ui';
+import { AlertBanner, Button, FormField, Input, RadioCard, SectionCard, SegmentedControl } from '../../../components/ui';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { getCurrentFiscalPeriod, getTodayLocalIso } from '../../../shared/date-utils';
 import { SatDatePresetBar } from './SatDatePresetBar';
@@ -105,19 +105,22 @@ export function SatSoapDownloadCard({
   );
 
   const downloadLabel = soapDownloadMutation.isPending
-    ? 'Firmando con e.firma y descargando facturas del SAT...'
+    ? 'Descargando del SAT...'
     : !hasCredentials
-    ? 'Conecta la e.firma de tu empresa primero'
+    ? 'Conecta tu e.firma primero'
     : activePendingInPeriod
-    ? `Solicitud ya en proceso ante el SAT (${activePendingInPeriod.idSolicitudSat.slice(0, 8)}...)`
+    ? `Solicitud en proceso (${activePendingInPeriod.idSolicitudSat.slice(0, 8)}...)`
     : tipoSolicitud === 'AMBOS'
-    ? `Descargar Gastos e Ingresos del SAT (${fechaInicial} al ${fechaFinal})`
+    ? 'Descargar Emitidas y Recibidas'
     : tipoSolicitud === 'EMITIDOS'
-    ? `Descargar Facturas Emitidas (Ingresos) (${fechaInicial} al ${fechaFinal})`
-    : `Descargar Facturas Recibidas (Gastos) (${fechaInicial} al ${fechaFinal})`;
+    ? 'Descargar Emitidas (Ingresos)'
+    : 'Descargar Recibidas (Gastos)';
 
   return (
-    <div className="w-full p-4 sm:p-5 rounded-2xl bg-white border border-slate-300/90 space-y-5 shadow-2xs">
+    <SectionCard
+      as="div"
+      bodyClassName="mt-0! space-y-5"
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
@@ -157,35 +160,26 @@ export function SatSoapDownloadCard({
         </p>
         <div
           className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
-          role="group"
+          role="radiogroup"
           aria-labelledby="sat-tipo-solicitud-label"
         >
           {SAT_TIPO_SOLICITUD_OPTS.map((opt) => {
             const Icon = opt.icon;
-            const isSelected = tipoSolicitud === opt.id;
             return (
-              <button
+              <RadioCard
                 key={opt.id}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setTipoSolicitud(opt.id)}
-                className={`p-3 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${
-                  isSelected
-                    ? opt.activeBorder
-                    : 'bg-slate-50/60 hover:bg-slate-100/70 border-slate-200'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                    <Icon className={`w-4 h-4 ${opt.iconColor}`} aria-hidden="true" />
-                    {opt.label}
+                name="sat-tipo-solicitud"
+                value={opt.id}
+                checked={tipoSolicitud === opt.id}
+                onChange={(val) => setTipoSolicitud(val as 'RECIBIDOS' | 'EMITIDOS' | 'AMBOS')}
+                label={
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon className={`w-4 h-4 shrink-0 ${opt.iconColor}`} aria-hidden="true" />
+                    <span>{opt.label}</span>
                   </span>
-                  <span
-                    className={`w-2 h-2 rounded-full ${isSelected ? opt.dotColor : 'bg-slate-300'}`}
-                  />
-                </div>
-                <p className="text-[11px] text-slate-600 leading-relaxed">{opt.desc}</p>
-              </button>
+                }
+                description={opt.desc}
+              />
             );
           })}
         </div>
@@ -253,7 +247,10 @@ export function SatSoapDownloadCard({
             isDateRangeInvalid ||
             isReadOnlyClient
           }
-          title={downloadDisabledReason}
+          title={
+            downloadDisabledReason ??
+            `Descargar comprobantes (${fechaInicial} al ${fechaFinal})`
+          }
           onClick={() => soapDownloadMutation.mutate()}
           leftIcon={downloadIcon}
           className="w-full py-3"
@@ -309,6 +306,6 @@ export function SatSoapDownloadCard({
           isReadOnlyClient={isReadOnlyClient}
         />
       </div>
-    </div>
+    </SectionCard>
   );
 }

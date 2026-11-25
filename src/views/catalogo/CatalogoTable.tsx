@@ -4,7 +4,7 @@ import {
   useTable
 } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { FolderTree } from 'lucide-react';
+import { FolderTree, Loader2 } from 'lucide-react';
 import { ClearFiltersButton, EmptyState, TableShell } from '../../components/ui';
 import type { AccountWithBalance } from '../../shared/types';
 import { catalogoTableFeatures, useCatalogoColumns } from './useCatalogoColumns';
@@ -141,13 +141,15 @@ export function CatalogoTable({
         <tbody className="divide-y divide-slate-100 text-xs">
           {isLoading ? (
             <tr>
-              <td
-                colSpan={columns.length}
-                role="status"
-                aria-live="polite"
-                className="py-12 text-center text-slate-600"
-              >
-                Cargando catálogo contable Anexo 24...
+              <td colSpan={columns.length} className="py-12 text-center text-slate-600">
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="inline-flex items-center justify-center gap-2 text-xs font-medium text-slate-600"
+                >
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-700 shrink-0" aria-hidden="true" />
+                  <span>Cargando catálogo contable Anexo 24...</span>
+                </div>
               </td>
             </tr>
           ) : rows.length === 0 ? (

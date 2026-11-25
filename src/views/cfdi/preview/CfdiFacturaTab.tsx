@@ -6,7 +6,7 @@ import {
   ShieldAlert,
   ShieldCheck
 } from 'lucide-react';
-import { AlertBanner, StatusBadge } from '../../../components/ui';
+import { AlertBanner, StatusBadge, TableShell } from '../../../components/ui';
 import { formatCurrency, formatShortDate } from '../../../lib/formatters';
 import type { RfcModulo11Result } from '../../../shared/accounting-engine';
 import { parseCfdiPreview } from '../../../shared/cfdi-preview-parser';
@@ -188,8 +188,12 @@ export function CfdiFacturaTab({
       </div>
 
       {/* Tabla de Conceptos Facturados */}
-      <div className="border border-slate-300 rounded-xl overflow-hidden overflow-x-auto print:overflow-visible scrollable-panel">
-        <table className="w-full text-left border-collapse text-xs">
+      <div className="border border-slate-300 rounded-xl overflow-hidden print:overflow-visible">
+        <TableShell
+          caption="Conceptos facturados del CFDI"
+          className="print:overflow-visible scrollable-panel"
+          tableClassName="text-xs"
+        >
           <thead>
             <tr className="bg-slate-100 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
               <th scope="col" className="py-2.5 px-3">Clave ProdServ</th>
@@ -239,7 +243,7 @@ export function CfdiFacturaTab({
               </tr>
             ))}
           </tbody>
-        </table>
+        </TableShell>
       </div>
 
       {preview.pagos && preview.pagos.length > 0 && (

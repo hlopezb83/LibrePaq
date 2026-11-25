@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -11,7 +11,7 @@ import {
   RefreshCw,
   XCircle
 } from 'lucide-react';
-import { Button, IconButton, StatusBadge } from '../../../components/ui';
+import { Button, IconButton, SectionCard, StatusBadge } from '../../../components/ui';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { useToast } from '../../../context/ToastContext';
 import { translateSatErrorCode } from './satErrorTranslator';
@@ -31,6 +31,7 @@ export function SatRequestsHistoryCard({
 }: SatRequestsHistoryCardProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const historyPanelId = useId();
   const toast = useToast();
 
   if (satRequests.length === 0) return null;
@@ -53,12 +54,17 @@ export function SatRequestsHistoryCard({
   };
 
   return (
-    <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50/60">
+    <SectionCard
+      as="div"
+      className="p-0! rounded-xl! overflow-hidden bg-slate-50/60! border-slate-200!"
+      bodyClassName="mt-0!"
+    >
       <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-100/80 transition">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           aria-expanded={isOpen}
+          aria-controls={historyPanelId}
           className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left cursor-pointer"
         >
           <div className="flex items-center gap-2 min-w-0">
@@ -108,7 +114,7 @@ export function SatRequestsHistoryCard({
       </div>
 
       {isOpen && (
-        <div className="p-3 sm:p-4 border-t border-slate-200 bg-white space-y-2.5">
+        <div id={historyPanelId} className="p-3 sm:p-4 border-t border-slate-200 bg-white space-y-2.5">
           <p className="text-[11px] text-slate-600 leading-relaxed">
             Registro oficial de peticiones comunicadas con los Servicios Oficiales del SAT para
             esta empresa.
@@ -260,6 +266,6 @@ export function SatRequestsHistoryCard({
           )}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

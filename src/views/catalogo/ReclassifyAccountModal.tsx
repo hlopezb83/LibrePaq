@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRightLeft } from 'lucide-react';
-import { AlertBanner, Button, FormField, ModalShell, Select } from '../../components/ui';
+import { AlertBanner, Button, Checkbox, FormField, ModalShell, Select } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { MESES_SAT } from '../../shared/sat-constants';
@@ -269,17 +269,16 @@ export function ReclassifyAccountModal({
                 P{String(minPeriod).padStart(2, '0')}–P{String(maxPeriod).padStart(2, '0')}/{currentYear}
               </strong>.
             </p>
-            <label className="flex items-start gap-2 pt-1 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={confirmImpact}
-                onChange={(e) => setConfirmImpact(e.target.checked)}
-                className="mt-0.5 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
-              />
-              <span className="text-[11px] font-semibold text-slate-800">
-                Confirmo trasladar los movimientos del rango seleccionado (acción masiva sobre pólizas abiertas).
-              </span>
-            </label>
+            <Checkbox
+              checked={confirmImpact}
+              onChange={setConfirmImpact}
+              containerClassName="pt-1"
+              label={
+                <span className="text-[11px] font-semibold text-slate-800">
+                  Confirmo trasladar los movimientos del rango seleccionado (acción masiva sobre pólizas abiertas).
+                </span>
+              }
+            />
           </div>
         )}
 
