@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { QueryClient } from '@tanstack/react-query';
 import { buildAutoPolizaPlan } from '../src/shared/engine/auto-poliza.engine';
 import type { Account, CfdiDocument, Poliza } from '../src/shared/types';
-import { apiClient } from '../src/lib/api-client';
 import { reverseCancelledCfdiPolizas } from '../src/views/cfdi/reverseCancelledCfdiPoliza';
 
 function makeAccount(code: string, name: string, type: Account['type']): Account {
@@ -68,8 +67,6 @@ function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
 
 describe('P1 Cancelados: reverseCancelledCfdiPolizas multi-ejercicio y desvinculación', () => {
   test('busca pólizas en todos los ejercicios (dic->ene) y limpia polizaId en CFDI y caché', async () => {
-    const origGetPolizas = apiClient.getPolizas;
-    const origCreatePoliza = apiClient.createPoliza;
     const getPolizasCalls: Array<{ companyId: string; year?: number; period?: number | 'ALL' }> = [];
     const unlinked: Array<{ companyId: string; cfdiIds: string[] }> = [];
 
@@ -121,50 +118,40 @@ describe('P1 Cancelados: reverseCancelledCfdiPolizas multi-ejercicio y desvincul
       makeCfdi({ id: 'cfdi-1', statusSat: 'CANCELADO', polizaId: 'pol-dec-2025', polizaFolio: 'INGRESO-42' })
     ]);
 
-    (apiClient as unknown as Record<string, unknown>).getPolizas = async (
-      companyId: string,
-      year?: number,
-      period?: number | 'ALL'
-    ) => {
-      getPolizasCalls.push({ companyId, year, period });
-      return year === undefined ? [decPoliza] : [];
-    };
-    (apiClient as unknown as Record<string, unknown>).createPoliza = async (draft: Record<string, unknown>) => ({
-      ...draft,
-      id: 'pol-rev-2026',
+    const count = await reverseCancelledCfdiPolizas({
       companyId: 'comp-1',
-      folio: 1,
-      ejercicio: 2026,
-      periodo: 1,
-      totalCargos: 1160,
-      totalAbonos: 1160
+      currentYear: 2026,
+      currentPeriod: 1,
+      isPeriodLocked: false,
+      isReadOnlyClient: false,
+      targetCfdis: [{ id: 'cfdi-1', uuid: '11111111-1111-1111-1111-111111111111', polizaId: 'pol-dec-2025' }],
+      queryClient,
+      getPolizasFn: async (companyId: string, year?: number, period?: number | 'ALL') => {
+        getPolizasCalls.push({ companyId, year, period });
+        return year === undefined ? [decPoliza] : [];
+      },
+      createPolizaFn: (async (draft: Record<string, unknown>) => ({
+        ...draft,
+        id: 'pol-rev-2026',
+        companyId: 'comp-1',
+        folio: 1,
+        ejercicio: 2026,
+        periodo: 1,
+        totalCargos: 1160,
+        totalAbonos: 1160
+      })) as unknown as Parameters<typeof reverseCancelledCfdiPolizas>[0]['createPolizaFn'],
+      unlinkCfdiPolizas: async (companyId, cfdiIds) => {
+        unlinked.push({ companyId, cfdiIds });
+      },
+      toast: { success: () => {}, info: () => {}, error: () => {} }
     });
 
-    try {
-      const count = await reverseCancelledCfdiPolizas({
-        companyId: 'comp-1',
-        currentYear: 2026,
-        currentPeriod: 1,
-        isPeriodLocked: false,
-        isReadOnlyClient: false,
-        targetCfdis: [{ id: 'cfdi-1', uuid: '11111111-1111-1111-1111-111111111111', polizaId: 'pol-dec-2025' }],
-        queryClient,
-        unlinkCfdiPolizas: async (companyId, cfdiIds) => {
-          unlinked.push({ companyId, cfdiIds });
-        },
-        toast: { success: () => {}, info: () => {}, error: () => {} }
-      });
-
-      expect(count).toBe(1);
-      expect(getPolizasCalls).toEqual([{ companyId: 'comp-1', year: undefined, period: 'ALL' }]);
-      expect(unlinked).toEqual([{ companyId: 'comp-1', cfdiIds: ['cfdi-1'] }]);
-      const cached = queryClient.getQueryData<CfdiDocument[]>(['cfdis', 'comp-1']);
-      expect(cached?.[0]?.polizaId).toBeNull();
-      expect(cached?.[0]?.polizaFolio).toBeNull();
-    } finally {
-      (apiClient as unknown as Record<string, unknown>).getPolizas = origGetPolizas;
-      (apiClient as unknown as Record<string, unknown>).createPoliza = origCreatePoliza;
-    }
+    expect(count).toBe(1);
+    expect(getPolizasCalls).toEqual([{ companyId: 'comp-1', year: undefined, period: 'ALL' }]);
+    expect(unlinked).toEqual([{ companyId: 'comp-1', cfdiIds: ['cfdi-1'] }]);
+    const cached = queryClient.getQueryData<CfdiDocument[]>(['cfdis', 'comp-1']);
+    expect(cached?.[0]?.polizaId).toBeNull();
+    expect(cached?.[0]?.polizaFolio).toBeNull();
   });
 });
 

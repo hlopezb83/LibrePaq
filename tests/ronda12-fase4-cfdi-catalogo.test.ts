@@ -1042,29 +1042,23 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
       createdAt: '',
       movements: []
     };
-    const origGetPolizas = (await import('../src/lib/api-client')).apiClient.getPolizas;
-    const apiMod = await import('../src/lib/api-client');
-    (apiMod.apiClient as { getPolizas: typeof origGetPolizas }).getPolizas = async () => [polConcentrada];
-    try {
-      const reversed = await reverseCancelledCfdiPolizas({
-        companyId: 'comp_x',
-        currentYear: 2026,
-        currentPeriod: 6,
-        isPeriodLocked: false,
-        isReadOnlyClient: false,
-        targetCfdis: [{ id: 'cfdi_c', uuid: 'UUID-CANC', polizaId: 'pol_conc_1' }],
-        queryClient: { invalidateQueries: async () => undefined } as unknown as import('@tanstack/react-query').QueryClient,
-        toast: {
-          success: () => undefined,
-          info: () => undefined,
-          warning: (t) => warnings.push(t),
-          error: (t) => warnings.push(t)
-        }
-      });
-      expect(reversed).toBe(0);
-      expect(warnings.some((w) => w.includes('Reversión masiva bloqueada'))).toBe(true);
-    } finally {
-      (apiMod.apiClient as { getPolizas: typeof origGetPolizas }).getPolizas = origGetPolizas;
-    }
+    const reversed = await reverseCancelledCfdiPolizas({
+      companyId: 'comp_x',
+      currentYear: 2026,
+      currentPeriod: 6,
+      isPeriodLocked: false,
+      isReadOnlyClient: false,
+      targetCfdis: [{ id: 'cfdi_c', uuid: 'UUID-CANC', polizaId: 'pol_conc_1' }],
+      queryClient: { invalidateQueries: async () => undefined } as unknown as import('@tanstack/react-query').QueryClient,
+      getPolizasFn: async () => [polConcentrada],
+      toast: {
+        success: () => undefined,
+        info: () => undefined,
+        warning: (t) => warnings.push(t),
+        error: (t) => warnings.push(t)
+      }
+    });
+    expect(reversed).toBe(0);
+    expect(warnings.some((w) => w.includes('Reversión masiva bloqueada'))).toBe(true);
   });
 });
