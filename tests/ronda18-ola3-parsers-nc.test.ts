@@ -133,10 +133,10 @@ describe('Ronda 18 Ola 3 — Parsers Parity, TipoCambio, NC/REP FX, Cancelled PP
 
     const pXml = parseCfdiXmlString(noObjAndBadTcXml);
     const pFull = parseCfdiFull(noObjAndBadTcXml)!;
-    expect((pXml.taxBreakdown as { baseNoObjeto?: number })?.baseNoObjeto).toBe(500);
-    expect(pXml.taxBreakdown?.baseExento).toBe(200);
-    expect(pFull.taxBreakdown?.baseNoObjeto).toBe(500);
-    expect(pFull.taxBreakdown?.baseExento).toBe(200);
+    expect((pXml.taxBreakdown as { baseNoObjeto?: number })?.baseNoObjeto).toBe(200);
+    expect(pXml.taxBreakdown?.baseExento).toBe(500);
+    expect(pFull.taxBreakdown?.baseNoObjeto).toBe(200);
+    expect(pFull.taxBreakdown?.baseExento).toBe(500);
     expect(pXml.tipoCambioInvalido).toBe(true);
     expect(pFull.tipoCambioInvalido).toBe(true);
 

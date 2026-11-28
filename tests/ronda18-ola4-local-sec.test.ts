@@ -189,12 +189,16 @@ describe('Ronda 18 / Ola 4 — Local Hono/SQLite Security & Parity', () => {
       expect(liveRes.modoConsulta).toBe('SAT_LIVE');
       expect(liveRes.estatusCancelacion).toBe('Cancelado con aceptación');
 
-      // Con periodo cerrado NO debe mutar los 4 campos
+      // R28 AL-11: Con periodo cerrado verifyCfdiStatusViaSatSoap SÍ debe actualizar los 4 campos SAT/EFOS
       setPeriodLock(COMP_ID, 2026, 3, true, 'Cerrado');
       await verifyCfdiStatusViaSatSoap(cfdiId);
-      const lockedRow = db.query('SELECT status_sat, estatus_cancelacion FROM cfdi_documents WHERE id = ?').get(cfdiId) as any;
-      expect(lockedRow.status_sat).toBe('VIGENTE');
-      expect(lockedRow.estatus_cancelacion).toBeNull();
+      const lockedRow = db
+        .query('SELECT status_sat, validacion_efos, es_cancelable, estatus_cancelacion FROM cfdi_documents WHERE id = ?')
+        .get(cfdiId) as any;
+      expect(lockedRow.status_sat).toBe('CANCELADO');
+      expect(lockedRow.validacion_efos).toBe('100_PRESUNTO_O_DEFINITIVO_69B');
+      expect(lockedRow.es_cancelable).toBe('Cancelable con aceptación');
+      expect(lockedRow.estatus_cancelacion).toBe('Cancelado con aceptación');
 
       // Con periodo abierto y SAT_LIVE SÍ debe persistir los 4 campos
       setPeriodLock(COMP_ID, 2026, 3, false);

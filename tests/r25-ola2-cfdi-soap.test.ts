@@ -118,10 +118,15 @@ describe('Ronda 25 Ola 2 — CFDI 4.0, REP 2.0, Descarga SAT SOAP y Paridad SQLi
       const xml = buildRepXml(`ObjetoImpDR="${obj}"`);
       const pXml = parseCfdiXmlString(xml);
       const pFull = parseCfdiFull(xml)!;
-      expect(pXml.taxBreakdown?.baseNoObjeto).toBe(1000);
+      if (obj === '01') {
+        expect(pXml.taxBreakdown?.baseNoObjeto).toBe(1000);
+        expect(pFull.taxBreakdown?.baseNoObjeto).toBe(1000);
+      } else {
+        expect(pXml.taxBreakdown?.baseExento).toBe(1000);
+        expect(pFull.taxBreakdown?.baseExento).toBe(1000);
+      }
       expect(pXml.taxBreakdown?.base0).toBe(0);
       expect(pXml.taxBreakdown?.isSyntheticFallback).toBeFalsy();
-      expect(pFull.taxBreakdown?.baseNoObjeto).toBe(1000);
       expect(pFull.taxBreakdown?.base0).toBe(0);
       expect(pFull.taxBreakdown?.isSyntheticFallback).toBeFalsy();
 
