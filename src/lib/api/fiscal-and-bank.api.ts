@@ -185,6 +185,7 @@ export const fiscalAndBankApi = {
     ),
 
   saveThirdParty: (payload: {
+    id?: string | null;
     companyId: string;
     rfc: string;
     nombre: string;
@@ -192,12 +193,15 @@ export const fiscalAndBankApi = {
     cuentaOperacionCode: string;
     cuentaContrapartidaCode: string;
     tipoTerceroDiot: '04' | '05' | '15';
-    tipoOperacionDiot: '03' | '06' | '85';
+    tipoOperacionDiot: '02' | '03' | '06' | '07' | '08' | '85' | '87';
     tasaIvaDefault: 16 | 8 | 0;
     estatus69B: Efos69BStatus;
     idFiscal?: string | null;
     pais?: string | null;
     jurisdiccionFiscal?: string | null;
+    regionFronteriza?: 'NORTE' | 'SUR';
+    deductiblePct?: number;
+    art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO' | null;
   }) =>
     fetchWithTimeout('/api/third-parties', {
       method: 'POST',
@@ -266,6 +270,11 @@ export const fiscalAndBankApi = {
     saldoFavorIvaAnterior?: number;
     tipoCambioDofCierre?: number;
     ptuPagadaEjercicio?: number;
+    overridePagosAnteriores?: boolean;
+    overrideSaldoFavorIva?: boolean;
+    overridePerdidasFiscales?: boolean;
+    ivaRetenidoEnteradoMesAnterior?: number;
+    overrideIvaRetenidoEnterado?: boolean;
   }) =>
     fetchWithTimeout('/api/fiscal-workpaper/parameters', {
       method: 'PUT',

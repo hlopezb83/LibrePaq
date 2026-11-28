@@ -163,7 +163,7 @@ export interface ThirdPartyRecord {
   jurisdiccionFiscal?: string | null;
   regionFronteriza?: 'NORTE' | 'SUR';
   deductiblePct?: number;
-  art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO';
+  art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO' | null;
   updatedAt: string;
 }
 
@@ -231,6 +231,7 @@ export interface TaxParametersRecord {
   ptuPagadaEjercicio?: number;
   overridePagosAnteriores?: boolean;
   overrideSaldoFavorIva?: boolean;
+  overridePerdidasFiscales?: boolean;
   ivaRetenidoEnteradoMesAnterior?: number;
   overrideIvaRetenidoEnterado?: boolean;
 }

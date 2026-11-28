@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { parseCalendarDate } from '../../shared/date-utils';
 import { formatSatDypWorkpaperText } from '../../shared/engine/sat-dyp-formatter';
 import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 
@@ -20,6 +21,7 @@ export interface Dia17DraftParams {
   perdidasAmortizar: string;
   pagosPrevios: string;
   ivaSaldoFavor: string;
+  ivaRetEnteradoAnt: string;
   tcCierreUsd: string;
   ptuPagadaEjercicio: string;
 }
@@ -44,6 +46,7 @@ const EMPTY_DRAFT_PARAMS: Dia17DraftParams = {
   perdidasAmortizar: '0',
   pagosPrevios: '0',
   ivaSaldoFavor: '0',
+  ivaRetEnteradoAnt: '0',
   tcCierreUsd: '0',
   ptuPagadaEjercicio: '0'
 };
@@ -80,6 +83,20 @@ export function usePapelDia17({
     enabled: Boolean(companyId)
   });
 
+  const { data: companyCfdis = [] } = useQuery({
+    queryKey: ['cfdis', companyId],
+    queryFn: () => (apiClient.getCfdis ? apiClient.getCfdis(companyId) : Promise.resolve([])),
+    enabled: Boolean(companyId)
+  });
+
+  const unpostedPaidCfdisCount = companyCfdis.filter((c) => {
+    if (c.statusSat === 'CANCELADO' || c.tipoComprobante === 'T' || c.polizaId) return false;
+    if (c.metodoPago === 'PPD' && c.tipoComprobante !== 'P') return false;
+    const effDate = (c.tipoComprobante === 'P' || c.tipoComprobante === 'N') && c.fechaPago ? c.fechaPago : c.fecha;
+    const cal = parseCalendarDate(effDate, year, period);
+    return cal.year === year && cal.month === period;
+  }).length;
+
   const existingProvisionPoliza =
     periodPolizas.find((p) => isTaxProvisionPoliza(p, period)) ?? null;
   const existingExchangePoliza =
@@ -113,6 +130,7 @@ export function usePapelDia17({
       perdidasAmortizar: String(p.perdidasFiscalesPendientes),
       pagosPrevios: String(p.pagosProvisionalesAnteriores ?? 0),
       ivaSaldoFavor: String(p.saldoFavorIvaAnterior),
+      ivaRetEnteradoAnt: String(p.ivaRetenidoEnteradoMesAnterior ?? 0),
       tcCierreUsd: String(p.tipoCambioDofCierre),
       ptuPagadaEjercicio: String(p.ptuPagadaEjercicio ?? 0)
     });
@@ -141,6 +159,7 @@ export function usePapelDia17({
   const parsedPerdidas = parseDraftNumber(draftParams.perdidasAmortizar);
   const parsedPagosPrevios = parseDraftNumber(draftParams.pagosPrevios);
   const parsedIvaFavor = parseDraftNumber(draftParams.ivaSaldoFavor);
+  const parsedIvaRetEnterado = parseDraftNumber(draftParams.ivaRetEnteradoAnt);
   const parsedTcUsd = parseDraftNumber(draftParams.tcCierreUsd);
   const parsedPtuPagada = parseDraftNumber(draftParams.ptuPagadaEjercicio);
 
@@ -161,6 +180,7 @@ export function usePapelDia17({
         parsedPerdidas !== workpaper.parameters.perdidasFiscalesPendientes ||
         parsedPagosPrevios !== (workpaper.parameters.pagosProvisionalesAnteriores ?? 0) ||
         parsedIvaFavor !== workpaper.parameters.saldoFavorIvaAnterior ||
+        parsedIvaRetEnterado !== (workpaper.parameters.ivaRetenidoEnteradoMesAnterior ?? 0) ||
         parsedTcUsd !== workpaper.parameters.tipoCambioDofCierre ||
         parsedPtuPagada !== (workpaper.parameters.ptuPagadaEjercicio ?? 0))
   );
@@ -180,11 +200,15 @@ export function usePapelDia17({
     mutationFn: () => {
       if (isWriteLocked) throw new Error(lockMsg);
       if (hasValidationError) throw new Error(coefError || tcUsdError || 'Revisa los parámetros fiscales.');
-      const normalized = {
+      const origParams = workpaper?.parameters;
+      const perdidasChanged = origParams ? parsedPerdidas !== origParams.perdidasFiscalesPendientes : false;
+      const ivaRetChanged = origParams ? parsedIvaRetEnterado !== (origParams.ivaRetenidoEnteradoMesAnterior ?? 0) : false;
+      const normalized: Dia17DraftParams = {
         coefUtilidad: String(parsedCoef),
         perdidasAmortizar: String(parsedPerdidas),
         pagosPrevios: String(parsedPagosPrevios),
         ivaSaldoFavor: String(parsedIvaFavor),
+        ivaRetEnteradoAnt: String(parsedIvaRetEnterado),
         tcCierreUsd: String(parsedTcUsd),
         ptuPagadaEjercicio: String(parsedPtuPagada)
       };
@@ -197,6 +221,9 @@ export function usePapelDia17({
         perdidasFiscalesPendientes: parsedPerdidas,
         pagosProvisionalesAnteriores: parsedPagosPrevios,
         saldoFavorIvaAnterior: parsedIvaFavor,
+        ivaRetenidoEnteradoMesAnterior: parsedIvaRetEnterado,
+        overrideIvaRetenidoEnterado: ivaRetChanged ? true : Boolean(origParams?.overrideIvaRetenidoEnterado),
+        overridePerdidasFiscales: perdidasChanged ? true : Boolean(origParams?.overridePerdidasFiscales),
         tipoCambioDofCierre: parsedTcUsd,
         ptuPagadaEjercicio: parsedPtuPagada
       });
@@ -266,6 +293,7 @@ export function usePapelDia17({
     hasValidationError,
     existingProvisionPoliza,
     existingExchangePoliza,
+    unpostedPaidCfdisCount,
     resetTaxParams: syncFromWorkpaper,
     copiedSatDyp,
     handleCopySatDyp,

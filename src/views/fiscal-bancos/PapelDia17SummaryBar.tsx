@@ -20,8 +20,11 @@ export function PapelDia17SummaryBar({
   const retencionesTotal = cap.retencionesIsrPorEnterar + cap.retencionesIvaPorEnterar;
   const isrEntero = roundArt20Cff(cap.isrProvisionalAPagar);
   const ivaEntero = roundArt20Cff(cap.ivaDefinitivoAPagar);
-  const retEntero = roundArt20Cff(retencionesTotal);
-  const totalEntero = roundArt20Cff(cap.totalEstimadoDia17);
+  const retEntero =
+    retencionesDesglose && retencionesDesglose.length > 0
+      ? retencionesDesglose.reduce((sum, item) => sum + roundArt20Cff(item.amount), 0)
+      : roundArt20Cff(cap.retencionesIsrPorEnterar) + roundArt20Cff(cap.retencionesIvaPorEnterar);
+  const totalEntero = isrEntero + ivaEntero + retEntero;
 
   return (
     <SectionCard as="div" className="text-slate-900" bodyClassName="space-y-3 text-xs">

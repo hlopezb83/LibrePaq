@@ -191,15 +191,18 @@ export function resolveNonFixedAssetBaseCents(
 export function extractBreakdownCents(doc: CfdiDocument, baseCents: number, tc: number) {
   const tb = doc.taxBreakdown as (CfdiDocument['taxBreakdown'] & { baseNoObjeto?: number }) | undefined;
   const tbBaseNoObj = tb?.baseNoObjeto ?? 0;
+  const objetoImp = tb?.objetoImp ?? (doc as CfdiDocument & { objetoImp?: string }).objetoImp;
   const hasTb =
     tb &&
     (tb.base16 > 0 || tb.base8 > 0 || tb.base0 > 0 || tb.baseExento > 0 || tbBaseNoObj > 0 || tb.ieps > 0 || tb.iva16 > 0 || tb.iva8 > 0);
   if (hasTb) {
+    const isObj04NoObj = objetoImp === '04' && tbBaseNoObj > 0;
     return {
       b16: toCents(tb.base16 * tc), i16: toCents(tb.iva16 * tc),
       b8: toCents(tb.base8 * tc), i8: toCents(tb.iva8 * tc),
-      b0: toCents(tb.base0 * tc), bEx: toCents(tb.baseExento * tc),
-      bNoObj: toCents(tbBaseNoObj * tc),
+      b0: toCents(tb.base0 * tc),
+      bEx: toCents((tb.baseExento + (isObj04NoObj ? tbBaseNoObj : 0)) * tc),
+      bNoObj: isObj04NoObj ? 0 : toCents(tbBaseNoObj * tc),
       ieps: toCents(tb.ieps * tc)
     };
   }
@@ -210,11 +213,10 @@ export function extractBreakdownCents(doc: CfdiDocument, baseCents: number, tc: 
       ? { b16: 0, i16: 0, b8: baseCents, i8: ivaCents, b0: 0, bEx: 0, bNoObj: 0, ieps: 0 }
       : { b16: baseCents, i16: ivaCents, b8: 0, i8: 0, b0: 0, bEx: 0, bNoObj: 0, ieps: 0 };
   }
-  const objetoImp = tb?.objetoImp ?? (doc as CfdiDocument & { objetoImp?: string }).objetoImp;
   if (objetoImp === '01') {
     return { b16: 0, i16: 0, b8: 0, i8: 0, b0: 0, bEx: 0, bNoObj: baseCents, ieps: 0 };
   }
-  const isEx = doc.conceptoPrincipal.toLowerCase().includes('exento');
+  const isEx = objetoImp === '04' || objetoImp === '03' || doc.conceptoPrincipal.toLowerCase().includes('exento');
   return { b16: 0, i16: 0, b8: 0, i8: 0, b0: isEx ? 0 : baseCents, bEx: isEx ? baseCents : 0, bNoObj: 0, ieps: 0 };
 }
 

@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Plus, Save } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
 import { AlertBanner, Button, FormField, Input, LABEL_CLASS, Select, StatusBadge } from '../../components/ui';
-import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
 import type { AccountWithBalance, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 import { PadronExtranjeroSubpanel } from './PadronExtranjeroSubpanel';
+import { PadronFiscalFieldsRow, type PadronArt5Classification } from './PadronFiscalFieldsRow';
 
 export interface PadronProveedoresFormProps {
   isReadOnly: boolean;
@@ -42,6 +41,8 @@ export interface PadronProveedoresFormProps {
   setTpRegionFronteriza: (val: 'NORTE' | 'SUR') => void;
   tpDeductiblePct: number;
   setTpDeductiblePct: (val: number) => void;
+  tpArt5Classification?: PadronArt5Classification;
+  setTpArt5Classification?: (val: PadronArt5Classification) => void;
   tpOperacion: DiotTipoOperacion;
   setTpOperacion: (val: DiotTipoOperacion) => void;
   tpEfos: Efos69BStatus;
@@ -56,18 +57,12 @@ export function PadronProveedoresForm({
   tpIdFiscal, setTpIdFiscal, tpPais, setTpPais, tpJurisdiccionFiscal, setTpJurisdiccionFiscal,
   tpContrapartidaAcc, setTpContrapartidaAcc, tpExpenseAcc, setTpExpenseAcc,
   tpIvaRate, setTpIvaRate, tpRegionFronteriza, setTpRegionFronteriza,
-  tpDeductiblePct, setTpDeductiblePct, tpOperacion, setTpOperacion, tpEfos, setTpEfos,
+  tpDeductiblePct, setTpDeductiblePct, tpArt5Classification = '', setTpArt5Classification = () => undefined,
+  tpOperacion, setTpOperacion, tpEfos, setTpEfos,
   onSubmit, onReset
 }: PadronProveedoresFormProps) {
   const selectedExpenseAccountId = affectableAccounts.find((acc) => acc.code === tpExpenseAcc)?.id ?? '';
   const selectedContrapartidaId = affectableAccounts.find((acc) => acc.code === tpContrapartidaAcc)?.id ?? '';
-  const [deductibleDraft, setDeductibleDraft] = useState(String(tpDeductiblePct));
-
-  useEffect(() => {
-    if (parseDecimalDraft(deductibleDraft) !== tpDeductiblePct) {
-      setDeductibleDraft(String(tpDeductiblePct));
-    }
-  }, [tpDeductiblePct]);
   const rfcError =
     tpRfc.trim().length > 0 && tpRfcRes && !tpRfcRes.isValidFormat
       ? 'Formato de RFC inválido (12 caracteres PM o 13 PF).'
@@ -248,65 +243,21 @@ export function PadronProveedoresForm({
           </div>
         </div>
 
-        <FormField label="Tasa IVA" htmlFor="tp-iva-rate">
-          <Select id="tp-iva-rate" size="sm" disabled={isReadOnly} value={tpIvaRate} onChange={(e) => setTpIvaRate(Number(e.target.value) as 16 | 8 | 0)} className="font-mono">
-            <option value={16}>16%</option>
-            <option value={8}>8% Frontera</option>
-            <option value={0}>0%</option>
-          </Select>
-        </FormField>
-
-        {tpIvaRate === 8 && (
-          <FormField label="Región Fronteriza" htmlFor="tp-region-fronteriza">
-            <Select id="tp-region-fronteriza" size="sm" disabled={isReadOnly} value={tpRegionFronteriza} onChange={(e) => setTpRegionFronteriza(e.target.value as 'NORTE' | 'SUR')}>
-              <option value="NORTE">Norte (Decreto)</option>
-              <option value="SUR">Sur (Decreto)</option>
-            </Select>
-          </FormField>
-        )}
-
-        <FormField label="% Deducible" htmlFor="tp-deductible-pct">
-          <Input
-            id="tp-deductible-pct"
-            size="sm"
-            type="text"
-            inputMode="decimal"
-            disabled={isReadOnly}
-            value={deductibleDraft}
-            onChange={(e) => {
-              const cleaned = sanitizeDecimalInput(e.target.value, 2);
-              setDeductibleDraft(cleaned);
-              setTpDeductiblePct(Math.max(0, Math.min(100, parseDecimalDraft(cleaned, 2))));
-            }}
-            onBlur={() => {
-              const clamped = Math.max(0, Math.min(100, parseDecimalDraft(deductibleDraft, 2)));
-              setTpDeductiblePct(clamped);
-              setDeductibleDraft(String(clamped));
-            }}
-            className="font-mono tabular-nums text-right"
-          />
-        </FormField>
-
-        <FormField label="Op. DIOT" htmlFor="tp-operacion-diot">
-          <Select id="tp-operacion-diot" size="sm" disabled={isReadOnly} value={tpOperacion} onChange={(e) => setTpOperacion(e.target.value as DiotTipoOperacion)} className="font-mono">
-            <option value="02">02 Enajenación de bienes</option>
-            <option value="03">03 Serv. Prof.</option>
-            <option value="06">06 Arrend.</option>
-            <option value="07">07 Imp. Bienes</option>
-            <option value="08">08 Imp. Servicios</option>
-            <option value="85">85 Otros</option>
-            <option value="87">87 Global (Tercero 15)</option>
-          </Select>
-        </FormField>
-
-        <FormField label="Lista 69-B" htmlFor="tp-efos">
-          <Select id="tp-efos" size="sm" disabled={isReadOnly} value={tpEfos} onChange={(e) => setTpEfos(e.target.value as Efos69BStatus)}>
-            <option value="LIMPIO">Limpio</option>
-            <option value="PRESUNTO_EFOS">Presunto</option>
-            <option value="DEFINITIVO_EFOS">Definitivo</option>
-            <option value="DESVIRTUADO">Desvirtuado</option>
-          </Select>
-        </FormField>
+        <PadronFiscalFieldsRow
+          isReadOnly={isReadOnly}
+          tpIvaRate={tpIvaRate}
+          setTpIvaRate={setTpIvaRate}
+          tpRegionFronteriza={tpRegionFronteriza}
+          setTpRegionFronteriza={setTpRegionFronteriza}
+          tpDeductiblePct={tpDeductiblePct}
+          setTpDeductiblePct={setTpDeductiblePct}
+          tpArt5Classification={tpArt5Classification}
+          setTpArt5Classification={setTpArt5Classification}
+          tpOperacion={tpOperacion}
+          setTpOperacion={setTpOperacion}
+          tpEfos={tpEfos}
+          setTpEfos={setTpEfos}
+        />
 
         <div className="lg:col-span-2 flex items-end justify-end gap-2">
           {(tpRfc || tpNombre) && (

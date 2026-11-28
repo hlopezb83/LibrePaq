@@ -7,6 +7,7 @@ export interface PapelDia17DraftParams {
   pagosPrevios: string;
   ptuPagadaEjercicio: string;
   ivaSaldoFavor: string;
+  ivaRetEnteradoAnt: string;
   tcCierreUsd: string;
 }
 
@@ -52,7 +53,7 @@ export function PapelDia17ParamsForm({
         if (!isWriteLocked && hasUnsavedParams && !hasValidationError) onSave();
       }}
       className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${
-        isResicoPf ? 'xl:grid-cols-3' : isPfGeneral ? 'xl:grid-cols-6' : 'xl:grid-cols-7'
+        isResicoPf ? 'xl:grid-cols-4' : isPfGeneral ? 'xl:grid-cols-7' : 'xl:grid-cols-4'
       } items-end gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs`}
     >
       {!isPfGeneral && !isResicoPf && (
@@ -143,6 +144,21 @@ export function PapelDia17ParamsForm({
           value={draftParams.ivaSaldoFavor}
           onChange={(e) => updateDraftField('ivaSaldoFavor', e.target.value)}
           onBlur={() => normalizeDraftField('ivaSaldoFavor')}
+          className="font-mono tabular-nums text-right"
+        />
+      </FormField>
+
+      <FormField label="IVA Ret. Enterado M-1 (Art. 5-IV)" htmlFor="dia17-iva-ret-enterado">
+        <Input
+          id="dia17-iva-ret-enterado"
+          size="sm"
+          type="text"
+          inputMode="decimal"
+          disabled={isWriteLocked}
+          title={isWriteLocked ? lockTitle : 'IVA retenido enterado en el mes anterior acreditable en este periodo (Art. 5 fracc. IV LIVA)'}
+          value={draftParams.ivaRetEnteradoAnt}
+          onChange={(e) => updateDraftField('ivaRetEnteradoAnt', e.target.value)}
+          onBlur={() => normalizeDraftField('ivaRetEnteradoAnt')}
           className="font-mono tabular-nums text-right"
         />
       </FormField>

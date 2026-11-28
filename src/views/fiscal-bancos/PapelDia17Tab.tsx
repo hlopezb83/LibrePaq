@@ -38,10 +38,19 @@ export function PapelDia17Tab({
   onDirtyChange,
   onOpenDeliverable
 }: PapelDia17TabProps) {
-  const { isReadOnlyClient, isReadOnlySupportMode } = useCompany();
+  const { isReadOnlyClient, isReadOnlySupportMode, effectiveCompanyRole } = useCompany();
   const isReadOnly = Boolean(isReadOnlyClientProp) || isReadOnlyClient || isReadOnlySupportMode;
-  const isWriteLocked = isPeriodLocked || isReadOnly;
-  const lockTitle = isReadOnly ? 'Modo solo lectura' : 'Periodo fiscal bloqueado ante el SAT';
+  const canEditFiscalParams =
+    !isReadOnlyClient &&
+    !isReadOnlySupportMode &&
+    !isReadOnlyClientProp &&
+    ['OWNER', 'SOCIO', 'CONTADOR'].includes(effectiveCompanyRole ?? '');
+  const isWriteLocked = isPeriodLocked || !canEditFiscalParams;
+  const lockTitle = isReadOnly
+    ? 'Modo solo lectura'
+    : !canEditFiscalParams
+      ? 'Rol Auxiliar: solo OWNER, SOCIO o CONTADOR pueden editar parámetros fiscales o provisionar impuestos'
+      : 'Periodo fiscal bloqueado ante el SAT';
   const unsavedTitle = 'Aplica los cambios con Recalcular antes de continuar';
   const [confirmProvision, setConfirmProvision] = useState(false);
   const [showAllEfos, setShowAllEfos] = useState(false);
@@ -68,13 +77,14 @@ export function PapelDia17Tab({
     hasValidationError,
     existingProvisionPoliza,
     existingExchangePoliza,
+    unpostedPaidCfdisCount,
     resetTaxParams,
     copiedSatDyp,
     handleCopySatDyp,
     saveTaxParamsMutation,
     genTaxProvisionMutation,
     genExchangePolizaMutation
-  } = usePapelDia17({ companyId, year, period, isPeriodLocked, isReadOnlyClient: isReadOnly, onFeedback });
+  } = usePapelDia17({ companyId, year, period, isPeriodLocked, isReadOnlyClient: !canEditFiscalParams, onFeedback });
 
   useEffect(() => {
     onDirtyChange?.(hasUnsavedParams);
@@ -242,19 +252,11 @@ export function PapelDia17Tab({
         )}
 
         <PapelDia17ParamsForm
-          isResico={isResico}
-          isResicoPf={isResicoPf}
-          isPfGeneral={isPfGeneral}
-          isWriteLocked={isWriteLocked}
-          lockTitle={lockTitle}
-          draftParams={draftParams}
-          updateDraftField={updateDraftField}
-          normalizeDraftField={normalizeDraftField}
-          hasUnsavedParams={hasUnsavedParams}
-          coefError={coefError}
-          tcUsdError={tcUsdError}
-          hasValidationError={hasValidationError}
-          isSaving={saveTaxParamsMutation.isPending}
+          isResico={isResico} isResicoPf={isResicoPf} isPfGeneral={isPfGeneral}
+          isWriteLocked={isWriteLocked} lockTitle={lockTitle} draftParams={draftParams}
+          updateDraftField={updateDraftField} normalizeDraftField={normalizeDraftField}
+          hasUnsavedParams={hasUnsavedParams} coefError={coefError} tcUsdError={tcUsdError}
+          hasValidationError={hasValidationError} isSaving={saveTaxParamsMutation.isPending}
           onSave={() => {
             if (saveTaxParamsMutation.isPending || isWriteLocked || hasValidationError || !saveLock.tryAcquire()) return;
             saveTaxParamsMutation.mutate();
@@ -269,21 +271,20 @@ export function PapelDia17Tab({
         )}
       </SectionCard>
 
+      {unpostedPaidCfdisCount > 0 && (
+        <AlertBanner tone="warning" title={`CFDIs pagados sin póliza contable en el periodo (${unpostedPaidCfdisCount})`}>
+          Hay {unpostedPaidCfdisCount} comprobante(s) pagado(s) del periodo sin póliza vinculada; contabilízalos para alinear Balanza, DIOT y Cédula Día 17.
+        </AlertBanner>
+      )}
+
       <PapelDia17SummaryBar
-        cap={cap}
-        saldoFavorIvaRemanente={workpaper.ivaDefinitivo.saldoFavorIvaRemanente}
-        year={year}
-        period={period}
-        retencionesDesglose={workpaper.retencionesDesglose}
+        cap={cap} saldoFavorIvaRemanente={workpaper.ivaDefinitivo.saldoFavorIvaRemanente}
+        year={year} period={period} retencionesDesglose={workpaper.retencionesDesglose}
       />
 
       <PapelDia17DypDrawer
-        workpaper={workpaper}
-        year={year}
-        period={period}
-        hasUnsavedParams={hasUnsavedParams}
-        onCopyFullGuide={handleCopySatDyp}
-        copiedFullGuide={copiedSatDyp}
+        workpaper={workpaper} year={year} period={period}
+        hasUnsavedParams={hasUnsavedParams} onCopyFullGuide={handleCopySatDyp} copiedFullGuide={copiedSatDyp}
       />
 
       <ResicoCashBasisBanner workpaper={workpaper} />
@@ -334,7 +335,7 @@ export function PapelDia17Tab({
         <PapelDia17IvaCard workpaper={workpaper} />
         <PapelDia17UsdCard
           workpaper={workpaper}
-          isPeriodLocked={isPeriodLocked}
+          isPeriodLocked={isWriteLocked}
           isReadOnlyClient={isReadOnly}
           hasUnsavedParams={hasUnsavedParams}
           existingExchangePoliza={existingExchangePoliza}

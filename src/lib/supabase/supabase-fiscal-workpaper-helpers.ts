@@ -37,6 +37,7 @@ export function mapSupabaseTaxParamRow(
     ptuPagadaEjercicio: Number(row?.ptu_pagada_ejercicio ?? 0),
     overridePagosAnteriores: Boolean(row?.override_pagos_anteriores),
     overrideSaldoFavorIva: Boolean(row?.override_saldo_favor_iva),
+    overridePerdidasFiscales: Boolean(row?.override_perdidas_fiscales),
     ivaRetenidoEnteradoMesAnterior: Number(row?.iva_retenido_enterado_mes_anterior ?? 0),
     overrideIvaRetenidoEnterado: Boolean(row?.override_iva_retenido_enterado)
   };

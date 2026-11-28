@@ -50,6 +50,7 @@ export const supabaseFiscalWorkpaper = {
     ptuPagadaEjercicio?: number;
     overridePagosAnteriores?: boolean;
     overrideSaldoFavorIva?: boolean;
+    overridePerdidasFiscales?: boolean;
     ivaRetenidoEnteradoMesAnterior?: number;
     overrideIvaRetenidoEnterado?: boolean;
   }): Promise<TaxParametersRecord> {
@@ -86,12 +87,19 @@ export const supabaseFiscalWorkpaper = {
       override_pagos_anteriores: Boolean(next.overridePagosAnteriores),
       override_saldo_favor_iva: Boolean(next.overrideSaldoFavorIva)
     };
-    const fullRow = {
+    const ivaRetRow = {
       ...baseRow,
       iva_retenido_enterado_mes_anterior: fromCents(toCents(next.ivaRetenidoEnteradoMesAnterior ?? 0)),
       override_iva_retenido_enterado: Boolean(next.overrideIvaRetenidoEnterado)
     };
+    const fullRow = {
+      ...ivaRetRow,
+      override_perdidas_fiscales: Boolean(next.overridePerdidasFiscales)
+    };
     let { error } = await supabase.from('tax_parameters').upsert(fullRow, { onConflict: 'company_id,ejercicio,periodo' });
+    if (error && /override_perdidas_fiscales/i.test(error.message)) {
+      ({ error } = await supabase.from('tax_parameters').upsert(ivaRetRow, { onConflict: 'company_id,ejercicio,periodo' }));
+    }
     if (error && /iva_retenido_enterado|override_iva_retenido_enterado/i.test(error.message)) {
       ({ error } = await supabase.from('tax_parameters').upsert(baseRow, { onConflict: 'company_id,ejercicio,periodo' }));
     }

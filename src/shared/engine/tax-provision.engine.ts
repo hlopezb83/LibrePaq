@@ -10,6 +10,7 @@ import {
 } from './auto-poliza.engine';
 import { roundArt20Cff } from './sat-dyp-formatter';
 import { capIvaRetenidoFavorCents, computeIsrProvisionApplication } from './tax-provision-isr.helper';
+import { creditIva119RetenidoAccount } from './tax-provision-iva119.helper';
 import {
   appendIvaNoAcreditableMovements,
   buildExchangeFluctuationMovements,
@@ -45,12 +46,15 @@ export function buildTaxProvisionMovements(
 
   const ivaCobradoCents = toCents(wp.ivaDefinitivo.ivaTrasladadoCobrado);
   const ivaPagadoCents = toCents(wp.ivaDefinitivo.ivaAcreditablePagado);
+  const ivaRetEnteradoAntCents = Math.max(0, toCents(wp.ivaDefinitivo.ivaRetenidoEnteradoMesAnterior ?? 0));
+  const ivaPagadoMesBaseCents = Math.max(0, ivaPagadoCents - ivaRetEnteradoAntCents);
   const ivaSinProrrateoCents = wp.ivaBreakdown
     ? toCents(wp.ivaBreakdown.ivaAcreditableSinProrrateo)
-    : ivaPagadoCents;
+    : ivaPagadoMesBaseCents;
   const art5Exento = wp.art5IvaBreakdown?.ivaExentoNoAcreditable ?? 0;
   const ivaExentoNoAcreditableCents = toCents(art5Exento);
-  const ivaNoAcreditableCents = Math.max(0, ivaSinProrrateoCents - ivaPagadoCents) + ivaExentoNoAcreditableCents;
+  const ivaNoAcreditableCents =
+    Math.max(0, ivaSinProrrateoCents - ivaPagadoMesBaseCents) + ivaExentoNoAcreditableCents;
 
   assertAccountingInvariant(
     isrGastoCents > 0 || ivaCobradoCents > 0 || ivaPagadoCents > 0 || ivaNoAcreditableCents > 0,
@@ -98,10 +102,10 @@ export function buildTaxProvisionMovements(
     isPm601 &&
     enforce118Cap &&
     (wp.ivaBreakdown?.prorationFactor ?? 1) < 1 &&
-    (ivaSinProrrateoCents === 0 || (total118BookCents >= ivaPagadoCents && ivaSinProrrateoCents < ivaPagadoCents));
+    (ivaSinProrrateoCents === 0 || (total118BookCents >= ivaPagadoMesBaseCents && ivaSinProrrateoCents < ivaPagadoMesBaseCents));
   const effIvaNoAcredCents = usedBookFallback
-    ? Math.max(0, total118BookCents - ivaPagadoCents)
-    : Math.max(0, ivaSinProrrateoCents - ivaPagadoCents) + ivaExentoNoAcreditableCents;
+    ? Math.max(0, total118BookCents - ivaPagadoMesBaseCents)
+    : ivaNoAcreditableCents;
   const applyArt20 = Boolean(options?.roundArt20Cff);
   const movements: AutoPolizaMovementDraft[] = [];
 
@@ -179,18 +183,25 @@ export function buildTaxProvisionMovements(
   if (ivaCobradoCents > 0 || ivaPagadoCents > 0 || effIvaNoAcredCents > 0) {
     if (ivaCobradoCents >= ivaPagadoCents) {
       push208Subaccounts(movements, ivaCobradoAccounts, accIvaCobrado, ivaCobradoCents, `IVA-M${periodo}`);
-      const creditedIvaCents =
-        ivaPagadoCents > 0
+      const credited118Cents =
+        ivaPagadoMesBaseCents > 0
           ? credit118Subaccounts(
               movements,
               slots118,
               accIvaPagado,
-              ivaPagadoCents,
+              ivaPagadoMesBaseCents,
               enforce118Cap,
               `IVA-M${periodo}`,
               'Acreditamiento de IVA Pagado del periodo'
             )
           : 0;
+      const credited119Cents = creditIva119RetenidoAccount(
+        movements,
+        accounts,
+        ivaRetEnteradoAntCents,
+        `IVA-M${periodo}`
+      );
+      const creditedIvaCents = credited118Cents + credited119Cents;
       const ivaPorPagarCents = ivaCobradoCents - creditedIvaCents;
       const retFavorCents = ivaRetFavorCents;
       const saldoFavorAntCents = toCents(wp.ivaDefinitivo.saldoFavorIvaAcreditable ?? 0);
@@ -255,7 +266,25 @@ export function buildTaxProvisionMovements(
     } else {
       push208Subaccounts(movements, ivaCobradoAccounts, accIvaCobrado, ivaCobradoCents, `IVA-M${periodo}`);
       const retFavorCents = ivaRetFavorCents;
-      const effectiveCreditedCents = Math.min(ivaPagadoCents, total118BookCents);
+      const credited118Cents =
+        ivaPagadoMesBaseCents > 0
+          ? credit118Subaccounts(
+              movements,
+              slots118,
+              accIvaPagado,
+              Math.min(ivaPagadoMesBaseCents, total118BookCents),
+              enforce118Cap,
+              `IVA-M${periodo}`,
+              'Cancelación de IVA Acreditable Pagado contra Saldo a Favor'
+            )
+          : 0;
+      const credited119Cents = creditIva119RetenidoAccount(
+        movements,
+        accounts,
+        ivaRetEnteradoAntCents,
+        `IVA-M${periodo}`
+      );
+      const effectiveCreditedCents = credited118Cents + credited119Cents;
       const saldoFavorCents = Math.max(0, effectiveCreditedCents - ivaCobradoCents + retFavorCents);
       if (saldoFavorCents > 0) {
         movements.push({
@@ -268,15 +297,6 @@ export function buildTaxProvisionMovements(
           abono: 0
         });
       }
-      credit118Subaccounts(
-        movements,
-        slots118,
-        accIvaPagado,
-        effectiveCreditedCents,
-        enforce118Cap,
-        `IVA-M${periodo}`,
-        'Cancelación de IVA Acreditable Pagado contra Saldo a Favor'
-      );
       if (retFavorCents > 0) {
         const accRetFavor = resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_RETENIDO');
         movements.push({

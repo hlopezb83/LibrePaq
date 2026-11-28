@@ -83,6 +83,9 @@ export function buildDia17SheetData(
     [dStr('(=) ISR Neto a Pagar Periodo', true), dStr('Línea de Captura Día 17'), dNum(isr?.isrNetoAPagar ?? 0, true)],
     [dStr('IVA Trasladado Cobrado'), dStr('Art. 1 / 1-B LIVA'), dNum(iva?.ivaTrasladadoCobrado ?? 0)],
     [dStr('(-) IVA Acreditable Pagado'), dStr('Art. 4 / 5 LIVA'), dNum(negVal(iva?.ivaAcreditablePagado))],
+    ...((iva?.ivaRetenidoEnteradoMesAnterior ?? 0) > 0
+      ? [[dStr('  Incluye IVA Ret. Enterado M-1 (Art. 5-IV LIVA)'), dStr('Art. 5-IV LIVA'), dNum(iva?.ivaRetenidoEnteradoMesAnterior ?? 0)] as SheetData[number]]
+      : []),
     [dStr('(-) IVA Retenido Acreditable (por Clientes)'), dStr('Art. 1-A / 5 LIVA'), dNum(negVal(iva?.ivaRetenidoAcreditable))],
     [dStr('(-) Saldo a Favor IVA Previo'), dStr('Art. 6 LIVA'), dNum(negVal(iva?.saldoFavorIvaAcreditable))],
     [dStr('(=) IVA Neto a Pagar', true), dStr('Liquidación Mensual LIVA'), dNum(iva?.ivaNetoAPagar ?? 0, true)],

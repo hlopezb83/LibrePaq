@@ -219,12 +219,14 @@ export function resolveDiotDocAmounts(
     const rawIvaMxn = doc.ivaTrasladado * tc;
     const inferredRatio = netBase > 0 ? rawIvaMxn / netBase : 0.16;
     const inferredIsRate8 = Math.abs(inferredRatio - 0.08) < 0.015 || (thirdParty?.tasaIvaDefault === 8 && rawIvaMxn > 0 && Math.abs(inferredRatio - 0.16) >= 0.015);
-    const isObjetoImp01 = !isCreditNote && tb?.objetoImp === '01' && tb.iva16 + tb.iva8 === 0 && doc.ivaTrasladado === 0;
+    const objetoImp = tb?.objetoImp ?? (doc as CfdiDocument & { objetoImp?: string }).objetoImp;
+    const isObjetoImp01 = !isCreditNote && objetoImp === '01' && (tb?.iva16 ?? 0) + (tb?.iva8 ?? 0) === 0 && doc.ivaTrasladado === 0;
+    const isObjetoImp04 = !isCreditNote && objetoImp === '04' && (tb?.iva16 ?? 0) + (tb?.iva8 ?? 0) === 0 && doc.ivaTrasladado === 0;
     const hasForeignTaxedBreakdown = hasBreakdown && (tb.base16 > 0 || tb.base8 > 0);
     const hasExplicitForeignZero =
       hasBreakdown && tb.base0 > 0 && (tb.objetoImp === '02' || (!doc.isForeignNoCfdi && tb.objetoImp !== '01'));
     const isForeignExento =
-      concLower.includes('exento') || (hasBreakdown && tb.baseExento > 0 && tb.base0 === 0);
+      concLower.includes('exento') || isObjetoImp04 || (hasBreakdown && tb.baseExento > 0 && tb.base0 === 0);
     const isForeignNoObj =
       Boolean(options?.isForeign) &&
       isExemptOrZero &&
@@ -245,13 +247,14 @@ export function resolveDiotDocAmounts(
         const foreignExentoFromZero =
           Boolean(options?.isForeign || doc.isForeignNoCfdi) && concLower.includes('exento') &&
           hasBreakdown && tb.baseExento === 0 && tb.base0 > 0 && tb.base16 === 0 && tb.base8 === 0;
+        const reclassify04NoObj = hasBreakdown && objetoImp === '04' && tbNoObj > 0;
         baseCero = hasBreakdown
           ? (foreignExentoFromZero ? 0 : tb.base0 * tc)
-          : isExemptOrZero && !concLower.includes('exento') ? netBase : 0;
+          : isExemptOrZero && !concLower.includes('exento') && !isObjetoImp04 ? netBase : 0;
         baseExenta = hasBreakdown
-          ? (foreignExentoFromZero ? tb.base0 * tc : tb.baseExento * tc)
-          : isExemptOrZero && concLower.includes('exento') ? netBase : 0;
-        if (hasBreakdown && tbNoObj > 0) {
+          ? (foreignExentoFromZero ? tb.base0 * tc : (tb.baseExento + (reclassify04NoObj ? tbNoObj : 0)) * tc)
+          : isExemptOrZero && (concLower.includes('exento') || isObjetoImp04) ? netBase : 0;
+        if (hasBreakdown && tbNoObj > 0 && !reclassify04NoObj) {
           if (options?.isForeign) actosNoObjetoExtranjero += tbNoObj * tc;
           else actosNoObjeto += tbNoObj * tc;
         }
@@ -299,7 +302,8 @@ export function resolveDiotDocAmounts(
 
   const art5Classification =
     options?.art5Classification ?? classifyReceivedCfdiArt5(doc, prorationFactor < 1, options?.cfdiByUuid, thirdParty);
-  const isNoObjetoDoc = !isCreditNote && tb?.objetoImp === '01';
+  const finalObjetoImp = tb?.objetoImp ?? (doc as CfdiDocument & { objetoImp?: string }).objetoImp;
+  const isNoObjetoDoc = !isCreditNote && finalObjetoImp === '01';
   const effIva = deductDiotIvaRetenidoProportionally(rawIva16, rawIva8, (doc.ivaRetenido || 0) * tc);
   const c16 = computeNonCreditableCauses(effIva.iva16, dedPct, prorationFactor, art5Classification, isNoObjetoDoc);
   const c8 = computeNonCreditableCauses(effIva.iva8, dedPct, prorationFactor, art5Classification, isNoObjetoDoc);

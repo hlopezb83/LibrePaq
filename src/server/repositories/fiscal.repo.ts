@@ -11,7 +11,6 @@ import {
 } from '../../shared/engine/fiscal-params-carryforward.helper';
 import { computeDiotReportData } from '../../shared/engine/diot.engine';
 import { normalizeRfc69BKey } from '../../shared/sat-69b';
-import { parseCalendarDate } from '../../shared/date-utils';
 import { querySatCfdiStatusSoap } from '../sat-soap';
 import type {
   CxcCxpAgingResponse,
@@ -23,7 +22,7 @@ import type {
 import { getCompanyById } from './companies.repo';
 import { getCfdiById, getCfdiDocuments } from './cfdi.repo';
 import { listAccountingRulesRepo } from './accounting-rules.repo';
-import { assertPeriodOpen, getPeriodLock } from './period-locks.repo';
+import { assertPeriodOpen } from './period-locks.repo';
 import { getPolizas } from './polizas.repo';
 import { getThirdPartiesByCompany } from './third-parties.repo';
 import { listCustomInpcEntriesSqlite } from './fixed-assets-inpc.repo';
@@ -69,23 +68,29 @@ type TaxParamRow = {
   ptu_pagada_ejercicio?: number;
   override_pagos_anteriores?: number | boolean | null;
   override_saldo_favor_iva?: number | boolean | null;
+  override_perdidas_fiscales?: number | boolean | null;
   iva_retenido_enterado_mes_anterior?: number | null;
   override_iva_retenido_enterado?: number | boolean | null;
 };
 
 function mapTaxParamRow(companyId: string, ejercicio: number, periodo: number, row?: TaxParamRow | null): TaxParametersRecord {
+  const perdidas = Number(row?.perdidas_fiscales_pendientes ?? 0);
+  const hasOverridePerdidasCol = Boolean(row && 'override_perdidas_fiscales' in row);
   return {
     companyId,
     ejercicio,
     periodo,
     coeficienteUtilidad: Number(row?.coeficiente_utilidad ?? 0),
-    perdidasFiscalesPendientes: Number(row?.perdidas_fiscales_pendientes ?? 0),
+    perdidasFiscalesPendientes: perdidas,
     pagosProvisionalesAnteriores: Number(row?.pagos_provisionales_anteriores ?? 0),
     saldoFavorIvaAnterior: Number(row?.saldo_favor_iva_anterior ?? 0),
     tipoCambioDofCierre: Number(row?.tipo_cambio_dof_cierre ?? 0),
     ptuPagadaEjercicio: Number(row?.ptu_pagada_ejercicio ?? 0),
     overridePagosAnteriores: Boolean(row?.override_pagos_anteriores),
     overrideSaldoFavorIva: Boolean(row?.override_saldo_favor_iva),
+    overridePerdidasFiscales: hasOverridePerdidasCol
+      ? Boolean(row?.override_perdidas_fiscales)
+      : Math.round(perdidas * 100) > 0,
     ivaRetenidoEnteradoMesAnterior: Number(row?.iva_retenido_enterado_mes_anterior ?? 0),
     overrideIvaRetenidoEnterado: Boolean(row?.override_iva_retenido_enterado)
   };
@@ -184,6 +189,12 @@ export function saveTaxParameters(
   });
 
   upsertSqliteTaxParamsRow(next, periodo);
+  const taxCols = db.query('PRAGMA table_info(tax_parameters)').all() as Array<{ name: string }>;
+  if (taxCols.some((c) => c.name === 'override_perdidas_fiscales')) {
+    db.prepare(
+      'UPDATE tax_parameters SET override_perdidas_fiscales = ? WHERE company_id = ? AND ejercicio = ? AND periodo = ?'
+    ).run(next.overridePerdidasFiscales ? 1 : 0, next.companyId, next.ejercicio, periodo);
+  }
   return getTaxParameters(companyId, ejercicio, periodo);
 }
 
@@ -282,10 +293,7 @@ export async function verifyCfdisSatBatchRepo(
             }
           }
 
-          const effDate = (cfdi.tipoComprobante === 'P' || cfdi.tipoComprobante === 'N') && cfdi.fechaPago ? cfdi.fechaPago : cfdi.fecha;
-          const { year: effY, month: effP } = parseCalendarDate(effDate, company.currentYear, company.currentPeriod);
-          const isLocked = getPeriodLock(company.id, effY, effP).isLocked;
-          if (res.modoConsulta === 'SAT_LIVE' && !isLocked) {
+          if (res.modoConsulta === 'SAT_LIVE') {
             updateStmt.run(res.estadoSat, validacionEfos, res.esCancelable, res.estatusCancelacion, cfdi.id, company.id);
             updatedCount += 1;
           }

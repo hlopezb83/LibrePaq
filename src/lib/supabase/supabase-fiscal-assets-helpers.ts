@@ -28,6 +28,7 @@ export async function fetchSupabaseCustomInpcEntries(companyId: string): Promise
 export type ThirdPartyWithBackupAliases = ThirdPartyRecord & {
   deductiblePct?: number;
   estatus69b?: Efos69BStatus;
+  art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO' | null;
 };
 
 export function mapSupabaseThirdParty(t: Record<string, unknown>): ThirdPartyWithBackupAliases {
@@ -134,8 +135,11 @@ export async function saveThirdPartyWithClient(
   const resolvedEstatus69B = payload.estatus69B || payload.estatus69b || 'LIMPIO';
   const resolvedDeductiblePct = Math.max(0, Math.min(100, Math.round(Number(payload.deductiblePct ?? 100))));
   const resolvedRegion = payload.regionFronteriza === 'SUR' ? 'SUR' : 'NORTE';
+  const rawArt5 = payload.art5IvaClassification ? String(payload.art5IvaClassification).trim().toUpperCase() : '';
+  const resolvedArt5 =
+    rawArt5 === 'GRAVADO' || rawArt5 === 'EXENTO' || rawArt5 === 'MIXTO' ? rawArt5 : null;
 
-  const rowPayload = {
+  const baseRowPayload = {
     id,
     company_id: payload.companyId,
     rfc: cleanRfc,
@@ -157,10 +161,19 @@ export async function saveThirdPartyWithClient(
         : null,
     updated_at: now
   };
+  const rowPayload =
+    payload.art5IvaClassification !== undefined
+      ? { ...baseRowPayload, art5_iva_classification: resolvedArt5 }
+      : baseRowPayload;
 
-  const { data, error } = existingId
+  let { data, error } = existingId
     ? await client.from('third_parties').update(rowPayload).eq('id', id).select().single()
     : await client.from('third_parties').insert(rowPayload).select().single();
+  if (error && payload.art5IvaClassification !== undefined && /art5_iva_classification/i.test(error.message)) {
+    ({ data, error } = existingId
+      ? await client.from('third_parties').update(baseRowPayload).eq('id', id).select().single()
+      : await client.from('third_parties').insert(baseRowPayload).select().single());
+  }
 
   if (error) throw new Error(error.message);
   return mapSupabaseThirdParty(data as Record<string, unknown>);
