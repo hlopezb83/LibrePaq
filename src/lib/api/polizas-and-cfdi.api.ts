@@ -212,5 +212,20 @@ export const polizasAndCfdiApi = {
   verifyCfdiSatStatus: (cfdiId: string) =>
     fetchWithTimeout(`/api/cfdis/${encodeURIComponent(cfdiId)}/verify-sat`, {
       method: 'POST'
-    }).then((r) => handleResponse<SatCfdiStatusCheckResult>(r))
+    }).then((r) => handleResponse<SatCfdiStatusCheckResult>(r)),
+
+  unlinkReversedCancelledCfdis: (
+    companyId: string,
+    cfdiIds: string[],
+    reversePolizaId?: string
+  ) =>
+    fetchWithTimeout('/api/cfdis/unlink-reversed', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyId,
+        cfdiIds,
+        ...(reversePolizaId ? { reversePolizaId } : {})
+      })
+    }).then((r) => handleResponse<{ unlinkedCount: number }>(r))
 };

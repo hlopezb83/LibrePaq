@@ -13,7 +13,9 @@ const XML_CFDI_BLOCK_RE =
 const XML_SAT_TAG_RE =
   /<\/?(?:cfdi|tfd|pago20|nomina12|catalogocuentas|BCE|PLZ|AuxiliarCtas|AuxiliarFolios):[^>]*>|<[^>\n]*(?:Rfc|Certificado|Sello|NoCertificado|Curp|NumSeguridadSocial)=[^>\n]*>/gi;
 const CURP_RE = /\b[A-Z]{4}\d{6}[HM][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z0-9]\d\b/g;
-const RFC_RE = /\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/g;
+const RFC_RE = /\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/gi;
+const CLABE_RE = /\b\d{18}\b/g;
+const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 
 const REDACTED = '[REDACTED]';
@@ -27,8 +29,10 @@ export function sanitizeSentryString(input: string): string {
     .replace(XML_SAT_TAG_RE, '[REDACTED_XML]')
     .replace(JWT_RE, '[REDACTED_JWT]')
     .replace(BEARER_RE, 'Bearer [REDACTED_TOKEN]')
+    .replace(UUID_RE, '[REDACTED_UUID]')
     .replace(CURP_RE, '[REDACTED_CURP]')
     .replace(RFC_RE, '[REDACTED_RFC]')
+    .replace(CLABE_RE, '[REDACTED_CLABE]')
     .replace(EMAIL_RE, '[REDACTED_EMAIL]');
 }
 

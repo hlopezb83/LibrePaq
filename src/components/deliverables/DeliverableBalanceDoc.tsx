@@ -19,12 +19,13 @@ interface DeliverableBalanceDocProps {
   auditorCedula: string;
   legalRepName: string;
   legalRepTitle: string;
+  selectedSegmentLabel?: string | null;
 }
 
 export function DeliverableBalanceDoc({
   company, year, period, mesNombre, firmName, preparerName, logoDataUrl,
   issuanceCity, issuanceDate, hideZeroAccounts = false, balanceSheet,
-  auditorName, auditorCedula, legalRepName, legalRepTitle
+  auditorName, auditorCedula, legalRepName, legalRepTitle, selectedSegmentLabel
 }: DeliverableBalanceDocProps) {
   const cutoffLabel = formatBalanceCutoffLabel(year, period, mesNombre);
   const isBalanced = Math.abs(balanceSheet.totalActivo - balanceSheet.totalPasivoMasCapital) < 0.05;
@@ -83,7 +84,10 @@ export function DeliverableBalanceDoc({
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal}
             </div>
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">Estado de Situación Financiera / Balance General (NIF B-6)</div>
-            <div className="text-[11px] text-slate-600">{cutoffLabel} • Cifras en Pesos Mexicanos (MXN)</div>
+            <div className="text-[11px] text-slate-600">
+              {cutoffLabel} • Cifras en Pesos Mexicanos (MXN)
+              {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
+            </div>
           </div>
         </div>
         <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0">

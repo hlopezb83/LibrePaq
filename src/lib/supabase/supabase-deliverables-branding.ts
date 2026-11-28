@@ -111,6 +111,60 @@ export function mapSupabaseBrandingRow(
   };
 }
 
+const ORG_PRIVATE_KEYS = ['legal_rep_name', 'legal_rep_title', 'notes_text', 'accountant_notes'] as const;
+
+function stripOrgPrivateFields(row: Record<string, unknown>): Record<string, unknown> {
+  const clean = { ...row };
+  for (const key of ORG_PRIVATE_KEYS) {
+    delete clean[key];
+  }
+  return clean;
+}
+
+function hasNonEmptyStr(val: unknown): boolean {
+  return typeof val === 'string' && val.trim().length > 0;
+}
+
+function mergeOrgAndCompanyBranding(
+  orgRow: Record<string, unknown>,
+  compRow: Record<string, unknown>,
+  local: DeliverableBrandingConfig
+): DeliverableBrandingConfig {
+  const orgBase = mapSupabaseBrandingRow(stripOrgPrivateFields(orgRow), local);
+  const compFull = mapSupabaseBrandingRow(compRow, local);
+  const orgTs = typeof orgRow.updated_at === 'string' ? Date.parse(orgRow.updated_at) : NaN;
+  const compTs = typeof compRow.updated_at === 'string' ? Date.parse(compRow.updated_at) : NaN;
+  const isCompNewer = Number.isFinite(compTs) && Number.isFinite(orgTs) && compTs > orgTs;
+
+  const pickInst = (orgVal: string, compVal: string, rawOrg: unknown, rawComp: unknown): string => {
+    if (isCompNewer && hasNonEmptyStr(rawComp)) return compVal;
+    if (hasNonEmptyStr(rawOrg)) return orgVal;
+    return hasNonEmptyStr(rawComp) ? compVal : orgVal;
+  };
+
+  const hasOrgLogo = hasNonEmptyStr(orgRow.logo_data_url) || hasNonEmptyStr(orgRow.logo_url);
+  const hasCompLogo = hasNonEmptyStr(compRow.logo_data_url) || hasNonEmptyStr(compRow.logo_url);
+  const bothDated = Number.isFinite(orgTs) && Number.isFinite(compTs);
+  const logoDataUrl =
+    isCompNewer && hasCompLogo
+      ? compFull.logoDataUrl
+      : hasOrgLogo || (bothDated && orgRow.logo_data_url !== undefined)
+        ? orgBase.logoDataUrl
+        : compFull.logoDataUrl;
+
+  return {
+    firmName: pickInst(orgBase.firmName, compFull.firmName, orgRow.firm_name, compRow.firm_name),
+    preparerName: pickInst(orgBase.preparerName, compFull.preparerName, orgRow.preparer_name, compRow.preparer_name),
+    auditorName: pickInst(orgBase.auditorName, compFull.auditorName, orgRow.auditor_name, compRow.auditor_name),
+    auditorCedula: pickInst(orgBase.auditorCedula, compFull.auditorCedula, orgRow.auditor_cedula, compRow.auditor_cedula),
+    issuanceCity: pickInst(orgBase.issuanceCity, compFull.issuanceCity, orgRow.issuance_city, compRow.issuance_city),
+    logoDataUrl,
+    legalRepName: compFull.legalRepName,
+    legalRepTitle: compFull.legalRepTitle,
+    accountantNotes: compFull.accountantNotes
+  };
+}
+
 /**
  * Carga la configuración de membrete, firmas, logo y notas del despacho desde Supabase
  * (`despacho_deliverable_branding`) con respaldo automático a localStorage para modo local/demo.
@@ -124,31 +178,45 @@ export async function loadDeliverableBranding(
   if (!companyId || !supabase || isGuestDemoMode()) return local;
 
   try {
-    const { data, error } = await supabase
+    const compPromise = supabase
       .from('despacho_deliverable_branding')
       .select('*')
       .eq('scope_key', `comp_${companyId}`)
       .eq('company_id', companyId)
       .maybeSingle();
 
-    if (!error && data) {
-      const merged = mapSupabaseBrandingRow(data as Record<string, unknown>, local);
+    const orgPromise = options?.organizationId
+      ? supabase
+          .from('despacho_deliverable_branding')
+          .select('*')
+          .eq('scope_key', `org_${options.organizationId}`)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null });
+
+    const [{ data: compData, error: compErr }, { data: orgData, error: orgErr }] = await Promise.all([
+      compPromise,
+      orgPromise
+    ]);
+
+    const validComp = !compErr && compData ? (compData as Record<string, unknown>) : null;
+    const validOrg = !orgErr && orgData ? (orgData as Record<string, unknown>) : null;
+
+    if (validComp && validOrg) {
+      const merged = mergeOrgAndCompanyBranding(validOrg, validComp, local);
       writeLocalDeliverableBranding(companyId, merged);
       return merged;
     }
 
-    if (options?.organizationId) {
-      const { data: orgData, error: orgErr } = await supabase
-        .from('despacho_deliverable_branding')
-        .select('*')
-        .eq('scope_key', `org_${options.organizationId}`)
-        .maybeSingle();
+    if (validComp) {
+      const merged = mapSupabaseBrandingRow(validComp, local);
+      writeLocalDeliverableBranding(companyId, merged);
+      return merged;
+    }
 
-      if (!orgErr && orgData) {
-        const merged = mapSupabaseBrandingRow(orgData as Record<string, unknown>, local);
-        writeLocalDeliverableBranding(companyId, merged);
-        return merged;
-      }
+    if (validOrg) {
+      const merged = mapSupabaseBrandingRow(stripOrgPrivateFields(validOrg), local);
+      writeLocalDeliverableBranding(companyId, merged);
+      return merged;
     }
 
     return local;
@@ -178,18 +246,20 @@ export async function saveDeliverableBranding(
   }
 
   try {
-    const baseFields = {
+    const orgFields = {
       organization_id: options?.organizationId ?? null,
       firm_name: config.firmName,
       preparer_name: config.preparerName,
       auditor_name: config.auditorName,
       auditor_cedula: config.auditorCedula,
-      legal_rep_name: config.legalRepName,
-      legal_rep_title: config.legalRepTitle,
       issuance_city: config.issuanceCity,
       logo_data_url: config.logoDataUrl || null,
-      notes_text: config.accountantNotes || '',
       updated_at: new Date().toISOString()
+    };
+    const companyPrivateFields = {
+      legal_rep_name: config.legalRepName,
+      legal_rep_title: config.legalRepTitle,
+      notes_text: config.accountantNotes || ''
     };
 
     const { error } = await supabase.from('despacho_deliverable_branding').upsert(
@@ -197,7 +267,8 @@ export async function saveDeliverableBranding(
         id: `brand_${companyId}`,
         scope_key: `comp_${companyId}`,
         company_id: companyId,
-        ...baseFields
+        ...orgFields,
+        ...companyPrivateFields
       },
       { onConflict: 'scope_key' }
     );
@@ -209,7 +280,7 @@ export async function saveDeliverableBranding(
           id: `brand_org_${options.organizationId}`,
           scope_key: `org_${options.organizationId}`,
           company_id: null,
-          ...baseFields
+          ...orgFields
         },
         { onConflict: 'scope_key' }
       );

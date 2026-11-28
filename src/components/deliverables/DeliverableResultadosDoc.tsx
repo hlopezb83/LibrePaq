@@ -21,6 +21,7 @@ interface DeliverableResultadosDocProps {
   auditorCedula: string;
   legalRepName: string;
   legalRepTitle: string;
+  selectedSegmentLabel?: string | null;
 }
 
 const fmtPct = (amount: number, base: number) =>
@@ -53,7 +54,7 @@ const signedMes = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA') =
 export function DeliverableResultadosDoc({
   company, year, period, mesNombre, firmName, preparerName, logoDataUrl,
   issuanceCity, issuanceDate, hideZeroAccounts = false, incomeStatement,
-  prevMonthIncomeStatement, auditorName, auditorCedula, legalRepName, legalRepTitle
+  prevMonthIncomeStatement, auditorName, auditorCedula, legalRepName, legalRepTitle, selectedSegmentLabel
 }: DeliverableResultadosDocProps) {
   const periodLabel = formatIncomePeriodLabel(year, period, mesNombre);
   const p = incomeStatement.periodTotals;
@@ -167,7 +168,10 @@ export function DeliverableResultadosDoc({
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
               Estado de Resultados Integral (NIF B-3) — Del Mes, Var. Mensual y Acum. Ejercicio
             </div>
-            <div className="text-[11px] text-slate-600">{periodLabel} • Cifras en Pesos Mexicanos (MXN)</div>
+            <div className="text-[11px] text-slate-600">
+              {periodLabel} • Cifras en Pesos Mexicanos (MXN)
+              {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
+            </div>
           </div>
         </div>
         <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0">

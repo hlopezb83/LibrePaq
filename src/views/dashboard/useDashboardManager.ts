@@ -1,19 +1,31 @@
 import { useMemo, useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useUIModal } from '../../context/UIModalContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { computeDashboardCashCoverage } from '../../shared/engine/dashboard.engine';
 import { MESES_SAT } from '../../shared/sat-constants';
+import { formatCfdiBatchError } from '../cfdi/cfdiDisplayHelpers';
 import {
   computeDashboardTrialBalanceSummary,
   computeEfosDashboardSummary,
   resolveLedgerAccountId
 } from './dashboardHelpers';
+
+function withLockedMutate<TData, TError, TVars, TContext>(
+  mut: UseMutationResult<TData, TError, TVars, TContext>,
+  lock: ReturnType<typeof useSubmitLock>
+): UseMutationResult<TData, TError, TVars, TContext> {
+  const mutate: UseMutationResult<TData, TError, TVars, TContext>['mutate'] = (...args) => {
+    void lock.runLocked(() => mut.mutateAsync(...args).catch(() => undefined));
+  };
+  return { ...mut, mutate };
+}
 
 export function useDashboardManager() {
   const { activeCompany, activeCompanyId, updatePeriod, isReadOnlyClient, isReadOnlySupportMode } = useCompany();
@@ -21,6 +33,8 @@ export function useDashboardManager() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const { openLedger, openDeliverables } = useUIModal();
+  const autoPolizaLock = useSubmitLock();
+  const batchPolizaLock = useSubmitLock();
 
   const currentYear = activeCompany?.currentYear;
   const currentPeriod = activeCompany?.currentPeriod;
@@ -145,14 +159,33 @@ export function useDashboardManager() {
       if (isPeriodLocked) {
         throw new Error('El periodo contable actual está cerrado con candado fiscal.');
       }
-      const res = await apiClient.batchAutoPolizaFromCfdis(cfdiIds);
-      return res.count;
+      const res = (await apiClient.batchAutoPolizaFromCfdis(cfdiIds)) as {
+        count: number;
+        failedCount?: number;
+        errors?: Array<{ cfdiId: string; uuid?: string; error: string }>;
+      };
+      return res;
     },
-    onSuccess: (count) => {
+    onSuccess: (res) => {
       invalidateAccountingQueries(queryClient, ['cfdis', 'polizas', 'accounts', 'account-ledger', 'reports', 'dashboard']);
-      toast.success(
-        `¡Contabilización en lote completada! Se generaron ${count} pólizas cuadradas automáticamente`
-      );
+      const errors = res.errors ?? [];
+      const failedCount = res.failedCount ?? errors.length;
+      const firstErr = errors[0]?.error ? formatCfdiBatchError(errors[0].error) : '';
+      if (res.count === 0 && failedCount > 0) {
+        toast.error(
+          `Error en contabilización en lote: fallaron los ${failedCount} comprobantes.${firstErr ? ` ${firstErr}` : ''}`
+        );
+      } else if (res.count === 0) {
+        toast.info('No se generaron pólizas nuevas para los CFDIs seleccionados.');
+      } else if (failedCount > 0) {
+        toast.warning(
+          `Contabilización parcial: ${res.count} póliza(s) generada(s) y ${failedCount} bloqueado(s)/fallido(s).${firstErr ? ` ${firstErr}` : ''}`
+        );
+      } else {
+        toast.success(
+          `¡Contabilización en lote completada! Se generaron ${res.count} pólizas cuadradas automáticamente`
+        );
+      }
     },
     onError: (err: Error) => {
       toast.error(toFriendlyErrorMessage(err, 'No se pudieron contabilizar los CFDIs en lote.'));
@@ -300,8 +333,8 @@ export function useDashboardManager() {
     isPeriodLocked,
     isReadOnly,
     trialBalanceSummary,
-    autoPolizaMutation,
-    batchAutoPolizaMutation,
+    autoPolizaMutation: withLockedMutate(autoPolizaMutation, autoPolizaLock),
+    batchAutoPolizaMutation: withLockedMutate(batchAutoPolizaMutation, batchPolizaLock),
     derived
   };
 }

@@ -73,6 +73,17 @@ export function useReportesManager() {
   }>({});
 
   useEffect(() => {
+    setAnexo24Options({
+      tipoEnvio: 'N',
+      fechaModBal: getTodayLocalIso(),
+      tipoSolicitud: 'AF',
+      numOrden: '',
+      numTramite: ''
+    });
+    setResultadosExportContext({});
+  }, [activeCompanyId]);
+
+  useEffect(() => {
     if (isDossierRequested) {
       setActiveTabState('ENTREGABLES');
       return;

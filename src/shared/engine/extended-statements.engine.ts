@@ -233,8 +233,15 @@ function buildEquityChangesStatement(
   const capDelta = close.capitalSocial - open.capitalSocial;
   if (capDelta !== 0) rows.push(makeEquityRow('cap-social', 'Aportaciones / Movimientos de Capital Social (301)', 'MOVEMENT', { capitalSocial: capDelta }));
   const resDelta = close.reservaLegal - open.reservaLegal;
-  if (resDelta !== 0) rows.push(makeEquityRow('reserva', 'Incremento / Movimiento en Reserva Legal (303)', 'MOVEMENT', { reservaLegal: resDelta }));
-  const accumResidual = (close.resultadosAcumulados - open.resultadosAcumulados) - carryforwardAmount;
+  if (resDelta !== 0) {
+    rows.push(
+      makeEquityRow('reserva', 'Separación / Movimiento en Reserva Legal (303)', 'MOVEMENT', {
+        resultadosAcumulados: -resDelta,
+        reservaLegal: resDelta
+      })
+    );
+  }
+  const accumResidual = (close.resultadosAcumulados - open.resultadosAcumulados) - carryforwardAmount + resDelta;
   if (accumResidual !== 0) rows.push(makeEquityRow('resultados-acum', 'Dividendos y Otros Movimientos en Resultados Acumulados (304)', 'MOVEMENT', { resultadosAcumulados: accumResidual }));
 
   const netMovement = (useComparativeOpening ? closeNet : flowNet) + (closePrior305 - (openPrior305 - singleYearCarryforward));

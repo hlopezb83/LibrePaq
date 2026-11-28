@@ -1,3 +1,4 @@
+import { supabase } from '../supabase';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { supabaseAccountLedger } from './supabase-account-ledger';
 import { supabasePolizas } from './supabase-polizas';
@@ -41,7 +42,24 @@ export const supabaseCloudApi = {
   ...supabaseClosingAndVerification,
   listCustomInpcEntries,
   upsertCustomInpcEntry,
-  deleteCustomInpcEntry
+  deleteCustomInpcEntry,
+  async unlinkReversedCancelledCfdis(
+    companyId: string,
+    cfdiIds: string[],
+    reversePolizaId?: string
+  ): Promise<{ unlinkedCount: number }> {
+    if (!supabase) throw new Error('Supabase no disponible');
+    const { data, error } = await supabase.rpc('unlink_reversed_cancelled_cfdis_atomic', {
+      p_company_id: companyId,
+      p_cfdi_ids: cfdiIds,
+      p_reverse_poliza_id: reversePolizaId ?? ''
+    });
+    if (error) throw new Error(error.message);
+    const parsed = data as { unlinkedCount?: number; unlinked_count?: number } | null;
+    return {
+      unlinkedCount: Number(parsed?.unlinkedCount ?? parsed?.unlinked_count ?? cfdiIds.length)
+    };
+  }
 };
 
 export default supabaseCloudApi;

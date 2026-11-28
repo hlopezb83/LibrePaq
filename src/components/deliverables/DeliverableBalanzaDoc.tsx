@@ -29,12 +29,13 @@ interface DeliverableBalanzaDocProps {
   auditorCedula: string;
   legalRepName: string;
   legalRepTitle: string;
+  selectedSegmentLabel?: string | null;
 }
 
 export function DeliverableBalanzaDoc({
   company, year, period, mesNombre, firmName, preparerName, logoDataUrl,
   issuanceCity, issuanceDate, hideZeroAccounts = false, trialBalance, totals,
-  auditorName, auditorCedula, legalRepName, legalRepTitle
+  auditorName, auditorCedula, legalRepName, legalRepTitle, selectedSegmentLabel
 }: DeliverableBalanzaDocProps) {
   const affectableAcreedor = trialBalance.filter((r) => r.isAffectable && r.nature === 'ACREEDORA');
   const initialAcreedor =
@@ -79,6 +80,7 @@ export function DeliverableBalanzaDoc({
             </div>
             <div className="text-[11px] text-slate-600">
               Periodo Contable: <strong>{periodLabel}</strong> • Cifras en Pesos Mexicanos (MXN)
+              {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
             </div>
           </div>
         </div>

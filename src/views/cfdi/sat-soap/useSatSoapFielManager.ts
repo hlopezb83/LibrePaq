@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../../lib/friendly-error';
 import { useToast } from '../../../context/ToastContext';
+import { useSubmitLock } from '../../../hooks/useSubmitLock';
 import { getTodayLocalIso } from '../../../shared/date-utils';
 import { translateSatErrorCode } from './satErrorTranslator';
 import { executeSatSoapDownloadWithSummary, fileToBase64 } from './satSoapHelpers';
+
+function withVoidSubmitLock<TData, TError, TVars, TContext>(
+  mut: UseMutationResult<TData, TError, TVars, TContext>,
+  lock: ReturnType<typeof useSubmitLock>
+): UseMutationResult<TData, TError, TVars, TContext> {
+  const mutate: UseMutationResult<TData, TError, TVars, TContext>['mutate'] = (...args) => {
+    void lock.runLocked(() => mut.mutateAsync(...args).catch(() => undefined));
+  };
+  return { ...mut, mutate };
+}
 
 export interface UseSatSoapFielManagerParams {
   companyId: string;
@@ -32,6 +43,9 @@ export function useSatSoapFielManager({
 }: UseSatSoapFielManagerParams) {
   const toast = useToast();
   const queryClient = useQueryClient();
+  const fielLock = useSubmitLock();
+  const soapLock = useSubmitLock();
+  const verifyLock = useSubmitLock();
   const cerInputRef = useRef<HTMLInputElement>(null);
   const keyInputRef = useRef<HTMLInputElement>(null);
   const latestCompanyIdRef = useRef(companyId);
@@ -118,38 +132,31 @@ export function useSatSoapFielManager({
     prevPendingIdsRef.current = pendingSet;
   }, [satRequests, toast]);
 
+  const assertWritable = () => {
+    if (isReadOnlyClient) throw new Error('Acceso de solo lectura: acción bloqueada.');
+    return companyId;
+  };
+
   const verifyPendingMutation = useMutation({
     onMutate: () => ({ targetCompanyId: companyId }),
     mutationFn: async () => {
-      if (isReadOnlyClient) throw new Error('Acceso de solo lectura: acción bloqueada.');
-      const targetCompanyId = companyId;
-      const res = await apiClient.verifyPendingSatRequests(targetCompanyId);
-      return { res, targetCompanyId };
+      const targetCompanyId = assertWritable();
+      return { res: await apiClient.verifyPendingSatRequests(targetCompanyId), targetCompanyId };
     },
     onSuccess: ({ res, targetCompanyId }) => {
-      invalidateAccountingQueries(
-        queryClient,
-        ['cfdis', 'sat-requests', 'dashboard', 'fiscal-workpaper'],
-        targetCompanyId
-      );
+      invalidateAccountingQueries(queryClient, ['cfdis', 'sat-requests', 'dashboard', 'fiscal-workpaper'], targetCompanyId);
       if (targetCompanyId !== latestCompanyIdRef.current) return;
       if (res.downloadedCount > 0) {
         const msg = `¡Sincronización completada! ${res.downloadedCount} comprobante(s) integrados con éxito a la Bóveda ADD.`;
         setPanelFeedback(msg);
         toast.success('Sincronización SAT Exitosa', msg);
-      } else if (
-        res.rejectedCount &&
-        res.rejectedCount > 0 &&
-        (!res.pendingCount || res.pendingCount === 0)
-      ) {
+      } else if (res.rejectedCount && res.rejectedCount > 0 && (!res.pendingCount || res.pendingCount === 0)) {
         const translated = translateSatErrorCode('5', res.message);
         const msg = res.message || `${translated.title}: ${translated.explanation}`;
         setPanelError(msg);
         toast.warning('Aviso del SAT', msg);
       } else if (res.pendingCount && res.pendingCount > 0) {
-        setPanelFeedback(
-          'Verificación con el SAT: El paquete sigue preparándose en los servidores del SAT.'
-        );
+        setPanelFeedback('Verificación con el SAT: El paquete sigue preparándose en los servidores del SAT.');
         toast.info('SAT en Proceso', 'El paquete sigue preparándose en los servidores del SAT.');
       } else {
         const msg = res.message || 'Verificación completada: sin solicitudes pendientes.';
@@ -168,24 +175,15 @@ export function useSatSoapFielManager({
   const saveFielMutation = useMutation({
     onMutate: () => ({ targetCompanyId: companyId }),
     mutationFn: async () => {
-      if (isReadOnlyClient) throw new Error('Acceso de solo lectura: acción bloqueada.');
-      const targetCompanyId = companyId;
-      const saved = await apiClient.saveFielCredentials({
-        companyId: targetCompanyId,
-        cerBase64,
-        keyBase64,
-        passphrase
-      });
-      return { saved, targetCompanyId };
+      const targetCompanyId = assertWritable();
+      return { saved: await apiClient.saveFielCredentials({ companyId: targetCompanyId, cerBase64, keyBase64, passphrase }), targetCompanyId };
     },
     onSuccess: ({ saved, targetCompanyId }) => {
       void queryClient.invalidateQueries({ queryKey: ['fiel-status', targetCompanyId] });
       if (targetCompanyId !== latestCompanyIdRef.current) return;
       setPanelError(null);
       setShowChangeFiel(false);
-      setPanelFeedback(
-        `e.firma de ${saved.nombreTitular || saved.rfcTitular} guardada y validada correctamente (Serie ${saved.numeroSerieCertificado}). Ya puedes descargar comprobantes.`
-      );
+      setPanelFeedback(`e.firma de ${saved.nombreTitular || saved.rfcTitular} guardada y validada correctamente (Serie ${saved.numeroSerieCertificado}). Ya puedes descargar comprobantes.`);
     },
     onError: (err: Error, _vars, ctx) => {
       if (ctx?.targetCompanyId !== latestCompanyIdRef.current) return;
@@ -197,10 +195,8 @@ export function useSatSoapFielManager({
   const generateTestFielMutation = useMutation({
     onMutate: () => ({ targetCompanyId: companyId }),
     mutationFn: async () => {
-      if (isReadOnlyClient) throw new Error('Acceso de solo lectura: acción bloqueada.');
-      const targetCompanyId = companyId;
-      const res = await apiClient.generateTestFiel(targetCompanyId, passphrase || 'Contpaq2026');
-      return { res, targetCompanyId };
+      const targetCompanyId = assertWritable();
+      return { res: await apiClient.generateTestFiel(targetCompanyId, passphrase || 'Contpaq2026'), targetCompanyId };
     },
     onSuccess: ({ res, targetCompanyId }) => {
       void queryClient.invalidateQueries({ queryKey: ['fiel-status', targetCompanyId] });
@@ -213,9 +209,7 @@ export function useSatSoapFielManager({
       setPassphrase(res.generatedFiles.passphrase);
       setCerFileName(`${companyRfc}_efirma_sat.cer`);
       setKeyFileName(`${companyRfc}_efirma_sat.key`);
-      setPanelFeedback(
-        `Certificados Demo generados e instalados para ${res.status.rfcTitular}. Ya puedes realizar descargas.`
-      );
+      setPanelFeedback(`Certificados Demo generados e instalados para ${res.status.rfcTitular}. Ya puedes realizar descargas.`);
     },
     onError: (err: Error, _vars, ctx) => {
       if (ctx?.targetCompanyId !== latestCompanyIdRef.current) return;
@@ -227,16 +221,8 @@ export function useSatSoapFielManager({
   const soapDownloadMutation = useMutation({
     onMutate: () => ({ targetCompanyId: companyId }),
     mutationFn: async () => {
-      if (isReadOnlyClient) throw new Error('Acceso de solo lectura: acción bloqueada.');
-      const targetCompanyId = companyId;
-      const outcome = await executeSatSoapDownloadWithSummary({
-        companyId: targetCompanyId,
-        tipoSolicitud,
-        fechaInicial,
-        fechaFinal,
-        modoEjecucion,
-        isDemoCompany
-      });
+      const targetCompanyId = assertWritable();
+      const outcome = await executeSatSoapDownloadWithSummary({ companyId: targetCompanyId, tipoSolicitud, fechaInicial, fechaFinal, modoEjecucion, isDemoCompany });
       return { targetCompanyId, ...outcome };
     },
     onSuccess: (res) => {
@@ -327,11 +313,10 @@ export function useSatSoapFielManager({
 
   const handleVerifyPending = () => {
     if (isReadOnlyClient) return;
-    toast.info(
-      'Consultando al SAT...',
-      'Verificando estatus de empaquetado de comprobantes oficiales...'
-    );
-    verifyPendingMutation.mutate();
+    void verifyLock.runLocked(() => {
+      toast.info('Consultando al SAT...', 'Verificando estatus de empaquetado de comprobantes oficiales...');
+      return verifyPendingMutation.mutateAsync().catch(() => undefined);
+    });
   };
 
   return {
@@ -341,7 +326,11 @@ export function useSatSoapFielManager({
     fechaFinal, setFechaFinal, modoEjecucion, setModoEjecucion,
     panelFeedback, setPanelFeedback, panelError, setPanelError,
     generatedTestFiles, fielStatus, hasCredentials: Boolean(fielStatus?.hasCredentials),
-    satRequests, verifyPendingMutation, saveFielMutation, generateTestFielMutation,
-    soapDownloadMutation, handleCerSelect, handleKeySelect, handleFilesDrop, handleVerifyPending
+    satRequests,
+    verifyPendingMutation: withVoidSubmitLock(verifyPendingMutation, verifyLock),
+    saveFielMutation: withVoidSubmitLock(saveFielMutation, fielLock),
+    generateTestFielMutation: withVoidSubmitLock(generateTestFielMutation, fielLock),
+    soapDownloadMutation: withVoidSubmitLock(soapDownloadMutation, soapLock),
+    handleCerSelect, handleKeySelect, handleFilesDrop, handleVerifyPending
   };
 }

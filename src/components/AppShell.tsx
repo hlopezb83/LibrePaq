@@ -238,7 +238,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onTogglePeriodLock={async (next) => {
                 if (canTogglePeriodLock) await togglePeriodLock(next);
               }}
-              isReadOnlyClient={isReadOnlyClient}
+              isReadOnlyClient={isReadOnlyClient || isReadOnlySupportMode}
               effectiveCompanyRole={effectiveCompanyRole}
               user={user}
               onSignOut={() => void handleSignOut()}
@@ -339,7 +339,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           setLastSwitchedCompany={setLastSwitchedCompany} toast={toast}
           hasOpenedCmd={hasOpenedCmd} hasOpenedWizard={hasOpenedWizard} hasOpenedSwitcher={hasOpenedSwitcher}
           hasOpenedShortcuts={hasOpenedShortcuts} hasOpenedAuth={hasOpenedAuth}
-          isReadOnlyClient={isReadOnlyClient} isOwner={isOwner} isWorkspaceEmpty={isWorkspaceEmpty}
+          isReadOnlyClient={isReadOnlyClient || isReadOnlySupportMode} isOwner={isOwner} isWorkspaceEmpty={isWorkspaceEmpty}
         />
       </AppErrorBoundary>
     </div>

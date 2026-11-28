@@ -18,7 +18,7 @@ import {
   setAdminUserRoleRepo, updateAdminPlatformAlertStatusRepo, upsertWorkspaceQuotaRepo
 } from '../repositories/admin-enterprise.repo';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
-import { resolveRequestActorAsync } from '../auth-actor';
+import { isUserSuspended, resolveRequestActorAsync } from '../auth-actor';
 import {
   type AdminEnv, alertQuerySchema, alertStatusSchema, auditLogSchema, auditLogsPageQuerySchema,
   broadcastSchema, companiesPageQuerySchema, getActorContext, parseJsonBody, parseQuery,
@@ -53,6 +53,9 @@ adminRoutes.use('/admin/*', async (c, next) => {
     const actor = await resolveRequestActorAsync(c);
     if (actor.authError) {
       return c.json({ error: actor.authError }, 401);
+    }
+    if (isUserSuspended(actor.userId, actor.userEmail)) {
+      return c.json({ error: 'USER_SUSPENDED: Cuenta suspendida.' }, 403);
     }
     c.set('verifiedActor', { userId: actor.userId, userEmail: actor.userEmail });
     callerRole = resolveCallerPlatformRoleRepo(actor.userId || '', actor.userEmail || '');

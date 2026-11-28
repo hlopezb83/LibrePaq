@@ -151,6 +151,7 @@ export interface ExportDeliverablesXlsxParams {
   branding?: Partial<DeliverableBrandingConfig> | null;
   kpis?: ExecutiveDeliverableKpis | null;
   ratios?: ExecutiveFinancialRatios | null;
+  selectedSegmentLabel?: string | null;
 }
 
 const fmtRatioVal = (val: number | null, suffix: string): string =>
@@ -188,8 +189,9 @@ export function buildResumenEjecutivoSheetData(params: {
   branding?: Partial<DeliverableBrandingConfig> | null;
   kpis?: ExecutiveDeliverableKpis | null;
   ratios?: ExecutiveFinancialRatios | null;
+  selectedSegmentLabel?: string | null;
 }): SheetData {
-  const { reportsData, fiscalData, company, year, period, mesLabel, branding, kpis, ratios } = params;
+  const { reportsData, fiscalData, company, year, period, mesLabel, branding, kpis, ratios, selectedSegmentLabel } = params;
   const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
   const cutoff = formatBalanceCutoffLabel(year, period, mesLabel);
   const resolvedKpis = resolveKpisFromReports(reportsData, fiscalData, kpis);
@@ -229,6 +231,7 @@ export function buildResumenEjecutivoSheetData(params: {
     [xStr(`${firmHeader} — RESUMEN EJECUTIVO DE CIERRE CONTABLE Y FISCAL`, true)],
     [xStr(`${company.name} | RFC: ${company.rfc} | ${cutoff}`, true)],
     [xStr(`Régimen: ${company.regimenFiscal} | C.P. ${company.codigoPostal} | Folio: DOSSIER-${year}-${String(period).padStart(2, '0')} | Cifras en MXN`)],
+    ...(selectedSegmentLabel ? [[xStr(`Segmento de Negocio: ${selectedSegmentLabel} (Día 17: Cifras consolidadas a nivel RFC (no segmentables))`, true)]] : []),
     [],
     [xStr('INDICADORES FINANCIEROS Y FISCALES CLAVE', true)],
     [{ value: 'Indicador', fontWeight: 'bold' }, { value: 'Referencia', fontWeight: 'bold' }, { value: 'Importe MXN', fontWeight: 'bold', align: 'right' }],
@@ -244,13 +247,22 @@ export function buildResumenEjecutivoSheetData(params: {
   ];
 }
 
+function withSegmentBanner(data: SheetData, segmentLabel?: string | null, consolidatedOnly = false): SheetData {
+  if (!segmentLabel) return data;
+  const notice = consolidatedOnly
+    ? `AVISO (Segmento ${segmentLabel}): Cifras consolidadas a nivel RFC (no segmentables)`
+    : `Segmento de Negocio: ${segmentLabel}`;
+  const idx = Math.min(2, data.length);
+  return [...data.slice(0, idx), [xStr(notice, true)], ...data.slice(idx)];
+}
+
 export function buildDeliverablesSheets(params: ExportDeliverablesXlsxParams): WorkbookSheetSpec[] {
   const {
     reportsData, prevMonthIncomeStatement, fiscalData, company, year, period, formatVerticalPct,
     extendedStatements, bankReconciliations, agingData, mesNombre,
     hideZeroAccounts = false, includeCoverRatios = false, includeBalanza = true,
     includeResultados = true, includeBalance = true, includeDia17 = true, includeNifAging = true,
-    branding, kpis, ratios
+    branding, kpis, ratios, selectedSegmentLabel
   } = params;
   if (!reportsData) return [];
 
@@ -260,69 +272,57 @@ export function buildDeliverablesSheets(params: ExportDeliverablesXlsxParams): W
   if (includeCoverRatios) {
     sheets.push({
       sheet: 'Resumen Ejecutivo',
-      data: buildResumenEjecutivoSheetData({ reportsData, fiscalData, company, year, period, mesLabel, branding, kpis, ratios }),
+      data: buildResumenEjecutivoSheetData({ reportsData, fiscalData, company, year, period, mesLabel, branding, kpis, ratios, selectedSegmentLabel }),
       columns: [34, 42, 20, 36].map((width) => ({ width }))
     });
   }
   if (includeBalanza) {
     sheets.push({
       sheet: 'Balanza',
-      data: buildBalanzaSheetData(reportsData, company, year, period, mesLabel, hideZeroAccounts, branding),
+      data: withSegmentBanner(buildBalanzaSheetData(reportsData, company, year, period, mesLabel, hideZeroAccounts, branding), selectedSegmentLabel),
       columns: [16, 38, 14, 12, 8, 18, 18, 18, 18].map((width) => ({ width }))
     });
   }
   if (includeResultados) {
     sheets.push({
       sheet: 'Estado de Resultados',
-      data: buildEstadoResultadosSheetData(reportsData, company, year, period, mesLabel, formatVerticalPct, hideZeroAccounts, prevMonthIncomeStatement, branding),
+      data: withSegmentBanner(buildEstadoResultadosSheetData(reportsData, company, year, period, mesLabel, formatVerticalPct, hideZeroAccounts, prevMonthIncomeStatement, branding), selectedSegmentLabel),
       columns: [26, 15, 38, 16, 11, 16, 12, 18, 13].map((width) => ({ width }))
     });
   }
   if (includeBalance) {
     sheets.push({
       sheet: 'Balance General',
-      data: buildBalanceGeneralSheetData(reportsData, company, year, period, mesLabel, hideZeroAccounts, branding),
+      data: withSegmentBanner(buildBalanceGeneralSheetData(reportsData, company, year, period, mesLabel, hideZeroAccounts, branding), selectedSegmentLabel),
       columns: [28, 16, 40, 20, 20].map((width) => ({ width }))
     });
   }
   if (includeDia17) {
     sheets.push({
       sheet: 'Papel Dia 17',
-      data: buildDia17SheetData(fiscalData, company, year, period, mesLabel, branding),
+      data: withSegmentBanner(buildDia17SheetData(fiscalData, company, year, period, mesLabel, branding), selectedSegmentLabel, true),
       columns: [{ width: 42 }, { width: 30 }, { width: 22 }]
     });
   }
   if (extendedStatements && includeNifAging) {
     sheets.push(
-      {
-        sheet: 'Flujos NIF B-2',
-        data: buildCashFlowSheetData(extendedStatements, mesLabel, branding),
-        columns: [{ width: 28 }, { width: 22 }, { width: 44 }, { width: 18 }]
-      },
-      {
-        sheet: 'Cambios Capital NIF B-4',
-        data: buildEquityChangesSheetData(extendedStatements, mesLabel, branding),
-        columns: [{ width: 48 }, { width: 20 }, { width: 20 }, { width: 24 }, { width: 26 }, { width: 24 }]
-      },
-      {
-        sheet: 'Comparativo Anual',
-        data: buildComparativeSheetData(extendedStatements, mesLabel, branding),
-        columns: [{ width: 16 }, { width: 38 }, { width: 12 }, { width: 14 }, { width: 18 }, { width: 24 }, { width: 18 }, { width: 14 }]
-      }
+      { sheet: 'Flujos NIF B-2', data: withSegmentBanner(buildCashFlowSheetData(extendedStatements, mesLabel, branding), selectedSegmentLabel), columns: [28, 22, 44, 18].map((width) => ({ width })) },
+      { sheet: 'Cambios Capital NIF B-4', data: withSegmentBanner(buildEquityChangesSheetData(extendedStatements, mesLabel, branding), selectedSegmentLabel), columns: [48, 20, 20, 24, 26, 24].map((width) => ({ width })) },
+      { sheet: 'Comparativo Anual', data: withSegmentBanner(buildComparativeSheetData(extendedStatements, mesLabel, branding), selectedSegmentLabel), columns: [16, 38, 12, 14, 18, 24, 18, 14].map((width) => ({ width })) }
     );
   }
   if (includeNifAging && bankReconciliations && bankReconciliations.length > 0) {
     sheets.push({
       sheet: 'Conciliación Bancaria',
-      data: buildConciliacionBancariaSheetData(bankReconciliations, company, year, period, mesLabel, branding),
-      columns: [{ width: 20 }, { width: 40 }, { width: 18 }, { width: 22 }, { width: 14 }, { width: 18 }]
+      data: withSegmentBanner(buildConciliacionBancariaSheetData(bankReconciliations, company, year, period, mesLabel, branding), selectedSegmentLabel, true),
+      columns: [20, 40, 18, 22, 14, 18].map((width) => ({ width }))
     });
   }
   if (includeNifAging && agingData) {
     sheets.push({
       sheet: 'Antigüedad CxC-CxP',
-      data: buildAgingCxcCxpSheetData(agingData, company, year, period, mesLabel, branding),
-      columns: [{ width: 24 }, { width: 38 }, { width: 16 }, { width: 16 }, { width: 18 }, { width: 18 }]
+      data: withSegmentBanner(buildAgingCxcCxpSheetData(agingData, company, year, period, mesLabel, branding), selectedSegmentLabel, true),
+      columns: [24, 38, 16, 16, 18, 18].map((width) => ({ width }))
     });
   }
   return sheets;

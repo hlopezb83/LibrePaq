@@ -21,25 +21,13 @@ interface DeliverableDia17DocProps {
   auditorCedula: string;
   legalRepName: string;
   legalRepTitle: string;
+  selectedSegmentLabel?: string | null;
 }
 
 export function DeliverableDia17Doc({
-  company,
-  year,
-  period,
-  mesNombre,
-  firmName,
-  preparerName,
-  logoDataUrl,
-  issuanceCity,
-  issuanceDate,
-  fechaVencimientoDia17,
-  fiscalData,
-  isrSaldoNoAplicado,
-  auditorName,
-  auditorCedula,
-  legalRepName,
-  legalRepTitle
+  company, year, period, mesNombre, firmName, preparerName, logoDataUrl,
+  issuanceCity, issuanceDate, fechaVencimientoDia17, fiscalData, isrSaldoNoAplicado,
+  auditorName, auditorCedula, legalRepName, legalRepTitle, selectedSegmentLabel
 }: DeliverableDia17DocProps) {
   const isPersonaFisica = company.rfc.trim().length === 13;
   const isResico = fiscalData.isrProvisional.esResico;
@@ -84,6 +72,7 @@ export function DeliverableDia17Doc({
             </div>
             <div className="text-[11px] text-slate-600">
               Determinación Provisional de ISR y Definitiva de IVA • Periodo: <strong>{periodLabel}</strong>
+              {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
             </div>
           </div>
         </div>
@@ -93,6 +82,12 @@ export function DeliverableDia17Doc({
           <div className="text-amber-800 font-bold mt-1">Vencimiento: {fechaVencimientoDia17}</div>
         </div>
       </div>
+
+      {selectedSegmentLabel && (
+        <AlertBanner tone="warning" title={`Filtro activo (${selectedSegmentLabel}):`}>
+          Cifras consolidadas a nivel RFC (no segmentables). Los pagos provisionales ante el SAT se determinan por contribuyente.
+        </AlertBanner>
+      )}
 
       {period === 13 && (
         <AlertBanner tone="info" title="Nota de Cierre Anual (Periodo 13):">

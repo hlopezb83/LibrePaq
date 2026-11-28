@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Lock, Plus, Printer, SlidersHorizontal } from 'lucide-react';
 import { Button, DropdownMenu, InlineConfirm, Kbd } from '../../components/ui';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { buildPolizasToolsMenuItems } from './PolizasToolsMenuItems';
 
 export interface PolizasHeaderActionsProps {
@@ -39,6 +40,7 @@ export function PolizasHeaderActions({
   onCloseYear
 }: PolizasHeaderActionsProps) {
   const [confirmCloseYear, setConfirmCloseYear] = useState(false);
+  const closeYearLock = useSubmitLock();
   const wasClosePendingRef = useRef(false);
   useEffect(() => {
     if (wasClosePendingRef.current && !isCloseYearPending) {
@@ -180,7 +182,8 @@ export function PolizasHeaderActions({
             if (!isCloseYearPending) setConfirmCloseYear(false);
           }}
           onConfirm={() => {
-            onCloseYear();
+            if (isCloseYearPending || isCloseYearBlocked) return;
+            void closeYearLock.runLocked(() => onCloseYear());
           }}
         />
       )}

@@ -21,12 +21,13 @@ interface DeliverableNifSummaryDocProps {
   auditorCedula: string;
   legalRepName: string;
   legalRepTitle: string;
+  selectedSegmentLabel?: string | null;
 }
 
 export function DeliverableNifSummaryDoc({
   company, year, period, mesNombre, firmName, preparerName, logoDataUrl,
   issuanceCity, issuanceDate, extendedStatements, agingData,
-  auditorName, auditorCedula, legalRepName, legalRepTitle
+  auditorName, auditorCedula, legalRepName, legalRepTitle, selectedSegmentLabel
 }: DeliverableNifSummaryDocProps) {
   const { cashFlow, equityChanges, cashFlowWindowLabel } = extendedStatements;
   const cutoff = formatBalanceCutoffLabel(year, period, mesNombre);
@@ -41,7 +42,10 @@ export function DeliverableNifSummaryDoc({
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
             <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
-            <div className="text-xs font-mono text-slate-600">RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {cutoff}</div>
+            <div className="text-xs font-mono text-slate-600">
+              RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {cutoff}
+              {selectedSegmentLabel && <> • <strong className="font-sans text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
+            </div>
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
               Flujos de Efectivo (NIF B-2), Capital Contable (NIF B-4) y Antigüedad CxC/CxP
             </div>
@@ -125,6 +129,11 @@ export function DeliverableNifSummaryDoc({
             <span>3. Antigüedad de Saldos PPD (CxC Clientes y CxP Proveedores)</span>
             <span className="font-mono text-[11px] text-slate-600 shrink-0">Corte: {agingData.asOfDate}</span>
           </div>
+          {selectedSegmentLabel && (
+            <div className="bg-amber-50 border-b border-amber-200 px-3 py-1 text-[11px] font-medium text-amber-900">
+              Aviso (Segmento {selectedSegmentLabel}): Cifras consolidadas a nivel RFC (no segmentables).
+            </div>
+          )}
           <TableShell
             caption="Antigüedad de Saldos PPD (CxC y CxP)"
             tableClassName="font-mono tabular-nums"

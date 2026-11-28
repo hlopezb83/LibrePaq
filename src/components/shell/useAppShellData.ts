@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
@@ -103,7 +104,10 @@ export function useAppShellData({
       }
     },
     onError: (err: Error) => {
-      toast.error('No se pudo actualizar el candado del periodo', err.message);
+      toast.error(
+        'No se pudo actualizar el candado del periodo',
+        toFriendlyErrorMessage(err, 'No se pudo actualizar el candado del periodo.')
+      );
     }
   });
 

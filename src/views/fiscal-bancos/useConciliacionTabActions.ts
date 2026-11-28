@@ -1,14 +1,25 @@
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { bankN1Client } from '../../lib/bank-n1-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
 import type { BankReconciliationResponse, BankStatementLine, ReconciliationFormulaData } from '../../shared/types';
 import type { BankN1MatchProposal } from '../../shared/types/bank-n1.types';
 import { exportBankReconciliationXlsx, printBankReconciliationPdf } from './BankReconciliationExport';
 import { useBankClosureBalance } from './useBankClosureBalance';
+
+function withLockedAction<TData, TError, TVars, TContext>(
+  mut: UseMutationResult<TData, TError, TVars, TContext>,
+  lock: ReturnType<typeof useSubmitLock>
+): UseMutationResult<TData, TError, TVars, TContext> {
+  const mutate: UseMutationResult<TData, TError, TVars, TContext>['mutate'] = (...args) => {
+    void lock.runLocked(() => mut.mutateAsync(...args).catch(() => undefined));
+  };
+  return { ...mut, mutate };
+}
 
 interface ExtendedBankApiClient {
   manualMatchBankLine?: (lineId: string, movementId: string) => Promise<unknown>;
@@ -46,6 +57,10 @@ export function useConciliacionTabActions(params: {
   } = params;
   const queryClient = useQueryClient();
   const toast = useToast();
+  const matchLock = useSubmitLock();
+  const deleteLock = useSubmitLock();
+  const polizaLock = useSubmitLock();
+  const n1Lock = useSubmitLock();
 
   const [selectedLineIds, setSelectedLineIds] = useState<string[]>([]);
   const [selectedBookMovIds, setSelectedBookMovIds] = useState<string[]>([]);
@@ -228,24 +243,25 @@ export function useConciliacionTabActions(params: {
     }
   };
 
-  const handleApplyN1 = async () => {
-    if (!companyId || !effectiveBankId || n1Proposals.length === 0 || isWriteLocked) return;
-    const reqId = ++applyReqIdRef.current;
-    const reqContext = contextKeyRef.current;
-    setIsApplyingN1(true);
-    try {
-      const res = await bankN1Client.applyBankN1Matches(companyId, effectiveBankId, n1Proposals, year, period);
-      invalidateAccountingQueries(queryClient, RECON_INVALIDATION_SCOPES, companyId);
-      if (applyReqIdRef.current !== reqId || contextKeyRef.current !== reqContext) return;
-      setN1Proposals([]);
-      toast.success(`Conciliación múltiple aplicada: ${res.appliedCount} partidas bancarias cruzadas.`);
-    } catch (err: unknown) {
-      if (applyReqIdRef.current !== reqId || contextKeyRef.current !== reqContext) return;
-      toast.error(toFriendlyErrorMessage(err, 'Error aplicando conciliación múltiple.'));
-    } finally {
-      if (applyReqIdRef.current === reqId && contextKeyRef.current === reqContext) setIsApplyingN1(false);
-    }
-  };
+  const handleApplyN1 = () =>
+    n1Lock.runLocked(async () => {
+      if (!companyId || !effectiveBankId || n1Proposals.length === 0 || isWriteLocked) return;
+      const reqId = ++applyReqIdRef.current;
+      const reqContext = contextKeyRef.current;
+      setIsApplyingN1(true);
+      try {
+        const res = await bankN1Client.applyBankN1Matches(companyId, effectiveBankId, n1Proposals, year, period);
+        invalidateAccountingQueries(queryClient, RECON_INVALIDATION_SCOPES, companyId);
+        if (applyReqIdRef.current !== reqId || contextKeyRef.current !== reqContext) return;
+        setN1Proposals([]);
+        toast.success(`Conciliación múltiple aplicada: ${res.appliedCount} partidas bancarias cruzadas.`);
+      } catch (err: unknown) {
+        if (applyReqIdRef.current !== reqId || contextKeyRef.current !== reqContext) return;
+        toast.error(toFriendlyErrorMessage(err, 'Error aplicando conciliación múltiple.'));
+      } finally {
+        if (applyReqIdRef.current === reqId && contextKeyRef.current === reqContext) setIsApplyingN1(false);
+      }
+    });
 
   const handleExportExcel = async () => {
     if (!reconData || !reconFormula || isExportingExcel) return;
@@ -281,7 +297,9 @@ export function useConciliacionTabActions(params: {
     selectedBookMovIds, toggleBookMovId, clearBookMovIds,
     polizaModalLine, setPolizaModalLine, n1Proposals, setN1Proposals,
     isSearchingN1, isApplyingN1, isExportingExcel, bankStatementBalance, bankBalanceDraft, hasCapturedBankBalance, closureSaveStatus, handleBankBalanceChange,
-    manualMatchMutation, deleteBankLineMutation, customCreatePolizaMutation,
+    manualMatchMutation: withLockedAction(manualMatchMutation, matchLock),
+    deleteBankLineMutation: withLockedAction(deleteBankLineMutation, deleteLock),
+    customCreatePolizaMutation: withLockedAction(customCreatePolizaMutation, polizaLock),
     handleProposeN1, handleApplyN1, handleExportExcel, handlePrintPdf
   };
 }

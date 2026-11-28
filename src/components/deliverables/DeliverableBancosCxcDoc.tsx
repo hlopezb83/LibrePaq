@@ -50,12 +50,13 @@ interface DeliverableBancosCxcDocProps {
   auditorCedula: string;
   legalRepName: string;
   legalRepTitle: string;
+  selectedSegmentLabel?: string | null;
 }
 
 export function DeliverableBancosCxcDoc({
   company, year, period, mesNombre, firmName, preparerName, logoDataUrl,
   issuanceCity, issuanceDate, bankReconciliations = [], agingData, trialBalance = [],
-  auditorName, auditorCedula, legalRepName, legalRepTitle
+  auditorName, auditorCedula, legalRepName, legalRepTitle, selectedSegmentLabel
 }: DeliverableBancosCxcDocProps) {
   if (bankReconciliations.length === 0 && !agingData) return null;
   const cutoff = formatBalanceCutoffLabel(year, period, mesNombre);
@@ -75,7 +76,10 @@ export function DeliverableBancosCxcDoc({
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
             <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
-            <div className="text-xs font-mono text-slate-600">RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {cutoff}</div>
+            <div className="text-xs font-mono text-slate-600">
+              RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {cutoff}
+              {selectedSegmentLabel && <> • <strong className="font-sans text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
+            </div>
             <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
               Conciliación Bancaria Bilateral, Partidas en Tránsito y Top CxC/CxP Vencidos
             </div>
@@ -86,6 +90,12 @@ export function DeliverableBancosCxcDoc({
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
         </div>
       </div>
+
+      {selectedSegmentLabel && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+          Filtro activo ({selectedSegmentLabel}): Cifras consolidadas a nivel RFC (no segmentables).
+        </div>
+      )}
 
       {bankReconciliations.map((recon) => {
         const s = computeDossierBankReconSummary(recon);

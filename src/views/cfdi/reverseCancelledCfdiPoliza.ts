@@ -1,7 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
-import { fetchWithTimeout, handleResponse } from '../../lib/api/api-helpers';
-import { supabase } from '../../lib/supabase';
 import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
 import { buildInversePolizaDraft } from '../../shared/engine/poliza-productivity';
 import type { CfdiDocument, Poliza } from '../../shared/types';
@@ -187,30 +185,8 @@ export async function reverseCancelledCfdiPolizas(params: {
         list.push(c.id);
         groupedByReverseId.set(revId, list);
       }
-      if (supabase) {
-        for (const [revId, ids] of groupedByReverseId.entries()) {
-          const { error: unlinkErr } = await supabase.rpc('unlink_reversed_cancelled_cfdis_atomic', {
-            p_company_id: params.companyId,
-            p_cfdi_ids: ids,
-            p_reverse_poliza_id: revId
-          });
-          if (unlinkErr) {
-            throw new Error(unlinkErr.message);
-          }
-        }
-      } else {
-        for (const [revId, ids] of groupedByReverseId.entries()) {
-          const res = await fetchWithTimeout('/api/cfdis/unlink-reversed', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              companyId: params.companyId,
-              cfdiIds: ids,
-              ...(revId ? { reversePolizaId: revId } : {})
-            })
-          });
-          await handleResponse<{ unlinkedCount: number }>(res);
-        }
+      for (const [revId, ids] of groupedByReverseId.entries()) {
+        await apiClient.unlinkReversedCancelledCfdis(params.companyId, ids, revId || undefined);
       }
     }
     const unlinkSet = new Set(cfdiIdsToUnlink);
