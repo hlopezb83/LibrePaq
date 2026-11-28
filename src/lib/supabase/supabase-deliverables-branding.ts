@@ -41,15 +41,21 @@ export function hasAnyDefaultSignature(
 }
 
 const getStorageKey = (companyId: string) => `librepaq_deliverable_config_${companyId}`;
+const getPeriodNotesKey = (companyId: string, year: number, period: number) =>
+  `librepaq_deliverable_notes_${companyId}_${year}_P${period}`;
 
 export function readLocalDeliverableBranding(
-  companyId: string
+  companyId: string,
+  options?: { year?: number; period?: number }
 ): DeliverableBrandingConfig {
   try {
     if (typeof localStorage === 'undefined') return { ...DEFAULT_DELIVERABLE_CONFIG };
     const raw = localStorage.getItem(getStorageKey(companyId));
-    if (!raw) return { ...DEFAULT_DELIVERABLE_CONFIG };
-    const parsed = JSON.parse(raw) as Partial<DeliverableBrandingConfig>;
+    const parsed = raw ? (JSON.parse(raw) as Partial<DeliverableBrandingConfig>) : {};
+    const hasPeriod = typeof options?.year === 'number' && typeof options?.period === 'number';
+    const periodNotes = hasPeriod
+      ? localStorage.getItem(getPeriodNotesKey(companyId, options!.year!, options!.period!))
+      : null;
     return {
       firmName: parsed.firmName || DEFAULT_DELIVERABLE_CONFIG.firmName,
       preparerName: parsed.preparerName || DEFAULT_DELIVERABLE_CONFIG.preparerName,
@@ -59,7 +65,7 @@ export function readLocalDeliverableBranding(
       legalRepTitle: parsed.legalRepTitle || DEFAULT_DELIVERABLE_CONFIG.legalRepTitle,
       issuanceCity: parsed.issuanceCity || DEFAULT_DELIVERABLE_CONFIG.issuanceCity,
       logoDataUrl: parsed.logoDataUrl || '',
-      accountantNotes: parsed.accountantNotes || ''
+      accountantNotes: periodNotes !== null ? periodNotes : parsed.accountantNotes || ''
     };
   } catch {
     return { ...DEFAULT_DELIVERABLE_CONFIG };
@@ -68,10 +74,22 @@ export function readLocalDeliverableBranding(
 
 export function writeLocalDeliverableBranding(
   companyId: string,
-  config: DeliverableBrandingConfig
+  config: DeliverableBrandingConfig,
+  options?: { year?: number; period?: number }
 ): void {
   try {
     if (typeof localStorage === 'undefined') return;
+    const hasPeriod = typeof options?.year === 'number' && typeof options?.period === 'number';
+    if (hasPeriod) {
+      localStorage.setItem(getPeriodNotesKey(companyId, options!.year!, options!.period!), config.accountantNotes || '');
+      const prevRaw = localStorage.getItem(getStorageKey(companyId));
+      const prevParsed = prevRaw ? (JSON.parse(prevRaw) as Partial<DeliverableBrandingConfig>) : {};
+      localStorage.setItem(
+        getStorageKey(companyId),
+        JSON.stringify({ ...config, accountantNotes: prevParsed.accountantNotes ?? '' })
+      );
+      return;
+    }
     localStorage.setItem(getStorageKey(companyId), JSON.stringify(config));
   } catch {
     // Ignorar error de cuota en localStorage (ej. logo muy pesado)
@@ -172,54 +190,47 @@ function mergeOrgAndCompanyBranding(
  */
 export async function loadDeliverableBranding(
   companyId: string,
-  options?: { organizationId?: string | null }
+  options?: { organizationId?: string | null; year?: number; period?: number }
 ): Promise<DeliverableBrandingConfig> {
-  const local = readLocalDeliverableBranding(companyId);
+  const local = readLocalDeliverableBranding(companyId, options);
   if (!companyId || !supabase || isGuestDemoMode()) return local;
 
+  const hasPeriod = typeof options?.year === 'number' && typeof options?.period === 'number';
+  const periodScopeKey = hasPeriod ? `comp_${companyId}_${options!.year}_P${options!.period}` : null;
+
   try {
-    const compPromise = supabase
-      .from('despacho_deliverable_branding')
-      .select('*')
-      .eq('scope_key', `comp_${companyId}`)
-      .eq('company_id', companyId)
-      .maybeSingle();
-
-    const orgPromise = options?.organizationId
-      ? supabase
-          .from('despacho_deliverable_branding')
-          .select('*')
-          .eq('scope_key', `org_${options.organizationId}`)
-          .maybeSingle()
-      : Promise.resolve({ data: null, error: null });
-
-    const [{ data: compData, error: compErr }, { data: orgData, error: orgErr }] = await Promise.all([
-      compPromise,
-      orgPromise
+    const [
+      { data: compData, error: compErr },
+      { data: periodData, error: periodErr },
+      { data: orgData, error: orgErr }
+    ] = await Promise.all([
+      supabase.from('despacho_deliverable_branding').select('*').eq('scope_key', `comp_${companyId}`).eq('company_id', companyId).maybeSingle(),
+      periodScopeKey
+        ? supabase.from('despacho_deliverable_branding').select('*').eq('scope_key', periodScopeKey).eq('company_id', companyId).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      options?.organizationId
+        ? supabase.from('despacho_deliverable_branding').select('*').eq('scope_key', `org_${options.organizationId}`).maybeSingle()
+        : Promise.resolve({ data: null, error: null })
     ]);
 
     const validComp = !compErr && compData ? (compData as Record<string, unknown>) : null;
+    const validPeriod = !periodErr && periodData ? (periodData as Record<string, unknown>) : null;
     const validOrg = !orgErr && orgData ? (orgData as Record<string, unknown>) : null;
 
-    if (validComp && validOrg) {
-      const merged = mergeOrgAndCompanyBranding(validOrg, validComp, local);
-      writeLocalDeliverableBranding(companyId, merged);
-      return merged;
+    let merged: DeliverableBrandingConfig = local;
+    if (validComp && validOrg) merged = mergeOrgAndCompanyBranding(validOrg, validComp, local);
+    else if (validComp) merged = mapSupabaseBrandingRow(validComp, local);
+    else if (validOrg) merged = mapSupabaseBrandingRow(stripOrgPrivateFields(validOrg), local);
+
+    if (validPeriod) {
+      const pNotes = typeof validPeriod.notes_text === 'string'
+        ? validPeriod.notes_text
+        : typeof validPeriod.accountant_notes === 'string' ? validPeriod.accountant_notes : null;
+      if (pNotes !== null) merged = { ...merged, accountantNotes: pNotes };
     }
 
-    if (validComp) {
-      const merged = mapSupabaseBrandingRow(validComp, local);
-      writeLocalDeliverableBranding(companyId, merged);
-      return merged;
-    }
-
-    if (validOrg) {
-      const merged = mapSupabaseBrandingRow(stripOrgPrivateFields(validOrg), local);
-      writeLocalDeliverableBranding(companyId, merged);
-      return merged;
-    }
-
-    return local;
+    if (validComp || validOrg || validPeriod) writeLocalDeliverableBranding(companyId, merged, options);
+    return merged;
   } catch {
     return local;
   }
@@ -232,20 +243,24 @@ export async function loadDeliverableBranding(
 export async function saveDeliverableBranding(
   companyId: string,
   config: DeliverableBrandingConfig,
-  options?: { isReadOnly?: boolean; organizationId?: string | null; saveAtOrgLevel?: boolean }
+  options?: { isReadOnly?: boolean; organizationId?: string | null; saveAtOrgLevel?: boolean; year?: number; period?: number }
 ): Promise<{ savedToCloud: boolean }> {
   if (isReadOnlyWriteBlocked()) {
     throw new Error(getReadOnlyWriteErrorMessage());
   }
   if (!companyId || options?.isReadOnly) return { savedToCloud: false };
 
-  writeLocalDeliverableBranding(companyId, config);
+  writeLocalDeliverableBranding(companyId, config, options);
 
   if (!supabase || isGuestDemoMode()) {
     return { savedToCloud: false };
   }
 
+  const hasPeriod = typeof options?.year === 'number' && typeof options?.period === 'number';
+  const periodScopeKey = hasPeriod ? `comp_${companyId}_${options!.year}_P${options!.period}` : null;
+
   try {
+    const nowIso = new Date().toISOString();
     const orgFields = {
       organization_id: options?.organizationId ?? null,
       firm_name: config.firmName,
@@ -254,12 +269,12 @@ export async function saveDeliverableBranding(
       auditor_cedula: config.auditorCedula,
       issuance_city: config.issuanceCity,
       logo_data_url: config.logoDataUrl || null,
-      updated_at: new Date().toISOString()
+      updated_at: nowIso
     };
     const companyPrivateFields = {
       legal_rep_name: config.legalRepName,
       legal_rep_title: config.legalRepTitle,
-      notes_text: config.accountantNotes || ''
+      ...(periodScopeKey ? {} : { notes_text: config.accountantNotes || '' })
     };
 
     const { error } = await supabase.from('despacho_deliverable_branding').upsert(
@@ -273,8 +288,23 @@ export async function saveDeliverableBranding(
       { onConflict: 'scope_key' }
     );
 
+    let periodError: unknown = null;
+    if (!error && periodScopeKey) {
+      const { error: upsertPeriodError } = await supabase.from('despacho_deliverable_branding').upsert(
+        {
+          id: `brand_${companyId}_${options!.year}_P${options!.period}`,
+          scope_key: periodScopeKey,
+          company_id: companyId,
+          notes_text: config.accountantNotes || '',
+          updated_at: nowIso
+        },
+        { onConflict: 'scope_key' }
+      );
+      periodError = upsertPeriodError ?? null;
+    }
+
     let orgError: unknown = null;
-    if (!error && options?.saveAtOrgLevel && options?.organizationId) {
+    if (!error && !periodError && options?.saveAtOrgLevel && options?.organizationId) {
       const { error: upsertOrgError } = await supabase.from('despacho_deliverable_branding').upsert(
         {
           id: `brand_org_${options.organizationId}`,
@@ -287,7 +317,7 @@ export async function saveDeliverableBranding(
       orgError = upsertOrgError ?? null;
     }
 
-    return { savedToCloud: !error && !orgError };
+    return { savedToCloud: !error && !periodError && !orgError };
   } catch {
     return { savedToCloud: false };
   }

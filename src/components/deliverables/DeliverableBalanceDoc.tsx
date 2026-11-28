@@ -39,12 +39,18 @@ export function DeliverableBalanceDoc({
   const pasLp = nif?.pasivoLargoPlazo ?? [];
   const capContrib = nif?.capitalContribuido ?? balanceSheet.capital;
   const capGanado = nif?.capitalGanado ?? [];
+  const visibleCapGanado = hideZeroAccounts ? capGanado.filter((a) => Math.abs(a.finalBalance) >= 0.01) : capGanado;
+  const hasPrior305InCapGanado = visibleCapGanado.some((a) => a.code === '305-01-001');
 
-  const renderSectionRows = (items: AccountWithBalance[], expectedNature: 'DEUDORA' | 'ACREEDORA') =>
+  const renderSectionRows = (items: AccountWithBalance[], expectedNature: 'DEUDORA' | 'ACREEDORA', markPending305 = false) =>
     items
       .filter((a) => !hideZeroAccounts || Math.abs(a.finalBalance) >= 0.01)
       .map((a) => {
         const displayBal = a.nature !== expectedNature ? -a.finalBalance : a.finalBalance;
+        const displayName =
+          markPending305 && a.code === '305-01-001'
+            ? `${a.name} (Pendiente traspaso de Asamblea — ejercicio anterior)`
+            : a.name;
         return (
           <div
             key={a.id}
@@ -54,7 +60,7 @@ export function DeliverableBalanceDoc({
           >
             <span className={`min-w-0 ${a.level === 2 ? 'font-semibold' : 'text-slate-600'}`}>
               <span className="font-mono whitespace-nowrap mr-1.5">{a.code}</span>
-              <span>— {a.name}</span>
+              <span>— {displayName}</span>
             </span>
             <span className={`font-mono tabular-nums whitespace-nowrap shrink-0 ${displayBal < 0 ? 'text-red-700 font-semibold' : a.level === 2 ? 'font-bold text-slate-900' : 'text-slate-700'}`}>
               {formatCurrency(displayBal)}
@@ -139,9 +145,13 @@ export function DeliverableBalanceDoc({
             {renderSectionRows(capContrib, 'ACREEDORA')}
             {nif && renderSubtotal('Total Capital Contribuido', nif.totalCapitalContribuido)}
             <div className="text-[11px] font-bold uppercase text-blue-900 px-1 pt-1">Capital Ganado</div>
-            {renderSectionRows(capGanado, 'ACREEDORA')}
+            {renderSectionRows(capGanado, 'ACREEDORA', true)}
             <div className={`flex justify-between px-1 py-0.5 font-semibold balance-row ${isLoss ? 'text-red-700' : 'text-blue-900'}`}>
-              <span>305-01-001 — {isLoss ? 'Pérdida del Ejercicio Actual:' : 'Utilidad del Ejercicio Actual:'}</span>
+              <span>
+                {hasPrior305InCapGanado
+                  ? `NIF B-3 — ${isLoss ? 'Pérdida del Ejercicio en Curso:' : 'Utilidad del Ejercicio en Curso:'}`
+                  : `305-01-001 — ${isLoss ? 'Pérdida del Ejercicio Actual:' : 'Utilidad del Ejercicio Actual:'}`}
+              </span>
               <span className="font-mono tabular-nums whitespace-nowrap">{formatCurrency(balanceSheet.utilidadEjercicio)}</span>
             </div>
             {nif && renderSubtotal('Total Capital Ganado', nif.totalCapitalGanado)}

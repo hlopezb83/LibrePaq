@@ -62,6 +62,24 @@ function withOperationalRouteGuard<P extends object>(Component: ComponentType<P>
   };
 }
 
+function withFiscalConfigRouteGuard<P extends object>(Component: ComponentType<P>) {
+  return function GuardedFiscalConfigRoute(props: P) {
+    const { isReadOnlyClient, canManageFiscalConfig } = useCompany();
+    const navigate = useNavigate();
+    useEffect(() => {
+      if (isReadOnlyClient) {
+        void navigate({ to: '/reportes', replace: true });
+      } else if (!canManageFiscalConfig) {
+        void navigate({ to: '/', replace: true });
+      }
+    }, [isReadOnlyClient, canManageFiscalConfig, navigate]);
+    if (isReadOnlyClient || !canManageFiscalConfig) {
+      return null;
+    }
+    return <Component {...props} />;
+  };
+}
+
 const addRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/add',
@@ -209,7 +227,7 @@ function DespachoMonitorRoutePage() {
 const despachoRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/despacho',
-  component: withOperationalRouteGuard(DespachoMonitorRoutePage)
+  component: withFiscalConfigRouteGuard(DespachoMonitorRoutePage)
 });
 
 function NotFoundRouteFallback() {

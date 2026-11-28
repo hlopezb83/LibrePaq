@@ -47,8 +47,7 @@ dashboardRoutes.get('/dashboard', (c) => {
     fiscalWorkpaper
   });
 
-  const startMonth = Math.max(1, Math.min(7, period - 5));
-  const monthsToQuery = Array.from({ length: 6 }, (_, idx) => startMonth + idx);
+  const monthsToQuery = Array.from({ length: 12 }, (_, idx) => idx + 1);
   const monthlyTrend = computeMonthlyTrendFast(company.id, year, monthsToQuery);
 
   const summary: DashboardSummary = {

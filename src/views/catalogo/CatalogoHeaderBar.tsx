@@ -7,11 +7,13 @@ import {
   PageHeader,
   type DropdownMenuItem
 } from '../../components/ui';
+import { useOptionalCompany } from '../../context/CompanyContext';
 
 export interface CatalogoHeaderBarProps {
   csvImportRef: React.RefObject<HTMLInputElement | null>;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
+  canManageFiscalConfig?: boolean;
   filteredCount?: number;
   onImportCsv: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onExportCsv: () => void;
@@ -23,14 +25,18 @@ export function CatalogoHeaderBar({
   csvImportRef,
   isPeriodLocked = false,
   isReadOnlyClient = false,
+  canManageFiscalConfig: canManageFiscalConfigProp,
   filteredCount,
   onImportCsv,
   onExportCsv,
   onOpenReclassify,
   onOpenCreateModal
 }: CatalogoHeaderBarProps) {
+  const companyCtx = useOptionalCompany();
+  const canManageFiscal = canManageFiscalConfigProp ?? (companyCtx ? companyCtx.canManageFiscalConfig : !isReadOnlyClient);
   const isExportDisabled = filteredCount === 0;
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
+  const isReclassifyBlocked = isWriteBlocked || !canManageFiscal;
   const blockedReason = isReadOnlyClient
     ? 'Tu rol Cliente (Solo lectura) no permite modificar el catálogo'
     : 'Periodo fiscal bloqueado ante el SAT';
@@ -47,9 +53,9 @@ export function CatalogoHeaderBar({
       ? [
           {
             id: 'reclassify',
-            label: 'Reclasificar',
+            label: 'Reclasificar movimientos',
             icon: <ArrowRightLeft className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />,
-            disabled: isWriteBlocked,
+            disabled: isReclassifyBlocked,
             onSelect: onOpenReclassify
           } satisfies DropdownMenuItem
         ]
@@ -80,11 +86,12 @@ export function CatalogoHeaderBar({
             id="catalogo-import-csv"
             ref={csvImportRef}
             type="file"
+            aria-label="Seleccionar archivo CSV, TXT CONTPAQi o XML Anexo 24"
+            tabIndex={-1}
             accept=".csv,.txt,.xml,text/csv,text/xml,application/xml"
             disabled={isWriteBlocked}
             onChange={onImportCsv}
             hidden
-            className="visually-hidden"
           />
 
           <div className="hidden lg:contents">
@@ -107,11 +114,13 @@ export function CatalogoHeaderBar({
               <Button
                 variant="secondary"
                 size="md"
-                disabled={isWriteBlocked}
+                disabled={isReclassifyBlocked}
                 onClick={onOpenReclassify}
                 title={
                   isWriteBlocked
                     ? blockedReason
+                    : !canManageFiscal
+                    ? 'Solo un Contador o Socio puede reclasificar movimientos contables'
                     : 'Reclasificar masivamente movimientos entre cuentas afectables'
                 }
                 leftIcon={<ArrowRightLeft className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />}
@@ -146,6 +155,7 @@ export function CatalogoHeaderBar({
             variant="primary"
             size="md"
             disabled={isWriteBlocked}
+            aria-keyshortcuts={!isWriteBlocked ? 'Alt+N' : undefined}
             onClick={onOpenCreateModal}
             title={
               isWriteBlocked

@@ -89,7 +89,7 @@ export function PolizasView() {
         }}
         onExportCsv={m.handleExportPolizasCsv}
         onPrintPdf={() => handlePrintPdf(m.filteredPolizas)}
-        onCloseYear={() => m.closeYearMutation.mutate()}
+        onCloseYear={() => m.closeYearMutation.mutateAsync().catch(() => undefined)}
         isCloseYearPending={m.closeYearMutation.isPending}
       />
 

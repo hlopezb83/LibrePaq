@@ -16,7 +16,7 @@ import {
   type SatXmlType
 } from '../../shared/sat-anexo24';
 import type { Anexo24UiOptions } from './Anexo24OptionsBar';
-import type { ReportTabId } from './ReportesHeaderBar';
+import { PARTNER_ALLOWED_REPORT_TABS, type ReportTabId } from './ReportesHeaderBar';
 
 const VALID_REPORT_TABS: readonly ReportTabId[] = [
   'BALANZA',
@@ -37,7 +37,8 @@ function resolveReportTab(raw: unknown): ReportTabId | null {
 }
 
 export function useReportesManager() {
-  const { activeCompany, activeCompanyId } = useCompany();
+  const { activeCompany, activeCompanyId, isReadOnlyClient: rawReadOnlyClient, isReadOnlySupportMode } = useCompany();
+  const isReadOnlyClient = Boolean(rawReadOnlyClient || isReadOnlySupportMode);
   const toast = useToast();
   const navigate = useNavigate();
   const currentYear = activeCompany?.currentYear;
@@ -51,9 +52,14 @@ export function useReportesManager() {
   });
   const isDossierRequested = urlDossier === true || urlDossier === 'true';
 
-  const [activeTab, setActiveTabState] = useState<ReportTabId>(
-    () => (isDossierRequested ? 'ENTREGABLES' : resolveReportTab(urlTab) ?? 'BALANZA')
-  );
+  const [activeTab, setActiveTabState] = useState<ReportTabId>(() => {
+    if (isDossierRequested) return 'ENTREGABLES';
+    const resolved = resolveReportTab(urlTab);
+    if (isReadOnlyClient) {
+      return resolved && PARTNER_ALLOWED_REPORT_TABS.has(resolved) ? resolved : 'ENTREGABLES';
+    }
+    return resolved ?? 'BALANZA';
+  });
   const [satXmlType, setSatXmlType] = useState<SatXmlType>('balanza');
   const [anexo24Options, setAnexo24Options] = useState<Anexo24UiOptions>({
     tipoEnvio: 'N',
@@ -89,19 +95,33 @@ export function useReportesManager() {
       return;
     }
     const next = resolveReportTab(urlTab);
+    if (isReadOnlyClient) {
+      if (next && PARTNER_ALLOWED_REPORT_TABS.has(next)) {
+        setActiveTabState(next);
+      } else {
+        setActiveTabState((prev) =>
+          PARTNER_ALLOWED_REPORT_TABS.has(prev) ? prev : 'ENTREGABLES'
+        );
+      }
+      return;
+    }
     if (next) setActiveTabState(next);
-  }, [urlTab, isDossierRequested]);
+  }, [urlTab, isDossierRequested, isReadOnlyClient]);
 
   const setActiveTab = useCallback(
     (nextTab: ReportTabId) => {
-      setActiveTabState(nextTab);
+      const safeTab =
+        isReadOnlyClient && !PARTNER_ALLOWED_REPORT_TABS.has(nextTab)
+          ? 'ENTREGABLES'
+          : nextTab;
+      setActiveTabState(safeTab);
       void navigate({
         to: '/reportes',
-        search: ((prev: Record<string, unknown>) => ({ ...prev, tab: nextTab, dossier: undefined })) as unknown as Record<string, string>,
+        search: ((prev: Record<string, unknown>) => ({ ...prev, tab: safeTab, dossier: undefined })) as unknown as Record<string, string>,
         replace: true
       });
     },
-    [navigate]
+    [navigate, isReadOnlyClient]
   );
 
   const consumeDossierParam = useCallback(() => {
@@ -206,7 +226,7 @@ export function useReportesManager() {
         numOrden: validOrdenQuery,
         numTramite: validTramiteQuery
       }),
-    enabled: Boolean(activeCompanyId && activeTab === 'ANEXO24')
+    enabled: Boolean(activeCompanyId && activeTab === 'ANEXO24' && !isReadOnlyClient)
   });
 
   const handleDownloadXml = () => {
@@ -244,6 +264,7 @@ export function useReportesManager() {
 
   return {
     activeTab,
+    isReadOnlyClient,
     setActiveTab,
     isDossierRequested,
     consumeDossierParam,

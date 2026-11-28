@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { normalizeSearchText } from '../../components/account-picker/accountPickerSearch';
 import type { AccountWithBalance } from '../../shared/types';
 import { isAncestorCollapsed } from './catalogoHierarchy';
@@ -8,13 +8,22 @@ import type { QuickFilterType } from './CatalogoFilterBar';
  * Maneja filtros de búsqueda, tipo, nivel jerárquico, estado de colapso
  * del árbol de cuentas y contadores resumen para el Catálogo de Cuentas.
  */
-export function useCatalogoFilters(accounts: AccountWithBalance[]) {
+export function useCatalogoFilters(accounts: AccountWithBalance[], activeCompanyId?: string) {
   const [globalFilter, setGlobalFilter] = useState('');
   const [selectedType, setSelectedType] = useState<string>('ALL');
   const [quickFilter, setQuickFilter] = useState<QuickFilterType>('ALL');
   const [levelFilter, setLevelFilter] = useState<'ALL' | 'AFFECTABLE' | 'MAYOR'>('ALL');
   const [collapsedCodes, setCollapsedCodes] = useState<Record<string, boolean>>({});
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setGlobalFilter('');
+    setSelectedType('ALL');
+    setQuickFilter('ALL');
+    setLevelFilter('ALL');
+    setCollapsedCodes({});
+    setSelectedAccountId(null);
+  }, [activeCompanyId]);
 
   const byCodeMap = useMemo(() => new Map(accounts.map((a) => [a.code, a])), [accounts]);
 

@@ -61,8 +61,8 @@ export function AjustesRespaldosTab({
   canRestoreBackup = true,
   canImportCsv = true
 }: AjustesRespaldosTabProps) {
-  const { isReadOnlyClient, effectiveCompanyRole } = useCompany();
-  const allowExportBackup = canExportBackup ?? (!isReadOnlyClient && effectiveCompanyRole !== 'CLIENTE_LECTURA');
+  const { canManageFiscalConfig } = useCompany();
+  const allowExportBackup = canExportBackup ?? canManageFiscalConfig;
   const restoreDialogRef = useRef<HTMLDialogElement>(null);
   const [confirmRfcText, setConfirmRfcText] = useState('');
 
@@ -101,7 +101,7 @@ export function AjustesRespaldosTab({
             className="w-full"
             disabled={isExportingBackup || !allowExportBackup}
             loading={isExportingBackup}
-            title={!allowExportBackup ? 'Descarga de respaldo contable portátil completo restringida para rol Cliente (Solo lectura)' : undefined}
+            title={!allowExportBackup ? 'Descarga de respaldo contable portátil completo restringida al Contador, Socio o Titular' : undefined}
             leftIcon={
               !allowExportBackup
                 ? <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />

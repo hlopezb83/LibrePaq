@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Lock, Plus, Printer, SlidersHorizontal } from 'lucide-react';
 import { Button, DropdownMenu, InlineConfirm, Kbd } from '../../components/ui';
+import { useOptionalCompany } from '../../context/CompanyContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { buildPolizasToolsMenuItems } from './PolizasToolsMenuItems';
 
@@ -10,6 +11,7 @@ export interface PolizasHeaderActionsProps {
   isPeriodLocked: boolean;
   isPeriod13Locked?: boolean;
   isReadOnlyClient?: boolean;
+  canManageFiscalConfig?: boolean;
   isCloseYearPending: boolean;
   hasPolizasToExport?: boolean;
   onNewPoliza: () => void;
@@ -19,7 +21,7 @@ export interface PolizasHeaderActionsProps {
   onOpenPedimentoModal?: () => void;
   onExportCsv: () => void;
   onPrintPdf?: () => void;
-  onCloseYear: () => void;
+  onCloseYear: () => void | Promise<unknown>;
 }
 
 export function PolizasHeaderActions({
@@ -28,6 +30,7 @@ export function PolizasHeaderActions({
   isPeriodLocked,
   isPeriod13Locked = false,
   isReadOnlyClient = false,
+  canManageFiscalConfig: canManageFiscalConfigProp,
   isCloseYearPending,
   hasPolizasToExport = true,
   onNewPoliza,
@@ -39,6 +42,8 @@ export function PolizasHeaderActions({
   onPrintPdf,
   onCloseYear
 }: PolizasHeaderActionsProps) {
+  const companyCtx = useOptionalCompany();
+  const canManageFiscal = canManageFiscalConfigProp ?? (companyCtx ? companyCtx.canManageFiscalConfig : !isReadOnlyClient);
   const [confirmCloseYear, setConfirmCloseYear] = useState(false);
   const closeYearLock = useSubmitLock();
   const wasClosePendingRef = useRef(false);
@@ -64,7 +69,7 @@ export function PolizasHeaderActions({
   }, []);
 
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
-  const isCloseYearBlocked = isPeriod13Locked || isReadOnlyClient;
+  const isCloseYearBlocked = isPeriod13Locked || isReadOnlyClient || !canManageFiscal;
 
   const printTooltip = hasPolizasToExport
     ? 'Imprimir o exportar pólizas visibles a PDF formal'

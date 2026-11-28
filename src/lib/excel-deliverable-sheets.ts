@@ -296,16 +296,19 @@ export function buildBalanceGeneralSheetData(
   const filterZero = (list: AccountWithBalance[]) =>
     hideZeroAccounts ? list.filter((a) => Math.abs(a.finalBalance) >= 0.01) : list;
 
-  const mapBgRow = (section: string, a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA'): SheetData[number] => {
+  const mapBgRow = (section: string, a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA', markPending305 = false): SheetData[number] => {
     const val = signedBal(a, expected);
+    const labelName = markPending305 && a.code === '305-01-001' ? `${a.name} (Pendiente traspaso de Asamblea — ejercicio anterior)` : a.name;
     return [
       xStr(section),
       xStr(a.code),
-      xStr(a.name),
+      xStr(labelName),
       a.isAffectable ? xNum(val) : xStr(''),
       !a.isAffectable ? xNum(val, true) : xStr('')
     ];
   };
+  const capGanadoRows = filterZero(nif?.capitalGanado ?? []);
+  const hasPrior305InCapGanado = capGanadoRows.some((a) => a.code === '305-01-001');
 
   const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
 
@@ -335,8 +338,8 @@ export function buildBalanceGeneralSheetData(
     [xStr('TOTAL PASIVO', true), xStr('200'), xStr('Total Pasivo', true), xStr(''), xNum(bg.totalPasivo, true)],
     ...filterZero(nif?.capitalContribuido ?? bg.capital).map((a) => mapBgRow('CAPITAL CONTRIBUIDO', a, 'ACREEDORA')),
     ...(nif ? [[xStr('SUBTOTAL CAPITAL CONTRIBUIDO', true), xStr(''), xStr('Total Capital Contribuido', true), xStr(''), xNum(nif.totalCapitalContribuido, true)]] : []),
-    ...filterZero(nif?.capitalGanado ?? []).map((a) => mapBgRow('CAPITAL GANADO', a, 'ACREEDORA')),
-    [xStr('CAPITAL GANADO'), xStr('305-01-001'), xStr('Resultado (Utilidad / Pérdida) del Ejercicio Actual'), xNum(bg.utilidadEjercicio), xStr('')],
+    ...capGanadoRows.map((a) => mapBgRow('CAPITAL GANADO', a, 'ACREEDORA', true)),
+    [xStr('CAPITAL GANADO'), xStr(hasPrior305InCapGanado ? 'NIF B-3' : '305-01-001'), xStr(hasPrior305InCapGanado ? 'Resultado (Utilidad / Pérdida) del Ejercicio en Curso' : 'Resultado (Utilidad / Pérdida) del Ejercicio Actual'), xNum(bg.utilidadEjercicio), xStr('')],
     ...(nif ? [[xStr('SUBTOTAL CAPITAL GANADO', true), xStr(''), xStr('Total Capital Ganado', true), xStr(''), xNum(nif.totalCapitalGanado, true)]] : []),
     [xStr('TOTAL CAPITAL CONTABLE', true), xStr('300'), xStr('Total Capital Contable', true), xStr(''), xNum(totalCapital, true)],
     [xStr('TOTAL PASIVO Y CAPITAL', true), xStr(''), xStr('Suma de Pasivo y Capital Contable', true), xStr(''), xNum(bg.totalPasivoMasCapital, true)],
