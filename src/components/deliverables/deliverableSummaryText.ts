@@ -1,5 +1,19 @@
+import { sumCashAndBanks101To103 } from '../../lib/excel-deliverable-sheets';
 import { formatCurrency } from '../../lib/formatters';
-import type { Company, FinancialStatementsResponse, FiscalWorkpaperResponse } from '../../shared/types';
+import type {
+  Company,
+  CxcCxpAgingResponse,
+  FinancialStatementsResponse,
+  FiscalWorkpaperResponse
+} from '../../shared/types';
+import type { ExtendedFinancialStatementsResponse } from '../../shared/types/extended-statements.types';
+
+const fmtMomDelta = (cur: number, prev: number, periodo?: number): string => {
+  if (periodo === 13) return 'N/A — Cierre';
+  if (Math.abs(prev) < 0.01) return 'N/A';
+  const pct = ((cur - prev) / Math.abs(prev)) * 100;
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+};
 
 export function generateDeliverableSummaryText({
   company,
@@ -15,7 +29,11 @@ export function generateDeliverableSummaryText({
   reportsData,
   fiscalData,
   formatVerticalPct,
-  accountantNotes
+  accountantNotes,
+  prevMonthEr,
+  agingData,
+  extendedStatements,
+  efectivoBancos
 }: {
   company: Company;
   year: number;
@@ -31,6 +49,10 @@ export function generateDeliverableSummaryText({
   fiscalData: FiscalWorkpaperResponse | null | undefined;
   formatVerticalPct: (amount: number, base: number) => string;
   accountantNotes?: string;
+  prevMonthEr?: FinancialStatementsResponse['incomeStatement'] | null;
+  agingData?: CxcCxpAgingResponse | null;
+  extendedStatements?: ExtendedFinancialStatementsResponse | null;
+  efectivoBancos?: number;
 }): string {
   if (!reportsData) return '';
 
@@ -39,10 +61,16 @@ export function generateDeliverableSummaryText({
   const retIsr = fiscalData?.resumenLineaCapturaSat.retencionesIsrPorEnterar ?? 0;
   const retIva = fiscalData?.resumenLineaCapturaSat.retencionesIvaPorEnterar ?? 0;
   const totalDia17 = fiscalData?.resumenLineaCapturaSat.totalEstimadoDia17 ?? 0;
-  const isLoss = reportsData.incomeStatement.utilidadNeta < 0;
+  const er = reportsData.incomeStatement;
+  const p = er.periodTotals;
+  const pm = prevMonthEr?.periodTotals;
+  const isLoss = er.utilidadNeta < 0;
+  const isPeriodLoss = (p?.utilidadNeta ?? 0) < 0;
   const isBalanced =
     Math.abs(reportsData.balanceSheet.totalActivo - reportsData.balanceSheet.totalPasivoMasCapital) < 0.05;
-  const totalIsrEjercicio = reportsData.incomeStatement.totalIsr ?? 0;
+  const totalIsrEjercicio = er.totalIsr ?? 0;
+  const hasCashInfo = efectivoBancos !== undefined || reportsData.trialBalance.length > 0;
+  const saldoEfectivo = efectivoBancos ?? (hasCashInfo ? sumCashAndBanks101To103(reportsData.trialBalance) : 0);
 
   return [
     `================================================================================`,
@@ -53,22 +81,46 @@ export function generateDeliverableSummaryText({
     `DESPACHO: ${firmName}`,
     `--------------------------------------------------------------------------------`,
     `1. ESTADO DE RESULTADOS INTEGRAL (NIF B-3):`,
-    `   • Ingresos Netos:               ${formatCurrency(reportsData.incomeStatement.totalIngresos)}`,
-    `   • Costo de Ventas:             ${formatCurrency(reportsData.incomeStatement.totalCostos)}`,
-    `   • Utilidad Bruta:              ${formatCurrency(reportsData.incomeStatement.utilidadBruta)} (Margen: ${formatVerticalPct(reportsData.incomeStatement.utilidadBruta, reportsData.incomeStatement.totalIngresos)})`,
-    `   • Gastos de Operación:         ${formatCurrency(reportsData.incomeStatement.totalGastos)}`,
-    `   • Utilidad de Operación:       ${formatCurrency(reportsData.incomeStatement.utilidadOperativa ?? (reportsData.incomeStatement.utilidadBruta - reportsData.incomeStatement.totalGastos))}`,
-    `   • RIF Neto (702 - 701):        ${formatCurrency(reportsData.incomeStatement.rifNeto ?? 0)}`,
-    ...(totalIsrEjercicio > 0
-      ? [`   • Provisión ISR Ejercicio:     ${formatCurrency(totalIsrEjercicio)}`]
+    ...(p
+      ? [
+          `   • RESULTADO DEL MES (${mesNombre}):`,
+          `     - Ingresos Netos (Mes):      ${formatCurrency(p.totalIngresos)}${pm ? ` (Var. MoM: ${fmtMomDelta(p.totalIngresos, pm.totalIngresos, reportsData.periodo)})` : ''}`,
+          `     - Costo de Ventas (Mes):     ${formatCurrency(p.totalCostos)}`,
+          `     - Utilidad Bruta (Mes):      ${formatCurrency(p.utilidadBruta)} (Margen: ${formatVerticalPct(p.utilidadBruta, p.totalIngresos)})`,
+          `     - Gastos de Operación (Mes): ${formatCurrency(p.totalGastos)}`,
+          `     - Utilidad Operativa (Mes):  ${formatCurrency(p.utilidadOperativa)}`,
+          `     - RIF Neto (Mes):            ${formatCurrency(p.rifNeto)}`,
+          ...(p.totalIsr > 0 ? [`     - Provisión ISR (Mes):       ${formatCurrency(p.totalIsr)}`] : []),
+          `     - ${isPeriodLoss ? 'PÉRDIDA' : 'UTILIDAD'} NETA DEL MES:    ${formatCurrency(p.utilidadNeta)} (Margen Neto: ${formatVerticalPct(p.utilidadNeta, p.totalIngresos)}${pm ? `, Var. MoM: ${fmtMomDelta(p.utilidadNeta, pm.utilidadNeta, reportsData.periodo)}` : ''})`
+        ]
       : []),
-    `   • ${isLoss ? 'PÉRDIDA' : 'UTILIDAD'} NETA DEL PERIODO:   ${formatCurrency(reportsData.incomeStatement.utilidadNeta)} (Margen Neto: ${formatVerticalPct(reportsData.incomeStatement.utilidadNeta, reportsData.incomeStatement.totalIngresos)})`,
+    `   • ACUMULADO DEL EJERCICIO (YTD):`,
+    `     - Ingresos Netos (Acum.):    ${formatCurrency(er.totalIngresos)}`,
+    `     - Costo de Ventas (Acum.):   ${formatCurrency(er.totalCostos)}`,
+    `     - Utilidad Bruta (Acum.):    ${formatCurrency(er.utilidadBruta)} (Margen: ${formatVerticalPct(er.utilidadBruta, er.totalIngresos)})`,
+    `     - Gastos de Operación (Acum.): ${formatCurrency(er.totalGastos)}`,
+    `     - Utilidad de Operación (Acum.): ${formatCurrency(er.utilidadOperativa ?? (er.utilidadBruta - er.totalGastos))}`,
+    `     - RIF Neto (702 - 701, Acum.): ${formatCurrency(er.rifNeto ?? 0)}`,
+    ...(totalIsrEjercicio > 0
+      ? [`     - Provisión ISR Ejercicio:   ${formatCurrency(totalIsrEjercicio)}`]
+      : []),
+    `     - ${isLoss ? 'PÉRDIDA' : 'UTILIDAD'} NETA ACUMULADA (YTD): ${formatCurrency(er.utilidadNeta)} (Margen Neto: ${formatVerticalPct(er.utilidadNeta, er.totalIngresos)})`,
     `--------------------------------------------------------------------------------`,
     `2. SITUACIÓN FINANCIERA (NIF B-6):`,
+    ...(hasCashInfo ? [`   • Efectivo y Bancos (101–103): ${formatCurrency(saldoEfectivo)}`] : []),
     `   • Total Activo:                ${formatCurrency(reportsData.balanceSheet.totalActivo)}`,
     `   • Total Pasivo:                ${formatCurrency(reportsData.balanceSheet.totalPasivo)}`,
     `   • Capital Contable:            ${formatCurrency(reportsData.balanceSheet.totalCapitalBase + reportsData.balanceSheet.utilidadEjercicio)}`,
     `   • Comprobación (A = P + C):     ${formatCurrency(reportsData.balanceSheet.totalActivo)} ${isBalanced ? '=' : '≠'} ${formatCurrency(reportsData.balanceSheet.totalPasivoMasCapital)} ${isBalanced ? '✔' : '⚠ Diferencia'}`,
+    ...(extendedStatements
+      ? [`   • Flujo Neto Operación (B-2):  ${formatCurrency(extendedStatements.cashFlow.flujoNetoOperacion)}`]
+      : []),
+    ...(agingData
+      ? [
+          `   • Cartera CxC (${agingData.cxcItems.length} doctos):   ${formatCurrency(agingData.cxcTotal)}`,
+          `   • Cartera CxP (${agingData.cxpItems.length} doctos):   ${formatCurrency(agingData.cxpTotal)}`
+        ]
+      : []),
     `--------------------------------------------------------------------------------`,
     `3. ESTIMACIÓN FISCAL DÍA 17 (SAT):`,
     `   • ISR Pago Provisional:        ${formatCurrency(isrNeto)}`,

@@ -110,7 +110,7 @@ export function ConciliacionArithmeticCard({
                 const cleaned = e.target.value.replace(/[^0-9.-]/g, '');
                 onBankBalanceDraftChange?.(cleaned);
               }}
-              className="max-w-[180px] font-mono tabular-nums"
+              className="max-w-[180px] font-mono tabular-nums text-right"
             />
             <span
               aria-live="polite"

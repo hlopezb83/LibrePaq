@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Building2, Calendar, Check, Copy, FileCode2, KeyRound, Landmark, Layers, Loader2, Lock, LockOpen, ReceiptText
 } from 'lucide-react';
-import { AlertBanner, Button, IconButton, KpiCard, ModalShell, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, IconButton, InlineConfirm, KpiCard, ModalShell, StatusBadge } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import { canManageBillingAndQuotas } from '../../shared/superadmin';
 import type { PlatformRole } from '../../shared/admin-types';
@@ -32,10 +32,24 @@ export function SuperAdminCompanyDrawer({
 }: SuperAdminCompanyDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { copiedKey, copy, reset: resetCopy } = useCopyToClipboard<'rfc' | 'fiel'>();
+  const [quotaState, setQuotaState] = useState<{ isDirty: boolean; isSaving: boolean }>({ isDirty: false, isSaving: false });
+  const [confirmDiscardQuota, setConfirmDiscardQuota] = useState(false);
 
   useEffect(() => {
     resetCopy();
+    setQuotaState({ isDirty: false, isSaving: false });
+    setConfirmDiscardQuota(false);
   }, [companyId, resetCopy]);
+
+  const handleSafeClose = () => {
+    if (isDeletingCompany || quotaState.isSaving) return;
+    if (quotaState.isDirty && !confirmDiscardQuota) {
+      setConfirmDiscardQuota(true);
+      return;
+    }
+    setConfirmDiscardQuota(false);
+    onClose();
+  };
 
   const { data: detail, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-company-detail', companyId],
@@ -43,6 +57,7 @@ export function SuperAdminCompanyDrawer({
     enabled: Boolean(companyId)
   });
 
+  const canUseSupportImpersonation = platformRole === 'SUPERADMIN' || platformRole === 'SUPPORT_READONLY';
   const isFielExpired = Boolean(
     detail?.hasFiel && detail?.fielValidTo && new Date(detail.fielValidTo).getTime() < Date.now()
   );
@@ -64,8 +79,9 @@ export function SuperAdminCompanyDrawer({
     <ModalShell
       dialogRef={dialogRef}
       isOpen={Boolean(companyId)}
-      onClose={() => { if (!isDeletingCompany) onClose(); }}
-      busy={isDeletingCompany}
+      onClose={handleSafeClose}
+      deferClose={true}
+      busy={isDeletingCompany || quotaState.isSaving}
       usePortal
       maxWidth="xl"
       dialogClassName="sm:mx-auto md:ml-auto md:mr-4 my-auto"
@@ -184,10 +200,33 @@ export function SuperAdminCompanyDrawer({
           </div>
 
           {detail.company.ownerType !== 'demo' && resolvedWsId && (
-            <SuperAdminQuotaCard workspaceId={resolvedWsId} userId={detail.company.userId} canEdit={canManageBillingAndQuotas(platformRole)} />
+            <SuperAdminQuotaCard
+              workspaceId={resolvedWsId}
+              userId={detail.company.userId}
+              canEdit={canManageBillingAndQuotas(platformRole)}
+              onStateChange={(next) => {
+                setQuotaState(next);
+                if (!next.isDirty) setConfirmDiscardQuota(false);
+              }}
+            />
           )}
 
-          {companyId && (
+          {confirmDiscardQuota && (
+            <InlineConfirm
+              tone="warning"
+              message="Tienes cambios de cuota sin guardar. ¿Descartarlos y cerrar el expediente?"
+              cancelLabel="Seguir editando"
+              confirmLabel="Descartar y cerrar"
+              onCancel={() => setConfirmDiscardQuota(false)}
+              onConfirm={() => {
+                setConfirmDiscardQuota(false);
+                onClose();
+              }}
+              className="w-full justify-between"
+            />
+          )}
+
+          {companyId && canUseSupportImpersonation && (
             <AdminCompanySupportBar
               companyId={companyId}
               companyName={detail.company.name}

@@ -131,14 +131,32 @@ export function isPolizaDateInDifferentPeriod(
   return Number(parts[0]) !== currentYear || Number(parts[1]) !== expectedPeriodMonth;
 }
 
-export function parsePolizasUrlSearch(search: unknown): { urlSearchParam: string; isNewRequested: boolean } {
+export function parsePolizasUrlSearch(search: unknown): {
+  urlSearchParam: string;
+  isNewRequested: boolean;
+  urlPeriodScope: PolizaPeriodScope | null;
+  urlPeriodo: number | null;
+} {
   try {
     const sp = new URLSearchParams((search || {}) as Record<string, string>);
+    const rawScope = (sp.get('scope') || '').trim().toUpperCase();
+    const urlPeriodScope: PolizaPeriodScope | null =
+      rawScope === 'CURRENT' || rawScope === 'YTD' || rawScope === 'RANGE'
+        ? (rawScope as PolizaPeriodScope)
+        : null;
+    const rawPeriodoStr = sp.get('periodo');
+    const parsedPeriodo = rawPeriodoStr ? Number(rawPeriodoStr) : NaN;
+    const urlPeriodo =
+      Number.isInteger(parsedPeriodo) && parsedPeriodo >= 1 && parsedPeriodo <= 13
+        ? parsedPeriodo
+        : null;
     return {
       urlSearchParam: sp.get('search') || sp.get('folio') || '',
-      isNewRequested: sp.get('nueva') === 'true' || sp.get('action') === 'new'
+      isNewRequested: sp.get('nueva') === 'true' || sp.get('action') === 'new',
+      urlPeriodScope,
+      urlPeriodo
     };
   } catch {
-    return { urlSearchParam: '', isNewRequested: false };
+    return { urlSearchParam: '', isNewRequested: false, urlPeriodScope: null, urlPeriodo: null };
   }
 }

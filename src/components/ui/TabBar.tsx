@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type React from 'react';
 import { handleTablistKeyDown } from '../../hooks/useTablistKeyboard';
 
@@ -36,6 +37,11 @@ export function TabBar<T extends string>({
   className = ''
 }: TabBarProps<T>) {
   const isTablist = mode === 'tablist';
+  const activeTabRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+  }, [activeId]);
 
   return (
     <div className={`erp-tabbar-wrap min-w-0 ${className}`.trim()}>
@@ -52,6 +58,7 @@ export function TabBar<T extends string>({
           return (
             <button
               key={tab.id}
+              ref={isActive ? activeTabRef : undefined}
               id={`${idPrefix}${tab.id}`}
               type="button"
               role={isTablist ? 'tab' : undefined}

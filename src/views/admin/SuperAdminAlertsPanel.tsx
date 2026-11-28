@@ -15,6 +15,7 @@ export interface SuperAdminAlertsPanelProps {
   isLoading: boolean;
   isScanning: boolean;
   isMutatingId: string | null;
+  canManage?: boolean;
   onScan: () => void;
   onUpdateStatus: (alertId: string, status: PlatformAlertStatus) => void;
   onInspectCompanyRfc?: (rfc: string) => void;
@@ -67,6 +68,7 @@ export function SuperAdminAlertsPanel({
   isLoading,
   isScanning,
   isMutatingId,
+  canManage = true,
   onScan,
   onUpdateStatus,
   onInspectCompanyRfc,
@@ -87,17 +89,19 @@ export function SuperAdminAlertsPanel({
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={onScan}
-          disabled={isScanning}
-          loading={isScanning}
-          title={isScanning ? 'Escaneando salud de plataforma...' : 'Ejecutar escaneo proactivo de alertas SAT y cuotas'}
-          leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
-        >
-          {isScanning ? 'Escaneando...' : 'Escanear Ahora'}
-        </Button>
+        {canManage && (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={onScan}
+            disabled={isScanning}
+            loading={isScanning}
+            title={isScanning ? 'Escaneando salud de plataforma...' : 'Ejecutar escaneo proactivo de alertas SAT y cuotas'}
+            leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+          >
+            {isScanning ? 'Escaneando...' : 'Escanear Ahora'}
+          </Button>
+        )}
       </div>
 
       <SegmentedControl
@@ -135,17 +139,19 @@ export function SuperAdminAlertsPanel({
                   Ver todas las alertas
                 </Button>
               )}
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={onScan}
-                disabled={isScanning}
-                loading={isScanning}
-                title={isScanning ? 'Escaneando salud de plataforma...' : 'Ejecutar escaneo proactivo de alertas'}
-                leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
-              >
-                {isScanning ? 'Escaneando...' : 'Escanear plataforma'}
-              </Button>
+              {canManage && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={onScan}
+                  disabled={isScanning}
+                  loading={isScanning}
+                  title={isScanning ? 'Escaneando salud de plataforma...' : 'Ejecutar escaneo proactivo de alertas'}
+                  leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
+                  {isScanning ? 'Escaneando...' : 'Escanear plataforma'}
+                </Button>
+              )}
             </>
           }
         />
@@ -212,7 +218,7 @@ export function SuperAdminAlertsPanel({
                     </Button>
                   )}
 
-                  {alert.status === 'open' && (
+                  {canManage && alert.status === 'open' && (
                     <Button
                       size="sm"
                       variant="secondary"
@@ -226,7 +232,7 @@ export function SuperAdminAlertsPanel({
                     </Button>
                   )}
 
-                  {alert.status !== 'resolved' && (
+                  {canManage && alert.status !== 'resolved' && (
                     <Button
                       size="sm"
                       variant="export-outline"
@@ -240,7 +246,7 @@ export function SuperAdminAlertsPanel({
                     </Button>
                   )}
 
-                  {alert.status !== 'open' && (
+                  {canManage && alert.status !== 'open' && (
                     <Button
                       size="sm"
                       variant="secondary"

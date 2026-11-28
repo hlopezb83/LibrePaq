@@ -47,7 +47,11 @@ export function parseXmlRetencionDrByDocUuid(
       const drCur = (attr(drAttrs, 'MonedaDR') || pCur).toUpperCase();
       const eqDr = Number.parseFloat(attr(drAttrs, 'EquivalenciaDR'));
       const factor =
-        drCur === 'MXN' ? 1 : pCur !== drCur && Number.isFinite(eqDr) && eqDr > 0 ? pTc / eqDr : pTc;
+        pCur !== drCur && Number.isFinite(eqDr) && eqDr > 0
+          ? pTc / eqDr
+          : drCur === 'MXN'
+            ? 1
+            : pTc;
       const entry = result.get(uuid) ?? { isrCents: 0, ivaCents: 0 };
       const retRe = new RegExp(`<${tag}RetencionDR\\b([^>]*)/?>`, 'gi');
       let rMatch: RegExpExecArray | null;

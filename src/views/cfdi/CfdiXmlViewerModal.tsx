@@ -3,6 +3,8 @@ import { Check, Code2, Copy, Download, Loader2 } from 'lucide-react';
 import { Button, ModalShell, SearchInput } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import type { CfdiDocument } from '../../shared/types';
+import { formatSerieFolio } from './cfdiDisplayHelpers';
+import { isInternalXmlPlaceholder, prettyPrintMinifiedXml } from './preview/cfdiXmlHelpers';
 
 export interface CfdiXmlViewerModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
@@ -22,16 +24,18 @@ export function CfdiXmlViewerModal({
   const [copiedXml, setCopiedXml] = useState(false);
   const [isLoadingXml, setIsLoadingXml] = useState(false);
 
+  const formattedXml = useMemo(() => prettyPrintMinifiedXml(xmlContent), [xmlContent]);
+
   const displayedXml = useMemo(() => {
     const q = xmlSearch.trim().toLowerCase();
-    if (!q) return xmlContent;
-    const matched = xmlContent
+    if (!q) return formattedXml;
+    const matched = formattedXml
       .split('\n')
       .filter((line) => line.toLowerCase().includes(q));
     return matched.length > 0
       ? matched.join('\n')
       : `<!-- Sin coincidencias para "${xmlSearch.trim()}" -->`;
-  }, [xmlContent, xmlSearch]);
+  }, [formattedXml, xmlSearch]);
 
   useEffect(() => {
     setXmlSearch('');
@@ -65,7 +69,7 @@ export function CfdiXmlViewerModal({
   }, [selectedCfdi]);
 
   const handleDownload = () => {
-    if (!xmlContent || xmlContent.startsWith('<!--')) {
+    if (!xmlContent || isInternalXmlPlaceholder(xmlContent)) {
       onDownloadXml();
       return;
     }
@@ -79,10 +83,14 @@ export function CfdiXmlViewerModal({
   };
 
   const handleCopyXml = () => {
-    navigator.clipboard?.writeText(xmlContent);
+    navigator.clipboard?.writeText(formattedXml);
     setCopiedXml(true);
     setTimeout(() => setCopiedXml(false), 1800);
   };
+
+  const isXmlUnavailable =
+    (isLoadingXml || !xmlContent || xmlContent.startsWith('<!--')) &&
+    (isLoadingXml || !xmlContent || isInternalXmlPlaceholder(xmlContent));
 
   return (
     <ModalShell
@@ -96,7 +104,7 @@ export function CfdiXmlViewerModal({
       iconTone="blue"
       title={
         selectedCfdi
-          ? `Comprobante Fiscal Digital CFDI 4.0 (${selectedCfdi.serie}-${selectedCfdi.folio})`
+          ? `Comprobante Fiscal Digital CFDI 4.0 (${formatSerieFolio(selectedCfdi.serie, selectedCfdi.folio)})`
           : 'Visor XML CFDI 4.0'
       }
       subtitle={
@@ -110,6 +118,7 @@ export function CfdiXmlViewerModal({
           <Button
             variant="export"
             size="sm"
+            disabled={isXmlUnavailable}
             onClick={handleDownload}
             leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
           >
@@ -124,6 +133,7 @@ export function CfdiXmlViewerModal({
             <Button
               variant="secondary"
               size="md"
+              disabled={isXmlUnavailable}
               onClick={handleCopyXml}
               leftIcon={
                 copiedXml ? (
@@ -160,7 +170,7 @@ export function CfdiXmlViewerModal({
               value={xmlSearch}
               onChange={setXmlSearch}
               placeholder="Filtrar nodos o atributos..."
-              aria-label="Filtrar líneas XML"
+              ariaLabel="Filtrar líneas XML"
               clearLabel="Limpiar filtro XML"
               containerClassName="w-full sm:w-64"
               className="font-mono"

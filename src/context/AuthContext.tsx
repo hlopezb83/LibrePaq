@@ -8,6 +8,7 @@ import { captureAdAttributionOnLanding, trackAnalyticsEvent } from '../lib/analy
 import { endSupportSession, setSupportActorAllowed } from '../lib/support-impersonation';
 import { resetGuestDemoState } from '../lib/sandbox/guest-demo-store';
 import { setGuestDemoMode } from '../lib/sandbox/guest-demo-mode';
+import { clearFielStatusCache, purgeLegacyFielLocalStorage } from '../lib/supabase/supabase-fiel-soap';
 import { hasPlatformAdminAccess } from '../shared/superadmin';
 import type { PlatformRole } from '../shared/admin-types';
 import {
@@ -39,6 +40,7 @@ interface AuthContextType {
   isSuperAdmin: boolean;
   platformRole: PlatformRole;
   hasAdminAccess: boolean;
+  canUseSupportImpersonation: boolean;
   isGuest: boolean;
   isSuspended: boolean;
   suspendedMessage: string | null;
@@ -102,6 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     captureAdAttributionOnLanding();
+    purgeLegacyFielLocalStorage();
     const isGuestActive = localStorage.getItem(GUEST_DEMO_KEY) === 'true';
 
     const activateGuestDemo = () => {
@@ -128,9 +131,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const wasGuest = localStorage.getItem(GUEST_DEMO_KEY) === 'true';
       setGuestDemoMode(false);
       localStorage.removeItem(GUEST_DEMO_KEY);
-      const hasAdmin = checkIsSuperAdmin(activeSession.user) || hasPlatformAdminAccess(role);
-      setSupportActorAllowed(hasAdmin);
-      if (!hasAdmin) {
+      const canImpersonate = checkIsSuperAdmin(activeSession.user) || role === 'SUPERADMIN' || role === 'SUPPORT_READONLY';
+      setSupportActorAllowed(canImpersonate);
+      if (!canImpersonate) {
         endSupportSession();
       }
       if (wasGuest || (activeUserIdRef.current && activeUserIdRef.current !== activeSession.user.id)) {
@@ -274,6 +277,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSupportActorAllowed(null);
     endSupportSession();
     try {
+      purgeLegacyFielLocalStorage();
+      clearFielStatusCache();
       for (let i = localStorage.length - 1; i >= 0; i--) {
         const key = localStorage.key(i);
         if (key && key.startsWith('librepaq_') && key !== 'librepaq_theme') localStorage.removeItem(key);
@@ -312,15 +317,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const isSuperAdmin = useMemo(() => checkIsSuperAdmin(user) || platformRole === 'SUPERADMIN', [user, platformRole]);
   const hasAdminAccess = useMemo(() => isSuperAdmin || hasPlatformAdminAccess(platformRole), [isSuperAdmin, platformRole]);
+  const canUseSupportImpersonation = useMemo(
+    () => isSuperAdmin || platformRole === 'SUPERADMIN' || platformRole === 'SUPPORT_READONLY',
+    [isSuperAdmin, platformRole]
+  );
   const isGuest = useMemo(() => Boolean(user?.user_metadata?.is_guest), [user]);
 
   const value = useMemo(
     () => ({
       user, session, loading, isConfigured: isSupabaseConfigured,
-      isSuperAdmin, platformRole, hasAdminAccess, isGuest, isSuspended, suspendedMessage,
+      isSuperAdmin, platformRole, hasAdminAccess, canUseSupportImpersonation, isGuest, isSuspended, suspendedMessage,
       startGuestDemo, signInWithEmail, signUpWithEmail, signInWithGoogle, signOut, resetPassword
     }),
-    [user, session, loading, isSuperAdmin, platformRole, hasAdminAccess, isGuest, isSuspended, suspendedMessage, startGuestDemo, signInWithEmail, signUpWithEmail, signInWithGoogle, signOut, resetPassword]
+    [user, session, loading, isSuperAdmin, platformRole, hasAdminAccess, canUseSupportImpersonation, isGuest, isSuspended, suspendedMessage, startGuestDemo, signInWithEmail, signUpWithEmail, signInWithGoogle, signOut, resetPassword]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

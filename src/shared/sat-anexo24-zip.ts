@@ -1,5 +1,9 @@
 import { strToU8, zipSync } from 'fflate';
-import type { SatAnexo24XmlResult, SatXmlType } from './sat-anexo24';
+import {
+  isBeyondN2BalanzaAccount,
+  type SatAnexo24XmlResult,
+  type SatXmlType
+} from './sat-anexo24';
 import {
   hasEmptyAnexo24Body,
   isValidSatNumOrden,
@@ -7,6 +11,7 @@ import {
   type SatSolicitudTipo
 } from './sat-anexo24-auxiliaries';
 import { decodeXmlEntities } from './sat-anexo24-helpers';
+import { SAT_GROUP_CODES } from './sat-constants';
 import type { Company } from './types';
 
 export interface BuildSatAnexo24ZipInput {
@@ -30,7 +35,8 @@ export interface Anexo24XsdValidationResult {
   warnings: string[];
 }
 
-const INVALID_ROOT_COD_AGRUP = new Set(['100', '200', '300', '400', '500', '600', '800']);
+const INVALID_ROOT_COD_AGRUP = new Set(['100', '200', '300', '400', '500', '600', '700', '800', '900']);
+const VALID_SAT_GROUP_CODES = new Set(SAT_GROUP_CODES.map((c) => c.code));
 
 function resolveSatArchiveSuffix(
   type: SatXmlType | string,
@@ -74,6 +80,32 @@ export function buildSatAnexo24Zip(input: BuildSatAnexo24ZipInput): SatAnexo24Zi
   return { zipFilename, xmlFilename, zipBytes };
 }
 
+/**
+ * Empaqueta Catálogo (CT.xml) y Balanza (BN.xml/BC.xml) del periodo en un solo .ZIP mensual.
+ */
+export function buildSatAnexo24CombinedMonthlyZip(input: {
+  company: Pick<Company, 'rfc'>;
+  year: number;
+  period: number;
+  ctXml: string;
+  bnXml: string;
+  tipoEnvio?: 'N' | 'C';
+}): { zipFilename: string; ctFilename: string; bnFilename: string; zipBytes: Uint8Array } {
+  const safeRfc = (input.company.rfc || '').trim().toUpperCase();
+  const ctMesStr = String(Math.max(1, Math.min(12, input.period))).padStart(2, '0');
+  const bnMesStr = String(Math.max(1, Math.min(13, input.period))).padStart(2, '0');
+  const isComp = input.tipoEnvio === 'C' || input.bnXml.includes('TipoEnvio="C"');
+  const bnSuffix = isComp ? 'BC' : 'BN';
+  const ctFilename = `${safeRfc}${input.year}${ctMesStr}CT.xml`;
+  const bnFilename = `${safeRfc}${input.year}${bnMesStr}${bnSuffix}.xml`;
+  const zipFilename = `${safeRfc}${input.year}${bnMesStr}CT_${bnSuffix}.zip`;
+  const zipBytes = zipSync(
+    { [ctFilename]: strToU8(input.ctXml), [bnFilename]: strToU8(input.bnXml) },
+    { level: 6 }
+  );
+  return { zipFilename, ctFilename, bnFilename, zipBytes };
+}
+
 /** Aplica filtros de Nivel N2 y Omitir $0.00 al XML de Balanza BN/BC para previsualización y descarga. */
 export function filterBalanzaXmlClientSide(
   xml: string,
@@ -85,7 +117,7 @@ export function filterBalanzaXmlClientSide(
     if (!line.includes('<BCE:Ctas ')) return true;
     if (options?.balanzaLevel === 'N2') {
       const numCta = /NumCta="([^"]+)"/.exec(line)?.[1] ?? '';
-      if (/^\d{3}-\d{2}-\d{3}-.+/.test(numCta)) return false;
+      if (isBeyondN2BalanzaAccount(numCta)) return false;
     }
     return true;
   });
@@ -157,12 +189,19 @@ export function validateAnexo24XmlXsd(
   }
 
   if (satXmlType === 'catalogo') {
-    const codMatches = xml.matchAll(/<catalogocuentas:Ctas[^>]*CodAgrup="([^"]+)"/g);
+    const codMatches = xml.matchAll(/<catalogocuentas:Ctas[^>]*CodAgrup="([^"]*)"/g);
+    let missingReported = false;
+    let invalidReported = false;
     for (const m of codMatches) {
-      if (INVALID_ROOT_COD_AGRUP.has(m[1] ?? '')) {
-        errors.push(`Código agrupador inválido "${m[1]}" en CT.xml (usa subcuentas oficiales SAT).`);
-        break;
+      const cod = (m[1] ?? '').trim();
+      if (!cod && !missingReported) {
+        missingReported = true;
+        errors.push('Existen cuentas en CT.xml sin Código Agrupador SAT (CodAgrup vacío); asigna el código agrupador oficial.');
+      } else if (cod && (INVALID_ROOT_COD_AGRUP.has(cod) || !VALID_SAT_GROUP_CODES.has(cod)) && !invalidReported) {
+        invalidReported = true;
+        errors.push(`Código agrupador inválido "${cod}" en CT.xml (usa subcuentas oficiales SAT).`);
       }
+      if (missingReported && invalidReported) break;
     }
   }
 
@@ -207,8 +246,16 @@ export function validateAnexo24XmlXsd(
     if (/\bRFC="XAXX010101000"/.test(xml)) {
       warnings.push('Se detectó RFC genérico XAXX010101000; confirma que corresponda a público en general o asigna el RFC del tercero.');
     }
-    const polMatches = xml.matchAll(/<PLZ:Poliza\s+NumUnIdenPol="([^"]+)"[\s\S]*?<\/PLZ:Poliza>/g);
+    const rootAnio = /\bAnio="(\d{4})"/.exec(xml)?.[1];
+    const rootMes = mesMatch?.[1];
+    const polMatches = xml.matchAll(/<PLZ:Poliza\s+NumUnIdenPol="([^"]+)"[^>]*Fecha="(\d{4}-\d{2}-\d{2})"[\s\S]*?<\/PLZ:Poliza>/g);
+    let dateErrorReported = false;
     for (const pm of polMatches) {
+      const polFecha = pm[2] ?? '';
+      if (!dateErrorReported && rootAnio && rootMes && !polFecha.startsWith(`${rootAnio}-${rootMes}-`)) {
+        dateErrorReported = true;
+        errors.push(`Póliza ${pm[1]} tiene Fecha="${polFecha}" fuera del periodo ${rootAnio}-${rootMes} en PL.xml.`);
+      }
       let debeSum = 0;
       let haberSum = 0;
       for (const tx of pm[0].matchAll(/Debe="([^"]+)"\s+Haber="([^"]+)"/g)) {

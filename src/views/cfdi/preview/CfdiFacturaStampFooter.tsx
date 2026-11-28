@@ -64,6 +64,11 @@ export function CfdiFacturaStampFooter({ cfdi, preview }: CfdiFacturaStampFooter
   }, [satVerifUrl]);
 
   const locales = preview.impuestos.locales ?? [];
+  const cur = (preview.comprobante.moneda || cfdi.moneda || 'MXN').toUpperCase();
+  const rawTc = Number(preview.comprobante.tipoCambio || cfdi.tipoCambio || 0);
+  const tc = Number.isFinite(rawTc) ? rawTc : 0;
+  const showMxnEquiv = cur !== 'MXN' && cur !== 'XXX' && tc > 0 && cfdi.tipoCambioInvalido !== true;
+  const hasRetOrLocales = preview.impuestos.retenciones.length > 0 || locales.length > 0;
 
   return (
     <>
@@ -108,6 +113,7 @@ export function CfdiFacturaStampFooter({ cfdi, preview }: CfdiFacturaStampFooter
               <span className="tabular-nums">-{formatCurrency(preview.comprobante.descuento)}</span>
             </div>
           )}
+          <div className="pt-2 border-t border-slate-200 space-y-1.5">
           {preview.impuestos.traslados.length > 0 ? (
             preview.impuestos.traslados.map((t, idx) => (
               <div key={`tras-${t.impuesto}-${idx}`} className="flex justify-between gap-2 text-slate-700">
@@ -134,32 +140,47 @@ export function CfdiFacturaStampFooter({ cfdi, preview }: CfdiFacturaStampFooter
               </span>
             </div>
           )}
-          {preview.impuestos.retenciones.map((r, idx) => (
-            <div key={`ret-${r.impuesto}-${idx}`} className="flex justify-between text-red-700">
-              <span className="font-sans">(-) Retención {formatTaxLabel(r.impuesto)}:</span>
-              <span className="tabular-nums">-{formatCurrency(r.importe)}</span>
+          </div>
+          {hasRetOrLocales && (
+            <div className="pt-2 border-t border-slate-200 space-y-1.5">
+              {preview.impuestos.retenciones.map((r, idx) => (
+                <div key={`ret-${r.impuesto}-${idx}`} className="flex justify-between text-red-700">
+                  <span className="font-sans">(-) Retención {formatTaxLabel(r.impuesto)}:</span>
+                  <span className="tabular-nums">-{formatCurrency(r.importe)}</span>
+                </div>
+              ))}
+              {locales.map((loc, idx) => (
+                <div
+                  key={`loc-${loc.tipo}-${loc.impuesto}-${idx}`}
+                  className={`flex justify-between ${loc.tipo === 'Retencion' ? 'text-red-700' : 'text-slate-700'}`}
+                >
+                  <span className="font-sans">
+                    ({loc.tipo === 'Retencion' ? '-' : '+'}) {loc.impuesto}
+                    {loc.tasa ? ` (${loc.tasa}%)` : ''}:
+                  </span>
+                  <span className="tabular-nums">
+                    {loc.tipo === 'Retencion' ? '-' : ''}
+                    {formatCurrency(loc.importe)}
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
-          {locales.map((loc, idx) => (
-            <div
-              key={`loc-${loc.tipo}-${loc.impuesto}-${idx}`}
-              className={`flex justify-between ${loc.tipo === 'Retencion' ? 'text-red-700' : 'text-slate-700'}`}
-            >
-              <span className="font-sans">
-                ({loc.tipo === 'Retencion' ? '-' : '+'}) {loc.impuesto}
-                {loc.tasa ? ` (${loc.tasa}%)` : ''}:
-              </span>
-              <span className="tabular-nums">
-                {loc.tipo === 'Retencion' ? '-' : ''}
-                {formatCurrency(loc.importe)}
+          )}
+          <div className="pt-2 border-t border-slate-300 space-y-1">
+            <div className="flex justify-between text-base font-bold text-blue-950 font-sans">
+              <span>TOTAL FACTURA:</span>
+              <span className="font-mono text-blue-900 tabular-nums">
+                {formatCurrency(preview.comprobante.total)}
               </span>
             </div>
-          ))}
-          <div className="pt-2 border-t border-slate-300 flex justify-between text-base font-bold text-blue-950 font-sans">
-            <span>TOTAL FACTURA:</span>
-            <span className="font-mono text-blue-900 tabular-nums">
-              {formatCurrency(preview.comprobante.total)}
-            </span>
+            {showMxnEquiv && (
+              <div className="flex justify-between text-[11px] text-slate-600 font-mono">
+                <span className="font-sans">Equivalente en MXN (TC {tc.toFixed(4)}):</span>
+                <span className="font-semibold text-slate-800 tabular-nums">
+                  {formatCurrency(preview.comprobante.total * tc)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -171,7 +192,7 @@ export function CfdiFacturaStampFooter({ cfdi, preview }: CfdiFacturaStampFooter
           rel="noopener noreferrer"
           title="Verificar CFDI en el portal del SAT"
           aria-label="Verificar CFDI en el portal del SAT (abre en nueva pestaña)"
-          className="w-28 h-28 print:w-32 print:h-32 bg-white border border-slate-300 rounded-xl flex items-center justify-center shrink-0 p-1 hover:border-blue-500 transition"
+          className="w-28 h-28 print:w-32 print:h-32 bg-white border border-slate-300 rounded-xl flex items-center justify-center shrink-0 p-1 hover:border-blue-500 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
         >
           {qrSvgSrc ? (
             <img src={qrSvgSrc} alt="Código QR de verificación SAT" className="w-full h-full object-contain" />

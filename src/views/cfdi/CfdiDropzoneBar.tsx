@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -11,6 +11,7 @@ import {
 import {
   AlertBanner,
   Button,
+  InlineConfirm,
   Kbd,
   PageHeader,
   StatusBadge,
@@ -18,10 +19,12 @@ import {
   type TabBarItem
 } from '../../components/ui';
 import { CfdiDropzoneSecondaryActions } from './CfdiDropzoneSecondaryActions';
+import { CFDI_BATCH_GROUPING_LABELS as GROUPING_LABELS } from './cfdiDisplayHelpers';
 import type { CfdiTabFilter } from './filterCfdis';
 import { SatSoapFielPanel } from './sat-soap/SatSoapFielPanel';
 import { getFirstDateForPeriod, getLastDateForPeriod } from '../../lib/formatters';
 import { isSandboxDemoCompany } from '../../lib/sandbox-demo-seeder';
+import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
 import type { Company } from '../../shared/types';
 
 export interface CfdiDropzoneBarProps {
@@ -42,6 +45,7 @@ export interface CfdiDropzoneBarProps {
   isReadOnlyClient?: boolean;
   isBatchContabilizarPending: boolean;
   batchProgress?: { current: number; total: number } | null;
+  batchGroupingMode?: BatchPolizaGroupingMode;
   onBatchContabilizarPending: () => void;
   showSoapFielPanel: boolean;
   setShowSoapFielPanel: React.Dispatch<React.SetStateAction<boolean>>;
@@ -50,6 +54,7 @@ export interface CfdiDropzoneBarProps {
   isExportingZip?: boolean;
   hasVisibleCfdis?: boolean;
   onOpenSimulator: () => void;
+  onOpenSatMetadata?: () => void;
   activeCompany?: Company | null;
   activeCompanyId: string;
   currentYear: number;
@@ -75,6 +80,7 @@ export function CfdiDropzoneBar({
   isReadOnlyClient = false,
   isBatchContabilizarPending,
   batchProgress,
+  batchGroupingMode = 'PER_CFDI',
   onBatchContabilizarPending,
   showSoapFielPanel,
   setShowSoapFielPanel,
@@ -83,6 +89,7 @@ export function CfdiDropzoneBar({
   isExportingZip = false,
   hasVisibleCfdis = false,
   onOpenSimulator,
+  onOpenSatMetadata,
   activeCompany,
   activeCompanyId,
   currentYear,
@@ -94,9 +101,17 @@ export function CfdiDropzoneBar({
   emitidosCount,
   recibidosCount
 }: CfdiDropzoneBarProps) {
+  const [confirmBatchPoliza, setConfirmBatchPoliza] = useState(false);
+  useEffect(() => {
+    setConfirmBatchPoliza(false);
+  }, [activeCompanyId, currentYear, currentPeriod]);
+  const [isSoapDownloadPending, setIsSoapDownloadPending] = useState(false);
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
   const uploadPct = uploadBatchProgress
     ? Math.round((uploadBatchProgress.processed / Math.max(1, uploadBatchProgress.total)) * 100)
+    : 0;
+  const batchPct = batchProgress
+    ? Math.round((batchProgress.current / Math.max(1, batchProgress.total)) * 100)
     : 0;
 
   const tabs: ReadonlyArray<TabBarItem<CfdiTabFilter>> = [
@@ -141,36 +156,39 @@ export function CfdiDropzoneBar({
           actions={
             <>
               {!isReadOnlyClient && pendingCfdisCount > 0 && (
-                <Button
-                  variant="primary"
-                  size="md"
-                  loading={isBatchContabilizarPending}
-                  disabled={isBatchContabilizarPending || isWriteBlocked}
-                  onClick={onBatchContabilizarPending}
-                  title={
-                    isPeriodLocked
-                      ? 'Periodo bloqueado ante el SAT'
-                      : 'Contabilizar comprobantes pendientes en lote'
-                  }
-                  leftIcon={
-                    isWriteBlocked ? (
-                      <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                    ) : (
-                      <Sparkles
-                        className={`w-3.5 h-3.5 ${isBatchContabilizarPending ? 'animate-spin' : ''}`}
-                        aria-hidden="true"
-                      />
-                    )
-                  }
-                >
-                  {isBatchContabilizarPending
-                    ? batchProgress
-                      ? `Contabilizando (${batchProgress.current}/${batchProgress.total})...`
-                      : 'Contabilizando...'
-                    : isPeriodLocked
-                    ? 'Periodo Bloqueado'
-                    : `Contabilizar (${pendingCfdisCount})`}
-                </Button>
+                confirmBatchPoliza ? (
+                  <InlineConfirm
+                    tone="primary"
+                    busy={isBatchContabilizarPending}
+                    message={`¿Contabilizar ${pendingCfdisCount} CFDI(s) (${GROUPING_LABELS[batchGroupingMode]})?`}
+                    confirmLabel={isBatchContabilizarPending ? 'Contabilizando...' : 'Confirmar'}
+                    cancelLabel="Cancelar"
+                    ariaLabel="Confirmar contabilización en lote de comprobantes pendientes"
+                    onConfirm={() => {
+                      setConfirmBatchPoliza(false);
+                      onBatchContabilizarPending();
+                    }}
+                    onCancel={() => setConfirmBatchPoliza(false)}
+                  />
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="md"
+                    loading={isBatchContabilizarPending}
+                    disabled={isBatchContabilizarPending || isWriteBlocked}
+                    onClick={() => setConfirmBatchPoliza(true)}
+                    title={isPeriodLocked ? 'Periodo bloqueado ante el SAT' : 'Contabilizar comprobantes pendientes en lote'}
+                    leftIcon={isWriteBlocked ? <Lock className="w-3.5 h-3.5" aria-hidden="true" /> : <Sparkles className={`w-3.5 h-3.5 ${isBatchContabilizarPending ? 'animate-spin' : ''}`} aria-hidden="true" />}
+                  >
+                    {isBatchContabilizarPending
+                      ? batchProgress
+                        ? `Contabilizando (${batchProgress.current}/${Math.max(1, batchProgress.total)})...`
+                        : 'Contabilizando...'
+                      : isPeriodLocked
+                      ? 'Periodo Bloqueado'
+                      : `Contabilizar (${pendingCfdisCount})`}
+                  </Button>
+                )
               )}
 
               {!isReadOnlyClient && (
@@ -178,10 +196,18 @@ export function CfdiDropzoneBar({
                   <Button
                     variant={showSoapFielPanel ? 'primary' : 'secondary'}
                     size="md"
+                    disabled={isSoapDownloadPending}
                     aria-expanded={showSoapFielPanel}
                     aria-controls="sat-soap-fiel-section"
-                    onClick={() => setShowSoapFielPanel((prev) => !prev)}
-                    title="Descargar automáticamente facturas emitidas y recibidas del SAT con e.firma"
+                    onClick={() => {
+                      if (isSoapDownloadPending) return;
+                      setShowSoapFielPanel((prev) => !prev);
+                    }}
+                    title={
+                      isSoapDownloadPending
+                        ? 'Descarga SAT en curso — espera a que termine antes de cerrar el panel'
+                        : 'Descargar automáticamente facturas emitidas y recibidas del SAT con e.firma'
+                    }
                     leftIcon={<CloudDownload className="w-4 h-4" aria-hidden="true" />}
                     rightIcon={
                       showSoapFielPanel ? (
@@ -233,12 +259,9 @@ export function CfdiDropzoneBar({
               )}
 
               <CfdiDropzoneSecondaryActions
-                isReadOnlyClient={isReadOnlyClient}
-                isExportingZip={isExportingZip}
-                hasVisibleCfdis={hasVisibleCfdis}
-                onOpenSimulator={onOpenSimulator}
-                onExportCsv={onExportCsv}
-                onExportZip={onExportZip}
+                isReadOnlyClient={isReadOnlyClient} isExportingZip={isExportingZip}
+                hasVisibleCfdis={hasVisibleCfdis} onOpenSimulator={onOpenSimulator}
+                onOpenSatMetadata={onOpenSatMetadata} onExportCsv={onExportCsv} onExportZip={onExportZip}
               />
             </>
           }
@@ -291,28 +314,11 @@ export function CfdiDropzoneBar({
           liveMode="status"
           icon={<Sparkles className="w-4 h-4 animate-spin" aria-hidden="true" />}
           title="Contabilizando comprobantes en lote..."
-          action={
-            <StatusBadge tone="emerald" shape="tag">
-              {batchProgress.current} de {batchProgress.total} pólizas (
-              {Math.round((batchProgress.current / batchProgress.total) * 100)}%)
-            </StatusBadge>
-          }
+          action={<StatusBadge tone="emerald" shape="tag">{batchProgress.current} de {Math.max(1, batchProgress.total)} pólizas ({batchPct}%)</StatusBadge>}
         >
           <span>Por favor mantén esta pestaña abierta.</span>
-          <div
-            role="progressbar"
-            aria-label="Progreso de contabilización en lote"
-            aria-valuenow={Math.round((batchProgress.current / batchProgress.total) * 100)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="w-full bg-emerald-200/80 rounded-full h-2.5 overflow-hidden mt-2"
-          >
-            <div
-              className="bg-emerald-700 h-2.5 rounded-full transition-all duration-150 ease-out"
-              style={{
-                width: `${Math.max(3, Math.round((batchProgress.current / batchProgress.total) * 100))}%`
-              }}
-            />
+          <div role="progressbar" aria-label="Progreso de contabilización en lote" aria-valuenow={batchPct} aria-valuemin={0} aria-valuemax={100} className="w-full bg-emerald-200/80 rounded-full h-2.5 overflow-hidden mt-2">
+            <div className="bg-emerald-700 h-2.5 rounded-full transition-all duration-150 ease-out" style={{ width: `${Math.max(3, batchPct)}%` }} />
           </div>
         </AlertBanner>
       )}
@@ -321,19 +327,15 @@ export function CfdiDropzoneBar({
       {showSoapFielPanel && activeCompany && (
         <div id="sat-soap-fiel-section" className="space-y-2">
           <SatSoapFielPanel
-            companyId={activeCompanyId}
-            companyRfc={activeCompany.rfc}
+            companyId={activeCompanyId} companyRfc={activeCompany.rfc}
             defaultStartDate={getFirstDateForPeriod(currentYear, currentPeriod)}
             defaultEndDate={getLastDateForPeriod(currentYear, currentPeriod)}
-            onDownloadSuccess={onSoapDownloadSuccess}
-            isDemoCompany={isSandboxDemoCompany(activeCompany)}
-            currentYear={currentYear}
-            currentPeriod={currentPeriod}
-            pendingCfdisCount={pendingCfdisCount}
-            onBatchAutoPoliza={onBatchContabilizarPending}
-            isBatchAutoPolizaPending={isBatchContabilizarPending}
-            isPeriodLocked={isPeriodLocked}
-            isReadOnlyClient={isReadOnlyClient}
+            onDownloadSuccess={onSoapDownloadSuccess} isDemoCompany={isSandboxDemoCompany(activeCompany)}
+            currentYear={currentYear} currentPeriod={currentPeriod}
+            pendingCfdisCount={pendingCfdisCount} batchGroupingMode={batchGroupingMode}
+            onBatchAutoPoliza={onBatchContabilizarPending} isBatchAutoPolizaPending={isBatchContabilizarPending}
+            isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnlyClient}
+            onSoapPendingChange={setIsSoapDownloadPending}
           />
         </div>
       )}

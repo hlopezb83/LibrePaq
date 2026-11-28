@@ -183,34 +183,36 @@ export function DashboardTieoutCard({ company, mesActualNombre }: DashboardTieou
       }
       actions={
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular-nums min-w-0">
-            {deltaPills.map((pill) => {
-              const hasDiff = Math.abs(pill.value) >= 0.01;
-              const isHigh = hasDiff && tieout.status === 'ROJO';
-              const tone = !hasDiff ? 'slate' : isHigh ? 'red' : 'amber';
-              return (
-                <StatusBadge
-                  key={pill.label}
-                  tone={tone}
-                  shape="tag"
-                  icon={
-                    hasDiff ? (
-                      <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    ) : undefined
-                  }
-                  className="tabular-nums"
-                >
-                  {pill.label}: <strong>{formatCurrency(pill.value)}</strong>
-                </StatusBadge>
-              );
-            })}
-          </div>
+          {!isLoading && !isError && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular-nums min-w-0">
+              {deltaPills.map((pill) => {
+                const hasDiff = Math.abs(pill.value) >= 0.01;
+                const isHigh = hasDiff && tieout.status === 'ROJO';
+                const tone = !hasDiff ? 'slate' : isHigh ? 'red' : 'amber';
+                return (
+                  <StatusBadge
+                    key={pill.label}
+                    tone={tone}
+                    shape="tag"
+                    icon={
+                      hasDiff ? (
+                        <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      ) : undefined
+                    }
+                    className="tabular-nums"
+                  >
+                    {pill.label}: <strong>{formatCurrency(pill.value)}</strong>
+                  </StatusBadge>
+                );
+              })}
+            </div>
+          )}
 
           <Button
             variant="secondary"
             size="sm"
             aria-expanded={expanded}
-            aria-controls="dashboard-tieout-detail"
+            aria-controls={expanded ? 'dashboard-tieout-detail' : undefined}
             onClick={() => setExpanded((prev) => !prev)}
             rightIcon={
               expanded ? (

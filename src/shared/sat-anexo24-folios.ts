@@ -71,9 +71,10 @@ export function buildAuxiliarFoliosXml(
         options?.counterpartRfc ||
         extractedRfc ||
         '';
-      const rawRfc = (explicitRfc || GENERIC_RFC).toUpperCase();
+      const rawRfc = (explicitRfc || GENERIC_RFC).trim().toUpperCase();
       const isOwnRfc = rawRfc === cleanRfc;
-      const thirdPartyRfc = isOwnRfc ? GENERIC_RFC : truncXml(rawRfc, 13);
+      // Mantener thirdPartyRfc sin escapar hasta la serialización final del atributo XML.
+      const thirdPartyRfc = isOwnRfc ? GENERIC_RFC : rawRfc.slice(0, 13);
       if ((!explicitRfc || isOwnRfc) && !missingRfcWarned) {
         missingRfcWarned = true;
         warnings.push(`Póliza ${polId}: falta RFC de contraparte en XF; se usó ${GENERIC_RFC}.`);
@@ -96,7 +97,7 @@ export function buildAuxiliarFoliosXml(
         const rawMetPago = (cfdiInfo?.formaPago || mov?.paymentMethodSat || '').trim();
         const metPagoAttr = rawMetPago ? ` MetPagoAux="${normalizeMetPago(rawMetPago)}"` : '';
         compNal.push(
-          `    <RepAux:ComprNal UUID_CFDI="${truncXml(upperUuid, 36)}" MontoTotal="${monto}" RFC="${thirdPartyRfc}"${metPagoAttr}${fxAttrs}/>`
+          `    <RepAux:ComprNal UUID_CFDI="${truncXml(upperUuid, 36)}" MontoTotal="${monto}" RFC="${truncXml(thirdPartyRfc, 13)}"${metPagoAttr}${fxAttrs}/>`
         );
       } else if (!isGastoSinCfdiComprobante(upperUuid, rawRfc)) {
         const taxId = resolveForeignTaxId({

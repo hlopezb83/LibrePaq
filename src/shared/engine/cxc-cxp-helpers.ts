@@ -19,6 +19,7 @@ export interface ParcialidadEntry {
   drCurrency?: string;
   paymentTc?: number;
   paymentCurrency?: string;
+  isCreditNote?: boolean;
 }
 
 export function resolveCurrencyRate(doc: Pick<CfdiDocument, 'moneda' | 'tipoCambio'>): number {
@@ -111,7 +112,8 @@ export function allocateCreditNoteEntries(
   fechaPago: string,
   ppdByUuid: ReadonlyMap<string, CfdiDocument>,
   appliedMxnCentsByUuid: Map<string, number>,
-  pushParcialidad: (targetUuid: string, entry: ParcialidadEntry) => void
+  pushParcialidad: (targetUuid: string, entry: ParcialidadEntry) => void,
+  cancelledInvoiceUuids?: ReadonlySet<string>
 ): void {
   const docCur = (doc.moneda || 'MXN').toUpperCase();
   const docRate = resolveCurrencyRate(doc);
@@ -141,14 +143,15 @@ export function allocateCreditNoteEntries(
       impPagadoMxn: fromCents(mxnCents),
       impPagadoOrig: paidOrig,
       paymentTc: docRate,
-      paymentCurrency: docCur
+      paymentCurrency: docCur,
+      isCreditNote: true
     });
   };
 
   if (rawDocs.some((dr) => dr.impPagado > 0)) {
     for (const dr of rawDocs) {
       const targetUuid = (dr.idDocumento || '').trim().toUpperCase();
-      if (!targetUuid || dr.impPagado <= 0) continue;
+      if (!targetUuid || dr.impPagado <= 0 || cancelledInvoiceUuids?.has(targetUuid)) continue;
       const targetDoc = ppdByUuid.get(targetUuid);
       const drCur = (dr.monedaDr || docCur).toUpperCase();
       const drRate = drCur === docCur ? docRate : (targetDoc ? resolveCurrencyRate(targetDoc) : 1);
@@ -159,7 +162,7 @@ export function allocateCreditNoteEntries(
     return;
   }
 
-  const targetUuids = [...new Set(rawDocs.map((r) => (r.idDocumento || '').trim().toUpperCase()).filter(Boolean))];
+  const targetUuids = [...new Set(rawDocs.map((r) => (r.idDocumento || '').trim().toUpperCase()).filter((u) => Boolean(u) && !cancelledInvoiceUuids?.has(u)))];
   if (targetUuids.length === 0) return;
   const totalCreditMxnCents = Math.max(0, Math.round(toCents(doc.total) * docRate));
   if (totalCreditMxnCents <= 0) return;

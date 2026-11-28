@@ -144,6 +144,7 @@ export function extractCfdiTaxBreakdown(
   let iva8 = 0;
   let base0 = 0;
   let baseExento = 0;
+  let baseNoObjeto = 0;
   let ieps = 0;
 
   for (const t of traslados) {
@@ -185,8 +186,12 @@ export function extractCfdiTaxBreakdown(
       0,
       (parseFloat(getAttr(c, 'Importe') || '0') || 0) - (parseFloat(getAttr(c, 'Descuento') || '0') || 0)
     );
-    if ((obj === '01' || obj === '03' || obj === '04') && cTraslados.length === 0) {
+    if ((obj === '01' || obj === '04') && cTraslados.length === 0) {
+      baseNoObjeto += netImp;
+    } else if (obj === '03' && cTraslados.length === 0) {
       baseExento += netImp;
+    } else if (cTraslados.length > 0 && cTraslados.every((ct) => getAttr(ct, 'Impuesto') === '003')) {
+      if (!hasRootExento) baseExento += cTraslados.reduce((s, ct) => s + (parseFloat(getAttr(ct, 'Base') || '0') || 0), 0) || netImp;
     } else if (rootTraslados.length > 0 && cTraslados.length > 0) {
       for (const ct of cTraslados) {
         const ctImp = getAttr(ct, 'Impuesto');
@@ -203,7 +208,7 @@ export function extractCfdiTaxBreakdown(
     }
   }
 
-  if (base16 === 0 && iva16 === 0 && base8 === 0 && iva8 === 0 && base0 === 0 && baseExento === 0) {
+  if (base16 === 0 && iva16 === 0 && base8 === 0 && iva8 === 0 && base0 === 0 && baseExento === 0 && baseNoObjeto === 0) {
     const netSub = Math.max(0, subtotalFallback);
     if (ivaFallback > 0) {
       const ratio = netSub > 0 ? ivaFallback / netSub : 0.16;
@@ -218,7 +223,8 @@ export function extractCfdiTaxBreakdown(
       // Ronda 16 (P2-06): solo IEPS (003) sin IVA -> la base no es objeto de IVA (exenta).
       const onlyIeps =
         traslados.length > 0 && traslados.every((t) => getAttr(t, 'Impuesto') === '003');
-      if (onlyIeps || firstObjetoImp === '01' || firstObjetoImp === '03' || firstObjetoImp === '04') baseExento = netSub;
+      if (firstObjetoImp === '01' || firstObjetoImp === '04') baseNoObjeto = netSub;
+      else if (onlyIeps || firstObjetoImp === '03') baseExento = netSub;
       else base0 = netSub;
     }
   }
@@ -239,9 +245,10 @@ export function extractCfdiTaxBreakdown(
     iva8: round2(iva8),
     base0: round2(base0),
     baseExento: round2(baseExento),
+    ...(baseNoObjeto > 0 ? { baseNoObjeto: round2(baseNoObjeto) } : {}),
     ieps: round2(ieps),
     ...(firstObjetoImp ? { objetoImp: firstObjetoImp } : {}),
     ...(localRetenido > 0 ? { localRetenido: round2(localRetenido) } : {}),
     ...(localTrasladado > 0 ? { localTrasladado: round2(localTrasladado) } : {})
-  } as CfdiTaxBreakdown & { localRetenido?: number; localTrasladado?: number };
+  } as CfdiTaxBreakdown & { baseNoObjeto?: number; localRetenido?: number; localTrasladado?: number };
 }

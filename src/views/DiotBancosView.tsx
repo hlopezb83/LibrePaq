@@ -1,5 +1,13 @@
+import { useEffect, useState } from 'react';
+import { InlineConfirm } from '../components/ui';
 import { useUIModal } from '../context/UIModalContext';
-import { FiscalBancosTabBar } from './fiscal-bancos/FiscalBancosTabBar';
+import { VALID_DIOT_OPERACIONES } from '../shared/engine/diot-txt';
+import type { DiotTipoOperacion } from '../shared/types/ronda11.types';
+import {
+  FiscalBancosTabBar,
+  PARTNER_ALLOWED_FISCAL_TABS,
+  type FiscalBancosTabId
+} from './fiscal-bancos/FiscalBancosTabBar';
 import { ConciliacionBancosTab } from './fiscal-bancos/ConciliacionBancosTab';
 import { DiotDeclaracionTab } from './fiscal-bancos/DiotDeclaracionTab';
 import { PadronProveedoresTab } from './fiscal-bancos/PadronProveedoresTab';
@@ -49,6 +57,7 @@ export function DiotBancosView() {
     isErrorDiot,
     refetchDiot,
     isPeriodLocked,
+    isPartnerPortal,
     isReadOnlyClient,
     autoMatchMutation,
     createPolizaFromBankMutation,
@@ -56,6 +65,7 @@ export function DiotBancosView() {
     addBankLineMutation,
     activeBankLineId,
     isCsvUploading,
+    handleCsvFile,
     handleCsvUpload,
     handleDownloadDiotTxt,
     handleExportDiotCsv,
@@ -63,20 +73,63 @@ export function DiotBancosView() {
     handleAddBankLineSubmit
   } = useDiotBancosManager();
 
+  const [isActiveTabDirty, setIsActiveTabDirty] = useState(false);
+  const [pendingTab, setPendingTab] = useState<FiscalBancosTabId | null>(null);
+
+  const safeActiveTab: FiscalBancosTabId =
+    isPartnerPortal && !PARTNER_ALLOWED_FISCAL_TABS.has(activeTab) ? 'CXC_CXP' : activeTab;
+
+  useEffect(() => {
+    setIsActiveTabDirty(false);
+    setPendingTab(null);
+  }, [activeCompanyId, safeActiveTab]);
+
   const handleFeedback = (msg: string, type: 'success' | 'error' = 'success') => {
     if (type === 'error') toast.error(msg);
     else toast.success(msg);
+  };
+
+  const handleSelectTab = (nextTab: FiscalBancosTabId) => {
+    if (isPartnerPortal && !PARTNER_ALLOWED_FISCAL_TABS.has(nextTab)) return;
+    if (nextTab === safeActiveTab) return;
+    if (isActiveTabDirty) {
+      setPendingTab(nextTab);
+      return;
+    }
+    setActiveTab(nextTab);
   };
 
   return (
     <div className="space-y-4 min-w-0 max-w-full">
       {/* Encabezado del Módulo y Pestañas */}
       <div className="fb-tabbar-shell">
-        <FiscalBancosTabBar activeTab={activeTab} setActiveTab={setActiveTab} />
+        <FiscalBancosTabBar
+          activeTab={safeActiveTab}
+          setActiveTab={handleSelectTab}
+          isReadOnlyClient={isPartnerPortal}
+        />
       </div>
 
+      {pendingTab && (
+        <InlineConfirm
+          tone="warning"
+          ariaLabel="Confirmar cambio de pestaña con cambios sin guardar"
+          message="Tienes cambios sin guardar en esta pestaña. ¿Descartarlos y cambiar de pestaña?"
+          cancelLabel="Seguir aquí"
+          confirmLabel="Cambiar pestaña"
+          className="w-full justify-between"
+          onCancel={() => setPendingTab(null)}
+          onConfirm={() => {
+            const target = pendingTab;
+            setPendingTab(null);
+            setIsActiveTabDirty(false);
+            setActiveTab(target);
+          }}
+        />
+      )}
+
       {/* PESTAÑA 1: CONCILIACIÓN BANCARIA */}
-      {activeTab === 'CONCILIACION' && (
+      {!isPartnerPortal && safeActiveTab === 'CONCILIACION' && (
         <div role="tabpanel" id="fb-panel-CONCILIACION" aria-labelledby="fb-tab-CONCILIACION" className="min-w-0 max-w-full">
           <ConciliacionBancosTab
             effectiveBankId={effectiveBankId}
@@ -85,6 +138,7 @@ export function DiotBancosView() {
             onOpenLedger={openLedger}
             csvInputRef={csvInputRef}
             onCsvUpload={handleCsvUpload}
+            onCsvFile={(file) => handleCsvFile(file)}
             isCsvUploading={isCsvUploading}
             isPeriodLocked={isPeriodLocked}
             isReadOnlyClient={isReadOnlyClient}
@@ -119,7 +173,7 @@ export function DiotBancosView() {
       )}
 
       {/* PESTAÑA 2: DECLARACIÓN DIOT */}
-      {activeTab === 'DIOT' && (
+      {!isPartnerPortal && safeActiveTab === 'DIOT' && (
         <div role="tabpanel" id="fb-panel-DIOT" aria-labelledby="fb-tab-DIOT">
           <DiotDeclaracionTab
             isLoadingDiot={isLoadingDiot}
@@ -135,7 +189,9 @@ export function DiotBancosView() {
                 rfc: row.rfc,
                 nombre: row.nombre,
                 tipoTercero: row.tipoTercero === '05' || row.tipoTercero === '15' ? row.tipoTercero : '04',
-                tipoOperacion: row.tipoOperacion === '06' || row.tipoOperacion === '85' ? row.tipoOperacion : '03'
+                tipoOperacion: VALID_DIOT_OPERACIONES.has(row.tipoOperacion as DiotTipoOperacion)
+                  ? (row.tipoOperacion as DiotTipoOperacion)
+                  : '85'
               });
               setActiveTab('PADRON_RFC');
             }}
@@ -144,7 +200,7 @@ export function DiotBancosView() {
       )}
 
       {/* PESTAÑA 3: PADRÓN PROVEEDORES RFC & 69-B */}
-      {activeTab === 'PADRON_RFC' && (
+      {!isPartnerPortal && safeActiveTab === 'PADRON_RFC' && (
         <div role="tabpanel" id="fb-panel-PADRON_RFC" aria-labelledby="fb-tab-PADRON_RFC">
           <PadronProveedoresTab
             companyId={activeCompanyId}
@@ -153,12 +209,13 @@ export function DiotBancosView() {
             onFeedback={handleFeedback}
             initialRfcToClassify={classifySupplierRequest}
             onClearInitialClassify={() => setClassifySupplierRequest(null)}
+            onDirtyChange={setIsActiveTabDirty}
           />
         </div>
       )}
 
       {/* PESTAÑA 4: ACTIVOS FIJOS + INPC */}
-      {activeTab === 'ACTIVOS_FIJOS' && (
+      {!isPartnerPortal && safeActiveTab === 'ACTIVOS_FIJOS' && (
         <div role="tabpanel" id="fb-panel-ACTIVOS_FIJOS" aria-labelledby="fb-tab-ACTIVOS_FIJOS">
           <ActivosFijosTab
             companyId={activeCompanyId}
@@ -167,12 +224,13 @@ export function DiotBancosView() {
             isPeriodLocked={isPeriodLocked}
             isReadOnlyClient={isReadOnlyClient}
             onFeedback={handleFeedback}
+            onDirtyChange={setIsActiveTabDirty}
           />
         </div>
       )}
 
       {/* PESTAÑA 5: PAPEL DE TRABAJO DÍA 17 */}
-      {activeTab === 'PAPEL_DIA_17' && (
+      {safeActiveTab === 'PAPEL_DIA_17' && (
         <div role="tabpanel" id="fb-panel-PAPEL_DIA_17" aria-labelledby="fb-tab-PAPEL_DIA_17">
           <PapelDia17Tab
             companyId={activeCompanyId}
@@ -181,24 +239,26 @@ export function DiotBancosView() {
             isPeriodLocked={isPeriodLocked}
             isReadOnlyClient={isReadOnlyClient}
             onFeedback={handleFeedback}
+            onDirtyChange={setIsActiveTabDirty}
             onOpenDeliverable={(tab) => openDeliverables(tab)}
           />
         </div>
       )}
 
       {/* PESTAÑA 6: CXC / CXP (PPD) */}
-      {activeTab === 'CXC_CXP' && (
+      {safeActiveTab === 'CXC_CXP' && (
         <div role="tabpanel" id="fb-panel-CXC_CXP" aria-labelledby="fb-tab-CXC_CXP">
           <CxcCxpTab
             activeCompanyId={activeCompanyId}
             currentYear={currentYear}
             currentPeriod={currentPeriod}
+            isReadOnlyClient={isReadOnlyClient}
           />
         </div>
       )}
 
       {/* PESTAÑA 7: AMARRE NÓMINA 1.2, SUA IMSS E ISN ESTATAL */}
-      {activeTab === 'NOMINA_IMSS' && (
+      {!isPartnerPortal && safeActiveTab === 'NOMINA_IMSS' && (
         <div role="tabpanel" id="fb-panel-NOMINA_IMSS" aria-labelledby="fb-tab-NOMINA_IMSS">
           <NominaImssTab
             activeCompanyId={activeCompanyId}
@@ -208,12 +268,13 @@ export function DiotBancosView() {
             isReadOnlyClient={isReadOnlyClient}
             accounts={accounts}
             onFeedback={handleFeedback}
+            onDirtyChange={setIsActiveTabDirty}
           />
         </div>
       )}
 
       {/* PESTAÑA 8: INVENTARIO PERIÓDICO Y COSTO DE VENTAS */}
-      {activeTab === 'INVENTARIO_COSTO' && (
+      {!isPartnerPortal && safeActiveTab === 'INVENTARIO_COSTO' && (
         <div role="tabpanel" id="fb-panel-INVENTARIO_COSTO" aria-labelledby="fb-tab-INVENTARIO_COSTO">
           <InventarioCostoTab
             companyId={activeCompanyId}
@@ -223,6 +284,7 @@ export function DiotBancosView() {
             isPeriodLocked={isPeriodLocked}
             isReadOnlyClient={isReadOnlyClient}
             onFeedback={handleFeedback}
+            onDirtyChange={setIsActiveTabDirty}
           />
         </div>
       )}

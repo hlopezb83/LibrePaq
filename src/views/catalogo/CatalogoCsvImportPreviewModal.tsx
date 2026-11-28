@@ -223,7 +223,7 @@ export function CatalogoCsvImportPreviewModal({
                   <div key={r.code} className="px-3 py-1.5 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="font-mono font-bold text-blue-900 shrink-0">{r.code}</span>
-                      <span className="truncate text-slate-800">{r.name}</span>
+                      <span title={r.name} className="truncate text-slate-800">{r.name}</span>
                       {r.satGroupCode && (
                         <StatusBadge tone="slate" shape="tag" className="shrink-0">
                           SAT {r.satGroupCode}

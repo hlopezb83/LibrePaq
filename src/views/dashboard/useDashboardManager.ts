@@ -5,10 +5,15 @@ import { useToast } from '../../context/ToastContext';
 import { useUIModal } from '../../context/UIModalContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
-import { fromCents, sumCents, toCents } from '../../shared/accounting-engine';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
+import { fromCents, toCents } from '../../shared/accounting-engine';
 import { computeDashboardCashCoverage } from '../../shared/engine/dashboard.engine';
 import { MESES_SAT } from '../../shared/sat-constants';
-import { computeEfosDashboardSummary, resolveLedgerAccountId } from './dashboardHelpers';
+import {
+  computeDashboardTrialBalanceSummary,
+  computeEfosDashboardSummary,
+  resolveLedgerAccountId
+} from './dashboardHelpers';
 
 export function useDashboardManager() {
   const { activeCompany, activeCompanyId, updatePeriod, isReadOnlyClient, isReadOnlySupportMode } = useCompany();
@@ -104,19 +109,10 @@ export function useDashboardManager() {
     [accounts, openLedger]
   );
 
-  const trialBalanceSummary = useMemo(() => {
-    const affectable = accounts.filter((a) => a.isAffectable);
-    const totalCargosCents = sumCents(affectable.map((a) => a.periodCharges));
-    const totalAbonosCents = sumCents(affectable.map((a) => a.periodCredits));
-    const isBalanced = totalCargosCents === totalAbonosCents;
-    const difference = Math.abs(totalCargosCents - totalAbonosCents) / 100;
-    return {
-      isBalanced,
-      totalCargos: totalCargosCents / 100,
-      totalAbonos: totalAbonosCents / 100,
-      difference
-    };
-  }, [accounts]);
+  const trialBalanceSummary = useMemo(
+    () => computeDashboardTrialBalanceSummary(accounts),
+    [accounts]
+  );
 
   const autoPolizaMutation = useMutation({
     mutationFn: (cfdiId: string) => {
@@ -137,7 +133,7 @@ export function useDashboardManager() {
       );
     },
     onError: (err: Error) => {
-      toast.error(err.message);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la póliza desde el CFDI.'));
     }
   });
 
@@ -159,7 +155,7 @@ export function useDashboardManager() {
       );
     },
     onError: (err: Error) => {
-      toast.error(err.message);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudieron contabilizar los CFDIs en lote.'));
     }
   });
 

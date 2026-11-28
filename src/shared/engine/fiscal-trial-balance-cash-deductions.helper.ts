@@ -19,8 +19,18 @@ export function computeNonCfdiCashDeductionsCents(params: {
   ejercicio: number;
   periodo: number;
   customInpcEntries?: CustomInpcInput;
-}): { periodoCents: number; acumCents: number } {
-  const { trialBalance, egresosAccounts, fixedAssets, cfdis, ejercicio, periodo, customInpcEntries } = params;
+  regimenFiscal?: string;
+}): { periodoCents: number; acumCents: number; resicoPmCapWarning?: string } {
+  const {
+    trialBalance,
+    egresosAccounts,
+    fixedAssets,
+    cfdis,
+    ejercicio,
+    periodo,
+    customInpcEntries,
+    regimenFiscal
+  } = params;
   let periodoCents = 0;
   let acumCents = 0;
   let hasExplicit613Dep = false;
@@ -33,7 +43,14 @@ export function computeNonCfdiCashDeductionsCents(params: {
     acumCents += aCents;
   }
   if (hasExplicit613Dep) return { periodoCents, acumCents };
-  const faDep = computeFixedAssetsCashBasisDeductionCents(fixedAssets, cfdis, ejercicio, periodo, customInpcEntries);
+  const faDep = computeFixedAssetsCashBasisDeductionCents(
+    fixedAssets,
+    cfdis,
+    ejercicio,
+    periodo,
+    customInpcEntries,
+    regimenFiscal
+  );
   if (faDep.hasEligibleAssets) {
     periodoCents += faDep.depPeriodCents;
     acumCents += faDep.depAcumCents;
@@ -47,5 +64,9 @@ export function computeNonCfdiCashDeductionsCents(params: {
       );
     }
   }
-  return { periodoCents, acumCents };
+  return {
+    periodoCents,
+    acumCents,
+    ...(faDep.resicoPmCapWarning ? { resicoPmCapWarning: faDep.resicoPmCapWarning } : {})
+  };
 }

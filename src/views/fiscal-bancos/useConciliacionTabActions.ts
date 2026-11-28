@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { bankN1Client } from '../../lib/bank-n1-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useToast } from '../../context/ToastContext';
 import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
 import type { BankReconciliationResponse, BankStatementLine, ReconciliationFormulaData } from '../../shared/types';
@@ -46,19 +47,35 @@ export function useConciliacionTabActions(params: {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
+  const [selectedLineIds, setSelectedLineIds] = useState<string[]>([]);
   const [selectedBookMovIds, setSelectedBookMovIds] = useState<string[]>([]);
   const [polizaModalLine, setPolizaModalLine] = useState<BankStatementLine | null>(null);
   const [n1Proposals, setN1Proposals] = useState<BankN1MatchProposal[]>([]);
   const [isSearchingN1, setIsSearchingN1] = useState(false);
   const [isApplyingN1, setIsApplyingN1] = useState(false);
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
 
-  const toggleBookMovId = (movementId: string) => {
+  const selectedLineId = selectedLineIds[0] ?? null;
+  const setSelectedLineId = (next: SetStateAction<string | null>) => {
+    setSelectedLineIds((prev) => {
+      const prevSingle = prev[0] ?? null;
+      const resolved = typeof next === 'function' ? next(prevSingle) : next;
+      return resolved ? [resolved] : [];
+    });
+  };
+  const toggleLineId = useCallback((lineId: string) => {
+    setSelectedLineIds((prev) =>
+      prev.includes(lineId) ? prev.filter((id) => id !== lineId) : [...prev, lineId]
+    );
+  }, []);
+  const clearLineIds = useCallback(() => setSelectedLineIds([]), []);
+
+  const toggleBookMovId = useCallback((movementId: string) => {
     setSelectedBookMovIds((prev) =>
       prev.includes(movementId) ? prev.filter((id) => id !== movementId) : [...prev, movementId]
     );
-  };
-  const clearBookMovIds = () => setSelectedBookMovIds([]);
+  }, []);
+  const clearBookMovIds = useCallback(() => setSelectedBookMovIds([]), []);
 
   const contextKey = `${companyId}::${effectiveBankId}::${year ?? ''}::${period ?? ''}`;
   const contextKeyRef = useRef(contextKey);
@@ -70,7 +87,7 @@ export function useConciliacionTabActions(params: {
     proposeReqIdRef.current += 1;
     applyReqIdRef.current += 1;
     setN1Proposals([]);
-    setSelectedLineId(null);
+    setSelectedLineIds([]);
     setSelectedBookMovIds([]);
     setPolizaModalLine(null);
     setIsSearchingN1(false);
@@ -93,13 +110,31 @@ export function useConciliacionTabActions(params: {
   });
 
   const manualMatchMutation = useMutation({
-    mutationFn: async ({ lineId, movementIds }: { lineId: string; movementIds: string[] }) => {
+    mutationFn: async ({ lineId, lineIds, movementIds }: { lineId?: string; lineIds?: string[]; movementIds: string[] }) => {
       if (isWriteLocked) throw new Error('Periodo bloqueado o modo solo lectura.');
+      const resolvedLineIds = lineIds?.length ? lineIds : lineId ? [lineId] : selectedLineIds;
+      if (resolvedLineIds.length === 0 || movementIds.length === 0) {
+        throw new Error('Selecciona al menos una partida bancaria y un movimiento contable.');
+      }
+      if (resolvedLineIds.length >= 2) {
+        const res = await bankN1Client.applyBankNmMatches(
+          companyId,
+          effectiveBankId,
+          [{ bankLineIds: resolvedLineIds, movementIds }],
+          year,
+          period
+        );
+        if (res.appliedCount === 0) {
+          throw new Error('No se pudo conciliar N:M: verifica signos e igualdad de importes (±$0.05).');
+        }
+        return res;
+      }
+      const singleLineId = resolvedLineIds[0]!;
       if (movementIds.length >= 2) {
         const res = await bankN1Client.applyBankN1Matches(
           companyId,
           effectiveBankId,
-          [{ bankLineId: lineId, movementIds }],
+          [{ bankLineId: singleLineId, movementIds }],
           year,
           period
         );
@@ -112,19 +147,22 @@ export function useConciliacionTabActions(params: {
       if (typeof fn !== 'function' || !movementIds[0]) {
         throw new Error('El emparejamiento manual no está disponible.');
       }
-      return fn(lineId, movementIds[0]);
+      return fn(singleLineId, movementIds[0]);
     },
     onSuccess: (_data, vars) => {
-      setSelectedLineId(null);
+      const lineCount = vars.lineIds?.length ?? (vars.lineId ? 1 : selectedLineIds.length);
+      setSelectedLineIds([]);
       setSelectedBookMovIds([]);
       invalidateAccountingQueries(queryClient, RECON_INVALIDATION_SCOPES, companyId);
       toast.success(
-        vars.movementIds.length >= 2
-          ? `Partida bancaria conciliada manualmente N:1 con ${vars.movementIds.length} movimientos contables.`
-          : 'Partida bancaria y movimiento contable conciliados manualmente 1-a-1.'
+        lineCount >= 2
+          ? `Conciliación manual N:M aplicada (${lineCount} partidas bancarias con ${vars.movementIds.length} movimientos).`
+          : vars.movementIds.length >= 2
+            ? `Partida bancaria conciliada manualmente N:1 con ${vars.movementIds.length} movimientos contables.`
+            : 'Partida bancaria y movimiento contable conciliados manualmente 1-a-1.'
       );
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo completar el cruce manual.'))
   });
 
   const deleteBankLineMutation = useMutation({
@@ -137,11 +175,11 @@ export function useConciliacionTabActions(params: {
       return fn(lineId);
     },
     onSuccess: () => {
-      setSelectedLineId(null);
+      setSelectedLineIds([]);
       invalidateAccountingQueries(queryClient, RECON_INVALIDATION_SCOPES, companyId);
       toast.info('Línea bancaria eliminada del estado de cuenta.');
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo eliminar la línea bancaria.'))
   });
 
   const customCreatePolizaMutation = useMutation({
@@ -165,7 +203,7 @@ export function useConciliacionTabActions(params: {
       );
       toast.success('¡Póliza contable generada con la contracuenta elegida y partida conciliada!');
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la póliza contable.'))
   });
 
   const handleProposeN1 = async () => {
@@ -184,7 +222,7 @@ export function useConciliacionTabActions(params: {
       }
     } catch (err: unknown) {
       if (proposeReqIdRef.current !== reqId || contextKeyRef.current !== reqContext) return;
-      toast.error(err instanceof Error ? err.message : 'Error buscando coincidencias de varias pólizas.');
+      toast.error(toFriendlyErrorMessage(err, 'Error buscando coincidencias de varias pólizas.'));
     } finally {
       if (proposeReqIdRef.current === reqId && contextKeyRef.current === reqContext) setIsSearchingN1(false);
     }
@@ -203,20 +241,28 @@ export function useConciliacionTabActions(params: {
       toast.success(`Conciliación múltiple aplicada: ${res.appliedCount} partidas bancarias cruzadas.`);
     } catch (err: unknown) {
       if (applyReqIdRef.current !== reqId || contextKeyRef.current !== reqContext) return;
-      toast.error(err instanceof Error ? err.message : 'Error aplicando conciliación múltiple.');
+      toast.error(toFriendlyErrorMessage(err, 'Error aplicando conciliación múltiple.'));
     } finally {
       if (applyReqIdRef.current === reqId && contextKeyRef.current === reqContext) setIsApplyingN1(false);
     }
   };
 
-  const handleExportExcel = () => {
-    if (!reconData || !reconFormula) return;
+  const handleExportExcel = async () => {
+    if (!reconData || !reconFormula || isExportingExcel) return;
     if (!hasCapturedBankBalance) {
       toast.warning('Exportando con saldo bancario $0.00 porque aún no capturas el saldo final del estado de cuenta.');
     }
-    void exportBankReconciliationXlsx({
-      companyName, companyRfc, reconData, reconFormula, bankStatementFinalBalance: bankStatementBalance
-    }).then(() => toast.success('Cédula de Conciliación Bancaria exportada en Excel (.xlsx).'));
+    setIsExportingExcel(true);
+    try {
+      await exportBankReconciliationXlsx({
+        companyName, companyRfc, reconData, reconFormula, bankStatementFinalBalance: bankStatementBalance
+      });
+      toast.success('Cédula de Conciliación Bancaria exportada en Excel (.xlsx).');
+    } catch (err: unknown) {
+      toast.error(toFriendlyErrorMessage(err, 'Error al exportar la conciliación bancaria a Excel (.xlsx).'));
+    } finally {
+      setIsExportingExcel(false);
+    }
   };
 
   const handlePrintPdf = () => {
@@ -231,9 +277,10 @@ export function useConciliacionTabActions(params: {
   };
 
   return {
-    selectedLineId, setSelectedLineId, selectedBookMovIds, toggleBookMovId, clearBookMovIds,
+    selectedLineId, setSelectedLineId, selectedLineIds, toggleLineId, clearLineIds,
+    selectedBookMovIds, toggleBookMovId, clearBookMovIds,
     polizaModalLine, setPolizaModalLine, n1Proposals, setN1Proposals,
-    isSearchingN1, isApplyingN1, bankStatementBalance, bankBalanceDraft, hasCapturedBankBalance, closureSaveStatus, handleBankBalanceChange,
+    isSearchingN1, isApplyingN1, isExportingExcel, bankStatementBalance, bankBalanceDraft, hasCapturedBankBalance, closureSaveStatus, handleBankBalanceChange,
     manualMatchMutation, deleteBankLineMutation, customCreatePolizaMutation,
     handleProposeN1, handleApplyN1, handleExportExcel, handlePrintPdf
   };

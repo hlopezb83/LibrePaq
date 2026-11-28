@@ -238,7 +238,7 @@ export const supabaseFiscalAndAssets = {
     const activeYear = Number(comp?.current_year) || 2026;
     const activePeriod = Number(comp?.current_period) || 10;
     await assertSupabasePeriodOpen(companyId, activeYear, activePeriod);
-    const { error } = await supabase.from('fixed_assets').delete().eq('id', assetId);
+    const { error } = await supabase.from('fixed_assets').delete().eq('id', assetId).eq('company_id', companyId);
     if (error) throw new Error(error.message);
     return { deleted: true };
   },
@@ -287,6 +287,7 @@ export const supabaseFiscalAndAssets = {
       periodo,
       concepto: plan.polizaConcept,
       cfdiUuid: null,
+      systemJobKey: `DEPRECIATION:${ejercicio}-${String(periodo).padStart(2, '0')}`,
       movements: plan.movements
     });
 

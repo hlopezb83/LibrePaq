@@ -7,12 +7,18 @@ import type {
 import { SAFETY_BOUNDS } from '../sat-constants';
 import { fromCents, toCents } from './invariants-and-math';
 import { calculateArt106PfIsr } from './art106-tax.engine';
+import { roundArt20Cff } from './sat-dyp-formatter';
 
 export {
   buildDepreciationPolizaPlan,
   computeFixedAssetWithDepreciation
 } from './fixed-assets.engine';
 export { computeFiscalWorkpaperFromTrialBalance } from './fiscal-trial-balance.engine';
+export {
+  computeUpdatedFiscalLossesCents,
+  type CustomInpcLossInput,
+  type FiscalLossUpdateInput
+} from './fiscal-params-carryforward.helper';
 
 /**
  * Determina la tasa mensual progresiva de ISR RESICO Personas Físicas (Art. 113-E LISR).
@@ -44,10 +50,10 @@ export function advanceCarryforwardTaxParameters(
   const isResicoPf =
     priorWorkpaper.company.regimenFiscal.slice(0, 3) === '626' &&
     priorWorkpaper.company.rfc.trim().length === 13;
+  const priorIsrRoundedCents = roundArt20Cff(priorWorkpaper.isrProvisional.isrNetoAPagar) * 100;
   const nextPagosCents = isResicoPf
     ? 0
-    : toCents(currentParams.pagosProvisionalesAnteriores) +
-      toCents(priorWorkpaper.isrProvisional.isrNetoAPagar);
+    : toCents(currentParams.pagosProvisionalesAnteriores) + priorIsrRoundedCents;
   return {
     ...currentParams,
     periodo: nextPeriodo,

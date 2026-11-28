@@ -116,5 +116,12 @@ export const APP_SHELL_NAV_ITEMS: CommandPaletteNavItem[] = [
     sublabel: 'Datos Fiscales, e.firma y Respaldo',
     icon: Settings,
     shortcut: 'Alt+7'
+  },
+  {
+    to: '/despacho',
+    label: 'Monitor Despacho',
+    sublabel: 'Semáforo Multi-Cliente y 69-B',
+    icon: Activity,
+    shortcut: 'Alt+8'
   }
 ];

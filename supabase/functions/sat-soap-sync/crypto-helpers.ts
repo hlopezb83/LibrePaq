@@ -15,7 +15,7 @@ try {
 } catch {
   try {
     // @ts-ignore
-    forge = await import('npm:node-forge@1.3.1').then((m) => m.default || m);
+    forge = await import('npm:node-forge@1.4.4').then((m) => m.default || m);
   } catch {
     // fallback
   }
@@ -362,9 +362,14 @@ export function buildSatSolicitaDescargaSoapXml(params: {
   const fechaInicialIso = params.fechaInicial.includes('T')
     ? params.fechaInicial
     : `${params.fechaInicial}T00:00:00`;
+  const rawEstado = params.estadoComprobante?.trim().toLowerCase();
   const estadoComprobante =
-    params.tipoSolicitud === 'EMITIDOS' && params.estadoComprobante
-      ? params.estadoComprobante
+    params.tipoSolicitud === 'EMITIDOS' && rawEstado
+      ? rawEstado === 'todos'
+        ? 'Todos'
+        : rawEstado === 'cancelado'
+          ? 'Cancelado'
+          : 'Vigente'
       : 'Vigente';
 
   const solicitudCanonical = `<des:${operationTag} xmlns:des="http://DescargaMasivaTerceros.sat.gob.mx"><des:solicitud EstadoComprobante="${escapeXmlAttr(estadoComprobante)}" FechaFinal="${escapeXmlAttr(fechaFinalIso)}" FechaInicial="${escapeXmlAttr(fechaInicialIso)}" ${rfcFilterAttr} RfcSolicitante="${rfc}" TipoSolicitud="CFDI"></des:solicitud></des:${operationTag}>`;

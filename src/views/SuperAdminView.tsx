@@ -269,6 +269,7 @@ export function SuperAdminView() {
             loadingAlerts={m.loadingAlerts}
             scanningAlerts={m.scanAlertsMutation.isPending}
             mutatingAlertId={m.updateAlertStatusMutation.isPending ? (m.updateAlertStatusMutation.variables?.alertId ?? null) : null}
+            canManageAlerts={canManageBillingAndQuotas(m.platformRole)}
             onScanAlerts={() => m.scanAlertsMutation.mutate()}
             onUpdateAlertStatus={(alertId, status) => m.updateAlertStatusMutation.mutate({ alertId, status })}
             onInspectCompanyRfc={(rfc: string) => m.setActiveTab('companies', rfc)}

@@ -1,11 +1,18 @@
 import { Plus, Save, X } from 'lucide-react';
 import { AlertBanner, Button, FormField, Input, Select, StatusBadge } from '../../components/ui';
+import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
+import { RESICO_PM_DEPRECIATION_RATES } from '../../shared/engine/fixed-assets.engine';
 import type { FixedAssetCategory, FixedAssetRecord, VehicleCapType } from '../../shared/types';
 
-function sanitizeNumberInput(raw: string): number {
-  const n = Number(raw);
-  return Number.isFinite(n) && n >= 0 ? n : 0;
-}
+const STANDARD_RATES: Record<FixedAssetCategory, { pct: number; label: string }> = {
+  COMPUTO_30: { pct: 30, label: 'Cómputo (30%)' },
+  TRANSPORTE_25: { pct: 25, label: 'Transporte (25%)' },
+  MOBILIARIO_10: { pct: 10, label: 'Mobiliario (10%)' },
+  MAQUINARIA_10: { pct: 10, label: 'Maquinaria (10%)' },
+  EDIFICIOS_5: { pct: 5, label: 'Construcciones (5%)' }
+};
+
+const ASSET_CATEGORIES: FixedAssetCategory[] = ['COMPUTO_30', 'TRANSPORTE_25', 'MOBILIARIO_10', 'MAQUINARIA_10', 'EDIFICIOS_5'];
 
 interface ActivosFijosFormProps {
   isEditing: boolean;
@@ -22,17 +29,20 @@ interface ActivosFijosFormProps {
   setAssetCat: (v: FixedAssetCategory) => void;
   vehicleCapType: VehicleCapType;
   setVehicleCapType: (v: VehicleCapType) => void;
-  setAssetRate: (v: number) => void;
+  assetRate: string;
+  setAssetRate: (v: string) => void;
+  regimenFiscal?: string;
+  rfc?: string;
   assetMoi: string;
   setAssetMoi: (v: string) => void;
-  mesesDepreciadosPrevios: number;
-  setMesesDepreciadosPrevios: (v: number) => void;
+  mesesDepreciadosPrevios: string;
+  setMesesDepreciadosPrevios: (v: string) => void;
   assetStatus: FixedAssetRecord['estatus'];
   setAssetStatus: (v: FixedAssetRecord['estatus']) => void;
-  assetInpcAdq: number;
-  setAssetInpcAdq: (v: number) => void;
-  assetInpcUso: number;
-  setAssetInpcUso: (v: number) => void;
+  assetInpcAdq: string;
+  setAssetInpcAdq: (v: string) => void;
+  assetInpcUso: string;
+  setAssetInpcUso: (v: string) => void;
   onSubmit: () => void;
   onCancelEdit: () => void;
 }
@@ -52,7 +62,10 @@ export function ActivosFijosForm({
   setAssetCat,
   vehicleCapType,
   setVehicleCapType,
+  assetRate,
   setAssetRate,
+  regimenFiscal,
+  rfc,
   assetMoi,
   setAssetMoi,
   mesesDepreciadosPrevios,
@@ -66,6 +79,10 @@ export function ActivosFijosForm({
   onSubmit,
   onCancelEdit
 }: ActivosFijosFormProps) {
+  const isResicoPm =
+    (regimenFiscal ?? '').slice(0, 3) === '626' &&
+    (rfc ?? '').trim().length === 12;
+
   return (
     <form
       onSubmit={(e) => {
@@ -132,7 +149,7 @@ export function ActivosFijosForm({
         />
       </FormField>
 
-      <FormField label="Categoría / Tasa LISR" htmlFor="asset-category">
+      <FormField label={isResicoPm ? 'Categoría / Tasa Art. 209 LISR' : 'Categoría / Tasa LISR'} htmlFor="asset-category">
         <Select
           id="asset-category"
           size="sm"
@@ -141,34 +158,46 @@ export function ActivosFijosForm({
           onChange={(e) => {
             const cat = e.target.value as FixedAssetCategory;
             setAssetCat(cat);
-            if (cat === 'COMPUTO_30') setAssetRate(30);
-            else if (cat === 'TRANSPORTE_25') setAssetRate(25);
-            else if (cat === 'MOBILIARIO_10' || cat === 'MAQUINARIA_10') setAssetRate(10);
-            else setAssetRate(5);
+            setAssetRate(String(isResicoPm ? RESICO_PM_DEPRECIATION_RATES[cat].defaultPct : STANDARD_RATES[cat].pct));
           }}
         >
-          <option value="COMPUTO_30">Cómputo (30%)</option>
-          <option value="TRANSPORTE_25">Transporte (25%)</option>
-          <option value="MOBILIARIO_10">Mobiliario (10%)</option>
-          <option value="MAQUINARIA_10">Maquinaria (10%)</option>
-          <option value="EDIFICIOS_5">Construcciones (5%)</option>
+          {ASSET_CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>
+              {isResicoPm ? RESICO_PM_DEPRECIATION_RATES[cat].label : STANDARD_RATES[cat].label}
+            </option>
+          ))}
         </Select>
       </FormField>
+
+      {isResicoPm && (
+        <FormField label="Tasa Anual (% Art. 209)" htmlFor="asset-rate">
+          <Input
+            id="asset-rate"
+            size="sm"
+            type="text"
+            inputMode="decimal"
+            disabled={isWriteLocked}
+            value={assetRate}
+            onChange={(e) => setAssetRate(sanitizeDecimalInput(e.target.value, 4))}
+            onBlur={() => setAssetRate(String(Math.min(100, parseDecimalDraft(assetRate, 4))))}
+            className="font-mono tabular-nums text-right"
+          />
+        </FormField>
+      )}
 
       <FormField label="MOI ($)" htmlFor="asset-moi" required>
         <Input
           id="asset-moi"
           size="sm"
-          type="number"
+          type="text"
           inputMode="decimal"
-          min="0.01"
-          step="0.01"
           required
           disabled={isWriteLocked}
           placeholder="0.00"
           value={assetMoi}
-          onChange={(e) => setAssetMoi(e.target.value)}
-          className="font-mono tabular-nums"
+          onChange={(e) => setAssetMoi(sanitizeDecimalInput(e.target.value))}
+          onBlur={() => { if (assetMoi.trim()) setAssetMoi(String(parseDecimalDraft(assetMoi))); }}
+          className="font-mono tabular-nums text-right"
         />
       </FormField>
 
@@ -176,15 +205,14 @@ export function ActivosFijosForm({
         <Input
           id="asset-meses-prev"
           size="sm"
-          type="number"
+          type="text"
           inputMode="numeric"
-          min="0"
-          step="1"
           disabled={isWriteLocked}
           title="Meses ya depreciados previamente (ej. migración desde CONTPAQi)"
           value={mesesDepreciadosPrevios}
-          onChange={(e) => setMesesDepreciadosPrevios(Math.floor(sanitizeNumberInput(e.target.value)))}
-          className="font-mono tabular-nums"
+          onChange={(e) => setMesesDepreciadosPrevios(sanitizeDecimalInput(e.target.value, 0))}
+          onBlur={() => setMesesDepreciadosPrevios(String(Math.floor(parseDecimalDraft(mesesDepreciadosPrevios, 0))))}
+          className="font-mono tabular-nums text-right"
         />
       </FormField>
 
@@ -192,14 +220,13 @@ export function ActivosFijosForm({
         <Input
           id="asset-inpc-adq"
           size="sm"
-          type="number"
+          type="text"
           inputMode="decimal"
-          min="0.001"
-          step="0.001"
           disabled={isWriteLocked}
           value={assetInpcAdq}
-          onChange={(e) => setAssetInpcAdq(sanitizeNumberInput(e.target.value))}
-          className="font-mono tabular-nums"
+          onChange={(e) => setAssetInpcAdq(sanitizeDecimalInput(e.target.value, 4))}
+          onBlur={() => setAssetInpcAdq(String(parseDecimalDraft(assetInpcAdq, 4)))}
+          className="font-mono tabular-nums text-right"
         />
       </FormField>
 
@@ -207,14 +234,13 @@ export function ActivosFijosForm({
         <Input
           id="asset-inpc-mid"
           size="sm"
-          type="number"
+          type="text"
           inputMode="decimal"
-          min="0.001"
-          step="0.001"
           disabled={isWriteLocked}
           value={assetInpcUso}
-          onChange={(e) => setAssetInpcUso(sanitizeNumberInput(e.target.value))}
-          className="font-mono tabular-nums"
+          onChange={(e) => setAssetInpcUso(sanitizeDecimalInput(e.target.value, 4))}
+          onBlur={() => setAssetInpcUso(String(parseDecimalDraft(assetInpcUso, 4)))}
+          className="font-mono tabular-nums text-right"
         />
       </FormField>
 
@@ -278,6 +304,17 @@ export function ActivosFijosForm({
           </Button>
         )}
       </div>
+
+      {isResicoPm && (
+        <AlertBanner
+          tone="info"
+          liveMode="none"
+          title="RESICO PM Art. 209 LISR:"
+          className="sm:col-span-2 lg:col-span-4 py-2! rounded-xl!"
+        >
+          Tasas aceleradas aplicables mientras el monto total de inversiones del ejercicio no exceda $3,000,000.00 MXN (Maquinaria 10%–25% según giro).
+        </AlertBanner>
+      )}
 
       {assetCat === 'TRANSPORTE_25' && (
         <AlertBanner

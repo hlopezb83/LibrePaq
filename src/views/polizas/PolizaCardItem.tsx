@@ -10,9 +10,10 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Button, IconButton, SectionCard, StatusBadge } from '../../components/ui';
+import { CopyableChip } from '../../components/ui/CopyableChip';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
-import type { Poliza } from '../../shared/types';
+import type { BusinessSegment, Poliza } from '../../shared/types';
 import { PolizaCardActions } from './PolizaCardActions';
 import { PolizaCardMovementsTable } from './PolizaCardMovementsTable';
 import { collectPolizaUniqueUuids } from './filterPolizas';
@@ -43,6 +44,7 @@ export interface PolizaCardItemProps {
   onCancelDelete: () => void;
   onRequestDelete: (id: string) => void;
   onOpenLedger: (accountId: string) => void;
+  businessSegments?: BusinessSegment[];
 }
 
 function PolizaCardItemBase({
@@ -70,14 +72,29 @@ function PolizaCardItemBase({
   onConfirmDelete,
   onCancelDelete,
   onRequestDelete,
-  onOpenLedger
+  onOpenLedger,
+  businessSegments = []
 }: PolizaCardItemProps) {
   const { copiedKey: copiedUuid, copy } = useCopyToClipboard<string>(2000);
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
   const allUuids = collectPolizaUniqueUuids(pol);
   const discrepancyAmount = Math.abs(pol.totalCargos - pol.totalAbonos);
   const tipoTone =
-    pol.tipo === 'INGRESO' ? 'emerald' : pol.tipo === 'EGRESO' ? 'amber' : 'blue';
+    pol.tipo === 'INGRESO'
+      ? 'emerald'
+      : pol.tipo === 'EGRESO'
+      ? 'amber'
+      : pol.tipo === 'ORDEN'
+      ? 'purple'
+      : 'blue';
+  const tipoChipClasses =
+    tipoTone === 'emerald'
+      ? 'bg-emerald-50! text-emerald-800! border-emerald-200! hover:bg-emerald-100!'
+      : tipoTone === 'amber'
+      ? 'bg-amber-50! text-amber-800! border-amber-200! hover:bg-amber-100!'
+      : tipoTone === 'purple'
+      ? 'bg-purple-50! text-purple-800! border-purple-200! hover:bg-purple-100!'
+      : 'bg-blue-50! text-blue-800! border-blue-200! hover:bg-blue-100!';
 
   return (
     <SectionCard
@@ -86,15 +103,16 @@ function PolizaCardItemBase({
         isExactMatch ? 'border-blue-500! ring-2 ring-blue-500/30' : ''
       }`}
     >
-      <div className="p-4 bg-slate-50/90 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+      <div className="p-4 bg-slate-50/90 border-b border-slate-200 flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0 2xl:flex-1">
           {compactMode && (
             <IconButton
               size="sm"
               variant="secondary"
               onClick={() => onToggleExpand(pol.id)}
               aria-expanded={isExpanded}
-              ariaLabel={`Mostrar u ocultar partidas de póliza ${pol.tipo} #${pol.folio}`}
+              title={isExpanded ? 'Ocultar detalle de partidas' : 'Ver detalle de partidas'}
+              ariaLabel={`${isExpanded ? 'Ocultar' : 'Mostrar'} partidas de póliza ${pol.tipo} #${pol.folio}`}
               className="min-h-[36px] min-w-[36px] sm:min-h-0! sm:min-w-0! sm:w-7! sm:h-7!"
               icon={
                 isExpanded ? (
@@ -105,22 +123,34 @@ function PolizaCardItemBase({
               }
             />
           )}
-          <StatusBadge tone={tipoTone} shape="tag" className="px-2.5 py-1 text-xs shrink-0">
-            {pol.tipo} #{pol.folio}
-          </StatusBadge>
+          <CopyableChip
+            value={`${pol.tipo} #${pol.folio}`}
+            label={`${pol.tipo} #${pol.folio}`}
+            ariaLabel={`Copiar folio ${pol.tipo} #${pol.folio}`}
+            title={`Copiar folio ${pol.tipo} #${pol.folio}`}
+            className={`px-2.5! py-1! text-xs! font-bold shrink-0 ${tipoChipClasses}`}
+          />
           <span className="font-mono tabular-nums text-xs text-slate-600 shrink-0">
             {formatShortDate(pol.fecha)}
           </span>
           <h2
             title={pol.concepto}
-            className="text-sm font-bold text-slate-900 min-w-0 max-w-full line-clamp-2 sm:truncate sm:max-w-sm lg:max-w-md 2xl:max-w-2xl"
+            className="text-sm font-bold text-slate-900 min-w-0 max-w-full line-clamp-2 sm:line-clamp-1 2xl:truncate"
           >
             {pol.concepto}
           </h2>
           {compactMode && (
-            <StatusBadge tone="slate" className="font-mono tabular-nums">
-              {pol.movements.length} partida{pol.movements.length === 1 ? '' : 's'}
-            </StatusBadge>
+            <button
+              type="button"
+              onClick={() => onToggleExpand(pol.id)}
+              aria-expanded={isExpanded}
+              title={isExpanded ? 'Ocultar detalle de partidas' : 'Expandir para ver partidas'}
+              className="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            >
+              <StatusBadge tone="slate" className="font-mono tabular-nums hover:bg-slate-200 transition-colors">
+                {pol.movements.length} partida{pol.movements.length === 1 ? '' : 's'}
+              </StatusBadge>
+            </button>
           )}
           {pol.origin === 'ADD_AUTO' && (
             <StatusBadge tone="blue" icon={<Sparkles className="w-3 h-3" aria-hidden="true" />}>
@@ -159,7 +189,10 @@ function PolizaCardItemBase({
                 </Button>
               ))}
               {allUuids.length > 3 && (
-                <span className="text-[11px] font-mono tabular-nums text-slate-600">
+                <span
+                  title={`CFDIs adicionales: ${allUuids.slice(3).join(', ')}`}
+                  className="text-[11px] font-mono tabular-nums text-slate-600"
+                >
                   +{allUuids.length - 3}
                 </span>
               )}
@@ -170,7 +203,7 @@ function PolizaCardItemBase({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center justify-between 2xl:justify-end gap-2.5 shrink-0 min-w-0">
           <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums">
             <div>
               <span className="text-slate-600 mr-1">Cargos:</span>
@@ -222,7 +255,13 @@ function PolizaCardItemBase({
         </div>
       </div>
 
-      {isExpanded && <PolizaCardMovementsTable pol={pol} onOpenLedger={onOpenLedger} />}
+      {isExpanded && (
+        <PolizaCardMovementsTable
+          pol={pol}
+          businessSegments={businessSegments}
+          onOpenLedger={onOpenLedger}
+        />
+      )}
     </SectionCard>
   );
 }

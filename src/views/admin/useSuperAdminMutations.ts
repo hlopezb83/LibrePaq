@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { PlatformAlertStatus, PlatformRole } from '../../shared/admin-types';
 import { ADMIN_ROLE_OPTIONS } from './adminFormatters';
 
@@ -26,7 +27,7 @@ export function useSuperAdminMutations() {
       );
     },
     onError: (err: unknown) =>
-      toast.error('No se pudo actualizar el usuario', err instanceof Error ? err.message : 'Error inesperado.')
+      toast.error('No se pudo actualizar el usuario', toFriendlyErrorMessage(err, 'Error inesperado.'))
   });
 
   const updateUserRoleMutation = useMutation({
@@ -37,7 +38,7 @@ export function useSuperAdminMutations() {
       toast.success('Rol de plataforma actualizado', `Nuevo rol asignado: ${roleLabel}`);
     },
     onError: (err: unknown) =>
-      toast.error('No se pudo actualizar el rol', err instanceof Error ? err.message : 'Error inesperado.')
+      toast.error('No se pudo actualizar el rol', toFriendlyErrorMessage(err, 'Error inesperado.'))
   });
 
   const deleteCompanyMutation = useMutation({
@@ -51,7 +52,7 @@ export function useSuperAdminMutations() {
       toast.success('Empresa eliminada', 'La empresa fiscal y sus registros han sido depurados.');
     },
     onError: (err: unknown) =>
-      toast.error('No se pudo eliminar la empresa', err instanceof Error ? err.message : 'Error inesperado.')
+      toast.error('No se pudo eliminar la empresa', toFriendlyErrorMessage(err, 'Error inesperado.'))
   });
 
   const scanAlertsMutation = useMutation({
@@ -63,7 +64,7 @@ export function useSuperAdminMutations() {
       toast.success('Escaneo de salud completado', `${res.alertsCreated} alertas nuevas · ${res.openAlertsCount} abiertas.`);
     },
     onError: (err: unknown) =>
-      toast.error('Error al ejecutar escaneo', err instanceof Error ? err.message : 'Error inesperado.')
+      toast.error('Error al ejecutar escaneo', toFriendlyErrorMessage(err, 'Error inesperado.'))
   });
 
   const updateAlertStatusMutation = useMutation({
@@ -81,7 +82,7 @@ export function useSuperAdminMutations() {
       toast.success('Estatus de alerta actualizado', label);
     },
     onError: (err: unknown) =>
-      toast.error('Error al actualizar alerta', err instanceof Error ? err.message : 'Error inesperado.')
+      toast.error('Error al actualizar alerta', toFriendlyErrorMessage(err, 'Error inesperado.'))
   });
 
   return {

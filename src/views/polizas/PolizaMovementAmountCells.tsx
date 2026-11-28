@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Trash2, Zap } from 'lucide-react';
 import { Button, IconButton, Input } from '../../components/ui';
+import { formatDecimalOnBlur, parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
+import type { Account } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
+import { appendBlankDraftMovement } from './polizaDirtyCheck';
 
 interface PolizaMovementAmountCellsProps {
   idx: number;
@@ -10,6 +13,9 @@ interface PolizaMovementAmountCellsProps {
   movementsCount: number;
   isLastRow: boolean;
   difference: number;
+  isBalanced?: boolean;
+  affectableAccounts?: Account[];
+  concepto?: string;
   accountRefs: React.MutableRefObject<(HTMLInputElement | null)[]>;
   cargoRefs: React.MutableRefObject<(HTMLInputElement | null)[]>;
   abonoRefs: React.MutableRefObject<(HTMLInputElement | null)[]>;
@@ -21,37 +27,93 @@ interface PolizaMovementAmountCellsProps {
   onLastRowSubmitFocus: () => void;
 }
 
+export function resolveMovementBlurAmount(draft: string | null): number | null {
+  if (draft === null) return null;
+  return parseDecimalDraft(formatDecimalOnBlur(draft));
+}
+
+export function formatMovementAmountDisplay(amount: number): string {
+  if (!(amount > 0)) return '';
+  if (!Number.isFinite(amount)) return Number(0).toFixed(2);
+  return amount.toLocaleString('es-MX', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
 export function PolizaMovementAmountCells({
   idx,
   mov,
   movementsCount,
   isLastRow,
   difference,
+  isBalanced,
+  affectableAccounts = [],
+  concepto = '',
   accountRefs,
   cargoRefs,
   abonoRefs,
   setMovements,
   applyBalanceToRow,
   onRowFocus,
-  onDeleteRow
+  onDeleteRow,
+  onLastRowSubmitFocus
 }: PolizaMovementAmountCellsProps) {
+  const [cargoDraft, setCargoDraft] = useState<string | null>(null);
+  const [abonoDraft, setAbonoDraft] = useState<string | null>(null);
+
+  const isAlreadyBalanced =
+    isBalanced !== undefined
+      ? isBalanced
+      : Math.abs(difference) < 0.01 && (mov.cargo > 0 || mov.abono > 0);
+
   const appendBlankRowAndFocus = () => {
-    setMovements((prev) => [
-      ...prev,
-      {
-        _rowId: crypto.randomUUID(),
-        accountId: '',
-        referencia: mov.referencia || 'REF-01',
-        concepto: '',
-        cargo: 0,
-        abono: 0
-      }
-    ]);
+    setMovements((prev) => appendBlankDraftMovement(prev, affectableAccounts, concepto));
     requestAnimationFrame(() => {
       accountRefs.current[idx + 1]?.focus();
       accountRefs.current[idx + 1]?.select();
     });
   };
+
+  const updateAmount = (field: 'cargo' | 'abono', val: number) => {
+    setMovements((prev) =>
+      prev.map((item, i) => {
+        if (i !== idx) return item;
+        return field === 'cargo'
+          ? { ...item, cargo: val, abono: val > 0 ? 0 : item.abono }
+          : { ...item, abono: val, cargo: val > 0 ? 0 : item.cargo };
+      })
+    );
+  };
+
+  const handleFieldChange = (field: 'cargo' | 'abono', raw: string) => {
+    const sanitized = sanitizeDecimalInput(raw);
+    if (field === 'cargo') setCargoDraft(sanitized);
+    else setAbonoDraft(sanitized);
+    updateAmount(field, parseDecimalDraft(sanitized));
+  };
+
+  const handleFieldPaste = (field: 'cargo' | 'abono', e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text');
+    const sanitized = sanitizeDecimalInput(pasted);
+    e.preventDefault();
+    if (field === 'cargo') setCargoDraft(sanitized);
+    else setAbonoDraft(sanitized);
+    updateAmount(field, parseDecimalDraft(sanitized));
+  };
+
+  const handleFieldBlur = (field: 'cargo' | 'abono') => {
+    const draft = field === 'cargo' ? cargoDraft : abonoDraft;
+    if (draft === null) return;
+    const nextAmount = resolveMovementBlurAmount(draft);
+    if (nextAmount === null) return;
+    if (field === 'cargo') setCargoDraft(null);
+    else setAbonoDraft(null);
+    updateAmount(field, nextAmount);
+  };
+
+  const cargoDisplay = cargoDraft !== null ? cargoDraft : formatMovementAmountDisplay(mov.cargo);
+  const abonoDisplay = abonoDraft !== null ? abonoDraft : formatMovementAmountDisplay(mov.abono);
 
   return (
     <>
@@ -61,15 +123,20 @@ export function PolizaMovementAmountCells({
             cargoRefs.current[idx] = el;
           }}
           size="sm"
-          type="number"
+          type="text"
           inputMode="decimal"
-          step="0.01"
-          min="0"
           aria-label={`Cargo partida ${idx + 1}`}
-          value={mov.cargo || ''}
+          value={cargoDisplay}
           placeholder="0.00"
-          onWheel={(e) => e.currentTarget.blur()}
-          onFocus={() => onRowFocus(idx)}
+          onFocus={(e) => {
+            onRowFocus(idx);
+            setCargoDraft(mov.cargo > 0 ? String(mov.cargo) : '');
+            const target = e.currentTarget;
+            target.select();
+            requestAnimationFrame(() => target.select());
+          }}
+          onBlur={() => handleFieldBlur('cargo')}
+          onPaste={(e) => handleFieldPaste('cargo', e)}
           onKeyDown={(e) => {
             if (['e', 'E', '+', '-'].includes(e.key)) {
               e.preventDefault();
@@ -79,6 +146,7 @@ export function PolizaMovementAmountCells({
               e.preventDefault();
               if (difference !== 0) {
                 applyBalanceToRow(idx, 'cargo');
+                setCargoDraft(null);
               }
               return;
             }
@@ -86,7 +154,11 @@ export function PolizaMovementAmountCells({
               e.preventDefault();
               if (mov.cargo > 0) {
                 if (isLastRow) {
-                  appendBlankRowAndFocus();
+                  if (isAlreadyBalanced) {
+                    onLastRowSubmitFocus();
+                  } else {
+                    appendBlankRowAndFocus();
+                  }
                 } else {
                   accountRefs.current[idx + 1]?.focus();
                   accountRefs.current[idx + 1]?.select();
@@ -97,14 +169,7 @@ export function PolizaMovementAmountCells({
               }
             }
           }}
-          onChange={(e) => {
-            const val = Number(e.target.value || 0);
-            setMovements((prev) =>
-              prev.map((item, i) =>
-                i === idx ? { ...item, cargo: val, abono: val > 0 ? 0 : item.abono } : item
-              )
-            );
-          }}
+          onChange={(e) => handleFieldChange('cargo', e.target.value)}
           className="font-mono tabular-nums text-right"
         />
         {difference < 0 && !mov.cargo && !mov.abono && (
@@ -129,15 +194,20 @@ export function PolizaMovementAmountCells({
             abonoRefs.current[idx] = el;
           }}
           size="sm"
-          type="number"
+          type="text"
           inputMode="decimal"
-          step="0.01"
-          min="0"
           aria-label={`Abono partida ${idx + 1}`}
-          value={mov.abono || ''}
+          value={abonoDisplay}
           placeholder="0.00"
-          onWheel={(e) => e.currentTarget.blur()}
-          onFocus={() => onRowFocus(idx)}
+          onFocus={(e) => {
+            onRowFocus(idx);
+            setAbonoDraft(mov.abono > 0 ? String(mov.abono) : '');
+            const target = e.currentTarget;
+            target.select();
+            requestAnimationFrame(() => target.select());
+          }}
+          onBlur={() => handleFieldBlur('abono')}
+          onPaste={(e) => handleFieldPaste('abono', e)}
           onKeyDown={(e) => {
             if (['e', 'E', '+', '-'].includes(e.key)) {
               e.preventDefault();
@@ -147,27 +217,25 @@ export function PolizaMovementAmountCells({
               e.preventDefault();
               if (difference !== 0) {
                 applyBalanceToRow(idx, 'abono');
+                setAbonoDraft(null);
               }
               return;
             }
             if (e.key === 'Enter') {
               e.preventDefault();
               if (isLastRow) {
-                appendBlankRowAndFocus();
+                if (isAlreadyBalanced) {
+                  onLastRowSubmitFocus();
+                } else {
+                  appendBlankRowAndFocus();
+                }
               } else {
                 accountRefs.current[idx + 1]?.focus();
                 accountRefs.current[idx + 1]?.select();
               }
             }
           }}
-          onChange={(e) => {
-            const val = Number(e.target.value || 0);
-            setMovements((prev) =>
-              prev.map((item, i) =>
-                i === idx ? { ...item, abono: val, cargo: val > 0 ? 0 : item.cargo } : item
-              )
-            );
-          }}
+          onChange={(e) => handleFieldChange('abono', e.target.value)}
           className="font-mono tabular-nums text-right"
         />
         {difference > 0 && !mov.cargo && !mov.abono && (

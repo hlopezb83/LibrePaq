@@ -143,7 +143,7 @@ polizasRoutes.post('/polizas/close-year', async (c) => {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, body);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const switchToPeriod13 =
       body.switchToPeriod13 !== undefined ? Boolean(body.switchToPeriod13) : true;
@@ -165,6 +165,7 @@ polizasRoutes.post('/polizas/reclassify-account', async (c) => {
     if (!cid.ok) return cid.response;
     const denied = assertRouteCompanyAccess(c, cid.companyId, {
       requireWrite: true,
+      minRole: 'CONTADOR',
       blockDemoWrite: true
     });
     if (denied) return denied;

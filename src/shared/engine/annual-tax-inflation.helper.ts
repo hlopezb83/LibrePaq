@@ -6,7 +6,7 @@ import { fromCents, toCents } from './invariants-and-math';
 import type { AnnualMonthlyBalancesInput, AnnualTaxMonthlyBalance } from './annual-tax.engine';
 
 const CREDIT_PREFIXES = ['102', '103', '105', '106', '107', '113'] as const;
-const DEBT_PREFIXES = ['201', '202', '205', '206', '213', '216', '251', '252', '253'] as const;
+const DEBT_PREFIXES = ['201', '202', '205', '213', '216', '251', '252', '253'] as const;
 
 export function pickEvalAccounts(accounts: readonly AccountWithBalance[]): AccountWithBalance[] {
   const affectable = accounts.filter((a) => a.isAffectable);
@@ -64,6 +64,7 @@ function isExcludedInflationDebt(acc: AccountWithBalance): boolean {
   const sat = acc.satGroupCode ?? '';
   const lower = acc.name.toLowerCase();
   if (sat === '213.03' || sat.startsWith('213.03') || code === '213-01-002') return true;
+  if (sat === '216.11' || sat.startsWith('216.11') || code.startsWith('216-11')) return true;
   if (code.startsWith('210') || code.startsWith('211') || sat.startsWith('210') || sat.startsWith('211')) return true;
   return code.startsWith('213') && lower.includes('isr');
 }
@@ -146,14 +147,38 @@ export function computeAnnualInflation(
   };
 }
 
+export function isBankIsrRetentionAccount(
+  a: Pick<AccountWithBalance, 'isAffectable' | 'code' | 'satGroupCode' | 'name'>
+): boolean {
+  return (
+    a.isAffectable &&
+    (a.code.startsWith('113-02') ||
+      (a.satGroupCode ?? '').startsWith('113.02') ||
+      (a.satGroupCode ?? '').startsWith('113.03')) &&
+    (a.code === '113-02-002' || /banco|sistema\s*financiero|inter[eé]s|art\.?\s*54/i.test(a.name))
+  );
+}
+
 export function sumMonthlyIsrRetentionChargesCents(monthlyBalancesByPeriod: AnnualMonthlyBalancesInput): number {
   let tbRetChargesCents = 0;
   for (const item of normalizeMonthlyBalances(monthlyBalancesByPeriod, [])) {
     for (const acc of pickEvalAccounts(item.accounts)) {
-      if (acc.code === '113-02-001' || acc.satGroupCode === '113.02') {
+      if (!isBankIsrRetentionAccount(acc) && (acc.code === '113-02-001' || acc.satGroupCode === '113.02')) {
         tbRetChargesCents += Math.max(0, toCents(acc.periodCharges));
       }
     }
   }
   return tbRetChargesCents;
+}
+
+export function sumMonthlyBankIsrRetentionChargesCents(monthlyBalancesByPeriod: AnnualMonthlyBalancesInput): number {
+  let bankRetChargesCents = 0;
+  for (const item of normalizeMonthlyBalances(monthlyBalancesByPeriod, [])) {
+    for (const acc of pickEvalAccounts(item.accounts)) {
+      if (isBankIsrRetentionAccount(acc)) {
+        bankRetChargesCents += Math.max(0, toCents(acc.periodCharges));
+      }
+    }
+  }
+  return bankRetChargesCents;
 }

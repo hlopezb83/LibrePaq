@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Info, Pencil, ShieldAlert, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { Button, ClearFiltersButton, EmptyState, InlineConfirm, StatusBadge, TableShell } from '../../components/ui';
+import { CopyableChip } from '../../components/ui/CopyableChip';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import type { Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 
@@ -86,7 +87,7 @@ export function PadronProveedoresTable({
                 <tr key={tp.id} className={isEditing ? 'bg-blue-50/70' : 'hover:bg-blue-50/30'}>
                   <th scope="row" className="py-2.5 px-3 font-normal text-left">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-mono font-bold text-blue-800">{tp.rfc}</span>
+                      <CopyableChip value={tp.rfc} ariaLabel={`Copiar RFC ${tp.rfc}`} />
                       {tpCheck.isValidCheckDigit ? (
                         <span title="Dígito verificador SAT Módulo 11 válido">
                           <StatusBadge tone="emerald" shape="tag">RFC válido</StatusBadge>
@@ -98,7 +99,7 @@ export function PadronProveedoresTable({
                       )}
                     </div>
                   </th>
-                  <td className="py-2.5 px-3 font-medium text-slate-900">{tp.nombre}</td>
+                  <td className="py-2.5 px-3 font-medium text-slate-900 max-w-[220px] truncate" title={tp.nombre}>{tp.nombre}</td>
                   <td className="py-2.5 px-3">
                     <div className="flex flex-wrap items-center gap-1">
                       <StatusBadge tone="slate">{ROL_LABELS[tp.rol] ?? tp.rol}</StatusBadge>

@@ -44,6 +44,9 @@ Deno.serve(async (req: Request) => {
     if (!isValidCron) {
       const auth = await authenticateAdminRequest(req, supabase, 'Autorización requerida (Bearer JWT o x-cron-secret)');
       if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status, headers);
+      if (auth.role === 'SUPPORT_READONLY') {
+        return jsonResponse({ ok: false, error: 'Acceso denegado: SUPPORT_READONLY no puede ejecutar escaneos de salud' }, 403, headers);
+      }
       actorUser = { id: auth.user.id, email: auth.user.email, role: auth.role };
     }
 

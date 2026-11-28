@@ -5,8 +5,10 @@ export interface CfdiTaxBreakdown {
   iva8: number;
   base0: number;
   baseExento: number;
+  baseNoObjeto?: number;
   ieps: number;
   objetoImp?: string;
+  isSyntheticFallback?: boolean;
   localRetenido?: number;
   localTrasladado?: number;
 }
@@ -17,8 +19,11 @@ export interface CfdiRelatedDoc {
   impSaldoAnt: number;
   impPagado: number;
   impSaldoInsoluto: number;
+  fechaPago?: string;
   monedaDr?: string;
   equivalenciaDr?: number;
+  equivalenciaDrInvalida?: boolean;
+  saldoInsolutoInconsistente?: boolean;
   pagoMoneda?: string;
   pagoTipoCambio?: number;
 }
@@ -38,6 +43,7 @@ export interface ParsedCfdiFull {
   claveProdServ: string;
   moneda: string;
   tipoCambio: number;
+  tipoCambioInvalido?: boolean;
   subtotal: number;
   descuento: number;
   ivaTrasladado: number;
@@ -51,6 +57,15 @@ export interface ParsedCfdiFull {
   uuidsRelacionados?: string[];
   taxBreakdown: CfdiTaxBreakdown | null;
   relatedDocs: CfdiRelatedDoc[] | null;
+  exportacion?: '01' | '02' | '03' | '04';
+  informacionGlobal?: { periodicidad: string; meses: string; anio: string } | null;
+  cartaPorte?: {
+    version: string;
+    idCcp: string;
+    idCcpValid: boolean;
+    transpInternac: string;
+    totalDistRec?: number;
+  } | null;
 }
 
 interface XmlElementNode {
@@ -85,7 +100,7 @@ export function decodeXmlEntities(value: string): string {
 
 function parseAttributes(attrText: string): Record<string, string> {
   const attrs: Record<string, string> = {};
-  const attrRegex = /([A-Za-z_][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  const attrRegex = /([A-Za-z_][\wñÑ:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
   let m: RegExpExecArray | null;
   while ((m = attrRegex.exec(attrText)) !== null) {
     const rawName = m[1] || '';
@@ -179,19 +194,26 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
   const allPagos = findAll(comprobante, 'Pago');
   const allDoctosRel = findAll(comprobante, 'DoctoRelacionado');
 
+  let hasInvalidPagoTc = false;
   const pagoGroups = (allPagos.length > 0 ? allPagos : [null]).map((pNode, idx) => {
     const rawMonedaP = attr(pNode, 'MonedaP').toUpperCase();
     const pagoMoneda = rawMonedaP && rawMonedaP !== 'XXX' ? rawMonedaP : 'MXN';
     const parsedTcP = parseFloat(attr(pNode, 'TipoCambioP'));
+    if (pNode && rawMonedaP && rawMonedaP !== 'MXN' && rawMonedaP !== 'XXX' && (!Number.isFinite(parsedTcP) || parsedTcP <= 0)) {
+      hasInvalidPagoTc = true;
+    }
     const pagoTipoCambio =
       pagoMoneda === 'MXN' ? 1 : Number.isFinite(parsedTcP) && parsedTcP > 0 ? parsedTcP : 1;
     const monto = numAttr(pNode, 'Monto');
+    const rawGroupFechaPago = attr(pNode, 'FechaPago');
+    const groupFechaPago = rawGroupFechaPago ? rawGroupFechaPago.slice(0, 10) : null;
     const drNodes = pNode ? findAll(pNode, 'DoctoRelacionado') : allDoctosRel;
     return {
       pNode,
       pagoMoneda,
       pagoTipoCambio,
       monto,
+      fechaPago: groupFechaPago,
       drNodes: idx === 0 && pNode && drNodes.length === 0 ? allDoctosRel : drNodes
     };
   });
@@ -200,7 +222,10 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
   const rawFechaPago = attr(firstPago, 'FechaPago');
   const fechaPago = rawFechaPago ? rawFechaPago.slice(0, 10) : null;
   const distinctCurrencies = new Set(pagoGroups.map((g) => g.pagoMoneda));
-  const hasMixedCurrencies = distinctCurrencies.size > 1;
+  const distinctRates = new Set(
+    pagoGroups.filter((g) => g.pagoMoneda !== 'MXN').map((g) => g.pagoTipoCambio)
+  );
+  const hasMixedCurrencies = distinctCurrencies.size > 1 || distinctRates.size > 1;
   const hasTotalesMxn = pagoTotales !== null && attr(pagoTotales, 'MontoTotalPagos') !== '';
 
   let montoTotalPagos = numAttr(pagoTotales, 'MontoTotalPagos');
@@ -228,7 +253,7 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
   const baseExento = numAttr(pagoTotales, 'TotalTrasladosBaseIVAExento');
 
   const singleCurrency = pagoGroups[0]?.pagoMoneda ?? 'MXN';
-  const moneda = hasTotalesMxn || hasMixedCurrencies ? 'MXN' : singleCurrency;
+  const moneda = hasTotalesMxn || hasMixedCurrencies || hasExplicitBases ? 'MXN' : singleCurrency;
   const tipoCambio = moneda === 'MXN' ? 1 : (pagoGroups[0]?.pagoTipoCambio ?? 1);
   let isrRetenido = numAttr(pagoTotales, 'TotalRetencionesISR');
   let ivaRetenido = numAttr(pagoTotales, 'TotalRetencionesIVA');
@@ -238,6 +263,7 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
 
   const relatedDocs: CfdiRelatedDoc[] = [];
   let exentoDrFallback = 0;
+  let noObjetoDrFallback = 0;
   let drImpPagadoSum = 0;
 
   for (const g of pagoGroups) {
@@ -248,10 +274,16 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
       const impSaldoAnt = round2(numAttr(dr, 'ImpSaldoAnt'));
       const impPagado = round2(numAttr(dr, 'ImpPagado'));
       const impSaldoInsoluto = round2(numAttr(dr, 'ImpSaldoInsoluto'));
+      const saldoInsolutoInconsistente =
+        Math.abs((impSaldoAnt - impPagado) - impSaldoInsoluto) > 0.01;
       const monedaDr = attr(dr, 'MonedaDR').toUpperCase() || undefined;
       const rawEq = attr(dr, 'EquivalenciaDR') || attr(dr, 'TipoCambioDR');
       const parsedEq = rawEq ? parseFloat(rawEq) : NaN;
       const equivalenciaDr = Number.isFinite(parsedEq) && parsedEq > 0 ? parsedEq : undefined;
+      const equivalenciaDrInvalida = Boolean(
+        monedaDr && monedaDr !== 'XXX' && monedaDr !== g.pagoMoneda && equivalenciaDr === undefined
+      );
+      if (equivalenciaDrInvalida) hasInvalidPagoTc = true;
       const impInHeaderCur =
         moneda === 'MXN' && (monedaDr || g.pagoMoneda) !== 'MXN'
           ? monedaDr === g.pagoMoneda || !monedaDr
@@ -264,7 +296,9 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
             : impPagado;
       drImpPagadoSum += impInHeaderCur;
       const objetoImpDr = attr(dr, 'ObjetoImpDR');
-      if (objetoImpDr === '01' || objetoImpDr === '03' || objetoImpDr === '04') {
+      if (objetoImpDr === '01' || objetoImpDr === '04') {
+        noObjetoDrFallback += impInHeaderCur;
+      } else if (objetoImpDr === '03') {
         exentoDrFallback += impInHeaderCur;
       }
       relatedDocs.push({
@@ -273,12 +307,15 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
         impSaldoAnt,
         impPagado,
         impSaldoInsoluto,
+        ...(g.fechaPago ? { fechaPago: g.fechaPago } : {}),
         ...(monedaDr ? { monedaDr } : {}),
         ...(equivalenciaDr !== undefined ? { equivalenciaDr } : {}),
+        ...(equivalenciaDrInvalida ? { equivalenciaDrInvalida: true } : {}),
+        ...(saldoInsolutoInconsistente ? { saldoInsolutoInconsistente: true } : {}),
         ...(g.pagoMoneda !== 'MXN'
           ? { pagoMoneda: g.pagoMoneda, pagoTipoCambio: g.pagoTipoCambio }
           : {})
-      });
+      } as CfdiRelatedDoc);
     }
   }
   if (montoTotalPagos === 0) montoTotalPagos = drImpPagadoSum;
@@ -290,19 +327,23 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
   let expI8 = 0;
   let expB0 = 0;
   let expBEx = 0;
-  if (!hasExplicitBases) {
-    for (const g of pagoGroups) {
-      if (!g.pNode) continue;
-      const mult = moneda === 'MXN' && g.pagoMoneda !== 'MXN' ? g.pagoTipoCambio : 1;
-      const pTras = [...findAll(g.pNode, 'TrasladoP'), ...findAll(g.pNode, 'Traslado')];
-      const drTras = pTras.length === 0 ? findAll(g.pNode, 'TrasladoDR') : [];
-      for (const t of [...pTras, ...drTras]) {
+  let expIeps = 0;
+  const hasRetTotals = isrRetenido !== 0 || ivaRetenido !== 0;
+  for (const g of pagoGroups) {
+    if (!g.pNode) continue;
+    const mult = moneda === 'MXN' && g.pagoMoneda !== 'MXN' ? g.pagoTipoCambio : 1;
+    const accumTraslados = (nodes: XmlElementNode[], factorMult: number) => {
+      for (const t of nodes) {
         expHasExplicit = true;
         const imp = attr(t, 'ImpuestoP') || attr(t, 'ImpuestoDR') || attr(t, 'Impuesto');
         const factor = attr(t, 'TipoFactorP') || attr(t, 'TipoFactorDR') || attr(t, 'TipoFactor');
         const tasa = numAttr(t, 'TasaOCuotaP') || numAttr(t, 'TasaOCuotaDR') || numAttr(t, 'TasaOCuota');
-        const base = (numAttr(t, 'BaseP') || numAttr(t, 'BaseDR') || numAttr(t, 'Base')) * mult;
-        const importe = (numAttr(t, 'ImporteP') || numAttr(t, 'ImporteDR') || numAttr(t, 'Importe')) * mult;
+        const base = (numAttr(t, 'BaseP') || numAttr(t, 'BaseDR') || numAttr(t, 'Base')) * factorMult;
+        const importe = (numAttr(t, 'ImporteP') || numAttr(t, 'ImporteDR') || numAttr(t, 'Importe')) * factorMult;
+        if (imp === '003') {
+          if (importe > 0) expIeps += importe;
+          continue;
+        }
         if (imp !== '002' && imp !== '') continue;
         if (factor === 'Exento') expBEx += base;
         else if (Math.abs(tasa - 0.16) < 0.005) { expI16 += importe; expB16 += base > 0 ? base : importe / 0.16; }
@@ -310,16 +351,34 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
         else if (factor === 'Tasa' && tasa === 0) expB0 += base;
         else if (importe > 0) { expI16 += importe; expB16 += base > 0 ? base : importe / 0.16; }
       }
-      if (isrRetenido === 0 && ivaRetenido === 0) {
-        const pRet = [...findAll(g.pNode, 'RetencionP'), ...findAll(g.pNode, 'Retencion')];
-        const drRet = pRet.length === 0 ? findAll(g.pNode, 'RetencionDR') : [];
-        for (const r of [...pRet, ...drRet]) {
-          const imp = attr(r, 'ImpuestoP') || attr(r, 'ImpuestoDR') || attr(r, 'Impuesto');
-          const importe = (numAttr(r, 'ImporteP') || numAttr(r, 'ImporteDR') || numAttr(r, 'Importe')) * mult;
-          if (imp === '001') isrRetenido += importe;
-          else if (imp === '002') ivaRetenido += importe;
-        }
+    };
+    const accumRetenciones = (nodes: XmlElementNode[], factorMult: number) => {
+      for (const r of nodes) {
+        const imp = attr(r, 'ImpuestoP') || attr(r, 'ImpuestoDR') || attr(r, 'Impuesto');
+        const importe = (numAttr(r, 'ImporteP') || numAttr(r, 'ImporteDR') || numAttr(r, 'Importe')) * factorMult;
+        if (imp === '001') isrRetenido += importe;
+        else if (imp === '002') ivaRetenido += importe;
       }
+    };
+    // TrasladoDR/RetencionDR vienen en la moneda del documento relacionado: 1/EquivalenciaDR → moneda del pago.
+    const resolveDrMult = (dr: XmlElementNode): number => {
+      const monedaDr = (attr(dr, 'MonedaDR') || g.pagoMoneda).toUpperCase();
+      const rawEq = attr(dr, 'EquivalenciaDR') || attr(dr, 'TipoCambioDR');
+      const eqDr = rawEq ? parseFloat(rawEq) : NaN;
+      const drToPago = Number.isFinite(eqDr) && eqDr > 0 && g.pagoMoneda !== monedaDr ? 1 / eqDr : 1;
+      return drToPago * mult;
+    };
+    const pTras = [...findAll(g.pNode, 'TrasladoP'), ...findAll(g.pNode, 'Traslado')];
+    if (pTras.length > 0) accumTraslados(pTras, mult);
+    else if (g.drNodes.length > 0) {
+      for (const dr of g.drNodes) accumTraslados(findAll(dr, 'TrasladoDR'), resolveDrMult(dr));
+    } else accumTraslados(findAll(g.pNode, 'TrasladoDR'), mult);
+    if (!hasRetTotals) {
+      const pRet = [...findAll(g.pNode, 'RetencionP'), ...findAll(g.pNode, 'Retencion')];
+      if (pRet.length > 0) accumRetenciones(pRet, mult);
+      else if (g.drNodes.length > 0) {
+        for (const dr of g.drNodes) accumRetenciones(findAll(dr, 'RetencionDR'), resolveDrMult(dr));
+      } else accumRetenciones(findAll(g.pNode, 'RetencionDR'), mult);
     }
   }
 
@@ -328,7 +387,8 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
   let taxBreakdown: CfdiTaxBreakdown;
   if (hasExplicitBases) {
     const effectiveBaseExento = rawBaseExento !== '' ? baseExento : exentoDrFallback;
-    subtotal = base16 + base8 + base0 + effectiveBaseExento;
+    const baseNoObjeto = round2(noObjetoDrFallback);
+    subtotal = base16 + base8 + base0 + effectiveBaseExento + baseNoObjeto;
     ivaTrasladado = imp16 + imp8;
     taxBreakdown = {
       base16: round2(base16),
@@ -337,12 +397,14 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
       iva8: round2(imp8),
       base0: round2(base0),
       baseExento: round2(effectiveBaseExento),
-      ieps: 0
+      ...(baseNoObjeto > 0 ? { baseNoObjeto } : {}),
+      ieps: round2(expIeps)
     };
   } else if (expHasExplicit) {
     const effectiveEx = expBEx > 0 ? expBEx : exentoDrFallback;
+    const baseNoObjeto = round2(noObjetoDrFallback);
     ivaTrasladado = expI16 + expI8;
-    const baseSum = expB16 + expB8 + expB0 + effectiveEx;
+    const baseSum = expB16 + expB8 + expB0 + effectiveEx + baseNoObjeto;
     subtotal = baseSum > 0 ? baseSum : Math.max(0, montoTotalPagos - ivaTrasladado);
     taxBreakdown = {
       base16: round2(expB16),
@@ -351,20 +413,27 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
       iva8: round2(expI8),
       base0: round2(expB0),
       baseExento: round2(effectiveEx),
-      ieps: 0
+      ...(baseNoObjeto > 0 ? { baseNoObjeto } : {}),
+      ieps: round2(expIeps)
     };
   } else {
     subtotal = montoTotalPagos;
     ivaTrasladado = 0;
     const baseEx = round2(exentoDrFallback);
+    const baseNoObj = round2(noObjetoDrFallback);
+    const remainingBase0 = round2(Math.max(0, subtotal - baseEx - baseNoObj));
+    const isSyntheticFallback =
+      (baseEx === 0 && baseNoObj === 0) || subtotal - baseEx - baseNoObj > 0.01;
     taxBreakdown = {
       base16: 0,
       iva16: 0,
       base8: 0,
       iva8: 0,
-      base0: round2(Math.max(0, subtotal - baseEx)),
+      base0: remainingBase0,
       baseExento: baseEx,
-      ieps: 0
+      ...(baseNoObj > 0 ? { baseNoObjeto: baseNoObj } : {}),
+      ieps: 0,
+      ...(isSyntheticFallback ? { isSyntheticFallback: true } : {})
     };
   }
 
@@ -378,23 +447,38 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
     formaPago: attr(firstPago, 'FormaDePagoP') || '03',
     moneda,
     tipoCambio,
+    tipoCambioInvalido: hasInvalidPagoTc,
     uuidRelacionado,
+    uuidsRelacionados: uuidsRel,
     taxBreakdown,
     relatedDocs
   };
 }
 
 function parseNomina12(comprobante: XmlElementNode, baseSubtotal: number, baseDescuento: number, baseTotal: number) {
-  const nomina = findFirst(comprobante, 'Nomina');
-  const rawFechaPago = attr(nomina, 'FechaPago');
-  const fechaPago = rawFechaPago ? rawFechaPago.slice(0, 10) : null;
-  const deducciones = findFirst(nomina, 'Deducciones');
-  const rawTotalPercep = attr(nomina, 'TotalPercepciones');
-  const totalPercep = rawTotalPercep !== '' ? parseFloat(rawTotalPercep) || 0 : baseSubtotal;
-  const totalOtrosPagos = numAttr(nomina, 'TotalOtrosPagos');
-  const totalImpuestosRet = numAttr(deducciones, 'TotalImpuestosRetenidos');
-  const totalOtrasDed = numAttr(deducciones, 'TotalOtrasDeducciones');
-  const totalDeducciones = numAttr(nomina, 'TotalDeducciones');
+  const nominas = findAll(comprobante, 'Nomina');
+  const firstFechaPago = nominas.map((n) => attr(n, 'FechaPago')).find((f) => f !== '') ?? '';
+  const fechaPago = firstFechaPago ? firstFechaPago.slice(0, 10) : null;
+  let rawTotalPercep = '';
+  let sumPercep = 0;
+  let totalOtrosPagos = 0;
+  let totalImpuestosRet = 0;
+  let totalOtrasDed = 0;
+  let totalDeducciones = 0;
+  // Recibos con varios <Nomina> (ordinaria + extraordinaria): se suman todos los nodos.
+  for (const nomina of nominas) {
+    const deducciones = findFirst(nomina, 'Deducciones');
+    const rawNodePercep = attr(nomina, 'TotalPercepciones');
+    if (rawNodePercep !== '') {
+      rawTotalPercep = rawNodePercep;
+      sumPercep += parseFloat(rawNodePercep) || 0;
+    }
+    totalOtrosPagos += numAttr(nomina, 'TotalOtrosPagos');
+    totalImpuestosRet += numAttr(deducciones, 'TotalImpuestosRetenidos');
+    totalOtrasDed += numAttr(deducciones, 'TotalOtrasDeducciones');
+    totalDeducciones += numAttr(nomina, 'TotalDeducciones');
+  }
+  const totalPercep = rawTotalPercep !== '' ? sumPercep : baseSubtotal;
 
   const subtotal =
     rawTotalPercep !== '' ? round2(totalPercep + totalOtrosPagos) : round2(baseSubtotal);
@@ -431,6 +515,7 @@ function parseStandardImpuestosAndBreakdown(comprobante: XmlElementNode, netSubt
   let iva8 = 0;
   let base0 = 0;
   let baseExento = 0;
+  let baseNoObjeto = 0;
   let ieps = 0;
 
   for (const t of traslados) {
@@ -470,25 +555,38 @@ function parseStandardImpuestosAndBreakdown(comprobante: XmlElementNode, netSubt
   const hasRootExento = rootTraslados.some(
     (t) => (attr(t, 'Impuesto') === '002' || !attr(t, 'Impuesto')) && attr(t, 'TipoFactor') === 'Exento'
   );
+  const hasRootBase0 = base0 > 0;
   let firstObjetoImp: string | undefined;
   for (const c of conceptos) {
     const obj = attr(c, 'ObjetoImp');
     if (!firstObjetoImp && obj) firstObjetoImp = obj;
     const cTraslados = findAll(c, 'Traslado');
     const netImp = Math.max(0, numAttr(c, 'Importe') - numAttr(c, 'Descuento'));
-    if ((obj === '01' || obj === '03' || obj === '04') && cTraslados.length === 0) {
+    if ((obj === '01' || obj === '04') && cTraslados.length === 0) {
+      baseNoObjeto += netImp;
+    } else if (obj === '03' && cTraslados.length === 0) {
       baseExento += netImp;
-    } else if (rootTraslados.length > 0 && !hasRootExento && cTraslados.length > 0) {
+    } else if (cTraslados.length > 0 && cTraslados.every((ct) => attr(ct, 'Impuesto') === '003')) {
+      // Concepto solo con IEPS (sin traslado de IVA): base fuera de IVA → baseExento.
+      if (!hasRootExento) baseExento += cTraslados.reduce((s, ct) => s + (numAttr(ct, 'Base') || 0), 0) || netImp;
+    } else if (rootTraslados.length > 0 && cTraslados.length > 0) {
       for (const ct of cTraslados) {
         const ctImp = attr(ct, 'Impuesto');
-        if ((ctImp === '002' || !ctImp) && attr(ct, 'TipoFactor') === 'Exento') {
-          baseExento += numAttr(ct, 'Base') || netImp;
+        if (ctImp !== '002' && ctImp !== '') continue;
+        const ctFactor = attr(ct, 'TipoFactor');
+        const ctTasa = numAttr(ct, 'TasaOCuota');
+        const ctBase = numAttr(ct, 'Base');
+        if (!hasRootExento && ctFactor === 'Exento') {
+          baseExento += ctBase || netImp;
+        } else if (!hasRootBase0 && ctFactor === 'Tasa' && ctTasa === 0) {
+          // CFDI mixto 16%+0%: conservar base0 por concepto cuando el resumen raíz no la trae.
+          base0 += ctBase || netImp;
         }
       }
     }
   }
 
-  if (base16 === 0 && iva16 === 0 && base8 === 0 && iva8 === 0 && base0 === 0 && baseExento === 0) {
+  if (base16 === 0 && iva16 === 0 && base8 === 0 && iva8 === 0 && base0 === 0 && baseExento === 0 && baseNoObjeto === 0) {
     const netSub = Math.max(0, netSubtotal);
     if (ivaTrasladado > 0) {
       const ratio = netSub > 0 ? ivaTrasladado / netSub : 0.16;
@@ -500,7 +598,9 @@ function parseStandardImpuestosAndBreakdown(comprobante: XmlElementNode, netSubt
         iva16 = ivaTrasladado;
       }
     } else if (netSub > 0) {
-      if (firstObjetoImp === '01' || firstObjetoImp === '03' || firstObjetoImp === '04') baseExento = netSub;
+      const onlyIeps = traslados.length > 0 && traslados.every((t) => attr(t, 'Impuesto') === '003');
+      if (firstObjetoImp === '01' || firstObjetoImp === '04') baseNoObjeto = netSub;
+      else if (onlyIeps || firstObjetoImp === '03') baseExento = netSub;
       else base0 = netSub;
     }
   }
@@ -540,6 +640,7 @@ function parseStandardImpuestosAndBreakdown(comprobante: XmlElementNode, netSubt
     iva8: round2(iva8),
     base0: round2(base0),
     baseExento: round2(baseExento),
+    ...(baseNoObjeto > 0 ? { baseNoObjeto: round2(baseNoObjeto) } : {}),
     ieps: round2(ieps),
     ...(firstObjetoImp ? { objetoImp: firstObjetoImp } : {}),
     ...(localRetenido > 0 ? { localRetenido: round2(localRetenido) } : {}),
@@ -554,9 +655,13 @@ function parseStandardImpuestosAndBreakdown(comprobante: XmlElementNode, netSubt
   };
 }
 
+const MAX_XML_BYTES = 5 * 1024 * 1024;
+const MAX_XML_CONCEPTOS = 1000;
+
 /** Parser CFDI 4.0/3.3 completo (Deno-compatible) con entidades XML, multi-tasa, Pagos 2.0 y Nómina 1.2. */
 export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
   if (typeof xmlRaw !== 'string' || xmlRaw.trim().length === 0) return null;
+  if (xmlRaw.length > MAX_XML_BYTES) return null;
   const tree = parseXmlTree(xmlRaw);
   const comprobante = findFirst(tree, 'Comprobante');
   if (!comprobante) return null;
@@ -568,6 +673,7 @@ export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
   const emisor = findFirst(comprobante, 'Emisor');
   const receptor = findFirst(comprobante, 'Receptor');
   const conceptos = findAll(findFirst(comprobante, 'Conceptos'), 'Concepto');
+  if (conceptos.length > MAX_XML_CONCEPTOS) return null;
   const firstConcepto = conceptos[0] ?? null;
 
   const tipoComprobante = (attr(comprobante, 'TipoDeComprobante') || 'I').toUpperCase();
@@ -585,12 +691,42 @@ export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
   let formaPago = attr(comprobante, 'FormaPago') || '03';
   const rawMoneda = attr(comprobante, 'Moneda').toUpperCase();
   let moneda = rawMoneda && rawMoneda !== 'XXX' ? rawMoneda : 'MXN';
-  let tipoCambio = numAttr(comprobante, 'TipoCambio') || 1;
+  const parsedTcHeader = parseFloat(attr(comprobante, 'TipoCambio'));
+  let tipoCambioInvalido =
+    Boolean(rawMoneda) &&
+    rawMoneda !== 'MXN' &&
+    rawMoneda !== 'XXX' &&
+    (!Number.isFinite(parsedTcHeader) || parsedTcHeader <= 0);
+  let tipoCambio =
+    moneda === 'MXN' ? 1 : Number.isFinite(parsedTcHeader) && parsedTcHeader > 0 ? parsedTcHeader : 1;
 
-  const cfdiRelNodes = findAll(comprobante, 'CfdiRelacionado');
-  const uuidsRelacionados = cfdiRelNodes
-    .map((n) => attr(n, 'UUID').toUpperCase())
-    .filter(Boolean);
+  const relEntries: Array<{ tipoRelacion: string; uuid: string }> = [];
+  const relGroups = findAll(comprobante, 'CfdiRelacionados');
+  if (relGroups.length > 0) {
+    for (const g of relGroups) {
+      const tipoRel = attr(g, 'TipoRelacion').trim();
+      for (const n of findAll(g, 'CfdiRelacionado')) {
+        const u = attr(n, 'UUID').toUpperCase();
+        if (u) relEntries.push({ tipoRelacion: tipoRel, uuid: u });
+      }
+    }
+  } else {
+    for (const n of findAll(comprobante, 'CfdiRelacionado')) {
+      const u = attr(n, 'UUID').toUpperCase();
+      if (u) relEntries.push({ tipoRelacion: '', uuid: u });
+    }
+  }
+  // Tipo E: 01/02/03 (nota de crédito, devolución, descuento) > otros > 04 (sustitución).
+  const PRIORITY_E_RELS = new Set(['01', '02', '03']);
+  const prioritizedEntries =
+    tipoComprobante === 'E'
+      ? [
+          ...relEntries.filter((e) => PRIORITY_E_RELS.has(e.tipoRelacion)),
+          ...relEntries.filter((e) => !PRIORITY_E_RELS.has(e.tipoRelacion) && e.tipoRelacion !== '04'),
+          ...relEntries.filter((e) => e.tipoRelacion === '04')
+        ]
+      : relEntries;
+  let uuidsRelacionados = Array.from(new Set(prioritizedEntries.map((e) => e.uuid)));
   let uuidRelacionado: string | null = uuidsRelacionados[0] || null;
   let taxBreakdown: CfdiTaxBreakdown | null = null;
   let relatedDocs: CfdiRelatedDoc[] | null = null;
@@ -606,7 +742,9 @@ export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
     formaPago = p20.formaPago;
     moneda = p20.moneda;
     tipoCambio = p20.tipoCambio;
+    tipoCambioInvalido = p20.tipoCambioInvalido;
     uuidRelacionado = p20.uuidRelacionado;
+    if (p20.uuidsRelacionados.length > 0) uuidsRelacionados = p20.uuidsRelacionados;
     taxBreakdown = p20.taxBreakdown;
     relatedDocs = p20.relatedDocs;
     rawMetodo = 'PUE';
@@ -631,10 +769,46 @@ export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
     isrRetenido = imp.isrRetenido;
     ivaRetenido = imp.ivaRetenido;
     taxBreakdown = imp.taxBreakdown;
+    if (tipoComprobante === 'E' && uuidsRelacionados.length > 1) {
+      relatedDocs = uuidsRelacionados.map((u) => ({
+        idDocumento: u,
+        numParcialidad: 1,
+        impSaldoAnt: 0,
+        impPagado: 0,
+        impSaldoInsoluto: 0,
+        monedaDr: moneda
+      }));
+    }
   }
 
   const descriptions = conceptos.map((c) => attr(c, 'Descripcion')).filter(Boolean);
   const metodoPago = rawMetodo === 'PPD' ? 'PPD' : 'PUE';
+  const rawExp = attr(comprobante, 'Exportacion').trim();
+  const exportacion = (['01', '02', '03', '04'].includes(rawExp) ? rawExp : '01') as '01' | '02' | '03' | '04';
+  const igNode = findFirst(comprobante, 'InformacionGlobal');
+  const informacionGlobal = igNode
+    ? {
+        periodicidad: attr(igNode, 'Periodicidad'),
+        meses: attr(igNode, 'Meses'),
+        anio: attr(igNode, 'Año') || attr(igNode, 'Anio')
+      }
+    : null;
+  const cpNode = findFirst(comprobante, 'CartaPorte');
+  const cpVersion = cpNode ? attr(cpNode, 'Version') || '3.1' : '';
+  const cpId = cpNode ? attr(cpNode, 'IdCCP') : '';
+  const cpDistRaw = cpNode ? attr(cpNode, 'TotalDistRec') : '';
+  const cpDist = cpDistRaw ? parseFloat(cpDistRaw) : Number.NaN;
+  const ID_CCP_RE =
+    /^CCC[0-9A-Fa-f]{5}-[0-9A-Fa-f]{4}-4[0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}$/;
+  const cartaPorte = cpNode
+    ? {
+        version: cpVersion,
+        idCcp: cpId,
+        idCcpValid: (cpVersion === '3.1' || cpVersion === '3.0') && ID_CCP_RE.test(cpId),
+        transpInternac: attr(cpNode, 'TranspInternac') || 'No',
+        ...(Number.isFinite(cpDist) ? { totalDistRec: round2(cpDist) } : {})
+      }
+    : null;
 
   return {
     uuid,
@@ -657,6 +831,7 @@ export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
     claveProdServ: attr(firstConcepto, 'ClaveProdServ') || '01010101',
     moneda,
     tipoCambio,
+    ...(tipoCambioInvalido ? { tipoCambioInvalido: true } : {}),
     subtotal: round2(subtotal),
     descuento: round2(descuento),
     ivaTrasladado: round2(ivaTrasladado),
@@ -671,6 +846,9 @@ export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
     uuidRelacionado,
     ...(uuidsRelacionados.length > 0 ? { uuidsRelacionados } : {}),
     taxBreakdown,
-    relatedDocs
+    relatedDocs,
+    exportacion,
+    ...(informacionGlobal ? { informacionGlobal } : {}),
+    ...(cartaPorte ? { cartaPorte } : {})
   };
 }

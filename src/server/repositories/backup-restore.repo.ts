@@ -42,7 +42,7 @@ export function restoreCompanyBackupBundle(bundle: CompanyBackupBundle, actorUse
     ensureBackupSqliteColumns();
     const existingCompany = db.query('SELECT user_id FROM companies WHERE id = ?').get(comp.id) as { user_id?: string } | null;
     assertAccountingInvariant(!existingCompany || getCompanyById(comp.id, actorUserId) !== null, 'FORBIDDEN_RESTORE', 'No tienes autorización para restaurar esta empresa.');
-    const resolvedUserId = actorUserId || existingCompany?.user_id || comp.userId || 'demo';
+    const resolvedUserId = existingCompany?.user_id || actorUserId || comp.userId || 'demo';
     resolvedOwner = resolvedUserId;
 
     db.prepare(`

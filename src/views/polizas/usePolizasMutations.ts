@@ -1,31 +1,25 @@
 import { type RefObject } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
-import { apiClient, invalidateAccountingQueries, type AccountingQueryScope } from '../../lib/api-client';
+import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
 import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { buildInversePolizaDraft } from '../../shared/engine/poliza-productivity';
 import type { AccountWithBalance, Poliza, PolizaType } from '../../shared/types';
 import type { DraftMovement } from './PolizaEditorModal';
+import type { PolizaPeriodScope } from './filterPolizas';
+import {
+  buildPolizaTemplateMovementsPayload,
+  buildSavePolizaPayload,
+  isPolizaPeriodLockedForScope,
+  POLIZA_INVALIDATION_SCOPES,
+  resolveDraftTargetPeriod
+} from './polizaEditorHelpers';
 import { buildPedimentoMovementsForAccounts } from './pedimentoMovements';
 
-const POLIZA_INVALIDATION_SCOPES: ReadonlyArray<AccountingQueryScope> = [
-  'polizas',
-  'accounts',
-  'account-ledger',
-  'reports',
-  'dashboard',
-  'cfdis',
-  'bank-reconciliation',
-  'fiscal-workpaper',
-  'diot',
-  'sat-xml',
-  'auxiliares-diario',
-  'annual-tax',
-  'cxc-cxp',
-  'fixed-assets'
-];
+export { POLIZA_INVALIDATION_SCOPES };
 
 export interface UsePolizasMutationsParams {
   activeCompanyId: string;
@@ -34,6 +28,9 @@ export interface UsePolizasMutationsParams {
   isPeriodLocked: boolean;
   isPeriod13Locked?: boolean;
   isReadOnlyClient?: boolean;
+  periodScope?: PolizaPeriodScope;
+  periodLocksMap?: Record<number, boolean>;
+  polizas?: Poliza[];
   editingPolizaId: string | null;
   editingPolizaPeriodo?: number | null;
   tipo: PolizaType;
@@ -58,6 +55,9 @@ export function usePolizasMutations({
   isPeriodLocked,
   isPeriod13Locked = false,
   isReadOnlyClient = false,
+  periodScope = 'CURRENT',
+  periodLocksMap = {},
+  polizas = [],
   editingPolizaId,
   editingPolizaPeriodo = null,
   tipo,
@@ -80,56 +80,42 @@ export function usePolizasMutations({
 
   const savePolizaMutation = useMutation({
     mutationFn: async () => {
-      if (isWriteBlocked) {
+      const targetPeriod = resolveDraftTargetPeriod({
+        editingPolizaId,
+        editingPolizaPeriodo,
+        fecha,
+        currentYear,
+        currentPeriod
+      });
+      const targetPeriodLocked = isPolizaPeriodLockedForScope({
+        periodScope,
+        periodo: targetPeriod,
+        isPeriodLocked,
+        periodLocksMap
+      });
+      if (isReadOnlyClient || targetPeriodLocked) {
         throw new Error(
           isReadOnlyClient
             ? 'Acceso de solo lectura: no se pueden registrar o modificar pólizas.'
-            : `El periodo P${String(currentPeriod).padStart(2, '0')}/${currentYear} se encuentra bloqueado ante el SAT. No se pueden registrar o modificar pólizas.`
+            : `El periodo P${String(targetPeriod ?? currentPeriod).padStart(2, '0')}/${currentYear} se encuentra bloqueado ante el SAT. No se pueden registrar o modificar pólizas.`
         );
       }
-      const normalizedUuids = Array.from(
-        new Set(
-          [
-            ...cfdiUuids,
-            cfdiUuid,
-            ...movements.map((m) => m.cfdiUuid || '')
-          ]
-            .map((u) => u.trim().toUpperCase())
-            .filter(Boolean)
-        )
-      );
-      const primaryUuid = normalizedUuids[0] || null;
-      if (editingPolizaId) {
-        const editedFecha = parseCalendarDate(fecha, currentYear, 12);
-        const updatePayload = {
-          companyId: activeCompanyId,
-          tipo,
-          fecha,
-          periodo: editingPolizaPeriodo === 13 && editedFecha.month === 12 ? 13 : undefined,
-          concepto,
-          cfdiUuid: primaryUuid,
-          cfdiUuids: normalizedUuids,
-          movements
-        };
-        return apiClient.updatePoliza(editingPolizaId, updatePayload);
-      }
-      const parsedFecha = parseCalendarDate(
-        fecha,
-        currentYear,
-        currentPeriod === 13 ? 12 : currentPeriod
-      );
-      const createPeriodo = currentPeriod === 13 && parsedFecha.month === 12 ? 13 : undefined;
-      return apiClient.createPoliza({
+      const built = buildSavePolizaPayload({
         companyId: activeCompanyId,
+        editingPolizaId,
+        editingPolizaPeriodo,
+        currentYear,
+        currentPeriod,
         tipo,
         fecha,
-        periodo: createPeriodo,
         concepto,
-        cfdiUuid: primaryUuid,
-        cfdiUuids: normalizedUuids,
-        origin: primaryUuid ? 'ADD_AUTO' : 'MANUAL',
+        cfdiUuid,
+        cfdiUuids,
         movements
       });
+      return built.isEdit
+        ? apiClient.updatePoliza(built.id, built.payload)
+        : apiClient.createPoliza(built.payload);
     },
     onSuccess: (saved) => {
       setConfirmReverseId?.(null);
@@ -148,15 +134,23 @@ export function usePolizasMutations({
         );
       }
     },
-    onError: (err: Error) => {
-      setFormError(err.message);
-      toast.error('Error al guardar póliza', err.message);
+    onError: (err: unknown) => {
+      const msg = toFriendlyErrorMessage(err, 'No fue posible guardar la póliza contable.');
+      setFormError(msg);
+      toast.error('Error al guardar póliza', msg);
     }
   });
 
   const deletePolizaMutation = useMutation({
     mutationFn: (id: string) => {
-      if (isWriteBlocked) {
+      const targetPol = polizas.find((p) => p.id === id);
+      const targetLocked = isPolizaPeriodLockedForScope({
+        periodScope,
+        periodo: targetPol?.periodo,
+        isPeriodLocked,
+        periodLocksMap
+      });
+      if (isReadOnlyClient || targetLocked) {
         throw new Error(
           isReadOnlyClient
             ? 'Acceso de solo lectura: no se pueden eliminar pólizas.'
@@ -170,8 +164,11 @@ export function usePolizasMutations({
       setConfirmDeleteId(null);
       toast.success('Póliza Eliminada', 'El asiento y sus movimientos fueron revertidos.');
     },
-    onError: (err: Error) => {
-      toast.error('Error al eliminar póliza', err.message);
+    onError: (err: unknown) => {
+      toast.error(
+        'Error al eliminar póliza',
+        toFriendlyErrorMessage(err, 'No fue posible eliminar la póliza.')
+      );
     }
   });
 
@@ -185,7 +182,11 @@ export function usePolizasMutations({
         );
       }
       if (!currentYear) throw new Error('Año no definido');
-      return apiClient.closeYearPoliza(activeCompanyId);
+      const closeYearFn = apiClient.closeYearPoliza as (
+        companyId: string,
+        ejercicio?: number
+      ) => Promise<{ closed: boolean; polizaId: string; utilidadTraspasada: number }>;
+      return closeYearFn(activeCompanyId, currentYear);
     },
     onSuccess: (res) => {
       invalidateAccountingQueries(queryClient, ['companies', ...POLIZA_INVALIDATION_SCOPES]);
@@ -194,8 +195,11 @@ export function usePolizasMutations({
         `Se generó la póliza de cierre en Periodo 13 con utilidad/pérdida de ${formatCurrency(res.utilidadTraspasada)}.`
       );
     },
-    onError: (err: Error) => {
-      toast.error('Error en Cierre Anual', err.message);
+    onError: (err: unknown) => {
+      toast.error(
+        'Error en Cierre Anual',
+        toFriendlyErrorMessage(err, 'No fue posible ejecutar el cierre anual.')
+      );
     }
   });
 
@@ -241,26 +245,41 @@ export function usePolizasMutations({
         'La póliza de importación aduanal se generó y cuadró con éxito.'
       );
     },
-    onError: (err: Error) => {
-      toast.error('Error al registrar pedimento', err.message);
+    onError: (err: unknown) => {
+      toast.error(
+        'Error al registrar pedimento',
+        toFriendlyErrorMessage(err, 'No fue posible registrar la póliza de pedimento.')
+      );
     }
   });
 
   const reversePolizaMutation = useMutation({
     mutationFn: (poliza: Poliza) => {
-      if (isWriteBlocked) {
+      const targetPeriod = currentPeriod ?? poliza.periodo;
+      const targetLocked = isPolizaPeriodLockedForScope({
+        periodScope: 'CURRENT',
+        periodo: targetPeriod,
+        isPeriodLocked,
+        periodLocksMap
+      });
+      if (isReadOnlyClient || targetLocked) {
         throw new Error(
           isReadOnlyClient
             ? 'Acceso de solo lectura: no se pueden generar pólizas inversas.'
-            : `El periodo P${String(currentPeriod).padStart(2, '0')}/${currentYear} está bloqueado ante el SAT.`
+            : `El periodo P${String(targetPeriod).padStart(2, '0')}/${currentYear} está bloqueado ante el SAT.`
         );
       }
-      const targetFecha = getDefaultDateForPeriod(currentYear, currentPeriod);
+      const targetFecha = getDefaultDateForPeriod(currentYear, targetPeriod);
       const draft = buildInversePolizaDraft(poliza, {
         fecha: targetFecha,
-        periodo: currentPeriod ?? poliza.periodo
+        periodo: targetPeriod
       });
-      return apiClient.createPoliza(draft);
+      const payload = {
+        ...draft,
+        reversedPolizaId: poliza.id,
+        systemJobKey: `REVERSE:${poliza.id}`
+      };
+      return apiClient.createPoliza(payload);
     },
     onSuccess: (saved) => {
       setConfirmReverseId?.(null);
@@ -270,26 +289,18 @@ export function usePolizasMutations({
         `Reversión balanceada por ${formatCurrency(saved.totalCargos)}.`
       );
     },
-    onError: (err: Error) => {
-      toast.error('Error al generar póliza inversa', err.message);
+    onError: (err: unknown) => {
+      toast.error(
+        'Error al generar póliza inversa',
+        toFriendlyErrorMessage(err, 'No fue posible generar la póliza inversa.')
+      );
     }
   });
 
   const savePolizaTemplateMutation = useMutation({
     mutationFn: (templateName: string) => {
       if (isReadOnlyClient) throw new Error('Modo solo lectura: no se pueden guardar plantillas.');
-      const accountById = new Map(accounts.map((a) => [a.id, a]));
-      const cleanRows = movements
-        .filter((m) => m.accountId && (m.cargo > 0 || m.abono > 0))
-        .map((m) => ({
-          accountCode: accountById.get(m.accountId)?.code || '',
-          referencia: m.referencia || undefined,
-          concepto: m.concepto || undefined,
-          cargoFixed: m.cargo > 0 ? m.cargo : 0,
-          abonoFixed: m.abono > 0 ? m.abono : 0,
-          businessSegmentId: m.businessSegmentId ?? null
-        }))
-        .filter((m) => Boolean(m.accountCode));
+      const cleanRows = buildPolizaTemplateMovementsPayload(movements, accounts);
       if (cleanRows.length < 2) {
         throw new Error('Captura al menos 2 partidas con cuenta e importe antes de guardar plantilla.');
       }
@@ -305,8 +316,11 @@ export function usePolizasMutations({
       queryClient.invalidateQueries({ queryKey: ['poliza-templates', activeCompanyId] });
       toast.success(`Plantilla "${tpl.name}" guardada`, 'Disponible en 1 clic desde el editor o Pre-pólizas.');
     },
-    onError: (err: Error) => {
-      toast.error('No se pudo guardar plantilla', err.message);
+    onError: (err: unknown) => {
+      toast.error(
+        'No se pudo guardar plantilla',
+        toFriendlyErrorMessage(err, 'No fue posible guardar la plantilla de póliza.')
+      );
     }
   });
 

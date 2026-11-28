@@ -1,8 +1,12 @@
-import { CheckCircle2, Scale } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { CheckCircle2, ExternalLink, Scale } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge, TableShell } from '../../../components/ui';
+import { apiClient } from '../../../lib/api-client';
 import { formatCurrency } from '../../../lib/formatters';
 import { buildAutoPolizaPlan, fromCents, sumCents } from '../../../shared/accounting-engine';
 import type { CfdiDocument } from '../../../shared/types';
+import { getCfdiContabilizarDisabledReason, isCfdiNonContabilizable } from '../cfdiDisplayHelpers';
 
 interface CfdiPolizaTabProps {
   cfdi: CfdiDocument;
@@ -19,11 +23,48 @@ export function CfdiPolizaTab({
   onContabilizar,
   onClose
 }: CfdiPolizaTabProps) {
-  const isNonContabilizable = cfdi.statusSat === 'CANCELADO' || cfdi.tipoComprobante === 'T';
+  const navigate = useNavigate();
+  const isNonContabilizable = isCfdiNonContabilizable(cfdi);
   const isDisabled = isWriteBlocked || isNonContabilizable;
+  const disabledReason = getCfdiContabilizarDisabledReason(cfdi, { isWriteBlocked });
   const headingLabel = cfdi.polizaId
     ? `Póliza Contable Registrada${cfdi.polizaFolio ? ` (${cfdi.polizaFolio})` : ''}`
     : 'Vista Previa Sugerida de Póliza Contable';
+
+  const { data: savedPoliza = null, isLoading: isLoadingSavedPoliza } = useQuery({
+    queryKey: ['poliza-preview', cfdi.companyId, cfdi.polizaId],
+    queryFn: async () => {
+      const list = await apiClient.getPolizas(cfdi.companyId, undefined, 'ALL');
+      return list.find((p) => p.id === cfdi.polizaId) ?? null;
+    },
+    enabled: Boolean(cfdi.companyId && cfdi.polizaId)
+  });
+
+  const activeMovements = savedPoliza
+    ? savedPoliza.movements.map((m) => ({
+        accountCode: m.accountCode,
+        accountName: m.accountName,
+        concepto: m.concepto || m.referencia || '',
+        cargo: m.cargo,
+        abono: m.abono
+      }))
+    : autoPlan?.movements ?? [];
+
+  const activeConcept = savedPoliza ? savedPoliza.concepto : autoPlan?.polizaConcept ?? '';
+  const activeType = savedPoliza ? savedPoliza.tipo : autoPlan?.polizaType;
+  const hasMovements = Boolean(savedPoliza || autoPlan);
+  const showEstimatedNotice = Boolean(cfdi.polizaId && !isLoadingSavedPoliza && !savedPoliza);
+  const polizaSearchTerm = savedPoliza
+    ? `${savedPoliza.tipo} #${savedPoliza.folio}`
+    : cfdi.polizaFolio || cfdi.uuid.slice(0, 8);
+
+  const handleOpenPolizaInBooks = () => {
+    onClose();
+    void navigate({
+      to: '/polizas',
+      search: { search: polizaSearchTerm } as Record<string, string>
+    });
+  };
 
   return (
     <SectionCard as="div" bodyClassName="mt-0! space-y-4">
@@ -37,18 +78,40 @@ export function CfdiPolizaTab({
             Reglas fiscales NIF A-2 y Anexo 24: cargos y abonos balanceados al centavo.
           </p>
         </div>
-        {autoPlan && (
-          <StatusBadge tone="blue" className="font-mono">
-            {cfdi.polizaId ? `Póliza ${autoPlan.polizaType}` : `Tipo Sugerido: ${autoPlan.polizaType}`}
-          </StatusBadge>
-        )}
+        <div className="flex items-center gap-2 flex-wrap">
+          {activeType && (
+            <StatusBadge tone="blue" className="font-mono">
+              {cfdi.polizaId ? `Póliza ${activeType}` : `Tipo Sugerido: ${activeType}`}
+            </StatusBadge>
+          )}
+          {cfdi.polizaId && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleOpenPolizaInBooks}
+              rightIcon={<ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />}
+            >
+              Abrir póliza en Libros
+            </Button>
+          )}
+        </div>
       </div>
 
-      {autoPlan ? (
+      {cfdi.polizaId && isLoadingSavedPoliza && (
+        <AlertBanner tone="info">Cargando movimientos reales de la póliza guardada...</AlertBanner>
+      )}
+
+      {showEstimatedNotice && (
+        <AlertBanner tone="warning">
+          Proyección estimada: no se pudo recuperar la póliza guardada en libros; se muestra el asiento sugerido.
+        </AlertBanner>
+      )}
+
+      {hasMovements ? (
         <div className="space-y-3">
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
             <span className="font-bold text-slate-700">Concepto de Póliza: </span>
-            <span className="text-slate-900">{autoPlan.polizaConcept}</span>
+            <span className="text-slate-900">{activeConcept}</span>
           </div>
 
           <div className="border border-slate-300 rounded-xl overflow-hidden">
@@ -77,7 +140,7 @@ export function CfdiPolizaTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {autoPlan.movements.map((m, idx) => (
+                {activeMovements.map((m, idx) => (
                   <tr key={idx} className="hover:bg-blue-50/20">
                     <td className="py-2.5 px-3 font-mono font-bold text-blue-900">
                       {m.accountCode}
@@ -100,12 +163,12 @@ export function CfdiPolizaTab({
                   </td>
                   <td className="py-2.5 px-3 text-right text-blue-900 tabular-nums">
                     {formatCurrency(
-                      fromCents(sumCents(autoPlan.movements.map((m) => m.cargo)))
+                      fromCents(sumCents(activeMovements.map((m) => m.cargo)))
                     )}
                   </td>
                   <td className="py-2.5 px-3 text-right text-blue-900 tabular-nums">
                     {formatCurrency(
-                      fromCents(sumCents(autoPlan.movements.map((m) => m.abono)))
+                      fromCents(sumCents(activeMovements.map((m) => m.abono)))
                     )}
                   </td>
                 </tr>
@@ -122,15 +185,7 @@ export function CfdiPolizaTab({
                   variant="primary"
                   size="sm"
                   disabled={isDisabled}
-                  title={
-                    isWriteBlocked
-                      ? 'Periodo bloqueado o modo solo lectura'
-                      : cfdi.statusSat === 'CANCELADO'
-                      ? 'CFDI cancelado ante el SAT'
-                      : cfdi.tipoComprobante === 'T'
-                      ? 'CFDI de Traslado (T) no contabilizable'
-                      : undefined
-                  }
+                  title={disabledReason}
                   onClick={() => {
                     if (isDisabled) return;
                     onClose();

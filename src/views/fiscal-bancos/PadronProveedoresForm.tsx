@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Plus, Save } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
 import { AlertBanner, Button, FormField, Input, LABEL_CLASS, Select, StatusBadge } from '../../components/ui';
+import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
+import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
 import type { AccountWithBalance, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 import { PadronExtranjeroSubpanel } from './PadronExtranjeroSubpanel';
 
@@ -39,8 +42,8 @@ export interface PadronProveedoresFormProps {
   setTpRegionFronteriza: (val: 'NORTE' | 'SUR') => void;
   tpDeductiblePct: number;
   setTpDeductiblePct: (val: number) => void;
-  tpOperacion: '03' | '06' | '85';
-  setTpOperacion: (val: '03' | '06' | '85') => void;
+  tpOperacion: DiotTipoOperacion;
+  setTpOperacion: (val: DiotTipoOperacion) => void;
   tpEfos: Efos69BStatus;
   setTpEfos: (val: Efos69BStatus) => void;
   onSubmit: () => void;
@@ -58,6 +61,17 @@ export function PadronProveedoresForm({
 }: PadronProveedoresFormProps) {
   const selectedExpenseAccountId = affectableAccounts.find((acc) => acc.code === tpExpenseAcc)?.id ?? '';
   const selectedContrapartidaId = affectableAccounts.find((acc) => acc.code === tpContrapartidaAcc)?.id ?? '';
+  const [deductibleDraft, setDeductibleDraft] = useState(String(tpDeductiblePct));
+
+  useEffect(() => {
+    if (parseDecimalDraft(deductibleDraft) !== tpDeductiblePct) {
+      setDeductibleDraft(String(tpDeductiblePct));
+    }
+  }, [tpDeductiblePct]);
+  const rfcError =
+    tpRfc.trim().length > 0 && tpRfcRes && !tpRfcRes.isValidFormat
+      ? 'Formato de RFC inválido (12 caracteres PM o 13 PF).'
+      : undefined;
 
   return (
     <form
@@ -90,6 +104,7 @@ export function PadronProveedoresForm({
           label="RFC Proveedor / Cliente"
           htmlFor="tp-rfc"
           required
+          error={rfcError}
           className="lg:col-span-2"
           labelExtra={
             <div className="flex flex-wrap items-center gap-1.5">
@@ -201,6 +216,7 @@ export function PadronProveedoresForm({
           <span className={LABEL_CLASS}>Cuenta Gasto / Operación</span>
           <div className={isReadOnly ? 'pointer-events-none opacity-60' : undefined} aria-disabled={isReadOnly || undefined}>
             <AccountPickerCombobox
+              disabled={isReadOnly}
               accounts={affectableAccounts}
               value={selectedExpenseAccountId}
               onChange={(accountId) => {
@@ -218,6 +234,7 @@ export function PadronProveedoresForm({
           <span className={LABEL_CLASS}>Contrapartida ({tpRol === 'CLIENTE' ? '105-01-001' : '201-01-001'})</span>
           <div className={isReadOnly ? 'pointer-events-none opacity-60' : undefined} aria-disabled={isReadOnly || undefined}>
             <AccountPickerCombobox
+              disabled={isReadOnly}
               accounts={affectableAccounts}
               value={selectedContrapartidaId}
               onChange={(accountId) => {
@@ -249,14 +266,36 @@ export function PadronProveedoresForm({
         )}
 
         <FormField label="% Deducible" htmlFor="tp-deductible-pct">
-          <Input id="tp-deductible-pct" size="sm" type="number" min={0} max={100} step={0.5} disabled={isReadOnly} value={tpDeductiblePct} onChange={(e) => setTpDeductiblePct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))} className="font-mono tabular-nums" />
+          <Input
+            id="tp-deductible-pct"
+            size="sm"
+            type="text"
+            inputMode="decimal"
+            disabled={isReadOnly}
+            value={deductibleDraft}
+            onChange={(e) => {
+              const cleaned = sanitizeDecimalInput(e.target.value, 2);
+              setDeductibleDraft(cleaned);
+              setTpDeductiblePct(Math.max(0, Math.min(100, parseDecimalDraft(cleaned, 2))));
+            }}
+            onBlur={() => {
+              const clamped = Math.max(0, Math.min(100, parseDecimalDraft(deductibleDraft, 2)));
+              setTpDeductiblePct(clamped);
+              setDeductibleDraft(String(clamped));
+            }}
+            className="font-mono tabular-nums text-right"
+          />
         </FormField>
 
         <FormField label="Op. DIOT" htmlFor="tp-operacion-diot">
-          <Select id="tp-operacion-diot" size="sm" disabled={isReadOnly} value={tpOperacion} onChange={(e) => setTpOperacion(e.target.value as '03' | '06' | '85')} className="font-mono">
+          <Select id="tp-operacion-diot" size="sm" disabled={isReadOnly} value={tpOperacion} onChange={(e) => setTpOperacion(e.target.value as DiotTipoOperacion)} className="font-mono">
+            <option value="02">02 Enajenación de bienes</option>
             <option value="03">03 Serv. Prof.</option>
             <option value="06">06 Arrend.</option>
+            <option value="07">07 Imp. Bienes</option>
+            <option value="08">08 Imp. Servicios</option>
             <option value="85">85 Otros</option>
+            <option value="87">87 Global (Tercero 15)</option>
           </Select>
         </FormField>
 

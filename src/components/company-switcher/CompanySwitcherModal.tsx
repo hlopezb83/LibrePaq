@@ -66,6 +66,15 @@ export function CompanySwitcherModal({
     onClose?.();
   };
 
+  const handleRequestClose = () => {
+    if (pendingTargetCompany) {
+      setPendingTargetCompany(null);
+      setHasAcknowledged(false);
+      return;
+    }
+    handleClose();
+  };
+
   const handleStartSwitch = (target: Company) => {
     if (target.id === activeCompanyId) return;
     setPendingTargetCompany(target);
@@ -87,7 +96,7 @@ export function CompanySwitcherModal({
       dialogRef={dialogRef}
       isOpen={isOpen}
       deferClose={Boolean(pendingTargetCompany)}
-      onClose={handleClose}
+      onClose={handleRequestClose}
       noPrint
       maxWidth="2xl"
       titleId="switcher-modal-title"
@@ -230,7 +239,7 @@ export function CompanySwitcherModal({
 
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-xs sm:text-sm text-slate-900 truncate">
+                        <span className="font-bold text-xs sm:text-sm text-slate-900 truncate" title={comp.name}>
                           {comp.name}
                         </span>
                         <StatusBadge tone="slate" shape="tag">
@@ -244,7 +253,7 @@ export function CompanySwitcherModal({
                       </div>
 
                       <div className="text-[11px] text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-                        <span className="truncate min-w-0 max-w-full">{comp.regimenFiscal}</span>
+                        <span className="truncate min-w-0 max-w-full" title={comp.regimenFiscal}>{comp.regimenFiscal}</span>
                         <span className="text-slate-300" aria-hidden="true">•</span>
                         <StatusBadge tone="blue" shape="tag">
                           P{String(comp.currentPeriod).padStart(2, '0')} ({mesNombre}) / {comp.currentYear}

@@ -1,6 +1,8 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
 import { sanitizeSpreadsheetText } from '../shared/date-utils';
 import type { ExtendedFinancialStatementsResponse } from '../shared/types/extended-statements.types';
+import { buildSignatureFooterRows } from './excel-deliverable-sheets';
+import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 
 const sCell = (val: string | null | undefined, bold = false) => ({
   type: String,
@@ -23,11 +25,13 @@ const mxnCell = (value: number, bold = false) => ({
 
 export function buildCashFlowSheetData(
   data: ExtendedFinancialStatementsResponse,
-  mesNombre: string
+  mesNombre: string,
+  branding?: Partial<DeliverableBrandingConfig> | null
 ): SheetData {
   const cf = data.cashFlow;
+  const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
   const rows: SheetData = [
-    [labelCell('LIBREPAQ PRO ERP — ESTADO DE FLUJOS DE EFECTIVO (NIF B-2 MÉTODO INDIRECTO)', true)],
+    [sCell(`${firmHeader} — ESTADO DE FLUJOS DE EFECTIVO (NIF B-2 MÉTODO INDIRECTO)`, true)],
     [sCell(`${data.company.name} | RFC: ${data.company.rfc} | ${mesNombre} ${data.ejercicio}`, true)],
     [labelCell(`Comparativo base: ${data.previousEjercicioLabel} | Cifras en MXN`)],
     [],
@@ -63,18 +67,21 @@ export function buildCashFlowSheetData(
     [labelCell('VARIACIÓN NETA DE EFECTIVO', true), sCell('NIF B-2'), labelCell('Operación + Inversión + Financiamiento', true), mxnCell(cf.variacionNetaEfectivo, true)],
     [labelCell('EFECTIVO AL INICIO DEL PERIODO'), sCell('101/102/103'), labelCell('Efectivo y Equivalentes Iniciales'), mxnCell(cf.efectivoInicial)],
     [labelCell('EFECTIVO AL FINAL DEL PERIODO', true), sCell('101/102/103'), labelCell('Efectivo y Equivalentes Finales', true), mxnCell(cf.efectivoFinal, true)],
-    [labelCell('RECONCILIACIÓN NIF B-2', true), sCell(cf.isReconciled ? 'CUADRADO' : 'DIFERENCIA'), labelCell('Diferencia vs Variación de Caja/Bancos'), mxnCell(cf.diferenciaReconciliacion)]
+    [labelCell('RECONCILIACIÓN NIF B-2', true), sCell(cf.isReconciled ? 'CUADRADO' : 'DIFERENCIA'), labelCell('Diferencia vs Variación de Caja/Bancos'), mxnCell(cf.diferenciaReconciliacion)],
+    ...buildSignatureFooterRows(branding)
   ];
   return rows;
 }
 
 export function buildEquityChangesSheetData(
   data: ExtendedFinancialStatementsResponse,
-  mesNombre: string
+  mesNombre: string,
+  branding?: Partial<DeliverableBrandingConfig> | null
 ): SheetData {
   const eq = data.equityChanges;
+  const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
   return [
-    [labelCell('LIBREPAQ PRO ERP — ESTADO DE CAMBIOS EN EL CAPITAL CONTABLE (NIF B-4)', true)],
+    [sCell(`${firmHeader} — ESTADO DE CAMBIOS EN EL CAPITAL CONTABLE (NIF B-4)`, true)],
     [sCell(`${data.company.name} | RFC: ${data.company.rfc} | ${mesNombre} ${data.ejercicio}`, true)],
     [labelCell(`Cuadre vertical/horizontal: ${eq.isBalanced ? 'VERIFICADO' : 'REVISAR'} | Cifras en MXN`)],
     [],
@@ -96,16 +103,19 @@ export function buildEquityChangesSheetData(
         mxnCell(row.resultadoEjercicio, bold),
         mxnCell(row.total, true)
       ];
-    })
+    }),
+    ...buildSignatureFooterRows(branding)
   ];
 }
 
 export function buildComparativeSheetData(
   data: ExtendedFinancialStatementsResponse,
-  mesNombre: string
+  mesNombre: string,
+  branding?: Partial<DeliverableBrandingConfig> | null
 ): SheetData {
+  const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
   return [
-    [labelCell('LIBREPAQ PRO ERP — ANÁLISIS COMPARATIVO INTERANUAL', true)],
+    [sCell(`${firmHeader} — ANÁLISIS COMPARATIVO INTERANUAL`, true)],
     [sCell(`${data.company.name} | RFC: ${data.company.rfc} | ${mesNombre} ${data.ejercicio}`, true)],
     [sCell(`Comparativo: Ejercicio ${data.ejercicio} vs ${data.previousEjercicioLabel}`)],
     [],
@@ -133,22 +143,25 @@ export function buildComparativeSheetData(
           ? labelCell('N/A', bold)
           : { type: Number, value: row.variancePct / 100, format: '0.00%', fontWeight: bold ? ('bold' as const) : undefined }
       ];
-    })
+    }),
+    ...buildSignatureFooterRows(branding)
   ];
 }
 
 export async function exportExtendedStatementsXlsx({
   data,
-  mesNombre
+  mesNombre,
+  branding
 }: {
   data: ExtendedFinancialStatementsResponse;
   mesNombre: string;
+  branding?: Partial<DeliverableBrandingConfig> | null;
 }): Promise<void> {
   const safeFileRfc = data.company.rfc.replace(/[^a-zA-Z0-9]/g, '');
   const fileName = `Estados_Financieros_NIF_${safeFileRfc}_${data.ejercicio}_P${String(data.periodo).padStart(2, '0')}.xlsx`;
   await writeXlsx([
-    { sheet: 'Flujos NIF B-2', data: buildCashFlowSheetData(data, mesNombre), columns: [{ width: 26 }, { width: 22 }, { width: 44 }, { width: 18 }] },
-    { sheet: 'Cambios Capital NIF B-4', data: buildEquityChangesSheetData(data, mesNombre), columns: [{ width: 48 }, { width: 20 }, { width: 20 }, { width: 24 }, { width: 26 }, { width: 24 }] },
-    { sheet: 'Comparativo Anual', data: buildComparativeSheetData(data, mesNombre), columns: [{ width: 16 }, { width: 38 }, { width: 12 }, { width: 14 }, { width: 18 }, { width: 22 }, { width: 18 }, { width: 14 }] }
+    { sheet: 'Flujos NIF B-2', data: buildCashFlowSheetData(data, mesNombre, branding), columns: [{ width: 26 }, { width: 22 }, { width: 44 }, { width: 18 }] },
+    { sheet: 'Cambios Capital NIF B-4', data: buildEquityChangesSheetData(data, mesNombre, branding), columns: [{ width: 48 }, { width: 20 }, { width: 20 }, { width: 24 }, { width: 26 }, { width: 24 }] },
+    { sheet: 'Comparativo Anual', data: buildComparativeSheetData(data, mesNombre, branding), columns: [{ width: 16 }, { width: 38 }, { width: 12 }, { width: 14 }, { width: 18 }, { width: 22 }, { width: 18 }, { width: 14 }] }
   ]).toFile(fileName);
 }

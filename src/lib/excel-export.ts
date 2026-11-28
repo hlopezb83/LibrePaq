@@ -1,29 +1,22 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
-import { getFirstDateForPeriod, sanitizeSpreadsheetText } from '../shared/date-utils';
+import { formatBalanceCutoffLabel, getFirstDateForPeriod, sanitizeSpreadsheetText } from '../shared/date-utils';
+import {
+  computeExecutiveFinancialRatios,
+  type ExecutiveFinancialRatios
+} from '../shared/engine/financial-ratios.engine';
 import type {
-  BankReconciliationResponse,
-  Company,
-  CxcCxpAgingResponse,
-  FinancialStatementsResponse,
-  FiscalWorkpaperResponse
+  BankReconciliationResponse, Company, CxcCxpAgingResponse, FinancialStatementsResponse, FiscalWorkpaperResponse
 } from '../shared/types';
 import type { ExtendedFinancialStatementsResponse } from '../shared/types/extended-statements.types';
+import { buildAgingCxcCxpSheetData, buildConciliacionBancariaSheetData } from './excel-bancarios-cxc-sheets';
 import {
-  buildAgingCxcCxpSheetData,
-  buildConciliacionBancariaSheetData
-} from './excel-bancarios-cxc-sheets';
-import {
-  buildBalanceGeneralSheetData,
-  buildBalanzaSheetData,
-  buildDia17SheetData,
-  buildEstadoResultadosSheetData
+  buildBalanceGeneralSheetData, buildBalanzaSheetData, buildDia17SheetData,
+  buildEstadoResultadosSheetData, buildSignatureFooterRows, sumCashAndBanks101To103, xNum, xStr
 } from './excel-deliverable-sheets';
 import {
-  buildCashFlowSheetData,
-  buildComparativeSheetData,
-  buildEquityChangesSheetData,
-  exportExtendedStatementsXlsx
+  buildCashFlowSheetData, buildComparativeSheetData, buildEquityChangesSheetData, exportExtendedStatementsXlsx
 } from './excel-extended-sheets';
+import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 
 export { exportExtendedStatementsXlsx };
 
@@ -74,27 +67,17 @@ export async function exportAccountLedgerXlsx(
     [{ value: `Cuenta: ${data.account.code} - ${safeAccName}`, fontWeight: 'bold' }],
     [],
     [
-      { value: 'Fecha', fontWeight: 'bold', align: 'center' },
-      { value: 'Póliza', fontWeight: 'bold', align: 'center' },
-      { value: 'Código Cuenta', fontWeight: 'bold' },
-      { value: 'Nombre Cuenta', fontWeight: 'bold' },
-      { value: 'Referencia', fontWeight: 'bold' },
-      { value: 'Concepto', fontWeight: 'bold' },
-      { value: 'UUID CFDI', fontWeight: 'bold' },
-      { value: 'Cargo (Debe)', fontWeight: 'bold', align: 'right' },
-      { value: 'Abono (Haber)', fontWeight: 'bold', align: 'right' },
-      { value: 'Saldo Progresivo', fontWeight: 'bold', align: 'right' }
+      { value: 'Fecha', fontWeight: 'bold', align: 'center' }, { value: 'Póliza', fontWeight: 'bold', align: 'center' },
+      { value: 'Código Cuenta', fontWeight: 'bold' }, { value: 'Nombre Cuenta', fontWeight: 'bold' },
+      { value: 'Referencia', fontWeight: 'bold' }, { value: 'Concepto', fontWeight: 'bold' },
+      { value: 'UUID CFDI', fontWeight: 'bold' }, { value: 'Cargo (Debe)', fontWeight: 'bold', align: 'right' },
+      { value: 'Abono (Haber)', fontWeight: 'bold', align: 'right' }, { value: 'Saldo Progresivo', fontWeight: 'bold', align: 'right' }
     ],
     [
-      sCell(getFirstDateForPeriod(data.ejercicio, data.periodo)),
-      sCell('SALDO INICIAL'),
-      sCell(data.account.code),
-      sCell(data.account.name),
-      sCell('APERTURA'),
-      sCell(`Saldo Inicial al inicio de ${mesNombre} ${data.ejercicio}`),
-      sCell(''),
-      { type: Number, value: 0, format: '$#,##0.00' },
-      { type: Number, value: 0, format: '$#,##0.00' },
+      sCell(getFirstDateForPeriod(data.ejercicio, data.periodo)), sCell('SALDO INICIAL'),
+      sCell(data.account.code), sCell(data.account.name), sCell('APERTURA'),
+      sCell(`Saldo Inicial al inicio de ${mesNombre} ${data.ejercicio}`), sCell(''),
+      { type: Number, value: 0, format: '$#,##0.00' }, { type: Number, value: 0, format: '$#,##0.00' },
       { type: Number, value: data.initialBalance, format: '$#,##0.00', fontWeight: 'bold' }
     ]
   ];
@@ -124,25 +107,26 @@ export async function exportAccountLedgerXlsx(
     sCell(''), sCell(''), sCell(''), sCell(''), sCell(''), sCell(''),
     { type: Number, value: totalCargos, format: '$#,##0.00', fontWeight: 'bold' },
     { type: Number, value: totalAbonos, format: '$#,##0.00', fontWeight: 'bold' },
-    {
-      type: Number,
-      value: data.entries.length > 0 ? (data.entries[data.entries.length - 1]?.runningBalance ?? 0) : data.initialBalance,
-      format: '$#,##0.00',
-      fontWeight: 'bold'
-    }
+    { type: Number, value: data.entries.length > 0 ? (data.entries[data.entries.length - 1]?.runningBalance ?? 0) : data.initialBalance, format: '$#,##0.00', fontWeight: 'bold' }
   ]);
 
   const fileName = `Mayor_${data.account.code.replace(/[^a-zA-Z0-9-]/g, '_')}_${data.ejercicio}_P${String(data.periodo).padStart(2, '0')}.xlsx`;
-  await writeXlsx([
-    {
-      sheet: 'Mayor',
-      data: rows,
-      columns: [
-        { width: 14 }, { width: 16 }, { width: 16 }, { width: 28 }, { width: 16 },
-        { width: 36 }, { width: 38 }, { width: 18 }, { width: 18 }, { width: 18 }
-      ]
-    }
-  ]).toFile(fileName);
+  await writeXlsx([{
+    sheet: 'Mayor',
+    data: rows,
+    columns: [14, 16, 16, 28, 16, 36, 38, 18, 18, 18].map((width) => ({ width }))
+  }]).toFile(fileName);
+}
+
+export interface ExecutiveDeliverableKpis {
+  ventasMes?: number;
+  ingresosAcumulados?: number;
+  costosGastosMes?: number;
+  costosGastosAcumulados?: number;
+  utilidadNeta?: number;
+  saldoBancos?: number;
+  totalActivo?: number;
+  obligacionDia17?: number;
 }
 
 export interface ExportDeliverablesXlsxParams {
@@ -158,60 +142,153 @@ export interface ExportDeliverablesXlsxParams {
   agingData?: CxcCxpAgingResponse | null;
   mesNombre?: string;
   hideZeroAccounts?: boolean;
+  includeCoverRatios?: boolean;
   includeBalanza?: boolean;
   includeResultados?: boolean;
   includeBalance?: boolean;
   includeDia17?: boolean;
   includeNifAging?: boolean;
+  branding?: Partial<DeliverableBrandingConfig> | null;
+  kpis?: ExecutiveDeliverableKpis | null;
+  ratios?: ExecutiveFinancialRatios | null;
+}
+
+const fmtRatioVal = (val: number | null, suffix: string): string =>
+  val === null ? 'S/D' : `${val.toFixed(suffix === '%' ? 1 : 2)}${suffix}`;
+
+export function resolveKpisFromReports(
+  reportsData: FinancialStatementsResponse,
+  fiscalData: FiscalWorkpaperResponse | null | undefined,
+  kpis?: ExecutiveDeliverableKpis | null
+): Required<ExecutiveDeliverableKpis> {
+  const er = reportsData.incomeStatement;
+  const bs = reportsData.balanceSheet;
+  const p = er.periodTotals;
+  const defaultSaldoBancos = sumCashAndBanks101To103(reportsData.trialBalance);
+
+  return {
+    ventasMes: kpis?.ventasMes ?? (p?.totalIngresos ?? 0),
+    ingresosAcumulados: kpis?.ingresosAcumulados ?? er.totalIngresos,
+    costosGastosMes: kpis?.costosGastosMes ?? ((p?.totalCostos ?? 0) + (p?.totalGastos ?? 0)),
+    costosGastosAcumulados: kpis?.costosGastosAcumulados ?? (er.totalCostos + er.totalGastos),
+    utilidadNeta: kpis?.utilidadNeta ?? er.utilidadNeta,
+    saldoBancos: kpis?.saldoBancos ?? defaultSaldoBancos,
+    totalActivo: kpis?.totalActivo ?? bs.totalActivo,
+    obligacionDia17: kpis?.obligacionDia17 ?? (fiscalData?.resumenLineaCapturaSat.totalEstimadoDia17 ?? 0)
+  };
+}
+
+export function buildResumenEjecutivoSheetData(params: {
+  reportsData: FinancialStatementsResponse;
+  fiscalData: FiscalWorkpaperResponse | null | undefined;
+  company: Company;
+  year: number;
+  period: number;
+  mesLabel: string;
+  branding?: Partial<DeliverableBrandingConfig> | null;
+  kpis?: ExecutiveDeliverableKpis | null;
+  ratios?: ExecutiveFinancialRatios | null;
+}): SheetData {
+  const { reportsData, fiscalData, company, year, period, mesLabel, branding, kpis, ratios } = params;
+  const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
+  const cutoff = formatBalanceCutoffLabel(year, period, mesLabel);
+  const resolvedKpis = resolveKpisFromReports(reportsData, fiscalData, kpis);
+  const r = ratios ?? computeExecutiveFinancialRatios(reportsData);
+  const defaultNotes = `Los estados financieros adjuntos ${cutoff.toLowerCase()} fueron preparados conforme a las Normas de Información Financiera (NIF B-2, B-3, B-4 y B-6) y conciliados contra los CFDI 4.0 vigentes en la Bóveda ADD y la Cédula de Impuestos Federales Día 17.`;
+  const notes = branding?.accountantNotes?.trim() || defaultNotes;
+
+  const kpiRows: SheetData = ([
+    ['Ventas del Mes', 'Ingresos Netos del Periodo', resolvedKpis.ventasMes, false],
+    ['Ingresos Netos (Acum. Ejerc.)', 'Acumulado del Ejercicio', resolvedKpis.ingresosAcumulados, false],
+    ['Costos y Gastos (Mes)', 'Costo de Ventas + Gastos Operativos', resolvedKpis.costosGastosMes, false],
+    ['Costos y Gastos (Acum.)', 'Acumulado del Ejercicio', resolvedKpis.costosGastosAcumulados, false],
+    [resolvedKpis.utilidadNeta < 0 ? 'Pérdida Neta (Acum. Ejerc.)' : 'Utilidad Neta (Acum. Ejerc.)', 'Resultado Neto Contable (NIF B-3)', resolvedKpis.utilidadNeta, true],
+    ['Efectivo y Bancos (101–103)', 'Disponibilidades al Cierre', resolvedKpis.saldoBancos, false],
+    ['Total Activo (NIF B-6)', 'Situación Financiera', resolvedKpis.totalActivo, true],
+    ['Obligación SAT Día 17', 'Estimación Total Línea de Captura', resolvedKpis.obligacionDia17, true]
+  ] as const).map(([label, ref, val, bold]) => [xStr(label), xStr(ref), xNum(val, bold)]);
+
+  const ratioRows: SheetData = ([
+    ['Razón de Liquidez (Circulante)', 'Activo Circulante / Pasivo Corto Plazo', fmtRatioVal(r.razonCirculante, 'x'), 'Capacidad de pago inmediato'],
+    ['Prueba Ácida', '(Activo Circulante − Inventarios) / Pasivo CP', fmtRatioVal(r.pruebaAcida, 'x'), 'Liquidez sin depender de inventario'],
+    ['Capital de Trabajo Neto', 'Activo Circulante − Pasivo Corto Plazo', null, 'Colchón operativo de corto plazo'],
+    ['Nivel de Endeudamiento', 'Pasivo Total / Activo Total', fmtRatioVal(r.endeudamientoPct, '%'), 'Proporción financiada por terceros'],
+    ['Apalancamiento Financiero', 'Pasivo Total / Capital Contable', fmtRatioVal(r.apalancamiento, 'x'), 'Relación deuda vs patrimonio'],
+    ['Margen Bruto (NIF B-3)', 'Utilidad Bruta / Ventas Netas', fmtRatioVal(r.margenBrutoPct, '%'), 'Rentabilidad directa tras costo'],
+    ['Margen Operativo (NIF B-3)', 'Utilidad de Operación / Ventas Netas', fmtRatioVal(r.margenOperativoPct, '%'), 'Eficiencia operativa antes de RIF/ISR'],
+    ['Margen Neto (NIF B-3)', 'Utilidad Neta / Ventas Netas', fmtRatioVal(r.margenNetoPct, '%'), 'Rendimiento final para socios'],
+    ['Rendimiento s/Capital (ROE)', 'Utilidad Neta / Capital Contable', fmtRatioVal(r.roePct, '%'), 'Retorno patrimonial acumulado']
+  ] as const).map(([name, formula, formatted, note]) => [
+    xStr(name),
+    xStr(formula),
+    formatted === null ? xNum(r.capitalTrabajoNeto, true) : xStr(formatted, true),
+    xStr(note)
+  ]);
+
+  return [
+    [xStr(`${firmHeader} — RESUMEN EJECUTIVO DE CIERRE CONTABLE Y FISCAL`, true)],
+    [xStr(`${company.name} | RFC: ${company.rfc} | ${cutoff}`, true)],
+    [xStr(`Régimen: ${company.regimenFiscal} | C.P. ${company.codigoPostal} | Folio: DOSSIER-${year}-${String(period).padStart(2, '0')} | Cifras en MXN`)],
+    [],
+    [xStr('INDICADORES FINANCIEROS Y FISCALES CLAVE', true)],
+    [{ value: 'Indicador', fontWeight: 'bold' }, { value: 'Referencia', fontWeight: 'bold' }, { value: 'Importe MXN', fontWeight: 'bold', align: 'right' }],
+    ...kpiRows,
+    [],
+    [xStr('INDICADORES Y RAZONES FINANCIERAS CLAVE (NIF A-3)', true)],
+    [{ value: 'Razón Financiera', fontWeight: 'bold' }, { value: 'Fórmula', fontWeight: 'bold' }, { value: 'Resultado', fontWeight: 'bold', align: 'right' }, { value: 'Interpretación', fontWeight: 'bold' }],
+    ...ratioRows,
+    [],
+    [xStr('NOTAS Y REVELACIONES DEL CONTADOR PÚBLICO', true)],
+    [xStr(notes)],
+    ...buildSignatureFooterRows(branding ?? {})
+  ];
 }
 
 export function buildDeliverablesSheets(params: ExportDeliverablesXlsxParams): WorkbookSheetSpec[] {
   const {
     reportsData, prevMonthIncomeStatement, fiscalData, company, year, period, formatVerticalPct,
     extendedStatements, bankReconciliations, agingData, mesNombre,
-    hideZeroAccounts = false, includeBalanza = true, includeResultados = true,
-    includeBalance = true, includeDia17 = true, includeNifAging = true
+    hideZeroAccounts = false, includeCoverRatios = false, includeBalanza = true,
+    includeResultados = true, includeBalance = true, includeDia17 = true, includeNifAging = true,
+    branding, kpis, ratios
   } = params;
   if (!reportsData) return [];
 
   const mesLabel = mesNombre || `Periodo ${String(period).padStart(2, '0')}`;
   const sheets: WorkbookSheetSpec[] = [];
 
+  if (includeCoverRatios) {
+    sheets.push({
+      sheet: 'Resumen Ejecutivo',
+      data: buildResumenEjecutivoSheetData({ reportsData, fiscalData, company, year, period, mesLabel, branding, kpis, ratios }),
+      columns: [34, 42, 20, 36].map((width) => ({ width }))
+    });
+  }
   if (includeBalanza) {
     sheets.push({
       sheet: 'Balanza',
-      data: buildBalanzaSheetData(reportsData, company, year, period, mesLabel, hideZeroAccounts),
-      columns: [
-        { width: 16 }, { width: 38 }, { width: 14 }, { width: 12 }, { width: 8 },
-        { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }
-      ]
+      data: buildBalanzaSheetData(reportsData, company, year, period, mesLabel, hideZeroAccounts, branding),
+      columns: [16, 38, 14, 12, 8, 18, 18, 18, 18].map((width) => ({ width }))
     });
   }
   if (includeResultados) {
     sheets.push({
       sheet: 'Estado de Resultados',
-      data: buildEstadoResultadosSheetData(
-        reportsData, company, year, period, mesLabel, formatVerticalPct, hideZeroAccounts, prevMonthIncomeStatement
-      ),
-      columns: [
-        { width: 26 }, { width: 15 }, { width: 38 }, { width: 16 }, { width: 11 },
-        { width: 16 }, { width: 12 }, { width: 18 }, { width: 13 }
-      ]
+      data: buildEstadoResultadosSheetData(reportsData, company, year, period, mesLabel, formatVerticalPct, hideZeroAccounts, prevMonthIncomeStatement, branding),
+      columns: [26, 15, 38, 16, 11, 16, 12, 18, 13].map((width) => ({ width }))
     });
   }
   if (includeBalance) {
     sheets.push({
       sheet: 'Balance General',
-      data: buildBalanceGeneralSheetData(reportsData, company, year, period, mesLabel, hideZeroAccounts),
-      columns: [
-        { width: 28 }, { width: 16 }, { width: 40 }, { width: 20 }, { width: 20 }
-      ]
+      data: buildBalanceGeneralSheetData(reportsData, company, year, period, mesLabel, hideZeroAccounts, branding),
+      columns: [28, 16, 40, 20, 20].map((width) => ({ width }))
     });
   }
   if (includeDia17) {
     sheets.push({
       sheet: 'Papel Dia 17',
-      data: buildDia17SheetData(fiscalData, company, year, period, mesLabel),
+      data: buildDia17SheetData(fiscalData, company, year, period, mesLabel, branding),
       columns: [{ width: 42 }, { width: 30 }, { width: 22 }]
     });
   }
@@ -219,17 +296,17 @@ export function buildDeliverablesSheets(params: ExportDeliverablesXlsxParams): W
     sheets.push(
       {
         sheet: 'Flujos NIF B-2',
-        data: buildCashFlowSheetData(extendedStatements, mesLabel),
+        data: buildCashFlowSheetData(extendedStatements, mesLabel, branding),
         columns: [{ width: 28 }, { width: 22 }, { width: 44 }, { width: 18 }]
       },
       {
         sheet: 'Cambios Capital NIF B-4',
-        data: buildEquityChangesSheetData(extendedStatements, mesLabel),
+        data: buildEquityChangesSheetData(extendedStatements, mesLabel, branding),
         columns: [{ width: 48 }, { width: 20 }, { width: 20 }, { width: 24 }, { width: 26 }, { width: 24 }]
       },
       {
         sheet: 'Comparativo Anual',
-        data: buildComparativeSheetData(extendedStatements, mesLabel),
+        data: buildComparativeSheetData(extendedStatements, mesLabel, branding),
         columns: [{ width: 16 }, { width: 38 }, { width: 12 }, { width: 14 }, { width: 18 }, { width: 24 }, { width: 18 }, { width: 14 }]
       }
     );
@@ -237,14 +314,14 @@ export function buildDeliverablesSheets(params: ExportDeliverablesXlsxParams): W
   if (includeNifAging && bankReconciliations && bankReconciliations.length > 0) {
     sheets.push({
       sheet: 'Conciliación Bancaria',
-      data: buildConciliacionBancariaSheetData(bankReconciliations, company, year, period, mesLabel),
+      data: buildConciliacionBancariaSheetData(bankReconciliations, company, year, period, mesLabel, branding),
       columns: [{ width: 20 }, { width: 40 }, { width: 18 }, { width: 22 }, { width: 14 }, { width: 18 }]
     });
   }
   if (includeNifAging && agingData) {
     sheets.push({
       sheet: 'Antigüedad CxC-CxP',
-      data: buildAgingCxcCxpSheetData(agingData, company, year, period, mesLabel),
+      data: buildAgingCxcCxpSheetData(agingData, company, year, period, mesLabel, branding),
       columns: [{ width: 24 }, { width: 38 }, { width: 16 }, { width: 16 }, { width: 18 }, { width: 18 }]
     });
   }

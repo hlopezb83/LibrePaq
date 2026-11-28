@@ -12,7 +12,7 @@ const shouldUseSupabase =
 
 const rawClient = shouldUseSupabase ? supabaseBankN1 : bankN1Api;
 
-const WRITE_METHODS = new Set(['applyBankN1Matches', 'importBankPdfLines']);
+const WRITE_METHODS = new Set(['applyBankN1Matches', 'applyBankNmMatches', 'importBankPdfLines']);
 
 export const bankN1Client: typeof rawClient = createReadOnlyGuardedClient(
   withGuestDemoClient(

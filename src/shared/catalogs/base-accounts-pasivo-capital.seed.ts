@@ -61,6 +61,9 @@ export const BASE_ACCOUNTS_PASIVO_CAPITAL: ReadonlyArray<SeedAccount> = [
   acc('CAPITAL', '301-00-000', 'Capital Social y Resultados Acumulados', '300-00-000', 2, false, '301'),
   acc('CAPITAL', '301-01-001', 'Capital Social Fijo', '301-00-000', 3, true, '301.01', 1500000),
   acc('CAPITAL', '301-02-001', 'Utilidades Acumuladas de Ejercicios Anteriores', '301-00-000', 3, true, '304.01', 875000),
+  acc('CAPITAL', '303-00-000', 'Reserva Legal', '300-00-000', 2, false, '303'),
+  acc('CAPITAL', '303-01-001', 'Reserva Legal', '303-00-000', 3, true, '303.01', 0, 'ACREEDORA'),
   acc('CAPITAL', '305-00-000', 'Resultado del Ejercicio', '300-00-000', 2, false, '305'),
-  acc('CAPITAL', '305-01-001', 'Resultado del Ejercicio', '305-00-000', 3, true, '305.01')
+  acc('CAPITAL', '305-01-001', 'Resultado del Ejercicio', '305-00-000', 3, true, '305.01'),
+  acc('CAPITAL', '305-02-001', 'Pérdida del Ejercicio', '305-00-000', 3, true, '305.02', 0, 'DEUDORA')
 ];

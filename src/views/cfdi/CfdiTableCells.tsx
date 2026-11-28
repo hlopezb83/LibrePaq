@@ -1,5 +1,6 @@
 import { Check, Copy, ShieldAlert } from 'lucide-react';
 import { IconButton, StatusBadge } from '../../components/ui';
+import { CopyableChip } from '../../components/ui/CopyableChip';
 import { checkRfc69BStatus } from '../../shared/sat-69b';
 import type { CfdiDocument } from '../../shared/types';
 
@@ -67,12 +68,16 @@ export function CfdiTerceroCell({
   return (
     <div className="max-w-[260px]">
       <div className="font-semibold text-slate-900 flex items-center gap-1.5 flex-wrap">
-        <span className={`truncate ${isCancelled ? 'line-through decoration-slate-500 text-slate-600' : ''}`}>
+        <span
+          title={terceroNombre}
+          className={`truncate ${isCancelled ? 'line-through decoration-slate-500 text-slate-600' : ''}`}
+        >
           {terceroNombre}
         </span>
-        <StatusBadge tone="slate" shape="tag" className="font-normal">
-          {terceroRfc}
-        </StatusBadge>
+        <CopyableChip
+          value={terceroRfc}
+          ariaLabel={`Copiar RFC ${terceroRfc}`}
+        />
         {efosCheck.isEfos && (
           <span title="Contribuyente listado en Artículo 69-B del CFF (EFOS SAT). Comprobante presuntamente no deducible.">
             <StatusBadge

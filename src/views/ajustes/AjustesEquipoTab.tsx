@@ -1,16 +1,19 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Info, RefreshCw, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, EmptyState, FormField, Input, SectionCard, Select, StatusBadge, TableShell } from '../../components/ui';
 import { checkIsSuperAdmin, useAuth } from '../../context/AuthContext';
 import { useCompany } from '../../context/CompanyContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useSupportSession } from '../../lib/support-impersonation';
 import { workspaceRbacClient } from '../../lib/workspace-rbac-client';
 import type { Company } from '../../shared/types';
 import { DESPACHO_ROLE_LABELS, DESPACHO_ROLES, type DespachoRole, type WorkspaceMemberRecord } from '../../shared/types/despacho-rbac.types';
 import { AjustesBitacoraCard } from './AjustesBitacoraCard';
 import { AjustesEquipoMemberRow, AjustesEquipoRoleGuide, buildAccessInstructions, resolveActiveRoleLabel } from './AjustesEquipoMemberRow';
+import { filterCompaniesForWorkspace, maskAuditLogsForReadOnlyClient, resolveWorkspaceIdForCompany } from './ajustesEquipoHelpers';
 
 export interface AjustesEquipoTabProps {
   activeCompany: Company | null;
@@ -26,20 +29,24 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
   const { workspace, isReadOnlySupportMode, isReadOnlyClient, effectiveCompanyRole } = useCompany();
   const queryClient = useQueryClient();
   const { copiedKey, copy } = useCopyToClipboard<string>(2200);
+  const inviteLock = useSubmitLock();
 
   const ownWorkspaceId = !isAuthenticated ? '' : (workspace?.id || (user ? `ws_${user.id.slice(0, 8)}` : ''));
-  const isOwnWorkspace = !activeCompany?.userId || activeCompany.userId === 'demo' || activeCompany.userId === user?.id;
-  const workspaceId = !isAuthenticated
-    ? ''
-    : isOwnWorkspace
-      ? ownWorkspaceId
-      : `ws_${activeCompany.userId!.slice(0, 8)}`;
+  const workspaceId = !isAuthenticated ? '' : resolveWorkspaceIdForCompany(activeCompany, ownWorkspaceId);
+  const workspaceCompanies = useMemo(
+    () => filterCompaniesForWorkspace(companies, workspaceId, ownWorkspaceId),
+    [companies, workspaceId, ownWorkspaceId]
+  );
   const isReadOnlyClientRole = effectiveCompanyRole === 'CLIENTE_LECTURA' || isReadOnlyClient;
   const canManageTeam = !isReadOnlySupportMode && !isSupportImpersonation && (effectiveCompanyRole === 'OWNER' || effectiveCompanyRole === 'SOCIO');
 
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<DespachoRole>('CONTADOR');
   const [inviteCompanyIds, setInviteCompanyIds] = useState<string[]>([]);
+  useEffect(() => {
+    setInviteCompanyIds([]);
+    setEditingMemberId(null);
+  }, [workspaceId]);
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [editingCompanyIds, setEditingCompanyIds] = useState<string[]>([]);
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
@@ -69,35 +76,44 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
       setLastAuthorized({ email: created.email, role: created.role });
       setInviteEmail(''); setInviteCompanyIds([]); refreshMembers();
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: unknown) => toast.error(toFriendlyErrorMessage(err, 'No se pudo autorizar el acceso al miembro.'))
   });
 
   const roleMutation = useMutation({
     mutationFn: ({ memberId, role }: { memberId: string; role: DespachoRole }) => workspaceRbacClient.updateWorkspaceMemberRole(workspaceId, memberId, role),
     onSuccess: (u) => { toast.success(`Rol actualizado para ${u.email}: ${DESPACHO_ROLE_LABELS[u.role]}`); refreshMembers(); },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: unknown) => toast.error(toFriendlyErrorMessage(err, 'No se pudo actualizar el rol del miembro.'))
   });
 
   const revokeMutation = useMutation({
     mutationFn: (memberId: string) => workspaceRbacClient.revokeWorkspaceMember(workspaceId, memberId),
     onSuccess: (r) => { setConfirmRevokeId(null); toast.success(`Acceso revocado para ${r.email}`); refreshMembers(); },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: unknown) => toast.error(toFriendlyErrorMessage(err, 'No se pudo revocar el acceso del miembro.'))
   });
 
   const accessMutation = useMutation({
     mutationFn: ({ memberId, companyIds }: { memberId: string; companyIds: string[] }) => workspaceRbacClient.assignCompanyAccess({ workspaceId, memberId, companyIds }),
     onSuccess: () => { toast.success('Empresas visibles actualizadas'); setEditingMemberId(null); refreshMembers(); },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: unknown) => toast.error(toFriendlyErrorMessage(err, 'No se pudieron actualizar las empresas visibles.'))
   });
+
+  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const isInviteBlockedMissingCompanies = inviteRole === 'CLIENTE_LECTURA' && inviteCompanyIds.length === 0;
 
   const handleInviteSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!inviteEmail.includes('@')) { toast.error('Ingresa un correo electrónico válido'); return; }
-    if (inviteRole === 'CLIENTE_LECTURA' && inviteCompanyIds.length === 0) {
+    if (!EMAIL_REGEX.test(inviteEmail.trim())) { toast.error('Ingresa un correo electrónico válido (ej. nombre@despacho.mx).'); return; }
+    if (isInviteBlockedMissingCompanies) {
       toast.error('Para el rol Cliente Solo Lectura debes seleccionar al menos una empresa.');
       return;
     }
-    inviteMutation.mutate();
+    void inviteLock.runLocked(async () => {
+      try {
+        await inviteMutation.mutateAsync();
+      } catch {
+        // Error toast already handled by inviteMutation.onError
+      }
+    });
   };
 
   const handleCopyInstructions = (email: string, role: DespachoRole, key: string) => {
@@ -107,25 +123,13 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
     });
   };
 
-  const visibleAuditLogs = useMemo(() => {
-    if (!isReadOnlyClientRole) return auditLogs;
-    const ownEmail = (user?.email || '').trim().toLowerCase();
-    return auditLogs.map((log) => {
-      const actorLower = (log.actorEmail || '').trim().toLowerCase();
-      const maskedEmail = ownEmail && actorLower === ownEmail ? log.actorEmail : 'Despacho Contable';
-      const cleanMeta: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(log.metadata || {})) {
-        if (k.toLowerCase().includes('email') || (typeof v === 'string' && /[^\s@]+@[^\s@]+\.[^\s@]+/.test(v))) {
-          continue;
-        }
-        cleanMeta[k] = v;
-      }
-      return { ...log, actorEmail: maskedEmail, metadata: cleanMeta };
-    });
-  }, [auditLogs, isReadOnlyClientRole, user?.email]);
+  const visibleAuditLogs = useMemo(
+    () => (isReadOnlyClientRole ? maskAuditLogsForReadOnlyClient(auditLogs, user?.email) : auditLogs),
+    [auditLogs, isReadOnlyClientRole, user?.email]
+  );
 
   const sharedRowProps = {
-    companies, canManageTeam, editingCompanyIds, setEditingCompanyIds, confirmRevokeId, setConfirmRevokeId,
+    companies: workspaceCompanies, canManageTeam, editingCompanyIds, setEditingCompanyIds, confirmRevokeId, setConfirmRevokeId,
     onStartEditCompanies: (mem: WorkspaceMemberRecord, ids: string[]) => { setEditingMemberId(mem.id); setEditingCompanyIds(ids); },
     onCancelEditCompanies: () => setEditingMemberId(null),
     onSaveCompanies: (memberId: string, companyIds: string[]) => accessMutation.mutate({ memberId, companyIds }),
@@ -196,16 +200,16 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
                   type="submit"
                   variant="primary"
                   className="w-full"
-                  disabled={!canManageTeam || inviteMutation.isPending}
+                  disabled={!canManageTeam || inviteMutation.isPending || isInviteBlockedMissingCompanies}
                   loading={inviteMutation.isPending}
-                  title={!canManageTeam ? 'Solo el Titular o un Socio puede autorizar accesos' : undefined}
+                  title={!canManageTeam ? 'Solo el Titular o un Socio puede autorizar accesos' : isInviteBlockedMissingCompanies ? 'Selecciona al menos una empresa para Cliente Solo Lectura' : undefined}
                   leftIcon={<UserPlus className="w-4 h-4" aria-hidden="true" />}
                 >
                   {inviteMutation.isPending ? 'Guardando...' : 'Autorizar acceso'}
                 </Button>
               </div>
 
-              {companies.length > 0 && canManageTeam && (
+              {workspaceCompanies.length > 0 && canManageTeam && (
                 <fieldset className="md:col-span-12 space-y-1.5 pt-1">
                   <legend className="text-[11px] font-semibold text-slate-600 mb-1">
                     {inviteRole === 'CLIENTE_LECTURA'
@@ -213,7 +217,7 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
                       : 'Empresas visibles (si no marcas ninguna, tendrá acceso a todas):'}
                   </legend>
                   <div className="flex flex-wrap items-center gap-2">
-                    {companies.map((c) => (
+                    {workspaceCompanies.map((c) => (
                       <Checkbox
                         key={c.id}
                         checked={inviteCompanyIds.includes(c.id)}
@@ -279,7 +283,7 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
               </Button>
             }
           >
-            {membersError instanceof Error ? membersError.message : 'Error al cargar los miembros del despacho.'}
+            {toFriendlyErrorMessage(membersError, 'Error al cargar los miembros del despacho.')}
           </AlertBanner>
         ) : membersLoading ? (
           <p role="status" aria-live="polite" aria-busy="true" className="text-xs text-slate-600">Cargando miembros del despacho...</p>

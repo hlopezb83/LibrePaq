@@ -1,10 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, Coins, Loader2, RotateCcw, Save } from 'lucide-react';
 import { AlertBanner, Button, FormField, Input, SectionCard, StatusBadge, getButtonClasses } from '../../components/ui';
+import { useCompany } from '../../context/CompanyContext';
+import { parseDecimalDraft } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
 import { sanitizeFiscalDecimalInput, useSharedPtuDraft } from './useAjustesFiscalParams';
 
 export interface AjustesFiscalTabProps {
+  companyId?: string;
   currentYear: number;
   currentPeriod: number;
   coefUtilidad: string;
@@ -22,6 +25,7 @@ export interface AjustesFiscalTabProps {
   regimenFiscal?: string;
   rfc?: string;
   isFiscalDirty: boolean;
+  canSaveFiscalParams?: boolean;
   onResetFiscal: () => void;
   saveFiscalParamsMutation: {
     mutate: () => void;
@@ -42,16 +46,17 @@ export interface AjustesFiscalTabProps {
     };
   } | null;
   isLoadingFiscalWp?: boolean;
+  isErrorFiscalWp?: boolean;
   isReadOnly?: boolean;
 }
 
 function normalizeDecimalDraft(raw: string, max?: number): string {
-  const num = Number(raw.replaceAll(',', '.').trim());
-  if (!Number.isFinite(num) || num < 0) return '0';
+  const num = parseDecimalDraft(raw, 4);
   return String(max !== undefined ? Math.min(max, num) : num);
 }
 
 export function AjustesFiscalTab({
+  companyId,
   currentYear,
   currentPeriod,
   coefUtilidad,
@@ -69,13 +74,19 @@ export function AjustesFiscalTab({
   regimenFiscal,
   rfc,
   isFiscalDirty,
+  canSaveFiscalParams,
   onResetFiscal,
   saveFiscalParamsMutation,
   fiscalWp,
   isLoadingFiscalWp = false,
+  isErrorFiscalWp = false,
   isReadOnly = false
 }: AjustesFiscalTabProps) {
+  const canSave = canSaveFiscalParams ?? isFiscalDirty;
+  const { activeCompanyId } = useCompany();
+  const resolvedCompanyId = companyId ?? activeCompanyId ?? '';
   const [sharedPtu, setSharedPtu] = useSharedPtuDraft(
+    resolvedCompanyId,
     currentYear,
     currentPeriod,
     fiscalWp?.parameters?.ptuPagadaEjercicio ?? 0
@@ -244,12 +255,12 @@ export function AjustesFiscalTab({
               <Button
                 type="submit"
                 variant="export"
-                disabled={isReadOnly || saveFiscalParamsMutation.isPending || !isFiscalDirty}
+                disabled={isReadOnly || saveFiscalParamsMutation.isPending || !canSave}
                 loading={saveFiscalParamsMutation.isPending}
                 title={
                   isReadOnly
                     ? 'Solo un Contador o Socio puede modificar parámetros fiscales'
-                    : !isFiscalDirty
+                    : !canSave
                       ? 'No hay cambios pendientes por guardar'
                       : 'Guardar parámetros fiscales del periodo'
                 }
@@ -278,25 +289,25 @@ export function AjustesFiscalTab({
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-600">Ingresos Acumulados:</span>
                 <span className="font-mono tabular-nums font-bold text-slate-900">
-                  {formatCurrency(fiscalWp?.isrProvisional.ingresosAcumuladosEjercicio ?? 0)}
+                  {fiscalWp && !isLoadingFiscalWp && !isErrorFiscalWp ? formatCurrency(fiscalWp.isrProvisional.ingresosAcumuladosEjercicio) : '—'}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-600">Utilidad Estimada:</span>
                 <span className="font-mono tabular-nums font-bold text-slate-900">
-                  {formatCurrency(fiscalWp?.isrProvisional.utilidadFiscalEstimada ?? 0)}
+                  {fiscalWp && !isLoadingFiscalWp && !isErrorFiscalWp ? formatCurrency(fiscalWp.isrProvisional.utilidadFiscalEstimada) : '—'}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-600">ISR Provisional a Pagar:</span>
                 <span className="font-mono tabular-nums font-bold text-emerald-700">
-                  {formatCurrency(fiscalWp?.isrProvisional.isrNetoAPagar ?? 0)}
+                  {fiscalWp && !isLoadingFiscalWp && !isErrorFiscalWp ? formatCurrency(fiscalWp.isrProvisional.isrNetoAPagar) : '—'}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-600">IVA Definitivo a Pagar:</span>
                 <span className="font-mono tabular-nums font-bold text-blue-700">
-                  {formatCurrency(fiscalWp?.ivaDefinitivo.ivaNetoAPagar ?? 0)}
+                  {fiscalWp && !isLoadingFiscalWp && !isErrorFiscalWp ? formatCurrency(fiscalWp.ivaDefinitivo.ivaNetoAPagar) : '—'}
                 </span>
               </div>
             </div>

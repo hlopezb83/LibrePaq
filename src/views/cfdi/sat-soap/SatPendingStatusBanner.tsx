@@ -118,6 +118,11 @@ export function SatPendingStatusBanner({
             </span>
           </div>
         ))}
+        {pendingRequests.length > 2 && (
+          <div className="text-[11px] font-sans font-semibold text-blue-800 pt-1">
+            +{pendingRequests.length - 2} solicitud(es) más en proceso
+          </div>
+        )}
       </div>
 
       <AlertBanner tone="info" icon={<Lightbulb className="w-4 h-4" aria-hidden="true" />}>

@@ -1,6 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Anchor, Calculator, CheckCircle2, DollarSign, FileText } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
-import { AlertBanner, Button, FormField, Input, ModalShell, Select, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, FormField, InlineConfirm, Input, ModalShell, Select, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { Account } from '../../shared/types';
 import { sanitizeDecimalInput, usePedimentoForm } from './usePedimentoForm';
@@ -46,6 +47,38 @@ export function PedimentoEditorModal({
     onSavePoliza
   });
 
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) setConfirmDiscard(false);
+  }, [isOpen]);
+
+  const isDirty = Boolean(
+    f.aduana ||
+      f.patente ||
+      f.consecutivo ||
+      f.valorAduanaRaw ||
+      f.dtaRaw ||
+      f.prvRaw ||
+      f.ivaPagadoRaw ||
+      f.ano !== String(currentYear).slice(-2)
+  );
+
+  const handleSafeClose = () => {
+    if (isSaving) return;
+    if (confirmDiscard) {
+      requestAnimationFrame(() =>
+        f.dialogRef.current?.querySelector<HTMLButtonElement>('[role="alertdialog"] button')?.focus()
+      );
+      return;
+    }
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  };
+
   const isInvalidTotal = !Number.isFinite(f.totalDesembolso) || f.totalDesembolso <= 0;
   const isSubmitDisabled = isSaving || isWriteBlocked || !f.isPedimentoIdComplete || isInvalidTotal;
   const disabledTitle = isReadOnlyClient
@@ -62,8 +95,9 @@ export function PedimentoEditorModal({
     <ModalShell
       dialogRef={f.dialogRef}
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleSafeClose}
       busy={isSaving}
+      deferClose={true}
       usePortal={true}
       maxWidth="2xl"
       titleId="pedimento-modal-title"
@@ -74,26 +108,43 @@ export function PedimentoEditorModal({
       closeLabel="Cerrar registro de pedimento"
       footerJustify="between"
       footer={
-        <>
-          <Button variant="secondary" size="md" disabled={isSaving} onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            form="pedimento-form"
-            variant="primary"
-            size="md"
-            loading={isSaving}
-            disabled={isSubmitDisabled}
-            title={disabledTitle}
-            leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
-            className="font-mono tabular-nums"
-          >
-            {isSaving
-              ? 'Guardando...'
-              : `Generar Póliza (${formatCurrency(Number.isFinite(f.totalDesembolso) ? f.totalDesembolso : 0)})`}
-          </Button>
-        </>
+        confirmDiscard ? (
+          <div className="w-full flex justify-end">
+            <InlineConfirm
+              tone="danger"
+              message="¿Descartar pedimento?"
+              confirmLabel="Sí, descartar"
+              cancelLabel="Seguir editando"
+              ariaLabel="Confirmar descarte de pedimento"
+              onCancel={() => setConfirmDiscard(false)}
+              onConfirm={() => {
+                setConfirmDiscard(false);
+                onClose();
+              }}
+            />
+          </div>
+        ) : (
+          <>
+            <Button variant="secondary" size="md" disabled={isSaving} onClick={handleSafeClose}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="pedimento-form"
+              variant="primary"
+              size="md"
+              loading={isSaving}
+              disabled={isSubmitDisabled}
+              title={disabledTitle}
+              leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+              className="font-mono tabular-nums"
+            >
+              {isSaving
+                ? 'Guardando...'
+                : `Generar Póliza (${formatCurrency(Number.isFinite(f.totalDesembolso) ? f.totalDesembolso : 0)})`}
+            </Button>
+          </>
+        )
       }
     >
       <form

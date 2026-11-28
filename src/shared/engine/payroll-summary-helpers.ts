@@ -1,25 +1,49 @@
 import type { AccountWithBalance, CfdiDocument, Poliza } from '../types';
 import { extractNominaOtrosPagos } from '../cfdi-xml';
 import { parseCalendarDate } from '../date-utils';
+import { stripXmlAddenda } from '../xml-utils';
 import { fromCents, toCents } from './invariants-and-math';
 
 /**
- * Extrae un atributo numérico de XML sin sensibilidad a mayúsculas/minúsculas.
+ * Extrae un atributo numérico de XML sin sensibilidad a mayúsculas/minúsculas (ignorando Addenda).
  */
 export function extractAttrNumber(xmlRaw: string, attrName: string): number | null {
-  if (!xmlRaw) return null;
-  const match = new RegExp(`(?:^|[\\s<])${attrName}\\s*=\\s*["']([0-9]+(?:\\.[0-9]+)?)["']`, 'i').exec(xmlRaw);
+  const clean = stripXmlAddenda(xmlRaw);
+  if (!clean) return null;
+  const match = new RegExp(`(?:^|[\\s<])${attrName}\\s*=\\s*["']([0-9]+(?:\\.[0-9]+)?)["']`, 'i').exec(clean);
   if (!match?.[1]) return null;
   const val = Number.parseFloat(match[1]);
   return Number.isFinite(val) ? val : null;
 }
 
 /**
+ * Suma todas las ocurrencias de un atributo numérico en los nodos de Nómina (ignorando Addenda).
+ */
+export function sumAttrNumber(xmlRaw: string, attrName: string): number | null {
+  const clean = stripXmlAddenda(xmlRaw);
+  if (!clean) return null;
+  const re = new RegExp(`(?:^|[\\s<])${attrName}\\s*=\\s*["']([0-9]+(?:\\.[0-9]+)?)["']`, 'gi');
+  let sumCents = 0;
+  let found = false;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(clean)) !== null) {
+    if (!match[1]) continue;
+    const val = Number.parseFloat(match[1]);
+    if (Number.isFinite(val)) {
+      found = true;
+      sumCents += toCents(val);
+    }
+  }
+  return found ? fromCents(sumCents) : null;
+}
+
+/**
  * Extrae el atributo TipoNomina ('O' ordinaria, 'E' extraordinaria) del complemento Nómina 1.2.
  */
 export function extractTipoNomina(xmlRaw: string): 'O' | 'E' {
-  if (!xmlRaw) return 'O';
-  const match = /\bTipoNomina\s*=\s*["']([OE])["']/i.exec(xmlRaw);
+  const clean = stripXmlAddenda(xmlRaw);
+  if (!clean) return 'O';
+  const match = /\bTipoNomina\s*=\s*["']([OE])["']/i.exec(clean);
   return match?.[1]?.toUpperCase() === 'E' ? 'E' : 'O';
 }
 
@@ -27,14 +51,15 @@ export function extractTipoNomina(xmlRaw: string): 'O' | 'E' {
  * Suma ImporteGravado e ImporteExento de nodos <Percepcion> como respaldo cuando faltan totales.
  */
 export function extractPercepcionesSumsFromXml(xmlRaw: string): { gravado: number | null; exento: number | null } {
-  if (!xmlRaw || !/Percepcion\b/i.test(xmlRaw)) return { gravado: null, exento: null };
+  const clean = stripXmlAddenda(xmlRaw);
+  if (!clean || !/Percepcion\b/i.test(clean)) return { gravado: null, exento: null };
   const tagRe = /<(?:[a-z0-9_]+:)?Percepcion\b([^>]*)\/?>/gi;
   let gravadoCents = 0;
   let exentoCents = 0;
   let hasGravado = false;
   let hasExento = false;
   let match: RegExpExecArray | null;
-  while ((match = tagRe.exec(xmlRaw)) !== null) {
+  while ((match = tagRe.exec(clean)) !== null) {
     const attrs = match[1] ?? '';
     const gMatch = /\bImporteGravado\s*=\s*["']([0-9]+(?:\.[0-9]+)?)["']/i.exec(attrs);
     if (gMatch?.[1]) {
@@ -54,11 +79,12 @@ export function extractPercepcionesSumsFromXml(xmlRaw: string): { gravado: numbe
 }
 
 export function extractImssObreroFromXml(xmlRaw: string): number | null {
-  if (!xmlRaw || !/TipoDeduccion/i.test(xmlRaw)) return null;
+  const clean = stripXmlAddenda(xmlRaw);
+  if (!clean || !/TipoDeduccion/i.test(clean)) return null;
   const tagRe = /<(?:[a-z0-9_]+:)?Deduccion\b([^>]*)\/?>/gi;
   let totalCents = 0;
   let match: RegExpExecArray | null;
-  while ((match = tagRe.exec(xmlRaw)) !== null) {
+  while ((match = tagRe.exec(clean)) !== null) {
     const attrs = match[1] ?? '';
     if (!/TipoDeduccion\s*=\s*["']001["']/i.test(attrs)) continue;
     const impMatch = /\bImporte\s*=\s*["']([0-9]+(?:\.[0-9]+)?)["']/i.exec(attrs);
@@ -69,22 +95,47 @@ export function extractImssObreroFromXml(xmlRaw: string): number | null {
   return fromCents(totalCents);
 }
 
-export function extractSubsidioEmpleo(xmlRaw: string): number {
-  if (!xmlRaw) return 0;
-  if (/<(?:[a-z0-9_]+:)?Otros?Pagos?\b/i.test(xmlRaw)) {
+export function extractSubsidioEmpleoDetails(xmlRaw: string): {
+  subsidioEfectivo: number;
+  subsidioCausado: number;
+} {
+  const clean = stripXmlAddenda(xmlRaw);
+  if (!clean) return { subsidioEfectivo: 0, subsidioCausado: 0 };
+
+  let causadoCents = 0;
+  const subRe = /<(?:[a-z0-9_]+:)?SubsidioAlEmpleo\b([^>]*)\/?>/gi;
+  let subMatch: RegExpExecArray | null;
+  while ((subMatch = subRe.exec(clean)) !== null) {
+    const attrs = subMatch[1] ?? '';
+    const cMatch = /\bSubsidioCausado\s*=\s*["']([0-9]+(?:\.[0-9]+)?)["']/i.exec(attrs);
+    if (cMatch?.[1]) causadoCents += toCents(Number.parseFloat(cMatch[1]));
+  }
+
+  let efectivo = 0;
+  if (/<(?:[a-z0-9_]+:)?Otros?Pagos?\b/i.test(clean)) {
     const otroPagoRe = /<(?:[a-z0-9_]+:)?OtroPago\b([^>]*)\/?>/gi;
     let totalCents = 0;
     let match: RegExpExecArray | null;
-    while ((match = otroPagoRe.exec(xmlRaw)) !== null) {
+    while ((match = otroPagoRe.exec(clean)) !== null) {
       const attrs = match[1] ?? '';
       if (!/TipoOtroPago\s*=\s*["']002["']/i.test(attrs)) continue;
       const impMatch = /\bImporte\s*=\s*["']([0-9]+(?:\.[0-9]+)?)["']/i.exec(attrs);
       if (impMatch?.[1]) totalCents += toCents(Number.parseFloat(impMatch[1]));
     }
-    return fromCents(totalCents);
+    efectivo = fromCents(totalCents);
+  } else {
+    const otrosPagos = extractNominaOtrosPagos(clean);
+    efectivo = otrosPagos > 0 ? otrosPagos : 0;
   }
-  const otrosPagos = extractNominaOtrosPagos(xmlRaw);
-  return otrosPagos > 0 ? otrosPagos : 0;
+
+  return {
+    subsidioEfectivo: efectivo,
+    subsidioCausado: fromCents(causadoCents)
+  };
+}
+
+export function extractSubsidioEmpleo(xmlRaw: string): number {
+  return extractSubsidioEmpleoDetails(xmlRaw).subsidioEfectivo;
 }
 
 export function filterPeriodNominaCfdis(cfdis: readonly CfdiDocument[], ejercicio: number, periodo: number): CfdiDocument[] {
@@ -96,22 +147,50 @@ export function filterPeriodNominaCfdis(cfdis: readonly CfdiDocument[], ejercici
   });
 }
 
+export const UMA_DIARIA_2026 = 117.31;
+export const SUBSIDIO_EMPLEO_TOPE_MENSUAL_2026 = Math.round(UMA_DIARIA_2026 * 30.4 * 0.1502 * 100) / 100;
+export const SUBSIDIO_EMPLEO_TOPE_ENE_2026 = 536.21;
+
+export function getSubsidioEmpleoTopeMensual(ejercicio = 2026, periodo?: number): number {
+  if (ejercicio === 2026 && periodo === 1) return SUBSIDIO_EMPLEO_TOPE_ENE_2026;
+  return ejercicio >= 2026 ? SUBSIDIO_EMPLEO_TOPE_MENSUAL_2026 : 474.65;
+}
+
+export function checkSubsidioCausadoTope2026(
+  subsidioCausado: number,
+  ejercicio = 2026,
+  periodo?: number
+): { exceedsCap: boolean; cap: number; alert: string | null } {
+  const cap = getSubsidioEmpleoTopeMensual(ejercicio, periodo);
+  const exceedsCap = toCents(subsidioCausado) > toCents(cap);
+  return {
+    exceedsCap,
+    cap,
+    alert: exceedsCap
+      ? `SubsidioCausado ($${subsidioCausado.toFixed(2)}) excede el tope mensual UMA ${ejercicio} ($${cap.toFixed(2)}).`
+      : null
+  };
+}
+
 export function parseNominaCfdiMetrics(cfdi: CfdiDocument) {
   const rate = cfdi.moneda && cfdi.moneda.toUpperCase() !== 'MXN' && cfdi.tipoCambio > 0 ? cfdi.tipoCambio : 1;
-  const subsidio = extractSubsidioEmpleo(cfdi.xmlRaw);
-  const xmlPercepciones = extractAttrNumber(cfdi.xmlRaw, 'TotalPercepciones');
+  const { subsidioEfectivo, subsidioCausado } = extractSubsidioEmpleoDetails(cfdi.xmlRaw);
+  const subsidio = subsidioEfectivo;
+  const xmlPercepciones = sumAttrNumber(cfdi.xmlRaw, 'TotalPercepciones');
   const percepciones = xmlPercepciones !== null ? xmlPercepciones : Math.max(0, fromCents(toCents(cfdi.subtotal) - toCents(subsidio)));
   const percepSums = extractPercepcionesSumsFromXml(cfdi.xmlRaw);
-  const rawGravado = extractAttrNumber(cfdi.xmlRaw, 'TotalGravado');
-  const rawExento = extractAttrNumber(cfdi.xmlRaw, 'TotalExento');
+  const rawGravado = sumAttrNumber(cfdi.xmlRaw, 'TotalGravado');
+  const rawExento = sumAttrNumber(cfdi.xmlRaw, 'TotalExento');
   const exento = rawExento ?? percepSums.exento ?? Math.max(0, fromCents(toCents(percepciones) - toCents(rawGravado ?? percepciones)));
   const gravado = rawGravado ?? percepSums.gravado ?? Math.max(0, fromCents(toCents(percepciones) - toCents(exento)));
-  const isrRet = cfdi.isrRetenido > 0 ? cfdi.isrRetenido : (extractAttrNumber(cfdi.xmlRaw, 'TotalImpuestosRetenidos') ?? 0);
+  const isrRet = cfdi.isrRetenido > 0 ? cfdi.isrRetenido : (sumAttrNumber(cfdi.xmlRaw, 'TotalImpuestosRetenidos') ?? 0);
   const imssObrero = extractImssObreroFromXml(cfdi.xmlRaw) ?? 0;
-  const numDiasPagados = extractAttrNumber(cfdi.xmlRaw, 'NumDiasPagados') ?? 0;
+  const numDiasPagados = sumAttrNumber(cfdi.xmlRaw, 'NumDiasPagados') ?? 0;
   const sbc = extractAttrNumber(cfdi.xmlRaw, 'SalarioBaseCotApor') ?? 0;
   const tipoNomina = extractTipoNomina(cfdi.xmlRaw);
-  return { rate, subsidio, percepciones, gravado, exento, isrRet, imssObrero, numDiasPagados, sbc, tipoNomina };
+  const effectiveDate = parseCalendarDate(cfdi.fechaPago || cfdi.fecha, 2026, 1);
+  const subsidioAlert = checkSubsidioCausadoTope2026(subsidioCausado, effectiveDate.year, effectiveDate.month).alert;
+  return { rate, subsidio, subsidioEfectivo, subsidioCausado, subsidioAlert, percepciones, gravado, exento, isrRet, imssObrero, numDiasPagados, sbc, tipoNomina };
 }
 
 export function sumTrialAccs(accs: readonly AccountWithBalance[], side: 'cargo' | 'abono'): number {

@@ -118,7 +118,7 @@ export function PapelDia17DypDrawer({
                     <StatusBadge
                       tone={SECTION_TONES[section]}
                       shape="tag"
-                      className={section === 'TOTAL' ? 'bg-blue-700 text-white border-blue-700' : ''}
+                      className={section === 'TOTAL' ? 'bg-blue-700! text-white! border-blue-700!' : ''}
                     >
                       {section}
                     </StatusBadge>

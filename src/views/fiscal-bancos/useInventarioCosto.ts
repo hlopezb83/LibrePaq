@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
+import { POLIZA_INVALIDATION_SCOPES } from '../polizas/usePolizasMutations';
 import { inventoryClient } from '../../lib/inventory-client';
 import {
   buildCostOfSalesPolizaPlan,
@@ -16,6 +18,33 @@ import type { InventoryMethod } from '../../shared/types/cost-of-sales.types';
 export function parseNonNeg(val: string): number {
   const n = Number.parseFloat(val);
   return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+export function buildCostOfSalesPolizaPayload(params: {
+  polizaPlan: NonNullable<ReturnType<typeof buildCostOfSalesPolizaPlan>>;
+  targetYear: number;
+  targetPeriod: number;
+  previousPolizaId: string | null;
+}) {
+  const { polizaPlan, targetYear, targetPeriod, previousPolizaId } = params;
+  return {
+    ...(previousPolizaId ? { id: previousPolizaId } : {}),
+    companyId: polizaPlan.companyId,
+    tipo: polizaPlan.tipo,
+    fecha: polizaPlan.fecha,
+    concepto: polizaPlan.concepto,
+    origin: polizaPlan.origin,
+    ejercicio: targetYear,
+    periodo: targetPeriod,
+    systemJobKey: `COSTO_VENTAS:${targetYear}:${targetPeriod}`,
+    movements: polizaPlan.movements.map(({ accountId, referencia, concepto, cargo, abono }) => ({
+      accountId,
+      referencia,
+      concepto,
+      cargo,
+      abono
+    }))
+  };
 }
 
 export function useInventarioCosto(params: {
@@ -181,7 +210,7 @@ export function useInventarioCosto(params: {
       queryClient.setQueryData(['inventory-cost', targetCompanyId, targetYear, targetPeriod], updated);
       notify(`Inventario y Costo de Ventas ${periodLabel} guardado.`);
     },
-    onError: (err: Error) => notify(`Error al guardar inventario: ${err.message}`, 'error')
+    onError: (err: Error) => notify(toFriendlyErrorMessage(err, 'No se pudo guardar el inventario.'), 'error')
   });
 
   const createPolizaMutation = useMutation({
@@ -192,28 +221,22 @@ export function useInventarioCosto(params: {
       if (!polizaPlan) throw new Error('No hay un borrador de póliza válido para registrar.');
       const previousPolizaId = data?.polizaId ?? null;
 
-      // Crear la nueva póliza primero; solo borrar la anterior tras persistir exitosamente
-      const poliza = await apiClient.createPoliza({
-        companyId: polizaPlan.companyId,
-        tipo: polizaPlan.tipo,
-        fecha: polizaPlan.fecha,
-        concepto: polizaPlan.concepto,
-        origin: polizaPlan.origin,
-        ejercicio: targetYear,
-        periodo: targetPeriod,
-        movements: polizaPlan.movements.map(({ accountId, referencia, concepto, cargo, abono }) => ({
-          accountId,
-          referencia,
-          concepto,
-          cargo,
-          abono
-        }))
-      });
+      // Crear/actualizar la póliza idempotente; solo borrar la anterior si cambió de ID
+      const poliza = await apiClient.createPoliza(
+        buildCostOfSalesPolizaPayload({
+          polizaPlan,
+          targetYear,
+          targetPeriod,
+          previousPolizaId
+        })
+      );
 
       try {
         await inventoryClient.saveInventoryPeriod(targetCompanyId, buildSavePayload(poliza.id));
       } catch (saveErr) {
-        await apiClient.deletePoliza(poliza.id).catch(() => {});
+        if (!previousPolizaId || poliza.id !== previousPolizaId) {
+          await apiClient.deletePoliza(poliza.id).catch(() => {});
+        }
         throw saveErr;
       }
 
@@ -232,11 +255,11 @@ export function useInventarioCosto(params: {
     onSuccess: ({ poliza, targetCompanyId: cid, targetYear: y, targetPeriod: p }) => {
       setIsDirty(false);
       setConfirmPoliza(false);
-      invalidateAccountingQueries(queryClient, ['polizas', 'accounts', 'account-ledger', 'reports', 'dashboard'], cid);
+      invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES, cid);
       void queryClient.invalidateQueries({ queryKey: ['inventory-cost', cid, y, p] });
       notify(`Póliza de Costo de Ventas (Diario #${poliza.folio}) registrada y cuadrada.`);
     },
-    onError: (err: Error) => notify(`Error al registrar póliza de costo: ${err.message}`, 'error')
+    onError: (err: Error) => notify(toFriendlyErrorMessage(err, 'No se pudo registrar la póliza de costo.'), 'error')
   });
 
   const handleMethodChange = (nextMethod: InventoryMethod) => {

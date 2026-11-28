@@ -17,6 +17,13 @@ const nCell = (val: number, bold = false) => ({
   ...(bold ? { fontWeight: 'bold' as const } : {})
 });
 
+export interface CxcCxpAmarreInfo {
+  saldoBalanza: number;
+  saldoCarteraPpd: number;
+  diferencia: number;
+  prefix: string;
+}
+
 export async function exportCxcCxpStatementXlsx(params: {
   companyName: string;
   companyRfc: string;
@@ -24,15 +31,24 @@ export async function exportCxcCxpStatementXlsx(params: {
   asOfDate: string;
   groups: readonly CxcCxpPartyStatementGroup[];
   items: readonly CxcCxpDocumentRow[];
-  amarre: { saldoBalanza: number; saldoCarteraPpd: number; diferencia: number; prefix: string };
+  amarre?: CxcCxpAmarreInfo | null;
+  isIndividualExport?: boolean;
 }): Promise<void> {
-  const { companyName, companyRfc, mode, asOfDate, groups, items, amarre } = params;
+  const { companyName, companyRfc, mode, asOfDate, groups, items, amarre, isIndividualExport } = params;
   const label = mode === 'CXC' ? 'Cuentas por Cobrar (Clientes)' : 'Cuentas por Pagar (Proveedores)';
+  const omitGlobalAmarre = Boolean(isIndividualExport || (isIndividualExport === undefined && groups.length === 1) || !amarre);
+  const singleParty = groups.length === 1 ? groups[0] : undefined;
+
+  const headerMetaRow: SheetData[number] = !omitGlobalAmarre && amarre
+    ? [sCell(`Balanza ${amarre.prefix}:`), nCell(amarre.saldoBalanza), sCell('Cartera PPD:'), nCell(amarre.saldoCarteraPpd), sCell('Diferencia:'), nCell(amarre.diferencia)]
+    : singleParty
+      ? [sCell(`${mode === 'CXC' ? 'Cliente' : 'Proveedor'}: ${singleParty.rfc} — ${singleParty.nombre}`), sCell('Facturado:'), nCell(singleParty.totalOriginalMxn), sCell('Pagado REP:'), nCell(singleParty.totalPagadoMxn), sCell('Saldo Insoluto:'), nCell(singleParty.saldoInsolutoMxn, true)]
+      : [sCell(`Resumen de ${groups.length} terceros`)];
 
   const summarySheet: SheetData = [
-    [sCell(`ESTADO DE CUENTA AGRUPADO — ${label.toUpperCase()}`, true)],
+    [sCell(`ESTADO DE CUENTA ${singleParty ? 'INDIVIDUAL' : 'AGRUPADO'} — ${label.toUpperCase()}`, true)],
     [sCell(`${companyRfc} — ${companyName}`), sCell(`Corte: ${asOfDate}`)],
-    [sCell(`Balanza ${amarre.prefix}:`), nCell(amarre.saldoBalanza), sCell('Cartera PPD:'), nCell(amarre.saldoCarteraPpd), sCell('Diferencia:'), nCell(amarre.diferencia)],
+    headerMetaRow,
     [],
     [
       sCell('RFC', true), sCell(mode === 'CXC' ? 'Cliente' : 'Proveedor', true), sCell('Docs', true),
@@ -65,24 +81,29 @@ function escapeHtml(raw: string): string {
   return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-export function printCxcCxpStatementPdf(params: {
+export function buildCxcCxpStatementPdfHtml(params: {
   companyName: string;
   companyRfc: string;
   mode: AgingMode;
   asOfDate: string;
   groups: readonly CxcCxpPartyStatementGroup[];
-  amarre: { saldoBalanza: number; saldoCarteraPpd: number; diferencia: number; prefix: string };
-}): boolean {
-  const { companyName, companyRfc, mode, asOfDate, groups, amarre } = params;
-  const win = window.open('', '_blank', 'width=980,height=760');
-  if (!win) return false;
+  amarre?: CxcCxpAmarreInfo | null;
+  isIndividualExport?: boolean;
+}): string {
+  const { companyName, companyRfc, mode, asOfDate, groups, amarre, isIndividualExport } = params;
   const title = mode === 'CXC' ? 'Estado de Cuenta de Clientes (CxC PPD)' : 'Estado de Cuenta de Proveedores (CxP PPD)';
+  const omitGlobalAmarre = Boolean(isIndividualExport || (isIndividualExport === undefined && groups.length === 1) || !amarre);
+
+  const amarreHtml = !omitGlobalAmarre && amarre
+    ? `<div class="amarre"><strong>Amarre Balanza ${escapeHtml(amarre.prefix)}:</strong> Balanza ${formatCurrency(amarre.saldoBalanza)} · Cartera PPD ${formatCurrency(amarre.saldoCarteraPpd)} · Diferencia ${formatCurrency(amarre.diferencia)}</div>`
+    : '';
 
   const sectionsHtml = groups
     .map(
       (g) => `
       <div class="party">
         <h3>${escapeHtml(g.rfc)} — ${escapeHtml(g.nombre)} (Saldo Insoluto: ${formatCurrency(g.saldoInsolutoMxn)})</h3>
+        <div class="buckets"><strong>Total Facturado:</strong> ${formatCurrency(g.totalOriginalMxn)} · <strong>Pagado REP:</strong> ${formatCurrency(g.totalPagadoMxn)} · <strong>0-30d:</strong> ${formatCurrency(g.buckets['0_30'])} · <strong>31-60d:</strong> ${formatCurrency(g.buckets['31_60'])} · <strong>61-90d:</strong> ${formatCurrency(g.buckets['61_90'])} · <strong>+90d:</strong> ${formatCurrency(g.buckets['90_PLUS'])}</div>
         <table>
           <thead><tr><th>Fecha</th><th>Serie-Folio</th><th>UUID</th><th class="num">Días</th><th class="num">Total</th><th class="num">Pagado</th><th class="num">Insoluto</th></tr></thead>
           <tbody>
@@ -98,14 +119,28 @@ export function printCxcCxpStatementPdf(params: {
     )
     .join('');
 
-  win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"/><title>${escapeHtml(title)}</title>
-  <style>body{font-family:system-ui,sans-serif;padding:24px;color:#0f172a;font-size:11px}h1{font-size:16px;margin:0 0 4px}h3{font-size:12px;margin:14px 0 4px}table{width:100%;border-collapse:collapse;margin-bottom:10px}th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left}th{background:#f1f5f9;font-size:10px;text-transform:uppercase}.num{text-align:right;font-family:monospace}.mono{font-family:monospace;font-size:9px}.amarre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px 10px;margin:10px 0}</style>
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"/><title>${escapeHtml(title)}</title>
+  <style>body{font-family:system-ui,sans-serif;padding:24px;color:#0f172a;font-size:11px}h1{font-size:16px;margin:0 0 4px}h3{font-size:12px;margin:14px 0 4px}table{width:100%;border-collapse:collapse;margin-bottom:10px}th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left}th{background:#f1f5f9;font-size:10px;text-transform:uppercase}.num{text-align:right;font-family:monospace}.mono{font-family:monospace;font-size:9px}.amarre,.buckets{background:#f8fafc;border:1px solid #cbd5e1;padding:6px 10px;margin:6px 0}</style>
   </head><body>
   <h1>${escapeHtml(title)}</h1>
   <div><strong>${escapeHtml(companyRfc)} — ${escapeHtml(companyName)}</strong> | Corte: ${escapeHtml(asOfDate)}</div>
-  <div class="amarre"><strong>Amarre Balanza ${escapeHtml(amarre.prefix)}:</strong> Balanza ${formatCurrency(amarre.saldoBalanza)} · Cartera PPD ${formatCurrency(amarre.saldoCarteraPpd)} · Diferencia ${formatCurrency(amarre.diferencia)}</div>
+  ${amarreHtml}
   ${sectionsHtml || '<p>Sin documentos pendientes.</p>'}
-  </body></html>`);
+  </body></html>`;
+}
+
+export function printCxcCxpStatementPdf(params: {
+  companyName: string;
+  companyRfc: string;
+  mode: AgingMode;
+  asOfDate: string;
+  groups: readonly CxcCxpPartyStatementGroup[];
+  amarre?: CxcCxpAmarreInfo | null;
+  isIndividualExport?: boolean;
+}): boolean {
+  const win = window.open('', '_blank', 'width=980,height=760');
+  if (!win) return false;
+  win.document.write(buildCxcCxpStatementPdfHtml(params));
   win.document.close();
   win.focus();
   win.print();

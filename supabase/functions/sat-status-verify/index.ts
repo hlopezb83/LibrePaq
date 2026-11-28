@@ -59,15 +59,24 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ ok: false, error: `Acción '${String(action)}' no reconocida` }, 400, headers);
     }
 
+    if (payload?.companyId !== undefined && typeof payload.companyId !== 'string') {
+      return jsonResponse({ ok: false, error: 'companyId inválido' }, 400, headers);
+    }
+    const normalizedCompanyId = typeof payload?.companyId === 'string' ? payload.companyId.trim() : '';
+
     if (action === 'VERIFY_BATCH') {
-      if (!payload?.companyId || typeof payload.companyId !== 'string') {
+      if (!normalizedCompanyId) {
         return jsonResponse({ ok: false, error: 'companyId es requerido' }, 400, headers);
       }
-      const access = await authorizeCompanyRole(supabase, auth, payload.companyId, 'AUXILIAR');
+      const access = await authorizeCompanyRole(supabase, auth, normalizedCompanyId, 'AUXILIAR');
       if (!access.ok) {
         return jsonResponse({ ok: false, error: access.error }, access.status, headers);
       }
-      return await handleVerifyBatch(supabase, payload as VerifyBatchPayload, headers);
+      return await handleVerifyBatch(
+        supabase,
+        { ...(payload as VerifyBatchPayload), companyId: normalizedCompanyId },
+        headers
+      );
     }
 
     if (action === 'UPSERT_69B_BATCH') {
@@ -81,8 +90,8 @@ Deno.serve(async (req: Request) => {
       return await handleUpsert69BBatch(supabase, payload as Upsert69BBatchPayload, headers);
     }
 
-    if (payload?.companyId && typeof payload.companyId === 'string') {
-      const access = await authorizeCompanyRole(supabase, auth, payload.companyId, 'AUXILIAR');
+    if (normalizedCompanyId.length > 0) {
+      const access = await authorizeCompanyRole(supabase, auth, normalizedCompanyId, 'AUXILIAR');
       if (!access.ok) {
         return jsonResponse({ ok: false, error: access.error }, access.status, headers);
       }
@@ -94,7 +103,11 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    return await handleCheck69B(supabase, payload as Check69BPayload, headers);
+    return await handleCheck69B(
+      supabase,
+      { ...(payload as Check69BPayload), companyId: normalizedCompanyId || undefined },
+      headers
+    );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error interno en sat-status-verify';
     return jsonResponse({ ok: false, error: message }, 500, headers);

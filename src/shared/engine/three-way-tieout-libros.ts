@@ -91,13 +91,19 @@ export function computeContabilidadPillar(params: {
     if (pol.ejercicio !== ejercicio || pol.periodo !== periodo) continue;
 
     if (isMonthlyIvaProvisionPoliza(pol)) {
+      let polIva118NetCents = 0;
+      let polNonCreditable601012Cents = 0;
       for (const m of pol.movements) {
         const mCode = (m.accountCode || '').trim();
         const ivaKind = isIvaAccount(mCode);
         if (ivaKind === 'IVA_208') iva208Cents -= toCents(m.abono) - toCents(m.cargo);
-        else if (ivaKind === 'IVA_118') iva118Cents -= toCents(m.cargo) - toCents(m.abono);
+        else if (ivaKind === 'IVA_118') polIva118NetCents += toCents(m.cargo) - toCents(m.abono);
+        else if (mCode.startsWith('601-01-012')) polNonCreditable601012Cents += toCents(m.cargo) - toCents(m.abono);
         else if (mCode.startsWith('801-01-002')) gasCents -= toCents(m.cargo) - toCents(m.abono);
       }
+      // Excluir abonos a 118 originados por IVA no acreditable Art. 5 LIVA (601-01-012) de la reversión.
+      const excludedCreditCents = Math.min(Math.max(0, polNonCreditable601012Cents), Math.max(0, -polIva118NetCents));
+      iva118Cents -= polIva118NetCents + excludedCreditCents;
     }
 
     const origin = String((pol as { origin?: string }).origin || '');

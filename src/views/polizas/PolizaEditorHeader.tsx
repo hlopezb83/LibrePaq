@@ -189,6 +189,7 @@ export function PolizaEditorHeader({
             <option value="INGRESO">INGRESO</option>
             <option value="EGRESO">EGRESO</option>
             <option value="DIARIO">DIARIO</option>
+            <option value="ORDEN">ORDEN</option>
           </Select>
         </FormField>
 

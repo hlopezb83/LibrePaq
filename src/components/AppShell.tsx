@@ -9,7 +9,7 @@ import { getCompanyTheme } from './company-switcher/companyThemes';
 import { useAuth, checkIsSuperAdmin } from '../context/AuthContext';
 import { useUIModal, type UIModalId } from '../context/UIModalContext';
 import { useSupportSession } from '../lib/support-impersonation';
-import { AppShellSidebar } from './shell/AppShellSidebar';
+import { AppShellSidebar, filterNavItemsForRole } from './shell/AppShellSidebar';
 import { AppShellTopHeader } from './shell/AppShellTopHeader';
 import { AppShellFooter } from './shell/AppShellFooter';
 import { AppShellCompanyAlert } from './shell/AppShellCompanyAlert';
@@ -22,6 +22,7 @@ import { useAppShellDocumentTitle } from './shell/useAppShellDocumentTitle';
 import { useAppShellData } from './shell/useAppShellData';
 import { WhatsAppSupportButton } from './WhatsAppSupportButton';
 import { BroadcastBanner } from './shell/BroadcastBanner';
+import { PeriodLockConfirmDialog } from './shell/PeriodLockConfirmDialog';
 import { PeriodLockedBanner } from './shell/PeriodLockedBanner';
 import { ReadOnlyRoleBanner } from './shell/ReadOnlyRoleBanner';
 import { SupportModeBanner } from './shell/SupportModeBanner';
@@ -43,6 +44,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const wizardDialogRef = useRef<HTMLDialogElement>(null), switcherDialogRef = useRef<HTMLDialogElement>(null);
   const cmdDialogRef = useRef<HTMLDialogElement>(null), cmdInputRef = useRef<HTMLInputElement>(null);
   const shortcutsDialogRef = useRef<HTMLDialogElement>(null), authDialogRef = useRef<HTMLDialogElement>(null);
+  const reopenDialogRef = useRef<HTMLDialogElement>(null);
+  const [isReopenConfirmOpen, setIsReopenConfirmOpen] = useState(false);
 
   const { user, loading: authLoading, hasAdminAccess, signOut } = useAuth();
   const supportSession = useSupportSession();
@@ -68,7 +71,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   });
   const [cmdQuery, setCmdQuery] = useState('');
-  const { globalLedgerAccountId, openLedger, closeLedger, openModal, isModalOpen, closeAllModals } = useUIModal();
+  const { globalLedgerAccountId, openLedger, closeLedger, openModal, closeModal, isModalOpen, closeAllModals } = useUIModal();
 
   const currentTheme = useMemo(
     () => (activeCompany ? getCompanyTheme(activeCompany.rfc) : getCompanyTheme('')),
@@ -95,20 +98,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setCmdQuery('');
     openModalWithRef(cmdDialogRef, hasOpenedCmd, setHasOpenedCmd, () => cmdInputRef.current?.focus(), 'COMMAND_PALETTE');
   }, [openModalWithRef, hasOpenedCmd]);
+  const closeShortcutsModal = useCallback(() => closeModal('SHORTCUTS'), [closeModal]);
+  const closeCommandPaletteModal = useCallback(() => closeModal('COMMAND_PALETTE'), [closeModal]);
+  const closeCompanySwitcherModal = useCallback(() => closeModal('COMPANY_SWITCHER'), [closeModal]);
 
   useEffect(() => { if (isModalOpen('COMPANY_WIZARD')) openNewCompanyModal(); }, [isModalOpen, openNewCompanyModal]);
   useEffect(() => { try { localStorage.setItem('librepaq_sidebar_collapsed', String(sidebarCollapsed)); } catch {} }, [sidebarCollapsed]);
   useEffect(() => { closeAllModals(); }, [currentPath, closeAllModals]);
 
   const isPublicPage = ['/landing', '/privacy', '/terms', '/reset-password'].includes(currentPath) || (!user && currentPath === '/');
-  const { accounts, polizas, periodLock, togglePeriodLockMutation } = useAppShellData({
+  const { accounts, polizas, periodLock, pendingCfdisCount, unreconciledBankLinesCount, togglePeriodLockMutation, togglePeriodLock } = useAppShellData({
     activeCompanyId, activeYear, activePeriod, isPublicPage, hasOpenedCmd, toast
   });
 
 
   const hasPlatformRole = hasAdminAccess || checkIsSuperAdmin(user);
   const isOwner = hasPlatformRole && !isReadOnlySupportMode;
-  const navItems = isOwner ? SUPERADMIN_NAV_ITEMS : APP_SHELL_NAV_ITEMS;
+  const navItems = useMemo(
+    () => filterNavItemsForRole(isOwner ? SUPERADMIN_NAV_ITEMS : APP_SHELL_NAV_ITEMS, isReadOnlyClient, isOwner),
+    [isOwner, isReadOnlyClient]
+  );
   const isWorkspaceEmpty = Boolean(user && !hasPlatformRole && !companiesLoading && companies.length === 0);
   const canTogglePeriodLock = !isReadOnlySupportMode && !isReadOnlyClient && (effectiveCompanyRole === 'OWNER' || effectiveCompanyRole === 'SOCIO' || effectiveCompanyRole === 'CONTADOR');
 
@@ -147,7 +156,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useAppShellKeyboard({
     shortcutsDialogRef, cmdDialogRef, switcherDialogRef,
-    openShortcutsModal, openCommandPaletteModal, openCompanySwitcherModal, closeAllModals,
+    openShortcutsModal, openCommandPaletteModal, openCompanySwitcherModal,
+    closeShortcutsModal, closeCommandPaletteModal, closeCompanySwitcherModal, closeAllModals,
     setSidebarCollapsed, navItems, navigate: navigateTarget, stepPeriod,
     activeCompany, isOwner, isPublicPage,
     disableCommandPalette: isPublicPage || isWorkspaceEmpty,
@@ -189,21 +199,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </a>
 
       <AppShellSidebar
-        sidebarCollapsed={sidebarCollapsed}
-        setSidebarCollapsed={setSidebarCollapsed}
-        mobileMenuOpen={mobileMenuOpen}
-        setMobileMenuOpen={setMobileMenuOpen}
-        currentPath={currentPath}
-        navItems={navItems}
-        onOpenCommandPalette={openCommandPaletteModal}
-        onBeforeNavigate={closeAllModals}
+        sidebarCollapsed={sidebarCollapsed} setSidebarCollapsed={setSidebarCollapsed}
+        mobileMenuOpen={mobileMenuOpen} setMobileMenuOpen={setMobileMenuOpen}
+        currentPath={currentPath} navItems={navItems}
+        onOpenCommandPalette={openCommandPaletteModal} onBeforeNavigate={closeAllModals}
         isWorkspaceEmpty={isWorkspaceEmpty}
-        onEmptyModuleClick={(label) =>
-          toast.info(`Crea tu primera empresa o abre la Empresa Ejemplo para usar "${label}".`)
-        }
-        user={user}
-        isReadOnlyClient={isReadOnlyClient}
-        effectiveCompanyRole={effectiveCompanyRole}
+        onEmptyModuleClick={(label) => toast.info(`Crea tu primera empresa o abre la Empresa Ejemplo para usar "${label}".`)}
+        user={user} isReadOnlyClient={isReadOnlyClient} effectiveCompanyRole={effectiveCompanyRole}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
@@ -231,8 +233,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               updatePeriod={updatePeriod}
               isPeriodLocked={Boolean(periodLock?.isLocked)}
               isTogglingLock={togglePeriodLockMutation.isPending}
-              onTogglePeriodLock={(next) => {
-                if (canTogglePeriodLock) togglePeriodLockMutation.mutate(next);
+              pendingCfdisCount={pendingCfdisCount}
+              unreconciledBankLinesCount={unreconciledBankLinesCount}
+              onTogglePeriodLock={async (next) => {
+                if (canTogglePeriodLock) await togglePeriodLock(next);
               }}
               isReadOnlyClient={isReadOnlyClient}
               effectiveCompanyRole={effectiveCompanyRole}
@@ -251,7 +255,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             year={activeCompany.currentYear}
             canReopen={canTogglePeriodLock}
             isReopening={togglePeriodLockMutation.isPending}
-            onReopen={() => togglePeriodLockMutation.mutate(false)}
+            onReopen={() => setIsReopenConfirmOpen(true)}
+          />
+        )}
+        {!isOwner && activeCompany && canTogglePeriodLock && (
+          <PeriodLockConfirmDialog
+            dialogRef={reopenDialogRef}
+            isOpen={isReopenConfirmOpen}
+            isPeriodLocked={true}
+            companyName={activeCompany.name}
+            companyRfc={activeCompany.rfc}
+            period={activeCompany.currentPeriod}
+            year={activeCompany.currentYear}
+            isPending={togglePeriodLockMutation.isPending}
+            onCancel={() => setIsReopenConfirmOpen(false)}
+            onConfirm={async () => {
+              try {
+                const res = await togglePeriodLock(false);
+                if (res !== undefined) setIsReopenConfirmOpen(false);
+              } catch { /* Error toast handled by mutation */ }
+            }}
           />
         )}
         <BroadcastBanner />
@@ -305,37 +328,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <AppErrorBoundary>
         <AppShellModals
-          activeCompanyId={activeCompanyId}
-          globalLedgerAccountId={globalLedgerAccountId}
+          activeCompanyId={activeCompanyId} globalLedgerAccountId={globalLedgerAccountId}
           setGlobalLedgerAccountId={(id) => (id ? openLedger(id) : closeLedger())}
-          cmdDialogRef={cmdDialogRef}
-          cmdInputRef={cmdInputRef}
-          cmdQuery={cmdQuery}
-          setCmdQuery={setCmdQuery}
-          navItems={navItems}
-          accounts={accounts}
-          companies={companies}
-          activeCompany={activeCompany}
-          polizas={polizas}
-          navigate={navigateTarget}
-          setActiveCompanyId={setActiveCompanyId}
-          updatePeriod={updatePeriod}
-          openCompanySwitcherModal={openCompanySwitcherModal}
-          openNewCompanyModal={openNewCompanyModal}
-          wizardDialogRef={wizardDialogRef}
-          switcherDialogRef={switcherDialogRef}
-          shortcutsDialogRef={shortcutsDialogRef}
-          authDialogRef={authDialogRef}
-          setLastSwitchedCompany={setLastSwitchedCompany}
-          toast={toast}
-          hasOpenedCmd={hasOpenedCmd}
-          hasOpenedWizard={hasOpenedWizard}
-          hasOpenedSwitcher={hasOpenedSwitcher}
-          hasOpenedShortcuts={hasOpenedShortcuts}
-          hasOpenedAuth={hasOpenedAuth}
-          isReadOnlyClient={isReadOnlyClient}
-          isOwner={isOwner}
-          isWorkspaceEmpty={isWorkspaceEmpty}
+          cmdDialogRef={cmdDialogRef} cmdInputRef={cmdInputRef} cmdQuery={cmdQuery} setCmdQuery={setCmdQuery}
+          navItems={navItems} accounts={accounts} companies={companies} activeCompany={activeCompany} polizas={polizas}
+          navigate={navigateTarget} setActiveCompanyId={setActiveCompanyId} updatePeriod={updatePeriod}
+          openCompanySwitcherModal={openCompanySwitcherModal} openNewCompanyModal={openNewCompanyModal}
+          wizardDialogRef={wizardDialogRef} switcherDialogRef={switcherDialogRef}
+          shortcutsDialogRef={shortcutsDialogRef} authDialogRef={authDialogRef}
+          setLastSwitchedCompany={setLastSwitchedCompany} toast={toast}
+          hasOpenedCmd={hasOpenedCmd} hasOpenedWizard={hasOpenedWizard} hasOpenedSwitcher={hasOpenedSwitcher}
+          hasOpenedShortcuts={hasOpenedShortcuts} hasOpenedAuth={hasOpenedAuth}
+          isReadOnlyClient={isReadOnlyClient} isOwner={isOwner} isWorkspaceEmpty={isWorkspaceEmpty}
         />
       </AppErrorBoundary>
     </div>

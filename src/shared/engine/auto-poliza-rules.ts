@@ -5,6 +5,7 @@ import { appendRecibidoDeductibleMovements } from './auto-poliza-deductible';
 import { buildPayrollNominaMovements } from './auto-poliza-nomina';
 import {
   appendCreditNoteFxDifference,
+  creditNoteHistoricBridgeCents,
   creditNoteHistoricCounterCents,
   isCashOrBankAccountRef,
   resolveCreditNoteHistoricTc
@@ -20,8 +21,85 @@ import {
   resolveRecibidoIsrRetentionAccount,
   toMxnCents
 } from './auto-poliza-helpers';
+import { toCents } from './invariants-and-math';
 
 export { buildPaymentRepMovements, buildPayrollNominaMovements, computeNonIvaTaxCents, makeDraft, toMxnCents };
+
+function findRateAccount(accounts: readonly Account[], pfx: string, satGroups: readonly string[], nameRe: RegExp): Account | undefined {
+  return (
+    accounts.find((a) => a.isAffectable && satGroups.includes(a.satGroupCode ?? '')) ??
+    accounts.find((a) => a.isAffectable && a.code.startsWith(pfx) && nameRe.test(a.name))
+  );
+}
+
+function appendSplitIncomeMovements(
+  movements: AutoPolizaMovementDraft[], cfdi: CfdiDocument, accounts: readonly Account[],
+  accDefault: Account, emitidaSubtotalCents: number, ref: string, opOverride?: string
+): void {
+  const tb = cfdi.taxBreakdown as (CfdiDocument['taxBreakdown'] & { baseNoObjeto?: number }) | null | undefined;
+  const b16 = tb ? Math.max(0, toCents(tb.base16)) : 0;
+  const b8 = tb ? Math.max(0, toCents(tb.base8)) : 0;
+  const b0 = tb ? Math.max(0, toCents(tb.base0)) : 0;
+  const bEx = tb ? Math.max(0, toCents(tb.baseExento)) : 0;
+  const bNoObj = tb ? Math.max(0, toCents(tb.baseNoObjeto ?? 0)) : 0;
+  const rawTotal = b16 + b8 + b0 + bEx + bNoObj;
+  if (opOverride || rawTotal <= 0 || emitidaSubtotalCents <= 0) {
+    movements.push(makeDraft(accDefault, ref, 0, emitidaSubtotalCents, cfdi.conceptoPrincipal));
+    return;
+  }
+  const acc8 = b8 > 0 ? findRateAccount(accounts, '401', [], /8%|frontera/i) : undefined;
+  const acc0 = b0 > 0 ? findRateAccount(accounts, '401', ['401.04', '401.10'], /\b0%|tasa\s*0/i) : undefined;
+  const accEx = bEx > 0 ? findRateAccount(accounts, '401', ['401.07'], /exent/i) : undefined;
+  const accNoObj = bNoObj > 0 ? findRateAccount(accounts, '401', [], /no\s*objeto/i) : undefined;
+  const grouped = new Map<string, { acc: Account; weight: number; label: string }>();
+  for (const p of [
+    { acc: accDefault, weight: b16, label: cfdi.conceptoPrincipal, key: accDefault.id },
+    { acc: acc8 ?? accDefault, weight: b8, label: `${cfdi.conceptoPrincipal} (Tasa 8%)`, key: (acc8 ?? accDefault).id },
+    { acc: acc0 ?? accDefault, weight: b0, label: `${cfdi.conceptoPrincipal} (Tasa 0%)`, key: (acc0 ?? accDefault).id },
+    { acc: accEx ?? accDefault, weight: bEx, label: `${cfdi.conceptoPrincipal} (Exento)`, key: (accEx ?? accDefault).id },
+    { acc: accNoObj ?? accDefault, weight: bNoObj, label: `${cfdi.conceptoPrincipal} (No Objeto)`, key: `${(accNoObj ?? accDefault).id}:noObj` }
+  ]) {
+    if (p.weight <= 0) continue;
+    const cur = grouped.get(p.key);
+    if (cur) cur.weight += p.weight;
+    else grouped.set(p.key, { acc: p.acc, weight: p.weight, label: p.label });
+  }
+  const entries = [...grouped.values()];
+  if (entries.length <= 1) {
+    const single = entries[0];
+    movements.push(makeDraft(single?.acc ?? accDefault, ref, 0, emitidaSubtotalCents, bNoObj > 0 && b16 === 0 && b8 === 0 && b0 === 0 && bEx === 0 ? `${cfdi.conceptoPrincipal} (No Objeto)` : cfdi.conceptoPrincipal));
+    return;
+  }
+  let assigned = 0;
+  entries.forEach((e, idx) => {
+    const cents = idx === entries.length - 1 ? Math.max(0, emitidaSubtotalCents - assigned) : Math.round((emitidaSubtotalCents * e.weight) / rawTotal);
+    assigned += cents;
+    if (cents > 0) movements.push(makeDraft(e.acc, ref, 0, cents, e.label));
+  });
+}
+
+function appendSplitEmitidaIvaMovements(
+  movements: AutoPolizaMovementDraft[], cfdi: CfdiDocument, accounts: readonly Account[],
+  accIvaDefault: Account, esPagado: boolean, ivaCents: number, ref: string
+): void {
+  if (ivaCents <= 0) return;
+  const tb = cfdi.taxBreakdown;
+  const i16 = tb ? Math.max(0, toMxnCents(tb.iva16, cfdi)) : 0;
+  const i8 = tb ? Math.max(0, toMxnCents(tb.iva8, cfdi)) : 0;
+  const netSub = Math.max(0, toMxnCents(cfdi.subtotal, cfdi) - toMxnCents(cfdi.descuento, cfdi));
+  const inferred8 = !tb && netSub > 0 && Math.abs(ivaCents / netSub - 0.08) < 0.015;
+  const accIva8 = (i8 > 0 || inferred8) ? findRateAccount(accounts, esPagado ? '208' : '209', [], /8%|frontera/i) : undefined;
+  if (i8 > 0 && i16 > 0) {
+    if (accIva8 && accIva8.id !== accIvaDefault.id) {
+      const c8 = Math.min(ivaCents, Math.round((ivaCents * i8) / (i16 + i8)));
+      movements.push(makeDraft(accIvaDefault, ref, 0, ivaCents - c8, `IVA 16% ${ref}`), makeDraft(accIva8, ref, 0, c8, `IVA 8% ${ref}`));
+    } else {
+      movements.push(makeDraft(accIvaDefault, ref, 0, ivaCents, `IVA 16% / 8% ${ref}`));
+    }
+    return;
+  }
+  movements.push(makeDraft((i8 > 0 || inferred8) ? (accIva8 ?? accIvaDefault) : accIvaDefault, ref, 0, ivaCents, `${(i8 > 0 || inferred8) ? 'IVA 8%' : 'IVA 16%'} ${ref}`));
+}
 
 export function buildCreditNoteEgresoMovements(
   cfdi: CfdiDocument,
@@ -39,6 +117,9 @@ export function buildCreditNoteEgresoMovements(
     !esPagado && isCashOrBankAccountRef(accounts, rawCounterOverride) ? undefined : rawCounterOverride;
   const historicTc = esPagado ? undefined : resolveCreditNoteHistoricTc(cfdi, overrides);
   const counterCents = creditNoteHistoricCounterCents(cfdi, historicTc, totalCents);
+  const bridgeIvaCents = !esPagado ? creditNoteHistoricBridgeCents(cfdi.ivaTrasladado, historicTc, ivaCents) : ivaCents;
+  const bridgeIsrRetCents = !esPagado ? creditNoteHistoricBridgeCents(cfdi.isrRetenido, historicTc, isrRetCents) : isrRetCents;
+  const bridgeIvaRetCents = !esPagado ? creditNoteHistoricBridgeCents(cfdi.ivaRetenido, historicTc, ivaRetCents) : ivaRetCents;
 
   if (esRecibido) {
     const accGasto = inferExpenseAccountForCfdi(cfdi, accounts, opOverride);
@@ -54,17 +135,17 @@ export function buildCreditNoteEgresoMovements(
     movements.push(
       makeDraft(accContrapartida, ref, counterCents, 0, `Nota de Crédito proveedor ${cfdi.emisorNombre}`)
     );
-    if (isrRetCents > 0) {
+    if (bridgeIsrRetCents > 0) {
       const accIsrRet = esPagado
         ? resolveRecibidoIsrRetentionAccount(cfdi, accounts)
         : resolvePendingIsrRetentionAccount(cfdi, accounts);
-      movements.push(makeDraft(accIsrRet, ref, isrRetCents, 0, `Reverso Retención ISR Nota Crédito ${ref}`));
+      movements.push(makeDraft(accIsrRet, ref, bridgeIsrRetCents, 0, `Reverso Retención ISR Nota Crédito ${ref}`));
     }
-    if (ivaRetCents > 0) {
+    if (bridgeIvaRetCents > 0) {
       const accIvaRet = esPagado
         ? resolveFiscalAccount(accounts, 'IVA_RETENIDO_POR_PAGAR')
         : resolvePendingIvaRetentionAccount(accounts);
-      movements.push(makeDraft(accIvaRet, ref, ivaRetCents, 0, `Reverso Retención IVA Nota Crédito ${ref}`));
+      movements.push(makeDraft(accIvaRet, ref, bridgeIvaRetCents, 0, `Reverso Retención IVA Nota Crédito ${ref}`));
     }
     if (localRetenidoCents > 0) {
       const accLocalRet = resolveLocalTaxLiabilityAccount(accounts);
@@ -78,7 +159,7 @@ export function buildCreditNoteEgresoMovements(
       ref,
       conceptoPrincipal: cfdi.conceptoPrincipal,
       subtotalCents: effectiveSubtotalCents,
-      ivaCents,
+      ivaCents: bridgeIvaCents,
       deductiblePct: overrides?.deductiblePct,
       isCreditNoteReversal: true
     });
@@ -113,16 +194,16 @@ export function buildCreditNoteEgresoMovements(
     const accLocalTras = resolveLocalTaxLiabilityAccount(accounts);
     movements.push(makeDraft(accLocalTras, ref, localTrasladadoCents, 0, `Ajuste Impuesto Local Trasladado NC ${ref}`));
   }
-  if (ivaCents > 0) {
-    movements.push(makeDraft(accIva, ref, ivaCents, 0, `Ajuste IVA Trasladado Nota de Crédito ${ref}`));
+  if (bridgeIvaCents > 0) {
+    movements.push(makeDraft(accIva, ref, bridgeIvaCents, 0, `Ajuste IVA Trasladado Nota de Crédito ${ref}`));
   }
-  if (isrRetCents > 0) {
+  if (bridgeIsrRetCents > 0) {
     const accIsrRet = resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO');
-    movements.push(makeDraft(accIsrRet, ref, 0, isrRetCents, `Ajuste Retención ISR Nota Crédito ${ref}`));
+    movements.push(makeDraft(accIsrRet, ref, 0, bridgeIsrRetCents, `Ajuste Retención ISR Nota Crédito ${ref}`));
   }
-  if (ivaRetCents > 0) {
+  if (bridgeIvaRetCents > 0) {
     const accIvaRet = resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_RETENIDO');
-    movements.push(makeDraft(accIvaRet, ref, 0, ivaRetCents, `Ajuste Retención IVA Nota Crédito ${ref}`));
+    movements.push(makeDraft(accIvaRet, ref, 0, bridgeIvaRetCents, `Ajuste Retención IVA Nota Crédito ${ref}`));
   }
   if (localRetenidoCents > 0) {
     const accLocalRet = resolveFiscalAccount(accounts, 'IMPUESTOS_LOCALES_RETENIDOS_ACREDITABLES');
@@ -237,7 +318,7 @@ export function buildStandardIngresoMovements(
     const accLocalRet = resolveFiscalAccount(accounts, 'IMPUESTOS_LOCALES_RETENIDOS_ACREDITABLES');
     movements.push(makeDraft(accLocalRet, ref, localRetenidoCents, 0, `Retención Impuesto Local clientes ${ref}`));
   }
-  movements.push(makeDraft(accIngreso, ref, 0, emitidaSubtotalCents, cfdi.conceptoPrincipal));
+  appendSplitIncomeMovements(movements, cfdi, accounts, accIngreso, emitidaSubtotalCents, ref, opOverride);
   if (iepsCents > 0) {
     const accIeps = esPagado
       ? resolveFiscalAccount(accounts, 'IEPS_TRASLADADO_COBRADO')
@@ -248,9 +329,7 @@ export function buildStandardIngresoMovements(
     const accLocalTras = resolveLocalTaxLiabilityAccount(accounts);
     movements.push(makeDraft(accLocalTras, ref, 0, localTrasladadoCents, `Impuesto Local Trasladado ${ref}`));
   }
-  if (ivaCents > 0) {
-    movements.push(makeDraft(accIva, ref, 0, ivaCents, `IVA 16% ${ref}`));
-  }
+  appendSplitEmitidaIvaMovements(movements, cfdi, accounts, accIva, esPagado, ivaCents, ref);
 
   return {
     polizaType: overrides?.polizaType ?? (esPagado ? 'INGRESO' : 'DIARIO'),

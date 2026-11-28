@@ -116,13 +116,14 @@ describe('Ola 1 Bloque 1B — SQLite, Hono Routes & Supabase Adapters', () => {
     const list = getCfdiDocuments(company.id, { includeXml: false });
     const ppd = list.find((c) => c.uuid === '1B111111-1111-4111-8111-111111111111');
     const rep = list.find((c) => c.uuid === '1B222222-2222-4222-8222-222222222222');
-    expect(ppd?.taxBreakdown).toEqual({
+    expect(ppd?.taxBreakdown as unknown as Record<string, unknown>).toEqual({
       base16: 1000,
       iva16: 160,
       base8: 0,
       iva8: 0,
       base0: 0,
-      baseExento: 500,
+      baseExento: 0,
+      baseNoObjeto: 500,
       ieps: 0,
       objetoImp: '02'
     });

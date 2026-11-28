@@ -41,7 +41,9 @@ export function SatFielDropzone({
   const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDragging(false);
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setIsDragging(false);
+    }
   };
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
@@ -217,7 +219,7 @@ export function SatFielDropzone({
               {hasKey && (
                 <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-semibold pt-0.5">
                   <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                  Llave cargada en memoria
+                  Clave privada lista
                 </span>
               )}
             </div>

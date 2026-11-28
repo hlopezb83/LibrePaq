@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import {
   DEFAULT_DELIVERABLE_CONFIG,
   hasAnyDefaultSignature,
@@ -16,6 +17,8 @@ export { DEFAULT_DELIVERABLE_CONFIG, hasAnyDefaultSignature };
 export function useDeliverableBranding(company: Company, isReadOnly: boolean) {
   const toast = useToast();
   const [isSavingBranding, setIsSavingBranding] = useState(false);
+  const [isSavingOrgBranding, setIsSavingOrgBranding] = useState(false);
+  const canSaveAtOrgLevel = Boolean(company.organizationId) && !isReadOnly;
 
   const initialBranding = useMemo(() => readLocalDeliverableBranding(company.id), [company.id]);
   const [cfg, setCfg] = useState<DeliverableBrandingConfig>(initialBranding);
@@ -31,6 +34,9 @@ export function useDeliverableBranding(company: Company, isReadOnly: boolean) {
   const hasLoadedBrandingRef = useRef(false);
   const isUserDirtyRef = useRef(false);
   const lastPersistedJsonRef = useRef(JSON.stringify(initialBranding));
+  const cfgRef = useRef(cfg);
+  cfgRef.current = cfg;
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const updateField = <K extends keyof DeliverableBrandingConfig>(key: K, val: DeliverableBrandingConfig[K]) => {
     isUserDirtyRef.current = true;
@@ -45,50 +51,119 @@ export function useDeliverableBranding(company: Company, isReadOnly: boolean) {
     lastPersistedJsonRef.current = JSON.stringify(local);
     setCfg(local);
 
-    void loadDeliverableBranding(company.id).then((loaded) => {
-      if (!active) return;
-      if (!isUserDirtyRef.current) {
-        setCfg(loaded);
-        lastPersistedJsonRef.current = JSON.stringify(loaded);
-      }
-      hasLoadedBrandingRef.current = true;
-    });
+    void loadDeliverableBranding(company.id, { organizationId: company.organizationId ?? null })
+      .then((loaded) => {
+        if (!active) return;
+        if (!isUserDirtyRef.current) {
+          setCfg(loaded);
+          lastPersistedJsonRef.current = JSON.stringify(loaded);
+        }
+        hasLoadedBrandingRef.current = true;
+      })
+      .catch((err) => {
+        if (!active) return;
+        hasLoadedBrandingRef.current = true;
+        toast.error(toFriendlyErrorMessage(err, 'No se pudo cargar la configuración del membrete.'));
+      });
     return () => {
       active = false;
     };
-  }, [company.id]);
+  }, [company.id, company.organizationId, toast]);
 
   useEffect(() => {
     if (isReadOnly || !hasLoadedBrandingRef.current || !isUserDirtyRef.current) return;
     const serialized = JSON.stringify(cfg);
     if (serialized === lastPersistedJsonRef.current) return;
-    const timer = setTimeout(() => {
+    autoSaveTimerRef.current = setTimeout(() => {
+      autoSaveTimerRef.current = null;
       void saveDeliverableBranding(company.id, cfg, {
         isReadOnly,
         organizationId: company.organizationId ?? null
-      }).then(() => {
-        lastPersistedJsonRef.current = serialized;
-        isUserDirtyRef.current = false;
-      });
+      })
+        .then(({ savedToCloud }) => {
+          lastPersistedJsonRef.current = serialized;
+          if (savedToCloud) isUserDirtyRef.current = false;
+        })
+        .catch((err) => {
+          toast.error(toFriendlyErrorMessage(err, 'No se pudo autoguardar el membrete.'));
+        });
     }, 600);
-    return () => clearTimeout(timer);
-  }, [company.id, company.organizationId, cfg, isReadOnly]);
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = null;
+      }
+    };
+  }, [company.id, company.organizationId, cfg, isReadOnly, toast]);
 
-  const handleSaveBranding = async () => {
+  const flushPendingSave = () => {
+    if (isReadOnly || !hasLoadedBrandingRef.current || !isUserDirtyRef.current) return;
+    const currentCfg = cfgRef.current;
+    const serialized = JSON.stringify(currentCfg);
+    if (serialized === lastPersistedJsonRef.current) return;
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+    void saveDeliverableBranding(company.id, currentCfg, {
+      isReadOnly,
+      organizationId: company.organizationId ?? null
+    })
+      .then(({ savedToCloud }) => {
+        lastPersistedJsonRef.current = serialized;
+        if (savedToCloud) isUserDirtyRef.current = false;
+      })
+      .catch((err) => {
+        toast.error(toFriendlyErrorMessage(err, 'No se pudo guardar el membrete pendiente.'));
+      });
+  };
+
+  const persistBranding = async (saveAtOrgLevel: boolean) => {
     if (isReadOnly) return;
+    if (saveAtOrgLevel && !company.organizationId) return;
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+    const setLoading = saveAtOrgLevel ? setIsSavingOrgBranding : setIsSavingBranding;
     try {
-      setIsSavingBranding(true);
+      setLoading(true);
       const { savedToCloud } = await saveDeliverableBranding(company.id, cfg, {
         isReadOnly,
-        organizationId: company.organizationId ?? null
+        organizationId: company.organizationId ?? null,
+        saveAtOrgLevel
       });
       lastPersistedJsonRef.current = JSON.stringify(cfg);
-      isUserDirtyRef.current = false;
-      toast.success(savedToCloud ? 'Membrete y notas guardados en la Nube.' : 'Membrete guardado localmente.');
+      if (savedToCloud) {
+        isUserDirtyRef.current = false;
+        toast.success(
+          saveAtOrgLevel
+            ? 'Membrete aplicado a nivel Despacho y empresa actual'
+            : 'Membrete y notas guardados en la Nube.'
+        );
+      } else {
+        toast.success(
+          saveAtOrgLevel
+            ? 'Membrete aplicado localmente (conecta Supabase para sincronizar con todo el Despacho).'
+            : 'Membrete guardado localmente.'
+        );
+      }
+    } catch (err) {
+      toast.error(
+        toFriendlyErrorMessage(
+          err,
+          saveAtOrgLevel
+            ? 'No se pudo aplicar el membrete a nivel Despacho.'
+            : 'No se pudo guardar el membrete.'
+        )
+      );
     } finally {
-      setIsSavingBranding(false);
+      setLoading(false);
     }
   };
+
+  const handleSaveBranding = () => persistBranding(false);
+  const handleSaveOrgBranding = () => persistBranding(true);
 
   const isUsingDefaultSignatures = hasAnyDefaultSignature({
     firmName: cfg.firmName,
@@ -99,7 +174,11 @@ export function useDeliverableBranding(company: Company, isReadOnly: boolean) {
 
   return {
     isSavingBranding,
+    isSavingOrgBranding,
+    canSaveAtOrgLevel,
     handleSaveBranding,
+    handleSaveOrgBranding,
+    flushPendingSave,
     isUsingDefaultSignatures,
     firmName: cfg.firmName,
     setFirmName: (v: string) => updateField('firmName', v),

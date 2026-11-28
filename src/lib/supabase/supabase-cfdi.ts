@@ -6,20 +6,37 @@ import { isCfdiBelongingToCompany } from '../../shared/xml-utils';
 import type { CfdiDocument, Poliza } from '../../shared/types';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
-import {
-  buildParsedCfdiInsertRow,
-  fetchCfdiPolizaLookup,
-  insertForeignNoCfdiWithClient,
-  mapSupabaseCfdi
-} from './supabase-cfdi-mappers';
-import {
-  runSupabaseAutoPolizaFromCfdi,
-  type AutoPolizaBatchContext,
-  type AutoPolizaClientOptions
-} from './supabase-cfdi-poliza';
+import { buildParsedCfdiInsertRow, fetchCfdiPolizaLookup, insertForeignNoCfdiWithClient, mapSupabaseCfdi } from './supabase-cfdi-mappers';
+import { runSupabaseAutoPolizaFromCfdi, type AutoPolizaBatchContext, type AutoPolizaClientOptions } from './supabase-cfdi-poliza';
 import { runSupabaseBatchAutoPoliza } from './supabase-cfdi-poliza-batch';
 
 export { mapSupabaseCfdi };
+
+const CDMX_PERIOD_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit' });
+
+/** Resuelve (ejercicio, periodo) efectivo de un CFDI: fecha_pago para P/N, o fecha en America/Mexico_City. */
+export function resolveCfdiEffectivePeriod(parsed: {
+  tipoComprobante?: string | null;
+  fechaPago?: string | null;
+  fecha?: string | null;
+}): { ejercicio: number; periodo: number } | null {
+  const tipo = String(parsed.tipoComprobante || '').trim().toUpperCase();
+  if ((tipo === 'P' || tipo === 'N') && /^\d{4}-\d{2}-\d{2}/.test((parsed.fechaPago ?? '').trim())) {
+    const p = parseCalendarDate(parsed.fechaPago);
+    return { ejercicio: p.year, periodo: p.month };
+  }
+  const clean = (parsed.fecha ?? '').trim();
+  if (!clean) return null;
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(clean) && !/T00:00:00(?:\.0+)?Z$/i.test(clean)) {
+    const d = new Date(clean);
+    if (!Number.isNaN(d.getTime())) {
+      const [y, m] = CDMX_PERIOD_FMT.format(d).split('-').map(Number);
+      if (y && m && m >= 1 && m <= 12) return { ejercicio: y, periodo: m };
+    }
+  }
+  const p = parseCalendarDate(clean);
+  return { ejercicio: p.year, periodo: p.month };
+}
 
 export const supabaseCfdi = {
   async getCfdis(companyId: string, opts?: { includeXml?: boolean }): Promise<CfdiDocument[]> {
@@ -27,7 +44,7 @@ export const supabaseCfdi = {
     try {
       const projection = opts?.includeXml
         ? '*'
-        : 'id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, validacion_efos, es_cancelable, estatus_cancelacion, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs';
+        : 'id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, validacion_efos, es_cancelable, estatus_cancelacion, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs, exportacion, informacion_global, carta_porte, tipo_cambio_invalido';
 
       const data = await fetchAllRows(async (from, to) => {
         return getRequiredSupabase()
@@ -87,20 +104,10 @@ export const supabaseCfdi = {
   async uploadCfdi(
     payload:
       | {
-          companyId: string;
-          xmlRaw?: string;
-          tipoComprobante?: 'I' | 'E' | 'P' | 'N';
-          direction?: 'EMITIDO' | 'RECIBIDO';
-          counterpartyRfc?: string;
-          counterpartyName?: string;
-          conceptoPrincipal?: string;
-          subtotal?: number;
-          isrRetenido?: number;
-          ivaRetenido?: number;
-          metodoPago?: 'PUE' | 'PPD';
-          uuidRelacionado?: string | null;
-          fecha?: string;
-          isForeignNoCfdi?: false;
+          companyId: string; xmlRaw?: string; tipoComprobante?: 'I' | 'E' | 'P' | 'N'; direction?: 'EMITIDO' | 'RECIBIDO';
+          counterpartyRfc?: string; counterpartyName?: string; conceptoPrincipal?: string; subtotal?: number;
+          isrRetenido?: number; ivaRetenido?: number; metodoPago?: 'PUE' | 'PPD'; uuidRelacionado?: string | null;
+          fecha?: string; isForeignNoCfdi?: false;
         }
       | ForeignNoCfdiPayload
   ): Promise<CfdiDocument> {
@@ -140,6 +147,12 @@ export const supabaseCfdi = {
         `CFDI_RFC_MISMATCH: El comprobante ${uuid} (${parsed.emisorRfc} → ${parsed.receptorRfc}) no pertenece al RFC de esta empresa (${companyRfc}).`
       );
     }
+    const effPeriod = resolveCfdiEffectivePeriod({
+      tipoComprobante: parsed?.tipoComprobante || payload.tipoComprobante || 'I',
+      fechaPago: parsed?.fechaPago ?? null,
+      fecha: parsed?.fecha || payload.fecha || getTodayLocalIso()
+    });
+    if (effPeriod) await assertSupabasePeriodOpen(payload.companyId, effPeriod.ejercicio, effPeriod.periodo);
     const direction: 'EMITIDO' | 'RECIBIDO' =
       parsed && companyRfc
         ? parsed.emisorRfc.toUpperCase() === companyRfc
@@ -186,6 +199,10 @@ export const supabaseCfdi = {
         status_sat: 'VIGENTE',
         tax_breakdown: parsed?.taxBreakdown ?? null,
         related_docs: parsed?.relatedDocs ?? null,
+        exportacion: parsed?.exportacion ?? null,
+        informacion_global: parsed?.informacionGlobal ?? null,
+        carta_porte: parsed?.cartaPorte ?? null,
+        tipo_cambio_invalido: Boolean(parsed?.tipoCambioInvalido),
         xml_raw: xmlString
       })
       .select()
@@ -195,18 +212,13 @@ export const supabaseCfdi = {
     return mapSupabaseCfdi(data);
   },
 
-  async batchUploadCfdiXmls(
-    companyId: string,
-    xmlList: string[]
-  ): Promise<{
-    uploaded: CfdiDocument[];
-    skippedDuplicates: number;
-    rejectedForeign: number;
-    rejectedErrors: string[];
+  async batchUploadCfdiXmls(companyId: string, xmlList: string[]): Promise<{
+    uploaded: CfdiDocument[]; skippedDuplicates: number; skippedLocked: number; rejectedForeign: number; rejectedErrors: string[];
   }> {
-    if (!supabase) return { uploaded: [], skippedDuplicates: 0, rejectedForeign: 0, rejectedErrors: [] };
+    if (!supabase) return { uploaded: [], skippedDuplicates: 0, skippedLocked: 0, rejectedForeign: 0, rejectedErrors: [] };
     const uploaded: CfdiDocument[] = [];
     let skippedDuplicates = 0;
+    let skippedLocked = 0;
     let rejectedForeign = 0;
     const rejectedErrors: string[] = [];
 
@@ -233,7 +245,7 @@ export const supabaseCfdi = {
       }
     }
     if (parsedItems.length === 0) {
-      return { uploaded: [], skippedDuplicates: 0, rejectedForeign, rejectedErrors };
+      return { uploaded: [], skippedDuplicates: 0, skippedLocked: 0, rejectedForeign, rejectedErrors };
     }
 
     const uuids = Array.from(new Set(parsedItems.map((p) => p.parsed.uuid)));
@@ -249,12 +261,27 @@ export const supabaseCfdi = {
         existingSet.add(r.uuid);
       }
     }
+    const { data: lockRows, error: lockErr } = await supabase
+      .from('period_locks')
+      .select('ejercicio, periodo')
+      .eq('company_id', companyId)
+      .eq('is_locked', true);
+    if (lockErr) throw new Error(lockErr.message);
+    const lockedPeriods = new Set<string>(
+      ((lockRows || []) as Array<{ ejercicio: number; periodo: number }>).map((r) => `${Number(r.ejercicio)}-${Number(r.periodo)}`)
+    );
+
     const toInsert = [];
 
     for (const item of parsedItems) {
       const { parsed, xmlRaw } = item;
       if (existingSet.has(parsed.uuid)) {
         skippedDuplicates += 1;
+        continue;
+      }
+      const effPeriod = resolveCfdiEffectivePeriod(parsed);
+      if (effPeriod && lockedPeriods.has(`${effPeriod.ejercicio}-${effPeriod.periodo}`)) {
+        skippedLocked += 1;
         continue;
       }
       existingSet.add(parsed.uuid);
@@ -278,7 +305,7 @@ export const supabaseCfdi = {
       }
     }
 
-    return { uploaded, skippedDuplicates, rejectedForeign, rejectedErrors };
+    return { uploaded, skippedDuplicates, skippedLocked, rejectedForeign, rejectedErrors };
   },
 
   async autoPolizaFromCfdi(
@@ -290,15 +317,8 @@ export const supabaseCfdi = {
   },
 
   async batchAutoPolizaFromCfdis(
-    cfdiIds: string[],
-    options?: AutoPolizaClientOptions,
-    onProgress?: (current: number, total: number) => void
-  ): Promise<{
-    createdPolizas: Poliza[];
-    count: number;
-    failedCount: number;
-    errors: Array<{ cfdiId: string; uuid?: string; error: string }>;
-  }> {
+    cfdiIds: string[], options?: AutoPolizaClientOptions, onProgress?: (current: number, total: number) => void
+  ): Promise<{ createdPolizas: Poliza[]; count: number; failedCount: number; errors: Array<{ cfdiId: string; uuid?: string; error: string }> }> {
     return runSupabaseBatchAutoPoliza(cfdiIds, options, onProgress);
   },
 

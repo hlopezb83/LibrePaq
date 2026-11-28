@@ -6,7 +6,8 @@ import { useToast } from '../../context/ToastContext';
 import { annualTaxClient } from '../../lib/annual-tax-client';
 import { apiClient } from '../../lib/api-client';
 import { downloadBlobFile } from '../../lib/formatters';
-import { exportActiveReportCsv } from './reportesCsvExport';
+import { exportActiveReportCsv, type BalanzaExportFilterOptions } from './reportesCsvExport';
+import type { FinancialStatementsResponse } from '../../shared/types';
 import { getTodayLocalIso } from '../../shared/date-utils';
 import { detectCancelledCfdisWithLivePoliza } from '../../shared/engine/three-way-tieout.helpers';
 import {
@@ -61,6 +62,15 @@ export function useReportesManager() {
     numOrden: '',
     numTramite: ''
   });
+  const [balanzaExportOptions, setBalanzaExportOptions] = useState<BalanzaExportFilterOptions>({
+    levelScope: 'ALL',
+    omitZeroAccounts: false
+  });
+  const [resultadosExportContext, setResultadosExportContext] = useState<{
+    data?: FinancialStatementsResponse | null;
+    prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null;
+    segmentLabel?: string | null;
+  }>({});
 
   useEffect(() => {
     if (isDossierRequested) {
@@ -200,7 +210,24 @@ export function useReportesManager() {
       toast.info('Calculando resumen de Declaración Anual, intenta nuevamente en un segundo.');
       return;
     }
-    const msg = exportActiveReportCsv({ activeTab, data, annualTaxData });
+    const effectiveData =
+      activeTab === 'RESULTADOS' && resultadosExportContext.data
+        ? resultadosExportContext.data
+        : data;
+    const prevMonthIncomeStatement =
+      activeTab === 'RESULTADOS'
+        ? (resultadosExportContext.prevMonthIncomeStatement ?? null)
+        : undefined;
+    const segmentLabel =
+      activeTab === 'RESULTADOS' ? (resultadosExportContext.segmentLabel ?? null) : undefined;
+    const msg = exportActiveReportCsv({
+      activeTab,
+      data: effectiveData,
+      annualTaxData,
+      balanzaOptions: balanzaExportOptions,
+      prevMonthIncomeStatement,
+      segmentLabel
+    });
     toast.success(msg);
   };
 
@@ -227,6 +254,8 @@ export function useReportesManager() {
     xmlError,
     refetchXml,
     cancelledCfdisWithPoliza,
+    setBalanzaExportOptions,
+    setResultadosExportContext,
     handleDownloadXml,
     handleExportBalanzaCsv
   };

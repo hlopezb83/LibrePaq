@@ -1,7 +1,9 @@
+import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import { MESES_SAT } from '../../shared/sat-constants';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import type { ToastContextType } from '../../context/ToastContext';
 
 interface UseAppShellDataParams {
@@ -44,6 +46,40 @@ export function useAppShellData({
     enabled: Boolean(activeCompanyId && activeYear && activePeriod && !isPublicPage)
   });
 
+  const { data: cfdis = [] } = useQuery({
+    queryKey: ['cfdis', activeCompanyId],
+    queryFn: () => apiClient.getCfdis(activeCompanyId),
+    enabled: Boolean(activeCompanyId && !isPublicPage)
+  });
+
+  const targetYm = `${effectiveYear}-${String(effectivePeriod).padStart(2, '0')}`;
+  const pendingCfdisCount = cfdis.filter((c) => {
+    if (c.polizaId || c.statusSat === 'CANCELADO') return false;
+    const effectiveDate = c.fechaPago || c.fecha || '';
+    return effectiveDate.startsWith(targetYm);
+  }).length;
+
+  const primaryBankAccountId =
+    accounts.find((a) => a.isAffectable && a.code.startsWith('102'))?.id ??
+    (activeCompanyId ? `${activeCompanyId}_102-01-001` : '');
+
+  const { data: bankRecon } = useQuery({
+    queryKey: ['bank-reconciliation', activeCompanyId, primaryBankAccountId, activeYear, activePeriod],
+    queryFn: () =>
+      apiClient.getBankReconciliation(
+        activeCompanyId,
+        primaryBankAccountId,
+        effectiveYear,
+        effectivePeriod
+      ),
+    enabled: Boolean(activeCompanyId && primaryBankAccountId && activeYear && activePeriod && !isPublicPage)
+  });
+
+  const unreconciledBankLinesCount =
+    bankRecon?.statementLines?.filter((line) => !line.matchedMovementId).length ?? 0;
+
+  const periodLockSubmitLock = useSubmitLock();
+
   const togglePeriodLockMutation = useMutation({
     mutationFn: (nextLocked: boolean) =>
       apiClient.setPeriodLock({
@@ -71,10 +107,19 @@ export function useAppShellData({
     }
   });
 
+  const togglePeriodLock = useCallback(
+    (nextLocked: boolean) =>
+      periodLockSubmitLock.runLocked(() => togglePeriodLockMutation.mutateAsync(nextLocked)),
+    [periodLockSubmitLock, togglePeriodLockMutation]
+  );
+
   return {
     accounts,
     polizas,
     periodLock,
-    togglePeriodLockMutation
+    pendingCfdisCount,
+    unreconciledBankLinesCount,
+    togglePeriodLockMutation,
+    togglePeriodLock
   };
 }

@@ -9,7 +9,7 @@ export type AccountType =
 
 export type AccountNature = 'DEUDORA' | 'ACREEDORA';
 
-export type PolizaType = 'INGRESO' | 'EGRESO' | 'DIARIO';
+export type PolizaType = 'INGRESO' | 'EGRESO' | 'DIARIO' | 'ORDEN';
 
 export interface Company {
   id: string;
@@ -84,7 +84,7 @@ export interface Poliza {
   concepto: string;
   cfdiUuid: string | null;
   cfdiUuids?: string[];
-  origin: 'MANUAL' | 'ADD_AUTO';
+  origin: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
   totalCargos: number;
   totalAbonos: number;
   isBalanced: boolean;
@@ -93,6 +93,24 @@ export interface Poliza {
 }
 
 export type CfdiTipo = 'I' | 'E' | 'P' | 'N' | 'T';
+export type CfdiExportacion = '01' | '02' | '03' | '04';
+
+export interface CfdiInformacionGlobal {
+  periodicidad: string;
+  meses: string;
+  anio: string;
+}
+
+export interface CfdiCartaPorte {
+  version: string;
+  idCcp: string;
+  idCcpValid: boolean;
+  transpInternac: string;
+  totalDistRec?: number;
+  hasUbicacionesOrigenDestino?: boolean;
+  hasMercancias?: boolean;
+  isComplete?: boolean;
+}
 
 export interface CfdiTaxBreakdown {
   base16: number;
@@ -101,6 +119,7 @@ export interface CfdiTaxBreakdown {
   iva8: number;
   base0: number;
   baseExento: number;
+  baseNoObjeto?: number;
   ieps: number;
   objetoImp?: string;
   /** REP sin impuestos explícitos: base0 fabricada = monto pagado; la DIOT hereda la tasa del PPD original. */
@@ -116,6 +135,8 @@ export interface CfdiRelatedDoc {
   fechaPago?: string | null;
   monedaDr?: string;
   equivalenciaDr?: number;
+  equivalenciaDrInvalida?: boolean;
+  saldoInsolutoInconsistente?: boolean;
   pagoMoneda?: string;
   pagoTipoCambio?: number;
 }
@@ -154,6 +175,7 @@ export interface CfdiDocument {
   claveProdServ: string;
   moneda: string;
   tipoCambio: number;
+  tipoCambioInvalido?: boolean;
   subtotal: number;
   descuento: number;
   ivaTrasladado: number;
@@ -175,6 +197,9 @@ export interface CfdiDocument {
   xmlRaw: string;
   taxBreakdown?: CfdiTaxBreakdown | null;
   relatedDocs?: CfdiRelatedDoc[] | null;
+  exportacion?: CfdiExportacion;
+  informacionGlobal?: CfdiInformacionGlobal | null;
+  cartaPorte?: CfdiCartaPorte | null;
   createdAt?: string;
 }
 

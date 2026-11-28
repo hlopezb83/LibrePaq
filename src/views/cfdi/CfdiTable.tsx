@@ -1,14 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 import { flexRender, useTable } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { CloudDownload, Loader2, SearchX, UploadCloud } from 'lucide-react';
+import { CloudDownload, CheckCircle2, Loader2, SearchX, UploadCloud } from 'lucide-react';
 import { Button, EmptyState, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
+import { sortCfdis, type CfdiSortDir, type CfdiSortField } from './cfdiDisplayHelpers';
+import type { CfdiTabFilter } from './filterCfdis';
 import {
   cfdiTableFeatures,
   useCfdiColumns,
-  type CfdiSortDir,
-  type CfdiSortField,
   type UseCfdiColumnsProps
 } from './useCfdiColumns';
 
@@ -21,6 +21,8 @@ export interface CfdiTableProps extends UseCfdiColumnsProps {
     total: number;
   };
   hasActiveFilters?: boolean;
+  hasSecondaryFilters?: boolean;
+  tab?: CfdiTabFilter;
   periodScope?: 'CURRENT' | 'ALL';
   currentYear?: number;
   countInCurrentYear?: number;
@@ -34,32 +36,34 @@ export function CfdiTable(props: CfdiTableProps) {
   const { filteredCfdis, isLoading, filteredTotals, ...columnProps } = props;
 
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [sortField, setSortField] = useState<CfdiSortField | null>(null);
-  const [sortDir, setSortDir] = useState<CfdiSortDir>('desc');
+  const [localSortField, setLocalSortField] = useState<CfdiSortField | null>(null);
+  const [localSortDir, setLocalSortDir] = useState<CfdiSortDir>('desc');
+
+  const sortField = props.onToggleSort ? (props.sortField ?? null) : localSortField;
+  const sortDir = props.onToggleSort ? (props.sortDir ?? 'desc') : localSortDir;
+  const hasSecondaryFilters = props.hasSecondaryFilters ?? false;
 
   const handleToggleSort = (field: CfdiSortField) => {
-    if (sortField !== field) {
-      setSortField(field);
-      setSortDir('desc');
+    if (props.onToggleSort) {
+      props.onToggleSort(field);
       return;
     }
-    if (sortDir === 'desc') {
-      setSortDir('asc');
+    if (localSortField !== field) {
+      setLocalSortField(field);
+      setLocalSortDir('desc');
+      return;
+    }
+    if (localSortDir === 'desc') {
+      setLocalSortDir('asc');
     } else {
-      setSortField(null);
+      setLocalSortField(null);
     }
   };
 
-  const sortedCfdis = useMemo(() => {
-    if (!sortField) return filteredCfdis;
-    const copy = [...filteredCfdis];
-    copy.sort((a, b) => {
-      const cmp =
-        sortField === 'fecha' ? a.fecha.localeCompare(b.fecha) : a.total - b.total;
-      return sortDir === 'asc' ? cmp : -cmp;
-    });
-    return copy;
-  }, [filteredCfdis, sortField, sortDir]);
+  const sortedCfdis = useMemo(
+    () => sortCfdis(filteredCfdis, sortField, sortDir),
+    [filteredCfdis, sortField, sortDir]
+  );
 
   const columns = useCfdiColumns({
     filteredCfdis: sortedCfdis,
@@ -104,7 +108,16 @@ export function CfdiTable(props: CfdiTableProps) {
         isEmpty={!isLoading && rows.length === 0}
         emptyState={
           <div className="py-8 px-4">
-            {props.hasActiveFilters ? (
+            {props.tab === 'PENDING' && !hasSecondaryFilters ? (
+              <EmptyState
+                variant="dashed"
+                tone="emerald"
+                icon={<CheckCircle2 className="w-6 h-6" aria-hidden="true" />}
+                title="¡Al corriente!"
+                description="Todos los comprobantes de este periodo ya cuentan con póliza contable asociada."
+                className="max-w-md mx-auto"
+              />
+            ) : props.hasActiveFilters ? (
               <EmptyState
                 variant="dashed"
                 tone="slate"
@@ -197,7 +210,7 @@ export function CfdiTable(props: CfdiTableProps) {
                     aria-sort={ariaSort}
                     className={`py-2 px-2.5 ${
                       isActions
-                        ? 'lg:sticky lg:right-0 lg:z-20 bg-slate-50 lg:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]'
+                        ? 'md:sticky md:right-0 md:z-20 bg-slate-50 md:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]'
                         : ''
                     }`}
                   >
@@ -244,7 +257,7 @@ export function CfdiTable(props: CfdiTableProps) {
                 const stickyBg = isSelected
                   ? 'bg-blue-50'
                   : isCancelled
-                  ? 'bg-slate-50/90'
+                  ? 'bg-slate-50'
                   : 'bg-white';
                 return (
                   <tr
@@ -255,7 +268,7 @@ export function CfdiTable(props: CfdiTableProps) {
                       isSelected
                         ? 'bg-blue-50/70 hover:bg-blue-50'
                         : isCancelled
-                        ? 'bg-slate-50/90 text-slate-600 hover:bg-slate-100/80'
+                        ? 'bg-slate-50 text-slate-600 hover:bg-slate-100/80'
                         : 'hover:bg-slate-50/70'
                     }`}
                   >
@@ -266,7 +279,7 @@ export function CfdiTable(props: CfdiTableProps) {
                           key={cell.id}
                           className={`py-2 px-2.5 ${
                             isActions
-                              ? `lg:sticky lg:right-0 lg:z-10 ${stickyBg} lg:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]`
+                              ? `md:sticky md:right-0 md:z-10 ${stickyBg} md:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]`
                               : ''
                           }`}
                         >
@@ -298,7 +311,7 @@ export function CfdiTable(props: CfdiTableProps) {
               >
                 <div>Totales Visibles ({filteredCfdis.length} CFDIs):</div>
                 <span className="block text-[10px] font-normal normal-case tracking-normal text-slate-600">
-                  Vigente MXN; excluye Cancelados, Tipo P y T
+                  Vigente convertido a MXN (resta Notas de Crédito E; excluye Cancelados, Tipo P y T)
                 </span>
               </td>
               <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
@@ -320,7 +333,7 @@ export function CfdiTable(props: CfdiTableProps) {
                 {formatCurrency(filteredTotals.total)}
               </td>
               <td />
-              <td className="lg:sticky lg:right-0 lg:z-20 bg-slate-100 lg:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]" />
+              <td className="md:sticky md:right-0 md:z-20 bg-slate-100 md:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]" />
             </tr>
           </tfoot>
         )}

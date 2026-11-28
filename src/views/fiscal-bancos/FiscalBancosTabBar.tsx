@@ -20,9 +20,12 @@ export type FiscalBancosTabId =
   | 'NOMINA_IMSS'
   | 'INVENTARIO_COSTO';
 
+export const PARTNER_ALLOWED_FISCAL_TABS = new Set<FiscalBancosTabId>(['CXC_CXP', 'PAPEL_DIA_17']);
+
 export interface FiscalBancosTabBarProps {
   activeTab: FiscalBancosTabId;
   setActiveTab: (tab: FiscalBancosTabId) => void;
+  isReadOnlyClient?: boolean;
 }
 
 const TABS: ReadonlyArray<TabBarItem<FiscalBancosTabId>> = [
@@ -36,20 +39,40 @@ const TABS: ReadonlyArray<TabBarItem<FiscalBancosTabId>> = [
   { id: 'INVENTARIO_COSTO', label: 'Inventario / Costo', icon: <Boxes className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> }
 ];
 
-export function FiscalBancosTabBar({ activeTab, setActiveTab }: FiscalBancosTabBarProps) {
+export function FiscalBancosTabBar({
+  activeTab,
+  setActiveTab,
+  isReadOnlyClient = false
+}: FiscalBancosTabBarProps) {
+  const visibleTabs = isReadOnlyClient
+    ? TABS.filter((tab) => PARTNER_ALLOWED_FISCAL_TABS.has(tab.id))
+    : TABS;
+
   return (
     <PageHeader
       icon={<Landmark className="w-5 h-5" aria-hidden="true" />}
       iconTone="blue"
-      title="Tesorería, Bancos y Cierre Fiscal"
-      subtitle="Conciliación bancaria, declaraciones SAT, control patrimonial, nómina y cierre mensual"
+      title={
+        isReadOnlyClient
+          ? 'Cartera de Clientes/Proveedores e Impuestos (Solo Lectura)'
+          : 'Tesorería, Bancos y Cierre Fiscal'
+      }
+      subtitle={
+        isReadOnlyClient
+          ? 'Consulta ejecutiva de antigüedad de saldos CxC/CxP y determinación mensual Día 17'
+          : 'Conciliación bancaria, declaraciones SAT, control patrimonial, nómina y cierre mensual'
+      }
       tabs={
         <TabBar
-          tabs={TABS}
+          tabs={visibleTabs}
           activeId={activeTab}
           onSelect={setActiveTab}
           idPrefix="fb-tab-"
-          ariaLabel="Pestañas de Tesorería y Cierre Fiscal"
+          ariaLabel={
+            isReadOnlyClient
+              ? 'Pestañas de Cartera e Impuestos'
+              : 'Pestañas de Tesorería y Cierre Fiscal'
+          }
           panelId={`fb-panel-${activeTab}`}
           className="no-print"
         />

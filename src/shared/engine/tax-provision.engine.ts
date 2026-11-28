@@ -39,7 +39,8 @@ export function buildTaxProvisionMovements(
   ejercicio: number,
   options?: TaxProvisionOptions
 ): AutoPolizaMovementDraft[] {
-  const { isrNetoCents, isrRetAplicadoMesCents, isrGastoCents } = computeIsrProvisionApplication(wp, accounts);
+  const { isrNetoCents, isrRetAplicadoMesCents, isrGastoCents, isrRetBancosAplicadoMesCents } =
+    computeIsrProvisionApplication(wp, accounts);
   const ivaRetFavorCents = capIvaRetenidoFavorCents(toCents(wp.ivaDefinitivo.ivaRetenidoAcreditable ?? 0), accounts);
 
   const ivaCobradoCents = toCents(wp.ivaDefinitivo.ivaTrasladadoCobrado);
@@ -47,7 +48,9 @@ export function buildTaxProvisionMovements(
   const ivaSinProrrateoCents = wp.ivaBreakdown
     ? toCents(wp.ivaBreakdown.ivaAcreditableSinProrrateo)
     : ivaPagadoCents;
-  const ivaNoAcreditableCents = Math.max(0, ivaSinProrrateoCents - ivaPagadoCents);
+  const art5Exento = wp.art5IvaBreakdown?.ivaExentoNoAcreditable ?? 0;
+  const ivaExentoNoAcreditableCents = toCents(art5Exento);
+  const ivaNoAcreditableCents = Math.max(0, ivaSinProrrateoCents - ivaPagadoCents) + ivaExentoNoAcreditableCents;
 
   assertAccountingInvariant(
     isrGastoCents > 0 || ivaCobradoCents > 0 || ivaPagadoCents > 0 || ivaNoAcreditableCents > 0,
@@ -91,14 +94,14 @@ export function buildTaxProvisionMovements(
     !wp.isrProvisional.esResico &&
     wp.company.rfc.trim().length !== 13 &&
     wp.company.regimenFiscal.slice(0, 3) === '601';
-  const effSinProrrateoCents =
+  const usedBookFallback =
     isPm601 &&
     enforce118Cap &&
     (wp.ivaBreakdown?.prorationFactor ?? 1) < 1 &&
-    (ivaSinProrrateoCents === 0 || (total118BookCents >= ivaPagadoCents && ivaSinProrrateoCents < ivaPagadoCents))
-      ? total118BookCents
-      : ivaSinProrrateoCents;
-  const effIvaNoAcredCents = Math.max(0, effSinProrrateoCents - ivaPagadoCents);
+    (ivaSinProrrateoCents === 0 || (total118BookCents >= ivaPagadoCents && ivaSinProrrateoCents < ivaPagadoCents));
+  const effIvaNoAcredCents = usedBookFallback
+    ? Math.max(0, total118BookCents - ivaPagadoCents)
+    : Math.max(0, ivaSinProrrateoCents - ivaPagadoCents) + ivaExentoNoAcreditableCents;
   const applyArt20 = Boolean(options?.roundArt20Cff);
   const movements: AutoPolizaMovementDraft[] = [];
 
@@ -118,16 +121,34 @@ export function buildTaxProvisionMovements(
       abono: 0
     });
     if (isrRetAplicadoMesCents > 0) {
-      const accIsrRetFavor = resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO');
-      movements.push({
-        accountId: accIsrRetFavor.id,
-        accountCode: accIsrRetFavor.code,
-        accountName: accIsrRetFavor.name,
-        referencia: `ISR-M${periodo}`,
-        concepto: `Acreditamiento de ISR Retenido por Clientes contra ISR (${periodo}/${ejercicio})`,
-        cargo: 0,
-        abono: fromCents(isrRetAplicadoMesCents)
-      });
+      const bankAppliedCents = Math.min(isrRetAplicadoMesCents, Math.max(0, isrRetBancosAplicadoMesCents));
+      const clientAppliedCents = isrRetAplicadoMesCents - bankAppliedCents;
+      if (bankAppliedCents > 0) {
+        const accIsrRetBancos =
+          accounts.find((a) => a.isAffectable && a.code === '113-02-002') ??
+          resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO');
+        movements.push({
+          accountId: accIsrRetBancos.id,
+          accountCode: accIsrRetBancos.code,
+          accountName: accIsrRetBancos.name,
+          referencia: `ISR-M${periodo}`,
+          concepto: `Acreditamiento de ISR Retenido por Bancos (Art. 54 LISR) contra ISR (${periodo}/${ejercicio})`,
+          cargo: 0,
+          abono: fromCents(bankAppliedCents)
+        });
+      }
+      if (clientAppliedCents > 0) {
+        const accIsrRetFavor = resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO');
+        movements.push({
+          accountId: accIsrRetFavor.id,
+          accountCode: accIsrRetFavor.code,
+          accountName: accIsrRetFavor.name,
+          referencia: `ISR-M${periodo}`,
+          concepto: `Acreditamiento de ISR Retenido por Clientes contra ISR (${periodo}/${ejercicio})`,
+          cargo: 0,
+          abono: fromCents(clientAppliedCents)
+        });
+      }
     }
     if (isrPayableCents > 0) {
       movements.push({

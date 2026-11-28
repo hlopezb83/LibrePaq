@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReceiptText } from 'lucide-react';
 import { ModalShell } from '../../components/ui';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
+import type { PolizaTemplate } from '../../shared/types';
 import type { DraftMovement, PolizaEditorModalProps } from './poliza-editor.types';
-import { createPolizaSnapshot, isPolizaSnapshotDirty } from './polizaDirtyCheck';
+import { appendBlankDraftMovement, createPolizaSnapshot, isPolizaSnapshotDirty } from './polizaDirtyCheck';
+import { computeManualIvaControlSummary, countMovementsMissingAccount } from './polizaEditorHelpers';
+import { PolizaEditorConfirmBanners, type PendingEditorTemplate } from './PolizaEditorConfirmBanners';
 import { PolizaEditorFooter } from './PolizaEditorFooter';
 import { PolizaEditorHeader } from './PolizaEditorHeader';
 import {
@@ -12,6 +16,7 @@ import {
 } from './PolizaEditorTitleBar';
 import { PolizaMovementsTable } from './PolizaMovementsTable';
 export type { DraftMovement, PolizaEditorModalProps };
+export { computeManualIvaControlSummary };
 
 export function PolizaEditorModal({
   dialogRef,
@@ -70,12 +75,21 @@ export function PolizaEditorModal({
   const cargoRefs = useRef<(HTMLInputElement | null)[]>([]);
   const abonoRefs = useRef<(HTMLInputElement | null)[]>([]);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [pendingQuickTemplate, setPendingQuickTemplate] = useState<PendingEditorTemplate | null>(null);
+  const [pendingCfdiUuid, setPendingCfdiUuid] = useState<string | null>(null);
+  const submitLock = useSubmitLock();
 
   useEffect(() => {
     setConfirmDiscard(false);
+    setPendingQuickTemplate(null);
+    setPendingCfdiUuid(null);
   }, [editorSessionId, editingPolizaId]);
 
-  const computeIsDirty = () => {
+  useEffect(() => {
+    if (!isPendingSave) submitLock.release();
+  }, [isPendingSave, formError, editorSessionId, submitLock]);
+
+  const computeIsDirty = useCallback(() => {
     const currentSnap = createPolizaSnapshot({
       tipo,
       fecha,
@@ -84,11 +98,38 @@ export function PolizaEditorModal({
       movements
     });
     return isPolizaSnapshotDirty(initialSnapshot, currentSnap);
-  };
+  }, [tipo, fecha, concepto, cfdiUuids, cfdiUuid, movements, initialSnapshot]);
+
+  const handleRequestQuickTemplate = useCallback(
+    (tpl: 'GASTO_16' | 'VENTA_PPD' | 'PAGO_IMPUESTOS') => {
+      if (computeIsDirty()) setPendingQuickTemplate({ kind: 'quick', tpl });
+      else applyQuickTemplate(tpl);
+    },
+    [computeIsDirty, applyQuickTemplate]
+  );
+
+  const handleRequestSavedTemplate = useCallback(
+    (tpl: PolizaTemplate) => {
+      if (!applySavedTemplate) return;
+      if (computeIsDirty()) setPendingQuickTemplate({ kind: 'saved', tpl });
+      else applySavedTemplate(tpl);
+    },
+    [computeIsDirty, applySavedTemplate]
+  );
+
+  const handleRequestPrimaryCfdi = useCallback(
+    (uuid: string) => {
+      if (uuid.trim() && computeIsDirty()) setPendingCfdiUuid(uuid);
+      else handleSelectCfdiForForm(uuid, { confirmed: true });
+    },
+    [computeIsDirty, handleSelectCfdiForForm]
+  );
 
   const handleSafeClose = () => {
     if (confirmDiscard) {
-      setConfirmDiscard(false);
+      requestAnimationFrame(() =>
+        dialogRef.current?.querySelector<HTMLButtonElement>('[role="alertdialog"] button')?.focus()
+      );
       return;
     }
     if (computeIsDirty()) {
@@ -109,25 +150,29 @@ export function PolizaEditorModal({
         setConfirmDiscard(false);
         return;
       }
+      if (e.key === 'Insert' && !isPeriodLocked && !isPendingSave && !confirmDiscard) {
+        e.preventDefault();
+        e.stopPropagation();
+        setMovements((prev) => appendBlankDraftMovement(prev, affectableAccounts, concepto));
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         if (isBalanced && !isPendingSave && !isPeriodLocked) {
           e.preventDefault();
           setConfirmDiscard(false);
-          onSave();
+          (document.getElementById('poliza-form') as HTMLFormElement | null)?.requestSubmit();
         }
       } else if (e.altKey && !editingPolizaId) {
-        if (e.key === '1') {
+        const tplMap: Record<string, 'GASTO_16' | 'VENTA_PPD' | 'PAGO_IMPUESTOS'> = {
+          '1': 'GASTO_16',
+          '2': 'VENTA_PPD',
+          '3': 'PAGO_IMPUESTOS'
+        };
+        const tpl = tplMap[e.key];
+        if (tpl) {
           e.preventDefault();
           e.stopPropagation();
-          applyQuickTemplate('GASTO_16');
-        } else if (e.key === '2') {
-          e.preventDefault();
-          e.stopPropagation();
-          applyQuickTemplate('VENTA_PPD');
-        } else if (e.key === '3') {
-          e.preventDefault();
-          e.stopPropagation();
-          applyQuickTemplate('PAGO_IMPUESTOS');
+          handleRequestQuickTemplate(tpl);
         }
       }
     };
@@ -140,8 +185,10 @@ export function PolizaEditorModal({
     isPendingSave,
     isPeriodLocked,
     editingPolizaId,
-    onSave,
-    applyQuickTemplate
+    affectableAccounts,
+    concepto,
+    setMovements,
+    handleRequestQuickTemplate
   ]);
 
   return (
@@ -181,6 +228,7 @@ export function PolizaEditorModal({
           totalCargos={totalCargos}
           totalAbonos={totalAbonos}
           difference={difference}
+          missingAccountCount={countMovementsMissingAccount(movements)}
           isPendingSave={isPendingSave}
           isPeriodLocked={isPeriodLocked}
           editingPolizaId={editingPolizaId}
@@ -217,15 +265,31 @@ export function PolizaEditorModal({
         cfdiUuids={cfdiUuids}
         pendingCfdis={pendingCfdis}
         allCfdis={allCfdis}
-        handleSelectCfdiForForm={handleSelectCfdiForForm}
+        handleSelectCfdiForForm={handleRequestPrimaryCfdi}
         handleAddCfdiUuid={handleAddCfdiUuid}
         handleRemoveCfdiUuid={handleRemoveCfdiUuid}
         formError={formError}
         isDateDifferentPeriod={isDateDifferentPeriod}
         onUseActivePeriodDate={onUseActivePeriodDate}
-        applyQuickTemplate={applyQuickTemplate}
+        applyQuickTemplate={handleRequestQuickTemplate}
         polizaTemplates={polizaTemplates}
-        applySavedTemplate={applySavedTemplate}
+        applySavedTemplate={applySavedTemplate ? handleRequestSavedTemplate : undefined}
+      />
+
+      <PolizaEditorConfirmBanners
+        pendingQuickTemplate={pendingQuickTemplate}
+        pendingCfdiUuid={pendingCfdiUuid}
+        onCancelTemplate={() => setPendingQuickTemplate(null)}
+        onConfirmTemplate={(pending) => {
+          if (pending.kind === 'saved') applySavedTemplate?.(pending.tpl);
+          else applyQuickTemplate(pending.tpl);
+          setPendingQuickTemplate(null);
+        }}
+        onCancelCfdi={() => setPendingCfdiUuid(null)}
+        onConfirmCfdi={(uuid) => {
+          handleSelectCfdiForForm(uuid, { confirmed: true });
+          setPendingCfdiUuid(null);
+        }}
       />
 
       <form
@@ -234,6 +298,7 @@ export function PolizaEditorModal({
         className="w-full min-w-0 max-w-full"
         onSubmit={(e) => {
           e.preventDefault();
+          if (isPendingSave || isPeriodLocked || !submitLock.tryAcquire()) return;
           setConfirmDiscard(false);
           setFormError(null);
           onSave();
@@ -261,6 +326,19 @@ export function PolizaEditorModal({
           applyBalanceToRow={applyBalanceToRow}
           onLastRowSubmitFocus={() => submitButtonRef.current?.focus()}
         />
+        {cfdiUuids.length === 0 && !cfdiUuid && (() => {
+          const ivaCtrl = computeManualIvaControlSummary(movements, accounts);
+          return (
+            <div className="mt-2 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700">
+              <span className="font-semibold text-slate-800">Control de IVA (Manual):</span>
+              <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">
+                <span>Base: ${ivaCtrl.baseOperacion.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                <span>IVA Acred. (118): ${ivaCtrl.ivaAcreditable.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                <span>IVA Tras. (208): ${ivaCtrl.ivaTrasladado.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+              </div>
+            </div>
+          );
+        })()}
       </form>
     </ModalShell>
   );

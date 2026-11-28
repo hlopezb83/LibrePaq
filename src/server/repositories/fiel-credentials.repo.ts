@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { db, mapCompanyRow, type CompanyDbRow } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import {
@@ -5,6 +6,40 @@ import {
   parseAndValidateFielCredentials
 } from '../sat-soap';
 import type { Company, FielCredentialStatus } from '../../shared/types';
+
+const FIEL_ENC_PREFIX = 'enc:v1:';
+
+function getFielAesKey(): Buffer {
+  const raw = (process.env.FIEL_ENCRYPTION_KEY || '').trim();
+  if (!raw) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('FIEL_ENCRYPTION_KEY es requerida en producción para cifrar llaves privadas.');
+    }
+    return crypto.createHash('sha256').update('librepaq-dev-fiel-key').digest();
+  }
+  return crypto.createHash('sha256').update(raw, 'utf8').digest();
+}
+
+export function encryptFielPrivateKeyPem(pem: string): string {
+  const key = getFielAesKey();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(pem, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${FIEL_ENC_PREFIX}${iv.toString('base64')}:${tag.toString('base64')}:${encrypted.toString('base64')}`;
+}
+
+export function decryptFielPrivateKeyPem(stored: string): string {
+  if (!stored.startsWith(FIEL_ENC_PREFIX)) {
+    return stored;
+  }
+  const parts = stored.slice(FIEL_ENC_PREFIX.length).split(':');
+  if (parts.length !== 3) throw new Error('Formato inválido de llave privada FIEL cifrada.');
+  const [ivB64, tagB64, encB64] = parts as [string, string, string];
+  const decipher = crypto.createDecipheriv('aes-256-gcm', getFielAesKey(), Buffer.from(ivB64, 'base64'));
+  decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
+  return Buffer.concat([decipher.update(Buffer.from(encB64, 'base64')), decipher.final()]).toString('utf8');
+}
 
 function findCompany(companyId: string): Company | null {
   const row = db.query('SELECT * FROM companies WHERE id = ?').get(companyId) as CompanyDbRow | null;
@@ -76,6 +111,13 @@ export function saveFielCredentialsForCompany(
     fallbackNombre: company.name
   });
 
+  assertAccountingInvariant(
+    parsed.rfcTitular.trim().toUpperCase() === company.rfc.trim().toUpperCase(),
+    'FIEL_RFC_MISMATCH',
+    `El RFC del certificado e.firma (${parsed.rfcTitular}) no coincide con el RFC de la empresa (${company.rfc}).`
+  );
+
+  const encryptedPem = encryptFielPrivateKeyPem(parsed.privateKeyPem);
   const now = new Date().toISOString();
   db.prepare(`
     INSERT INTO fiel_credentials (
@@ -103,7 +145,7 @@ export function saveFielCredentialsForCompany(
     parsed.sha1Fingerprint,
     parsed.certificateBase64,
     input.keyBase64,
-    parsed.privateKeyPem,
+    encryptedPem,
     now
   );
 

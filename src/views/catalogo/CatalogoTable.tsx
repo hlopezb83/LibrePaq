@@ -4,13 +4,14 @@ import {
   useTable
 } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { FolderTree, Loader2 } from 'lucide-react';
-import { ClearFiltersButton, EmptyState, TableShell } from '../../components/ui';
+import { FolderTree, Loader2, Plus, Upload } from 'lucide-react';
+import { Button, ClearFiltersButton, EmptyState, TableShell } from '../../components/ui';
 import type { AccountWithBalance } from '../../shared/types';
 import { catalogoTableFeatures, useCatalogoColumns } from './useCatalogoColumns';
 
 export interface CatalogoTableProps {
   filteredAccounts: AccountWithBalance[];
+  totalAccountsCount?: number;
   isLoading: boolean;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
@@ -23,6 +24,8 @@ export interface CatalogoTableProps {
   onOpenLedger: (id: string) => void;
   onOpenCreateSubaccount: (acc: AccountWithBalance) => void;
   onOpenEditModal: (acc: AccountWithBalance) => void;
+  onOpenCreateModal?: () => void;
+  onTriggerImport?: () => void;
   confirmDeleteId: string | null;
   setConfirmDeleteId: (id: string | null) => void;
   onConfirmDelete: (id: string) => void;
@@ -32,6 +35,7 @@ export interface CatalogoTableProps {
 
 export function CatalogoTable({
   filteredAccounts,
+  totalAccountsCount,
   isLoading,
   isPeriodLocked = false,
   isReadOnlyClient = false,
@@ -44,6 +48,8 @@ export function CatalogoTable({
   onOpenLedger,
   onOpenCreateSubaccount,
   onOpenEditModal,
+  onOpenCreateModal,
+  onTriggerImport,
   confirmDeleteId,
   setConfirmDeleteId,
   onConfirmDelete,
@@ -51,6 +57,7 @@ export function CatalogoTable({
   onResetFilters
 }: CatalogoTableProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const prevSelectedIdRef = useRef<string | null>(null);
 
   const columns = useCatalogoColumns({
     collapsedCodes,
@@ -86,13 +93,19 @@ export function CatalogoTable({
   });
 
   useEffect(() => {
-    if (!selectedAccountId) return;
+    if (!selectedAccountId || prevSelectedIdRef.current === selectedAccountId) {
+      prevSelectedIdRef.current = selectedAccountId;
+      return;
+    }
+    prevSelectedIdRef.current = selectedAccountId;
     const index = rows.findIndex((r) => r.original.id === selectedAccountId);
     if (index !== -1) {
       rowVirtualizer.scrollToIndex(index, { align: 'auto' });
       const active = document.activeElement;
+      if (active?.closest('[role="alertdialog"]')) return;
       if (active === document.body || active?.closest('[data-catalogo-table]')) {
         requestAnimationFrame(() => {
+          if (document.activeElement?.closest('[role="alertdialog"]')) return;
           document.getElementById(`acc-row-${selectedAccountId}`)?.focus({ preventScroll: true });
         });
       }
@@ -114,6 +127,9 @@ export function CatalogoTable({
       ? totalSize - (virtualRows[virtualRows.length - 1]?.end ?? 0)
       : 0;
 
+  const isCatalogEmpty = totalAccountsCount === 0;
+  const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
+
   return (
     <div ref={wrapperRef} data-catalogo-table="true">
       <TableShell
@@ -121,17 +137,52 @@ export function CatalogoTable({
         stickyHeader
         isEmpty={!isLoading && rows.length === 0}
         emptyState={
-          <EmptyState
-            tone="blue"
-            icon={<FolderTree className="w-6 h-6" aria-hidden="true" />}
-            title="No se encontraron cuentas contables"
-            description="No hay cuentas que coincidan con la búsqueda o filtros aplicados en el catálogo."
-            actions={
-              onResetFilters ? (
-                <ClearFiltersButton onClick={onResetFilters} />
-              ) : undefined
-            }
-          />
+          isCatalogEmpty ? (
+            <EmptyState
+              tone="blue"
+              icon={<FolderTree className="w-6 h-6" aria-hidden="true" />}
+              title="Tu catálogo de cuentas está vacío"
+              description="Crea tu primera cuenta contable o importa un catálogo desde CSV, CONTPAQi o Anexo 24 XML."
+              actions={
+                !isWriteBlocked && (onOpenCreateModal || onTriggerImport) ? (
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {onOpenCreateModal && (
+                      <Button
+                        variant="primary"
+                        size="md"
+                        onClick={onOpenCreateModal}
+                        leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+                      >
+                        Nueva Cuenta
+                      </Button>
+                    )}
+                    {onTriggerImport && (
+                      <Button
+                        variant="secondary"
+                        size="md"
+                        onClick={onTriggerImport}
+                        leftIcon={<Upload className="w-4 h-4" aria-hidden="true" />}
+                      >
+                        Importar CSV / XML
+                      </Button>
+                    )}
+                  </div>
+                ) : undefined
+              }
+            />
+          ) : (
+            <EmptyState
+              tone="blue"
+              icon={<FolderTree className="w-6 h-6" aria-hidden="true" />}
+              title="No se encontraron cuentas contables"
+              description="No hay cuentas que coincidan con la búsqueda o filtros aplicados en el catálogo."
+              actions={
+                onResetFilters ? (
+                  <ClearFiltersButton onClick={onResetFilters} />
+                ) : undefined
+              }
+            />
+          )
         }
         className="w-full max-w-full min-w-0 overflow-y-auto min-h-[240px] max-h-[calc(100dvh-280px)]"
       >
@@ -176,7 +227,7 @@ export function CatalogoTable({
           ) : (
             <>
               {paddingTop > 0 && (
-                <tr data-spacer="true">
+                <tr data-spacer="true" aria-hidden="true" role="presentation">
                   <td data-spacer="true" style={{ height: `${paddingTop}px` }} colSpan={columns.length} />
                 </tr>
               )}
@@ -200,6 +251,8 @@ export function CatalogoTable({
                       if (e.target === e.currentTarget) onSelectAccount(acc.id);
                     }}
                     tabIndex={isRovingTarget ? 0 : -1}
+                    aria-level={acc.level}
+                    aria-expanded={!acc.isAffectable ? !collapsedCodes[acc.code] : undefined}
                     aria-selected={isSelected}
                     data-selected={isSelected ? 'true' : undefined}
                     className={`transition group cursor-pointer ${
@@ -217,7 +270,7 @@ export function CatalogoTable({
                         key={cell.id}
                         className={`py-2 px-1.5 ${
                           cell.column.id === 'actions'
-                            ? `md:sticky md:right-0 ${stickyActionsBg} ${
+                            ? `md:sticky md:right-0 z-10 ${stickyActionsBg} ${
                                 isSelected ? 'group-hover:bg-blue-50' : 'group-hover:bg-slate-50'
                               } md:shadow-[-1px_0_0_#e2e8f0]`
                             : ''
@@ -230,7 +283,7 @@ export function CatalogoTable({
                 );
               })}
               {paddingBottom > 0 && (
-                <tr data-spacer="true">
+                <tr data-spacer="true" aria-hidden="true" role="presentation">
                   <td data-spacer="true" style={{ height: `${paddingBottom}px` }} colSpan={columns.length} />
                 </tr>
               )}

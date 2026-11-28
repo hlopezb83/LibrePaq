@@ -3,9 +3,26 @@ import { AlertCircle, BookOpen, CheckCircle2, FileUp, Users } from 'lucide-react
 import { AlertBanner, Button, KpiCard, SectionCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import { useUIModal } from '../../context/UIModalContext';
 import { formatCurrency } from '../../lib/formatters';
-import type { PayrollExtendedAmarre } from '../../shared/engine/payroll-summary.engine';
+import type { PayrollExtendedAmarre, SubsidioCurpAlert } from '../../shared/engine/payroll-summary.engine';
 import type { PayrollPeriodSummary } from '../../shared/types/payroll-summary.types';
 import { NominaReceiptsTable } from './NominaReceiptsTable';
+
+export function NominaSubsidioAlertsBanner({ alerts }: { alerts?: SubsidioCurpAlert[] }) {
+  if (!alerts || alerts.length === 0) return null;
+  return (
+    <AlertBanner
+      tone="warning"
+      liveMode="alert"
+      title={`Alerta Subsidio al Empleo (${alerts.length} trabajador(es) exceden tope mensual UMA)`}
+    >
+      <ul className="list-disc pl-4 space-y-0.5 mt-1">
+        {alerts.map((item) => (
+          <li key={item.curp}>{item.alert}</li>
+        ))}
+      </ul>
+    </AlertBanner>
+  );
+}
 
 export interface NominaKpiAmarreSectionProps {
   summary: PayrollPeriodSummary;
@@ -149,6 +166,8 @@ export function NominaKpiAmarreSection({ summary, extendedAmarre, periodLabel, i
         )}
 
         {extendedAmarre && <NominaReceiptsTable extended={extendedAmarre} />}
+
+        <NominaSubsidioAlertsBanner alerts={extendedAmarre?.subsidioAlerts} />
 
         {hasAnyDiff && (
           <AlertBanner

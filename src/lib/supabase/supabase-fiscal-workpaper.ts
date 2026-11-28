@@ -1,4 +1,4 @@
-import { getRequiredSupabase, supabase } from '../supabase';
+import { supabase } from '../supabase';
 import {
   buildExchangeFluctuationMovements,
   buildTaxProvisionMovements,
@@ -6,148 +6,23 @@ import {
   fromCents,
   toCents
 } from '../../shared/accounting-engine';
-import {
-  buildPersistableTaxParams,
-  resolveDynamicTaxParametersAsync
-} from '../../shared/engine/fiscal-params-carryforward.helper';
-import {
-  computeNet113RetainedIsrCents,
-  type Isr113MovementLike
-} from '../../shared/engine/fiscal-trial-balance-retentions.helper';
+import { buildPersistableTaxParams } from '../../shared/engine/fiscal-params-carryforward.helper';
 import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 import { getDefaultDateForPeriod } from '../formatters';
-import type {
-  FiscalWorkpaperResponse,
-  Poliza,
-  TaxParametersRecord
-} from '../../shared/types';
+import type { FiscalWorkpaperResponse, Poliza, TaxParametersRecord } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
 import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { supabaseCfdi } from './supabase-cfdi';
 import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
 import { fetchSupabaseCustomInpcEntries } from './supabase-fiscal-assets-helpers';
-import { fetchAllRows } from './supabase-pagination';
-import { supabasePolizas } from './supabase-polizas';
-
-function mapSupabaseTaxParamRow(
-  companyId: string,
-  ejercicio: number,
-  periodo: number,
-  row?: Record<string, unknown> | null
-): TaxParametersRecord {
-  return {
-    companyId,
-    ejercicio,
-    periodo,
-    coeficienteUtilidad: Number(row?.coeficiente_utilidad ?? 0),
-    perdidasFiscalesPendientes: Number(row?.perdidas_fiscales_pendientes ?? 0),
-    pagosProvisionalesAnteriores: Number(row?.pagos_provisionales_anteriores ?? 0),
-    saldoFavorIvaAnterior: Number(row?.saldo_favor_iva_anterior ?? 0),
-    tipoCambioDofCierre: Number(row?.tipo_cambio_dof_cierre ?? 0),
-    ptuPagadaEjercicio: Number(row?.ptu_pagada_ejercicio ?? 0)
-  };
-}
-
-async function fetchYtd113IsrCharges(
-  companyId: string,
-  ejercicio: number,
-  cutoffPeriod: number,
-  trialBalance: ReadonlyArray<{ id: string; code: string; satGroupCode: string; isAffectable: boolean }>
-): Promise<number> {
-  const isrFavorIds = trialBalance
-    .filter((a) => a.isAffectable && (a.code === '113-02-001' || a.satGroupCode === '113.02'))
-    .map((a) => a.id);
-  if (!supabase || isrFavorIds.length === 0) return 0;
-  const ytdMovs = await fetchAllRows<Isr113MovementLike>(async (from, to) =>
-    getRequiredSupabase()
-      .from('poliza_movements')
-      .select('cargo, abono, referencia, concepto, polizas!inner(company_id, ejercicio, periodo)')
-      .in('account_id', isrFavorIds)
-      .eq('polizas.company_id', companyId)
-      .eq('polizas.ejercicio', ejercicio)
-      .gte('polizas.periodo', 1)
-      .lte('polizas.periodo', cutoffPeriod)
-      .order('id', { ascending: true })
-      .range(from, to)
-  );
-  return fromCents(computeNet113RetainedIsrCents(ytdMovs));
-}
-
-async function resolveSupabaseTaxParams(
-  companyId: string,
-  ejercicio: number,
-  periodo: number,
-  byPeriod: ReadonlyMap<number, TaxParametersRecord>
-): Promise<TaxParametersRecord> {
-  const fallback0 = byPeriod.get(0) ?? mapSupabaseTaxParamRow(companyId, ejercicio, 0, null);
-  if (periodo <= 1) {
-    return resolveDynamicTaxParametersAsync({
-      periodo,
-      byPeriod,
-      fallback0,
-      hasActivity: false,
-      computeMonthWp: () => Promise.reject(new Error('unused'))
-    });
-  }
-  const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo - 1));
-  const companies = await supabaseCompaniesAndAccounts.getCompanies();
-  const company = companies.find((c) => c.id === companyId);
-  if (!company) return resolveDynamicTaxParametersAsync({ periodo, byPeriod, fallback0, hasActivity: false, computeMonthWp: () => Promise.reject(new Error('unused')) });
-
-  const [cfdis, rules, thirdParties, fixedAssetsRes, customInpcEntries] = await Promise.all([
-    supabaseCfdi.getCfdis(company.id),
-    supabaseAccountingRules.listAccountingRules(company.id),
-    supabaseFiscalAndAssets.getThirdParties(company.id),
-    supabaseFiscalAndAssets.getFixedAssets(company.id, ejercicio, cutoff),
-    fetchSupabaseCustomInpcEntries(company.id)
-  ]);
-
-  return resolveDynamicTaxParametersAsync({
-    periodo,
-    byPeriod,
-    fallback0,
-    hasActivity: true,
-    computeMonthWp: async (m, monthParams) => {
-      const [tb, pols] = await Promise.all([
-        supabaseCompaniesAndAccounts.getAccounts(company.id, ejercicio, m),
-        supabasePolizas.getPolizas(company.id, ejercicio, m)
-      ]);
-      const ytd = await fetchYtd113IsrCharges(company.id, ejercicio, m, tb);
-      return computeFiscalWorkpaperFromTrialBalance({
-        company,
-        ejercicio,
-        periodo: m,
-        parameters: monthParams,
-        trialBalance: tb,
-        cfdis,
-        rules,
-        thirdParties,
-        fixedAssets: fixedAssetsRes.assets,
-        customInpcEntries,
-        ytdIsrRetenidoCharges: ytd,
-        periodPolizas: pols
-      });
-    }
-  });
-}
-
-async function loadSupabaseTaxParamMap(companyId: string, ejercicio: number, periodo: number): Promise<Map<number, TaxParametersRecord>> {
-  const byPeriod = new Map<number, TaxParametersRecord>();
-  if (!supabase) return byPeriod;
-  const { data: rows } = await supabase
-    .from('tax_parameters')
-    .select('*')
-    .eq('company_id', companyId)
-    .eq('ejercicio', ejercicio)
-    .lte('periodo', Math.max(0, periodo))
-    .order('periodo', { ascending: true });
-  for (const r of rows ?? []) {
-    const p = Number((r as { periodo?: number }).periodo ?? 0);
-    byPeriod.set(p, mapSupabaseTaxParamRow(companyId, ejercicio, p, r as Record<string, unknown>));
-  }
-  return byPeriod;
-}
+import {
+  fetchYtd113IsrCharges,
+  loadSupabaseTaxParamMap,
+  mapSupabaseTaxParamRow,
+  resolveSupabaseTaxParams
+} from './supabase-fiscal-workpaper-helpers';
+import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
 
 export const supabaseFiscalWorkpaper = {
   async getTaxParameters(
@@ -170,9 +45,16 @@ export const supabaseFiscalWorkpaper = {
     saldoFavorIvaAnterior?: number;
     tipoCambioDofCierre?: number;
     ptuPagadaEjercicio?: number;
+    overridePagosAnteriores?: boolean;
+    overrideSaldoFavorIva?: boolean;
   }): Promise<TaxParametersRecord> {
     if (!supabase) throw new Error('Supabase no disponible');
     const targetPeriod = payload.periodo ?? 0;
+    if (targetPeriod > 0) {
+      await assertSupabasePeriodOpen(payload.companyId, payload.ejercicio, targetPeriod);
+    } else {
+      for (let p = 1; p <= 12; p += 1) await assertSupabasePeriodOpen(payload.companyId, payload.ejercicio, p);
+    }
     const byPeriod = await loadSupabaseTaxParamMap(payload.companyId, payload.ejercicio, targetPeriod);
     const withoutTarget = new Map(byPeriod);
     if (targetPeriod > 1) withoutTarget.delete(targetPeriod);
@@ -196,7 +78,9 @@ export const supabaseFiscalWorkpaper = {
         pagos_provisionales_anteriores: fromCents(toCents(next.pagosProvisionalesAnteriores)),
         saldo_favor_iva_anterior: fromCents(toCents(next.saldoFavorIvaAnterior)),
         tipo_cambio_dof_cierre: next.tipoCambioDofCierre,
-        ptu_pagada_ejercicio: fromCents(toCents(next.ptuPagadaEjercicio ?? 0))
+        ptu_pagada_ejercicio: fromCents(toCents(next.ptuPagadaEjercicio ?? 0)),
+        override_pagos_anteriores: Boolean(next.overridePagosAnteriores),
+        override_saldo_favor_iva: Boolean(next.overrideSaldoFavorIva)
       },
       { onConflict: 'company_id,ejercicio,periodo' }
     );
@@ -293,6 +177,7 @@ export const supabaseFiscalWorkpaper = {
       periodo,
       concepto: `Póliza de Provisión de Impuestos Federales ISR e IVA (${periodo}/${ejercicio})`,
       cfdiUuid: null,
+      systemJobKey: `TAX_PROVISION:${ejercicio}-${String(periodo).padStart(2, '0')}`,
       movements
     });
   },
@@ -336,6 +221,7 @@ export const supabaseFiscalWorkpaper = {
       periodo,
       concepto: plan.concept,
       cfdiUuid: null,
+      systemJobKey: `EXCHANGE_FLUCTUATION:${ejercicio}-${String(periodo).padStart(2, '0')}`,
       movements: plan.movements
     });
   }

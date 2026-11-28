@@ -136,14 +136,24 @@ describe('Ola 2A — Multiusuario por Despacho (RBAC por Empresa + Bitácora Con
     expect(effReadOnly.canWrite).toBe(false);
     expect(effReadOnly.isReadOnlyClient).toBe(true);
 
-    // Ampliar acceso a compA2 también con roleOverride CONTADOR
-    const reassigned = assignCompanyAccessRepo({
+    // Ampliar acceso a compA2 manteniendo CLIENTE_LECTURA: roleOverride se ignora por AL-15
+    const reassignedClient = assignCompanyAccessRepo({
       workspaceId: wsA,
       memberId: invited.id,
       companyIds: [compA1.id, compA2.id],
       roleOverride: 'CONTADOR'
     });
-    expect(reassigned).toHaveLength(2);
+    expect(reassignedClient).toHaveLength(2);
+    expect(getEffectiveCompanyRoleRepo(compA2.id, 'usr_aux_1').role).toBe('CLIENTE_LECTURA');
+
+    // Con rol AUXILIAR, roleOverride CONTADOR sí aplica en compA2
+    updateWorkspaceMemberRoleRepo(wsA, invited.id, 'AUXILIAR');
+    assignCompanyAccessRepo({
+      workspaceId: wsA,
+      memberId: invited.id,
+      companyIds: [compA1.id, compA2.id],
+      roleOverride: 'CONTADOR'
+    });
     expect(getEffectiveCompanyRoleRepo(compA2.id, 'usr_aux_1').role).toBe('CONTADOR');
 
     // Revocar miembro -> pierde todo acceso inmediato
@@ -193,7 +203,10 @@ describe('Ola 2A — Multiusuario por Despacho (RBAC por Empresa + Bitácora Con
     });
     expect(readClientRes.status).toBe(200);
     const logs = (await readClientRes.json()) as Array<{ action: string; actorEmail: string }>;
-    expect(logs.some((l) => l.action === 'CREATE_POLIZA' && l.actorEmail === 'socio@alpha.mx')).toBe(true);
+    const createPolizaLog = logs.find((l) => l.action === 'CREATE_POLIZA');
+    expect(createPolizaLog).toBeDefined();
+    expect(createPolizaLog?.actorEmail).not.toBe('socio@alpha.mx');
+    expect(createPolizaLog?.actorEmail).toContain('*');
 
     const effClientRoute = await testApp.request(`/api/companies/${compA1}/effective-role`, {
       headers: { 'X-User-Id': 'usr_cliente_1', 'X-User-Email': 'cliente@alpha.mx' }

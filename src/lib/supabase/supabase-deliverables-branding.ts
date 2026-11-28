@@ -78,7 +78,7 @@ export function writeLocalDeliverableBranding(
   }
 }
 
-function mapSupabaseBrandingRow(
+export function mapSupabaseBrandingRow(
   row: Record<string, unknown>,
   fallback: DeliverableBrandingConfig
 ): DeliverableBrandingConfig {
@@ -99,7 +99,9 @@ function mapSupabaseBrandingRow(
         ? row.logo_data_url
         : typeof row.logo_url === 'string'
           ? row.logo_url
-          : fallback.logoDataUrl,
+          : row.logo_data_url === null || row.logo_url === null
+            ? ''
+            : fallback.logoDataUrl,
     accountantNotes:
       typeof row.notes_text === 'string'
         ? row.notes_text
@@ -115,7 +117,8 @@ function mapSupabaseBrandingRow(
  * Garantiza que usuarios CLIENTE_LECTURA visualicen el membrete real guardado por el despacho.
  */
 export async function loadDeliverableBranding(
-  companyId: string
+  companyId: string,
+  options?: { organizationId?: string | null }
 ): Promise<DeliverableBrandingConfig> {
   const local = readLocalDeliverableBranding(companyId);
   if (!companyId || !supabase || isGuestDemoMode()) return local;
@@ -128,11 +131,27 @@ export async function loadDeliverableBranding(
       .eq('company_id', companyId)
       .maybeSingle();
 
-    if (error || !data) return local;
+    if (!error && data) {
+      const merged = mapSupabaseBrandingRow(data as Record<string, unknown>, local);
+      writeLocalDeliverableBranding(companyId, merged);
+      return merged;
+    }
 
-    const merged = mapSupabaseBrandingRow(data as Record<string, unknown>, local);
-    writeLocalDeliverableBranding(companyId, merged);
-    return merged;
+    if (options?.organizationId) {
+      const { data: orgData, error: orgErr } = await supabase
+        .from('despacho_deliverable_branding')
+        .select('*')
+        .eq('scope_key', `org_${options.organizationId}`)
+        .maybeSingle();
+
+      if (!orgErr && orgData) {
+        const merged = mapSupabaseBrandingRow(orgData as Record<string, unknown>, local);
+        writeLocalDeliverableBranding(companyId, merged);
+        return merged;
+      }
+    }
+
+    return local;
   } catch {
     return local;
   }
@@ -145,7 +164,7 @@ export async function loadDeliverableBranding(
 export async function saveDeliverableBranding(
   companyId: string,
   config: DeliverableBrandingConfig,
-  options?: { isReadOnly?: boolean; organizationId?: string | null }
+  options?: { isReadOnly?: boolean; organizationId?: string | null; saveAtOrgLevel?: boolean }
 ): Promise<{ savedToCloud: boolean }> {
   if (isReadOnlyWriteBlocked()) {
     throw new Error(getReadOnlyWriteErrorMessage());
@@ -159,26 +178,45 @@ export async function saveDeliverableBranding(
   }
 
   try {
+    const baseFields = {
+      organization_id: options?.organizationId ?? null,
+      firm_name: config.firmName,
+      preparer_name: config.preparerName,
+      auditor_name: config.auditorName,
+      auditor_cedula: config.auditorCedula,
+      legal_rep_name: config.legalRepName,
+      legal_rep_title: config.legalRepTitle,
+      issuance_city: config.issuanceCity,
+      logo_data_url: config.logoDataUrl || null,
+      notes_text: config.accountantNotes || '',
+      updated_at: new Date().toISOString()
+    };
+
     const { error } = await supabase.from('despacho_deliverable_branding').upsert(
       {
         id: `brand_${companyId}`,
         scope_key: `comp_${companyId}`,
         company_id: companyId,
-        organization_id: options?.organizationId ?? null,
-        firm_name: config.firmName,
-        preparer_name: config.preparerName,
-        auditor_name: config.auditorName,
-        auditor_cedula: config.auditorCedula,
-        legal_rep_name: config.legalRepName,
-        legal_rep_title: config.legalRepTitle,
-        issuance_city: config.issuanceCity,
-        logo_data_url: config.logoDataUrl || null,
-        notes_text: config.accountantNotes || '',
-        updated_at: new Date().toISOString()
+        ...baseFields
       },
       { onConflict: 'scope_key' }
     );
-    return { savedToCloud: !error };
+
+    let orgError: unknown = null;
+    if (!error && options?.saveAtOrgLevel && options?.organizationId) {
+      const { error: upsertOrgError } = await supabase.from('despacho_deliverable_branding').upsert(
+        {
+          id: `brand_org_${options.organizationId}`,
+          scope_key: `org_${options.organizationId}`,
+          company_id: null,
+          ...baseFields
+        },
+        { onConflict: 'scope_key' }
+      );
+      orgError = upsertOrgError ?? null;
+    }
+
+    return { savedToCloud: !error && !orgError };
   } catch {
     return { savedToCloud: false };
   }

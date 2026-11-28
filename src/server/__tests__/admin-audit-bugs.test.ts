@@ -131,7 +131,7 @@ describe('Admin Audit Bugs Regression Suite', () => {
     expect((await reqJson('/admin/metrics', { headers: bilH })).status).toBe(200);
 
     expect((await reqJson('/admin/audit-logs', jsonReq(supH, 'POST', { action: 'VIEW_TEST', targetType: 'system' }))).status).toBe(201);
-    expect((await reqJson('/admin/alerts/scan', jsonReq(supH, 'POST'))).status).toBe(200);
+    expect((await reqJson('/admin/alerts/scan', jsonReq(supH, 'POST'))).status).toBe(403);
 
     expect((await reqJson(`/admin/users/${REGULAR_ID}/status`, jsonReq(supH, 'PATCH', { status: 'SUSPENDIDO' }))).status).toBe(403);
     expect((await reqJson(`/admin/workspaces/${WS_ID}/quota`, jsonReq(supH, 'PUT', {

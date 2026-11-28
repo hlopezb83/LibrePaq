@@ -1,13 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  AlertTriangle,
-  Download,
-  Eye,
-  EyeOff,
-  Lock,
-  ShieldCheck,
-  Sparkles
-} from 'lucide-react';
+import { AlertTriangle, Download, Eye, EyeOff, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { AlertBanner, Button, FormField, IconButton, Input, StatusBadge } from '../../../components/ui';
 import { SatFielDropzone } from './SatFielDropzone';
 import { SatFielSecuritySeals } from './SatFielSecuritySeals';
@@ -99,13 +91,17 @@ export function SatFielCredentialsCard({
   const isRfcMatch = Boolean(
     parsedCerInfo && companyRfc && parsedCerInfo.rfcTitular.toUpperCase() === companyRfc.toUpperCase()
   );
+  const isCertMismatch = Boolean(parsedCerInfo && companyRfc && !isRfcMatch);
+  const isCertExpired = Boolean(parsedCerInfo?.isExpired);
   const daysToExpire = parsedCerInfo?.validTo
     ? Math.ceil((new Date(parsedCerInfo.validTo).getTime() - Date.now()) / 86_400_000)
     : null;
   const isExpiringSoon = daysToExpire !== null && daysToExpire >= 0 && daysToExpire <= 30;
   const showCertWarning = Boolean(
-    parsedCerInfo && ((companyRfc && !isRfcMatch) || parsedCerInfo.isExpired || isExpiringSoon)
+    parsedCerInfo && (isCertMismatch || isCertExpired || isExpiringSoon)
   );
+  const isSubmitDisabled =
+    saveFielMutation.isPending || !cerBase64 || !keyBase64 || !passphrase || isReadOnlyClient || isCertExpired || isCertMismatch;
 
   const saveDisabledReason = isReadOnlyClient
     ? 'Modo solo lectura: no puedes guardar credenciales e.firma'
@@ -115,12 +111,22 @@ export function SatFielCredentialsCard({
     ? 'Carga el certificado digital (.cer) primero'
     : !keyBase64
     ? 'Carga el archivo de clave privada (.key) primero'
+    : isCertExpired
+    ? 'El certificado (.cer) está vencido; renueva tu e.firma ante el SAT'
+    : isCertMismatch
+    ? 'El RFC del certificado (.cer) no coincide con el RFC de la empresa'
     : !passphrase
     ? 'Escribe la contraseña de tu clave privada (.key)'
     : undefined;
 
   return (
-    <div className="w-full p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-300/80 space-y-4 shadow-2xs">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!isSubmitDisabled) saveFielMutation.mutate();
+      }}
+      className="w-full p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-300/80 space-y-4 shadow-2xs"
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
@@ -270,33 +276,24 @@ export function SatFielCredentialsCard({
             <IconButton
               size="sm"
               variant="ghost"
+              disabled={isReadOnlyClient}
+              aria-pressed={showPassword}
+              title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
               onClick={() => setShowPassword(!showPassword)}
               ariaLabel={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
               className="absolute right-1.5 top-1/2 -translate-y-1/2"
-              icon={
-                showPassword ? (
-                  <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                ) : (
-                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                )
-              }
+              icon={showPassword ? <EyeOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Eye className="w-3.5 h-3.5" aria-hidden="true" />}
             />
           </div>
         </FormField>
 
         <Button
+          type="submit"
           variant="primary"
           size="lg"
           loading={saveFielMutation.isPending}
-          disabled={
-            saveFielMutation.isPending ||
-            !cerBase64 ||
-            !keyBase64 ||
-            !passphrase ||
-            isReadOnlyClient
-          }
+          disabled={isSubmitDisabled}
           title={saveDisabledReason}
-          onClick={() => saveFielMutation.mutate()}
           leftIcon={<ShieldCheck className="w-4 h-4" aria-hidden="true" />}
         >
           {saveFielMutation.isPending ? 'Validando e.firma...' : 'Validar y Guardar e.firma'}
@@ -341,6 +338,6 @@ export function SatFielCredentialsCard({
           </div>
         </div>
       )}
-    </div>
+    </form>
   );
 }

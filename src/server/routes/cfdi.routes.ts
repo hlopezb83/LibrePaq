@@ -21,6 +21,7 @@ import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-ty
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
 import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import { insertForeignNoCfdiRecord } from '../repositories/cfdi-batch.repo';
+import { unlinkReversedCancelledCfdisRepo } from '../repositories/cfdi-unlink.repo';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 
 export const cfdiRoutes = new Hono();
@@ -44,7 +45,7 @@ cfdiRoutes.post('/cfdis/upload', async (c) => {
     if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
     if (typeof body.xmlRaw === 'string' && body.xmlRaw.trim().length > 0 && !body.isForeignNoCfdi) {
-      const parsed = parseCfdiXmlString(body.xmlRaw);
+      const parsed = parseCfdiXmlString(body.xmlRaw, { requireStamp: true });
       const created = insertParsedCfdiRecord(company, parsed);
       return c.json(created, 201);
     }
@@ -94,12 +95,18 @@ function parseAutoPolizaOverrides(body: Record<string, unknown>) {
     rawGroup === 'PER_CFDI' || rawGroup === 'BY_DAY' || rawGroup === 'BY_RFC' || rawGroup === 'BY_NOMINA'
       ? rawGroup
       : undefined;
+  const businessSegmentId =
+    typeof body.businessSegmentId === 'string' && body.businessSegmentId.trim().length > 0
+      ? body.businessSegmentId.trim()
+      : undefined;
   return {
     operationAccountCode: body.operationAccountCode ? String(body.operationAccountCode) : undefined,
     counterAccountCode: body.counterAccountCode ? String(body.counterAccountCode) : undefined,
     deductiblePct,
     ...(groupingMode ? { groupingMode } : {}),
-    ...(body.allowEfos69B === true ? { allowEfos69B: true } : {})
+    ...(businessSegmentId ? { businessSegmentId } : {}),
+    ...(body.allowEfos69B === true ? { allowEfos69B: true } : {}),
+    ...(body.allowOverAppliedCredit === true ? { allowOverAppliedCredit: true } : {})
   };
 }
 
@@ -228,6 +235,32 @@ cfdiRoutes.post('/companies/:companyId/cfdis/verify-sat-batch', async (c) => {
       : [];
     const res = await verifyCfdisSatBatchRepo(companyId, cfdiIds, userId);
     return c.json(res);
+  } catch (err) {
+    const { message, status } = errorStatus(err);
+    return c.json({ error: message }, status);
+  }
+});
+
+cfdiRoutes.post('/cfdis/unlink-reversed', async (c) => {
+  try {
+    const body = (await c.req.json()) as Record<string, unknown>;
+    const cid = readBodyCompanyId(c, body);
+    if (!cid.ok) return cid.response;
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    if (denied) return denied;
+
+    const cfdiIds = Array.isArray(body.cfdiIds)
+      ? Array.from(
+          new Set(body.cfdiIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))
+        )
+      : [];
+    const reversePolizaId =
+      typeof body.reversePolizaId === 'string' && body.reversePolizaId.trim().length > 0
+        ? body.reversePolizaId.trim()
+        : undefined;
+
+    const result = unlinkReversedCancelledCfdisRepo(cid.companyId, cfdiIds, reversePolizaId);
+    return c.json(result);
   } catch (err) {
     const { message, status } = errorStatus(err);
     return c.json({ error: message }, status);

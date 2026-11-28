@@ -37,6 +37,7 @@ interface UseCfdiContabilizarRulesParams {
   counterAccountCode: string;
   setCounterAccountCode: (code: string) => void;
   fallbackPreviewMovements: PreviewMovementRow[];
+  onRuleApplied?: (applied: { operationAccountCode?: string; counterAccountCode?: string }) => void;
 }
 
 export function useCfdiContabilizarRules({
@@ -46,7 +47,8 @@ export function useCfdiContabilizarRules({
   setOperationAccountCode,
   counterAccountCode,
   setCounterAccountCode,
-  fallbackPreviewMovements
+  fallbackPreviewMovements,
+  onRuleApplied
 }: UseCfdiContabilizarRulesParams) {
   const { activeCompanyId } = useCompany();
   const queryClient = useQueryClient();
@@ -163,8 +165,11 @@ export function useCfdiContabilizarRules({
 
   // NC (Tipo E) sobre CFDI PPD: la contra-cuenta es CxC/CxP, nunca 101/102.
   useEffect(() => {
-    if (dropBankCounter && isCashOrBankAccountCode(counterAccountCode)) setCounterAccountCode('');
-  }, [dropBankCounter, counterAccountCode, setCounterAccountCode]);
+    if (dropBankCounter && isCashOrBankAccountCode(counterAccountCode)) {
+      setCounterAccountCode('');
+      onRuleApplied?.({ counterAccountCode: '' });
+    }
+  }, [dropBankCounter, counterAccountCode, setCounterAccountCode, onRuleApplied]);
 
   const appliedKeyRef = useRef<string>('');
   useEffect(() => {
@@ -187,14 +192,20 @@ export function useCfdiContabilizarRules({
     }
 
     if (matchedRule) {
+      const applied: { operationAccountCode?: string; counterAccountCode?: string } = {};
       if (affectableAccounts.some((a) => a.code === matchedRule.operationAccountCode)) {
         setOperationAccountCode(matchedRule.operationAccountCode);
+        applied.operationAccountCode = matchedRule.operationAccountCode;
       }
       if (
         matchedRule.counterAccountCode &&
         affectableAccounts.some((a) => a.code === matchedRule.counterAccountCode)
       ) {
         setCounterAccountCode(matchedRule.counterAccountCode);
+        applied.counterAccountCode = matchedRule.counterAccountCode;
+      }
+      if (applied.operationAccountCode !== undefined || applied.counterAccountCode !== undefined) {
+        onRuleApplied?.(applied);
       }
       setDeductiblePctState(relatedCreditNoteDedPct ?? matchedRule.deductiblePct);
     } else {
@@ -208,7 +219,8 @@ export function useCfdiContabilizarRules({
     relatedCreditNoteDedPct,
     affectableAccounts,
     setOperationAccountCode,
-    setCounterAccountCode
+    setCounterAccountCode,
+    onRuleApplied
   ]);
 
   const effectivePreviewMovements = useMemo<PreviewMovementRow[]>(() => {
@@ -308,6 +320,7 @@ export function useCfdiContabilizarRules({
   return {
     matchedRule,
     matchedThirdParty,
+    companyCfdis,
     ...efos,
     dropBankCounter,
     relatedIsPpd,

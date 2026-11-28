@@ -61,12 +61,12 @@ export function buildPolizasToolsMenuItems({
     items.push({
       id: 'templates',
       label: (
-        <div>
+        <span className="block">
           <span className="font-semibold block text-slate-800">Pre-pólizas / Plantillas</span>
           <span className="text-[11px] font-normal text-slate-600 leading-tight block">
             Asientos recurrentes en 1 clic
           </span>
-        </div>
+        </span>
       ),
       icon: <BookmarkCheck className="w-4 h-4 text-indigo-700" aria-hidden="true" />,
       onSelect: onOpenTemplatesModal
@@ -77,12 +77,12 @@ export function buildPolizasToolsMenuItems({
     items.push({
       id: 'import-polizas',
       label: (
-        <div>
+        <span className="block">
           <span className="font-semibold block text-slate-800">Importar Pólizas (CSV/XLSX/TXT)</span>
           <span className="text-[11px] font-normal text-slate-600 leading-tight block">
             Carga masiva con validación de partida doble
           </span>
-        </div>
+        </span>
       ),
       icon: <FileSpreadsheet className="w-4 h-4 text-emerald-700" aria-hidden="true" />,
       disabled: isReadOnlyClient,
@@ -94,14 +94,14 @@ export function buildPolizasToolsMenuItems({
     items.push({
       id: 'traspaso-asamblea',
       label: (
-        <div>
+        <span className="block">
           <span className="font-semibold block text-slate-800">
             Traspaso Asamblea {currentPeriod === 1 ? '(Enero)' : '(P01)'}
           </span>
           <span className="text-[11px] font-normal text-slate-600 leading-tight block">
             305-01-001 a Resultados Anteriores (sin doble conteo)
           </span>
-        </div>
+        </span>
       ),
       icon: <ArrowRightLeft className="w-4 h-4 text-purple-700" aria-hidden="true" />,
       disabled: isWriteBlocked,
@@ -113,12 +113,12 @@ export function buildPolizasToolsMenuItems({
     items.push({
       id: 'pedimento-aduanal',
       label: (
-        <div>
+        <span className="block">
           <span className="font-semibold block text-slate-800">Pedimento Aduanal</span>
           <span className="text-[11px] font-normal text-slate-600 leading-tight block">
             Importación con IVA y DTA (A1 / IN)
           </span>
-        </div>
+        </span>
       ),
       icon: <Anchor className="w-4 h-4 text-blue-700" aria-hidden="true" />,
       disabled: isWriteBlocked,
@@ -129,14 +129,14 @@ export function buildPolizasToolsMenuItems({
   items.push({
     id: 'close-year',
     label: (
-      <div>
+      <span className="block">
         <span className="font-semibold block text-slate-800">
           {isCloseYearPending ? 'Generando Cierre...' : `Cierre Anual ${currentYear} (Mes 13)`}
         </span>
         <span className="text-[11px] font-normal text-slate-600 leading-tight block">
           Pérdidas y ganancias del ejercicio {currentYear}
         </span>
-      </div>
+      </span>
     ),
     icon: isCloseYearPending ? (
       <Loader2 className="w-4 h-4 text-amber-600 animate-spin" aria-hidden="true" />

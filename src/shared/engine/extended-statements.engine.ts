@@ -2,7 +2,7 @@ import type { AccountWithBalance, ClosingMovementsRecord, Company } from '../typ
 import type { CashFlowLineItem, CashFlowStatementData, ComparativeAccountRow, EquityChangesRow, EquityChangesStatementData, ExtendedFinancialStatementsResponse } from '../types/extended-statements.types';
 import { buildFinancialStatementsFromTrialBalance } from './financial-reports.engine';
 import { computeAssetSaleResultCents } from './extended-statements-helpers';
-import { isIsrExpenseAccount, normalizePostCloseP13Accounts } from './financial-reports-helpers';
+import { classifyPnlBucket, normalizePostCloseP13Accounts } from './financial-reports-helpers';
 import { deserializeClosingMovements } from './financial-reports-rollup';
 import { fromCents, toCents } from './invariants-and-math';
 
@@ -47,28 +47,20 @@ const selectLeafAccounts = (accounts: readonly AccountWithBalance[]): AccountWit
 
 function computeNetIncomeFromInitialCents(accounts: readonly AccountWithBalance[]): number {
   const leaves = selectLeafAccounts(accounts);
-  let ingresosCents = 0;
-  let costosCents = 0;
-  let gastosCents = 0;
-  let isrCents = 0;
+  let netCents = 0;
 
   for (const a of leaves) {
-    if (a.type === 'ORDEN') continue;
+    if (a.type !== 'INGRESOS' && a.type !== 'COSTOS' && a.type !== 'GASTOS') continue;
     const balCents = toCents(a.initialBalanceComputed);
-    if (a.type === 'INGRESOS') {
-      ingresosCents += (a.nature === 'ACREEDORA' ? 1 : -1) * balCents;
-    } else if (a.type === 'COSTOS') {
-      costosCents += (a.nature === 'DEUDORA' ? 1 : -1) * balCents;
-    } else if (a.type === 'GASTOS') {
-      const signedBal = (a.nature === 'DEUDORA' ? 1 : -1) * balCents;
-      if (isIsrExpenseAccount(a)) isrCents += signedBal;
-      else gastosCents += signedBal;
-    } else if (isIsrExpenseAccount(a)) {
-      isrCents += (a.nature === 'DEUDORA' ? 1 : -1) * balCents;
+    const bucket = classifyPnlBucket(a);
+    if (bucket === 'INGRESOS' || bucket === 'RIF_PRODUCTOS') {
+      netCents += (a.nature === 'ACREEDORA' ? 1 : -1) * balCents;
+    } else {
+      netCents -= (a.nature === 'DEUDORA' ? 1 : -1) * balCents;
     }
   }
 
-  return ingresosCents - costosCents - gastosCents - isrCents;
+  return netCents;
 }
 
 function buildAccountPairs(
@@ -122,7 +114,7 @@ function buildCashFlowStatement(
       if (p === 101 || p === 102 || p === 103) { acc.cashBegin += beginCents; acc.cashEnd += endCents; }
       else if (p === 105) acc.clientes += d;
       else if (p === 115) acc.inv += d;
-      else if (p === 171) acc.depAc += -d;
+      else if (p === 171 || p === 172 || p === 173) acc.depAc += -d;
       else if (p >= 151 && p <= 179) acc.af += d;
       else if (p >= 180 && p <= 199) acc.noCirc += d;
       else acc.actCirc += d;

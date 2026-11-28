@@ -38,7 +38,7 @@ export function DeliverableHeaderActions({
 }: DeliverableHeaderActionsProps & { activeTab: DeliverableTabId }) {
   const isNoDossierDocs = activeTab === 'DOSSIER' && selectedDocsCount === 0;
   const isPrintDisabled = !isDataReady || activeTab === 'CONFIG' || isNoDossierDocs;
-  const isCsvDisabled = !isDataReady || selectedDocsCount === 0;
+  const isCsvDisabled = !isDataReady || selectedDocsCount === 0 || Boolean(isExporting);
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -73,13 +73,15 @@ export function DeliverableHeaderActions({
           variant="export"
           size="sm"
           loading={Boolean(isExporting)}
-          disabled={!isDataReady}
+          disabled={!isDataReady || selectedDocsCount === 0 || Boolean(isExporting)}
           onClick={onExportXlsx}
           aria-label="Descargar dossier completo en Excel (.xlsx)"
           title={
-            isDataReady
-              ? 'Descargar libro de trabajo completo en formato Excel (.XLSX) con pestañas'
-              : 'Esperando cálculo de estados financieros...'
+            !isDataReady
+              ? 'Esperando cálculo de estados financieros...'
+              : selectedDocsCount === 0
+                ? 'Selecciona al menos una cédula del dossier para exportar a Excel (.XLSX)'
+                : 'Descargar libro de trabajo completo en formato Excel (.XLSX) con pestañas'
           }
           leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
         >

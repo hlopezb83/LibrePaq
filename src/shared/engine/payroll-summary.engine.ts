@@ -16,6 +16,7 @@ import {
 } from './invariants-and-math';
 import {
   filterPeriodNominaCfdis,
+  getSubsidioEmpleoTopeMensual,
   isPayrollNetoPaymentPoliza,
   parseNominaCfdiMetrics,
   sumTrialAccs
@@ -48,12 +49,13 @@ export function computePayrollPeriodSummary(params: {
 }): PayrollPeriodSummary {
   const { cfdis, trialBalance, ejercicio, periodo } = params;
   const nominaCfdis = filterPeriodNominaCfdis(cfdis, ejercicio, periodo);
-  let percepcionesCents = 0, subsidioCents = 0, isrCfdisCents = 0, imssObreroCents = 0, netoCents = 0;
+  let percepcionesCents = 0, subsidioCents = 0, subsidioCausadoCents = 0, isrCfdisCents = 0, imssObreroCents = 0, netoCents = 0;
 
   for (const cfdi of nominaCfdis) {
     const m = parseNominaCfdiMetrics(cfdi);
     percepcionesCents += Math.round(toCents(m.percepciones) * m.rate);
-    subsidioCents += Math.round(toCents(m.subsidio) * m.rate);
+    subsidioCents += Math.round(toCents(m.subsidioEfectivo) * m.rate);
+    subsidioCausadoCents += Math.round(toCents(m.subsidioCausado) * m.rate);
     isrCfdisCents += Math.round(toCents(m.isrRet) * m.rate);
     imssObreroCents += Math.round(toCents(m.imssObrero) * m.rate);
     netoCents += Math.round(toCents(cfdi.total) * m.rate);
@@ -80,6 +82,7 @@ export function computePayrollPeriodSummary(params: {
   return {
     ejercicio, periodo, nominaCount: nominaCfdis.length,
     totalPercepciones: fromCents(percepcionesCents), totalSubsidioEmpleo: fromCents(subsidioCents),
+    subsidioEfectivo: fromCents(subsidioCents), subsidioCausado: fromCents(subsidioCausadoCents),
     isrRetenidoCfdis: fromCents(isrCfdisCents), imssObreroEstimado: fromCents(imssObreroCents),
     totalNetoPagado: fromCents(netoCents), isrRetenidoLibros: fromCents(librosCents),
     diferenciaIsrAmarre: fromCents(diffCents), amarreStatus,
@@ -168,12 +171,28 @@ export interface PayrollReceiptDetail {
   subsidio: number; isrRetenido: number; imssObrero: number; netoPagado: number;
 }
 
+export interface SubsidioCurpAlert {
+  curp: string;
+  rfc: string;
+  nombre: string;
+  subsidioCausadoAcumulado: number;
+  topeMensual: number;
+  excedente: number;
+  alert: string;
+}
+
 export interface PayrollExtendedAmarre {
   summary: PayrollPeriodSummary;
   rubros: PayrollAmarreRubro[];
   exentosStats: { totalGravado: number; totalExento: number; deducible53Pct: number; deducible47Pct: number; noDeducible47Pct: number; noDeducible53Pct: number };
   infonavitEstimate: { umaDiaria: number; baseSbcCapped: number; infonavit5Pct: number; usedXmlSbc: boolean; receiptsWithSbc: number; totalReceipts: number; warning: string | null };
   receipts: PayrollReceiptDetail[];
+  subsidioAlerts: SubsidioCurpAlert[];
+}
+
+function extractCurpFromNominaXml(xmlRaw: string, fallback: string): string {
+  const match = /\bCurp\s*=\s*["']([A-Z0-9]{18})["']/i.exec(xmlRaw);
+  return (match?.[1] ?? fallback).trim().toUpperCase();
 }
 
 export function getUmaDiaria(ejercicio: number, periodo?: number): number {
@@ -193,10 +212,22 @@ export function computePayrollExtendedAmarre(params: {
   let gravadoCents = 0, exentoCents = 0, sbcBaseCents = 0, receiptsWithSbc = 0;
   const nominaUuids = new Set<string>();
   const receipts: PayrollReceiptDetail[] = [];
+  const subsidioByCurp = new Map<string, { curp: string; rfc: string; nombre: string; causadoCents: number }>();
 
   for (const cfdi of nominaCfdis) {
     nominaUuids.add(cfdi.uuid.toUpperCase());
     const m = parseNominaCfdiMetrics(cfdi);
+    const curp = extractCurpFromNominaXml(cfdi.xmlRaw, cfdi.receptorRfc || cfdi.id);
+    const subsidioCausadoCents = Math.round(toCents(m.subsidioCausado) * m.rate);
+    if (subsidioCausadoCents > 0) {
+      const prevSub = subsidioByCurp.get(curp);
+      subsidioByCurp.set(curp, {
+        curp,
+        rfc: cfdi.receptorRfc,
+        nombre: cfdi.receptorNombre,
+        causadoCents: (prevSub?.causadoCents ?? 0) + subsidioCausadoCents
+      });
+    }
     if (m.tipoNomina !== 'E' && m.sbc > 0 && m.numDiasPagados > 0) {
       const empKey = (cfdi.receptorRfc || cfdi.id).trim().toUpperCase();
       const prevDays = usedDaysByEmp.get(empKey) ?? 0;
@@ -252,6 +283,25 @@ export function computePayrollExtendedAmarre(params: {
     nominaCfdis.length > 0 && receiptsWithSbc < nominaCfdis.length
       ? `Solo ${receiptsWithSbc} de ${nominaCfdis.length} recibos incluyen SBC ordinario (TipoNomina="O"); verifica el cálculo INFONAVIT.`
       : null;
+  const subsidioCap = getSubsidioEmpleoTopeMensual(ejercicio, periodo);
+  const subsidioCapCents = toCents(subsidioCap);
+  const subsidioAlerts: SubsidioCurpAlert[] = [];
+  for (const entry of subsidioByCurp.values()) {
+    if (entry.causadoCents > subsidioCapCents) {
+      const acum = fromCents(entry.causadoCents);
+      const excedente = fromCents(entry.causadoCents - subsidioCapCents);
+      subsidioAlerts.push({
+        curp: entry.curp,
+        rfc: entry.rfc,
+        nombre: entry.nombre,
+        subsidioCausadoAcumulado: acum,
+        topeMensual: subsidioCap,
+        excedente,
+        alert: `CURP ${entry.curp} (${entry.nombre}): SubsidioCausado acumulado mensual ($${acum.toFixed(2)}) excede tope UMA ${ejercicio} ($${subsidioCap.toFixed(2)}) por $${excedente.toFixed(2)}.`
+      });
+    }
+  }
+
   return {
     summary, rubros,
     exentosStats: {
@@ -260,6 +310,7 @@ export function computePayrollExtendedAmarre(params: {
       noDeducible47Pct: fromCents(exentoCents - ded53Cents), noDeducible53Pct: fromCents(exentoCents - ded47Cents)
     },
     infonavitEstimate: { umaDiaria, baseSbcCapped: fromCents(sbcBaseCents), infonavit5Pct: fromCents(Math.round(sbcBaseCents * 0.05)), usedXmlSbc: receiptsWithSbc > 0, receiptsWithSbc, totalReceipts: nominaCfdis.length, warning: sbcWarning },
-    receipts
+    receipts,
+    subsidioAlerts
   };
 }

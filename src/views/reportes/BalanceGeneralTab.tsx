@@ -1,8 +1,17 @@
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Scale } from 'lucide-react';
 import { AlertBanner, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
+import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
+import {
+  DEFAULT_DELIVERABLE_CONFIG,
+  loadDeliverableBranding,
+  type DeliverableBrandingConfig
+} from '../../lib/supabase/supabase-deliverables-branding';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
+import { ReportSegmentFilterBar } from './ReportSegmentFilterBar';
 
 interface BalanceGeneralTabProps {
   company: Company;
@@ -12,41 +21,60 @@ interface BalanceGeneralTabProps {
   balanceSheet: FinancialStatementsResponse['balanceSheet'];
   onSelectAccount: (accountId: string) => void;
   onViewIncomeStatement?: () => void;
+  branding?: Partial<DeliverableBrandingConfig> | null;
 }
 
 const fmtPct = (amount: number, base: number) =>
   !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
 
 export function BalanceGeneralTab({
-  company,
-  ejercicio,
-  periodo,
-  mesNombre,
-  balanceSheet,
-  onSelectAccount,
-  onViewIncomeStatement
+  company, ejercicio, periodo, mesNombre, balanceSheet, onSelectAccount, onViewIncomeStatement, branding
 }: BalanceGeneralTabProps) {
-  const effectivePeriod = periodo ?? company.currentPeriod ?? 10;
-  const cutoffLabel = formatBalanceCutoffLabel(ejercicio, effectivePeriod, mesNombre);
-  const isLoss = balanceSheet.utilidadEjercicio < 0;
-  const totalCapital =
-    balanceSheet.totalPasivoMasCapital - balanceSheet.totalPasivo;
-  const isBalanced =
-    balanceSheet.isBalanced ??
-    Math.abs(balanceSheet.totalActivo - balanceSheet.totalPasivoMasCapital) < 0.05;
+  const [selectedSegmentId, setSelectedSegmentId] = useState('');
+  useEffect(() => {
+    setSelectedSegmentId('');
+  }, [company.id]);
 
-  const nif = balanceSheet.nifB6;
-  const actCirc = nif?.activoCirculante ?? balanceSheet.activos;
+  const effectivePeriod = periodo ?? company.currentPeriod ?? 10;
+
+  const { data: loadedBranding } = useQuery({
+    queryKey: ['deliverable-branding', company.id, company.organizationId ?? null],
+    queryFn: () => loadDeliverableBranding(company.id, { organizationId: company.organizationId }),
+    enabled: Boolean(company.id) && !branding
+  });
+  const { data: segments = [] } = useQuery({
+    queryKey: ['business-segments', company.id],
+    queryFn: () => ronda11Client.listBusinessSegments(company.id),
+    enabled: Boolean(company.id)
+  });
+  const {
+    data: segmentReports,
+    isLoading: isLoadingSegment,
+    isError: isSegmentError,
+    error: segmentError
+  } = useQuery({
+    queryKey: ['reports', company.id, ejercicio, effectivePeriod, selectedSegmentId],
+    queryFn: () => ronda11Client.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId),
+    enabled: Boolean(company.id && selectedSegmentId)
+  });
+
+  const sig = { ...DEFAULT_DELIVERABLE_CONFIG, ...(loadedBranding ?? {}), ...(branding ?? {}) };
+  const bs = selectedSegmentId && segmentReports ? segmentReports.balanceSheet : balanceSheet;
+  const activeSeg = segments.find((s) => s.id === selectedSegmentId);
+  const cutoffLabel = formatBalanceCutoffLabel(ejercicio, effectivePeriod, mesNombre);
+  const isLoss = bs.utilidadEjercicio < 0;
+  const totalCapital = bs.totalPasivoMasCapital - bs.totalPasivo;
+  const isBalanced = bs.isBalanced ?? Math.abs(bs.totalActivo - bs.totalPasivoMasCapital) < 0.05;
+
+  const nif = bs.nifB6;
+  const actCirc = nif?.activoCirculante ?? bs.activos;
   const actNoCirc = nif?.activoNoCirculante ?? [];
-  const pasCp = nif?.pasivoCortoPlazo ?? balanceSheet.pasivos;
+  const pasCp = nif?.pasivoCortoPlazo ?? bs.pasivos;
   const pasLp = nif?.pasivoLargoPlazo ?? [];
-  const capContrib = nif?.capitalContribuido ?? balanceSheet.capital;
+  const capContrib = nif?.capitalContribuido ?? bs.capital;
   const capGanado = nif?.capitalGanado ?? [];
 
-  const renderRows = (
-    items: AccountWithBalance[],
-    expectedNature: 'DEUDORA' | 'ACREEDORA'
-  ) =>
+  const renderRows = (items: AccountWithBalance[], expectedNature: 'DEUDORA' | 'ACREEDORA') =>
     items.map((acc) => {
       const displayBal = acc.nature !== expectedNature ? -acc.finalBalance : acc.finalBalance;
       return (
@@ -56,22 +84,16 @@ export function BalanceGeneralTab({
           onClick={() => onSelectAccount(acc.id)}
           title={`Ver auxiliar de ${acc.code} — ${acc.name}`}
           className={`w-full py-1.5 flex justify-between gap-2 text-left text-xs hover:bg-blue-50/40 transition cursor-pointer ${
-            acc.level === 2
-              ? 'font-bold text-slate-900 bg-slate-50/80 px-2 rounded'
-              : 'pl-5 pr-2 text-slate-700'
+            acc.level === 2 ? 'font-bold text-slate-900 bg-slate-50/80 px-2 rounded' : 'pl-5 pr-2 text-slate-700'
           }`}
         >
           <span className="min-w-0 break-words">
-            <span className="font-mono mr-2 text-blue-800 underline decoration-dotted whitespace-nowrap">
-              {acc.code}
-            </span>
+            <span className="font-mono mr-2 text-blue-800 underline decoration-dotted whitespace-nowrap">{acc.code}</span>
             {acc.name}
           </span>
           <span className={`flex items-center gap-3 font-mono tabular-nums shrink-0 ${displayBal < 0 ? 'text-red-700' : ''}`}>
             <span>{formatCurrency(displayBal)}</span>
-            <span className="w-12 text-right text-[11px] text-slate-600">
-              {fmtPct(displayBal, balanceSheet.totalActivo)}
-            </span>
+            <span className="w-12 text-right text-[11px] text-slate-600">{fmtPct(displayBal, bs.totalActivo)}</span>
           </span>
         </button>
       );
@@ -82,11 +104,22 @@ export function BalanceGeneralTab({
       <span className="min-w-0 break-words">{label}</span>
       <span className="flex items-center gap-3 font-mono tabular-nums shrink-0">
         <span className={amount < 0 ? 'text-red-700' : ''}>{formatCurrency(amount)}</span>
-        <span className="w-12 text-right text-[11px] text-slate-600">
-          {fmtPct(amount, balanceSheet.totalActivo)}
-        </span>
+        <span className="w-12 text-right text-[11px] text-slate-600">{fmtPct(amount, bs.totalActivo)}</span>
       </span>
     </div>
+  );
+
+  const resultLabel = `305-01-001 Resultado (${isLoss ? 'Pérdida' : 'Utilidad'}) del Ejercicio Actual`;
+  const resultRowInner = (
+    <>
+      <span className={onViewIncomeStatement ? 'underline decoration-dotted underline-offset-2' : undefined}>{resultLabel}</span>
+      <span className="flex items-center gap-3 font-mono tabular-nums shrink-0">
+        <span>{formatCurrency(bs.utilidadEjercicio)}</span>
+        <span className={`w-12 text-right text-[11px] ${isLoss ? 'text-red-700' : 'text-emerald-700'}`}>
+          {fmtPct(bs.utilidadEjercicio, bs.totalActivo)}
+        </span>
+      </span>
+    </>
   );
 
   return (
@@ -94,24 +127,31 @@ export function BalanceGeneralTab({
       <SectionCard as="div" className="p-3.5! sm:p-6! border-b-2! border-b-slate-900!">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight break-words">
-              {company.name}
-            </h2>
+            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight break-words">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600 mt-0.5 break-words">
               RFC: <span className="font-semibold">{company.rfc}</span> • Régimen Fiscal:{' '}
               {company.regimenFiscal || '601 - General de Ley Personas Morales'}
             </div>
-            <div className="text-sm font-bold text-blue-900 mt-1 uppercase tracking-wide">
-              Estado de Situación Financiera / Balance General (NIF B-6)
+            <div className="text-sm font-bold text-blue-900 mt-1 uppercase tracking-wide flex flex-wrap items-center gap-2">
+              <span>Estado de Situación Financiera / Balance General (NIF B-6)</span>
+              {activeSeg && <StatusBadge tone="blue">Segmento: {activeSeg.code} — {activeSeg.name}</StatusBadge>}
             </div>
-            <div className="text-xs text-slate-600">
-              {cutoffLabel} • Cifras expresadas en Pesos Mexicanos (MXN)
-            </div>
+            <div className="text-xs text-slate-600">{cutoffLabel} • Cifras expresadas en Pesos Mexicanos (MXN)</div>
           </div>
           <div className="text-right hidden sm:block shrink-0">
             <Scale className="w-8 h-8 text-blue-700 ml-auto" aria-hidden="true" />
           </div>
         </div>
+        <ReportSegmentFilterBar
+          id="balance-segment-filter"
+          segments={segments}
+          selectedSegmentId={selectedSegmentId}
+          onSelectSegment={setSelectedSegmentId}
+          isLoading={Boolean(selectedSegmentId) && isLoadingSegment}
+          isError={Boolean(selectedSegmentId) && isSegmentError}
+          errorMessage={segmentError instanceof Error ? segmentError.message : null}
+          className="mt-3 pt-3 border-t border-slate-200"
+        />
       </SectionCard>
 
       <AlertBanner
@@ -125,16 +165,16 @@ export function BalanceGeneralTab({
       >
         <span className="font-semibold">
           {isBalanced ? 'Ecuación Contable Cuadrada' : 'Ecuación Contable con Diferencia'}: Total Activo (
-          <strong className="font-mono tabular-nums">{formatCurrency(balanceSheet.totalActivo)}</strong>) {isBalanced ? '=' : '≠'}{' '}
+          <strong className="font-mono tabular-nums">{formatCurrency(bs.totalActivo)}</strong>) {isBalanced ? '=' : '≠'}{' '}
           Pasivo + Capital Contable (
-          <strong className="font-mono tabular-nums">{formatCurrency(balanceSheet.totalPasivoMasCapital)}</strong>)
+          <strong className="font-mono tabular-nums">{formatCurrency(bs.totalPasivoMasCapital)}</strong>)
         </span>
       </AlertBanner>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <KpiCard label="Total Activo" value={formatCurrency(balanceSheet.totalActivo)} valueClassName="text-blue-800" hint="100% Base Vertical" />
-        <KpiCard label="Total Pasivo" value={formatCurrency(balanceSheet.totalPasivo)} hint={`${fmtPct(balanceSheet.totalPasivo, balanceSheet.totalActivo)} del Activo`} />
-        <KpiCard label="Capital Contable" value={formatCurrency(totalCapital)} valueClassName={totalCapital < 0 ? 'text-red-700' : 'text-emerald-800'} hint={`${fmtPct(totalCapital, balanceSheet.totalActivo)} del Activo`} />
+        <KpiCard label="Total Activo" value={formatCurrency(bs.totalActivo)} valueClassName="text-blue-800" hint="100% Base Vertical" />
+        <KpiCard label="Total Pasivo" value={formatCurrency(bs.totalPasivo)} hint={`${fmtPct(bs.totalPasivo, bs.totalActivo)} del Activo`} />
+        <KpiCard label="Capital Contable" value={formatCurrency(totalCapital)} valueClassName={totalCapital < 0 ? 'text-red-700' : 'text-emerald-800'} hint={`${fmtPct(totalCapital, bs.totalActivo)} del Activo`} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
@@ -146,29 +186,17 @@ export function BalanceGeneralTab({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">
-                Activo Circulante (Corto Plazo)
-              </div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Activo Circulante (Corto Plazo)</div>
               <div className="divide-y divide-slate-100">
-                {actCirc.length === 0 ? (
-                  <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Activo Circulante.</p>
-                ) : (
-                  renderRows(actCirc, 'DEUDORA')
-                )}
+                {actCirc.length === 0 ? <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Activo Circulante.</p> : renderRows(actCirc, 'DEUDORA')}
               </div>
               {nif && renderSubtotal('Total Activo Circulante', nif.totalActivoCirculante)}
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">
-                Activo No Circulante (Fijo e Intangible)
-              </div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Activo No Circulante (Fijo e Intangible)</div>
               <div className="divide-y divide-slate-100">
-                {actNoCirc.length === 0 ? (
-                  <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Activo No Circulante.</p>
-                ) : (
-                  renderRows(actNoCirc, 'DEUDORA')
-                )}
+                {actNoCirc.length === 0 ? <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Activo No Circulante.</p> : renderRows(actNoCirc, 'DEUDORA')}
               </div>
               {nif && renderSubtotal('Total Activo No Circulante', nif.totalActivoNoCirculante)}
             </div>
@@ -177,10 +205,8 @@ export function BalanceGeneralTab({
           <div className="pt-3 border-t-2 border-slate-900 flex justify-between items-center text-sm font-bold text-slate-900">
             <span>TOTAL ACTIVO</span>
             <span className="flex items-center gap-3 font-mono tabular-nums text-base text-blue-800 shrink-0">
-              <span>{formatCurrency(balanceSheet.totalActivo)}</span>
-              <span className="w-12 text-right text-xs text-slate-600">
-                {fmtPct(balanceSheet.totalActivo, balanceSheet.totalActivo)}
-              </span>
+              <span>{formatCurrency(bs.totalActivo)}</span>
+              <span className="w-12 text-right text-xs text-slate-600">{fmtPct(bs.totalActivo, bs.totalActivo)}</span>
             </span>
           </div>
         </SectionCard>
@@ -193,28 +219,20 @@ export function BalanceGeneralTab({
                 <span className="font-mono text-[11px] text-slate-600">Saldo | % Activo</span>
               </div>
               <div className="space-y-1.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">
-                  Pasivo a Corto Plazo
-                </div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Pasivo a Corto Plazo</div>
                 <div className="divide-y divide-slate-100">
-                  {pasCp.length === 0 ? (
-                    <p className="text-xs text-slate-600 italic py-2 px-2">Sin cuentas de pasivo a corto plazo.</p>
-                  ) : (
-                    renderRows(pasCp, 'ACREEDORA')
-                  )}
+                  {pasCp.length === 0 ? <p className="text-xs text-slate-600 italic py-2 px-2">Sin cuentas de pasivo a corto plazo.</p> : renderRows(pasCp, 'ACREEDORA')}
                 </div>
                 {nif && renderSubtotal('Total Pasivo a Corto Plazo', nif.totalPasivoCortoPlazo)}
               </div>
               {(pasLp.length > 0 || (nif && Math.abs(nif.totalPasivoLargoPlazo) >= 0.01)) && (
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">
-                    Pasivo a Largo Plazo
-                  </div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Pasivo a Largo Plazo</div>
                   <div className="divide-y divide-slate-100">{renderRows(pasLp, 'ACREEDORA')}</div>
                   {nif && renderSubtotal('Total Pasivo a Largo Plazo', nif.totalPasivoLargoPlazo)}
                 </div>
               )}
-              {renderSubtotal('Total Pasivo', balanceSheet.totalPasivo)}
+              {renderSubtotal('Total Pasivo', bs.totalPasivo)}
             </div>
 
             <div className="space-y-3">
@@ -224,23 +242,15 @@ export function BalanceGeneralTab({
               </div>
 
               <div className="space-y-1.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">
-                  Capital Contribuido
-                </div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Capital Contribuido</div>
                 <div className="divide-y divide-slate-100">
-                  {capContrib.length === 0 ? (
-                    <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Capital Contribuido.</p>
-                  ) : (
-                    renderRows(capContrib, 'ACREEDORA')
-                  )}
+                  {capContrib.length === 0 ? <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Capital Contribuido.</p> : renderRows(capContrib, 'ACREEDORA')}
                 </div>
                 {nif && renderSubtotal('Total Capital Contribuido', nif.totalCapitalContribuido)}
               </div>
 
               <div className="space-y-1.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">
-                  Capital Ganado
-                </div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Capital Ganado</div>
                 <div className="divide-y divide-slate-100">
                   {renderRows(capGanado, 'ACREEDORA')}
                   {onViewIncomeStatement ? (
@@ -252,15 +262,7 @@ export function BalanceGeneralTab({
                         isLoss ? 'text-red-800 bg-red-50/70' : 'text-emerald-800 bg-emerald-50/60'
                       }`}
                     >
-                      <span className="underline decoration-dotted underline-offset-2">
-                        305-01-001 Resultado ({isLoss ? 'Pérdida' : 'Utilidad'}) del Ejercicio Actual
-                      </span>
-                      <span className="flex items-center gap-3 font-mono tabular-nums shrink-0">
-                        <span>{formatCurrency(balanceSheet.utilidadEjercicio)}</span>
-                        <span className={`w-12 text-right text-[11px] ${isLoss ? 'text-red-700' : 'text-emerald-700'}`}>
-                          {fmtPct(balanceSheet.utilidadEjercicio, balanceSheet.totalActivo)}
-                        </span>
-                      </span>
+                      {resultRowInner}
                     </button>
                   ) : (
                     <div
@@ -268,15 +270,7 @@ export function BalanceGeneralTab({
                         isLoss ? 'text-red-800 bg-red-50/70' : 'text-emerald-800 bg-emerald-50/60'
                       }`}
                     >
-                      <span>
-                        305-01-001 Resultado ({isLoss ? 'Pérdida' : 'Utilidad'}) del Ejercicio Actual
-                      </span>
-                      <span className="flex items-center gap-3 font-mono tabular-nums shrink-0">
-                        <span>{formatCurrency(balanceSheet.utilidadEjercicio)}</span>
-                        <span className={`w-12 text-right text-[11px] ${isLoss ? 'text-red-700' : 'text-emerald-700'}`}>
-                          {fmtPct(balanceSheet.utilidadEjercicio, balanceSheet.totalActivo)}
-                        </span>
-                      </span>
+                      {resultRowInner}
                     </div>
                   )}
                 </div>
@@ -290,32 +284,24 @@ export function BalanceGeneralTab({
           <div className="pt-3 border-t-2 border-slate-900 flex justify-between items-center text-sm font-bold text-slate-900">
             <span>TOTAL PASIVO + CAPITAL</span>
             <span className="flex items-center gap-3 font-mono tabular-nums text-base text-blue-800 shrink-0">
-              <span>{formatCurrency(balanceSheet.totalPasivoMasCapital)}</span>
-              <span className="w-12 text-right text-xs text-slate-600">
-                {fmtPct(balanceSheet.totalPasivoMasCapital, balanceSheet.totalActivo)}
-              </span>
+              <span>{formatCurrency(bs.totalPasivoMasCapital)}</span>
+              <span className="w-12 text-right text-xs text-slate-600">{fmtPct(bs.totalPasivoMasCapital, bs.totalActivo)}</span>
             </span>
           </div>
         </SectionCard>
       </div>
 
-      <SectionCard
-        as="div"
-        className="p-6! print-signatures"
-        bodyClassName="grid grid-cols-1 sm:grid-cols-3 gap-8 text-center text-xs text-slate-600"
-      >
-        <div className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full">
-          <div className="font-bold text-slate-900">Auxiliar Contable</div>
-          <div className="text-[11px] text-slate-600 mt-0.5">Elaboró</div>
-        </div>
-        <div className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full">
-          <div className="font-bold text-slate-900">C.P. Auditor / Contador General</div>
-          <div className="text-[11px] text-slate-600 mt-0.5">Revisó (Cédula Prof. Titulado)</div>
-        </div>
-        <div className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full">
-          <div className="font-bold text-slate-900">{company.name}</div>
-          <div className="text-[11px] text-slate-600 mt-0.5">Autorizó (Representante Legal)</div>
-        </div>
+      <SectionCard as="div" className="p-6! print-signatures" bodyClassName="grid grid-cols-1 sm:grid-cols-3 gap-8 text-center text-xs text-slate-600">
+        {[
+          { name: sig.preparerName, role: 'Elaboró' },
+          { name: sig.auditorName, role: `Revisó (${sig.auditorCedula})` },
+          { name: sig.legalRepName || company.name, role: `Autorizó (${sig.legalRepTitle})` }
+        ].map((item) => (
+          <div key={item.role} className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full">
+            <div className="font-bold text-slate-900">{item.name}</div>
+            <div className="text-[11px] text-slate-600 mt-0.5">{item.role}</div>
+          </div>
+        ))}
       </SectionCard>
     </div>
   );

@@ -227,7 +227,7 @@ export const FISCAL_ACCOUNT_ROLES = {
   GASTO_NO_DEDUCIBLE: {
     code: '801-01-002',
     aliases: ['801-01-001'],
-    satGroupCode: '601.84',
+    satGroupCode: '601.74',
     fallbackType: 'GASTOS' as const
   },
   IVA_A_FAVOR: {

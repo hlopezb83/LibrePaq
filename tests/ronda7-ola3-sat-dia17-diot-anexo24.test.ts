@@ -483,7 +483,7 @@ describe('Ronda 7 Ola 3 — INPC Oficial INEGI, Día 17, DyP Art. 20 CFF, DIOT, 
       ivaRetenido: 0
     }).split('|');
     expect(lineDom[27]).toBe('');
-    expect(lineDom[35]).toBe('400');
+    expect(lineDom[36]).toBe('400');
     expect(lineDom[46]).toBe('');
 
     const lineExtDeu = buildDiot54BatchLine({

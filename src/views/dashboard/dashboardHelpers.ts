@@ -1,15 +1,22 @@
+import { computeTrialBalanceTotals } from '../../shared/engine/financial-reports-rollup';
+import { toCents, fromCents } from '../../shared/engine/invariants-and-math';
 import { checkRfc69BStatus } from '../../shared/sat-69b';
-import type { CfdiDocument, ThirdPartyRecord } from '../../shared/types';
+import type {
+  AccountWithBalance,
+  CfdiDocument,
+  DashboardTrialBalanceSummary,
+  ThirdPartyRecord
+} from '../../shared/types';
 
-const LEDGER_CODE_REGEX = /(?:^|_)(\d{3}-\d{2}-\d{3}|\d{3}-\d{2}|\d{3})(?:$|\b)/;
+const LEDGER_CODE_REGEX = /(?:^|_)(\d{3}\.\d{2}|\d{3}-\d{2}-\d{3}|\d{3}-\d{2}|\d{3})(?:$|\b)/;
 
 /**
  * Extrae el código contable SAT desde un ID compuesto (ej. `comp_123_400-00-000` o `105-01-001`)
- * y resuelve el ID real de la cuenta buscando primero coincidencia exacta antes del fallback por prefijo.
+ * y resuelve el ID real de la cuenta buscando primero coincidencia exacta antes del fallback por prefijo y `satGroupCode`.
  */
 export function resolveLedgerAccountId(
   codeOrId: string,
-  accounts: ReadonlyArray<{ id: string; code: string }>
+  accounts: ReadonlyArray<{ id: string; code: string; satGroupCode?: string | null; isAffectable?: boolean }>
 ): string {
   const codeMatch = codeOrId.match(LEDGER_CODE_REGEX);
   if (codeMatch && codeMatch[1]) {
@@ -17,12 +24,50 @@ export function resolveLedgerAccountId(
     const exactMatch = accounts.find((a) => a.code === targetCode);
     if (exactMatch) return exactMatch.id;
 
-    const prefixMatch =
-      accounts.find((a) => a.code.startsWith(targetCode)) ||
-      accounts.find((a) => a.code.startsWith(targetCode.slice(0, 3)));
-    if (prefixMatch) return prefixMatch.id;
+    const codePrefixMatch = accounts.find((a) => a.code.startsWith(targetCode));
+    if (codePrefixMatch) return codePrefixMatch.id;
+
+    const satSubgroup = targetCode.includes('.')
+      ? targetCode
+      : /^\d{3}-\d{2}/.test(targetCode)
+        ? targetCode.slice(0, 6).replace('-', '.')
+        : null;
+    const satPrefix3 = targetCode.slice(0, 3);
+    const preferAffectable = (pred: (a: { satGroupCode?: string | null }) => boolean) =>
+      accounts.find((a) => a.isAffectable !== false && pred(a)) ?? accounts.find(pred);
+
+    if (satSubgroup && !satSubgroup.endsWith('.00')) {
+      const satSubMatch = preferAffectable((a) => (a.satGroupCode || '').trim().startsWith(satSubgroup));
+      if (satSubMatch) return satSubMatch.id;
+    }
+
+    const prefix3Match = accounts.find((a) => a.code.startsWith(satPrefix3));
+    if (prefix3Match) return prefix3Match.id;
+
+    const satPrefixMatch = preferAffectable((a) => (a.satGroupCode || '').trim().startsWith(satPrefix3));
+    if (satPrefixMatch) return satPrefixMatch.id;
   }
   return codeOrId;
+}
+
+/**
+ * Valida los 3 pares de partida doble (Saldo Inicial Deudor/Acreedor, Cargos/Abonos del periodo y Saldo Final Deudor/Acreedor)
+ * sobre cuentas raíz de la balanza sin doble conteo de subcuentas.
+ */
+export function computeDashboardTrialBalanceSummary(
+  accounts: ReadonlyArray<AccountWithBalance>
+): DashboardTrialBalanceSummary {
+  const totals = computeTrialBalanceTotals(accounts);
+  const initDiffCents = Math.abs(toCents(totals.initialDeudor) - toCents(totals.initialAcreedor));
+  const periodDiffCents = Math.abs(toCents(totals.totalCargos) - toCents(totals.totalAbonos));
+  const finalDiffCents = Math.abs(toCents(totals.finalDeudor) - toCents(totals.finalAcreedor));
+  const maxDiffCents = Math.max(initDiffCents, periodDiffCents, finalDiffCents);
+  return {
+    isBalanced: maxDiffCents === 0,
+    totalCargos: totals.totalCargos,
+    totalAbonos: totals.totalAbonos,
+    difference: fromCents(maxDiffCents)
+  };
 }
 
 export interface EfosDashboardSummary {

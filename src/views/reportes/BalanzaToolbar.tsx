@@ -18,6 +18,7 @@ interface BalanzaToolbarProps {
   filteredCount: number;
   totalCount: number;
   cancelledCount?: number;
+  isExporting?: boolean;
   onExportCsv?: () => void;
   onExportXlsx?: () => void;
 }
@@ -43,6 +44,7 @@ export function BalanzaToolbar({
   filteredCount,
   totalCount,
   cancelledCount = 0,
+  isExporting = false,
   onExportCsv,
   onExportXlsx
 }: BalanzaToolbarProps) {
@@ -70,11 +72,16 @@ export function BalanzaToolbar({
             </span>
           </StatusBadge>
         )}
+        <label htmlFor="balanza-search-input" className="visually-hidden">
+          Buscar cuenta contable o agrupador SAT en la balanza
+        </label>
         <SearchInput
           id="balanza-search-input"
           size="sm"
           value={balanzaSearch}
           onChange={onSearchChange}
+          hintKey="/"
+          aria-keyshortcuts="/"
           placeholder="Buscar cuenta o agrupador SAT..."
           aria-label="Buscar cuenta o agrupador SAT en la balanza"
           clearLabel="Limpiar búsqueda en balanza"
@@ -123,6 +130,7 @@ export function BalanzaToolbar({
           <Button
             variant="export"
             size="sm"
+            loading={isExporting}
             onClick={onExportXlsx}
             leftIcon={<FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />}
           >

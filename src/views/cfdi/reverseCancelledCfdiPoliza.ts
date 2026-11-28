@@ -1,8 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { fetchWithTimeout, handleResponse } from '../../lib/api/api-helpers';
+import { supabase } from '../../lib/supabase';
 import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
 import { buildInversePolizaDraft } from '../../shared/engine/poliza-productivity';
-import type { CfdiDocument } from '../../shared/types';
+import type { CfdiDocument, Poliza } from '../../shared/types';
+
+type PolizaWithReversal = Poliza & { reversedPolizaId?: string | null };
 
 export function collectCancelledWithPolizaTargets(params: {
   scopedCfdis: readonly CfdiDocument[];
@@ -38,6 +42,9 @@ export async function reverseCancelledCfdiPolizas(params: {
   isReadOnlyClient: boolean;
   targetCfdis: readonly Pick<CfdiDocument, 'id' | 'uuid' | 'polizaId'>[];
   queryClient: QueryClient;
+  unlinkCfdiPolizas?: (companyId: string, cfdiIds: string[]) => Promise<void>;
+  getPolizasFn?: typeof apiClient.getPolizas;
+  createPolizaFn?: typeof apiClient.createPoliza;
   toast: {
     success: (title: string, desc?: string) => void;
     info: (title: string, desc?: string) => void;
@@ -54,7 +61,9 @@ export async function reverseCancelledCfdiPolizas(params: {
     );
   }
 
-  const allYearPolizas = await apiClient.getPolizas(params.companyId, params.currentYear, 'ALL');
+  const getPolizas = params.getPolizasFn ?? apiClient.getPolizas;
+  const createPoliza = params.createPolizaFn ?? apiClient.createPoliza;
+  const allPolizas = await getPolizas(params.companyId, undefined, 'ALL');
   const polizaIdsToReverse = new Set<string>();
   const uuidsToReverse = new Set<string>();
 
@@ -63,7 +72,7 @@ export async function reverseCancelledCfdiPolizas(params: {
     if (c.uuid) uuidsToReverse.add(c.uuid.trim().toUpperCase());
   }
 
-  const targetPolizas = allYearPolizas.filter(
+  const targetPolizas = allPolizas.filter(
     (p) =>
       polizaIdsToReverse.has(p.id) ||
       (p.cfdiUuid && uuidsToReverse.has(p.cfdiUuid.trim().toUpperCase())) ||
@@ -73,7 +82,7 @@ export async function reverseCancelledCfdiPolizas(params: {
   if (targetPolizas.length === 0) {
     params.toast.info(
       'Sin pólizas activas por revertir',
-      'No se encontró la póliza original asociada en este ejercicio.'
+      'No se encontró la póliza original asociada.'
     );
     return 0;
   }
@@ -81,6 +90,11 @@ export async function reverseCancelledCfdiPolizas(params: {
   const targetFecha = getDefaultDateForPeriod(params.currentYear, params.currentPeriod);
   let createdCount = 0;
   let blockedConcentratedCount = 0;
+  const reversedPolizaIds = new Set<string>();
+  const reversedUuids = new Set<string>();
+  const reversePolizaIdByOrigId = new Map<string, string>();
+  const reversePolizaIdByUuid = new Map<string, string>();
+  let lastReversePolizaId: string | null = null;
 
   for (const pol of targetPolizas) {
     const polLinkedUuids = Array.from(
@@ -107,28 +121,102 @@ export async function reverseCancelledCfdiPolizas(params: {
 
     const expectedPrefix = `Reverso de ${pol.tipo} #${pol.folio}:`;
     const expectedExact = `${expectedPrefix} ${pol.concepto}`;
-    const alreadyReversed = allYearPolizas.some(
+    const existingReverse = (allPolizas as PolizaWithReversal[]).find(
       (existing) =>
-        existing.ejercicio === pol.ejercicio &&
-        existing.concepto.startsWith(expectedPrefix) &&
-        (existing.periodo === pol.periodo ||
-          (existing.periodo === params.currentPeriod && existing.concepto === expectedExact))
+        existing.reversedPolizaId === pol.id ||
+        (existing.concepto.startsWith(expectedPrefix) &&
+          ((existing.periodo === pol.periodo && pol.periodo === params.currentPeriod) ||
+            (existing.periodo === params.currentPeriod && existing.concepto === expectedExact)))
     );
-    if (alreadyReversed) continue;
+    if (existingReverse) {
+      reversedPolizaIds.add(pol.id);
+      reversePolizaIdByOrigId.set(pol.id, existingReverse.id);
+      lastReversePolizaId = existingReverse.id;
+      for (const u of polLinkedUuids) {
+        reversedUuids.add(u);
+        reversePolizaIdByUuid.set(u, existingReverse.id);
+      }
+      continue;
+    }
 
-    const draft = buildInversePolizaDraft(pol, {
-      fecha: targetFecha,
-      periodo: params.currentPeriod
-    });
-    const created = await apiClient.createPoliza(draft);
-    allYearPolizas.push(created);
+    const draft = {
+      ...buildInversePolizaDraft(pol, {
+        fecha: targetFecha,
+        periodo: params.currentPeriod
+      }),
+      reversedPolizaId: pol.id,
+      systemJobKey: `REVERSE:${pol.id}`
+    };
+    const created = await createPoliza(draft);
+    allPolizas.push(created);
     createdCount += 1;
+    reversedPolizaIds.add(pol.id);
+    reversePolizaIdByOrigId.set(pol.id, created.id);
+    lastReversePolizaId = created.id;
+    for (const u of polLinkedUuids) {
+      reversedUuids.add(u);
+      reversePolizaIdByUuid.set(u, created.id);
+    }
     if (targetPolizas.length === 1) {
       params.toast.success(
         `Póliza Inversa ${created.tipo} #${created.folio} generada`,
         `Reversión de ${pol.tipo} #${pol.folio} por ${formatCurrency(created.totalCargos)}.`
       );
     }
+  }
+
+  const cfdiTargetsToUnlink = params.targetCfdis.filter(
+    (c) =>
+      (c.polizaId && reversedPolizaIds.has(c.polizaId)) ||
+      (c.uuid && reversedUuids.has(c.uuid.trim().toUpperCase()))
+  );
+  const cfdiIdsToUnlink = cfdiTargetsToUnlink.map((c) => c.id);
+
+  if (cfdiIdsToUnlink.length > 0) {
+    if (params.unlinkCfdiPolizas) {
+      await params.unlinkCfdiPolizas(params.companyId, cfdiIdsToUnlink);
+    } else {
+      const groupedByReverseId = new Map<string, string[]>();
+      for (const c of cfdiTargetsToUnlink) {
+        const revId =
+          (c.polizaId ? reversePolizaIdByOrigId.get(c.polizaId) : undefined) ??
+          (c.uuid ? reversePolizaIdByUuid.get(c.uuid.trim().toUpperCase()) : undefined) ??
+          lastReversePolizaId ??
+          '';
+        const list = groupedByReverseId.get(revId) ?? [];
+        list.push(c.id);
+        groupedByReverseId.set(revId, list);
+      }
+      if (supabase) {
+        for (const [revId, ids] of groupedByReverseId.entries()) {
+          const { error: unlinkErr } = await supabase.rpc('unlink_reversed_cancelled_cfdis_atomic', {
+            p_company_id: params.companyId,
+            p_cfdi_ids: ids,
+            p_reverse_poliza_id: revId
+          });
+          if (unlinkErr) {
+            throw new Error(unlinkErr.message);
+          }
+        }
+      } else {
+        for (const [revId, ids] of groupedByReverseId.entries()) {
+          const res = await fetchWithTimeout('/api/cfdis/unlink-reversed', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              companyId: params.companyId,
+              cfdiIds: ids,
+              ...(revId ? { reversePolizaId: revId } : {})
+            })
+          });
+          await handleResponse<{ unlinkedCount: number }>(res);
+        }
+      }
+    }
+    const unlinkSet = new Set(cfdiIdsToUnlink);
+    params.queryClient.setQueryData<CfdiDocument[]>(['cfdis', params.companyId], (prev) =>
+      prev?.map((c) => (unlinkSet.has(c.id) ? { ...c, polizaId: null, polizaFolio: null } : c))
+    );
   }
 
   if (createdCount === 0) {

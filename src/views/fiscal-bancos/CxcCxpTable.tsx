@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, Landmark } from 'lucide-react';
 import { IconButton, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
+import { CopyableChip } from '../../components/ui/CopyableChip';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { CxcCxpBankMatchInfo } from '../../shared/engine/cxc-cxp-helpers';
@@ -86,9 +87,9 @@ export function CxcCxpTable({
                       }
                     />
                   </td>
-                  <th scope="row" className="py-2.5 px-3 align-top text-left font-normal min-w-0">
-                    <div className="font-semibold text-slate-900">{row.nombre}</div>
-                    <div className="font-mono text-[11px] text-slate-600">{row.rfc}</div>
+                  <th scope="row" className="py-2.5 px-3 align-top text-left font-normal min-w-0 max-w-[220px]">
+                    <div className="font-semibold text-slate-900 truncate" title={row.nombre}>{row.nombre}</div>
+                    <CopyableChip value={row.rfc} ariaLabel={`Copiar RFC ${row.rfc}`} className="mt-0.5" />
                   </th>
                   <td className="py-2.5 px-3 align-top whitespace-nowrap">
                     <div className="font-semibold text-slate-900">{row.serieFolio || 'S/N'}</div>

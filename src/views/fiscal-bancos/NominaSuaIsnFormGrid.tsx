@@ -1,4 +1,5 @@
 import { FormField, Input, Select } from '../../components/ui';
+import { sanitizeDecimalInput } from '../../lib/decimal-input';
 import { MEXICO_ISN_RATES, type PayrollExtendedAmarre } from '../../shared/engine/payroll-summary.engine';
 
 export interface NominaSuaIsnFormGridProps {
@@ -43,6 +44,11 @@ export function NominaSuaIsnFormGrid({
   onInfonavitChange
 }: NominaSuaIsnFormGridProps) {
   const estimatedInfonavit = infonavitEstimate?.usedXmlSbc ? infonavitEstimate.infonavit5Pct : resolvedBase * 0.05;
+  const isnRateNum = Number.parseFloat(isnRateInput);
+  const isnRateError =
+    isnRateInput.trim() !== '' && (!Number.isFinite(isnRateNum) || isnRateNum < 0 || isnRateNum > 10)
+      ? 'La tasa ISN debe estar entre 0% y 10%.'
+      : undefined;
   const infonavitHint = lockReason
     ?? (infonavitEstimate?.usedXmlSbc
       ? `5% sobre SalarioBaseCotApor × NumDiasPagados (tope 25 UMAs, ${infonavitEstimate.receiptsWithSbc} recibos)`
@@ -64,18 +70,15 @@ export function NominaSuaIsnFormGrid({
         </Select>
       </FormField>
 
-      <FormField label="Tasa ISN (%)" htmlFor="isn-rate-input">
+      <FormField label="Tasa ISN (%)" htmlFor="isn-rate-input" error={isnRateError}>
         <Input
           id="isn-rate-input"
-          type="number"
+          type="text"
           inputMode="decimal"
-          min="0"
-          max="10"
-          step="0.01"
           disabled={isLocked}
           value={isnRateInput}
-          onChange={(e) => onIsnRateChange(e.target.value)}
-          className="font-mono tabular-nums"
+          onChange={(e) => onIsnRateChange(sanitizeDecimalInput(e.target.value))}
+          className="font-mono tabular-nums text-right"
         />
       </FormField>
 
@@ -96,43 +99,37 @@ export function NominaSuaIsnFormGrid({
       >
         <Input
           id="isn-base-input"
-          type="number"
+          type="text"
           inputMode="decimal"
-          min="0"
-          step="0.01"
           disabled={isLocked}
           placeholder={String(totalPercepciones)}
           value={baseInput === null ? String(totalPercepciones) : baseInput}
-          onChange={(e) => onBaseChange(e.target.value)}
-          className="font-mono tabular-nums"
+          onChange={(e) => onBaseChange(sanitizeDecimalInput(e.target.value))}
+          className="font-mono tabular-nums text-right"
         />
       </FormField>
 
       <FormField label="IMSS Patronal ($)" htmlFor="sua-imss-input">
         <Input
           id="sua-imss-input"
-          type="number"
+          type="text"
           inputMode="decimal"
-          min="0"
-          step="0.01"
           disabled={isLocked}
           value={imssInput}
-          onChange={(e) => onImssChange(e.target.value)}
-          className="font-mono tabular-nums"
+          onChange={(e) => onImssChange(sanitizeDecimalInput(e.target.value))}
+          className="font-mono tabular-nums text-right"
         />
       </FormField>
 
       <FormField label="RCV Patronal ($)" htmlFor="sua-rcv-input">
         <Input
           id="sua-rcv-input"
-          type="number"
+          type="text"
           inputMode="decimal"
-          min="0"
-          step="0.01"
           disabled={isLocked}
           value={rcvInput}
-          onChange={(e) => onRcvChange(e.target.value)}
-          className="font-mono tabular-nums"
+          onChange={(e) => onRcvChange(sanitizeDecimalInput(e.target.value))}
+          className="font-mono tabular-nums text-right"
         />
       </FormField>
 
@@ -153,14 +150,12 @@ export function NominaSuaIsnFormGrid({
       >
         <Input
           id="sua-infonavit-input"
-          type="number"
+          type="text"
           inputMode="decimal"
-          min="0"
-          step="0.01"
           disabled={isLocked}
           value={infonavitInput}
-          onChange={(e) => onInfonavitChange(e.target.value)}
-          className="font-mono tabular-nums"
+          onChange={(e) => onInfonavitChange(sanitizeDecimalInput(e.target.value))}
+          className="font-mono tabular-nums text-right"
         />
       </FormField>
     </div>

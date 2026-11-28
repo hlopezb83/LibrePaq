@@ -1,6 +1,48 @@
 import { fromCents, sumCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { Account, PolizaTemplateMovement } from '../../shared/types';
 
+export interface TemplateDraftRow extends PolizaTemplateMovement {
+  id: string;
+}
+
+export function createBlankTemplateDraftRow(
+  overrides: Partial<PolizaTemplateMovement> = {}
+): TemplateDraftRow {
+  return {
+    id: crypto.randomUUID(),
+    accountCode: '',
+    concepto: '',
+    cargoFixed: 0,
+    abonoFixed: 0,
+    cargoPct: 0,
+    abonoPct: 0,
+    ...overrides
+  };
+}
+
+export function createInitialTemplateDraftRows(affectable: readonly Account[]): TemplateDraftRow[] {
+  return [
+    createBlankTemplateDraftRow({
+      accountCode: affectable[0]?.code || '601-01-003',
+      cargoFixed: 1000,
+      abonoFixed: 0
+    }),
+    createBlankTemplateDraftRow({
+      accountCode: affectable[1]?.code || '102-01-001',
+      cargoFixed: 0,
+      abonoFixed: 1000
+    })
+  ];
+}
+
+export function toTemplateDraftRows(rows: readonly PolizaTemplateMovement[]): TemplateDraftRow[] {
+  return rows.map((row) => ({ ...row, id: crypto.randomUUID() }));
+}
+
+export function stripTemplateDraftIds(rows: readonly TemplateDraftRow[]): PolizaTemplateMovement[] {
+  return rows.map(({ id: _ignored, ...rest }) => rest);
+}
+
 export interface TemplateValidationResult {
   isValid: boolean;
   error: string | null;

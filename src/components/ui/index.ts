@@ -43,3 +43,4 @@ export { Checkbox, RadioCard, type CheckboxProps, type RadioCardProps } from './
 export { Kbd, type KbdProps } from './Kbd';
 export { DropdownMenu, type DropdownMenuItem, type DropdownMenuProps } from './DropdownMenu';
 export { LoadingState, type LoadingStateProps } from './LoadingState';
+export { CopyableChip, type CopyableChipProps } from './CopyableChip';

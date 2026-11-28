@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 
 export function useAjustesEfirma(activeCompanyId: string | null) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const { data: fielStatus, refetch: refetchFiel } = useQuery({
+  const { data: fielStatus, isLoading: isLoadingFiel, isError: isErrorFiel, refetch: refetchFiel } = useQuery({
     queryKey: ['fiel-status', activeCompanyId],
     queryFn: () => (activeCompanyId ? apiClient.getFielStatus(activeCompanyId) : null),
     enabled: Boolean(activeCompanyId)
@@ -24,6 +26,7 @@ export function useAjustesEfirma(activeCompanyId: string | null) {
   const [fielPass, setFielPass] = useState('');
   const [showFielPass, setShowFielPass] = useState(false);
   const [isUploadingFiel, setIsUploadingFiel] = useState(false);
+  const fielLock = useSubmitLock();
 
   useEffect(() => {
     setCerFile(null);
@@ -63,62 +66,68 @@ export function useAjustesEfirma(activeCompanyId: string | null) {
       return;
     }
 
-    try {
-      setIsUploadingFiel(true);
-      let cerBase64: string | undefined;
-      let keyBase64: string | undefined;
+    await fielLock.runLocked(async () => {
+      try {
+        setIsUploadingFiel(true);
+        let cerBase64: string | undefined;
+        let keyBase64: string | undefined;
 
-      if (cerFile && keyFile) {
-        const [c64, k64] = await Promise.all([
-          readFileAsBase64(cerFile),
-          readFileAsBase64(keyFile)
-        ]);
-        cerBase64 = c64;
-        keyBase64 = k64;
+        if (cerFile && keyFile) {
+          const [c64, k64] = await Promise.all([
+            readFileAsBase64(cerFile),
+            readFileAsBase64(keyFile)
+          ]);
+          cerBase64 = c64;
+          keyBase64 = k64;
+        }
+
+        const res = await apiClient.saveFielCredentials({
+          companyId: activeCompanyId,
+          cerBase64,
+          keyBase64,
+          passphrase: fielPass.trim()
+        });
+
+        toast.success(
+          `e.firma autorizada exitosamente: ${res.nombreTitular || res.rfcTitular} (Serie ${res.numeroSerieCertificado}). Conexión al SAT activa.`
+        );
+        setCerFile(null);
+        setKeyFile(null);
+        setFielPass('');
+        void queryClient.invalidateQueries({ queryKey: ['fiel-status'] });
+        void queryClient.invalidateQueries({ queryKey: ['sat-requests'] });
+        void refetchFiel();
+      } catch (err: unknown) {
+        toast.error(toFriendlyErrorMessage(err, 'No se pudo guardar la e.firma.'));
+      } finally {
+        setIsUploadingFiel(false);
       }
-
-      const res = await apiClient.saveFielCredentials({
-        companyId: activeCompanyId,
-        cerBase64,
-        keyBase64,
-        passphrase: fielPass.trim()
-      });
-
-      toast.success(
-        `e.firma autorizada exitosamente: ${res.nombreTitular || res.rfcTitular} (Serie ${res.numeroSerieCertificado}). Conexión al SAT activa.`
-      );
-      setCerFile(null);
-      setKeyFile(null);
-      setFielPass('');
-      void queryClient.invalidateQueries({ queryKey: ['fiel-status'] });
-      void queryClient.invalidateQueries({ queryKey: ['sat-requests'] });
-      void refetchFiel();
-    } catch (err: unknown) {
-      toast.error(`Error de e.firma: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setIsUploadingFiel(false);
-    }
+    });
   };
 
   const handleGenerateTestFiel = async () => {
     if (!activeCompanyId) return;
-    try {
-      setIsUploadingFiel(true);
-      const res = await apiClient.generateTestFiel(activeCompanyId, 'Contpaq2026');
-      toast.success(
-        `Certificado criptográfico de prueba generado: ${res.status.nombreTitular} (Serie ${res.status.numeroSerieCertificado})`
-      );
-      void queryClient.invalidateQueries({ queryKey: ['fiel-status'] });
-      void refetchFiel();
-    } catch (err: unknown) {
-      toast.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setIsUploadingFiel(false);
-    }
+    await fielLock.runLocked(async () => {
+      try {
+        setIsUploadingFiel(true);
+        const res = await apiClient.generateTestFiel(activeCompanyId, 'Contpaq2026');
+        toast.success(
+          `Certificado criptográfico de prueba generado: ${res.status.nombreTitular} (Serie ${res.status.numeroSerieCertificado})`
+        );
+        void queryClient.invalidateQueries({ queryKey: ['fiel-status'] });
+        void refetchFiel();
+      } catch (err: unknown) {
+        toast.error(toFriendlyErrorMessage(err, 'No se pudo generar el certificado de prueba.'));
+      } finally {
+        setIsUploadingFiel(false);
+      }
+    });
   };
 
   return {
     fielStatus,
+    isLoadingFiel,
+    isErrorFiel,
     soapRequests,
     cerFile,
     setCerFile,

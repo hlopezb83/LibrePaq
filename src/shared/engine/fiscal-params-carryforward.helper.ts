@@ -1,6 +1,71 @@
-import type { FiscalWorkpaperResponse, TaxParametersRecord } from '../types';
+import type { CustomInpcEntry, FiscalWorkpaperResponse, TaxParametersRecord } from '../types';
+import type { FiscalLossCarryforward } from '../types/ronda11.types';
+import { calculateInpcFactor, getLatestPublishedInpc, getOfficialInpc } from '../sat-inpc-catalog';
 import { advanceCarryforwardTaxParameters } from './fiscal.engine';
 import { fromCents, toCents } from './invariants-and-math';
+
+export type FiscalLossUpdateInput = Pick<
+  FiscalLossCarryforward,
+  'lossYear' | 'remainingAmount' | 'inpcFirstUpdateMonth' | 'inpcLastApplied'
+>;
+
+export type CustomInpcLossInput = ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>;
+
+/**
+ * Actualiza pérdidas fiscales pendientes de amortizar conforme al Art. 57 LISR
+ * usando el factor de actualización INPC (truncado a 4 decimales, piso 1.0000),
+ * regla de dos pasos cuando aplica `inpcFirstUpdateMonth` (mes 1..12) y caducidad de 10 años.
+ */
+export function computeUpdatedFiscalLossesCents(
+  losses: readonly FiscalLossUpdateInput[],
+  inpcTarget: number,
+  ejercicio?: number,
+  customInpcEntries?: CustomInpcLossInput
+): number {
+  let totalUpdatedCents = 0;
+
+  for (const loss of losses) {
+    const remainingCents = Math.max(0, toCents(loss.remainingAmount));
+    if (remainingCents <= 0) continue;
+    if (ejercicio !== undefined && ejercicio - loss.lossYear > 10) continue;
+
+    if (loss.inpcLastApplied && loss.inpcLastApplied > 0) {
+      const factor = calculateInpcFactor(loss.inpcLastApplied, inpcTarget);
+      totalUpdatedCents += Math.round(remainingCents * factor);
+      continue;
+    }
+
+    const rawFirstMonth = loss.inpcFirstUpdateMonth;
+    const hasFirstMonth =
+      rawFirstMonth !== undefined &&
+      rawFirstMonth !== null &&
+      rawFirstMonth >= 1 &&
+      rawFirstMonth <= 12;
+
+    if (hasFirstMonth) {
+      const firstMonth = Math.trunc(rawFirstMonth);
+      const inpcFirst = getOfficialInpc(loss.lossYear, firstMonth, customInpcEntries);
+      const inpcDec = getOfficialInpc(loss.lossYear, 12, customInpcEntries);
+      if (inpcFirst && inpcDec) {
+        const factor1 = calculateInpcFactor(inpcFirst, inpcDec);
+        const step1Cents = Math.round(remainingCents * factor1);
+        const factor2 = calculateInpcFactor(inpcDec, inpcTarget);
+        totalUpdatedCents += Math.round(step1Cents * factor2);
+        continue;
+      }
+      const fallbackBase = inpcDec ?? inpcFirst ?? getLatestPublishedInpc(customInpcEntries);
+      totalUpdatedCents += Math.round(remainingCents * calculateInpcFactor(fallbackBase, inpcTarget));
+      continue;
+    }
+
+    const inpcBase =
+      getOfficialInpc(loss.lossYear, 12, customInpcEntries) ??
+      getLatestPublishedInpc(customInpcEntries);
+    totalUpdatedCents += Math.round(remainingCents * calculateInpcFactor(inpcBase, inpcTarget));
+  }
+
+  return totalUpdatedCents;
+}
 
 /**
  * Fusiona los parámetros guardados de un periodo sobre el arrastre automático:
@@ -20,6 +85,8 @@ export function mergeSavedTaxParamsOntoCarryforward(
 
   const pagosOverrideCents = toCents(saved.pagosProvisionalesAnteriores);
   const ivaOverrideCents = toCents(saved.saldoFavorIvaAnterior);
+  const hasPagosOverride = saved.overridePagosAnteriores === true || pagosOverrideCents > 0;
+  const hasIvaOverride = saved.overrideSaldoFavorIva === true || ivaOverrideCents > 0;
   return {
     ...carried,
     periodo: targetPeriod,
@@ -27,22 +94,23 @@ export function mergeSavedTaxParamsOntoCarryforward(
     perdidasFiscalesPendientes: saved.perdidasFiscalesPendientes,
     tipoCambioDofCierre: saved.tipoCambioDofCierre,
     ptuPagadaEjercicio: saved.ptuPagadaEjercicio ?? carried.ptuPagadaEjercicio ?? 0,
-    pagosProvisionalesAnteriores:
-      pagosOverrideCents > 0
-        ? fromCents(pagosOverrideCents)
-        : carried.pagosProvisionalesAnteriores,
-    saldoFavorIvaAnterior:
-      ivaOverrideCents > 0
-        ? fromCents(ivaOverrideCents)
-        : carried.saldoFavorIvaAnterior
+    pagosProvisionalesAnteriores: hasPagosOverride
+      ? fromCents(Math.max(0, pagosOverrideCents))
+      : carried.pagosProvisionalesAnteriores,
+    saldoFavorIvaAnterior: hasIvaOverride
+      ? fromCents(Math.max(0, ivaOverrideCents))
+      : carried.saldoFavorIvaAnterior,
+    overridePagosAnteriores: Boolean(saved.overridePagosAnteriores),
+    overrideSaldoFavorIva: Boolean(saved.overrideSaldoFavorIva)
   };
 }
 
 /**
  * Normaliza los parámetros a persistir en `tax_parameters` para un periodo dado:
  * en `targetPeriod > 1`, guarda `pagosProvisionalesAnteriores` / `saldoFavorIvaAnterior`
- * únicamente cuando difieren del arrastre automático (override manual explícito);
- * en caso contrario almacena `0` para que futuras consultas recalculen el arrastre dinámicamente.
+ * y marca `overridePagosAnteriores` / `overrideSaldoFavorIva` cuando el valor capturado
+ * difiere del arrastre automático (incluyendo `$0.00` explícito); en caso contrario
+ * almacena `0` y `false` para que futuras consultas recalculen el arrastre dinámicamente.
  */
 export function buildPersistableTaxParams(params: {
   companyId: string;
@@ -60,16 +128,37 @@ export function buildPersistableTaxParams(params: {
   const resolveCarryField = (
     incoming: number | undefined,
     autoVal: number,
-    existingVal: number | undefined
-  ): number => {
+    existingVal: number | undefined,
+    existingOverride: boolean | undefined,
+    incomingOverride: boolean | undefined
+  ): { value: number; override: boolean } => {
     if (targetPeriod <= 1) {
-      return incoming ?? existingVal ?? autoVal;
+      return { value: incoming ?? existingVal ?? autoVal, override: false };
     }
     if (incoming === undefined) {
-      return existingVal ?? 0;
+      if (incomingOverride === false) return { value: 0, override: false };
+      return { value: existingVal ?? 0, override: Boolean(existingOverride) };
     }
-    return toCents(incoming) === toCents(autoVal) ? 0 : incoming;
+    if (toCents(incoming) === toCents(autoVal)) {
+      return { value: 0, override: false };
+    }
+    return { value: fromCents(Math.max(0, toCents(incoming))), override: true };
   };
+
+  const pagosField = resolveCarryField(
+    input.pagosProvisionalesAnteriores,
+    autoCarried.pagosProvisionalesAnteriores,
+    existingSaved?.pagosProvisionalesAnteriores,
+    existingSaved?.overridePagosAnteriores,
+    input.overridePagosAnteriores
+  );
+  const ivaField = resolveCarryField(
+    input.saldoFavorIvaAnterior,
+    autoCarried.saldoFavorIvaAnterior,
+    existingSaved?.saldoFavorIvaAnterior,
+    existingSaved?.overrideSaldoFavorIva,
+    input.overrideSaldoFavorIva
+  );
 
   return {
     companyId,
@@ -77,18 +166,12 @@ export function buildPersistableTaxParams(params: {
     periodo: targetPeriod,
     coeficienteUtilidad: input.coeficienteUtilidad ?? base.coeficienteUtilidad,
     perdidasFiscalesPendientes: input.perdidasFiscalesPendientes ?? base.perdidasFiscalesPendientes,
-    pagosProvisionalesAnteriores: resolveCarryField(
-      input.pagosProvisionalesAnteriores,
-      autoCarried.pagosProvisionalesAnteriores,
-      existingSaved?.pagosProvisionalesAnteriores
-    ),
-    saldoFavorIvaAnterior: resolveCarryField(
-      input.saldoFavorIvaAnterior,
-      autoCarried.saldoFavorIvaAnterior,
-      existingSaved?.saldoFavorIvaAnterior
-    ),
+    pagosProvisionalesAnteriores: pagosField.value,
+    saldoFavorIvaAnterior: ivaField.value,
     tipoCambioDofCierre: input.tipoCambioDofCierre ?? base.tipoCambioDofCierre,
-    ptuPagadaEjercicio: input.ptuPagadaEjercicio ?? base.ptuPagadaEjercicio ?? 0
+    ptuPagadaEjercicio: input.ptuPagadaEjercicio ?? base.ptuPagadaEjercicio ?? 0,
+    overridePagosAnteriores: pagosField.override,
+    overrideSaldoFavorIva: ivaField.override
   };
 }
 

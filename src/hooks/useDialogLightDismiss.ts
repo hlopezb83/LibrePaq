@@ -8,12 +8,14 @@ import type React from 'react';
 export function useDialogLightDismiss(
   dialogRef: React.RefObject<HTMLDialogElement | null>,
   onDismiss?: () => void,
-  options?: { isOpen?: boolean; deferClose?: boolean }
+  options?: { isOpen?: boolean; deferClose?: boolean; enabled?: boolean }
 ): void {
   const isOpen = options?.isOpen;
   const deferClose = options?.deferClose ?? false;
+  const enabled = options?.enabled ?? Boolean(onDismiss);
 
   useEffect(() => {
+    if (!enabled) return;
     const dialog = dialogRef.current;
     if (!dialog || typeof HTMLDialogElement === 'undefined') return;
     if ('closedBy' in HTMLDialogElement.prototype) return;
@@ -28,11 +30,14 @@ export function useDialogLightDismiss(
         event.clientX <= rect.left + rect.width;
 
       if (isDialogContent) return;
-      if (!deferClose) dialog.close();
-      onDismiss?.();
+      if (deferClose) {
+        onDismiss?.();
+      } else {
+        dialog.close();
+      }
     };
 
     dialog.addEventListener('click', handleClick);
     return () => dialog.removeEventListener('click', handleClick);
-  }, [dialogRef, onDismiss, isOpen, deferClose]);
+  }, [dialogRef, onDismiss, isOpen, deferClose, enabled]);
 }

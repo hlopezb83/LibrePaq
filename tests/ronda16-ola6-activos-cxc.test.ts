@@ -78,11 +78,11 @@ describe('Ronda 16 Ola 6 — Activos fijos y CxC/CxP', () => {
   afterAll(() => companies.forEach((id) => deleteCompanyRecord(id)));
 
   test('P0-22: mes medio de baja conforme Art. 31 LISR', () => {
-    expect(resolveDisposalMedioMonth('2024-03-01', 2026, 12)).toBe(6);
+    expect(resolveDisposalMedioMonth('2024-03-01', 2026, 12)).toBe(5);
     expect(resolveDisposalMedioMonth('2024-03-01', 2026, 7)).toBe(3);
     expect(resolveDisposalMedioMonth('2026-01-10', 2026, 12)).toBe(6);
     expect(resolveDisposalMedioMonth('2026-03-10', 2026, 12)).toBe(7);
-    expect(resolveDisposalMedioMonth('2026-08-10', 2026, 10)).toBe(8);
+    expect(resolveDisposalMedioMonth('2026-08-10', 2026, 10)).toBe(9);
     expect(resolveDisposalMedioMonth('2026-08-10', 2026, 8)).toBe(8);
     expect(resolveDisposalMedioMonth(undefined, 2026, 1)).toBe(1);
   });

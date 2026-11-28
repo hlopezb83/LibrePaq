@@ -1,10 +1,13 @@
 import { strToU8, zipSync } from 'fflate';
 import { downloadBlobFile } from '../../lib/formatters';
+import { buildConciliacionBancariaCsvRows } from '../../lib/excel-bancarios-cxc-sheets';
+import { sumCashAndBanks101To103 } from '../../lib/excel-deliverable-sheets';
+import type { DeliverableBrandingConfig } from '../../lib/supabase/supabase-deliverables-branding';
+import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import {
-  buildAgingCxcCxpCsvRows,
-  buildConciliacionBancariaCsvRows
-} from '../../lib/excel-bancarios-cxc-sheets';
-import { sanitizeSpreadsheetText } from '../../shared/date-utils';
+  computeExecutiveFinancialRatios,
+  type ExecutiveFinancialRatios
+} from '../../shared/engine/financial-ratios.engine';
 import type {
   AccountWithBalance,
   BankReconciliationResponse,
@@ -13,22 +16,15 @@ import type {
   FinancialStatementsResponse,
   FiscalWorkpaperResponse
 } from '../../shared/types';
-
-function buildCsvContent(
-  headers: string[],
-  rows: Array<Array<string | number | null | undefined>>
-): string {
-  const escapeCell = (val: string | number | null | undefined): string => {
-    if (val === null || val === undefined) return '';
-    const str = typeof val === 'number' ? String(val) : sanitizeSpreadsheetText(String(val));
-    if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
-  const lines = [headers.map(escapeCell).join(','), ...rows.map((r) => r.map(escapeCell).join(','))];
-  return '\uFEFF' + lines.join('\r\n');
-}
+import type { ExtendedFinancialStatementsResponse } from '../../shared/types/extended-statements.types';
+import {
+  buildAgingResumenCsv,
+  buildAgingTopContrapartesCsv,
+  buildCambiosCapitalNifB4Csv,
+  buildComparativoAnualCsv,
+  buildCsvContent,
+  buildFlujosNifB2Csv
+} from './deliverableCsvNifHelpers';
 
 const isNonZeroRow = (a: AccountWithBalance) =>
   Math.abs(a.initialBalanceComputed) >= 0.01 ||
@@ -37,14 +33,16 @@ const isNonZeroRow = (a: AccountWithBalance) =>
   Math.abs(a.finalBalance) >= 0.01;
 
 export function exportAllDeliverablesCsv({
-  reportsData, prevMonthIncomeStatement, fiscalData, agingData, bankReconciliations,
+  reportsData, prevMonthIncomeStatement, fiscalData, extendedStatements, agingData, bankReconciliations,
   company, year, period, formatVerticalPct,
-  hideZeroAccounts = false, includeBalanza = true, includeResultados = true,
-  includeBalance = true, includeDia17 = true, includeNifAging = true
+  hideZeroAccounts = false, includeCoverRatios = false, includeBalanza = true, includeResultados = true,
+  includeBalance = true, includeDia17 = true, includeNifAging = true,
+  branding, ratios
 }: {
   reportsData: FinancialStatementsResponse | null | undefined;
   prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null;
   fiscalData: FiscalWorkpaperResponse | null | undefined;
+  extendedStatements?: ExtendedFinancialStatementsResponse | null;
   agingData?: CxcCxpAgingResponse | null;
   bankReconciliations?: BankReconciliationResponse[] | null;
   company: Company;
@@ -52,14 +50,60 @@ export function exportAllDeliverablesCsv({
   period: number;
   formatVerticalPct: (amount: number, base: number) => string;
   hideZeroAccounts?: boolean;
+  includeCoverRatios?: boolean;
   includeBalanza?: boolean;
   includeResultados?: boolean;
   includeBalance?: boolean;
   includeDia17?: boolean;
   includeNifAging?: boolean;
+  branding?: Partial<DeliverableBrandingConfig> | null;
+  ratios?: ExecutiveFinancialRatios | null;
 }): boolean {
   if (!reportsData) return false;
   const files: Record<string, Uint8Array> = {};
+
+  if (includeCoverRatios) {
+    const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
+    const mesLabel = `Periodo ${String(period).padStart(2, '0')}`;
+    const cutoff = formatBalanceCutoffLabel(year, period, mesLabel);
+    const er = reportsData.incomeStatement;
+    const bs = reportsData.balanceSheet;
+    const p = er.periodTotals;
+    const resolvedRatios = ratios ?? computeExecutiveFinancialRatios(reportsData);
+    const fmtRatio = (val: number | null, suffix: string) =>
+      val === null ? 'S/D' : `${val.toFixed(suffix === '%' ? 1 : 2)}${suffix}`;
+    const saldoBancos = sumCashAndBanks101To103(reportsData.trialBalance);
+    const defaultNotes = `Los estados financieros adjuntos ${cutoff.toLowerCase()} fueron preparados conforme a las Normas de Información Financiera (NIF B-2, B-3, B-4 y B-6).`;
+    const notes = branding?.accountantNotes?.trim() || defaultNotes;
+
+    const coverHeaders = ['Sección', 'Concepto', 'Detalle / Fórmula', 'Valor / Resultado'];
+    const coverRows: Array<Array<string | number>> = [
+      ['Membrete', 'Despacho', firmHeader, company.name],
+      ['Empresa', 'RFC / Régimen', `${company.rfc} | ${company.regimenFiscal}`, cutoff],
+      ['KPI', 'Ventas del Mes', 'Ingresos Netos del Periodo', p?.totalIngresos ?? 0],
+      ['KPI', 'Ingresos Netos (Acum. Ejerc.)', 'Acumulado del Ejercicio', er.totalIngresos],
+      ['KPI', 'Costos y Gastos (Mes)', 'Costo de Ventas + Gastos Operativos', (p?.totalCostos ?? 0) + (p?.totalGastos ?? 0)],
+      ['KPI', 'Costos y Gastos (Acum.)', 'Acumulado del Ejercicio', er.totalCostos + er.totalGastos],
+      ['KPI', 'Utilidad Neta (Acum. Ejerc.)', 'Resultado Neto Contable (NIF B-3)', er.utilidadNeta],
+      ['KPI', 'Efectivo y Bancos (101–103)', 'Disponibilidades al Cierre', saldoBancos],
+      ['KPI', 'Total Activo (NIF B-6)', 'Situación Financiera', bs.totalActivo],
+      ['KPI', 'Obligación SAT Día 17', 'Estimación Línea de Captura', fiscalData?.resumenLineaCapturaSat.totalEstimadoDia17 ?? 0],
+      ['NIF A-3', 'Razón de Liquidez (Circulante)', 'Activo Circulante / Pasivo Corto Plazo', fmtRatio(resolvedRatios.razonCirculante, 'x')],
+      ['NIF A-3', 'Prueba Ácida', '(Activo Circulante - Inventarios) / Pasivo CP', fmtRatio(resolvedRatios.pruebaAcida, 'x')],
+      ['NIF A-3', 'Capital de Trabajo Neto', 'Activo Circulante - Pasivo Corto Plazo', resolvedRatios.capitalTrabajoNeto],
+      ['NIF A-3', 'Nivel de Endeudamiento', 'Pasivo Total / Activo Total', fmtRatio(resolvedRatios.endeudamientoPct, '%')],
+      ['NIF A-3', 'Apalancamiento Financiero', 'Pasivo Total / Capital Contable', fmtRatio(resolvedRatios.apalancamiento, 'x')],
+      ['NIF A-3', 'Margen Bruto (NIF B-3)', 'Utilidad Bruta / Ventas Netas', fmtRatio(resolvedRatios.margenBrutoPct, '%')],
+      ['NIF A-3', 'Margen Operativo (NIF B-3)', 'Utilidad de Operación / Ventas Netas', fmtRatio(resolvedRatios.margenOperativoPct, '%')],
+      ['NIF A-3', 'Margen Neto (NIF B-3)', 'Utilidad Neta / Ventas Netas', fmtRatio(resolvedRatios.margenNetoPct, '%')],
+      ['NIF A-3', 'Rendimiento s/Capital (ROE)', 'Utilidad Neta / Capital Contable', fmtRatio(resolvedRatios.roePct, '%')],
+      ['Notas', 'Notas del Contador Público', '', notes],
+      ['Firmas', 'Elaboró', branding?.preparerName?.trim() || 'Auxiliar Contable', ''],
+      ['Firmas', 'Revisó / Dictaminó', branding?.auditorName?.trim() || '', branding?.auditorCedula?.trim() || ''],
+      ['Firmas', 'Autorizó', branding?.legalRepName?.trim() || '', branding?.legalRepTitle?.trim() || '']
+    ];
+    files['Resumen_Ejecutivo.csv'] = strToU8(buildCsvContent(coverHeaders, coverRows));
+  }
 
   if (includeBalanza) {
     const balanzaHeaders = [
@@ -183,14 +227,25 @@ export function exportAllDeliverablesCsv({
     files['Papel_Fiscal.csv'] = strToU8(buildCsvContent(d17Headers, d17Rows));
   }
 
+  if (includeNifAging && extendedStatements) {
+    const flujos = buildFlujosNifB2Csv(extendedStatements);
+    files['Flujos_NIF_B2.csv'] = strToU8(buildCsvContent(flujos.headers, flujos.rows));
+    const cambios = buildCambiosCapitalNifB4Csv(extendedStatements);
+    files['Cambios_Capital_NIF_B4.csv'] = strToU8(buildCsvContent(cambios.headers, cambios.rows));
+    const comparativo = buildComparativoAnualCsv(extendedStatements);
+    files['Comparativo_Anual.csv'] = strToU8(buildCsvContent(comparativo.headers, comparativo.rows));
+  }
+
   if (includeNifAging && bankReconciliations && bankReconciliations.length > 0) {
     const bankHeaders = ['Cuenta Bancaria', 'Sección / Origen', 'Concepto', 'Ref. / Póliza', 'Fecha', 'Cargo / Saldo MXN', 'Abono MXN'];
     files['Conciliacion_Bancaria.csv'] = strToU8(buildCsvContent(bankHeaders, buildConciliacionBancariaCsvRows(bankReconciliations)));
   }
 
   if (includeNifAging && agingData) {
-    const agingHeaders = ['Sección', 'RFC', 'Nombre / Cartera', '0-30d / Doctos', '31-60d / Máx.Días', '61-90d / Vencido>30d', '+90d', 'Saldo Total MXN'];
-    files['Antiguedad_CxC_CxP.csv'] = strToU8(buildCsvContent(agingHeaders, buildAgingCxcCxpCsvRows(agingData)));
+    const resumen = buildAgingResumenCsv(agingData);
+    files['Antiguedad_Resumen.csv'] = strToU8(buildCsvContent(resumen.headers, resumen.rows));
+    const topContrapartes = buildAgingTopContrapartesCsv(agingData);
+    files['Antiguedad_Top_Contrapartes.csv'] = strToU8(buildCsvContent(topContrapartes.headers, topContrapartes.rows));
   }
 
   if (Object.keys(files).length === 0) return false;

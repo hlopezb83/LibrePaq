@@ -16,7 +16,7 @@ import {
   saveAnnualTaxInputsRepo
 } from '../src/server/repositories/annual-tax.repo';
 import { annualTaxRoutes } from '../src/server/routes/annual-tax.routes';
-import { calculateArt106PfIsr } from '../src/shared/engine/art106-tax.engine';
+import { calculateArt152AnnualPfIsr } from '../src/shared/engine/art106-tax.engine';
 import {
   computeAnnualTaxSummary,
   type AnnualTaxMonthlyBalance
@@ -233,7 +233,7 @@ describe('Ola 3A — Declaración Anual, Ajuste Inflación INPC, CUCA, CUFIN y P
       paymentsProvisioned: 20_000,
       inputs: {}
     });
-    const expectedPf = calculateArt106PfIsr(60_000_000, 12, 2025);
+    const expectedPf = calculateArt152AnnualPfIsr(60_000_000, 2025);
     expect(pfArt152.determination.tipoRegimenAnual).toBe('PF_ART152');
     expect(pfArt152.determination.isrAnualCausado).toBe(expectedPf.isrCents / 100);
 

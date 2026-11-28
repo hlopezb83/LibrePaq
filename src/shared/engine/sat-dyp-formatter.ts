@@ -113,11 +113,17 @@ export function buildSatDypCasillas(
   if (!isResicoPf) {
     push('isr-pagos-prev', 'ISR', 'Pagos provisionales efectuados con anterioridad', 'DyP ISR · Pagos provisionales anteriores', isr.pagosProvisionalesPrevios);
   }
-  push('isr-ret-favor', 'ISR', 'ISR retenido por terceros acreditable', 'DyP ISR · ISR retenido', isr.isrRetenidoPeriodo);
+  const isrRetBancos = (isr as typeof isr & { isrRetenidoBancos?: number }).isrRetenidoBancos ?? 0;
+  const isrRetTerceros = isrRetBancos > 0 ? Math.max(0, isr.isrRetenidoPeriodo - isrRetBancos) : isr.isrRetenidoPeriodo;
+  push('isr-ret-favor', 'ISR', 'ISR retenido por terceros acreditable', 'DyP ISR · ISR retenido', isrRetTerceros);
+  if (isrRetBancos > 0) {
+    push('isr-ret-bancos', 'ISR', 'ISR retenido por bancos / sistema financiero (Art. 54 LISR)', 'DyP ISR · ISR retenido sistema financiero', isrRetBancos);
+  }
   push('isr-pagar', 'ISR', 'ISR a cargo (Día 17)', 'DyP ISR · Cantidad a pagar', isr.isrNetoAPagar);
 
   const bd = workpaper.ivaBreakdown;
-  const hasBreakdownBases = Boolean(bd && (bd.base16 > 0 || bd.base8 > 0 || bd.base0 > 0 || bd.baseExento > 0));
+  const baseNoObj = bd?.baseNoObjeto ?? 0;
+  const hasBreakdownBases = Boolean(bd && (bd.base16 > 0 || bd.base8 > 0 || bd.base0 > 0 || bd.baseExento > 0 || baseNoObj > 0));
   if (bd && hasBreakdownBases) {
     push('iva-b16', 'IVA', 'Valor de actos gravados tasa 16%', 'DyP IVA · Actos 16%', bd.base16);
     if (bd.base16 > 0) push('iva-tras-16', 'IVA', 'IVA trasladado tasa 16%', 'DyP IVA · IVA 16%', bd.base16 * 0.16);
@@ -127,6 +133,7 @@ export function buildSatDypCasillas(
     }
     if (bd.base0 > 0) push('iva-b0', 'IVA', 'Valor de actos gravados tasa 0%', 'DyP IVA · Actos 0%', bd.base0);
     if (bd.baseExento > 0) push('iva-bex', 'IVA', 'Valor de actos exentos', 'DyP IVA · Actos exentos', bd.baseExento);
+    if (baseNoObj > 0) push('iva-bnoobj', 'IVA', 'Valor de actos no objeto (Art. 5-V LIVA)', 'DyP IVA · Actos no objeto', baseNoObj);
     const prorationVal = Number(bd.prorationFactor.toFixed(4));
     items.push({
       id: 'iva-prorrateo',
@@ -246,16 +253,20 @@ export function formatSatDypWorkpaperText(
     isrLines.push(`- Pagos Provisionales Previos: -${fmtDypPesos(isr.pagosProvisionalesPrevios)}`);
   }
 
+  const isrRetBancosTxt = (isr as typeof isr & { isrRetenidoBancos?: number }).isrRetenidoBancos ?? 0;
+  const isrRetTercerosTxt = isrRetBancosTxt > 0 ? Math.max(0, isr.isrRetenidoPeriodo - isrRetBancosTxt) : isr.isrRetenidoPeriodo;
   isrLines.push(
-    `- ISR Retenido por Terceros: -${fmtDypPesos(isr.isrRetenidoPeriodo)}`,
+    `- ISR Retenido por Terceros: -${fmtDypPesos(isrRetTercerosTxt)}`,
+    ...(isrRetBancosTxt > 0 ? [`- ISR Retenido por Bancos / Sistema Financiero (Art. 54 LISR): -${fmtDypPesos(isrRetBancosTxt)}`] : []),
     `>> ISR A CARGO A ENTERAR: ${fmtDypPesos(isr.isrNetoAPagar)}`
   );
 
   const bd = workpaper.ivaBreakdown;
-  const hasBdBases = Boolean(bd && (bd.base16 > 0 || bd.base8 > 0 || bd.base0 > 0 || bd.baseExento > 0));
+  const baseNoObjTxt = bd?.baseNoObjeto ?? 0;
+  const hasBdBases = Boolean(bd && (bd.base16 > 0 || bd.base8 > 0 || bd.base0 > 0 || bd.baseExento > 0 || baseNoObjTxt > 0));
   const ivaBaseLines = bd && hasBdBases
     ? [
-        `- Bases Actos Cobrados: 16% ${fmtDypPesos(bd.base16)} | 8% ${fmtDypPesos(bd.base8)} | 0% ${fmtDypPesos(bd.base0)} | Exento ${fmtDypPesos(bd.baseExento)} (Prorrateo: ${(bd.prorationFactor * 100).toFixed(2)}%)`
+        `- Bases Actos Cobrados: 16% ${fmtDypPesos(bd.base16)} | 8% ${fmtDypPesos(bd.base8)} | 0% ${fmtDypPesos(bd.base0)} | Exento ${fmtDypPesos(bd.baseExento)}${baseNoObjTxt > 0 ? ` | No Objeto ${fmtDypPesos(baseNoObjTxt)}` : ''} (Prorrateo: ${(bd.prorationFactor * 100).toFixed(2)}%)`
       ]
     : [`- Actos Gravados Cobrados 16%: ${fmtDypPesos(iva.actosGravadosCobrado16)}`];
 

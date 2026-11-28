@@ -6,6 +6,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance, BankReconciliationResponse, ReconciliationFormulaData } from '../../shared/types';
 import { AddBankStatementLineModal } from './AddBankStatementLineModal';
@@ -25,6 +26,7 @@ export interface ConciliacionBancosTabProps {
   onOpenLedger: (id: string) => void;
   csvInputRef: React.RefObject<HTMLInputElement | null>;
   onCsvUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onCsvFile?: (file: File) => void | Promise<void>;
   isCsvUploading?: boolean;
   isPeriodLocked: boolean;
   isReadOnlyClient?: boolean;
@@ -59,7 +61,7 @@ export interface ConciliacionBancosTabProps {
 export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
   const {
     effectiveBankId, setSelectedBankId, bankAccounts, onOpenLedger,
-    csvInputRef, onCsvUpload, isPeriodLocked, isReadOnlyClient: isReadOnlyClientProp = false, addBankModalRef,
+    csvInputRef, onCsvUpload, onCsvFile, isPeriodLocked, isReadOnlyClient: isReadOnlyClientProp = false, addBankModalRef,
     onAutoMatch, isAutoMatchPending, isLoadingRecon, isErrorRecon,
     errorRecon, onRetryRecon, reconData, reconFormula,
     isCreatePolizaPending, onUnmatchBankLine, isUnmatchPending, activeBankLineId = null
@@ -103,32 +105,41 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
     reconFormula
   });
 
-  const selectedLine =
-    reconData?.statementLines.find((l) => l.id === actions.selectedLineId && !l.matchedMovementId) || null;
+  const selectedLineIdSet = new Set(actions.selectedLineIds);
+  const selectedLines =
+    reconData?.statementLines.filter((l) => selectedLineIdSet.has(l.id) && !l.matchedMovementId) ?? [];
+  const selectedLine = selectedLines[0] ?? null;
   const selectedBookIdSet = new Set(actions.selectedBookMovIds);
   const selectedBookMovs =
     reconData?.bookMovements.filter((b) => selectedBookIdSet.has(b.movementId) && !b.isMatched) ?? [];
   const selectedBookMov = selectedBookMovs[0] ?? null;
-  const isDepositLine = Boolean(selectedLine && selectedLine.abonoBanco > 0 && selectedLine.cargoBanco === 0);
+  const hasDepositLine = selectedLines.some((l) => l.abonoBanco > 0 && l.cargoBanco === 0);
+  const hasWithdrawalLine = selectedLines.some((l) => l.cargoBanco > 0 && l.abonoBanco === 0);
+  const hasMixedBankDirections = hasDepositLine && hasWithdrawalLine;
+  const isDepositLine = Boolean(selectedLines.length > 0 && hasDepositLine && !hasWithdrawalLine);
+  const selectedLinesTotalCents = selectedLines.reduce(
+    (sum, l) => sum + toCents(l.cargoBanco > 0 ? l.cargoBanco : l.abonoBanco),
+    0
+  );
   const selectedBooksSignedCents = selectedBookMovs.reduce((sum, b) => {
     const cCents = toCents(b.cargoContable);
     const aCents = toCents(b.abonoContable);
-    return sum + (selectedLine ? (isDepositLine ? cCents - aCents : aCents - cCents) : (cCents - aCents));
+    return sum + (selectedLines.length > 0 ? (isDepositLine ? cCents - aCents : aCents - cCents) : (cCents - aCents));
   }, 0);
-  const selectedBooksSum = selectedLine ? fromCents(selectedBooksSignedCents) : fromCents(Math.abs(selectedBooksSignedCents));
-  const highlightAmount = selectedLine ? (selectedLine.cargoBanco > 0 ? selectedLine.cargoBanco : selectedLine.abonoBanco) : null;
+  const selectedBooksSum = selectedLines.length > 0 ? fromCents(selectedBooksSignedCents) : fromCents(Math.abs(selectedBooksSignedCents));
+  const highlightAmount = selectedLines.length > 0 && !hasMixedBankDirections ? fromCents(selectedLinesTotalCents) : null;
   const manualDiff = highlightAmount !== null ? Math.abs(fromCents(toCents(selectedBooksSum) - toCents(highlightAmount))) : 0;
 
   useEffect(() => {
-    if (!selectedLine && selectedBookMovs.length === 0) return;
+    if (selectedLines.length === 0 && selectedBookMovs.length === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-      actions.setSelectedLineId(null);
+      actions.clearLineIds();
       actions.clearBookMovIds();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedLine, selectedBookMovs.length, actions.setSelectedLineId, actions.clearBookMovIds]);
+  }, [selectedLines.length, selectedBookMovs.length, actions.clearLineIds, actions.clearBookMovIds]);
 
   return (
     <div className="space-y-5 min-w-0 max-w-full">
@@ -141,10 +152,12 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
         onTogglePending={() => setShowOnlyPending((p) => !p)}
         csvInputRef={csvInputRef}
         onCsvUpload={onCsvUpload}
+        onCsvFile={onCsvFile}
         isCsvUploading={props.isCsvUploading}
         onOpenPdfImport={() => setIsPdfModalOpen(true)}
         onOpenAddLine={() => setIsAddLineOpen(true)}
-        onExportExcel={actions.handleExportExcel}
+        onExportExcel={() => void actions.handleExportExcel()}
+        isExportingExcel={actions.isExportingExcel}
         onPrintPdf={actions.handlePrintPdf}
         canExport={Boolean(reconData && reconFormula)}
         onProposeN1={() => void actions.handleProposeN1()}
@@ -165,63 +178,64 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
         onApplyAll={() => void actions.handleApplyN1()}
       />
 
-      {(selectedLine || selectedBookMovs.length > 0) && !isWriteLocked && (
+      {(selectedLines.length > 0 || selectedBookMovs.length > 0) && !isWriteLocked && (
         <AlertBanner
-          tone="blue"
+          tone={hasMixedBankDirections ? 'warning' : 'blue'}
           liveMode="status"
           icon={<Link2 className="w-4 h-4" aria-hidden="true" />}
+          className="sticky bottom-3 z-20 shadow-md"
           action={
             <div className="flex items-center gap-2 shrink-0">
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => { actions.setSelectedLineId(null); actions.clearBookMovIds(); }}
+                onClick={() => { actions.clearLineIds(); actions.clearBookMovIds(); }}
                 title="Cancelar selección actual (Esc)"
               >
                 <span>Limpiar Selección</span>
                 <Kbd className="hidden sm:inline-flex">Esc</Kbd>
               </Button>
-              {selectedLine && selectedBookMovs.length > 0 && (
+              {selectedLines.length > 0 && selectedBookMovs.length > 0 && (
                 <Button
-                  variant="primary"
-                  size="sm"
+                  variant="primary" size="sm"
                   loading={actions.manualMatchMutation.isPending}
-                  disabled={manualDiff > 0.05}
-                  onClick={() =>
-                    actions.manualMatchMutation.mutate({
-                      lineId: selectedLine.id,
-                      movementIds: selectedBookMovs.map((b) => b.movementId)
-                    })
-                  }
+                  disabled={hasMixedBankDirections || manualDiff > 0.05}
+                  onClick={() => actions.manualMatchMutation.mutate({ lineIds: selectedLines.map((l) => l.id), movementIds: selectedBookMovs.map((b) => b.movementId) })}
                   leftIcon={<Link2 className="w-3.5 h-3.5" aria-hidden="true" />}
                 >
-                  {actions.manualMatchMutation.isPending
-                    ? 'Conciliando...'
-                    : selectedBookMovs.length > 1
-                      ? `Conciliar N:1 (${selectedBookMovs.length})`
-                      : 'Conciliar Seleccionados'}
+                  {actions.manualMatchMutation.isPending ? 'Conciliando...'
+                    : selectedLines.length > 1 ? `Conciliar N:M (${selectedLines.length}×${selectedBookMovs.length})`
+                    : selectedBookMovs.length > 1 ? `Conciliar N:1 (${selectedBookMovs.length})` : 'Conciliar Seleccionados'}
                 </Button>
               )}
             </div>
           }
         >
-          {selectedLine && selectedBookMovs.length > 0 ? (
+          {selectedLines.length > 0 && selectedBookMovs.length > 0 ? (
             <>
-              <strong>Paso 2 — Cruce Manual {selectedBookMovs.length > 1 ? `N:1 (${selectedBookMovs.length} partidas)` : '1:1'}:</strong> Banco{' '}
-              <span className="font-mono">{selectedLine.referencia}</span> (<span className="font-mono tabular-nums">{formatCurrency(highlightAmount ?? 0)}</span>) ↔ Libros{' '}
-              <span className="font-mono">
-                {selectedBookMovs.length === 1 ? selectedBookMov?.polizaFolio : `${selectedBookMovs.length} pólizas`}
-              </span>{' '}
+              <strong>
+                Paso 2 — Cruce Manual {selectedLines.length > 1 ? `N:M (${selectedLines.length}×${selectedBookMovs.length})` : selectedBookMovs.length > 1 ? `N:1 (${selectedBookMovs.length} partidas)` : '1:1'}:
+              </strong>{' '}
+              Banco <span className="font-mono">{selectedLines.length === 1 ? selectedLine?.referencia : `${selectedLines.length} partidas`}</span>{' '}
+              (<span className="font-mono tabular-nums">{formatCurrency(highlightAmount ?? fromCents(selectedLinesTotalCents))}</span>) ↔ Libros{' '}
+              <span className="font-mono">{selectedBookMovs.length === 1 ? selectedBookMov?.polizaFolio : `${selectedBookMovs.length} pólizas`}</span>{' '}
               (<span className="font-mono tabular-nums">{formatCurrency(selectedBooksSum)}</span>)
-              {manualDiff > 0.05 && (
-                <span className="ml-2 font-semibold font-mono tabular-nums text-red-700">
-                  · Diferencia: {formatCurrency(manualDiff)} (máx. ±$0.05)
-                </span>
-              )}
+              {hasMixedBankDirections ? (
+                <span className="ml-2 font-semibold text-red-700">· No mezcles cargos y abonos bancarios</span>
+              ) : manualDiff > 0.05 ? (
+                <span className="ml-2 font-semibold font-mono tabular-nums text-red-700">· Diferencia: {formatCurrency(manualDiff)} (máx. ±$0.05)</span>
+              ) : null}
             </>
-          ) : selectedLine ? (
+          ) : selectedLines.length > 0 ? (
             <>
-              <strong>Paso 1 de 2:</strong> Partida bancaria <span className="font-mono">{selectedLine.referencia}</span> (<span className="font-mono tabular-nums">{formatCurrency(highlightAmount ?? 0)}</span>) seleccionada. Ahora selecciona una o varias partidas en <strong>2. Movimientos Contables en Libros</strong>.
+              <strong>Paso 1 de 2:</strong>{' '}
+              {selectedLines.length === 1 ? `Partida bancaria ${selectedLine?.referencia}` : `${selectedLines.length} partidas bancarias`}{' '}
+              (<span className="font-mono tabular-nums">{formatCurrency(fromCents(selectedLinesTotalCents))}</span>) seleccionada(s).
+              {hasMixedBankDirections ? (
+                <span className="ml-2 font-semibold text-red-700">No mezcles cargos y abonos bancarios en una misma selección.</span>
+              ) : (
+                <> Ahora selecciona una o varias partidas en <strong>2. Movimientos Contables en Libros</strong>.</>
+              )}
             </>
           ) : (
             <>
@@ -238,7 +252,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
             tone="red"
             icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
             title="Error al cargar la conciliación bancaria"
-            description={errorRecon instanceof Error ? errorRecon.message : 'Error de conexión al servidor contable.'}
+            description={toFriendlyErrorMessage(errorRecon, 'Error de conexión al servidor contable.')}
             actions={
               onRetryRecon && (
                 <Button variant="primary" onClick={onRetryRecon} leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}>
@@ -273,14 +287,15 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
             onDeleteBankLine={(lineId) => actions.deleteBankLineMutation.mutate(lineId)}
             isDeletePending={actions.deleteBankLineMutation.isPending}
             showOnlyPending={showOnlyPending}
-            selectedLineId={actions.selectedLineId}
-            onSelectLine={(id) => actions.setSelectedLineId((prev) => (prev === id ? null : id))}
+            selectedLineIds={selectedLineIdSet}
+            onToggleLine={actions.toggleLineId}
             activeBankLineId={
               actions.customCreatePolizaMutation.isPending
                 ? (actions.customCreatePolizaMutation.variables?.lineId ?? null)
                 : activeBankLineId
             }
             onTriggerCsvImport={() => csvInputRef.current?.click()}
+            onOpenPdfImport={() => setIsPdfModalOpen(true)}
             onOpenAddLine={() => setIsAddLineOpen(true)}
             onClearPendingFilter={() => setShowOnlyPending(false)}
           />
@@ -288,6 +303,8 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
             reconData={reconData}
             showOnlyPending={showOnlyPending}
             highlightAmount={highlightAmount}
+            selectedBankDirection={selectedLines.length > 0 && !hasMixedBankDirections ? (isDepositLine ? 'DEPOSIT' : 'WITHDRAWAL') : null}
+            isWriteLocked={isWriteLocked}
             selectedBookMovementIds={selectedBookIdSet}
             onToggleBookMovement={actions.toggleBookMovId}
           />
@@ -311,6 +328,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
         bDesc={props.bDesc} setBDesc={props.setBDesc} bTipo={props.bTipo} setBTipo={props.setBTipo}
         bMonto={props.bMonto} setBMonto={props.setBMonto} onAddBankLineSubmit={props.onAddBankLineSubmit}
         isAddBankLinePending={props.isAddBankLinePending} isWriteLocked={isWriteLocked}
+        activeYear={year} activePeriod={period}
       />
 
       <BankPdfImportModal

@@ -1,6 +1,8 @@
 import type { SheetData } from 'write-excel-file/browser';
 import { formatBalanceCutoffLabel, sanitizeSpreadsheetText } from '../shared/date-utils';
 import type { Company, FiscalWorkpaperResponse } from '../shared/types';
+import { buildSignatureFooterRows } from './excel-deliverable-sheets';
+import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 
 const dStr = (val: string | null | undefined, bold = false) => ({
   type: String,
@@ -15,12 +17,18 @@ const dNum = (value: number, bold = false, format = '$#,##0.00') => ({
   fontWeight: bold ? ('bold' as const) : undefined
 });
 
+const negVal = (value: number | null | undefined): number => {
+  const n = value ?? 0;
+  return n === 0 ? 0 : -Math.abs(n);
+};
+
 export function buildDia17SheetData(
   fiscalData: FiscalWorkpaperResponse | null | undefined,
   company: Company,
   year: number,
   period: number,
-  mesLabel: string
+  mesLabel: string,
+  branding?: Partial<DeliverableBrandingConfig> | null
 ): SheetData {
   const isr = fiscalData?.isrProvisional;
   const iva = fiscalData?.ivaDefinitivo;
@@ -31,9 +39,10 @@ export function buildDia17SheetData(
   const isResicoPm = isResico && !isPf;
   const isPfGeneral = isPf && !isResico;
   const cutoff = formatBalanceCutoffLabel(year, period, mesLabel);
+  const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
 
   const rows: SheetData = [
-    [dStr('LIBREPAQ PRO ERP — PAPEL DE TRABAJO IMPUESTOS FEDERALES (DÍA 17 SAT)', true)],
+    [dStr(`${firmHeader} — PAPEL DE TRABAJO IMPUESTOS FEDERALES (DÍA 17 SAT)`, true)],
     [dStr(`${company.name} | RFC: ${company.rfc} | ${cutoff}`, true)],
     [dStr(`Régimen Fiscal: ${company.regimenFiscal} | Cifras en MXN`)],
     [],
@@ -50,36 +59,37 @@ export function buildDia17SheetData(
   }
   if (isResicoPm || isPfGeneral) {
     rows.push(
-      [dStr('(-) Deducciones Autorizadas del Mes'), dStr('Flujo de Efectivo'), dNum(isr?.deduccionesAutorizadasPeriodo ?? 0)],
-      [dStr('(-) Deducciones Acumuladas del Ejercicio'), dStr('Acumulado Anual'), dNum(isr?.deduccionesAcumuladasEjercicio ?? isr?.deduccionesAutorizadasPeriodo ?? 0)]
+      [dStr('(-) Deducciones Autorizadas del Mes'), dStr('Flujo de Efectivo'), dNum(negVal(isr?.deduccionesAutorizadasPeriodo))],
+      [dStr('(-) Deducciones Acumuladas del Ejercicio'), dStr('Acumulado Anual'), dNum(negVal(isr?.deduccionesAcumuladasEjercicio ?? isr?.deduccionesAutorizadasPeriodo))]
     );
   } else if (!isResicoPf) {
     rows.push([dStr('Coeficiente de Utilidad Aplicado'), dStr('Art. 14 Fracc. I LISR'), dNum(isr?.coeficienteUtilidadAplicado ?? 0, false, '0.0000')]);
   }
   if (!isResicoPf) {
     if ((isr?.ptuPagadaAplicada ?? 0) > 0) {
-      rows.push([dStr('(-) PTU Pagada Deducible'), dStr('Art. 14 / 106 LISR'), dNum(isr?.ptuPagadaAplicada ?? 0)]);
+      rows.push([dStr('(-) PTU Pagada Deducible'), dStr('Art. 14 / 106 LISR'), dNum(negVal(isr?.ptuPagadaAplicada))]);
     }
     rows.push(
       [dStr('(=) Utilidad Fiscal Estimada'), dStr('Resultado Fiscal Acumulado'), dNum(isr?.utilidadFiscalEstimada ?? 0)],
-      [dStr('(-) Pérdidas Fiscales Aplicadas'), dStr('Art. 57 LISR'), dNum(isr?.perdidasFiscalesAplicadas ?? 0)]
+      [dStr('(-) Pérdidas Fiscales Aplicadas'), dStr('Art. 57 LISR'), dNum(negVal(isr?.perdidasFiscalesAplicadas))]
     );
   }
 
   rows.push(
     [dStr('(=) Base Gravable ISR'), dStr(isResicoPf ? 'Art. 113-E LISR (Mensual)' : isPfGeneral ? 'Tarifa Art. 106 LISR' : 'Base Gravable ISR'), dNum(isr?.baseGravableIsr ?? 0)],
     [dStr('ISR Causado'), dStr(`Tasa Efectiva ${(isr?.tasaIsrPct ?? 30).toFixed(2)}%`), dNum(isr?.isrCausado ?? 0)],
-    ...(!isResicoPf ? [[dStr('(-) Pagos Provisionales Previos'), dStr('Acreditamiento'), dNum(isr?.pagosProvisionalesPrevios ?? 0)] as SheetData[number]] : []),
-    [dStr('(-) ISR Retenido Acreditable'), dStr('Art. 14 / 106 / 113-E LISR'), dNum(isr?.isrRetenidoPeriodo ?? 0)],
+    ...(!isResicoPf ? [[dStr('(-) Pagos Provisionales Previos'), dStr('Acreditamiento'), dNum(negVal(isr?.pagosProvisionalesPrevios))] as SheetData[number]] : []),
+    [dStr('(-) ISR Retenido Acreditable'), dStr('Art. 14 / 106 / 113-E LISR'), dNum(negVal(isr?.isrRetenidoPeriodo))],
     [dStr('(=) ISR Neto a Pagar Periodo', true), dStr('Línea de Captura Día 17'), dNum(isr?.isrNetoAPagar ?? 0, true)],
     [dStr('IVA Trasladado Cobrado'), dStr('Art. 1 / 1-B LIVA'), dNum(iva?.ivaTrasladadoCobrado ?? 0)],
-    [dStr('(-) IVA Acreditable Pagado'), dStr('Art. 4 / 5 LIVA'), dNum(iva?.ivaAcreditablePagado ?? 0)],
-    [dStr('(-) IVA Retenido Acreditable (por Clientes)'), dStr('Art. 1-A / 5 LIVA'), dNum(iva?.ivaRetenidoAcreditable ?? 0)],
-    [dStr('(-) Saldo a Favor IVA Previo'), dStr('Art. 6 LIVA'), dNum(iva?.saldoFavorIvaAcreditable ?? 0)],
+    [dStr('(-) IVA Acreditable Pagado'), dStr('Art. 4 / 5 LIVA'), dNum(negVal(iva?.ivaAcreditablePagado))],
+    [dStr('(-) IVA Retenido Acreditable (por Clientes)'), dStr('Art. 1-A / 5 LIVA'), dNum(negVal(iva?.ivaRetenidoAcreditable))],
+    [dStr('(-) Saldo a Favor IVA Previo'), dStr('Art. 6 LIVA'), dNum(negVal(iva?.saldoFavorIvaAcreditable))],
     [dStr('(=) IVA Neto a Pagar', true), dStr('Liquidación Mensual LIVA'), dNum(iva?.ivaNetoAPagar ?? 0, true)],
     [dStr('Retenciones de ISR por Enterar'), dStr('Art. 96 / 106 / 113-J LISR'), dNum(cap?.retencionesIsrPorEnterar ?? 0)],
     [dStr('Retenciones de IVA por Enterar'), dStr('Art. 1-A LIVA'), dNum(cap?.retencionesIvaPorEnterar ?? 0)],
-    [dStr('TOTAL ESTIMADO LÍNEA CAPTURA', true), dStr('SAT Día 17 Oficial', true), dNum(cap?.totalEstimadoDia17 ?? 0, true)]
+    [dStr('TOTAL ESTIMADO LÍNEA CAPTURA', true), dStr('SAT Día 17 Oficial', true), dNum(cap?.totalEstimadoDia17 ?? 0, true)],
+    ...buildSignatureFooterRows(branding)
   );
   return rows;
 }

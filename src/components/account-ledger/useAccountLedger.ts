@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { downloadCsvFile } from '../../lib/formatters';
 import { exportAccountLedgerXlsx } from '../../lib/excel-export';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountLedgerEntry } from '../../shared/types';
@@ -33,6 +34,7 @@ export function useAccountLedger(
   const [isExporting, setIsExporting] = useState(false);
 
   const requestDialogClose = () => {
+    dialogRef.current?.close();
     onClose();
   };
 
@@ -141,16 +143,23 @@ export function useAccountLedger(
 
   const handleGoToPoliza = (entry: Pick<AccountLedgerEntry, 'tipoPoliza' | 'folioPoliza' | 'periodo'>) => {
     const queryStr = `${entry.tipoPoliza} #${entry.folioPoliza}`;
-    if (entry.periodo && currentPeriod && entry.periodo !== currentPeriod) {
+    const isOtherPeriod = Boolean(entry.periodo && currentPeriod && entry.periodo !== currentPeriod);
+    if (isOtherPeriod && entry.periodo) {
       toast.info(
-        `Póliza pertenece a P${String(entry.periodo).padStart(2, '0')}`,
-        `Cambia al periodo P${String(entry.periodo).padStart(2, '0')} en el selector superior si no aparece en la vista actual.`
+        `Mostrando periodo P${String(entry.periodo).padStart(2, '0')}`,
+        `Se ajustó el filtro de periodo para mostrar ${queryStr}.`
       );
     }
     requestDialogClose();
     void navigate({
       to: '/polizas',
-      search: { search: queryStr }
+      search: entry.periodo
+        ? {
+            search: queryStr,
+            periodo: String(entry.periodo),
+            scope: isOtherPeriod ? 'RANGE' : 'CURRENT'
+          }
+        : { search: queryStr }
     });
   };
 
@@ -208,9 +217,15 @@ export function useAccountLedger(
     try {
       setIsExporting(true);
       await exportAccountLedgerXlsx(data, mesNombre, activeCompany?.rfc || 'XAXX010101000');
+      toast.success(
+        'Auxiliar exportado en Excel (.XLSX)',
+        `Libro mayor de ${data.account.code} (${mesNombre} ${data.ejercicio}) descargado.`
+      );
     } catch (err) {
       console.warn('[AccountLedgerModal] Falló exportación XLSX, usando respaldo CSV:', err);
-      toast.warning('No se pudo generar el archivo .XLSX; se exportó en formato .CSV.');
+      toast.warning(
+        `${toFriendlyErrorMessage(err, 'No se pudo generar el archivo .XLSX.')} Se exportó en formato .CSV.`
+      );
       handleExportCsv();
     } finally {
       setIsExporting(false);

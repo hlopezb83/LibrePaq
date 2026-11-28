@@ -28,6 +28,8 @@ interface CfdiAlertsBannersProps {
   onDismissSatBatchAlert: () => void;
   batchPartialAlert: BatchPartialAlertData | null;
   onDismissBatchPartialAlert: () => void;
+  invalidExchangeRateCount?: number;
+  onLocateInvalidExchangeRate?: () => void;
 }
 
 export function CfdiAlertsBanners({
@@ -43,13 +45,17 @@ export function CfdiAlertsBanners({
   onLocateCancelled,
   onDismissSatBatchAlert,
   batchPartialAlert,
-  onDismissBatchPartialAlert
+  onDismissBatchPartialAlert,
+  invalidExchangeRateCount = 0,
+  onLocateInvalidExchangeRate
 }: CfdiAlertsBannersProps) {
   const [confirmReverse, setConfirmReverse] = useState(false);
 
   useEffect(() => {
-    setConfirmReverse(false);
-  }, [cancelledWithPolizaCount, satBatchAlert]);
+    if (!isReversingCancelled) {
+      setConfirmReverse(false);
+    }
+  }, [cancelledWithPolizaCount, satBatchAlert, isReversingCancelled]);
 
   const periodTag = `P${String(currentPeriod).padStart(2, '0')}`;
   const reverseBlockedTitle = isReadOnlyClient
@@ -71,7 +77,6 @@ export function CfdiAlertsBanners({
           cancelLabel="No"
           ariaLabel={`Confirmar reversión de pólizas en ${periodTag}`}
           onConfirm={() => {
-            setConfirmReverse(false);
             onReverseCancelledPoliza();
           }}
           onCancel={() => setConfirmReverse(false)}
@@ -154,6 +159,26 @@ export function CfdiAlertsBanners({
             </span>
           </AlertBanner>
         )}
+
+      {invalidExchangeRateCount > 0 && (
+        <AlertBanner
+          tone="warning"
+          icon={<AlertTriangle className="w-4 h-4" aria-hidden="true" />}
+          title={`${invalidExchangeRateCount} CFDI(s) con tipo de cambio inválido`}
+          action={
+            onLocateInvalidExchangeRate ? (
+              <Button variant="secondary" size="sm" onClick={onLocateInvalidExchangeRate}>
+                Localizar afectados
+              </Button>
+            ) : undefined
+          }
+        >
+          <span>
+            Existen comprobantes en moneda extranjera sin tipo de cambio o equivalencia válida. No se
+            podrán contabilizar hasta corregir o reimportar el XML con su tipo de cambio SAT.
+          </span>
+        </AlertBanner>
+      )}
 
       {batchPartialAlert && batchPartialAlert.items.length > 0 && (
         <AlertBanner

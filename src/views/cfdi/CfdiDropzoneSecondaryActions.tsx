@@ -1,4 +1,4 @@
-import { FileArchive, FilePlus2, FileSpreadsheet } from 'lucide-react';
+import { FileArchive, FilePlus2, FileSearch, FileSpreadsheet } from 'lucide-react';
 import { Button, DropdownMenu, Kbd, type DropdownMenuItem } from '../../components/ui';
 
 interface CfdiDropzoneSecondaryActionsProps {
@@ -6,6 +6,7 @@ interface CfdiDropzoneSecondaryActionsProps {
   isExportingZip: boolean;
   hasVisibleCfdis: boolean;
   onOpenSimulator: () => void;
+  onOpenSatMetadata?: () => void;
   onExportCsv: () => void;
   onExportZip?: () => void;
 }
@@ -15,6 +16,7 @@ export function CfdiDropzoneSecondaryActions({
   isExportingZip,
   hasVisibleCfdis,
   onOpenSimulator,
+  onOpenSatMetadata,
   onExportCsv,
   onExportZip
 }: CfdiDropzoneSecondaryActionsProps) {
@@ -29,10 +31,21 @@ export function CfdiDropzoneSecondaryActions({
           } satisfies DropdownMenuItem
         ]
       : []),
+    ...(onOpenSatMetadata
+      ? [
+          {
+            id: 'sat-metadata',
+            label: 'Conciliar Metadata SAT',
+            icon: <FileSearch className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />,
+            onSelect: onOpenSatMetadata
+          } satisfies DropdownMenuItem
+        ]
+      : []),
     {
       id: 'export-csv',
       label: 'Exportar Excel',
       icon: <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />,
+      disabled: !hasVisibleCfdis,
       onSelect: onExportCsv
     },
     ...(onExportZip
@@ -63,11 +76,27 @@ export function CfdiDropzoneSecondaryActions({
             <Kbd>Alt+S</Kbd>
           </Button>
         )}
+        {onOpenSatMetadata && (
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={onOpenSatMetadata}
+            title="Auditar Metadata SAT (.txt) contra la Bóveda ADD (solo lectura)"
+            leftIcon={<FileSearch className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
+          >
+            <span>Conciliar Metadata SAT</span>
+          </Button>
+        )}
         <Button
           variant="export"
           size="md"
+          disabled={!hasVisibleCfdis}
           onClick={onExportCsv}
-          title="Exportar comprobantes visibles a formato Excel / CSV"
+          title={
+            hasVisibleCfdis
+              ? 'Exportar comprobantes visibles a formato Excel / CSV'
+              : 'No hay comprobantes visibles para exportar'
+          }
           leftIcon={<FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />}
         >
           <span>Exportar Excel</span>

@@ -3,6 +3,7 @@ import { resolveFiscalAccount } from './auto-poliza.engine';
 import {
   backOutClosingMovementsFromAccounts,
   getRegisteredClosingMovements,
+  isClosingTargetCapitalAccount,
   isResultOfExerciseAccount,
   type ClosingMovementCents
 } from './financial-reports-rollup';
@@ -86,10 +87,9 @@ export function getLeafIds(accounts: readonly AccountWithBalance[]): Set<string>
   const hasAffectable = accounts.some((a) => a.isAffectable);
   const leafIds = new Set<string>();
   for (const a of accounts) {
-    if (hasAffectable ? a.isAffectable : !parentCodes.has(a.code) || a.level >= 2) {
-      if (!parentCodes.has(a.code) || a.isAffectable) {
-        leafIds.add(a.id);
-      }
+    if (parentCodes.has(a.code)) continue;
+    if (!hasAffectable || a.isAffectable) {
+      leafIds.add(a.id);
     }
   }
   return leafIds;
@@ -162,11 +162,7 @@ export function normalizePostCloseP13Accounts(
       };
     }
 
-    if (
-      a.type === 'CAPITAL' &&
-      (isResultOfExerciseAccount(a) ||
-        (getCodePrefixNumber(a) === 302 && a.name.toLowerCase().includes('resultado')))
-    ) {
+    if (isClosingTargetCapitalAccount(a)) {
       return { ...a, finalBalance: a.initialBalanceComputed };
     }
     return a;

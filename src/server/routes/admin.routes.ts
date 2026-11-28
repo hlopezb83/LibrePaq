@@ -39,8 +39,8 @@ function denyIfForbidden(c: Context<AdminEnv>, allow: (role: PlatformRole) => bo
 adminRoutes.get('/admin/broadcast/active', (c) => c.json(getActiveBroadcastRepo()));
 
 adminRoutes.use('/admin/*', async (c, next) => {
-  const isProd = process.env.NODE_ENV === 'production';
-  const adminSecret = process.env.ADMIN_SECRET || (isProd ? '' : 'librepaq-dev-secret');
+  const isDevOrTest = process.env.NODE_ENV === 'test' || process.env.NODE_ENV === 'development';
+  const adminSecret = process.env.ADMIN_SECRET || (isDevOrTest ? 'librepaq-dev-secret' : '');
   const authHeader = c.req.header('Authorization') || '';
   const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
@@ -182,11 +182,17 @@ adminRoutes.get('/admin/alerts', (c) => {
 });
 
 adminRoutes.post('/admin/alerts/scan', (c) => {
+  if (c.get('callerRole') === 'SUPPORT_READONLY') {
+    return c.json({ error: 'FORBIDDEN: SUPPORT_READONLY no tiene permiso para ejecutar escaneos de alertas.' }, 403);
+  }
   const { actorEmail, actorUserId } = getActorContext(c);
   return c.json(runAdminHealthScanRepo(actorEmail, actorUserId));
 });
 
 adminRoutes.patch('/admin/alerts/:id/status', async (c) => {
+  if (c.get('callerRole') === 'SUPPORT_READONLY') {
+    return c.json({ error: 'FORBIDDEN: SUPPORT_READONLY no tiene permiso para modificar alertas.' }, 403);
+  }
   const parsed = await parseJsonBody(c, alertStatusSchema);
   if ('error' in parsed) return c.json({ error: parsed.error }, 400);
   const { actorEmail, actorUserId } = getActorContext(c);

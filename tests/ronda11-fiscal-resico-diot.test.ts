@@ -403,8 +403,8 @@ describe('Ronda 11 Suite 1 — Fiscal Día 17, PM RESICO 626, Provisión SAT y D
     expect(lineSur[9]).toBe('10000'); // Frontera Sur 8%
     expect(lineSur[7]).toBe(''); // No Norte
     expect(lineSur[19]).toBe('320'); // IVA acreditable FS 8%
-    expect(lineSur[31]).toBe('400'); // IVA no acreditable FS 8%
-    expect(lineSur[32]).toBe('80'); // IVA no acreditable FS 8% prorrata
+    expect(lineSur[31]).toBe('80'); // IVA no acreditable FS 8% prorrata
+    expect(lineSur[32]).toBe('400'); // IVA no acreditable FS 8% no cumple requisitos
     expect(lineSur[51]).toBe('2500'); // Actos No Objeto (ObjetoImp="01")
 
     const docNoObj = makeCfdi({

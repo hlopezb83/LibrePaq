@@ -171,11 +171,13 @@ describe('Ronda 7 — Ola 2: Core, ADD/CFDI 4.0, CxC/CxP, Nómina, Catálogos y 
     expect(parsedMixed.fechaPago).toBe('2026-10-29');
     expect(parsedMixed.taxBreakdown?.base16).toBe(1000);
     expect(parsedMixed.taxBreakdown?.iva16).toBe(160);
-    expect(parsedMixed.taxBreakdown?.baseExento).toBe(500);
+    expect(parsedMixed.taxBreakdown?.baseNoObjeto).toBe(500);
+    expect(parsedMixed.taxBreakdown?.baseExento).toBe(0);
 
     const parsedMixedFull = parseCfdiFull(mixedRepXml);
     expect(parsedMixedFull?.fechaPago).toBe('2026-10-29');
-    expect(parsedMixedFull?.taxBreakdown?.baseExento).toBe(500);
+    expect(parsedMixedFull?.taxBreakdown?.baseNoObjeto).toBe(500);
+    expect(parsedMixedFull?.taxBreakdown?.baseExento).toBe(0);
 
     // CxC/CxP historical cutoff: payment in Nov must NOT reduce October cutoff balance
     const invOct = makeCfdi({ id: 'i_oct', uuid: 'PPD-OCT', fecha: '2026-10-10', metodoPago: 'PPD', total: 5000 });

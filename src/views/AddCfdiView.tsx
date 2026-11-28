@@ -11,20 +11,23 @@ import { CfdiFilterBar } from './cfdi/CfdiFilterBar';
 import { CfdiSimulatorModal } from './cfdi/CfdiSimulatorModal';
 import { CfdiTable } from './cfdi/CfdiTable';
 import { CfdiXmlViewerModal } from './cfdi/CfdiXmlViewerModal';
+import { SatMetadataReconcileModal } from './cfdi/SatMetadataReconcileModal';
 import { downloadCfdiXmlFile } from './cfdi/cfdiXmlUploadHelpers';
-import {
-  collectCancelledWithPolizaTargets,
-  reverseCancelledCfdiPolizas
-} from './cfdi/reverseCancelledCfdiPoliza';
+import { collectCancelledWithPolizaTargets, reverseCancelledCfdiPolizas } from './cfdi/reverseCancelledCfdiPoliza';
 import { useAddCfdiManager } from './cfdi/useAddCfdiManager';
+import { useAddCfdiKeyboardShortcuts } from './cfdi/useAddCfdiViewActions';
+import { useSubmitLock } from '../hooks/useSubmitLock';
 import { useToast } from '../context/ToastContext';
+import { toFriendlyErrorMessage } from '../lib/friendly-error';
 
 export function AddCfdiView() {
   const manager = useAddCfdiManager();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const reverseLock = useSubmitLock();
   const [isReversingCancelled, setIsReversingCancelled] = useState(false);
   const [dismissedCancelledIds, setDismissedCancelledIds] = useState<Set<string>>(() => new Set());
+  const [isSatMetadataOpen, setIsSatMetadataOpen] = useState(false);
 
   const {
     activeCompany, activeCompanyId, currentYear, currentPeriod,
@@ -38,8 +41,9 @@ export function AddCfdiView() {
     operationAccountCode, setOperationAccountCode, counterAccountCode, setCounterAccountCode,
     selectedCfdiIds, setSelectedCfdiIds, previewInvoiceCfdi, setPreviewInvoiceCfdi,
     isDragging, setIsDragging, isUploadingFiles, uploadBatchProgress, isExportingZip, copiedUuid,
-    confirmDeleteCfdiId, setConfirmDeleteCfdiId, hasActiveFilters, resetFilters,
+    confirmDeleteCfdiId, setConfirmDeleteCfdiId, hasActiveFilters, hasSecondaryFilters, resetFilters,
     showSoapFielPanel, setShowSoapFielPanel, periodScope, setPeriodScope,
+    sortField, sortDir, toggleSort,
     cfdis, countInCurrentPeriod, countInCurrentYear, accounts, affectableAccounts, pendingCfdis,
     isLoading, isError, error, refetch, verifyingCfdiId,
     uploadXmlMutation, autoPolizaMutation, deleteCfdiMutation,
@@ -54,33 +58,7 @@ export function AddCfdiView() {
     scopedCfdis, emitidosCount, recibidosCount
   } = manager;
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (document.querySelector('dialog[open]')) return;
-      const el = document.activeElement as HTMLElement | null;
-      const tag = (el?.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || el?.isContentEditable) return;
-
-      if (e.key === '/' && !e.altKey && !e.ctrlKey && !e.metaKey) {
-        e.preventDefault();
-        document.getElementById('add-search')?.focus();
-      } else if (e.altKey && !e.ctrlKey && !e.metaKey) {
-        const key = e.key.toLowerCase();
-        if (key === 'u' && !isReadOnlyClient) {
-          e.preventDefault();
-          fileInputRef.current?.click();
-        } else if (key === 's' && !isReadOnlyClient) {
-          e.preventDefault();
-          setIsSimulatorOpen(true);
-        } else if (key === 'f') {
-          e.preventDefault();
-          document.getElementById('add-search')?.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [fileInputRef, isReadOnlyClient, setIsSimulatorOpen]);
+  useAddCfdiKeyboardShortcuts({ fileInputRef, isReadOnlyClient, setIsSimulatorOpen });
 
   useEffect(() => {
     setDismissedCancelledIds(new Set());
@@ -104,18 +82,20 @@ export function AddCfdiView() {
 
   const handleReverseCancelledPoliza = async () => {
     if (isReversingCancelled || cancelledWithPolizaCfdis.length === 0) return;
-    setIsReversingCancelled(true);
-    try {
-      await reverseCancelledCfdiPolizas({
-        companyId: activeCompanyId, currentYear, currentPeriod, isPeriodLocked, isReadOnlyClient,
-        targetCfdis: cancelledWithPolizaCfdis, queryClient, toast
-      });
-      handleDismissCancelledAlert();
-    } catch (err: unknown) {
-      toast.error('Error al revertir póliza', err instanceof Error ? err.message : String(err));
-    } finally {
-      setIsReversingCancelled(false);
-    }
+    await reverseLock.runLocked(async () => {
+      setIsReversingCancelled(true);
+      try {
+        await reverseCancelledCfdiPolizas({
+          companyId: activeCompanyId, currentYear, currentPeriod, isPeriodLocked, isReadOnlyClient,
+          targetCfdis: cancelledWithPolizaCfdis, queryClient, toast
+        });
+        handleDismissCancelledAlert();
+      } catch (err: unknown) {
+        toast.error('Error al revertir póliza', toFriendlyErrorMessage(err, 'No se pudo revertir la póliza.'));
+      } finally {
+        setIsReversingCancelled(false);
+      }
+    });
   };
 
   const handleLocateCancelled = (alert: NonNullable<typeof satBatchAlert>) => {
@@ -125,6 +105,14 @@ export function AddCfdiView() {
     setPeriodScope('ALL');
     setStatusSatFilter('CANCELADO_CON_POLIZA');
     setSearchQuery(alert.cancelledWithPolizaCount === 1 ? firstCancelled.uuid : '');
+    requestAnimationFrame(() => {
+      document.getElementById('cfdi-table-wrapper')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  const handleLocateInvalidExchangeRate = () => {
+    resetFilters();
+    setStatusSatFilter('TC_INVALIDO');
     requestAnimationFrame(() => {
       document.getElementById('cfdi-table-wrapper')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -146,39 +134,29 @@ export function AddCfdiView() {
         onDismissSatBatchAlert={dismissSatBatchAlert}
         batchPartialAlert={batchPartialAlert}
         onDismissBatchPartialAlert={dismissBatchPartialAlert}
+        invalidExchangeRateCount={scopedCfdis.filter((c) => c.tipoCambioInvalido === true).length}
+        onLocateInvalidExchangeRate={handleLocateInvalidExchangeRate}
       />
 
       <CfdiDropzoneBar
-        isDragging={isDragging}
-        setIsDragging={setIsDragging}
-        isUploadingFiles={isUploadingFiles}
-        uploadBatchProgress={uploadBatchProgress}
-        handleDrop={handleDrop}
-        fileInputRef={fileInputRef}
-        handleFileUpload={handleFileUpload}
-        pendingCfdisCount={pendingCfdis.length}
-        isPeriodLocked={isPeriodLocked}
-        isReadOnlyClient={isReadOnlyClient}
-        isBatchContabilizarPending={batchContabilizarMutation.isPending}
-        batchProgress={batchProgress}
-        onBatchContabilizarPending={() => batchContabilizarMutation.mutate(pendingCfdis.map((c) => c.id))}
-        showSoapFielPanel={showSoapFielPanel}
-        setShowSoapFielPanel={setShowSoapFielPanel}
-        onExportCsv={handleExportCsv}
-        onExportZip={() => void handleExportZipSelected()}
-        isExportingZip={isExportingZip}
-        hasVisibleCfdis={filteredCfdis.length > 0}
+        isDragging={isDragging} setIsDragging={setIsDragging}
+        isUploadingFiles={isUploadingFiles} uploadBatchProgress={uploadBatchProgress}
+        handleDrop={handleDrop} fileInputRef={fileInputRef} handleFileUpload={handleFileUpload}
+        pendingCfdisCount={pendingCfdis.length} isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnlyClient}
+        isBatchContabilizarPending={batchContabilizarMutation.isPending} batchProgress={batchProgress}
+        batchGroupingMode={batchGroupingMode}
+        onBatchContabilizarPending={() =>
+          batchContabilizarMutation.mutate({ ids: pendingCfdis.map((c) => c.id), groupingMode: batchGroupingMode })
+        }
+        showSoapFielPanel={showSoapFielPanel} setShowSoapFielPanel={setShowSoapFielPanel}
+        onExportCsv={handleExportCsv} onExportZip={() => void handleExportZipSelected()}
+        isExportingZip={isExportingZip} hasVisibleCfdis={filteredCfdis.length > 0}
         onOpenSimulator={() => setIsSimulatorOpen(true)}
-        activeCompany={activeCompany}
-        activeCompanyId={activeCompanyId}
-        currentYear={currentYear}
-        currentPeriod={currentPeriod}
-        onSoapDownloadSuccess={onSoapDownloadSuccess}
-        tab={tab}
-        setTab={setTab}
-        totalCfdisCount={scopedCfdis.length}
-        emitidosCount={emitidosCount}
-        recibidosCount={recibidosCount}
+        onOpenSatMetadata={() => setIsSatMetadataOpen(true)}
+        activeCompany={activeCompany} activeCompanyId={activeCompanyId}
+        currentYear={currentYear} currentPeriod={currentPeriod} onSoapDownloadSuccess={onSoapDownloadSuccess}
+        tab={tab} setTab={setTab} totalCfdisCount={scopedCfdis.length}
+        emitidosCount={emitidosCount} recibidosCount={recibidosCount}
       />
 
       <CfdiBatchActionBar
@@ -265,6 +243,11 @@ export function AddCfdiView() {
             isReadOnlyClient={isReadOnlyClient}
             filteredTotals={filteredTotals}
             hasActiveFilters={hasActiveFilters}
+            hasSecondaryFilters={hasSecondaryFilters}
+            sortField={sortField}
+            sortDir={sortDir}
+            onToggleSort={toggleSort}
+            tab={tab}
             periodScope={periodScope}
             currentYear={currentYear}
             countInCurrentYear={countInCurrentYear}
@@ -290,12 +273,13 @@ export function AddCfdiView() {
         isReadOnlyClient={isReadOnlyClient}
         onClose={() => setPreviewInvoiceCfdi(null)}
         onContabilizar={(cfdi) => openContabilizarModal(cfdi)}
-        onDownloadXml={(cfdi) => void downloadCfdiXmlFile(cfdi, toast)}
+        onDownloadXml={(cfdi) => downloadCfdiXmlFile(cfdi, toast)}
       />
 
       <CfdiContabilizarModal
         dialogRef={contabilizarModalRef}
         selectedCfdi={contabilizarCfdi}
+        allCfdis={cfdis}
         operationAccountCode={operationAccountCode}
         setOperationAccountCode={setOperationAccountCode}
         counterAccountCode={counterAccountCode}
@@ -314,7 +298,8 @@ export function AddCfdiView() {
               counterAccountCode: opts?.dropCounterAccount ? undefined : counterAccountCode || undefined,
               deductiblePct: opts?.deductiblePct,
               direction: contabilizarCfdi.direction,
-              ...(opts?.allowEfos69B === true ? { allowEfos69B: true } : {})
+              ...(opts?.allowEfos69B === true ? { allowEfos69B: true } : {}),
+              ...(opts?.businessSegmentId ? { businessSegmentId: opts.businessSegmentId } : {})
             });
           }
         }}
@@ -337,6 +322,13 @@ export function AddCfdiView() {
         onSubmit={handleSimulateSubmit}
         isPending={uploadXmlMutation.isPending}
         onClose={() => setIsSimulatorOpen(false)}
+      />
+
+      <SatMetadataReconcileModal
+        isOpen={isSatMetadataOpen}
+        cfdis={cfdis}
+        company={activeCompany}
+        onClose={() => setIsSatMetadataOpen(false)}
       />
     </div>
   );

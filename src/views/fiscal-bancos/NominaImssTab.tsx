@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Building2, Calculator, CheckCircle2, RefreshCw, Save, Sparkles } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, LoadingState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { formatCurrency, formatShortDate, getLastDateForPeriod } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { computePayrollExtendedAmarre, computeSuaAndIsnProvision, MEXICO_ISN_RATES } from '../../shared/engine/payroll-summary.engine';
 import type { AccountWithBalance, Company } from '../../shared/types';
 import type { SuaAndIsnProvisionResult } from '../../shared/types/payroll-summary.types';
@@ -23,6 +25,7 @@ export interface NominaImssTabProps {
   isReadOnlyClient?: boolean;
   accounts?: readonly AccountWithBalance[];
   onFeedback?: (msg: string, type?: 'success' | 'error') => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 function parseNonNeg(val: string): number {
@@ -33,7 +36,7 @@ function parseNonNeg(val: string): number {
 export function NominaImssTab({
   activeCompanyId, company, currentYear, currentPeriod,
   isPeriodLocked = false, isReadOnlyClient: isReadOnlyClientProp = false,
-  accounts: accountsProp, onFeedback
+  accounts: accountsProp, onFeedback, onDirtyChange
 }: NominaImssTabProps) {
   const { isReadOnlyClient, isReadOnlySupportMode } = useCompany();
   const isReadOnly = Boolean(isReadOnlyClientProp) || isReadOnlyClient || isReadOnlySupportMode;
@@ -46,6 +49,8 @@ export function NominaImssTab({
 
   const toast = useToast();
   const queryClient = useQueryClient();
+  const polizaLock = useSubmitLock();
+  const settingsLock = useSubmitLock();
   const effectiveYear = currentYear ?? company?.currentYear ?? 2026;
   const effectivePeriod = currentPeriod ?? company?.currentPeriod ?? 10;
 
@@ -89,11 +94,14 @@ export function NominaImssTab({
   const summary = extendedAmarre.summary;
 
   const [confirmPoliza, setConfirmPoliza] = useState<boolean>(false);
+  useEffect(() => {
+    setConfirmPoliza(false);
+  }, [activeCompanyId, effectiveYear, effectivePeriod]);
   const {
     stateCode, handleStateChange, isnRateInput, setIsnRateInput,
     baseInput, setBaseInput, imssInput, setImssInput,
     rcvInput, setRcvInput, infonavitInput, setInfonavitInput,
-    isDirty, saveSettingsSilently, saveSettingsMutation
+    isDirty, isIsnRateValid, saveSettingsSilently, saveSettingsMutation
   } = useNominaPayrollSettings({
     companyId: activeCompanyId,
     year: effectiveYear,
@@ -101,6 +109,11 @@ export function NominaImssTab({
     isLocked,
     onNotify: notify
   });
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
 
   const resolvedBase = baseInput === null ? summary.totalPercepciones : parseNonNeg(baseInput);
   const selectedState = useMemo(() => MEXICO_ISN_RATES.find((s) => s.code === stateCode), [stateCode]);
@@ -154,8 +167,16 @@ export function NominaImssTab({
       invalidateAccountingQueries(queryClient, ['polizas', 'accounts', 'account-ledger', 'reports', 'dashboard'], variables.targetCompanyId);
       notify(`Póliza de Provisión SUA + ISN (#${poliza.folio}) registrada y cuadrada.`);
     },
-    onError: (err: Error) => notify(`Error al registrar póliza SUA + ISN: ${err.message}`, 'error')
+    onError: (err: Error) => notify(toFriendlyErrorMessage(err, 'No se pudo registrar la póliza SUA + ISN.'), 'error')
   });
+
+  useEffect(() => {
+    if (!createPolizaMutation.isPending) polizaLock.release();
+  }, [createPolizaMutation.isPending, polizaLock]);
+
+  useEffect(() => {
+    if (!saveSettingsMutation.isPending) settingsLock.release();
+  }, [saveSettingsMutation.isPending, settingsLock]);
 
   if (isErrCfdis || isErrRep) {
     return (
@@ -214,9 +235,12 @@ export function NominaImssTab({
             <Button
               variant="secondary"
               loading={saveSettingsMutation.isPending}
-              disabled={isLocked}
-              onClick={() => saveSettingsMutation.mutate()}
-              title={lockReason ?? 'Guardar estado, tasa ISN y cuotas SUA para este periodo'}
+              disabled={isLocked || !isIsnRateValid}
+              onClick={() => {
+                if (isLocked || !isIsnRateValid || saveSettingsMutation.isPending || !settingsLock.tryAcquire()) return;
+                saveSettingsMutation.mutate();
+              }}
+              title={lockReason ?? (!isIsnRateValid ? 'La tasa ISN debe estar entre 0% y 10%' : 'Guardar estado, tasa ISN y cuotas SUA para este periodo')}
               leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
             >
               {saveSettingsMutation.isPending ? 'Guardando...' : 'Guardar Parámetros'}
@@ -224,8 +248,8 @@ export function NominaImssTab({
             <Button
               variant="primary"
               loading={createPolizaMutation.isPending}
-              disabled={isLocked || !provision}
-              onClick={() => provision && setConfirmPoliza(true)}
+              disabled={isLocked || !provision || !isIsnRateValid}
+              onClick={() => provision && isIsnRateValid && setConfirmPoliza(true)}
               title={polizaButtonTitle}
               className="max-w-full min-w-0"
               leftIcon={<Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />}
@@ -253,7 +277,10 @@ export function NominaImssTab({
                     variant="primary"
                     loading={createPolizaMutation.isPending}
                     disabled={isLocked}
-                    onClick={() => createPolizaMutation.mutate({ prov: provision, targetCompanyId: activeCompanyId })}
+                    onClick={() => {
+                      if (isLocked || createPolizaMutation.isPending || !polizaLock.tryAcquire()) return;
+                      createPolizaMutation.mutate({ prov: provision, targetCompanyId: activeCompanyId });
+                    }}
                     title={lockReason ?? 'Confirmar y registrar póliza de diario'}
                   >
                     {createPolizaMutation.isPending ? 'Registrando...' : 'Confirmar'}

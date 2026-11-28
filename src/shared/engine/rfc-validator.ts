@@ -20,14 +20,29 @@ export interface RfcModulo11Result {
   steps: RfcModulo11Step[];
 }
 
+/** Valida fecha calendario real YYMMDD (mes 01..12, días por mes incluyendo 29 feb en bisiestos). */
+export function isValidRfcCalendarDate(yymmdd: string): boolean {
+  if (!/^\d{6}$/.test(yymmdd)) return false;
+  const yy = Number.parseInt(yymmdd.slice(0, 2), 10);
+  const mm = Number.parseInt(yymmdd.slice(2, 4), 10);
+  const dd = Number.parseInt(yymmdd.slice(4, 6), 10);
+  if (mm < 1 || mm > 12 || dd < 1) return false;
+  const isLeap = yy % 4 === 0;
+  const daysInMonth = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return dd <= (daysInMonth[mm - 1] ?? 0);
+}
+
 /**
  * H-18 (SAT Anexo 3 / Módulo 11):
  * Validación algorítmica del RFC con suma ponderada y dígito verificador.
  * Soporta Personas Físicas (13 caracteres), Personas Morales (12 caracteres) y
  * RFCs genéricos oficiales del SAT (XAXX010101000 y XEXX010101000).
  */
-export function validateRfcModulo11(rfcRaw: string): RfcModulo11Result {
-  const rfc = rfcRaw.trim().toUpperCase();
+export function validateRfcModulo11(
+  rfcRaw: string,
+  opts?: { strict?: boolean }
+): RfcModulo11Result {
+  const rfc = (opts?.strict ? rfcRaw : rfcRaw.trim()).toUpperCase();
   const isGeneric = rfc === 'XAXX010101000' || rfc === 'XEXX010101000';
   if (isGeneric) {
     return {
@@ -45,9 +60,11 @@ export function validateRfcModulo11(rfcRaw: string): RfcModulo11Result {
     };
   }
 
-  const re = /^([A-ZÑ&]{3,4}) ?(?:- ?)?(\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])) ?(?:- ?)?([A-Z\d]{2})([A-Z\d])$/;
+  const re = opts?.strict
+    ? /^([A-ZÑ&]{3,4})(\d{6})([A-Z\d]{2})([A-Z\d])$/
+    : /^([A-ZÑ&]{3,4}) ?(?:- ?)?(\d{6}) ?(?:- ?)?([A-Z\d]{2})([A-Z\d])$/;
   const match = rfc.match(re);
-  if (!match) {
+  if (!match || !isValidRfcCalendarDate(match[2] ?? '')) {
     return {
       isValidFormat: false,
       isValidCheckDigit: false,
@@ -55,7 +72,9 @@ export function validateRfcModulo11(rfcRaw: string): RfcModulo11Result {
       expectedCheckDigit: null,
       actualCheckDigit: null,
       expectedRfc: null,
-      message: 'Estructura no válida (12 caracteres para Persona Moral o 13 para Persona Física).',
+      message: !match
+        ? 'Estructura no válida (12 caracteres para Persona Moral o 13 para Persona Física).'
+        : 'Fecha calendario inválida en el RFC (mes 01-12 y día válido según mes/año bisiesto).',
       sum: 0,
       remainder: 0,
       offset: 0,

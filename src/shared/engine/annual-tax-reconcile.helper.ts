@@ -30,6 +30,7 @@ export function summarizeLedgerAndReconcile(params: {
   applyInflationAdjustment: boolean;
   applyPersonalDeductions: boolean;
   fixedAssetsFiscalDeduction: number;
+  disposedAssetsNetBookValue?: number;
   ptuPagadaAnterior: number;
   noDeduciblesManual: number;
   deduccionesPersonales: number;
@@ -103,10 +104,12 @@ export function summarizeLedgerAndReconcile(params: {
   const noDedManualCents = Math.max(0, toCents(params.noDeduciblesManual));
   const ptuPagadaCents = Math.max(0, toCents(params.ptuPagadaAnterior));
   const perdidasPendCents = Math.max(0, toCents(params.perdidasPendientes));
-
-  const dedContNoFiscCents = isrContableCents + depContableCents + noDedManualCents + noDeducibles801Cents;
-  const dedFiscNoContCents = depFiscalCents + ajusteDedCents;
   const cashOv = params.cashOverride;
+  const disposedNetBookCents = !cashOv ? Math.max(0, toCents(params.disposedAssetsNetBookValue ?? 0)) : 0;
+
+  const dedContNoFiscCents =
+    isrContableCents + depContableCents + noDedManualCents + noDeducibles801Cents + disposedNetBookCents;
+  const dedFiscNoContCents = depFiscalCents + ajusteDedCents;
   const netCashDeductiblesCents = cashOv
     ? Math.max(0, cashOv.deduccionesCents + nonCfdiImssIsnCents - noDedManualCents)
     : 0;

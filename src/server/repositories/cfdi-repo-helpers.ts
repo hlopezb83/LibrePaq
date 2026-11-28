@@ -3,9 +3,20 @@ import { getThirdPartiesByCompany, getThirdPartyByRfc } from './third-parties.re
 import { parseCalendarDate } from '../../shared/date-utils';
 import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
 import { normalizeRfc69BKey } from '../../shared/sat-69b';
-import type { CfdiDocument, ThirdPartyRecord } from '../../shared/types';
+import type { CfdiCartaPorte, CfdiDocument, CfdiExportacion, CfdiInformacionGlobal, ThirdPartyRecord } from '../../shared/types';
 import type { AutoPolizaOverrides } from '../../shared/accounting-engine';
 import { assertPeriodOpen } from './period-locks.repo';
+
+function parseOptionalJson<T>(raw: unknown): T | null {
+  if (raw == null) return null;
+  if (typeof raw === 'object') return raw as T;
+  if (typeof raw !== 'string' || raw.trim().length === 0) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
 
 export type CfdiRowExtra = CfdiDbRow & {
   validacion_efos?: string | null;
@@ -13,10 +24,15 @@ export type CfdiRowExtra = CfdiDbRow & {
   estatus_cancelacion?: string | null;
   deductible_pct?: number | null;
   is_foreign_no_cfdi?: number | boolean | null;
+  exportacion?: string | null;
+  informacion_global?: string | null;
+  carta_porte?: string | null;
+  tipo_cambio_invalido?: number | boolean | null;
 };
 
 export function mapCfdiRowWithExtras(r: CfdiRowExtra): CfdiDocument {
   const base = mapCfdiRow(r);
+  const exp = r.exportacion ? String(r.exportacion).trim() : '';
   return {
     ...base,
     validacionEfos: r.validacion_efos ? String(r.validacion_efos) : null,
@@ -26,8 +42,12 @@ export function mapCfdiRowWithExtras(r: CfdiRowExtra): CfdiDocument {
       r.deductible_pct !== undefined && r.deductible_pct !== null
         ? Number(r.deductible_pct)
         : undefined,
-    isForeignNoCfdi: Boolean(r.is_foreign_no_cfdi ?? false)
-  };
+    isForeignNoCfdi: Boolean(r.is_foreign_no_cfdi ?? false),
+    ...(exp && ['01', '02', '03', '04'].includes(exp) ? { exportacion: exp as CfdiExportacion } : {}),
+    informacionGlobal: parseOptionalJson<CfdiInformacionGlobal>(r.informacion_global),
+    cartaPorte: parseOptionalJson<CfdiCartaPorte>(r.carta_porte),
+    ...(r.tipo_cambio_invalido ? { tipoCambioInvalido: true } : {})
+  } as CfdiDocument;
 }
 
 export function deleteCfdiRecordHelper(cfdiId: string): {

@@ -31,6 +31,19 @@ const fmtVarPct = (cur: number, prev: number, period?: number) => {
   return Math.abs(prev) < 0.01 ? 'N/A' : `${cur >= prev ? '+' : ''}${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
 };
 
+export function getMomVarianceColorClass(
+  mesVal: number,
+  prevMesVal: number,
+  period: number,
+  inverse = false
+): string {
+  if (period === 13) return 'text-slate-600';
+  const delta = mesVal - prevMesVal;
+  if (Math.abs(delta) < 0.01) return 'text-slate-600';
+  const isFavorable = inverse ? delta < 0 : delta > 0;
+  return isFavorable ? 'text-emerald-800' : 'text-red-700';
+}
+
 const signedYtd = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA') =>
   acc.nature === expected ? acc.finalBalance : -acc.finalBalance;
 
@@ -110,7 +123,7 @@ export function DeliverableResultadosDoc({
             <td className={`${numCellClass} text-slate-600`}>{fmtPct(mesVal, mesSales)}</td>
             <td className={`${numCellClass} text-slate-600`}>{formatCurrency(prevMesVal)}</td>
             <td
-              className={`${numCellClass} ${period === 13 ? 'text-slate-600' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+              className={`${numCellClass} ${getMomVarianceColorClass(mesVal, prevMesVal, period, expected === 'DEUDORA')}`}
               title={period === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
             >
               {fmtVarPct(mesVal, prevMesVal, period)}
@@ -121,14 +134,14 @@ export function DeliverableResultadosDoc({
         );
       });
 
-  const renderSubtotal = (label: string, mesVal: number, prevMesVal: number, ytdVal: number, emphasize = false) => (
+  const renderSubtotal = (label: string, mesVal: number, prevMesVal: number, ytdVal: number, emphasize = false, inverseVariance = false) => (
     <tr className={`border-t border-slate-300 font-bold ${emphasize ? 'bg-slate-50 text-slate-900' : 'text-slate-800'}`}>
       <th scope="row" className="py-1.5 px-2 text-left">{label}</th>
       <td className={`${numCellClass} ${mesVal < 0 ? 'text-red-700' : 'text-slate-700'}`}>{formatCurrency(mesVal)}</td>
       <td className={`${numCellClass} text-slate-600`}>{fmtPct(mesVal, mesSales)}</td>
       <td className={`${numCellClass} text-slate-600`}>{formatCurrency(prevMesVal)}</td>
       <td
-        className={`${numCellClass} ${period === 13 ? 'text-slate-600' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+        className={`${numCellClass} ${getMomVarianceColorClass(mesVal, prevMesVal, period, inverseVariance)}`}
         title={period === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
       >
         {fmtVarPct(mesVal, prevMesVal, period)}
@@ -190,7 +203,7 @@ export function DeliverableResultadosDoc({
 
             {renderSectionHeader('(-) Gastos Generales de Operación y Administración')}
             {renderRows(incomeStatement.gastos, 'DEUDORA')}
-            {renderSubtotal('Total de Gastos de Operación', p?.totalGastos ?? 0, pm?.totalGastos ?? 0, incomeStatement.totalGastos)}
+            {renderSubtotal('Total de Gastos de Operación', p?.totalGastos ?? 0, pm?.totalGastos ?? 0, incomeStatement.totalGastos, false, true)}
             {renderSubtotal(utilOp < 0 ? '(=) Pérdida de Operación' : '(=) Utilidad de Operación', pUtilOp, pmUtilOp, utilOp, true)}
 
             {(rifProductos.length > 0 || rifGastos.length > 0 || Math.abs(rifNeto) >= 0.01) && (
@@ -208,7 +221,7 @@ export function DeliverableResultadosDoc({
               <>
                 {renderSectionHeader('(-) Provisión de Impuesto a la Utilidad (ISR Ejercicio - NIF D-4)')}
                 {renderRows(incomeStatement.isrEjercicio ?? [], 'DEUDORA')}
-                {renderSubtotal('Total ISR del Ejercicio', pIsr, pmIsr, totalIsr)}
+                {renderSubtotal('Total ISR del Ejercicio', pIsr, pmIsr, totalIsr, false, true)}
               </>
             )}
           </tbody>

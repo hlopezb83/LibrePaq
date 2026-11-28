@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, FileText, Loader2, Sparkles, Trash2, UploadCloud } from 'lucide-react';
 import { AlertBanner, Button, IconButton, InlineConfirm, Input, ModalShell, StatusBadge, TableShell } from '../../components/ui';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { bankN1Client } from '../../lib/bank-n1-client';
+import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
 import { bufferToBase64 } from '../../shared/gemini-csf-extractor';
 import type { ExtractedBankPdfMovement } from '../../shared/types/bank-n1.types';
@@ -19,7 +21,11 @@ interface BankPdfImportModalProps {
 }
 
 interface PdfMetaInfo { banco: string; cuenta: string; moneda: string; periodo: string; }
-interface EditableBankPdfRow extends ExtractedBankPdfMovement { _rowId: string; }
+interface EditableBankPdfRow extends ExtractedBankPdfMovement {
+  _rowId: string;
+  cargoDraft: string;
+  abonoDraft: string;
+}
 
 const ERROR_MESSAGES: Record<string, string> = {
   AI_NOT_CONFIGURED: 'El lector inteligente de PDF no está activo en este servidor. Contacta a soporte.',
@@ -41,6 +47,7 @@ export function BankPdfImportModal({
   dialogRef, isOpen, onClose, companyId, accountId, isPeriodLocked, isReadOnlyClient = false, onImported, onFeedback
 }: BankPdfImportModalProps) {
   const isLocked = isPeriodLocked || isReadOnlyClient;
+  const importLock = useSubmitLock();
   const [rows, setRows] = useState<EditableBankPdfRow[]>([]);
   const [meta, setMeta] = useState<PdfMetaInfo | null>(null);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -68,13 +75,13 @@ export function BankPdfImportModal({
   }, [resetState, onClose]);
 
   const handleSafeClose = useCallback(() => {
-    if (isImporting) return;
+    if (isImporting || isExtracting) return;
     if (rows.length > 0 && !confirmDiscard) {
       setConfirmDiscard(true);
       return;
     }
     resetAndClose();
-  }, [isImporting, rows.length, confirmDiscard, resetAndClose]);
+  }, [isImporting, isExtracting, rows.length, confirmDiscard, resetAndClose]);
 
   useEffect(() => { resetState(); }, [companyId, accountId, resetState]);
 
@@ -103,6 +110,8 @@ export function BankPdfImportModal({
       setMeta({ banco: res.banco || 'Banco detectado', cuenta: res.cuenta || '—', moneda: res.moneda || 'MXN', periodo: res.periodo || '—' });
       const hydrated = res.movimientos.map((m) => ({
         ...m,
+        cargoDraft: m.cargo > 0 ? String(m.cargo) : '',
+        abonoDraft: m.abono > 0 ? String(m.abono) : '',
         _rowId: typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
           ? crypto.randomUUID() : `pdf-row-${++fallbackCounterRef.current}`
       }));
@@ -116,32 +125,46 @@ export function BankPdfImportModal({
     }
   };
 
-  const updateRow = (rowId: string, field: keyof ExtractedBankPdfMovement, value: string | number) => {
+  const updateRow = (rowId: string, field: keyof EditableBankPdfRow, value: string | number) => {
     setRows((prev) => prev.map((row) => (row._rowId === rowId ? { ...row, [field]: value } : row)));
   };
 
+  const updateRowAmount = (rowId: string, kind: 'cargo' | 'abono', raw: string) => {
+    const cleaned = sanitizeDecimalInput(raw);
+    const num = parseDecimalDraft(cleaned);
+    setRows((prev) =>
+      prev.map((row) =>
+        row._rowId === rowId
+          ? { ...row, [kind]: num, [`${kind}Draft`]: cleaned }
+          : row
+      )
+    );
+  };
+
   const handleConfirmImport = async () => {
-    if (isLocked || rows.length === 0) return;
-    const reqKey = activeKeyRef.current;
-    const targetCompanyId = companyId;
-    const targetAccountId = accountId;
-    setIsImporting(true);
-    try {
-      await bankN1Client.importBankPdfLines(
-        targetCompanyId,
-        targetAccountId,
-        rows.map((r) => ({ fecha: r.fecha, referencia: r.referencia, descripcion: r.descripcion, cargoBanco: Number(r.cargo || 0), abonoBanco: Number(r.abono || 0) }))
-      );
-      onImported(targetCompanyId);
-      if (activeKeyRef.current !== reqKey) return;
-      onFeedback(`Se importaron ${rows.length} movimientos desde PDF bancario.`);
-      resetAndClose();
-    } catch (err: unknown) {
-      if (activeKeyRef.current !== reqKey) return;
-      onFeedback(err instanceof Error ? err.message : 'Error al guardar los movimientos importados.', 'error');
-    } finally {
-      if (activeKeyRef.current === reqKey) setIsImporting(false);
-    }
+    if (isLocked || rows.length === 0 || isImporting) return;
+    await importLock.runLocked(async () => {
+      const reqKey = activeKeyRef.current;
+      const targetCompanyId = companyId;
+      const targetAccountId = accountId;
+      setIsImporting(true);
+      try {
+        await bankN1Client.importBankPdfLines(
+          targetCompanyId,
+          targetAccountId,
+          rows.map((r) => ({ fecha: r.fecha, referencia: r.referencia, descripcion: r.descripcion, cargoBanco: Number(r.cargo || 0), abonoBanco: Number(r.abono || 0) }))
+        );
+        onImported(targetCompanyId);
+        if (activeKeyRef.current !== reqKey) return;
+        onFeedback(`Se importaron ${rows.length} movimientos desde PDF bancario.`);
+        resetAndClose();
+      } catch (err: unknown) {
+        if (activeKeyRef.current !== reqKey) return;
+        onFeedback(err instanceof Error ? err.message : 'Error al guardar los movimientos importados.', 'error');
+      } finally {
+        if (activeKeyRef.current === reqKey) setIsImporting(false);
+      }
+    });
   };
 
   const totalCargos = rows.reduce((sum, r) => sum + Number(r.cargo || 0), 0);
@@ -155,7 +178,7 @@ export function BankPdfImportModal({
       isOpen={isOpen}
       onClose={handleSafeClose}
       deferClose={true}
-      busy={isImporting}
+      busy={isImporting || isExtracting}
       title="Importar Estado de Cuenta PDF"
       subtitle="Extrae movimientos con el lector inteligente de PDF, revisa o edita antes de guardar"
       icon={<Sparkles className="w-5 h-5" aria-hidden="true" />}
@@ -166,14 +189,22 @@ export function BankPdfImportModal({
       bodyClassName="space-y-4 scrollable-panel"
       footer={
         <>
-          <Button variant="secondary" onClick={handleSafeClose} disabled={isImporting}>
+          <Button variant="secondary" onClick={handleSafeClose} disabled={isImporting || isExtracting}>
             Cancelar
           </Button>
           <Button
             variant="primary"
             loading={isImporting}
-            disabled={isLocked || rows.length === 0}
-            title={isLocked ? lockReason : rows.length === 0 ? 'Selecciona un archivo PDF con movimientos primero' : 'Guardar los movimientos detectados en el estado de cuenta bancario'}
+            disabled={isLocked || rows.length === 0 || warningCount > 0}
+            title={
+              isLocked
+                ? lockReason
+                : rows.length === 0
+                  ? 'Selecciona un archivo PDF con movimientos primero'
+                  : warningCount > 0
+                    ? 'Corrige o descarta las filas con advertencia antes de importar'
+                    : 'Guardar los movimientos detectados en el estado de cuenta bancario'
+            }
             onClick={() => void handleConfirmImport()}
           >
             {isImporting ? 'Importando...' : `Confirmar Importación (${rows.length})`}
@@ -272,10 +303,10 @@ export function BankPdfImportModal({
                       <Input size="sm" type="text" value={row.descripcion} onChange={(e) => updateRow(row._rowId, 'descripcion', e.target.value)} aria-label={`Descripción fila ${idx + 1}`} />
                     </td>
                     <td className="p-1.5">
-                      <Input size="sm" type="number" min="0" step="0.01" value={row.cargo} onChange={(e) => updateRow(row._rowId, 'cargo', Math.max(0, Number(e.target.value || 0)))} aria-label={`Cargo fila ${idx + 1}`} title={amountWarnTitle} className={`font-mono text-right tabular-nums ${amountCls}`} />
+                      <Input size="sm" type="text" inputMode="decimal" placeholder="0.00" value={row.cargoDraft} onChange={(e) => updateRowAmount(row._rowId, 'cargo', e.target.value)} aria-label={`Cargo fila ${idx + 1}`} title={amountWarnTitle} className={`font-mono text-right tabular-nums ${amountCls}`} />
                     </td>
                     <td className="p-1.5">
-                      <Input size="sm" type="number" min="0" step="0.01" value={row.abono} onChange={(e) => updateRow(row._rowId, 'abono', Math.max(0, Number(e.target.value || 0)))} aria-label={`Abono fila ${idx + 1}`} title={amountWarnTitle} className={`font-mono text-right tabular-nums ${amountCls}`} />
+                      <Input size="sm" type="text" inputMode="decimal" placeholder="0.00" value={row.abonoDraft} onChange={(e) => updateRowAmount(row._rowId, 'abono', e.target.value)} aria-label={`Abono fila ${idx + 1}`} title={amountWarnTitle} className={`font-mono text-right tabular-nums ${amountCls}`} />
                     </td>
                     <td className="p-1.5 text-center">
                       <IconButton

@@ -167,7 +167,7 @@ export function FlujosCapitalTab({
               id="comparative-hide-zero"
               checked={hideZeroRows}
               onChange={setHideZeroRows}
-              containerClassName="items-center!"
+              containerClassName="items-center! no-print"
               label={<span className="font-medium">Ocultar cuentas sin saldo</span>}
             />
           </div>
@@ -191,7 +191,7 @@ export function FlujosCapitalTab({
               description="No hay cuentas con saldo distinto de cero en este comparativo interanual."
               actions={
                 hideZeroRows ? (
-                  <Button variant="primary" size="sm" onClick={() => setHideZeroRows(false)}>
+                  <Button variant="primary" size="sm" className="no-print" onClick={() => setHideZeroRows(false)}>
                     Mostrar cuentas sin saldo
                   </Button>
                 ) : undefined

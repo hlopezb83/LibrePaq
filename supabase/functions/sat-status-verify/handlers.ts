@@ -494,6 +494,11 @@ export async function handleCheck69B(
   payload: Check69BPayload,
   headers: Record<string, string>
 ): Promise<Response> {
+  if (payload.companyId !== undefined && typeof payload.companyId !== 'string') {
+    return jsonResponse({ ok: false, error: 'companyId inválido' }, 400, headers);
+  }
+  const normalizedCompanyId = typeof payload.companyId === 'string' ? payload.companyId.trim() : '';
+
   if (!Array.isArray(payload.rfcs)) {
     return jsonResponse({ ok: false, error: 'rfcs debe ser un arreglo' }, 400, headers);
   }
@@ -593,12 +598,12 @@ export async function handleCheck69B(
   const updatedThirdParties: Array<{ id: string; rfc: string; estatus69b: string }> = [];
   const nowIso = new Date().toISOString();
 
-  if (payload.companyId) {
+  if (normalizedCompanyId) {
     for (const [estatus69b, rfcsForStatus] of rfcsByThirdPartyStatus.entries()) {
       const { data: updatedRows, error: updErr } = await supabase
         .from('third_parties')
         .update({ estatus_69b: estatus69b, updated_at: nowIso })
-        .eq('company_id', payload.companyId)
+        .eq('company_id', normalizedCompanyId)
         .in('rfc', rfcsForStatus)
         .select('id, rfc, estatus_69b');
 

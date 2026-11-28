@@ -1,12 +1,20 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRightLeft, CheckCircle2, Loader2 } from 'lucide-react';
-import { AlertBanner, Button, Checkbox, ModalShell, StatusBadge, TableShell } from '../../components/ui';
+import { AlertTriangle, ArrowRightLeft, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
+import { AlertBanner, Button, Checkbox, EmptyState, ModalShell, Select, StatusBadge, TableShell } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { analyzeAsambleaTraspaso } from '../../shared/engine/asamblea-traspaso.engine';
 import type { AccountWithBalance } from '../../shared/types';
+
+const ASAMBLEA_PERIOD_OPTIONS = [
+  { periodo: 1, label: 'P01 — Enero' },
+  { periodo: 2, label: 'P02 — Febrero' },
+  { periodo: 3, label: 'P03 — Marzo' },
+  { periodo: 4, label: 'P04 — Abril' }
+] as const;
 
 interface AsambleaTraspasoModalProps {
   isOpen: boolean;
@@ -32,9 +40,18 @@ export function AsambleaTraspasoModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const toast = useToast();
   const queryClient = useQueryClient();
+  const defaultPeriod = currentPeriod >= 1 && currentPeriod <= 4 ? currentPeriod : 1;
+  const [selectedPeriod, setSelectedPeriod] = useState<number>(defaultPeriod);
+  const [applyReservaLegal5Pct, setApplyReservaLegal5Pct] = useState(false);
   const [allowOverrideManual, setAllowOverrideManual] = useState(false);
 
-  const { data: yearPolizas = [], isLoading } = useQuery({
+  useEffect(() => {
+    if (!isOpen) return;
+    setSelectedPeriod(currentPeriod >= 1 && currentPeriod <= 4 ? currentPeriod : 1);
+    setAllowOverrideManual(false);
+  }, [isOpen, currentPeriod, companyId]);
+
+  const { data: yearPolizas = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ['polizas', companyId, currentYear, 'ALL', 'asamblea'],
     queryFn: () => apiClient.getPolizas(companyId, currentYear, 'ALL'),
     enabled: isOpen && Boolean(companyId)
@@ -45,11 +62,12 @@ export function AsambleaTraspasoModal({
       analyzeAsambleaTraspaso({
         companyId,
         ejercicio: currentYear,
-        periodo: currentPeriod,
+        periodo: selectedPeriod,
         accounts,
-        polizasInYear: yearPolizas
+        polizasInYear: yearPolizas,
+        applyReservaLegal5Pct
       }),
-    [companyId, currentYear, currentPeriod, accounts, yearPolizas]
+    [companyId, currentYear, selectedPeriod, accounts, yearPolizas, applyReservaLegal5Pct]
   );
 
   const createMutation = useMutation({
@@ -65,27 +83,38 @@ export function AsambleaTraspasoModal({
       toast.success(`Traspaso de Asamblea ${saved.tipo} #${saved.folio} generado`);
       onClose();
     },
-    onError: (err: Error) => toast.error('Error al generar traspaso', err.message)
+    onError: (err: unknown) =>
+      toast.error(
+        'Error al generar traspaso',
+        toFriendlyErrorMessage(err, 'No fue posible generar la póliza de traspaso de asamblea.')
+      )
   });
 
+  const isSelectedPeriodLocked = selectedPeriod === currentPeriod && isPeriodLocked;
   const canSubmit =
+    !isError &&
+    !isLoading &&
     !isReadOnlyClient &&
-    !isPeriodLocked &&
+    !isSelectedPeriodLocked &&
     Boolean(analysis.suggestedDraft) &&
-    analysis.isJanuary &&
+    analysis.isAsambleaWindow &&
     (!analysis.hasExistingManualPoliza || allowOverrideManual);
 
   const submitDisabledReason = createMutation.isPending
     ? 'Generando póliza de traspaso...'
-    : isReadOnlyClient
-      ? 'Modo solo lectura: no es posible generar pólizas'
-      : isPeriodLocked
-        ? 'El periodo actual está bloqueado ante el SAT'
-        : !analysis.isJanuary
-          ? `Disponible únicamente en Periodo 01 (Enero ${currentYear})`
-          : analysis.hasExistingManualPoliza && !allowOverrideManual
-            ? 'Confirma el traspaso adicional en el aviso superior'
-            : analysis.blockReason || (!analysis.suggestedDraft ? 'No hay borrador de traspaso disponible' : undefined);
+    : isError
+      ? 'No se pudieron verificar las pólizas existentes del ejercicio'
+      : isLoading
+        ? 'Verificando pólizas existentes...'
+        : isReadOnlyClient
+          ? 'Modo solo lectura: no es posible generar pólizas'
+          : isSelectedPeriodLocked
+            ? 'El periodo seleccionado está bloqueado ante el SAT'
+            : !analysis.isAsambleaWindow
+              ? `Disponible únicamente en Periodos 01–04 (Enero–Abril ${currentYear}, Art. 181 LGSM)`
+              : analysis.hasExistingManualPoliza && !allowOverrideManual
+                ? 'Confirma el traspaso adicional en el aviso superior'
+                : analysis.blockReason || (!analysis.suggestedDraft ? 'No hay borrador de traspaso disponible' : undefined);
 
   return (
     <ModalShell
@@ -99,8 +128,8 @@ export function AsambleaTraspasoModal({
       closeLabel="Cerrar traspaso de resultados de asamblea"
       icon={<ArrowRightLeft className="w-5 h-5" aria-hidden="true" />}
       iconTone="blue"
-      title={`Traspaso de Resultados (Asamblea) — Enero ${currentYear}`}
-      subtitle="Traslada el saldo de 305-01-001 (Resultado del Ejercicio) a 301-02-001 (Resultados Acumulados)."
+      title={`Traspaso de Resultados (Asamblea) — P${String(selectedPeriod).padStart(2, '0')} ${currentYear}`}
+      subtitle="Traslada el saldo de Resultado del Ejercicio (305-01-001 / 305-02-001) a Resultados Acumulados (301-02-001) en Ene–Abr (Art. 181 LGSM)."
       bodyClassName="space-y-4 text-xs scrollable-panel"
       footer={
         <>
@@ -119,26 +148,71 @@ export function AsambleaTraspasoModal({
     >
       {isReadOnlyClient ? (
         <AlertBanner tone="info">Modo solo lectura: no es posible generar la póliza de traspaso de asamblea.</AlertBanner>
-      ) : isPeriodLocked ? (
+      ) : isSelectedPeriodLocked ? (
         <AlertBanner tone="danger">El periodo actual se encuentra bloqueado ante el SAT.</AlertBanner>
       ) : null}
 
-      {!analysis.isJanuary && (
-        <AlertBanner tone="warning" icon={<AlertTriangle className="w-4 h-4" aria-hidden="true" />}>
-          El Traspaso de Resultados de Asamblea se aplica en <strong>Periodo 01 (Enero)</strong>. Cambia al periodo Enero {currentYear} para registrarlo.
-        </AlertBanner>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+        <div>
+          <label htmlFor="asamblea-periodo-select" className="block text-[11px] font-semibold text-slate-700 mb-1">
+            Periodo de Asamblea Ordinaria (Art. 181 LGSM · Ene–Abr)
+          </label>
+          <Select
+            id="asamblea-periodo-select"
+            size="sm"
+            value={selectedPeriod}
+            onChange={(e) => setSelectedPeriod(Number(e.target.value))}
+          >
+            {ASAMBLEA_PERIOD_OPTIONS.map((opt) => (
+              <option key={opt.periodo} value={opt.periodo}>
+                {opt.label} {currentYear}
+              </option>
+            ))}
+          </Select>
+        </div>
+        {analysis.direction === 'UTILIDAD' && analysis.reservaLegalAccount && (
+          <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+            <Checkbox
+              checked={applyReservaLegal5Pct}
+              onChange={setApplyReservaLegal5Pct}
+              label="Separar 5% a Reserva Legal (Art. 20 LGSM → 303-01-001)"
+            />
+          </div>
+        )}
+      </div>
 
       {isLoading ? (
         <div role="status" className="flex items-center gap-2 text-slate-600 py-2">
           <Loader2 className="w-4 h-4 animate-spin shrink-0 text-blue-700" aria-hidden="true" />
           <span>Verificando pólizas existentes sobre 305-01-001...</span>
         </div>
+      ) : isError ? (
+        <EmptyState
+          variant="card"
+          tone="red"
+          icon={<AlertTriangle className="w-6 h-6" aria-hidden="true" />}
+          title="No fue posible verificar las pólizas del ejercicio"
+          description={toFriendlyErrorMessage(
+            error,
+            'Error al consultar el historial de pólizas. Reintenta para evitar traspasos duplicados.'
+          )}
+          actions={
+            <Button
+              variant="danger"
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+              onClick={() => void refetch()}
+            >
+              Reintentar
+            </Button>
+          }
+        />
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
-              <div className="text-[11px] font-semibold text-slate-600">Cuenta Origen (305-01-001)</div>
+              <div className="text-[11px] font-semibold text-slate-600">
+                Cuenta Origen ({analysis.sourceAccount?.code ?? '305-01-001'})
+              </div>
               <div className="font-mono font-bold text-slate-900 mt-0.5">
                 {analysis.sourceAccount ? `${analysis.sourceAccount.code} · ${analysis.sourceAccount.name}` : 'No encontrada'}
               </div>
@@ -197,8 +271,8 @@ export function AsambleaTraspasoModal({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-mono">
-                  {analysis.suggestedDraft.movements.map((m) => (
-                    <tr key={m.accountCode}>
+                  {analysis.suggestedDraft.movements.map((m, idx) => (
+                    <tr key={`${m.accountId}-${idx}`}>
                       <td className="py-1.5 px-3 font-bold">{m.accountCode} — <span className="font-sans font-normal">{m.accountName}</span></td>
                       <td className="py-1.5 px-3 font-sans">{m.concepto}</td>
                       <td className="py-1.5 px-3 text-right tabular-nums">{m.cargo > 0 ? formatCurrency(m.cargo) : '—'}</td>

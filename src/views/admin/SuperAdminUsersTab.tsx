@@ -280,7 +280,7 @@ export function SuperAdminUsersTab({
                         </Button>
                       )}
                       {onChangeUserRole && (
-                        <AdminUserRoleControl user={u} currentRole={currentRole} isMutating={isMutating} onChangeUserRole={onChangeUserRole} />
+                        <AdminUserRoleControl user={u} currentRole={currentRole} isMutating={isMutating} idPrefix="desktop" onChangeUserRole={onChangeUserRole} />
                       )}
                     </td>
                     <td className="py-2.5 px-2.5 border-b border-slate-200">

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { Button, EmptyState, SectionCard } from '../components/ui';
+import { toFriendlyErrorMessage } from '../lib/friendly-error';
 import { MESES_SAT } from '../shared/sat-constants';
 import { useUIModal } from '../context/UIModalContext';
 import { ReportesHeaderBar } from './reportes/ReportesHeaderBar';
@@ -39,6 +40,8 @@ export function ReportesView() {
     xmlError,
     refetchXml,
     cancelledCfdisWithPoliza,
+    setBalanzaExportOptions,
+    setResultadosExportContext,
     handleDownloadXml,
     handleExportBalanzaCsv
   } = useReportesManager();
@@ -69,9 +72,7 @@ export function ReportesView() {
           tone="red"
           icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
           title="Error al generar Estados Financieros"
-          description={
-            error instanceof Error ? error.message : 'Error desconocido de conexión'
-          }
+          description={toFriendlyErrorMessage(error, 'Error desconocido de conexión')}
           actions={
             <Button
               variant="primary"
@@ -131,6 +132,7 @@ export function ReportesView() {
             mesNombre={mesNombre}
             onSelectAccount={openLedger}
             cancelledCfdisWithPoliza={cancelledCfdisWithPoliza}
+            onFilterOptionsChange={setBalanzaExportOptions}
           />
         </div>
       )}
@@ -145,6 +147,7 @@ export function ReportesView() {
             mesNombre={mesNombre}
             incomeStatement={data.incomeStatement}
             onSelectAccount={openLedger}
+            onExportContextChange={setResultadosExportContext}
           />
         </div>
       )}
@@ -197,7 +200,11 @@ export function ReportesView() {
 
       {/* PESTAÑA 5: DECLARACIÓN ANUAL, INFLACIÓN INPC, CUCA, CUFIN & PTU */}
       {activeTab === 'ANUAL' && (
-        <div role="tabpanel" id="report-panel-ANUAL" aria-labelledby="report-tab-ANUAL">
+        <div
+          role="tabpanel"
+          id="report-panel-ANUAL"
+          aria-labelledby="report-tab-ANUAL"
+        >
           <DeclaracionAnualTab companyId={data.company.id} ejercicio={data.ejercicio} />
         </div>
       )}
@@ -206,6 +213,7 @@ export function ReportesView() {
       {activeTab === 'ANEXO24' && (
         <div role="tabpanel" id="report-panel-ANEXO24" aria-labelledby="report-tab-ANEXO24">
           <Anexo24Tab
+            companyId={data.company.id}
             companyRfc={data.company.rfc}
             ejercicio={data.ejercicio}
             periodo={data.periodo}

@@ -56,10 +56,10 @@ export function Anexo24OptionsBar({
 
         {options.tipoEnvio === 'C' && (
           <FormField
-            label="FechaModBal (Modificación)"
+            label="Fecha de Modificación de Balanza"
             htmlFor="anexo24-fecha-mod-bal"
             required
-            error={missingFechaMod ? 'FechaModBal requerida para envío Complementario (C).' : undefined}
+            error={missingFechaMod ? 'Fecha de modificación requerida para envío Complementario (C).' : undefined}
           >
             <Input
               id="anexo24-fecha-mod-bal"
@@ -113,7 +113,7 @@ export function Anexo24OptionsBar({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-start gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-        <FormField label="TipoSolicitud (XSD v1.3)" htmlFor="anexo24-tipo-solicitud">
+        <FormField label="Tipo de Solicitud SAT" htmlFor="anexo24-tipo-solicitud">
           <Select
             id="anexo24-tipo-solicitud"
             size="sm"
@@ -202,8 +202,8 @@ export function Anexo24OptionsBar({
       </div>
 
       <AlertBanner tone="warning" icon={<AlertTriangle className="w-4 h-4" aria-hidden="true" />}>
-        <strong>Requerimiento SAT (PL / XF / XC):</strong> Captura el folio oficial{' '}
-        <code className="font-mono font-semibold">{isOrden ? 'NumOrden' : 'NumTramite'}</code>{' '}
+        <strong>Requerimiento SAT (PL / XF / XC):</strong> Captura el folio oficial de{' '}
+        <span className="font-semibold">{isOrden ? 'Número de Orden' : 'Número de Trámite'}</span>{' '}
         asignado por el SAT antes de descargar el XML o .ZIP para Buzón Tributario.
       </AlertBanner>
     </div>

@@ -109,7 +109,7 @@ export async function isWorkspaceSocio(
     .eq('status', 'ACTIVO')
     .eq('role', 'SOCIO');
   return (data || []).some(
-    (m) =>
+    (m: { user_id?: string | null; email?: string | null; access_scope?: string | null }) =>
       String(m.access_scope || 'ALL_COMPANIES').toUpperCase() === 'ALL_COMPANIES' &&
       (m.user_id === ctx.userId ||
         (!m.user_id && ctx.email !== '' && String(m.email || '').trim().toLowerCase() === ctx.email))
@@ -129,7 +129,7 @@ export async function isWorkspaceMember(
     .eq('workspace_id', wsId)
     .eq('status', 'ACTIVO');
   return (data || []).some(
-    (m) =>
+    (m: { user_id?: string | null; email?: string | null; role?: string | null }) =>
       String(m.role || '').toUpperCase() !== 'CLIENTE_LECTURA' &&
       (m.user_id === ctx.userId ||
         (!m.user_id && ctx.email !== '' && String(m.email || '').trim().toLowerCase() === ctx.email))
@@ -155,10 +155,9 @@ export async function assertCompaniesBelongToWorkspace(
     const uid = c.user_id ? String(c.user_id) : '';
     const orgId = c.organization_id ? String(c.organization_id).trim() : '';
     const ok =
-      (orgId !== '' && orgId === wsId) ||
-      (uid !== '' &&
-        uid !== 'demo' &&
-        (uid === ctx.userId || uid === wsId || `ws_${uid.slice(0, 8)}` === wsId));
+      orgId !== ''
+        ? orgId === wsId
+        : uid !== '' && uid !== 'demo' && (uid === wsId || `ws_${uid.slice(0, 8)}` === wsId);
     if (!ok) return 'No tienes autorización sobre una o más empresas seleccionadas';
   }
   return null;

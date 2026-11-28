@@ -6,7 +6,10 @@ import type {
   Account,
   AccountNature,
   AccountType,
+  CfdiCartaPorte,
   CfdiDocument,
+  CfdiExportacion,
+  CfdiInformacionGlobal,
   CfdiRelatedDoc,
   CfdiTaxBreakdown,
   Company,
@@ -23,10 +26,20 @@ export const dataDir = join(process.cwd(), 'data');
 mkdirSync(dataDir, { recursive: true });
 
 // NASA Power of 10 - Regla 6: Instancia SQLite encapsulada
-export const db = new Database(join(dataDir, 'libre-contpaq.sqlite'), { create: true });
+const sqlitePath = (process.env.LIBREPAQ_DB_PATH || '').trim() || join(dataDir, 'libre-contpaq.sqlite');
+export const db = new Database(sqlitePath, { create: true });
 db.exec('PRAGMA journal_mode = WAL;');
+db.exec('PRAGMA busy_timeout = 5000;');
 db.exec('PRAGMA foreign_keys = ON;');
 ensureBaseTables(db);
+
+for (const [tbl, defs] of [
+  ['cfdi_documents', [['exportacion', 'TEXT'], ['informacion_global', 'TEXT'], ['carta_porte', 'TEXT'], ['tipo_cambio_invalido', 'INTEGER DEFAULT 0']]],
+  ['tax_parameters', [['override_pagos_anteriores', 'INTEGER NOT NULL DEFAULT 0'], ['override_saldo_favor_iva', 'INTEGER NOT NULL DEFAULT 0']]]
+] as const) {
+  const existing = new Set((db.query(`PRAGMA table_info(${tbl})`).all() as Array<{ name: string }>).map((c) => c.name));
+  for (const [col, def] of defs) if (!existing.has(col)) db.exec(`ALTER TABLE ${tbl} ADD COLUMN ${col} ${def};`);
+}
 
 export interface CompanyDbRow {
   id: string;
@@ -115,6 +128,10 @@ export interface CfdiDbRow {
   poliza_folio?: string | null;
   tax_breakdown?: string | null;
   related_docs?: string | null;
+  exportacion?: string | null;
+  informacion_global?: string | null;
+  carta_porte?: string | null;
+  tipo_cambio_invalido?: number | boolean | null;
   xml_raw: string;
 }
 
@@ -192,6 +209,8 @@ export interface TaxParametersDbRow {
   pagos_provisionales_anteriores: number;
   saldo_favor_iva_anterior: number;
   tipo_cambio_dof_cierre: number;
+  override_pagos_anteriores?: number;
+  override_saldo_favor_iva?: number;
 }
 
 export function mapCompanyRow(r: CompanyDbRow): Company {
@@ -239,6 +258,7 @@ function parseJsonField<T>(raw: unknown): T | null {
 
 export function mapCfdiRow(r: CfdiDbRow): CfdiDocument {
   const rawFechaPago = (r as CfdiDbRow & { fecha_pago?: string | null }).fecha_pago;
+  const exp = r.exportacion ? String(r.exportacion).trim() : '';
   return {
     id: r.id,
     companyId: r.company_id,
@@ -272,6 +292,10 @@ export function mapCfdiRow(r: CfdiDbRow): CfdiDocument {
     polizaFolio: r.poliza_folio || null,
     taxBreakdown: parseJsonField<CfdiTaxBreakdown>(r.tax_breakdown),
     relatedDocs: parseJsonField<CfdiRelatedDoc[]>(r.related_docs),
+    ...(exp && ['01', '02', '03', '04'].includes(exp) ? { exportacion: exp as CfdiExportacion } : {}),
+    informacionGlobal: parseJsonField<CfdiInformacionGlobal>(r.informacion_global),
+    cartaPorte: parseJsonField<CfdiCartaPorte>(r.carta_porte),
+    ...(r.tipo_cambio_invalido ? { tipoCambioInvalido: true } : {}),
     xmlRaw: r.xml_raw
   };
 }

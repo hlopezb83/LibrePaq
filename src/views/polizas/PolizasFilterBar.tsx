@@ -101,7 +101,8 @@ export function PolizasFilterBar({
     { id: 'ALL', label: 'Todas', count: polizas.length },
     { id: 'INGRESO', label: 'Ingresos', count: polizas.filter((p) => p.tipo === 'INGRESO').length },
     { id: 'EGRESO', label: 'Egresos', count: polizas.filter((p) => p.tipo === 'EGRESO').length },
-    { id: 'DIARIO', label: 'Diario', count: polizas.filter((p) => p.tipo === 'DIARIO').length }
+    { id: 'DIARIO', label: 'Diario', count: polizas.filter((p) => p.tipo === 'DIARIO').length },
+    { id: 'ORDEN', label: 'Orden', count: polizas.filter((p) => p.tipo === 'ORDEN').length }
   ];
 
   const hasAnyFilter =
@@ -172,6 +173,11 @@ export function PolizasFilterBar({
               size="sm"
               onClick={() => setCompactMode((prev) => !prev)}
               aria-pressed={compactMode}
+              title={
+                compactMode
+                  ? 'Mostrar todas las partidas contables de cada póliza'
+                  : 'Ocultar el detalle de partidas para revisar más pólizas a la vez'
+              }
               leftIcon={<ListCollapse className="w-3.5 h-3.5" aria-hidden="true" />}
               className={compactMode ? 'bg-slate-900! hover:bg-slate-800!' : ''}
             >
@@ -201,6 +207,8 @@ export function PolizasFilterBar({
               id="polizas-search"
               value={searchQuery}
               onChange={setSearchQuery}
+              hintKey="/"
+              aria-keyshortcuts="/"
               clearLabel="Limpiar búsqueda de pólizas"
               placeholder="Buscar concepto, cuenta (102-01) o UUID..."
             />

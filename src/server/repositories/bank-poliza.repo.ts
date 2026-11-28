@@ -101,9 +101,13 @@ export function createPolizaFromBankLineTransaction(
       );
     });
 
-    db.prepare('UPDATE bank_statement_lines SET matched_movement_id = ? WHERE id = ?').run(
-      bankMovId,
-      lineId
+    const updRes = db
+      .prepare('UPDATE bank_statement_lines SET matched_movement_id = ? WHERE id = ? AND matched_movement_id IS NULL')
+      .run(bankMovId, lineId);
+    assertAccountingInvariant(
+      updRes.changes === 1,
+      'ALREADY_MATCHED',
+      'La línea bancaria ya fue conciliada concurrentemente.'
     );
   });
 

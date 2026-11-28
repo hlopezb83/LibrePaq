@@ -42,7 +42,7 @@ export function jsonResponse(body: unknown, status: number, headers: Record<stri
 export function getSuperAdminEmails(): string[] {
   const raw = (Deno.env.get('SUPERADMIN_EMAILS') || '').trim();
   if (!raw) return ['hlopezb@gmail.com'];
-  const parsed = raw.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  const parsed = raw.split(',').map((e: string) => e.trim().toLowerCase()).filter(Boolean);
   return parsed.length > 0 ? parsed : ['hlopezb@gmail.com'];
 }
 

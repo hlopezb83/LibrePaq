@@ -1,5 +1,5 @@
 import { Check, Copy, FileKey2 } from 'lucide-react';
-import { Button, EmptyState, IconButton, SectionCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
+import { Button, EmptyState, IconButton, LoadingState, SectionCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import type { AdminSatHealthResponse } from '../../shared/admin-types';
 import { formatAdminDateTime } from './adminFormatters';
@@ -42,11 +42,15 @@ function getFielExpiryBadge(daysRemaining: number): { label: string; tone: Badge
 
 interface AdminSatFielTableProps {
   expiringFiels?: AdminSatHealthResponse['expiringFiels'];
+  isLoading?: boolean;
+  isError?: boolean;
   onInspectCompanyRfc?: (rfc: string) => void;
 }
 
-export function AdminSatFielTable({ expiringFiels, onInspectCompanyRfc }: AdminSatFielTableProps) {
+export function AdminSatFielTable({ expiringFiels, isLoading = false, isError = false, onInspectCompanyRfc }: AdminSatFielTableProps) {
   const { copiedKey: copiedSerie, copy: copySerie } = useCopyToClipboard<string>(1800);
+  const showLoading = isLoading && !expiringFiels;
+  const showError = isError && !expiringFiels;
 
   return (
     <SectionCard
@@ -56,6 +60,17 @@ export function AdminSatFielTable({ expiringFiels, onInspectCompanyRfc }: AdminS
       icon={<FileKey2 className="w-4 h-4" aria-hidden="true" />}
       bodyClassName="mt-3 space-y-3"
     >
+      {showLoading ? (
+        <LoadingState title="Consultando certificados e.firma próximos a vencer..." />
+      ) : showError ? (
+        <EmptyState
+          variant="dashed"
+          tone="slate"
+          icon={<FileKey2 className="w-5 h-5" aria-hidden="true" />}
+          title="No se pudo consultar la vigencia de certificados"
+          description="Reintenta consultar la Salud SAT para verificar certificados e.firma."
+        />
+      ) : (
       <TableShell
         caption="Certificados e.firma próximos a vencer o vencidos por empresa"
         stickyHeader
@@ -115,6 +130,7 @@ export function AdminSatFielTable({ expiringFiels, onInspectCompanyRfc }: AdminS
           })}
         </tbody>
       </TableShell>
+      )}
       <span className="visually-hidden" aria-live="polite">
         {copiedSerie ? 'Número de serie copiado al portapapeles' : ''}
       </span>

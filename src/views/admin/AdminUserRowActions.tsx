@@ -8,6 +8,7 @@ interface AdminUserRoleControlProps {
   user: AdminUserSummary;
   currentRole: PlatformRole;
   isMutating: boolean;
+  idPrefix?: string;
   onChangeUserRole: (userId: string, nextRole: PlatformRole) => void;
 }
 
@@ -15,8 +16,10 @@ export function AdminUserRoleControl({
   user,
   currentRole,
   isMutating,
+  idPrefix,
   onChangeUserRole
 }: AdminUserRoleControlProps) {
+  const selectId = `${idPrefix ? `${idPrefix}-` : ''}role-select-${user.id}`;
   const [pendingRole, setPendingRole] = useState<PlatformRole | null>(null);
   const [submittedPendingRole, setSubmittedPendingRole] = useState(false);
   const selectRef = useRef<HTMLDivElement>(null);
@@ -40,12 +43,12 @@ export function AdminUserRoleControl({
 
   return (
     <div ref={selectRef} className="space-y-1.5">
-      <label htmlFor={`role-select-${user.id}`} className="visually-hidden">
+      <label htmlFor={selectId} className="visually-hidden">
         Nivel de acceso para {user.email}
       </label>
       <Select
         size="sm"
-        id={`role-select-${user.id}`}
+        id={selectId}
         disabled={isMutating}
         title={isMutating ? 'Actualización de usuario en curso...' : undefined}
         value={pendingRole ?? currentRole}

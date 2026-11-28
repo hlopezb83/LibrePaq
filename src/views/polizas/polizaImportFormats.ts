@@ -1,6 +1,60 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { XMLParser } from 'fast-xml-parser';
-import type { PolizaType } from '../../shared/types';
+import { apiClient } from '../../lib/api-client';
+import { downloadCsvFile } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
+import type { Account, PolizaType } from '../../shared/types';
+import type { ParsedPolizaImportItem } from './polizaImportParser';
+
+export async function executePolizaImportBatch(params: {
+  companyId: string;
+  polizas: readonly ParsedPolizaImportItem[];
+  onImported: (key: string) => void;
+}): Promise<{ createdCount: number; failedMessages: string[] }> {
+  let createdCount = 0;
+  const failedMessages: string[] = [];
+  for (const pol of params.polizas) {
+    try {
+      await apiClient.createPoliza({
+        companyId: params.companyId,
+        tipo: pol.tipo,
+        fecha: pol.fecha,
+        periodo: pol.periodo,
+        concepto: pol.concepto,
+        origin: 'MANUAL',
+        movements: pol.movements.map((m) => ({
+          accountId: m.accountId,
+          referencia: m.referencia,
+          concepto: m.concepto,
+          cargo: m.cargo,
+          abono: m.abono,
+          cfdiUuid: m.cfdiUuid
+        }))
+      });
+      createdCount += 1;
+      params.onImported(pol.key);
+    } catch (err) {
+      failedMessages.push(
+        `${pol.fecha} ${pol.concepto}: ${toFriendlyErrorMessage(err, 'No se pudo registrar la póliza importada.')}`
+      );
+    }
+  }
+  return { createdCount, failedMessages };
+}
+
+export function downloadPolizaImportTemplateCsv(
+  currentYear: number,
+  affectableAccounts: readonly Account[]
+): void {
+  downloadCsvFile(
+    'plantilla_importar_polizas.csv',
+    ['Fecha', 'Periodo', 'Tipo', 'Folio', 'Concepto Poliza', 'Cuenta', 'Referencia', 'Concepto Partida', 'Cargo', 'Abono', 'UUID'],
+    [
+      [`${currentYear}-01-15`, '1', 'EGRESO', '1', 'Pago servicios administrativos', affectableAccounts[0]?.code || '601-01-003', 'FAC-101', 'Honorarios', 1000, 0, ''],
+      [`${currentYear}-01-15`, '1', 'EGRESO', '1', 'Pago servicios administrativos', affectableAccounts[1]?.code || '102-01-001', 'FAC-101', 'Salida banco', 0, 1000, '']
+    ]
+  );
+}
 
 export interface RawImportGroup {
   key: string;

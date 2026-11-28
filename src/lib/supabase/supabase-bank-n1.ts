@@ -1,5 +1,4 @@
 import { getRequiredSupabase } from '../supabase';
-import { fromCents } from '../../shared/accounting-engine';
 import { findManyToOneBankMatches } from '../../shared/engine/bank-n1-matcher';
 import type { BankReconciliationResponse } from '../../shared/types/fiscal.types';
 import type {
@@ -44,6 +43,67 @@ async function fetchMatches(companyId: string): Promise<BankN1MatchRecord[]> {
       .range(from, to)
   );
   return rows.map((r) => mapSupabaseMatch(r as Record<string, unknown>));
+}
+
+export interface BankNmApplyItem {
+  bankLineIds: string[];
+  movementIds: string[];
+}
+
+export function validateBankNmMatchGroup(params: {
+  lines: ReadonlyArray<{ id: string; accountId: string; cargoBanco: number; abonoBanco: number; matchedMovementId?: string | null; ejercicio: number; periodo: number }>;
+  movements: ReadonlyArray<{ movementId: string; polizaId: string; accountId: string; cargo: number; abono: number; isMatched?: boolean }>;
+  accountId: string;
+  toleranceCents?: number;
+}): { ok: boolean; direction?: 'DEPOSIT' | 'WITHDRAWAL'; totalBankCents: number; totalMovCents: number; reason?: string } {
+  const { lines, movements, accountId, toleranceCents = 5 } = params;
+  if (lines.length === 0 || movements.length === 0 || (lines.length < 2 && movements.length < 2)) {
+    return { ok: false, totalBankCents: 0, totalMovCents: 0, reason: 'Se requieren al menos 2 líneas o 2 movimientos.' };
+  }
+  let direction: 'DEPOSIT' | 'WITHDRAWAL' | undefined;
+  let totalBankCents = 0;
+  for (const line of lines) {
+    if (line.accountId !== accountId || line.matchedMovementId) {
+      return { ok: false, totalBankCents: 0, totalMovCents: 0, reason: 'Línea bancaria inválida o ya conciliada.' };
+    }
+    const sign = checkBankMovementSignCompatibility({
+      cargoBanco: line.cargoBanco,
+      abonoBanco: line.abonoBanco,
+      cargoContable: line.abonoBanco > 0 ? 1 : 0,
+      abonoContable: line.cargoBanco > 0 ? 1 : 0
+    });
+    if (!sign.direction || sign.bankAmountCents <= 0) {
+      return { ok: false, totalBankCents: 0, totalMovCents: 0, reason: 'Importe bancario inválido.' };
+    }
+    if (direction && direction !== sign.direction) {
+      return { ok: false, totalBankCents: 0, totalMovCents: 0, reason: 'Las líneas bancarias deben tener el mismo sentido (solo cargos o solo abonos).' };
+    }
+    direction = sign.direction;
+    totalBankCents += sign.bankAmountCents;
+  }
+
+  let totalMovCents = 0;
+  const refLine = lines[0]!;
+  for (const mov of movements) {
+    if (mov.accountId !== accountId || mov.isMatched) {
+      return { ok: false, direction, totalBankCents, totalMovCents: 0, reason: 'Movimiento contable inválido o ya conciliado.' };
+    }
+    const signCheck = checkBankMovementSignCompatibility({
+      cargoBanco: refLine.cargoBanco,
+      abonoBanco: refLine.abonoBanco,
+      cargoContable: mov.cargo,
+      abonoContable: mov.abono
+    });
+    if (!signCheck.compatible || signCheck.bookAmountCents <= 0) {
+      return { ok: false, direction, totalBankCents, totalMovCents: 0, reason: 'Signo contable incompatible con la línea bancaria.' };
+    }
+    totalMovCents += signCheck.bookAmountCents;
+  }
+
+  if (Math.abs(totalMovCents - totalBankCents) > toleranceCents) {
+    return { ok: false, direction, totalBankCents, totalMovCents, reason: 'La diferencia excede la tolerancia de ±$0.05.' };
+  }
+  return { ok: true, direction, totalBankCents, totalMovCents };
 }
 
 export const supabaseBankN1 = {
@@ -94,15 +154,27 @@ export const supabaseBankN1 = {
     year?: number,
     period?: number
   ): Promise<BankN1ApplyResponse> {
+    const nmItems: BankNmApplyItem[] = items.map((item) => ({
+      bankLineIds: [item.bankLineId],
+      movementIds: 'movementIds' in item ? item.movementIds : item.movements.map((m) => m.movementId)
+    }));
+    return this.applyBankNmMatches(companyId, accountId, nmItems, year, period);
+  },
+
+  async applyBankNmMatches(
+    companyId: string,
+    accountId: string,
+    items: ReadonlyArray<BankNmApplyItem>,
+    year?: number,
+    period?: number
+  ): Promise<BankN1ApplyResponse> {
     const supabase = getRequiredSupabase();
     const comp = (await supabaseCompaniesAndAccounts.getCompanies()).find((c) => c.id === companyId);
     const effY = year || comp?.currentYear || 2026;
     const effP = period || comp?.currentPeriod || 10;
     await assertSupabasePeriodOpen(companyId, effY, effP);
 
-    const allRequestedMovIds = items.flatMap((item) =>
-      'movementIds' in item ? item.movementIds : item.movements.map((m) => m.movementId)
-    );
+    const allRequestedMovIds = items.flatMap((item) => item.movementIds);
     const [recon, allMatchedMovIds, verifiedMovs] = await Promise.all([
       supabaseBank.getBankReconciliation(companyId, accountId, effY, effP),
       fetchAllMatchedMovementIdsAcrossPeriods(companyId),
@@ -113,83 +185,120 @@ export const supabaseBankN1 = {
     for (const b of recon.bookMovements) {
       if (b.isMatched) allMatchedMovIds.add(b.movementId);
     }
+
     const newlyMatchedLineIds = new Set<string>();
     const newlyMatchedMovIds = new Set<string>();
     const matchedLineIds: string[] = [];
+    const validatedGroups: Array<{
+      uniqueLineIds: string[];
+      uniqueMovIds: string[];
+      resolvedLines: NonNullable<ReturnType<typeof lineById.get>>[];
+      resolvedMovs: Array<{ movementId: string; polizaId: string; accountId: string; cargo: number; abono: number; isMatched?: boolean }>;
+    }> = [];
 
     for (const item of items) {
-      const line = lineById.get(item.bankLineId);
-      if (!line || line.accountId !== accountId || line.matchedMovementId || newlyMatchedLineIds.has(item.bankLineId)) {
-        continue;
+      const uniqueLineIds = [...new Set(item.bankLineIds.filter(Boolean))];
+      const uniqueMovIds = [...new Set(item.movementIds.filter(Boolean))];
+      if (uniqueLineIds.some((id) => newlyMatchedLineIds.has(id))) continue;
+      if (uniqueMovIds.some((id) => allMatchedMovIds.has(id) || newlyMatchedMovIds.has(id))) continue;
+
+      const resolvedLines = uniqueLineIds.map((id) => lineById.get(id)).filter((l): l is NonNullable<typeof l> => Boolean(l));
+      const resolvedMovs = uniqueMovIds
+        .map((id) => {
+          const v = verifiedMovs.get(id);
+          const b = bookById.get(id);
+          return v ? { movementId: id, polizaId: v.polizaId, accountId: v.accountId, cargo: v.cargo, abono: v.abono, ejercicio: v.ejercicio, periodo: v.periodo, isMatched: b?.isMatched } : null;
+        })
+        .filter((m): m is NonNullable<typeof m> => Boolean(m));
+
+      if (resolvedLines.length !== uniqueLineIds.length || resolvedMovs.length !== uniqueMovIds.length) continue;
+      const check = validateBankNmMatchGroup({ lines: resolvedLines, movements: resolvedMovs, accountId });
+      if (!check.ok) continue;
+
+      for (const line of resolvedLines) {
+        await assertSupabasePeriodOpen(companyId, line.ejercicio, line.periodo);
+      }
+      for (const mov of resolvedMovs) {
+        if (mov.ejercicio && mov.periodo) await assertSupabasePeriodOpen(companyId, mov.ejercicio, mov.periodo);
       }
 
-      const movIds = 'movementIds' in item ? item.movementIds : item.movements.map((m) => m.movementId);
-      const uniqueIds = [...new Set(movIds.filter(Boolean))];
-      if (uniqueIds.length < 2) continue;
+      validatedGroups.push({ uniqueLineIds, uniqueMovIds, resolvedLines, resolvedMovs });
+      for (const id of uniqueLineIds) newlyMatchedLineIds.add(id);
+      for (const id of uniqueMovIds) newlyMatchedMovIds.add(id);
+    }
 
-      const lineSign = checkBankMovementSignCompatibility({
-        cargoBanco: line.cargoBanco,
-        abonoBanco: line.abonoBanco,
-        cargoContable: line.abonoBanco > 0 ? 1 : 0,
-        abonoContable: line.cargoBanco > 0 ? 1 : 0
+    if (validatedGroups.length > 0 && typeof supabase.rpc === 'function') {
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('apply_bank_nm_matches_atomic', {
+        p_company_id: companyId,
+        p_pairs: validatedGroups.map((g) => ({ bankLineIds: g.uniqueLineIds, movementIds: g.uniqueMovIds }))
       });
-      if (!lineSign.direction || lineSign.bankAmountCents <= 0) continue;
-
-      const resolvedMovs: Array<{ movementId: string; polizaId: string; amount: number; cents: number }> = [];
-      let allValid = true;
-      for (const movId of uniqueIds) {
-        if (allMatchedMovIds.has(movId) || newlyMatchedMovIds.has(movId)) {
-          allValid = false;
-          break;
-        }
-        const verified = verifiedMovs.get(movId);
-        const book = bookById.get(movId);
-        if (!verified || verified.accountId !== accountId || (book && book.isMatched)) {
-          allValid = false;
-          break;
-        }
-        const signCheck = checkBankMovementSignCompatibility({
-          cargoBanco: line.cargoBanco,
-          abonoBanco: line.abonoBanco,
-          cargoContable: verified.cargo,
-          abonoContable: verified.abono
-        });
-        if (!signCheck.compatible || signCheck.bookAmountCents <= 0) {
-          allValid = false;
-          break;
-        }
-        resolvedMovs.push({
-          movementId: movId,
-          polizaId: verified.polizaId,
-          amount: fromCents(signCheck.bookAmountCents),
-          cents: signCheck.bookAmountCents
-        });
+      if (!rpcErr && rpcData && typeof rpcData === 'object') {
+        const rpcMatched = Array.isArray((rpcData as { matchedLineIds?: unknown[] }).matchedLineIds)
+          ? (rpcData as { matchedLineIds: unknown[] }).matchedLineIds.map(String)
+          : [];
+        return {
+          appliedCount: Number((rpcData as { appliedCount?: number }).appliedCount ?? rpcMatched.length),
+          matchedLineIds: rpcMatched,
+          matches: await fetchMatches(companyId),
+          reconciliation: await supabaseBank.getBankReconciliation(companyId, accountId, effY, effP)
+        };
       }
-      if (!allValid || resolvedMovs.length < 2) continue;
+      if (rpcErr && !/42883|PGRST202|does not exist|Could not find the function/i.test(rpcErr.message || '')) {
+        throw new Error(rpcErr.message);
+      }
+    }
 
-      const totalMovCents = resolvedMovs.reduce((acc, m) => acc + m.cents, 0);
-      if (Math.abs(totalMovCents - lineSign.bankAmountCents) > 5) continue;
-
-      await assertSupabasePeriodOpen(companyId, line.ejercicio, line.periodo);
-
-      const rowsToInsert = resolvedMovs.map((mov) => ({
-        id: `bsm_${crypto.randomUUID().slice(0, 12)}`,
-        company_id: companyId,
-        bank_line_id: item.bankLineId,
-        movement_id: mov.movementId,
-        poliza_id: mov.polizaId,
-        matched_amount: mov.amount
-      }));
-
+    for (const { uniqueLineIds, resolvedLines, resolvedMovs } of validatedGroups) {
+      const primaryMovId = resolvedMovs[0]!.movementId;
       const { data: lockedRows, error: updErr } = await supabase
         .from('bank_statement_lines')
-        .update({ matched_movement_id: rowsToInsert[0]?.movement_id ?? null })
-        .eq('id', item.bankLineId)
+        .update({ matched_movement_id: primaryMovId })
+        .in('id', uniqueLineIds)
         .eq('company_id', companyId)
         .is('matched_movement_id', null)
         .select('id');
       if (updErr) throw new Error(updErr.message);
-      if (!lockedRows || lockedRows.length === 0) continue;
+      if (!lockedRows || lockedRows.length !== uniqueLineIds.length) {
+        if (lockedRows && lockedRows.length > 0) {
+          const claimedIds = lockedRows.map((r: { id: string }) => r.id);
+          await supabase
+            .from('bank_statement_lines')
+            .update({ matched_movement_id: null })
+            .in('id', claimedIds)
+            .eq('company_id', companyId)
+            .eq('matched_movement_id', primaryMovId);
+        }
+        continue;
+      }
+
+      const rowsToInsert =
+        uniqueLineIds.length === 1
+          ? resolvedMovs.map((mov) => ({
+              id: `bsm_${crypto.randomUUID().slice(0, 12)}`,
+              company_id: companyId,
+              bank_line_id: uniqueLineIds[0]!,
+              movement_id: mov.movementId,
+              poliza_id: mov.polizaId,
+              matched_amount: Math.max(mov.cargo, mov.abono)
+            }))
+          : [
+              ...resolvedLines.map((line) => ({
+                id: `bsm_${crypto.randomUUID().slice(0, 12)}`,
+                company_id: companyId,
+                bank_line_id: line.id,
+                movement_id: primaryMovId,
+                poliza_id: resolvedMovs[0]!.polizaId,
+                matched_amount: Math.max(line.cargoBanco, line.abonoBanco)
+              })),
+              ...resolvedMovs.slice(1).map((mov) => ({
+                id: `bsm_${crypto.randomUUID().slice(0, 12)}`,
+                company_id: companyId,
+                bank_line_id: uniqueLineIds[0]!,
+                movement_id: mov.movementId,
+                poliza_id: mov.polizaId,
+                matched_amount: 0
+              }))
+            ];
 
       const { error: insErr } = await supabase
         .from('bank_statement_matches')
@@ -198,14 +307,13 @@ export const supabaseBankN1 = {
         await supabase
           .from('bank_statement_lines')
           .update({ matched_movement_id: null })
-          .eq('id', item.bankLineId)
-          .eq('company_id', companyId);
+          .in('id', uniqueLineIds)
+          .eq('company_id', companyId)
+          .eq('matched_movement_id', primaryMovId);
         throw new Error(insErr.message);
       }
 
-      newlyMatchedLineIds.add(item.bankLineId);
-      for (const movId of uniqueIds) newlyMatchedMovIds.add(movId);
-      matchedLineIds.push(item.bankLineId);
+      for (const id of uniqueLineIds) matchedLineIds.push(id);
     }
 
     return {

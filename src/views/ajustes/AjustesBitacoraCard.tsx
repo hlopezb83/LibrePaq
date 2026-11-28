@@ -85,6 +85,29 @@ const METADATA_KEY_LABELS: Record<string, string> = {
   uuid: 'UUID SAT'
 };
 
+function formatMetadataValue(val: unknown): string {
+  if (typeof val === 'boolean') return val ? 'Sí' : 'No';
+  if (Array.isArray(val)) {
+    const items = val.map((item) => formatMetadataValue(item)).filter((s) => s !== '' && s !== '—');
+    return items.length > 0 ? items.slice(0, 4).join(', ') : '—';
+  }
+  if (typeof val === 'object' && val !== null) {
+    const nested = Object.entries(val as Record<string, unknown>)
+      .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
+      .slice(0, 3)
+      .map(([k, v]) => {
+        const kLabel =
+          METADATA_KEY_LABELS[k] ||
+          METADATA_KEY_LABELS[k.toLowerCase()] ||
+          k.replace(/([A-Z])/g, ' $1').trim();
+        const nestedVal = typeof v === 'object' && v !== null ? formatMetadataValue(v) : String(v);
+        return `${kLabel}: ${nestedVal}`;
+      });
+    return nested.length > 0 ? nested.join(', ') : '—';
+  }
+  return String(val);
+}
+
 function formatMetadataSummary(metadata: Record<string, unknown> | undefined): string {
   if (!metadata || typeof metadata !== 'object') return '';
   const entries = Object.entries(metadata).filter(
@@ -100,12 +123,7 @@ function formatMetadataSummary(metadata: Record<string, unknown> | undefined): s
     .slice(0, 4)
     .map(([key, val]) => {
       const label = METADATA_KEY_LABELS[key] || METADATA_KEY_LABELS[key.toLowerCase()] || key.replace(/([A-Z])/g, ' $1').trim();
-      const formattedVal =
-        typeof val === 'boolean'
-          ? val ? 'Sí' : 'No'
-          : typeof val === 'object'
-            ? JSON.stringify(val)
-            : String(val);
+      const formattedVal = formatMetadataValue(val);
       return `${label}: ${formattedVal}`;
     })
     .join(' · ');

@@ -98,7 +98,7 @@ export function WizardStep4Fiel({
                   accept=".cer"
                   aria-labelledby="wizard-fiel-cer-label"
                   onChange={onCerFileChange}
-                  className="visually-hidden"
+                  className="sr-only"
                 />
               </label>
             </div>
@@ -122,7 +122,7 @@ export function WizardStep4Fiel({
                   accept=".key"
                   aria-labelledby="wizard-fiel-key-label"
                   onChange={onKeyFileChange}
-                  className="visually-hidden"
+                  className="sr-only"
                 />
               </label>
             </div>

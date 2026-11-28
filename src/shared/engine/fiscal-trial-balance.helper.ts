@@ -41,7 +41,8 @@ export function resolveOpenUsdPpdCfdis(
   for (const c of cfdis) {
     if (c.statusSat === 'CANCELADO') continue;
     if (c.tipoComprobante !== 'P' && c.tipoComprobante !== 'E') continue;
-    if (!isOnOrBeforeCutoff(c.fecha)) continue;
+    const effDate = c.tipoComprobante === 'P' ? (c.fechaPago || c.fecha) : c.fecha;
+    if (!isOnOrBeforeCutoff(effDate)) continue;
 
     if (c.relatedDocs && c.relatedDocs.length > 0) {
       for (const dr of c.relatedDocs) {
@@ -50,8 +51,26 @@ export function resolveOpenUsdPpdCfdis(
         const drCur = (dr.monedaDr || 'USD').toUpperCase();
         const targetInv = usdByUuid.get(targetUuid);
         const invTc = targetInv && targetInv.tipoCambio > 1 ? targetInv.tipoCambio : 1;
-        const paidUsdCents =
-          drCur === 'USD' ? toCents(dr.impPagado) : drCur === 'MXN' ? toCents(dr.impPagado / invTc) : 0;
+        const pCur = (dr.pagoMoneda || c.moneda || 'MXN').toUpperCase();
+        let paidUsdCents = 0;
+        if (drCur === 'USD') {
+          paidUsdCents = toCents(dr.impPagado);
+        } else if (drCur === 'MXN') {
+          const canUsePagoRate = pCur === 'USD' || pCur === 'MXN';
+          const eqRate =
+            canUsePagoRate && dr.equivalenciaDr && dr.equivalenciaDr > 0 && (pCur === 'USD' || dr.equivalenciaDr > 1)
+              ? dr.equivalenciaDr
+              : 0;
+          const pagoTc = canUsePagoRate && dr.pagoTipoCambio && dr.pagoTipoCambio > 1 ? dr.pagoTipoCambio : 0;
+          const usdRate = eqRate > 0 ? eqRate : pagoTc > 0 ? pagoTc : invTc;
+          paidUsdCents = usdRate > 0 ? toCents(dr.impPagado / usdRate) : 0;
+        } else if (pCur === 'USD' && dr.equivalenciaDr && dr.equivalenciaDr > 0) {
+          paidUsdCents = toCents(dr.impPagado / dr.equivalenciaDr);
+        } else if (dr.equivalenciaDr && dr.equivalenciaDr > 0 && dr.pagoTipoCambio && dr.pagoTipoCambio > 0 && invTc > 0) {
+          paidUsdCents = toCents(((dr.impPagado / dr.equivalenciaDr) * dr.pagoTipoCambio) / invTc);
+        } else if (dr.pagoTipoCambio && dr.pagoTipoCambio > 0 && invTc > 0) {
+          paidUsdCents = toCents((dr.impPagado * dr.pagoTipoCambio) / invTc);
+        }
         addSettled(targetUuid, paidUsdCents);
 
         if (c.tipoComprobante === 'P' && drCur === 'USD' && dr.impSaldoInsoluto !== undefined) {
@@ -93,7 +112,7 @@ export function isNonCfdiCashDeductionAccount(a: AccountWithBalance): boolean {
   const sat = (a.satGroupCode ?? '').trim();
   const lower = a.name.toLowerCase();
   if (
-    ['601-01-007', '601-01-008', '601-01-011', '601-02-001', '601-02-002', '601-26-001', '601-58-001'].includes(a.code) ||
+    ['601-01-007', '601-01-008', '601-01-011', '601-01-012', '601-02-001', '601-02-002', '601-26-001', '601-58-001'].includes(a.code) ||
     ['601.26', '601.27', '601.28', '601.29', '601.58'].includes(sat) ||
     sat.startsWith('613')
   ) {

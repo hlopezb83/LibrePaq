@@ -6,6 +6,8 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { apiClient, invalidateAccountingQueries, type AccountingQueryScope } from '../../lib/api-client';
+import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import {
   OFFICIAL_DOF_EXCHANGE_RATES,
   OFFICIAL_INPC_TABLE
@@ -47,6 +49,7 @@ export function InpcCatalogModal({
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<'INPC' | 'DOF'>('INPC');
   const [editYear, setEditYear] = useState(activeYear);
+  const [editYearDraft, setEditYearDraft] = useState(String(activeYear));
   const [editMonth, setEditMonth] = useState(11);
   const [editValue, setEditValue] = useState('');
   const [confirmDeleteInpc, setConfirmDeleteInpc] = useState<{ year: number; month: number } | null>(null);
@@ -73,14 +76,14 @@ export function InpcCatalogModal({
       companyId,
       year: editYear,
       month: editMonth,
-      inpcValue: Number.parseFloat(editValue)
+      inpcValue: parseDecimalDraft(editValue, 4)
     }),
     onSuccess: (saved) => {
       invalidateInpcDependents();
       setEditValue('');
       toast.success(`INPC ${MONTHS[saved.month - 1]} ${saved.year} guardado (${saved.inpcValue.toFixed(3)}).`);
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo guardar el INPC manual.'))
   });
 
   const deleteInpcMut = useMutation({
@@ -90,7 +93,7 @@ export function InpcCatalogModal({
       invalidateInpcDependents();
       toast.info('INPC manual eliminado; se restaura valor oficial.');
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo eliminar el INPC manual.'))
   });
 
   const handleCopyValue = (raw: string) => {
@@ -161,7 +164,27 @@ export function InpcCatalogModal({
             className="flex flex-wrap items-end gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200"
           >
             <FormField label="Año" htmlFor="inpc-edit-year">
-              <Input id="inpc-edit-year" size="sm" type="number" min={2015} max={2035} value={editYear} onChange={(e) => setEditYear(Number(e.target.value) || activeYear)} className="w-20 font-mono tabular-nums" />
+              <Input
+                id="inpc-edit-year"
+                size="sm"
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                value={editYearDraft}
+                onChange={(e) => {
+                  const cleaned = sanitizeDecimalInput(e.target.value, 0);
+                  setEditYearDraft(cleaned);
+                  const parsed = Math.floor(parseDecimalDraft(cleaned, 0));
+                  if (parsed >= 2015 && parsed <= 2035) setEditYear(parsed);
+                }}
+                onBlur={() => {
+                  const parsed = Math.floor(parseDecimalDraft(editYearDraft, 0));
+                  const clamped = parsed >= 2015 && parsed <= 2035 ? parsed : activeYear;
+                  setEditYear(clamped);
+                  setEditYearDraft(String(clamped));
+                }}
+                className="w-20 font-mono tabular-nums text-right"
+              />
             </FormField>
             <FormField label="Mes" htmlFor="inpc-edit-month">
               <Select id="inpc-edit-month" size="sm" value={editMonth} onChange={(e) => setEditMonth(Number(e.target.value))}>
@@ -169,14 +192,24 @@ export function InpcCatalogModal({
               </Select>
             </FormField>
             <FormField label="INPC Manual" htmlFor="inpc-edit-value">
-              <Input id="inpc-edit-value" size="sm" type="number" step="0.001" min="0.001" required placeholder="147.850" value={editValue} onChange={(e) => setEditValue(e.target.value)} className="w-28 font-mono tabular-nums" />
+              <Input
+                id="inpc-edit-value"
+                size="sm"
+                type="text"
+                inputMode="decimal"
+                required
+                placeholder="147.850"
+                value={editValue}
+                onChange={(e) => setEditValue(sanitizeDecimalInput(e.target.value, 4))}
+                className="w-28 font-mono tabular-nums text-right"
+              />
             </FormField>
             <Button type="submit" size="sm" variant="primary" loading={saveInpcMut.isPending} leftIcon={<Plus className="w-3.5 h-3.5" aria-hidden="true" />}>
               Guardar INPC
             </Button>
             {customEntries.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1 ml-auto">
-                {customEntries.slice(0, 4).map((ce) => (
+              <div className="flex flex-wrap items-center gap-1 ml-auto max-h-24 overflow-y-auto">
+                {customEntries.map((ce) => (
                   confirmDeleteInpc?.year === ce.year && confirmDeleteInpc?.month === ce.month ? (
                     <InlineConfirm
                       key={`${ce.year}-${ce.month}`}
@@ -254,6 +287,7 @@ export function InpcCatalogModal({
                             handleCopyValue(formatted);
                             if (tab === 'INPC' && !isReadOnly) {
                               setEditYear(yr);
+                              setEditYearDraft(String(yr));
                               setEditMonth(m);
                               setEditValue(formatted);
                             }
@@ -277,7 +311,7 @@ export function InpcCatalogModal({
                           <IconButton
                             size="sm"
                             variant="ghost"
-                            onClick={() => { setEditYear(yr); setEditMonth(m); setEditValue(''); }}
+                            onClick={() => { setEditYear(yr); setEditYearDraft(String(yr)); setEditMonth(m); setEditValue(''); }}
                             ariaLabel={`Capturar INPC ${MONTHS[m - 1]} ${yr}`}
                             title={`Capturar INPC ${MONTHS[m - 1]} ${yr}`}
                             icon={<Plus className="w-3 h-3" aria-hidden="true" />}

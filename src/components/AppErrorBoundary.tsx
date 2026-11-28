@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { captureAppException } from '../lib/sentry';
 import { Button, SectionCard, getButtonClasses } from './ui';
 
 interface Props {
@@ -24,6 +25,10 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   public override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('[LibrePaq Pro Module Error]', error, errorInfo);
+    captureAppException(error, {
+      boundary: 'AppErrorBoundary',
+      componentStack: errorInfo.componentStack
+    });
   }
 
   public reset = () => {

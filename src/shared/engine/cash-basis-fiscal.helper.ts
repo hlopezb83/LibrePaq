@@ -2,7 +2,9 @@ import type { CfdiDocument, FiscalWorkpaperResponse, ThirdPartyRecord } from '..
 import type { AccountingRuleRecord } from '../types/accounting-rules.types';
 import { extractNominaOtrosPagos } from '../cfdi-xml';
 import { stripXmlAddenda } from '../xml-utils';
-import { sumCents, toCents } from './invariants-and-math';
+import { resolveDrPaidMxnForDiot } from './diot-pago-amounts';
+import { fromCents, sumCents, toCents } from './invariants-and-math';
+import { extractPercepcionesSumsFromXml, sumAttrNumber } from './payroll-summary-helpers';
 
 /**
  * Extrae el Subsidio al Empleo (crédito fiscal no deducible) de un CFDI de Nómina 1.2.
@@ -25,6 +27,70 @@ export function extractNominaSubsidioCents(xmlRaw: string, tc: number): number {
   }
   const otrosPagos = extractNominaOtrosPagos(clean);
   return otrosPagos > 0 ? Math.round(toCents(otrosPagos) * tc) : 0;
+}
+
+/**
+ * Deducción fiscal de nómina (Art. 28 fracc. XXX LISR):
+ * - Con XML estructurado (`TotalGravado`/`TotalExento`, `<Percepcion>` o `TotalPercepciones`),
+ *   aplica `TotalGravado + TotalExento * 0.53`, excluyendo cualquier `OtroPago` (002 o != 002).
+ * - Sin XML estructurado, conserva el fallback `subtotal - subsidio(002)`.
+ */
+export function computeNominaDeductibleCents(doc: CfdiDocument, tc: number): number {
+  const clean = stripXmlAddenda(doc.xmlRaw || '');
+  const rawGravado = clean ? sumAttrNumber(clean, 'TotalGravado') : null;
+  const rawExento = clean ? sumAttrNumber(clean, 'TotalExento') : null;
+  const rawPercep = clean ? sumAttrNumber(clean, 'TotalPercepciones') : null;
+  const percepSums = clean ? extractPercepcionesSumsFromXml(clean) : { gravado: null, exento: null };
+  const hasStructured =
+    rawGravado !== null || rawExento !== null || rawPercep !== null || percepSums.gravado !== null || percepSums.exento !== null;
+
+  if (!hasStructured) {
+    const rawNominaCents = Math.max(0, toCents((doc.subtotal > 0 ? doc.subtotal : doc.total) * tc));
+    const subsidioNominaCents = Math.min(rawNominaCents, extractNominaSubsidioCents(doc.xmlRaw, tc));
+    return Math.max(0, rawNominaCents - subsidioNominaCents);
+  }
+
+  let gravado = 0;
+  let exento = 0;
+  if (rawGravado !== null || rawExento !== null) {
+    if (rawGravado !== null && rawExento !== null) {
+      gravado = rawGravado;
+      exento = rawExento;
+    } else if (rawGravado !== null) {
+      gravado = rawGravado;
+      exento = rawPercep !== null ? Math.max(0, fromCents(toCents(rawPercep) - toCents(rawGravado))) : (percepSums.exento ?? 0);
+    } else {
+      exento = rawExento!;
+      gravado = rawPercep !== null ? Math.max(0, fromCents(toCents(rawPercep) - toCents(exento))) : (percepSums.gravado ?? 0);
+    }
+  } else if (percepSums.gravado !== null || percepSums.exento !== null) {
+    gravado = percepSums.gravado ?? (rawPercep !== null ? Math.max(0, fromCents(toCents(rawPercep) - toCents(percepSums.exento ?? 0))) : 0);
+    exento = percepSums.exento ?? (rawPercep !== null ? Math.max(0, fromCents(toCents(rawPercep) - toCents(gravado))) : 0);
+  } else {
+    gravado = rawPercep ?? 0;
+  }
+
+  const gravadoCents = Math.max(0, toCents(gravado * tc));
+  const exentoCents = Math.max(0, toCents(exento * tc));
+  return gravadoCents + Math.round(exentoCents * 0.53);
+}
+
+export function buildEfos69bWarning(
+  c: CfdiDocument,
+  severity: 'DEFINITIVO' | 'PRESUNTO',
+  rfc: string
+): { uuid: string; rfc: string; severity: 'DEFINITIVO' | 'PRESUNTO'; fecha: string; total: number; message: string } {
+  return {
+    uuid: c.uuid,
+    rfc,
+    severity,
+    fecha: c.fecha,
+    total: c.total,
+    message:
+      severity === 'DEFINITIVO'
+        ? `EFOS DEFINITIVO (Art. 69-B CFF): RFC ${rfc} en CFDI ${c.uuid}. Requiere respaldo documental de materialidad para sostener deducción ISR e IVA acreditable.`
+        : `EFOS PRESUNTO (Art. 69-B CFF): RFC ${rfc} en CFDI ${c.uuid}. En proceso de desvirtuación; documenta materialidad y revisa publicación en DOF/SAT.`
+  };
 }
 
 export function resolveRecibidoDeductiblePct(
@@ -65,16 +131,16 @@ export function getCfdiExchangeRate(doc: CfdiDocument): number {
 }
 
 export function resolveRepBaseCents(doc: CfdiDocument, tc: number): number {
-  const tb = doc.taxBreakdown;
+  const tb = doc.taxBreakdown as (CfdiDocument['taxBreakdown'] & { baseNoObjeto?: number }) | undefined;
   if (tb) {
-    const tbSum = tb.base16 + tb.base8 + tb.base0 + tb.baseExento;
+    const tbSum = tb.base16 + tb.base8 + tb.base0 + tb.baseExento + (tb.baseNoObjeto ?? 0);
     if (tbSum > 0) return toCents(tbSum * tc);
   }
-  const hasForeignDr = Boolean(doc.relatedDocs?.some((dr) => dr.monedaDr && dr.monedaDr !== 'MXN'));
-  const grossPaidCents =
-    doc.relatedDocs && doc.relatedDocs.length > 0 && !(doc.moneda === 'MXN' && hasForeignDr && doc.total > 0)
-      ? sumCents(doc.relatedDocs.map((dr) => dr.impPagado * tc))
-      : toCents(doc.total * tc);
+  const drPaidMxnCents =
+    doc.relatedDocs && doc.relatedDocs.length > 0
+      ? sumCents(doc.relatedDocs.map((dr) => resolveDrPaidMxnForDiot(dr, doc, tc)))
+      : 0;
+  const grossPaidCents = drPaidMxnCents > 0 ? drPaidMxnCents : toCents(doc.total * tc);
   // El monto pagado/total viene neto de retenciones (ISR/IVA): se reconstruye el bruto antes de retener
   // para que la base no quede subestimada (Ronda 16 · P2-02).
   const retentionsCents = toCents(Math.max(0, doc.isrRetenido ?? 0) * tc) + toCents(Math.max(0, doc.ivaRetenido ?? 0) * tc);
@@ -123,15 +189,17 @@ export function resolveNonFixedAssetBaseCents(
 }
 
 export function extractBreakdownCents(doc: CfdiDocument, baseCents: number, tc: number) {
-  const tb = doc.taxBreakdown;
+  const tb = doc.taxBreakdown as (CfdiDocument['taxBreakdown'] & { baseNoObjeto?: number }) | undefined;
+  const tbBaseNoObj = tb?.baseNoObjeto ?? 0;
   const hasTb =
     tb &&
-    (tb.base16 > 0 || tb.base8 > 0 || tb.base0 > 0 || tb.baseExento > 0 || tb.ieps > 0 || tb.iva16 > 0 || tb.iva8 > 0);
+    (tb.base16 > 0 || tb.base8 > 0 || tb.base0 > 0 || tb.baseExento > 0 || tbBaseNoObj > 0 || tb.ieps > 0 || tb.iva16 > 0 || tb.iva8 > 0);
   if (hasTb) {
     return {
       b16: toCents(tb.base16 * tc), i16: toCents(tb.iva16 * tc),
       b8: toCents(tb.base8 * tc), i8: toCents(tb.iva8 * tc),
       b0: toCents(tb.base0 * tc), bEx: toCents(tb.baseExento * tc),
+      bNoObj: toCents(tbBaseNoObj * tc),
       ieps: toCents(tb.ieps * tc)
     };
   }
@@ -139,11 +207,15 @@ export function extractBreakdownCents(doc: CfdiDocument, baseCents: number, tc: 
   if (ivaCents > 0) {
     const is8 = Math.abs((baseCents > 0 ? ivaCents / baseCents : 0.16) - 0.08) < 0.015;
     return is8
-      ? { b16: 0, i16: 0, b8: baseCents, i8: ivaCents, b0: 0, bEx: 0, ieps: 0 }
-      : { b16: baseCents, i16: ivaCents, b8: 0, i8: 0, b0: 0, bEx: 0, ieps: 0 };
+      ? { b16: 0, i16: 0, b8: baseCents, i8: ivaCents, b0: 0, bEx: 0, bNoObj: 0, ieps: 0 }
+      : { b16: baseCents, i16: ivaCents, b8: 0, i8: 0, b0: 0, bEx: 0, bNoObj: 0, ieps: 0 };
+  }
+  const objetoImp = tb?.objetoImp ?? (doc as CfdiDocument & { objetoImp?: string }).objetoImp;
+  if (objetoImp === '01') {
+    return { b16: 0, i16: 0, b8: 0, i8: 0, b0: 0, bEx: 0, bNoObj: baseCents, ieps: 0 };
   }
   const isEx = doc.conceptoPrincipal.toLowerCase().includes('exento');
-  return { b16: 0, i16: 0, b8: 0, i8: 0, b0: isEx ? 0 : baseCents, bEx: isEx ? baseCents : 0, ieps: 0 };
+  return { b16: 0, i16: 0, b8: 0, i8: 0, b0: isEx ? 0 : baseCents, bEx: isEx ? baseCents : 0, bNoObj: 0, ieps: 0 };
 }
 
 export function buildResicoAlert(

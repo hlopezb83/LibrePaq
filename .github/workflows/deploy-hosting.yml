@@ -1,0 +1,99 @@
+name: LibrePaq Pro — Deploy Firebase Hosting
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_tests:
+        description: "Ejecutar suite completa de pruebas antes de publicar"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-firebase-hosting
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Build & Deploy to Firebase Hosting (Production)
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+
+    steps:
+      - name: Validate Required Secrets
+        shell: bash
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          FIREBASE_SERVICE_ACCOUNT_LIBREPAQ: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIBREPAQ }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT_LIBREPAQ" ]; then
+            echo "::error::Faltan secretos requeridos (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, FIREBASE_SERVICE_ACCOUNT_LIBREPAQ)."
+            exit 1
+          fi
+
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Cache Bun Store
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Setup Bun Runtime
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.3"
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck & High Security Audit
+        run: bun run typecheck && bun audit --audit-level=high
+
+      - name: Run Full Test Suite
+        if: ${{ inputs.run_tests != false }}
+        run: bun test
+
+      - name: Build Production Bundle (with Optional Private Sentry Sourcemaps)
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_MEASUREMENT_ID: ${{ secrets.VITE_FIREBASE_MEASUREMENT_ID }}
+          VITE_WHATSAPP_SUPPORT_PHONE: ${{ secrets.VITE_WHATSAPP_SUPPORT_PHONE || '528116362252' }}
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_SENTRY_ENVIRONMENT: production
+          VITE_SENTRY_TRACES_SAMPLE_RATE: "0.1"
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG || 'elogistix' }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || 'librepaq' }}
+        run: bun run build
+
+      - name: Guard — Ensure Zero Public Sourcemaps in dist/
+        shell: bash
+        run: |
+          map_count=$(find dist -name '*.map' 2>/dev/null | wc -l)
+          echo "dist .map count: $map_count"
+          [ "$map_count" -eq 0 ]
+
+      - name: Deploy to Firebase Hosting (librepaq-44516)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIBREPAQ }}
+          channelId: live
+          projectId: librepaq-44516
+          entryPoint: .

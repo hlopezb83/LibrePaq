@@ -81,7 +81,7 @@ describe('Ronda 16 Ola 4 — DIOT', () => {
     expect(row.actosPagados16).toBe(1000);
     expect(row.ivaAcreditable16).toBeCloseTo(80, 2); // 160 * 50%
     const cols = row.batchLine.split('|');
-    expect(cols[35]).toBe('80'); // no acreditable por deducibilidad
+    expect(cols[36]).toBe('80'); // Campo 37: no acreditable por no cumplir requisitos (deducibilidad)
   });
 
   test('P0-10: REP sintético sin PPD localizable no fabrica IVA (se mantiene base 0%)', () => {

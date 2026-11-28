@@ -79,11 +79,20 @@ export function SatGroupCodePicker({ value, onSelect }: SatGroupCodePickerProps)
           ariaLabel="Buscar código agrupador SAT"
           value={search}
           onChange={setSearch}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              e.stopPropagation();
+              if (topFilteredMatch) {
+                applyItem(topFilteredMatch, topFilteredMatch.code);
+              }
+            }
+          }}
           clearLabel="Limpiar búsqueda de código SAT"
           placeholder="Buscar código SAT (ej. 118.03, comisión, nómina, bancos)..."
         />
 
-        {search.trim() && filtered.length === 0 ? (
+        {search.trim() && filtered.length === 0 && (
           <AlertBanner
             tone="warning"
             action={
@@ -94,64 +103,62 @@ export function SatGroupCodePicker({ value, onSelect }: SatGroupCodePickerProps)
           >
             Sin coincidencias en Anexo 24 para &ldquo;{search}&rdquo;.
           </AlertBanner>
-        ) : (
-          <>
-            {topFilteredMatch && topFilteredMatch.code !== value && (
-              <AlertBanner
-                tone="blue"
-                liveMode="none"
-                action={
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => applyItem(topFilteredMatch, topFilteredMatch.code)}
-                    leftIcon={<Check className="w-3 h-3" aria-hidden="true" />}
-                  >
-                    Aplicar
-                  </Button>
-                }
-              >
-                <span className="truncate block">
-                  Coincidencia principal:{' '}
-                  <strong className="font-mono">[{topFilteredMatch.code}]</strong>{' '}
-                  {topFilteredMatch.name}
-                </span>
-              </AlertBanner>
-            )}
-
-            <Select
-              id="acc-sat"
-              value={value}
-              onChange={(e) => {
-                const val = e.target.value;
-                const found = SAT_GROUP_CODES.find((s) => s.code === val) ?? null;
-                applyItem(found, val);
-              }}
-              className="font-mono"
-            >
-              {value && !isValueInFiltered && (
-                <option value={value}>
-                  {currentMatch
-                    ? `[${currentMatch.code}] ${currentMatch.name} (${currentMatch.nature}) — Actual`
-                    : `[${value}] Código SAT personalizado — Actual`}
-                </option>
-              )}
-              {GROUPS.map((grp) => {
-                const items = filtered.filter((s) => s.type === grp);
-                if (items.length === 0) return null;
-                return (
-                  <optgroup key={grp} label={grp}>
-                    {items.map((s) => (
-                      <option key={s.code} value={s.code}>
-                        [{s.code}] {s.name} ({s.nature})
-                      </option>
-                    ))}
-                  </optgroup>
-                );
-              })}
-            </Select>
-          </>
         )}
+
+        {topFilteredMatch && topFilteredMatch.code !== value && (
+          <AlertBanner
+            tone="blue"
+            liveMode="none"
+            action={
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => applyItem(topFilteredMatch, topFilteredMatch.code)}
+                leftIcon={<Check className="w-3 h-3" aria-hidden="true" />}
+              >
+                Aplicar
+              </Button>
+            }
+          >
+            <span className="truncate block">
+              Coincidencia principal:{' '}
+              <strong className="font-mono">[{topFilteredMatch.code}]</strong>{' '}
+              {topFilteredMatch.name}
+            </span>
+          </AlertBanner>
+        )}
+
+        <Select
+          id="acc-sat"
+          value={value}
+          onChange={(e) => {
+            const val = e.target.value;
+            const found = SAT_GROUP_CODES.find((s) => s.code === val) ?? null;
+            applyItem(found, val);
+          }}
+          className="font-mono"
+        >
+          {value && !isValueInFiltered && (
+            <option value={value}>
+              {currentMatch
+                ? `[${currentMatch.code}] ${currentMatch.name} (${currentMatch.nature}) — Actual`
+                : `[${value}] Código SAT personalizado — Actual`}
+            </option>
+          )}
+          {GROUPS.map((grp) => {
+            const items = filtered.filter((s) => s.type === grp);
+            if (items.length === 0) return null;
+            return (
+              <optgroup key={grp} label={grp}>
+                {items.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    [{s.code}] {s.name} ({s.nature})
+                  </option>
+                ))}
+              </optgroup>
+            );
+          })}
+        </Select>
       </div>
     </FormField>
   );

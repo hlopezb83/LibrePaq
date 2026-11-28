@@ -13,6 +13,8 @@ export interface PayrollPeriodSummary {
   nominaCount: number;
   totalPercepciones: number;
   totalSubsidioEmpleo: number;
+  subsidioEfectivo: number;
+  subsidioCausado: number;
   isrRetenidoCfdis: number;
   imssObreroEstimado: number;
   totalNetoPagado: number;

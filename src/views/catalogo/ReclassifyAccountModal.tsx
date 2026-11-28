@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRightLeft } from 'lucide-react';
-import { AlertBanner, Button, Checkbox, FormField, ModalShell, Select } from '../../components/ui';
+import { AlertBanner, Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { AccountWithBalance } from '../../shared/types';
 
@@ -30,12 +32,20 @@ export function ReclassifyAccountModal({
 }: ReclassifyAccountModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const prevIsOpenRef = useRef(false);
+  const prevCompanyIdRef = useRef(companyId);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const submitLock = useSubmitLock();
   const affectableAccounts = useMemo(
     () => accounts.filter((a) => a.isAffectable),
     [accounts]
   );
+
+  const { data: allPeriodLocks = [] } = useQuery({
+    queryKey: ['period-locks-reclassify', companyId, currentYear],
+    queryFn: () => Promise.all(Array.from({ length: 13 }, (_, idx) => apiClient.getPeriodLock(companyId, currentYear, idx + 1).catch(() => null))),
+    enabled: isOpen && Boolean(companyId && currentYear)
+  });
 
   const [fromAccountId, setFromAccountId] = useState('');
   const [toAccountId, setToAccountId] = useState('');
@@ -43,27 +53,68 @@ export function ReclassifyAccountModal({
   const [periodTo, setPeriodTo] = useState<number>(currentPeriod);
   const [confirmImpact, setConfirmImpact] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
   useEffect(() => {
     const justOpened = isOpen && !prevIsOpenRef.current;
+    const companyChanged = companyId !== prevCompanyIdRef.current;
     prevIsOpenRef.current = isOpen;
+    prevCompanyIdRef.current = companyId;
 
-    if (justOpened) {
+    if (justOpened || (isOpen && companyChanged)) {
+      submitLock.release();
+      setShowDiscardConfirm(false);
       setFormError(null);
       setConfirmImpact(false);
       setPeriodFrom(currentPeriod);
       setPeriodTo(currentPeriod);
       const firstId = affectableAccounts[0]?.id || '';
-      const secondId = affectableAccounts.find((a) => a.id !== firstId)?.id || '';
       setFromAccountId(firstId);
-      setToAccountId(secondId);
+      setToAccountId(affectableAccounts.find((a) => a.id !== firstId)?.id || '');
+    } else if (!isOpen) {
+      submitLock.release();
+      setShowDiscardConfirm(false);
+    } else {
+      const validFrom = affectableAccounts.some((a) => a.id === fromAccountId);
+      const validTo = affectableAccounts.some((a) => a.id === toAccountId && a.id !== fromAccountId);
+      if (!validFrom || !validTo) {
+        const firstId = validFrom ? fromAccountId : (affectableAccounts[0]?.id || '');
+        if (!validFrom) setFromAccountId(firstId);
+        setToAccountId(affectableAccounts.find((a) => a.id !== firstId)?.id || '');
+      }
     }
-  }, [isOpen, currentPeriod, affectableAccounts]);
+  }, [isOpen, companyId, currentPeriod, affectableAccounts, fromAccountId, toAccountId, submitLock]);
+
+  const defaultFromId = affectableAccounts[0]?.id || '';
+  const defaultToId = affectableAccounts.find((a) => a.id !== defaultFromId)?.id || '';
+  const isDirty = Boolean(
+    isOpen &&
+      (fromAccountId !== defaultFromId ||
+        toAccountId !== defaultToId ||
+        periodFrom !== currentPeriod ||
+        periodTo !== currentPeriod ||
+        confirmImpact)
+  );
+
+  const requestClose = () => {
+    if (reclassifyMutation.isPending) return;
+    if (isDirty) {
+      setShowDiscardConfirm(true);
+      return;
+    }
+    setShowDiscardConfirm(false);
+    onClose();
+  };
 
   const minPeriod = Math.min(periodFrom, periodTo);
   const maxPeriod = Math.max(periodFrom, periodTo);
-  const overlapsLockedPeriod =
-    isPeriodLocked && currentPeriod >= minPeriod && currentPeriod <= maxPeriod;
+  const lockedPeriodsInRange = useMemo(() => {
+    const lockedSet = new Set<number>(isPeriodLocked ? [currentPeriod] : []);
+    for (const lock of allPeriodLocks) if (lock?.isLocked) lockedSet.add(lock.periodo);
+    return Array.from({ length: maxPeriod - minPeriod + 1 }, (_, idx) => minPeriod + idx).filter((p) => lockedSet.has(p));
+  }, [allPeriodLocks, isPeriodLocked, currentPeriod, minPeriod, maxPeriod]);
+  const overlapsLockedPeriod = lockedPeriodsInRange.length > 0;
+  const lockedPeriodsLabel = lockedPeriodsInRange.map((p) => `P${String(p).padStart(2, '0')}`).join(', ');
 
   const fromAccount = useMemo(
     () => affectableAccounts.find((a) => a.id === fromAccountId) ?? null,
@@ -81,7 +132,7 @@ export function ReclassifyAccountModal({
       }
       if (overlapsLockedPeriod) {
         throw new Error(
-          `El rango seleccionado incluye el periodo bloqueado P${String(currentPeriod).padStart(2, '0')}/${currentYear}.`
+          `El rango seleccionado incluye periodos bloqueados (${lockedPeriodsLabel}/${currentYear}).`
         );
       }
       if (!fromAccountId || !toAccountId) {
@@ -113,10 +164,12 @@ export function ReclassifyAccountModal({
       }
       onClose();
     },
-    onError: (err: Error) => {
-      setFormError(err.message);
-      toast.error('Error al reclasificar cuenta', err.message);
-    }
+    onError: (err: unknown) => {
+      const msg = toFriendlyErrorMessage(err, 'No fue posible completar la reclasificación de cuenta.');
+      setFormError(msg);
+      toast.error('Error al reclasificar cuenta', msg);
+    },
+    onSettled: () => submitLock.release()
   });
 
   const isSubmitDisabled =
@@ -131,7 +184,7 @@ export function ReclassifyAccountModal({
   const disabledReason = isReadOnlyClient
     ? 'Acceso de solo lectura: no puedes reclasificar cuentas'
     : overlapsLockedPeriod
-    ? `El rango incluye el periodo bloqueado P${String(currentPeriod).padStart(2, '0')}/${currentYear}`
+    ? `El rango incluye periodos bloqueados (${lockedPeriodsLabel}/${currentYear})`
     : !fromAccountId || !toAccountId || fromAccountId === toAccountId
     ? 'Selecciona una cuenta origen y una cuenta destino distintas'
     : !confirmImpact
@@ -147,8 +200,9 @@ export function ReclassifyAccountModal({
     <ModalShell
       dialogRef={dialogRef}
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={requestClose}
       busy={reclassifyMutation.isPending}
+      deferClose={isDirty}
       usePortal={true}
       maxWidth="lg"
       titleId="reclassify-modal-title"
@@ -163,7 +217,7 @@ export function ReclassifyAccountModal({
             variant="secondary"
             size="md"
             disabled={reclassifyMutation.isPending}
-            onClick={onClose}
+            onClick={requestClose}
           >
             Cancelar
           </Button>
@@ -173,7 +227,9 @@ export function ReclassifyAccountModal({
             loading={reclassifyMutation.isPending}
             disabled={isSubmitDisabled}
             title={disabledReason}
-            onClick={() => reclassifyMutation.mutate()}
+            onClick={() => {
+              if (!isSubmitDisabled && submitLock.tryAcquire()) reclassifyMutation.mutate();
+            }}
             leftIcon={<ArrowRightLeft className="w-4 h-4" aria-hidden="true" />}
           >
             {reclassifyMutation.isPending ? 'Reclasificando...' : 'Ejecutar Reclasificación'}
@@ -182,11 +238,22 @@ export function ReclassifyAccountModal({
       }
     >
       <div className="space-y-4 text-xs">
+        {showDiscardConfirm && isDirty && (
+          <InlineConfirm
+            tone="warning"
+            message="Tienes cambios sin guardar en la reclasificación. ¿Deseas descartarlos?"
+            cancelLabel="Seguir editando"
+            confirmLabel="Descartar y cerrar"
+            onCancel={() => setShowDiscardConfirm(false)}
+            onConfirm={() => { setShowDiscardConfirm(false); onClose(); }}
+            className="w-full justify-between"
+          />
+        )}
         {formError && <AlertBanner tone="danger">{formError}</AlertBanner>}
 
         {overlapsLockedPeriod && (
           <AlertBanner tone="danger">
-            El rango seleccionado (P{String(minPeriod).padStart(2, '0')}–P{String(maxPeriod).padStart(2, '0')}) incluye el periodo bloqueado P{String(currentPeriod).padStart(2, '0')}/{currentYear}.
+            El rango seleccionado (P{String(minPeriod).padStart(2, '0')}–P{String(maxPeriod).padStart(2, '0')}) incluye periodos bloqueados ante el SAT: {lockedPeriodsLabel}/{currentYear}.
           </AlertBanner>
         )}
 

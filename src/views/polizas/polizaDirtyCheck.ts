@@ -139,6 +139,26 @@ export function buildInitialPolizaMovements(affectableAccounts: Account[]): Draf
   ];
 }
 
+/** Appends a blank movement inheriting the previous row's reference and concept. */
+export function appendBlankDraftMovement(
+  prev: DraftMovement[],
+  affectableAccounts: Account[],
+  fallbackConcepto: string
+): DraftMovement[] {
+  const last = prev[prev.length - 1];
+  return [
+    ...prev,
+    {
+      _rowId: crypto.randomUUID(),
+      accountId: affectableAccounts[0]?.id || '',
+      referencia: last?.referencia || 'REF',
+      concepto: last?.concepto || fallbackConcepto,
+      cargo: 0,
+      abono: 0
+    }
+  ];
+}
+
 export function mapPolizaMovementsToDraft(pol: Poliza, preserveIds: boolean): DraftMovement[] {
   return pol.movements.map((m) => ({
     _rowId: preserveIds && m.id ? m.id : crypto.randomUUID(),

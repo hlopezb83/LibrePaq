@@ -2,10 +2,13 @@ import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { CfdiDocument } from '../../shared/types';
 
 export type CfdiTabFilter = 'ALL' | 'EMITIDO' | 'RECIBIDO' | 'PENDING';
-export type CfdiTipoFilter = 'ALL' | 'I' | 'E' | 'P' | 'N' | 'RET';
+export type CfdiTipoFilter = 'ALL' | 'I' | 'E' | 'P' | 'N' | 'T' | 'RET';
 export type CfdiMetodoFilter = 'ALL' | 'PUE' | 'PPD';
-export type CfdiStatusSatFilter = 'ALL' | 'VIGENTE' | 'CANCELADO' | 'CANCELADO_CON_POLIZA';
-export type CfdiFormaPagoFilter = 'ALL' | '01' | '03' | '04' | '99';
+export type CfdiStatusSatFilter = 'ALL' | 'VIGENTE' | 'CANCELADO' | 'CANCELADO_CON_POLIZA' | 'TC_INVALIDO';
+export type CfdiFormaPagoFilter =
+  | 'ALL' | '01' | '02' | '03' | '04' | '05' | '06' | '08'
+  | '12' | '13' | '14' | '15' | '17' | '23' | '24' | '25'
+  | '26' | '27' | '28' | '29' | '30' | '31' | '99';
 
 export const CFDI_TIPO_FILTERS: ReadonlyArray<{ id: CfdiTipoFilter; label: string }> = [
   { id: 'ALL', label: 'Todos los Tipos' },
@@ -13,6 +16,7 @@ export const CFDI_TIPO_FILTERS: ReadonlyArray<{ id: CfdiTipoFilter; label: strin
   { id: 'E', label: 'Tipo E (Nota Créd.)' },
   { id: 'P', label: 'Tipo P (REP 2.0)' },
   { id: 'N', label: 'Tipo N (Nómina)' },
+  { id: 'T', label: 'Tipo T (Traslado)' },
   { id: 'RET', label: 'Con Retenciones' }
 ];
 
@@ -26,14 +30,33 @@ export const CFDI_STATUS_SAT_FILTERS: ReadonlyArray<{ id: CfdiStatusSatFilter; l
   { id: 'ALL', label: 'Todos' },
   { id: 'VIGENTE', label: 'Vigente' },
   { id: 'CANCELADO', label: 'Cancelado' },
-  { id: 'CANCELADO_CON_POLIZA', label: 'Cancelado c/Póliza' }
+  { id: 'CANCELADO_CON_POLIZA', label: 'Cancelado c/Póliza' },
+  { id: 'TC_INVALIDO', label: 'TC moneda extranjera inválido' }
 ];
 
 export const CFDI_FORMA_PAGO_FILTERS: ReadonlyArray<{ id: CfdiFormaPagoFilter; label: string }> = [
   { id: 'ALL', label: 'Todas' },
   { id: '01', label: '01 Efectivo' },
+  { id: '02', label: '02 Cheque' },
   { id: '03', label: '03 Transf.' },
-  { id: '04', label: '04 Tarjeta' },
+  { id: '04', label: '04 Tarjeta créd.' },
+  { id: '05', label: '05 Monedero elec.' },
+  { id: '06', label: '06 Dinero elec.' },
+  { id: '08', label: '08 Vales desp.' },
+  { id: '12', label: '12 Dación pago' },
+  { id: '13', label: '13 Subrogación' },
+  { id: '14', label: '14 Consignación' },
+  { id: '15', label: '15 Condonación' },
+  { id: '17', label: '17 Compensación' },
+  { id: '23', label: '23 Novación' },
+  { id: '24', label: '24 Confusión' },
+  { id: '25', label: '25 Remisión deuda' },
+  { id: '26', label: '26 Prescripción' },
+  { id: '27', label: '27 Satisf. acreedor' },
+  { id: '28', label: '28 Tarjeta déb.' },
+  { id: '29', label: '29 Tarjeta serv.' },
+  { id: '30', label: '30 Aplic. antic.' },
+  { id: '31', label: '31 Interm. pagos' },
   { id: '99', label: '99 Por def.' }
 ];
 
@@ -50,6 +73,7 @@ export function isCfdiPendingForPoliza(doc: CfdiDocument): boolean {
   return (
     doc.polizaId === null &&
     doc.statusSat !== 'CANCELADO' &&
+    doc.tipoCambioInvalido !== true &&
     (doc.tipoComprobante as string) !== 'T' &&
     !(doc.tipoComprobante === 'N' && doc.direction === 'RECIBIDO') &&
     (doc.total > 0 || doc.subtotal > 0)
@@ -85,6 +109,7 @@ export function filterCfdis(
     if (tipoFilter === 'E' && doc.tipoComprobante !== 'E') return false;
     if (tipoFilter === 'P' && doc.tipoComprobante !== 'P') return false;
     if (tipoFilter === 'N' && doc.tipoComprobante !== 'N') return false;
+    if (tipoFilter === 'T' && doc.tipoComprobante !== 'T') return false;
     if (tipoFilter === 'RET' && doc.isrRetenido + doc.ivaRetenido <= 0) return false;
 
     if (metodoFilter === 'PUE' && doc.metodoPago !== 'PUE') return false;
@@ -98,6 +123,7 @@ export function filterCfdis(
     ) {
       return false;
     }
+    if (statusSatFilter === 'TC_INVALIDO' && doc.tipoCambioInvalido !== true) return false;
 
     if (formaPagoFilter !== 'ALL' && (doc.formaPago || '') !== formaPagoFilter) return false;
 
@@ -115,7 +141,7 @@ export function filterCfdis(
   });
 }
 
-/** Calcula totales visibles excluyendo CANCELADO, Traslados (T) y Pagos (P), convirtiendo FX a MXN y restando Notas de Crédito (E). */
+/** Calcula totales visibles excluyendo CANCELADO, Traslados (T), Pagos (P) y TC inválido, convirtiendo FX a MXN y restando Notas de Crédito (E). */
 export function computeCfdiTotals(filteredCfdis: CfdiDocument[]) {
   let subtotalCents = 0;
   let ivaCents = 0;
@@ -123,9 +149,18 @@ export function computeCfdiTotals(filteredCfdis: CfdiDocument[]) {
   let totalCents = 0;
 
   for (const d of filteredCfdis) {
-    if (d.statusSat === 'CANCELADO' || d.tipoComprobante === 'T' || d.tipoComprobante === 'P') continue;
+    const cur = (d.moneda || 'MXN').toUpperCase();
+    if (
+      d.statusSat === 'CANCELADO' ||
+      d.tipoComprobante === 'T' ||
+      d.tipoComprobante === 'P' ||
+      d.tipoCambioInvalido === true ||
+      (cur !== 'MXN' && cur !== 'XXX' && !(d.tipoCambio && d.tipoCambio > 0))
+    ) {
+      continue;
+    }
     const sign = d.tipoComprobante === 'E' ? -1 : 1;
-    const tc = d.moneda && d.moneda !== 'MXN' && (d.tipoCambio || 1) > 0 ? d.tipoCambio || 1 : 1;
+    const tc = cur !== 'MXN' && d.tipoCambio && d.tipoCambio > 0 ? d.tipoCambio : 1;
     subtotalCents += sign * toCents(d.subtotal * tc);
     ivaCents += sign * toCents(d.ivaTrasladado * tc);
     retencionesCents += sign * toCents((d.isrRetenido + d.ivaRetenido) * tc);

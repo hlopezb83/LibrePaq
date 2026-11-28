@@ -1,5 +1,6 @@
 import { ArrowRight, Building2, CheckCircle2, Trash2 } from 'lucide-react';
 import { Button, IconButton, StatusBadge } from '../../components/ui';
+import { CopyableChip } from '../../components/ui/CopyableChip';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import type { Company } from '../../shared/types';
 
@@ -58,16 +59,16 @@ export function AjustesDirectorioCompanyCard({
         </div>
 
         <div className="flex items-center gap-2 text-xs font-mono flex-wrap pt-1">
-          <span className="bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-800 font-bold flex items-center gap-1">
-            RFC: {c.rfc}
+          <span className="inline-flex items-center gap-1.5">
+            <CopyableChip value={c.rfc} label={`RFC: ${c.rfc}`} ariaLabel={`Copiar RFC ${c.rfc}`} />
             {m11.isValidCheckDigit ? (
-              <span title="Dígito verificador SAT Módulo 11 válido" className="text-emerald-700 text-[11px] ml-0.5 cursor-help">
+              <span title="Dígito verificador SAT Módulo 11 válido" className="text-emerald-700 text-[11px] cursor-help">
                 ✓ M11
               </span>
             ) : m11.expectedCheckDigit ? (
               <span
                 title={`Dígito verificador SAT Módulo 11 esperado: ${m11.expectedCheckDigit}`}
-                className="text-amber-700 text-[11px] ml-0.5 cursor-help"
+                className="text-amber-700 text-[11px] cursor-help"
               >
                 ⚠ M11:{m11.expectedCheckDigit}
               </span>

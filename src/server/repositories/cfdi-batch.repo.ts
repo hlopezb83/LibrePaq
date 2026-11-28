@@ -21,6 +21,10 @@ import {
   buildRelatedCfdiOverridesFromRows,
   type RelatedCfdiDbRowLike
 } from '../../shared/engine/auto-poliza-related';
+import {
+  assertRelatedCfdiAllowedForPoliza,
+  type RelatedCfdiGuardOverrides
+} from '../../shared/engine/auto-poliza-related-guard';
 import { chunkArray } from '../../shared/array-utils';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { isCfdiBelongingToCompany } from '../../shared/xml-utils';
@@ -232,8 +236,19 @@ export function batchGenerateAutoPolizasFromCfdiIds(
         const relUuids = Array.from(new Set([...(cfdi.relatedDocs?.map((d) => d.idDocumento) ?? []), ...(cfdi.uuidRelacionado ? [cfdi.uuidRelacionado] : [])].map((u) => u.trim().toUpperCase()).filter(Boolean)));
         if (relUuids.length > 0) {
           const ph = relUuids.map(() => '?').join(',');
-          const relRows = db.query(`SELECT uuid, moneda, tipo_cambio, metodo_pago, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, concepto_principal, clave_prod_serv, emisor_nombre, uso_cfdi, deductible_pct, xml_raw FROM cfdi_documents WHERE company_id = ? AND UPPER(uuid) IN (${ph})`).all(company.id, ...relUuids) as RelatedCfdiDbRowLike[];
+          const relRows = db.query(`SELECT uuid, status_sat, moneda, tipo_cambio, metodo_pago, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, concepto_principal, clave_prod_serv, emisor_nombre, uso_cfdi, deductible_pct, xml_raw FROM cfdi_documents WHERE company_id = ? AND UPPER(uuid) IN (${ph})`).all(company.id, ...relUuids) as RelatedCfdiDbRowLike[];
           derivedRelated = buildRelatedCfdiOverridesFromRows(relRows, cfdi.tipoComprobante, relUuids.length);
+          const allRelCancelled =
+            relRows.length > 0 &&
+            relRows.every((r) => String((r as { status_sat?: string }).status_sat ?? '').toUpperCase() === 'CANCELADO');
+          assertRelatedCfdiAllowedForPoliza(
+            cfdi,
+            {
+              ...(derivedRelated as RelatedCfdiGuardOverrides),
+              ...(allRelCancelled ? { relatedStatusSat: 'CANCELADO' } : {})
+            },
+            overrides as { allowOverAppliedCredit?: boolean }
+          );
         }
       }
       const plan = buildAutoPolizaPlan(cfdi, accounts, { ...derivedRelated, ...cleanOverrides, rules, thirdParty: effTp });
@@ -266,8 +281,18 @@ export function batchGenerateAutoPolizasFromCfdiIds(
           const maxRow = maxFolioQuery.get(companyId, grp.polizaType, grp.year, grp.period) as { max_folio: number } | null;
           const nextFolio = (maxRow?.max_folio ?? 0) + 1;
           insertPolizaStmt.run(polizaId, companyId, grp.polizaType, nextFolio, grp.accountingDate, grp.year, grp.period, grp.concepto, grp.primaryUuid || null, 'ADD_AUTO', now);
+          const overrideSegmentId =
+            typeof (overrides as { businessSegmentId?: string | null } | undefined)?.businessSegmentId === 'string'
+              ? (overrides as { businessSegmentId?: string | null }).businessSegmentId?.trim() || null
+              : null;
           grp.movements.forEach((m, idx) => {
-            insertMovementStmt.run(`${polizaId}_m${idx + 1}`, polizaId, m.accountId, m.accountCode, m.accountName, m.referencia, m.concepto, m.cargo, m.abono, m.cfdiUuid);
+            const movSegmentId =
+              (m as { businessSegmentId?: string | null }).businessSegmentId?.trim() || overrideSegmentId;
+            insertMovementStmt.run(
+              `${polizaId}_m${idx + 1}`, polizaId, m.accountId, m.accountCode, m.accountName,
+              m.referencia, m.concepto, m.cargo, m.abono, m.cfdiUuid,
+              null, null, null, null, null, null, null, null, movSegmentId ?? null
+            );
           });
           const cfdiPh = grp.cfdiIds.map(() => '?').join(',');
           const claimRes = db

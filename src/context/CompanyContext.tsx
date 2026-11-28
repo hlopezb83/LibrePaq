@@ -36,9 +36,11 @@ const CompanyContext = createContext<CompanyContextValue | null>(null);
 
 export function CompanyProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
-  const { user, loading: authLoading, hasAdminAccess } = useAuth();
+  const { user, loading: authLoading, hasAdminAccess, canUseSupportImpersonation } = useAuth();
   const supportSession = useSupportSession();
-  const isSupportImpersonation = Boolean(supportSession && (hasAdminAccess || checkIsSuperAdmin(user)));
+  const isSupportImpersonation = Boolean(
+    supportSession && (canUseSupportImpersonation || checkIsSuperAdmin(user))
+  );
   const isOwner = (hasAdminAccess || checkIsSuperAdmin(user)) && !isSupportImpersonation;
   const userScope = user?.id || 'demo';
   const storageKey = `librepaq_company_id_${userScope}`;

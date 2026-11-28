@@ -1,8 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { downloadBlobFile } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { getTodayLocalIso } from '../../shared/date-utils';
 import { importCatalogoCsvFile } from '../catalogo/catalogoCsvIo';
 import type { Company, CompanyBackupBundle } from '../../shared/types';
@@ -62,6 +64,8 @@ export function useAjustesBackups(
   const [isExportingBackup, setIsExportingBackup] = useState(false);
   const [isRestoringBackup, setIsRestoringBackup] = useState(false);
   const [isImportingCsv, setIsImportingCsv] = useState(false);
+  const exportLock = useSubmitLock();
+  const restoreLock = useSubmitLock();
   const [pendingRestore, setPendingRestore] = useState<{
     bundle: CompanyBackupBundle;
     backupRfc: string;
@@ -72,22 +76,28 @@ export function useAjustesBackups(
   const restoreInputRef = useRef<HTMLInputElement>(null);
   const csvCatalogInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    setPendingRestore(null);
+  }, [activeCompanyId]);
+
   const handleExportBackup = async () => {
     if (!activeCompany) return;
-    try {
-      setIsExportingBackup(true);
-      const bundle = await apiClient.exportCompanyBackup(activeCompany.id);
-      downloadBlobFile(
-        `LibrePaq_Backup_${activeCompany.rfc}_${getTodayLocalIso()}.json`,
-        JSON.stringify(bundle, null, 2),
-        'application/json;charset=utf-8'
-      );
-      toast.success('Respaldo descargado', 'El paquete de contabilidad fue generado exitosamente.');
-    } catch (err: unknown) {
-      toast.error(`Error al respaldar: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setIsExportingBackup(false);
-    }
+    await exportLock.runLocked(async () => {
+      try {
+        setIsExportingBackup(true);
+        const bundle = await apiClient.exportCompanyBackup(activeCompany.id);
+        downloadBlobFile(
+          `LibrePaq_Backup_${activeCompany.rfc}_${getTodayLocalIso()}.json`,
+          JSON.stringify(bundle, null, 2),
+          'application/json;charset=utf-8'
+        );
+        toast.success('Respaldo descargado', 'El paquete de contabilidad fue generado exitosamente.');
+      } catch (err: unknown) {
+        toast.error(toFriendlyErrorMessage(err, 'No se pudo generar el respaldo.'));
+      } finally {
+        setIsExportingBackup(false);
+      }
+    });
   };
 
   const handleRestoreBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -113,7 +123,7 @@ export function useAjustesBackups(
         accCount: bundle.accounts?.length || 0
       });
     } catch (err: unknown) {
-      toast.error(`Error al leer respaldo: ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo leer el archivo de respaldo.'));
     } finally {
       if (restoreInputRef.current) restoreInputRef.current.value = '';
     }
@@ -125,18 +135,20 @@ export function useAjustesBackups(
 
   const confirmRestoreBackup = async () => {
     if (!pendingRestore) return;
-    try {
-      setIsRestoringBackup(true);
-      const restored = await apiClient.restoreCompanyBackup(pendingRestore.bundle);
-      toast.success('Respaldo restaurado', `La empresa ${restored.name} (${restored.rfc}) se recuperó correctamente.`);
-      setPendingRestore(null);
-      void queryClient.invalidateQueries({ queryKey: ['companies'] });
-      invalidateAccountingQueries(queryClient);
-    } catch (err: unknown) {
-      toast.error(`Error al restaurar: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setIsRestoringBackup(false);
-    }
+    await restoreLock.runLocked(async () => {
+      try {
+        setIsRestoringBackup(true);
+        const restored = await apiClient.restoreCompanyBackup(pendingRestore.bundle);
+        toast.success('Respaldo restaurado', `La empresa ${restored.name} (${restored.rfc}) se recuperó correctamente.`);
+        setPendingRestore(null);
+        void queryClient.invalidateQueries({ queryKey: ['companies'] });
+        invalidateAccountingQueries(queryClient);
+      } catch (err: unknown) {
+        toast.error(toFriendlyErrorMessage(err, 'No se pudo restaurar el respaldo.'));
+      } finally {
+        setIsRestoringBackup(false);
+      }
+    });
   };
 
   const handleImportCsvCatalog = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -146,7 +158,7 @@ export function useAjustesBackups(
       setIsImportingCsv(true);
       await importCatalogoCsvFile(file, activeCompanyId, queryClient, toast);
     } catch (err: unknown) {
-      toast.error(`Error al importar CSV: ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo importar el catálogo CSV.'));
     } finally {
       setIsImportingCsv(false);
       if (csvCatalogInputRef.current) csvCatalogInputRef.current.value = '';

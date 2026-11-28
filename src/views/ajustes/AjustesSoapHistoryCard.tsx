@@ -1,7 +1,15 @@
 import { Check, Copy, Server } from 'lucide-react';
-import { EmptyState, IconButton, SectionCard, StatusBadge, TableShell } from '../../components/ui';
+import { EmptyState, IconButton, SectionCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatShortDate } from '../../lib/formatters';
+
+function getSoapStatusTone(estado: string): BadgeTone {
+  const upper = estado.trim().toUpperCase();
+  if (/TERMINADA|COMPLETADA|DESCARGADA|ACEPTADA|VERIFICADA/.test(upper)) return 'emerald';
+  if (/ERROR|RECHAZADA|FALLIDA|VENCIDA|CANCELADA/.test(upper)) return 'red';
+  if (/PENDIENTE|PROCESO|SOLICITADA|EN_ESPERA/.test(upper)) return 'amber';
+  return 'blue';
+}
 
 export interface SoapHistoryItem {
   id: string;
@@ -90,7 +98,7 @@ export function AjustesSoapHistoryCard({
                   {req.fechaInicial} / {req.fechaFinal}
                 </td>
                 <td className="py-2 px-2.5">
-                  <StatusBadge tone="blue">{req.estadoSolicitud}</StatusBadge>
+                  <StatusBadge tone={getSoapStatusTone(req.estadoSolicitud)}>{req.estadoSolicitud}</StatusBadge>
                 </td>
                 <td className="py-2 px-2.5 text-slate-600 whitespace-nowrap">
                   {formatShortDate(req.createdAt)}

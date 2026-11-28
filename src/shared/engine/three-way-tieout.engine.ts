@@ -3,7 +3,8 @@ import type {
   CfdiDocument,
   Company,
   DiotReportResponse,
-  Poliza
+  Poliza,
+  ThirdPartyRecord
 } from '../types';
 import { fromCents, sumCents, toCents } from './invariants-and-math';
 import { computeContabilidadPillar, sumDiotDevolucionesCents } from './three-way-tieout-libros';
@@ -11,6 +12,7 @@ import { detectCfdiPeriodMismatch, type CfdiPeriodMismatch } from './three-way-t
 import {
   computeSatAddPillar,
   detectCancelledCfdisWithLivePoliza,
+  detectEfosDefinitivoWithLivePoliza,
   detectManualIvaCauses,
   type CancelledCfdiWithLivePoliza
 } from './three-way-tieout.helpers';
@@ -22,6 +24,7 @@ export type TieoutCauseCode =
   | 'MANUAL_IVA_SIN_CFDI'
   | 'CFDIS_PENDIENTES'
   | 'CFDIS_CANCELADOS_CON_POLIZA'
+  | 'EFOS_69B_DEFINITIVO_CON_POLIZA'
   | 'CFDIS_DESFASE_PERIODO'
   | 'DISCREPANCIA_ADD_LIBROS'
   | 'DISCREPANCIA_DIOT_LIBROS';
@@ -43,6 +46,7 @@ export interface ThreeWayTieoutInput {
   polizas: readonly Poliza[];
   trialBalance: readonly AccountWithBalance[];
   diotReport?: DiotReportResponse | null;
+  thirdParties?: readonly ThirdPartyRecord[];
 }
 
 export interface ThreeWayTieoutResult {
@@ -93,11 +97,19 @@ export function computeThreeWayTieout({
   cfdis,
   polizas,
   trialBalance,
-  diotReport
+  diotReport,
+  thirdParties
 }: ThreeWayTieoutInput): ThreeWayTieoutResult {
   const sat = computeSatAddPillar(cfdis, ejercicio, periodo, company);
   const libros = computeContabilidadPillar({ trialBalance, polizas, cfdis, ejercicio, periodo });
   const cancelledWithLivePoliza = detectCancelledCfdisWithLivePoliza(cfdis, polizas, ejercicio, periodo);
+  const efosDefinitivoWithLivePoliza = detectEfosDefinitivoWithLivePoliza(
+    cfdis,
+    polizas,
+    ejercicio,
+    periodo,
+    thirdParties
+  );
 
   const periodMismatch = detectCfdiPeriodMismatch(cfdis, polizas, ejercicio, periodo);
 
@@ -147,6 +159,17 @@ export function computeThreeWayTieout({
       title: `${cancelledWithLivePoliza.length} CFDI(s) cancelado(s) ante el SAT con póliza viva`,
       detail: `UUID(s) afectados: ${cancelledWithLivePoliza.slice(0, 3).map((c) => c.uuid).join(', ')}${cancelledWithLivePoliza.length > 3 ? '…' : ''}.`,
       amountImpact: fromCents(sumCents(cancelledWithLivePoliza.map((c) => c.total))),
+      targetRoute: '/add'
+    });
+  }
+
+  if (efosDefinitivoWithLivePoliza.length > 0) {
+    causes.push({
+      code: 'EFOS_69B_DEFINITIVO_CON_POLIZA',
+      severity: 'HIGH',
+      title: `${efosDefinitivoWithLivePoliza.length} CFDI(s) de EFOS 69-B DEFINITIVO con póliza contabilizada`,
+      detail: `RFC(s) afectados: ${efosDefinitivoWithLivePoliza.slice(0, 3).map((c) => `${c.emisorRfc} (${c.uuid})`).join(', ')}${efosDefinitivoWithLivePoliza.length > 3 ? '…' : ''}.`,
+      amountImpact: fromCents(sumCents(efosDefinitivoWithLivePoliza.map((c) => c.total))),
       targetRoute: '/add'
     });
   }

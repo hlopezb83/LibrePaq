@@ -175,6 +175,23 @@ export function push118WithCap(
   return credit118;
 }
 
+function resolveFxMonetaryAccount(accounts: readonly Account[], isNetPayable: boolean): Account {
+  if (isNetPayable) {
+    return (
+      accounts.find((a) => a.isAffectable && a.currency === 'USD' && (a.code.startsWith('201') || a.satGroupCode?.startsWith('201'))) ??
+      accounts.find((a) => a.isAffectable && (a.code.startsWith('201-02') || a.satGroupCode === '201.02')) ??
+      accounts.find((a) => a.isAffectable && a.currency === 'USD' && a.type === 'PASIVO') ??
+      resolveFiscalAccount(accounts, 'PROVEEDORES_NACIONALES')
+    );
+  }
+  return (
+    accounts.find((a) => a.isAffectable && a.currency === 'USD' && (a.code.startsWith('105') || a.satGroupCode?.startsWith('105'))) ??
+    accounts.find((a) => a.isAffectable && (a.code.startsWith('105-02') || a.satGroupCode === '105.02')) ??
+    accounts.find((a) => a.isAffectable && a.currency === 'USD' && a.type === 'ACTIVO') ??
+    resolveFiscalAccount(accounts, 'CLIENTES_NACIONALES')
+  );
+}
+
 /**
  * Motor Contable para Revaluación Mensual de Moneda Extranjera USD (NIF B-15).
  */
@@ -193,9 +210,7 @@ export function buildExchangeFluctuationMovements(
   );
 
   const isNetPayable = toCents(wp.fluctuacionCambiaria.saldoMonedaExtranjeraUsd) < 0;
-  const accMonetaria = isNetPayable
-    ? resolveFiscalAccount(accounts, 'PROVEEDORES_NACIONALES')
-    : resolveFiscalAccount(accounts, 'CLIENTES_NACIONALES');
+  const accMonetaria = resolveFxMonetaryAccount(accounts, isNetPayable);
   const accUtilidad = resolveFiscalAccount(accounts, 'UTILIDAD_CAMBIARIA');
   const accPerdida = resolveFiscalAccount(accounts, 'PERDIDA_CAMBIARIA');
   const absAmount = fromCents(Math.abs(diffCents));

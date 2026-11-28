@@ -69,23 +69,34 @@ export function buildPayrollNominaMovements(
 
   const isrCents = toMxnCents(cfdi.isrRetenido, cfdi);
   const imssDescuentoCents = toMxnCents(cfdi.descuento, cfdi);
-  let totalCents = toMxnCents(cfdi.total, cfdi);
+  const totalCents = toMxnCents(cfdi.total, cfdi);
 
   const cargosTotal = sueldosGravadosCents + subsidioCents + isrReintegroCents + viaticosCents;
   const abonosTotal = isrCents + imssDescuentoCents + totalCents;
-  if (cargosTotal !== abonosTotal) {
-    totalCents += cargosTotal - abonosTotal;
+  const diffCents = abonosTotal - cargosTotal;
+  const isExcessDeductionsZeroTotal = totalCents === 0 && diffCents > 5;
+  const excessDeductionsCents = isExcessDeductionsZeroTotal ? diffCents : 0;
+  if (!isExcessDeductionsZeroTotal) {
+    assertAccountingInvariant(
+      Math.abs(diffCents) <= 5 && sueldosGravadosCents + diffCents >= 0,
+      'UNBALANCED_NOMINA_CFDI',
+      `El CFDI de Nómina ${ref} presenta un descuadre de ${Math.abs(diffCents)} centavos (máximo permitido: 5 centavos en Sueldos y Salarios).`
+    );
   }
+  const adjustedSueldosGravadosCents = isExcessDeductionsZeroTotal
+    ? sueldosGravadosCents
+    : sueldosGravadosCents + diffCents;
 
   const movements: AutoPolizaMovementDraft[] = [];
-  if (sueldosGravadosCents > 0) {
-    const sueldoDirectoCents = Math.max(0, sueldosGravadosCents - nonSubsidioOtrosCents);
+  if (adjustedSueldosGravadosCents > 0) {
+    const sueldoDirectoCents = Math.max(0, adjustedSueldosGravadosCents - nonSubsidioOtrosCents);
+    const effNonSubsidioOtrosCents = Math.max(0, adjustedSueldosGravadosCents - sueldoDirectoCents);
     if (sueldoDirectoCents > 0) {
       movements.push(makeDraft(accSueldos, ref, sueldoDirectoCents, 0, cfdi.conceptoPrincipal));
     }
-    if (nonSubsidioOtrosCents > 0) {
+    if (effNonSubsidioOtrosCents > 0) {
       movements.push(
-        makeDraft(accSueldos, ref, nonSubsidioOtrosCents, 0, `Otros pagos gravados/no subsidio Nómina ${ref}`)
+        makeDraft(accSueldos, ref, effNonSubsidioOtrosCents, 0, `Otros pagos gravados/no subsidio Nómina ${ref}`)
       );
     }
   }
@@ -143,13 +154,15 @@ export function buildPayrollNominaMovements(
         makeDraft(accOtrasRet, ref, 0, imssDescuentoCents, `Cuotas Obreras IMSS / Descuentos ${ref}`)
       );
     }
-  }  if (totalCents < 0) {
+  }
+  const employeeReceivableCents = totalCents < 0 ? Math.abs(totalCents) : excessDeductionsCents;
+  if (employeeReceivableCents > 0) {
     const accDeudores = resolveEmployeeReceivableAccount(accounts, accBancos);
     movements.push(
       makeDraft(
         accDeudores,
         ref,
-        Math.abs(totalCents),
+        employeeReceivableCents,
         0,
         `Saldo a cargo de empleado / Deudores diversos nómina ${ref} - ${cfdi.receptorNombre}`
       )

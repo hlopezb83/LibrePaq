@@ -12,6 +12,7 @@ import {
 } from '../../shared/engine/fiscal-params-carryforward.helper';
 import { computeDiotReportData } from '../../shared/engine/diot.engine';
 import { normalizeRfc69BKey } from '../../shared/sat-69b';
+import { parseCalendarDate } from '../../shared/date-utils';
 import { querySatCfdiStatusSoap } from '../sat-soap';
 import type {
   CxcCxpAgingResponse,
@@ -23,7 +24,7 @@ import type {
 import { getCompanyById } from './companies.repo';
 import { getCfdiById, getCfdiDocuments } from './cfdi.repo';
 import { listAccountingRulesRepo } from './accounting-rules.repo';
-import { assertPeriodOpen } from './period-locks.repo';
+import { assertPeriodOpen, getPeriodLock } from './period-locks.repo';
 import { getPolizas } from './polizas.repo';
 import { getThirdPartiesByCompany } from './third-parties.repo';
 import { listCustomInpcEntriesSqlite } from './fixed-assets-inpc.repo';
@@ -37,29 +38,17 @@ export {
   generateMonthlyDepreciationPoliza
 } from './fixed-assets.repo';
 
-export function getDiotReport(
-  companyId: string,
-  ejercicio: number,
-  periodo: number
-): DiotReportResponse {
+export function getDiotReport(companyId: string, ejercicio: number, periodo: number): DiotReportResponse {
   const company = getCompanyById(companyId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
-
   const cfdis = getCfdiDocuments(company.id);
   const trialBalance = computeTrialBalance(company.id, ejercicio, periodo);
   const thirdParties = getThirdPartiesByCompany(company.id);
-
   const periodPolizas = getPolizas(company.id, ejercicio, periodo);
-
   return computeDiotReportData({
-    company,
-    ejercicio,
-    periodo,
-    cfdis,
+    company, ejercicio, periodo, cfdis,
     polizaIdsInPeriod: new Set(periodPolizas.map((p) => p.id)),
-    trialBalance,
-    thirdParties,
-    periodPolizas
+    trialBalance, thirdParties, periodPolizas
   });
 }
 
@@ -73,14 +62,11 @@ type TaxParamRow = {
   saldo_favor_iva_anterior: number;
   tipo_cambio_dof_cierre: number;
   ptu_pagada_ejercicio?: number;
+  override_pagos_anteriores?: number | boolean | null;
+  override_saldo_favor_iva?: number | boolean | null;
 };
 
-function mapTaxParamRow(
-  companyId: string,
-  ejercicio: number,
-  periodo: number,
-  row?: TaxParamRow | null
-): TaxParametersRecord {
+function mapTaxParamRow(companyId: string, ejercicio: number, periodo: number, row?: TaxParamRow | null): TaxParametersRecord {
   return {
     companyId,
     ejercicio,
@@ -90,7 +76,9 @@ function mapTaxParamRow(
     pagosProvisionalesAnteriores: Number(row?.pagos_provisionales_anteriores ?? 0),
     saldoFavorIvaAnterior: Number(row?.saldo_favor_iva_anterior ?? 0),
     tipoCambioDofCierre: Number(row?.tipo_cambio_dof_cierre ?? 0),
-    ptuPagadaEjercicio: Number(row?.ptu_pagada_ejercicio ?? 0)
+    ptuPagadaEjercicio: Number(row?.ptu_pagada_ejercicio ?? 0),
+    overridePagosAnteriores: Boolean(row?.override_pagos_anteriores),
+    overrideSaldoFavorIva: Boolean(row?.override_saldo_favor_iva)
   };
 }
 
@@ -186,35 +174,33 @@ export function saveTaxParameters(
   db.prepare(`
     INSERT INTO tax_parameters (
       company_id, ejercicio, periodo, coeficiente_utilidad, perdidas_fiscales_pendientes,
-      pagos_provisionales_anteriores, saldo_favor_iva_anterior, tipo_cambio_dof_cierre, ptu_pagada_ejercicio
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      pagos_provisionales_anteriores, saldo_favor_iva_anterior, tipo_cambio_dof_cierre, ptu_pagada_ejercicio,
+      override_pagos_anteriores, override_saldo_favor_iva
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(company_id, ejercicio, periodo) DO UPDATE SET
       coeficiente_utilidad = excluded.coeficiente_utilidad,
       perdidas_fiscales_pendientes = excluded.perdidas_fiscales_pendientes,
       pagos_provisionales_anteriores = excluded.pagos_provisionales_anteriores,
       saldo_favor_iva_anterior = excluded.saldo_favor_iva_anterior,
       tipo_cambio_dof_cierre = excluded.tipo_cambio_dof_cierre,
-      ptu_pagada_ejercicio = excluded.ptu_pagada_ejercicio
+      ptu_pagada_ejercicio = excluded.ptu_pagada_ejercicio,
+      override_pagos_anteriores = excluded.override_pagos_anteriores,
+      override_saldo_favor_iva = excluded.override_saldo_favor_iva
   `).run(
-    companyId,
-    ejercicio,
-    periodo,
-    next.coeficienteUtilidad,
+    companyId, ejercicio, periodo, next.coeficienteUtilidad,
     fromCents(toCents(next.perdidasFiscalesPendientes)),
     fromCents(toCents(next.pagosProvisionalesAnteriores)),
     fromCents(toCents(next.saldoFavorIvaAnterior)),
     next.tipoCambioDofCierre,
-    fromCents(toCents(next.ptuPagadaEjercicio ?? 0))
+    fromCents(toCents(next.ptuPagadaEjercicio ?? 0)),
+    next.overridePagosAnteriores ? 1 : 0,
+    next.overrideSaldoFavorIva ? 1 : 0
   );
 
   return getTaxParameters(companyId, ejercicio, periodo);
 }
 
-export function getFiscalWorkpaperReport(
-  companyId: string,
-  ejercicio: number,
-  periodo: number
-): FiscalWorkpaperResponse {
+export function getFiscalWorkpaperReport(companyId: string, ejercicio: number, periodo: number): FiscalWorkpaperResponse {
   const company = getCompanyById(companyId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
@@ -231,18 +217,9 @@ export function getFiscalWorkpaperReport(
   const ytdIsrRetenidoCharges = getYtd113IsrCharges(company.id, ejercicio, cutoffPeriod);
 
   return computeFiscalWorkpaperFromTrialBalance({
-    company,
-    ejercicio,
-    periodo,
-    parameters,
-    trialBalance,
-    cfdis,
-    rules,
-    thirdParties,
-    fixedAssets,
-    customInpcEntries: listCustomInpcEntriesSqlite(company.id),
-    ytdIsrRetenidoCharges,
-    periodPolizas
+    company, ejercicio, periodo, parameters, trialBalance, cfdis, rules, thirdParties,
+    fixedAssets, customInpcEntries: listCustomInpcEntriesSqlite(company.id),
+    ytdIsrRetenidoCharges, periodPolizas
   });
 }
 
@@ -267,7 +244,7 @@ export async function verifyCfdisSatBatchRepo(
 
   const uniqueIds = Array.from(
     new Set(cfdiIds.map((id) => String(id || '').trim()).filter(Boolean))
-  ).slice(0, 50);
+  );
 
   if (uniqueIds.length === 0) {
     return { checkedCount: 0, updatedCount: 0, cancelledWithPolizaCount: 0, items: [] };
@@ -280,51 +257,60 @@ export async function verifyCfdisSatBatchRepo(
   const items: SatBatchVerifyResult['items'] = [];
   let updatedCount = 0;
   const updateStmt = db.prepare(
-    'UPDATE cfdi_documents SET status_sat = ? WHERE id = ? AND company_id = ?'
+    'UPDATE cfdi_documents SET status_sat = ?, validacion_efos = ?, es_cancelable = ?, estatus_cancelacion = ? WHERE id = ? AND company_id = ?'
   );
   const efosStmt = db.query('SELECT situacion FROM sat_efos_69b WHERE rfc = ?');
 
-  for (let i = 0; i < targets.length; i += 5) {
-    const chunk = targets.slice(i, i + 5);
-    const chunkResults = await Promise.all(
-      chunk.map(async (cfdi) => {
-        const res = await querySatCfdiStatusSoap({
-          rfcEmisor: cfdi.emisorRfc,
-          rfcReceptor: cfdi.receptorRfc,
-          total: cfdi.total,
-          uuid: cfdi.uuid,
-          currentStatus: cfdi.statusSat
-        });
+  for (let batchStart = 0; batchStart < targets.length; batchStart += 50) {
+    const batchTargets = targets.slice(batchStart, batchStart + 50);
+    for (let i = 0; i < batchTargets.length; i += 5) {
+      const chunk = batchTargets.slice(i, i + 5);
+      const chunkResults = await Promise.all(
+        chunk.map(async (cfdi) => {
+          const res = await querySatCfdiStatusSoap({
+            rfcEmisor: cfdi.emisorRfc,
+            rfcReceptor: cfdi.receptorRfc,
+            total: cfdi.total,
+            uuid: cfdi.uuid,
+            tipoComprobante: cfdi.tipoComprobante,
+            xmlRaw: cfdi.xmlRaw,
+            currentStatus: cfdi.statusSat,
+            isForeignNoCfdi: cfdi.isForeignNoCfdi
+          });
 
-        let validacionEfos: string = res.validacionEfos;
-        if (validacionEfos === '200_LIMPIO') {
-          const efosRow = efosStmt.get(normalizeRfc69BKey(cfdi.emisorRfc)) as {
-            situacion?: string;
-          } | null;
-          const sit = String(efosRow?.situacion || '').toUpperCase();
-          if (sit.includes('PRESUNTO') || sit.includes('DEFINITIV')) {
-            validacionEfos = '100_PRESUNTO_O_DEFINITIVO_69B';
+          let validacionEfos: string = res.validacionEfos;
+          if (validacionEfos !== '100_PRESUNTO_O_DEFINITIVO_69B') {
+            const efosRow = efosStmt.get(normalizeRfc69BKey(cfdi.emisorRfc)) as {
+              situacion?: string;
+            } | null;
+            const sit = String(efosRow?.situacion || '').toUpperCase();
+            if (sit.includes('PRESUNTO') || sit.includes('DEFINITIV')) {
+              validacionEfos = '100_PRESUNTO_O_DEFINITIVO_69B';
+            }
           }
-        }
 
-        if (res.modoConsulta !== 'OFFLINE_UNVERIFIED') {
-          updateStmt.run(res.estadoSat, cfdi.id, company.id);
-          updatedCount += 1;
-        }
+          const effDate = (cfdi.tipoComprobante === 'P' || cfdi.tipoComprobante === 'N') && cfdi.fechaPago ? cfdi.fechaPago : cfdi.fecha;
+          const { year: effY, month: effP } = parseCalendarDate(effDate, company.currentYear, company.currentPeriod);
+          const isLocked = getPeriodLock(company.id, effY, effP).isLocked;
+          if (res.modoConsulta === 'SAT_LIVE' && !isLocked) {
+            updateStmt.run(res.estadoSat, validacionEfos, res.esCancelable, res.estatusCancelacion, cfdi.id, company.id);
+            updatedCount += 1;
+          }
 
-        const hadPoliza = Boolean(cfdi.polizaId);
-        const statusSat = res.estadoSat;
-        return {
-          cfdiId: cfdi.id,
-          uuid: cfdi.uuid,
-          statusSat,
-          hadPoliza,
-          cancelledWithPoliza: statusSat === 'CANCELADO' && hadPoliza,
-          validacionEfos
-        };
-      })
-    );
-    items.push(...chunkResults);
+          const hadPoliza = Boolean(cfdi.polizaId);
+          const statusSat = res.estadoSat;
+          return {
+            cfdiId: cfdi.id,
+            uuid: cfdi.uuid,
+            statusSat,
+            hadPoliza,
+            cancelledWithPoliza: statusSat === 'CANCELADO' && hadPoliza,
+            validacionEfos
+          };
+        })
+      );
+      items.push(...chunkResults);
+    }
   }
 
   return {

@@ -6,6 +6,7 @@ import { toCents } from './invariants-and-math';
 
 export interface RelatedCfdiDbRowLike {
   uuid?: string | null;
+  status_sat?: string | null;
   moneda?: string | null;
   tipo_cambio?: number | null;
   metodo_pago?: string | null;
@@ -23,6 +24,8 @@ export interface RelatedCfdiDbRowLike {
   xml_raw?: string | null;
 }
 
+export type RelatedDocMetaWithSat = CfdiRelatedDocMeta & { statusSat?: string };
+
 export function extractRegimenEmisorFromXml(xmlRaw?: string | null): string | undefined {
   if (!xmlRaw) return undefined;
   const clean = stripXmlAddenda(xmlRaw);
@@ -34,9 +37,12 @@ export function buildRelatedCfdiOverridesFromRows(
   relRows: ReadonlyArray<RelatedCfdiDbRowLike>,
   tipoComprobante: CfdiDocument['tipoComprobante'],
   requestedUuidCount = relRows.length
-): Partial<AutoPolizaOverrides> {
+): Partial<AutoPolizaOverrides> & {
+  relatedStatusSat?: string;
+  relatedDocsMetaByUuid?: Readonly<Record<string, RelatedDocMetaWithSat>>;
+} {
   const tcMap: Record<string, number> = {};
-  const metaMap: Record<string, CfdiRelatedDocMeta> = {};
+  const metaMap: Record<string, RelatedDocMetaWithSat> = {};
   let singleForeignTc: number | undefined;
   let foreignCount = 0;
   let relatedIsPpd: boolean | undefined;
@@ -75,6 +81,7 @@ export function buildRelatedCfdiOverridesFromRows(
 
     metaMap[key] = {
       moneda: cur,
+      ...(r.status_sat ? { statusSat: String(r.status_sat).toUpperCase() } : { statusSat: undefined }),
       ...(cur !== 'MXN' && tc > 0 ? { tipoCambio: tc } : {}),
       ...(r.concepto_principal ? { conceptoPrincipal: String(r.concepto_principal) } : {}),
       ...(r.clave_prod_serv ? { claveProdServ: String(r.clave_prod_serv) } : {}),
@@ -95,6 +102,9 @@ export function buildRelatedCfdiOverridesFromRows(
     }
   }
 
+  const allCancelled =
+    relRows.length > 0 &&
+    relRows.every((r) => String(r.status_sat ?? '').toUpperCase() === 'CANCELADO');
   const allowScalarTc = requestedUuidCount <= 1 && foreignCount === 1 && singleForeignTc !== undefined;
   const allowScalarDeductible =
     (tipoComprobante === 'P' || tipoComprobante === 'E') &&
@@ -109,7 +119,8 @@ export function buildRelatedCfdiOverridesFromRows(
     ...(relatedIsPpd !== undefined ? { relatedIsPpd } : {}),
     ...(relatedPpdIsrRetenido > 0 ? { relatedPpdIsrRetenido: Number(relatedPpdIsrRetenido.toFixed(2)) } : {}),
     ...(relatedPpdIvaRetenido > 0 ? { relatedPpdIvaRetenido: Number(relatedPpdIvaRetenido.toFixed(2)) } : {}),
-    ...(relatedPpdTotal > 0 ? { relatedPpdTotal: Number(relatedPpdTotal.toFixed(2)) } : {})
+    ...(relatedPpdTotal > 0 ? { relatedPpdTotal: Number(relatedPpdTotal.toFixed(2)) } : {}),
+    ...(allCancelled ? { relatedStatusSat: 'CANCELADO' } : {})
   };
 }
 
@@ -143,7 +154,12 @@ function parseXmlTrasladoDrIvaMxnByDocIndex(xmlRaw: string, headerCur: string, h
         if ((imp === '002' || imp === '') && factor !== 'Exento' && impVal > 0) ivaInDr += impVal;
       }
       if (ivaInDr > 0) {
-        const payFactor = drCur === 'MXN' ? 1 : pCur !== drCur && Number.isFinite(eqDr) && eqDr > 0 ? pTc / eqDr : pTc;
+        const payFactor =
+          pCur !== drCur && Number.isFinite(eqDr) && eqDr > 0
+            ? pTc / eqDr
+            : drCur === 'MXN'
+              ? 1
+              : pTc;
         result.set(drGlobalIdx, Math.round(toCents(ivaInDr) * payFactor));
       }
       drGlobalIdx += 1;
@@ -164,6 +180,7 @@ export interface ComputedRepDocEntry {
 
 export interface ComputedRepBreakdown {
   counterpartyCents: number;
+  hasForeignDoc: boolean;
   totalPayIvaCents: number;
   totalHistIvaCents: number;
   deductiblePayIvaCents: number;
@@ -183,16 +200,10 @@ function resolveDrMxnAmounts(
   const isForeign = drCur !== 'MXN' || pCur !== 'MXN';
   if (drCur === 'MXN') {
     const histMxn = toCents(dr.impPagado);
-    // Ronda 16 (P1-04): MonedaP != MXN y MonedaDR == MXN -> el pago bancario real es
-    // Monto(MonedaP) = ImpPagado * EquivalenciaDR convertido al TC de pago.
-    if (
-      pCur !== 'MXN' &&
-      pTc > 0 &&
-      dr.equivalenciaDr &&
-      dr.equivalenciaDr > 0 &&
-      Math.abs(dr.equivalenciaDr * pTc - 1) < 0.05
-    ) {
-      const payMxn = Math.round(histMxn * dr.equivalenciaDr * pTc);
+    // SAT Pagos 2.0: EquivalenciaDR = unidades de MonedaDR por 1 unidad de MonedaP.
+    // Con MonedaP != MXN y MonedaDR == MXN: Monto(MonedaP) = ImpPagado / EquivalenciaDR.
+    if (pCur !== 'MXN' && pTc > 0 && dr.equivalenciaDr && dr.equivalenciaDr > 0) {
+      const payMxn = Math.round((histMxn / dr.equivalenciaDr) * pTc);
       return { isForeign, payMxnCents: payMxn, histMxnCents: histMxn };
     }
     return { isForeign, payMxnCents: histMxn, histMxnCents: histMxn };
@@ -242,6 +253,7 @@ export function computeRepDocBreakdown(
         : ivaCents;
     return {
       counterpartyCents,
+      hasForeignDoc: headerCur !== 'MXN',
       totalPayIvaCents: ivaCents,
       totalHistIvaCents: histIvaCents,
       deductiblePayIvaCents: Math.round((ivaCents * pct) / 100),
@@ -293,7 +305,9 @@ export function computeRepDocBreakdown(
     !hasForeignDoc || sumHistCents <= 0 || Math.abs(totalCents - sumHistCents) <= 5 ? totalCents : sumHistCents;
 
   if (ivaCents > 0 && rawEntries.length > 0) {
-    const weights = rawEntries.map((e) => (e.rawIvaWeight >= 0 ? e.rawIvaWeight : e.payMxnCents));
+    const rawWeights = rawEntries.map((e) => (e.rawIvaWeight >= 0 ? e.rawIvaWeight : e.payMxnCents));
+    const rawWeightSum = rawWeights.reduce((s, w) => s + w, 0);
+    const weights = rawWeightSum > 0 ? rawWeights : rawEntries.map((e) => e.payMxnCents);
     const weightSum = weights.reduce((s, w) => s + w, 0);
     if (weightSum > 0) {
       let allocated = 0;
@@ -326,5 +340,5 @@ export function computeRepDocBreakdown(
     deductiblePayIvaCents += Math.round((e.payIvaCents * e.deductiblePct) / 100);
     deductibleHistIvaCents += Math.round((e.histIvaCents * e.deductiblePct) / 100);
   }
-  return { counterpartyCents, totalPayIvaCents, totalHistIvaCents, deductiblePayIvaCents, deductibleHistIvaCents, entries: rawEntries };
+  return { counterpartyCents, hasForeignDoc, totalPayIvaCents, totalHistIvaCents, deductiblePayIvaCents, deductibleHistIvaCents, entries: rawEntries };
 }

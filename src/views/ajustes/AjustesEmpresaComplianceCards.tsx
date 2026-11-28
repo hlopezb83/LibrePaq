@@ -162,7 +162,7 @@ export function AjustesEmpresaComplianceCards({
             label="Comprobantes Fiscales"
             value="CFDI 4.0"
             valueClassName="text-sm sm:text-base text-slate-900 font-mono tabular-nums"
-            hint="Timbrado y validación"
+            hint="Recepción XML y validación 69-B"
             icon={<FileCheck2 className="w-4 h-4" aria-hidden="true" />}
             iconTone="blue"
           />

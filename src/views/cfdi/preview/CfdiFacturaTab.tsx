@@ -1,18 +1,19 @@
 import { useMemo } from 'react';
-import {
-  AlertCircle,
-  Calendar,
-  CheckCircle2,
-  ShieldAlert,
-  ShieldCheck
-} from 'lucide-react';
+import { AlertCircle, Calendar, CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { AlertBanner, StatusBadge, TableShell } from '../../../components/ui';
+import { CopyableChip } from '../../../components/ui/CopyableChip';
 import { formatCurrency, formatShortDate } from '../../../lib/formatters';
 import type { RfcModulo11Result } from '../../../shared/accounting-engine';
+import { validateCfdi40CrossChecks } from '../../../shared/catalogs/sat-cfdi40-validation';
 import { parseCfdiPreview } from '../../../shared/cfdi-preview-parser';
 import { checkRfc69BStatus } from '../../../shared/sat-69b';
 import type { CfdiDocument } from '../../../shared/types';
-import { CfdiComplementoNominaPanel, CfdiComplementoPagosPanel } from './CfdiComplementoPanels';
+import { formatSerieFolio } from '../cfdiDisplayHelpers';
+import {
+  CfdiComplementoCartaPortePanel,
+  CfdiComplementoNominaPanel,
+  CfdiComplementoPagosPanel
+} from './CfdiComplementoPanels';
 import { CfdiFacturaStampFooter } from './CfdiFacturaStampFooter';
 
 function formatObjetoImpLabel(objetoImp: string): string {
@@ -24,25 +25,14 @@ function formatObjetoImpLabel(objetoImp: string): string {
 }
 
 function RfcCheckBadge({ rfcCheck }: { rfcCheck: RfcModulo11Result | null }) {
-  if (rfcCheck?.isValidCheckDigit) {
-    return (
-      <span title="Dígito verificador SAT (Módulo 11)">
-        <StatusBadge
-          tone="emerald"
-          icon={<CheckCircle2 className="w-2.5 h-2.5" aria-hidden="true" />}
-        >
-          RFC Válido
-        </StatusBadge>
-      </span>
-    );
-  }
+  const valid = Boolean(rfcCheck?.isValidCheckDigit);
   return (
     <span title="Dígito verificador SAT (Módulo 11)">
       <StatusBadge
-        tone="amber"
-        icon={<AlertCircle className="w-2.5 h-2.5" aria-hidden="true" />}
+        tone={valid ? 'emerald' : 'amber'}
+        icon={valid ? <CheckCircle2 className="w-2.5 h-2.5" aria-hidden="true" /> : <AlertCircle className="w-2.5 h-2.5" aria-hidden="true" />}
       >
-        RFC Revisar
+        {valid ? 'RFC Válido' : 'RFC Revisar'}
       </StatusBadge>
     </span>
   );
@@ -66,15 +56,34 @@ export function CfdiFacturaTab({
   const counterpartyRfc = cfdi.direction === 'EMITIDO' ? cfdi.receptorRfc : cfdi.emisorRfc;
   const efosCheck = checkRfc69BStatus(counterpartyRfc);
   const preview = useMemo(() => parseCfdiPreview(cfdi), [cfdi]);
-  const folioDisplay = [cfdi.serie, cfdi.folio].filter(Boolean).join('-') || 'S/F';
+  const folioDisplay = formatSerieFolio(cfdi.serie, cfdi.folio);
+  const cfdi40Warnings = useMemo(
+    () =>
+      validateCfdi40CrossChecks({
+        tipoComprobante: preview.comprobante.tipoDeComprobante || cfdi.tipoComprobante,
+        metodoPago: preview.comprobante.metodoPago || cfdi.metodoPago,
+        formaPago: preview.comprobante.formaPago || cfdi.formaPago,
+        usoCfdi: preview.receptor.usoCfdi || cfdi.usoCfdi,
+        receptorRfc: preview.receptor.rfc || cfdi.receptorRfc,
+        regimenFiscalReceptor: preview.receptor.regimenFiscalReceptor,
+        hasInformacionGlobal: Boolean(preview.informacionGlobal ?? cfdi.informacionGlobal)
+      }),
+    [cfdi, preview]
+  );
 
   return (
     <div className="border border-slate-300 rounded-2xl p-3.5 sm:p-6 lg:p-8 bg-white shadow-2xs space-y-6 text-slate-900 print:border-none print:p-0">
-      {!preview.hasXmlRaw && (
+      {!preview.hasXmlRaw && !isLoadingXml && (
         <AlertBanner tone="warning" icon={<AlertCircle className="w-4 h-4" aria-hidden="true" />}>
-          {isLoadingXml
-            ? 'Cargando XML original desde Bóveda Digital ADD...'
-            : 'Vista reconstruida con metadatos de bóveda (No disponible sin XML original para campos exclusivos del timbre o domicilio).'}
+          Vista reconstruida con metadatos de bóveda (No disponible sin XML original para campos exclusivos del timbre o domicilio).
+        </AlertBanner>
+      )}
+
+      {cfdi40Warnings.length > 0 && (
+        <AlertBanner tone="warning" icon={<AlertCircle className="w-4 h-4" aria-hidden="true" />} title="Advertencias CFDI 4.0 (Anexo 20 SAT)">
+          <ul className="list-disc pl-4 space-y-0.5 text-xs">
+            {cfdi40Warnings.map((w) => <li key={w.code}>{w.message}</li>)}
+          </ul>
         </AlertBanner>
       )}
 
@@ -116,8 +125,13 @@ export function CfdiFacturaTab({
             {cfdi.emisorNombre}
           </h3>
           <div className="flex items-center gap-2 text-xs font-mono text-slate-600 flex-wrap">
-            <span>
-              RFC: <strong className="text-slate-900">{cfdi.emisorRfc}</strong>
+            <span className="inline-flex items-center gap-1.5">
+              <span>RFC:</span>
+              <CopyableChip
+                value={cfdi.emisorRfc}
+                copyKey="emisor-rfc"
+                ariaLabel={`Copiar RFC del emisor ${cfdi.emisorRfc}`}
+              />
             </span>
             <RfcCheckBadge rfcCheck={emisorRfcCheck} />
           </div>
@@ -133,8 +147,14 @@ export function CfdiFacturaTab({
           <div className="text-base font-bold font-mono text-blue-900 break-words">
             {folioDisplay}
           </div>
-          <div className="text-[11px] font-mono text-slate-600 break-all">
-            UUID: {cfdi.uuid}
+          <div className="flex sm:justify-end items-center gap-1.5 text-[11px] font-mono text-slate-600 flex-wrap">
+            <span>UUID:</span>
+            <CopyableChip
+              value={cfdi.uuid}
+              copyKey="factura-uuid"
+              ariaLabel={`Copiar UUID ${cfdi.uuid}`}
+              className="max-w-full"
+            />
           </div>
           <div className="flex sm:justify-end items-center gap-2 text-xs text-slate-600 pt-1">
             <Calendar className="w-3.5 h-3.5 text-blue-700 shrink-0" aria-hidden="true" />
@@ -142,7 +162,26 @@ export function CfdiFacturaTab({
               Fecha: <strong className="font-mono">{formatShortDate(cfdi.fecha)}</strong>
             </span>
           </div>
-          <div className="flex sm:justify-end items-center gap-1.5 text-xs">
+          <div className="flex sm:justify-end items-center gap-1.5 text-xs flex-wrap">
+            {cfdi.statusSat !== 'CANCELADO' && /en proceso/i.test(cfdi.estatusCancelacion ?? '') && (
+              <StatusBadge tone="amber">Cancelación en proceso</StatusBadge>
+            )}
+            {cfdi.statusSat !== 'CANCELADO' && cfdi.esCancelable && (() => {
+              const isNoCancelable = /no\s*cancelable/i.test(cfdi.esCancelable);
+              return (
+                <span
+                  title={
+                    isNoCancelable
+                      ? 'El SAT indica que este comprobante no es cancelable directamente (p. ej. tiene documentos relacionados vigentes).'
+                      : `Estatus de cancelabilidad SAT: ${cfdi.esCancelable}`
+                  }
+                >
+                  <StatusBadge tone={isNoCancelable ? 'amber' : 'blue'}>
+                    {cfdi.esCancelable}
+                  </StatusBadge>
+                </span>
+              );
+            })()}
             <StatusBadge
               tone={cfdi.statusSat === 'VIGENTE' ? 'emerald' : 'red'}
               icon={<ShieldCheck className="w-3 h-3" aria-hidden="true" />}
@@ -161,8 +200,13 @@ export function CfdiFacturaTab({
           </span>
           <div className="font-bold text-slate-900 text-sm break-words">{cfdi.receptorNombre}</div>
           <div className="flex items-center gap-2 font-mono text-slate-700 mt-0.5 flex-wrap">
-            <span>
-              RFC: <strong className="text-slate-900">{cfdi.receptorRfc}</strong>
+            <span className="inline-flex items-center gap-1.5">
+              <span>RFC:</span>
+              <CopyableChip
+                value={cfdi.receptorRfc}
+                copyKey="receptor-rfc"
+                ariaLabel={`Copiar RFC del receptor ${cfdi.receptorRfc}`}
+              />
             </span>
             <RfcCheckBadge rfcCheck={receptorRfcCheck} />
           </div>
@@ -178,11 +222,35 @@ export function CfdiFacturaTab({
           <div className="font-mono text-slate-800">
             Uso CFDI: <strong>{cfdi.usoCfdi}</strong> • Exportación: <strong>{preview.comprobante.exportacion || '01'}</strong>
           </div>
-          <div className="font-mono text-slate-800">
-            Método de Pago: <strong>{cfdi.metodoPago}</strong> (Forma {cfdi.formaPago})
-          </div>
-          <div className="font-mono text-slate-800">
-            Moneda: <strong>{cfdi.moneda}</strong> (TC: <span className="tabular-nums">{cfdi.tipoCambio}</span>)
+          {cfdi.tipoComprobante !== 'T' &&
+            (cfdi.tipoComprobante !== 'P' || Boolean(cfdi.formaPago)) &&
+            (cfdi.metodoPago || cfdi.formaPago) && (
+              <div className="font-mono text-slate-800">
+                {cfdi.tipoComprobante === 'P' ? (
+                  <>
+                    Forma de Pago (REP): <strong>{cfdi.formaPago}</strong>
+                  </>
+                ) : (
+                  <>
+                    Método de Pago: <strong>{cfdi.metodoPago || 'N/A'}</strong>
+                    {cfdi.formaPago ? ` (Forma ${cfdi.formaPago})` : ''}
+                  </>
+                )}
+              </div>
+            )}
+          <div className="font-mono text-slate-800 flex sm:justify-end items-center gap-1.5 flex-wrap">
+            <span>
+              Moneda: <strong>{cfdi.moneda}</strong>
+            </span>
+            {cfdi.tipoCambioInvalido === true ? (
+              <StatusBadge tone="red">
+                {(cfdi.moneda || 'MXN').toUpperCase()} · TC inválido
+              </StatusBadge>
+            ) : (
+              <span>
+                (TC: <span className="tabular-nums">{cfdi.tipoCambio}</span>)
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -218,7 +286,7 @@ export function CfdiFacturaTab({
                   <div className="font-medium text-slate-900">{concepto.descripcion}</div>
                   <div className="text-[11px] text-slate-600">
                     {concepto.unidad || 'Unidad'} ({concepto.claveUnidad}){' '}
-                    <span aria-hidden="true">•</span> ObjetoImp:{' '}
+                    <span aria-hidden="true">•</span> Objeto de impuesto:{' '}
                     {formatObjetoImpLabel(concepto.objetoImp)}
                     {concepto.descuento > 0 && (
                       <>
@@ -246,11 +314,22 @@ export function CfdiFacturaTab({
         </TableShell>
       </div>
 
+      {preview.informacionGlobal && (
+        <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-mono text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
+          <span className="font-sans font-bold text-slate-800">Información Global (Público en General):</span>
+          <span>Periodicidad: <strong>{preview.informacionGlobal.periodicidad || 'N/D'}</strong></span>
+          <span>Meses: <strong>{preview.informacionGlobal.meses || 'N/D'}</strong></span>
+          <span>Año: <strong>{preview.informacionGlobal.anio || 'N/D'}</strong></span>
+        </div>
+      )}
+
       {preview.pagos && preview.pagos.length > 0 && (
-        <CfdiComplementoPagosPanel pagos={preview.pagos} />
+        <CfdiComplementoPagosPanel pagos={preview.pagos} relatedDocs={cfdi.relatedDocs} />
       )}
 
       {preview.nomina && <CfdiComplementoNominaPanel nomina={preview.nomina} />}
+
+      {preview.cartaPorte && <CfdiComplementoCartaPortePanel cartaPorte={preview.cartaPorte} />}
 
       <CfdiFacturaStampFooter cfdi={cfdi} preview={preview} />
     </div>

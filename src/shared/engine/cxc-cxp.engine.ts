@@ -13,13 +13,14 @@ import {
   resolveDrPaymentInfo,
   type ParcialidadEntry
 } from './cxc-cxp-helpers';
-import { collectCancelledRepTargets } from './cxc-cxp-cancelled-rep';
+import { collectCancelledInvoiceUuids, collectCancelledRepTargets } from './cxc-cxp-cancelled-rep';
 
 export interface CxcCxpDocumentRowWithFx extends CxcCxpDocumentRow {
   diferenciaCambiariaMxn?: number;
   diferenciaCambiariaRealizadaMxn?: number;
   diferenciaCambiariaNoRealizadaMxn?: number;
   saldoOriginalRestante?: number;
+  overAppliedCreditMxn?: number;
 }
 
 function classifyBucket(daysPast: number): CxcCxpAgingBucket {
@@ -37,7 +38,7 @@ export function computeCxcCxpAging(params: {
   companyId: string;
   cfdis: readonly CfdiDocument[];
   asOfIso?: string;
-}): CxcCxpAgingResponse {
+}): CxcCxpAgingResponse & { overAppliedCreditMxn?: number } {
   const { companyId, cfdis, asOfIso = getTodayLocalIso() } = params;
   const asOfDate = parseCalendarDate(asOfIso).isoDate;
 
@@ -46,6 +47,7 @@ export function computeCxcCxpAging(params: {
   );
 
   const cancelledRepTargets = collectCancelledRepTargets(cfdis, companyId);
+  const cancelledInvoiceUuids = collectCancelledInvoiceUuids(cfdis, companyId);
   const ppdInvoices = companyCfdis.filter(
     (c) =>
       c.tipoComprobante === 'I' &&
@@ -73,7 +75,7 @@ export function computeCxcCxpAging(params: {
         const drFechaPago = parseCalendarDate(dr.fechaPago ?? doc.fechaPago ?? doc.fecha).isoDate;
         if (drFechaPago > asOfDate) continue;
         const targetUuid = (dr.idDocumento || '').trim().toUpperCase();
-        if (!targetUuid) continue;
+        if (!targetUuid || cancelledInvoiceUuids.has(targetUuid)) continue;
         const targetDoc = ppdByUuid.get(targetUuid);
         const info = resolveDrPaymentInfo(doc, dr, targetDoc, singleDoc);
         const paidMxnCents = toCents(info.paidMxn);
@@ -97,6 +99,7 @@ export function computeCxcCxpAging(params: {
       const fechaPago = parseCalendarDate(doc.fechaPago || doc.fecha).isoDate;
       if (fechaPago > asOfDate) continue;
       const targetUuid = doc.uuidRelacionado.trim().toUpperCase();
+      if (cancelledInvoiceUuids.has(targetUuid)) continue;
       const targetDoc = ppdByUuid.get(targetUuid);
       const docCur = (doc.moneda || 'MXN').toUpperCase();
       const docRate = resolveCurrencyRate(doc);
@@ -126,13 +129,14 @@ export function computeCxcCxpAging(params: {
     if (doc.tipoComprobante !== 'E') continue;
     const fechaPago = parseCalendarDate(doc.fechaPago || doc.fecha).isoDate;
     if (fechaPago > asOfDate) continue;
-    allocateCreditNoteEntries(doc, fechaPago, ppdByUuid, appliedMxnCentsByUuid, pushParcialidad);
+    allocateCreditNoteEntries(doc, fechaPago, ppdByUuid, appliedMxnCentsByUuid, pushParcialidad, cancelledInvoiceUuids);
   }
 
   const cxcBucketsCents = emptyBuckets();
   const cxpBucketsCents = emptyBuckets();
   const cxcItems: CxcCxpDocumentRowWithFx[] = [];
   const cxpItems: CxcCxpDocumentRowWithFx[] = [];
+  let totalOverAppliedCreditCents = 0;
 
   for (const inv of ppdInvoices) {
     const uuidUpper = (inv.uuid || '').trim().toUpperCase();
@@ -150,6 +154,8 @@ export function computeCxcCxpAging(params: {
     let fxRealizedCents = 0;
     let fxUnrealizedCents = 0;
     let remainingOrigCents: number | undefined;
+    let overAppliedCreditCents = 0;
+    const hasCreditNote = entries.some((e) => e.isCreditNote);
 
     if (invCurrency !== 'MXN') {
       const invOrigCents = toCents(inv.total);
@@ -184,15 +190,23 @@ export function computeCxcCxpAging(params: {
       // se valúa al TC del último pago aplicado en esa moneda (o al TC del CFDI si no hay pagos).
       const effectiveRate = latestPaymentTc > 0 ? latestPaymentTc : tc;
       saldoInsolutoCents = remOrig <= 0 ? 0 : Math.round(remOrig * effectiveRate);
+      if (hasCreditNote) {
+        if (paidOrigCents > invOrigCents + 1) overAppliedCreditCents = Math.round((paidOrigCents - invOrigCents) * effectiveRate);
+        else if (paidOrigCents === 0 && totalPagadoCents > totalOriginalCents + 1) overAppliedCreditCents = totalPagadoCents - totalOriginalCents;
+      }
       const settledOrigCents = Math.max(0, invOrigCents - remOrig);
       fxRealizedCents = totalPagadoCents - Math.round(settledOrigCents * tc);
       fxUnrealizedCents = saldoInsolutoCents - Math.round(remOrig * tc);
       fxDiffCents = totalPagadoCents + saldoInsolutoCents - totalOriginalCents;
     } else {
       saldoInsolutoCents = Math.max(0, totalOriginalCents - totalPagadoCents);
+      if (hasCreditNote && totalPagadoCents > totalOriginalCents + 1) {
+        overAppliedCreditCents = totalPagadoCents - totalOriginalCents;
+      }
     }
 
-    if (saldoInsolutoCents <= 1) continue;
+    if (saldoInsolutoCents <= 1 && overAppliedCreditCents <= 1) continue;
+    if (overAppliedCreditCents > 1) totalOverAppliedCreditCents += overAppliedCreditCents;
 
     const invDate = parseCalendarDate(inv.fecha).isoDate;
     const daysPast = diffCalendarDays(invDate, asOfDate);
@@ -223,6 +237,7 @@ export function computeCxcCxpAging(params: {
         numParcialidad,
         impPagadoMxn
       })),
+      ...(overAppliedCreditCents > 1 ? { overAppliedCreditMxn: fromCents(overAppliedCreditCents) } : {}),
       ...(invCurrency !== 'MXN'
         ? {
             diferenciaCambiariaMxn: fromCents(fxDiffCents),
@@ -260,6 +275,7 @@ export function computeCxcCxpAging(params: {
     cxcBuckets: toBucketsMxn(cxcBucketsCents),
     cxpBuckets: toBucketsMxn(cxpBucketsCents),
     cxcItems,
-    cxpItems
+    cxpItems,
+    ...(totalOverAppliedCreditCents > 1 ? { overAppliedCreditMxn: fromCents(totalOverAppliedCreditCents) } : {})
   };
 }

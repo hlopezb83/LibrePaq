@@ -10,7 +10,7 @@ export function ReadOnlyRoleBanner() {
       title="Acceso de Cliente (Solo lectura)"
       className="no-print"
     >
-      Puedes consultar reportes, pólizas, XML y exportar Excel/PDF. Las ediciones las gestiona tu Despacho.
+      Puedes consultar el tablero ejecutivo, estados financieros y descargar entregables en Excel/PDF. Las ediciones las gestiona tu Despacho.
     </AlertBanner>
   );
 }

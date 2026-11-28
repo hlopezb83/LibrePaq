@@ -1,17 +1,21 @@
+import { Suspense, useEffect, type ComponentType } from 'react';
 import {
   createRootRoute,
   createRoute,
   createRouter,
   lazyRouteComponent,
-  Outlet
+  Outlet,
+  useNavigate
 } from '@tanstack/react-router';
-import { CompanyProvider } from './context/CompanyContext';
+import { CompanyProvider, useCompany } from './context/CompanyContext';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { UIModalProvider } from './context/UIModalContext';
 import { AppShell } from './components/AppShell';
 import { RootErrorFallback } from './components/RootErrorFallback';
+import { SentryContextSync } from './components/SentryContextSync';
 import { TopLoadingBar } from './components/shell/TopLoadingBar';
+import { Button, SectionCard } from './components/ui';
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -19,6 +23,7 @@ const rootRoute = createRootRoute({
       <CompanyProvider>
         <ToastProvider>
           <UIModalProvider>
+            <SentryContextSync />
             <TopLoadingBar />
             <AppShell>
               <Outlet />
@@ -41,13 +46,31 @@ const indexRoute = createRoute({
   )
 });
 
+function withOperationalRouteGuard<P extends object>(Component: ComponentType<P>) {
+  return function GuardedOperationalRoute(props: P) {
+    const { isReadOnlyClient } = useCompany();
+    const navigate = useNavigate();
+    useEffect(() => {
+      if (isReadOnlyClient) {
+        void navigate({ to: '/reportes', replace: true });
+      }
+    }, [isReadOnlyClient, navigate]);
+    if (isReadOnlyClient) {
+      return null;
+    }
+    return <Component {...props} />;
+  };
+}
+
 const addRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/add',
   validateSearch: validateStringSearch,
-  component: lazyRouteComponent(
-    () => import('./views/AddCfdiView'),
-    'AddCfdiView'
+  component: withOperationalRouteGuard(
+    lazyRouteComponent(
+      () => import('./views/AddCfdiView'),
+      'AddCfdiView'
+    )
   )
 });
 
@@ -72,9 +95,11 @@ const polizasRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/polizas',
   validateSearch: validateStringSearch,
-  component: lazyRouteComponent(
-    () => import('./views/PolizasView'),
-    'PolizasView'
+  component: withOperationalRouteGuard(
+    lazyRouteComponent(
+      () => import('./views/PolizasView'),
+      'PolizasView'
+    )
   )
 });
 
@@ -82,9 +107,11 @@ const cuentasRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/cuentas',
   validateSearch: validateStringSearch,
-  component: lazyRouteComponent(
-    () => import('./views/CatalogoCuentasView'),
-    'CatalogoCuentasView'
+  component: withOperationalRouteGuard(
+    lazyRouteComponent(
+      () => import('./views/CatalogoCuentasView'),
+      'CatalogoCuentasView'
+    )
   )
 });
 
@@ -112,9 +139,11 @@ const ajustesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/ajustes',
   validateSearch: validateStringSearch,
-  component: lazyRouteComponent(
-    () => import('./views/AjustesView'),
-    'AjustesView'
+  component: withOperationalRouteGuard(
+    lazyRouteComponent(
+      () => import('./views/AjustesView'),
+      'AjustesView'
+    )
   )
 });
 
@@ -155,6 +184,53 @@ const adminRoute = createRoute({
   )
 });
 
+const LazyDespachoMonitorPanel = lazyRouteComponent(
+  () => import('./views/ajustes/DespachoMonitorPanel'),
+  'DespachoMonitorPanel'
+);
+
+function DespachoMonitorRoutePage() {
+  const { companies, activeCompanyId, setActiveCompanyId } = useCompany();
+  const navigate = useNavigate();
+  return (
+    <div className="space-y-4">
+      <Suspense fallback={null}>
+        <LazyDespachoMonitorPanel
+          companies={companies}
+          activeCompanyId={activeCompanyId}
+          onSelectCompany={(companyId) => setActiveCompanyId(companyId)}
+          onOpenEfirma={() => void navigate({ to: '/ajustes' })}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+const despachoRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/despacho',
+  component: withOperationalRouteGuard(DespachoMonitorRoutePage)
+});
+
+function NotFoundRouteFallback() {
+  const navigate = useNavigate();
+  return (
+    <div className="m-4 my-8 max-w-lg mx-auto">
+      <SectionCard as="div" className="text-center p-6" bodyClassName="space-y-4">
+        <h1 className="text-lg font-bold text-slate-900">Página no encontrada (404)</h1>
+        <p className="text-sm text-slate-600">
+          La ruta solicitada no existe o no está disponible en este módulo contable.
+        </p>
+        <div className="flex justify-center">
+          <Button variant="primary" onClick={() => void navigate({ to: '/' })}>
+            Volver al Tablero Fiscal
+          </Button>
+        </div>
+      </SectionCard>
+    </div>
+  );
+}
+
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reset-password',
@@ -175,6 +251,7 @@ const routeTree = rootRoute.addChildren([
   fiscalBancosRoute,
   reportesRoute,
   ajustesRoute,
+  despachoRoute,
   adminRoute,
   resetPasswordRoute
 ]);
@@ -182,7 +259,8 @@ const routeTree = rootRoute.addChildren([
 export const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
-  defaultErrorComponent: RootErrorFallback
+  defaultErrorComponent: RootErrorFallback,
+  defaultNotFoundComponent: NotFoundRouteFallback
 });
 
 declare module '@tanstack/react-router' {

@@ -11,6 +11,10 @@ import {
   type BatchPreparedCfdiPlan
 } from '../../shared/engine/auto-poliza-batch';
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
+import {
+  assertRelatedCfdiAllowedForPoliza,
+  type RelatedCfdiGuardOverrides
+} from '../../shared/engine/auto-poliza-related-guard';
 import { validateDoubleEntryMovements } from '../../shared/engine/invariants-and-math';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { MESES_SAT } from '../../shared/sat-constants';
@@ -20,6 +24,7 @@ import { fetchRelatedCfdiOverrides, mapSupabaseCfdi } from './supabase-cfdi-mapp
 import { chunkArray } from './supabase-pagination';
 import { assertSupabasePeriodOpen } from './supabase-polizas-mappers';
 import {
+  normalizeMexicoAccountingDate,
   preloadAutoPolizaBatchContext,
   resolveBatchContextThirdParty,
   runAutoPolizaFromCfdiWithClient,
@@ -152,6 +157,11 @@ export async function runBatchAutoPolizaWithClient(
       if (efos.isBlocked) throw new Error(efos.reason);
       const accounts = batchCtx?.accounts ?? [];
       const relatedOverrides = await fetchRelatedCfdiOverrides(client, cfdi);
+      assertRelatedCfdiAllowedForPoliza(
+        cfdi,
+        relatedOverrides as RelatedCfdiGuardOverrides,
+        { allowOverAppliedCredit: options?.allowOverAppliedCredit === true }
+      );
       const plan = buildAutoPolizaPlan(cfdi, accounts, {
         ...relatedOverrides,
         ...cleanOptions,
@@ -161,7 +171,7 @@ export async function runBatchAutoPolizaWithClient(
       if (!plan.isBalanced) throw new Error(`Póliza descuadrada para ${cfdi.uuid}`);
       validateDoubleEntryMovements(plan.movements, new Map(accounts.map((a) => [a.id, a])));
 
-      const accountingDate = getCfdiAccountingDate(cfdi);
+      const accountingDate = normalizeMexicoAccountingDate(getCfdiAccountingDate(cfdi));
       const { year, month: period } = parseCalendarDate(accountingDate);
       const lockKey = `${year}-${period}`;
       if (batchCtx?.periodLocks?.has(lockKey)) {
@@ -206,7 +216,8 @@ export async function runBatchAutoPolizaWithClient(
           companyId,
           grp,
           groupingMode,
-          effectiveDedByCfdiId
+          effectiveDedByCfdiId,
+          businessSegmentId: options?.businessSegmentId
         });
         createdPolizas.push(pol);
       } catch (e) {

@@ -4,6 +4,7 @@ import { useRouterState } from '@tanstack/react-router';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import { useAjustesBackups } from './useAjustesBackups';
 import { useAjustesEfirma } from './useAjustesEfirma';
@@ -143,7 +144,7 @@ export function useAjustesState() {
       invalidateAccountingQueries(queryClient, ['companies']);
     },
     onError: (err: Error) => {
-      toast.error(`Error al actualizar empresa: ${err.message}`);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo actualizar la empresa.'));
     }
   });
 
@@ -162,7 +163,7 @@ export function useAjustesState() {
       toast.warning('Empresa eliminada del sistema');
     },
     onError: (err: Error) => {
-      toast.error(`Error al eliminar empresa: ${err.message}`);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo eliminar la empresa.'));
     }
   });
 
@@ -208,7 +209,7 @@ export function useAjustesState() {
       }
     },
     onError: (err: Error) => {
-      toast.error(`Error de candado: ${err.message}`);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo actualizar el candado fiscal.'));
     }
   });
 

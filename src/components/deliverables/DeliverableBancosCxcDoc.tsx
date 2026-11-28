@@ -3,14 +3,35 @@ import {
   buildTopCounterpartyAging,
   computeDossierBankReconSummary
 } from '../../lib/excel-bancarios-cxc-sheets';
+import { sumSatPrefixesFromTrialBalance } from '../../lib/excel-deliverable-sheets';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
+import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type {
+  AccountWithBalance,
   BankReconciliationResponse,
   Company,
   CxcCxpAgingResponse
 } from '../../shared/types';
 import { TableShell } from '../ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
+
+export function computeCxcCxpBalanzaTieOut(
+  trialBalance: readonly AccountWithBalance[],
+  agingData: CxcCxpAgingResponse
+) {
+  const cxcAuxCents = agingData.cxcItems.reduce((s, i) => s + toCents(i.saldoInsolutoMxn), 0);
+  const cxpAuxCents = agingData.cxpItems.reduce((s, i) => s + toCents(i.saldoInsolutoMxn), 0);
+  const balanza105Total = sumSatPrefixesFromTrialBalance(trialBalance, ['105'], 'DEUDORA');
+  const balanza201Total = sumSatPrefixesFromTrialBalance(trialBalance, ['201'], 'ACREEDORA');
+  return {
+    cxcAuxTotal: fromCents(cxcAuxCents),
+    cxpAuxTotal: fromCents(cxpAuxCents),
+    balanza105Total,
+    balanza201Total,
+    cxcDiff: fromCents(toCents(balanza105Total) - cxcAuxCents),
+    cxpDiff: fromCents(toCents(balanza201Total) - cxpAuxCents)
+  };
+}
 
 interface DeliverableBancosCxcDocProps {
   company: Company;
@@ -24,6 +45,7 @@ interface DeliverableBancosCxcDocProps {
   issuanceDate: string;
   bankReconciliations?: BankReconciliationResponse[];
   agingData?: CxcCxpAgingResponse | null;
+  trialBalance?: readonly AccountWithBalance[];
   auditorName: string;
   auditorCedula: string;
   legalRepName: string;
@@ -32,7 +54,7 @@ interface DeliverableBancosCxcDocProps {
 
 export function DeliverableBancosCxcDoc({
   company, year, period, mesNombre, firmName, preparerName, logoDataUrl,
-  issuanceCity, issuanceDate, bankReconciliations = [], agingData,
+  issuanceCity, issuanceDate, bankReconciliations = [], agingData, trialBalance = [],
   auditorName, auditorCedula, legalRepName, legalRepTitle
 }: DeliverableBancosCxcDocProps) {
   if (bankReconciliations.length === 0 && !agingData) return null;
@@ -41,6 +63,7 @@ export function DeliverableBancosCxcDoc({
   const MAX_PENDING_PDF_ROWS = 12;
   const topCxc = agingData ? buildTopCounterpartyAging(agingData.cxcItems, TOP_COUNTERPARTY_LIMIT) : [];
   const topCxp = agingData ? buildTopCounterpartyAging(agingData.cxpItems, TOP_COUNTERPARTY_LIMIT) : [];
+  const tieOut = agingData && trialBalance.length > 0 ? computeCxcCxpBalanzaTieOut(trialBalance, agingData) : null;
 
   return (
     <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
@@ -153,6 +176,27 @@ export function DeliverableBancosCxcDoc({
           </section>
         );
       })}
+
+      {tieOut && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono tabular-nums avoid-page-break">
+          <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 space-y-1">
+            <div className="font-sans font-bold text-[11px] uppercase text-slate-700">Amarre CxC vs Balanza (105 Clientes)</div>
+            <div className="flex justify-between"><span>Auxiliar CxC:</span><span>{formatCurrency(tieOut.cxcAuxTotal)}</span></div>
+            <div className="flex justify-between"><span>Balanza (105):</span><span>{formatCurrency(tieOut.balanza105Total)}</span></div>
+            <div className={`flex justify-between font-bold border-t border-slate-200 pt-1 ${Math.abs(tieOut.cxcDiff) < 0.05 ? 'text-emerald-800' : 'text-amber-800'}`}>
+              <span>Diferencia:</span><span>{formatCurrency(tieOut.cxcDiff)}</span>
+            </div>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 space-y-1">
+            <div className="font-sans font-bold text-[11px] uppercase text-slate-700">Amarre CxP vs Balanza (201 Proveedores)</div>
+            <div className="flex justify-between"><span>Auxiliar CxP:</span><span>{formatCurrency(tieOut.cxpAuxTotal)}</span></div>
+            <div className="flex justify-between"><span>Balanza (201):</span><span>{formatCurrency(tieOut.balanza201Total)}</span></div>
+            <div className={`flex justify-between font-bold border-t border-slate-200 pt-1 ${Math.abs(tieOut.cxpDiff) < 0.05 ? 'text-emerald-800' : 'text-amber-800'}`}>
+              <span>Diferencia:</span><span>{formatCurrency(tieOut.cxpDiff)}</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {agingData && (topCxc.length > 0 || topCxp.length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">

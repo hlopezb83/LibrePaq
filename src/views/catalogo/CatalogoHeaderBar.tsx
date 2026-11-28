@@ -12,6 +12,7 @@ export interface CatalogoHeaderBarProps {
   csvImportRef: React.RefObject<HTMLInputElement | null>;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
+  filteredCount?: number;
   onImportCsv: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onExportCsv: () => void;
   onOpenReclassify?: () => void;
@@ -22,11 +23,13 @@ export function CatalogoHeaderBar({
   csvImportRef,
   isPeriodLocked = false,
   isReadOnlyClient = false,
+  filteredCount,
   onImportCsv,
   onExportCsv,
   onOpenReclassify,
   onOpenCreateModal
 }: CatalogoHeaderBarProps) {
+  const isExportDisabled = filteredCount === 0;
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
   const blockedReason = isReadOnlyClient
     ? 'Tu rol Cliente (Solo lectura) no permite modificar el catálogo'
@@ -55,6 +58,7 @@ export function CatalogoHeaderBar({
       id: 'export-csv',
       label: 'Exportar Excel (.CSV)',
       icon: <Download className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />,
+      disabled: isExportDisabled,
       onSelect: onExportCsv
     }
   ];
@@ -79,6 +83,7 @@ export function CatalogoHeaderBar({
             accept=".csv,.txt,.xml,text/csv,text/xml,application/xml"
             disabled={isWriteBlocked}
             onChange={onImportCsv}
+            hidden
             className="visually-hidden"
           />
 
@@ -118,6 +123,8 @@ export function CatalogoHeaderBar({
             <Button
               variant="export"
               size="md"
+              disabled={isExportDisabled}
+              title={isExportDisabled ? 'No hay cuentas visibles para exportar' : 'Exportar cuentas visibles a CSV'}
               onClick={onExportCsv}
               leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
             >

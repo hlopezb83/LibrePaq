@@ -46,8 +46,10 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
             <button
               type="button"
               tabIndex={-1}
+              aria-label={`Ver auxiliar de cuenta ${row.code} — ${row.name}`}
+              title={row.name}
               onClick={() => onSelectAccount(row.id)}
-              className={`text-left hover:text-blue-800 cursor-pointer whitespace-nowrap ${
+              className={`text-left hover:text-blue-800 cursor-pointer truncate max-w-[260px] block ${
                 row.level === 1
                   ? 'font-bold text-slate-900 uppercase'
                   : row.level === 2
@@ -127,6 +129,8 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
               variant="secondary"
               size="sm"
               tabIndex={-1}
+              aria-label={`Abrir Libro Mayor de ${info.row.original.code} ${info.row.original.name}`}
+              title={`Abrir Libro Mayor de ${info.row.original.code}`}
               onClick={() => onSelectAccount(info.row.original.id)}
               leftIcon={<BookOpen className="w-3 h-3" aria-hidden="true" />}
               className="bg-blue-50! text-blue-800! border-blue-200! hover:bg-blue-100! py-1! px-2! text-[11px]!"

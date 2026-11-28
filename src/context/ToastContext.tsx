@@ -68,15 +68,24 @@ function copyErrorReport(title: string, message?: string, reportData?: unknown) 
   }
 }
 
-function bringToastPortalToFront() {
-  if (typeof document === 'undefined') return;
-  const el = document.getElementById('toast-portal-popover') as
+export function bringToastPortalToFront(
+  doc: Pick<Document, 'getElementById' | 'querySelector'> | undefined = typeof document !== 'undefined'
+    ? document
+    : undefined
+) {
+  if (!doc) return;
+  const el = doc.getElementById('toast-portal-popover') as
     | (HTMLElement & { showPopover?: () => void; hidePopover?: () => void })
     | null;
   if (el && typeof el.showPopover === 'function') {
     try {
       const isAlreadyOpen = typeof el.matches === 'function' && el.matches(':popover-open');
-      if (!isAlreadyOpen) {
+      if (isAlreadyOpen) {
+        if (doc.querySelector('dialog[open]') && typeof el.hidePopover === 'function') {
+          el.hidePopover();
+          el.showPopover();
+        }
+      } else {
         el.showPopover();
       }
     } catch {

@@ -11,8 +11,24 @@ export interface PeriodLockConfirmDialogProps {
   period: number;
   year: number;
   isPending: boolean;
+  pendingCfdisCount?: number;
+  unreconciledBankLinesCount?: number;
   onCancel: () => void;
   onConfirm: () => void;
+}
+
+export function buildPreLockChecklistWarnings(
+  pendingCfdisCount = 0,
+  unreconciledBankLinesCount = 0
+): string[] {
+  const warnings: string[] = [];
+  if (pendingCfdisCount > 0) {
+    warnings.push(`${pendingCfdisCount} CFDI(s) del periodo pendientes de contabilizar.`);
+  }
+  if (unreconciledBankLinesCount > 0) {
+    warnings.push(`${unreconciledBankLinesCount} movimiento(s) bancario(s) sin conciliar.`);
+  }
+  return warnings;
 }
 
 export function PeriodLockConfirmDialog({
@@ -24,10 +40,15 @@ export function PeriodLockConfirmDialog({
   period,
   year,
   isPending,
+  pendingCfdisCount = 0,
+  unreconciledBankLinesCount = 0,
   onCancel,
   onConfirm
 }: PeriodLockConfirmDialogProps) {
   const periodLabel = `P${String(period).padStart(2, '0')}/${year}`;
+  const preLockWarnings = !isPeriodLocked
+    ? buildPreLockChecklistWarnings(pendingCfdisCount, unreconciledBankLinesCount)
+    : [];
 
   return (
     <ModalShell
@@ -38,6 +59,7 @@ export function PeriodLockConfirmDialog({
       maxWidth="md"
       noPrint
       busy={isPending}
+      bodyClassName="space-y-3"
       titleId="period-lock-confirm-title"
       descriptionId="period-lock-confirm-desc"
       icon={
@@ -83,6 +105,18 @@ export function PeriodLockConfirmDialog({
         </>
       }
     >
+      {preLockWarnings.length > 0 && (
+        <AlertBanner tone="warning" icon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />}>
+          <div className="space-y-1">
+            <p className="font-semibold">Checklist previo al cierre de {periodLabel}:</p>
+            <ul className="list-disc pl-4 space-y-0.5">
+              {preLockWarnings.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          </div>
+        </AlertBanner>
+      )}
       <AlertBanner
         tone={isPeriodLocked ? 'info' : 'warning'}
         icon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />}

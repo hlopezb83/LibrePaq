@@ -5,6 +5,36 @@ import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
 import { isCfdiPendingForPoliza } from '../cfdi/filterCfdis';
 import type { PolizaPeriodScope } from './filterPolizas';
 
+export function usePolizaImportPeriodLocks(params: {
+  isOpen: boolean;
+  companyId: string;
+  yearsToCheck: readonly number[];
+}) {
+  const { isOpen, companyId, yearsToCheck } = params;
+  const { data: lockChecks = [], isFetching: isCheckingLocks } = useQuery({
+    queryKey: ['period-locks-import', companyId, yearsToCheck.join(',')],
+    queryFn: () =>
+      Promise.all(
+        yearsToCheck.flatMap((year) =>
+          Array.from({ length: 13 }, (_, idx) =>
+            apiClient.getPeriodLock(companyId, year, idx + 1).catch(() => null)
+          )
+        )
+      ),
+    enabled: isOpen && Boolean(companyId)
+  });
+
+  const lockedPeriods = useMemo(() => {
+    const set = new Set<string>();
+    for (const row of lockChecks) {
+      if (row?.isLocked) set.add(`${row.ejercicio}:${row.periodo}`);
+    }
+    return set;
+  }, [lockChecks]);
+
+  return { lockedPeriods, isCheckingLocks };
+}
+
 export function usePolizasDataQueries(
   activeCompanyId: string,
   currentYear?: number,
@@ -70,6 +100,25 @@ export function usePolizasDataQueries(
     enabled: Boolean(activeCompanyId)
   });
 
+  const { data: allPeriodLocks = [] } = useQuery({
+    queryKey: ['period-locks-all', activeCompanyId, effectiveYear],
+    queryFn: () =>
+      Promise.all(
+        Array.from({ length: 13 }, (_, idx) =>
+          apiClient.getPeriodLock(activeCompanyId, effectiveYear, idx + 1).catch(() => null)
+        )
+      ),
+    enabled: Boolean(activeCompanyId && currentYear && periodScope !== 'CURRENT')
+  });
+
+  const periodLocksMap = useMemo(() => {
+    const map: Record<number, boolean> = {};
+    for (const lock of allPeriodLocks) {
+      if (lock) map[lock.periodo] = Boolean(lock.isLocked);
+    }
+    return map;
+  }, [allPeriodLocks]);
+
   const isPeriodLocked = Boolean(periodLock?.isLocked);
   const isPeriod13Locked = currentPeriod === 13 ? isPeriodLocked : Boolean(period13Lock?.isLocked);
   const affectableAccounts = useMemo(() => accounts.filter((a) => a.isAffectable), [accounts]);
@@ -87,6 +136,7 @@ export function usePolizasDataQueries(
     isLoadingPeriodLock,
     isPeriodLocked,
     isPeriod13Locked,
+    periodLocksMap,
     affectableAccounts,
     pendingCfdis,
     businessSegments,

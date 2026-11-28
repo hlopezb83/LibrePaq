@@ -29,6 +29,50 @@ import {
 
 export { mapSupabasePoliza, assertSupabasePeriodOpen };
 
+const isMissingRpc = (err: { message?: string } | null) =>
+  /42883|PGRST202|does not exist|Could not find the function/i.test(err?.message || '');
+
+async function callUpsertPolizaAtomicRpc(
+  companyId: string,
+  poliza: Record<string, unknown>,
+  movements: unknown[],
+  cfdiUuids: string[]
+): Promise<{ used: boolean; folio?: number }> {
+  if (!supabase || typeof supabase.rpc !== 'function') return { used: false };
+  const { data, error } = await supabase.rpc('upsert_poliza_atomic', {
+    p_company_id: companyId,
+    p_poliza: poliza,
+    p_movements: movements,
+    p_cfdi_uuids: cfdiUuids
+  });
+  if (!error && data) return { used: true, folio: Number((data as { folio?: number }).folio || 1) };
+  if (error && !isMissingRpc(error)) throw new Error(error.message);
+  return { used: false };
+}
+
+async function assertDependentBankLocksOpen(companyId: string, polizaId: string, movIds: readonly string[]): Promise<void> {
+  if (!supabase) return;
+  const periods = new Set<string>();
+  const addLinePeriods = async (col: string, vals: readonly string[]) => {
+    for (const chunk of chunkArray(vals, 100)) {
+      const { data, error } = await supabase!.from('bank_statement_lines').select('ejercicio, periodo').eq('company_id', companyId).in(col, chunk);
+      if (error) throw new Error(error.message);
+      for (const r of (data || []) as Array<{ ejercicio?: number; periodo?: number }>) {
+        if (r.ejercicio && r.periodo) periods.add(`${r.ejercicio}:${r.periodo}`);
+      }
+    }
+  };
+  const { data: mRows, error: mErr } = await supabase
+    .from('bank_statement_matches').select('bank_line_id').eq('company_id', companyId).eq('poliza_id', polizaId);
+  if (mErr) throw new Error(mErr.message);
+  await addLinePeriods('matched_movement_id', movIds);
+  await addLinePeriods('id', Array.from(new Set((mRows || []).map((r: { bank_line_id?: string }) => r.bank_line_id).filter(Boolean) as string[])));
+  for (const key of periods) {
+    const [y, p] = key.split(':').map(Number);
+    if (y && p) await assertSupabasePeriodOpen(companyId, y, p);
+  }
+}
+
 export const supabasePolizas = {
   async getPolizas(companyId: string, year?: number, period?: number | 'ALL'): Promise<Poliza[]> {
     if (!supabase) return [];
@@ -56,6 +100,7 @@ export const supabasePolizas = {
   },
 
   async createPoliza(payload: {
+    id?: string;
     companyId: string;
     tipo: PolizaType;
     fecha: string;
@@ -65,6 +110,8 @@ export const supabasePolizas = {
     origin?: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
     ejercicio?: number;
     periodo?: number;
+    reversedPolizaId?: string | null;
+    systemJobKey?: string | null;
     movements: PolizaMovementInput[];
   }): Promise<Poliza> {
     if (!supabase) throw new Error('Supabase no disponible');
@@ -82,24 +129,8 @@ export const supabasePolizas = {
 
     const allUuids = collectPolizaCfdiUuids(payload.cfdiUuid, payload.cfdiUuids, payload.movements);
     const primaryUuid = payload.cfdiUuid?.trim().toUpperCase() || allUuids[0] || null;
-    const polizaId = `pol_${crypto.randomUUID().slice(0, 12)}`;
+    const polizaId = payload.id || `pol_${crypto.randomUUID().slice(0, 12)}`;
     const now = new Date().toISOString();
-    const initialFolio = await resolveNextSupabasePolizaFolio(payload.companyId, payload.tipo, year, period);
-    const nextFolio = await insertPolizaHeaderWithFolioRetry({
-      polizaId,
-      companyId: payload.companyId,
-      tipo: payload.tipo,
-      initialFolio,
-      fecha: payload.fecha,
-      year,
-      period,
-      concepto: payload.concepto.trim(),
-      primaryUuid,
-      origin: payload.origin || 'MANUAL',
-      createdAt: now,
-      resolveNextFolio: () => resolveNextSupabasePolizaFolio(payload.companyId, payload.tipo, year, period)
-    });
-
     const movementsToInsert = buildPolizaMovementInsertRows(
       polizaId,
       payload.movements,
@@ -108,38 +139,34 @@ export const supabasePolizas = {
       primaryUuid
     );
 
-    if (movementsToInsert.length > 0) {
-      const { error: movErr } = await supabase.from('poliza_movements').insert(movementsToInsert);
-      if (movErr) {
-        await supabase.from('polizas').delete().eq('id', polizaId);
-        throw new Error(movErr.message);
+    const rpcRes = await callUpsertPolizaAtomicRpc(payload.companyId, {
+      id: polizaId, tipo: payload.tipo, fecha: payload.fecha, ejercicio: year, periodo: period,
+      concepto: payload.concepto.trim(), cfdiUuid: primaryUuid, origin: payload.origin || 'MANUAL',
+      reversedPolizaId: payload.reversedPolizaId ?? null, systemJobKey: payload.systemJobKey ?? null, createdAt: now
+    }, movementsToInsert, allUuids);
+    let nextFolio = rpcRes.folio ?? 1;
+
+    if (!rpcRes.used) {
+      const initialFolio = await resolveNextSupabasePolizaFolio(payload.companyId, payload.tipo, year, period);
+      nextFolio = await insertPolizaHeaderWithFolioRetry({
+        polizaId, companyId: payload.companyId, tipo: payload.tipo, initialFolio, fecha: payload.fecha,
+        year, period, concepto: payload.concepto.trim(), primaryUuid, origin: payload.origin || 'MANUAL',
+        createdAt: now, resolveNextFolio: () => resolveNextSupabasePolizaFolio(payload.companyId, payload.tipo, year, period)
+      });
+      if (movementsToInsert.length > 0) {
+        const { error: movErr } = await supabase.from('poliza_movements').insert(movementsToInsert);
+        if (movErr) {
+          await supabase.from('polizas').delete().eq('id', polizaId).eq('company_id', payload.companyId);
+          throw new Error(movErr.message);
+        }
       }
+      await syncUpdatedPolizaCfdiLink(payload.companyId, polizaId, [], allUuids);
     }
 
-    await syncUpdatedPolizaCfdiLink(payload.companyId, polizaId, [], allUuids);
-
-    logCompanyAuditEvent({
-      companyId: payload.companyId,
-      action: 'POLIZA_CREATE',
-      entityType: 'poliza',
-      entityId: polizaId,
-      metadata: { tipo: payload.tipo, folio: nextFolio, ejercicio: year, periodo: period }
-    });
+    logCompanyAuditEvent({ companyId: payload.companyId, action: 'POLIZA_CREATE', entityType: 'poliza', entityId: polizaId, metadata: { tipo: payload.tipo, folio: nextFolio, ejercicio: year, periodo: period } });
 
     return mapSupabasePoliza(
-      {
-        id: polizaId,
-        company_id: payload.companyId,
-        tipo: payload.tipo,
-        folio: nextFolio,
-        fecha: payload.fecha,
-        ejercicio: year,
-        periodo: period,
-        concepto: payload.concepto,
-        cfdi_uuid: primaryUuid,
-        origin: payload.origin || 'MANUAL',
-        created_at: now
-      },
+      { id: polizaId, company_id: payload.companyId, tipo: payload.tipo, folio: nextFolio, fecha: payload.fecha, ejercicio: year, periodo: period, concepto: payload.concepto, cfdi_uuid: primaryUuid, origin: payload.origin || 'MANUAL', created_at: now },
       movementsToInsert,
       allUuids.map((u) => ({ cfdi_uuid: u }))
     );
@@ -221,25 +248,8 @@ export const supabasePolizas = {
     );
     const primaryNextUuid = payload.cfdiUuid?.trim().toUpperCase() || nextUuids[0] || null;
 
-    const nextFolio = await updatePolizaHeaderWithFolioRetry({
-      polizaId,
-      tipo: payload.tipo,
-      initialFolio,
-      concepto: payload.concepto.trim(),
-      fecha: payload.fecha,
-      year: newYear,
-      period: newPeriod,
-      primaryUuid: primaryNextUuid,
-      allowFolioRetry: periodOrTypeChanged,
-      resolveNextFolio: () => resolveNextSupabasePolizaFolio(compId, payload.tipo, newYear, newPeriod)
-    });
-
     const oldMovIds = oldMovs.map((m) => String(m.id));
-    const { error: delErr } = await supabase.from('poliza_movements').delete().eq('poliza_id', polizaId);
-    if (delErr) {
-      await restorePolizaHeaderRow(polizaId, existingPol);
-      throw new Error(delErr.message);
-    }
+    await assertDependentBankLocksOpen(compId, polizaId, oldMovIds);
 
     const movementsToInsert = buildPolizaMovementInsertRows(
       polizaId,
@@ -249,22 +259,39 @@ export const supabasePolizas = {
       primaryNextUuid
     );
 
-    if (movementsToInsert.length > 0) {
-      for (const chunk of chunkArray(movementsToInsert, 200)) {
-        const { error: insErr } = await supabase.from('poliza_movements').insert(chunk);
-        if (insErr) {
-          await supabase.from('poliza_movements').delete().eq('poliza_id', polizaId);
-          for (const oldChunk of chunkArray(oldMovs, 200)) {
-            await supabase.from('poliza_movements').insert(oldChunk);
+    const rpcRes = await callUpsertPolizaAtomicRpc(compId, {
+      id: polizaId, tipo: payload.tipo, folio: periodOrTypeChanged ? null : Number(existingPol.folio),
+      fecha: payload.fecha, ejercicio: newYear, periodo: newPeriod, concepto: payload.concepto.trim(), cfdiUuid: primaryNextUuid
+    }, movementsToInsert, nextUuids);
+    let nextFolio = rpcRes.folio ?? initialFolio;
+
+    if (!rpcRes.used) {
+      nextFolio = await updatePolizaHeaderWithFolioRetry({
+        polizaId, tipo: payload.tipo, initialFolio, concepto: payload.concepto.trim(),
+        fecha: payload.fecha, year: newYear, period: newPeriod, primaryUuid: primaryNextUuid,
+        allowFolioRetry: periodOrTypeChanged,
+        resolveNextFolio: () => resolveNextSupabasePolizaFolio(compId, payload.tipo, newYear, newPeriod)
+      });
+      const { error: delErr } = await supabase.from('poliza_movements').delete().eq('poliza_id', polizaId);
+      if (delErr) {
+        await restorePolizaHeaderRow(polizaId, existingPol);
+        throw new Error(delErr.message);
+      }
+      if (movementsToInsert.length > 0) {
+        for (const chunk of chunkArray(movementsToInsert, 200)) {
+          const { error: insErr } = await supabase.from('poliza_movements').insert(chunk);
+          if (insErr) {
+            await supabase.from('poliza_movements').delete().eq('poliza_id', polizaId);
+            for (const oldChunk of chunkArray(oldMovs, 200)) await supabase.from('poliza_movements').insert(oldChunk);
+            await restorePolizaHeaderRow(polizaId, existingPol);
+            throw new Error(`Error al insertar nuevos movimientos: ${insErr.message}. Se restauró la póliza previa.`);
           }
-          await restorePolizaHeaderRow(polizaId, existingPol);
-          throw new Error(`Error al insertar nuevos movimientos: ${insErr.message}. Se restauró la póliza previa.`);
         }
       }
+      await syncUpdatedPolizaCfdiLink(compId, polizaId, prevUuids, nextUuids);
     }
 
     await clearSupabaseBankMatchesForPoliza(polizaId, oldMovIds);
-    await syncUpdatedPolizaCfdiLink(compId, polizaId, prevUuids, nextUuids);
 
     logCompanyAuditEvent({
       companyId: compId,
@@ -288,30 +315,30 @@ export const supabasePolizas = {
       .select('company_id, ejercicio, periodo')
       .eq('id', polizaId)
       .maybeSingle();
-
-    if (!existingPol) {
-      throw new Error('Póliza no encontrada.');
-    }
+    if (!existingPol) throw new Error('Póliza no encontrada.');
 
     const compId = String(existingPol.company_id);
-    await assertSupabasePeriodOpen(
-      compId,
-      Number(existingPol.ejercicio),
-      Number(existingPol.periodo)
-    );
+    await assertSupabasePeriodOpen(compId, Number(existingPol.ejercicio), Number(existingPol.periodo));
+
+    const { data: preMovs } = await supabase.from('poliza_movements').select('id').eq('poliza_id', polizaId);
+    await assertDependentBankLocksOpen(compId, polizaId, (preMovs || []).map((m: { id: string }) => m.id));
 
     const movIds = await cleanupDeletedPolizaLinks(compId, polizaId);
     await clearSupabaseBankMatchesForPoliza(polizaId, movIds);
 
+    const { error: invErr } = await supabase
+      .from('inventory_periods')
+      .update({ poliza_id: null })
+      .eq('company_id', compId)
+      .eq('poliza_id', polizaId);
+    if (invErr) throw new Error(invErr.message);
+
     const assetSnapshot = opts.skipAssetRevert ? null : await snapshotPolizaForAssetRevert(compId, polizaId);
-    const { error } = await supabase.from('polizas').delete().eq('id', polizaId);
+    const { error } = await supabase.from('polizas').delete().eq('id', polizaId).eq('company_id', compId);
     if (error) throw new Error(error.message);
     if (assetSnapshot) await revertSupabaseAssetLinksForDeletedPoliza(assetSnapshot);
     logCompanyAuditEvent({
-      companyId: String(existingPol.company_id),
-      action: 'POLIZA_DELETE',
-      entityType: 'poliza',
-      entityId: polizaId,
+      companyId: compId, action: 'POLIZA_DELETE', entityType: 'poliza', entityId: polizaId,
       metadata: { ejercicio: Number(existingPol.ejercicio), periodo: Number(existingPol.periodo) }
     });
     return { deleted: true };

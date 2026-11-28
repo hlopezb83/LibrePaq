@@ -39,6 +39,7 @@ export const polizasAndCfdiApi = {
       cargo: number;
       abono: number;
       cfdiUuid?: string | null;
+      businessSegmentId?: string | null;
     }>;
   }) =>
     fetchWithTimeout('/api/polizas', {
@@ -63,6 +64,7 @@ export const polizasAndCfdiApi = {
         cargo: number;
         abono: number;
         cfdiUuid?: string | null;
+        businessSegmentId?: string | null;
       }>;
     }
   ) =>
@@ -77,11 +79,11 @@ export const polizasAndCfdiApi = {
       method: 'DELETE'
     }).then((r) => handleResponse<{ deleted: boolean }>(r)),
 
-  closeYearPoliza: (companyId: string) =>
+  closeYearPoliza: (companyId: string, ejercicio?: number) =>
     fetchWithTimeout('/api/polizas/close-year', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ companyId })
+      body: JSON.stringify(ejercicio !== undefined ? { companyId, ejercicio } : { companyId })
     }).then((r) =>
       handleResponse<{ closed: boolean; polizaId: string; utilidadTraspasada: number }>(r)
     ),
@@ -145,6 +147,7 @@ export const polizasAndCfdiApi = {
       deductiblePct?: number;
       /** Solo con confirmación explícita del usuario (CFDI RECIBIDO con EFOS 69-B Presunto). */
       allowEfos69B?: boolean;
+      businessSegmentId?: string | null;
     }
   ) =>
     fetchWithTimeout(`/api/cfdis/${encodeURIComponent(cfdiId)}/auto-poliza`, {
@@ -160,6 +163,7 @@ export const polizasAndCfdiApi = {
       counterAccountCode?: string;
       deductiblePct?: number;
       allowEfos69B?: boolean;
+      businessSegmentId?: string | null;
     },
     _onProgress?: (current: number, total: number) => void
   ) =>
@@ -195,6 +199,8 @@ export const polizasAndCfdiApi = {
     params.set('type', type);
     if (options?.tipoEnvio) params.set('tipoEnvio', options.tipoEnvio);
     if (options?.fechaModBal) params.set('fechaModBal', options.fechaModBal);
+    if (options?.balanzaLevel) params.set('balanzaLevel', options.balanzaLevel);
+    if (options?.omitZeroAccounts) params.set('omitZeroAccounts', 'true');
     if (options?.tipoSolicitud) params.set('tipoSolicitud', options.tipoSolicitud);
     if (options?.numOrden) params.set('numOrden', options.numOrden);
     if (options?.numTramite) params.set('numTramite', options.numTramite);

@@ -24,6 +24,8 @@ export function DespachoMonitorMobileList({
     <div className="md:hidden divide-y divide-slate-200">
       {rows.map((row) => {
         const isActive = row.companyId === activeCompanyId;
+        const retenciones = (row.isrRetenidoPorPagar ?? 0) + (row.ivaRetenidoPorPagar ?? 0);
+        const dia17Total = row.isrNetoAPagar + row.ivaNetoAPagar + retenciones;
         return (
           <div
             key={row.companyId}
@@ -74,7 +76,7 @@ export function DespachoMonitorMobileList({
                 {row.dia17Ready ? (
                   <strong className="font-mono tabular-nums text-emerald-800 inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                    {formatCurrency(row.ivaNetoAPagar)}
+                    {formatCurrency(dia17Total)}
                   </strong>
                 ) : (
                   <span className="text-amber-800 font-semibold">Pendiente</span>

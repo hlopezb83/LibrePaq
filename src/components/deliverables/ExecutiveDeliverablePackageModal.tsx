@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AlertCircle, AlertTriangle, FileCheck2, RefreshCw } from 'lucide-react';
 import type { Company } from '../../shared/types';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { AlertBanner, Button, Checkbox, EmptyState, ModalShell, SectionCard, StatusBadge } from '../ui';
 import { DeliverableConfigTab } from './DeliverableConfigTab';
 import { DeliverableCoverAndRatiosDoc } from './DeliverableCoverAndRatiosDoc';
@@ -13,6 +14,7 @@ import { DeliverableBancosCxcDoc } from './DeliverableBancosCxcDoc';
 import { DeliverableDia17Doc } from './DeliverableDia17Doc';
 import { DeliverableHeaderActions, DeliverableModalHeader } from './DeliverableModalHeader';
 import { DEFAULT_DELIVERABLE_CONFIG, useExecutiveDeliverables } from './useExecutiveDeliverables';
+import { ReportSegmentFilterBar } from '../../views/reportes/ReportSegmentFilterBar';
 
 export interface ExecutiveDeliverablePackageModalProps {
   company: Company;
@@ -65,7 +67,10 @@ export function ExecutiveDeliverablePackageModal({
     <ModalShell
       dialogRef={d.dialogRef}
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => {
+        d.flushPendingSave?.();
+        onClose();
+      }}
       usePortal
       busy={d.isExporting}
       maxWidth="6xl"
@@ -87,12 +92,13 @@ export function ExecutiveDeliverablePackageModal({
         <>
           {company.name} • RFC: <span className="font-mono font-semibold text-slate-800">{company.rfc}</span> •{' '}
           {period === 13 ? formatBalanceCutoffLabel(year, period, d.mesNombre) : `${d.mesNombre} ${year}`}
+          {d.selectedSegmentLabel ? ` • Segmento: ${d.selectedSegmentLabel}` : ''}
         </>
       }
       headerExtra={
         <DeliverableHeaderActions
           copiedSummary={d.copiedSummary}
-          isDataReady={Boolean(d.reportsData)}
+          isDataReady={Boolean(d.reportsData) && !d.isLoadingSecondary}
           selectedDocsCount={d.selectedDocsCount}
           onCopySummary={d.handleCopyExecutiveSummary}
           onExportXlsx={d.handleExportAllXlsx}
@@ -106,7 +112,12 @@ export function ExecutiveDeliverablePackageModal({
         <DeliverableModalHeader
           selectedDocsCount={d.selectedDocsCount}
           activeTab={d.activeTab}
-          setActiveTab={d.setActiveTab}
+          setActiveTab={(nextTab) => {
+            if (d.activeTab === 'CONFIG' && nextTab !== 'CONFIG') {
+              d.flushPendingSave?.();
+            }
+            d.setActiveTab(nextTab);
+          }}
         />
       }
     >
@@ -115,6 +126,20 @@ export function ExecutiveDeliverablePackageModal({
         id={`deliv-panel-${d.activeTab}`}
         aria-labelledby={`deliv-tab-${d.activeTab}`}
       >
+        {d.activeTab !== 'CONFIG' && d.segments.length > 0 && (
+          <div className="max-w-5xl mx-auto mb-3 no-print">
+            <ReportSegmentFilterBar
+              id="deliverable-segment-filter"
+              segments={d.segments}
+              selectedSegmentId={d.selectedSegmentId}
+              onSelectSegment={d.setSelectedSegmentId}
+              isLoading={Boolean(d.selectedSegmentId) && d.isLoadingData}
+              isError={Boolean(d.selectedSegmentId) && d.isErrorData}
+              errorMessage={d.dataError instanceof Error ? d.dataError.message : null}
+            />
+          </div>
+        )}
+
         {d.isUsingDefaultSignatures && d.activeTab !== 'CONFIG' && (
           <div className="max-w-5xl mx-auto mb-4 no-print">
             <AlertBanner
@@ -135,16 +160,16 @@ export function ExecutiveDeliverablePackageModal({
           </div>
         )}
 
-        {d.isErrorData && d.activeTab !== 'CONFIG' && (
+        {((d.activeTab !== 'CONFIG' && d.activeTab !== 'DIA17' && d.isErrorData) || (d.activeTab === 'DIA17' && d.isErrorFiscal)) && (
           <div role="alert" className="max-w-lg mx-auto my-8">
             <EmptyState
               variant="card"
               tone="red"
               icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
-              title="No se pudieron calcular los entregables del periodo"
-              description={d.dataError instanceof Error ? d.dataError.message : 'Error de conexión al servidor contable.'}
+              title={d.activeTab === 'DIA17' ? 'No se pudo calcular la Cédula Día 17' : 'No se pudieron calcular los entregables del periodo'}
+              description={toFriendlyErrorMessage(d.activeTab === 'DIA17' ? d.fiscalError : d.dataError, 'Error de conexión al servidor contable.')}
               actions={
-                <Button variant="primary" leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />} onClick={d.refetchData}>
+                <Button variant="primary" leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />} onClick={d.activeTab === 'DIA17' ? () => void d.refetchFiscal() : d.refetchData}>
                   Reintentar
                 </Button>
               }
@@ -152,12 +177,18 @@ export function ExecutiveDeliverablePackageModal({
           </div>
         )}
 
-        {!d.isErrorData && d.isLoadingData && d.activeTab !== 'CONFIG' && (
+        {((d.activeTab !== 'CONFIG' && d.activeTab !== 'DIA17' && !d.isErrorData && d.isLoadingData) || (d.activeTab === 'DIA17' && !d.isErrorFiscal && d.isLoadingFiscal && !d.fiscalData)) && (
           <SectionCard as="div" className="max-w-lg mx-auto my-8 border-slate-200! p-8! text-center">
             <div role="status" aria-live="polite" aria-busy="true" className="text-xs text-slate-600">
               Calculando estados financieros y cédula Día 17 para impresión...
             </div>
           </SectionCard>
+        )}
+
+        {d.activeTab !== 'CONFIG' && !d.isErrorData && !d.isLoadingData && d.isLoadingSecondary && (
+          <div role="status" aria-live="polite" className="max-w-5xl mx-auto mb-3 rounded-xl border border-blue-200 bg-blue-50/80 px-4 py-2 text-xs font-medium text-blue-900 no-print">
+            Cargando cédulas complementarias (comparativo interanual, bancos, antigüedad y Día 17) antes de habilitar descarga...
+          </div>
         )}
 
         {d.activeTab === 'DOSSIER' && !d.isErrorData && !d.isLoadingData && (
@@ -222,9 +253,12 @@ export function ExecutiveDeliverablePackageModal({
             includeNifAging={d.includeNifAging} setIncludeNifAging={d.setIncludeNifAging}
             includeDia17={d.includeDia17} setIncludeDia17={d.setIncludeDia17}
             hideZeroAccounts={d.hideZeroAccounts} setHideZeroAccounts={d.setHideZeroAccounts}
-            isReadOnly={d.isReadOnly} isSavingBranding={d.isSavingBranding}
-            onSaveBranding={d.handleSaveBranding}
-            onPreviewDossier={() => d.setActiveTab('DOSSIER')}
+            isReadOnly={d.isReadOnly} isSavingBranding={d.isSavingBranding} onSaveBranding={d.handleSaveBranding}
+            canSaveAtOrgLevel={d.canSaveAtOrgLevel} isSavingOrgBranding={d.isSavingOrgBranding} onSaveOrgBranding={d.handleSaveOrgBranding}
+            onPreviewDossier={() => {
+              d.flushPendingSave?.();
+              d.setActiveTab('DOSSIER');
+            }}
           />
         )}
 
@@ -277,8 +311,24 @@ export function ExecutiveDeliverablePackageModal({
           <DeliverableBancosCxcDoc
             company={company} year={year} period={period} mesNombre={d.mesNombre}
             bankReconciliations={d.bankReconciliations} agingData={d.agingData}
+            trialBalance={d.reportsData?.trialBalance}
             {...sigProps}
           />
+        )}
+
+        {d.activeTab === 'DOSSIER' && d.includeDia17 && d.isErrorFiscal && !d.isErrorData && (
+          <div className="max-w-5xl mx-auto mt-4 no-print">
+            <AlertBanner
+              tone="warning"
+              action={
+                <Button variant="secondary" size="sm" onClick={() => void d.refetchFiscal()} leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}>
+                  Reintentar Día 17
+                </Button>
+              }
+            >
+              No se pudo cargar la Cédula Día 17 ({toFriendlyErrorMessage(d.fiscalError, 'error de cálculo fiscal')}). Balanza, Resultados y Balance siguen disponibles.
+            </AlertBanner>
+          </div>
         )}
 
         {((d.activeTab === 'DOSSIER' && d.includeDia17) || d.activeTab === 'DIA17') && d.fiscalData && (

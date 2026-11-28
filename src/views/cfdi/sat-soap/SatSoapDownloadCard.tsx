@@ -9,6 +9,7 @@ import {
   Radio
 } from 'lucide-react';
 import { AlertBanner, Button, FormField, Input, RadioCard, SectionCard, SegmentedControl } from '../../../components/ui';
+import type { BatchPolizaGroupingMode } from '../../../shared/engine/auto-poliza-types';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { getCurrentFiscalPeriod, getTodayLocalIso } from '../../../shared/date-utils';
 import { SatDatePresetBar } from './SatDatePresetBar';
@@ -37,6 +38,7 @@ interface SatSoapDownloadCardProps {
   currentYear?: number;
   currentPeriod?: number;
   pendingCfdisCount?: number;
+  batchGroupingMode?: BatchPolizaGroupingMode;
   onBatchAutoPoliza?: () => void;
   isBatchAutoPolizaPending?: boolean;
   isPeriodLocked?: boolean;
@@ -61,6 +63,7 @@ export function SatSoapDownloadCard({
   currentYear = getCurrentFiscalPeriod().year,
   currentPeriod = getCurrentFiscalPeriod().period,
   pendingCfdisCount,
+  batchGroupingMode,
   onBatchAutoPoliza,
   isBatchAutoPolizaPending,
   isPeriodLocked = false,
@@ -68,7 +71,7 @@ export function SatSoapDownloadCard({
 }: SatSoapDownloadCardProps) {
   const [dismissedErrorId, setDismissedErrorId] = useState<string | null>(null);
   const todayStr = useMemo(() => getTodayLocalIso(), []);
-  const isDateRangeInvalid = Boolean(fechaInicial && fechaFinal && fechaInicial > fechaFinal);
+  const isDateRangeInvalid = !fechaInicial || !fechaFinal || fechaInicial > fechaFinal;
 
   const {
     periodDownloadedCount,
@@ -228,8 +231,9 @@ export function SatSoapDownloadCard({
         </div>
         {isDateRangeInvalid && (
           <AlertBanner tone="danger">
-            La fecha inicial ({fechaInicial}) no puede ser posterior a la fecha final ({fechaFinal}
-            ).
+            {!fechaInicial || !fechaFinal
+              ? 'Selecciona tanto la fecha inicial como la fecha final.'
+              : `La fecha inicial (${fechaInicial}) no puede ser posterior a la fecha final (${fechaFinal}).`}
           </AlertBanner>
         )}
       </div>
@@ -276,6 +280,7 @@ export function SatSoapDownloadCard({
             latestCompleted={latestCompleted}
             totalDownloaded={totalDownloaded}
             pendingCfdisCount={pendingCfdisCount}
+            batchGroupingMode={batchGroupingMode}
             onBatchAutoPoliza={onBatchAutoPoliza}
             isBatchAutoPolizaPending={isBatchAutoPolizaPending}
             isPeriodLocked={isPeriodLocked}
@@ -283,7 +288,7 @@ export function SatSoapDownloadCard({
           />
         )}
 
-        {!isDemoCompany && (
+        {(!isDemoCompany || modoEjecucion === 'SAT_LIVE') && (
           <SatPendingStatusBanner
             pendingRequests={pendingRequests}
             onVerifyPending={onVerifyPending}
@@ -292,7 +297,7 @@ export function SatSoapDownloadCard({
           />
         )}
 
-        {!isDemoCompany && pendingRequests.length === 0 && relevantError && (
+        {(!isDemoCompany || modoEjecucion === 'SAT_LIVE') && pendingRequests.length === 0 && relevantError && (
           <SatSoapErrorBanner
             relevantError={relevantError}
             onDismiss={() => setDismissedErrorId(relevantError.id)}

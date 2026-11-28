@@ -2,10 +2,11 @@ import { fromCents, toCents } from './invariants-and-math';
 import {
   computeTrialBalanceTotals,
   getRegisteredClosingMovements,
+  isClosingTargetCapitalAccount,
   registerClosingMovementsForTrialBalance,
   rollUpTrialBalanceAccounts,
   serializeClosingMovements,
-  sumResultOfExerciseCents,
+  sumClosingCapitalCents,
   type ClosingMovementCents
 } from './financial-reports-rollup';
 import {
@@ -14,7 +15,6 @@ import {
   getCodePrefixNumber,
   getLeafIds,
   isCapitalGanadoAccount,
-  isResultOfExerciseAccount,
   normalizePostCloseP13Accounts,
   resolveAccumulatedEarningsAccount,
   sumRootByTypeCents,
@@ -219,7 +219,7 @@ export function buildFinancialStatementsFromTrialBalance(
 
   const erAccById = new Map(erSourceAccounts.map((a) => [a.id, a]));
   const resolveCapitalRow = (a: AccountWithBalance): AccountWithBalance | null => {
-    if (!isResultOfExerciseAccount(a)) return a;
+    if (!isClosingTargetCapitalAccount(a, closingMap)) return a;
     const effective = isPreCloseP13 ? (erAccById.get(a.id) ?? a) : a;
     return toCents(effective.finalBalance) !== 0 ? effective : null;
   };
@@ -234,11 +234,11 @@ export function buildFinancialStatementsFromTrialBalance(
   const totalPasivoCents = sumRootByTypeCents(computedAccounts, 'PASIVO', 'ACREEDORA');
   const totalCapitalAllCents = sumRootByTypeCents(computedAccounts, 'CAPITAL', 'ACREEDORA');
 
-  const postClose305Cents = sumResultOfExerciseCents(computedAccounts, bsLeafIds);
-  const preClose305Cents = sumResultOfExerciseCents(erSourceAccounts, erLeafIds);
+  const postCloseCapitalCents = sumClosingCapitalCents(computedAccounts, bsLeafIds, closingMap);
+  const preCloseCapitalCents = sumClosingCapitalCents(erSourceAccounts, erLeafIds, closingMap);
 
-  const closingDelta305Cents = isPreCloseP13 ? postClose305Cents - preClose305Cents : 0;
-  const totalCapitalBaseCents = totalCapitalAllCents - closingDelta305Cents;
+  const closingDeltaCapitalCents = isPreCloseP13 ? postCloseCapitalCents - preCloseCapitalCents : 0;
+  const totalCapitalBaseCents = totalCapitalAllCents - closingDeltaCapitalCents;
   const totalPasivoMasCapitalCents =
     totalPasivoCents + totalCapitalBaseCents + utilidadNetaCents;
 

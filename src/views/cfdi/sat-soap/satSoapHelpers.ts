@@ -1,5 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, Sparkles } from 'lucide-react';
 import { apiClient } from '../../../lib/api-client';
+import { isSupabaseConfigured } from '../../../lib/supabase';
 import type { CfdiDocument, SatDownloadRequestRecord } from '../../../shared/types';
 
 export interface SatAmbosDownloadOutcome {
@@ -11,6 +12,21 @@ export interface SatAmbosDownloadOutcome {
   tipoDescarga: 'AMBOS' | 'RECIBIDOS' | 'EMITIDOS';
 }
 
+export interface ExecuteSatSoapDownloadResponse {
+  requestRecord: SatDownloadRequestRecord;
+  requestRecords?: SatDownloadRequestRecord[];
+  partialErrors?: Array<{ tipoSolicitud: string; error: string }>;
+  downloadedCfdis: CfdiDocument[];
+}
+
+function detectIsLocalEnvironment(): boolean {
+  if (typeof window === 'undefined') return true;
+  return (
+    !isSupabaseConfigured ||
+    (window.location.hostname === 'localhost' && !window.location.search.includes('cloud=true'))
+  );
+}
+
 export async function executeSatSoapDownloadWithSummary(params: {
   companyId: string;
   tipoSolicitud: 'RECIBIDOS' | 'EMITIDOS' | 'AMBOS';
@@ -18,9 +34,28 @@ export async function executeSatSoapDownloadWithSummary(params: {
   fechaFinal: string;
   modoEjecucion: 'SAT_LIVE' | 'SANDBOX_CRYPTO';
   isDemoCompany?: boolean;
+  isLocal?: boolean;
+  executeDownload?: (payload: {
+    companyId: string;
+    tipoSolicitud: 'RECIBIDOS' | 'EMITIDOS' | 'AMBOS';
+    fechaInicial: string;
+    fechaFinal: string;
+    modoEjecucion: 'SAT_LIVE' | 'SANDBOX_CRYPTO';
+    isDemoCompany?: boolean;
+  }) => Promise<ExecuteSatSoapDownloadResponse>;
 }): Promise<SatAmbosDownloadOutcome> {
-  const exec = (tipo: 'RECIBIDOS' | 'EMITIDOS') =>
-    apiClient.executeSatSoapDownload({
+  const isLocal = params.isLocal ?? detectIsLocalEnvironment();
+  const runDownload =
+    params.executeDownload ??
+    ((payload) =>
+      (
+        apiClient.executeSatSoapDownload as unknown as (
+          p: typeof payload
+        ) => Promise<ExecuteSatSoapDownloadResponse>
+      )(payload));
+
+  const exec = (tipo: 'RECIBIDOS' | 'EMITIDOS' | 'AMBOS') =>
+    runDownload({
       companyId: params.companyId,
       tipoSolicitud: tipo,
       fechaInicial: params.fechaInicial,
@@ -41,8 +76,31 @@ export async function executeSatSoapDownloadWithSummary(params: {
     };
   }
 
-  let rRec: { requestRecord: SatDownloadRequestRecord; downloadedCfdis: CfdiDocument[] } | null = null;
-  let rEmit: { requestRecord: SatDownloadRequestRecord; downloadedCfdis: CfdiDocument[] } | null = null;
+  if (!isLocal) {
+    const res = await exec('AMBOS');
+    const records = res.requestRecords ?? [res.requestRecord];
+    const receivedRecord =
+      records.find((r) => r.tipoSolicitud === 'RECIBIDOS') ??
+      (res.requestRecord.tipoSolicitud === 'RECIBIDOS' ? res.requestRecord : undefined);
+    const emittedRecord =
+      records.find((r) => r.tipoSolicitud === 'EMITIDOS') ??
+      (res.requestRecord.tipoSolicitud === 'EMITIDOS' ? res.requestRecord : undefined);
+    const partialError =
+      res.partialErrors && res.partialErrors.length > 0
+        ? res.partialErrors.map((e) => `${e.tipoSolicitud} falló (${e.error})`).join(' • ')
+        : null;
+    return {
+      requestRecord: emittedRecord || receivedRecord || res.requestRecord,
+      receivedRecord,
+      emittedRecord,
+      totalCount: res.downloadedCfdis.length,
+      partialError,
+      tipoDescarga: 'AMBOS'
+    };
+  }
+
+  let rRec: ExecuteSatSoapDownloadResponse | null = null;
+  let rEmit: ExecuteSatSoapDownloadResponse | null = null;
   let recErr: string | null = null;
   let emitErr: string | null = null;
 

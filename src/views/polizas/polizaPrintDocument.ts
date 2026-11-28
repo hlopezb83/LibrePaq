@@ -61,7 +61,11 @@ function renderPolizaSection(pol: Poliza, company?: Company | null): string {
       <div class="poliza-badge-box">
         <div class="poliza-folio">${escapeHtml(pol.tipo)} #${escapeHtml(pol.folio)}</div>
         <div class="poliza-date">Fecha: ${escapeHtml(formatShortDate(pol.fecha))} · ${
-          pol.origin === 'ADD_AUTO' ? 'Origen: Bóveda ADD' : 'Origen: Póliza Manual'
+          pol.origin === 'ADD_AUTO'
+            ? 'Origen: Bóveda ADD'
+            : pol.origin === 'CIERRE_ANUAL'
+              ? 'Origen: Cierre Anual (P13)'
+              : 'Origen: Póliza Manual'
         }</div>
       </div>
     </header>

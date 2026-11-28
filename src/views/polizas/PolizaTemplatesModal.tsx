@@ -1,43 +1,47 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BookmarkCheck, Plus, X } from 'lucide-react';
-import { AlertBanner, Button, FormField, IconButton, Input, ModalShell, SegmentedControl, Select } from '../../components/ui';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BookmarkCheck, Plus } from 'lucide-react';
+import { AlertBanner, Button, FormField, InlineConfirm, Input, ModalShell, SegmentedControl, Select } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
-import type { Account, PolizaTemplate, PolizaTemplateMovement, PolizaType } from '../../shared/types';
-import { validatePolizaTemplateDraft } from './polizaTemplateHelpers';
+import type { Account, BusinessSegment, PolizaTemplate, PolizaType } from '../../shared/types';
+import {
+  createBlankTemplateDraftRow,
+  createInitialTemplateDraftRows,
+  stripTemplateDraftIds,
+  toTemplateDraftRows,
+  validatePolizaTemplateDraft,
+  type TemplateDraftRow
+} from './polizaTemplateHelpers';
+import { PolizaTemplateBalanceSummary, PolizaTemplateRow } from './PolizaTemplateRow';
 import { PolizaTemplatesSavedList } from './PolizaTemplatesSavedList';
 
 interface PolizaTemplatesModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  companyId: string;
-  isWriteBlocked: boolean;
-  templates: PolizaTemplate[];
-  affectableAccounts: Account[];
+  isOpen: boolean; onClose: () => void; companyId: string; isWriteBlocked: boolean;
+  templates: PolizaTemplate[]; affectableAccounts: Account[]; businessSegments?: BusinessSegment[];
   onApplyTemplate: (tpl: PolizaTemplate) => void;
 }
 
 export function PolizaTemplatesModal({
-  isOpen,
-  onClose,
-  companyId,
-  isWriteBlocked,
-  templates,
-  affectableAccounts,
-  onApplyTemplate
+  isOpen, onClose, companyId, isWriteBlocked, templates, affectableAccounts, businessSegments, onApplyTemplate
 }: PolizaTemplatesModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const { data: fetchedSegments = [] } = useQuery({
+    queryKey: ['business-segments', companyId],
+    queryFn: () => ronda11Client.listBusinessSegments(companyId),
+    enabled: isOpen && Boolean(companyId) && businessSegments === undefined
+  });
+  const activeSegments = useMemo(
+    () => (businessSegments ?? fetchedSegments).filter((s) => s.isActive !== false),
+    [businessSegments, fetchedSegments]
+  );
 
   const validAffectable = useMemo(
     () => affectableAccounts.filter((a) => a.isAffectable),
     [affectableAccounts]
-  );
-  const validAffectableCodes = useMemo(
-    () => new Set(validAffectable.map((a) => a.code)),
-    [validAffectable]
   );
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -46,10 +50,11 @@ export function PolizaTemplatesModal({
   const [conceptoDefault, setConceptoDefault] = useState('');
   const [amountMode, setAmountMode] = useState<'FIXED' | 'PCT'>('FIXED');
   const [formError, setFormError] = useState<string | null>(null);
-  const [rows, setRows] = useState<PolizaTemplateMovement[]>(() => [
-    { accountCode: validAffectable[0]?.code || '601-01-003', concepto: '', cargoFixed: 1000, abonoFixed: 0 },
-    { accountCode: validAffectable[1]?.code || '102-01-001', concepto: '', cargoFixed: 0, abonoFixed: 1000 }
-  ]);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [pendingEditTemplate, setPendingEditTemplate] = useState<PolizaTemplate | null>(null);
+  const [rows, setRows] = useState<TemplateDraftRow[]>(() =>
+    createInitialTemplateDraftRows(validAffectable)
+  );
 
   const resetForm = () => {
     setEditingId(null);
@@ -58,23 +63,38 @@ export function PolizaTemplatesModal({
     setConceptoDefault('');
     setAmountMode('FIXED');
     setFormError(null);
-    setRows([
-      { accountCode: validAffectable[0]?.code || '601-01-003', concepto: '', cargoFixed: 1000, abonoFixed: 0 },
-      { accountCode: validAffectable[1]?.code || '102-01-001', concepto: '', cargoFixed: 0, abonoFixed: 1000 }
-    ]);
+    setConfirmDiscard(false);
+    setPendingEditTemplate(null);
+    setRows(createInitialTemplateDraftRows(validAffectable));
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      setConfirmDiscard(false);
+      setPendingEditTemplate(null);
+    }
+  }, [isOpen]);
+
+  const prevCompanyIdRef = useRef(companyId);
+  useEffect(() => {
+    if (prevCompanyIdRef.current !== companyId) {
+      prevCompanyIdRef.current = companyId;
+      resetForm();
+    }
+  }, [companyId]);
 
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: ['poliza-templates', companyId] });
 
   const saveMutation = useMutation({
     mutationFn: () => {
+      const cleanRows = stripTemplateDraftIds(rows);
       if (editingId) {
         return ronda11Client.updatePolizaTemplate(editingId, {
-          companyId, name, tipo, conceptoDefault, movementsJson: rows
+          companyId, name, tipo, conceptoDefault, movementsJson: cleanRows
         });
       }
       return ronda11Client.createPolizaTemplate({
-        companyId, name, tipo, conceptoDefault, movementsJson: rows
+        companyId, name, tipo, conceptoDefault, movementsJson: cleanRows
       });
     },
     onSuccess: (saved) => {
@@ -82,7 +102,8 @@ export function PolizaTemplatesModal({
       resetForm();
       invalidate();
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: unknown) =>
+      toast.error(toFriendlyErrorMessage(err, 'No fue posible guardar la pre-póliza.'))
   });
 
   const deleteMutation = useMutation({
@@ -92,7 +113,8 @@ export function PolizaTemplatesModal({
       if (editingId) resetForm();
       invalidate();
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: unknown) =>
+      toast.error(toFriendlyErrorMessage(err, 'No fue posible eliminar la pre-póliza.'))
   });
 
   const validation = useMemo(
@@ -111,15 +133,24 @@ export function PolizaTemplatesModal({
     saveMutation.mutate();
   };
 
-  const startEdit = (t: PolizaTemplate) => {
+  const applyEditTemplate = (t: PolizaTemplate) => {
     setEditingId(t.id);
     setName(t.name);
     setTipo(t.tipo);
     setConceptoDefault(t.conceptoDefault);
     setFormError(null);
+    setPendingEditTemplate(null);
     const hasPct = t.movementsJson.some((m) => Number(m.cargoPct || 0) > 0 || Number(m.abonoPct || 0) > 0);
     setAmountMode(hasPct ? 'PCT' : 'FIXED');
-    setRows(t.movementsJson.length > 0 ? t.movementsJson : []);
+    setRows(t.movementsJson.length > 0 ? toTemplateDraftRows(t.movementsJson) : []);
+  };
+
+  const startEdit = (t: PolizaTemplate) => {
+    if (isDirty && editingId !== t.id) {
+      setPendingEditTemplate(t);
+      return;
+    }
+    applyEditTemplate(t);
   };
 
   const switchMode = (nextMode: 'FIXED' | 'PCT') => {
@@ -134,14 +165,34 @@ export function PolizaTemplatesModal({
   };
 
   const isBusy = saveMutation.isPending || deleteMutation.isPending;
+  const isDirty = Boolean(
+    !isWriteBlocked &&
+      (editingId !== null || name.trim() !== '' || conceptoDefault.trim() !== '' || rows.length > 2)
+  );
+
+  const handleSafeClose = () => {
+    if (isBusy) return;
+    if (confirmDiscard) {
+      requestAnimationFrame(() =>
+        dialogRef.current?.querySelector<HTMLButtonElement>('[role="alertdialog"] button')?.focus()
+      );
+      return;
+    }
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  };
 
   return (
     <ModalShell
       dialogRef={dialogRef}
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleSafeClose}
       usePortal
       busy={isBusy}
+      deferClose={true}
       maxWidth="4xl"
       titleId="poliza-templates-modal-title"
       closeLabel="Cerrar catálogo de pre-pólizas"
@@ -150,7 +201,26 @@ export function PolizaTemplatesModal({
       title="Pre-pólizas y Pólizas Recurrentes (CONTPAQi)"
       subtitle="Administra plantillas contables reutilizables y aplícalas en 1 clic al capturar una póliza."
       bodyClassName="space-y-4 scrollable-panel text-xs"
-      footer={<Button variant="secondary" onClick={onClose} disabled={isBusy}>Cerrar</Button>}
+      footer={
+        confirmDiscard ? (
+          <InlineConfirm
+            tone="danger"
+            message="¿Descartar cambios de la plantilla?"
+            confirmLabel="Sí, descartar"
+            cancelLabel="Seguir editando"
+            ariaLabel="Confirmar descarte de cambios de plantilla"
+            onCancel={() => setConfirmDiscard(false)}
+            onConfirm={() => {
+              resetForm();
+              onClose();
+            }}
+          />
+        ) : (
+          <Button variant="secondary" onClick={handleSafeClose} disabled={isBusy}>
+            Cerrar
+          </Button>
+        )
+      }
     >
       {isWriteBlocked && (
         <AlertBanner tone="info">Modo solo lectura o periodo bloqueado: solo puedes consultar pre-pólizas.</AlertBanner>
@@ -167,6 +237,7 @@ export function PolizaTemplatesModal({
                 <option value="DIARIO">DIARIO</option>
                 <option value="EGRESO">EGRESO</option>
                 <option value="INGRESO">INGRESO</option>
+                <option value="ORDEN">ORDEN</option>
               </Select>
             </FormField>
             <FormField htmlFor="tpl-concepto" label="Concepto predeterminado" className="sm:col-span-5">
@@ -198,125 +269,62 @@ export function PolizaTemplatesModal({
                   type="button"
                   variant="secondary"
                   size="sm"
+                  title="Agregar partida a la pre-póliza"
                   leftIcon={<Plus className="w-3 h-3" aria-hidden="true" />}
-                  onClick={() => setRows((prev) => [...prev, { accountCode: '', concepto: '', cargoFixed: 0, abonoFixed: 0, cargoPct: 0, abonoPct: 0 }])}
+                  onClick={() => setRows((prev) => [...prev, createBlankTemplateDraftRow()])}
                 >
                   Partida
                 </Button>
               </div>
             </div>
-            {rows.map((r, idx) => {
-              const isMissingAcc = !r.accountCode || !validAffectableCodes.has(r.accountCode);
-              const cargoVal = amountMode === 'PCT' ? (r.cargoPct ?? 0) : (r.cargoFixed ?? 0);
-              const abonoVal = amountMode === 'PCT' ? (r.abonoPct ?? 0) : (r.abonoFixed ?? 0);
-              return (
-                <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                  <Select
-                    size="sm"
-                    containerClassName="sm:col-span-4"
-                    aria-label={`Cuenta plantilla partida ${idx + 1}`}
-                    value={r.accountCode}
-                    onChange={(e) => setRows((prev) => prev.map((it, i) => (i === idx ? { ...it, accountCode: e.target.value } : it)))}
-                    className={`font-mono text-[11px] ${isMissingAcc ? 'border-amber-500 bg-amber-50' : ''}`}
-                  >
-                    <option value="">-- Seleccionar cuenta afectable --</option>
-                    {r.accountCode && !validAffectableCodes.has(r.accountCode) && (
-                      <option value={r.accountCode} disabled>
-                        ⚠ {r.accountCode} (No existe / no afectable)
-                      </option>
-                    )}
-                    {validAffectable.map((a) => (
-                      <option key={a.id} value={a.code}>{a.code} — {a.name}</option>
-                    ))}
-                  </Select>
-                  <Input
-                    type="text"
-                    size="sm"
-                    aria-label={`Concepto plantilla partida ${idx + 1}`}
-                    placeholder="Concepto partida..."
-                    value={r.concepto ?? ''}
-                    onChange={(e) => setRows((prev) => prev.map((it, i) => (i === idx ? { ...it, concepto: e.target.value } : it)))}
-                    className="sm:col-span-3 text-[11px]"
-                  />
-                  <Input
-                    type="number"
-                    size="sm"
-                    inputMode="decimal"
-                    step="0.01"
-                    min="0"
-                    onWheel={(e) => e.currentTarget.blur()}
-                    aria-label={`${amountMode === 'PCT' ? 'Cargo %' : 'Cargo'} plantilla partida ${idx + 1}`}
-                    placeholder={amountMode === 'PCT' ? 'Cargo %' : 'Cargo'}
-                    value={cargoVal}
-                    onChange={(e) => {
-                      const val = Math.max(0, Number(e.target.value) || 0);
-                      setRows((prev) =>
-                        prev.map((it, i) =>
-                          i === idx
-                            ? amountMode === 'PCT'
-                              ? { ...it, cargoPct: val, abonoPct: 0, cargoFixed: 0, abonoFixed: 0 }
-                              : { ...it, cargoFixed: val, abonoFixed: 0, cargoPct: 0, abonoPct: 0 }
-                            : it
-                        )
-                      );
-                    }}
-                    className="sm:col-span-2 text-right font-mono tabular-nums text-[11px]"
-                  />
-                  <Input
-                    type="number"
-                    size="sm"
-                    inputMode="decimal"
-                    step="0.01"
-                    min="0"
-                    onWheel={(e) => e.currentTarget.blur()}
-                    aria-label={`${amountMode === 'PCT' ? 'Abono %' : 'Abono'} plantilla partida ${idx + 1}`}
-                    placeholder={amountMode === 'PCT' ? 'Abono %' : 'Abono'}
-                    value={abonoVal}
-                    onChange={(e) => {
-                      const val = Math.max(0, Number(e.target.value) || 0);
-                      setRows((prev) =>
-                        prev.map((it, i) =>
-                          i === idx
-                            ? amountMode === 'PCT'
-                              ? { ...it, abonoPct: val, cargoPct: 0, cargoFixed: 0, abonoFixed: 0 }
-                              : { ...it, abonoFixed: val, cargoFixed: 0, cargoPct: 0, abonoPct: 0 }
-                            : it
-                        )
-                      );
-                    }}
-                    className="sm:col-span-2 text-right font-mono tabular-nums text-[11px]"
-                  />
-                  <div className="sm:col-span-1 flex justify-end sm:justify-center">
-                    <IconButton
-                      size="sm"
-                      variant="ghost"
-                      ariaLabel={`Quitar partida ${idx + 1}`}
-                      disabled={rows.length <= 2}
-                      title={rows.length <= 2 ? 'Se requieren al menos 2 partidas' : `Quitar partida ${idx + 1}`}
-                      onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-red-600 hover:bg-red-50"
-                      icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+            {rows.map((row, idx) => (
+              <PolizaTemplateRow
+                key={row.id}
+                idx={idx}
+                row={row}
+                rowsCount={rows.length}
+                amountMode={amountMode}
+                validAffectable={validAffectable}
+                activeSegments={activeSegments}
+                onChangeRow={(rowIdx, updater) =>
+                  setRows((prev) => prev.map((it, i) => (i === rowIdx ? { ...updater(it), id: it.id } : it)))
+                }
+                onRemoveRow={(rowIdx) => setRows((prev) => prev.filter((_, i) => i !== rowIdx))}
+              />
+            ))}
           </div>
 
-          <div className="flex items-center justify-end gap-2">
-            {editingId && <Button type="button" variant="secondary" size="sm" onClick={resetForm}>Cancelar edición</Button>}
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              loading={saveMutation.isPending}
-              disabled={saveMutation.isPending || !name.trim()}
-              title={!name.trim() ? 'Captura un nombre para guardar la pre-póliza' : undefined}
-            >
-              {editingId ? 'Actualizar Pre-póliza' : 'Guardar Pre-póliza'}
-            </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+            <PolizaTemplateBalanceSummary amountMode={amountMode} validation={validation} />
+            <div className="flex items-center justify-end gap-2 ml-auto">
+              {editingId && <Button type="button" variant="secondary" size="sm" onClick={resetForm}>Cancelar edición</Button>}
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                loading={saveMutation.isPending}
+                disabled={saveMutation.isPending || !name.trim()}
+                title={!name.trim() ? 'Captura un nombre para guardar la pre-póliza' : 'Guardar pre-póliza recurrente'}
+              >
+                {editingId ? 'Actualizar Pre-póliza' : 'Guardar Pre-póliza'}
+              </Button>
+            </div>
           </div>
         </form>
+      )}
+
+      {pendingEditTemplate && (
+        <div className="flex justify-end">
+          <InlineConfirm
+            tone="warning"
+            message={`¿Descartar los cambios actuales para editar "${pendingEditTemplate.name}"?`}
+            confirmLabel="Sí, cambiar"
+            cancelLabel="Cancelar"
+            ariaLabel={`Confirmar cambio de plantilla a ${pendingEditTemplate.name}`}
+            onCancel={() => setPendingEditTemplate(null)}
+            onConfirm={() => applyEditTemplate(pendingEditTemplate)}
+          />
+        </div>
       )}
 
       <PolizaTemplatesSavedList

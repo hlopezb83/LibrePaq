@@ -1,5 +1,6 @@
 import { ArrowRight, CheckCircle2, FileCode2, KeyRound, Landmark, Lock, LockOpen } from 'lucide-react';
 import { Button, StatusBadge, TableShell } from '../../components/ui';
+import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatCurrency } from '../../lib/formatters';
 import type { DespachoClientHealthRow, FielTrafficLightStatus } from '../../lib/supabase/supabase-despacho-monitor';
 
@@ -45,19 +46,21 @@ export function DespachoMonitorTable({
             <tr
               key={row.companyId}
               aria-label={`${row.companyName}, RFC ${row.rfc}, periodo P${String(row.periodo).padStart(2, '0')}/${row.ejercicio}`}
-              onClick={() => onSelectCompany(row.companyId, row.companyName, row.rfc)}
-              className={`cursor-pointer transition-colors ${isActive ? 'bg-blue-50/70' : 'hover:bg-slate-50'}`}
+              onClick={() => { if (!isActive) onSelectCompany(row.companyId, row.companyName, row.rfc); }}
+              className={`transition-colors ${isActive ? 'bg-blue-50/70' : 'hover:bg-slate-50 cursor-pointer'}`}
             >
               <th scope="row" className="py-3 px-4 text-left font-normal">
-                <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                  <span>{row.companyName}</span>
+                <div className="font-bold text-slate-900 flex items-center gap-1.5 min-w-0">
+                  <span className="truncate max-w-[200px]" title={row.companyName}>{row.companyName}</span>
                   {isActive && (
                     <StatusBadge tone="blue" shape="tag">
                       Activa
                     </StatusBadge>
                   )}
                 </div>
-                <div className="font-mono text-[11px] text-slate-600">{row.rfc}</div>
+                <div className="mt-0.5" onClick={(e) => e.stopPropagation()}>
+                  <CopyableChip value={row.rfc} ariaLabel={`Copiar RFC ${row.rfc}`} />
+                </div>
               </th>
               <td className="py-3 px-3 whitespace-nowrap">
                 <div className="flex flex-wrap items-center gap-1.5 font-mono tabular-nums">
@@ -76,9 +79,21 @@ export function DespachoMonitorTable({
                 </div>
               </td>
               <td className="py-3 px-3 text-center font-mono tabular-nums">
-                <StatusBadge tone={row.pendingCfdisCount === 0 ? 'emerald' : 'amber'}>
-                  {row.pendingCfdisCount}
-                </StatusBadge>
+                <div className="inline-flex flex-col items-center gap-1">
+                  <StatusBadge tone={row.pendingCfdisCount === 0 && (row.monthCfdisCount ?? 1) > 0 ? 'emerald' : row.pendingCfdisCount > 0 ? 'amber' : 'slate'}>
+                    {row.pendingCfdisCount} pend.
+                  </StatusBadge>
+                  {row.monthCfdisCount !== undefined && (
+                    <span className={`text-[11px] ${row.monthCfdisCount === 0 ? 'text-amber-800 font-semibold' : 'text-slate-600'}`}>
+                      Mes: {row.monthCfdisCount}
+                    </span>
+                  )}
+                  {(row.efosAlertsCount ?? 0) > 0 && (
+                    <StatusBadge tone="red" shape="tag">
+                      69-B: {row.efosAlertsCount}
+                    </StatusBadge>
+                  )}
+                </div>
               </td>
               <td className="py-3 px-3 text-center font-mono tabular-nums">
                 <StatusBadge
@@ -90,10 +105,21 @@ export function DespachoMonitorTable({
               </td>
               <td className="py-3 px-3 whitespace-nowrap font-mono tabular-nums">
                 {row.dia17Ready ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-800 font-semibold font-sans">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                    Listo (<span className="font-mono">{formatCurrency(row.ivaNetoAPagar)}</span> IVA)
-                  </span>
+                  <div className="space-y-0.5">
+                    <span className="inline-flex items-center gap-1 text-emerald-800 font-semibold font-sans">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                      Listo
+                    </span>
+                    <div
+                      className="text-slate-600 text-[11px] truncate max-w-[240px]"
+                      title={`ISR ${formatCurrency(row.isrNetoAPagar)} · IVA ${formatCurrency(row.ivaNetoAPagar)}${((row.isrRetenidoPorPagar ?? 0) + (row.ivaRetenidoPorPagar ?? 0)) > 0 ? ` · Ret ${formatCurrency((row.isrRetenidoPorPagar ?? 0) + (row.ivaRetenidoPorPagar ?? 0))}` : ''}`}
+                    >
+                      ISR {formatCurrency(row.isrNetoAPagar)} · IVA {formatCurrency(row.ivaNetoAPagar)}
+                      {((row.isrRetenidoPorPagar ?? 0) + (row.ivaRetenidoPorPagar ?? 0)) > 0 && (
+                        <> · Ret {formatCurrency((row.isrRetenidoPorPagar ?? 0) + (row.ivaRetenidoPorPagar ?? 0))}</>
+                      )}
+                    </div>
+                  </div>
                 ) : (
                   <span className="text-amber-800 font-medium font-sans">
                     {row.hasSavedTaxParams ? 'Sin cálculo del periodo' : 'Faltan parámetros'}
@@ -134,8 +160,9 @@ export function DespachoMonitorTable({
                   <Button
                     size="sm"
                     variant="secondary"
+                    disabled={isActive}
                     onClick={() => onSelectCompany(row.companyId, row.companyName, row.rfc)}
-                    rightIcon={<ArrowRight className="w-3 h-3" aria-hidden="true" />}
+                    rightIcon={!isActive ? <ArrowRight className="w-3 h-3" aria-hidden="true" /> : undefined}
                     className="bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200 font-bold"
                   >
                     {isActive ? 'En uso' : 'Abrir'}

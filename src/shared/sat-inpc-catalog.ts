@@ -73,7 +73,12 @@ export const OFFICIAL_DOF_EXCHANGE_RATES: Record<number, Record<number, number>>
     7: 18.6015, 8: 19.7212, 9: 19.6921, 10: 20.0315, 11: 20.4510, 12: 20.3540
   },
   2025: {
-    1: 20.4520
+    1: 20.4520, 2: 20.4571, 3: 20.2417, 4: 20.0564, 5: 19.4355, 6: 19.0300,
+    7: 18.6909, 8: 18.7063, 9: 18.4990, 10: 18.4296, 11: 18.4185, 12: 18.0739
+  },
+  2026: {
+    1: 17.6449, 2: 17.2228, 3: 17.7692, 4: 17.4187, 5: 17.3034, 6: 17.3819,
+    7: 17.4607, 8: 17.0664, 9: 17.2640, 10: 18.4340
   }
 };
 
@@ -171,7 +176,7 @@ export function calculateInpcFactor(inpcAdquisicion: number, inpcMedioPeriodo: n
     return 1.0;
   }
   const rawFactor = inpcMedioPeriodo / inpcAdquisicion;
-  return Math.floor(rawFactor * 10000) / 10000;
+  return Math.floor((rawFactor + 1e-12) * 10000) / 10000;
 }
 
 /**
@@ -184,5 +189,5 @@ export function getOfficialDofExchangeRate(year: number, month: number): number 
     return yearData[m];
   }
   if (year < 2023) return 18.0;
-  return 20.4520;
+  return 18.4340;
 }

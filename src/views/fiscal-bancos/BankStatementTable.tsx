@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle2, Landmark, Lock, Plus, Sparkles, Trash2, Unlink, UploadCloud } from 'lucide-react';
-import { Button, ClearFiltersButton, EmptyState, IconButton, InlineConfirm, SectionCard, StatusBadge, TableShell } from '../../components/ui';
+import { Button, Checkbox, ClearFiltersButton, EmptyState, IconButton, InlineConfirm, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankReconciliationResponse } from '../../shared/types';
 
@@ -17,8 +17,11 @@ interface BankStatementTableProps {
   showOnlyPending?: boolean;
   selectedLineId?: string | null;
   onSelectLine?: (lineId: string) => void;
+  selectedLineIds?: ReadonlySet<string>;
+  onToggleLine?: (lineId: string) => void;
   activeBankLineId?: string | null;
   onTriggerCsvImport?: () => void;
+  onOpenPdfImport?: () => void;
   onOpenAddLine?: () => void;
   onClearPendingFilter?: () => void;
 }
@@ -36,13 +39,17 @@ export function BankStatementTable({
   showOnlyPending = false,
   selectedLineId = null,
   onSelectLine,
+  selectedLineIds,
+  onToggleLine,
   activeBankLineId = null,
   onTriggerCsvImport,
+  onOpenPdfImport,
   onOpenAddLine,
   onClearPendingFilter
 }: BankStatementTableProps) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmUnmatchId, setConfirmUnmatchId] = useState<string | null>(null);
+  const toggleLine = onToggleLine ?? onSelectLine;
   const isLocked = isPeriodLocked || isReadOnlyClient;
   const lockReason = isReadOnlyClient ? 'Modo solo lectura' : 'Periodo bloqueado ante el SAT';
   const visibleLines = showOnlyPending
@@ -55,7 +62,7 @@ export function BankStatementTable({
     <SectionCard
       as="div"
       title={`1. Estado de Cuenta Bancario (${reconData.account.name})`}
-      subtitle="Haz clic en una partida pendiente para resaltar posibles cruces por monto en Libros Contables"
+      subtitle="Marca una o varias partidas pendientes para cruce manual 1:1, N:1 o N:M con Libros Contables"
       actions={
         <span className="text-[11px] font-mono tabular-nums text-slate-600">
           {visibleLines.length} de {reconData.statementLines.length} movimientos
@@ -72,6 +79,11 @@ export function BankStatementTable({
       >
         <thead className="sticky top-0 z-10">
             <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              {toggleLine && (
+                <th scope="col" className="py-2.5 px-2.5 w-10 text-center">
+                  <span className="visually-hidden">Selección múltiple</span>
+                </th>
+              )}
               <th scope="col" className="py-2.5 px-4 w-[110px]">Fecha</th>
               <th scope="col" className="py-2.5 px-4 w-[130px]">Referencia</th>
               <th scope="col" className="py-2.5 px-4 min-w-[200px]">Descripción en Estado de Cuenta</th>
@@ -84,7 +96,7 @@ export function BankStatementTable({
           <tbody className="divide-y divide-slate-200 text-xs">
             {visibleLines.length === 0 ? (
               <tr>
-                <td colSpan={7}>
+                <td colSpan={toggleLine ? 8 : 7}>
                   <EmptyState
                     icon={<Landmark className="w-6 h-6" aria-hidden="true" />}
                     tone="blue"
@@ -113,6 +125,16 @@ export function BankStatementTable({
                             Importar CSV Banco
                           </Button>
                         )}
+                        {!isLocked && !showOnlyPending && onOpenPdfImport && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={onOpenPdfImport}
+                            leftIcon={<Sparkles className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
+                          >
+                            Importar PDF Bancario
+                          </Button>
+                        )}
                         {!isLocked && !showOnlyPending && onOpenAddLine && (
                           <Button
                             size="sm"
@@ -130,36 +152,43 @@ export function BankStatementTable({
               </tr>
             ) : (
               visibleLines.map((line) => {
-                const isSelected = selectedLineId === line.id;
+                const isSelected = selectedLineIds ? selectedLineIds.has(line.id) : selectedLineId === line.id;
                 const isRowMutating = activeBankLineId === line.id;
+                const canSelect = !isLocked && !line.matchedMovementId && Boolean(toggleLine);
                 return (
                   <tr
                     key={line.id}
-                    tabIndex={!line.matchedMovementId && onSelectLine ? 0 : undefined}
-                    aria-selected={!line.matchedMovementId && onSelectLine ? isSelected : undefined}
-                    aria-label={
-                      !line.matchedMovementId && onSelectLine
-                        ? `${isSelected ? 'Deseleccionar' : 'Seleccionar'} movimiento bancario ${line.referencia} por ${formatCurrency(line.cargoBanco || line.abonoBanco)} para cruce manual`
-                        : undefined
-                    }
                     onClick={() => {
-                      if (!line.matchedMovementId && onSelectLine) onSelectLine(line.id);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget) return;
-                      if (!line.matchedMovementId && onSelectLine && (e.key === 'Enter' || e.key === ' ')) {
-                        e.preventDefault();
-                        onSelectLine(line.id);
-                      }
+                      if (canSelect && toggleLine) toggleLine(line.id);
                     }}
                     className={
                       isSelected
                         ? 'bg-blue-100/80 ring-1 ring-inset ring-blue-400 cursor-pointer'
                         : line.matchedMovementId
                           ? 'hover:bg-blue-50/30'
-                          : 'bg-amber-50/40 hover:bg-amber-50/70 cursor-pointer'
+                          : canSelect
+                            ? 'bg-amber-50/40 hover:bg-amber-50/70 cursor-pointer'
+                            : 'bg-amber-50/40'
                     }
                   >
+                    {toggleLine && (
+                      <td className="py-2.5 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
+                        {!line.matchedMovementId && (
+                          <Checkbox
+                            checked={isSelected}
+                            disabled={isLocked}
+                            onChange={() => !isLocked && toggleLine(line.id)}
+                            label={
+                              <span className="visually-hidden">
+                                Marcar {line.referencia} ({formatCurrency(line.cargoBanco || line.abonoBanco)}) para cruce
+                              </span>
+                            }
+                            containerClassName="inline-flex! items-center! gap-0!"
+                            className="mt-0! accent-blue-700"
+                          />
+                        )}
+                      </td>
+                    )}
                     <td className="py-2.5 px-4 font-mono text-slate-600 w-[110px] whitespace-nowrap">
                       {formatShortDate(line.fecha)}
                       {isSelected && <span className="visually-hidden"> (Partida seleccionada para cruce)</span>}
@@ -274,7 +303,7 @@ export function BankStatementTable({
           {visibleLines.length > 0 && (
             <tfoot className="sticky bottom-0 z-10 bg-slate-100 [&_td]:bg-slate-100">
               <tr className="border-t-2 border-slate-300 font-mono text-xs font-bold text-slate-900">
-                <td colSpan={3} className="py-2.5 px-4 font-sans text-right uppercase tracking-wider text-slate-700">
+                <td colSpan={toggleLine ? 4 : 3} className="py-2.5 px-4 font-sans text-right uppercase tracking-wider text-slate-700">
                   Totales Banco ({visibleLines.length}):
                 </td>
                 <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">

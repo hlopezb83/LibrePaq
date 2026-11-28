@@ -244,7 +244,8 @@ describe('Ola 2 — P0-2 Parser CFDI 4.0 completo (Deno sat-soap-sync)', () => {
       base8: 1000,
       iva8: 80,
       base0: 0,
-      baseExento: 500,
+      baseExento: 0,
+      baseNoObjeto: 500,
       ieps: 0,
       objetoImp: '02'
     });

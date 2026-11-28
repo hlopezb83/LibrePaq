@@ -467,7 +467,7 @@ interface IngestPackageResult {
 }
 
 const MAX_XML_FILES_PER_PACKAGE = 2500;
-const MAX_SINGLE_FILE_UNCOMPRESSED_BYTES = 50 * 1024 * 1024;
+const MAX_SINGLE_FILE_UNCOMPRESSED_BYTES = 5 * 1024 * 1024;
 const MAX_TOTAL_UNCOMPRESSED_BYTES = 80 * 1024 * 1024;
 
 async function ingestSatPackage(params: {
@@ -587,6 +587,7 @@ async function ingestSatPackage(params: {
       clave_prod_serv: p.claveProdServ || '01010101',
       moneda: p.moneda || 'MXN',
       tipo_cambio: p.tipoCambio || 1,
+      tipo_cambio_invalido: Boolean(p.tipoCambioInvalido),
       subtotal: p.subtotal || 0,
       descuento: p.descuento || 0,
       iva_trasladado: p.ivaTrasladado || 0,
@@ -597,6 +598,9 @@ async function ingestSatPackage(params: {
       forma_pago: p.formaPago || '03',
       uso_cfdi: p.usoCfdi || 'G03',
       uuid_relacionado: p.uuidRelacionado || null,
+      exportacion: p.exportacion ?? null,
+      informacion_global: p.informacionGlobal ?? null,
+      carta_porte: p.cartaPorte ?? null,
       tax_breakdown: p.taxBreakdown ?? null,
       related_docs: p.relatedDocs ?? null,
       xml_raw: item.xmlRaw
@@ -610,11 +614,15 @@ async function ingestSatPackage(params: {
   let hadInsertErrors = false;
   for (let i = 0; i < guarded.allowed.length; i += 50) {
     const batch = guarded.allowed.slice(i, i + 50);
-    const { error: insErr } = await supabase
+    const { data: insertedRows, error: insErr } = await supabase
       .from('cfdi_documents')
-      .upsert(batch, { onConflict: 'company_id,uuid', ignoreDuplicates: true });
-    if (!insErr) totalIngested += batch.length;
-    else {
+      .upsert(batch, { onConflict: 'company_id,uuid', ignoreDuplicates: true })
+      .select('id');
+    if (!insErr) {
+      const inserted = Array.isArray(insertedRows) ? insertedRows.length : 0;
+      totalIngested += inserted;
+      skippedDuplicates += Math.max(0, batch.length - inserted);
+    } else {
       hadInsertErrors = true;
       console.warn('[Error batch upsert CFDI]', insErr);
     }
@@ -654,15 +662,43 @@ export async function handleVerificaDescarga(
     return jsonResponse({ ok: false, error: 'Credenciales e.firma no encontradas para verificar.' }, 400, headers);
   }
 
-  const { data: reqs } = await supabase
-    .from('sat_download_requests')
-    .select('id, id_solicitud_sat, cfdis_descargados')
-    .eq('company_id', payload.companyId)
-    .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
-    .order('created_at', { ascending: false })
-    .limit(10);
+  let pendingRequests: Array<{ id: string; id_solicitud_sat: string; cfdis_descargados: number | null }> = [];
+  const { data: claimedReqs, error: claimErr } = await supabase.rpc('claim_sat_download_requests_atomic', {
+    p_company_id: payload.companyId,
+    p_limit: 10
+  });
+  if (!claimErr && Array.isArray(claimedReqs)) {
+    pendingRequests = claimedReqs as Array<{
+      id: string;
+      id_solicitud_sat: string;
+      cfdis_descargados: number | null;
+    }>;
+  } else {
+    const isMissingRpc =
+      claimErr?.code === 'PGRST202' ||
+      claimErr?.code === '42883' ||
+      /42883|PGRST202/i.test(claimErr?.message || '');
+    if (!isMissingRpc) {
+      return jsonResponse(
+        { ok: false, error: claimErr?.message || 'Error al reclamar solicitudes pendientes del SAT.' },
+        500,
+        headers
+      );
+    }
+    const { data: reqs } = await supabase
+      .from('sat_download_requests')
+      .select('id, id_solicitud_sat, cfdis_descargados')
+      .eq('company_id', payload.companyId)
+      .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
+      .order('created_at', { ascending: false })
+      .limit(10);
+    pendingRequests = (reqs || []) as Array<{
+      id: string;
+      id_solicitud_sat: string;
+      cfdis_descargados: number | null;
+    }>;
+  }
 
-  const pendingRequests = reqs || [];
   if (pendingRequests.length === 0) {
     return jsonResponse({ ok: true, message: 'No hay solicitudes pendientes por verificar.', updatedCount: 0 }, 200, headers);
   }
@@ -697,7 +733,13 @@ export async function handleVerificaDescarga(
       };
 
       let verRes = await callVerifica(authHeader);
-      if (!verRes.ok) continue;
+      if (!verRes.ok) {
+        await supabase
+          .from('sat_download_requests')
+          .update({ sync_locked_until: null })
+          .eq('id', reqItem.id);
+        continue;
+      }
       let verText = await verRes.text();
       let estadoSol = verText.match(/EstadoSolicitud="(\d+)"/i)?.[1] || '2';
 
@@ -812,7 +854,8 @@ export async function handleVerificaDescarga(
           estado_solicitud: nuevoEstado,
           codigo_estado_sat: codigoEstadoSol,
           mensaje_sat: nuevoMensaje,
-          cfdis_descargados: accumulatedCfdis
+          cfdis_descargados: accumulatedCfdis,
+          sync_locked_until: null
         })
         .eq('id', reqItem.id);
 
@@ -830,6 +873,10 @@ export async function handleVerificaDescarga(
       });
     } catch (itemErr) {
       console.warn('[Verifica item error]', itemErr);
+      await supabase
+        .from('sat_download_requests')
+        .update({ sync_locked_until: null })
+        .eq('id', reqItem.id);
     }
   }
 

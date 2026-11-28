@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { checkRfc69BStatus } from '../../shared/sat-69b';
+import { checkCfdi69BBlock } from '../../shared/engine/efos-69b-block';
 import type { CfdiDocument, ThirdPartyRecord } from '../../shared/types';
-import { canOverrideEfos69B, resolveAllowEfos69B, resolveEfosLevel } from './cfdiContabilizarOptions';
+import { canOverrideEfos69B, resolveAllowEfos69B, type EfosLevel } from './cfdiContabilizarOptions';
 
-/** Estado 69-B del modal Contabilizar: advertencia, bloqueo y confirmación explícita (solo Presunto RECIBIDO). */
+/** Estado 69-B del modal Contabilizar: fuente única `checkCfdi69BBlock` (EMITIDO nunca bloquea). */
 export function useCfdiEfosState(
   selectedCfdi: CfdiDocument | null,
   matchedThirdParty: ThirdPartyRecord | null
@@ -13,38 +13,44 @@ export function useCfdiEfosState(
     setEfosConfirmed(false);
   }, [selectedCfdi?.id]);
 
-  const counterpartyRfc = selectedCfdi
-    ? (selectedCfdi.direction === 'EMITIDO' ? selectedCfdi.receptorRfc : selectedCfdi.emisorRfc).trim().toUpperCase()
-    : '';
   const efosState = useMemo(() => {
-    const efosCheck = counterpartyRfc ? checkRfc69BStatus(counterpartyRfc) : { isEfos: false, status: 'LIMPIO' as const };
-    const valEfosUpper = String(selectedCfdi?.validacionEfos || '').trim().toUpperCase();
+    if (!selectedCfdi) {
+      return {
+        isEfosWarning: false,
+        isEfosDefinitivoBlocked: false,
+        isEfosBlocked: false,
+        efosSituacionLabel: 'EFOS',
+        efosLevel: 'NONE' as EfosLevel
+      };
+    }
     const tp69B = matchedThirdParty?.estatus69B;
-    const isEfosWarning =
-      efosCheck.isEfos ||
-      tp69B === 'PRESUNTO_EFOS' ||
-      tp69B === 'DEFINITIVO_EFOS' ||
-      valEfosUpper.startsWith('100') ||
-      valEfosUpper.includes('PRESUNT') ||
-      valEfosUpper.includes('DEFINITIV');
-    const efosLevel = resolveEfosLevel({
-      rfcStatus: efosCheck.status,
-      tp69B,
-      validacionEfos: selectedCfdi?.validacionEfos
+    const blockCheck = checkCfdi69BBlock(selectedCfdi, tp69B, undefined, {
+      allowEfos69B: efosConfirmed
     });
-    const isEfosDefinitivoBlocked = efosLevel === 'DEFINITIVO';
-    const efosSituacionLabel =
-      ('record' in efosCheck ? efosCheck.record?.situacion : undefined) ||
-      (tp69B === 'DEFINITIVO_EFOS' ? 'DEFINITIVO' : tp69B === 'PRESUNTO_EFOS' ? 'PRESUNTO' : valEfosUpper || 'EFOS');
-    return { isEfosWarning, isEfosDefinitivoBlocked, efosSituacionLabel, efosLevel };
-  }, [counterpartyRfc, selectedCfdi?.validacionEfos, matchedThirdParty]);
+    const infoCheck =
+      selectedCfdi.direction === 'EMITIDO'
+        ? checkCfdi69BBlock(
+            {
+              direction: 'RECIBIDO',
+              emisorRfc: selectedCfdi.receptorRfc,
+              receptorRfc: selectedCfdi.emisorRfc,
+              validacionEfos: selectedCfdi.validacionEfos
+            },
+            tp69B
+          )
+        : blockCheck;
+
+    const efosLevel: EfosLevel = infoCheck.severity ?? 'NONE';
+    const isEfosWarning = efosLevel !== 'NONE';
+    const isEfosDefinitivoBlocked = blockCheck.isBlocked && blockCheck.severity === 'DEFINITIVO';
+    const isEfosBlocked = blockCheck.isBlocked;
+    const efosSituacionLabel = infoCheck.situacion || 'EFOS';
+
+    return { isEfosWarning, isEfosDefinitivoBlocked, isEfosBlocked, efosSituacionLabel, efosLevel };
+  }, [selectedCfdi, matchedThirdParty, efosConfirmed]);
 
   const canOverrideEfos = canOverrideEfos69B(selectedCfdi, efosState.efosLevel);
-  // Presunto sin confirmación (o emitido) bloquea; el flag solo viaja si el usuario confirma.
-  const isEfosBlocked =
-    efosState.isEfosDefinitivoBlocked ||
-    (efosState.efosLevel === 'PRESUNTO' && !(canOverrideEfos && efosConfirmed));
   const allowEfos69B = resolveAllowEfos69B(selectedCfdi, efosState.efosLevel, efosConfirmed);
 
-  return { ...efosState, canOverrideEfos, isEfosBlocked, efosConfirmed, setEfosConfirmed, allowEfos69B };
+  return { ...efosState, canOverrideEfos, efosConfirmed, setEfosConfirmed, allowEfos69B };
 }

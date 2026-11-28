@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CfdiDocument } from '../../shared/types';
+import { sortCfdis, type CfdiSortDir, type CfdiSortField } from './cfdiDisplayHelpers';
 import {
   computeCfdiTotals,
   filterCfdis,
@@ -15,7 +16,11 @@ import {
 /**
  * Estado y selectores memoizados para filtrado de comprobantes CFDI en la Bóveda ADD.
  */
-export function useCfdiFilters(cfdis: CfdiDocument[], currentPeriodPrefix: string) {
+export function useCfdiFilters(
+  cfdis: CfdiDocument[],
+  currentPeriodPrefix: string,
+  activeCompanyId?: string
+) {
   const [tab, setTab] = useState<CfdiTabFilter>('ALL');
   const [tipoFilter, setTipoFilter] = useState<CfdiTipoFilter>('ALL');
   const [metodoFilter, setMetodoFilter] = useState<CfdiMetodoFilter>('ALL');
@@ -23,6 +28,39 @@ export function useCfdiFilters(cfdis: CfdiDocument[], currentPeriodPrefix: strin
   const [formaPagoFilter, setFormaPagoFilter] = useState<CfdiFormaPagoFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [periodScope, setPeriodScope] = useState<'CURRENT' | 'ALL'>('CURRENT');
+  const [sortField, setSortField] = useState<CfdiSortField | null>(null);
+  const [sortDir, setSortDir] = useState<CfdiSortDir>('desc');
+
+  const resolvedCompanyKey = activeCompanyId ?? (cfdis[0]?.companyId || undefined);
+  const prevCompanyIdRef = useRef<string | undefined>(resolvedCompanyKey);
+  useEffect(() => {
+    if (resolvedCompanyKey === undefined) return;
+    if (prevCompanyIdRef.current !== undefined && prevCompanyIdRef.current !== resolvedCompanyKey) {
+      setSearchQuery('');
+      setTab('ALL');
+      setTipoFilter('ALL');
+      setStatusSatFilter('ALL');
+      setMetodoFilter('ALL');
+      setFormaPagoFilter('ALL');
+    }
+    prevCompanyIdRef.current = resolvedCompanyKey;
+  }, [resolvedCompanyKey]);
+
+  const toggleSort = useCallback(
+    (field: CfdiSortField) => {
+      if (sortField !== field) {
+        setSortField(field);
+        setSortDir('desc');
+        return;
+      }
+      if (sortDir === 'desc') {
+        setSortDir('asc');
+      } else {
+        setSortField(null);
+      }
+    },
+    [sortField, sortDir]
+  );
 
   const currentYearPrefix = currentPeriodPrefix.slice(0, 4);
 
@@ -88,6 +126,10 @@ export function useCfdiFilters(cfdis: CfdiDocument[], currentPeriodPrefix: strin
   );
 
   const filteredTotals = useMemo(() => computeCfdiTotals(filteredCfdis), [filteredCfdis]);
+  const sortedCfdis = useMemo(
+    () => sortCfdis(filteredCfdis, sortField, sortDir),
+    [filteredCfdis, sortField, sortDir]
+  );
 
   return {
     pendingCfdis,
@@ -106,12 +148,16 @@ export function useCfdiFilters(cfdis: CfdiDocument[], currentPeriodPrefix: strin
       setSearchQuery,
       periodScope,
       setPeriodScope,
+      sortField,
+      sortDir,
+      toggleSort,
       countInCurrentPeriod,
       countInCurrentYear,
       scopedCfdis,
       emitidosCount,
       recibidosCount,
       filteredCfdis,
+      sortedCfdis,
       filteredTotals
     }
   };

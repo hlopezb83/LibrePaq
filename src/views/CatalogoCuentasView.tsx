@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Button, EmptyState, SectionCard } from '../components/ui';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import { useUIModal } from '../context/UIModalContext';
+import { toFriendlyErrorMessage } from '../lib/friendly-error';
 import { AccountEditorModal } from './catalogo/AccountEditorModal';
 import { CatalogoCsvImportPreviewModal } from './catalogo/CatalogoCsvImportPreviewModal';
 import { CatalogoFilterBar } from './catalogo/CatalogoFilterBar';
@@ -16,6 +17,10 @@ import { useCatalogoManager } from './catalogo/useCatalogoManager';
 export function CatalogoCuentasView() {
   const manager = useCatalogoManager();
   const [isReclassifyOpen, setIsReclassifyOpen] = useState(false);
+
+  useEffect(() => {
+    setIsReclassifyOpen(false);
+  }, [manager.activeCompanyId]);
   const { globalLedgerAccountId, openLedger } = useUIModal();
   const { copiedKey: copiedCode, copy: copyAccountCode } = useCopyToClipboard<string>(1800);
   const {
@@ -89,7 +94,9 @@ export function CatalogoCuentasView() {
     setCsvPreview,
     isImportingCsv,
     handleConfirmImportCsv,
-    hasPolizas,
+    canReplaceBaseCatalog,
+    isCheckingEligibility,
+    hasEligibilityError,
     bnBalanceField,
     handleChangeBnBalanceField,
     replaceBaseCatalog,
@@ -136,6 +143,7 @@ export function CatalogoCuentasView() {
         csvImportRef={csvImportRef}
         isPeriodLocked={isPeriodLocked}
         isReadOnlyClient={isReadOnlyClient}
+        filteredCount={filteredAccounts.length}
         onImportCsv={handleImportAccountsCsv}
         onExportCsv={handleExportCsv}
         onOpenReclassify={() => setIsReclassifyOpen(true)}
@@ -170,9 +178,10 @@ export function CatalogoCuentasView() {
               tone="red"
               icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
               title="Error al cargar el catálogo de cuentas"
-              description={
-                error instanceof Error ? error.message : 'Error de conexión con el servidor contable.'
-              }
+              description={toFriendlyErrorMessage(
+                error,
+                'Error de conexión con el servidor contable.'
+              )}
               actions={
                 <Button
                   variant="primary"
@@ -188,6 +197,7 @@ export function CatalogoCuentasView() {
         ) : (
           <CatalogoTable
             filteredAccounts={filteredAccounts}
+            totalAccountsCount={accounts.length}
             isLoading={isLoading}
             isPeriodLocked={isPeriodLocked}
             isReadOnlyClient={isReadOnlyClient}
@@ -200,6 +210,8 @@ export function CatalogoCuentasView() {
             onOpenLedger={openLedger}
             onOpenCreateSubaccount={openCreateSubaccountModal}
             onOpenEditModal={openEditModal}
+            onOpenCreateModal={openCreateModal}
+            onTriggerImport={() => csvImportRef.current?.click()}
             confirmDeleteId={confirmDeleteId}
             setConfirmDeleteId={setConfirmDeleteId}
             onConfirmDelete={(id) => deleteAccountMutation.mutate(id)}
@@ -249,7 +261,7 @@ export function CatalogoCuentasView() {
       <CatalogoCsvImportPreviewModal
         preview={csvPreview}
         isImporting={isImportingCsv}
-        hasPolizas={hasPolizas}
+        hasPolizas={!canReplaceBaseCatalog || isCheckingEligibility || hasEligibilityError}
         bnBalanceField={bnBalanceField}
         onChangeBnBalanceField={handleChangeBnBalanceField}
         replaceBaseCatalog={replaceBaseCatalog}

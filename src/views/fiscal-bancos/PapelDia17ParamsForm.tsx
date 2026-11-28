@@ -20,6 +20,9 @@ export interface PapelDia17ParamsFormProps {
   updateDraftField: (field: keyof PapelDia17DraftParams, val: string) => void;
   normalizeDraftField: (field: keyof PapelDia17DraftParams, minDecimals?: number) => void;
   hasUnsavedParams: boolean;
+  coefError?: string;
+  tcUsdError?: string;
+  hasValidationError?: boolean;
   isSaving: boolean;
   onSave: () => void;
   onReset: () => void;
@@ -35,6 +38,9 @@ export function PapelDia17ParamsForm({
   updateDraftField,
   normalizeDraftField,
   hasUnsavedParams,
+  coefError,
+  tcUsdError,
+  hasValidationError = false,
   isSaving,
   onSave,
   onReset
@@ -43,7 +49,7 @@ export function PapelDia17ParamsForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!isWriteLocked && hasUnsavedParams) onSave();
+        if (!isWriteLocked && hasUnsavedParams && !hasValidationError) onSave();
       }}
       className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${
         isResicoPf ? 'xl:grid-cols-3' : isPfGeneral ? 'xl:grid-cols-6' : 'xl:grid-cols-7'
@@ -54,6 +60,7 @@ export function PapelDia17ParamsForm({
           label="Coeficiente Utilidad (C.U.)"
           htmlFor="dia17-coef-utilidad"
           hint={isResico ? 'No aplica en RESICO' : undefined}
+          error={coefError}
         >
           <Input
             id="dia17-coef-utilidad"
@@ -70,8 +77,8 @@ export function PapelDia17ParamsForm({
             }
             value={draftParams.coefUtilidad}
             onChange={(e) => updateDraftField('coefUtilidad', e.target.value)}
-            onBlur={() => normalizeDraftField('coefUtilidad', 1)}
-            className="font-mono tabular-nums"
+            onBlur={() => normalizeDraftField('coefUtilidad')}
+            className="font-mono tabular-nums text-right"
           />
         </FormField>
       )}
@@ -89,7 +96,7 @@ export function PapelDia17ParamsForm({
               value={draftParams.perdidasAmortizar}
               onChange={(e) => updateDraftField('perdidasAmortizar', e.target.value)}
               onBlur={() => normalizeDraftField('perdidasAmortizar')}
-              className="font-mono tabular-nums"
+              className="font-mono tabular-nums text-right"
             />
           </FormField>
 
@@ -104,7 +111,7 @@ export function PapelDia17ParamsForm({
               value={draftParams.pagosPrevios}
               onChange={(e) => updateDraftField('pagosPrevios', e.target.value)}
               onBlur={() => normalizeDraftField('pagosPrevios')}
-              className="font-mono tabular-nums"
+              className="font-mono tabular-nums text-right"
             />
           </FormField>
 
@@ -119,7 +126,7 @@ export function PapelDia17ParamsForm({
               value={draftParams.ptuPagadaEjercicio}
               onChange={(e) => updateDraftField('ptuPagadaEjercicio', e.target.value)}
               onBlur={() => normalizeDraftField('ptuPagadaEjercicio')}
-              className="font-mono tabular-nums"
+              className="font-mono tabular-nums text-right"
             />
           </FormField>
         </>
@@ -136,11 +143,11 @@ export function PapelDia17ParamsForm({
           value={draftParams.ivaSaldoFavor}
           onChange={(e) => updateDraftField('ivaSaldoFavor', e.target.value)}
           onBlur={() => normalizeDraftField('ivaSaldoFavor')}
-          className="font-mono tabular-nums"
+          className="font-mono tabular-nums text-right"
         />
       </FormField>
 
-      <FormField label="TC Cierre USD (DOF)" htmlFor="dia17-tc-cierre-usd">
+      <FormField label="TC Cierre USD (DOF)" htmlFor="dia17-tc-cierre-usd" error={tcUsdError}>
         <Input
           id="dia17-tc-cierre-usd"
           size="sm"
@@ -151,7 +158,7 @@ export function PapelDia17ParamsForm({
           value={draftParams.tcCierreUsd}
           onChange={(e) => updateDraftField('tcCierreUsd', e.target.value)}
           onBlur={() => normalizeDraftField('tcCierreUsd')}
-          className="font-mono tabular-nums"
+          className="font-mono tabular-nums text-right"
         />
       </FormField>
 
@@ -169,13 +176,15 @@ export function PapelDia17ParamsForm({
           variant="primary"
           size="sm"
           loading={isSaving}
-          disabled={isWriteLocked || !hasUnsavedParams}
+          disabled={isWriteLocked || !hasUnsavedParams || hasValidationError}
           title={
             isWriteLocked
               ? lockTitle
-              : !hasUnsavedParams
-                ? 'Modifica al menos un parámetro para recalcular'
-                : 'Aplicar parámetros y recalcular cédula Día 17'
+              : hasValidationError
+                ? (coefError || tcUsdError)
+                : !hasUnsavedParams
+                  ? 'Modifica al menos un parámetro para recalcular'
+                  : 'Aplicar parámetros y recalcular cédula Día 17'
           }
           leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
           className="flex-1"

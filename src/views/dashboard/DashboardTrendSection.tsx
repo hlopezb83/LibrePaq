@@ -33,7 +33,10 @@ export function DashboardTrendSection({
 }: DashboardTrendSectionProps) {
   const hasTrendData = monthlyTrend.some((m) => m.ingresos > 0 || m.egresos > 0);
   const midBar = Math.round(maxBar / 2);
-  const activeItem = monthlyTrend.find((m) => m.periodo === currentPeriod) ?? monthlyTrend[0];
+  const isCierreAnual = currentPeriod === 13;
+  const activeItem = isCierreAnual
+    ? undefined
+    : (monthlyTrend.find((m) => m.periodo === currentPeriod) ?? monthlyTrend[0]);
   const activeNeto = activeItem ? activeItem.ingresos - activeItem.egresos : 0;
 
   return (
@@ -72,7 +75,7 @@ export function DashboardTrendSection({
               aria-label={`Gráfica mensual de ingresos y egresos ${companyYear}`}
               className="w-full max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 rounded-lg"
             >
-              <div className="relative h-60 w-full min-w-[270px] flex items-end justify-between gap-0.5 sm:gap-1 pt-20 pb-2 pl-10 sm:pl-14 pr-1 border-b border-slate-200">
+              <div className="relative h-60 w-full min-w-[420px] flex items-end justify-between gap-0.5 sm:gap-1 pt-20 pb-2 pl-10 sm:pl-14 pr-1 border-b border-slate-200">
                 {/* Líneas horizontales de referencia y escala Y */}
                 <div
                   aria-hidden="true"
@@ -168,7 +171,16 @@ export function DashboardTrendSection({
               </div>
             </div>
 
-            {activeItem && (
+            {isCierreAnual ? (
+              <div className="rounded-xl bg-amber-50/70 border border-amber-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-bold text-amber-950">
+                  Periodo activo: Cierre Anual (P13) {companyYear}
+                </span>
+                <span className="text-amber-900">
+                  La gráfica muestra los 12 meses ordinarios (Ene–Dic {companyYear}).
+                </span>
+              </div>
+            ) : activeItem && (
               <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <span className="font-bold text-slate-800">
                   Periodo activo: {activeItem.mesNombre} {companyYear}

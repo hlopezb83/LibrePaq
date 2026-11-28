@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo, useId } from 'react';
 import { Search, ChevronDown } from 'lucide-react';
-import { useFloating, autoUpdate, offset, flip, shift, size } from '@floating-ui/react';
+import { useFloating, autoUpdate, offset, flip, shift, size, FloatingPortal } from '@floating-ui/react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { Account, AccountWithBalance } from '../../shared/types';
 import { AccountPickerDropdown } from './AccountPickerDropdown';
@@ -65,11 +65,16 @@ function AccountPickerComboboxBase({
       flip(),
       shift({ padding: 8 }),
       size({
-        apply({ rects, elements }) {
+        padding: 8,
+        apply({ rects, availableHeight, elements }) {
           const maxW = typeof window !== 'undefined' ? Math.max(280, window.innerWidth - 32) : 360;
           Object.assign(elements.floating.style, {
             width: `${Math.min(Math.max(rects.reference.width, 320), maxW)}px`
           });
+          if (listRef.current) {
+            const maxListH = Math.max(120, Math.min(240, availableHeight - 48));
+            listRef.current.style.maxHeight = `${maxListH}px`;
+          }
         }
       })
     ],
@@ -108,6 +113,7 @@ function AccountPickerComboboxBase({
   }, [highlightedIndex, effectiveOpen, filteredAccounts.length, rowVirtualizer]);
 
   useEffect(() => {
+    if (!effectiveOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       if (
@@ -122,7 +128,7 @@ function AccountPickerComboboxBase({
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [refs.floating]);
+  }, [effectiveOpen, refs.floating]);
 
   const handleSelect = (account: Account | AccountWithBalance) => {
     if (disabled) return;
@@ -168,9 +174,9 @@ function AccountPickerComboboxBase({
         onAdvance?.();
       }
     } else if (e.key === 'Tab') {
-      if (effectiveOpen && filteredAccounts.length > 0 && ((isTyping && query.trim().length > 0) || !value)) {
+      if (effectiveOpen && filteredAccounts.length > 0) {
         const selected = filteredAccounts[highlightedIndex];
-        if (selected) onChange(selected.id);
+        if (selected && selected.id !== value) onChange(selected.id);
       }
       setIsOpen(false);
       setQuery('');
@@ -224,6 +230,7 @@ function AccountPickerComboboxBase({
         aria-autocomplete="list"
         autoFocus={autoFocus}
         value={displayValue}
+        title={displayValue}
         placeholder={placeholder}
         onFocus={(e) => {
           if (disabled) return;
@@ -270,21 +277,26 @@ function AccountPickerComboboxBase({
         className={`font-mono ${effectiveOpen ? 'border-blue-600 ring-2 ring-blue-600/20 shadow-xs' : ''}`}
       />
 
-      {effectiveOpen && (
-        <AccountPickerDropdown
-          floatingRef={refs.setFloating}
-          floatingStyles={floatingStyles}
-          listRef={listRef}
-          listboxId={listboxId}
-          query={query}
-          value={value}
-          highlightedIndex={highlightedIndex}
-          setHighlightedIndex={setHighlightedIndex}
-          filteredAccounts={filteredAccounts}
-          rowVirtualizer={rowVirtualizer}
-          onSelect={handleSelect}
-        />
-      )}
+      {effectiveOpen && (() => {
+        const portalRoot = containerRef.current?.closest('dialog') ?? undefined;
+        return (
+          <FloatingPortal root={portalRoot}>
+            <AccountPickerDropdown
+            floatingRef={refs.setFloating}
+            floatingStyles={floatingStyles}
+            listRef={listRef}
+            listboxId={listboxId}
+            query={query}
+            value={value}
+            highlightedIndex={highlightedIndex}
+            setHighlightedIndex={setHighlightedIndex}
+            filteredAccounts={filteredAccounts}
+            rowVirtualizer={rowVirtualizer}
+            onSelect={handleSelect}
+          />
+        </FloatingPortal>
+        );
+      })()}
     </div>
   );
 }

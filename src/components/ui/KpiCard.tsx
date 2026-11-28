@@ -45,7 +45,7 @@ export function KpiCard({
   hint,
   footer,
   valueClassName = 'text-slate-900',
-  active = false,
+  active,
   onClick,
   className = ''
 }: KpiCardProps) {
@@ -78,7 +78,7 @@ export function KpiCard({
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} aria-pressed={active} className={`w-full ${baseClass}`}>
+      <button type="button" onClick={onClick} aria-pressed={active !== undefined ? active : undefined} className={`w-full ${baseClass}`}>
         {inner}
       </button>
     );

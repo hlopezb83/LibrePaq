@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Landmark } from 'lucide-react';
-import { Button, FormField, Input, ModalShell, Select } from '../../components/ui';
+import { AlertBanner, Button, FormField, InlineConfirm, Input, ModalShell, Select } from '../../components/ui';
 
 interface AddBankStatementLineModalProps {
   addBankModalRef: React.RefObject<HTMLDialogElement | null>;
@@ -19,6 +19,8 @@ interface AddBankStatementLineModalProps {
   onAddBankLineSubmit: (e: React.FormEvent) => void;
   isAddBankLinePending: boolean;
   isWriteLocked?: boolean;
+  activeYear?: number;
+  activePeriod?: number;
 }
 
 export function AddBankStatementLineModal({
@@ -37,33 +39,56 @@ export function AddBankStatementLineModal({
   setBMonto,
   onAddBankLineSubmit,
   isAddBankLinePending,
-  isWriteLocked = false
+  isWriteLocked = false,
+  activeYear,
+  activePeriod
 }: AddBankStatementLineModalProps) {
   const [montoDraft, setMontoDraft] = useState(bMonto > 0 ? String(bMonto) : '');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   useEffect(() => {
     if (bMonto === 0) setMontoDraft('');
   }, [bMonto]);
 
   useEffect(() => {
-    const dlg = addBankModalRef.current;
-    if (!dlg) return;
-    const handleDialogClose = () => {
-      if (isOpen && !isAddBankLinePending) onClose();
-    };
-    dlg.addEventListener('close', handleDialogClose);
-    return () => dlg.removeEventListener('close', handleDialogClose);
-  }, [addBankModalRef, isOpen, isAddBankLinePending, onClose]);
+    if (!isOpen) setConfirmDiscard(false);
+  }, [isOpen]);
+
+  const trimmedRef = bRef.trim();
+  const trimmedDesc = bDesc.trim();
+  const hasUnsavedInputs = Boolean(trimmedRef || trimmedDesc || bMonto > 0 || montoDraft.trim() !== '');
 
   const handleClose = () => {
-    if (!isAddBankLinePending) onClose();
+    if (isAddBankLinePending) return;
+    if (hasUnsavedInputs && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setConfirmDiscard(false);
+    onClose();
   };
+
+  const handleConfirmDiscard = () => {
+    setConfirmDiscard(false);
+    setBRef('');
+    setBDesc('');
+    setBMonto(0);
+    setMontoDraft('');
+    onClose();
+  };
+  const isOutOfPeriod = Boolean(
+    activeYear &&
+      activePeriod &&
+      bFecha.length >= 7 &&
+      (Number(bFecha.slice(0, 4)) !== activeYear || (activePeriod <= 12 && Number(bFecha.slice(5, 7)) !== activePeriod))
+  );
 
   return (
     <ModalShell
       dialogRef={addBankModalRef}
       isOpen={isOpen}
       onClose={handleClose}
+      deferClose={true}
       title="Registrar Movimiento en Estado de Cuenta"
       subtitle="Captura manual para conciliar partidas"
       icon={<Landmark className="w-5 h-5" aria-hidden="true" />}
@@ -82,14 +107,29 @@ export function AddBankStatementLineModal({
             form="add-bank-line-form"
             variant="primary"
             loading={isAddBankLinePending}
-            disabled={isWriteLocked || bMonto <= 0}
+            disabled={isWriteLocked || bMonto <= 0 || !bFecha || !trimmedRef || !trimmedDesc}
           >
             {isAddBankLinePending ? 'Registrando...' : 'Guardar Partida'}
           </Button>
         </>
       }
     >
-      <form id="add-bank-line-form" onSubmit={onAddBankLineSubmit} className="space-y-3.5">
+      <form
+        id="add-bank-line-form"
+        onSubmit={(e) => {
+          if (!trimmedRef || !trimmedDesc || bMonto <= 0) {
+            e.preventDefault();
+            return;
+          }
+          onAddBankLineSubmit(e);
+        }}
+        className="space-y-3.5"
+      >
+        {isOutOfPeriod && (
+          <AlertBanner tone="warning">
+            La fecha capturada está fuera del periodo contable activo (P{String(activePeriod).padStart(2, '0')}/{activeYear}).
+          </AlertBanner>
+        )}
         <FormField label="Fecha del Movimiento Bancario" htmlFor="bank-line-date" required>
           <Input
             id="bank-line-date"
@@ -143,12 +183,17 @@ export function AddBankStatementLineModal({
                   setBMonto(n);
                 }
               }}
-              className="font-mono tabular-nums"
+              className="font-mono tabular-nums text-right"
             />
           </FormField>
         </div>
 
-        <FormField label="Referencia o Folio Bancario" htmlFor="bank-line-ref" required>
+        <FormField
+          label="Referencia o Folio Bancario"
+          htmlFor="bank-line-ref"
+          required
+          error={bRef.length > 0 && !trimmedRef ? 'La referencia no puede estar vacía.' : undefined}
+        >
           <Input
             id="bank-line-ref"
             type="text"
@@ -160,7 +205,12 @@ export function AddBankStatementLineModal({
           />
         </FormField>
 
-        <FormField label="Descripción en Estado de Cuenta" htmlFor="bank-line-desc" required>
+        <FormField
+          label="Descripción en Estado de Cuenta"
+          htmlFor="bank-line-desc"
+          required
+          error={bDesc.length > 0 && !trimmedDesc ? 'La descripción no puede estar vacía.' : undefined}
+        >
           <Input
             id="bank-line-desc"
             type="text"
@@ -170,6 +220,18 @@ export function AddBankStatementLineModal({
             onChange={(e) => setBDesc(e.target.value)}
           />
         </FormField>
+
+        {confirmDiscard && (
+          <InlineConfirm
+            tone="warning"
+            message="Tienes datos capturados sin guardar. ¿Descartarlos y cerrar?"
+            cancelLabel="Seguir editando"
+            confirmLabel="Descartar y cerrar"
+            onCancel={() => setConfirmDiscard(false)}
+            onConfirm={handleConfirmDiscard}
+            className="w-full justify-between"
+          />
+        )}
       </form>
     </ModalShell>
   );

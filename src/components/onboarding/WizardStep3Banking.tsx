@@ -1,5 +1,6 @@
 import { Landmark } from 'lucide-react';
 import { formatCurrency } from '../../lib/formatters';
+import { formatDecimalOnBlur, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { AlertBanner, Button, Checkbox, FormField, Input, Select } from '../ui';
 
 export const COMMON_BANKS = [
@@ -127,21 +128,15 @@ export function WizardStep3Banking({
           >
             <Input
               id="wizard-bank-balance"
-              type="number"
+              type="text"
               inputMode="decimal"
               autoComplete="off"
-              step="any"
-              min="0"
               placeholder="0.00"
               leftAddon="$"
               value={initialBankBalanceDraft}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (val === '' || /^\d*\.?\d*$/.test(val)) {
-                  setInitialBankBalanceDraft(val);
-                }
-              }}
-              className="py-2.5 text-sm font-mono font-bold tabular-nums"
+              onChange={(e) => setInitialBankBalanceDraft(sanitizeDecimalInput(e.target.value))}
+              onBlur={() => setInitialBankBalanceDraft(formatDecimalOnBlur(initialBankBalanceDraft))}
+              className="py-2.5 text-sm font-mono font-bold tabular-nums text-right"
             />
           </FormField>
 

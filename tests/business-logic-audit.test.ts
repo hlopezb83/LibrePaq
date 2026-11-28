@@ -433,7 +433,7 @@ describe('Business Logic Audit Suite — Deep Fiscal, Accounting & Invariant Cov
       expect(extCols[0]).toBe('05');
       expect(extCols[3]).toBe('');
       expect(extCols[4]).toBe('STRIPE INC');
-      expect(extCols[5]).toBe('USA');
+      expect(extCols[5]).toBe('');
       expect(extCols[49]).toBe('4000'); // Base exenta en campo 50 (índice 49, layout 54 campos)
 
       const ncRow = diot.rows.find((r) => r.rfc === 'PRO880101AA1')!;

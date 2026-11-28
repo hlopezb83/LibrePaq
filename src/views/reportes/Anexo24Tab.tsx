@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -12,6 +13,7 @@ import {
 import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge, TabBar, type TabBarItem } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { apiClient } from '../../lib/api-client';
 import { downloadBlobFile } from '../../lib/formatters';
 import type { SatXmlType } from '../../shared/sat-anexo24';
 import {
@@ -21,6 +23,7 @@ import {
 import { Anexo24OptionsBar, type Anexo24UiOptions } from './Anexo24OptionsBar';
 
 interface Anexo24TabProps {
+  companyId?: string;
   companyRfc: string;
   ejercicio: number;
   periodo: number;
@@ -34,6 +37,7 @@ interface Anexo24TabProps {
   xmlError?: unknown;
   onRetryXml?: () => void;
   onDownloadXml: () => void;
+  onDownloadCombinedZip?: () => void;
 }
 
 const XML_TYPE_BUTTONS: ReadonlyArray<TabBarItem<SatXmlType>> = [
@@ -45,6 +49,7 @@ const XML_TYPE_BUTTONS: ReadonlyArray<TabBarItem<SatXmlType>> = [
 ];
 
 export function Anexo24Tab({
+  companyId,
   companyRfc,
   ejercicio,
   periodo,
@@ -57,11 +62,13 @@ export function Anexo24Tab({
   isErrorXml,
   xmlError,
   onRetryXml,
-  onDownloadXml
+  onDownloadXml,
+  onDownloadCombinedZip
 }: Anexo24TabProps) {
   const toast = useToast();
   const { copiedKey, copy } = useCopyToClipboard<'xml'>(1800);
   const copiedXml = copiedKey === 'xml';
+  const [downloadingCombined, setDownloadingCombined] = useState(false);
 
   // El servidor ya aplica balanzaLevel/omitZeroAccounts al generar BN/BC; no se re-filtra el XML en cliente.
   const effectiveXml = satXmlData?.xml ?? '';
@@ -110,6 +117,49 @@ export function Anexo24Tab({
     }
   };
 
+  const handleDownloadCombinedZip = async () => {
+    if (onDownloadCombinedZip) return onDownloadCombinedZip();
+    if (!companyId) return;
+    setDownloadingCombined(true);
+    try {
+      const [ctRes, bnRes] = await Promise.all([
+        apiClient.getSatXml(companyId, 'catalogo', ejercicio, periodo, anexo24Options),
+        apiClient.getSatXml(companyId, 'balanza', ejercicio, periodo, anexo24Options)
+      ]);
+      const ctVal = validateAnexo24XmlXsd('catalogo', ctRes.xml, anexo24Options);
+      const bnVal = validateAnexo24XmlXsd('balanza', bnRes.xml, anexo24Options);
+      if (!ctVal.isValid || !bnVal.isValid) {
+        toast.error(ctVal.errors[0] || bnVal.errors[0] || 'Error XSD en CT o BN.');
+        return;
+      }
+      const ctZip = buildSatAnexo24Zip({
+        company: { rfc: companyRfc },
+        year: ejercicio,
+        period: periodo,
+        type: 'catalogo',
+        xmlResult: ctRes,
+        tipoEnvio: anexo24Options.tipoEnvio
+      });
+      const bnZip = buildSatAnexo24Zip({
+        company: { rfc: companyRfc },
+        year: ejercicio,
+        period: periodo,
+        type: 'balanza',
+        xmlResult: bnRes,
+        tipoEnvio: anexo24Options.tipoEnvio
+      });
+      const toBuf = (bytes: Uint8Array) =>
+        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+      downloadBlobFile(ctZip.zipFilename, toBuf(ctZip.zipBytes), 'application/zip');
+      downloadBlobFile(bnZip.zipFilename, toBuf(bnZip.zipBytes), 'application/zip');
+      toast.success(`Paquetes SAT descargados: ${ctZip.zipFilename} y ${bnZip.zipFilename}`);
+    } catch {
+      toast.error('No se pudieron descargar los paquetes mensuales CT y BN.');
+    } finally {
+      setDownloadingCombined(false);
+    }
+  };
+
   return (
     <SectionCard as="div" className="p-5! sm:p-6!" bodyClassName="space-y-4">
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-slate-200">
@@ -134,53 +184,21 @@ export function Anexo24Tab({
           />
 
           <div className="flex flex-wrap items-center gap-2">
-            {satXmlData && (
-              <Button
-                variant="secondary"
-                size="md"
-                disabled={isDownloadBlocked}
-                title={isDownloadBlocked ? blockedDownloadTitle : 'Copiar código XML al portapapeles'}
-                onClick={handleCopy}
-                leftIcon={
-                  copiedXml ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                  )
-                }
-              >
+            {Boolean(effectiveXml) && (
+              <Button variant="secondary" size="md" title="Copiar código XML al portapapeles" onClick={handleCopy} leftIcon={copiedXml ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}>
                 {copiedXml ? 'XML Copiado' : 'Copiar XML'}
               </Button>
             )}
-            <span className="visually-hidden" aria-live="polite">
-              {copiedXml ? 'Código XML copiado al portapapeles' : ''}
-            </span>
-            <Button
-              variant="export"
-              size="md"
-              onClick={handleDownloadZip}
-              disabled={isDownloadBlocked}
-              title={
-                isDownloadBlocked
-                  ? blockedDownloadTitle
-                  : `Empaquetar ${satXmlData.filename} en .ZIP oficial para Buzón Tributario`
-              }
-              leftIcon={<FileArchive className="w-4 h-4" aria-hidden="true" />}
-            >
+            <span className="visually-hidden" aria-live="polite">{copiedXml ? 'Código XML copiado al portapapeles' : ''}</span>
+            <Button variant="export" size="md" onClick={handleDownloadZip} disabled={isDownloadBlocked} title={isDownloadBlocked ? blockedDownloadTitle : `Empaquetar ${satXmlData.filename} en .ZIP oficial para Buzón Tributario`} leftIcon={<FileArchive className="w-4 h-4" aria-hidden="true" />}>
               Descargar .ZIP SAT Oficial
             </Button>
-            <Button
-              variant="export-outline"
-              size="md"
-              onClick={handleDownloadFilteredXml}
-              disabled={isDownloadBlocked}
-              title={
-                isDownloadBlocked
-                  ? blockedDownloadTitle
-                  : `Descargar ${satXmlData.filename} sin comprimir`
-              }
-              leftIcon={<Download className="w-4 h-4" aria-hidden="true" />}
-            >
+            {(onDownloadCombinedZip || companyId) && (
+              <Button variant="secondary" size="md" loading={downloadingCombined} disabled={isLoadingXml || downloadingCombined} onClick={() => void handleDownloadCombinedZip()} title="Descargar los 2 archivos oficiales SAT (.zip de CT y .zip de BN/BC) en un clic" leftIcon={<FileArchive className="w-4 h-4" aria-hidden="true" />}>
+                ZIP Mensual (CT + BN)
+              </Button>
+            )}
+            <Button variant="export-outline" size="md" onClick={handleDownloadFilteredXml} disabled={isDownloadBlocked} title={isDownloadBlocked ? blockedDownloadTitle : `Descargar ${satXmlData.filename} sin comprimir`} leftIcon={<Download className="w-4 h-4" aria-hidden="true" />}>
               Descargar .XML
             </Button>
           </div>

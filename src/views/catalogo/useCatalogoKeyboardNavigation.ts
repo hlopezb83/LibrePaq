@@ -38,11 +38,16 @@ export function useCatalogoKeyboardNavigation({
         dialogRef.current?.open || ledgerAccountId || document.querySelector('dialog[open]')
       );
       const activeElement = document.activeElement;
+      const isArrowKey =
+        e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+      const focusedTreeRow =
+        activeElement instanceof HTMLElement ? activeElement.closest('tr[id^="acc-row-"]') : null;
+      const isRowButton = activeElement instanceof HTMLButtonElement && Boolean(focusedTreeRow);
       const isInputActive =
         activeElement instanceof HTMLInputElement ||
         activeElement instanceof HTMLTextAreaElement ||
         activeElement instanceof HTMLSelectElement ||
-        activeElement instanceof HTMLButtonElement ||
+        (activeElement instanceof HTMLButtonElement && !(isRowButton && isArrowKey)) ||
         activeElement instanceof HTMLAnchorElement ||
         (activeElement as HTMLElement)?.isContentEditable;
 
@@ -84,14 +89,21 @@ export function useCatalogoKeyboardNavigation({
         return;
       }
 
+      const effectiveSelectedIndex =
+        selectedIndex >= 0
+          ? selectedIndex
+          : focusedTreeRow
+          ? filteredAccounts.findIndex((a) => a.id === focusedTreeRow.id.slice('acc-row-'.length))
+          : -1;
+
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         if (filteredAccounts.length === 0) return;
-        if (!selectedAccountId || selectedIndex === -1) {
+        if (effectiveSelectedIndex === -1) {
           const first = filteredAccounts[0];
           if (first) setSelectedAccountId(first.id);
         } else {
-          const nextIndex = Math.min(filteredAccounts.length - 1, selectedIndex + 1);
+          const nextIndex = Math.min(filteredAccounts.length - 1, effectiveSelectedIndex + 1);
           const nextItem = filteredAccounts[nextIndex];
           if (nextItem) setSelectedAccountId(nextItem.id);
         }
@@ -101,11 +113,11 @@ export function useCatalogoKeyboardNavigation({
       if (e.key === 'ArrowUp') {
         e.preventDefault();
         if (filteredAccounts.length === 0) return;
-        if (!selectedAccountId || selectedIndex === -1) {
+        if (effectiveSelectedIndex === -1) {
           const first = filteredAccounts[0];
           if (first) setSelectedAccountId(first.id);
         } else {
-          const prevIndex = Math.max(0, selectedIndex - 1);
+          const prevIndex = Math.max(0, effectiveSelectedIndex - 1);
           const prevItem = filteredAccounts[prevIndex];
           if (prevItem) setSelectedAccountId(prevItem.id);
         }
@@ -121,12 +133,10 @@ export function useCatalogoKeyboardNavigation({
       }
 
       const focusedRowId =
-        activeElement instanceof HTMLElement && activeElement.id.startsWith('acc-row-')
-          ? activeElement.id.slice('acc-row-'.length)
-          : null;
+        focusedTreeRow ? focusedTreeRow.id.slice('acc-row-'.length) : null;
       const currentSelected =
-        selectedIndex >= 0 && selectedIndex < filteredAccounts.length
-          ? filteredAccounts[selectedIndex] ?? null
+        effectiveSelectedIndex >= 0 && effectiveSelectedIndex < filteredAccounts.length
+          ? filteredAccounts[effectiveSelectedIndex] ?? null
           : focusedRowId
           ? filteredAccounts.find((a) => a.id === focusedRowId) ?? null
           : null;
@@ -178,7 +188,7 @@ export function useCatalogoKeyboardNavigation({
             e.preventDefault();
             setCollapsedCodes((prev) => ({ ...prev, [currentSelected.code]: false }));
           } else {
-            const nextAcc = filteredAccounts[selectedIndex + 1];
+            const nextAcc = filteredAccounts[effectiveSelectedIndex + 1];
             if (nextAcc && nextAcc.parentCode === currentSelected.code) {
               e.preventDefault();
               setSelectedAccountId(nextAcc.id);

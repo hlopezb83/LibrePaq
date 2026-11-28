@@ -1,10 +1,20 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Layers, Lock, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, Checkbox, FormField, Input, ModalShell, Select, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, Checkbox, FormField, InlineConfirm, Input, ModalShell, Select, StatusBadge } from '../../components/ui';
 import type { AccountType, AccountWithBalance, Company } from '../../shared/types';
 import { AccountEditorSubtitle } from './AccountEditorHeader';
 import { isValidAccountMask } from './catalogoCsvIo';
 import { SatGroupCodePicker } from './SatGroupCodePicker';
+
+const ACCOUNT_TYPES: ReadonlyArray<{ value: AccountType; label: string }> = [
+  { value: 'ACTIVO', label: 'ACTIVO' },
+  { value: 'PASIVO', label: 'PASIVO' },
+  { value: 'CAPITAL', label: 'CAPITAL' },
+  { value: 'INGRESOS', label: 'INGRESOS' },
+  { value: 'COSTOS', label: 'COSTOS' },
+  { value: 'GASTOS', label: 'GASTOS' },
+  { value: 'ORDEN', label: 'ORDEN (800)' }
+];
 
 export interface AccountEditorModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
@@ -32,6 +42,8 @@ export interface AccountEditorModalProps {
   nature: 'DEUDORA' | 'ACREEDORA';
   setNature: (n: 'DEUDORA' | 'ACREEDORA') => void;
   setLevel: (l: number) => void;
+  currency?: 'MXN' | 'USD';
+  setCurrency?: (c: 'MXN' | 'USD') => void;
   initialBalanceRaw: string;
   setInitialBalanceRaw: (val: string) => void;
   suggestNextCodeForParent: (pCode: string) => string;
@@ -46,7 +58,7 @@ export function AccountEditorModal({
   isJanLocked = false, activeCompany, currentYear, formError, parentCode, setParentCode,
   parentAccounts, accounts, code, setCode, name, setName,
   satGroupCode, setSatGroupCode, type, setType, nature, setNature,
-  setLevel, initialBalanceRaw, setInitialBalanceRaw,
+  setLevel, currency = 'MXN', setCurrency, initialBalanceRaw, setInitialBalanceRaw,
   suggestNextCodeForParent, onClose, onSave, isSaving, isWriteBlocked = false
 }: AccountEditorModalProps) {
   const selectedParent = parentCode ? accounts.find((a) => a.code === parentCode) : undefined;
@@ -89,12 +101,41 @@ export function AccountEditorModal({
   const isSubmitDisabled =
     isSaving || isWriteBlocked || hasBlockedAffectableParent || isDuplicateCode || isMaskInvalid;
 
+  const prevIsOpenRef = useRef(false);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const [initialSnapshot, setInitialSnapshot] = useState<string | null>(null);
+  const currentSnapshot = JSON.stringify({ parentCode, code, name, satGroupCode, type, nature, isAffectable, initialBalanceRaw });
+
+  useEffect(() => {
+    const justOpened = isOpen && !prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
+    if (justOpened) {
+      setShowDiscardConfirm(false);
+      setInitialSnapshot(currentSnapshot);
+    } else if (!isOpen) {
+      setShowDiscardConfirm(false);
+      setInitialSnapshot(null);
+    }
+  }, [isOpen, currentSnapshot]);
+
+  const isDirty = Boolean(isOpen && initialSnapshot !== null && currentSnapshot !== initialSnapshot);
+  const requestClose = () => {
+    if (isSaving) return;
+    if (isDirty) {
+      setShowDiscardConfirm(true);
+      return;
+    }
+    setShowDiscardConfirm(false);
+    onClose();
+  };
+
   return (
     <ModalShell
       dialogRef={dialogRef}
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={requestClose}
       busy={isSaving}
+      deferClose={isDirty}
       titleId="modal-account-title"
       title={editingAccountId ? 'Editar Cuenta Contable' : 'Nueva Cuenta Contable'}
       subtitle={<AccountEditorSubtitle activeCompany={activeCompany} currentYear={currentYear} />}
@@ -103,7 +144,7 @@ export function AccountEditorModal({
       maxWidth="xl"
       footer={
         <>
-          <Button variant="secondary" size="md" disabled={isSaving} onClick={onClose}>
+          <Button variant="secondary" size="md" disabled={isSaving} onClick={requestClose}>
             Cancelar
           </Button>
           <Button
@@ -131,6 +172,17 @@ export function AccountEditorModal({
         }}
         className="space-y-3.5"
       >
+        {showDiscardConfirm && isDirty && (
+          <InlineConfirm
+            tone="warning"
+            message="Tienes cambios sin guardar en la cuenta. ¿Deseas descartarlos?"
+            cancelLabel="Seguir editando"
+            confirmLabel="Descartar y cerrar"
+            onCancel={() => setShowDiscardConfirm(false)}
+            onConfirm={() => { setShowDiscardConfirm(false); onClose(); }}
+            className="w-full justify-between"
+          />
+        )}
         {hasBlockedAffectableParent && selectedParent && (
           <AlertBanner tone="danger">
             La cuenta padre <strong className="font-mono">{selectedParent.code}</strong> es afectable y ya tiene movimientos o saldo inicial. Elige una acumuladora.
@@ -261,78 +313,29 @@ export function AccountEditorModal({
           }}
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <FormField label="Rubro Contable" htmlFor="acc-type">
-            <Select
-              id="acc-type"
-              value={type}
-              onChange={(e) => setType(e.target.value as AccountType)}
-            >
-              <option value="ACTIVO">ACTIVO</option>
-              <option value="PASIVO">PASIVO</option>
-              <option value="CAPITAL">CAPITAL</option>
-              <option value="INGRESOS">INGRESOS</option>
-              <option value="COSTOS">COSTOS</option>
-              <option value="GASTOS">GASTOS</option>
-              <option value="ORDEN">ORDEN (800)</option>
+            <Select id="acc-type" value={type} onChange={(e) => setType(e.target.value as AccountType)}>
+              {ACCOUNT_TYPES.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
             </Select>
           </FormField>
 
-          <FormField
-            label="Naturaleza"
-            htmlFor="acc-nature"
-            labelExtra={
-              financialLockBadge ? (
-                <StatusBadge
-                  tone="amber"
-                  shape="tag"
-                  icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />}
-                  className="text-[11px]!"
-                >
-                  {financialLockBadge}
-                </StatusBadge>
-              ) : undefined
-            }
-          >
-            <Select
-              id="acc-nature"
-              disabled={isFinancialFieldsLocked}
-              title={financialLockTitle}
-              value={nature}
-              onChange={(e) => setNature(e.target.value as 'DEUDORA' | 'ACREEDORA')}
-            >
+          <FormField label="Naturaleza" htmlFor="acc-nature" labelExtra={financialLockBadge ? <StatusBadge tone="amber" shape="tag" icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />} className="text-[11px]!">{financialLockBadge}</StatusBadge> : undefined}>
+            <Select id="acc-nature" disabled={isFinancialFieldsLocked} title={financialLockTitle} value={nature} onChange={(e) => setNature(e.target.value as 'DEUDORA' | 'ACREEDORA')}>
               <option value="DEUDORA">DEUDORA (Cargos +)</option>
               <option value="ACREEDORA">ACREEDORA (Abonos +)</option>
             </Select>
           </FormField>
 
-          <FormField
-            label="Saldo Apertura"
-            htmlFor="acc-init-bal"
-            labelExtra={
-              financialLockBadge ? (
-                <StatusBadge
-                  tone="amber"
-                  shape="tag"
-                  icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />}
-                  className="text-[11px]!"
-                >
-                  Bloqueado
-                </StatusBadge>
-              ) : undefined
-            }
-          >
-            <Input
-              id="acc-init-bal"
-              type="text"
-              inputMode="decimal"
-              disabled={isFinancialFieldsLocked}
-              title={financialLockTitle}
-              value={initialBalanceRaw}
-              onChange={(e) => setInitialBalanceRaw(e.target.value.replace(/[^0-9.-]/g, ''))}
-              placeholder="0.00"
-              className="font-mono tabular-nums text-right"
-            />
+          <FormField label="Moneda" htmlFor="acc-currency">
+            <Select id="acc-currency" disabled={!setCurrency} title={!setCurrency ? 'La moneda contable se hereda de la configuración de la empresa' : undefined} value={currency} onChange={(e) => setCurrency?.(e.target.value as 'MXN' | 'USD')}>
+              <option value="MXN">MXN (Pesos)</option>
+              <option value="USD">USD (Dólares)</option>
+            </Select>
+          </FormField>
+
+          <FormField label="Saldo Apertura" htmlFor="acc-init-bal" labelExtra={financialLockBadge ? <StatusBadge tone="amber" shape="tag" icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />} className="text-[11px]!">Bloqueado</StatusBadge> : undefined}>
+            <Input id="acc-init-bal" type="text" inputMode="decimal" disabled={isFinancialFieldsLocked} title={financialLockTitle} value={initialBalanceRaw} onChange={(e) => setInitialBalanceRaw(e.target.value.replace(/[^0-9.-]/g, ''))} placeholder="0.00" className="font-mono tabular-nums text-right" />
           </FormField>
         </div>
       </form>

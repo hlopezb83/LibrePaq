@@ -4,6 +4,7 @@ import { Button, ClearFiltersButton, EmptyState, LoadingState, SearchInput, Sect
 import { useCompany } from '../../context/CompanyContext';
 import { checkRfcsAgainstCloud69B } from '../../lib/supabase/supabase-cxc-sat';
 import { isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
+import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
 import type { AccountWithBalance } from '../../shared/types';
 import { Importar69BModal } from './Importar69BModal';
 import { PadronProveedoresForm } from './PadronProveedoresForm';
@@ -15,8 +16,9 @@ export interface PadronProveedoresTabProps {
   accounts: AccountWithBalance[];
   isReadOnlyClient?: boolean;
   onFeedback: (msg: string, type?: 'success' | 'error') => void;
-  initialRfcToClassify?: { rfc: string; nombre?: string; tipoTercero?: '04' | '05' | '15'; tipoOperacion?: '03' | '06' | '85' } | null;
+  initialRfcToClassify?: { rfc: string; nombre?: string; tipoTercero?: '04' | '05' | '15'; tipoOperacion?: DiotTipoOperacion } | null;
   onClearInitialClassify?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function PadronProveedoresTab({
@@ -25,7 +27,8 @@ export function PadronProveedoresTab({
   isReadOnlyClient: isReadOnlyClientProp = false,
   onFeedback,
   initialRfcToClassify,
-  onClearInitialClassify
+  onClearInitialClassify,
+  onDirtyChange
 }: PadronProveedoresTabProps) {
   const { isReadOnlyClient, isReadOnlySupportMode } = useCompany();
   const isReadOnly = Boolean(isReadOnlyClientProp) || isReadOnlyClient || isReadOnlySupportMode;
@@ -76,6 +79,13 @@ export function PadronProveedoresTab({
     saveThirdPartyMutation,
     deleteThirdPartyMutation
   } = usePadronProveedores({ companyId, accounts, isReadOnlyClient: isReadOnly, onFeedback });
+
+  const isFormDirty = Boolean(isEditing) || tpRfc.trim() !== '' || tpNombre.trim() !== '';
+
+  useEffect(() => {
+    onDirtyChange?.(isFormDirty);
+    return () => onDirtyChange?.(false);
+  }, [isFormDirty, onDirtyChange]);
 
   const checkedCloudKeyRef = useRef<string>('');
   useEffect(() => {

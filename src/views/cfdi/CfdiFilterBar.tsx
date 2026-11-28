@@ -19,6 +19,11 @@ import {
   type CfdiTipoFilter
 } from './filterCfdis';
 
+const STATUS_SAT_FILTER_OPTIONS = CFDI_STATUS_SAT_FILTERS.map((sf) => ({
+  value: sf.id,
+  label: sf.label
+}));
+
 export interface CfdiFilterBarProps {
   periodScope: 'CURRENT' | 'ALL';
   setPeriodScope: (scope: 'CURRENT' | 'ALL') => void;
@@ -176,8 +181,8 @@ export function CfdiFilterBar({
               value={statusSatFilter}
               onChange={(e) => setStatusSatFilter(e.target.value as CfdiStatusSatFilter)}
             >
-              {CFDI_STATUS_SAT_FILTERS.map((sf) => (
-                <option key={sf.id} value={sf.id}>
+              {STATUS_SAT_FILTER_OPTIONS.map((sf) => (
+                <option key={sf.value} value={sf.value}>
                   {sf.label}
                 </option>
               ))}

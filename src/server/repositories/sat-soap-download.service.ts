@@ -14,7 +14,9 @@ import type {
 import { batchUploadCfdiXmlStrings, getCfdiById } from './cfdi.repo';
 import { syncThirdPartiesFromCfdis } from './third-parties.repo';
 import { generateMonthlyCfdiBatchXmls } from '../../shared/sat-monthly-batch';
-import type { FielDbRow } from './fiel-credentials.repo';
+import { parseCalendarDate } from '../../shared/date-utils';
+import { decryptFielPrivateKeyPem, type FielDbRow } from './fiel-credentials.repo';
+import { getPeriodLock } from './period-locks.repo';
 
 function findCompany(companyId: string): Company | null {
   const row = db.query('SELECT * FROM companies WHERE id = ?').get(companyId) as CompanyDbRow | null;
@@ -89,9 +91,11 @@ export async function executeSatSoapMassiveDownload(
 
   const modo: 'SAT_LIVE' | 'SANDBOX_CRYPTO' = input.modoEjecucion === 'SAT_LIVE' ? 'SAT_LIVE' : 'SANDBOX_CRYPTO';
 
+  const privateKeyPem = decryptFielPrivateKeyPem(fielRow.private_key_pem);
+
   const authSoap = buildSatAutenticaSoapXml({
     certificateBase64: fielRow.cer_base64,
-    privateKeyPem: fielRow.private_key_pem
+    privateKeyPem
   });
 
   const solicitaSoap = buildSatSolicitaDescargaSoapXml({
@@ -100,7 +104,7 @@ export async function executeSatSoapMassiveDownload(
     fechaInicial: input.fechaInicial,
     fechaFinal: input.fechaFinal,
     certificateBase64: fielRow.cer_base64,
-    privateKeyPem: fielRow.private_key_pem
+    privateKeyPem
   });
 
   const idSolicitudSat = crypto.randomUUID().toUpperCase();
@@ -202,9 +206,22 @@ export async function verifyCfdiStatusViaSatSoap(cfdiId: string): Promise<SatCfd
     rfcReceptor: cfdi.receptorRfc,
     total: cfdi.total,
     uuid: cfdi.uuid,
-    currentStatus: cfdi.statusSat
+    tipoComprobante: cfdi.tipoComprobante,
+    xmlRaw: cfdi.xmlRaw,
+    currentStatus: cfdi.statusSat,
+    isForeignNoCfdi: cfdi.isForeignNoCfdi
   });
 
-  db.prepare('UPDATE cfdi_documents SET status_sat = ? WHERE id = ?').run(result.estadoSat, cfdi.id);
+  const effectiveDate =
+    (cfdi.tipoComprobante === 'P' || cfdi.tipoComprobante === 'N') && cfdi.fechaPago
+      ? cfdi.fechaPago
+      : cfdi.fecha;
+  const { year, month } = parseCalendarDate(effectiveDate);
+  const isLocked = getPeriodLock(cfdi.companyId, year, month).isLocked;
+  if (result.modoConsulta === 'SAT_LIVE' && !isLocked) {
+    db.prepare(
+      'UPDATE cfdi_documents SET status_sat = ?, validacion_efos = ?, es_cancelable = ?, estatus_cancelacion = ? WHERE id = ?'
+    ).run(result.estadoSat, result.validacionEfos, result.esCancelable, result.estatusCancelacion, cfdi.id);
+  }
   return result;
 }

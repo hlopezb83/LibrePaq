@@ -97,13 +97,14 @@ describe('Ola 1 Bloque 1A — Multi-tasa, Flujo RESICO, Prorrateo IVA, CxC/CxP y
 
     const parsed = parseCfdiXmlString(multiRateXml);
     expect(parsed.ivaTrasladado).toBe(200); // Solo IVA 002 (160 + 40), excluye IEPS 003
-    expect(parsed.taxBreakdown).toEqual({
+    expect(parsed.taxBreakdown as unknown as Record<string, unknown>).toEqual({
       base16: 1000,
       iva16: 160,
       base8: 500,
       iva8: 40,
       base0: 300,
-      baseExento: 350,
+      baseExento: 150,
+      baseNoObjeto: 200,
       ieps: 106,
       objetoImp: '02'
     });
@@ -143,7 +144,7 @@ describe('Ola 1 Bloque 1A — Multi-tasa, Flujo RESICO, Prorrateo IVA, CxC/CxP y
       equivalenciaDr: 1,
       fechaPago: '2026-10-20'
     });
-    expect(parsed.taxBreakdown).toEqual({
+    expect(parsed.taxBreakdown as unknown as Record<string, unknown>).toEqual({
       base16: 10000,
       iva16: 1600,
       base8: 5000,

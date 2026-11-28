@@ -98,6 +98,8 @@ export function ModalShell({
   children
 }: ModalShellProps) {
   const handledByCancelRef = useRef(false);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
   const generatedDescriptionId = useId();
   const resolvedDescriptionId = descriptionId ?? (subtitle ? generatedDescriptionId : undefined);
 
@@ -107,6 +109,10 @@ export function ModalShell({
     if (!dialog) return;
 
     if (isOpen) {
+      if (!wasOpenRef.current && typeof document !== 'undefined') {
+        previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
+      wasOpenRef.current = true;
       if (!dialog.open) {
         if (typeof dialog.showModal === 'function') {
           dialog.showModal();
@@ -114,19 +120,43 @@ export function ModalShell({
           dialog.setAttribute('open', '');
         }
       }
-    } else if (dialog.open) {
-      if (typeof dialog.close === 'function') {
-        dialog.close();
-      } else {
-        dialog.removeAttribute('open');
+    } else {
+      if (dialog.open) {
+        if (typeof dialog.close === 'function') {
+          dialog.close();
+        } else {
+          dialog.removeAttribute('open');
+        }
+      }
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        const prev = previousFocusRef.current;
+        previousFocusRef.current = null;
+        if (prev && prev.isConnected) {
+          prev.focus();
+        }
       }
     }
   }, [dialogRef, isOpen]);
 
-  useDialogLightDismiss(dialogRef, busy ? undefined : onClose, {
+  const allowLightDismiss = !busy && role !== 'alertdialog';
+
+  useDialogLightDismiss(dialogRef, allowLightDismiss ? onClose : undefined, {
     isOpen,
-    deferClose: busy || deferClose
+    deferClose,
+    enabled: allowLightDismiss
   });
+
+  const markHandledByCancel = () => {
+    handledByCancelRef.current = true;
+    if (deferClose) {
+      queueMicrotask(() => {
+        if (dialogRef.current?.open) {
+          handledByCancelRef.current = false;
+        }
+      });
+    }
+  };
 
   const isDark = surface === 'dark';
   const dialogSurfaceClass = isDark
@@ -139,12 +169,12 @@ export function ModalShell({
       role={role === 'alertdialog' ? 'alertdialog' : undefined}
       aria-labelledby={titleId}
       aria-describedby={resolvedDescriptionId}
-      closedby={busy ? 'none' : 'any'}
+      closedby={busy ? 'none' : role === 'alertdialog' || deferClose ? 'closerequest' : 'any'}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || e.defaultPrevented || busy) return;
         if (e.currentTarget.querySelector('[popover]:popover-open')) return;
         e.preventDefault();
-        handledByCancelRef.current = true;
+        markHandledByCancel();
         onClose();
       }}
       onCancel={(e) => {
@@ -152,7 +182,7 @@ export function ModalShell({
           e.preventDefault();
           return;
         }
-        handledByCancelRef.current = true;
+        markHandledByCancel();
         if (deferClose) e.preventDefault();
         onClose();
       }}
@@ -170,45 +200,50 @@ export function ModalShell({
           isDark ? 'border-slate-800 bg-[#0a1120]' : 'border-slate-200 bg-white'
         }`}
       >
-        <div className="flex flex-wrap items-start justify-between gap-2.5">
-          <div className="flex items-start sm:items-center gap-3 min-w-[min(100%,13rem)] flex-1">
-            {icon && (
-              <div
-                className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${ICON_TONE_CLASSES[surface][iconTone]}`}
-                aria-hidden="true"
-              >
-                {icon}
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex flex-wrap items-start justify-between gap-2.5 min-w-0 flex-1">
+            <div className="flex items-start sm:items-center gap-3 min-w-[min(100%,13rem)] flex-1">
+              {icon && (
+                <div
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${ICON_TONE_CLASSES[surface][iconTone]}`}
+                  aria-hidden="true"
+                >
+                  {icon}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <h2
+                  id={titleId}
+                  className={`text-sm sm:text-base font-bold leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}
+                >
+                  {title}
+                </h2>
+                {subtitle && (
+                  <p
+                    id={resolvedDescriptionId}
+                    className={`text-xs mt-0.5 leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
+                  >
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+            </div>
+            {headerExtra && (
+              <div className="flex flex-wrap items-center justify-end gap-2 max-w-full">
+                {headerExtra}
               </div>
             )}
-            <div className="min-w-0 flex-1">
-              <h2
-                id={titleId}
-                className={`text-sm sm:text-base font-bold leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}
-              >
-                {title}
-              </h2>
-              {subtitle && (
-                <p
-                  id={resolvedDescriptionId}
-                  className={`text-xs mt-0.5 leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
-                >
-                  {subtitle}
-                </p>
-              )}
-            </div>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 ml-auto max-w-full">
-            {headerExtra}
-            <IconButton
-              ariaLabel={closeLabel}
-              size="lg"
-              variant="ghost"
-              surface={surface}
-              disabled={busy}
-              onClick={onClose}
-              icon={<X className="w-5 h-5" aria-hidden="true" />}
-            />
-          </div>
+          <IconButton
+            ariaLabel={closeLabel}
+            size="lg"
+            variant="ghost"
+            surface={surface}
+            disabled={busy}
+            onClick={onClose}
+            className="shrink-0"
+            icon={<X className="w-5 h-5" aria-hidden="true" />}
+          />
         </div>
         {headerTabs && (
           <div className={`mt-3 pt-2.5 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>{headerTabs}</div>

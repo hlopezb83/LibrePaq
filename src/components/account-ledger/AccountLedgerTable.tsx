@@ -1,16 +1,15 @@
-import type { RefObject } from 'react';
 import { ExternalLink, FileCode2, SearchX } from 'lucide-react';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { AccountLedgerEntry, AccountLedgerResponse } from '../../shared/types';
 import { ClearFiltersButton, SectionCard, TableShell } from '../ui';
+import { CopyableChip } from '../ui/CopyableChip';
 
 interface AccountLedgerTableProps {
   data: AccountLedgerResponse;
   mesNombre: string;
   filteredEntries: AccountLedgerEntry[];
   ledgerSearch: string;
-  scrollParentRef?: RefObject<HTMLDivElement | null>;
   onClearSearch?: () => void;
   onGoToPoliza: (entry: Pick<AccountLedgerEntry, 'tipoPoliza' | 'folioPoliza' | 'periodo'>) => void;
 }
@@ -24,10 +23,10 @@ function LedgerEntryRow({
 }) {
   return (
     <tr className="hover:bg-blue-50/40">
-      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 whitespace-nowrap">
+      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 whitespace-nowrap print:whitespace-normal">
         {formatShortDate(entry.fecha)}
       </td>
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="py-2.5 px-3 whitespace-nowrap print:whitespace-normal">
         <button
           type="button"
           onClick={() => onGoToPoliza(entry)}
@@ -43,27 +42,31 @@ function LedgerEntryRow({
           />
         </button>
       </td>
-      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 whitespace-nowrap">{entry.referencia}</td>
+      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 whitespace-nowrap print:whitespace-normal">{entry.referencia}</td>
       <td className="py-2.5 px-3 text-slate-800">
         <div>{entry.concepto}</div>
         {entry.cfdiUuid && (
-          <div
-            title={`UUID completo: ${entry.cfdiUuid}`}
-            className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-600"
-          >
-            <FileCode2 className="w-3 h-3 text-blue-700" aria-hidden="true" />
-            <span>Folio Fiscal (UUID): {entry.cfdiUuid.slice(0, 14)}...</span>
+          <div className="mt-1 inline-flex items-center gap-1">
+            <FileCode2 className="w-3 h-3 text-blue-700 shrink-0" aria-hidden="true" />
+            <CopyableChip
+              value={entry.cfdiUuid}
+              label={`Folio Fiscal (UUID): ${entry.cfdiUuid.slice(0, 14)}...`}
+              ariaLabel={`Copiar Folio Fiscal (UUID) ${entry.cfdiUuid}`}
+              title={`Copiar UUID completo: ${entry.cfdiUuid}`}
+              size="sm"
+              className="text-[10px] print:border-0 print:bg-transparent print:px-0"
+            />
           </div>
         )}
       </td>
-      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-900 font-medium whitespace-nowrap">
+      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-900 font-medium whitespace-nowrap print:whitespace-normal">
         {entry.cargo > 0 ? formatCurrency(entry.cargo) : '—'}
       </td>
-      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-900 font-medium whitespace-nowrap">
+      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-900 font-medium whitespace-nowrap print:whitespace-normal">
         {entry.abono > 0 ? formatCurrency(entry.abono) : '—'}
       </td>
       <td
-        className={`py-2.5 px-3 text-right font-mono tabular-nums font-bold bg-slate-50/60 whitespace-nowrap ${
+        className={`py-2.5 px-3 text-right font-mono tabular-nums font-bold bg-slate-50/60 whitespace-nowrap print:whitespace-normal ${
           entry.runningBalance < 0 ? 'text-red-700' : 'text-slate-900'
         }`}
       >
@@ -89,6 +92,7 @@ export function AccountLedgerTable({
     <SectionCard as="div" className="p-0! rounded-xl! overflow-hidden" bodyClassName="mt-0!">
       <TableShell
         caption={`Movimientos auxiliares de la cuenta ${data.account.code} ${data.account.name} en ${mesNombre} ${data.ejercicio}`}
+        stickyHeader
         isEmpty={filteredEntries.length === 0}
         emptyIcon={<SearchX className="w-5 h-5" aria-hidden="true" />}
         emptyTitle={
@@ -119,36 +123,18 @@ export function AccountLedgerTable({
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-slate-200 text-xs print:hidden">
+        <tbody className="divide-y divide-slate-200 text-xs">
           <tr className="bg-slate-100/80 font-semibold text-slate-800">
             <td colSpan={6} className="py-2.5 px-3">
               Saldo Inicial Acumulado al inicio de {mesNombre} {data.ejercicio}
             </td>
-            <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
+            <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap print:whitespace-normal">
               {formatCurrency(data.initialBalance)}
             </td>
           </tr>
           {filteredEntries.map((entry) => (
             <LedgerEntryRow
               key={entry.movementId}
-              entry={entry}
-              onGoToPoliza={onGoToPoliza}
-            />
-          ))}
-        </tbody>
-
-        <tbody className="hidden print:table-row-group divide-y divide-slate-200 text-xs">
-          <tr className="bg-slate-100/80 font-semibold text-slate-800">
-            <td colSpan={6} className="py-2.5 px-3">
-              Saldo Inicial Acumulado al inicio de {mesNombre} {data.ejercicio}
-            </td>
-            <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900">
-              {formatCurrency(data.initialBalance)}
-            </td>
-          </tr>
-          {filteredEntries.map((entry) => (
-            <LedgerEntryRow
-              key={`print_${entry.movementId}`}
               entry={entry}
               onGoToPoliza={onGoToPoliza}
             />

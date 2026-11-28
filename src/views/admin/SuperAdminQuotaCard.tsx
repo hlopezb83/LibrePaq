@@ -126,6 +126,7 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
               min={1}
               max={MAX_COMPANIES_LIMIT}
               value={maxCompaniesInput}
+              onWheel={(e) => e.currentTarget.blur()}
               onChange={(e) => setMaxCompaniesInput(e.target.value)}
               aria-invalid={!companiesValid}
               disabled={disabled}
@@ -143,6 +144,7 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
               min={1}
               max={MAX_CFDIS_LIMIT}
               value={maxCfdisInput}
+              onWheel={(e) => e.currentTarget.blur()}
               onChange={(e) => setMaxCfdisInput(e.target.value)}
               aria-invalid={!cfdisValid}
               disabled={disabled}
@@ -160,6 +162,7 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
               min={10}
               max={MAX_STORAGE_MB_LIMIT}
               value={maxStorageInput}
+              onWheel={(e) => e.currentTarget.blur()}
               onChange={(e) => setMaxStorageInput(e.target.value)}
               aria-invalid={!storageValid}
               aria-describedby={storageHintId}

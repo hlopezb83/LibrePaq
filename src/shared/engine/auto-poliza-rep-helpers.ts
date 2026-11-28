@@ -226,9 +226,10 @@ export function buildPaymentRepMovements(
     }
 
     const ret = appendRepRetentions(cfdi, accounts, movements, ref, totalCents, counterpartyCents, breakdown, overrides);
-    const fxDiffCents =
-      counterpartyCents + breakdown.deductiblePayIvaCents + ret.histIsr + ret.histIva -
-      (totalCents + breakdown.deductibleHistIvaCents + ret.payIsr + ret.payIva);
+    const fxDiffCents = breakdown.hasForeignDoc
+      ? counterpartyCents + breakdown.deductiblePayIvaCents + ret.histIsr + ret.histIva -
+        (totalCents + breakdown.deductibleHistIvaCents + ret.payIsr + ret.payIva)
+      : 0;
     if (fxDiffCents < 0) {
       movements.push(makeDraft(resolveFiscalAccount(accounts, 'PERDIDA_CAMBIARIA'), ref, Math.abs(fxDiffCents), 0, `Pérdida cambiaria realizada REP ${ref}`));
     } else if (fxDiffCents > 0) {
@@ -255,7 +256,9 @@ export function buildPaymentRepMovements(
       makeDraft(accIvaTrasCobrado, ref, 0, ivaCents, `IVA Efectivamente Cobrado REP ${ref}`)
     );
   }
-  const fxDiffCents = totalCents + historicalIvaCents - (counterpartyCents + ivaCents);
+  const fxDiffCents = breakdown.hasForeignDoc
+    ? totalCents + historicalIvaCents - (counterpartyCents + ivaCents)
+    : 0;
   if (fxDiffCents > 0) {
     movements.push(makeDraft(resolveFiscalAccount(accounts, 'UTILIDAD_CAMBIARIA'), ref, 0, fxDiffCents, `Utilidad cambiaria realizada REP ${ref}`));
   } else if (fxDiffCents < 0) {

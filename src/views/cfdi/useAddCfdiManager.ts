@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { CfdiDocument } from '../../shared/types';
 import {
   buildContabilizarPreviewMovements,
@@ -17,7 +19,10 @@ import { detectRelatedIsPpd } from './cfdiContabilizarOptions';
 import { exportCfdisZip } from './exportCfdisZip';
 import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
+import type { BatchPartialAlertData } from './CfdiAlertsBanners';
+import { buildBatchXmlUploadFeedback } from './cfdiXmlBatchFeedback';
 import { useAddCfdiMutations } from './useAddCfdiMutations';
+import { useAddCfdiEscapeSelection, useSoapPanelUrlSync } from './useAddCfdiViewActions';
 import { useCfdiFilters } from './useCfdiFilters';
 import { useBeforeUnloadGuard, useCfdiSelection, useCloud69BSync } from './useCfdiSelection';
 
@@ -26,6 +31,7 @@ export function useAddCfdiManager() {
   const isReadOnlyClient = Boolean(isReadOnlySupportMode || rawReadOnlyClient);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const uploadLock = useSubmitLock();
 
   const xmlModalRef = useRef<HTMLDialogElement>(null);
   const contabilizarModalRef = useRef<HTMLDialogElement>(null);
@@ -45,6 +51,7 @@ export function useAddCfdiManager() {
   const [copiedUuid, setCopiedUuid] = useState<string | null>(null);
   const [confirmDeleteCfdiId, setConfirmDeleteCfdiId] = useState<string | null>(null);
   const [batchGroupingMode, setBatchGroupingMode] = useState<BatchPolizaGroupingMode>('PER_CFDI');
+  const [uploadPartialAlert, setUploadPartialAlert] = useState<BatchPartialAlertData | null>(null);
   const [showSoapFielPanel, setShowSoapFielPanel] = useState(() => {
     if (typeof window === 'undefined') return false;
     const p = new URLSearchParams(window.location.search);
@@ -57,24 +64,11 @@ export function useAddCfdiManager() {
     setConfirmDeleteCfdiId(null);
     setPreviewInvoiceCfdi(null);
     setIsSimulatorOpen(false);
+    setUploadPartialAlert(null);
   }, [activeCompanyId]);
 
   useBeforeUnloadGuard(isUploadingFiles);
-
-  useEffect(() => {
-    if (isReadOnlyClient) {
-      setShowSoapFielPanel(false);
-      return;
-    }
-    if (typeof window !== 'undefined' && (window.location.search.includes('sat=open') || window.location.search.includes('openSat=true'))) {
-      setShowSoapFielPanel(true);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          document.getElementById('sat-soap-fiel-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      });
-    }
-  }, [isReadOnlyClient]);
+  useSoapPanelUrlSync({ isReadOnlyClient, setShowSoapFielPanel });
 
   const currentYear = activeCompany?.currentYear ?? 2026;
   const currentPeriod = activeCompany?.currentPeriod ?? 10;
@@ -108,8 +102,9 @@ export function useAddCfdiManager() {
       tab, setTab, tipoFilter, setTipoFilter, metodoFilter, setMetodoFilter,
       statusSatFilter, setStatusSatFilter, formaPagoFilter, setFormaPagoFilter,
       searchQuery, setSearchQuery, periodScope, setPeriodScope,
+      sortField, sortDir, toggleSort,
       countInCurrentPeriod, countInCurrentYear, scopedCfdis, emitidosCount, recibidosCount,
-      filteredCfdis, filteredTotals
+      filteredCfdis, sortedCfdis, filteredTotals
     }
   } = useCfdiFilters(cfdis, currentPeriodPrefix);
 
@@ -118,7 +113,7 @@ export function useAddCfdiManager() {
     setSelectedCfdiIds,
     toggleSelectAll,
     toggleSelectOne
-  } = useCfdiSelection(filteredCfdis, activeCompanyId);
+  } = useCfdiSelection(sortedCfdis, activeCompanyId);
 
   const affectableAccounts = useMemo(
     () => accounts.filter((a) => a.isAffectable),
@@ -152,42 +147,41 @@ export function useAddCfdiManager() {
 
   const processXmlFiles = async (fileList: FileList | File[]) => {
     if (isReadOnlyClient) return;
-    setIsUploadingFiles(true);
-    let ranBatch = false;
-    try {
-      const boundedXmls = await extractXmlStringsFromFiles(fileList, toast);
-      if (boundedXmls.length === 0) {
-        toast.warning('No se encontraron archivos XML válidos.');
-        return;
-      }
+    await uploadLock.runLocked(async () => {
+      setIsUploadingFiles(true);
+      let ranBatch = false;
+      try {
+        const boundedXmls = await extractXmlStringsFromFiles(fileList, toast);
+        if (boundedXmls.length === 0) {
+          toast.warning('No se encontraron archivos XML válidos.');
+          return;
+        }
 
-      if (boundedXmls.length === 1 && boundedXmls[0]) {
-        await uploadXmlMutation.mutateAsync({
+        if (boundedXmls.length === 1 && boundedXmls[0]) {
+          await uploadXmlMutation.mutateAsync({
+            companyId: activeCompanyId,
+            xmlRaw: boundedXmls[0]
+          });
+          return;
+        }
+
+        ranBatch = true;
+        setUploadPartialAlert(null);
+        const res = await uploadXmlsInSequentialBatches({
           companyId: activeCompanyId,
-          xmlRaw: boundedXmls[0]
+          xmls: boundedXmls,
+          toast,
+          onProgress: setUploadBatchProgress
         });
-        return;
+        setUploadPartialAlert(buildBatchXmlUploadFeedback(res, boundedXmls.length, toast));
+      } finally {
+        if (ranBatch) {
+          invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard']);
+        }
+        setUploadBatchProgress(null);
+        setIsUploadingFiles(false);
       }
-
-      ranBatch = true;
-      const res = await uploadXmlsInSequentialBatches({
-        companyId: activeCompanyId,
-        xmls: boundedXmls,
-        toast,
-        onProgress: setUploadBatchProgress
-      });
-      toast.success(
-        `Se importaron ${res.uploadedCount} archivos XML al ADD${
-          res.skippedDuplicates > 0 ? ` (${res.skippedDuplicates} duplicados omitidos)` : ''
-        }.`
-      );
-    } finally {
-      if (ranBatch) {
-        invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard']);
-      }
-      setUploadBatchProgress(null);
-      setIsUploadingFiles(false);
-    }
+    });
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -195,7 +189,7 @@ export function useAddCfdiManager() {
       try {
         await processXmlFiles(e.target.files);
       } catch (err: unknown) {
-        toast.error(`Error al importar XML: ${err instanceof Error ? err.message : String(err)}`);
+        toast.error(toFriendlyErrorMessage(err, 'No se pudo importar el archivo XML.'));
       } finally {
         e.target.value = '';
       }
@@ -209,7 +203,7 @@ export function useAddCfdiManager() {
       try {
         await processXmlFiles(e.dataTransfer.files);
       } catch (err: unknown) {
-        toast.error(`Error al importar XML: ${err instanceof Error ? err.message : String(err)}`);
+        toast.error(toFriendlyErrorMessage(err, 'No se pudo importar el archivo XML.'));
       }
     }
   };
@@ -255,9 +249,22 @@ export function useAddCfdiManager() {
     [contabilizarCfdi, operationAccountCode, counterAccountCode, affectableAccounts]
   );
 
-  const hasActiveFilters =
-    tab !== 'ALL' || tipoFilter !== 'ALL' || metodoFilter !== 'ALL' ||
+  const hasSecondaryFilters =
+    tipoFilter !== 'ALL' || metodoFilter !== 'ALL' ||
     statusSatFilter !== 'ALL' || formaPagoFilter !== 'ALL' || searchQuery.trim().length > 0;
+  const hasActiveFilters = tab !== 'ALL' || hasSecondaryFilters;
+
+  const isAnyBatchPending =
+    batchContabilizarMutation.isPending ||
+    verifySatBatchMutation.isPending ||
+    isExportingZip ||
+    batchDeleteMutation.isPending;
+
+  useAddCfdiEscapeSelection({
+    selectedCount: selectedCfdiIds.size,
+    isAnyBatchPending,
+    clearSelection: () => setSelectedCfdiIds(new Set())
+  });
 
   const resetFilters = () => {
     setTab('ALL');
@@ -290,7 +297,11 @@ export function useAddCfdiManager() {
 
   const handleSimulateSubmit = (payload: ForeignNoCfdiPayload) => {
     if (isReadOnlyClient) return;
-    uploadXmlMutation.mutate(payload);
+    uploadXmlMutation.mutate(payload, {
+      onError: (err: unknown) => {
+        toast.error(toFriendlyErrorMessage(err, 'No se pudo registrar el comprobante.'));
+      }
+    });
   };
 
   return {
@@ -306,17 +317,22 @@ export function useAddCfdiManager() {
     selectedCfdiIds, setSelectedCfdiIds, previewInvoiceCfdi, setPreviewInvoiceCfdi,
     isDragging, setIsDragging, isUploadingFiles, uploadBatchProgress, isExportingZip,
     copiedUuid, confirmDeleteCfdiId, setConfirmDeleteCfdiId,
-    hasActiveFilters, resetFilters,
+    hasActiveFilters, hasSecondaryFilters, resetFilters,
     showSoapFielPanel, setShowSoapFielPanel, periodScope, setPeriodScope,
+    sortField, sortDir, toggleSort,
     cfdis, countInCurrentPeriod, countInCurrentYear, accounts, affectableAccounts, pendingCfdis, isLoading, isError, error, refetch,
     verifyingCfdiId: verifySatMutation.isPending ? verifySatMutation.variables ?? null : null,
     uploadXmlMutation, autoPolizaMutation, deleteCfdiMutation,
     batchContabilizarMutation, batchDeleteMutation, verifySatMutation,
     verifySatBatchMutation, satBatchAlert, dismissSatBatchAlert,
-    batchPartialAlert, dismissBatchPartialAlert,
+    batchPartialAlert: uploadPartialAlert ?? batchPartialAlert,
+    dismissBatchPartialAlert: () => {
+      setUploadPartialAlert(null);
+      dismissBatchPartialAlert();
+    },
     processXmlFiles, handleFileUpload, handleDrop,
     openContabilizarModal, openXmlViewer, handleCopyUuid, handleDownloadSelectedXml,
-    previewMovements, filteredCfdis, filteredTotals,
+    previewMovements, filteredCfdis, sortedCfdis, filteredTotals,
     toggleSelectAll, toggleSelectOne, handleExportCsv, handleExportZipSelected,
     handleSimulateSubmit, onSoapDownloadSuccess, batchProgress,
     batchGroupingMode, setBatchGroupingMode,

@@ -9,22 +9,62 @@ interface AppShellTopHeaderPeriodProps {
   updatePeriod: (year: number, period: number) => void;
 }
 
+export function resolveAvailablePeriodYears(currentYear: number): number[] {
+  return Array.from(new Set([2022, 2023, 2024, 2025, 2026, 2027, currentYear])).sort((a, b) => a - b);
+}
+
+export function resolveTopHeaderPeriodStep(
+  currentYear: number,
+  currentPeriod: number,
+  delta: -1 | 1,
+  years: readonly number[]
+): { year: number; period: number; useStepPeriod: boolean } | null {
+  const curIdx = years.indexOf(currentYear);
+  if (delta === -1) {
+    if (currentPeriod > 1) {
+      return { year: currentYear, period: currentPeriod - 1, useStepPeriod: true };
+    }
+    const prevYear = curIdx > 0 ? years[curIdx - 1] : undefined;
+    return prevYear !== undefined ? { year: prevYear, period: 12, useStepPeriod: false } : null;
+  }
+  if (currentPeriod < 13) {
+    return { year: currentYear, period: currentPeriod + 1, useStepPeriod: true };
+  }
+  const nextYear = curIdx >= 0 && curIdx < years.length - 1 ? years[curIdx + 1] : undefined;
+  return nextYear !== undefined ? { year: nextYear, period: 1, useStepPeriod: false } : null;
+}
+
 export function AppShellTopHeaderPeriod({
   currentPeriod,
   currentYear,
   stepPeriod,
   updatePeriod
 }: AppShellTopHeaderPeriodProps) {
-  const years = Array.from(new Set([2022, 2023, 2024, 2025, 2026, 2027, currentYear])).sort((a, b) => a - b);
+  const years = resolveAvailablePeriodYears(currentYear);
+  const prevTarget = resolveTopHeaderPeriodStep(currentYear, currentPeriod, -1, years);
+  const nextTarget = resolveTopHeaderPeriodStep(currentYear, currentPeriod, 1, years);
+
+  const handleStep = (delta: -1 | 1) => {
+    const target = delta === -1 ? prevTarget : nextTarget;
+    if (!target) return;
+    if (target.useStepPeriod) stepPeriod(delta);
+    else updatePeriod(target.year, target.period);
+  };
 
   return (
     <div className="flex items-center gap-0.5 bg-slate-50 border border-slate-300/90 rounded-xl px-1 py-0.5 min-w-0 max-w-full shrink">
       <IconButton
         size="sm"
         variant="ghost"
-        onClick={() => stepPeriod(-1)}
-        disabled={currentPeriod <= 1}
-        title={currentPeriod <= 1 ? 'Ya estás en el primer periodo del ejercicio (Enero)' : 'Periodo anterior'}
+        onClick={() => handleStep(-1)}
+        disabled={!prevTarget}
+        title={
+          !prevTarget
+            ? `Ya estás en el primer periodo disponible (Enero ${years[0]})`
+            : currentPeriod <= 1
+              ? `Periodo anterior (Diciembre ${prevTarget.year})`
+              : 'Periodo anterior'
+        }
         ariaLabel="Cambiar al periodo contable anterior"
         icon={<ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />}
       />
@@ -74,9 +114,15 @@ export function AppShellTopHeaderPeriod({
       <IconButton
         size="sm"
         variant="ghost"
-        onClick={() => stepPeriod(1)}
-        disabled={currentPeriod >= 13}
-        title={currentPeriod >= 13 ? 'Ya estás en el último periodo (Cierre Anual P13)' : 'Periodo siguiente'}
+        onClick={() => handleStep(1)}
+        disabled={!nextTarget}
+        title={
+          !nextTarget
+            ? `Ya estás en el último periodo disponible (Cierre Anual P13 ${years[years.length - 1]})`
+            : currentPeriod >= 13
+              ? `Periodo siguiente (Enero ${nextTarget.year})`
+              : 'Periodo siguiente'
+        }
         ariaLabel="Cambiar al periodo contable siguiente"
         icon={<ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
       />

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { getButtonClasses, type ButtonSize, type ButtonSurface, type ButtonVariant } from './Button';
@@ -50,6 +50,43 @@ export function DropdownMenu({
   const anchorName = `--anchor-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const openTriggerKeyRef = useRef<'first' | 'last' | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const getEnabledMenuItems = (): HTMLButtonElement[] => {
+    const popoverEl = popoverRef.current;
+    if (!popoverEl) return [];
+    return Array.from(popoverEl.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
+  };
+
+  useEffect(() => {
+    const popoverEl = popoverRef.current;
+    if (!popoverEl) return;
+
+    const handleToggle = (event: Event) => {
+      const toggleEvent = event as Event & { newState?: string };
+      const nextOpen = toggleEvent.newState === 'open';
+      setIsOpen(nextOpen);
+      if (nextOpen) {
+        const focusTarget = openTriggerKeyRef.current;
+        openTriggerKeyRef.current = null;
+        if (focusTarget) {
+          requestAnimationFrame(() => {
+            const enabledItems = getEnabledMenuItems();
+            if (enabledItems.length === 0) return;
+            const target =
+              focusTarget === 'last' ? enabledItems[enabledItems.length - 1] : enabledItems[0];
+            target?.focus();
+          });
+        }
+      } else {
+        openTriggerKeyRef.current = null;
+      }
+    };
+
+    popoverEl.addEventListener('toggle', handleToggle);
+    return () => popoverEl.removeEventListener('toggle', handleToggle);
+  }, []);
 
   useEffect(() => {
     const popoverEl = popoverRef.current;
@@ -98,10 +135,72 @@ export function DropdownMenu({
     };
 
     popoverEl.addEventListener('beforetoggle', handleBeforeToggle);
-    return () => popoverEl.removeEventListener('beforetoggle', handleBeforeToggle);
-  }, [items.length]);
+
+    if (isOpen) {
+      positionPopover();
+      window.addEventListener('scroll', positionPopover, true);
+      window.addEventListener('resize', positionPopover);
+    }
+
+    return () => {
+      popoverEl.removeEventListener('beforetoggle', handleBeforeToggle);
+      if (isOpen) {
+        window.removeEventListener('scroll', positionPopover, true);
+        window.removeEventListener('resize', positionPopover);
+      }
+    };
+  }, [items.length, isOpen]);
 
   const isDark = surface === 'dark';
+
+  const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (disabled) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      openTriggerKeyRef.current = 'first';
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const targetMode = e.key === 'ArrowUp' ? 'last' : 'first';
+      openTriggerKeyRef.current = targetMode;
+      const popoverEl = popoverRef.current;
+      if (!popoverEl) return;
+      if (popoverEl.matches?.(':popover-open')) {
+        openTriggerKeyRef.current = null;
+        const enabledItems = getEnabledMenuItems();
+        const target = targetMode === 'last' ? enabledItems[enabledItems.length - 1] : enabledItems[0];
+        target?.focus();
+      } else {
+        popoverEl.showPopover?.();
+      }
+    }
+  };
+
+  const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const enabledItems = getEnabledMenuItems();
+    if (enabledItems.length === 0) return;
+
+    const currentIndex = enabledItems.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const next = enabledItems[(currentIndex + 1) % enabledItems.length];
+      next?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prev = enabledItems[(currentIndex - 1 + enabledItems.length) % enabledItems.length];
+      prev?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      enabledItems[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      enabledItems[enabledItems.length - 1]?.focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      popoverRef.current?.hidePopover?.();
+      triggerRef.current?.focus();
+    }
+  };
 
   return (
     <div className={`inline-block relative ${className}`.trim()}>
@@ -110,6 +209,13 @@ export function DropdownMenu({
         type="button"
         disabled={disabled}
         popoverTarget={popoverId}
+        onPointerDown={() => {
+          openTriggerKeyRef.current = null;
+        }}
+        onKeyDown={handleTriggerKeyDown}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-controls={popoverId}
         aria-label={triggerAriaLabel}
         style={{ anchorName } as React.CSSProperties}
         className={getButtonClasses(triggerVariant, triggerSize, '', surface)}
@@ -123,7 +229,9 @@ export function DropdownMenu({
         ref={popoverRef}
         id={popoverId}
         popover="auto"
+        role="menu"
         aria-label={popoverAriaLabel}
+        onKeyDown={handleMenuKeyDown}
         style={{ positionAnchor: anchorName } as React.CSSProperties}
         className={`erp-dropdown-popover min-w-44 ${isDark ? 'dark-surface bg-slate-900! border-slate-700! text-slate-100' : ''} ${popoverClassName}`.trim()}
       >
@@ -132,7 +240,9 @@ export function DropdownMenu({
             <button
               key={item.id}
               type="button"
+              role="menuitem"
               disabled={item.disabled}
+              title={typeof item.label === 'string' ? item.label : undefined}
               onClick={() => {
                 popoverRef.current?.hidePopover?.();
                 item.onSelect();
@@ -148,7 +258,7 @@ export function DropdownMenu({
               }`}
             >
               {item.icon && <span className="shrink-0" aria-hidden="true">{item.icon}</span>}
-              <span className="truncate">{item.label}</span>
+              <span className="whitespace-normal break-words leading-snug">{item.label}</span>
             </button>
           ))}
         </div>

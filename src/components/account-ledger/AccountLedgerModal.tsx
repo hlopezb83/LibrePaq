@@ -1,5 +1,5 @@
-import { useRef } from 'react';
 import { AlertTriangle, BookOpen, Download, Loader2, Printer, RefreshCw } from 'lucide-react';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { MESES_SAT } from '../../shared/sat-constants';
 import {
   Button,
@@ -28,7 +28,6 @@ export function AccountLedgerModal({
   accountId,
   onClose
 }: AccountLedgerModalProps) {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const {
     dialogRef,
     data,
@@ -101,8 +100,13 @@ export function AccountLedgerModal({
               variant="export"
               size="sm"
               loading={isExporting}
+              disabled={isFetching || isExporting}
               onClick={handleExportXlsx}
-              title="Descargar libro mayor en formato nativo Excel (.xlsx)"
+              title={
+                isFetching
+                  ? 'Actualizando movimientos del auxiliar...'
+                  : 'Descargar libro mayor en formato nativo Excel (.xlsx)'
+              }
               aria-label="Exportar libro mayor en formato Excel (.XLSX)"
               leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
             >
@@ -111,8 +115,13 @@ export function AccountLedgerModal({
             <Button
               variant="secondary"
               size="sm"
+              disabled={isFetching || isExporting}
               onClick={handleExportCsv}
-              title="Descargar datos en archivo compatible con Excel (.csv) con Folio Fiscal (UUID)"
+              title={
+                isFetching
+                  ? 'Actualizando movimientos del auxiliar...'
+                  : 'Descargar datos en archivo compatible con Excel (.csv) con Folio Fiscal (UUID)'
+              }
               aria-label="Exportar auxiliar de movimientos en CSV con Folio Fiscal (UUID)"
             >
               CSV
@@ -120,7 +129,13 @@ export function AccountLedgerModal({
             <Button
               variant="secondary"
               size="sm"
+              disabled={isFetching || isExporting}
               onClick={() => window.print()}
+              title={
+                isFetching
+                  ? 'Actualizando movimientos del auxiliar...'
+                  : 'Imprimir tarjeta auxiliar de movimientos'
+              }
               aria-label="Imprimir tarjeta auxiliar de movimientos"
               leftIcon={<Printer className="w-3.5 h-3.5" aria-hidden="true" />}
             >
@@ -131,7 +146,7 @@ export function AccountLedgerModal({
       }
       bodyClassName="scrollable-panel space-y-4"
     >
-      <div ref={scrollContainerRef} className="space-y-4">
+      <div className="space-y-4">
         {!isError && (
           <SectionCard
             as="div"
@@ -240,11 +255,10 @@ export function AccountLedgerModal({
             tone="red"
             icon={<AlertTriangle className="w-6 h-6" aria-hidden="true" />}
             title="No fue posible consultar el auxiliar de la cuenta"
-            description={
-              error instanceof Error
-                ? error.message
-                : 'Verifica tu conexión e intenta nuevamente.'
-            }
+            description={toFriendlyErrorMessage(
+              error,
+              'Verifica tu conexión e intenta nuevamente.'
+            )}
             actions={
               <Button
                 variant="danger"
@@ -273,7 +287,6 @@ export function AccountLedgerModal({
               mesNombre={mesNombre}
               filteredEntries={filteredEntries}
               ledgerSearch={ledgerSearch}
-              scrollParentRef={scrollContainerRef}
               onClearSearch={() => setLedgerSearch('')}
               onGoToPoliza={handleGoToPoliza}
             />

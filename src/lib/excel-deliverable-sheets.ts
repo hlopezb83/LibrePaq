@@ -1,12 +1,35 @@
 import type { SheetData } from 'write-excel-file/browser';
 import { formatBalanceCutoffLabel, formatIncomePeriodLabel, sanitizeSpreadsheetText } from '../shared/date-utils';
+import { sumGroupBySatPrefix } from '../shared/engine/dashboard.engine';
+import { getLeafIds } from '../shared/engine/financial-reports-helpers';
+import { fromCents } from '../shared/engine/invariants-and-math';
 import type {
   AccountWithBalance,
   Company,
   FinancialStatementsResponse
 } from '../shared/types';
+import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 
 export { buildDia17SheetData } from './excel-dia17-sheet';
+
+export function sumSatPrefixesFromTrialBalance(
+  trialBalance: readonly AccountWithBalance[],
+  prefixes: readonly string[],
+  expectedNature: 'DEUDORA' | 'ACREEDORA' = 'DEUDORA'
+): number {
+  const baseLeaves = getLeafIds(trialBalance);
+  const leafIds = new Set(
+    trialBalance.filter((a) => a.isAffectable && baseLeaves.has(a.id)).map((a) => a.id)
+  );
+  const totalCents = prefixes.reduce(
+    (sum, prefix) => sum + sumGroupBySatPrefix(trialBalance, leafIds, prefix, expectedNature),
+    0
+  );
+  return fromCents(totalCents);
+}
+
+export const sumCashAndBanks101To103 = (trialBalance: readonly AccountWithBalance[]): number =>
+  sumSatPrefixesFromTrialBalance(trialBalance, ['101', '102', '103'], 'DEUDORA');
 
 export const xStr = (val: string | null | undefined, bold = false) => ({
   type: String,
@@ -20,6 +43,28 @@ export const xNum = (value: number, bold = false, format = '$#,##0.00') => ({
   format,
   fontWeight: bold ? ('bold' as const) : undefined
 });
+
+export function buildSignatureFooterRows(
+  branding?: Partial<DeliverableBrandingConfig> | null
+): SheetData {
+  if (!branding) return [];
+  const preparer = branding.preparerName?.trim() || 'Auxiliar Contable';
+  const auditor = branding.auditorName?.trim() || '';
+  const cedula = branding.auditorCedula?.trim() || '';
+  const legalRep = branding.legalRepName?.trim() || '';
+  const legalTitle = branding.legalRepTitle?.trim() || 'Representante Legal';
+  const city = branding.issuanceCity?.trim() || '';
+  const rows: SheetData = [[]];
+  if (city) {
+    rows.push([xStr(`Lugar de emisión: ${city}`)]);
+  }
+  rows.push([
+    xStr(`Elaboró: ${preparer}`),
+    xStr(auditor ? `Revisó / Dictaminó: ${auditor}${cedula ? ` (${cedula})` : ''}` : ''),
+    xStr(legalRep ? `Autorizó: ${legalRep} (${legalTitle})` : '')
+  ]);
+  return rows;
+}
 
 const signedBal = (a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA') =>
   a.nature === expected ? a.finalBalance : -a.finalBalance;
@@ -39,16 +84,18 @@ export function buildBalanzaSheetData(
   year: number,
   period: number,
   mesLabel: string,
-  hideZeroAccounts: boolean
+  hideZeroAccounts: boolean,
+  branding?: Partial<DeliverableBrandingConfig> | null
 ): SheetData {
   const rowsSource = hideZeroAccounts
     ? reportsData.trialBalance.filter(isNonZeroRow)
     : reportsData.trialBalance;
   const t = reportsData.totals;
   const cutoff = formatBalanceCutoffLabel(year, period, mesLabel);
+  const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
 
   return [
-    [xStr('LIBREPAQ PRO ERP — BALANZA DE COMPROBACIÓN (ANEXO 24 SAT / NIF B-1)', true)],
+    [xStr(`${firmHeader} — BALANZA DE COMPROBACIÓN (ANEXO 24 SAT / NIF B-1)`, true)],
     [xStr(`${company.name} | RFC: ${company.rfc} | ${cutoff}`, true)],
     [xStr(`Régimen: ${company.regimenFiscal} | Cifras en MXN`)],
     [],
@@ -82,7 +129,7 @@ export function buildBalanzaSheetData(
       xStr(''),
       xNum(t.initialDeudor, true),
       xNum(t.totalCargos, true),
-      xNum(t.totalAbonos, true),
+      xStr(''),
       xNum(t.finalDeudor, true)
     ],
     [
@@ -92,10 +139,11 @@ export function buildBalanzaSheetData(
       xStr('ACREEDORA', true),
       xStr(''),
       xNum(t.initialAcreedor, true),
-      xNum(t.totalCargos, true),
+      xStr(''),
       xNum(t.totalAbonos, true),
       xNum(t.finalAcreedor, true)
-    ]
+    ],
+    ...buildSignatureFooterRows(branding)
   ];
 }
 
@@ -107,7 +155,8 @@ export function buildEstadoResultadosSheetData(
   mesLabel: string,
   formatVerticalPct: (amount: number, base: number) => string,
   hideZeroAccounts: boolean,
-  prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null
+  prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null,
+  branding?: Partial<DeliverableBrandingConfig> | null
 ): SheetData {
   const er = reportsData.incomeStatement;
   const p = er.periodTotals;
@@ -185,8 +234,10 @@ export function buildEstadoResultadosSheetData(
     xStr(safePct(ytdVal), true)
   ];
 
+  const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
+
   return [
-    [xStr('LIBREPAQ PRO ERP — ESTADO DE RESULTADOS INTEGRAL (NIF B-3)', true)],
+    [xStr(`${firmHeader} — ESTADO DE RESULTADOS INTEGRAL (NIF B-3)`, true)],
     [xStr(`${company.name} | RFC: ${company.rfc} | ${cutoff}`, true)],
     [xStr('Comparativo Del Mes, Mes Anterior (MoM) y Acumulado YTD • Cifras en MXN')],
     [],
@@ -223,7 +274,8 @@ export function buildEstadoResultadosSheetData(
       p?.utilidadNeta ?? 0,
       pm?.utilidadNeta ?? 0,
       er.utilidadNeta
-    )
+    ),
+    ...buildSignatureFooterRows(branding)
   ];
 }
 
@@ -233,7 +285,8 @@ export function buildBalanceGeneralSheetData(
   year: number,
   period: number,
   mesLabel: string,
-  hideZeroAccounts: boolean
+  hideZeroAccounts: boolean,
+  branding?: Partial<DeliverableBrandingConfig> | null
 ): SheetData {
   const bg = reportsData.balanceSheet;
   const nif = bg.nifB6;
@@ -254,8 +307,10 @@ export function buildBalanceGeneralSheetData(
     ];
   };
 
+  const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
+
   return [
-    [xStr('LIBREPAQ PRO ERP — BALANCE GENERAL / SITUACIÓN FINANCIERA (NIF B-6)', true)],
+    [xStr(`${firmHeader} — BALANCE GENERAL / SITUACIÓN FINANCIERA (NIF B-6)`, true)],
     [xStr(`${company.name} | RFC: ${company.rfc} | ${cutoff}`, true)],
     [xStr(`Ecuación Contable: ${bg.isBalanced ? 'CUADRADA (A = P + C)' : 'CON DIFERENCIA'} • Cifras en MXN`)],
     [],
@@ -284,6 +339,7 @@ export function buildBalanceGeneralSheetData(
     [xStr('CAPITAL GANADO'), xStr('305-01-001'), xStr('Resultado (Utilidad / Pérdida) del Ejercicio Actual'), xNum(bg.utilidadEjercicio), xStr('')],
     ...(nif ? [[xStr('SUBTOTAL CAPITAL GANADO', true), xStr(''), xStr('Total Capital Ganado', true), xStr(''), xNum(nif.totalCapitalGanado, true)]] : []),
     [xStr('TOTAL CAPITAL CONTABLE', true), xStr('300'), xStr('Total Capital Contable', true), xStr(''), xNum(totalCapital, true)],
-    [xStr('TOTAL PASIVO Y CAPITAL', true), xStr(''), xStr('Suma de Pasivo y Capital Contable', true), xStr(''), xNum(bg.totalPasivoMasCapital, true)]
+    [xStr('TOTAL PASIVO Y CAPITAL', true), xStr(''), xStr('Suma de Pasivo y Capital Contable', true), xStr(''), xNum(bg.totalPasivoMasCapital, true)],
+    ...buildSignatureFooterRows(branding)
   ];
 }

@@ -8,7 +8,7 @@ import { parseCalendarDate } from '../../shared/date-utils';
 import { findBankReconciliationMatches } from '../../shared/engine/bank-and-closing.engine';
 import type { BankReconciliationResponse } from '../../shared/types';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
-import { fetchAllRows } from './supabase-pagination';
+import { chunkArray, fetchAllRows } from './supabase-pagination';
 import { isOnOrBeforeCutoff } from '../../shared/engine/bank-line-dedup';
 import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
 import {
@@ -23,6 +23,10 @@ import {
   executeManualBankMatch,
   fetchAllMatchedMovementIdsAcrossPeriods
 } from './supabase-bank-validation';
+import {
+  executeDeleteBankStatementLine,
+  executeUnmatchBankLine
+} from './supabase-bank-unmatch';
 
 export const supabaseBank = {
   async getBankReconciliation(
@@ -172,12 +176,49 @@ export const supabaseBank = {
     const current = await this.getBankReconciliation(companyId, accountId, effY, effP);
     if (!supabase) return { matchedCount: 0, reconciliation: current };
 
+    const { data: lockRows, error: lockErr } = await supabase
+      .from('period_locks')
+      .select('ejercicio, periodo')
+      .eq('company_id', companyId)
+      .eq('is_locked', true);
+    if (lockErr) throw new Error(lockErr.message);
+    const lockedPeriods = new Set(
+      (lockRows ?? []).map((r) => `${Number(r.ejercicio)}:${Number(r.periodo)}`)
+    );
+    const isPeriodLocked = (y: number, p: number) => lockedPeriods.has(`${y}:${p}`);
+
     const allMatchedIds = await fetchAllMatchedMovementIdsAcrossPeriods(companyId);
-    const availableBooks = current.bookMovements.map((b) => ({
-      ...b,
-      isMatched: b.isMatched || allMatchedIds.has(b.movementId)
-    }));
-    const pairs = findBankReconciliationMatches(current.statementLines, availableBooks);
+    const polizaPeriodMap = new Map<string, { ejercicio: number; periodo: number }>();
+    const uniquePolizaIds = [...new Set(current.bookMovements.map((b) => b.polizaId).filter(Boolean))];
+    for (const chunk of chunkArray(uniquePolizaIds, 200)) {
+      const { data: polRows, error: polErr } = await supabase
+        .from('polizas')
+        .select('id, ejercicio, periodo')
+        .eq('company_id', companyId)
+        .in('id', chunk);
+      if (polErr) throw new Error(polErr.message);
+      for (const pr of (polRows ?? []) as Array<{ id?: unknown; ejercicio?: unknown; periodo?: unknown }>) {
+        if (pr.id && pr.ejercicio != null && pr.periodo != null) {
+          polizaPeriodMap.set(String(pr.id), { ejercicio: Number(pr.ejercicio), periodo: Number(pr.periodo) });
+        }
+      }
+    }
+    const availableBooks = current.bookMovements
+      .filter((b) => {
+        const polPeriod = polizaPeriodMap.get(b.polizaId);
+        if (polPeriod) return !isPeriodLocked(polPeriod.ejercicio, polPeriod.periodo);
+        const fallback = parseCalendarDate(b.fecha, effY, effP);
+        return !isPeriodLocked(fallback.year, fallback.month);
+      })
+      .map((b) => ({
+        ...b,
+        isMatched: b.isMatched || allMatchedIds.has(b.movementId)
+      }));
+    const openStatementLines = current.statementLines.filter((l) => {
+      const fallback = parseCalendarDate(l.fecha, effY, effP);
+      return !isPeriodLocked(l.ejercicio || fallback.year, l.periodo || fallback.month);
+    });
+    const pairs = findBankReconciliationMatches(openStatementLines, availableBooks);
     let applied = 0;
     for (const pair of pairs) {
       if (allMatchedIds.has(pair.movementId)) continue;
@@ -185,6 +226,7 @@ export const supabaseBank = {
         .from('bank_statement_lines')
         .update({ matched_movement_id: pair.movementId })
         .eq('id', pair.statementLineId)
+        .eq('company_id', companyId)
         .is('matched_movement_id', null);
       if (updErr) throw new Error(updErr.message);
       allMatchedIds.add(pair.movementId);
@@ -208,57 +250,16 @@ export const supabaseBank = {
   async deleteBankStatementLine(
     lineId: string
   ): Promise<{ deleted: boolean; reconciliation: BankReconciliationResponse }> {
-    if (!supabase) throw new Error('Supabase no disponible');
-    const { data: bLine, error: fetchErr } = await supabase
-      .from('bank_statement_lines')
-      .select('company_id, account_id, ejercicio, periodo')
-      .eq('id', lineId)
-      .maybeSingle();
-    if (fetchErr) throw new Error(fetchErr.message);
-    if (!bLine) throw new Error('Movimiento bancario no encontrado');
-
-    const lineYear = Number(bLine.ejercicio) || 2026;
-    const linePeriod = Number(bLine.periodo) || 10;
-    await assertSupabasePeriodOpen(String(bLine.company_id), lineYear, linePeriod);
-
-    await supabase.from('bank_statement_matches').delete().eq('bank_line_id', lineId);
-    const { error: delErr } = await supabase.from('bank_statement_lines').delete().eq('id', lineId);
-    if (delErr) throw new Error(delErr.message);
-
-    const reconciliation = await this.getBankReconciliation(
-      String(bLine.company_id),
-      String(bLine.account_id),
-      lineYear,
-      linePeriod
-    );
+    const { companyId, accountId, lineYear, linePeriod } = await executeDeleteBankStatementLine(lineId);
+    const reconciliation = await this.getBankReconciliation(companyId, accountId, lineYear, linePeriod);
     return { deleted: true, reconciliation };
   },
 
   async unmatchBankLine(
     lineId: string
   ): Promise<{ unmatched: boolean; reconciliation: BankReconciliationResponse }> {
-    if (!supabase) throw new Error('Supabase no disponible');
-    const { data: bLine, error: fetchErr } = await supabase
-      .from('bank_statement_lines')
-      .select('company_id, account_id, ejercicio, periodo')
-      .eq('id', lineId)
-      .maybeSingle();
-
-    if (fetchErr) throw new Error(fetchErr.message);
-    if (!bLine) throw new Error('Movimiento bancario no encontrado');
-    const lineYear = Number(bLine.ejercicio) || 2026;
-    const linePeriod = Number(bLine.periodo) || 10;
-    await assertSupabasePeriodOpen(String(bLine.company_id), lineYear, linePeriod);
-
-    const { error: matchDelErr } = await supabase.from('bank_statement_matches').delete().eq('bank_line_id', lineId);
-    if (matchDelErr) throw new Error(matchDelErr.message);
-
-    const { error: updErr } = await supabase.from('bank_statement_lines').update({ matched_movement_id: null }).eq('id', lineId);
-    if (updErr) throw new Error(updErr.message);
-
-    const reconciliation = await this.getBankReconciliation(
-      String(bLine.company_id), String(bLine.account_id), lineYear, linePeriod
-    );
+    const { companyId, accountId, lineYear, linePeriod } = await executeUnmatchBankLine(lineId);
+    const reconciliation = await this.getBankReconciliation(companyId, accountId, lineYear, linePeriod);
     return { unmatched: true, reconciliation };
   },
 
@@ -308,9 +309,17 @@ export const supabaseBank = {
 
     const bankMov = poliza.movements.find((m) => m.accountId === plan.bankAcc.id);
     if (bankMov) {
-      const { error: updErr } = await supabase
-        .from('bank_statement_lines').update({ matched_movement_id: bankMov.id }).eq('id', lineId);
-      if (updErr) throw new Error(updErr.message);
+      const { data: claimed, error: updErr } = await supabase
+        .from('bank_statement_lines')
+        .update({ matched_movement_id: bankMov.id })
+        .eq('id', lineId)
+        .eq('company_id', companyId)
+        .is('matched_movement_id', null)
+        .select('id');
+      if (updErr || !claimed || claimed.length === 0) {
+        await supabasePolizas.deletePoliza(poliza.id).catch(() => {});
+        throw new Error(updErr?.message || 'El movimiento bancario ya fue conciliado concurrentemente.');
+      }
     }
 
     const reconciliation = await this.getBankReconciliation(companyId, accountId, ejercicio, periodo);

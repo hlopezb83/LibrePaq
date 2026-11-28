@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { apiClient } from '../../lib/api-client';
+import { useToast } from '../../context/ToastContext';
 import type { Company } from '../../shared/types';
 import { AlertBanner, Button, ModalShell } from '../ui';
 import { WIZARD_STEP_SUBTITLES, WizardHeader } from './WizardHeader';
@@ -25,6 +26,7 @@ export function CompanyOnboardingWizardModal({
   onClose,
   onCompanyCreated
 }: CompanyOnboardingWizardModalProps) {
+  const toast = useToast();
   const [replaceBaseCatalog, setReplaceBaseCatalog] = useState(false);
   const replaceBaseCatalogRef = useRef(false);
   const createOpeningEntryRef = useRef(false);
@@ -42,10 +44,18 @@ export function CompanyOnboardingWizardModal({
         }
       ).replaceCompanyCatalog;
       if (typeof replaceFn === 'function') {
-        await replaceFn(companyId, []).catch(() => undefined);
+        try {
+          await replaceFn(companyId, []);
+        } catch {
+          toast.warning(
+            'Empresa creada, pero no se pudo limpiar el catálogo base automáticamente. Puedes ajustarlo en Catálogo de Cuentas.'
+          );
+        }
       }
     }
     setReplaceBaseCatalog(false);
+    setConfirmDiscard(false);
+    onClose?.();
     onCompanyCreated(companyId, company);
   };
 
@@ -61,7 +71,7 @@ export function CompanyOnboardingWizardModal({
     errorMessage, setErrorMessage, showModulo11Breakdown, setShowModulo11Breakdown,
     setBypassRfcCheckDigit, isRfcValid, isDirty, rfcModulo11, canProceedStep1,
     handleCerFileChange, handleKeyFileChange, handleFielDrop,
-    createCompanyMutation, quickCreateCompany, nextStep, prevStep, goToStep
+    createCompanyMutation, submitCompany, quickCreateCompany, nextStep, prevStep, goToStep
   } = useCompanyOnboardingWizard({
     dialogRef,
     onCompanyCreated: (cid, comp) => {
@@ -111,7 +121,7 @@ export function CompanyOnboardingWizardModal({
 
   const handleRequestClose = () => {
     if (createCompanyMutation.isPending) return;
-    if (isDirty && !confirmDiscard) {
+    if (isDirty) {
       setConfirmDiscard(true);
       return;
     }
@@ -123,7 +133,7 @@ export function CompanyOnboardingWizardModal({
       dialogRef={dialogRef}
       isOpen={isOpen}
       onClose={handleRequestClose}
-      deferClose={Boolean(isDirty && !confirmDiscard)}
+      deferClose={isDirty}
       busy={createCompanyMutation.isPending}
       noPrint
       maxWidth="2xl"
@@ -143,7 +153,7 @@ export function CompanyOnboardingWizardModal({
           onPrevStep={prevStep}
           onNextStep={nextStep}
           onQuickCreate={quickCreateCompany}
-          onSubmitWizard={() => createCompanyMutation.mutate('wizard')}
+          onSubmitWizard={() => submitCompany('wizard')}
         />
       }
     >

@@ -228,6 +228,8 @@ export interface TaxParametersRecord {
   saldoFavorIvaAnterior: number;
   tipoCambioDofCierre: number;
   ptuPagadaEjercicio?: number;
+  overridePagosAnteriores?: boolean;
+  overrideSaldoFavorIva?: boolean;
 }
 
 export interface RetencionDesgloseItem {
@@ -318,10 +320,17 @@ export interface FiscalWorkpaperResponse {
     base8: number;
     base0: number;
     baseExento: number;
+    baseNoObjeto?: number;
     iepsAcreditable: number;
     prorationFactor: number;
     ivaAcreditableSinProrrateo: number;
     ivaAcreditableProrrateado: number;
+  };
+  art5IvaBreakdown?: {
+    ivaAcreditableIntacto: number;
+    ivaAcreditableMixtoSinProrrateo: number;
+    ivaAcreditableMixtoProrrateado: number;
+    ivaExentoNoAcreditable: number;
   };
   retencionesDesglose?: RetencionDesgloseItem[];
 }

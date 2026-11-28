@@ -8,6 +8,7 @@ interface PolizaEditorFooterProps {
   totalCargos: number;
   totalAbonos: number;
   difference: number;
+  missingAccountCount?: number;
   isPendingSave: boolean;
   isPeriodLocked: boolean;
   editingPolizaId: string | null;
@@ -26,6 +27,7 @@ export function PolizaEditorFooter({
   totalCargos,
   totalAbonos,
   difference,
+  missingAccountCount = 0,
   isPendingSave,
   isPeriodLocked,
   editingPolizaId,
@@ -42,6 +44,17 @@ export function PolizaEditorFooter({
   const [templateName, setTemplateName] = useState('');
   const isEmpty = totalCargos === 0 && totalAbonos === 0;
   const isRealDiscrepancy = !isBalanced && !isEmpty;
+
+  const handleSaveTemplate = async () => {
+    if (!onSaveAsTemplate || isPendingSave || isSavingTemplate || !templateName.trim()) return;
+    try {
+      await onSaveAsTemplate(templateName.trim());
+      setTemplateName('');
+      setNamingTemplate(false);
+    } catch {
+      // Error already notified by mutation/caller; keep inline input open
+    }
+  };
 
   return (
     <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
@@ -89,6 +102,16 @@ export function PolizaEditorFooter({
             </span>
           </>
         )}
+        {missingAccountCount > 0 && (
+          <StatusBadge
+            tone="amber"
+            icon={<AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />}
+            className="font-mono tabular-nums"
+          >
+            {missingAccountCount}{' '}
+            {missingAccountCount === 1 ? 'renglón con importe sin cuenta' : 'renglones con importe sin cuenta'}
+          </StatusBadge>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 w-full sm:w-auto min-w-0">
@@ -127,10 +150,7 @@ export function PolizaEditorFooter({
                       if (e.key === 'Enter') {
                         e.preventDefault();
                         e.stopPropagation();
-                        if (isPendingSave || isSavingTemplate || !templateName.trim()) return;
-                        await onSaveAsTemplate(templateName.trim());
-                        setTemplateName('');
-                        setNamingTemplate(false);
+                        await handleSaveTemplate();
                       }
                     }}
                     placeholder="Nombre plantilla..."
@@ -143,12 +163,7 @@ export function PolizaEditorFooter({
                     disabled={isPendingSave || isSavingTemplate || !templateName.trim()}
                     loading={isSavingTemplate}
                     title={!templateName.trim() ? 'Captura un nombre para la plantilla' : undefined}
-                    onClick={async () => {
-                      if (!templateName.trim()) return;
-                      await onSaveAsTemplate(templateName.trim());
-                      setTemplateName('');
-                      setNamingTemplate(false);
-                    }}
+                    onClick={() => void handleSaveTemplate()}
                   >
                     Guardar
                   </Button>
@@ -166,6 +181,7 @@ export function PolizaEditorFooter({
                   variant="secondary"
                   size="sm"
                   disabled={isPendingSave}
+                  title="Guardar las partidas actuales como pre-póliza reutilizable"
                   onClick={() => setNamingTemplate(true)}
                   leftIcon={<BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />}
                 >
@@ -178,6 +194,7 @@ export function PolizaEditorFooter({
                 variant="secondary"
                 size="sm"
                 disabled={isPendingSave}
+                title="Igualar Cargos y Abonos automáticamente (Atajo: =)"
                 onClick={autoBalanceDifference}
                 className="bg-amber-50! border-amber-300! text-amber-900! hover:bg-amber-100!"
                 leftIcon={<Scale className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -186,7 +203,13 @@ export function PolizaEditorFooter({
               </Button>
             )}
 
-            <Button variant="secondary" size="md" disabled={isPendingSave} onClick={onCancel}>
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={isPendingSave}
+              title="Cerrar editor sin guardar cambios (Esc)"
+              onClick={onCancel}
+            >
               Cancelar
             </Button>
 
@@ -201,6 +224,8 @@ export function PolizaEditorFooter({
               title={
                 isPeriodLocked
                   ? 'Periodo fiscal bloqueado ante el SAT'
+                  : isEmpty
+                  ? 'Captura al menos dos partidas mayores a $0.00'
                   : !isBalanced
                   ? `Póliza descuadrada (Diferencia de ${formatCurrency(Math.abs(difference))})`
                   : editingPolizaId
@@ -212,6 +237,8 @@ export function PolizaEditorFooter({
                   ? 'Guardando póliza contable'
                   : isPeriodLocked
                   ? 'Periodo bloqueado ante el SAT'
+                  : isEmpty
+                  ? 'Captura al menos dos partidas mayores a $0.00'
                   : !isBalanced
                   ? `Póliza descuadrada por ${formatCurrency(Math.abs(difference))}`
                   : editingPolizaId

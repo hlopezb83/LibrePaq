@@ -7,7 +7,8 @@ import type {
   CxcCxpAgingResponse,
   CxcCxpDocumentRow
 } from '../shared/types';
-import { xNum, xStr } from './excel-deliverable-sheets';
+import { buildSignatureFooterRows, xNum, xStr } from './excel-deliverable-sheets';
+import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 
 export interface DossierBankReconSummary {
   recon: BankReconciliationResponse;
@@ -140,11 +141,13 @@ export function buildConciliacionBancariaSheetData(
   company: Company,
   year: number,
   period: number,
-  mesLabel: string
+  mesLabel: string,
+  branding?: Partial<DeliverableBrandingConfig> | null
 ): SheetData {
   const cutoff = formatBalanceCutoffLabel(year, period, mesLabel);
+  const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
   const rows: SheetData = [
-    [xStr('LIBREPAQ PRO ERP — CONCILIACIÓN BANCARIA BILATERAL Y PARTIDAS EN TRÁNSITO', true)],
+    [xStr(`${firmHeader} — CONCILIACIÓN BANCARIA BILATERAL Y PARTIDAS EN TRÁNSITO`, true)],
     [xStr(`${company.name} | RFC: ${company.rfc} | ${cutoff}`, true)],
     [xStr('Resumen Bilateral (Banco vs. Libros) y Partidas Pendientes • Cifras en MXN')],
     []
@@ -184,6 +187,7 @@ export function buildConciliacionBancariaSheetData(
     }
     rows.push([]);
   }
+  rows.push(...buildSignatureFooterRows(branding));
   return rows;
 }
 
@@ -220,14 +224,16 @@ export function buildAgingCxcCxpSheetData(
   company: Company,
   year: number,
   period: number,
-  mesLabel: string
+  mesLabel: string,
+  branding?: Partial<DeliverableBrandingConfig> | null
 ): SheetData {
   const cutoff = formatBalanceCutoffLabel(year, period, mesLabel);
+  const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
   const topCxc = buildTopCounterpartyAging(aging.cxcItems, 15);
   const topCxp = buildTopCounterpartyAging(aging.cxpItems, 15);
 
   const rows: SheetData = [
-    [xStr('LIBREPAQ PRO ERP — ANTIGÜEDAD DE SALDOS PPD (CxC / CxP) Y TOP VENCIDOS', true)],
+    [xStr(`${firmHeader} — ANTIGÜEDAD DE SALDOS PPD (CxC / CxP) Y TOP VENCIDOS`, true)],
     [xStr(`${company.name} | RFC: ${company.rfc} | ${cutoff} | Corte: ${aging.asOfDate}`, true)],
     [],
     [
@@ -265,7 +271,8 @@ export function buildAgingCxcCxpSheetData(
     ],
     ...topCxp.map((p): SheetData[number] => [
       xStr(p.rfc), xStr(p.nombre), { type: Number, value: p.docsCount }, { type: Number, value: p.maxDaysPast }, xNum(p.vencidoMas30Mxn), xNum(p.saldoInsolutoMxn, true)
-    ])
+    ]),
+    ...buildSignatureFooterRows(branding)
   ];
   return rows;
 }

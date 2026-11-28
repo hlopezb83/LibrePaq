@@ -7,6 +7,8 @@ interface BankBookMovementsTableProps {
   reconData: BankReconciliationResponse;
   showOnlyPending?: boolean;
   highlightAmount?: number | null;
+  selectedBankDirection?: 'DEPOSIT' | 'WITHDRAWAL' | null;
+  isWriteLocked?: boolean;
   selectedBookMovementIds?: ReadonlySet<string>;
   onToggleBookMovement?: (movementId: string) => void;
   selectedBookMovementId?: string | null;
@@ -17,6 +19,8 @@ export function BankBookMovementsTable({
   reconData,
   showOnlyPending = false,
   highlightAmount = null,
+  selectedBankDirection = null,
+  isWriteLocked = false,
   selectedBookMovementIds,
   onToggleBookMovement,
   selectedBookMovementId = null,
@@ -33,7 +37,7 @@ export function BankBookMovementsTable({
     <SectionCard
       as="div"
       title={`2. Movimientos Contables Registrados en Libros (${reconData.account.code})`}
-      subtitle="Marca una partida para cruce 1:1 o varias partidas con casilla para cruce manual N:1 sin tope"
+      subtitle="Marca una partida para cruce 1:1 o varias partidas con casilla para cruce manual N:1 o N:M sin tope"
       actions={
         <span className="text-[11px] font-mono tabular-nums text-slate-600">
           {visibleMovements.length} de {reconData.bookMovements.length} partidas
@@ -91,34 +95,27 @@ export function BankBookMovementsTable({
                 const isSelected = selectedBookMovementIds
                   ? selectedBookMovementIds.has(bm.movementId)
                   : selectedBookMovementId === bm.movementId;
+                const matchesDirection =
+                  selectedBankDirection === 'DEPOSIT'
+                    ? bm.cargoContable > 0 && bm.abonoContable === 0
+                    : selectedBankDirection === 'WITHDRAWAL'
+                      ? bm.abonoContable > 0 && bm.cargoContable === 0
+                      : true;
                 const isCandidateMatch =
-                  highlightAmount != null && !bm.isMatched && Math.abs(amount - highlightAmount) < 0.01;
+                  highlightAmount != null && !bm.isMatched && matchesDirection && Math.abs(amount - highlightAmount) < 0.01;
+                const canSelect = !isWriteLocked && !bm.isMatched && Boolean(toggleMov);
                 return (
                   <tr
                     key={bm.movementId}
-                    tabIndex={!bm.isMatched && toggleMov ? 0 : undefined}
-                    aria-selected={!bm.isMatched && toggleMov ? isSelected : undefined}
-                    aria-label={
-                      !bm.isMatched && toggleMov
-                        ? `${isSelected ? 'Deseleccionar' : 'Seleccionar'} partida contable ${bm.polizaFolio} por ${formatCurrency(amount)} para cruce manual`
-                        : undefined
-                    }
                     onClick={() => {
-                      if (!bm.isMatched && toggleMov) toggleMov(bm.movementId);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget) return;
-                      if (!bm.isMatched && toggleMov && (e.key === 'Enter' || e.key === ' ')) {
-                        e.preventDefault();
-                        toggleMov(bm.movementId);
-                      }
+                      if (canSelect && toggleMov) toggleMov(bm.movementId);
                     }}
                     className={
                       isSelected
                         ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-500 cursor-pointer'
                         : isCandidateMatch
                           ? 'bg-blue-50 ring-1 ring-inset ring-blue-300 cursor-pointer'
-                          : !bm.isMatched && toggleMov
+                          : canSelect
                             ? 'hover:bg-blue-50/40 cursor-pointer'
                             : 'hover:bg-blue-50/30'
                     }
@@ -128,7 +125,8 @@ export function BankBookMovementsTable({
                         {!bm.isMatched && (
                           <Checkbox
                             checked={isSelected}
-                            onChange={() => toggleMov(bm.movementId)}
+                            disabled={isWriteLocked}
+                            onChange={() => !isWriteLocked && toggleMov(bm.movementId)}
                             label={
                               <span className="visually-hidden">
                                 Marcar {bm.polizaFolio} ({formatCurrency(amount)}) para cruce

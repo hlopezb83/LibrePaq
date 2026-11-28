@@ -96,24 +96,21 @@ export function ReportesHeaderBar({
             {csvButtonLabel}
           </Button>
 
-          <Button
-            variant="secondary"
-            size="md"
-            disabled={isPrintDisabled}
-            onClick={() => (usesDeliverablePrint ? onOpenDeliverables() : window.print())}
-            title={
-              activeTab === 'ANEXO24'
-                ? 'Usa Descargar .ZIP SAT Oficial o .XML para Contabilidad Electrónica'
-                : activeTab === 'AUXILIARES'
-                  ? 'Usa el botón Imprimir Libro dentro de Auxiliares y Diario General'
-                  : usesDeliverablePrint
-                    ? 'Abrir vista previa imprimible completa sin recorte de tabla'
-                    : 'Imprimir o guardar como PDF'
-            }
-            leftIcon={<Printer className="w-3.5 h-3.5" aria-hidden="true" />}
-          >
-            Imprimir / PDF
-          </Button>
+          {!isPrintDisabled && (
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => (usesDeliverablePrint ? onOpenDeliverables() : window.print())}
+              title={
+                usesDeliverablePrint
+                  ? 'Abrir vista previa imprimible completa sin recorte de tabla'
+                  : 'Imprimir o guardar como PDF'
+              }
+              leftIcon={<Printer className="w-3.5 h-3.5" aria-hidden="true" />}
+            >
+              Imprimir / PDF
+            </Button>
+          )}
 
           <Button
             variant="primary"

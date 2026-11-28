@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { assertAccountingInvariant } from '../shared/accounting-engine';
 import { getTodayLocalIso } from '../shared/date-utils';
+import { isValidRfcCalendarDate } from '../shared/engine/rfc-validator';
 import type {
   AccountNature,
   AccountType,
@@ -14,7 +15,11 @@ export const CompanyPayloadSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .refine((v) => /^[A-Z&Ñ]{3,4}\d{6}[A-Z0-9]{3}$/.test(v)),
+    .refine(
+      (v) =>
+        /^[A-Z&Ñ]{3,4}\d{6}[A-Z0-9]{3}$/.test(v) &&
+        isValidRfcCalendarDate(v.slice(-9, -3))
+    ),
   regimenFiscal: z.string().trim().default('601 - General de Ley Personas Morales'),
   codigoPostal: z.string().trim().default('64000'),
   currentYear: z.number().int().min(2000).max(2100).optional(),

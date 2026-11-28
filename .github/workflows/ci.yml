@@ -3,39 +3,93 @@ name: LibrePaq Pro — CI & Fiscal Invariants Pipeline
 on:
   push:
     branches: [ main, master ]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'LICENSE'
   pull_request:
     branches: [ main, master ]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'LICENSE'
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
 jobs:
   quality-gate:
-    name: Typecheck, Fiscal Tests & Production Build
+    name: Typecheck, Audit, Fiscal Tests & Build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Cache Bun Store
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
       - name: Setup Bun Runtime
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.3"
 
       - name: Install Dependencies
         run: bun install --frozen-lockfile
 
-      - name: 1. Strict TypeScript Analysis (tsc --noEmit)
-        run: bun run typecheck
+      - name: Run Typecheck, Security Audit, Tests & Build in Parallel
+        shell: bash
+        run: |
+          set -u
+          bun run typecheck > /tmp/typecheck.log 2>&1 &
+          pid_tc=$!
 
-      - name: 2. Fiscal Engines & NASA Architectural Invariants (bun test)
-        run: bun test
+          bun test > /tmp/test.log 2>&1 &
+          pid_test=$!
 
-      - name: 3. Production Bundle & Code Splitting (bun run build)
-        run: bun run build
+          (
+            bun run build &&
+            map_count=$(find dist -name '*.map' 2>/dev/null | wc -l) &&
+            echo "dist .map count: $map_count" &&
+            [ "$map_count" -eq 0 ]
+          ) > /tmp/build.log 2>&1 &
+          pid_build=$!
+
+          bun audit --audit-level=high > /tmp/audit.log 2>&1 &
+          pid_audit=$!
+
+          wait "$pid_tc"; rc_tc=$?
+          wait "$pid_test"; rc_test=$?
+          wait "$pid_build"; rc_build=$?
+          wait "$pid_audit"; rc_audit=$?
+
+          echo "::group::1. TypeScript (exit=$rc_tc)"
+          cat /tmp/typecheck.log
+          echo "::endgroup::"
+
+          echo "::group::2. Bun Test Suite (exit=$rc_test)"
+          cat /tmp/test.log
+          echo "::endgroup::"
+
+          echo "::group::3. Production Build & No Public Sourcemaps (exit=$rc_build)"
+          cat /tmp/build.log
+          echo "::endgroup::"
+
+          echo "::group::4. Dependency Security Audit >= high (exit=$rc_audit)"
+          cat /tmp/audit.log
+          echo "::endgroup::"
+
+          if [ "$rc_tc" -ne 0 ] || [ "$rc_test" -ne 0 ] || [ "$rc_build" -ne 0 ] || [ "$rc_audit" -ne 0 ]; then
+            echo "CI failed (typecheck=$rc_tc, test=$rc_test, build=$rc_build, audit=$rc_audit)"
+            exit 1
+          fi

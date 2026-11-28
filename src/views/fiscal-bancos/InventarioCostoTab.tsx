@@ -1,8 +1,12 @@
+import { useEffect } from 'react';
 import { AlertCircle, Boxes, CheckCircle2, RefreshCw, RotateCcw, Save, Sparkles } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, FormField, Input, KpiCard, LoadingState, SectionCard, Select, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance } from '../../shared/types';
 import type { InventoryMethod } from '../../shared/types/cost-of-sales.types';
@@ -17,6 +21,7 @@ export interface InventarioCostoTabProps {
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
   onFeedback?: (msg: string, type?: 'success' | 'error') => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function InventarioCostoTab({
@@ -26,13 +31,16 @@ export function InventarioCostoTab({
   accounts: accountsProp,
   isPeriodLocked = false,
   isReadOnlyClient: isReadOnlyClientProp = false,
-  onFeedback
+  onFeedback,
+  onDirtyChange
 }: InventarioCostoTabProps) {
   const { activeCompanyId, activeCompany, isReadOnlyClient, isReadOnlySupportMode } = useCompany();
   const isReadOnly = Boolean(isReadOnlyClientProp) || isReadOnlyClient || isReadOnlySupportMode;
   const isLocked = isPeriodLocked || isReadOnly;
   const lockReason = isPeriodLocked ? 'Periodo fiscal bloqueado ante el SAT' : isReadOnly ? 'Modo solo lectura' : null;
   const toast = useToast();
+  const saveLock = useSubmitLock();
+  const polizaLock = useSubmitLock();
 
   const targetCompanyId = companyId ?? activeCompanyId;
   const targetYear = year ?? activeCompany?.currentYear ?? 2026;
@@ -82,6 +90,19 @@ export function InventarioCostoTab({
     notify
   });
 
+  useEffect(() => {
+    if (!saveMutation.isPending) saveLock.release();
+  }, [saveMutation.isPending, saveLock]);
+
+  useEffect(() => {
+    if (!createPolizaMutation.isPending) polizaLock.release();
+  }, [createPolizaMutation.isPending, polizaLock]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
+
   if (isError) {
     return (
       <div role="alert" className="max-w-lg mx-auto my-8">
@@ -90,7 +111,7 @@ export function InventarioCostoTab({
           tone="red"
           icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
           title="Error al cargar Inventarios y Costo de Ventas"
-          description={error instanceof Error ? error.message : 'Error de conexión.'}
+          description={toFriendlyErrorMessage(error, 'Error de conexión.')}
           actions={
             <Button variant="primary" onClick={() => void refetch()} leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}>
               Reintentar
@@ -109,19 +130,17 @@ export function InventarioCostoTab({
 
   const saveTitle = lockReason ?? 'Guardar cálculo de inventario del periodo';
   const polizaTitle = lockReason
-    ?? (!polizaPlan
-      ? (toCents(liveCost.costOfSales) <= 0 && !hasAnalyticalAdjustment
-        ? 'El costo de ventas debe ser mayor a $0.00 para generar póliza'
-        : polizaError ?? 'No hay cuentas contables disponibles para generar póliza')
-      : 'Registrar póliza de diario de costo de ventas');
+    ?? (exceedsAvailable
+      ? 'El inventario final no puede superar la mercancía disponible'
+      : !polizaPlan
+        ? (toCents(liveCost.costOfSales) <= 0 && !hasAnalyticalAdjustment
+          ? 'El costo de ventas debe ser mayor a $0.00 para generar póliza'
+          : polizaError ?? 'No hay cuentas contables disponibles para generar póliza')
+        : 'Registrar póliza de diario de costo de ventas');
 
   const handlePolizaClick = () => {
-    if (!polizaPlan || isLocked) return;
-    if (!confirmPoliza) {
-      setConfirmPoliza(true);
-      return;
-    }
-    createPolizaMutation.mutate();
+    if (!polizaPlan || isLocked || exceedsAvailable || confirmPoliza) return;
+    setConfirmPoliza(true);
   };
 
   return (
@@ -188,14 +207,12 @@ export function InventarioCostoTab({
           <FormField label="Inventario Inicial ($)" htmlFor="inv-initial">
             <Input
               id="inv-initial"
-              type="number"
+              type="text"
               inputMode="decimal"
-              min="0"
-              step="0.01"
               disabled={isLocked}
               value={initialInput}
-              onChange={(e) => { setInitialInput(e.target.value); setIsDirty(true); setConfirmPoliza(false); }}
-              className="font-mono tabular-nums"
+              onChange={(e) => { setInitialInput(sanitizeDecimalInput(e.target.value)); setIsDirty(true); setConfirmPoliza(false); }}
+              className="font-mono tabular-nums text-right"
             />
           </FormField>
 
@@ -218,29 +235,25 @@ export function InventarioCostoTab({
           >
             <Input
               id="inv-purchases"
-              type="number"
+              type="text"
               inputMode="decimal"
-              min="0"
-              step="0.01"
               disabled={isLocked}
               placeholder={`Balanza: ${formatCurrency(purchasesFromBalance)}`}
               value={purchasesInput}
-              onChange={(e) => { setPurchasesInput(e.target.value); setIsDirty(true); setConfirmPoliza(false); }}
-              className="font-mono tabular-nums"
+              onChange={(e) => { setPurchasesInput(sanitizeDecimalInput(e.target.value)); setIsDirty(true); setConfirmPoliza(false); }}
+              className="font-mono tabular-nums text-right"
             />
           </FormField>
 
           <FormField label="Inventario Final ($)" htmlFor="inv-final">
             <Input
               id="inv-final"
-              type="number"
+              type="text"
               inputMode="decimal"
-              min="0"
-              step="0.01"
               disabled={isLocked}
               value={finalInput}
-              onChange={(e) => { setFinalInput(e.target.value); setIsDirty(true); setConfirmPoliza(false); }}
-              className="font-mono tabular-nums"
+              onChange={(e) => { setFinalInput(sanitizeDecimalInput(e.target.value)); setIsDirty(true); setConfirmPoliza(false); }}
+              className="font-mono tabular-nums text-right"
             />
           </FormField>
         </div>
@@ -255,7 +268,10 @@ export function InventarioCostoTab({
           lockReason={lockReason}
           isSubmitting={createPolizaMutation.isPending}
           onCancelConfirm={() => setConfirmPoliza(false)}
-          onConfirmPoliza={() => createPolizaMutation.mutate()}
+          onConfirmPoliza={() => {
+            if (isLocked || exceedsAvailable || createPolizaMutation.isPending || !polizaLock.tryAcquire()) return;
+            createPolizaMutation.mutate();
+          }}
         />
 
         {polizaError && <AlertBanner tone="danger" liveMode="alert">{polizaError}</AlertBanner>}
@@ -264,9 +280,12 @@ export function InventarioCostoTab({
           <Button
             variant="secondary"
             loading={saveMutation.isPending}
-            disabled={isLocked}
-            title={saveTitle}
-            onClick={() => saveMutation.mutate()}
+            disabled={isLocked || exceedsAvailable}
+            title={exceedsAvailable ? 'El inventario final no puede superar la mercancía disponible' : saveTitle}
+            onClick={() => {
+              if (isLocked || exceedsAvailable || saveMutation.isPending || !saveLock.tryAcquire()) return;
+              saveMutation.mutate();
+            }}
             leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
           >
             {saveMutation.isPending ? 'Guardando...' : 'Guardar Inventario'}
@@ -274,7 +293,7 @@ export function InventarioCostoTab({
           <Button
             variant="primary"
             loading={createPolizaMutation.isPending}
-            disabled={isLocked || !polizaPlan}
+            disabled={isLocked || !polizaPlan || exceedsAvailable || confirmPoliza}
             title={polizaTitle}
             onClick={handlePolizaClick}
             className="max-w-full min-w-0"

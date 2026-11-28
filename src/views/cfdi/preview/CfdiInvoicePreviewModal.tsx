@@ -23,6 +23,12 @@ import { apiClient } from '../../../lib/api-client';
 import { buildAutoPolizaPlan, validateRfcModulo11 } from '../../../shared/accounting-engine';
 import { parseCfdiPreview } from '../../../shared/cfdi-preview-parser';
 import type { Account, CfdiDocument } from '../../../shared/types';
+import {
+  buildCfdiSatVerifUrl,
+  getCfdiContabilizarDisabledReason,
+  getCfdiTipoLabel,
+  isCfdiNonContabilizable
+} from '../cfdiDisplayHelpers';
 import { CfdiFacturaTab } from './CfdiFacturaTab';
 import { CfdiPolizaTab } from './CfdiPolizaTab';
 import { CfdiXmlTab } from './CfdiXmlTab';
@@ -34,7 +40,7 @@ interface CfdiInvoicePreviewModalProps {
   isReadOnlyClient?: boolean;
   onClose: () => void;
   onContabilizar?: (cfdi: CfdiDocument) => void;
-  onDownloadXml?: (cfdi: CfdiDocument) => void;
+  onDownloadXml?: (cfdi: CfdiDocument) => void | Promise<void>;
 }
 
 type PreviewTabId = 'FACTURA' | 'POLIZA' | 'XML';
@@ -61,6 +67,9 @@ export function CfdiInvoicePreviewModal({
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [fetchedXml, setFetchedXml] = useState<{ id: string; xml: string } | null>(null);
   const [isLoadingXml, setIsLoadingXml] = useState(false);
+  const [xmlError, setXmlError] = useState<string | null>(null);
+  const [xmlRetryCount, setXmlRetryCount] = useState(0);
+  const [isDownloadingXml, setIsDownloadingXml] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -78,23 +87,29 @@ export function CfdiInvoicePreviewModal({
     if (!cfdi || cfdi.xmlRaw) {
       setFetchedXml(null);
       setIsLoadingXml(false);
+      setXmlError(null);
       return;
     }
     let cancelled = false;
     setIsLoadingXml(true);
+    setXmlError(null);
     void apiClient
       .getCfdiXml(cfdi.id)
       .then((xml) => {
         if (!cancelled && xml) setFetchedXml({ id: cfdi.id, xml });
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!cancelled) {
+          setXmlError(err instanceof Error ? err.message : 'Error al cargar el XML original desde la Bóveda Digital.');
+        }
+      })
       .finally(() => {
         if (!cancelled) setIsLoadingXml(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [cfdi?.id, cfdi?.xmlRaw]);
+  }, [cfdi?.id, cfdi?.xmlRaw, xmlRetryCount]);
 
   const effectiveCfdi = useMemo(
     () =>
@@ -135,32 +150,21 @@ export function CfdiInvoicePreviewModal({
     }
   }, [effectiveCfdi, accounts]);
 
-  const tipoLabel = !effectiveCfdi
-    ? ''
-    : effectiveCfdi.tipoComprobante === 'I'
-      ? 'I - Ingreso (Factura Comercial)'
-      : effectiveCfdi.tipoComprobante === 'E'
-      ? 'E - Egreso (Nota de Crédito)'
-      : effectiveCfdi.tipoComprobante === 'P'
-      ? 'P - Recepción de Pagos (REP 2.0)'
-      : effectiveCfdi.tipoComprobante === 'N'
-      ? 'N - Nómina Digital'
-      : 'T - Traslado';
-
-  const satParams = new URLSearchParams({
-    id: effectiveCfdi?.uuid ?? '',
-    re: effectiveCfdi?.emisorRfc ?? '',
-    rr: effectiveCfdi?.receptorRfc ?? '',
-    tt: effectiveCfdi?.tipoComprobante === 'P' ? '0' : String(effectiveCfdi?.total ?? 0)
+  const tipoLabel = effectiveCfdi ? getCfdiTipoLabel(effectiveCfdi.tipoComprobante) : '';
+  const satVerifUrl = buildCfdiSatVerifUrl({
+    uuid: effectiveCfdi?.uuid ?? '',
+    emisorRfc: effectiveCfdi?.emisorRfc ?? '',
+    receptorRfc: effectiveCfdi?.receptorRfc ?? '',
+    tipoComprobante: effectiveCfdi?.tipoComprobante ?? 'I',
+    total: effectiveCfdi?.total ?? 0,
+    sello: preview?.timbre.selloCfd
   });
-  const selloSuffix = preview?.timbre.selloCfd ? preview.timbre.selloCfd.slice(-8) : '';
-  if (selloSuffix) satParams.set('fe', selloSuffix);
-  const satVerifUrl = `https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?${satParams.toString()}`;
-
-  const isNonContabilizable = Boolean(
-    effectiveCfdi && (effectiveCfdi.statusSat === 'CANCELADO' || effectiveCfdi.tipoComprobante === 'T')
-  );
+  const isNonContabilizable = Boolean(effectiveCfdi && isCfdiNonContabilizable(effectiveCfdi));
   const isContabilizarDisabled = isWriteBlocked || isNonContabilizable;
+  const contabilizarTitle = effectiveCfdi
+    ? (getCfdiContabilizarDisabledReason(effectiveCfdi, { isReadOnlyClient, isPeriodLocked }) ??
+      'Contabilizar comprobante y generar póliza')
+    : undefined;
 
   return (
     <ModalShell
@@ -221,7 +225,16 @@ export function CfdiInvoicePreviewModal({
             <IconButton
               variant="export"
               size="sm"
-              onClick={() => onDownloadXml(effectiveCfdi)}
+              loading={isDownloadingXml}
+              onClick={async () => {
+                if (isDownloadingXml) return;
+                setIsDownloadingXml(true);
+                try {
+                  await onDownloadXml(effectiveCfdi);
+                } finally {
+                  setIsDownloadingXml(false);
+                }
+              }}
               title="Descargar archivo XML original"
               ariaLabel="Descargar XML original"
               icon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -249,17 +262,7 @@ export function CfdiInvoicePreviewModal({
               variant="primary"
               size="sm"
               disabled={isContabilizarDisabled}
-              title={
-                isReadOnlyClient
-                  ? 'Modo solo lectura'
-                  : isPeriodLocked
-                  ? 'Periodo fiscal bloqueado ante el SAT'
-                  : effectiveCfdi.statusSat === 'CANCELADO'
-                  ? 'CFDI cancelado ante el SAT'
-                  : effectiveCfdi.tipoComprobante === 'T'
-                  ? 'CFDI de Traslado (T) no contabilizable'
-                  : 'Contabilizar comprobante y generar póliza'
-              }
+              title={contabilizarTitle}
               onClick={() => {
                 if (isContabilizarDisabled) return;
                 onClose();
@@ -318,6 +321,8 @@ export function CfdiInvoicePreviewModal({
             copiedText={copiedText}
             copyToClipboard={copyToClipboard}
             isLoadingXml={isLoadingXml}
+            xmlError={xmlError}
+            onRetryXml={() => setXmlRetryCount((c) => c + 1)}
           />
         </div>
       )}

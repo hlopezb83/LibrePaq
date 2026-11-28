@@ -43,8 +43,9 @@ export function ResicoCashBasisBanner({ workpaper }: ResicoCashBasisBannerProps)
   const iva = workpaper.ivaBreakdown;
 
   const showCashOrResico = Boolean(alert?.applies || cash?.isCashBasisRegime);
+  const baseNoObjeto = iva?.baseNoObjeto ?? 0;
   const showIvaBreakdown = Boolean(
-    iva && (iva.base8 > 0 || iva.base0 > 0 || iva.baseExento > 0 || iva.prorationFactor < 1)
+    iva && (iva.base8 > 0 || iva.base0 > 0 || iva.baseExento > 0 || baseNoObjeto > 0 || iva.prorationFactor < 1)
   );
 
   if (!showCashOrResico && !showIvaBreakdown) {
@@ -184,11 +185,14 @@ export function ResicoCashBasisBanner({ workpaper }: ResicoCashBasisBannerProps)
             </StatusBadge>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <div className={`grid grid-cols-1 sm:grid-cols-3 ${baseNoObjeto > 0 ? 'lg:grid-cols-7' : 'lg:grid-cols-6'} gap-2.5`}>
             <KpiCard label="Base 16%" value={formatCurrency(iva.base16)} valueClassName="text-sm text-slate-900" className="p-2.5 sm:p-3 bg-slate-50" />
             <KpiCard label="Base 8% Frontera" value={formatCurrency(iva.base8)} valueClassName="text-sm text-slate-900" className="p-2.5 sm:p-3 bg-slate-50" />
             <KpiCard label="Base 0%" value={formatCurrency(iva.base0)} valueClassName="text-sm text-slate-900" className="p-2.5 sm:p-3 bg-slate-50" />
             <KpiCard label="Base Exento" value={formatCurrency(iva.baseExento)} valueClassName="text-sm text-slate-900" className="p-2.5 sm:p-3 bg-slate-50" />
+            {baseNoObjeto > 0 && (
+              <KpiCard label="Base No Objeto" value={formatCurrency(baseNoObjeto)} valueClassName="text-sm text-slate-900" className="p-2.5 sm:p-3 bg-slate-50" />
+            )}
             <KpiCard label="IEPS Acreditable" value={formatCurrency(iva.iepsAcreditable)} valueClassName="text-sm text-slate-900" className="p-2.5 sm:p-3 bg-slate-50" />
             <KpiCard
               tone="emerald"

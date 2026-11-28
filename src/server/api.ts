@@ -6,6 +6,7 @@
 import { Hono } from 'hono';
 import { isUserSuspended, resolveRequestActorAsync } from './auth-actor';
 import { companyExistsById, db, initDatabase } from './db';
+import { resolveCallerPlatformRoleRepo } from './repositories/admin-enterprise.helpers';
 import { getEffectiveCompanyRoleRepo } from './repositories/workspace-members.repo';
 import { companiesRoutes } from './routes/companies.routes';
 import { dashboardRoutes } from './routes/dashboard.routes';
@@ -50,6 +51,22 @@ api.use('*', async (c, next) => {
   if (isUserSuspended(actor.userId, actor.userEmail)) {
     return c.json(
       { error: 'USER_SUSPENDED: Tu cuenta ha sido suspendida por un administrador.' },
+      403
+    );
+  }
+
+  const isWriteMethod =
+    c.req.method === 'POST' ||
+    c.req.method === 'PUT' ||
+    c.req.method === 'PATCH' ||
+    c.req.method === 'DELETE';
+  if (
+    isWriteMethod &&
+    !path.startsWith('/api/auth') &&
+    resolveCallerPlatformRoleRepo(actor.userId || '', actor.userEmail || '') === 'SUPPORT_READONLY'
+  ) {
+    return c.json(
+      { error: 'Tu rol SUPPORT_READONLY es de solo lectura y no permite realizar modificaciones.' },
       403
     );
   }

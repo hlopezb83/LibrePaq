@@ -1,6 +1,6 @@
 import { db } from '../connection';
 import { fromCents, toCents } from '../../shared/accounting-engine';
-import { resolveAccumulatedEarningsAccount } from '../../shared/engine/financial-reports-helpers';
+import { classifyPnlBucket, resolveAccumulatedEarningsAccount } from '../../shared/engine/financial-reports-helpers';
 import {
   registerClosingMovementsForTrialBalance,
   rollUpTrialBalanceAccounts,
@@ -179,6 +179,8 @@ export function computeMonthlyTrendFast(
       SELECT
         p.periodo as periodo,
         a.type as account_type,
+        a.code as account_code,
+        a.sat_group_code as sat_group_code,
         COALESCE(SUM(m.cargo), 0) as sum_cargo,
         COALESCE(SUM(m.abono), 0) as sum_abono
       FROM poliza_movements m
@@ -189,18 +191,20 @@ export function computeMonthlyTrendFast(
         AND p.periodo >= ?
         AND p.periodo <= ?
         AND a.type IN ('INGRESOS', 'COSTOS', 'GASTOS')
-      GROUP BY p.periodo, a.type
+      GROUP BY p.periodo, a.id
     `)
     .all(companyId, ejercicio, minMonth, maxMonth) as Array<{
     periodo: number;
     account_type: AccountType;
+    account_code: string | null;
+    sat_group_code: string | null;
     sum_cargo: number;
     sum_abono: number;
   }>;
 
-  const byPeriod = new Map<number, { ingCents: number; cosCents: number; gasCents: number }>();
+  const byPeriod = new Map<number, { ingCents: number; egrCents: number }>();
   for (const m of monthsToQuery) {
-    byPeriod.set(m, { ingCents: 0, cosCents: 0, gasCents: 0 });
+    byPeriod.set(m, { ingCents: 0, egrCents: 0 });
   }
 
   for (const r of rows) {
@@ -208,25 +212,27 @@ export function computeMonthlyTrendFast(
     if (!bucket) continue;
     const cargoCents = toCents(r.sum_cargo);
     const abonoCents = toCents(r.sum_abono);
-    if (r.account_type === 'INGRESOS') {
+    const pnlBucket = classifyPnlBucket({
+      type: r.account_type,
+      code: r.account_code || '',
+      satGroupCode: r.sat_group_code || ''
+    });
+    if (pnlBucket === 'INGRESOS' || pnlBucket === 'RIF_PRODUCTOS') {
       bucket.ingCents += abonoCents - cargoCents;
-    } else if (r.account_type === 'COSTOS') {
-      bucket.cosCents += cargoCents - abonoCents;
-    } else if (r.account_type === 'GASTOS') {
-      bucket.gasCents += cargoCents - abonoCents;
+    } else {
+      bucket.egrCents += cargoCents - abonoCents;
     }
   }
 
   return monthsToQuery.map((m) => {
     const mesObj = MESES_SAT.find((item) => item.periodo === m) ?? MESES_SAT[0];
-    const bucket = byPeriod.get(m) ?? { ingCents: 0, cosCents: 0, gasCents: 0 };
-    const egrCents = bucket.cosCents + bucket.gasCents;
+    const bucket = byPeriod.get(m) ?? { ingCents: 0, egrCents: 0 };
     return {
       periodo: m,
       mesNombre: mesObj ? mesObj.corto : `M${m}`,
       ingresos: fromCents(bucket.ingCents),
-      egresos: fromCents(egrCents),
-      utilidad: fromCents(bucket.ingCents - egrCents)
+      egresos: fromCents(bucket.egrCents),
+      utilidad: fromCents(bucket.ingCents - bucket.egrCents)
     };
   });
 }

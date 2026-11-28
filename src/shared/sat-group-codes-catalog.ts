@@ -126,6 +126,7 @@ export const SAT_GROUP_CODES: SatGroupCodeItem[] = [
   { code: '301.02', name: 'Capital variable', type: 'CAPITAL', nature: 'ACREEDORA' },
   { code: '302', name: 'Aportaciones para futuros aumentos de capital', type: 'CAPITAL', nature: 'ACREEDORA' },
   { code: '303', name: 'Reserva legal', type: 'CAPITAL', nature: 'ACREEDORA' },
+  { code: '303.01', name: 'Reserva legal', type: 'CAPITAL', nature: 'ACREEDORA' },
   { code: '304', name: 'Resultado de ejercicios anteriores', type: 'CAPITAL', nature: 'ACREEDORA' },
   { code: '304.01', name: 'Utilidad de ejercicios anteriores', type: 'CAPITAL', nature: 'ACREEDORA' },
   { code: '304.02', name: 'Pérdida de ejercicios anteriores', type: 'CAPITAL', nature: 'DEUDORA' },

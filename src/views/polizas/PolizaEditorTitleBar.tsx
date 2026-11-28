@@ -46,7 +46,10 @@ export function PolizaEditorSubtitle({
 }) {
   return (
     <span className="inline-flex items-center gap-1.5 flex-wrap text-[11px] text-slate-600 min-w-0">
-      <span className="font-bold text-slate-800 truncate max-w-[160px] sm:max-w-xs">
+      <span
+        title={activeCompany?.name}
+        className="font-bold text-slate-800 truncate max-w-[160px] sm:max-w-xs"
+      >
         {activeCompany?.name}
       </span>
       {activeCompany?.rfc && (
@@ -66,9 +69,11 @@ export function PolizaShortcutsPopover({ editingPolizaId }: { editingPolizaId: s
   const [showShortcuts, setShowShortcuts] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const shortcutsButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!showShortcuts) return;
+    requestAnimationFrame(() => closeButtonRef.current?.focus());
     const onOutside = (e: MouseEvent) => {
       if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         setShowShortcuts(false);
@@ -115,11 +120,12 @@ export function PolizaShortcutsPopover({ editingPolizaId }: { editingPolizaId: s
         <div
           role="dialog"
           aria-label="Atajos de teclado para captura de póliza"
-          className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-slate-300 p-3 z-40 text-[11px] text-slate-700 space-y-1.5"
+          className="absolute right-0 top-full mt-1.5 w-64 sm:w-72 max-w-[calc(100vw-3rem)] bg-white rounded-xl shadow-xl border border-slate-300 p-3 z-40 text-[11px] text-slate-700 space-y-1.5"
         >
           <div className="font-bold text-slate-900 pb-1 border-b border-slate-200 flex items-center justify-between">
             <span>Atajos Rápidos CONTPAQi</span>
             <IconButton
+              ref={closeButtonRef}
               size="sm"
               variant="ghost"
               ariaLabel="Cerrar lista de atajos"
@@ -133,6 +139,7 @@ export function PolizaShortcutsPopover({ editingPolizaId }: { editingPolizaId: s
           </div>
           <ul className="space-y-1 font-mono text-[10.5px]">
             <li><Kbd>Tab / Enter</Kbd> Avanzar celda</li>
+            <li><Kbd>Insert</Kbd> Agregar partida</li>
             <li><Kbd>&quot; / F3</Kbd> Copiar renglón superior</li>
             <li><Kbd>= / Espacio</Kbd> Auto-cuadrar diferencia</li>
             {!editingPolizaId && (

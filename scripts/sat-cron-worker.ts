@@ -53,6 +53,10 @@ export async function runSatCronWorker(): Promise<{
   downloadedCfdis: number;
   companiesChecked: number;
 }> {
+  if (!SERVICE_KEY) {
+    throw new Error('[SAT Worker] Error de seguridad: SUPABASE_SERVICE_ROLE_KEY es requerida.');
+  }
+
   console.log(`[SAT Worker] Iniciando ciclo de verificación: ${new Date().toISOString()}`);
 
   const { data: pendingRequests, error } = await supabase
@@ -63,8 +67,7 @@ export async function runSatCronWorker(): Promise<{
     .limit(30);
 
   if (error) {
-    console.error('[SAT Worker] Error al consultar solicitudes pendientes:', error.message);
-    return { processed: 0, downloadedCfdis: 0, companiesChecked: 0 };
+    throw new Error(`[SAT Worker] Error al consultar solicitudes pendientes: ${error.message}`);
   }
 
   const allRequestsToProcess: PendingSatRequest[] = [...((pendingRequests as PendingSatRequest[]) || [])];

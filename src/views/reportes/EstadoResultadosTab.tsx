@@ -1,12 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Loader2, TrendingUp } from 'lucide-react';
-import { AlertBanner, Button, SectionCard, Select, StatusBadge, TableShell } from '../../components/ui';
+import { AlertBanner, Button, SectionCard, SegmentedControl, Select, StatusBadge, TableShell } from '../../components/ui';
+import { toast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
+import { DEFAULT_DELIVERABLE_CONFIG, loadDeliverableBranding, type DeliverableBrandingConfig } from '../../lib/supabase/supabase-deliverables-branding';
+import { getMomVarianceColorClass } from '../../components/deliverables/DeliverableResultadosDoc';
 import { formatIncomePeriodLabel } from '../../shared/date-utils';
 import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
+import { EstadoResultados12ColView } from './EstadoResultados12ColView';
+import { buildFallbackReportResponse, buildPrevAccMap, fmtPct, fmtVarPct, signedMes, signedYtd } from './estadoResultadosHelpers';
 import { exportActiveReportCsv } from './reportesCsvExport';
 
 interface EstadoResultadosTabProps {
@@ -16,31 +21,28 @@ interface EstadoResultadosTabProps {
   mesNombre: string;
   incomeStatement: FinancialStatementsResponse['incomeStatement'];
   onSelectAccount: (accountId: string) => void;
+  branding?: Partial<DeliverableBrandingConfig> | null;
+  onExportContextChange?: (ctx: {
+    data: FinancialStatementsResponse | null;
+    prevMonthIncomeStatement: FinancialStatementsResponse['incomeStatement'] | null;
+    segmentLabel: string | null;
+  }) => void;
 }
 
-const fmtPct = (amount: number, base: number) =>
-  !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
-
-const fmtVarPct = (cur: number, prev: number, period?: number) => {
-  if (period === 13) return '—';
-  return Math.abs(prev) < 0.01 ? 'N/A' : `${cur >= prev ? '+' : ''}${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
-};
-
-const signedYtd = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA') =>
-  acc.nature === expected ? acc.finalBalance : -acc.finalBalance;
-
-const signedMes = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA') =>
-  expected === 'ACREEDORA' ? acc.periodCredits - acc.periodCharges : acc.periodCharges - acc.periodCredits;
-
 export function EstadoResultadosTab({
-  company,
-  ejercicio,
-  periodo,
-  mesNombre,
-  incomeStatement,
-  onSelectAccount
+  company, ejercicio, periodo, mesNombre, incomeStatement, onSelectAccount, branding, onExportContextChange
 }: EstadoResultadosTabProps) {
+  const { data: loadedBranding } = useQuery({
+    queryKey: ['deliverable-branding', company.id, company.organizationId ?? null],
+    queryFn: () => loadDeliverableBranding(company.id, { organizationId: company.organizationId }),
+    enabled: Boolean(company.id) && !branding
+  });
+  const sig = { ...DEFAULT_DELIVERABLE_CONFIG, ...(loadedBranding ?? {}), ...(branding ?? {}) };
   const [selectedSegmentId, setSelectedSegmentId] = useState('');
+  const [viewMode, setViewMode] = useState<'7COL' | '12COL'>('7COL');
+  useEffect(() => {
+    setSelectedSegmentId('');
+  }, [company.id]);
   const effectivePeriod = periodo ?? company.currentPeriod ?? 10;
   const periodLabel = formatIncomePeriodLabel(ejercicio, effectivePeriod, mesNombre);
   const prevTarget = effectivePeriod === 1
@@ -96,14 +98,11 @@ export function EstadoResultadosTab({
   const pmIsr = pm?.totalIsr ?? 0;
   const isLoss = er.utilidadNeta < 0;
 
-  const prevAccMap = new Map<string, AccountWithBalance>();
-  if (prevEr) {
-    for (const grp of [prevEr.ingresos, prevEr.costos, prevEr.gastos, prevEr.rifProductos ?? [], prevEr.rifGastos ?? [], prevEr.isrEjercicio ?? []]) {
-      for (const a of grp) prevAccMap.set(a.code, a);
-    }
-  }
+  const prevAccMap = buildPrevAccMap(prevEr);
 
   const numCellClass = 'py-1.5 px-2.5 text-right font-mono tabular-nums whitespace-nowrap text-[11px]';
+  const getVarColor = (mesVal: number, prevMesVal: number, inverse = false) =>
+    Math.abs(prevMesVal) < 0.01 ? 'text-slate-600' : getMomVarianceColorClass(mesVal, prevMesVal, effectivePeriod, inverse);
 
   const renderSectionHeader = (title: string) => (
     <tr className="bg-slate-50 border-y border-slate-200">
@@ -141,12 +140,12 @@ export function EstadoResultadosTab({
             </td>
             <td className={`${numCellClass} ${mesVal < 0 ? 'text-red-700' : 'text-slate-600'}`}>{formatCurrency(mesVal)}</td>
             <td className={`${numCellClass} text-slate-600`}>{fmtPct(mesVal, mesSales)}</td>
-            <td className={`${numCellClass} text-slate-700`}>{formatCurrency(prevMesVal)}</td>
+            <td className={`${numCellClass} text-slate-700`}>{isLoadingPrevMonth ? '—' : formatCurrency(prevMesVal)}</td>
             <td
-              className={`${numCellClass} ${effectivePeriod === 13 ? 'text-slate-600' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+              className={`${numCellClass} ${getVarColor(mesVal, prevMesVal, expected === 'DEUDORA')}`}
               title={effectivePeriod === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
             >
-              {fmtVarPct(mesVal, prevMesVal, effectivePeriod)}
+              {fmtVarPct(mesVal, prevMesVal, effectivePeriod, isLoadingPrevMonth)}
             </td>
             <td className={`${numCellClass} ${ytdVal < 0 ? 'text-red-700' : 'text-slate-900'}`}>{formatCurrency(ytdVal)}</td>
             <td className={`${numCellClass} text-slate-600`}>{fmtPct(ytdVal, er.totalIngresos)}</td>
@@ -155,17 +154,17 @@ export function EstadoResultadosTab({
       })
     );
 
-  const renderSubtotal = (label: string, mesVal: number, prevMesVal: number, ytdVal: number, highlight = false) => (
+  const renderSubtotal = (label: string, mesVal: number, prevMesVal: number, ytdVal: number, highlight = false, inverse = false) => (
     <tr className={`border-t border-slate-300 font-bold text-xs ${highlight ? 'bg-slate-50 text-slate-900' : 'text-slate-800'}`}>
       <th scope="row" className="py-2 px-3 text-left">{label}</th>
       <td className={`${numCellClass} ${mesVal < 0 ? 'text-red-700' : 'text-slate-700'}`}>{formatCurrency(mesVal)}</td>
       <td className={`${numCellClass} text-slate-600`}>{fmtPct(mesVal, mesSales)}</td>
-      <td className={`${numCellClass} text-slate-600`}>{formatCurrency(prevMesVal)}</td>
+      <td className={`${numCellClass} text-slate-600`}>{isLoadingPrevMonth ? '—' : formatCurrency(prevMesVal)}</td>
       <td
-        className={`${numCellClass} ${effectivePeriod === 13 ? 'text-slate-600' : mesVal - prevMesVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}
+        className={`${numCellClass} ${getVarColor(mesVal, prevMesVal, inverse)}`}
         title={effectivePeriod === 13 ? 'No aplica variación mensual en Periodo 13 (Cierre)' : 'Variación Mensual (%)'}
       >
-        {fmtVarPct(mesVal, prevMesVal, effectivePeriod)}
+        {fmtVarPct(mesVal, prevMesVal, effectivePeriod, isLoadingPrevMonth)}
       </td>
       <td className={`${numCellClass} ${ytdVal < 0 ? 'text-red-700' : 'text-slate-900'}`}>{formatCurrency(ytdVal)}</td>
       <td className={`${numCellClass} ${ytdVal < 0 ? 'text-red-700' : 'text-emerald-800'}`}>{fmtPct(ytdVal, er.totalIngresos)}</td>
@@ -173,9 +172,18 @@ export function EstadoResultadosTab({
   );
 
   const activeSeg = segments.find((s) => s.id === selectedSegmentId);
+  const activeSegmentLabel = activeSeg ? `${activeSeg.code} — ${activeSeg.name}` : null;
+
+  useEffect(() => {
+    onExportContextChange?.({
+      data: selectedSegmentId ? (segmentReports ?? null) : null,
+      prevMonthIncomeStatement: prevEr,
+      segmentLabel: activeSegmentLabel
+    });
+  }, [onExportContextChange, selectedSegmentId, segmentReports, prevEr, activeSegmentLabel]);
 
   return (
-    <SectionCard as="div" className="p-3.5! sm:p-6! max-w-5xl mx-auto" bodyClassName="space-y-5">
+    <SectionCard as="div" className={`p-3.5! sm:p-6! ${viewMode === '12COL' ? 'max-w-full' : 'max-w-5xl'} mx-auto`} bodyClassName="space-y-5">
       <div className="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight break-words">{company.name}</h2>
@@ -184,75 +192,64 @@ export function EstadoResultadosTab({
           </div>
           <div className="text-sm font-bold text-blue-900 mt-1 uppercase tracking-wide flex flex-wrap items-center gap-2">
             <span>Estado de Resultados Integral (NIF B-3)</span>
-            {er.isPreCloseP13 && <StatusBadge tone="amber">Vista Pre-Cierre Anual</StatusBadge>}
+            {er.isPreCloseP13 && viewMode === '7COL' && <StatusBadge tone="amber">Vista Pre-Cierre Anual</StatusBadge>}
             {activeSeg && <StatusBadge tone="blue">Segmento: {activeSeg.code} — {activeSeg.name}</StatusBadge>}
           </div>
-          <div className="text-xs text-slate-600">{periodLabel} • Cifras expresadas en Pesos Mexicanos (MXN)</div>
+          <div className="text-xs text-slate-600">
+            {viewMode === '12COL' ? `Ejercicio ${ejercicio} (Ene–Dic)` : periodLabel} • Cifras expresadas en Pesos Mexicanos (MXN)
+          </div>
         </div>
         <div className="flex flex-col items-start sm:items-end gap-2 shrink-0 no-print w-full sm:w-auto">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <TrendingUp className="w-6 h-6 text-blue-700 hidden sm:block" aria-hidden="true" />
-            <span title="Variación Mensual % y Acumulado del Ejercicio">
-              <StatusBadge tone="emerald" shape="tag">
-                NIF B-3 Mes, Var. Mensual + Acum.
-              </StatusBadge>
-            </span>
+            <SegmentedControl
+              size="sm"
+              ariaLabel="Formato de Estado de Resultados"
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { id: '7COL', label: '7 Col (Mes vs Ant.)' },
+                { id: '12COL', label: '12 Col (Ene–Dic)' }
+              ]}
+            />
           </div>
           {segments.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
               <div className="w-full sm:w-56">
-                <Select
-                  size="sm"
-                  aria-label="Filtrar por segmento de negocio"
-                  value={selectedSegmentId}
-                  onChange={(e) => setSelectedSegmentId(e.target.value)}
-                >
+                <Select size="sm" aria-label="Filtrar por segmento de negocio" value={selectedSegmentId} onChange={(e) => setSelectedSegmentId(e.target.value)}>
                   <option value="">Todos los segmentos (Consolidado)</option>
                   {segments.map((seg) => (
-                    <option key={seg.id} value={seg.id}>
-                      {seg.code} — {seg.name}{!seg.isActive ? ' (Inactivo)' : ''}
-                    </option>
+                    <option key={seg.id} value={seg.id}>{seg.code} — {seg.name}{!seg.isActive ? ' (Inactivo)' : ''}</option>
                   ))}
                 </Select>
               </div>
-              <Button
-                variant="export"
-                size="sm"
-                disabled={isWaitingSegment || (Boolean(selectedSegmentId) && isSegmentError)}
-                title={
-                  isWaitingSegment
-                    ? 'Cargando Estado de Resultados del segmento...'
-                    : Boolean(selectedSegmentId) && isSegmentError
-                      ? 'Corrige o cambia el segmento con error antes de exportar'
-                      : undefined
-                }
-                leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
-                onClick={() => {
-                  const exportData: FinancialStatementsResponse = segmentReports ?? {
-                    company,
-                    ejercicio,
-                    periodo: effectivePeriod,
-                    trialBalance: [],
-                    totals: { initialDeudor: 0, initialAcreedor: 0, totalCargos: 0, totalAbonos: 0, finalDeudor: 0, finalAcreedor: 0 },
-                    incomeStatement: er,
-                    balanceSheet: { activos: [], totalActivo: 0, pasivos: [], totalPasivo: 0, capital: [], totalCapitalBase: 0, utilidadEjercicio: er.utilidadNeta, totalPasivoMasCapital: 0, isBalanced: true }
-                  };
-                  exportActiveReportCsv({
-                    activeTab: 'RESULTADOS',
-                    data: exportData,
-                    prevMonthIncomeStatement: prevEr,
-                    segmentLabel: activeSeg ? `${activeSeg.code} — ${activeSeg.name}` : null
-                  });
-                }}
-              >
-                CSV
-              </Button>
+              {viewMode === '7COL' && (
+                <Button
+                  variant="export"
+                  size="sm"
+                  disabled={isWaitingSegment || (Boolean(selectedSegmentId) && isSegmentError)}
+                  title={isWaitingSegment ? 'Cargando Estado de Resultados del segmento...' : Boolean(selectedSegmentId) && isSegmentError ? 'Corrige o cambia el segmento con error antes de exportar' : undefined}
+                  leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
+                  onClick={() => {
+                    const exportData = segmentReports ?? buildFallbackReportResponse(company, ejercicio, effectivePeriod, er);
+                    const msg = exportActiveReportCsv({
+                      activeTab: 'RESULTADOS', data: exportData, prevMonthIncomeStatement: prevEr,
+                      segmentLabel: activeSeg ? `${activeSeg.code} — ${activeSeg.name}` : null
+                    });
+                    toast.success(msg);
+                  }}
+                >
+                  CSV
+                </Button>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      {selectedSegmentId && isSegmentError ? (
+      {viewMode === '12COL' ? (
+        <EstadoResultados12ColView company={company} ejercicio={ejercicio} selectedSegmentId={selectedSegmentId} segmentLabel={activeSegmentLabel} branding={sig} onSelectAccount={onSelectAccount} />
+      ) : selectedSegmentId && isSegmentError ? (
         <AlertBanner tone="danger" liveMode="alert">
           {segmentError instanceof Error ? segmentError.message : 'No se pudo cargar el Estado de Resultados del segmento.'}
         </AlertBanner>
@@ -289,7 +286,7 @@ export function EstadoResultadosTab({
 
             {renderSectionHeader('(-) Gastos Generales de Operación y Administración')}
             {renderRows(er.gastos, 'DEUDORA')}
-            {renderSubtotal('Total de Gastos de Operación', p?.totalGastos ?? 0, pm?.totalGastos ?? 0, er.totalGastos)}
+            {renderSubtotal('Total de Gastos de Operación', p?.totalGastos ?? 0, pm?.totalGastos ?? 0, er.totalGastos, false, true)}
             {renderSubtotal(utilidadOperativa < 0 ? '(=) Pérdida de Operación' : '(=) Utilidad de Operación', pUtilidadOperativa, pmUtilOp, utilidadOperativa, true)}
 
             {(rifProductos.length > 0 || rifGastos.length > 0 || Math.abs(rifNeto) >= 0.01 || Math.abs(pRifNeto) >= 0.01) && (
@@ -307,7 +304,7 @@ export function EstadoResultadosTab({
               <>
                 {renderSectionHeader('(-) Provisión de Impuesto a la Utilidad (ISR Ejercicio - NIF D-4)')}
                 {renderRows(er.isrEjercicio ?? [], 'DEUDORA')}
-                {renderSubtotal('Total ISR del Ejercicio', pIsr, pmIsr, totalIsr)}
+                {renderSubtotal('Total ISR del Ejercicio', pIsr, pmIsr, totalIsr, false, true)}
               </>
             )}
           </tbody>
@@ -317,20 +314,25 @@ export function EstadoResultadosTab({
           <div>
             <div className="text-sm font-bold">{isLoss ? '(=) Pérdida Neta del Ejercicio' : '(=) Utilidad Neta del Ejercicio'}</div>
             <div className="text-xs text-slate-300">
-              Del Mes: <strong className="font-mono tabular-nums text-cyan-300">{formatCurrency(p?.utilidadNeta ?? 0)}</strong> ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: <strong className="font-mono tabular-nums text-slate-200">{formatCurrency(pm?.utilidadNeta ?? 0)}</strong> (<span title="Variación Mensual %">{fmtVarPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, effectivePeriod)}</span>) • Margen Acum.: <strong className={`${isLoss ? 'text-red-300' : 'text-emerald-300'} font-mono tabular-nums`}>{fmtPct(er.utilidadNeta, er.totalIngresos)}</strong>
+              Del Mes: <strong className="font-mono tabular-nums text-cyan-300">{formatCurrency(p?.utilidadNeta ?? 0)}</strong> ({fmtPct(p?.utilidadNeta ?? 0, mesSales)}) • Mes Ant.: <strong className="font-mono tabular-nums text-slate-200">{isLoadingPrevMonth ? '—' : formatCurrency(pm?.utilidadNeta ?? 0)}</strong> (<span title="Variación Mensual %">{fmtVarPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, effectivePeriod, isLoadingPrevMonth)}</span>) • Margen Acum.: <strong className={`${isLoss ? 'text-red-300' : 'text-emerald-300'} font-mono tabular-nums`}>{fmtPct(er.utilidadNeta, er.totalIngresos)}</strong>
             </div>
           </div>
-          <div className={`text-xl font-bold font-mono tabular-nums whitespace-nowrap ${isLoss ? 'text-red-400' : 'text-emerald-400'}`}>
-            {formatCurrency(er.utilidadNeta)}
-          </div>
+          <div className={`text-xl font-bold font-mono tabular-nums whitespace-nowrap ${isLoss ? 'text-red-400' : 'text-emerald-400'}`}>{formatCurrency(er.utilidadNeta)}</div>
         </div>
       </div>
       )}
 
       <div className="pt-10 mt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-8 text-center text-xs text-slate-600 print-signatures">
-        <div className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full"><div className="font-bold text-slate-900">Auxiliar Contable</div><div className="text-[11px] text-slate-600 mt-0.5">Elaboró</div></div>
-        <div className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full"><div className="font-bold text-slate-900">C.P. Auditor / Contador General</div><div className="text-[11px] text-slate-600 mt-0.5">Revisó (Cédula Prof. Titulado)</div></div>
-        <div className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full"><div className="font-bold text-slate-900">{company.name}</div><div className="text-[11px] text-slate-600 mt-0.5">Autorizó (Representante Legal)</div></div>
+        {[
+          { name: sig.preparerName, role: 'Elaboró' },
+          { name: sig.auditorName, role: `Revisó (${sig.auditorCedula})` },
+          { name: sig.legalRepName || company.name, role: `Autorizó (${sig.legalRepTitle})` }
+        ].map((item) => (
+          <div key={item.role} className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full">
+            <div className="font-bold text-slate-900">{item.name}</div>
+            <div className="text-[11px] text-slate-600 mt-0.5">{item.role}</div>
+          </div>
+        ))}
       </div>
     </SectionCard>
   );

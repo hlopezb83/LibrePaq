@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/print.css";
 
 @theme {
   --color-brand-obsidian: #0a1120;
@@ -78,14 +79,14 @@
   }
 
   /* Indicadores de foco accesibles de alto contraste (WCAG AA - Azul Cobalto Institucional) */
-  :where(a:any-link, button, input, select, textarea, [tabindex="0"]):focus-visible {
+  :where(a:any-link, button, summary, input, select, textarea, [tabindex="0"]):focus-visible {
     outline: 2.5px solid #1d4ed8;
     outline-offset: 2px;
   }
 
   /* Foco visible de alto contraste sobre superficies oscuras (#0A1120 / #111C35) */
   .dark-focus-ring:focus-visible,
-  .dark-surface :where(a:any-link, button, input, select, textarea, [tabindex="0"]):focus-visible {
+  .dark-surface :where(a:any-link, button, summary, input, select, textarea, [tabindex="0"]):focus-visible {
     outline: 2.5px solid #67e8f9;
     outline-offset: 2px;
   }
@@ -334,6 +335,21 @@ select.erp-select-control::picker-icon {
       max-inline-size: calc(100vw - 1.5rem);
     }
   }
+
+  /* Panel de soporte WhatsApp sobre Popover API (Top Layer) con anclaje seguro sobre el botón */
+  [popover].whatsapp-support-popover {
+    inset: auto;
+    margin: 0;
+    max-inline-size: calc(100dvw - 1.5rem);
+  }
+
+  @supports (position-area: block-start) {
+    [popover].whatsapp-support-popover {
+      margin-block-end: 0.5rem;
+      position-area: block-start span-inline-start;
+      position-try-fallbacks: flip-inline, flip-block, flip-inline flip-block;
+    }
+  }
 }
 
 @media print {
@@ -396,6 +412,3 @@ input[type="range"]::-moz-range-thumb {
     transition-duration: 0.01ms !important;
   }
 }
-
-/* Importar estilos profesionales de impresión / PDF aislados */
-@import "./styles/print.css";

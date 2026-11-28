@@ -9,14 +9,14 @@ import {
 } from '../db';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
 import { MAX_SAT_69B_BATCH, upsertSat69BBatchRepo } from '../repositories/sat-69b.repo';
-import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
+import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 
 export const satRoutes = new Hono();
 
 satRoutes.get('/sat/fiel', (c) => {
   const q = readQueryCompanyId(c);
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
+  const denied = assertRouteCompanyAccess(c, q.companyId, { minRole: 'AUXILIAR' });
   if (denied) return denied;
   return c.json(getFielCredentialStatus(q.companyId));
 });
@@ -50,6 +50,9 @@ satRoutes.post('/sat/fiel', async (c) => {
 
 satRoutes.post('/sat/fiel/generate-test', async (c) => {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      return c.json({ error: 'Generación de e.firma de prueba deshabilitada en producción.' }, 403);
+    }
     const body = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, body);
     if (!cid.ok) return cid.response;
@@ -58,6 +61,19 @@ satRoutes.post('/sat/fiel/generate-test', async (c) => {
       minRole: 'CONTADOR'
     });
     if (denied) return denied;
+    const company = getAuthorizedCompanyForRoute(c, cid.companyId);
+    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const isDemoOrSandbox =
+      company.id.includes('demo') ||
+      company.id.includes('sandbox') ||
+      company.name.startsWith('[DEMO]') ||
+      company.name.toLowerCase().includes('sandbox') ||
+      company.rfc === 'CEJ2106158A0' ||
+      !company.userId ||
+      company.userId === 'demo';
+    if (!isDemoOrSandbox) {
+      return c.json({ error: 'La e.firma de prueba solo está permitida en empresas demo o sandbox.' }, 403);
+    }
 
     const passphrase = String(body.passphrase ?? 'Contpaq2026');
     const result = generateAndInstallTestFielForCompany(cid.companyId, passphrase);

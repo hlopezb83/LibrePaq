@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../../lib/friendly-error';
 import { useToast } from '../../../context/ToastContext';
 import { getTodayLocalIso } from '../../../shared/date-utils';
 import { translateSatErrorCode } from './satErrorTranslator';
@@ -78,18 +79,11 @@ export function useSatSoapFielManager({
     queryFn: () => apiClient.getFielStatus(companyId),
     enabled: Boolean(companyId)
   });
-
   const { data: satRequests = [] } = useQuery({
     queryKey: ['sat-requests', companyId],
     queryFn: () => apiClient.getSatDownloadRequests(companyId),
     enabled: Boolean(companyId),
-    refetchInterval: (query) => {
-      const data = query.state.data;
-      const hasPending = data?.some(
-        (r) => r.estadoSolicitud === 'ACEPTADA' || r.estadoSolicitud === 'EN_PROCESO'
-      );
-      return hasPending ? 30000 : false;
-    }
+    refetchInterval: (q) => (q.state.data?.some((r) => r.estadoSolicitud === 'ACEPTADA' || r.estadoSolicitud === 'EN_PROCESO') ? 30000 : false)
   });
 
   const prevPendingIdsRef = useRef<Set<string>>(new Set());
@@ -165,7 +159,7 @@ export function useSatSoapFielManager({
     },
     onError: (err: Error, _vars, ctx) => {
       if (ctx?.targetCompanyId !== latestCompanyIdRef.current) return;
-      const msg = `Error al verificar con el SAT: ${err.message}`;
+      const msg = toFriendlyErrorMessage(err, 'No se pudo verificar la solicitud ante el SAT.');
       setPanelError(msg);
       toast.error('Error SAT', msg);
     }
@@ -196,7 +190,7 @@ export function useSatSoapFielManager({
     onError: (err: Error, _vars, ctx) => {
       if (ctx?.targetCompanyId !== latestCompanyIdRef.current) return;
       setPanelFeedback(null);
-      setPanelError(err.message);
+      setPanelError(toFriendlyErrorMessage(err, 'No se pudo guardar y validar tu e.firma.'));
     }
   });
 
@@ -226,7 +220,7 @@ export function useSatSoapFielManager({
     onError: (err: Error, _vars, ctx) => {
       if (ctx?.targetCompanyId !== latestCompanyIdRef.current) return;
       setPanelFeedback(null);
-      setPanelError(err.message);
+      setPanelError(toFriendlyErrorMessage(err, 'No se pudo generar la e.firma de prueba.'));
     }
   });
 
@@ -279,7 +273,7 @@ export function useSatSoapFielManager({
     onError: (err: Error, _vars, ctx) => {
       if (ctx?.targetCompanyId !== latestCompanyIdRef.current) return;
       setPanelFeedback(null);
-      setPanelError(err.message);
+      setPanelError(toFriendlyErrorMessage(err, 'No se pudo iniciar la descarga masiva del SAT.'));
     }
   });
 
@@ -295,7 +289,7 @@ export function useSatSoapFielManager({
       setName(file.name);
       setPanelError(null);
     } catch (err: unknown) {
-      setPanelError(err instanceof Error ? err.message : fallbackMsg);
+      setPanelError(toFriendlyErrorMessage(err, fallbackMsg));
     }
   };
 
@@ -308,21 +302,26 @@ export function useSatSoapFielManager({
   const handleFilesDrop = async (files: File[]) => {
     if (isReadOnlyClient) return;
     try {
+      const invalidFiles: string[] = [];
       for (const file of files) {
         const lower = file.name.toLowerCase();
         if (lower.endsWith('.cer') || lower.endsWith('.crt')) {
-          const b64 = await fileToBase64(file);
+          setCerBase64(await fileToBase64(file));
           setCerFileName(file.name);
-          setCerBase64(b64);
         } else if (lower.endsWith('.key') || lower.endsWith('.der')) {
-          const b64 = await fileToBase64(file);
+          setKeyBase64(await fileToBase64(file));
           setKeyFileName(file.name);
-          setKeyBase64(b64);
+        } else {
+          invalidFiles.push(file.name);
         }
       }
-      setPanelError(null);
+      setPanelError(
+        invalidFiles.length > 0
+          ? `Formato no compatible (${invalidFiles.join(', ')}). Arrastra únicamente archivos .cer y .key de tu e.firma.`
+          : null
+      );
     } catch (err: unknown) {
-      setPanelError(err instanceof Error ? err.message : 'Error al leer los archivos de e.firma');
+      setPanelError(toFriendlyErrorMessage(err, 'Error al leer los archivos de e.firma'));
     }
   };
 

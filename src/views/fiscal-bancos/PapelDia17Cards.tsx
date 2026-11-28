@@ -1,5 +1,7 @@
-import { Coins, Sparkles } from 'lucide-react';
-import { Button, SectionCard, StatusBadge } from '../../components/ui';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, Coins, Sparkles } from 'lucide-react';
+import { Button, InlineConfirm, SectionCard, StatusBadge } from '../../components/ui';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { formatCurrency } from '../../lib/formatters';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
 
@@ -211,16 +213,27 @@ export function PapelDia17UsdCard({
   isPeriodLocked = false,
   isReadOnlyClient = false,
   hasUnsavedParams = false,
+  existingExchangePoliza = null,
   genExchangePolizaMutation
 }: {
   workpaper: FiscalWorkpaperResponse;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
   hasUnsavedParams?: boolean;
-  genExchangePolizaMutation: { isPending: boolean; mutate: () => void };
+  existingExchangePoliza?: { folio: string | number } | null;
+  genExchangePolizaMutation: { isPending: boolean; mutate: (vars: void, opts?: { onSuccess?: () => void }) => void };
 }) {
   const isLocked = isPeriodLocked || isReadOnlyClient;
   const noExchangeDiff = workpaper.fluctuacionCambiaria.diferenciaCambiariaMxn === 0;
+  const [confirmExchange, setConfirmExchange] = useState(false);
+  const exchangeLock = useSubmitLock();
+
+  useEffect(() => {
+    if (!genExchangePolizaMutation.isPending) exchangeLock.release();
+  }, [genExchangePolizaMutation.isPending, exchangeLock]);
+
+  const diffAmt = Math.abs(workpaper.fluctuacionCambiaria.diferenciaCambiariaMxn);
+  const isUtilidad = workpaper.fluctuacionCambiaria.tipoDiferencia === 'UTILIDAD_CAMBIARIA';
   return (
     <SectionCard as="div" bodyClassName="space-y-2.5">
       <div className="border-b border-slate-200 pb-2 flex flex-wrap items-center justify-between gap-2">
@@ -228,9 +241,16 @@ export function PapelDia17UsdCard({
           <Coins className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
           3. Fluctuación Cambiaria USD (NIF B-15)
         </h3>
-        <StatusBadge tone="amber" shape="tag" className="tabular-nums shrink-0">
-          TC {workpaper.fluctuacionCambiaria.tipoCambioDofCierre.toFixed(4)}
-        </StatusBadge>
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {existingExchangePoliza && (
+            <StatusBadge tone="emerald" shape="tag" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>
+              Póliza #{existingExchangePoliza.folio}
+            </StatusBadge>
+          )}
+          <StatusBadge tone="amber" shape="tag" className="tabular-nums">
+            TC {workpaper.fluctuacionCambiaria.tipoCambioDofCierre.toFixed(4)}
+          </StatusBadge>
+        </div>
       </div>
 
       <div className="space-y-2 text-xs">
@@ -280,27 +300,46 @@ export function PapelDia17UsdCard({
           </div>
         </dl>
 
-        <Button
-          variant="secondary"
-          loading={genExchangePolizaMutation.isPending}
-          disabled={isLocked || noExchangeDiff || hasUnsavedParams}
-          title={
-            isLocked
-              ? (isReadOnlyClient ? 'Modo solo lectura' : 'Periodo fiscal bloqueado ante el SAT')
-              : hasUnsavedParams
-                ? 'Aplica los cambios con Recalcular antes de generar la póliza cambiaria'
-                : noExchangeDiff
-                  ? 'Sin diferencia cambiaria pendiente por contabilizar'
-                  : 'Generar póliza de utilidad o pérdida cambiaria USD'
-          }
-          onClick={() => genExchangePolizaMutation.mutate()}
-          leftIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-          className="w-full mt-2 bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300"
-        >
-          {genExchangePolizaMutation.isPending
-            ? 'Generando Póliza USD...'
-            : 'Generar Póliza Fluctuación USD'}
-        </Button>
+        {confirmExchange && !noExchangeDiff ? (
+          <InlineConfirm
+            tone="warning"
+            ariaLabel="Confirmar póliza de fluctuación cambiaria USD"
+            busy={genExchangePolizaMutation.isPending}
+            confirmLabel={genExchangePolizaMutation.isPending ? 'Generando...' : 'Confirmar Póliza'}
+            cancelLabel="Cancelar"
+            className="w-full justify-between mt-2"
+            message={
+              <span className="font-mono text-[11px]">
+                {existingExchangePoliza ? `Ya existe póliza #${existingExchangePoliza.folio}. ` : ''}
+                {isUtilidad
+                  ? `Debe: Clientes/Bancos USD (${formatCurrency(diffAmt)}) · Haber: 702-01 Utilidad Cambiaria (${formatCurrency(diffAmt)})`
+                  : `Debe: 701-01 Pérdida Cambiaria (${formatCurrency(diffAmt)}) · Haber: Clientes/Bancos USD (${formatCurrency(diffAmt)})`}
+              </span>
+            }
+            onCancel={() => setConfirmExchange(false)}
+            onConfirm={() => {
+              if (isLocked || noExchangeDiff || hasUnsavedParams || genExchangePolizaMutation.isPending || !exchangeLock.tryAcquire()) return;
+              genExchangePolizaMutation.mutate(undefined, { onSuccess: () => setConfirmExchange(false) });
+            }}
+          />
+        ) : (
+          <Button
+            variant="secondary"
+            loading={genExchangePolizaMutation.isPending}
+            disabled={isLocked || noExchangeDiff || hasUnsavedParams}
+            title={
+              isLocked ? (isReadOnlyClient ? 'Modo solo lectura' : 'Periodo fiscal bloqueado ante el SAT')
+                : hasUnsavedParams ? 'Aplica los cambios con Recalcular antes de generar la póliza cambiaria'
+                : noExchangeDiff ? 'Sin diferencia cambiaria pendiente por contabilizar'
+                : 'Generar póliza de utilidad o pérdida cambiaria USD'
+            }
+            onClick={() => setConfirmExchange(true)}
+            leftIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
+            className="w-full mt-2 bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300"
+          >
+            {genExchangePolizaMutation.isPending ? 'Generando Póliza USD...' : 'Generar Póliza Fluctuación USD'}
+          </Button>
+        )}
       </div>
     </SectionCard>
   );

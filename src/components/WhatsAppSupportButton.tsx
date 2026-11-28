@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useId, useRef } from 'react';
+import type React from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { BookOpen, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -11,7 +12,7 @@ export const DEFAULT_WHATSAPP_PHONE =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_WHATSAPP_SUPPORT_PHONE) ||
   '528116362252';
 
-const MODULE_LABELS: Record<string, string> = {
+export const MODULE_LABELS: Record<string, string> = {
   '/': 'Tablero Fiscal',
   '/add': 'Bóveda Digital (ADD)',
   '/polizas': 'Pólizas Contables',
@@ -19,6 +20,7 @@ const MODULE_LABELS: Record<string, string> = {
   '/fiscal-bancos': 'Bancos, DIOT y Fiscal',
   '/reportes': 'Estados Financieros',
   '/ajustes': 'Configuración y Empresa',
+  '/despacho': 'Monitor Despacho',
   '/admin': 'Consola de Administración'
 };
 
@@ -31,8 +33,12 @@ export function WhatsAppSupportButton({
   phoneNumber = DEFAULT_WHATSAPP_PHONE,
   variant = 'floating'
 }: WhatsAppSupportButtonProps) {
+  const rawId = useId();
+  const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const popoverId = `whatsapp-support-popover-${safeId}`;
+  const anchorName = `--wa-anchor-${safeId}`;
   const [isOpen, setIsOpen] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const triggerBtnRef = useRef<HTMLButtonElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const routerState = useRouterState();
@@ -40,6 +46,7 @@ export function WhatsAppSupportButton({
   const { user } = useAuth();
 
   const closePopover = (restoreFocus: boolean) => {
+    popoverRef.current?.hidePopover?.();
     setIsOpen(false);
     if (restoreFocus) {
       requestAnimationFrame(() => triggerBtnRef.current?.focus());
@@ -47,24 +54,80 @@ export function WhatsAppSupportButton({
   };
 
   useEffect(() => {
-    if (!isOpen) return;
-    requestAnimationFrame(() => closeBtnRef.current?.focus());
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        closePopover(true);
+    const popoverEl = popoverRef.current;
+    if (!popoverEl) return;
+
+    const handleToggle = (event: Event) => {
+      const toggleEvent = event as Event & { newState?: string };
+      const nextOpen = toggleEvent.newState === 'open';
+      setIsOpen(nextOpen);
+      if (nextOpen) {
+        requestAnimationFrame(() => closeBtnRef.current?.focus());
       }
     };
-    const handleClickOutside = (e: MouseEvent) => {
-      if (cardRef.current && !cardRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
+
+    popoverEl.addEventListener('toggle', handleToggle);
+    return () => popoverEl.removeEventListener('toggle', handleToggle);
+  }, []);
+
+  useEffect(() => {
+    const popoverEl = popoverRef.current;
+    if (!popoverEl) return;
+
+    const supportsAnchor =
+      typeof CSS !== 'undefined' &&
+      typeof CSS.supports === 'function' &&
+      CSS.supports('position-area: block-start');
+    if (supportsAnchor) return;
+
+    const positionPopover = () => {
+      const triggerEl = triggerBtnRef.current;
+      if (!triggerEl) return;
+
+      const rect = triggerEl.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const pad = 12;
+      const estWidth = popoverEl.offsetWidth > 0 ? popoverEl.offsetWidth : Math.min(320, vw - pad * 2);
+      const estHeight = popoverEl.offsetHeight > 0 ? popoverEl.offsetHeight : 320;
+
+      const left = Math.max(pad, Math.min(rect.right - estWidth, vw - estWidth - pad));
+      const fitsAbove = rect.top - 8 - estHeight >= pad;
+      const top = fitsAbove
+        ? rect.top - estHeight - 8
+        : Math.max(pad, Math.min(rect.bottom + 8, vh - estHeight - pad));
+
+      popoverEl.style.position = 'fixed';
+      popoverEl.style.inset = 'auto';
+      popoverEl.style.margin = '0';
+      popoverEl.style.left = `${Math.round(left)}px`;
+      popoverEl.style.top = `${Math.round(top)}px`;
     };
-    window.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('mousedown', handleClickOutside);
+
+    const handleBeforeToggle = (event: Event) => {
+      const toggleEvent = event as Event & { newState?: string };
+      if (toggleEvent.newState !== 'open') return;
+      positionPopover();
+      requestAnimationFrame(() => {
+        if (popoverEl.matches?.(':popover-open')) {
+          positionPopover();
+        }
+      });
+    };
+
+    popoverEl.addEventListener('beforetoggle', handleBeforeToggle);
+    if (isOpen) {
+      positionPopover();
+      window.addEventListener('scroll', positionPopover, true);
+      window.addEventListener('resize', positionPopover);
+    }
+
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('mousedown', handleClickOutside);
+      popoverEl.removeEventListener('beforetoggle', handleBeforeToggle);
+      if (isOpen) {
+        window.removeEventListener('scroll', positionPopover, true);
+        window.removeEventListener('resize', positionPopover);
+      }
     };
   }, [isOpen]);
 
@@ -85,18 +148,26 @@ export function WhatsAppSupportButton({
       phone: cleanPhone
     });
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-    setIsOpen(false);
+    closePopover(false);
   };
 
   const isInline = variant === 'inline';
 
-  const popoverPanel = isOpen ? (
+  const popoverPanel = (
     <div
+      ref={popoverRef}
+      id={popoverId}
+      popover="auto"
       role="dialog"
       aria-label="Ventana de ayuda de WhatsApp"
-      className={`absolute right-0 w-[min(20rem,calc(100dvw-1.5rem))] max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white p-3.5 sm:p-4 shadow-2xl border border-slate-200 text-slate-800 font-sans z-50 animate-in fade-in slide-in-from-bottom-2 duration-200 ${
-        isInline ? 'bottom-full mb-2' : 'bottom-14 sm:bottom-16 mb-1.5'
-      }`}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closePopover(true);
+        }
+      }}
+      style={{ positionAnchor: anchorName } as React.CSSProperties}
+      className="whatsapp-support-popover w-80 max-w-[calc(100dvw-1.5rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white p-3.5 sm:p-4 shadow-2xl border border-slate-200 text-slate-800 font-sans"
     >
       {/* Header del preview */}
       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -105,7 +176,10 @@ export function WhatsAppSupportButton({
             <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-700 via-blue-600 to-cyan-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
               LP
             </div>
-            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white ring-1 ring-emerald-500/20" />
+            <span
+              className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white ring-1 ring-emerald-500/20"
+              aria-hidden="true"
+            />
           </div>
           <div>
             <p className="text-sm font-bold text-slate-900 leading-tight">Asesor LibrePaq</p>
@@ -163,19 +237,21 @@ export function WhatsAppSupportButton({
         Abrir chat en WhatsApp
       </button>
     </div>
-  ) : null;
+  );
 
   if (isInline) {
     return (
-      <div ref={cardRef} className="relative inline-flex items-center no-print">
+      <div className="relative inline-flex items-center no-print">
         {popoverPanel}
         <button
           ref={triggerBtnRef}
           type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
+          popoverTarget={popoverId}
           aria-expanded={isOpen}
+          aria-controls={popoverId}
           aria-label={isOpen ? 'Cerrar soporte por WhatsApp' : 'Abrir soporte por WhatsApp'}
           title="Soporte directo por WhatsApp con un especialista fiscal"
+          style={{ anchorName } as React.CSSProperties}
           className="dark-focus-ring inline-flex items-center gap-1.5 min-h-[24px] px-2 py-1 rounded-md bg-[#111C35] hover:bg-slate-800 text-emerald-300 hover:text-emerald-200 border border-emerald-700/60 font-mono text-[11px] font-semibold transition cursor-pointer"
         >
           <svg className="w-3 h-3 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -190,7 +266,6 @@ export function WhatsAppSupportButton({
 
   return (
     <aside
-      ref={cardRef}
       aria-label="Soporte y contacto por WhatsApp"
       className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 lg:bottom-6 lg:right-6 z-50 no-print"
     >
@@ -211,9 +286,11 @@ export function WhatsAppSupportButton({
         <button
           ref={triggerBtnRef}
           type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
+          popoverTarget={popoverId}
           aria-expanded={isOpen}
+          aria-controls={popoverId}
           aria-label={isOpen ? 'Cerrar soporte por WhatsApp' : 'Abrir soporte por WhatsApp'}
+          style={{ anchorName } as React.CSSProperties}
           className="flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-[#052E16] shadow-xl shadow-emerald-500/30 hover:scale-105 active:scale-95 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-emerald-800 focus-visible:outline-offset-2 relative z-10 cursor-pointer"
         >
           {/* Icono de WhatsApp */}

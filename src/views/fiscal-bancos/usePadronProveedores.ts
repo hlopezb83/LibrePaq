@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
+import { VALID_DIOT_OPERACIONES } from '../../shared/engine/diot-txt';
 import { checkRfc69BStatus } from '../../shared/sat-69b';
+import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
 import type { AccountWithBalance, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 
 interface UsePadronProveedoresParams {
@@ -13,8 +16,59 @@ interface UsePadronProveedoresParams {
   onFeedback: (msg: string, type?: 'success' | 'error') => void;
 }
 
-export function extractThirdPartyDraft(tp: ThirdPartyRecord) {
+export function resolvePadronDefaultAccounts(
+  accounts: readonly AccountWithBalance[],
+  rol: 'PROVEEDOR' | 'CLIENTE' | 'AMBOS'
+): { cuentaContrapartidaCode: string; cuentaOperacionCode: string } {
+  const affectable = accounts.filter((a) => a.isAffectable);
+  const findByCode = (code: string) => affectable.find((a) => a.code === code)?.code;
+  const findByPrefix = (prefix: string) =>
+    affectable.find((a) => (a.satGroupCode || '').startsWith(prefix) || a.code.startsWith(prefix))?.code;
+
+  let cuentaContrapartidaCode: string;
+  if (rol === 'CLIENTE') {
+    cuentaContrapartidaCode =
+      findByCode('105-01-001') ??
+      findByPrefix('105') ??
+      affectable.find((a) => a.type === 'ACTIVO' && /cliente/i.test(a.name))?.code ??
+      affectable.find((a) => a.type === 'ACTIVO')?.code ??
+      '105-01-001';
+  } else {
+    cuentaContrapartidaCode =
+      findByCode('201-01-001') ??
+      findByPrefix('201') ??
+      affectable.find((a) => a.type === 'PASIVO' && /proveedor/i.test(a.name))?.code ??
+      affectable.find((a) => a.type === 'PASIVO')?.code ??
+      '201-01-001';
+  }
+
+  let cuentaOperacionCode: string;
+  if (rol === 'CLIENTE') {
+    cuentaOperacionCode =
+      findByCode('401-01-001') ??
+      findByPrefix('401') ??
+      affectable.find((a) => a.type === 'INGRESOS')?.code ??
+      affectable[0]?.code ??
+      '401-01-001';
+  } else {
+    cuentaOperacionCode =
+      findByCode('601-01-002') ??
+      findByPrefix('601') ??
+      findByPrefix('501') ??
+      affectable.find((a) => a.type === 'GASTOS' || a.type === 'COSTOS')?.code ??
+      affectable[0]?.code ??
+      '601-01-002';
+  }
+
+  return { cuentaContrapartidaCode, cuentaOperacionCode };
+}
+
+export function extractThirdPartyDraft(
+  tp: ThirdPartyRecord,
+  accounts: readonly AccountWithBalance[] = []
+) {
   const rol = tp.rol || ('PROVEEDOR' as const);
+  const defaults = resolvePadronDefaultAccounts(accounts, rol);
   return {
     rfc: tp.rfc,
     nombre: tp.nombre,
@@ -23,12 +77,14 @@ export function extractThirdPartyDraft(tp: ThirdPartyRecord) {
     idFiscal: tp.idFiscal || '',
     pais: tp.pais || '',
     jurisdiccionFiscal: tp.jurisdiccionFiscal || '',
-    cuentaContrapartidaCode: tp.cuentaContrapartidaCode || (rol === 'CLIENTE' ? '105-01-001' : '201-01-001'),
-    cuentaOperacionCode: tp.cuentaOperacionCode || '601-01-002',
+    cuentaContrapartidaCode: tp.cuentaContrapartidaCode || defaults.cuentaContrapartidaCode,
+    cuentaOperacionCode: tp.cuentaOperacionCode || defaults.cuentaOperacionCode,
     tasaIvaDefault: (tp.tasaIvaDefault as 16 | 8 | 0) ?? 16,
     regionFronteriza: (tp.regionFronteriza as 'NORTE' | 'SUR' | undefined) ?? 'NORTE',
     deductiblePct: tp.deductiblePct ?? 100,
-    tipoOperacionDiot: (tp.tipoOperacionDiot as '03' | '06' | '85') || '03',
+    tipoOperacionDiot: VALID_DIOT_OPERACIONES.has(tp.tipoOperacionDiot as DiotTipoOperacion)
+      ? (tp.tipoOperacionDiot as DiotTipoOperacion)
+      : ('03' as DiotTipoOperacion),
     estatus69B: tp.estatus69B || ('LIMPIO' as const)
   };
 }
@@ -53,6 +109,9 @@ export function usePadronProveedores({
     enabled: Boolean(companyId)
   });
 
+  const defaultProveedorAccs = useMemo(() => resolvePadronDefaultAccounts(accounts, 'PROVEEDOR'), [accounts]);
+  const defaultClienteAccs = useMemo(() => resolvePadronDefaultAccounts(accounts, 'CLIENTE'), [accounts]);
+
   const [tpRfc, setTpRfc] = useState('');
   const [tpNombre, setTpNombre] = useState('');
   const [tpRol, setTpRol] = useState<'PROVEEDOR' | 'CLIENTE' | 'AMBOS'>('PROVEEDOR');
@@ -60,9 +119,9 @@ export function usePadronProveedores({
   const [tpIdFiscal, setTpIdFiscal] = useState('');
   const [tpPais, setTpPais] = useState('');
   const [tpJurisdiccionFiscal, setTpJurisdiccionFiscal] = useState('');
-  const [tpContrapartidaAcc, setTpContrapartidaAcc] = useState('201-01-001');
-  const [tpOperacion, setTpOperacion] = useState<'03' | '06' | '85'>('03');
-  const [tpExpenseAcc, setTpExpenseAcc] = useState('601-01-002');
+  const [tpContrapartidaAcc, setTpContrapartidaAcc] = useState(defaultProveedorAccs.cuentaContrapartidaCode);
+  const [tpOperacion, setTpOperacion] = useState<DiotTipoOperacion>('03');
+  const [tpExpenseAcc, setTpExpenseAcc] = useState(defaultProveedorAccs.cuentaOperacionCode);
   const [tpIvaRate, setTpIvaRate] = useState<16 | 8 | 0>(16);
   const [tpRegionFronteriza, setTpRegionFronteriza] = useState<'NORTE' | 'SUR'>('NORTE');
   const [tpDeductiblePct, setTpDeductiblePct] = useState<number>(100);
@@ -74,12 +133,24 @@ export function usePadronProveedores({
 
   const handleRolChange = useCallback((nextRol: 'PROVEEDOR' | 'CLIENTE' | 'AMBOS') => {
     setTpRol(nextRol);
+    const nextDefaults = nextRol === 'CLIENTE' ? defaultClienteAccs : defaultProveedorAccs;
     setTpContrapartidaAcc((prev) =>
-      prev === '105-01-001' || prev === '201-01-001'
-        ? (nextRol === 'CLIENTE' ? '105-01-001' : '201-01-001')
+      prev === defaultClienteAccs.cuentaContrapartidaCode ||
+      prev === defaultProveedorAccs.cuentaContrapartidaCode ||
+      prev === '105-01-001' ||
+      prev === '201-01-001'
+        ? nextDefaults.cuentaContrapartidaCode
         : prev
     );
-  }, []);
+    setTpExpenseAcc((prev) =>
+      prev === defaultClienteAccs.cuentaOperacionCode ||
+      prev === defaultProveedorAccs.cuentaOperacionCode ||
+      prev === '601-01-002' ||
+      prev === '401-01-001'
+        ? nextDefaults.cuentaOperacionCode
+        : prev
+    );
+  }, [defaultClienteAccs, defaultProveedorAccs]);
 
   const isEditing = useMemo(
     () => Boolean(editingId) || Boolean(editingRfc) || (tpRfc.trim().length >= 12 && thirdParties.some((tp) => tp.rfc === tpRfc.trim())),
@@ -98,7 +169,7 @@ export function usePadronProveedores({
   }, [thirdParties, searchQuery]);
 
   const selectThirdPartyForEdit = useCallback((tp: ThirdPartyRecord) => {
-    const draft = extractThirdPartyDraft(tp);
+    const draft = extractThirdPartyDraft(tp, accounts);
     setEditingId(tp.id);
     setEditingRfc(draft.rfc);
     setTpRfc(draft.rfc);
@@ -128,14 +199,14 @@ export function usePadronProveedores({
     setTpIdFiscal('');
     setTpPais('');
     setTpJurisdiccionFiscal('');
-    setTpContrapartidaAcc('201-01-001');
-    setTpExpenseAcc('601-01-002');
+    setTpContrapartidaAcc(defaultProveedorAccs.cuentaContrapartidaCode);
+    setTpExpenseAcc(defaultProveedorAccs.cuentaOperacionCode);
     setTpIvaRate(16);
     setTpRegionFronteriza('NORTE');
     setTpDeductiblePct(100);
     setTpOperacion('03');
     setTpEfos('LIMPIO');
-  }, []);
+  }, [defaultProveedorAccs]);
 
   useEffect(() => {
     resetForm();
@@ -177,7 +248,7 @@ export function usePadronProveedores({
         cuentaOperacionCode: tpExpenseAcc,
         cuentaContrapartidaCode: tpContrapartidaAcc,
         tipoTerceroDiot: tpTipoTercero,
-        tipoOperacionDiot: tpOperacion,
+        tipoOperacionDiot: tpOperacion as ThirdPartyRecord['tipoOperacionDiot'],
         tasaIvaDefault: tpIvaRate,
         regionFronteriza: tpIvaRate === 8 ? tpRegionFronteriza : undefined,
         deductiblePct: tpDeductiblePct,
@@ -200,7 +271,7 @@ export function usePadronProveedores({
       );
     },
     onError: (err: Error) => {
-      onFeedback(`Error al guardar tercero: ${err.message}`, 'error');
+      onFeedback(toFriendlyErrorMessage(err, 'No se pudo guardar el tercero en el padrón.'), 'error');
     }
   });
 
@@ -216,7 +287,7 @@ export function usePadronProveedores({
       void queryClient.invalidateQueries({ queryKey: ['diot', companyId] });
       onFeedback('Tercero eliminado del Padrón Fiscal.');
     },
-    onError: (err: Error) => onFeedback(`Error al eliminar tercero: ${err.message}`, 'error')
+    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo eliminar el tercero.'), 'error')
   });
 
   const handle69BImportComplete = (count: number) => {

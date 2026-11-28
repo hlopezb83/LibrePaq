@@ -35,24 +35,29 @@ export function matchesSatGroup(
   return (acc.code || '').startsWith(group.replace('.', '-'));
 }
 
-function sumCashGroupCents(
+export function sumGroupBySatPrefix(
   trialBalance: readonly AccountWithBalance[],
-  byCode: ReadonlyMap<string, AccountWithBalance>,
-  prefix: '101' | '102'
+  leafIds: ReadonlySet<string>,
+  prefix: string,
+  expectedNature: 'DEUDORA' | 'ACREEDORA',
+  field: 'finalBalance' | 'periodCharges' | 'periodCredits' = 'finalBalance'
 ): number {
-  const header = byCode.get(`${prefix}-00-000`);
-  if (header) {
-    return (header.nature === 'DEUDORA' ? 1 : -1) * toCents(header.finalBalance);
+  const matching = trialBalance.filter(
+    (a) => leafIds.has(a.id) && matchesSatGroup(a, prefix)
+  );
+  if (matching.length > 0) {
+    return matching.reduce((sum, a) => {
+      const val = toCents(a[field]);
+      if (field !== 'finalBalance') return sum + val;
+      return sum + (a.nature === expectedNature ? 1 : -1) * val;
+    }, 0);
   }
-  const leaves = trialBalance.filter(
-    (a) =>
-      a.isAffectable !== false &&
-      matchesSatGroup(a, prefix)
-  );
-  return leaves.reduce(
-    (sum, a) => sum + (a.nature === 'DEUDORA' ? 1 : -1) * toCents(a.finalBalance),
-    0
-  );
+  const header = trialBalance.find((a) => a.code === `${prefix}-00-000`);
+  if (!header) return 0;
+  const val = toCents(header[field]);
+  return field === 'finalBalance'
+    ? (header.nature === expectedNature ? 1 : -1) * val
+    : val;
 }
 
 /**
@@ -147,6 +152,7 @@ export function buildDashboardKpisFromTrialBalance(params: {
   }
 
   // Alinear IVA Neto del Mes con Día 17 (flujo del periodo en vez de acumulado YTD 208-118)
+  const leafIds = getLeafIds(trialBalance);
   let ivaPorPagarNetoCents: number;
   if (fiscalWorkpaper) {
     ivaPorPagarNetoCents =
@@ -154,25 +160,27 @@ export function buildDashboardKpisFromTrialBalance(params: {
         ? toCents(fiscalWorkpaper.ivaDefinitivo.ivaNetoAPagar)
         : -toCents(fiscalWorkpaper.ivaDefinitivo.saldoFavorIvaRemanente);
   } else {
-    const iva208Leafs = trialBalance.filter(
-      (a) =>
-        a.isAffectable !== false &&
-        matchesSatGroup(a, '208.01')
+    const ivaCobradoMesCents = sumGroupBySatPrefix(
+      trialBalance,
+      leafIds,
+      '208.01',
+      'ACREEDORA',
+      'periodCredits'
+    ) || toCents(byCode.get('208-00-000')?.periodCredits);
+    const ivaPagadoMesCents = sumGroupBySatPrefix(
+      trialBalance,
+      leafIds,
+      '118.01',
+      'DEUDORA',
+      'periodCharges'
+    ) || toCents(byCode.get('118-00-000')?.periodCharges);
+    const ivaRetAcredMesCents = sumGroupBySatPrefix(
+      trialBalance,
+      leafIds,
+      '113.01',
+      'DEUDORA',
+      'periodCharges'
     );
-    const iva118Leafs = trialBalance.filter(
-      (a) =>
-        a.isAffectable !== false &&
-        matchesSatGroup(a, '118.01')
-    );
-    const ivaCobradoMesCents =
-      iva208Leafs.length > 0
-        ? iva208Leafs.reduce((sum, a) => sum + toCents(a.periodCredits), 0)
-        : toCents(byCode.get('208-00-000')?.periodCredits);
-    const ivaPagadoMesCents =
-      iva118Leafs.length > 0
-        ? iva118Leafs.reduce((sum, a) => sum + toCents(a.periodCharges), 0)
-        : toCents(byCode.get('118-00-000')?.periodCharges);
-    const ivaRetAcredMesCents = toCents(byCode.get('113-01-002')?.periodCharges);
     ivaPorPagarNetoCents = ivaCobradoMesCents - ivaPagadoMesCents - ivaRetAcredMesCents;
   }
 
@@ -189,17 +197,20 @@ export function buildDashboardKpisFromTrialBalance(params: {
   );
   const pendingCfdis = periodCfdis.filter((doc) => !doc.polizaId);
 
-  const cajaCents = sumCashGroupCents(trialBalance, byCode, '101');
-  const bancosCents = sumCashGroupCents(trialBalance, byCode, '102');
+  const cajaCents = sumGroupBySatPrefix(trialBalance, leafIds, '101', 'DEUDORA');
+  const bancosCents = sumGroupBySatPrefix(trialBalance, leafIds, '102', 'DEUDORA');
+  const invTempCents = sumGroupBySatPrefix(trialBalance, leafIds, '103', 'DEUDORA');
+  const cxcCents = sumGroupBySatPrefix(trialBalance, leafIds, '105', 'DEUDORA');
+  const cxpCents = sumGroupBySatPrefix(trialBalance, leafIds, '201', 'ACREEDORA');
 
   return {
     kpis: {
       ingresosPeriodo: fromCents(ingresosCents),
       egresosPeriodo: fromCents(egresosCents),
       utilidadNeta: fromCents(ingresosCents - egresosCents),
-      efectivoBancos: fromCents(cajaCents + bancosCents),
-      cuentasPorCobrar: byCode.get('105-00-000')?.finalBalance ?? 0,
-      cuentasPorPagar: byCode.get('201-00-000')?.finalBalance ?? 0,
+      efectivoBancos: fromCents(cajaCents + bancosCents + invTempCents),
+      cuentasPorCobrar: fromCents(cxcCents),
+      cuentasPorPagar: fromCents(cxpCents),
       totalPasivo: fromCents(totalPasivoCents),
       ivaPorPagarNeto: fromCents(ivaPorPagarNetoCents),
       totalPolizasPeriodo: polizas.length,
@@ -216,7 +227,12 @@ export interface DashboardTrendPolizaInput {
   poliza_movements?: Array<{
     cargo?: number | null;
     abono?: number | null;
-    accounts?: { type?: string } | null;
+    accounts?: {
+      type?: string;
+      code?: string | null;
+      satGroupCode?: string | null;
+      sat_group_code?: string | null;
+    } | null;
   }> | null;
 }
 
@@ -224,33 +240,39 @@ export function buildMonthlyTrendFromPolizas(
   months: number[],
   tPols: DashboardTrendPolizaInput[]
 ): DashboardSummary['monthlyTrend'] {
-  const mTrendMap = new Map<number, { ing: number; cos: number; gas: number }>();
-  for (const m of months) mTrendMap.set(m, { ing: 0, cos: 0, gas: 0 });
+  const mTrendMap = new Map<number, { ingCents: number; egrCents: number }>();
+  for (const m of months) mTrendMap.set(m, { ingCents: 0, egrCents: 0 });
 
   for (const pol of tPols) {
     const entry = mTrendMap.get(pol.periodo);
     if (!entry) continue;
     for (const mov of pol.poliza_movements || []) {
       const accType = mov.accounts?.type;
-      const c = Number(mov.cargo || 0);
-      const a = Number(mov.abono || 0);
-      if (accType === 'INGRESOS') entry.ing += a - c;
-      else if (accType === 'COSTOS') entry.cos += c - a;
-      else if (accType === 'GASTOS') entry.gas += c - a;
+      if (accType !== 'INGRESOS' && accType !== 'COSTOS' && accType !== 'GASTOS') continue;
+      const bucket = classifyPnlBucket({
+        type: accType,
+        code: mov.accounts?.code || '',
+        satGroupCode: mov.accounts?.satGroupCode ?? mov.accounts?.sat_group_code ?? ''
+      });
+      const cCents = toCents(mov.cargo || 0);
+      const aCents = toCents(mov.abono || 0);
+      if (bucket === 'INGRESOS' || bucket === 'RIF_PRODUCTOS') {
+        entry.ingCents += aCents - cCents;
+      } else {
+        entry.egrCents += cCents - aCents;
+      }
     }
   }
 
   return months.map((mIdx) => {
     const mesObj = MESES_SAT.find((m) => m.periodo === mIdx);
-    const d = mTrendMap.get(mIdx) || { ing: 0, cos: 0, gas: 0 };
-    const ingVal = fromCents(toCents(d.ing));
-    const egVal = fromCents(toCents(d.cos + d.gas));
+    const d = mTrendMap.get(mIdx) || { ingCents: 0, egrCents: 0 };
     return {
       periodo: mIdx,
-      mesNombre: mesObj?.nombre || `M${mIdx}`,
-      ingresos: ingVal,
-      egresos: egVal,
-      utilidad: fromCents(toCents(ingVal - egVal))
+      mesNombre: mesObj?.corto || `M${mIdx}`,
+      ingresos: fromCents(d.ingCents),
+      egresos: fromCents(d.egrCents),
+      utilidad: fromCents(d.ingCents - d.egrCents)
     };
   });
 }

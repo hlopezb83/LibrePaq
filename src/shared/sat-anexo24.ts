@@ -59,6 +59,11 @@ function isZeroBalanceAccount(acc: AccountWithBalance): boolean {
   );
 }
 
+export function isBeyondN2BalanzaAccount(code: string, level?: number): boolean {
+  if (level !== undefined) return level > 3;
+  return /^\d{3}-\d{2}-\d{3}-.+/.test((code || '').trim());
+}
+
 /**
  * Generador Oficial de Archivos XML de Contabilidad Electrónica SAT (Anexo 24 v1.3).
  */
@@ -80,9 +85,14 @@ export function buildSatAnexo24Xml(
   if (type === 'catalogo') {
     const catMes = Math.max(1, Math.min(12, period));
     const catMesStr = String(catMes).padStart(2, '0');
+    const missingSatGroupCodes: string[] = [];
     const ctasXml = computeCatalogoRetainedTree(trialBalance)
       .map(({ acc, nivel, subCtaDe }) => {
-        const codAgrup = truncXml(acc.satGroupCode || '101.01', 15);
+        const rawSatCode = (acc.satGroupCode || '').trim();
+        if (!rawSatCode) {
+          missingSatGroupCodes.push(`${acc.code} (${acc.name})`);
+        }
+        const codAgrup = truncXml(rawSatCode, 15);
         const numCta = truncXml(acc.code, 100);
         const desc = truncXml(acc.name, 200);
         const subCtaAttr = subCtaDe ? `SubCtaDe="${truncXml(subCtaDe, 100)}" ` : '';
@@ -96,10 +106,16 @@ export function buildSatAnexo24Xml(
 ${ctasXml}
 </catalogocuentas:Catalogo>`;
 
+    const warnings =
+      missingSatGroupCodes.length > 0
+        ? [`Falta Código Agrupador SAT (satGroupCode) en ${missingSatGroupCodes.length} cuenta(s): ${missingSatGroupCodes.slice(0, 3).join(', ')}.`]
+        : undefined;
+
     return {
       filename: `${cleanRfc}${year}${catMesStr}CT.xml`,
       type: 'Catálogo de Cuentas Anexo 24 (1.3)',
-      xml
+      xml,
+      ...(warnings ? { warnings } : {})
     };
   }
 
@@ -120,6 +136,14 @@ ${ctasXml}
     const { tipoSolicitud, reqSolicitudAttr } = solicitudAttrs;
     const warnings: string[] = [];
     const resolvePolId = createUniqueSatPolizaIdResolver();
+    const satGroupByAccId = new Map<string, string>();
+    const satGroupByCode = new Map<string, string>();
+    for (const acc of trialBalance) {
+      const sat = (acc.satGroupCode || '').trim();
+      if (!sat) continue;
+      if (acc.id) satGroupByAccId.set(acc.id, sat);
+      if (acc.code) satGroupByCode.set(acc.code, sat);
+    }
 
     const polizasXml = polizas
       .map((p) => {
@@ -170,7 +194,7 @@ ${ctasXml}
                 tipoCambio: resolved.tcVal
               });
               if (UUID_V4_LIKE_REGEX.test(candUuid)) {
-                compNalNodes.push(`\n    <PLZ:CompNal UUID_CFDI="${truncXml(candUuid, 36)}" RFC="${resolved.thirdPartyRfc}" MontoTotal="${monto}"${resolved.fxAttrs}/>`);
+                compNalNodes.push(`\n    <PLZ:CompNal UUID_CFDI="${truncXml(candUuid, 36)}" RFC="${truncXml(resolved.thirdPartyRfc, 13)}" MontoTotal="${monto}"${resolved.fxAttrs}/>`);
               } else if (!isGastoSinCfdiComprobante(candUuid, resolved.rawRfc)) {
                 const taxId = resolveForeignTaxId({
                   rawRfc: resolved.rawRfc,
@@ -189,13 +213,15 @@ ${ctasXml}
             const compNodes = [...compNalNodes, ...compExtNodes].join('');
 
             const primaryCounterpart = resolveMovementCounterpart(cleanRfc, p, m, options);
+            const movSatGroupCode = satGroupByAccId.get(m.accountId) ?? satGroupByCode.get(m.accountCode);
             const paymentNode = buildBankPaymentNode(
               fecha,
               p,
               m,
               primaryCounterpart.thirdPartyRfc,
               primaryCounterpart.fxAttrs,
-              primaryCounterpart.cfdiInfo
+              primaryCounterpart.cfdiInfo,
+              movSatGroupCode
             );
             if (paymentNode && primaryCounterpart.missingCounterpartRfc && !m.beneficiaryRfc && !polMissingRfcWarned) {
               polMissingRfcWarned = true;
@@ -249,7 +275,7 @@ ${polizasXml}
   const balanzaCtasXml = trialBalance
     .filter((acc) => {
       if (isLevel1StructuralRubro(acc)) return false;
-      if (options?.balanzaLevel === 'N2' && acc.level > 3) return false;
+      if (options?.balanzaLevel === 'N2' && isBeyondN2BalanzaAccount(acc.code, acc.level)) return false;
       if (options?.omitZeroAccounts && !retainedNonZeroCodes.has(acc.code)) return false;
       return true;
     })

@@ -10,6 +10,9 @@ interface UseAppShellKeyboardProps {
   openShortcutsModal: () => void;
   openCommandPaletteModal: () => void;
   openCompanySwitcherModal: () => void;
+  closeShortcutsModal?: () => void;
+  closeCommandPaletteModal?: () => void;
+  closeCompanySwitcherModal?: () => void;
   closeAllModals?: () => void;
   setSidebarCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
   navItems: CommandPaletteNavItem[];
@@ -29,6 +32,9 @@ export function useAppShellKeyboard({
   openShortcutsModal,
   openCommandPaletteModal,
   openCompanySwitcherModal,
+  closeShortcutsModal,
+  closeCommandPaletteModal,
+  closeCompanySwitcherModal,
   closeAllModals,
   setSidebarCollapsed,
   navItems,
@@ -62,7 +68,7 @@ export function useAppShellKeyboard({
         if (!shortcutsDialogRef.current?.open) {
           openShortcutsModal();
         } else {
-          shortcutsDialogRef.current?.close();
+          closeShortcutsModal?.();
         }
         return;
       }
@@ -74,7 +80,7 @@ export function useAppShellKeyboard({
           if (!shortcutsDialogRef.current?.open) {
             openShortcutsModal();
           } else {
-            shortcutsDialogRef.current?.close();
+            closeShortcutsModal?.();
           }
           return;
         }
@@ -87,19 +93,20 @@ export function useAppShellKeyboard({
         if (!cmdDialogRef.current?.open) {
           openCommandPaletteModal();
         } else {
-          cmdDialogRef.current?.close();
+          closeCommandPaletteModal?.();
         }
         return;
       }
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') {
+        if (isOwner) return;
         if (!isEditableTarget()) {
           e.preventDefault();
           if (hasOtherOpenDialog(switcherDialogRef.current)) return;
           if (!switcherDialogRef.current?.open) {
             openCompanySwitcherModal();
           } else {
-            switcherDialogRef.current?.close();
+            closeCompanySwitcherModal?.();
           }
           return;
         }
@@ -135,11 +142,13 @@ export function useAppShellKeyboard({
         }
 
         if (e.key === '[' || e.key === 'PageUp') {
+          if (isOwner) return;
           e.preventDefault();
           stepPeriod(-1);
           return;
         }
         if (e.key === ']' || e.key === 'PageDown') {
+          if (isOwner) return;
           e.preventDefault();
           stepPeriod(1);
         }
@@ -161,6 +170,9 @@ export function useAppShellKeyboard({
     openShortcutsModal,
     openCommandPaletteModal,
     openCompanySwitcherModal,
+    closeShortcutsModal,
+    closeCommandPaletteModal,
+    closeCompanySwitcherModal,
     closeAllModals,
     setSidebarCollapsed,
     stepPeriod,

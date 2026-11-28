@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Building2, FileSpreadsheet, Loader2, RefreshCw, Scale } from 'lucide-react';
 import { Button, EmptyState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { annualTaxClient } from '../../lib/annual-tax-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
 import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
 import { DeclaracionAnualInputsCard } from './DeclaracionAnualInputsCard';
@@ -31,6 +33,7 @@ export function DeclaracionAnualTab({ companyId, ejercicio }: DeclaracionAnualTa
   const isReadOnly = isReadOnlySupportMode || isReadOnlyClient || effectiveCompanyRole === 'AUXILIAR';
   const toast = useToast();
   const queryClient = useQueryClient();
+  const [isExporting, setIsExporting] = useState(false);
 
   const targetCompanyId = companyId ?? activeCompanyId;
   const targetYear = ejercicio ?? activeCompany?.currentYear ?? 2026;
@@ -51,7 +54,7 @@ export function DeclaracionAnualTab({ companyId, ejercicio }: DeclaracionAnualTa
       toast.success('Parámetros anuales guardados y cálculo actualizado');
     },
     onError: (err: unknown) => {
-      toast.error(err instanceof Error ? err.message : 'No se pudieron guardar los parámetros anuales');
+      toast.error(toFriendlyErrorMessage(err, 'No se pudieron guardar los parámetros anuales'));
     }
   });
 
@@ -75,7 +78,7 @@ export function DeclaracionAnualTab({ companyId, ejercicio }: DeclaracionAnualTa
           tone="red"
           icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
           title="Error al calcular la Declaración Anual"
-          description={error instanceof Error ? error.message : 'Error al calcular la Declaración Anual'}
+          description={toFriendlyErrorMessage(error, 'Error al calcular la Declaración Anual')}
           actions={
             <Button variant="primary" size="sm" onClick={() => void refetch()} leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}>
               Reintentar
@@ -101,11 +104,21 @@ export function DeclaracionAnualTab({ companyId, ejercicio }: DeclaracionAnualTa
   const isPersonaFisica =
     determination.tipoRegimenAnual === 'PF_RESICO' || determination.tipoRegimenAnual === 'PF_ART152';
 
-  const handleExportXlsx = () => {
-    const cachedLosses = queryClient.getQueryData<FiscalLossCarryforward[]>(['annual-tax-losses', targetCompanyId]) ?? [];
-    void exportDeclaracionAnualXlsx(data, cachedLosses).then(() =>
-      toast.success(`Declaración Anual ${data.ejercicio} exportada a Excel (.XLSX)`)
-    );
+  const handleExportXlsx = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      const losses = await queryClient.ensureQueryData<FiscalLossCarryforward[]>({
+        queryKey: ['annual-tax-losses', targetCompanyId],
+        queryFn: () => annualTaxClient.listFiscalLosses(targetCompanyId)
+      });
+      await exportDeclaracionAnualXlsx(data, losses);
+      toast.success(`Declaración Anual ${data.ejercicio} exportada a Excel (.XLSX)`);
+    } catch (err: unknown) {
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo exportar la Declaración Anual a Excel.'));
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -126,7 +139,9 @@ export function DeclaracionAnualTab({ companyId, ejercicio }: DeclaracionAnualTa
             <Button
               variant="export"
               size="sm"
-              onClick={handleExportXlsx}
+              loading={isExporting}
+              className="no-print"
+              onClick={() => void handleExportXlsx()}
               leftIcon={<FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />}
             >
               Exportar Excel (.XLSX)

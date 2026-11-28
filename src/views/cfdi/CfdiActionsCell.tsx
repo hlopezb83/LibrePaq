@@ -2,13 +2,20 @@ import React from 'react';
 import {
   Code2,
   FileText,
+  Loader2,
   Lock,
+  MoreVertical,
   ShieldCheck,
   Sparkles,
   Trash2
 } from 'lucide-react';
-import { Button, IconButton, InlineConfirm } from '../../components/ui';
+import { Button, DropdownMenu, InlineConfirm, type DropdownMenuItem } from '../../components/ui';
 import type { CfdiDocument } from '../../shared/types';
+import {
+  formatSerieFolio,
+  getCfdiContabilizarDisabledReason,
+  isCfdiNonContabilizable
+} from './cfdiDisplayHelpers';
 
 interface CfdiActionsCellProps {
   row: CfdiDocument;
@@ -42,10 +49,14 @@ function CfdiActionsCellBase({
   onOpenXmlViewer
 }: CfdiActionsCellProps) {
   const isConfirmingDelete = confirmDeleteCfdiId === row.id;
-  const isCancelledSat = row.statusSat === 'CANCELADO';
   const isNoCfdi = Boolean(row.isForeignNoCfdi) || /^(?:EXT|NOCFDI)-/i.test(row.uuid || '');
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
-  const isContabilizarDisabled = isWriteBlocked || isCancelledSat || row.tipoComprobante === 'T';
+  const isContabilizarDisabled = isWriteBlocked || isCfdiNonContabilizable(row);
+  const folioLabel = formatSerieFolio(row.serie, row.folio);
+  const contabilizarDisabledReason = getCfdiContabilizarDisabledReason(row, {
+    isReadOnlyClient,
+    isPeriodLocked
+  });
 
   if (isConfirmingDelete) {
     return (
@@ -55,13 +66,44 @@ function CfdiActionsCellBase({
           busy={isDeletePending}
           confirmLabel={isDeletePending ? 'Eliminando...' : 'Confirmar'}
           cancelLabel="No"
-          ariaLabel={`Confirmar eliminación de ${row.serie}-${row.folio}`}
+          ariaLabel={`Confirmar eliminación de ${folioLabel}`}
           onConfirm={() => onConfirmDelete(row.id)}
           onCancel={() => setConfirmDeleteCfdiId(null)}
         />
       </div>
     );
   }
+
+  const menuItems: DropdownMenuItem[] = [
+    {
+      id: 'verify-sat',
+      label: isVerifyingThisRow ? 'Consultando SAT...' : 'Verificar SAT',
+      icon: <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />,
+      disabled: isVerifySatPending || isReadOnlyClient || isNoCfdi,
+      onSelect: () => onVerifySat(row.id)
+    },
+    {
+      id: 'view-xml',
+      label: 'Ver XML',
+      icon: <Code2 className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />,
+      onSelect: () => onOpenXmlViewer(row)
+    },
+    ...(!row.polizaId
+      ? [
+          {
+            id: 'delete',
+            label: 'Eliminar del ADD',
+            icon: <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />,
+            tone: 'danger',
+            disabled: isWriteBlocked,
+            onSelect: () => {
+              if (isWriteBlocked) return;
+              setConfirmDeleteCfdiId(row.id);
+            }
+          } satisfies DropdownMenuItem
+        ]
+      : [])
+  ];
 
   return (
     <div className="flex items-center justify-end gap-1 whitespace-nowrap">
@@ -71,18 +113,8 @@ function CfdiActionsCellBase({
           size="sm"
           disabled={isContabilizarDisabled}
           onClick={() => onOpenContabilizarModal(row)}
-          aria-label={`Contabilizar ${row.serie}-${row.folio}`}
-          title={
-            isReadOnlyClient
-              ? 'Modo solo lectura: no se pueden generar pólizas.'
-              : isPeriodLocked
-              ? 'Periodo bloqueado ante el SAT. No se pueden generar pólizas.'
-              : isCancelledSat
-              ? 'CFDI cancelado ante el SAT — no deducible ni contabilizable'
-              : row.tipoComprobante === 'T'
-              ? 'CFDI de Traslado (T) — sin efectos contables de ingreso/gasto'
-              : 'Contabilizar CFDI y generar póliza cuadrada'
-          }
+          aria-label={`Contabilizar ${folioLabel}`}
+          title={contabilizarDisabledReason ?? 'Contabilizar CFDI y generar póliza cuadrada'}
           leftIcon={
             isWriteBlocked ? (
               <Lock className="w-3 h-3" aria-hidden="true" />
@@ -97,68 +129,29 @@ function CfdiActionsCellBase({
       <Button
         variant="secondary"
         size="sm"
-        loading={isVerifyingThisRow}
-        disabled={isVerifySatPending || isReadOnlyClient || isNoCfdi}
-        onClick={() => onVerifySat(row.id)}
-        title={
-          isReadOnlyClient
-            ? 'Modo solo lectura: consulta SAT deshabilitada'
-            : isNoCfdi
-            ? 'Comprobante extranjero o sin CFDI: no aplica verificación de vigencia ante el SAT'
-            : isVerifySatPending && !isVerifyingThisRow
-            ? 'Hay otra verificación SAT en curso; espera a que termine'
-            : 'Consultar vigencia fiscal y Lista 69-B directamente en el SAT'
-        }
-        aria-label={`Verificar estatus SAT de ${row.serie}-${row.folio}`}
-        leftIcon={<ShieldCheck className="w-3 h-3 text-emerald-700" aria-hidden="true" />}
-      >
-        {isVerifyingThisRow ? 'Consultando...' : 'SAT'}
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
         onClick={() => onPreviewInvoice(row)}
         title="Ver Representación Impresa CFDI 4.0"
-        aria-label={`Ver factura impresa ${row.serie}-${row.folio}`}
+        aria-label={`Ver factura impresa ${folioLabel}`}
         leftIcon={<FileText className="w-3 h-3 text-blue-700" aria-hidden="true" />}
       >
         Factura
       </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => onOpenXmlViewer(row)}
-        title="Ver estructura XML del CFDI"
-        aria-label={`Ver XML de ${row.serie}-${row.folio}`}
-        leftIcon={<Code2 className="w-3 h-3" aria-hidden="true" />}
-      >
-        XML
-      </Button>
-      {!row.polizaId && (
-        <IconButton
-          variant="ghost"
-          size="sm"
-          disabled={isWriteBlocked}
-          onClick={() => {
-            if (isWriteBlocked) return;
-            setConfirmDeleteCfdiId(row.id);
-          }}
-          title={
-            isReadOnlyClient
-              ? 'Modo solo lectura'
-              : isPeriodLocked
-              ? 'Periodo bloqueado ante el SAT'
-              : 'Eliminar CFDI no contabilizado del ADD'
-          }
-          ariaLabel={`Eliminar CFDI ${row.serie}-${row.folio}`}
-          className={
-            isWriteBlocked
-              ? 'text-slate-600'
-              : 'text-slate-600 hover:text-red-700 hover:bg-red-50'
-          }
-          icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
-        />
-      )}
+      <DropdownMenu
+        triggerLabel=""
+        triggerIcon={
+          isVerifyingThisRow ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-700" aria-hidden="true" />
+          ) : (
+            <MoreVertical className="w-4 h-4" aria-hidden="true" />
+          )
+        }
+        triggerVariant="ghost"
+        triggerSize="sm"
+        showCaret={false}
+        triggerAriaLabel={`Más acciones para ${folioLabel}`}
+        popoverAriaLabel={`Acciones adicionales para ${folioLabel}`}
+        items={menuItems}
+      />
     </div>
   );
 }

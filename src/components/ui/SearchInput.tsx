@@ -1,6 +1,7 @@
+import { useRef } from 'react';
 import type React from 'react';
 import { Search, X } from 'lucide-react';
-import { INPUT_BASE_CLASS, INPUT_SM_CLASS } from './FormControls';
+import { getControlClass, type ControlSurface } from './FormControls';
 import { IconButton } from './IconButton';
 import { Kbd } from './Kbd';
 
@@ -11,6 +12,7 @@ export interface SearchInputProps
   ariaLabel?: string;
   clearLabel?: string;
   size?: 'md' | 'sm';
+  surface?: ControlSurface;
   containerClassName?: string;
   hintKey?: string;
 }
@@ -25,6 +27,7 @@ export function SearchInput({
   ariaLabel,
   clearLabel = 'Limpiar búsqueda',
   size = 'md',
+  surface = 'light',
   containerClassName = '',
   hintKey,
   className = '',
@@ -33,22 +36,25 @@ export function SearchInput({
   'aria-label': inputAriaLabel,
   ...rest
 }: SearchInputProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const isSm = size === 'sm';
-  const controlSize = isSm ? INPUT_SM_CLASS : INPUT_BASE_CLASS;
+  const controlSize = getControlClass(size, surface);
   const hasValue = value.length > 0;
   const padLeft = isSm ? 'pl-8' : 'pl-9';
   const padRight = hasValue || hintKey ? (isSm ? 'pr-8' : 'pr-9') : isSm ? 'pr-2.5' : 'pr-3';
   const resolvedInputAriaLabel = inputAriaLabel ?? ariaLabel ?? placeholder;
+  const iconTone = surface === 'dark' ? 'text-slate-400' : 'text-slate-500';
 
   return (
     <search aria-label={ariaLabel} className={`relative ${containerClassName}`.trim()}>
       <Search
-        className={`text-slate-500 pointer-events-none absolute top-1/2 -translate-y-1/2 ${
+        className={`${iconTone} pointer-events-none absolute top-1/2 -translate-y-1/2 ${
           isSm ? 'w-3.5 h-3.5 left-2.5' : 'w-4 h-4 left-3'
         }`}
         aria-hidden="true"
       />
       <input
+        ref={inputRef}
         type="search"
         value={value}
         placeholder={placeholder}
@@ -77,9 +83,13 @@ export function SearchInput({
         <IconButton
           size="sm"
           variant="ghost"
+          surface={surface}
           ariaLabel={clearLabel}
           title={clearLabel}
-          onClick={() => onChange('')}
+          onClick={() => {
+            onChange('');
+            inputRef.current?.focus();
+          }}
           className={`min-w-[28px]! min-h-[28px]! w-7! h-7! absolute top-1/2 -translate-y-1/2 ${
             isSm ? 'right-1' : 'right-1.5'
           }`}

@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle, BookOpen, Building, FileSpreadsheet, RefreshCw, Sparkles } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, KpiCard, LoadingState, SectionCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
+import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { AccountWithBalance } from '../../shared/types';
 import { ActivosFijosBajaModal } from './ActivosFijosBajaModal';
 import { exportFixedAssetsXlsx } from './ActivosFijosExport';
@@ -19,6 +22,7 @@ export interface ActivosFijosTabProps {
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
   onFeedback: (msg: string, type?: 'success' | 'error') => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function ActivosFijosTab({
@@ -28,13 +32,18 @@ export function ActivosFijosTab({
   accounts,
   isPeriodLocked = false,
   isReadOnlyClient: isReadOnlyClientProp = false,
-  onFeedback
+  onFeedback,
+  onDirtyChange
 }: ActivosFijosTabProps) {
   const { activeCompany, isReadOnlyClient, isReadOnlySupportMode } = useCompany();
+  const toast = useToast();
   const isReadOnly = Boolean(isReadOnlyClientProp) || isReadOnlyClient || isReadOnlySupportMode;
   const isWriteLocked = isPeriodLocked || isReadOnly;
   const lockTitle = isReadOnly ? 'Modo solo lectura' : 'Periodo fiscal bloqueado ante el SAT';
   const [confirmDepPoliza, setConfirmDepPoliza] = useState(false);
+  const [isExportingXlsx, setIsExportingXlsx] = useState(false);
+  const depLock = useSubmitLock();
+  const formLock = useSubmitLock();
 
   const fa = useActivosFijos({
     companyId,
@@ -49,6 +58,21 @@ export function ActivosFijosTab({
   const depMensual = fa.fixedAssetsData?.totals.totalDepreciacionMensualContable ?? 0;
   const noDepAmount = depMensual <= 0;
 
+  const isFormDirty = Boolean(fa.editingAssetId) || fa.assetName.trim() !== '' || fa.assetMoi.trim() !== '';
+
+  useEffect(() => {
+    onDirtyChange?.(isFormDirty);
+    return () => onDirtyChange?.(false);
+  }, [isFormDirty, onDirtyChange]);
+
+  useEffect(() => {
+    if (!fa.genDepPolizaMutation.isPending) depLock.release();
+  }, [fa.genDepPolizaMutation.isPending, depLock]);
+
+  useEffect(() => {
+    if (!fa.createAssetMutation.isPending && !fa.updateAssetMutation.isPending) formLock.release();
+  }, [fa.createAssetMutation.isPending, fa.updateAssetMutation.isPending, formLock]);
+
   return (
     <div className="space-y-5">
       {fa.isErrorAssets ? (
@@ -58,11 +82,7 @@ export function ActivosFijosTab({
             tone="red"
             icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
             title="Error al cargar los activos fijos"
-            description={
-              fa.errorAssets instanceof Error
-                ? fa.errorAssets.message
-                : 'Error de conexión con el servidor contable.'
-            }
+            description={toFriendlyErrorMessage(fa.errorAssets, 'Error de conexión con el servidor contable.')}
             actions={
               <Button
                 variant="primary"
@@ -115,19 +135,25 @@ export function ActivosFijosTab({
               <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <Button
                   variant="export-outline"
-                  disabled={fa.fixedAssetsData.assets.length === 0}
+                  loading={isExportingXlsx}
+                  disabled={fa.fixedAssetsData.assets.length === 0 || isExportingXlsx}
                   onClick={() => {
+                    if (isExportingXlsx) return;
+                    setIsExportingXlsx(true);
                     void exportFixedAssetsXlsx({
                       companyName: activeCompany?.name ?? 'Empresa',
                       companyRfc: activeCompany?.rfc ?? 'XAXX010101000',
                       year,
                       period: fa.activePeriod,
                       data: fa.fixedAssetsData!
-                    }).then(() => onFeedback('Cédula de Activos Fijos exportada en Excel (.xlsx).'));
+                    })
+                      .then(() => onFeedback('Cédula de Activos Fijos exportada en Excel (.xlsx).'))
+                      .catch((err: unknown) => toast.error(toFriendlyErrorMessage(err, 'Error al exportar Activos Fijos a Excel (.xlsx).')))
+                      .finally(() => setIsExportingXlsx(false));
                   }}
                   leftIcon={<FileSpreadsheet className="w-4 h-4" aria-hidden="true" />}
                 >
-                  Excel (.XLSX)
+                  {isExportingXlsx ? 'Exportando...' : 'Excel (.XLSX)'}
                 </Button>
                 <Button
                   variant="secondary"
@@ -187,6 +213,7 @@ export function ActivosFijosTab({
                         loading={fa.genDepPolizaMutation.isPending}
                         disabled={isWriteLocked}
                         onClick={() => {
+                          if (isWriteLocked || fa.genDepPolizaMutation.isPending || !depLock.tryAcquire()) return;
                           fa.genDepPolizaMutation.mutate(undefined, {
                             onSuccess: () => setConfirmDepPoliza(false)
                           });
@@ -219,7 +246,10 @@ export function ActivosFijosTab({
               setAssetCat={fa.setAssetCat}
               vehicleCapType={fa.vehicleCapType}
               setVehicleCapType={fa.setVehicleCapType}
+              assetRate={fa.assetRate}
               setAssetRate={fa.setAssetRate}
+              regimenFiscal={activeCompany?.regimenFiscal}
+              rfc={activeCompany?.rfc}
               assetMoi={fa.assetMoi}
               setAssetMoi={fa.setAssetMoi}
               mesesDepreciadosPrevios={fa.mesesDepreciadosPrevios}
@@ -231,6 +261,7 @@ export function ActivosFijosTab({
               assetInpcUso={fa.assetInpcUso}
               setAssetInpcUso={fa.setAssetInpcUso}
               onSubmit={() => {
+                if (isWriteLocked || fa.createAssetMutation.isPending || fa.updateAssetMutation.isPending || !formLock.tryAcquire()) return;
                 if (fa.editingAssetId) fa.updateAssetMutation.mutate();
                 else fa.createAssetMutation.mutate();
               }}

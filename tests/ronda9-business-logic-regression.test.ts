@@ -453,7 +453,7 @@ describe('Ronda 9 — Business Logic, Fiscal SAT & Multi-Tenant Security Regress
   <cfdi:Complemento><tfd:TimbreFiscalDigital UUID="GT-1111-4111-8111-111111111111"/></cfdi:Complemento>
 </cfdi:Comprobante>`;
     const edgeParsed = parseCfdiFull(gtXml);
-    expect(edgeParsed?.taxBreakdown?.baseExento).toBe(1500);
+    expect(edgeParsed?.taxBreakdown?.baseNoObjeto).toBe(1500);
   });
 
   test('3. Tax Provision, Día 17 216-02 exclusion, Cash-Basis I04 REP & Art. 5 truncation, DIOT cols & XEXX separation', () => {
@@ -598,8 +598,8 @@ describe('Ronda 9 — Business Logic, Fiscal SAT & Multi-Tenant Security Regress
       ivaNoAcreditable16: 45,
       ivaRetenido: 0
     }).split('|');
-    expect(diotFields[27]).toBe('15');
-    expect(diotFields[35]).toBe('45');
+    expect(diotFields[28]).toBe('15');
+    expect(diotFields[36]).toBe('45');
 
     const diotExt = computeDiotReportData({
       company: makeCompany(),

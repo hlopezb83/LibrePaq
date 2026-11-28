@@ -8,6 +8,9 @@ import type { CfdiCompanyCandidate } from '../../shared/cfdi-company-extractor';
 import { trackFirstCompanyCreatedConversion } from '../../lib/analytics';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
+import { parseDecimalDraft } from '../../lib/decimal-input';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import type { Company } from '../../shared/types';
 import { useOnboardingAutofill } from './useOnboardingAutofill';
 
@@ -24,6 +27,7 @@ export function useCompanyOnboardingWizard({
   const toast = useToast();
   const { user } = useAuth();
   const userScope = user?.id ?? 'demo';
+  const submitLock = useSubmitLock();
 
   const { year: defaultYear, period: defaultPeriod } = getCurrentFiscalPeriod();
 
@@ -50,7 +54,7 @@ export function useCompanyOnboardingWizard({
   const [createOpeningEntry, setCreateOpeningEntry] = useState(false);
 
   const initialBankBalance = useMemo(() => {
-    const n = Number(initialBankBalanceDraft);
+    const n = parseDecimalDraft(initialBankBalanceDraft);
     return Number.isFinite(n) && n > 0 ? n : 0;
   }, [initialBankBalanceDraft]);
 
@@ -214,8 +218,8 @@ export function useCompanyOnboardingWizard({
       onCompanyCreated(created.id, created);
       toast.success(`¡Empresa "${created.name}" creada y activada con éxito!`);
     },
-    onError: (err: Error) => {
-      setErrorMessage(err.message || 'Error al crear la empresa');
+    onError: (err: unknown) => {
+      setErrorMessage(toFriendlyErrorMessage(err, 'No se pudo crear la empresa.'));
     }
   });
 
@@ -245,11 +249,20 @@ export function useCompanyOnboardingWizard({
     return true;
   };
 
+  const submitCompany = (flowOverride?: 'express' | 'wizard' | 'xml_autofill') => {
+    void submitLock.runLocked(async () => {
+      try {
+        await createCompanyMutation.mutateAsync(flowOverride);
+      } catch { /* Error manejado por onError de la mutación */ }
+    });
+  };
+
   const quickCreateCompany = () => {
+    if (submitLock.isLocked()) return;
     setErrorMessage(null);
     if (!validateStep1Modulo11()) return;
     const flow = activeXmlRole ? 'xml_autofill' : 'express';
-    createCompanyMutation.mutate(flow);
+    submitCompany(flow);
   };
 
   const nextStep = () => {
@@ -327,6 +340,7 @@ export function useCompanyOnboardingWizard({
     handleKeyFileChange,
     handleFielDrop,
     createCompanyMutation,
+    submitCompany,
     quickCreateCompany,
     nextStep,
     prevStep,

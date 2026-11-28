@@ -61,6 +61,7 @@ export function AjustesDirectorioTab({
   });
 
   const handleSelectCompany = (companyId: string, name: string, rfc: string) => {
+    if (companyId === activeCompany?.id) return;
     setActiveCompanyId(companyId);
     toast.success(`Cambiado a: ${name} (${rfc})`);
   };

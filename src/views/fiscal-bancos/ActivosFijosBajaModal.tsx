@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArchiveX } from 'lucide-react';
-import { Button, Checkbox, FormField, Input, ModalShell, Select } from '../../components/ui';
+import { AlertBanner, Button, Checkbox, FormField, Input, ModalShell, Select } from '../../components/ui';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
 import { listCustomInpcEntries } from '../../lib/supabase/supabase-custom-inpc';
 import {
@@ -39,6 +41,7 @@ export function ActivosFijosBajaModal({
   onConfirm
 }: ActivosFijosBajaModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const submitLock = useSubmitLock();
   const [fechaBaja, setFechaBaja] = useState(defaultDate);
   const [precioVenta, setPrecioVenta] = useState('0');
   const [ivaRatePct, setIvaRatePct] = useState<BajaIvaRatePct>(16);
@@ -54,6 +57,10 @@ export function ActivosFijosBajaModal({
   const effectiveCustomInpc = customInpcEntriesProp ?? fetchedCustomInpc;
 
   useEffect(() => {
+    if (!isSubmitting) submitLock.release();
+  }, [isSubmitting, asset?.id, submitLock]);
+
+  useEffect(() => {
     if (!asset) return;
     setFechaBaja(defaultDate);
     setPrecioVenta('0');
@@ -63,11 +70,12 @@ export function ActivosFijosBajaModal({
   }, [asset?.id, defaultDate]);
 
   if (!asset) return null;
-  const parsedSale = Math.max(0, Number.parseFloat(precioVenta) || 0);
+  const parsedSale = Math.max(0, parseDecimalDraft(precioVenta));
   const saleCents = toCents(parsedSale);
   const ivaCents = saleCents > 0 && ivaRatePct === 16 ? Math.round(saleCents * 0.16) : 0;
   const ivaAmount = fromCents(ivaCents);
   const totalCobro = fromCents(saleCents + ivaCents);
+  const isFechaBajaInvalid = Boolean(fechaBaja && asset.fechaAdquisicion && fechaBaja < asset.fechaAdquisicion);
   const disposal = computeFixedAssetDisposalSummary(asset, fechaBaja, parsedSale, undefined, effectiveCustomInpc);
 
   return (
@@ -75,6 +83,7 @@ export function ActivosFijosBajaModal({
       dialogRef={dialogRef}
       isOpen={Boolean(asset)}
       onClose={() => !isSubmitting && onClose()}
+      deferClose={true}
       busy={isSubmitting}
       title="Baja / Enajenación de Activo Fijo (Art. 31 LISR)"
       subtitle={`${asset.codigo} — ${asset.nombre}`}
@@ -90,6 +99,7 @@ export function ActivosFijosBajaModal({
             form="fa-baja-form"
             variant="danger"
             loading={isSubmitting}
+            disabled={isSubmitting || isFechaBajaInvalid}
             leftIcon={<ArchiveX className="w-3.5 h-3.5" aria-hidden="true" />}
           >
             {isSubmitting ? 'Procesando Baja...' : 'Confirmar Baja'}
@@ -101,16 +111,22 @@ export function ActivosFijosBajaModal({
         id="fa-baja-form"
         onSubmit={(e) => {
           e.preventDefault();
+          if (isSubmitting || isFechaBajaInvalid || !submitLock.tryAcquire()) return;
           onConfirm({ assetId: asset.id, fechaBaja, precioVenta: parsedSale, generatePoliza, cuentaCobroCode, ivaRatePct });
         }}
         className="space-y-4 text-xs"
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <FormField label="Fecha de Baja / Enajenación" htmlFor="baja-fecha" required>
-            <Input id="baja-fecha" size="sm" type="date" required value={fechaBaja} onChange={(e) => setFechaBaja(e.target.value)} className="font-mono tabular-nums" />
+          <FormField
+            label="Fecha de Baja / Enajenación"
+            htmlFor="baja-fecha"
+            required
+            error={isFechaBajaInvalid ? `La fecha de baja no puede ser anterior a la adquisición (${asset.fechaAdquisicion}).` : undefined}
+          >
+            <Input id="baja-fecha" size="sm" type="date" required min={asset.fechaAdquisicion} value={fechaBaja} onChange={(e) => setFechaBaja(e.target.value)} className="font-mono tabular-nums" />
           </FormField>
           <FormField label="Precio de Venta s/IVA ($ MXN)" htmlFor="baja-precio">
-            <Input id="baja-precio" size="sm" type="number" min="0" step="0.01" value={precioVenta} onChange={(e) => setPrecioVenta(e.target.value)} className="font-mono tabular-nums" />
+            <Input id="baja-precio" size="sm" type="text" inputMode="decimal" value={precioVenta} onChange={(e) => setPrecioVenta(sanitizeDecimalInput(e.target.value))} className="font-mono tabular-nums text-right" />
           </FormField>
           <FormField label="IVA Enajenación" htmlFor="baja-iva-rate">
             <Select
@@ -137,17 +153,24 @@ export function ActivosFijosBajaModal({
         />
 
         {generatePoliza && parsedSale > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-            <FormField label="Cuenta de Cobro (Bancos / Deudores)" htmlFor="baja-cuenta-cobro">
-              <Select id="baja-cuenta-cobro" size="sm" value={cuentaCobroCode} onChange={(e) => setCuentaCobroCode(e.target.value)} className="font-mono">
-                {cobroAccounts.map((a) => (
-                  <option key={a.id} value={a.code}>{a.code} — {a.name}</option>
-                ))}
-              </Select>
-            </FormField>
-            <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-[11px] space-y-0.5">
-              <div className="flex justify-between"><span>IVA Trasladado (208-01-001):</span><span className="font-mono tabular-nums font-semibold">{formatCurrency(ivaAmount)}</span></div>
-              <div className="flex justify-between font-bold text-blue-950"><span>Total a Cobrar:</span><span className="font-mono tabular-nums">{formatCurrency(totalCobro)}</span></div>
+          <div className="space-y-2">
+            {cobroAccounts.length === 0 && (
+              <AlertBanner tone="warning">
+                No hay cuentas afectables de Bancos (102-*) o Deudores (107-*) en el catálogo; se usará la cuenta {cuentaCobroCode} por defecto.
+              </AlertBanner>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+              <FormField label="Cuenta de Cobro (Bancos / Deudores)" htmlFor="baja-cuenta-cobro">
+                <Select id="baja-cuenta-cobro" size="sm" value={cuentaCobroCode} onChange={(e) => setCuentaCobroCode(e.target.value)} className="font-mono">
+                  {cobroAccounts.map((a) => (
+                    <option key={a.id} value={a.code}>{a.code} — {a.name}</option>
+                  ))}
+                </Select>
+              </FormField>
+              <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-[11px] space-y-0.5">
+                <div className="flex justify-between"><span>IVA Trasladado (208-01-001):</span><span className="font-mono tabular-nums font-semibold">{formatCurrency(ivaAmount)}</span></div>
+                <div className="flex justify-between font-bold text-blue-950"><span>Total a Cobrar:</span><span className="font-mono tabular-nums">{formatCurrency(totalCobro)}</span></div>
+              </div>
             </div>
           </div>
         )}

@@ -9,6 +9,10 @@ import {
   buildRelatedCfdiOverridesFromRows,
   type RelatedCfdiDbRowLike
 } from '../../shared/engine/auto-poliza-related';
+import {
+  assertRelatedCfdiAllowedForPoliza,
+  type RelatedCfdiGuardOverrides
+} from '../../shared/engine/auto-poliza-related-guard';
 import type { ParsedCfdiPayload } from '../../shared/cfdi-xml';
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
 import { parseCalendarDate } from '../../shared/date-utils';
@@ -38,6 +42,7 @@ export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolea
        c.isr_retenido, c.iva_retenido, c.total, c.metodo_pago, c.forma_pago, c.uso_cfdi,
        c.uuid_relacionado, c.status_sat, c.validacion_efos, c.es_cancelable, c.estatus_cancelacion,
        c.poliza_id, c.deductible_pct, c.is_foreign_no_cfdi, c.tax_breakdown, c.related_docs,
+       c.exportacion, c.informacion_global, c.carta_porte, c.tipo_cambio_invalido,
        CASE WHEN c.tipo_comprobante = 'N' OR (c.tipo_comprobante = 'P' AND (c.fecha_pago IS NULL OR c.fecha_pago = '')) THEN c.xml_raw ELSE '' END as xml_raw`;
 
   const rows = db
@@ -83,8 +88,8 @@ const insertCfdiStmt = {
           concepto_principal, clave_prod_serv, moneda, tipo_cambio,
           subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total,
           metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, poliza_id,
-          tax_breakdown, related_docs, xml_raw
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'VIGENTE', NULL, ?, ?, ?)
+          tax_breakdown, related_docs, exportacion, informacion_global, carta_porte, tipo_cambio_invalido, xml_raw
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'VIGENTE', NULL, ?, ?, ?, ?, ?, ?, ?)
       `);
     }
     return (_insertCfdiStmt as any).run(...args);
@@ -109,6 +114,14 @@ export function insertParsedCfdiRecord(
     'DUPLICATE_CFDI_UUID',
     `El CFDI con UUID ${parsed.uuid} ya existe en el ADD.`
   );
+
+  const effectiveDate = parsed.fechaPago ?? parsed.fecha;
+  const { year: effYear, month: effPeriod } = parseCalendarDate(
+    effectiveDate,
+    company.currentYear,
+    company.currentPeriod
+  );
+  assertPeriodOpen(company.id, effYear, effPeriod);
 
   const direction: 'EMITIDO' | 'RECIBIDO' =
     parsed.emisorRfc.toUpperCase() === company.rfc.toUpperCase() ? 'EMITIDO' : 'RECIBIDO';
@@ -144,6 +157,10 @@ export function insertParsedCfdiRecord(
     parsed.uuidRelacionado || null,
     parsed.taxBreakdown ? JSON.stringify(parsed.taxBreakdown) : null,
     parsed.relatedDocs ? JSON.stringify(parsed.relatedDocs) : null,
+    parsed.exportacion ?? null,
+    parsed.informacionGlobal ? JSON.stringify(parsed.informacionGlobal) : null,
+    parsed.cartaPorte ? JSON.stringify(parsed.cartaPorte) : null,
+    parsed.tipoCambioInvalido ? 1 : 0,
     parsed.xmlRaw
   );
 
@@ -221,10 +238,21 @@ export function generateAutoPolizaFromCfdiId(
       const ph = relUuids.map(() => '?').join(',');
       const relRows = db
         .query(
-          `SELECT uuid, moneda, tipo_cambio, metodo_pago, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, concepto_principal, clave_prod_serv, emisor_nombre, uso_cfdi, deductible_pct, xml_raw FROM cfdi_documents WHERE company_id = ? AND UPPER(uuid) IN (${ph})`
+          `SELECT uuid, status_sat, moneda, tipo_cambio, metodo_pago, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, concepto_principal, clave_prod_serv, emisor_nombre, uso_cfdi, deductible_pct, xml_raw FROM cfdi_documents WHERE company_id = ? AND UPPER(uuid) IN (${ph})`
         )
         .all(company.id, ...relUuids) as RelatedCfdiDbRowLike[];
       derivedRelated = buildRelatedCfdiOverridesFromRows(relRows, cfdi.tipoComprobante, relUuids.length);
+      const allRelCancelled =
+        relRows.length > 0 &&
+        relRows.every((r) => String((r as { status_sat?: string }).status_sat ?? '').toUpperCase() === 'CANCELADO');
+      assertRelatedCfdiAllowedForPoliza(
+        cfdi,
+        {
+          ...(derivedRelated as RelatedCfdiGuardOverrides),
+          ...(allRelCancelled ? { relatedStatusSat: 'CANCELADO' } : {})
+        },
+        overrides as { allowOverAppliedCredit?: boolean }
+      );
     }
   }
 

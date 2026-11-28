@@ -4,7 +4,8 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCompany } from '../../context/CompanyContext';
 import { apiClient } from '../../lib/api-client';
 import { useToast } from '../../context/ToastContext';
-import type { FiscalBancosTabId } from './FiscalBancosTabBar';
+import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
+import { PARTNER_ALLOWED_FISCAL_TABS, type FiscalBancosTabId } from './FiscalBancosTabBar';
 import { useBancosTabState } from './useBancosTabState';
 import { useDiotTabState } from './useDiotTabState';
 
@@ -32,6 +33,16 @@ export function resolveFiscalBancosTab(raw: unknown): FiscalBancosTabId | null {
   return TAB_ALIASES[raw.trim().toUpperCase()] ?? null;
 }
 
+export function resolveEffectiveFiscalTab(
+  tab: FiscalBancosTabId,
+  isPartnerReadOnly: boolean
+): FiscalBancosTabId {
+  if (isPartnerReadOnly && !PARTNER_ALLOWED_FISCAL_TABS.has(tab)) {
+    return 'CXC_CXP';
+  }
+  return tab;
+}
+
 export function useDiotBancosManager() {
   const { activeCompany, activeCompanyId, isReadOnlyClient, isReadOnlySupportMode } = useCompany();
   const isReadOnly = isReadOnlyClient || isReadOnlySupportMode;
@@ -44,38 +55,41 @@ export function useDiotBancosManager() {
     rfc: string;
     nombre?: string;
     tipoTercero?: '04' | '05' | '15';
-    tipoOperacion?: '03' | '06' | '85';
+    tipoOperacion?: DiotTipoOperacion;
   } | null>(null);
 
   const urlTab = useRouterState({
     select: (s) => (s.location.search as Record<string, unknown>)?.tab
   });
 
-  const [activeTab, setActiveTabState] = useState<FiscalBancosTabId>(() => {
+  const [activeTabState, setActiveTabState] = useState<FiscalBancosTabId>(() => {
     const fromRouter = resolveFiscalBancosTab(urlTab);
     if (fromRouter) return fromRouter;
     if (typeof window !== 'undefined' && window.location.search) {
       const fromUrl = resolveFiscalBancosTab(new URLSearchParams(window.location.search).get('tab'));
       if (fromUrl) return fromUrl;
     }
-    return 'CONCILIACION';
+    return isReadOnlyClient ? 'CXC_CXP' : 'CONCILIACION';
   });
+
+  const activeTab = resolveEffectiveFiscalTab(activeTabState, isReadOnlyClient);
 
   useEffect(() => {
     const next = resolveFiscalBancosTab(urlTab);
-    if (next) setActiveTabState(next);
-  }, [urlTab]);
+    if (next) setActiveTabState(resolveEffectiveFiscalTab(next, isReadOnlyClient));
+  }, [urlTab, isReadOnlyClient]);
 
   const setActiveTab = useCallback(
     (nextTab: FiscalBancosTabId) => {
-      setActiveTabState(nextTab);
+      const safeTab = resolveEffectiveFiscalTab(nextTab, isReadOnlyClient);
+      setActiveTabState(safeTab);
       void navigate({
         to: '/fiscal-bancos',
-        search: ((prev: Record<string, unknown>) => ({ ...prev, tab: nextTab })) as unknown as Record<string, string>,
+        search: ((prev: Record<string, unknown>) => ({ ...prev, tab: safeTab })) as unknown as Record<string, string>,
         replace: true
       });
     },
-    [navigate]
+    [navigate, isReadOnlyClient]
   );
 
   const { data: accounts = [] } = useQuery({
@@ -98,14 +112,14 @@ export function useDiotBancosManager() {
     accounts,
     isPeriodLocked,
     isReadOnlyClient: isReadOnly,
-    enabled: activeTab === 'CONCILIACION'
+    enabled: activeTab === 'CONCILIACION' && !isReadOnlyClient
   });
 
   const diot = useDiotTabState({
     activeCompanyId,
     currentYear,
     currentPeriod,
-    enabled: activeTab === 'DIOT'
+    enabled: activeTab === 'DIOT' && !isReadOnlyClient
   });
 
   return {
@@ -120,6 +134,7 @@ export function useDiotBancosManager() {
     setClassifySupplierRequest,
     accounts,
     isPeriodLocked,
+    isPartnerPortal: isReadOnlyClient,
     isReadOnlyClient: isReadOnly,
     isReadOnlySupportMode,
     ...bancos,

@@ -1,9 +1,12 @@
 import { supabase } from '../supabase';
-import { parseCalendarDate } from '../../shared/date-utils';
-import { fromCents, toCents } from '../../shared/accounting-engine';
+import { fromCents } from '../../shared/accounting-engine';
 import { computeFiscalWorkpaper } from '../../shared/engine/fiscal.engine';
 import type { Company, TaxParametersRecord } from '../../shared/types';
 import { fetchAllRows } from './supabase-pagination';
+import {
+  accumulateCompanyCfdisForMonitor,
+  fetchRpcMonitorSummaryByPeriod
+} from './supabase-despacho-monitor-cloud.helper';
 
 export type FielTrafficLightStatus = 'VIGENTE' | 'POR_VENCER' | 'VENCIDA' | 'SIN_FIEL';
 export type MonitorOverallStatus = 'VERDE' | 'AMARILLO' | 'ROJO';
@@ -17,10 +20,14 @@ export interface DespachoClientHealthRow {
   periodo: number;
   periodLockStatus: 'ABIERTO' | 'BLOQUEADO_SAT';
   pendingCfdisCount: number;
+  monthCfdisCount?: number;
+  efosAlertsCount?: number;
   pendingBankLinesCount: number;
   hasSavedTaxParams: boolean;
   ivaNetoAPagar: number;
   isrNetoAPagar: number;
+  isrRetenidoPorPagar?: number;
+  ivaRetenidoPorPagar?: number;
   dia17Ready: boolean;
   fielStatus: FielTrafficLightStatus;
   fielValidTo: string | null;
@@ -53,11 +60,14 @@ export function computeFielTrafficLight(
 export function computeOverallClientTrafficLight(params: {
   fielStatus: FielTrafficLightStatus;
   pendingCfdisCount: number;
+  monthCfdisCount?: number;
+  efosAlertsCount?: number;
   pendingBankLinesCount: number;
   periodLockStatus: 'ABIERTO' | 'BLOQUEADO_SAT';
   dia17Ready: boolean;
 }): MonitorOverallStatus {
   if (
+    (params.efosAlertsCount ?? 0) > 0 ||
     params.fielStatus === 'VENCIDA' ||
     (params.pendingCfdisCount > 0 && params.periodLockStatus === 'BLOQUEADO_SAT')
   ) {
@@ -67,23 +77,13 @@ export function computeOverallClientTrafficLight(params: {
     params.pendingCfdisCount > 0 ||
     params.pendingBankLinesCount > 0 ||
     !params.dia17Ready ||
+    (params.monthCfdisCount !== undefined && params.monthCfdisCount === 0) ||
     params.fielStatus === 'POR_VENCER' ||
     params.fielStatus === 'SIN_FIEL'
   ) {
     return 'AMARILLO';
   }
   return 'VERDE';
-}
-
-function parseValidCalendarDate(raw: string): { year: number; month: number } | null {
-  const trimmed = raw.trim();
-  const match = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(trimmed);
-  if (!match) return null;
-  const rawY = Number.parseInt(match[1] ?? '', 10);
-  const rawM = Number.parseInt(match[2] ?? '', 10);
-  if (rawY < 1990 || rawY > 2100 || rawM < 1 || rawM > 12) return null;
-  const cal = parseCalendarDate(trimmed, rawY, rawM);
-  return { year: cal.year, month: cal.month };
 }
 
 function resolveMonitorTaxParams(
@@ -114,37 +114,23 @@ function resolveMonitorTaxParams(
 }
 
 export async function fetchDespachoMonitorCloud(
-  companies: readonly Company[]
+  companies: readonly Company[],
+  clientOverride?: NonNullable<typeof supabase>
 ): Promise<DespachoClientHealthRow[]> {
-  const client = supabase!;
+  const client = clientOverride ?? supabase!;
   const ids = companies.map((c) => c.id);
   if (ids.length === 0) return [];
 
-  const [locksData, cfdisData, bankData, taxData, fielData] = await Promise.all([
-    fetchAllRows<Record<string, unknown>>((from, to) =>
-      client
-        .from('period_locks')
-        .select('company_id, ejercicio, periodo, is_locked')
-        .in('company_id', ids)
-        .order('company_id', { ascending: true })
-        .order('ejercicio', { ascending: true })
-        .order('periodo', { ascending: true })
-        .range(from, to)
-    ),
+  const minYear = Math.min(...companies.map((c) => c.currentYear || 2026));
+  const { rpcMap, allRpcSucceeded } = await fetchRpcMonitorSummaryByPeriod(client, companies);
+
+  const [cfdisData, taxData, locksData, bankData, fielData] = await Promise.all([
     fetchAllRows<Record<string, unknown>>((from, to) =>
       client
         .from('cfdi_documents')
-        .select('id, company_id, fecha, fecha_pago, tipo_comprobante, direction, metodo_pago, status_sat, poliza_id, total, iva_trasladado, isr_retenido, iva_retenido, subtotal, descuento, moneda, tipo_cambio')
+        .select('id, company_id, fecha, fecha_pago, tipo_comprobante, direction, metodo_pago, status_sat, validacion_efos, poliza_id, total, iva_trasladado, isr_retenido, iva_retenido, subtotal, descuento, moneda, tipo_cambio, related_docs, tax_breakdown')
         .in('company_id', ids)
-        .order('id', { ascending: true })
-        .range(from, to)
-    ),
-    fetchAllRows<Record<string, unknown>>((from, to) =>
-      client
-        .from('bank_statement_lines')
-        .select('id, company_id, ejercicio, periodo, matched_movement_id')
-        .in('company_id', ids)
-        .is('matched_movement_id', null)
+        .gte('fecha', `${minYear}-01-01`)
         .order('id', { ascending: true })
         .range(from, to)
     ),
@@ -153,19 +139,25 @@ export async function fetchDespachoMonitorCloud(
         .from('tax_parameters')
         .select('company_id, ejercicio, periodo, coeficiente_utilidad, perdidas_fiscales_pendientes, pagos_provisionales_anteriores, saldo_favor_iva_anterior, tipo_cambio_dof_cierre, ptu_pagada_ejercicio')
         .in('company_id', ids)
+        .gte('ejercicio', minYear)
         .order('company_id', { ascending: true })
-        .order('ejercicio', { ascending: true })
-        .order('periodo', { ascending: true })
         .range(from, to)
     ),
-    fetchAllRows<Record<string, unknown>>((from, to) =>
-      client
-        .from('fiel_credentials')
-        .select('company_id, valid_to')
-        .in('company_id', ids)
-        .order('company_id', { ascending: true })
-        .range(from, to)
-    )
+    allRpcSucceeded
+      ? Promise.resolve([] as Record<string, unknown>[])
+      : fetchAllRows<Record<string, unknown>>((from, to) =>
+          client.from('period_locks').select('company_id, ejercicio, periodo, is_locked').in('company_id', ids).range(from, to)
+        ),
+    allRpcSucceeded
+      ? Promise.resolve([] as Record<string, unknown>[])
+      : fetchAllRows<Record<string, unknown>>((from, to) =>
+          client.from('bank_statement_lines').select('id, company_id, ejercicio, periodo').in('company_id', ids).is('matched_movement_id', null).range(from, to)
+        ),
+    allRpcSucceeded
+      ? Promise.resolve([] as Record<string, unknown>[])
+      : fetchAllRows<Record<string, unknown>>((from, to) =>
+          client.from('fiel_credentials').select('company_id, valid_to').in('company_id', ids).range(from, to)
+        )
   ]);
 
   const lockMap = new Map<string, boolean>();
@@ -182,9 +174,7 @@ export async function fetchDespachoMonitorCloud(
     const key = `${cid}:${ej}:${per}`;
     taxSet.add(key);
     taxMap.set(key, {
-      companyId: cid,
-      ejercicio: ej,
-      periodo: per,
+      companyId: cid, ejercicio: ej, periodo: per,
       coeficienteUtilidad: Number(r.coeficiente_utilidad ?? 0),
       perdidasFiscalesPendientes: Number(r.perdidas_fiscales_pendientes ?? 0),
       pagosProvisionalesAnteriores: Number(r.pagos_provisionales_anteriores ?? 0),
@@ -203,111 +193,53 @@ export async function fetchDespachoMonitorCloud(
   return companies.map((comp) => {
     const ejercicio = comp.currentYear || 2026;
     const periodo = comp.currentPeriod || 10;
-    const isLocked = lockMap.get(`${comp.id}:${ejercicio}:${periodo}`) ?? false;
+    const rpcRow = rpcMap.get(comp.id);
+    const isLocked = rpcRow ? Boolean(rpcRow.period_locked) : (lockMap.get(`${comp.id}:${ejercicio}:${periodo}`) ?? false);
     const periodLockStatus: 'ABIERTO' | 'BLOQUEADO_SAT' = isLocked ? 'BLOQUEADO_SAT' : 'ABIERTO';
     const isCashBasis = comp.regimenFiscal.startsWith('626') || comp.rfc.trim().length === 13;
 
-    let pendingCfdisCount = 0;
-    let ivaTrasCents = 0;
-    let ivaAcredCents = 0;
-    let isrRetFavorCents = 0;
-    let ingresosPeriodoCents = 0;
-    let ingresosAcumCents = 0;
-    let deduccionesPeriodoCents = 0;
-    let deduccionesAcumCents = 0;
-    let hasCfdiInPeriod = false;
+    const cfdiAcc = accumulateCompanyCfdisForMonitor(cfdisData, comp.id, ejercicio, periodo, isCashBasis);
+    const pendingCfdisCount = rpcRow ? Number(rpcRow.pending_cfdis_count ?? cfdiAcc.pendingCfdisCount) : cfdiAcc.pendingCfdisCount;
+    const monthCfdisCount = rpcRow ? Number(rpcRow.month_cfdis_count ?? cfdiAcc.monthCfdisCount) : cfdiAcc.monthCfdisCount;
+    const efosAlertsCount = rpcRow ? Number(rpcRow.efos_alerts_count ?? cfdiAcc.efosAlertsCount) : cfdiAcc.efosAlertsCount;
 
-    for (const c of cfdisData) {
-      if (c.company_id !== comp.id) continue;
-      if (c.status_sat === 'CANCELADO' || c.tipo_comprobante === 'T') continue;
-      const totalCents = toCents(Number(c.total || 0));
-      if (!c.poliza_id && totalCents > 0) {
-        pendingCfdisCount += 1;
-      }
-      const effDate = String(c.tipo_comprobante === 'P' ? (c.fecha_pago || c.fecha || '') : (c.fecha || ''));
-      const cal = parseValidCalendarDate(effDate);
-      if (!cal || cal.year !== ejercicio || cal.month > periodo) continue;
+    const pendingBankLinesCount = rpcRow
+      ? Number(rpcRow.pending_bank_lines_count ?? 0)
+      : bankData.filter((b) => b.company_id === comp.id && Number(b.ejercicio) === ejercicio && Number(b.periodo) === periodo).length;
 
-      const isCurrentPeriod = cal.month === periodo;
-      if (isCurrentPeriod) hasCfdiInPeriod = true;
-      const isFlow = c.metodo_pago === 'PUE' || c.tipo_comprobante === 'P';
-      const sign = c.tipo_comprobante === 'E' ? -1 : 1;
-      const tc = c.moneda && String(c.moneda).toUpperCase() !== 'MXN' ? Number(c.tipo_cambio || 1) : 1;
-      const netBaseC = toCents((Number(c.subtotal || 0) - Number(c.descuento || 0)) * tc) * sign;
-
-      if (c.direction === 'EMITIDO') {
-        if (!isCashBasis || isFlow) {
-          ingresosAcumCents += netBaseC;
-          if (isCurrentPeriod) ingresosPeriodoCents += netBaseC;
-        }
-        if (isFlow && isCurrentPeriod) {
-          ivaTrasCents += toCents(Number(c.iva_trasladado || 0) * tc) * sign;
-          isrRetFavorCents += toCents(Number(c.isr_retenido || 0) * tc) * sign;
-        }
-      } else if (isFlow) {
-        deduccionesAcumCents += netBaseC;
-        if (isCurrentPeriod) {
-          deduccionesPeriodoCents += netBaseC;
-          ivaAcredCents += toCents(Number(c.iva_trasladado || 0) * tc) * sign;
-        }
-      }
-    }
-
-    let pendingBankLinesCount = 0;
-    for (const b of bankData) {
-      if (b.company_id === comp.id && Number(b.ejercicio) === ejercicio && Number(b.periodo) === periodo) {
-        pendingBankLinesCount += 1;
-      }
-    }
-
-    const hasSavedTaxParams =
-      taxSet.has(`${comp.id}:${ejercicio}:${periodo}`) || taxSet.has(`${comp.id}:${ejercicio}:0`);
+    const hasSavedTaxParams = rpcRow
+      ? Boolean(rpcRow.has_saved_tax_params)
+      : taxSet.has(`${comp.id}:${ejercicio}:${periodo}`) || taxSet.has(`${comp.id}:${ejercicio}:0`);
     const resolvedParams = resolveMonitorTaxParams(taxMap, comp.id, ejercicio, periodo);
     const workpaper = computeFiscalWorkpaper({
-      company: comp,
-      ejercicio,
-      periodo,
-      parameters: resolvedParams,
-      ingresosPeriodo: fromCents(ingresosPeriodoCents),
-      ingresosAcumuladosEjercicio: fromCents(ingresosAcumCents),
-      deduccionesAutorizadasPeriodo: fromCents(deduccionesPeriodoCents),
-      deduccionesAcumuladasEjercicio: fromCents(deduccionesAcumCents),
-      ivaTrasladadoCobrado: fromCents(ivaTrasCents),
-      ivaAcreditablePagado: fromCents(ivaAcredCents),
-      isrRetenidoPorPagar: 0,
-      ivaRetenidoPorPagar: 0,
-      isrRetenidoFavorPeriodo: fromCents(isrRetFavorCents),
+      company: comp, ejercicio, periodo, parameters: resolvedParams,
+      ingresosPeriodo: fromCents(cfdiAcc.ingresosPeriodoCents),
+      ingresosAcumuladosEjercicio: fromCents(cfdiAcc.ingresosAcumCents),
+      deduccionesAutorizadasPeriodo: fromCents(cfdiAcc.deduccionesPeriodoCents),
+      deduccionesAcumuladasEjercicio: fromCents(cfdiAcc.deduccionesAcumCents),
+      ivaTrasladadoCobrado: fromCents(cfdiAcc.ivaTrasCents),
+      ivaAcreditablePagado: fromCents(cfdiAcc.ivaAcredCents),
+      isrRetenidoPorPagar: fromCents(cfdiAcc.isrRetPorPagarCents),
+      ivaRetenidoPorPagar: fromCents(cfdiAcc.ivaRetPorPagarCents),
+      isrRetenidoFavorPeriodo: fromCents(cfdiAcc.isrRetFavorCents),
       usdCfdis: []
     });
     const ivaNetoAPagar = workpaper.ivaDefinitivo.ivaNetoAPagar;
     const isrNetoAPagar = workpaper.isrProvisional.isrNetoAPagar;
-    const dia17Ready = hasSavedTaxParams && (hasCfdiInPeriod || ivaTrasCents > 0 || ivaAcredCents > 0);
-    const validTo = fielMap.has(comp.id) ? (fielMap.get(comp.id) ?? null) : null;
-    const fiel = computeFielTrafficLight(validTo, fielMap.has(comp.id), nowMs);
+    const isrRetenidoPorPagar = workpaper.resumenLineaCapturaSat.retencionesIsrPorEnterar;
+    const ivaRetenidoPorPagar = workpaper.resumenLineaCapturaSat.retencionesIvaPorEnterar;
+    const dia17Ready = hasSavedTaxParams && (monthCfdisCount > 0 || cfdiAcc.ivaTrasCents > 0 || cfdiAcc.ivaAcredCents > 0);
+    const validTo = rpcRow ? rpcRow.fiel_valid_to : (fielMap.has(comp.id) ? (fielMap.get(comp.id) ?? null) : null);
+    const hasFiel = rpcRow ? Boolean(rpcRow.has_fiel) : fielMap.has(comp.id);
+    const fiel = computeFielTrafficLight(validTo, hasFiel, nowMs);
 
     return {
-      companyId: comp.id,
-      companyName: comp.name,
-      rfc: comp.rfc,
-      regimenFiscal: comp.regimenFiscal,
-      ejercicio,
-      periodo,
-      periodLockStatus,
-      pendingCfdisCount,
-      pendingBankLinesCount,
-      hasSavedTaxParams,
-      ivaNetoAPagar,
-      isrNetoAPagar,
-      dia17Ready,
-      fielStatus: fiel.status,
-      fielValidTo: validTo,
-      fielDaysRemaining: fiel.daysRemaining,
+      companyId: comp.id, companyName: comp.name, rfc: comp.rfc, regimenFiscal: comp.regimenFiscal,
+      ejercicio, periodo, periodLockStatus, pendingCfdisCount, monthCfdisCount, efosAlertsCount,
+      pendingBankLinesCount, hasSavedTaxParams, ivaNetoAPagar, isrNetoAPagar, isrRetenidoPorPagar, ivaRetenidoPorPagar,
+      dia17Ready, fielStatus: fiel.status, fielValidTo: validTo, fielDaysRemaining: fiel.daysRemaining,
       overallTrafficLight: computeOverallClientTrafficLight({
-        fielStatus: fiel.status,
-        pendingCfdisCount,
-        pendingBankLinesCount,
-        periodLockStatus,
-        dia17Ready
+        fielStatus: fiel.status, pendingCfdisCount, monthCfdisCount, efosAlertsCount, pendingBankLinesCount, periodLockStatus, dia17Ready
       })
     };
   });

@@ -2,17 +2,11 @@ import type { CfdiDocument, Company, Poliza } from '../types';
 import { resolveDrPaidMxnForDiot } from './diot-txt';
 import { sumCents, toCents } from './invariants-and-math';
 
-export interface CancelledCfdiWithLivePoliza {
-  uuid: string;
-  cfdiId: string;
-  polizaId: string;
-  polizaFolio: string | null;
-  direction: 'EMITIDO' | 'RECIBIDO';
-  emisorRfc: string;
-  receptorRfc: string;
-  total: number;
-  fecha: string;
-}
+export {
+  detectCancelledCfdisWithLivePoliza,
+  detectEfosDefinitivoWithLivePoliza,
+  type CancelledCfdiWithLivePoliza
+} from './three-way-tieout-poliza-checks';
 
 export function isIvaAccount(
   code: string,
@@ -145,18 +139,30 @@ export function computeSatAddPillar(
   const isPmAccrual = company ? regimenClave !== '626' && !isPf : false;
 
   const ppdUuids = new Set<string>();
+  const ppdPeriodByUuid = new Map<string, { year: number; month: number }>();
   const paidUuidsUpToPeriod = new Set<string>();
+  const paidAfterPeriodUuids = new Set<string>();
   for (const doc of cfdis) {
     if (doc.statusSat === 'CANCELADO') continue;
     const upper = (doc.uuid || '').trim().toUpperCase();
-    if (doc.metodoPago === 'PPD' && doc.tipoComprobante !== 'E' && upper) ppdUuids.add(upper);
-    if (!isOnOrBeforeTargetPeriod(doc, ejercicio, periodo)) continue;
+    if (doc.metodoPago === 'PPD' && doc.tipoComprobante !== 'E' && upper) {
+      ppdUuids.add(upper);
+      const ym = parseDocYearMonth(doc.fecha);
+      if (ym) ppdPeriodByUuid.set(upper, ym);
+    }
+    const onOrBefore = isOnOrBeforeTargetPeriod(doc, ejercicio, periodo);
     if (doc.tipoComprobante === 'P') {
-      if (doc.uuidRelacionado) paidUuidsUpToPeriod.add(doc.uuidRelacionado.trim().toUpperCase());
-      for (const dr of doc.relatedDocs ?? []) {
-        if (dr.idDocumento) paidUuidsUpToPeriod.add(dr.idDocumento.trim().toUpperCase());
+      const targetSet = onOrBefore ? paidUuidsUpToPeriod : paidAfterPeriodUuids;
+      if (doc.uuidRelacionado) {
+        for (const rel of doc.uuidRelacionado.split(/[\s,;]+/)) {
+          const clean = rel.trim().toUpperCase();
+          if (clean) targetSet.add(clean);
+        }
       }
-    } else if (doc.metodoPago === 'PUE' && doc.tipoComprobante !== 'E' && upper) {
+      for (const dr of doc.relatedDocs ?? []) {
+        if (dr.idDocumento) targetSet.add(dr.idDocumento.trim().toUpperCase());
+      }
+    } else if (onOrBefore && doc.metodoPago === 'PUE' && doc.tipoComprobante !== 'E' && upper) {
       paidUuidsUpToPeriod.add(upper);
     }
   }
@@ -165,7 +171,7 @@ export function computeSatAddPillar(
     if (doc.statusSat === 'CANCELADO' || doc.tipoComprobante === 'T') continue;
     const inPeriodCash = isInTargetPeriod(doc, ejercicio, periodo, false);
     const inPeriodAccrual = isInTargetPeriod(doc, ejercicio, periodo, true);
-    if (!inPeriodCash && !(isPmAccrual && inPeriodAccrual)) continue;
+    if (!inPeriodCash && !(isPmAccrual && inPeriodAccrual) && !(!isPmAccrual && inPeriodAccrual && doc.metodoPago === 'PPD')) continue;
 
     if (inPeriodCash && !doc.polizaId && toCents(doc.total) > 0) {
       pendingCfdisCount += 1;
@@ -182,13 +188,36 @@ export function computeSatAddPillar(
     const ivaAcredDocCents = doc.direction === 'RECIBIDO' ? Math.round(ivaCents * dedFactor) : ivaCents;
 
     // 1. Ingresos / Gastos: PM 601 usa devengado (I/E incl. PPD, sin P); RESICO/PF usa flujo (PUE+P-E)
+    //    y alinea PPD emitido/recibido en mes M cobrado en M+1+ para evitar falsos ROJO contra 401/501/601 devengados.
+    const docUpper = (doc.uuid || '').trim().toUpperCase();
     const includeAccrualBase =
       isPmAccrual && inPeriodAccrual && (doc.tipoComprobante === 'I' || doc.tipoComprobante === 'E');
+    const includeResicoPpdDeferredBase =
+      !isPmAccrual &&
+      inPeriodAccrual &&
+      doc.tipoComprobante === 'I' &&
+      doc.metodoPago === 'PPD' &&
+      Boolean(docUpper) &&
+      paidAfterPeriodUuids.has(docUpper);
+
     let eligibleCash = false;
+    let skipCashBaseForPriorPpd = false;
     if (inPeriodCash) {
       const isCashFlow = doc.metodoPago === 'PUE' || doc.tipoComprobante === 'P';
       if (isCashFlow && !isCreditNote) {
         eligibleCash = true;
+        if (!isPmAccrual && doc.tipoComprobante === 'P') {
+          const pRelUuids = [
+            ...(doc.uuidRelacionado || '').split(/[\s,;]+/).map((u) => u.trim().toUpperCase()).filter(Boolean),
+            ...(doc.relatedDocs ?? []).map((dr) => (dr.idDocumento || '').trim().toUpperCase()).filter(Boolean)
+          ];
+          skipCashBaseForPriorPpd =
+            pRelUuids.length > 0 &&
+            pRelUuids.every((u) => {
+              const ym = ppdPeriodByUuid.get(u);
+              return Boolean(ym && (ym.year < ejercicio || (ym.year === ejercicio && ym.month < periodo)));
+            });
+        }
       } else if (isCreditNote && doc.metodoPago !== 'PPD') {
         const relList = [
           ...(doc.uuidRelacionado || '')
@@ -203,7 +232,7 @@ export function computeSatAddPillar(
       }
     }
 
-    if (isPmAccrual ? includeAccrualBase : eligibleCash) {
+    if (isPmAccrual ? includeAccrualBase : (eligibleCash && !skipCashBaseForPriorPpd) || includeResicoPpdDeferredBase) {
       if (doc.direction === 'EMITIDO') ingCents += baseCents;
       else gasCents += baseCents;
     }
@@ -244,54 +273,4 @@ export function detectManualIvaCauses(
     }
   }
   return { count, impactCents };
-}
-
-export function detectCancelledCfdisWithLivePoliza(
-  cfdis: readonly CfdiDocument[],
-  polizas: readonly Poliza[],
-  ejercicio?: number,
-  periodo?: number
-): CancelledCfdiWithLivePoliza[] {
-  const hasScope = ejercicio !== undefined && periodo !== undefined;
-  const activePolizas = hasScope
-    ? polizas.filter(
-        (p) =>
-          p.ejercicio === ejercicio && p.periodo >= 1 && p.periodo <= Math.max(1, periodo)
-      )
-    : polizas;
-  const polById = new Map<string, Poliza>();
-  const polByUuid = new Map<string, Poliza>();
-  for (const p of activePolizas) {
-    polById.set(p.id, p);
-    const uuids = [p.cfdiUuid, ...(p.cfdiUuids ?? []), ...p.movements.map((m) => m.cfdiUuid)];
-    for (const u of uuids) {
-      const clean = (u || '').trim().toUpperCase();
-      if (clean && !polByUuid.has(clean)) polByUuid.set(clean, p);
-    }
-  }
-
-  const seen = new Set<string>();
-  const list: CancelledCfdiWithLivePoliza[] = [];
-  for (const doc of cfdis) {
-    if (doc.statusSat !== 'CANCELADO') continue;
-    const upperUuid = (doc.uuid || '').trim().toUpperCase();
-    if (!upperUuid || seen.has(upperUuid)) continue;
-    const linkedPol = (doc.polizaId ? polById.get(doc.polizaId) : undefined) ?? polByUuid.get(upperUuid);
-    if (hasScope && !linkedPol) continue;
-    const livePolizaId = linkedPol?.id ?? doc.polizaId ?? null;
-    if (!livePolizaId) continue;
-    seen.add(upperUuid);
-    list.push({
-      uuid: doc.uuid,
-      cfdiId: doc.id,
-      polizaId: livePolizaId,
-      polizaFolio: linkedPol ? `${linkedPol.tipo}-${linkedPol.folio}` : (doc.polizaFolio ?? null),
-      direction: doc.direction,
-      emisorRfc: doc.emisorRfc,
-      receptorRfc: doc.receptorRfc,
-      total: doc.total,
-      fecha: doc.fecha
-    });
-  }
-  return list;
 }

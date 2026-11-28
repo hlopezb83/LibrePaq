@@ -1,14 +1,16 @@
+import { useState } from 'react';
 import {
   Building2,
   Coins,
   HardDrive,
   KeyRound,
   Keyboard,
+  RefreshCw,
   ShieldCheck,
   Sliders,
   Users
 } from 'lucide-react';
-import { Button, EmptyState, LoadingState, PageHeader, StatusBadge, TabBar, type TabBarItem } from '../components/ui';
+import { AlertBanner, Button, EmptyState, InlineConfirm, LoadingState, PageHeader, StatusBadge, TabBar, type TabBarItem } from '../components/ui';
 import { AjustesDirectorioTab } from './ajustes/AjustesDirectorioTab';
 import { AjustesEmpresaTab } from './ajustes/AjustesEmpresaTab';
 import { AjustesEfirmaTab } from './ajustes/AjustesEfirmaTab';
@@ -21,6 +23,20 @@ import { useAjustesState, type AjustesTab } from './ajustes/useAjustesState';
 export function AjustesView() {
   const s = useAjustesState();
   const { activeTab, setActiveTab, activeCompany, companies, companiesLoading } = s;
+  const [pendingTab, setPendingTab] = useState<AjustesTab | null>(null);
+
+  const handleTabSelect = (nextTab: AjustesTab) => {
+    if (nextTab === activeTab) return;
+    const isCurrentTabDirty =
+      (activeTab === 'empresa' && s.isCompanyDirty) ||
+      (activeTab === 'fiscal' && s.isFiscalDirty);
+    if (isCurrentTabDirty) {
+      setPendingTab(nextTab);
+      return;
+    }
+    setPendingTab(null);
+    setActiveTab(nextTab);
+  };
 
   const ajustesTabs: Array<TabBarItem<AjustesTab>> = [
     { id: 'directorio', label: 'Directorio', icon: <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
@@ -59,13 +75,31 @@ export function AjustesView() {
           <TabBar
             tabs={ajustesTabs}
             activeId={activeTab}
-            onSelect={setActiveTab}
+            onSelect={handleTabSelect}
             idPrefix="ajustes-tab-"
             panelId={`ajustes-panel-${activeTab}`}
             ariaLabel="Secciones de configuración del despacho"
           />
         }
       />
+
+      {pendingTab && (
+        <InlineConfirm
+          tone="warning"
+          ariaLabel="Confirmar cambio de pestaña con cambios sin guardar"
+          message="Tienes cambios sin guardar en esta pestaña. ¿Descartar y cambiar de sección?"
+          confirmLabel="Descartar y cambiar"
+          cancelLabel="Seguir editando"
+          onCancel={() => setPendingTab(null)}
+          onConfirm={() => {
+            if (activeTab === 'empresa') s.resetCompanyForm();
+            if (activeTab === 'fiscal') s.resetFiscalForm();
+            const target = pendingTab;
+            setPendingTab(null);
+            setActiveTab(target);
+          }}
+        />
+      )}
 
       {/* Renderizado de Pestañas Modulares */}
       <div
@@ -143,6 +177,8 @@ export function AjustesView() {
           <AjustesEfirmaTab
             activeCompany={activeCompany}
             fielStatus={s.fielStatus}
+            isLoadingFiel={s.isLoadingFiel}
+            isErrorFiel={s.isErrorFiel}
             soapRequests={s.soapRequests}
             isUploadingFiel={s.isUploadingFiel}
             handleGenerateTestFiel={s.handleGenerateTestFiel}
@@ -160,26 +196,51 @@ export function AjustesView() {
         )}
 
         {activeTab === 'fiscal' && activeCompany && (
-          <AjustesFiscalTab
-            currentYear={s.currentYear}
-            currentPeriod={s.currentPeriod}
-            coefUtilidad={s.coefUtilidad}
-            setCoefUtilidad={s.setCoefUtilidad}
-            tcDof={s.tcDof}
-            setTcDof={s.setTcDof}
-            perdidasAnt={s.perdidasAnt}
-            setPerdidasAnt={s.setPerdidasAnt}
-            pagosAnt={s.pagosAnt}
-            setPagosAnt={s.setPagosAnt}
-            saldoIvaAnt={s.saldoIvaAnt}
-            setSaldoIvaAnt={s.setSaldoIvaAnt}
-            isFiscalDirty={s.isFiscalDirty}
-            onResetFiscal={s.resetFiscalForm}
-            saveFiscalParamsMutation={s.saveFiscalParamsMutation}
-            fiscalWp={s.fiscalWp}
-            isLoadingFiscalWp={s.isLoadingFiscalWp}
-            isReadOnly={!s.canEditFiscalConfig}
-          />
+          <div className="space-y-4">
+            {s.isErrorFiscalWp && (
+              <AlertBanner
+                tone="danger"
+                action={
+                  <Button
+                    variant="danger-outline"
+                    size="sm"
+                    onClick={() => void s.refetchFiscalWp()}
+                    leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+                  >
+                    Reintentar
+                  </Button>
+                }
+              >
+                No se pudieron cargar los parámetros fiscales actuales del periodo. Reintenta antes de guardar para evitar sobrescribir datos.
+              </AlertBanner>
+            )}
+            <AjustesFiscalTab
+              currentYear={s.currentYear}
+              currentPeriod={s.currentPeriod}
+              coefUtilidad={s.coefUtilidad}
+              setCoefUtilidad={s.setCoefUtilidad}
+              tcDof={s.tcDof}
+              setTcDof={s.setTcDof}
+              perdidasAnt={s.perdidasAnt}
+              setPerdidasAnt={s.setPerdidasAnt}
+              pagosAnt={s.pagosAnt}
+              setPagosAnt={s.setPagosAnt}
+              saldoIvaAnt={s.saldoIvaAnt}
+              setSaldoIvaAnt={s.setSaldoIvaAnt}
+              ptuPagada={s.ptuPagada}
+              setPtuPagada={s.setPtuPagada}
+              regimenFiscal={activeCompany.regimenFiscal}
+              rfc={activeCompany.rfc}
+              isFiscalDirty={s.isFiscalDirty}
+              canSaveFiscalParams={s.canSaveFiscalParams}
+              onResetFiscal={s.resetFiscalForm}
+              saveFiscalParamsMutation={s.saveFiscalParamsMutation}
+              fiscalWp={s.fiscalWp}
+              isLoadingFiscalWp={s.isLoadingFiscalWp}
+              isErrorFiscalWp={s.isErrorFiscalWp}
+              isReadOnly={!s.canEditFiscalConfig || s.isErrorFiscalWp}
+            />
+          </div>
         )}
 
         {activeTab === 'respaldos' && activeCompany && (

@@ -205,7 +205,7 @@ describe('Ronda 14 — Ola 1: Hotfixes P0 y Endurecimiento de Primitivos UI', ()
 
     const tableSrc = readProjectFile('src/views/cfdi/CfdiTable.tsx');
     expect(tableSrc).not.toContain('opacity-70');
-    expect(tableSrc).toContain('bg-slate-50/90 text-slate-600');
+    expect(tableSrc).toContain('bg-slate-50 text-slate-600');
 
     const colsSrc = readProjectFile('src/views/cfdi/useCfdiColumns.tsx');
     expect(colsSrc).toContain('line-through decoration-slate-500 text-slate-600');

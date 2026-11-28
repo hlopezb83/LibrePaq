@@ -1,8 +1,44 @@
-import { BookText, FileSpreadsheet } from 'lucide-react';
-import { EmptyState, SectionCard, TableShell } from '../../components/ui';
+import { BookText, Check, Copy, FileSpreadsheet } from 'lucide-react';
+import { Button, EmptyState, SectionCard, TableShell } from '../../components/ui';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { Poliza } from '../../shared/types';
 import type { AuxiliarAccountBlock } from './auxiliaresDiarioExport';
+
+function UuidCopyCell({
+  uuid,
+  copiedUuid,
+  onCopy
+}: {
+  uuid?: string | null;
+  copiedUuid: string | null;
+  onCopy: (uuid: string) => void;
+}) {
+  if (!uuid) return <span>—</span>;
+  const isCopied = copiedUuid === uuid;
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={() => onCopy(uuid)}
+      title={`Copiar UUID fiscal completo: ${uuid}`}
+      aria-label={`Copiar UUID fiscal ${uuid}`}
+      className="py-0.5! px-1.5! gap-1! rounded-md! text-[11px]! font-mono font-normal! bg-slate-100! hover:bg-blue-50! text-slate-700! hover:text-blue-800! border-slate-200! hover:border-blue-300! shadow-none!"
+    >
+      {isCopied ? (
+        <>
+          <Check className="w-3 h-3 text-emerald-700 shrink-0" aria-hidden="true" />
+          <span className="text-emerald-800 font-semibold">Copiado</span>
+        </>
+      ) : (
+        <>
+          <span>{uuid.slice(0, 8)}…</span>
+          <Copy className="w-2.5 h-2.5 text-slate-600 shrink-0" aria-hidden="true" />
+        </>
+      )}
+    </Button>
+  );
+}
 
 export function DiarioGeneralTable({
   polizas,
@@ -13,8 +49,13 @@ export function DiarioGeneralTable({
   diarioTotals: { cargos: number; abonos: number };
   onSelectAccount: (accountId: string) => void;
 }) {
+  const { copiedKey: copiedUuid, copy } = useCopyToClipboard<string>(1800);
+
   return (
     <SectionCard as="div" className="p-0! overflow-hidden">
+      <span className="visually-hidden" aria-live="polite">
+        {copiedUuid ? `UUID ${copiedUuid} copiado al portapapeles` : ''}
+      </span>
       <TableShell
         caption="Diario General de pólizas contables"
         stickyHeader
@@ -58,8 +99,12 @@ export function DiarioGeneralTable({
                   </td>
                   <td className="py-2 px-3 text-slate-800">{m.accountName}</td>
                   <td className="py-2 px-3 text-slate-600">{m.concepto || p.concepto}</td>
-                  <td className="py-2 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap" title={m.cfdiUuid || p.cfdiUuid || undefined}>
-                    {(m.cfdiUuid || p.cfdiUuid) ? `${(m.cfdiUuid || p.cfdiUuid)!.slice(0, 8)}…` : '—'}
+                  <td className="py-2 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                    <UuidCopyCell
+                      uuid={m.cfdiUuid || p.cfdiUuid}
+                      copiedUuid={copiedUuid}
+                      onCopy={(u) => void copy(u, u)}
+                    />
                   </td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap">{m.cargo > 0 ? formatCurrency(m.cargo) : '—'}</td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap">{m.abono > 0 ? formatCurrency(m.abono) : '—'}</td>
@@ -87,8 +132,13 @@ export function AuxiliaresAccountBlocks({
   auxiliarBlocks: AuxiliarAccountBlock[];
   onSelectAccount: (accountId: string) => void;
 }) {
+  const { copiedKey: copiedUuid, copy } = useCopyToClipboard<string>(1800);
+
   return (
     <div className="space-y-4">
+      <span className="visually-hidden" aria-live="polite">
+        {copiedUuid ? `UUID ${copiedUuid} copiado al portapapeles` : ''}
+      </span>
       {auxiliarBlocks.length === 0 ? (
         <EmptyState
           variant="card"
@@ -111,7 +161,11 @@ export function AuxiliaresAccountBlocks({
                 <span className="text-blue-900">Final: <strong>{formatCurrency(b.finalBalance)}</strong></span>
               </div>
             </div>
-            {b.entries.length > 0 && (
+            {b.entries.length === 0 ? (
+              <p className="px-4 py-2.5 text-xs text-slate-600 italic">
+                Sin movimientos registrados en el rango; saldo inicial conservado.
+              </p>
+            ) : (
               <TableShell
                 caption={`Movimientos auxiliares de ${b.account.code} ${b.account.name}`}
                 tableClassName="text-xs"
@@ -135,7 +189,13 @@ export function AuxiliaresAccountBlocks({
                       <td className="py-1.5 px-3 font-mono tabular-nums font-semibold text-blue-900 whitespace-nowrap">{e.tipoPoliza} #{e.folioPoliza}</td>
                       <td className="py-1.5 px-3 font-mono text-slate-600 whitespace-nowrap">{e.referencia}</td>
                       <td className="py-1.5 px-3 text-slate-700">{e.concepto}</td>
-                      <td className="py-1.5 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap" title={e.cfdiUuid || undefined}>{e.cfdiUuid ? `${e.cfdiUuid.slice(0, 8)}…` : '—'}</td>
+                      <td className="py-1.5 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                        <UuidCopyCell
+                          uuid={e.cfdiUuid}
+                          copiedUuid={copiedUuid}
+                          onCopy={(u) => void copy(u, u)}
+                        />
+                      </td>
                       <td className="py-1.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">{e.cargo > 0 ? formatCurrency(e.cargo) : '—'}</td>
                       <td className="py-1.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">{e.abono > 0 ? formatCurrency(e.abono) : '—'}</td>
                       <td className="py-1.5 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">{formatCurrency(e.runningBalance)}</td>

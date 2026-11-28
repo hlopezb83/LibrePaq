@@ -99,8 +99,8 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
           ariaLabel={`Cuenta contable partida ${idx + 1}`}
         />
         {currentAcc && (
-          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-600 font-mono">
-            <span>
+          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-600 font-mono">
+            <span className="whitespace-nowrap">
               Saldo:{' '}
               <strong className="text-slate-800 tabular-nums">
                 {formatCurrency(
@@ -110,9 +110,9 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
                 )}
               </strong>
             </span>
-            <span>•</span>
+            <span aria-hidden="true">•</span>
             <span
-              className={`font-semibold ${
+              className={`font-semibold whitespace-nowrap ${
                 currentAcc.nature === 'DEUDORA' ? 'text-emerald-700' : 'text-blue-700'
               }`}
             >
@@ -120,8 +120,8 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
             </span>
             {currentAcc.satGroupCode && (
               <>
-                <span>•</span>
-                <span className="text-slate-600">SAT {currentAcc.satGroupCode}</span>
+                <span aria-hidden="true">•</span>
+                <span className="text-slate-600 whitespace-nowrap">SAT {currentAcc.satGroupCode}</span>
               </>
             )}
           </div>
@@ -286,6 +286,8 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
         movementsCount={movementsCount}
         isLastRow={isLastRow}
         difference={difference}
+        affectableAccounts={affectableAccounts}
+        concepto={concepto}
         accountRefs={accountRefs}
         cargoRefs={cargoRefs}
         abonoRefs={abonoRefs}

@@ -60,9 +60,10 @@ export const SHORTCUT_DATABASE: ShortcutItem[] = [
     id: 'g-nav-modules',
     category: 'global',
     categoryLabel: 'Globales del Sistema',
-    keys: ['Alt', '1..7'],
+    keys: ['Alt', '1..8'],
     action: 'Navegación Rápida a Módulos',
-    description: 'Alt+1 Tablero, Alt+2 ADD, Alt+3 Pólizas, Alt+4 Cuentas, Alt+5 Bancos, Alt+6 Reportes, Alt+7 Ajustes.',
+    description:
+      'Alt+1 Tablero, Alt+2 ADD, Alt+3 Pólizas, Alt+4 Cuentas, Alt+5 Bancos, Alt+6 Reportes, Alt+7 Ajustes, Alt+8 Monitor Despacho.',
     scope: 'Navegación Contable'
   },
   {
@@ -176,6 +177,16 @@ export const SHORTCUT_DATABASE: ShortcutItem[] = [
 
   // 3. Pólizas Contables
   {
+    id: 'p-search',
+    category: 'polizas',
+    categoryLabel: 'Pólizas Contables',
+    keys: ['/'],
+    action: 'Buscar Pólizas por Concepto, Cuenta o UUID',
+    description: 'Enfoca al instante el buscador de pólizas del periodo (también con Alt+F).',
+    scope: 'Pólizas Contables',
+    targetRoute: '/polizas'
+  },
+  {
     id: 'p-new',
     category: 'polizas',
     categoryLabel: 'Pólizas Contables',
@@ -271,7 +282,7 @@ export const SHORTCUT_DATABASE: ShortcutItem[] = [
     categoryLabel: 'Pólizas Contables',
     keys: ['Alt', '1..3'],
     action: 'Plantillas de Asiento Tipo Preconfigurados',
-    description: 'Aplica en 1 tecla la estructura de cuentas para: Alt+1 Cobro/Cliente, Alt+2 Pago/Proveedor, Alt+3 Nómina.',
+    description: 'Aplica en 1 tecla: Alt+1 Gasto 16% (Egreso), Alt+2 Venta PPD 16% (Diario), Alt+3 Pago de Impuestos (Egreso).',
     scope: 'Editor de Póliza',
     targetRoute: '/polizas'
   },

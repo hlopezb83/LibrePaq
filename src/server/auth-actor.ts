@@ -99,7 +99,7 @@ export function resolveRequestActor(c: Context): ResolvedActor {
 
   const bearerToken = readBearerToken(c);
   const jwtSecret = (process.env.SUPABASE_JWT_SECRET || '').trim();
-  const isProd = process.env.NODE_ENV === 'production';
+  const isDevOrTest = process.env.NODE_ENV === 'test' || process.env.NODE_ENV === 'development';
 
   const rawUserId = (c.req.header('X-User-Id') || c.req.header('x-user-id') || '').trim() || null;
   const rawUserEmail =
@@ -138,15 +138,15 @@ export function resolveRequestActor(c: Context): ResolvedActor {
     };
   }
 
-  if (isProd) {
+  if (!isDevOrTest) {
     return {
       userId: null,
       userEmail: null,
       userName: null,
       verifiedByJwt: false,
       authError: bearerToken
-        ? 'No se pudo verificar el token JWT en producción.'
-        : 'Autenticación Bearer JWT requerida en producción.'
+        ? 'No se pudo verificar el token JWT fuera de desarrollo/pruebas.'
+        : 'Autenticación Bearer JWT requerida fuera de desarrollo/pruebas.'
     };
   }
 
@@ -165,7 +165,8 @@ export async function resolveRequestActorAsync(c: Context): Promise<ResolvedActo
     return syncActor;
   }
 
-  if (process.env.NODE_ENV === 'production') {
+  const isDevOrTest = process.env.NODE_ENV === 'test' || process.env.NODE_ENV === 'development';
+  if (!isDevOrTest) {
     const bearerToken = readBearerToken(c);
     const jwtSecret = (process.env.SUPABASE_JWT_SECRET || '').trim();
     const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();

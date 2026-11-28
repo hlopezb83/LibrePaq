@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
-import { AlertBanner } from '../../components/ui';
+import { AlertBanner, Button } from '../../components/ui';
 import type { DiotBatchValidationWarning } from '../../shared/engine/diot-txt';
 
 export interface DiotStatusBannersProps {
@@ -21,6 +22,7 @@ export function DiotStatusBanners({
   totalCount69B,
   batchWarnings = []
 }: DiotStatusBannersProps) {
+  const [showAllWarnings, setShowAllWarnings] = useState(false);
   const isResico = regimenFiscal.startsWith('626');
   const hasAny =
     efosCount > 0 ||
@@ -69,15 +71,28 @@ export function DiotStatusBanners({
       {batchWarnings.length > 0 && (
         <AlertBanner
           tone="warning"
-          title={`${batchWarnings.length} validación(es) de layout DIOT 54 campos (Campo 13 <= Campo 12)`}
+          title={`${batchWarnings.length} advertencia(s) de validación DIOT (Layout 54 campos, EFOS / Extranjeros)`}
         >
           <ul className="list-disc pl-4 text-[11px] space-y-0.5">
-            {batchWarnings.slice(0, 5).map((w, idx) => (
+            {(showAllWarnings ? batchWarnings : batchWarnings.slice(0, 5)).map((w, idx) => (
               <li key={`${w.rfc}-${idx}`}>
                 <strong className="font-mono">{w.rfc}</strong> ({w.nombre}): {w.message}
               </li>
             ))}
           </ul>
+          {batchWarnings.length > 5 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setShowAllWarnings((prev) => !prev)}
+              className="mt-1 px-1.5 py-0.5 text-[11px] font-semibold text-amber-950 hover:bg-amber-100"
+            >
+              {showAllWarnings
+                ? 'Mostrar solo 5 advertencias'
+                : `Ver ${batchWarnings.length - 5} advertencias más (${batchWarnings.length} en total)`}
+            </Button>
+          )}
         </AlertBanner>
       )}
 

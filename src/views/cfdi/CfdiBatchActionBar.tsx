@@ -40,10 +40,17 @@ export function CfdiBatchActionBar({
 }: CfdiBatchActionBarProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
+  const isAnyBatchPending =
+    isBatchContabilizarPending ||
+    isVerifySatBatchPending ||
+    isExportZipPending ||
+    isBatchDeletePending;
 
   useEffect(() => {
-    setConfirmDelete(false);
-  }, [selectedCfdiIds]);
+    if (!isBatchDeletePending) {
+      setConfirmDelete(false);
+    }
+  }, [selectedCfdiIds, isBatchDeletePending]);
 
   if (selectedCfdiIds.size === 0) return null;
 
@@ -54,6 +61,8 @@ export function CfdiBatchActionBar({
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault();
+          e.stopPropagation();
+          if (isAnyBatchPending) return;
           if (confirmDelete) {
             setConfirmDelete(false);
           } else {
@@ -80,7 +89,7 @@ export function CfdiBatchActionBar({
             aria-label="Modo de agrupación de pólizas en lote"
             size="sm"
             value={batchGroupingMode}
-            disabled={isBatchContabilizarPending || isWriteBlocked}
+            disabled={isAnyBatchPending || isWriteBlocked}
             onChange={(e) => onChangeBatchGroupingMode(e.target.value as BatchPolizaGroupingMode)}
             containerClassName="w-auto min-w-[168px]"
             title="Elige entre 1 póliza por CFDI o póliza concentrada"
@@ -96,7 +105,7 @@ export function CfdiBatchActionBar({
             variant="primary"
             size="sm"
             loading={isBatchContabilizarPending}
-            disabled={isBatchContabilizarPending || isWriteBlocked}
+            disabled={isAnyBatchPending || isWriteBlocked}
             onClick={onBatchContabilizarSelected}
             title={
               isPeriodLocked
@@ -113,7 +122,7 @@ export function CfdiBatchActionBar({
           >
             {isBatchContabilizarPending
               ? batchProgress
-                ? `Contabilizando (${batchProgress.current}/${batchProgress.total})...`
+                ? `Contabilizando (${batchProgress.current}/${Math.max(1, batchProgress.total)})...`
                 : 'Contabilizando...'
               : 'Contabilizar Seleccionados'}
           </Button>
@@ -124,9 +133,7 @@ export function CfdiBatchActionBar({
             variant="secondary"
             size="sm"
             loading={isVerifySatBatchPending}
-            disabled={
-              isVerifySatBatchPending || isBatchContabilizarPending || isBatchDeletePending
-            }
+            disabled={isAnyBatchPending}
             onClick={onVerifySatBatchSelected}
             title="Consultar estatus vigente o cancelado ante el SAT y lista 69-B para los CFDIs seleccionados"
             leftIcon={
@@ -146,7 +153,7 @@ export function CfdiBatchActionBar({
             variant="export"
             size="sm"
             loading={isExportZipPending}
-            disabled={isExportZipPending || isBatchDeletePending}
+            disabled={isAnyBatchPending}
             onClick={onExportZipSelected}
             title="Descargar los XML originales seleccionados empaquetados en archivo .ZIP"
             leftIcon={
@@ -170,17 +177,15 @@ export function CfdiBatchActionBar({
               confirmLabel={isBatchDeletePending ? 'Eliminando...' : 'Confirmar'}
               cancelLabel="Cancelar"
               ariaLabel="Confirmar eliminación en bloque de comprobantes"
-              onConfirm={() => {
-                onBatchDeleteSelected();
-                setConfirmDelete(false);
-              }}
+              onConfirm={onBatchDeleteSelected}
               onCancel={() => setConfirmDelete(false)}
             />
           ) : (
             <Button
               variant="danger-outline"
               size="sm"
-              disabled={isBatchDeletePending || isWriteBlocked}
+              loading={isBatchDeletePending}
+              disabled={isAnyBatchPending || isWriteBlocked}
               onClick={() => {
                 if (isWriteBlocked) return;
                 setConfirmDelete(true);
@@ -195,6 +200,7 @@ export function CfdiBatchActionBar({
         <Button
           variant="ghost"
           size="sm"
+          disabled={isAnyBatchPending}
           title="Limpiar selección actual (Esc)"
           onClick={() => {
             setConfirmDelete(false);

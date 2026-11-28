@@ -4,17 +4,34 @@ import { AlertBanner, Button, ClearFiltersButton, SearchInput, SegmentedControl,
 import { apiClient } from '../../../lib/api-client';
 import { parseCfdiPreview } from '../../../shared/cfdi-preview-parser';
 import type { CfdiDocument } from '../../../shared/types';
+import {
+  buildReconstructedXmlPayload,
+  filterXmlPreviewNodes,
+  isInternalXmlPlaceholder,
+  prettyPrintMinifiedXml
+} from './cfdiXmlHelpers';
 
 interface CfdiXmlTabProps {
   cfdi: CfdiDocument;
   copiedText: string | null;
   copyToClipboard: (text: string, label: string) => void;
   isLoadingXml?: boolean;
+  xmlError?: string | null;
+  onRetryXml?: () => void;
 }
 
-export function CfdiXmlTab({ cfdi, copiedText, copyToClipboard, isLoadingXml }: CfdiXmlTabProps) {
+export function CfdiXmlTab({
+  cfdi,
+  copiedText,
+  copyToClipboard,
+  isLoadingXml,
+  xmlError,
+  onRetryXml
+}: CfdiXmlTabProps) {
   const [fallbackXml, setFallbackXml] = useState<{ id: string; xml: string } | null>(null);
   const [loadingSelf, setLoadingSelf] = useState(false);
+  const [selfXmlError, setSelfXmlError] = useState<string | null>(null);
+  const [selfRetryCount, setSelfRetryCount] = useState(0);
   const [viewMode, setViewMode] = useState<'NODES' | 'RAW'>('NODES');
   const [xmlSearch, setXmlSearch] = useState('');
 
@@ -22,35 +39,36 @@ export function CfdiXmlTab({ cfdi, copiedText, copyToClipboard, isLoadingXml }: 
     if (cfdi.xmlRaw || isLoadingXml !== undefined) {
       setFallbackXml(null);
       setLoadingSelf(false);
+      setSelfXmlError(null);
       return;
     }
     let cancelled = false;
     setLoadingSelf(true);
+    setSelfXmlError(null);
     void apiClient.getCfdiXml(cfdi.id).then((xml) => {
       if (!cancelled && xml) setFallbackXml({ id: cfdi.id, xml });
-    }).catch(() => {}).finally(() => {
+    }).catch((err) => {
+      if (!cancelled) {
+        setSelfXmlError(err instanceof Error ? err.message : 'Error al cargar el XML original desde la Bóveda Digital.');
+      }
+    }).finally(() => {
       if (!cancelled) setLoadingSelf(false);
     });
     return () => { cancelled = true; };
-  }, [cfdi.id, cfdi.xmlRaw, isLoadingXml]);
+  }, [cfdi.id, cfdi.xmlRaw, isLoadingXml, selfRetryCount]);
 
   const resolvedCfdi =
     !cfdi.xmlRaw && fallbackXml?.id === cfdi.id ? { ...cfdi, xmlRaw: fallbackXml.xml } : cfdi;
   const preview = useMemo(() => parseCfdiPreview(resolvedCfdi), [resolvedCfdi]);
   const isReconstructed = !resolvedCfdi.xmlRaw;
   const loadingNow = Boolean(isLoadingXml ?? loadingSelf);
+  const effectiveXmlError = xmlError ?? selfXmlError;
+  const handleRetryXml = onRetryXml ?? (() => setSelfRetryCount((c) => c + 1));
   const totalRet = preview.impuestos.totalImpuestosRetenidos;
-  const retencionesSnippet =
-    totalRet > 0
-      ? `\n    <cfdi:Retenciones>\n${preview.impuestos.retenciones
-          .map((r) => `      <cfdi:Retencion Impuesto="${r.impuesto}" Importe="${r.importe}" />\n`)
-          .join('')}    </cfdi:Retenciones>`
-      : '';
-  const xmlPayload =
-    resolvedCfdi.xmlRaw ||
-    `<?xml version="1.0" encoding="UTF-8"?>\n<cfdi:Comprobante Version="${preview.comprobante.version}" Serie="${preview.comprobante.serie}" Folio="${preview.comprobante.folio}" Fecha="${preview.comprobante.fecha}" Total="${preview.comprobante.total}" SubTotal="${preview.comprobante.subtotal}" Moneda="${preview.comprobante.moneda}">\n  <cfdi:Emisor Rfc="${preview.emisor.rfc}" Nombre="${preview.emisor.nombre}"${preview.emisor.regimenFiscal ? ` RegimenFiscal="${preview.emisor.regimenFiscal}"` : ''}/>\n  <cfdi:Receptor Rfc="${preview.receptor.rfc}" Nombre="${preview.receptor.nombre}" UsoCFDI="${preview.receptor.usoCfdi}"/>\n  <cfdi:Impuestos TotalImpuestosTrasladados="${preview.impuestos.totalImpuestosTrasladados}"${
-      totalRet > 0 ? ` TotalImpuestosRetenidos="${totalRet}"` : ''
-    }>${retencionesSnippet}\n  </cfdi:Impuestos>\n</cfdi:Comprobante>`;
+  const xmlPayload = useMemo(
+    () => prettyPrintMinifiedXml(resolvedCfdi.xmlRaw || buildReconstructedXmlPayload(preview)),
+    [resolvedCfdi.xmlRaw, preview]
+  );
 
   const filteredRawXml = useMemo(() => {
     const q = xmlSearch.trim().toLowerCase();
@@ -61,43 +79,14 @@ export function CfdiXmlTab({ cfdi, copiedText, copyToClipboard, isLoadingXml }: 
       : `<!-- Sin coincidencias para "${xmlSearch.trim()}" -->`;
   }, [xmlPayload, xmlSearch]);
 
-  const matchesSearch = (text: string) =>
-    !xmlSearch.trim() || text.toLowerCase().includes(xmlSearch.trim().toLowerCase());
-
-  const showComprobante = matchesSearch(
-    `Comprobante ${preview.comprobante.version} ${preview.comprobante.serie} ${preview.comprobante.folio} ${preview.comprobante.fecha} ${preview.comprobante.formaPago} ${preview.comprobante.metodoPago} ${preview.comprobante.moneda} ${preview.comprobante.subtotal} ${preview.comprobante.total} ${preview.comprobante.lugarExpedicion}`
-  );
-  const showEmisor = matchesSearch(
-    `Emisor ${preview.emisor.rfc} ${preview.emisor.nombre} ${preview.emisor.regimenFiscal}`
-  );
-  const showReceptor = matchesSearch(
-    `Receptor ${preview.receptor.rfc} ${preview.receptor.nombre} ${preview.receptor.usoCfdi} ${preview.receptor.domicilioFiscalReceptor} ${preview.receptor.regimenFiscalReceptor}`
-  );
-  const filteredConceptos = preview.conceptos.filter((c) =>
-    matchesSearch(
-      `Concepto ${c.claveProdServ} ${c.noIdentificacion || ''} ${c.descripcion} ${c.claveUnidad} ${c.unidad || ''} ${c.importe}`
-    )
-  );
-  const showImpuestos = matchesSearch(
-    `Impuestos Traslados Retenciones ${preview.impuestos.totalImpuestosTrasladados} ${totalRet} ${preview.impuestos.traslados
-      .map((t) => `${t.impuesto} ${t.tipoFactor} ${t.importe}`)
-      .join(' ')} ${preview.impuestos.retenciones.map((r) => `${r.impuesto} ${r.importe}`).join(' ')}`
-  );
-  const showTimbre = matchesSearch(
-    `TimbreFiscalDigital ${preview.timbre.uuid} ${preview.timbre.fechaTimbrado} ${preview.timbre.rfcProvCertif} ${preview.timbre.noCertificadoSat} ${preview.timbre.selloCfd || ''} ${preview.timbre.selloSat || ''}`
-  );
-  const hasAnyMatchingNode =
-    showComprobante ||
-    showEmisor ||
-    showReceptor ||
-    filteredConceptos.length > 0 ||
-    showImpuestos ||
-    showTimbre;
+  const {
+    showComprobante, showEmisor, showReceptor,
+    filteredConceptos, showImpuestos, showTimbre, hasAnyMatchingNode
+  } = useMemo(() => filterXmlPreviewNodes(preview, xmlSearch), [preview, xmlSearch]);
 
   return (
     <div
-      role="region"
-      aria-label="Estructura XML del CFDI"
+      role="region" aria-label="Estructura XML del CFDI"
       className="dark-surface bg-[#0A1120] text-slate-100 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-inner font-mono text-xs space-y-4"
     >
       <div className="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2">
@@ -130,6 +119,10 @@ export function CfdiXmlTab({ cfdi, copiedText, copyToClipboard, isLoadingXml }: 
           <Button
             variant="secondary"
             size="sm"
+            disabled={
+              (loadingNow || !xmlPayload || xmlPayload.startsWith('<!--')) &&
+              (loadingNow || !xmlPayload || isInternalXmlPlaceholder(xmlPayload))
+            }
             onClick={() => copyToClipboard(xmlPayload, 'XML_NODES')}
             aria-label="Copiar nodos XML al portapapeles"
             className="dark-focus-ring bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700"
@@ -153,13 +146,28 @@ export function CfdiXmlTab({ cfdi, copiedText, copyToClipboard, isLoadingXml }: 
         value={xmlSearch}
         onChange={setXmlSearch}
         size="sm"
+        surface="dark"
         placeholder="Buscar etiqueta, atributo, RFC o UUID en el XML..."
         ariaLabel="Buscar dentro del XML del CFDI"
         clearLabel="Limpiar búsqueda en XML"
-        className="font-sans bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 focus:border-cyan-400"
+        className="font-sans"
       />
 
-      {isReconstructed && (
+      {effectiveXmlError && (
+        <AlertBanner
+          tone="danger"
+          className="text-[11px] font-sans"
+          action={
+            <Button variant="secondary" size="sm" onClick={handleRetryXml}>
+              Reintentar
+            </Button>
+          }
+        >
+          {effectiveXmlError}
+        </AlertBanner>
+      )}
+
+      {isReconstructed && !effectiveXmlError && (
         <AlertBanner
           tone="warning"
           className="bg-amber-950/60! border-amber-700/60! text-amber-200! text-[11px] font-sans"

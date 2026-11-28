@@ -197,7 +197,7 @@ describe('Ronda 16 Ola 5 — P1-04 REP multimoneda y RetencionDR', () => {
     expect(usd.get('UUID-DOC-1')?.isrCents).toBe(Math.round(17000 * 17));
   });
 
-  test('MonedaP USD y MonedaDR MXN: hist = ImpPagado MXN, pago = ImpPagado*Equiv*TC', () => {
+  test('MonedaP USD y MonedaDR MXN: hist = ImpPagado MXN, pago = (ImpPagado/Equiv)*TC', () => {
     const cfdi = mkCfdi({
       tipoComprobante: 'P',
       moneda: 'USD',
@@ -211,7 +211,7 @@ describe('Ronda 16 Ola 5 — P1-04 REP multimoneda y RetencionDR', () => {
           monedaDr: 'MXN',
           pagoMoneda: 'USD',
           pagoTipoCambio: 17,
-          equivalenciaDr: 1 / 17
+          equivalenciaDr: 17
         }
       ] as CfdiDocument['relatedDocs']
     });

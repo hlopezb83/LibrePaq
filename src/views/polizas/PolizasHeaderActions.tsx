@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Lock, Plus, Printer, SlidersHorizontal } from 'lucide-react';
 import { Button, DropdownMenu, InlineConfirm, Kbd } from '../../components/ui';
 import { buildPolizasToolsMenuItems } from './PolizasToolsMenuItems';
@@ -39,6 +39,13 @@ export function PolizasHeaderActions({
   onCloseYear
 }: PolizasHeaderActionsProps) {
   const [confirmCloseYear, setConfirmCloseYear] = useState(false);
+  const wasClosePendingRef = useRef(false);
+  useEffect(() => {
+    if (wasClosePendingRef.current && !isCloseYearPending) {
+      setConfirmCloseYear(false);
+    }
+    wasClosePendingRef.current = isCloseYearPending;
+  }, [isCloseYearPending]);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(max-width: 639px)').matches
@@ -131,12 +138,14 @@ export function PolizasHeaderActions({
         >
           <span className="truncate">Capturar Nueva Póliza</span>
           {!isWriteBlocked && (
-            <Kbd
-              tone="dark"
-              className="hidden sm:inline-flex bg-blue-800! text-blue-100! border-blue-400/50! text-[11px]!"
-            >
-              Alt+N
-            </Kbd>
+            <span className="hidden sm:inline-flex">
+              <Kbd
+                tone="dark"
+                className="bg-blue-800! text-blue-100! border-blue-400/50! text-[11px]!"
+              >
+                Alt+N
+              </Kbd>
+            </span>
           )}
         </Button>
 
@@ -167,9 +176,10 @@ export function PolizasHeaderActions({
           cancelLabel="Cancelar"
           busy={isCloseYearPending || isCloseYearBlocked}
           ariaLabel={`Confirmar cierre anual ${currentYear}`}
-          onCancel={() => setConfirmCloseYear(false)}
+          onCancel={() => {
+            if (!isCloseYearPending) setConfirmCloseYear(false);
+          }}
           onConfirm={() => {
-            setConfirmCloseYear(false);
             onCloseYear();
           }}
         />

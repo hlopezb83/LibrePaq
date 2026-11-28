@@ -9,6 +9,7 @@ import {
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
 import type { Poliza, PolizaType } from '../../shared/types';
 import { getAccounts } from './accounts.repo';
+import { clearBankMatchesForPolizaTx } from './bank-reconciliation-helpers';
 import { ensureBankN1MatchesTable } from './bank-n1.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 import { revertAssetLinksForDeletedPolizaTx } from './polizas-asset-links.repo';
@@ -18,48 +19,6 @@ import {
   reconcileRemovedPolizaCfdisTx,
   syncPolizaCfdisTx
 } from './polizas.repo';
-
-function clearBankMatchesForPolizaTx(polizaId: string): void {
-  ensureBankN1MatchesTable(db);
-  const movRows = db
-    .prepare('SELECT id FROM poliza_movements WHERE poliza_id = ?')
-    .all(polizaId) as Array<{ id: string }>;
-  const movIds = movRows.map((r) => r.id);
-
-  const affectedLineIds = new Set<string>();
-  const byPolRows = db
-    .prepare('SELECT bank_line_id FROM bank_statement_matches WHERE poliza_id = ?')
-    .all(polizaId) as Array<{ bank_line_id: string }>;
-  for (const r of byPolRows) affectedLineIds.add(r.bank_line_id);
-
-  if (movIds.length > 0) {
-    const placeholders = movIds.map(() => '?').join(',');
-    const byMovRows = db
-      .prepare(`SELECT bank_line_id FROM bank_statement_matches WHERE movement_id IN (${placeholders})`)
-      .all(...movIds) as Array<{ bank_line_id: string }>;
-    for (const r of byMovRows) affectedLineIds.add(r.bank_line_id);
-
-    db.prepare(
-      `UPDATE bank_statement_lines SET matched_movement_id = NULL WHERE matched_movement_id IN (${placeholders})`
-    ).run(...movIds);
-    db.prepare(`DELETE FROM bank_statement_matches WHERE movement_id IN (${placeholders})`).run(
-      ...movIds
-    );
-  }
-
-  const lineIds = Array.from(affectedLineIds);
-  if (lineIds.length > 0) {
-    const linePlaceholders = lineIds.map(() => '?').join(',');
-    db.prepare(
-      `UPDATE bank_statement_lines SET matched_movement_id = NULL WHERE id IN (${linePlaceholders})`
-    ).run(...lineIds);
-    db.prepare(`DELETE FROM bank_statement_matches WHERE bank_line_id IN (${linePlaceholders})`).run(
-      ...lineIds
-    );
-  }
-
-  db.prepare('DELETE FROM bank_statement_matches WHERE poliza_id = ?').run(polizaId);
-}
 
 // NASA Power of 10 - Regla 3 (H-14): Sentencias SQL preparadas de forma perezosa
 let _insertPolizaStmt: ReturnType<typeof db.prepare> | null = null;
@@ -295,7 +254,8 @@ export function updatePolizaTransaction(
 
     syncPolizaCfdisTx(db, existing.company_id, polizaId, prevUuids, nextUuids);
 
-    clearBankMatchesForPolizaTx(polizaId);
+    ensureBankN1MatchesTable(db);
+    clearBankMatchesForPolizaTx(db, polizaId);
     db.prepare('DELETE FROM poliza_movements WHERE poliza_id = ?').run(polizaId);
 
     for (let idx = 0; idx < input.movements.length; idx += 1) {
@@ -336,9 +296,16 @@ export function deletePolizaTransaction(polizaId: string, opts: { skipAssetRever
       polizaId,
       linkedDocs.map((d) => d.uuid)
     );
-    clearBankMatchesForPolizaTx(polizaId);
+    ensureBankN1MatchesTable(db);
+    clearBankMatchesForPolizaTx(db, polizaId);
     if (!opts.skipAssetRevert) {
       revertAssetLinksForDeletedPolizaTx(polizaId, existing.company_id, existing.concepto, existing.origin);
+    }
+    if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'inventory_periods'").get()) {
+      db.prepare('UPDATE inventory_periods SET poliza_id = NULL WHERE company_id = ? AND poliza_id = ?').run(
+        existing.company_id,
+        polizaId
+      );
     }
     const res = db.prepare('DELETE FROM polizas WHERE id = ?').run(polizaId);
     return res.changes > 0;

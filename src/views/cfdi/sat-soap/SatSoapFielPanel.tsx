@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { AlertCircle, CheckCircle2, FileKey2, KeyRound, ShieldCheck } from 'lucide-react';
 import { AlertBanner, Button, SectionCard, StatusBadge } from '../../../components/ui';
+import type { BatchPolizaGroupingMode } from '../../../shared/engine/auto-poliza-types';
 import { SatFielCredentialsCard } from './SatFielCredentialsCard';
 import { SatSoapDownloadCard } from './SatSoapDownloadCard';
 import { useSatSoapFielManager } from './useSatSoapFielManager';
@@ -14,10 +16,12 @@ interface SatSoapFielPanelProps {
   currentYear?: number;
   currentPeriod?: number;
   pendingCfdisCount?: number;
+  batchGroupingMode?: BatchPolizaGroupingMode;
   onBatchAutoPoliza?: () => void;
   isBatchAutoPolizaPending?: boolean;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
+  onSoapPendingChange?: (pending: boolean) => void;
 }
 
 export function SatSoapFielPanel({
@@ -30,10 +34,12 @@ export function SatSoapFielPanel({
   currentYear,
   currentPeriod,
   pendingCfdisCount,
+  batchGroupingMode,
   onBatchAutoPoliza,
   isBatchAutoPolizaPending,
   isPeriodLocked = false,
-  isReadOnlyClient = false
+  isReadOnlyClient = false,
+  onSoapPendingChange
 }: SatSoapFielPanelProps) {
   const {
     cerInputRef,
@@ -80,6 +86,11 @@ export function SatSoapFielPanel({
     onDownloadSuccess
   });
 
+  useEffect(() => {
+    onSoapPendingChange?.(soapDownloadMutation.isPending);
+    return () => onSoapPendingChange?.(false);
+  }, [soapDownloadMutation.isPending, onSoapPendingChange]);
+
   return (
     <SectionCard
       headingLevel="h3"
@@ -102,7 +113,7 @@ export function SatSoapFielPanel({
               icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}
             >
               <span>e.firma Activa: {fielStatus?.nombreTitular || fielStatus?.rfcTitular}</span>
-              <span className="text-[10px] opacity-80 font-mono">
+              <span className="text-[10px] font-mono">
                 (Vigente hasta {fielStatus?.validTo?.slice(0, 10)})
               </span>
             </StatusBadge>
@@ -190,6 +201,7 @@ export function SatSoapFielPanel({
           currentYear={currentYear}
           currentPeriod={currentPeriod}
           pendingCfdisCount={pendingCfdisCount}
+          batchGroupingMode={batchGroupingMode}
           onBatchAutoPoliza={onBatchAutoPoliza}
           isBatchAutoPolizaPending={isBatchAutoPolizaPending}
           isPeriodLocked={isPeriodLocked}

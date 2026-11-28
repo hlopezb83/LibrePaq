@@ -18,60 +18,75 @@ export interface UploadBatchProgress {
   total: number;
 }
 
+/** Formatea el resumen de importación masiva de XMLs incluyendo duplicados y periodos cerrados. */
+export function formatBatchUploadSummary(res: { uploadedCount: number; skippedDuplicates: number; skippedLocked?: number }): string {
+  const details: string[] = [];
+  if (res.skippedDuplicates > 0) details.push(`${res.skippedDuplicates} duplicados omitidos`);
+  if ((res.skippedLocked ?? 0) > 0) details.push(`${res.skippedLocked} en periodo cerrado omitidos`);
+  return `Se importaron ${res.uploadedCount} archivos XML al ADD${details.length > 0 ? ` (${details.join(', ')})` : ''}.`;
+}
+
+export interface BatchUploadXmlResponse {
+  uploaded: CfdiDocument[]; skippedDuplicates: number;
+  skippedLocked?: number; rejectedForeign?: number; rejectedErrors?: string[];
+}
+
+export interface BatchUploadAccumulatedResult {
+  uploadedCount: number; uploadedCfdis: CfdiDocument[];
+  skippedDuplicates: number; skippedLocked: number;
+  rejectedForeign: number; rejectedErrors: string[];
+}
+
 /** Sube >250 XMLs en lotes secuenciales de 200 notificando al usuario para no truncar cargas masivas. */
 export async function uploadXmlsInSequentialBatches(params: {
   companyId: string;
   xmls: string[];
   toast: Pick<ToastContextType, 'info' | 'success'>;
   onProgress: (progress: UploadBatchProgress | null) => void;
-}): Promise<{ uploadedCount: number; skippedDuplicates: number }> {
-  const { companyId, xmls, toast, onProgress } = params;
-  if (xmls.length <= SAFETY_BOUNDS.MAX_BATCH_CFDI) {
-    if (xmls.length >= 2) {
-      onProgress({ currentBatch: 1, totalBatches: 1, processed: 0, total: xmls.length });
-    }
-    try {
-      const res = await apiClient.batchUploadCfdiXmls(companyId, xmls);
-      if (xmls.length >= 2) {
-        onProgress({ currentBatch: 1, totalBatches: 1, processed: xmls.length, total: xmls.length });
-      }
-      return { uploadedCount: res.uploaded.length, skippedDuplicates: res.skippedDuplicates };
-    } finally {
-      if (xmls.length >= 2) onProgress(null);
-    }
+  batchUpload?: (companyId: string, xmlList: string[]) => Promise<BatchUploadXmlResponse>;
+}): Promise<BatchUploadAccumulatedResult> {
+  const { companyId, xmls, toast, onProgress, batchUpload } = params;
+  const uploadBatch =
+    batchUpload ??
+    ((cId: string, list: string[]) =>
+      apiClient.batchUploadCfdiXmls(cId, list) as Promise<BatchUploadXmlResponse>);
+  const isChunked = xmls.length > SAFETY_BOUNDS.MAX_BATCH_CFDI;
+  const batches = isChunked ? chunkArray(xmls, 200) : [xmls];
+  if (isChunked) {
+    toast.info(`Se detectaron ${xmls.length} archivos XML (>250). Se procesarán en ${batches.length} lotes secuenciales de 200.`);
   }
-
-  const batches = chunkArray(xmls, 200);
-  toast.info(
-    `Se detectaron ${xmls.length} archivos XML (>250). Se procesarán en ${batches.length} lotes secuenciales de 200.`
-  );
-  let uploadedCount = 0;
+  const uploadedCfdis: CfdiDocument[] = [];
   let skippedDuplicates = 0;
+  let skippedLocked = 0;
+  let rejectedForeign = 0;
+  const rejectedErrors: string[] = [];
   let processed = 0;
+  const reportProgress = isChunked || xmls.length >= 2;
 
   try {
     for (let i = 0; i < batches.length; i++) {
       const batch = batches[i]!;
-      onProgress({
-        currentBatch: i + 1,
-        totalBatches: batches.length,
-        processed,
-        total: xmls.length
-      });
-      const res = await apiClient.batchUploadCfdiXmls(companyId, batch);
-      uploadedCount += res.uploaded.length;
+      if (reportProgress) {
+        onProgress({ currentBatch: i + 1, totalBatches: batches.length, processed, total: xmls.length });
+      }
+      const res = await uploadBatch(companyId, batch);
+      uploadedCfdis.push(...res.uploaded);
       skippedDuplicates += res.skippedDuplicates;
+      skippedLocked += res.skippedLocked ?? 0;
+      rejectedForeign += res.rejectedForeign ?? 0;
+      if (res.rejectedErrors?.length) rejectedErrors.push(...res.rejectedErrors);
       processed += batch.length;
-      onProgress({
-        currentBatch: i + 1,
-        totalBatches: batches.length,
-        processed,
-        total: xmls.length
-      });
+      if (reportProgress) {
+        onProgress({ currentBatch: i + 1, totalBatches: batches.length, processed, total: xmls.length });
+      }
     }
-    return { uploadedCount, skippedDuplicates };
+    if (skippedLocked > 0) toast.info(`Se omitieron ${skippedLocked} XML por pertenecer a periodos cerrados ante el SAT.`);
+    return {
+      uploadedCount: uploadedCfdis.length, uploadedCfdis,
+      skippedDuplicates, skippedLocked, rejectedForeign, rejectedErrors
+    };
   } finally {
-    onProgress(null);
+    if (reportProgress) onProgress(null);
   }
 }
 
@@ -216,19 +231,7 @@ export function buildContabilizarPreviewMovements(
   }
 }
 
-const TAX_OR_ADJUST_PREFIXES = [
-  '113-',
-  '118-',
-  '119-',
-  '208-',
-  '209-',
-  '211-',
-  '213-',
-  '216-',
-  '701-',
-  '702-',
-  '801-'
-];
+const TAX_OR_ADJUST_PREFIXES = ['113-', '118-', '119-', '208-', '209-', '211-', '213-', '216-', '701-', '702-', '801-'];
 
 function findMovementByPrefixes(
   movements: ReadonlyArray<{ accountCode: string }>,

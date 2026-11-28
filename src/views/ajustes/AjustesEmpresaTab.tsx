@@ -74,7 +74,7 @@ export function AjustesEmpresaTab({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!isReadOnly) updateCompanyMutation.mutate();
+              if (!isReadOnly && compName.trim()) updateCompanyMutation.mutate();
             }}
             className="flex flex-col justify-between"
           >
@@ -91,12 +91,13 @@ export function AjustesEmpresaTab({
             </div>
 
             <div className="p-5 space-y-4">
-              <FormField htmlFor="set-name" label="Razón Social o Denominación Oficial" required>
+              <FormField htmlFor="set-name" label="Razón Social o Denominación Oficial" required error={!compName.trim() ? 'La razón social es obligatoria.' : undefined}>
                 <Input
                   id="set-name"
                   type="text"
                   required
                   disabled={isReadOnly}
+                  aria-invalid={!compName.trim()}
                   value={compName}
                   onChange={(e) => setCompName(e.target.value)}
                   className="font-semibold"
@@ -209,7 +210,9 @@ export function AjustesEmpresaTab({
           <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[11px] text-slate-600 font-medium">
-                {!isRfcValid
+                {!compName.trim()
+                  ? 'Ingresa la razón social'
+                  : !isRfcValid
                   ? 'Ingresa un RFC válido (12 o 13 car.)'
                   : !isCpValid
                   ? 'C.P. debe tener 5 dígitos'
@@ -232,13 +235,13 @@ export function AjustesEmpresaTab({
               <Button
                 type="submit"
                 variant="primary"
-                disabled={isReadOnly || updateCompanyMutation.isPending || !isRfcValid || !isCpValid || !isCompanyDirty}
+                disabled={isReadOnly || updateCompanyMutation.isPending || !compName.trim() || !isRfcValid || !isCpValid || !isCompanyDirty}
                 loading={updateCompanyMutation.isPending}
                 title={
                   isReadOnly
                     ? 'Modo solo lectura: no tienes permisos para editar la ficha fiscal'
-                    : !isRfcValid || !isCpValid
-                    ? 'Verifica que RFC y Código Postal sean válidos'
+                    : !compName.trim() || !isRfcValid || !isCpValid
+                    ? 'Verifica Razón Social, RFC y Código Postal'
                     : !isCompanyDirty
                     ? 'No hay modificaciones pendientes por guardar'
                     : undefined

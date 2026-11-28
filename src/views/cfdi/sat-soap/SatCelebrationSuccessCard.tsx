@@ -1,12 +1,22 @@
+import { useState } from 'react';
 import { CheckCircle2, Copy, FileCheck, Receipt, Sparkles } from 'lucide-react';
-import { Button, IconButton, SectionCard, StatusBadge } from '../../../components/ui';
+import { Button, IconButton, InlineConfirm, SectionCard, StatusBadge } from '../../../components/ui';
+import type { BatchPolizaGroupingMode } from '../../../shared/engine/auto-poliza-types';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { useToast } from '../../../context/ToastContext';
+
+const GROUPING_LABELS: Record<BatchPolizaGroupingMode, string> = {
+  PER_CFDI: '1 póliza por CFDI',
+  BY_DAY: 'Concentrada por día',
+  BY_RFC: 'Concentrada por RFC',
+  BY_NOMINA: 'Concentrada nómina'
+};
 
 export interface SatCelebrationSuccessCardProps {
   latestCompleted: SatDownloadRequestRecord;
   totalDownloaded: number;
   pendingCfdisCount?: number;
+  batchGroupingMode?: BatchPolizaGroupingMode;
   onBatchAutoPoliza?: () => void;
   isBatchAutoPolizaPending?: boolean;
   isPeriodLocked?: boolean;
@@ -17,12 +27,14 @@ export function SatCelebrationSuccessCard({
   latestCompleted,
   totalDownloaded,
   pendingCfdisCount = 0,
+  batchGroupingMode = 'PER_CFDI',
   onBatchAutoPoliza,
   isBatchAutoPolizaPending = false,
   isPeriodLocked = false,
   isReadOnlyClient = false
 }: SatCelebrationSuccessCardProps) {
   const toast = useToast();
+  const [confirmAutoPoliza, setConfirmAutoPoliza] = useState(false);
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
 
   const handleCopyFolio = () => {
@@ -100,32 +112,47 @@ export function SatCelebrationSuccessCard({
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {onBatchAutoPoliza && (
-                <Button
-                  variant="primary"
-                  size="md"
-                  loading={isBatchAutoPolizaPending}
-                  disabled={isBatchAutoPolizaPending || isWriteBlocked}
-                  title={
-                    isReadOnlyClient
-                      ? 'Modo solo lectura'
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {onBatchAutoPoliza &&
+                (confirmAutoPoliza ? (
+                  <InlineConfirm
+                    tone="primary"
+                    busy={isBatchAutoPolizaPending}
+                    message={`¿Contabilizar ${pendingCfdisCount} CFDI(s) (${GROUPING_LABELS[batchGroupingMode]})?`}
+                    confirmLabel={isBatchAutoPolizaPending ? 'Generando...' : 'Confirmar'}
+                    cancelLabel="Cancelar"
+                    ariaLabel="Confirmar generación masiva de auto-pólizas"
+                    onConfirm={() => {
+                      setConfirmAutoPoliza(false);
+                      onBatchAutoPoliza();
+                    }}
+                    onCancel={() => setConfirmAutoPoliza(false)}
+                  />
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="md"
+                    loading={isBatchAutoPolizaPending}
+                    disabled={isBatchAutoPolizaPending || isWriteBlocked}
+                    title={
+                      isReadOnlyClient
+                        ? 'Modo solo lectura'
+                        : isPeriodLocked
+                        ? 'Periodo bloqueado ante el SAT'
+                        : undefined
+                    }
+                    onClick={() => setConfirmAutoPoliza(true)}
+                    leftIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
+                  >
+                    {isBatchAutoPolizaPending
+                      ? 'Generando pólizas...'
+                      : isReadOnlyClient
+                      ? 'Solo Lectura'
                       : isPeriodLocked
-                      ? 'Periodo bloqueado ante el SAT'
-                      : undefined
-                  }
-                  onClick={onBatchAutoPoliza}
-                  leftIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-                >
-                  {isBatchAutoPolizaPending
-                    ? 'Generando pólizas...'
-                    : isReadOnlyClient
-                    ? 'Solo Lectura'
-                    : isPeriodLocked
-                    ? 'Periodo Bloqueado'
-                    : `Generar ${pendingCfdisCount} Auto-Pólizas`}
-                </Button>
-              )}
+                      ? 'Periodo Bloqueado'
+                      : `Generar ${pendingCfdisCount} Auto-Pólizas`}
+                  </Button>
+                ))}
 
               <Button
                 variant="secondary"

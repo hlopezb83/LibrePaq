@@ -56,7 +56,7 @@ export const ACTION_ALLOWED_ROLES: Record<AdminOpsAction, ReadonlySet<PlatformRo
   SET_USER_STATUS: new Set<PlatformRole>(['SUPERADMIN', 'BILLING_OPS']),
   UPSERT_WORKSPACE_QUOTA: new Set<PlatformRole>(['SUPERADMIN', 'BILLING_OPS']),
   RECORD_AUDIT: new Set<PlatformRole>(['SUPERADMIN', 'SUPPORT_READONLY', 'BILLING_OPS']),
-  RESOLVE_PLATFORM_ALERT: new Set<PlatformRole>(['SUPERADMIN', 'SUPPORT_READONLY', 'BILLING_OPS'])
+  RESOLVE_PLATFORM_ALERT: new Set<PlatformRole>(['SUPERADMIN', 'BILLING_OPS'])
 };
 
 type Row = Record<string, unknown>;

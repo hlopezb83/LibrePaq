@@ -8,6 +8,8 @@ import type { SupabaseClient } from './sat-client.ts';
 
 export interface IngestCandidate {
   fecha?: string | null;
+  fecha_pago?: string | null;
+  tipo_comprobante?: string | null;
 }
 
 export interface IngestGuardResult<T> {
@@ -26,6 +28,19 @@ export function effectivePeriodFromFecha(fecha?: string | null): { ejercicio: nu
   const periodo = Number(m[2]);
   if (!Number.isFinite(ejercicio) || periodo < 1 || periodo > 12) return null;
   return { ejercicio, periodo };
+}
+
+/** Mes efectivo del CFDI replicando enforce_period_lock(): P/N usan fecha_pago ?? fecha. */
+export function resolveEffectivePeriod(candidate: IngestCandidate): { ejercicio: number; periodo: number } | null {
+  const tipo = String(candidate.tipo_comprobante || '').trim().toUpperCase();
+  if (tipo === 'P' || tipo === 'N') {
+    const pago = String(candidate.fecha_pago || '').trim();
+    if (pago) {
+      const fromPago = effectivePeriodFromFecha(pago);
+      if (fromPago) return fromPago;
+    }
+  }
+  return effectivePeriodFromFecha(candidate.fecha);
 }
 
 export function cdmxMonthStartIso(now: Date = new Date()): string {
@@ -57,7 +72,7 @@ async function resolveRemainingQuota(supabase: SupabaseClient, companyId: string
     .from('companies')
     .select('organization_id')
     .eq('id', companyId)
-    .maybeSingle();
+    .maybeSingle<{ organization_id?: string | null }>();
   const orgId = String(company?.organization_id || '').trim();
   if (!orgId) return null;
 
@@ -65,7 +80,7 @@ async function resolveRemainingQuota(supabase: SupabaseClient, companyId: string
     .from('workspace_quotas')
     .select('max_cfdis_per_month')
     .eq('workspace_id', orgId)
-    .maybeSingle();
+    .maybeSingle<{ max_cfdis_per_month?: number | string | null }>();
   const max = Number(quota?.max_cfdis_per_month);
   if (!quota || !Number.isFinite(max) || max < 0) return null;
 
@@ -94,7 +109,7 @@ export async function applyIngestGuards<T extends IngestCandidate>(
   const unlocked: T[] = [];
   let skippedLocked = 0;
   for (const item of candidates) {
-    const period = effectivePeriodFromFecha(item.fecha);
+    const period = resolveEffectivePeriod(item);
     if (period && locked.has(`${period.ejercicio}-${period.periodo}`)) {
       skippedLocked += 1;
       continue;

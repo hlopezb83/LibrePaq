@@ -189,7 +189,7 @@ export function WizardStep1Identity({
               ? 'Ej. Soluciones Contables y Fiscales S.A. de C.V.'
               : 'Ej. Lic. Laura Gómez Morales'
           }
-          className="py-2.5 text-sm"
+          className={`py-2.5 text-sm ${showNameError ? 'border-red-500 bg-red-50/20' : ''}`}
         />
       </FormField>
 
@@ -224,7 +224,9 @@ export function WizardStep1Identity({
                 ? rfcModulo11?.isValidCheckDigit
                   ? 'border-emerald-500 bg-emerald-50/20'
                   : 'border-amber-400 bg-amber-50/20'
-                : ''
+                : showRfcError
+                  ? 'border-red-500 bg-red-50/20'
+                  : ''
             }`}
           />
         </FormField>
@@ -248,7 +250,7 @@ export function WizardStep1Identity({
             value={codigoPostal}
             onChange={(e) => setCodigoPostal(e.target.value.replace(/\D/g, ''))}
             placeholder="Ej. 06600"
-            className="py-2.5 text-sm font-mono"
+            className={`py-2.5 text-sm font-mono ${showCpError ? 'border-red-500 bg-red-50/20' : ''}`}
           />
         </FormField>
       </div>

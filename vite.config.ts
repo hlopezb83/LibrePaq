@@ -1,7 +1,8 @@
 process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING = 'true';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { sentryVitePlugin } from '@sentry/vite-plugin';
 
 function honoApiPlugin(): Plugin {
   let apiInstance: { fetch: (req: Request) => Promise<Response> } | null = null;
@@ -66,28 +67,56 @@ function honoApiPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), honoApiPlugin()],
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('react') || id.includes('react-dom') || id.includes('scheduler')) {
-              return 'vendor-react';
-            }
-            if (id.includes('@tanstack')) {
-              return 'vendor-tanstack';
-            }
-            if (id.includes('lucide-react')) {
-              return 'vendor-icons';
-            }
-            if (id.includes('fast-xml-parser') || id.includes('fflate')) {
-              return 'vendor-xml-utils';
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const sentryAuthToken = env.SENTRY_AUTH_TOKEN || process.env.SENTRY_AUTH_TOKEN || '';
+  const sentryOrg = env.SENTRY_ORG || process.env.SENTRY_ORG || '';
+  const sentryProject = env.SENTRY_PROJECT || process.env.SENTRY_PROJECT || '';
+  const enableSentrySourcemaps =
+    mode === 'production' && Boolean(sentryAuthToken && sentryOrg && sentryProject);
+
+  const plugins = [react(), tailwindcss(), honoApiPlugin()];
+  if (enableSentrySourcemaps) {
+    plugins.push(
+      sentryVitePlugin({
+        org: sentryOrg,
+        project: sentryProject,
+        authToken: sentryAuthToken,
+        telemetry: false,
+        sourcemaps: {
+          filesToDeleteAfterUpload: ['./dist/**/*.map']
+        }
+      })
+    );
+  }
+
+  return {
+    plugins,
+    build: {
+      sourcemap: enableSentrySourcemaps ? 'hidden' : false,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('@sentry')) {
+                return 'vendor-sentry';
+              }
+              if (id.includes('react') || id.includes('react-dom') || id.includes('scheduler')) {
+                return 'vendor-react';
+              }
+              if (id.includes('@tanstack')) {
+                return 'vendor-tanstack';
+              }
+              if (id.includes('lucide-react')) {
+                return 'vendor-icons';
+              }
+              if (id.includes('fast-xml-parser') || id.includes('fflate')) {
+                return 'vendor-xml-utils';
+              }
             }
           }
         }
       }
     }
-  }
+  };
 });

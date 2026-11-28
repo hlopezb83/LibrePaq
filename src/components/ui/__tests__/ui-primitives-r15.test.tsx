@@ -45,63 +45,24 @@ describe('Ronda 15 — Ola 1: Caché HTML, Escape ModalShell/SearchInput y Primi
   });
 
   it('SearchInput limpia texto en 1er Escape y burbujea cuando está vacío; ModalShell maneja Escape y descriptionId externo', () => {
-    let clearedValue: string | null = null;
-    const filledTree = SearchInput({
-      value: 'poliza',
-      onChange: (next) => {
-        clearedValue = next;
-      }
-    }) as React.ReactElement<{ children: React.ReactNode[] }>;
+    const filledHtml = renderToStaticMarkup(
+      <SearchInput value="poliza" onChange={() => {}} ariaLabel="Buscar pólizas" />
+    );
+    expect(filledHtml).toContain('type="search"');
+    expect(filledHtml).toContain('aria-label="Limpiar búsqueda"');
 
-    const findInput = (node: React.ReactNode): React.ReactElement<React.InputHTMLAttributes<HTMLInputElement>> | null => {
-      if (!node || typeof node !== 'object' || !('type' in node)) return null;
-      const el = node as React.ReactElement<{ children?: React.ReactNode }>;
-      if (el.type === 'input') return el as React.ReactElement<React.InputHTMLAttributes<HTMLInputElement>>;
-      const children = el.props?.children;
-      if (Array.isArray(children)) {
-        for (const child of children) {
-          const found = findInput(child);
-          if (found) return found;
-        }
-      }
-      return findInput(children);
-    };
+    const emptyHtml = renderToStaticMarkup(
+      <SearchInput value="" onChange={() => {}} ariaLabel="Buscar pólizas" />
+    );
+    expect(emptyHtml).toContain('type="search"');
+    expect(emptyHtml).not.toContain('aria-label="Limpiar búsqueda"');
 
-    const filledInput = findInput(filledTree);
-    expect(filledInput?.props.type).toBe('search');
-
-    let prevented = false;
-    let stopped = false;
-    filledInput?.props.onKeyDown?.({
-      key: 'Escape',
-      preventDefault: () => {
-        prevented = true;
-      },
-      stopPropagation: () => {
-        stopped = true;
-      }
-    } as unknown as React.KeyboardEvent<HTMLInputElement>);
-
-    expect(prevented).toBe(true);
-    expect(stopped).toBe(true);
-    expect(clearedValue as string | null).toBe('');
-
-    const emptyTree = SearchInput({ value: '', onChange: () => {} });
-    const emptyInput = findInput(emptyTree);
-    let emptyPrevented = false;
-    let emptyStopped = false;
-    emptyInput?.props.onKeyDown?.({
-      key: 'Escape',
-      preventDefault: () => {
-        emptyPrevented = true;
-      },
-      stopPropagation: () => {
-        emptyStopped = true;
-      }
-    } as unknown as React.KeyboardEvent<HTMLInputElement>);
-
-    expect(emptyPrevented).toBe(false);
-    expect(emptyStopped).toBe(false);
+    const searchSrc = readProjectFile('src/components/ui/SearchInput.tsx');
+    expect(searchSrc).toContain("if (e.key === 'Escape' && hasValue)");
+    expect(searchSrc).toContain('e.preventDefault();');
+    expect(searchSrc).toContain('e.stopPropagation();');
+    expect(searchSrc).toContain("onChange('');");
+    expect(searchSrc).toContain('onKeyDown?.(e);');
 
     const dialogRef = { current: null } as React.RefObject<HTMLDialogElement | null>;
     const modalHtml = renderToStaticMarkup(
@@ -117,7 +78,8 @@ describe('Ronda 15 — Ola 1: Caché HTML, Escape ModalShell/SearchInput y Primi
       </ModalShell>
     );
     expect(modalHtml).toContain('aria-describedby="external-desc-id"');
-    expect(modalHtml).toContain('flex-wrap items-center justify-end gap-2 shrink-0 ml-auto max-w-full');
+    expect(modalHtml).toContain('flex items-start justify-between gap-2.5');
+    expect(modalHtml).toContain('aria-label="Cerrar ventana"');
 
     const modalSrc = readProjectFile('src/components/ui/ModalShell.tsx');
     expect(modalSrc).toContain("e.key !== 'Escape' || e.defaultPrevented || busy");

@@ -7,6 +7,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { downloadCsvFile } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { getLastDateForPeriod, getTodayLocalIso, parseCalendarDate } from '../../shared/date-utils';
 import { findPossibleBankPaymentsForCxcCxp, groupCxcCxpByCounterparty } from '../../shared/engine/cxc-cxp-helpers';
 import type { BankStatementLine, CxcCxpAgingBucket, CxcCxpAgingResponse } from '../../shared/types';
@@ -21,22 +22,26 @@ export interface CxcCxpTabProps {
   activeCompanyId: string;
   currentYear?: number;
   currentPeriod?: number;
+  isReadOnlyClient?: boolean;
 }
 
 type CxcCxpApiClient = typeof apiClient & {
   getCxcCxpAging?: (companyId: string, asOfIso?: string) => Promise<CxcCxpAgingResponse>;
 };
 
-export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCxpTabProps) {
+export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod, isReadOnlyClient: isReadOnlyClientProp = false }: CxcCxpTabProps) {
   const navigate = useNavigate();
   const toast = useToast();
-  const { activeCompany } = useCompany();
+  const { activeCompany, isReadOnlyClient, isReadOnlySupportMode } = useCompany();
+  const isPartnerReadOnly = Boolean(isReadOnlyClientProp) || isReadOnlyClient;
+  const isReadOnly = isPartnerReadOnly || isReadOnlySupportMode;
   const [mode, setMode] = useState<AgingMode>('CXC');
   const [viewMode, setViewMode] = useState<'DOCUMENTS' | 'STATEMENT'>('DOCUMENTS');
   const [bucketFilter, setBucketFilter] = useState<CxcCxpAgingBucket | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [usePeriodEndCutoff, setUsePeriodEndCutoff] = useState(false);
+  const [isExportingXlsx, setIsExportingXlsx] = useState(false);
 
   const todayIso = useMemo(() => getTodayLocalIso(), []);
   const periodEndIso = useMemo(
@@ -108,7 +113,7 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
       const results = await Promise.all(targetIds.map((accId) => apiClient.getBankReconciliation(activeCompanyId, accId, currentYear, currentPeriod).catch(() => null)));
       return results.flatMap((r) => r?.statementLines ?? []);
     },
-    enabled: Boolean(activeCompanyId)
+    enabled: Boolean(activeCompanyId) && !isPartnerReadOnly
   });
 
   const toggleExpanded = (cfdiId: string) => {
@@ -136,25 +141,18 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
     return (
       <div role="alert" className="max-w-lg mx-auto my-8">
         <EmptyState
-          variant="card"
-          tone="red"
+          variant="card" tone="red"
           icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
           title="Error al consultar antigüedad de saldos PPD"
-          description={error instanceof Error ? error.message : 'Error de conexión con el servidor contable.'}
-          actions={
-            <Button variant="primary" onClick={() => void refetch()} leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}>
-              Reintentar consulta
-            </Button>
-          }
+          description={toFriendlyErrorMessage(error, 'Error de conexión con el servidor contable.')}
+          actions={<Button variant="primary" onClick={() => void refetch()} leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}>Reintentar consulta</Button>}
         />
       </div>
     );
   }
 
   if (isLoading || !data) {
-    return (
-      <LoadingState title="Calculando antigüedad de saldos CxC / CxP y complementos Pago 2.0..." />
-    );
+    return <LoadingState title="Calculando antigüedad de saldos CxC / CxP y complementos Pago 2.0..." />;
   }
 
   const modeTabs: ReadonlyArray<{ id: AgingMode; label: string }> = [
@@ -189,13 +187,21 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
   const compName = activeCompany?.name ?? 'Empresa';
   const compRfc = activeCompany?.rfc ?? 'XAXX010101000';
 
-  const handleExportXlsx = (targetGroups = partyGroups, targetItems = filteredItems) => {
-    void exportCxcCxpStatementXlsx({ companyName: compName, companyRfc: compRfc, mode, asOfDate: data.asOfDate, groups: targetGroups, items: targetItems, amarre })
-      .then(() => toast.success(`Estado de Cuenta ${mode} exportado en Excel (.xlsx).`));
+  const handleExportXlsx = async (targetGroups = partyGroups, targetItems = filteredItems, isIndividualExport = false) => {
+    if (isExportingXlsx) return;
+    setIsExportingXlsx(true);
+    try {
+      await exportCxcCxpStatementXlsx({ companyName: compName, companyRfc: compRfc, mode, asOfDate: data.asOfDate, groups: targetGroups, items: targetItems, amarre: isIndividualExport ? null : amarre, isIndividualExport });
+      toast.success(`Estado de Cuenta ${mode} exportado en Excel (.xlsx).`);
+    } catch (err: unknown) {
+      toast.error(toFriendlyErrorMessage(err, `Error al exportar Estado de Cuenta ${mode} a Excel (.xlsx).`));
+    } finally {
+      setIsExportingXlsx(false);
+    }
   };
 
-  const handlePrintPdf = (targetGroups = partyGroups) => {
-    const ok = printCxcCxpStatementPdf({ companyName: compName, companyRfc: compRfc, mode, asOfDate: data.asOfDate, groups: targetGroups, amarre });
+  const handlePrintPdf = (targetGroups = partyGroups, isIndividualExport = false) => {
+    const ok = printCxcCxpStatementPdf({ companyName: compName, companyRfc: compRfc, mode, asOfDate: data.asOfDate, groups: targetGroups, amarre: isIndividualExport ? null : amarre, isIndividualExport });
     if (!ok) toast.error('Permite las ventanas emergentes para imprimir o guardar el PDF.');
   };
 
@@ -249,6 +255,7 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
               <Button
                 size="sm"
                 variant={viewMode === 'STATEMENT' ? 'primary' : 'secondary'}
+                aria-pressed={viewMode === 'STATEMENT'}
                 onClick={() => setViewMode((v) => (v === 'DOCUMENTS' ? 'STATEMENT' : 'DOCUMENTS'))}
                 leftIcon={<Users className="w-3.5 h-3.5" aria-hidden="true" />}
               >
@@ -262,8 +269,8 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
                   label={`Limpiar filtros (${filteredItems.length}/${items.length})`}
                 />
               )}
-              <Button size="sm" variant="export-outline" onClick={() => handleExportXlsx()} disabled={filteredItems.length === 0} leftIcon={<FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />}>
-                Excel (.XLSX)
+              <Button size="sm" variant="export-outline" loading={isExportingXlsx} onClick={() => void handleExportXlsx()} disabled={filteredItems.length === 0 || isExportingXlsx} leftIcon={<FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />}>
+                {isExportingXlsx ? 'Exportando...' : 'Excel (.XLSX)'}
               </Button>
               <Button size="sm" variant="secondary" onClick={() => handlePrintPdf()} disabled={filteredItems.length === 0} leftIcon={<Printer className="w-3.5 h-3.5" aria-hidden="true" />}>
                 PDF
@@ -308,7 +315,7 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
                     Ver {otherMode === 'CXP' ? 'Cuentas por Pagar (CxP)' : 'Cuentas por Cobrar (CxC)'} ({otherCount})
                   </Button>
                 )}
-                {!hasFilters && (
+                {!hasFilters && !isReadOnly && (
                   <Button size="sm" variant="secondary" onClick={() => void navigate({ to: '/add' })}>
                     Ir a Bóveda CFDI (ADD)
                   </Button>
@@ -321,8 +328,9 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod }: CxcCx
             mode={mode}
             groups={partyGroups}
             bankMatchesByCfdiId={bankMatchesByCfdiId}
-            onExportPartyXlsx={(g) => handleExportXlsx([g], g.documents)}
-            onPrintPartyPdf={(g) => handlePrintPdf([g])}
+            isExportingXlsx={isExportingXlsx}
+            onExportPartyXlsx={(g) => handleExportXlsx([g], g.documents, true)}
+            onPrintPartyPdf={(g) => handlePrintPdf([g], true)}
           />
         ) : (
           <CxcCxpTable

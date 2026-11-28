@@ -48,7 +48,7 @@ export interface PolizaEditorModalProps {
   cfdiUuids: string[];
   pendingCfdis: CfdiDocument[];
   allCfdis?: CfdiDocument[];
-  handleSelectCfdiForForm: (uuid: string) => void;
+  handleSelectCfdiForForm: (uuid: string, options?: { confirmed?: boolean }) => void;
   handleAddCfdiUuid: (uuid: string) => void;
   handleRemoveCfdiUuid: (uuid: string) => void;
   formError: string | null;

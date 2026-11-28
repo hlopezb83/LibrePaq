@@ -1,5 +1,6 @@
 import { Check, Copy, FileSpreadsheet, SlidersHorizontal } from 'lucide-react';
 import { Button, EmptyState, IconButton, StatusBadge, TableShell } from '../../components/ui';
+import { CopyableChip } from '../../components/ui/CopyableChip';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -151,7 +152,7 @@ export function DiotSuppliersTable({
                 </td>
                 <th scope="row" className="py-2.5 px-2.5 font-mono font-bold text-blue-800 whitespace-nowrap text-left">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span>{r.rfc}</span>
+                    <CopyableChip value={r.rfc} ariaLabel={`Copiar RFC ${r.rfc}`} />
                     {r.isEfos && (
                       <span title={`Proveedor publicado en lista negra del SAT Art. 69-B (${EFOS_BADGE_LABELS[r.efosStatus] ?? r.efosStatus})`}>
                         <StatusBadge tone="red" shape="tag">
@@ -166,8 +167,8 @@ export function DiotSuppliersTable({
                     )}
                   </div>
                 </th>
-                <td className="py-2.5 px-2.5 font-medium text-slate-900">
-                  {r.nombre}{' '}
+                <td className="py-2.5 px-2.5 font-medium text-slate-900 max-w-[220px]">
+                  <span className="truncate block" title={r.nombre}>{r.nombre}</span>{' '}
                   <span className="text-[11px] text-slate-600 font-normal">
                     ({r.cfdiCount} CFDI)
                   </span>

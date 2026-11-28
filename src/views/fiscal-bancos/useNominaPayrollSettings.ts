@@ -73,10 +73,20 @@ export function useNominaPayrollSettings(params: {
   };
 
   const setIsnRateInput = (v: string) => { setIsnRateInputState(v); setIsDirty(true); };
-  const setBaseInput = (v: string | null) => { setBaseInputState(v); };
+  const setBaseInput = (v: string | null) => {
+    setBaseInputState(v);
+    if (v !== null || baseInput !== null) setIsDirty(true);
+  };
   const setImssInput = (v: string) => { setImssInputState(v); setIsDirty(true); };
   const setRcvInput = (v: string) => { setRcvInputState(v); setIsDirty(true); };
   const setInfonavitInput = (v: string) => { setInfonavitInputState(v); setIsDirty(true); };
+
+  const parsedIsnRate = Number.parseFloat(isnRateInput);
+  const isIsnRateValid =
+    isnRateInput.trim() !== '' &&
+    Number.isFinite(parsedIsnRate) &&
+    parsedIsnRate >= 0 &&
+    parsedIsnRate <= 10;
 
   const buildPayload = () => ({
     companyId,
@@ -91,6 +101,7 @@ export function useNominaPayrollSettings(params: {
 
   const saveSettingsSilently = async () => {
     if (isLocked) throw new Error('Periodo bloqueado o modo solo lectura.');
+    if (!isIsnRateValid) throw new Error('La tasa ISN debe estar entre 0% y 10%.');
     const saved = await savePayrollPeriodSettings(buildPayload());
     queryClient.setQueryData(['payroll-settings', companyId, year, period], saved);
     setIsDirty(false);
@@ -119,6 +130,7 @@ export function useNominaPayrollSettings(params: {
     infonavitInput,
     setInfonavitInput,
     isDirty,
+    isIsnRateValid,
     saveSettingsSilently,
     saveSettingsMutation
   };

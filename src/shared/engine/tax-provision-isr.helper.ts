@@ -1,4 +1,5 @@
 import type { Account, AccountWithBalance, FiscalWorkpaperResponse } from '../types';
+import { isBankIsrRetentionAccount } from './annual-tax-inflation.helper';
 import { toCents } from './invariants-and-math';
 
 type AccountLike = Account | AccountWithBalance;
@@ -18,6 +19,7 @@ export interface IsrProvisionApplication {
   isrRetAplicadoMesCents: number;
   isrGastoCents: number;
   alreadyAccredited113Cents: number;
+  isrRetBancosAplicadoMesCents: number;
 }
 
 /**
@@ -40,14 +42,19 @@ export function computeIsrProvisionApplication(
   const isrRetMesRawCents = toCents(
     wp.isrProvisional.isrRetenidoMesActual ?? wp.isrProvisional.isrRetenidoPeriodo
   );
-  const acc113 =
-    (accounts.find((a) => a.isAffectable && (a.code === '113-02-001' || a.satGroupCode === '113.02')) as
-      | BalanceLike
-      | undefined) ?? null;
-  const has113Activity = hasBookActivity(acc113);
+  const accs113 = accounts.filter(
+    (a) =>
+      a.isAffectable &&
+      (a.code === '113-02-001' || a.satGroupCode === '113.02' || isBankIsrRetentionAccount(a))
+  ) as BalanceLike[];
+  const active113 = accs113.filter(hasBookActivity);
+  const has113Activity = active113.length > 0;
   const remaining113Cents = has113Activity
-    ? Math.max(0, toCents(acc113.finalBalance))
+    ? active113.reduce((sum, a) => sum + Math.max(0, toCents(a.finalBalance)), 0)
     : Number.MAX_SAFE_INTEGER;
+  const remainingBank113Cents = active113
+    .filter((a) => isBankIsrRetentionAccount(a))
+    .reduce((sum, a) => sum + Math.max(0, toCents(a.finalBalance)), 0);
   const isResicoPf = wp.isrProvisional.esResico && wp.company.rfc.trim().length === 13;
   const isCumulative = !isResicoPf;
   const alreadyAccredited113Cents =
@@ -62,11 +69,13 @@ export function computeIsrProvisionApplication(
     : isrRetMesRawCents;
   const isrRetAplicadoMesCents =
     targetRetCents > 0 ? Math.min(isrAntesRetCents, targetRetCents, remaining113Cents) : 0;
+  const isrRetBancosAplicadoMesCents = Math.min(isrRetAplicadoMesCents, remainingBank113Cents);
   return {
     isrNetoCents,
     isrRetAplicadoMesCents,
     isrGastoCents: isrNetoCents + isrRetAplicadoMesCents,
-    alreadyAccredited113Cents
+    alreadyAccredited113Cents,
+    isrRetBancosAplicadoMesCents
   };
 }
 

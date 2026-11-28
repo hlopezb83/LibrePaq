@@ -4,6 +4,7 @@ import { MESES_SAT } from '../../shared/sat-constants';
 import { logCompanyAuditEvent } from './audit-logger';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
 import { clearBankMatchesForMovements } from './supabase-bank-match-cleanup';
+import { assertSupabasePeriodOpen } from './supabase-polizas';
 
 export interface CloudReclassifyAccountInput {
   companyId: string;
@@ -111,6 +112,39 @@ export const supabasePolizasReclassify = {
       }
       matchingIds.push(row.id);
       polizaIdSet.add(row.poliza_id);
+    }
+
+    const bankLineIds = new Set<string>();
+    for (const idChunk of chunkArray(matchingIds, 100)) {
+      const { data: mRows, error: mErr } = await supabase
+        .from('bank_statement_matches')
+        .select('bank_line_id')
+        .eq('company_id', input.companyId)
+        .in('movement_id', idChunk);
+      if (mErr) throw new Error(mErr.message);
+      for (const r of (mRows || []) as Array<{ bank_line_id?: string }>) {
+        if (r.bank_line_id) bankLineIds.add(r.bank_line_id);
+      }
+      const { data: dRows, error: dErr } = await supabase
+        .from('bank_statement_lines')
+        .select('ejercicio, periodo')
+        .eq('company_id', input.companyId)
+        .in('matched_movement_id', idChunk);
+      if (dErr) throw new Error(dErr.message);
+      for (const r of (dRows || []) as Array<{ ejercicio?: number; periodo?: number }>) {
+        if (r.ejercicio && r.periodo) await assertSupabasePeriodOpen(input.companyId, Number(r.ejercicio), Number(r.periodo));
+      }
+    }
+    for (const lineChunk of chunkArray(Array.from(bankLineIds), 100)) {
+      const { data: lRows, error: lErr } = await supabase
+        .from('bank_statement_lines')
+        .select('ejercicio, periodo')
+        .eq('company_id', input.companyId)
+        .in('id', lineChunk);
+      if (lErr) throw new Error(lErr.message);
+      for (const r of (lRows || []) as Array<{ ejercicio?: number; periodo?: number }>) {
+        if (r.ejercicio && r.periodo) await assertSupabasePeriodOpen(input.companyId, Number(r.ejercicio), Number(r.periodo));
+      }
     }
 
     const updatedChunks: string[][] = [];

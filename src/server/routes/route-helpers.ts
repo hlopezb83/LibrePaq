@@ -4,6 +4,7 @@ import { hasMinDespachoRole, type DespachoRole } from '../../shared/types/despac
 import { resolveRequestActor } from '../auth-actor';
 import { db } from '../connection';
 import { companyExistsById, getCompanyById } from '../db';
+import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
 import {
   getEffectiveCompanyRoleRepo,
   isWorkspaceSocioRepo
@@ -24,6 +25,23 @@ export function assertRouteCompanyAccess(
   const actor = resolveRequestActor(c);
   if (actor.authError) {
     return c.json({ error: actor.authError }, 401);
+  }
+  const isMutation =
+    Boolean(options?.requireWrite) ||
+    ((c.req.method === 'POST' ||
+      c.req.method === 'PUT' ||
+      c.req.method === 'PATCH' ||
+      c.req.method === 'DELETE') &&
+      !c.req.path.startsWith('/api/auth') &&
+      !c.req.path.startsWith('/auth'));
+  if (
+    isMutation &&
+    resolveCallerPlatformRoleRepo(actor.userId || '', actor.userEmail || '') === 'SUPPORT_READONLY'
+  ) {
+    return c.json(
+      { error: 'Tu rol SUPPORT_READONLY es de solo lectura y no permite modificar datos de esta empresa.' },
+      403
+    );
   }
   if (!companyExistsById(companyId)) {
     return c.json({ error: 'Empresa no encontrada' }, 404);

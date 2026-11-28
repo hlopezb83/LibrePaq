@@ -7,12 +7,12 @@ import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { CfdiDocument } from '../../shared/types';
 import { CfdiActionsCell } from './CfdiActionsCell';
 import { CfdiTerceroCell, CfdiTipoCell } from './CfdiTableCells';
+import { formatSerieFolio, type CfdiSortDir, type CfdiSortField } from './cfdiDisplayHelpers';
 
 export const cfdiTableFeatures = tableFeatures({});
 const columnHelper = createColumnHelper<typeof cfdiTableFeatures, CfdiDocument>();
 
-export type CfdiSortField = 'fecha' | 'total';
-export type CfdiSortDir = 'asc' | 'desc';
+export type { CfdiSortField, CfdiSortDir };
 
 export interface UseCfdiColumnsProps {
   filteredCfdis: CfdiDocument[];
@@ -65,7 +65,7 @@ export function useCfdiColumns({
   const shiftKeyRef = useRef(false);
 
   const renderSortIcon = (field: CfdiSortField) => {
-    if (sortField !== field) return <ArrowUpDown className="w-3 h-3 text-slate-400" aria-hidden="true" />;
+    if (sortField !== field) return <ArrowUpDown className="w-3 h-3 text-slate-500" aria-hidden="true" />;
     return sortDir === 'asc'
       ? <ArrowUp className="w-3 h-3 text-blue-700" aria-hidden="true" />
       : <ArrowDown className="w-3 h-3 text-blue-700" aria-hidden="true" />;
@@ -83,7 +83,7 @@ export function useCfdiColumns({
           const someSelected = filteredCfdis.some((c) => selectedCfdiIds.has(c.id));
           return (
             <div className="flex items-center justify-center">
-              <div className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg hover:bg-slate-100">
+              <label className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg hover:bg-slate-100 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -96,7 +96,7 @@ export function useCfdiColumns({
                   className="w-4 h-4 rounded border-slate-300 accent-blue-700 cursor-pointer"
                   aria-label="Seleccionar todos los comprobantes visibles"
                 />
-              </div>
+              </label>
             </div>
           );
         },
@@ -105,8 +105,8 @@ export function useCfdiColumns({
           const isSelected = selectedCfdiIds.has(row.id);
           return (
             <div className="flex items-center justify-center">
-              <div
-                className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg hover:bg-slate-100"
+              <label
+                className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg hover:bg-slate-100 cursor-pointer"
                 title="Clic para seleccionar (Shift+Clic para rango)"
               >
                 <input
@@ -121,9 +121,9 @@ export function useCfdiColumns({
                     toggleSelectOne(row.id, useRange);
                   }}
                   className="w-4 h-4 rounded border-slate-300 accent-blue-700 cursor-pointer"
-                  aria-label={`Seleccionar CFDI ${row.serie}-${row.folio}`}
+                  aria-label={`Seleccionar CFDI ${formatSerieFolio(row.serie, row.folio)}`}
                 />
-              </div>
+              </label>
             </div>
           );
         }
@@ -154,9 +154,7 @@ export function useCfdiColumns({
                 }`}
               >
                 <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
-                <span>
-                  {row.serie}-{row.folio}
-                </span>
+                <span>{formatSerieFolio(row.serie, row.folio)}</span>
               </button>
               <div className="text-[11px] font-mono text-slate-600 pl-4.5 whitespace-nowrap">
                 {formatShortDate(row.fecha)}
@@ -189,11 +187,22 @@ export function useCfdiColumns({
       }),
       columnHelper.accessor('subtotal', {
         header: () => <div className="text-right whitespace-nowrap">Base / Subtotal</div>,
-        cell: (info) => (
-          <div className={`text-right font-mono whitespace-nowrap tabular-nums ${info.row.original.statusSat === 'CANCELADO' ? 'line-through decoration-slate-500 text-slate-600' : 'text-slate-800'}`}>
-            {formatCurrency(info.getValue())}
-          </div>
-        )
+        cell: (info) => {
+          const row = info.row.original;
+          const isCancelled = row.statusSat === 'CANCELADO';
+          return (
+            <div className="text-right font-mono whitespace-nowrap tabular-nums">
+              <div className={isCancelled ? 'line-through decoration-slate-500 text-slate-600' : 'text-slate-800'}>
+                {formatCurrency(info.getValue())}
+              </div>
+              {row.descuento > 0 && (
+                <div className="text-[10px] text-amber-700 font-normal">
+                  (-) Descuento {formatCurrency(row.descuento)}
+                </div>
+              )}
+            </div>
+          );
+        }
       }),
       columnHelper.accessor('ivaTrasladado', {
         header: () => <div className="text-right whitespace-nowrap">IVA Trasladado</div>,
@@ -245,13 +254,17 @@ export function useCfdiColumns({
               <div className={`font-mono font-bold whitespace-nowrap tabular-nums ${row.statusSat === 'CANCELADO' ? 'line-through decoration-slate-500 text-slate-600' : 'text-slate-900'}`}>
                 {formatCurrency(info.getValue())}
               </div>
-              {(isFx || row.isForeignNoCfdi) && (
+              {(isFx || row.isForeignNoCfdi || row.tipoCambioInvalido === true) && (
                 <div className="flex items-center justify-end gap-1 flex-wrap">
-                  {isFx && (
+                  {row.tipoCambioInvalido === true ? (
+                    <StatusBadge tone="red" shape="tag" className="font-mono text-[10px]">
+                      {cur} · TC inválido
+                    </StatusBadge>
+                  ) : isFx ? (
                     <StatusBadge tone="blue" shape="tag" className="font-mono text-[10px]">
                       {cur} · TC {(row.tipoCambio || 1).toFixed(2)}
                     </StatusBadge>
-                  )}
+                  ) : null}
                   {row.isForeignNoCfdi && (
                     <StatusBadge tone="purple" shape="tag" className="text-[10px]">
                       Sin CFDI
@@ -271,6 +284,9 @@ export function useCfdiColumns({
             <div className="flex flex-wrap items-center gap-1">
               {row.statusSat === 'CANCELADO' && (
                 <StatusBadge tone="red">Cancelado SAT</StatusBadge>
+              )}
+              {row.statusSat !== 'CANCELADO' && /en proceso/i.test(row.estatusCancelacion ?? '') && (
+                <StatusBadge tone="amber">Cancelación en proceso</StatusBadge>
               )}
               {row.polizaId ? (
                 <button

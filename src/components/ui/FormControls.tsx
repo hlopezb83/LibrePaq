@@ -18,7 +18,7 @@ const INPUT_DARK_BASE_CLASS = `w-full px-3 py-2 rounded-xl border border-slate-7
 
 const INPUT_DARK_SM_CLASS = `w-full px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-100 placeholder:text-slate-400 transition-colors disabled:bg-slate-800/70 disabled:text-slate-400 disabled:cursor-not-allowed ${DARK_FOCUS_CONTRACT}`;
 
-function getControlClass(size: 'md' | 'sm', surface: ControlSurface): string {
+export function getControlClass(size: 'md' | 'sm', surface: ControlSurface): string {
   if (surface === 'dark') {
     return size === 'sm' ? INPUT_DARK_SM_CLASS : INPUT_DARK_BASE_CLASS;
   }
@@ -34,6 +34,7 @@ export interface FormFieldProps {
   hintId?: string;
   errorId?: string;
   required?: boolean;
+  surface?: ControlSurface;
   className?: string;
   children: React.ReactNode;
 }
@@ -50,21 +51,27 @@ export function FormField({
   hintId,
   errorId,
   required,
+  surface = 'light',
   className = '',
   children
 }: FormFieldProps) {
   const generatedId = useId();
   const resolvedErrorId = errorId ?? `${htmlFor || generatedId}-error`;
   const resolvedHintId = hintId ?? `${htmlFor || generatedId}-hint`;
+  const isDark = surface === 'dark';
+  const labelTextClass = isDark ? 'block text-xs font-semibold text-slate-200' : LABEL_TEXT_CLASS;
+  const requiredTone = isDark ? 'text-red-400' : 'text-red-700';
+  const errorTone = isDark ? 'text-red-400' : 'text-red-700';
+  const hintTone = isDark ? 'text-slate-300' : 'text-slate-600';
 
   return (
     <div className={className}>
       {labelExtra ? (
         <div className="flex items-center justify-between gap-2 mb-1">
-          <label htmlFor={htmlFor} className={LABEL_TEXT_CLASS}>
+          <label htmlFor={htmlFor} className={labelTextClass}>
             {label}
             {required && (
-              <span className="text-red-700 ml-0.5" aria-hidden="true">
+              <span className={`${requiredTone} ml-0.5`} aria-hidden="true">
                 *
               </span>
             )}
@@ -72,10 +79,10 @@ export function FormField({
           <div className="shrink-0">{labelExtra}</div>
         </div>
       ) : (
-        <label htmlFor={htmlFor} className={LABEL_CLASS}>
+        <label htmlFor={htmlFor} className={`${labelTextClass} mb-1`}>
           {label}
           {required && (
-            <span className="text-red-700 ml-0.5" aria-hidden="true">
+            <span className={`${requiredTone} ml-0.5`} aria-hidden="true">
               *
             </span>
           )}
@@ -83,12 +90,12 @@ export function FormField({
       )}
       {children}
       {error && (
-        <p id={resolvedErrorId} role="alert" className="mt-1 text-[11px] font-medium text-red-700">
+        <p id={resolvedErrorId} role="alert" className={`mt-1 text-[11px] font-medium ${errorTone}`}>
           {error}
         </p>
       )}
       {!error && hint && (
-        <p id={resolvedHintId} className="mt-1 text-[11px] text-slate-600">
+        <p id={resolvedHintId} className={`mt-1 text-[11px] ${hintTone}`}>
           {hint}
         </p>
       )}
@@ -176,7 +183,7 @@ export function Select({
   const base = getControlClass(size, surface);
   const caretTone = surface === 'dark' ? 'text-slate-300' : 'text-slate-600';
   return (
-    <div className={`relative min-w-0 max-w-full overflow-hidden ${containerClassName}`.trim()}>
+    <div className={`relative min-w-0 max-w-full ${containerClassName}`.trim()}>
       <select ref={ref} className={`${base} erp-select-control appearance-none min-w-0 max-w-full truncate pr-8 cursor-pointer ${className}`.trim()} {...rest}>
         {children}
       </select>

@@ -9,6 +9,7 @@ interface CxcCxpStatementViewProps {
   mode: AgingMode;
   groups: readonly CxcCxpPartyStatementGroup[];
   bankMatchesByCfdiId: ReadonlyMap<string, CxcCxpBankMatchInfo[]>;
+  isExportingXlsx?: boolean;
   onExportPartyXlsx: (group: CxcCxpPartyStatementGroup) => void;
   onPrintPartyPdf: (group: CxcCxpPartyStatementGroup) => void;
 }
@@ -17,16 +18,17 @@ export function CxcCxpStatementView({
   mode,
   groups,
   bankMatchesByCfdiId,
+  isExportingXlsx = false,
   onExportPartyXlsx,
   onPrintPartyPdf
 }: CxcCxpStatementViewProps) {
   const [expandedRfcs, setExpandedRfcs] = useState<Set<string>>(new Set());
 
-  const toggleRfc = (rfc: string) => {
+  const toggleRfc = (partyKey: string) => {
     setExpandedRfcs((prev) => {
       const next = new Set(prev);
-      if (next.has(rfc)) next.delete(rfc);
-      else next.add(rfc);
+      if (next.has(partyKey)) next.delete(partyKey);
+      else next.add(partyKey);
       return next;
     });
   };
@@ -51,13 +53,14 @@ export function CxcCxpStatementView({
       </thead>
       <tbody className="divide-y divide-slate-200 text-xs">
         {groups.map((g) => {
-          const isExpanded = expandedRfcs.has(g.rfc);
+          const partyKey = `${g.rfc}::${g.nombre}`;
+          const isExpanded = expandedRfcs.has(partyKey);
           const bankAlerts = g.documents.reduce(
             (acc, d) => acc + (bankMatchesByCfdiId.get(d.cfdiId)?.length ?? 0),
             0
           );
           return (
-            <Fragment key={g.rfc}>
+            <Fragment key={partyKey}>
               <tr
                 aria-label={`${g.nombre}, RFC ${g.rfc}, saldo insoluto ${formatCurrency(g.saldoInsolutoMxn)}`}
                 className="hover:bg-slate-50/80"
@@ -66,7 +69,7 @@ export function CxcCxpStatementView({
                   <IconButton
                     size="sm"
                     variant="ghost"
-                    onClick={() => toggleRfc(g.rfc)}
+                    onClick={() => toggleRfc(partyKey)}
                     aria-expanded={isExpanded}
                     ariaLabel={`${isExpanded ? 'Ocultar' : 'Ver'} documentos de ${g.nombre}`}
                     icon={
@@ -98,11 +101,13 @@ export function CxcCxpStatementView({
                     <Button
                       size="sm"
                       variant="export-outline"
+                      loading={isExportingXlsx}
+                      disabled={isExportingXlsx}
                       aria-label={`Exportar Excel de ${g.nombre}`}
                       onClick={() => onExportPartyXlsx(g)}
                       leftIcon={<FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />}
                     >
-                      Excel
+                      {isExportingXlsx ? 'Exportando...' : 'Excel'}
                     </Button>
                     <Button
                       size="sm"

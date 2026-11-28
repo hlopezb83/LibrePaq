@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import { Cloud, ImagePlus, Trash2 } from 'lucide-react';
+import { Building2, Cloud, ImagePlus, Trash2 } from 'lucide-react';
 import {
   AlertBanner,
   Button,
@@ -50,6 +50,9 @@ interface DeliverableConfigTabProps {
   isReadOnly?: boolean;
   isSavingBranding?: boolean;
   onSaveBranding?: () => void;
+  canSaveAtOrgLevel?: boolean;
+  isSavingOrgBranding?: boolean;
+  onSaveOrgBranding?: () => void;
   onPreviewDossier: () => void;
 }
 
@@ -72,13 +75,16 @@ export function DeliverableConfigTab({
   includeDia17, setIncludeDia17,
   hideZeroAccounts = false, setHideZeroAccounts,
   isReadOnly = false, isSavingBranding = false, onSaveBranding,
+  canSaveAtOrgLevel = false, isSavingOrgBranding = false, onSaveOrgBranding,
   onPreviewDossier
 }: DeliverableConfigTabProps) {
   const [logoError, setLogoError] = useState<string | null>(null);
   const [confirmRemoveLogo, setConfirmRemoveLogo] = useState(false);
 
   const handleLogoFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
     if (file.size > 500 * 1024) {
       setLogoError('El logotipo debe pesar máximo 500 KB (PNG, JPG, WEBP o SVG).');
@@ -88,6 +94,9 @@ export function DeliverableConfigTab({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') setLogoDataUrl(reader.result);
+    };
+    reader.onerror = () => {
+      setLogoError('No se pudo leer el archivo de logotipo. Intenta con otra imagen.');
     };
     reader.readAsDataURL(file);
   };
@@ -112,16 +121,40 @@ export function DeliverableConfigTab({
             Personaliza los datos del despacho contable, auditores titulados, notas ejecutivas y secciones del Dossier.
           </p>
         </div>
-        {onSaveBranding && !isReadOnly && (
-          <Button
-            variant="primary"
-            size="md"
-            loading={isSavingBranding}
-            onClick={onSaveBranding}
-            leftIcon={<Cloud className="w-3.5 h-3.5" aria-hidden="true" />}
-          >
-            {isSavingBranding ? 'Guardando...' : 'Guardar en la Nube'}
-          </Button>
+        {!isReadOnly && (onSaveBranding || (canSaveAtOrgLevel && onSaveOrgBranding)) && (
+          <div className="flex flex-col items-end gap-1.5">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {canSaveAtOrgLevel && onSaveOrgBranding && (
+                <Button
+                  variant="secondary"
+                  size="md"
+                  loading={isSavingOrgBranding}
+                  disabled={isSavingBranding || isSavingOrgBranding}
+                  onClick={onSaveOrgBranding}
+                  leftIcon={<Building2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
+                  {isSavingOrgBranding ? 'Aplicando al Despacho...' : 'Aplicar a todo el Despacho'}
+                </Button>
+              )}
+              {onSaveBranding && (
+                <Button
+                  variant="primary"
+                  size="md"
+                  loading={isSavingBranding}
+                  disabled={isSavingBranding || isSavingOrgBranding}
+                  onClick={onSaveBranding}
+                  leftIcon={<Cloud className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
+                  {isSavingBranding ? 'Guardando...' : 'Guardar en la Nube'}
+                </Button>
+              )}
+            </div>
+            {canSaveAtOrgLevel && onSaveOrgBranding && (
+              <p className="text-[11px] text-slate-600 text-right max-w-md">
+                Las empresas del despacho sin membrete propio heredarán automáticamente esta configuración.
+              </p>
+            )}
+          </div>
         )}
       </div>
 

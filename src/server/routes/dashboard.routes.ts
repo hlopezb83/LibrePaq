@@ -3,18 +3,23 @@ import {
   computeMonthlyTrendFast,
   computeTrialBalance,
   getCfdiDocuments,
+  getFiscalWorkpaperReport,
   getPolizas
 } from '../db';
 import { buildDashboardKpisFromTrialBalance } from '../../shared/engine/dashboard.engine';
+import { readQueryCompanyId } from '../auth-actor';
 import { resolveYearAndPeriod } from '../validators';
-import { getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute } from './route-helpers';
 import type { DashboardSummary } from '../../shared/types';
 
 export const dashboardRoutes = new Hono();
 
 dashboardRoutes.get('/dashboard', (c) => {
-  const companyId = c.req.query('companyId') || 'comp_tnn_01';
-  const company = getAuthorizedCompanyForRoute(c, companyId);
+  const q = readQueryCompanyId(c);
+  if (!q.ok) return q.response;
+  const denied = assertRouteCompanyAccess(c, q.companyId);
+  if (denied) return denied;
+  const company = getAuthorizedCompanyForRoute(c, q.companyId);
   if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
   const { year, period } = resolveYearAndPeriod(
@@ -26,13 +31,20 @@ dashboardRoutes.get('/dashboard', (c) => {
   const trialBalance = computeTrialBalance(company.id, year, period);
   const polizas = getPolizas(company.id, year, period);
   const cfdis = getCfdiDocuments(company.id);
+  let fiscalWorkpaper = null;
+  try {
+    fiscalWorkpaper = getFiscalWorkpaperReport(company.id, year, period);
+  } catch {
+    fiscalWorkpaper = null;
+  }
 
   const { kpis, recentPolizas, pendingCfdis } = buildDashboardKpisFromTrialBalance({
     trialBalance,
     polizas,
     cfdis,
     year,
-    period
+    period,
+    fiscalWorkpaper
   });
 
   const startMonth = Math.max(1, Math.min(7, period - 5));

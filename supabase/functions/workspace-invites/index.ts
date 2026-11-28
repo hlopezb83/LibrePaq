@@ -8,7 +8,6 @@ import { corsHeaders, jsonResponse } from '../_shared/admin-edge-auth.ts';
 import {
   assertCompaniesBelongToWorkspace,
   getCallerContext,
-  isWorkspaceMember,
   isWorkspaceSocio,
   mapAccess,
   mapAudit,
@@ -27,6 +26,40 @@ import {
   normalizeCompanyIds,
   resolveRoleOverride
 } from './member-guards.ts';
+
+const EMAIL_RE = /([a-zA-Z0-9._%+-])([a-zA-Z0-9._%+-]*)@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g;
+
+function maskEmailValue(email: string): string {
+  const trimmed = email.trim();
+  const atIdx = trimmed.indexOf('@');
+  if (atIdx <= 0) return '***';
+  const local = trimmed.slice(0, atIdx);
+  const domain = trimmed.slice(atIdx + 1);
+  const dotIdx = domain.indexOf('.');
+  const maskedDomain = dotIdx > 0 ? `${domain[0]}***${domain.slice(dotIdx)}` : '***';
+  return `${local[0]}***@${maskedDomain}`;
+}
+
+function maskEmailsInMetadata(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return value.replace(EMAIL_RE, (match) => maskEmailValue(match));
+  }
+  if (Array.isArray(value)) {
+    return value.map(maskEmailsInMetadata);
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (typeof v === 'string' && /email|correo/i.test(k) && v.includes('@')) {
+        out[k] = maskEmailValue(v);
+      } else {
+        out[k] = maskEmailsInMetadata(v);
+      }
+    }
+    return out;
+  }
+  return value;
+}
 
 Deno.serve(async (req: Request) => {
   const headers = { ...corsHeaders(req.headers.get('Origin')), 'Content-Type': 'application/json' };
@@ -57,7 +90,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === 'ACCEPT_PENDING_INVITES') {
-      if (!ctx.email) return jsonResponse({ ok: true, acceptedCount: 0 }, 200, headers);
+      if (!ctx.email || !Boolean(authData.user.email_confirmed_at)) {
+        return jsonResponse({ ok: true, acceptedCount: 0 }, 200, headers);
+      }
       const { data: pending } = await supabase
         .from('workspace_members')
         .select('id')
@@ -91,7 +126,22 @@ Deno.serve(async (req: Request) => {
         .order('created_at', { ascending: false })
         .limit(limit);
       if (error) return jsonResponse({ ok: false, error: error.message }, 500, headers);
-      return jsonResponse({ ok: true, logs: (data || []).map(mapAudit) }, 200, headers);
+      const logs = (data || []).map(mapAudit);
+      if (eff.isReadOnlyClient) {
+        return jsonResponse(
+          {
+            ok: true,
+            logs: logs.map((log) => ({
+              ...log,
+              actorEmail: maskEmailValue(log.actorEmail),
+              metadata: maskEmailsInMetadata(log.metadata)
+            }))
+          },
+          200,
+          headers
+        );
+      }
+      return jsonResponse({ ok: true, logs }, 200, headers);
     }
 
     if (action === 'RECORD_COMPANY_AUDIT') {
@@ -125,16 +175,28 @@ Deno.serve(async (req: Request) => {
     if (!wsId) return jsonResponse({ ok: false, error: 'workspaceId requerido' }, 400, headers);
 
     if (action === 'LIST_MEMBERS') {
-      if (!(await isWorkspaceMember(supabase, wsId, ctx))) {
-        return jsonResponse({ ok: false, error: 'No perteneces a este despacho' }, 403, headers);
-      }
+      const isPrivilegedViewer =
+        ctx.isSuper || ctx.isSupport || (await isWorkspaceSocio(supabase, wsId, ctx));
       const { data: members, error } = await supabase
         .from('workspace_members')
         .select('*')
         .eq('workspace_id', wsId)
         .order('created_at', { ascending: true });
       if (error) return jsonResponse({ ok: false, error: error.message }, 500, headers);
-      const ids = (members || []).map((m) => String(m.id));
+      const visibleMembers = isPrivilegedViewer
+        ? (members || [])
+        : (members || []).filter(
+            (m) =>
+              String(m.status || '').toUpperCase() === 'ACTIVO' &&
+              (Boolean(m.user_id && String(m.user_id) === ctx.userId) ||
+                (!m.user_id &&
+                  ctx.email !== '' &&
+                  String(m.email || '').trim().toLowerCase() === ctx.email))
+          );
+      if (!isPrivilegedViewer && visibleMembers.length === 0) {
+        return jsonResponse({ ok: false, error: 'No perteneces a este despacho' }, 403, headers);
+      }
+      const ids = visibleMembers.map((m) => String(m.id));
       const { data: accessRows } = ids.length
         ? await supabase.from('company_member_access').select('*').in('member_id', ids)
         : { data: [] };
@@ -145,7 +207,7 @@ Deno.serve(async (req: Request) => {
         byMember.set(String(a.member_id), list);
       }
       return jsonResponse(
-        { ok: true, members: (members || []).map((m) => mapMember(m, byMember.get(String(m.id)) || [])) },
+        { ok: true, members: visibleMembers.map((m) => mapMember(m, byMember.get(String(m.id)) || [])) },
         200,
         headers
       );
@@ -223,19 +285,14 @@ Deno.serve(async (req: Request) => {
         memberRow = ins;
       }
       if (existing || cids.length > 0) {
-        await supabase.from('company_member_access').delete().eq('member_id', memberRow.id);
-      }
-      if (cids.length > 0) {
-        await supabase.from('company_member_access').insert(
-          cids.map((cid) => ({
-            id: `cma_${crypto.randomUUID().slice(0, 12)}`,
-            company_id: cid,
-            member_id: memberRow.id,
-            user_id: memberRow.user_id ?? null,
-            role_override: null,
-            created_at: nowIso
-          }))
-        );
+        const assigned = await assignCompanyAccess(supabase, {
+          workspaceId: wsId,
+          member: memberRow,
+          companyIds: cids,
+          roleOverride: null,
+          nowIso
+        });
+        if (!assigned.ok) return jsonResponse({ ok: false, error: assigned.error }, assigned.status, headers);
       }
       const { data: access } = await supabase.from('company_member_access').select('*').eq('member_id', memberRow.id);
       return jsonResponse({ ok: true, member: mapMember(memberRow, access || []) }, 200, headers);

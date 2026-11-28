@@ -1,5 +1,7 @@
 import { SectionCard, StatusBadge } from '../../components/ui';
+import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatCurrency } from '../../lib/formatters';
+import { roundArt20Cff } from '../../shared/engine/sat-dyp-formatter';
 import type { FiscalWorkpaperResponse, RetencionDesgloseItem } from '../../shared/types';
 
 export interface PapelDia17SummaryBarProps {
@@ -15,6 +17,12 @@ export function PapelDia17SummaryBar({
   saldoFavorIvaRemanente = 0,
   retencionesDesglose
 }: PapelDia17SummaryBarProps) {
+  const retencionesTotal = cap.retencionesIsrPorEnterar + cap.retencionesIvaPorEnterar;
+  const isrEntero = roundArt20Cff(cap.isrProvisionalAPagar);
+  const ivaEntero = roundArt20Cff(cap.ivaDefinitivoAPagar);
+  const retEntero = roundArt20Cff(retencionesTotal);
+  const totalEntero = roundArt20Cff(cap.totalEstimadoDia17);
+
   return (
     <SectionCard as="div" className="text-slate-900" bodyClassName="space-y-3 text-xs">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -23,14 +31,32 @@ export function PapelDia17SummaryBar({
             <span className="text-[11px] font-sans font-bold uppercase text-slate-600 block">
               ISR Provisional
             </span>
-            <strong className="text-sm text-slate-900">{formatCurrency(cap.isrProvisionalAPagar)}</strong>
+            <div className="flex items-center gap-1.5">
+              <strong className="text-sm text-slate-900">{formatCurrency(cap.isrProvisionalAPagar)}</strong>
+              <CopyableChip
+                value={String(isrEntero)}
+                label={`$${isrEntero.toLocaleString('es-MX')}`}
+                copyKey="dia17-isr"
+                ariaLabel={`Copiar ISR Provisional entero Art. 20 CFF: ${isrEntero}`}
+                title="Copiar entero Art. 20 CFF para DyP SAT"
+              />
+            </div>
           </div>
           <span className="text-slate-600 font-bold text-sm" aria-hidden="true">+</span>
           <div>
             <span className="text-[11px] font-sans font-bold uppercase text-slate-600 block">
               IVA Definitivo
             </span>
-            <strong className="text-sm text-slate-900">{formatCurrency(cap.ivaDefinitivoAPagar)}</strong>
+            <div className="flex items-center gap-1.5">
+              <strong className="text-sm text-slate-900">{formatCurrency(cap.ivaDefinitivoAPagar)}</strong>
+              <CopyableChip
+                value={String(ivaEntero)}
+                label={`$${ivaEntero.toLocaleString('es-MX')}`}
+                copyKey="dia17-iva"
+                ariaLabel={`Copiar IVA Definitivo entero Art. 20 CFF: ${ivaEntero}`}
+                title="Copiar entero Art. 20 CFF para DyP SAT"
+              />
+            </div>
             {saldoFavorIvaRemanente > 0 && cap.ivaDefinitivoAPagar === 0 && (
               <span className="block font-sans text-[11px] font-medium text-emerald-800">
                 Saldo a favor remanente: {formatCurrency(saldoFavorIvaRemanente)}
@@ -42,9 +68,18 @@ export function PapelDia17SummaryBar({
             <span className="text-[11px] font-sans font-bold uppercase text-slate-600 block">
               Ret. ISR + IVA
             </span>
-            <strong className="text-sm text-slate-900">
-              {formatCurrency(cap.retencionesIsrPorEnterar + cap.retencionesIvaPorEnterar)}
-            </strong>
+            <div className="flex items-center gap-1.5">
+              <strong className="text-sm text-slate-900">
+                {formatCurrency(retencionesTotal)}
+              </strong>
+              <CopyableChip
+                value={String(retEntero)}
+                label={`$${retEntero.toLocaleString('es-MX')}`}
+                copyKey="dia17-ret"
+                ariaLabel={`Copiar Retenciones entero Art. 20 CFF: ${retEntero}`}
+                title="Copiar entero Art. 20 CFF para DyP SAT"
+              />
+            </div>
           </div>
           <span className="text-blue-700 font-bold text-sm hidden lg:inline" aria-hidden="true">=</span>
         </div>
@@ -56,6 +91,13 @@ export function PapelDia17SummaryBar({
           <span className="font-mono tabular-nums text-base font-extrabold text-blue-900">
             {formatCurrency(cap.totalEstimadoDia17)}
           </span>
+          <CopyableChip
+            value={String(totalEntero)}
+            label={`$${totalEntero.toLocaleString('es-MX')}`}
+            copyKey="dia17-total"
+            ariaLabel={`Copiar Total Línea de Captura entero Art. 20 CFF: ${totalEntero}`}
+            title="Copiar entero Art. 20 CFF para DyP SAT"
+          />
         </div>
       </div>
 

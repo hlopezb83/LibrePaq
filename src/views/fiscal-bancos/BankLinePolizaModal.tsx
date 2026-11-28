@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '../../components/ui';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -28,6 +29,7 @@ export function BankLinePolizaModal({
   onSubmit
 }: BankLinePolizaModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const submitLock = useSubmitLock();
   const affectable = accounts.filter((a) => a.isAffectable && a.id !== currentBankAccountId);
   const bankAcc = accounts.find((a) => a.id === currentBankAccountId);
   const isWithdrawal = Boolean(line && line.cargoBanco > 0);
@@ -43,6 +45,10 @@ export function BankLinePolizaModal({
     const byKw = affectable.find((a) => prefixes.some((p) => a.code.startsWith(p)) && keywords.some((kw) => a.name.toLowerCase().includes(kw)));
     return byKw?.code ?? affectable.find((a) => prefixes.some((p) => a.code.startsWith(p)))?.code ?? affectable[0]?.code ?? '';
   };
+
+  useEffect(() => {
+    if (!isSubmitting) submitLock.release();
+  }, [isSubmitting, line?.id, submitLock]);
 
   useEffect(() => {
     if (!line) {
@@ -172,6 +178,13 @@ export function BankLinePolizaModal({
               variant="primary"
               loading={isSubmitting}
               disabled={multiMode ? !isMultiBalanced : !counterCode}
+              title={
+                multiMode && !isMultiBalanced
+                  ? 'La suma de cargos y abonos debe cuadrar antes de generar la póliza'
+                  : !counterCode
+                    ? 'Selecciona una contracuenta contable'
+                    : undefined
+              }
               leftIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
             >
               {isSubmitting ? 'Generando...' : 'Generar Póliza y Conciliar'}
@@ -185,6 +198,7 @@ export function BankLinePolizaModal({
           id="bank-line-poliza-form"
           onSubmit={(e) => {
             e.preventDefault();
+            if (isSubmitting || !submitLock.tryAcquire()) return;
             setConfirmDiscard(false);
             onSubmit(line.id, {
               counterAccountCode: counterCode,

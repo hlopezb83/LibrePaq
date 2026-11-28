@@ -134,6 +134,10 @@ export function buildYearCloseMovements(
   );
 
   const capitalResultAcc = resolveFiscalAccount([...tb13], 'RESULTADO_DEL_EJERCICIO');
+  const lossResultAcc =
+    tb13.find((a) => a.code === '305-02-001' && a.isAffectable) ??
+    tb13.find((a) => a.satGroupCode === '305.02' && a.isAffectable) ??
+    capitalResultAcc;
   const movements: YearCloseMovementDraft[] = [];
   let sumCargosCents = 0;
   let sumAbonosCents = 0;
@@ -163,12 +167,16 @@ export function buildYearCloseMovements(
 
   const netDiffCents = sumCargosCents - sumAbonosCents;
   if (netDiffCents !== 0) {
+    const targetCloseAcc = netDiffCents < 0 ? lossResultAcc : capitalResultAcc;
     movements.push({
-      accountId: capitalResultAcc.id,
-      accountCode: capitalResultAcc.code,
-      accountName: capitalResultAcc.name,
+      accountId: targetCloseAcc.id,
+      accountCode: targetCloseAcc.code,
+      accountName: targetCloseAcc.name,
       referencia: 'CIERRE-13',
-      concepto: `Traspaso a Resultado del Ejercicio ${ejercicio}`,
+      concepto:
+        netDiffCents < 0
+          ? `Traspaso de Pérdida del Ejercicio ${ejercicio}`
+          : `Traspaso a Resultado del Ejercicio ${ejercicio}`,
       cargo: netDiffCents < 0 ? fromCents(Math.abs(netDiffCents)) : 0,
       abono: netDiffCents > 0 ? fromCents(netDiffCents) : 0
     });

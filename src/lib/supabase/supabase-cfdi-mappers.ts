@@ -10,7 +10,14 @@ import {
   buildRelatedCfdiOverridesFromRows,
   type RelatedCfdiDbRowLike
 } from '../../shared/engine/auto-poliza-related';
-import type { CfdiDocument, CfdiRelatedDoc, CfdiTaxBreakdown } from '../../shared/types';
+import type {
+  CfdiCartaPorte,
+  CfdiDocument,
+  CfdiExportacion,
+  CfdiInformacionGlobal,
+  CfdiRelatedDoc,
+  CfdiTaxBreakdown
+} from '../../shared/types';
 
 function parseJsonField<T>(raw: unknown): T | null {
   if (raw == null) return null;
@@ -77,6 +84,8 @@ export function mapSupabaseCfdi(
       ? String(row.poliza_folio)
       : null;
 
+  const exp = row.exportacion ? String(row.exportacion).trim() : '';
+
   return {
     id: String(row.id),
     companyId: String(row.company_id),
@@ -121,9 +130,13 @@ export function mapSupabaseCfdi(
     isForeignNoCfdi: Boolean(row.is_foreign_no_cfdi ?? false),
     taxBreakdown: parseJsonField<CfdiTaxBreakdown>(row.tax_breakdown),
     relatedDocs: parseJsonField<CfdiRelatedDoc[]>(row.related_docs),
+    ...(exp && ['01', '02', '03', '04'].includes(exp) ? { exportacion: exp as CfdiExportacion } : {}),
+    informacionGlobal: parseJsonField<CfdiInformacionGlobal>(row.informacion_global),
+    cartaPorte: parseJsonField<CfdiCartaPorte>(row.carta_porte),
+    ...(row.tipo_cambio_invalido ? { tipoCambioInvalido: true } : {}),
     xmlRaw: row.xml_raw ? String(row.xml_raw) : '',
     createdAt: row.created_at ? String(row.created_at) : undefined
-  };
+  } as CfdiDocument;
 }
 
 export function buildParsedCfdiInsertRow(
@@ -164,6 +177,10 @@ export function buildParsedCfdiInsertRow(
     status_sat: 'VIGENTE',
     tax_breakdown: parsed.taxBreakdown ?? null,
     related_docs: parsed.relatedDocs ?? null,
+    exportacion: parsed.exportacion ?? null,
+    informacion_global: parsed.informacionGlobal ?? null,
+    carta_porte: parsed.cartaPorte ?? null,
+    tipo_cambio_invalido: Boolean(parsed.tipoCambioInvalido),
     xml_raw: xmlRaw
   };
 }
@@ -187,7 +204,7 @@ export async function fetchRelatedCfdiOverrides(
   const { data: relRows } = await client
     .from('cfdi_documents')
     .select(
-      'uuid, moneda, tipo_cambio, metodo_pago, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, concepto_principal, clave_prod_serv, emisor_nombre, uso_cfdi, deductible_pct, xml_raw'
+      'uuid, status_sat, moneda, tipo_cambio, metodo_pago, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, concepto_principal, clave_prod_serv, emisor_nombre, uso_cfdi, deductible_pct, xml_raw'
     )
     .eq('company_id', cfdi.companyId)
     .in('uuid', lookupKeys);
@@ -198,6 +215,15 @@ export async function fetchRelatedCfdiOverrides(
   );
 }
 
+async function computeDeterministicForeignHash(seed: string): Promise<string> {
+  const bytes = new TextEncoder().encode(seed);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase();
+}
+
 /** Inserta en Supabase un Comprobante Extranjero o Gasto Sin CFDI sin UUID SAT apócrifo y enlaza proveedor DIOT 05. */
 export async function insertForeignNoCfdiWithClient(
   client: import('@supabase/supabase-js').SupabaseClient,
@@ -205,13 +231,31 @@ export async function insertForeignNoCfdiWithClient(
   company: { rfc?: string | null; name?: string | null }
 ): Promise<CfdiDocument> {
   const norm = normalizeForeignNoCfdiRecord(payload, company);
-  const id = `cfdi_${crypto.randomUUID().slice(0, 12)}`;
+  const hashSeed = [
+    payload.companyId,
+    norm.mode,
+    norm.fecha,
+    norm.emisorRfc,
+    norm.emisorNombre,
+    norm.conceptoPrincipal,
+    norm.moneda,
+    norm.subtotal.toFixed(2),
+    norm.total.toFixed(2),
+    payload.numFactExt?.trim() || ''
+  ].join('|');
+  const hashHex = await computeDeterministicForeignHash(hashSeed);
+  const prefix = norm.mode === 'EXTRANJERO' ? 'EXT' : 'NOCFDI';
+  const datePart = norm.fecha.replace(/[^0-9]/g, '').slice(0, 8);
+  const deterministicUuid = payload.numFactExt?.trim()
+    ? norm.uuid
+    : `${prefix}-${datePart}-${hashHex.slice(0, 12)}`;
+  const id = `cfdi_${hashHex.slice(0, 12).toLowerCase()}`;
   const { data, error } = await client
     .from('cfdi_documents')
     .insert({
       id,
       company_id: payload.companyId,
-      uuid: norm.uuid,
+      uuid: deterministicUuid,
       fecha: norm.fecha,
       fecha_pago: null,
       tipo_comprobante: norm.tipoComprobante,

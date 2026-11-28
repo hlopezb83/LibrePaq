@@ -1,3 +1,4 @@
+import { sumCashAndBanks101To103 } from '../../lib/excel-deliverable-sheets';
 import { formatCurrency } from '../../lib/formatters';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import { computeExecutiveFinancialRatios } from '../../shared/engine/financial-ratios.engine';
@@ -37,12 +38,7 @@ export function DeliverableCoverAndRatiosDoc({
   const er = reportsData.incomeStatement;
   const bs = reportsData.balanceSheet;
   const p = er.periodTotals;
-  const bancosHead = reportsData.trialBalance.find((a) => a.code === '102-00-000');
-  const saldoBancos = bancosHead
-    ? bancosHead.finalBalance
-    : reportsData.trialBalance
-        .filter((a) => a.isAffectable && (a.code.startsWith('102') || a.satGroupCode?.startsWith('102')))
-        .reduce((s, a) => s + a.finalBalance, 0);
+  const saldoEfectivoBancos = sumCashAndBanks101To103(reportsData.trialBalance);
   const gastosMes = (p?.totalCostos ?? 0) + (p?.totalGastos ?? 0);
   const gastosAcum = er.totalCostos + er.totalGastos;
 
@@ -52,10 +48,18 @@ export function DeliverableCoverAndRatiosDoc({
     { label: 'Costos y Gastos (Mes)', val: formatCurrency(gastosMes), tone: 'text-slate-800' },
     { label: 'Costos y Gastos (Acum.)', val: formatCurrency(gastosAcum), tone: 'text-slate-700' },
     { label: er.utilidadNeta < 0 ? 'Pérdida Neta (Acum. Ejerc.)' : 'Utilidad Neta (Acum. Ejerc.)', val: formatCurrency(er.utilidadNeta), tone: er.utilidadNeta < 0 ? 'text-red-700' : 'text-emerald-800' },
-    { label: 'Saldo en Bancos (102)', val: formatCurrency(saldoBancos), tone: 'text-emerald-800' },
+    { label: 'Efectivo y Bancos (101–103)', val: formatCurrency(saldoEfectivoBancos), tone: 'text-emerald-800' },
     { label: 'Total Activo (NIF B-6)', val: formatCurrency(bs.totalActivo), tone: 'text-blue-900' },
     { label: 'Obligación SAT Día 17', val: formatCurrency(fiscalData?.resumenLineaCapturaSat.totalEstimadoDia17 ?? 0), tone: 'text-amber-800' }
   ];
+
+  const chartItems = [
+    { label: 'Ingresos Acum.', value: Math.max(0, er.totalIngresos), color: '#1d4ed8' },
+    { label: 'Costos + Gastos', value: Math.max(0, gastosAcum), color: '#64748b' },
+    { label: er.utilidadNeta < 0 ? 'Pérdida Neta' : 'Utilidad Neta', value: er.utilidadNeta, color: er.utilidadNeta < 0 ? '#b91c1c' : '#047857' }
+  ];
+  const chartMax = Math.max(1, ...chartItems.map((i) => Math.abs(i.value)));
+  const dia17 = fiscalData?.resumenLineaCapturaSat;
 
   const ratioRows = [
     { name: 'Razón de Liquidez (Circulante)', formula: 'Activo Circulante / Pasivo Corto Plazo', value: fmtRatio(ratios.razonCirculante, 'x'), note: 'Capacidad de pago inmediato' },
@@ -106,6 +110,51 @@ export function DeliverableCoverAndRatiosDoc({
         ))}
       </div>
 
+      {dia17 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-amber-200 bg-amber-50/50 p-3 text-[11px] font-mono tabular-nums">
+          <div><span className="font-sans text-slate-600 block">ISR Provisional</span><strong className="text-slate-900">{formatCurrency(dia17.isrProvisionalAPagar)}</strong></div>
+          <div><span className="font-sans text-slate-600 block">IVA Definitivo</span><strong className="text-slate-900">{formatCurrency(dia17.ivaDefinitivoAPagar)}</strong></div>
+          <div><span className="font-sans text-slate-600 block">Retenciones ISR</span><strong className="text-slate-900">{formatCurrency(dia17.retencionesIsrPorEnterar)}</strong></div>
+          <div><span className="font-sans text-slate-600 block">Retenciones IVA</span><strong className="text-slate-900">{formatCurrency(dia17.retencionesIvaPorEnterar)}</strong></div>
+        </div>
+      )}
+
+      <div className="rounded-xl border border-slate-200 bg-slate-50/40 p-3 text-xs">
+        <div className="text-[11px] font-bold uppercase text-slate-700 mb-2">Tendencia Acumulada del Ejercicio (NIF B-3)</div>
+        <svg viewBox="0 0 620 96" role="img" aria-label="Gráfica comparativa de Ingresos, Costos y Utilidad Neta" className="w-full h-24">
+          {chartItems.map((item, idx) => {
+            const y = 8 + idx * 30;
+            const w = Math.max(4, Math.round((Math.abs(item.value) / chartMax) * 320));
+            return (
+              <g key={item.label}>
+                <text x="0" y={y + 15} fontSize="11" fill="#334155" fontWeight="600">{item.label}</text>
+                <rect x="130" y={y + 3} width={w} height="16" rx="4" fill={item.color} />
+                <text x="612" y={y + 15} fontSize="11" fill={item.value < 0 ? '#b91c1c' : '#0f172a'} fontFamily="monospace" textAnchor="end">{formatCurrency(item.value)}</text>
+              </g>
+            );
+          })}
+        </svg>
+        <div className="visually-hidden">
+          <table>
+            <caption>Tendencia Acumulada del Ejercicio (NIF B-3)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Concepto</th>
+                <th scope="col">Importe MXN</th>
+              </tr>
+            </thead>
+            <tbody>
+              {chartItems.map((item) => (
+                <tr key={item.label}>
+                  <th scope="row">{item.label}</th>
+                  <td>{formatCurrency(item.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div className="border border-slate-200 rounded-xl overflow-hidden text-xs">
         <div className="bg-slate-100 px-3.5 py-2 font-bold uppercase text-[11px] text-slate-900 border-b border-slate-200">
           Indicadores y Razones Financieras Clave (NIF A-3)
@@ -116,7 +165,7 @@ export function DeliverableCoverAndRatiosDoc({
               <th scope="col" className="text-left py-1.5 px-3">Razón Financiera</th>
               <th scope="col" className="text-left py-1.5 px-3">Fórmula</th>
               <th scope="col" className="text-right py-1.5 px-3">Resultado</th>
-              <th scope="col" className="text-left py-1.5 px-3 hidden sm:table-cell">Interpretación</th>
+              <th scope="col" className="text-left py-1.5 px-3 hidden sm:table-cell print:table-cell">Interpretación</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -125,7 +174,7 @@ export function DeliverableCoverAndRatiosDoc({
                 <th scope="row" className="text-left py-1.5 px-3 font-semibold text-slate-900">{r.name}</th>
                 <td className="py-1.5 px-3 text-slate-600 font-mono text-[11px]">{r.formula}</td>
                 <td className="py-1.5 px-3 text-right font-mono font-bold text-blue-900 tabular-nums whitespace-nowrap">{r.value}</td>
-                <td className="py-1.5 px-3 text-slate-600 hidden sm:table-cell">{r.note}</td>
+                <td className="py-1.5 px-3 text-slate-600 hidden sm:table-cell print:table-cell">{r.note}</td>
               </tr>
             ))}
           </tbody>

@@ -33,6 +33,11 @@ export {
 };
 
 
+export type AutoPolizaPlanWithSegment = AutoPolizaPlan & {
+  businessSegmentId?: string | null;
+  movements: Array<AutoPolizaMovementDraft & { businessSegmentId?: string | null }>;
+};
+
 /**
  * NASA Power of 10 - Reglas 1, 4, 5, 8 y 9 (H-01, H-03, H-04):
  * Motor único y determinista de generación de pólizas desde un CFDI 4.0.
@@ -41,8 +46,8 @@ export {
 export function buildAutoPolizaPlan(
   cfdi: CfdiDocument,
   accounts: readonly Account[],
-  overrides?: AutoPolizaOverrides
-): AutoPolizaPlan {
+  overrides?: AutoPolizaOverrides & { businessSegmentId?: string | null }
+): AutoPolizaPlanWithSegment {
   assertAccountingInvariant(
     Boolean(cfdi && cfdi.uuid),
     'INVALID_CFDI',
@@ -57,6 +62,11 @@ export function buildAutoPolizaPlan(
     cfdi.tipoComprobante !== 'T',
     'CFDI_TRASLADO',
     'Los CFDI de Traslado (Tipo T / Carta Porte) tienen importe cero y no generan asiento contable.'
+  );
+  assertAccountingInvariant(
+    cfdi.tipoCambioInvalido !== true,
+    'INVALID_EXCHANGE_RATE',
+    `El CFDI ${cfdi.uuid} tiene un tipo de cambio o equivalencia cambiaria inválida (${cfdi.moneda} / TC: ${cfdi.tipoCambio}).`
   );
   assertAccountingInvariant(
     accounts.length > 0,
@@ -170,14 +180,19 @@ export function buildAutoPolizaPlan(
 
   const finalCargoCents = sumCents(built.movements.map((m) => m.cargo));
   const finalAbonoCents = sumCents(built.movements.map((m) => m.abono));
+  const segmentId = overrides?.businessSegmentId?.trim() || null;
+  const movements = segmentId
+    ? built.movements.map((m) => ({ ...m, businessSegmentId: segmentId }))
+    : built.movements;
 
   return {
     polizaType: built.polizaType,
     polizaConcept: built.polizaConcept,
-    movements: built.movements,
+    movements,
     totalCargo: fromCents(finalCargoCents),
     totalAbono: fromCents(finalAbonoCents),
     isBalanced: finalCargoCents > 0 && finalCargoCents === finalAbonoCents,
-    matchedRule
+    matchedRule,
+    ...(segmentId ? { businessSegmentId: segmentId } : {})
   };
 }

@@ -18,6 +18,7 @@ export interface SuperAdminSatHealthTabProps {
   loadingAlerts?: boolean;
   scanningAlerts?: boolean;
   mutatingAlertId?: string | null;
+  canManageAlerts?: boolean;
   onScanAlerts?: () => void;
   onUpdateAlertStatus?: (alertId: string, status: PlatformAlertStatus) => void;
   onInspectCompanyRfc?: (rfc: string) => void;
@@ -46,6 +47,7 @@ export function SuperAdminSatHealthTab({
   loadingAlerts = false,
   scanningAlerts = false,
   mutatingAlertId = null,
+  canManageAlerts = true,
   onScanAlerts,
   onUpdateAlertStatus,
   onInspectCompanyRfc,
@@ -71,6 +73,7 @@ export function SuperAdminSatHealthTab({
           isLoading={loadingAlerts}
           isScanning={scanningAlerts}
           isMutatingId={mutatingAlertId}
+          canManage={canManageAlerts}
           onScan={onScanAlerts}
           onUpdateStatus={onUpdateAlertStatus}
           onInspectCompanyRfc={onInspectCompanyRfc}
@@ -135,7 +138,11 @@ export function SuperAdminSatHealthTab({
             <AlertTriangle className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
             Desglose de Códigos de Respuesta SAT (7 días)
           </h3>
-          {!satHealth?.errorCodeBreakdown || satHealth.errorCodeBreakdown.length === 0 ? (
+          {isLoading && !satHealth ? (
+            <p role="status" className="text-xs text-slate-600 py-2">Consultando códigos de respuesta SAT...</p>
+          ) : isError && !satHealth ? (
+            <p className="text-xs text-slate-600 py-2">Sin datos de códigos SAT por error de consulta.</p>
+          ) : !satHealth?.errorCodeBreakdown || satHealth.errorCodeBreakdown.length === 0 ? (
             <EmptyState
               variant="dashed"
               tone="emerald"
@@ -163,7 +170,7 @@ export function SuperAdminSatHealthTab({
         </div>
       </SectionCard>
 
-      <AdminSatFielTable expiringFiels={satHealth?.expiringFiels} onInspectCompanyRfc={onInspectCompanyRfc} />
+      <AdminSatFielTable expiringFiels={satHealth?.expiringFiels} isLoading={isLoading} isError={isError} onInspectCompanyRfc={onInspectCompanyRfc} />
       <AdminSatRequestsTable recentRequests={satHealth?.recentRequests} isLoading={isLoading} onInspectCompanyRfc={onInspectCompanyRfc} />
     </div>
   );

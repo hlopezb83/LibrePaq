@@ -133,6 +133,18 @@ export function updateFixedAssetRecord(
   const effYear = targetYear || company?.currentYear || 2026;
   const effPeriod = targetPeriod || company?.currentPeriod || 10;
   assertPeriodOpen(row.company_id, effYear, effPeriod);
+  if (Number(row.meses_depreciados_previos ?? 0) === 0 && row.fecha_adquisicion) {
+    const oldAcq = parseCalendarDate(row.fecha_adquisicion);
+    assertPeriodOpen(row.company_id, oldAcq.year, oldAcq.month);
+  }
+  if (payload.fechaAdquisicion) {
+    const newAcq = parseCalendarDate(payload.fechaAdquisicion);
+    assertPeriodOpen(row.company_id, newAcq.year, newAcq.month);
+  }
+  if (row.fecha_baja) {
+    const oldBaja = parseCalendarDate(row.fecha_baja);
+    assertPeriodOpen(row.company_id, oldBaja.year, oldBaja.month);
+  }
   if (payload.fechaBaja) {
     const bajaDate = parseCalendarDate(payload.fechaBaja);
     assertPeriodOpen(row.company_id, bajaDate.year, bajaDate.month);
@@ -225,10 +237,20 @@ export function retireFixedAssetRecord(
 }
 
 export function deleteFixedAssetRecord(assetId: string): boolean {
-  const row = db.query('SELECT company_id FROM fixed_assets WHERE id = ?').get(assetId) as { company_id: string } | null;
+  const row = db
+    .query('SELECT company_id, fecha_adquisicion, fecha_baja, meses_depreciados_previos FROM fixed_assets WHERE id = ?')
+    .get(assetId) as { company_id: string; fecha_adquisicion?: string; fecha_baja?: string | null; meses_depreciados_previos?: number } | null;
   if (!row) return false;
   const company = getCompanyById(row.company_id);
   assertPeriodOpen(row.company_id, company?.currentYear || 2026, company?.currentPeriod || 10);
+  if (Number(row.meses_depreciados_previos ?? 0) === 0 && row.fecha_adquisicion) {
+    const acq = parseCalendarDate(row.fecha_adquisicion);
+    assertPeriodOpen(row.company_id, acq.year, acq.month);
+  }
+  if (row.fecha_baja) {
+    const baja = parseCalendarDate(row.fecha_baja);
+    assertPeriodOpen(row.company_id, baja.year, baja.month);
+  }
   const res = db.prepare('DELETE FROM fixed_assets WHERE id = ?').run(assetId);
   return res.changes > 0;
 }

@@ -5,7 +5,7 @@ import { assertAccountingInvariant, fromCents, sumCents, toCents } from './invar
 import { resolveFiscalAccount, type AutoPolizaMovementDraft, type AutoPolizaPlan } from './auto-poliza.engine';
 
 export type CustomInpcLike = Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>;
-export type BajaIvaRatePct = 16 | 0 | 'EXENTO';
+export type BajaIvaRatePct = 16 | 8 | 0 | 'EXENTO';
 
 const LISR_ART36_AUTO_COMBUSTION_CAP_CENTS = 17_500_000;
 const LISR_ART36_AUTO_ELECTRICO_CAP_CENTS = 25_000_000;
@@ -52,18 +52,17 @@ export interface FixedAssetDisposalSummary {
 
 /**
  * Art. 31 LISR (actualización en enajenación): INPC del último mes de la primera mitad
- * del periodo de uso dentro del ejercicio de la baja. Mes = inicio - 1 + floor(mesesUso / 2).
- * Inicio = mes de adquisición si se adquirió en el mismo ejercicio; en otro caso, enero.
+ * del periodo de uso completo en el ejercicio previo a la baja.
+ * Inicio = mes siguiente al de adquisición si se adquirió en el mismo ejercicio; si no, enero.
  */
 export function resolveDisposalMedioMonth(fechaAdquisicion: string | undefined, bajaYear: number, bajaMonth: number): number {
   const safeBaja = Math.min(12, Math.max(1, bajaMonth));
-  let startM = 1;
-  if (fechaAdquisicion) {
-    const acq = parseCalendarDate(fechaAdquisicion, bajaYear, 1);
-    if (acq.year === bajaYear) startM = Math.min(safeBaja, Math.max(1, acq.month));
-  }
-  const usedMonths = Math.max(1, safeBaja - startM + 1);
-  return Math.min(safeBaja, Math.max(startM, startM - 1 + Math.floor(usedMonths / 2)));
+  const acq = fechaAdquisicion ? parseCalendarDate(fechaAdquisicion, bajaYear, 1) : null;
+  const startM = acq && acq.year === bajaYear ? acq.month + 1 : 1;
+  const lastUsedMonth = safeBaja - 1;
+  const usedMonths = Math.max(0, lastUsedMonth - startM + 1);
+  if (usedMonths === 0) return safeBaja;
+  return Math.min(lastUsedMonth, Math.max(startM, startM - 1 + Math.floor(usedMonths / 2)));
 }
 
 export function computeFixedAssetDisposalSummary(
@@ -136,7 +135,10 @@ export function buildFixedAssetDisposalPolizaPlan(params: {
   const moiCents = Math.max(0, toCents(asset.montoOriginalInversion));
   const depAcumCents = toCents(summary.depAcumuladaContable);
   const saleCents = Math.max(0, toCents(precioVenta));
-  const ivaCents = saleCents > 0 && ivaRatePct === 16 ? Math.round(saleCents * 0.16) : 0;
+  const ivaCents =
+    saleCents > 0 && (ivaRatePct === 16 || ivaRatePct === 8)
+      ? Math.round(saleCents * (ivaRatePct / 100))
+      : 0;
   const cobroCents = saleCents + ivaCents;
   const diffCents = toCents(summary.utilidadOPerdidaContable);
 

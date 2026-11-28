@@ -1,17 +1,24 @@
+import { useMemo } from 'react';
 import { BookOpen, FileCode2 } from 'lucide-react';
 import { StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
-import type { Poliza } from '../../shared/types';
+import type { BusinessSegment, Poliza } from '../../shared/types';
 
 interface PolizaCardMovementsTableProps {
   pol: Poliza;
+  businessSegments?: BusinessSegment[];
   onOpenLedger: (accountId: string) => void;
 }
 
 export function PolizaCardMovementsTable({
   pol,
+  businessSegments = [],
   onOpenLedger
 }: PolizaCardMovementsTableProps) {
+  const segmentsById = useMemo(
+    () => new Map(businessSegments.map((s) => [s.id, s])),
+    [businessSegments]
+  );
   return (
     <>
       <TableShell caption={`Partidas de la póliza ${pol.tipo} #${pol.folio}`}>
@@ -80,9 +87,11 @@ export function PolizaCardMovementsTable({
                       {mov.chequeNum ? `Cheque ${mov.chequeNum}` : mov.paymentMethodSat ? `SAT ${mov.paymentMethodSat}` : 'Banco Anexo 24'}
                     </StatusBadge>
                   )}
-                  {mov.businessSegmentId && (
-                    <StatusBadge tone="amber" shape="tag">Segmento</StatusBadge>
-                  )}
+                  {mov.businessSegmentId && (() => {
+                    const seg = segmentsById.get(mov.businessSegmentId);
+                    const label = seg ? `${seg.code} — ${seg.name}` : `Segmento (${mov.businessSegmentId.slice(0, 8)})`;
+                    return <StatusBadge tone="amber" shape="tag">{label}</StatusBadge>;
+                  })()}
                 </div>
               </td>
               <td className="py-2 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">

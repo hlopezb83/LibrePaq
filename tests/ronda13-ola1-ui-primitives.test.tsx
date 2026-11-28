@@ -294,8 +294,8 @@ describe('Ronda 13 — Ola 1: Tokens CSS, Primitivos UI y Accesibilidad P0', () 
     expect(menuHtml).toContain('popover="auto"');
     expect(menuHtml).toMatch(/popovertarget=/i);
     expect(menuHtml).toContain('erp-dropdown-popover');
-    expect(menuHtml).not.toContain('role="menu"');
-    expect(menuHtml).not.toContain('aria-haspopup');
+    expect(menuHtml).toContain('role="menu"');
+    expect(menuHtml).toContain('aria-haspopup="menu"');
   });
 
   it('AccountPickerCombobox soporta id/disabled y AccountPickerDropdown mantiene listbox con 0 resultados', () => {

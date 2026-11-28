@@ -1,3 +1,5 @@
+const RFC_NACIONAL_RE = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
+
 export interface DiotBatchValidationWarning {
   rfc: string; nombre: string; message: string;
 }
@@ -23,6 +25,23 @@ export function validateDiotBatchLines(
       const dev = Number(cols[devIdx] || 0);
       const act = Number(cols[actIdx] || 0);
       if (dev > act) warnings.push({ rfc: r.rfc, nombre: r.nombre, message: `${label} ($${dev} > $${act}).` });
+    }
+    if (cols[0] !== '15' && cols[1] === '87') {
+      warnings.push({
+        rfc: r.rfc,
+        nombre: r.nombre,
+        message: 'Campo 2 tipo de operación "87" (Global) solo es válido para tercero tipo "15".'
+      });
+    }
+    if (cols[0] === '04') {
+      const rfcCol = (cols[2] || r.rfc || '').trim().toUpperCase();
+      if (!RFC_NACIONAL_RE.test(rfcCol)) {
+        warnings.push({
+          rfc: r.rfc,
+          nombre: r.nombre,
+          message: `Campo 3 RFC "${rfcCol}" no tiene formato válido de RFC nacional para tercero tipo "04".`
+        });
+      }
     }
     if (cols[0] === '05') {
       const push = (message: string) => warnings.push({ rfc: r.rfc, nombre: r.nombre, message });

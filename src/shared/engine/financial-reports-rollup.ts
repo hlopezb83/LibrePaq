@@ -37,6 +37,30 @@ export function computeTrialBalanceTotals(
   };
 }
 
+export function isClosingTargetCapitalAccount(
+  acc: Pick<Account, 'id' | 'type' | 'code' | 'satGroupCode' | 'name'>,
+  closingMap?: ReadonlyMap<string, ClosingMovementCents>
+): boolean {
+  if (acc.type !== 'CAPITAL') return false;
+  if (closingMap?.has(acc.id)) return true;
+  if (isResultOfExerciseAccount(acc)) return true;
+  const lower = acc.name.toLowerCase();
+  return (
+    (acc.code.startsWith('302') || acc.satGroupCode.startsWith('302')) &&
+    (lower.includes('resultado') || lower.includes('utilidad'))
+  );
+}
+
+export function sumClosingCapitalCents(
+  accounts: readonly AccountWithBalance[],
+  leafIds: ReadonlySet<string>,
+  closingMap?: ReadonlyMap<string, ClosingMovementCents>
+): number {
+  return accounts
+    .filter((a) => leafIds.has(a.id) && isClosingTargetCapitalAccount(a, closingMap))
+    .reduce((s, a) => s + (a.nature === 'ACREEDORA' ? 1 : -1) * toCents(a.finalBalance), 0);
+}
+
 export function sumResultOfExerciseCents(
   accounts: readonly AccountWithBalance[],
   leafIds: ReadonlySet<string>

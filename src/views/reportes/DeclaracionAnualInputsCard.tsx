@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Lock, Save } from 'lucide-react';
 import { AlertBanner, Button, Input, SectionCard, StatusBadge } from '../../components/ui';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import type { AnnualTaxInputs, AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
 
 interface DeclaracionAnualInputsCardProps {
@@ -61,11 +63,8 @@ function buildDrafts(inputs: AnnualTaxInputs): Record<InputFieldKey, string> {
   };
 }
 
-function parseDraftNumber(raw: string): number {
-  const trimmed = raw.trim();
-  if (!trimmed) return 0;
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+function parseDraftNumber(raw: string, maxDecimals = 2): number {
+  return Math.max(0, parseDecimalDraft(raw, maxDecimals));
 }
 
 function formatUpdatedAt(iso?: string): string | null {
@@ -82,6 +81,7 @@ export function DeclaracionAnualInputsCard({
   isReadOnly = false,
   onSave
 }: DeclaracionAnualInputsCardProps) {
+  const submitLock = useSubmitLock();
   const [drafts, setDrafts] = useState<Record<InputFieldKey, string>>(() => buildDrafts(inputs));
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -98,12 +98,20 @@ export function DeclaracionAnualInputsCard({
   );
 
   useEffect(() => {
+    if (!isSaving) submitLock.release();
+  }, [isSaving, submitLock]);
+
+  useEffect(() => {
     setDrafts(buildDrafts(inputs));
     setValidationError(null);
   }, [inputs]);
 
   const isDirty = useMemo(
-    () => visibleFields.some((field) => parseDraftNumber(drafts[field.key]) !== (inputs[field.key] ?? 0)),
+    () =>
+      visibleFields.some(
+        (field) =>
+          parseDraftNumber(drafts[field.key], field.key.startsWith('inpc') ? 4 : 2) !== (inputs[field.key] ?? 0)
+      ),
     [drafts, inputs, visibleFields]
   );
 
@@ -119,13 +127,14 @@ export function DeclaracionAnualInputsCard({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (isReadOnly) return;
-    const inpcAnt = parseDraftNumber(drafts.inpcCierreAnterior);
-    const inpcAct = parseDraftNumber(drafts.inpcCierreActual);
+    if (isReadOnly || isSaving || !isDirty) return;
+    const inpcAnt = parseDraftNumber(drafts.inpcCierreAnterior, 4);
+    const inpcAct = parseDraftNumber(drafts.inpcCierreActual, 4);
     if (!isPersonaFisica && (inpcAnt <= 0 || inpcAct <= 0)) {
       setValidationError('Los índices INPC de cierre anterior y del ejercicio deben ser mayores a 0.');
       return;
     }
+    if (!submitLock.tryAcquire()) return;
     setValidationError(null);
     onSave({
       companyId: inputs.companyId,
@@ -144,7 +153,7 @@ export function DeclaracionAnualInputsCard({
   };
 
   return (
-    <SectionCard as="div">
+    <SectionCard as="div" className="no-print">
       <form onSubmit={handleSubmit} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div className="space-y-0.5">
@@ -170,8 +179,8 @@ export function DeclaracionAnualInputsCard({
           variant="primary"
           size="md"
           loading={isSaving}
-          disabled={isReadOnly}
-          title={isReadOnly ? 'Modo solo lectura' : undefined}
+          disabled={isReadOnly || (!isDirty && !isSaving)}
+          title={isReadOnly ? 'Modo solo lectura' : !isDirty && !isSaving ? 'Sin cambios por guardar' : undefined}
           leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
           className="hidden sm:inline-flex"
         >
@@ -195,10 +204,11 @@ export function DeclaracionAnualInputsCard({
         {visibleFields.map((field) => {
           const inputId = `annual-input-${field.key}`;
           const hintId = `${inputId}-hint`;
+          const maxDec = field.key.startsWith('inpc') ? 4 : 2;
           const isInpcInvalid =
             !isPersonaFisica &&
             (field.key === 'inpcCierreAnterior' || field.key === 'inpcCierreActual') &&
-            parseDraftNumber(drafts[field.key]) <= 0;
+            parseDraftNumber(drafts[field.key], maxDec) <= 0;
           const effectiveHint = isPersonaFisica && field.pfHint ? field.pfHint : field.hint;
           const noteId = field.exampleNote ? `${inputId}-note` : undefined;
           return (
@@ -209,21 +219,22 @@ export function DeclaracionAnualInputsCard({
               </div>
               <Input
                 id={inputId}
-                type="number"
+                type="text"
                 inputMode="decimal"
-                min={field.key.startsWith('inpc') ? '0.001' : '0'}
-                step={field.step}
                 disabled={isReadOnly}
                 aria-invalid={isInpcInvalid || undefined}
                 aria-describedby={noteId ? `${hintId} ${noteId}` : hintId}
                 value={drafts[field.key]}
-                onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => {
-                  const nextVal = e.target.value;
+                  const nextVal = sanitizeDecimalInput(e.target.value, maxDec);
                   setValidationError(null);
                   setDrafts((prev) => ({ ...prev, [field.key]: nextVal }));
                 }}
-                className={`bg-slate-50/50 focus:bg-white font-mono tabular-nums ${
+                onBlur={() => {
+                  const parsed = parseDraftNumber(drafts[field.key], maxDec);
+                  setDrafts((prev) => ({ ...prev, [field.key]: String(parsed) }));
+                }}
+                className={`bg-slate-50/50 focus:bg-white font-mono tabular-nums text-right ${
                   isInpcInvalid ? 'border-red-500' : ''
                 }`}
               />
@@ -243,8 +254,8 @@ export function DeclaracionAnualInputsCard({
           variant="primary"
           size="lg"
           loading={isSaving}
-          disabled={isReadOnly}
-          title={isReadOnly ? 'Modo solo lectura' : undefined}
+          disabled={isReadOnly || (!isDirty && !isSaving)}
+          title={isReadOnly ? 'Modo solo lectura' : !isDirty && !isSaving ? 'Sin cambios por guardar' : undefined}
           leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
           className="w-full"
         >

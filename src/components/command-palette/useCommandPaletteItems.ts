@@ -182,6 +182,7 @@ export function useCommandPaletteItems({
   }, [activeCompany, query, onSelectPeriod, isOwner, isWorkspaceEmpty]);
 
   const filteredPolizas = useMemo<FlattenedItem[]>(() => {
+    if (isReadOnlyClient || isOwner || isWorkspaceEmpty) return [];
     const q = normalizeText(query);
     if (!q || polizas.length === 0) return [];
 
@@ -213,7 +214,7 @@ export function useCommandPaletteItems({
           onSelectRoute(`/polizas?search=${encodeURIComponent(`${p.tipo} #${p.folio}`)}`);
         }
       }));
-  }, [polizas, query, onSelectRoute]);
+  }, [polizas, query, onSelectRoute, isReadOnlyClient, isOwner, isWorkspaceEmpty]);
 
   const filteredAccounts = useMemo<FlattenedItem[]>(() => {
     const q = normalizeText(query);

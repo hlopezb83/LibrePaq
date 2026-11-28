@@ -2,7 +2,14 @@ import { XMLParser } from 'fast-xml-parser';
 import { SAFETY_BOUNDS } from './sat-constants';
 import { getTodayLocalIso } from './date-utils';
 import { stripXmlAddenda } from './xml-utils';
-import type { CfdiRelatedDoc, CfdiTaxBreakdown, CfdiTipo } from './types';
+import type {
+  CfdiCartaPorte,
+  CfdiExportacion,
+  CfdiInformacionGlobal,
+  CfdiRelatedDoc,
+  CfdiTaxBreakdown,
+  CfdiTipo
+} from './types';
 import {
   extractCfdiTaxBreakdown,
   findNode,
@@ -13,6 +20,7 @@ import {
   parseStandardImpuestos,
   type XmlNode
 } from './cfdi-xml-complements';
+import { round2 } from './cfdi-xml-nodes';
 
 export { escapeXmlAttr, decodeXmlEntities } from './xml-utils';
 export { buildCfdi40Xml } from './cfdi-xml-builder';
@@ -32,6 +40,7 @@ export interface ParsedCfdiPayload {
   claveProdServ: string;
   moneda: string;
   tipoCambio: number;
+  tipoCambioInvalido?: boolean;
   subtotal: number;
   descuento: number;
   ivaTrasladado: number;
@@ -46,6 +55,9 @@ export interface ParsedCfdiPayload {
   otrosPagosNomina?: number;
   taxBreakdown?: CfdiTaxBreakdown | null;
   relatedDocs?: CfdiRelatedDoc[] | null;
+  exportacion?: CfdiExportacion;
+  informacionGlobal?: CfdiInformacionGlobal | null;
+  cartaPorte?: CfdiCartaPorte | null;
   xmlRaw: string;
 }
 
@@ -95,7 +107,12 @@ export function parseCfdiXmlString(
   const emisor = findNode(comprobante, 'Emisor');
   const receptor = findNode(comprobante, 'Receptor');
   const timbre = findNode(comprobante, 'TimbreFiscalDigital');
-  const conceptos = findNodes(comprobante, 'Concepto').slice(0, SAFETY_BOUNDS.MAX_XML_CONCEPTOS);
+  const conceptos = findNodes(comprobante, 'Concepto');
+  if (conceptos.length > SAFETY_BOUNDS.MAX_XML_CONCEPTOS) {
+    throw new Error(
+      `CFDI_XML_MAX_CONCEPTOS_EXCEEDED: El comprobante contiene ${conceptos.length} conceptos y excede el límite de ${SAFETY_BOUNDS.MAX_XML_CONCEPTOS}.`
+    );
+  }
 
   const rawFecha = getAttr(comprobante, 'Fecha') || getTodayLocalIso();
   const fecha = rawFecha.slice(0, 10);
@@ -122,7 +139,14 @@ export function parseCfdiXmlString(
   let formaPago = getAttr(comprobante, 'FormaPago') || '03';
   const rawMonedaHeader = getAttr(comprobante, 'Moneda').toUpperCase();
   let moneda = rawMonedaHeader && rawMonedaHeader !== 'XXX' ? rawMonedaHeader : 'MXN';
-  let tipoCambio = parseFloat(getAttr(comprobante, 'TipoCambio') || '1') || 1;
+  const parsedTcHeader = parseFloat(getAttr(comprobante, 'TipoCambio') || '');
+  let tipoCambioInvalido =
+    Boolean(rawMonedaHeader) &&
+    rawMonedaHeader !== 'MXN' &&
+    rawMonedaHeader !== 'XXX' &&
+    (!Number.isFinite(parsedTcHeader) || parsedTcHeader <= 0);
+  let tipoCambio =
+    moneda === 'MXN' ? 1 : Number.isFinite(parsedTcHeader) && parsedTcHeader > 0 ? parsedTcHeader : 1;
 
   const relGroups = findNodes(comprobante, 'CfdiRelacionados');
   const relEntries: Array<{ tipoRelacion: string; uuid: string }> = [];
@@ -167,6 +191,7 @@ export function parseCfdiXmlString(
     formaPago = pago.formaPago;
     moneda = pago.moneda;
     tipoCambio = pago.tipoCambio;
+    tipoCambioInvalido = pago.tipoCambioInvalido;
     uuidRelacionado = pago.uuidRelacionado;
     uuidsRelacionados = pago.uuidsRelacionados.length > 0 ? pago.uuidsRelacionados : uuidsRelacionados;
     taxBreakdown = pago.taxBreakdown;
@@ -210,6 +235,33 @@ export function parseCfdiXmlString(
   const descriptions = conceptos.map((c) => getAttr(c, 'Descripcion')).filter(Boolean);
   const metodoPago = (rawMetodo === 'PPD' ? 'PPD' : 'PUE') as 'PUE' | 'PPD';
 
+  const rawExp = getAttr(comprobante, 'Exportacion').trim();
+  const exportacion: CfdiExportacion = (['01', '02', '03', '04'].includes(rawExp) ? rawExp : '01') as CfdiExportacion;
+  const igNode = findNode(comprobante, 'InformacionGlobal');
+  const informacionGlobal: CfdiInformacionGlobal | null = igNode
+    ? {
+        periodicidad: getAttr(igNode, 'Periodicidad'),
+        meses: getAttr(igNode, 'Meses'),
+        anio: getAttr(igNode, 'Año') || getAttr(igNode, 'Anio')
+      }
+    : null;
+  const cpNode = findNode(comprobante, 'CartaPorte');
+  const cpDistRaw = cpNode ? getAttr(cpNode, 'TotalDistRec') : '';
+  const cpDist = cpDistRaw ? Number.parseFloat(cpDistRaw) : Number.NaN;
+  const cpId = cpNode ? getAttr(cpNode, 'IdCCP') : '';
+  const cpVersion = cpNode ? getAttr(cpNode, 'Version') || '3.1' : '';
+  const ID_CCP_RE =
+    /^CCC[0-9A-Fa-f]{5}-[0-9A-Fa-f]{4}-4[0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}$/;
+  const cartaPorte: CfdiCartaPorte | null = cpNode
+    ? {
+        version: cpVersion,
+        idCcp: cpId,
+        idCcpValid: (cpVersion === '3.1' || cpVersion === '3.0') && ID_CCP_RE.test(cpId),
+        transpInternac: getAttr(cpNode, 'TranspInternac') || 'No',
+        ...(Number.isFinite(cpDist) ? { totalDistRec: round2(cpDist) } : {})
+      }
+    : null;
+
   return {
     uuid,
     fecha,
@@ -231,6 +283,7 @@ export function parseCfdiXmlString(
     claveProdServ: getAttr(firstConcepto, 'ClaveProdServ') || '80101500',
     moneda,
     tipoCambio,
+    ...(tipoCambioInvalido ? { tipoCambioInvalido: true } : {}),
     subtotal: Number(subtotal.toFixed(2)),
     descuento: Number(descuento.toFixed(2)),
     ivaTrasladado: Number(ivaTrasladado.toFixed(2)),
@@ -247,6 +300,9 @@ export function parseCfdiXmlString(
     otrosPagosNomina,
     taxBreakdown,
     relatedDocs,
+    exportacion,
+    ...(informacionGlobal ? { informacionGlobal } : {}),
+    ...(cartaPorte ? { cartaPorte } : {}),
     xmlRaw
   };
 }

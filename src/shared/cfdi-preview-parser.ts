@@ -2,9 +2,11 @@ import { XMLParser } from 'fast-xml-parser';
 import { findNode, findNodes, getAttr, round2, type XmlNode } from './cfdi-xml-nodes';
 import { SAFETY_BOUNDS } from './sat-constants';
 import { stripXmlAddenda } from './xml-utils';
-import type { CfdiDocument } from './types';
+import type { CfdiCartaPorte, CfdiDocument, CfdiInformacionGlobal } from './types';
 import {
+  extractCartaPorteComplemento,
   extractImpuestosLocales,
+  extractInformacionGlobal,
   extractNominaComplemento,
   extractPagosComplemento,
   type CfdiPreviewDoctoRelacionado,
@@ -57,6 +59,8 @@ export interface CfdiPreviewData {
   };
   pagos?: CfdiPreviewPagoItem[];
   nomina?: CfdiPreviewNomina;
+  informacionGlobal?: CfdiInformacionGlobal;
+  cartaPorte?: CfdiCartaPorte;
 }
 
 let cachedPreviewParser: XMLParser | null = null;
@@ -105,7 +109,7 @@ function buildFallbackPreview(cfdi: CfdiDocument): CfdiPreviewData {
       version: '4.0', serie: cfdi.serie, folio: cfdi.folio, fecha: cfdi.fecha,
       formaPago: cfdi.formaPago, metodoPago: cfdi.metodoPago, moneda: cfdi.moneda,
       tipoCambio: String(cfdi.tipoCambio), subtotal: cfdi.subtotal, descuento: cfdi.descuento || 0,
-      total: cfdi.total, tipoDeComprobante: cfdi.tipoComprobante, exportacion: '01',
+      total: cfdi.total, tipoDeComprobante: cfdi.tipoComprobante, exportacion: cfdi.exportacion || '01',
       lugarExpedicion: '', noCertificado: '', sello: ''
     },
     emisor: { rfc: cfdi.emisorRfc, nombre: cfdi.emisorNombre, regimenFiscal: '' },
@@ -127,7 +131,9 @@ function buildFallbackPreview(cfdi: CfdiDocument): CfdiPreviewData {
     timbre: {
       version: '1.1', uuid: cfdi.uuid, fechaTimbrado: '',
       rfcProvCertif: '', selloCfd: '', selloSat: '', noCertificadoSat: ''
-    }
+    },
+    ...(cfdi.informacionGlobal ? { informacionGlobal: cfdi.informacionGlobal } : {}),
+    ...(cfdi.cartaPorte ? { cartaPorte: cfdi.cartaPorte } : {})
   };
 }
 
@@ -194,6 +200,8 @@ export function parseCfdiPreview(cfdi: CfdiDocument): CfdiPreviewData {
 
   const selloComp = getAttr(comprobante, 'Sello');
   const attr = (node: XmlNode | null, k: string, def = '') => getAttr(node, k) || def;
+  const rawExp = getAttr(comprobante, 'Exportacion').trim();
+  const exportacion = ['01', '02', '03', '04'].includes(rawExp) ? rawExp : '01';
   return {
     hasXmlRaw: true,
     comprobante: {
@@ -209,7 +217,7 @@ export function parseCfdiPreview(cfdi: CfdiDocument): CfdiPreviewData {
       descuento: parseNum(getAttr(comprobante, 'Descuento'), fb.comprobante.descuento),
       total: parseNum(getAttr(comprobante, 'Total'), fb.comprobante.total),
       tipoDeComprobante: attr(comprobante, 'TipoDeComprobante', fb.comprobante.tipoDeComprobante),
-      exportacion: attr(comprobante, 'Exportacion', '01'),
+      exportacion,
       lugarExpedicion: attr(comprobante, 'LugarExpedicion', ''),
       noCertificado: getAttr(comprobante, 'NoCertificado'),
       sello: selloComp
@@ -238,6 +246,8 @@ export function parseCfdiPreview(cfdi: CfdiDocument): CfdiPreviewData {
       noCertificadoSat: attr(timbre, 'NoCertificadoSAT', '')
     },
     pagos: extractPagosComplemento(comprobante),
-    nomina: extractNominaComplemento(comprobante)
+    nomina: extractNominaComplemento(comprobante),
+    informacionGlobal: extractInformacionGlobal(comprobante),
+    cartaPorte: extractCartaPorteComplemento(comprobante)
   };
 }

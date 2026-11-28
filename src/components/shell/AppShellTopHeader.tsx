@@ -28,7 +28,9 @@ interface AppShellTopHeaderProps {
   updatePeriod: (year: number, period: number) => void;
   isPeriodLocked: boolean;
   isTogglingLock: boolean;
-  onTogglePeriodLock: (nextLocked: boolean) => void;
+  onTogglePeriodLock: (nextLocked: boolean) => void | Promise<unknown>;
+  pendingCfdisCount?: number;
+  unreconciledBankLinesCount?: number;
   isReadOnlyClient?: boolean;
   effectiveCompanyRole?: DespachoRole | 'OWNER' | null;
   user: User | null;
@@ -48,6 +50,8 @@ export function AppShellTopHeader({
   isPeriodLocked,
   isTogglingLock,
   onTogglePeriodLock,
+  pendingCfdisCount = 0,
+  unreconciledBankLinesCount = 0,
   isReadOnlyClient = false,
   effectiveCompanyRole = null,
   user,
@@ -286,10 +290,16 @@ export function AppShellTopHeader({
           period={activeCompany.currentPeriod}
           year={activeCompany.currentYear}
           isPending={isTogglingLock}
+          pendingCfdisCount={pendingCfdisCount}
+          unreconciledBankLinesCount={unreconciledBankLinesCount}
           onCancel={() => setIsLockConfirmOpen(false)}
-          onConfirm={() => {
-            setIsLockConfirmOpen(false);
-            onTogglePeriodLock(!isPeriodLocked);
+          onConfirm={async () => {
+            try {
+              await onTogglePeriodLock(!isPeriodLocked);
+              setIsLockConfirmOpen(false);
+            } catch {
+              // Error toast handled by mutation; keep dialog open for retry/cancel
+            }
           }}
         />
       )}

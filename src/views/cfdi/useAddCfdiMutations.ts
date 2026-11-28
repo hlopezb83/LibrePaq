@@ -3,8 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries, type AccountingQueryScope } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
+import { formatCfdiBatchError, formatCfdiFriendlyError } from './cfdiDisplayHelpers';
 import { deleteCfdisInBatches } from './cfdiXmlUploadHelpers';
 import { sanitizeAllowEfos69B } from './cfdiContabilizarOptions';
 import type { CfdiDocument, Poliza, SatBatchVerifyResult } from '../../shared/types';
@@ -71,8 +73,7 @@ type BatchAutoPolizaFn = (
         : `CFDI ${created.serie}-${created.folio} (${created.tipoComprobante} • ${created.uuid.slice(0, 8)}...)`;
       toast.success(`${tag} registrado en la Bóveda ADD.`);
       onUploadXmlSuccess?.();
-    },
-    onError: (err: Error) => toast.error(err.message)
+    }
   });
 
   const autoPolizaMutation = useMutation({
@@ -83,7 +84,9 @@ type BatchAutoPolizaFn = (
       deductiblePct?: number;
       /** Confirmación explícita 69-B (solo CFDI RECIBIDO con EFOS Presunto). */
       allowEfos69B?: boolean;
+      allowOverAppliedCredit?: boolean;
       direction?: CfdiDocument['direction'];
+      businessSegmentId?: string;
     }) => {
       if (isWriteBlocked) {
         throw new Error(
@@ -92,13 +95,16 @@ type BatchAutoPolizaFn = (
             : `El periodo P${String(currentPeriod).padStart(2, '0')}/${currentYear} está cerrado ante el SAT. No se pueden generar pólizas.`
         );
       }
-      return apiClient.autoPolizaFromCfdi(params.cfdiId, {
+      const autoOptions = {
         operationAccountCode: params.operationAccountCode,
         counterAccountCode: params.counterAccountCode,
         ...(params.deductiblePct !== undefined ? { deductiblePct: params.deductiblePct } : {}),
         // Nunca para EMITIDO ni sin confirmación explícita.
-        ...(sanitizeAllowEfos69B(params.direction, params.allowEfos69B) ? { allowEfos69B: true } : {})
-      });
+        ...(sanitizeAllowEfos69B(params.direction, params.allowEfos69B) ? { allowEfos69B: true } : {}),
+        ...(params.allowOverAppliedCredit === true ? { allowOverAppliedCredit: true } : {}),
+        ...(params.businessSegmentId ? { businessSegmentId: params.businessSegmentId } : {})
+      };
+      return apiClient.autoPolizaFromCfdi(params.cfdiId, autoOptions);
     },
     onSuccess: (poliza) => {
       invalidateAccountingQueries(queryClient, POLIZA_SCOPES);
@@ -108,7 +114,7 @@ type BatchAutoPolizaFn = (
       );
     },
     onError: (err: Error) => {
-      toast.error(err.message);
+      toast.error(formatCfdiFriendlyError(err, 'No se pudo generar la póliza del comprobante.'));
     }
   });
 
@@ -129,7 +135,7 @@ type BatchAutoPolizaFn = (
       toast.success('Comprobante CFDI eliminado de la Bóveda ADD correctamente.');
     },
     onError: (err: Error) => {
-      toast.error(err.message);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo eliminar el comprobante del ADD.'));
     }
   });
 
@@ -157,27 +163,37 @@ type BatchAutoPolizaFn = (
             : 'Periodo bloqueado ante el SAT. No es posible contabilizar en lote.'
         );
       }
+      const targetCompanyId = activeCompanyId;
       const ids = Array.isArray(input) ? input : input.ids;
       const groupingMode = Array.isArray(input) ? 'PER_CFDI' : (input.groupingMode ?? 'PER_CFDI');
       const allowEfos69B = Array.isArray(input) ? false : Boolean(input.allowEfos69B);
       setBatchProgress({ current: 0, total: ids.length });
       try {
-        return await (apiClient.batchAutoPolizaFromCfdis as unknown as BatchAutoPolizaFn)(
+        const res = await (apiClient.batchAutoPolizaFromCfdis as unknown as BatchAutoPolizaFn)(
           ids,
           { groupingMode, ...(allowEfos69B ? { allowEfos69B } : {}) },
-          (current, total) => setBatchProgress({ current, total })
+          (current, total) => {
+            if (latestCompanyIdRef.current === targetCompanyId) setBatchProgress({ current, total });
+          }
         );
+        return { ...res, targetCompanyId };
       } finally {
         setBatchProgress(null);
       }
     },
     onSuccess: (res) => {
       invalidateAccountingQueries(queryClient, POLIZA_SCOPES);
+      if (latestCompanyIdRef.current !== res.targetCompanyId) return;
       setSelectedCfdiIds(new Set());
       const errors = res.errors ?? [];
       const failedCount = res.failedCount ?? (res as { failed?: number }).failed ?? errors.length;
-      const firstErr = errors[0]?.error || '';
       const efosCount = errors.filter((e) => e.error.includes('EFOS_69B_BLOCKED') || e.error.includes('69-B')).length;
+      const friendlyItems = errors.map((e) => ({
+        id: e.cfdiId,
+        uuid: e.uuid,
+        error: formatCfdiBatchError(e.error)
+      }));
+      const firstErr = friendlyItems[0]?.error || '';
       if (failedCount > 0) {
         setBatchPartialAlert({
           title:
@@ -187,7 +203,7 @@ type BatchAutoPolizaFn = (
                 ? `No se pudo contabilizar ninguno de los ${failedCount} comprobantes`
                 : `Contabilización parcial: ${res.count} póliza(s) generada(s) y ${failedCount} con error`,
           summary: firstErr || 'Revisa el detalle de cada comprobante rechazado.',
-          items: errors.map((e) => ({ id: e.cfdiId, uuid: e.uuid, error: e.error }))
+          items: friendlyItems
         });
       } else {
         setBatchPartialAlert(null);
@@ -207,7 +223,7 @@ type BatchAutoPolizaFn = (
       }
     },
     onError: (err: Error) => {
-      toast.error(err.message);
+      toast.error(formatCfdiFriendlyError(err, 'No se pudo completar la contabilización en lote.'));
     }
   });
 
@@ -230,20 +246,23 @@ type BatchAutoPolizaFn = (
             : 'No es posible eliminar comprobantes en un periodo bloqueado.'
         );
       }
+      const targetCompanyId = activeCompanyId;
       const res = await deleteCfdisInBatches(ids);
       if (res.deletedCount === 0 && res.failures.length > 0) {
         throw new Error(res.failures[0]?.error || 'No se pudieron eliminar los comprobantes seleccionados.');
       }
-      return res;
+      return { ...res, targetCompanyId };
     },
-    onSuccess: ({ deletedCount, failures }) => {
+    onSuccess: ({ deletedCount, failures, targetCompanyId }) => {
       invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard', 'fiscal-workpaper', 'diot']);
+      if (latestCompanyIdRef.current !== targetCompanyId) return;
       setSelectedCfdiIds(new Set());
       if (failures.length > 0) {
+        const friendlyFailures = failures.map((f) => ({ id: f.id, error: formatCfdiBatchError(f.error) }));
         setBatchPartialAlert({
           title: `Eliminación parcial: ${deletedCount} eliminado(s) y ${failures.length} con error`,
-          summary: failures[0]?.error || 'Algunos comprobantes ya estaban contabilizados o protegidos.',
-          items: failures.map((f) => ({ id: f.id, error: f.error }))
+          summary: friendlyFailures[0]?.error || 'Algunos comprobantes ya estaban contabilizados o protegidos.',
+          items: friendlyFailures
         });
         toast.warning(`${deletedCount} comprobantes eliminados; ${failures.length} no pudieron eliminarse.`);
       } else {
@@ -251,7 +270,7 @@ type BatchAutoPolizaFn = (
         toast.success(`${deletedCount} comprobantes CFDI eliminados de la Bóveda ADD.`);
       }
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudieron eliminar los comprobantes seleccionados.'))
   });
 
   const verifySatMutation = useMutation({
@@ -263,7 +282,7 @@ type BatchAutoPolizaFn = (
       invalidateAccountingQueries(queryClient, ['cfdis']);
       toast.info(`Estatus SAT (${res.uuid.slice(0, 8)}...): ${res.estadoSat} • Lista 69-B: ${res.validacionEfos}`);
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo consultar el estatus ante el SAT.'))
   });
 
   const [satBatchAlert, setSatBatchAlert] = useState<{
@@ -296,7 +315,8 @@ type BatchAutoPolizaFn = (
         toast.error(`Alerta SAT: ${res.cancelledWithPolizaCount} de ${res.checkedCount} CFDI(s) cancelados aún tienen póliza.${failedCount > 0 ? ` (${failedCount} sin respuesta SAT)` : ''}`);
       } else if (failedCount > 0 && res.updatedCount === 0 && res.checkedCount === 0) {
         setSatBatchAlert(null);
-        toast.error(`No se pudo verificar ningún CFDI ante el SAT (${failedCount} error(es)/timeout). ${errs[0]?.error || ''}`);
+        const firstSatErr = errs[0]?.error ? formatCfdiBatchError(errs[0].error) : '';
+        toast.error(`No se pudo verificar ningún CFDI ante el SAT (${failedCount} error(es)/timeout). ${firstSatErr}`.trim());
       } else if (failedCount > 0) {
         setSatBatchAlert(null);
         toast.warning(`Validación SAT parcial: ${res.checkedCount} verificados (${res.updatedCount} actualizados) y ${failedCount} con error/timeout del SAT.`);
@@ -305,7 +325,7 @@ type BatchAutoPolizaFn = (
         toast.success(`Validación SAT en lote completada: ${res.checkedCount} comprobantes verificados (${res.updatedCount} actualizados).`);
       }
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo completar la validación SAT en lote.'))
   });
 
   return {

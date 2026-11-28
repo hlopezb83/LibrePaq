@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { parseDecimalDraft } from '../../lib/decimal-input';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
 import {
   hasExistingDepreciationPoliza,
+  RESICO_PM_DEPRECIATION_RATES,
   resolveLisrInpcMedioPeriodo,
   type BajaIvaRatePct
 } from '../../shared/engine/fixed-assets.engine';
@@ -30,6 +33,18 @@ interface UseActivosFijosParams {
   onFeedback: (msg: string, type?: 'success' | 'error') => void;
 }
 
+const STANDARD_SAT_DEP_RATES: Record<FixedAssetCategory, number> = {
+  COMPUTO_30: 30,
+  TRANSPORTE_25: 25,
+  MOBILIARIO_10: 10,
+  MAQUINARIA_10: 10,
+  EDIFICIOS_5: 5
+};
+
+export function getEffectiveSatDepRate(category: FixedAssetCategory, isResicoPm: boolean): number {
+  return isResicoPm ? RESICO_PM_DEPRECIATION_RATES[category].defaultPct : STANDARD_SAT_DEP_RATES[category];
+}
+
 function sanitizeFinitePositive(val: number, fallback = 0): number {
   return Number.isFinite(val) && val >= 0 ? val : fallback;
 }
@@ -45,6 +60,9 @@ export function useActivosFijos({
 }: UseActivosFijosParams) {
   const { activeCompany } = useCompany();
   const activePeriod = period ?? activeCompany?.currentPeriod ?? 10;
+  const isResicoPm =
+    (activeCompany?.regimenFiscal ?? '').slice(0, 3) === '626' &&
+    (activeCompany?.rfc ?? '').trim().length === 12;
   const isWriteLocked = isPeriodLocked || isReadOnlyClient;
   const lockMsg = isReadOnlyClient
     ? 'Modo solo lectura: no es posible modificar activos fijos.'
@@ -101,21 +119,24 @@ export function useActivosFijos({
   const [vehicleCapType, setVehicleCapType] = useState<VehicleCapType>('AUTO_COMBUSTION');
   const [assetDate, setAssetDate] = useState(`${year}-01-15`);
   const [assetMoi, setAssetMoi] = useState<string>('');
-  const [assetRate, setAssetRate] = useState(30);
-  const [mesesDepreciadosPrevios, setMesesDepreciadosPrevios] = useState(0);
+  const [assetRate, setAssetRate] = useState<string>('30');
+  const [mesesDepreciadosPrevios, setMesesDepreciadosPrevios] = useState<string>('0');
   const [assetStatus, setAssetStatus] = useState<FixedAssetRecord['estatus']>('ACTIVO');
-  const [assetInpcAdq, setAssetInpcAdqState] = useState(() => getInpcForIsoDate(`${year}-01-15`, customInpcEntries));
-  const [assetInpcUso, setAssetInpcUsoState] = useState(() =>
-    resolveLisrInpcMedioPeriodo(`${year}-01-15`, year, customInpcEntries)
+  const [assetInpcAdq, setAssetInpcAdqState] = useState<string>(() =>
+    String(getInpcForIsoDate(`${year}-01-15`, customInpcEntries))
+  );
+  const [assetInpcUso, setAssetInpcUsoState] = useState<string>(() =>
+    String(resolveLisrInpcMedioPeriodo(`${year}-01-15`, year, customInpcEntries))
   );
   const [isInpcModalOpen, setIsInpcModalOpen] = useState(false);
+  const [confirmDepPoliza, setConfirmDepPoliza] = useState(false);
   const manualInpcTouchedRef = useRef(false);
 
-  const setAssetInpcAdq = (val: number) => {
+  const setAssetInpcAdq = (val: string) => {
     manualInpcTouchedRef.current = true;
     setAssetInpcAdqState(val);
   };
-  const setAssetInpcUso = (val: number) => {
+  const setAssetInpcUso = (val: string) => {
     manualInpcTouchedRef.current = true;
     setAssetInpcUsoState(val);
   };
@@ -124,40 +145,43 @@ export function useActivosFijos({
     const nextDate = `${year}-01-15`;
     manualInpcTouchedRef.current = false;
     setEditingAssetId(null);
-    setAssetCode(nextSuggestedCode);
+    setAssetCode(rawFixedAssetsData ? nextSuggestedCode : '');
     setAssetName('');
     setAssetCat('COMPUTO_30');
     setVehicleCapType('AUTO_COMBUSTION');
     setAssetDate(nextDate);
     setAssetMoi('');
-    setAssetRate(30);
-    setMesesDepreciadosPrevios(0);
+    setAssetRate(String(getEffectiveSatDepRate('COMPUTO_30', isResicoPm)));
+    setMesesDepreciadosPrevios('0');
     setAssetStatus('ACTIVO');
-    setAssetInpcAdqState(getInpcForIsoDate(nextDate, customInpcEntries));
-    setAssetInpcUsoState(resolveLisrInpcMedioPeriodo(nextDate, year, customInpcEntries));
+    setAssetInpcAdqState(String(getInpcForIsoDate(nextDate, customInpcEntries)));
+    setAssetInpcUsoState(String(resolveLisrInpcMedioPeriodo(nextDate, year, customInpcEntries)));
   };
 
   useEffect(() => {
-    if (!editingAssetId && !assetName) {
+    if (!editingAssetId && !assetName && rawFixedAssetsData) {
       setAssetCode(nextSuggestedCode);
     }
-  }, [nextSuggestedCode, editingAssetId, assetName]);
+  }, [nextSuggestedCode, editingAssetId, assetName, rawFixedAssetsData]);
 
   useEffect(() => {
+    setBajaModalAsset(null);
+    setIsInpcModalOpen(false);
+    setConfirmDepPoliza(false);
     resetForm();
-  }, [companyId, year]);
+  }, [companyId, year, activePeriod]);
 
   useEffect(() => {
     if (editingAssetId || manualInpcTouchedRef.current) return;
-    setAssetInpcAdqState(getInpcForIsoDate(assetDate, customInpcEntries));
-    setAssetInpcUsoState(resolveLisrInpcMedioPeriodo(assetDate, year, customInpcEntries));
+    setAssetInpcAdqState(String(getInpcForIsoDate(assetDate, customInpcEntries)));
+    setAssetInpcUsoState(String(resolveLisrInpcMedioPeriodo(assetDate, year, customInpcEntries)));
   }, [customInpcEntries, assetDate, year, editingAssetId]);
 
   const handleDateChange = (val: string) => {
     manualInpcTouchedRef.current = false;
     setAssetDate(val);
-    setAssetInpcAdqState(getInpcForIsoDate(val, customInpcEntries));
-    setAssetInpcUsoState(resolveLisrInpcMedioPeriodo(val, year, customInpcEntries));
+    setAssetInpcAdqState(String(getInpcForIsoDate(val, customInpcEntries)));
+    setAssetInpcUsoState(String(resolveLisrInpcMedioPeriodo(val, year, customInpcEntries)));
   };
 
   const startEditAsset = (asset: FixedAssetWithCalculation) => {
@@ -169,11 +193,11 @@ export function useActivosFijos({
     setVehicleCapType((asset.vehicleCapType as VehicleCapType) || 'AUTO_COMBUSTION');
     setAssetDate(asset.fechaAdquisicion);
     setAssetMoi(String(asset.montoOriginalInversion));
-    setAssetRate(asset.tasaAnualPct);
-    setMesesDepreciadosPrevios(asset.mesesDepreciadosPrevios);
+    setAssetRate(String(asset.tasaAnualPct));
+    setMesesDepreciadosPrevios(String(asset.mesesDepreciadosPrevios));
     setAssetStatus(asset.estatus);
-    setAssetInpcAdqState(asset.inpcAdquisicion);
-    setAssetInpcUsoState(asset.inpcMedioPeriodo);
+    setAssetInpcAdqState(String(asset.inpcAdquisicion));
+    setAssetInpcUsoState(String(asset.inpcMedioPeriodo));
     setTimeout(() => document.getElementById('asset-name')?.focus(), 0);
   };
 
@@ -185,15 +209,16 @@ export function useActivosFijos({
   const createAssetMutation = useMutation({
     mutationFn: () => {
       assertWritable();
-      const cleanMoi = sanitizeFinitePositive(Number.parseFloat(assetMoi), 0);
+      const cleanMoi = sanitizeFinitePositive(parseDecimalDraft(assetMoi), 0);
       if (cleanMoi <= 0) throw new Error('El MOI debe ser un importe numérico mayor a cero.');
       const { cuentaActivoCode, cuentaDepAcumCode, cuentaGastoDepCode } =
         resolveFixedAssetDefaultAccounts(assetCat, affectableAccounts);
       return (apiClient.createFixedAsset as (p: Record<string, unknown>) => ReturnType<typeof apiClient.createFixedAsset>)({
         companyId, codigo: assetCode, nombre: assetName, categoria: assetCat, fechaAdquisicion: assetDate,
-        montoOriginalInversion: cleanMoi, tasaAnualPct: sanitizeFinitePositive(assetRate, 0),
-        mesesDepreciadosPrevios: Math.floor(sanitizeFinitePositive(mesesDepreciadosPrevios, 0)),
-        inpcAdquisicion: sanitizeFinitePositive(assetInpcAdq, 0), inpcMedioPeriodo: sanitizeFinitePositive(assetInpcUso, 0),
+        montoOriginalInversion: cleanMoi, tasaAnualPct: Math.min(100, sanitizeFinitePositive(parseDecimalDraft(assetRate, 4), 0)),
+        mesesDepreciadosPrevios: Math.floor(sanitizeFinitePositive(parseDecimalDraft(mesesDepreciadosPrevios, 0), 0)),
+        inpcAdquisicion: sanitizeFinitePositive(parseDecimalDraft(assetInpcAdq, 4), 0),
+        inpcMedioPeriodo: sanitizeFinitePositive(parseDecimalDraft(assetInpcUso, 4), 0),
         cuentaActivoCode, cuentaDepAcumCode, cuentaGastoDepCode,
         vehicleCapType: assetCat === 'TRANSPORTE_25' ? vehicleCapType : null
       });
@@ -203,22 +228,23 @@ export function useActivosFijos({
       resetForm();
       onFeedback('Activo fijo registrado con INPC oficial y meses depreciados previos.');
     },
-    onError: (err: Error) => onFeedback(`Error al registrar activo fijo: ${err.message}`, 'error')
+    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo registrar el activo fijo.'), 'error')
   });
 
   const updateAssetMutation = useMutation({
     mutationFn: () => {
       assertWritable();
       if (!editingAssetId) throw new Error('No hay activo seleccionado para editar.');
-      const cleanMoi = sanitizeFinitePositive(Number.parseFloat(assetMoi), 0);
+      const cleanMoi = sanitizeFinitePositive(parseDecimalDraft(assetMoi), 0);
       if (cleanMoi <= 0) throw new Error('El MOI debe ser un importe numérico mayor a cero.');
       return (apiClient.updateFixedAsset as (id: string, p: Record<string, unknown>, y?: number, m?: number) => ReturnType<typeof apiClient.updateFixedAsset>)(
         editingAssetId,
         {
           codigo: assetCode, nombre: assetName, categoria: assetCat, fechaAdquisicion: assetDate,
-          montoOriginalInversion: cleanMoi, tasaAnualPct: sanitizeFinitePositive(assetRate, 0),
-          mesesDepreciadosPrevios: Math.floor(sanitizeFinitePositive(mesesDepreciadosPrevios, 0)),
-          inpcAdquisicion: sanitizeFinitePositive(assetInpcAdq, 0), inpcMedioPeriodo: sanitizeFinitePositive(assetInpcUso, 0),
+          montoOriginalInversion: cleanMoi, tasaAnualPct: Math.min(100, sanitizeFinitePositive(parseDecimalDraft(assetRate, 4), 0)),
+          mesesDepreciadosPrevios: Math.floor(sanitizeFinitePositive(parseDecimalDraft(mesesDepreciadosPrevios, 0), 0)),
+          inpcAdquisicion: sanitizeFinitePositive(parseDecimalDraft(assetInpcAdq, 4), 0),
+          inpcMedioPeriodo: sanitizeFinitePositive(parseDecimalDraft(assetInpcUso, 4), 0),
           estatus: assetStatus, vehicleCapType: assetCat === 'TRANSPORTE_25' ? vehicleCapType : null
         },
         year, activePeriod
@@ -229,7 +255,7 @@ export function useActivosFijos({
       resetForm();
       onFeedback('Activo fijo actualizado correctamente.');
     },
-    onError: (err: Error) => onFeedback(`Error al actualizar activo fijo: ${err.message}`, 'error')
+    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo actualizar el activo fijo.'), 'error')
   });
 
   const retireAssetMutation = useMutation({
@@ -243,7 +269,7 @@ export function useActivosFijos({
       void queryClient.invalidateQueries({ queryKey: ['fixed-assets', companyId] });
       onFeedback('Baja / enajenación de activo fijo registrada correctamente.');
     },
-    onError: (err: Error) => onFeedback(`Error al dar de baja activo fijo: ${err.message}`, 'error')
+    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo dar de baja el activo fijo.'), 'error')
   });
 
   const deleteAssetMutation = useMutation({
@@ -255,7 +281,7 @@ export function useActivosFijos({
       invalidateAssetSideEffects(['fixed-assets', 'annual-tax', 'fiscal-workpaper']);
       onFeedback('Activo fijo eliminado del catálogo.');
     },
-    onError: (err: Error) => onFeedback(`Error al eliminar activo fijo: ${err.message}`, 'error')
+    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo eliminar el activo fijo.'), 'error')
   });
 
   const genDepPolizaMutation = useMutation({
@@ -272,7 +298,7 @@ export function useActivosFijos({
       void queryClient.invalidateQueries({ queryKey: ['fixed-assets', companyId] });
       onFeedback('¡Póliza mensual de Depreciación Contable generada y meses depreciados actualizados (+1)!');
     },
-    onError: (err: Error) => onFeedback(`Error al generar depreciación: ${err.message}`, 'error')
+    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo generar la póliza de depreciación.'), 'error')
   });
 
   return {
@@ -282,7 +308,7 @@ export function useActivosFijos({
     customInpcEntries, bajaModalAsset, setBajaModalAsset, assetDate, handleDateChange,
     assetMoi, setAssetMoi, assetRate, setAssetRate, mesesDepreciadosPrevios, setMesesDepreciadosPrevios,
     assetStatus, setAssetStatus, assetInpcAdq, setAssetInpcAdq, assetInpcUso, setAssetInpcUso,
-    isInpcModalOpen, setIsInpcModalOpen,
+    isInpcModalOpen, setIsInpcModalOpen, confirmDepPoliza, setConfirmDepPoliza,
     createAssetMutation, updateAssetMutation, retireAssetMutation, deleteAssetMutation, genDepPolizaMutation
   };
 }

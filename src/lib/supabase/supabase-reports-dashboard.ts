@@ -13,6 +13,7 @@ import type { DashboardSummary, FinancialStatementsResponse } from '../../shared
 import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
 import { fetchAllRows } from './supabase-pagination';
 import { supabaseCfdi } from './supabase-cfdi';
+import { supabaseFiscalWorkpaper } from './supabase-fiscal-workpaper';
 import { supabasePolizas } from './supabase-polizas';
 import { getSatXml as getSatAnexo24Xml } from './supabase-sat-xml';
 
@@ -75,16 +76,18 @@ export const supabaseReportsAndDashboard = {
     const y = year || company.currentYear;
     const p = period || company.currentPeriod;
 
-    const [cfdis, polizas] = await Promise.all([
+    const [cfdis, polizas, fiscalWorkpaper] = await Promise.all([
       supabaseCfdi.getCfdis(company.id),
-      supabasePolizas.getPolizas(company.id, y, p)
+      supabasePolizas.getPolizas(company.id, y, p),
+      supabaseFiscalWorkpaper.getFiscalWorkpaper(company.id, y, p).catch(() => null)
     ]);
     const { kpis, recentPolizas, pendingCfdis } = buildDashboardKpisFromTrialBalance({
       trialBalance: report.trialBalance,
       polizas,
       cfdis,
       year: y,
-      period: p
+      period: p,
+      fiscalWorkpaper
     });
 
     const startM = Math.max(1, Math.min(7, p - 5));
@@ -94,7 +97,7 @@ export const supabaseReportsAndDashboard = {
       const mesObj = MESES_SAT.find((m) => m.periodo === mIdx);
       return {
         periodo: mIdx,
-        mesNombre: mesObj?.nombre || `M${mIdx}`,
+        mesNombre: mesObj?.corto || `M${mIdx}`,
         ingresos: mIdx === p ? kpis.ingresosPeriodo : 0,
         egresos: mIdx === p ? kpis.egresosPeriodo : 0,
         utilidad: mIdx === p ? kpis.utilidadNeta : 0
@@ -103,23 +106,44 @@ export const supabaseReportsAndDashboard = {
 
     if (supabase) {
       try {
-        const tPols = await fetchAllRows(async (from, to) =>
+        const rawMovs = await fetchAllRows(async (from, to) =>
           getRequiredSupabase()
-            .from('polizas')
-            .select('periodo, poliza_movements(cargo, abono, accounts(type))')
-            .eq('company_id', company.id)
-            .eq('ejercicio', y)
-            .gte('periodo', startM)
-            .lte('periodo', startM + 5)
+            .from('poliza_movements')
+            .select('cargo, abono, polizas!inner(company_id, ejercicio, periodo), accounts!inner(type, code, sat_group_code)')
+            .eq('polizas.company_id', company.id)
+            .eq('polizas.ejercicio', y)
+            .gte('polizas.periodo', startM)
+            .lte('polizas.periodo', startM + 5)
+            .in('accounts.type', ['INGRESOS', 'COSTOS', 'GASTOS'])
             .order('id', { ascending: true })
             .range(from, to)
         );
 
-        if (tPols.length > 0) {
-          monthlyTrend = buildMonthlyTrendFromPolizas(
-            months,
-            tPols as unknown as DashboardTrendPolizaInput[]
+        const tMovs = rawMovs as unknown as Array<{
+          cargo: number | null;
+          abono: number | null;
+          polizas: { periodo: number } | { periodo: number }[] | null;
+          accounts:
+            | { type?: string; code?: string | null; sat_group_code?: string | null }
+            | { type?: string; code?: string | null; sat_group_code?: string | null }[]
+            | null;
+        }>;
+
+        if (tMovs.length > 0) {
+          const byPeriod = new Map<number, DashboardTrendPolizaInput['poliza_movements']>();
+          for (const mov of tMovs) {
+            const pol = Array.isArray(mov.polizas) ? mov.polizas[0] : mov.polizas;
+            const acc = Array.isArray(mov.accounts) ? mov.accounts[0] : mov.accounts;
+            const per = Number(pol?.periodo || 0);
+            if (!per) continue;
+            const list = byPeriod.get(per) ?? [];
+            list.push({ cargo: mov.cargo, abono: mov.abono, accounts: acc ?? null });
+            byPeriod.set(per, list);
+          }
+          const tPols: DashboardTrendPolizaInput[] = [...byPeriod.entries()].map(
+            ([periodo, poliza_movements]) => ({ periodo, poliza_movements })
           );
+          monthlyTrend = buildMonthlyTrendFromPolizas(months, tPols);
         }
       } catch {
         // Fallback a tendencia mono-periodo

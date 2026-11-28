@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { PostgrestResponse, SupabaseClient } from '@supabase/supabase-js';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import {
   inferAccountNatureFromCode,
@@ -6,9 +6,10 @@ import {
   normalizeParentCode,
   validateAccountParentGraph
 } from '../../shared/catalogs/account-classification';
+import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type { AccountNature, AccountType } from '../../shared/types';
+import { assertNoLockedPeriodsInSupabase } from './supabase-accounts-guards';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
-import { assertSupabasePeriodOpen } from './supabase-polizas';
 
 export type BatchImportAccountRow = {
   id?: string;
@@ -28,7 +29,7 @@ export async function batchImportAccountsWithClient(
   client: SupabaseClient,
   companyId: string,
   rows: BatchImportAccountRow[],
-  checkPeriodOpen: (cid: string, yr: number, per: number) => Promise<void> = assertSupabasePeriodOpen
+  checkPeriodOpen?: (cid: string, yr: number, per: number) => Promise<void>
 ): Promise<{ importedCount: number; updatedCount: number }> {
   if (!rows || rows.length === 0) return { importedCount: 0, updatedCount: 0 };
 
@@ -36,7 +37,7 @@ export async function batchImportAccountsWithClient(
     fetchAllRows((from, to) =>
       client
         .from('accounts')
-        .select('id, code, parent_code, level, initial_balance, nature, currency, is_affectable')
+        .select('id, code, parent_code, level, initial_balance, nature, type, currency, is_affectable')
         .eq('company_id', companyId)
         .order('id')
         .range(from, to)
@@ -54,6 +55,7 @@ export async function batchImportAccountsWithClient(
       level?: number;
       initialBalance: number;
       nature: string;
+      type: string;
       currency: 'MXN' | 'USD';
       isAffectable: boolean;
     }
@@ -74,6 +76,7 @@ export async function batchImportAccountsWithClient(
       level: Number.isInteger(Number(row.level)) && Number(row.level) >= 1 ? Number(row.level) : undefined,
       initialBalance: Number(row.initial_balance ?? 0),
       nature: String(row.nature ?? ''),
+      type: String(row.type ?? ''),
       currency: row.currency === 'USD' ? 'USD' : 'MXN',
       isAffectable: Boolean(row.is_affectable)
     });
@@ -86,14 +89,22 @@ export async function batchImportAccountsWithClient(
 
   const accountsWithMovements = new Set<string>();
   for (const idChunk of chunkArray(existingIds, 150)) {
-    const { data: movRows, error: movErr } = await client
-      .from('poliza_movements')
-      .select('account_id')
-      .in('account_id', idChunk);
-    if (!movErr && movRows) {
-      for (const m of movRows as Array<{ account_id?: string }>) {
-        if (m.account_id) accountsWithMovements.add(String(m.account_id));
-      }
+    const movRows = await fetchAllRows((from, to) => {
+      const q = client
+        .from('poliza_movements')
+        .select('account_id')
+        .in('account_id', idChunk);
+      const paged = q as unknown as {
+        order?: (col: string, opts: { ascending: boolean }) => {
+          range: (f: number, t: number) => PromiseLike<PostgrestResponse<Record<string, unknown>>>;
+        };
+      };
+      return typeof paged.order === 'function'
+        ? paged.order('id', { ascending: true }).range(from, to)
+        : (q as unknown as PromiseLike<PostgrestResponse<Record<string, unknown>>>);
+    });
+    for (const m of movRows as Array<{ account_id?: string }>) {
+      if (m.account_id) accountsWithMovements.add(String(m.account_id));
     }
   }
 
@@ -113,30 +124,40 @@ export async function batchImportAccountsWithClient(
     const dType: AccountType = (r.type as AccountType) || inferAccountTypeFromCode(code, undefined, rawSat);
     const nature: AccountNature = inferAccountNatureFromCode(dType, r.nature, code, rawSat);
     const initialBalance = fromCents(toCents(Number(r.initialBalance || 0)));
+    const inferredLevel = code.includes('-')
+      ? Math.max(
+          1,
+          Math.min(
+            SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL,
+            code.split('-').filter((seg) => !/^0+$/.test(seg)).length
+          )
+        )
+      : 3;
     const level =
-      r.level !== undefined && Number(r.level) >= 1
+      r.level !== undefined &&
+      Number.isInteger(Number(r.level)) &&
+      Number(r.level) >= 1 &&
+      Number(r.level) <= SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL
         ? Number(r.level)
-        : code.includes('-')
-          ? Math.max(
-              1,
-              Math.min(
-                4,
-                code.split('-').filter((seg) => !/^0+$/.test(seg)).length
-              )
-            )
-          : 3;
+        : inferredLevel;
 
     const prev = existingByCode.get(code);
+    const hasMovements = prev ? accountsWithMovements.has(prev.id) : false;
     if (prev) {
       const diffBal = toCents(prev.initialBalance) !== toCents(initialBalance);
       const diffNat = prev.nature !== nature;
-      if (diffBal || diffNat) needsPeriodCheck = true;
+      const diffType = Boolean(prev.type) && prev.type !== dType;
+      if (hasMovements && (diffNat || diffType)) {
+        throw new Error(
+          `ACCOUNT_HAS_MOVEMENTS: No se puede cambiar la naturaleza o el tipo de la cuenta ${code} porque ya tiene movimientos contables registrados.`
+        );
+      }
+      if (diffBal || diffNat || diffType) needsPeriodCheck = true;
     } else if (toCents(initialBalance) !== 0) {
       needsPeriodCheck = true;
     }
 
     const hasChildren = parentCodesWithChildren.has(code);
-    const hasMovements = prev ? accountsWithMovements.has(prev.id) : false;
     const isAffectable = hasChildren
       ? false
       : hasMovements
@@ -190,7 +211,14 @@ export async function batchImportAccountsWithClient(
   }
 
   if (needsPeriodCheck) {
-    await checkPeriodOpen(companyId, compYear, 1);
+    if (checkPeriodOpen) {
+      await checkPeriodOpen(companyId, compYear, 1);
+    } else {
+      await assertNoLockedPeriodsInSupabase(
+        companyId,
+        'modificar saldos iniciales, naturaleza o tipo de cuentas'
+      );
+    }
   }
 
   const accountsToUpsert = Array.from(dedupedByCode.values());

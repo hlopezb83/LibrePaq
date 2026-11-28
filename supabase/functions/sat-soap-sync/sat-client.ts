@@ -73,13 +73,13 @@ export async function resolveCompanyFielCredentials(
     .from('fiel_credentials')
     .select('cer_base64, private_key_pem, rfc_titular')
     .eq('company_id', companyId)
-    .maybeSingle();
+    .maybeSingle<{ cer_base64?: string | null; private_key_pem?: string | null; rfc_titular?: string | null }>();
 
   const { data: comp } = await supabase
     .from('companies')
     .select('rfc')
     .eq('id', companyId)
-    .maybeSingle();
+    .maybeSingle<{ rfc?: string | null }>();
 
   const dbCompanyRfc = String(comp?.rfc || '').trim().toUpperCase();
   const fielRfc = String(creds?.rfc_titular || '').trim().toUpperCase();

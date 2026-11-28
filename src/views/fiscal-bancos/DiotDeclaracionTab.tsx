@@ -5,6 +5,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency } from '../../lib/formatters';
+import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import { checkRfcsAgainstCloud69B } from '../../lib/supabase/supabase-cxc-sat';
 import { checkRfc69BStatus, getLoaded69BDatabase, getLoaded69BMeta } from '../../shared/sat-69b';
 import { MESES_SAT } from '../../shared/sat-constants';
@@ -110,9 +111,33 @@ export function DiotDeclaracionTab({
   void cloudSyncTick;
   const efosCount = rowsWithEfos.filter((r) => r.isEfos).length;
   const hasRows = diotData.rows.length > 0;
-  const batchWarnings = validateDiotBatchLines(diotData.rows);
+  const backendWarnings =
+    (diotData as typeof diotData & { validationWarnings?: ReturnType<typeof validateDiotBatchLines> }).validationWarnings ?? [];
+  const localWarnings = validateDiotBatchLines(diotData.rows);
+  const seenWarningKeys = new Set<string>();
+  const batchWarnings = [...backendWarnings, ...localWarnings].filter((w) => {
+    const key = `${w.rfc}::${w.message}`;
+    if (seenWarningKeys.has(key)) return false;
+    seenWarningKeys.add(key);
+    return true;
+  });
   const noRowsTitle = 'No hay operaciones pagadas con terceros en este periodo para exportar';
   const totalRetenciones = diotData.totals.isrRetenido + diotData.totals.ivaRetenido;
+  const totalBasePagadaCents =
+    diotData.rows.length > 0
+      ? diotData.rows.reduce((acc, r) => {
+          const cols = r.batchLine ? r.batchLine.split('|') : [];
+          const impTang = Number(cols[13] || 0);
+          const impIntang = Number(cols[15] || 0);
+          return (
+            acc +
+            toCents(r.actosPagados16) +
+            toCents(r.actosPagados8 ?? 0) +
+            toCents(impTang) +
+            toCents(impIntang)
+          );
+        }, 0)
+      : toCents(diotData.totals.actosPagados16);
 
   return (
     <div className="space-y-5">
@@ -126,7 +151,7 @@ export function DiotDeclaracionTab({
           label="(-) IVA Acreditable Pagado DIOT"
           value={formatCurrency(diotData.totals.ivaAcreditable16)}
           valueClassName="text-emerald-800"
-          hint={`Base pagada: ${formatCurrency(diotData.totals.actosPagados16)}`}
+          hint={`Base pagada: ${formatCurrency(fromCents(totalBasePagadaCents))}`}
         />
         <KpiCard
           label="(=) IVA Neto a Cargo / Favor"
@@ -134,7 +159,7 @@ export function DiotDeclaracionTab({
           valueClassName={diotData.totals.ivaNetoCargoFavor >= 0 ? 'text-blue-800' : 'text-emerald-800'}
           hint={
             diotData.totals.ivaNetoCargoFavor >= 0
-              ? 'Impuesto a cargo en pago provisional'
+              ? 'Impuesto a cargo en pago definitivo (Art. 5-D LIVA)'
               : 'Saldo a favor del periodo'
           }
         />

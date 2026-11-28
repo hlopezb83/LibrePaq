@@ -29,7 +29,8 @@ interface SatVerifySingleEdgeResponse {
 export const supabaseClosingAndVerification = {
   async closeYearPoliza(
     companyId: string,
-    switchToPeriod13 = true
+    switchToPeriod13OrYear: boolean | number = true,
+    explicitYear?: number
   ): Promise<{ closed: boolean; polizaId: string; utilidadTraspasada: number }> {
     if (!supabase) throw new Error('Supabase no disponible');
 
@@ -37,7 +38,9 @@ export const supabaseClosingAndVerification = {
     const company = companies.find((c) => c.id === companyId);
     if (!company) throw new Error(`Empresa no encontrada: ${companyId}`);
 
-    const ejercicio = company.currentYear || 2026;
+    const switchToPeriod13 = typeof switchToPeriod13OrYear === 'boolean' ? switchToPeriod13OrYear : true;
+    const requestedYear = typeof switchToPeriod13OrYear === 'number' ? switchToPeriod13OrYear : explicitYear;
+    const ejercicio = requestedYear || company.currentYear || 2026;
     await assertSupabasePeriodOpen(companyId, ejercicio, 13);
 
     // Calcular balanza pre-cierre (ignorando pólizas CIERRE_ANUAL previas) y validar cuentas/movimientos ANTES de borrar
@@ -59,27 +62,26 @@ export const supabaseClosingAndVerification = {
       .eq('origin', 'CIERRE_ANUAL');
     if (oldPolsErr) throw new Error(oldPolsErr.message);
 
-    // Crear nueva póliza primero; si falla, el cierre previo permanece intacto
+    // Reemplazar atómicamente si existe cierre previo (evita conflicto con system_job_key único)
+    const primaryExistingId = oldPols?.[0]?.id;
     const createdPol = await supabasePolizas.createPoliza({
+      ...(primaryExistingId ? { id: primaryExistingId } : {}),
       companyId,
       tipo: 'DIARIO',
       fecha: `${ejercicio}-12-31`,
       concepto: `Póliza de Cierre Anual del Ejercicio ${ejercicio} (Cancelación de Cuentas de Resultados)`,
       cfdiUuid: null,
       origin: 'CIERRE_ANUAL',
+      systemJobKey: `CIERRE_ANUAL:${ejercicio}`,
       ejercicio,
       periodo: 13,
       movements
     });
 
-    if (oldPols && oldPols.length > 0) {
-      try {
-        for (const p of oldPols) {
-          await supabasePolizas.deletePoliza(p.id);
-        }
-      } catch (delErr) {
-        await supabasePolizas.deletePoliza(createdPol.id).catch(() => {});
-        throw delErr;
+    const extraOldPols = (oldPols || []).filter((p) => p.id !== createdPol.id);
+    if (extraOldPols.length > 0) {
+      for (const p of extraOldPols) {
+        await supabasePolizas.deletePoliza(p.id);
       }
     }
 

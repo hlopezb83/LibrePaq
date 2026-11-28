@@ -99,6 +99,7 @@ export function DespachoMonitorPanel({
   const verdeCount = rows.filter((r) => r.overallTrafficLight === 'VERDE').length;
   const amarilloCount = rows.filter((r) => r.overallTrafficLight === 'AMARILLO').length;
   const rojoCount = rows.filter((r) => r.overallTrafficLight === 'ROJO').length;
+  const totalEfosAlerts = rows.reduce((sum, r) => sum + (r.efosAlertsCount ?? 0), 0);
 
   const toggleFilter = (next: DespachoClientHealthRow['overallTrafficLight']) =>
     setStatusFilter((prev) => (prev === next ? 'ALL' : next));
@@ -122,11 +123,16 @@ export function DespachoMonitorPanel({
             Tablero Semáforo Multi-Cliente del Despacho
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
-            Cierre mensual, CFDIs por contabilizar, bancos, Día 17 y vigencia e.firma por RFC. Priorizado por urgencia.
+            Cierre mensual, CFDIs del mes y por contabilizar, alertas EFOS 69-B, bancos, Día 17 (ISR, IVA y Retenciones) y vigencia e.firma por RFC.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums">
+          {totalEfosAlerts > 0 && (
+            <StatusBadge tone="red" icon={<ShieldAlert className="w-3 h-3" aria-hidden="true" />}>
+              {totalEfosAlerts} EFOS 69-B
+            </StatusBadge>
+          )}
           <Button
             size="sm"
             variant="secondary"

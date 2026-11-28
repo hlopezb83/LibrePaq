@@ -1,7 +1,18 @@
-import type { CfdiDocument, CustomInpcEntry, FixedAssetRecord } from '../types';
+import type { CfdiDocument, CustomInpcEntry, FixedAssetCategory, FixedAssetRecord } from '../types';
 import { parseCalendarDate } from '../date-utils';
-import { computeFixedAssetWithDepreciation } from './fixed-assets.engine';
+import {
+  computeFixedAssetWithDepreciation,
+  evaluateResicoPmInvestmentCap
+} from './fixed-assets.engine';
 import { toCents } from './invariants-and-math';
+
+const ART34_MAX_RATE_BY_CATEGORY: Record<FixedAssetCategory, number> = {
+  EDIFICIOS_5: 5,
+  MAQUINARIA_10: 10,
+  MOBILIARIO_10: 10,
+  TRANSPORTE_25: 25,
+  COMPUTO_30: 30
+};
 
 export type CustomInpcInput = ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>;
 
@@ -49,11 +60,20 @@ export function computeFixedAssetsCashBasisDeductionCents(
   cfdis: readonly CfdiDocument[],
   ejercicio: number,
   periodo: number,
-  customInpcEntries?: CustomInpcInput
-): { depPeriodCents: number; depAcumCents: number; hasEligibleAssets: boolean } {
+  customInpcEntries?: CustomInpcInput,
+  regimenClave?: string
+): {
+  depPeriodCents: number;
+  depAcumCents: number;
+  hasEligibleAssets: boolean;
+  resicoPmCapExceeded?: boolean;
+  resicoPmCapWarning?: string;
+} {
   if (!fixedAssets || fixedAssets.length === 0) {
     return { depPeriodCents: 0, depAcumCents: 0, hasEligibleAssets: false };
   }
+  const isResico = regimenClave?.slice(0, 3) === '626';
+  const resicoCap = isResico ? evaluateResicoPmInvestmentCap(fixedAssets, ejercicio) : null;
   const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
   const xmlDeductedUuids = collectXmlDeductedUuids(cfdis, ejercicio, cutoff);
   let depPeriodCents = 0, depAcumCents = 0, hasEligibleAssets = false;
@@ -73,8 +93,13 @@ export function computeFixedAssetsCashBasisDeductionCents(
       }
     }
     hasEligibleAssets = true;
+    const art34Max = ART34_MAX_RATE_BY_CATEGORY[asset.categoria];
+    const effectiveTasa =
+      resicoCap?.exceeded && acq.year === ejercicio && art34Max !== undefined
+        ? Math.min(asset.tasaAnualPct, art34Max)
+        : asset.tasaAnualPct;
     const isTotalDep = asset.estatus === 'TOTALMENTE_DEPRECIADO';
-    const totalLife = asset.tasaAnualPct > 0 ? Math.ceil((100 / asset.tasaAnualPct) * 12) : 0;
+    const totalLife = effectiveTasa > 0 ? Math.ceil((100 / effectiveTasa) * 12) : 0;
     const beforeYear = asset.fechaAdquisicion
       ? Math.max(0, (ejercicio - acq.year) * 12 - acq.month)
       : Math.max(0, Math.floor(asset.mesesDepreciadosPrevios));
@@ -86,7 +111,7 @@ export function computeFixedAssetsCashBasisDeductionCents(
       const m = isTotalDep ? startM + idx : idx + 1;
       if (m > 12 || m > assetCutoff) break;
       const calc = computeFixedAssetWithDepreciation(
-        { ...asset, estatus: 'ACTIVO', mesesDepreciadosPrevios: beforeYear + (isTotalDep ? idx : extra) },
+        { ...asset, tasaAnualPct: effectiveTasa, estatus: 'ACTIVO', mesesDepreciadosPrevios: beforeYear + (isTotalDep ? idx : extra) },
         { ejercicio, periodo: m },
         customInpcEntries
       );
@@ -98,5 +123,11 @@ export function computeFixedAssetsCashBasisDeductionCents(
       }
     }
   }
-  return { depPeriodCents, depAcumCents, hasEligibleAssets };
+  return {
+    depPeriodCents,
+    depAcumCents,
+    hasEligibleAssets,
+    ...(resicoCap ? { resicoPmCapExceeded: resicoCap.exceeded } : {}),
+    ...(resicoCap?.warningMessage ? { resicoPmCapWarning: resicoCap.warningMessage } : {})
+  };
 }

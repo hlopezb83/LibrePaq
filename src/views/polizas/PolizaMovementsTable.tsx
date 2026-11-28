@@ -4,6 +4,7 @@ import { Button, Kbd, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { Account, BusinessSegment, CfdiDocument } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
+import { appendBlankDraftMovement } from './polizaDirtyCheck';
 import { PolizaMovementRow } from './PolizaMovementRow';
 
 interface PolizaMovementsTableProps {
@@ -128,17 +129,7 @@ export function PolizaMovementsTable({
             className="bg-blue-50! text-blue-800! border-blue-200! hover:bg-blue-100!"
             leftIcon={<Plus className="w-3.5 h-3.5" aria-hidden="true" />}
             onClick={() =>
-              setMovements((prev) => [
-                ...prev,
-                {
-                  _rowId: crypto.randomUUID(),
-                  accountId: affectableAccounts[0]?.id || '',
-                  referencia: prev[prev.length - 1]?.referencia || 'REF',
-                  concepto: prev[prev.length - 1]?.concepto || concepto,
-                  cargo: 0,
-                  abono: 0
-                }
-              ])
+              setMovements((prev) => appendBlankDraftMovement(prev, affectableAccounts, concepto))
             }
           >
             Agregar Partida

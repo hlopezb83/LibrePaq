@@ -5,7 +5,8 @@ import {
   computeAnnualFixedAssetFiscalDeduction,
   computeAnnualProvisionalPayments
 } from '../../shared/engine/annual-tax-balances.helper';
-import { resolveAnnualXmlDeductedUuids } from '../../shared/engine/annual-tax-assets.helper';
+import { computeDisposedAssetsBookValueOffset, resolveAnnualXmlDeductedUuids } from '../../shared/engine/annual-tax-assets.helper';
+import { isBankIsrRetentionAccount } from '../../shared/engine/annual-tax-inflation.helper';
 import { computeAnnualTaxSummary, resolveAnnualInpcPair } from '../../shared/engine/annual-tax.engine';
 import { computeNet113RetainedIsrCents } from '../../shared/engine/fiscal-trial-balance-retentions.helper';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -287,9 +288,12 @@ export function getAnnualTaxSummaryRepo(
   const assets = (db.query('SELECT * FROM fixed_assets WHERE company_id = ?').all(company.id) as FixedAssetDbRow[]).map(mapFixedAssetRow);
   const customInpcEntries = listCustomInpcEntriesSqlite(company.id);
   const cfdis = getCfdiDocuments(company.id);
+  const isResicoPm = (company.regimenFiscal || '601').slice(0, 3) === '626' && company.rfc.trim().length !== 13;
+  const xmlDeductedUuids = resolveAnnualXmlDeductedUuids(company, cfdis, targetYear);
   const fixedAssetsFiscalDeduction = computeAnnualFixedAssetFiscalDeduction(
-    assets, targetYear, customInpcEntries, resolveAnnualXmlDeductedUuids(company, cfdis, targetYear)
+    assets, targetYear, customInpcEntries, xmlDeductedUuids, isResicoPm
   );
+  const disposedAssetsNetBookValue = computeDisposedAssetsBookValueOffset(assets, targetYear, xmlDeductedUuids);
   const taxRows = db
     .query('SELECT periodo, pagos_provisionales_anteriores, perdidas_fiscales_pendientes FROM tax_parameters WHERE company_id = ? AND ejercicio = ? ORDER BY periodo DESC')
     .all(company.id, targetYear) as Array<{ periodo: number; pagos_provisionales_anteriores: number; perdidas_fiscales_pendientes: number }>;
@@ -303,21 +307,21 @@ export function getAnnualTaxSummaryRepo(
   const thirdParties = getThirdPartiesByCompany(company.id);
   const lossCarryforwards = listFiscalLossesRepo(company.id, userId);
 
-  const isrFavorIds = new Set(accounts.filter((a) => a.code === '113-02-001' || a.satGroupCode === '113.02').map((a) => a.id));
-  const year113Movs = joinedMovs.filter(
-    (row) => isrFavorIds.has(row.account_id) && row.polizas.ejercicio === targetYear && row.polizas.periodo >= 1 && row.polizas.periodo <= 12
-  );
-  const ytdIsrRetCents = computeNet113RetainedIsrCents(year113Movs);
-  const isrFavorAcc = trialBalance.find((a) => a.code === '113-02-001' || a.satGroupCode === '113.02');
+  const isrFavorIds = new Set(accounts.filter((a) => !isBankIsrRetentionAccount(a) && (a.code === '113-02-001' || a.satGroupCode === '113.02')).map((a) => a.id));
+  const bankIsrIds = new Set(accounts.filter((a) => isBankIsrRetentionAccount(a)).map((a) => a.id));
+  const inYear = (r: (typeof joinedMovs)[number]) => r.polizas.ejercicio === targetYear && r.polizas.periodo >= 1 && r.polizas.periodo <= 12;
+  const ytdIsrRetCents = computeNet113RetainedIsrCents(joinedMovs.filter((r) => isrFavorIds.has(r.account_id) && inYear(r)));
+  const ytdBankIsrCents = computeNet113RetainedIsrCents(joinedMovs.filter((r) => bankIsrIds.has(r.account_id) && inYear(r)));
+  const isrFavorAcc = trialBalance.find((a) => !isBankIsrRetentionAccount(a) && (a.code === '113-02-001' || a.satGroupCode === '113.02'));
   const init113Cents = Math.max(0, toCents(isrFavorAcc?.initialBalance ?? 0));
-  const isrRetenidoAcreditable = fromCents(
-    Math.max(ytdIsrRetCents, init113Cents > 0 ? Math.max(0, toCents(isrFavorAcc?.finalBalance ?? 0)) : 0)
-  );
+  const isrRetenidoAcreditable = fromCents(Math.max(ytdIsrRetCents, init113Cents > 0 ? Math.max(0, toCents(isrFavorAcc?.finalBalance ?? 0)) : 0));
+  const bankFinalCents = trialBalance.filter((a) => isBankIsrRetentionAccount(a) && toCents(a.initialBalance) > 0).reduce((s, a) => s + Math.max(0, toCents(a.finalBalance)), 0);
+  const bankIsrRetenidoAcreditable = fromCents(Math.max(ytdBankIsrCents, bankFinalCents));
 
   return computeAnnualTaxSummary({
     company, ejercicio: targetYear, trialBalance, monthlyBalancesByPeriod,
-    fixedAssetsFiscalDeduction, paymentsProvisioned,
+    fixedAssetsFiscalDeduction, disposedAssetsNetBookValue, paymentsProvisioned,
     perdidasFiscalesPendientes: taxRows[0]?.perdidas_fiscales_pendientes ?? taxParams.perdidasFiscalesPendientes,
-    lossCarryforwards, isrRetenidoAcreditable, inputs, cfdis, rules, thirdParties, customInpcEntries
+    lossCarryforwards, isrRetenidoAcreditable, bankIsrRetenidoAcreditable, inputs, cfdis, rules, thirdParties, customInpcEntries
   });
 }

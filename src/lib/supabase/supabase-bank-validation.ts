@@ -10,6 +10,8 @@ export interface VerifiedBankBookMovement {
   accountId: string;
   cargo: number;
   abono: number;
+  ejercicio?: number;
+  periodo?: number;
 }
 
 export async function fetchAllMatchedMovementIdsAcrossPeriods(
@@ -62,17 +64,20 @@ export async function fetchVerifiedMovementsForCompany(
     const chunk = uniqueIds.slice(i, i + 200);
     const { data, error } = await sb
       .from('poliza_movements')
-      .select('id, poliza_id, account_id, cargo, abono, polizas!inner(company_id)')
+      .select('id, poliza_id, account_id, cargo, abono, polizas!inner(company_id, ejercicio, periodo)')
       .in('id', chunk)
       .eq('polizas.company_id', companyId);
     if (error) throw new Error(error.message);
     for (const row of (data ?? []) as Array<Record<string, unknown>>) {
+      const pol = Array.isArray(row.polizas) ? row.polizas[0] : (row.polizas as Record<string, unknown> | undefined);
       result.set(String(row.id), {
         id: String(row.id),
         polizaId: String(row.poliza_id),
         accountId: String(row.account_id),
         cargo: Number(row.cargo || 0),
-        abono: Number(row.abono || 0)
+        abono: Number(row.abono || 0),
+        ejercicio: pol?.ejercicio != null ? Number(pol.ejercicio) : undefined,
+        periodo: pol?.periodo != null ? Number(pol.periodo) : undefined
       });
     }
   }
@@ -138,6 +143,9 @@ export async function executeManualBankMatch(
   const movMap = await fetchVerifiedMovementsForCompany(companyId, [movementId]);
   const mov = movMap.get(movementId);
   if (!mov) throw new Error('El movimiento contable no existe o no pertenece a la empresa activa.');
+  if (mov.ejercicio && mov.periodo) {
+    await assertSupabasePeriodOpen(companyId, mov.ejercicio, mov.periodo);
+  }
   if (mov.accountId !== accountId) {
     throw new Error('El movimiento contable no pertenece a la cuenta bancaria seleccionada.');
   }
@@ -158,6 +166,7 @@ export async function executeManualBankMatch(
     .from('bank_statement_lines')
     .update({ matched_movement_id: movementId })
     .eq('id', lineId)
+    .eq('company_id', companyId)
     .is('matched_movement_id', null);
   if (updErr) throw new Error(updErr.message);
 

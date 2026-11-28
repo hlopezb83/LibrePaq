@@ -126,14 +126,41 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
     onError: (err: Error) => toast.error(err.message)
   });
 
-  const hasCriteria = Boolean(matchRfc.trim() || matchClaveProdServ.trim() || matchUsoCfdi.trim());
-  const addDisabled = isReadOnly || !hasCriteria || !operationAccountCode || createMutation.isPending;
+  const rfcTrimmed = matchRfc.trim().toUpperCase();
+  const claveTrimmed = matchClaveProdServ.trim();
+  const rfcError =
+    rfcTrimmed.length > 0
+      ? rfcTrimmed.length !== 12 && rfcTrimmed.length !== 13
+        ? 'El RFC debe tener 12 (Moral) o 13 (Física) caracteres.'
+        : !/^[A-Z&Ñ]{3,4}\d{6}[A-Z0-9]{3}$/.test(rfcTrimmed)
+          ? 'Formato de RFC SAT inválido.'
+          : undefined
+      : undefined;
+  const claveError =
+    claveTrimmed.length > 0 && !/^\d{8}$/.test(claveTrimmed)
+      ? 'La ClaveProdServ debe tener exactamente 8 dígitos.'
+      : undefined;
+  const deductibleError =
+    direction === 'RECIBIDO' && (!Number.isFinite(deductiblePct) || deductiblePct < 0 || deductiblePct > 100)
+      ? 'Debe estar entre 0 y 100.'
+      : undefined;
+  const priorityError =
+    !Number.isFinite(priority) || priority < 1
+      ? 'Debe ser mayor o igual a 1.'
+      : undefined;
+  const firstValidationError = rfcError || claveError || deductibleError || priorityError;
+
+  const hasCriteria = Boolean(rfcTrimmed || claveTrimmed || matchUsoCfdi.trim());
+  const addDisabled =
+    isReadOnly || !hasCriteria || !operationAccountCode || Boolean(firstValidationError) || createMutation.isPending;
   const addDisabledReason = isReadOnly
     ? 'Modo solo lectura: no puedes agregar reglas contables'
     : !hasCriteria
     ? 'Ingresa al menos un criterio (RFC, ClaveProdServ o Uso CFDI)'
     : !operationAccountCode
     ? 'Selecciona una cuenta operativa'
+    : firstValidationError
+    ? firstValidationError
     : 'Guardar regla contable';
 
   const handleSubmit = (e: FormEvent) => {
@@ -169,11 +196,11 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
               <option value="EMITIDO">EMITIDO (Ingreso)</option>
             </Select>
           </FormField>
-          <FormField htmlFor="rule-rfc" label="RFC (Prioridad alta)">
-            <Input id="rule-rfc" type="text" maxLength={13} disabled={isReadOnly} value={matchRfc} onChange={(e) => setMatchRfc(e.target.value.toUpperCase())} placeholder="Ej. PRO180214A99" className="font-mono uppercase" />
+          <FormField htmlFor="rule-rfc" label="RFC (Prioridad alta)" error={rfcError}>
+            <Input id="rule-rfc" type="text" maxLength={13} disabled={isReadOnly} aria-invalid={Boolean(rfcError)} value={matchRfc} onChange={(e) => setMatchRfc(e.target.value.toUpperCase())} placeholder="Ej. PRO180214A99" className="font-mono uppercase" />
           </FormField>
-          <FormField htmlFor="rule-clave" label="ClaveProdServ SAT">
-            <Input id="rule-clave" type="text" maxLength={10} disabled={isReadOnly} value={matchClaveProdServ} onChange={(e) => setMatchClaveProdServ(e.target.value.toUpperCase())} placeholder="Ej. 81112501" className="font-mono" />
+          <FormField htmlFor="rule-clave" label="ClaveProdServ SAT" error={claveError}>
+            <Input id="rule-clave" type="text" maxLength={10} disabled={isReadOnly} aria-invalid={Boolean(claveError)} value={matchClaveProdServ} onChange={(e) => setMatchClaveProdServ(e.target.value.toUpperCase())} placeholder="Ej. 81112501" className="font-mono" />
           </FormField>
           <FormField htmlFor="rule-uso" label="Uso CFDI">
             <Input id="rule-uso" type="text" maxLength={5} disabled={isReadOnly} value={matchUsoCfdi} onChange={(e) => setMatchUsoCfdi(e.target.value.toUpperCase())} placeholder="Ej. G03" className="font-mono uppercase" />
@@ -228,11 +255,33 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
             )}
           </FormField>
           <div className="grid grid-cols-2 gap-2">
-            <FormField htmlFor="rule-deductible" label="% Deducible">
-              <Input id="rule-deductible" type="number" min={0} max={100} value={deductiblePct} disabled={isReadOnly || direction === 'EMITIDO'} onChange={(e) => setDeductiblePct(Number(e.target.value))} className="font-mono tabular-nums" />
+            <FormField htmlFor="rule-deductible" label="% Deducible" error={deductibleError}>
+              <Input
+                id="rule-deductible"
+                type="number"
+                min={0}
+                max={100}
+                value={deductiblePct}
+                disabled={isReadOnly || direction === 'EMITIDO'}
+                aria-invalid={Boolean(deductibleError)}
+                onWheel={(e) => e.currentTarget.blur()}
+                onChange={(e) => setDeductiblePct(Number(e.target.value))}
+                className="font-mono tabular-nums"
+              />
             </FormField>
-            <FormField htmlFor="rule-priority" label="Prioridad (1=↑)">
-              <Input id="rule-priority" type="number" title="Menor número = mayor prioridad (ej. 10 antes que 20)" disabled={isReadOnly} value={priority} onChange={(e) => setPriority(Number(e.target.value))} className="font-mono tabular-nums" />
+            <FormField htmlFor="rule-priority" label="Prioridad (1=↑)" error={priorityError}>
+              <Input
+                id="rule-priority"
+                type="number"
+                min={1}
+                title="Menor número = mayor prioridad (ej. 10 antes que 20)"
+                disabled={isReadOnly}
+                aria-invalid={Boolean(priorityError)}
+                onWheel={(e) => e.currentTarget.blur()}
+                value={priority}
+                onChange={(e) => setPriority(Number(e.target.value))}
+                className="font-mono tabular-nums"
+              />
             </FormField>
           </div>
         </div>
@@ -260,14 +309,9 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
             <AlertBanner
               tone="danger"
               action={
-                <Button
-                  variant="danger"
-                  size="sm"
-                  leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
-                  onClick={() => void refetch()}
-                >
-                  Reintentar
-                </Button>
+                <Button variant="danger" size="sm" leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />} onClick={() => void refetch()}>
+              Reintentar
+            </Button>
               }
             >
               {error instanceof Error ? error.message : 'Error al cargar las reglas contables.'}

@@ -237,13 +237,14 @@ describe('Ronda 3 Bloque 1 — XML Pagos 2.0/Exento, CxC FX, DIOT, USD PPD y Flu
 
     const parsed = parseCfdiXmlString(mixedExentoXml);
     expect(parsed.ivaTrasladado).toBe(160);
-    expect(parsed.taxBreakdown).toEqual({
+    expect(parsed.taxBreakdown as unknown as Record<string, unknown>).toEqual({
       base16: 1000,
       iva16: 160,
       base8: 0,
       iva8: 0,
       base0: 0,
-      baseExento: 700,
+      baseExento: 500,
+      baseNoObjeto: 200,
       ieps: 0,
       objetoImp: '02'
     });

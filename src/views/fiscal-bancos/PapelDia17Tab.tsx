@@ -1,6 +1,10 @@
-import { AlertCircle, Calculator, Check, Copy, FileText, Loader2, RefreshCw, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, EmptyState, LoadingState, SectionCard, StatusBadge } from '../../components/ui';
+import { useEffect, useState } from 'react';
+import { AlertCircle, Calculator, Check, CheckCircle2, Copy, FileText, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertBanner, Button, EmptyState, InlineConfirm, LoadingState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { formatCurrency } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { calculateDia17Deadline } from '../../shared/date-utils';
 import {
   PapelDia17IsrCard,
@@ -20,6 +24,7 @@ export interface PapelDia17TabProps {
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
   onFeedback: (msg: string, type?: 'success' | 'error') => void;
+  onDirtyChange?: (dirty: boolean) => void;
   onOpenDeliverable?: (tab: 'DOSSIER' | 'BALANZA' | 'RESULTADOS' | 'BALANCE' | 'DIA17' | 'CONFIG') => void;
 }
 
@@ -30,6 +35,7 @@ export function PapelDia17Tab({
   isPeriodLocked = false,
   isReadOnlyClient: isReadOnlyClientProp = false,
   onFeedback,
+  onDirtyChange,
   onOpenDeliverable
 }: PapelDia17TabProps) {
   const { isReadOnlyClient, isReadOnlySupportMode } = useCompany();
@@ -37,6 +43,15 @@ export function PapelDia17Tab({
   const isWriteLocked = isPeriodLocked || isReadOnly;
   const lockTitle = isReadOnly ? 'Modo solo lectura' : 'Periodo fiscal bloqueado ante el SAT';
   const unsavedTitle = 'Aplica los cambios con Recalcular antes de continuar';
+  const [confirmProvision, setConfirmProvision] = useState(false);
+  const [showAllEfos, setShowAllEfos] = useState(false);
+  const provisionLock = useSubmitLock();
+  const saveLock = useSubmitLock();
+
+  useEffect(() => {
+    setConfirmProvision(false);
+    setShowAllEfos(false);
+  }, [companyId, year, period]);
 
   const {
     workpaper,
@@ -48,6 +63,11 @@ export function PapelDia17Tab({
     updateDraftField,
     normalizeDraftField,
     hasUnsavedParams,
+    coefError,
+    tcUsdError,
+    hasValidationError,
+    existingProvisionPoliza,
+    existingExchangePoliza,
     resetTaxParams,
     copiedSatDyp,
     handleCopySatDyp,
@@ -55,6 +75,19 @@ export function PapelDia17Tab({
     genTaxProvisionMutation,
     genExchangePolizaMutation
   } = usePapelDia17({ companyId, year, period, isPeriodLocked, isReadOnlyClient: isReadOnly, onFeedback });
+
+  useEffect(() => {
+    onDirtyChange?.(hasUnsavedParams);
+    return () => onDirtyChange?.(false);
+  }, [hasUnsavedParams, onDirtyChange]);
+
+  useEffect(() => {
+    if (!genTaxProvisionMutation.isPending) provisionLock.release();
+  }, [genTaxProvisionMutation.isPending, provisionLock]);
+
+  useEffect(() => {
+    if (!saveTaxParamsMutation.isPending) saveLock.release();
+  }, [saveTaxParamsMutation.isPending, saveLock]);
 
   if (isErrorWp) {
     return (
@@ -64,7 +97,7 @@ export function PapelDia17Tab({
           tone="red"
           icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
           title="Error al calcular Papel de Trabajo Día 17"
-          description={errorWp instanceof Error ? errorWp.message : 'Error de conexión'}
+          description={toFriendlyErrorMessage(errorWp, 'Error de conexión')}
           actions={
             <Button
               variant="primary"
@@ -107,6 +140,16 @@ export function PapelDia17Tab({
                 <StatusBadge tone="blue" className="font-mono">
                   {periodBadge}
                 </StatusBadge>
+                {isReadOnly && (
+                  <StatusBadge tone="slate">
+                    Solo lectura
+                  </StatusBadge>
+                )}
+                {existingProvisionPoliza && (
+                  <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>
+                    Provisión ISR/IVA (#{existingProvisionPoliza.folio})
+                  </StatusBadge>
+                )}
               </div>
               <p className="text-xs text-slate-600 mt-0.5">
                 {isResicoPf
@@ -149,23 +192,54 @@ export function PapelDia17Tab({
               </Button>
             )}
 
-            <Button
-              variant="primary"
-              disabled={genTaxProvisionMutation.isPending || isWriteLocked || hasUnsavedParams}
-              aria-busy={genTaxProvisionMutation.isPending}
-              title={isWriteLocked ? lockTitle : hasUnsavedParams ? unsavedTitle : 'Contabilizar provisión mensual de ISR e IVA'}
-              onClick={() => genTaxProvisionMutation.mutate()}
-              className="max-w-full min-w-0"
-              leftIcon={
-                genTaxProvisionMutation.isPending
-                  ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  : <Sparkles className="w-4 h-4" aria-hidden="true" />
-              }
-            >
-              {genTaxProvisionMutation.isPending ? 'Contabilizando Provisión...' : 'Generar Póliza de Provisión ISR + IVA'}
-            </Button>
+            {!isReadOnly && (
+              <Button
+                variant="primary"
+                disabled={genTaxProvisionMutation.isPending || isWriteLocked || hasUnsavedParams}
+                aria-busy={genTaxProvisionMutation.isPending}
+                title={isWriteLocked ? lockTitle : hasUnsavedParams ? unsavedTitle : 'Contabilizar provisión mensual de ISR e IVA'}
+                onClick={() => {
+                  if (genTaxProvisionMutation.isPending || isWriteLocked || hasUnsavedParams) return;
+                  setConfirmProvision(true);
+                }}
+                className="max-w-full min-w-0"
+                leftIcon={
+                  genTaxProvisionMutation.isPending
+                    ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    : <Sparkles className="w-4 h-4" aria-hidden="true" />
+                }
+              >
+                {genTaxProvisionMutation.isPending ? 'Contabilizando Provisión...' : 'Generar Póliza de Provisión ISR + IVA'}
+              </Button>
+            )}
           </div>
         </div>
+
+        {!isReadOnly && confirmProvision && (
+          <InlineConfirm
+            tone="warning"
+            ariaLabel="Confirmar póliza de provisión ISR e IVA"
+            busy={genTaxProvisionMutation.isPending}
+            confirmLabel={genTaxProvisionMutation.isPending ? 'Contabilizando...' : 'Confirmar Póliza'}
+            cancelLabel="Cancelar"
+            className="w-full justify-between"
+            message={
+              <span className="font-mono text-[11px]">
+                {existingProvisionPoliza
+                  ? `Ya existe póliza #${existingProvisionPoliza.folio}. ¿Generar nueva? `
+                  : ''}
+                Debe: Provisión ISR ({formatCurrency(workpaper.isrProvisional.isrNetoAPagar)}) + IVA ({formatCurrency(workpaper.ivaDefinitivo.ivaNetoAPagar)}) · Haber: Impuestos por Pagar 213-01 ({formatCurrency(cap.isrProvisionalAPagar + cap.ivaDefinitivoAPagar)})
+              </span>
+            }
+            onCancel={() => setConfirmProvision(false)}
+            onConfirm={() => {
+              if (genTaxProvisionMutation.isPending || isWriteLocked || hasUnsavedParams || !provisionLock.tryAcquire()) return;
+              genTaxProvisionMutation.mutate(undefined, {
+                onSuccess: () => setConfirmProvision(false)
+              });
+            }}
+          />
+        )}
 
         <PapelDia17ParamsForm
           isResico={isResico}
@@ -177,8 +251,14 @@ export function PapelDia17Tab({
           updateDraftField={updateDraftField}
           normalizeDraftField={normalizeDraftField}
           hasUnsavedParams={hasUnsavedParams}
+          coefError={coefError}
+          tcUsdError={tcUsdError}
+          hasValidationError={hasValidationError}
           isSaving={saveTaxParamsMutation.isPending}
-          onSave={() => saveTaxParamsMutation.mutate()}
+          onSave={() => {
+            if (saveTaxParamsMutation.isPending || isWriteLocked || hasValidationError || !saveLock.tryAcquire()) return;
+            saveTaxParamsMutation.mutate();
+          }}
           onReset={resetTaxParams}
         />
 
@@ -208,6 +288,47 @@ export function PapelDia17Tab({
 
       <ResicoCashBasisBanner workpaper={workpaper} />
 
+      {(() => {
+        const wpWarnings = workpaper as typeof workpaper & {
+          efos69bWarnings?: Array<{ uuid: string; rfc: string; severity: string; fecha: string; total: number; message: string }>;
+          resicoPmCapWarning?: string;
+        };
+        return (
+          <>
+            {wpWarnings.efos69bWarnings && wpWarnings.efos69bWarnings.length > 0 && (
+              <AlertBanner
+                tone="warning"
+                title={`Alerta EFOS 69-B CFF (${wpWarnings.efos69bWarnings.length} comprobante(s) — Respaldo de Materialidad Art. 69-B CFF)`}
+              >
+                <p className="text-xs mb-1">
+                  Los comprobantes de proveedores en listado EFOS (Presunto o Definitivo) requieren seguimiento de materialidad o desvirtuación ante el SAT (Art. 69-B CFF).
+                </p>
+                <ul className="list-disc pl-4 text-[11px] space-y-0.5">
+                  {(showAllEfos ? wpWarnings.efos69bWarnings : wpWarnings.efos69bWarnings.slice(0, 5)).map((w) => (
+                    <li key={w.uuid}>
+                      <StatusBadge tone={w.severity === 'PRESUNTO' ? 'amber' : 'red'} shape="tag" className="mr-1.5">
+                        {w.severity === 'PRESUNTO' ? 'PRESUNTO' : 'DEFINITIVO'}
+                      </StatusBadge>
+                      <strong className="font-mono">{w.rfc}</strong> · {w.fecha} · <span className="font-mono tabular-nums">{formatCurrency(w.total)}</span> · {w.message}
+                    </li>
+                  ))}
+                </ul>
+                {wpWarnings.efos69bWarnings.length > 5 && (
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setShowAllEfos((p) => !p)} className="mt-1 px-1.5 py-0.5 text-[11px] font-semibold text-amber-950 hover:bg-amber-100">
+                    {showAllEfos ? 'Mostrar solo 5 avisos' : `Ver todos los avisos (${wpWarnings.efos69bWarnings.length})`}
+                  </Button>
+                )}
+              </AlertBanner>
+            )}
+            {wpWarnings.resicoPmCapWarning && (
+              <AlertBanner tone="warning" title="Tope de Inversión RESICO PM (Art. 209 LISR)">
+                <span className="text-xs">{wpWarnings.resicoPmCapWarning}</span>
+              </AlertBanner>
+            )}
+          </>
+        );
+      })()}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
         <PapelDia17IsrCard workpaper={workpaper} period={period} />
         <PapelDia17IvaCard workpaper={workpaper} />
@@ -216,6 +337,7 @@ export function PapelDia17Tab({
           isPeriodLocked={isPeriodLocked}
           isReadOnlyClient={isReadOnly}
           hasUnsavedParams={hasUnsavedParams}
+          existingExchangePoliza={existingExchangePoliza}
           genExchangePolizaMutation={genExchangePolizaMutation}
         />
       </div>

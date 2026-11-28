@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Megaphone, Send } from 'lucide-react';
 import { AlertBanner, Button, FormField, InlineConfirm, Input, LoadingState, SectionCard, SegmentedControl, Textarea } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useToast } from '../../context/ToastContext';
 import { AdminActiveBroadcastCard, BROADCAST_ALERT_TONES, type BroadcastType } from './AdminActiveBroadcastCard';
 import { AdminErrorBanner } from './AdminErrorBanner';
@@ -81,7 +82,7 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
       await invalidateBroadcastQueries();
       toast.success('¡Comunicado global publicado en la nube! Visible para todos los despachos.');
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : 'Error al publicar comunicado.')
+    onError: (err) => toast.error(toFriendlyErrorMessage(err, 'Error al publicar comunicado.'))
   });
 
   const clearMutation = useMutation({
@@ -95,7 +96,7 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
       await invalidateBroadcastQueries();
       toast.info('El comunicado global ha sido retirado de la plataforma.');
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : 'Error al retirar comunicado.')
+    onError: (err) => toast.error(toFriendlyErrorMessage(err, 'Error al retirar comunicado.'))
   });
 
   const isPending = publishMutation.isPending || clearMutation.isPending;

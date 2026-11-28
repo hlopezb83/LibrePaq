@@ -102,9 +102,9 @@ describe('Ronda 5 Ola 1 — DIOT 54 campos SAT 2025/2026', () => {
     expect(norteLine[17]).toBe('160');   // Campo 18: IVA acreditable 8% FN
     expect(norteLine[19]).toBe('');      // Campo 20: IVA acreditable 8% FS vacío
     expect(norteLine[21]).toBe('1600');  // Campo 22: IVA acreditable 16% (no sobrescrito por intangibles)
-    expect(norteLine[27]).toBe('15');    // Campo 28: IVA no acreditable 8% FN
-    expect(norteLine[28]).toBe('');      // Campo 29: Requisitos FN vacío
-    expect(norteLine[35]).toBe('45');    // Campo 36: IVA no acreditable 16% nacional
+    expect(norteLine[27]).toBe('');      // Campo 28: Prorrata FN vacío
+    expect(norteLine[28]).toBe('15');    // Campo 29: No cumple requisitos FN 8%
+    expect(norteLine[36]).toBe('45');    // Campo 37: No cumple requisitos 16% nacional
     expect(norteLine[46]).toBe('');      // Campo 47: Exclusivo IVA no acreditable importaciones intangibles
     expect(norteLine[47]).toBe('1067');  // Campo 48: IVA retenido
     expect(norteLine[48]).toBe('');      // Campo 49: Importaciones exentas (no devoluciones)
@@ -132,7 +132,7 @@ describe('Ronda 5 Ola 1 — DIOT 54 campos SAT 2025/2026', () => {
     expect(surLine[17]).toBe('');
     expect(surLine[19]).toBe('320');  // Campo 20: IVA acreditable 8% FS
     expect(surLine[29]).toBe('');     // Campo 30: FN no acreditable vacío
-    expect(surLine[31]).toBe('25');   // Campo 32: IVA no acreditable 8% FS
+    expect(surLine[32]).toBe('25');   // Campo 33: IVA no acreditable no requisitos 8% FS
   });
 
   test('excluye NC PPD o ligada a PPD sin pago, infiere 8% sin taxBreakdown, separa IVA 16/8 y lee datos 05', () => {
@@ -379,7 +379,8 @@ describe('Ronda 5 Ola 1 — Parsers XML, SOAP & Seguridad IDOR', () => {
     const parsedNoStamp = parseCfdiXmlString(unstampedXml);
     expect(parsedNoStamp.serie).toBe('');
     expect(parsedNoStamp.folio).toBe('');
-    expect(parsedNoStamp.taxBreakdown?.baseExento).toBe(100);
+    expect((parsedNoStamp.taxBreakdown as { baseNoObjeto?: number })?.baseNoObjeto).toBe(100);
+    expect(parsedNoStamp.taxBreakdown?.baseExento).toBe(0);
 
     const multiRelAndImplocalXml = `<?xml version="1.0" encoding="utf-8"?>
 <cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:implocal="http://www.sat.gob.mx/implocal" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Fecha="2026-10-10T10:00:00" TipoDeComprobante="E" SubTotal="1000.00" Total="1140.00" Moneda="MXN">
@@ -406,8 +407,8 @@ describe('Ronda 5 Ola 1 — Parsers XML, SOAP & Seguridad IDOR', () => {
       'AAAA0000-0000-4000-8000-000000000002'
     ]);
     expect(pFull.uuidsRelacionados).toEqual(pXml.uuidsRelacionados);
-    expect(pXml.taxBreakdown?.baseExento).toBe(1000);
-    expect(pFull.taxBreakdown?.baseExento).toBe(1000);
+    expect((pXml.taxBreakdown as { baseNoObjeto?: number })?.baseNoObjeto).toBe(1000);
+    expect(pFull.taxBreakdown?.baseNoObjeto).toBe(1000);
     expect((pXml.taxBreakdown as { localRetenido?: number })?.localRetenido).toBe(20);
     expect((pXml.taxBreakdown as { localTrasladado?: number })?.localTrasladado).toBe(30);
     expect(pFull.taxBreakdown?.localRetenido).toBe(20);

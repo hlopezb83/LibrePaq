@@ -7,10 +7,38 @@ import type {
 import { supabase } from '../supabase';
 import { supabaseSoapDownload } from './supabase-soap-download';
 
-const STORAGE_FIEL_KEY = 'librepaq_fiel_credentials_';
+const LEGACY_STORAGE_FIEL_PREFIX = 'librepaq_fiel_credentials_';
+const fielStatusCache = new Map<string, FielCredentialStatus>();
+
+export function purgeLegacyFielLocalStorage(): void {
+  try {
+    const storage =
+      typeof localStorage !== 'undefined'
+        ? localStorage
+        : typeof window !== 'undefined'
+          ? window.localStorage
+          : null;
+    if (!storage) return;
+    for (let i = storage.length - 1; i >= 0; i--) {
+      const key = storage.key(i);
+      if (key && key.startsWith(LEGACY_STORAGE_FIEL_PREFIX)) {
+        storage.removeItem(key);
+      }
+    }
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
+
+export function clearFielStatusCache(): void {
+  fielStatusCache.clear();
+}
+
+purgeLegacyFielLocalStorage();
 
 export const supabaseFielAndSoap = {
   async getFielStatus(companyId: string): Promise<FielCredentialStatus> {
+    purgeLegacyFielLocalStorage();
     if (supabase) {
       try {
         const { data, error } = await supabase
@@ -35,25 +63,17 @@ export const supabaseFielAndSoap = {
             certificateBase64: data.cer_base64,
             updatedAt: data.updated_at
           };
-          if (typeof window !== 'undefined' && window.localStorage) {
-            window.localStorage.setItem(`${STORAGE_FIEL_KEY}${companyId}`, JSON.stringify(s));
-          }
+          fielStatusCache.set(companyId, s);
           return s;
         }
       } catch {
-        // Fallback a localStorage
+        // Fallback a caché en memoria
       }
     }
 
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const stored = window.localStorage.getItem(`${STORAGE_FIEL_KEY}${companyId}`);
-      if (stored) {
-        try {
-          return JSON.parse(stored) as FielCredentialStatus;
-        } catch {
-          // Fallback
-        }
-      }
+    const cached = fielStatusCache.get(companyId);
+    if (cached) {
+      return cached;
     }
 
     return {
@@ -77,6 +97,7 @@ export const supabaseFielAndSoap = {
     keyBase64?: string;
     passphrase: string;
   }): Promise<FielCredentialStatus> {
+    purgeLegacyFielLocalStorage();
     if (supabase) {
       const { data: edgeData, error: edgeError } = await supabase.functions.invoke<{
         ok: boolean;
@@ -108,9 +129,7 @@ export const supabaseFielAndSoap = {
 
       if (edgeData?.fielStatus) {
         const s = edgeData.fielStatus;
-        if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.setItem(`${STORAGE_FIEL_KEY}${payload.companyId}`, JSON.stringify(s));
-        }
+        fielStatusCache.set(payload.companyId, s);
         return s;
       }
     }
@@ -145,12 +164,7 @@ export const supabaseFielAndSoap = {
       updatedAt: nowIso
     };
 
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(
-        `${STORAGE_FIEL_KEY}${payload.companyId}`,
-        JSON.stringify(status)
-      );
-    }
+    fielStatusCache.set(payload.companyId, status);
 
     return status;
   },
@@ -206,9 +220,8 @@ export const supabaseFielAndSoap = {
       passphrase
     };
 
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(`${STORAGE_FIEL_KEY}${companyId}`, JSON.stringify(status));
-    }
+    purgeLegacyFielLocalStorage();
+    fielStatusCache.set(companyId, status);
 
     return { status, generatedFiles };
   },

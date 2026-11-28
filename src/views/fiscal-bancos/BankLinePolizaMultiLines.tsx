@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, IconButton, Input, Select, TableShell } from '../../components/ui';
+import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
@@ -24,6 +26,23 @@ export function BankLinePolizaMultiLines({
   isWithdrawal,
   onChange
 }: BankLinePolizaMultiLinesProps) {
+  const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setAmountDrafts((prev) => {
+      const next: Record<string, string> = {};
+      for (const r of rows) {
+        const existing = prev[r.id];
+        if (existing !== undefined && parseDecimalDraft(existing) === r.amount) {
+          next[r.id] = existing;
+        } else {
+          next[r.id] = r.amount > 0 ? String(r.amount) : '';
+        }
+      }
+      return next;
+    });
+  }, [rows]);
+
   const bankCents = toCents(bankAmount);
   let totalCargosCents = isWithdrawal ? 0 : bankCents;
   let totalAbonosCents = isWithdrawal ? bankCents : 0;
@@ -98,12 +117,20 @@ export function BankLinePolizaMultiLines({
             <div className="sm:col-span-2">
               <Input
                 size="sm"
-                type="number"
-                step="0.01"
-                min="0"
+                type="text"
+                inputMode="decimal"
+                placeholder="0.00"
                 aria-label="Importe"
-                value={r.amount}
-                onChange={(e) => updateRow(r.id, { amount: Math.max(0, Number(e.target.value) || 0) })}
+                value={amountDrafts[r.id] ?? (r.amount > 0 ? String(r.amount) : '')}
+                onChange={(e) => {
+                  const cleaned = sanitizeDecimalInput(e.target.value);
+                  setAmountDrafts((prev) => ({ ...prev, [r.id]: cleaned }));
+                  updateRow(r.id, { amount: parseDecimalDraft(cleaned) });
+                }}
+                onBlur={() => {
+                  const val = parseDecimalDraft(amountDrafts[r.id] ?? '');
+                  setAmountDrafts((prev) => ({ ...prev, [r.id]: val > 0 ? String(val) : '' }));
+                }}
                 className="font-mono tabular-nums text-right text-[11px]"
               />
             </div>

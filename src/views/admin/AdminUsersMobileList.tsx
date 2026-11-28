@@ -130,7 +130,7 @@ export function AdminUsersMobileList({
                 </Button>
               )}
               {onChangeUserRole && (
-                <AdminUserRoleControl user={u} currentRole={currentRole} isMutating={isMutating} onChangeUserRole={onChangeUserRole} />
+                <AdminUserRoleControl user={u} currentRole={currentRole} isMutating={isMutating} idPrefix="mobile" onChangeUserRole={onChangeUserRole} />
               )}
               {currentRole !== 'SUPERADMIN' && onToggleUserStatus && (
                 <AdminUserStatusControl user={u} isSuspended={isSuspended} isMutating={isMutating} onToggleUserStatus={onToggleUserStatus} />

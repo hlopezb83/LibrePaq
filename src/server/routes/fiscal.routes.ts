@@ -189,11 +189,14 @@ fiscalRoutes.post('/fixed-assets/:id/baja', async (c) => {
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
     if (denied) return denied;
     const body = (await c.req.json()) as Record<string, unknown>;
+    const rawIva = body.ivaRatePct !== undefined ? Number(body.ivaRatePct) : 16;
+    const ivaRatePct = (rawIva === 8 ? 8 : rawIva === 0 ? 0 : 16) as 16 | 8 | 0;
     const res = retireFixedAssetRecord(id, {
       fechaBaja: String(body.fechaBaja ?? ''),
       precioVenta: Number(body.precioVenta ?? 0),
       generatePoliza: body.generatePoliza !== false,
-      cuentaCobroCode: body.cuentaCobroCode ? String(body.cuentaCobroCode) : undefined
+      cuentaCobroCode: body.cuentaCobroCode ? String(body.cuentaCobroCode) : undefined,
+      ivaRatePct
     });
     return res ? c.json(res) : c.json({ error: 'Activo fijo no encontrado.' }, 404);
   } catch (err) {

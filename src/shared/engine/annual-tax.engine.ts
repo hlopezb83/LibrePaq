@@ -6,13 +6,14 @@ import type { AccountWithBalance, CfdiDocument, Company } from '../types/core.ty
 import type { AccountingRuleRecord } from '../types/accounting-rules.types';
 import type { CustomInpcEntry, FiscalLossCarryforward, ThirdPartyRecord } from '../types';
 import { getInpcMedioPeriodo } from '../sat-inpc-catalog';
-import { calculateArt106PfIsr } from './art106-tax.engine';
+import { calculateArt152AnnualPfIsr } from './art106-tax.engine';
 import {
   computeAnnualInflation,
   resolveAnnualInpcPair,
   sumMonthlyIsrRetentionChargesCents,
   truncate4
 } from './annual-tax-balances.helper';
+import { sumMonthlyBankIsrRetentionChargesCents } from './annual-tax-inflation.helper';
 import {
   calculateResicoPfAnnualIsr,
   getOfficialUmaAnual,
@@ -21,7 +22,7 @@ import {
 import { computeCashBasisFiscalSummary } from './cash-basis-fiscal.engine';
 import { fromCents, toCents } from './invariants-and-math';
 
-export { calculateResicoPfAnnualIsr, getOfficialUmaAnual, resolveAnnualInpcPair };
+export { calculateArt152AnnualPfIsr, calculateResicoPfAnnualIsr, getOfficialUmaAnual, resolveAnnualInpcPair };
 
 export interface AnnualTaxMonthlyBalance { periodo: number; accounts: readonly AccountWithBalance[]; }
 export type AnnualMonthlyBalancesInput =
@@ -35,11 +36,13 @@ export interface ComputeAnnualTaxParams {
   trialBalance: readonly AccountWithBalance[];
   monthlyBalancesByPeriod: AnnualMonthlyBalancesInput;
   fixedAssetsFiscalDeduction: number;
+  disposedAssetsNetBookValue?: number;
   paymentsProvisioned: number;
   inputs: Partial<AnnualTaxInputs>;
   perdidasFiscalesPendientes?: number;
   lossCarryforwards?: readonly FiscalLossCarryforward[];
   isrRetenidoAcreditable?: number;
+  bankIsrRetenidoAcreditable?: number;
   cfdis?: readonly CfdiDocument[];
   rules?: readonly AccountingRuleRecord[];
   thirdParties?: readonly ThirdPartyRecord[];
@@ -116,6 +119,7 @@ export function computeAnnualTaxSummary(params: ComputeAnnualTaxParams): AnnualT
       applyInflationAdjustment,
       applyPersonalDeductions: tipoRegimenAnual === 'PF_ART152',
       fixedAssetsFiscalDeduction,
+      disposedAssetsNetBookValue: params.disposedAssetsNetBookValue ?? 0,
       ptuPagadaAnterior: resolvedInputs.ptuPagadaAnterior,
       noDeduciblesManual: resolvedInputs.noDeduciblesManual,
       deduccionesPersonales: resolvedInputs.deduccionesPersonales ?? 0,
@@ -142,7 +146,7 @@ export function computeAnnualTaxSummary(params: ComputeAnnualTaxParams): AnnualT
     tasaAplicablePct = resico.ratePct;
     isrAnualCausadoCents = resico.isrCents;
   } else if (tipoRegimenAnual === 'PF_ART152') {
-    const pf = calculateArt106PfIsr(resultadoFiscalCents, 12, ejercicio);
+    const pf = calculateArt152AnnualPfIsr(resultadoFiscalCents, ejercicio);
     tasaAplicablePct = pf.effectiveRatePct;
     isrAnualCausadoCents = pf.isrCents;
   }
@@ -153,11 +157,13 @@ export function computeAnnualTaxSummary(params: ComputeAnnualTaxParams): AnnualT
     params.isrRetenidoAcreditable !== undefined
       ? 0
       : sumMonthlyIsrRetentionChargesCents(monthlyBalancesByPeriod);
-  const isrRetenidoCents = Math.max(
-    toCents(params.isrRetenidoAcreditable ?? 0),
-    cashRetCents,
-    tbRetChargesCents
-  );
+  const bankRetChargesCents =
+    params.bankIsrRetenidoAcreditable !== undefined
+      ? Math.max(0, toCents(params.bankIsrRetenidoAcreditable))
+      : sumMonthlyBankIsrRetentionChargesCents(monthlyBalancesByPeriod);
+  const isrRetenidoCents =
+    Math.max(toCents(params.isrRetenidoAcreditable ?? 0), cashRetCents, tbRetChargesCents) +
+    bankRetChargesCents;
   const isrCargoFavorCents = isrAnualCausadoCents - pagosPreviosCents - isrRetenidoCents;
   const ptuBaseCents = ptuBaseOverrideCents ?? Math.max(0, toCents(reconciliation.utilidadFiscalAntesPtu));
   const utilidadFiscalCents = toCents(reconciliation.utilidadFiscal);

@@ -56,6 +56,7 @@ export function AccountPickerDropdown({
         ref={listRef}
         id={listboxId}
         role="listbox"
+        aria-label="Catálogo de cuentas contables"
         className="max-h-60 overflow-y-auto scrollable-panel py-1"
       >
         {filteredAccounts.length === 0 ? (
@@ -115,7 +116,9 @@ export function AccountPickerDropdown({
                     >
                       {account.code}
                     </span>
-                    <span className="truncate">{account.name}</span>
+                    <span className="truncate" title={account.name}>
+                      {account.name}
+                    </span>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 font-mono text-[11px]">
@@ -123,7 +126,7 @@ export function AccountPickerDropdown({
                       <StatusBadge
                         tone={isHighlighted ? 'blue' : 'slate'}
                         shape="tag"
-                        className={isHighlighted ? 'bg-blue-800! text-white! border-blue-400!' : ''}
+                        className={`hidden sm:inline-flex ${isHighlighted ? 'bg-blue-800! text-white! border-blue-400!' : ''}`}
                       >
                         SAT {account.satGroupCode}
                       </StatusBadge>
@@ -137,7 +140,7 @@ export function AccountPickerDropdown({
                     </StatusBadge>
                     {balance !== undefined && (
                       <span
-                        className={`font-mono ${
+                        className={`hidden sm:inline-flex font-mono ${
                           isHighlighted ? 'text-white' : 'text-slate-700'
                         }`}
                       >

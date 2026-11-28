@@ -46,9 +46,18 @@ export function findNode(node: unknown, targetTag: string, depth = 0): XmlNode |
 
 export function findNodes(node: unknown, targetTag: string): XmlNode[] {
   const results: XmlNode[] = [];
+  let visitedTags = 0;
+  const assertTagLimit = () => {
+    if (visitedTags > SAFETY_BOUNDS.MAX_XML_TAGS || results.length > SAFETY_BOUNDS.MAX_XML_TAGS) {
+      throw new Error(
+        `CFDI_XML_MAX_TAGS_EXCEEDED: El archivo XML excede el límite de seguridad de ${SAFETY_BOUNDS.MAX_XML_TAGS} nodos.`
+      );
+    }
+  };
   function recurse(curr: unknown, depth: number) {
     if (!curr || typeof curr !== 'object' || depth > MAX_XML_TREE_DEPTH) return;
-    if (results.length >= SAFETY_BOUNDS.MAX_XML_TAGS) return;
+    visitedTags += 1;
+    assertTagLimit();
     const rec = curr as XmlNode;
     for (const k of Object.keys(rec)) {
       if (UNSAFE_KEYS.has(k) || ISOLATED_BRANCHES.has(k)) continue;
@@ -56,10 +65,14 @@ export function findNodes(node: unknown, targetTag: string): XmlNode[] {
       if (k === targetTag) {
         if (Array.isArray(v)) {
           for (const item of v) {
-            if (item && typeof item === 'object') results.push(item as XmlNode);
+            if (item && typeof item === 'object') {
+              results.push(item as XmlNode);
+              assertTagLimit();
+            }
           }
         } else if (v && typeof v === 'object') {
           results.push(v as XmlNode);
+          assertTagLimit();
         }
       } else if (!k.startsWith('@_') && v && typeof v === 'object') {
         if (Array.isArray(v)) {

@@ -57,6 +57,22 @@ export const bankN1Api = {
       }
     ).then((r) => handleResponse<BankN1ApplyResponse>(r)),
 
+  applyBankNmMatches: (
+    companyId: string,
+    accountId: string,
+    items: ReadonlyArray<{ bankLineIds: string[]; movementIds: string[] }>,
+    year?: number,
+    period?: number
+  ) =>
+    fetchWithTimeout(
+      `/api/companies/${encodeURIComponent(companyId)}/bank-reconciliation/n-to-m`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ accountId, items, year, period })
+      }
+    ).then((r) => handleResponse<BankN1ApplyResponse>(r)),
+
   importBankPdfLines: (
     companyId: string,
     accountId: string,

@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { getDefaultDateForPeriod, parseBankStatementCsv } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { decodeBankCsvBytes } from '../../shared/csv-bank-parser';
 import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import type { AccountWithBalance } from '../../shared/types';
 
 /**
@@ -33,6 +35,8 @@ export function useBancosTabState(params: {
     : 'Periodo bloqueado ante el SAT. No es posible alterar la conciliación.';
   const queryClient = useQueryClient();
   const toast = useToast();
+  const csvLock = useSubmitLock();
+  const addLineLock = useSubmitLock();
   const addBankModalRef = useRef<HTMLDialogElement>(null);
   const csvInputRef = useRef<HTMLInputElement>(null);
   const defaultPeriodDate = getDefaultDateForPeriod(currentYear, currentPeriod);
@@ -108,7 +112,7 @@ export function useBancosTabState(params: {
       }
     },
     onError: (err: Error) => {
-      toast.error(err.message);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo completar la conciliación automática.'));
     }
   });
 
@@ -150,7 +154,7 @@ export function useBancosTabState(params: {
       );
     },
     onError: (err: Error) => {
-      toast.error(err.message);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la póliza desde el movimiento bancario.'));
     }
   });
 
@@ -170,7 +174,7 @@ export function useBancosTabState(params: {
       toast.info('Movimiento bancario desconciliado. Disponible para nueva correspondencia.');
     },
     onError: (err: Error) => {
-      toast.error(err.message);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo desconciliar el movimiento bancario.'));
     }
   });
 
@@ -199,37 +203,44 @@ export function useBancosTabState(params: {
       );
     },
     onError: (err: Error) => {
-      toast.error(err.message);
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo guardar el movimiento bancario.'));
+    },
+    onSettled: () => {
+      addLineLock.release();
     }
   });
 
+  const handleCsvFile = async (file: File) => {
+    if (!file || isWriteLocked) return;
+    await csvLock.runLocked(async () => {
+      setIsCsvUploading(true);
+      try {
+        const buffer = await file.arrayBuffer();
+        const text = decodeBankCsvBytes(new Uint8Array(buffer));
+        const parsedLines = parseBankStatementCsv(text, defaultPeriodDate);
+
+        if (parsedLines.length > 0) {
+          await addBankLineMutation.mutateAsync({
+            companyId: activeCompanyId,
+            accountId: effectiveBankId,
+            lines: parsedLines
+          });
+        } else {
+          toast.error('No se detectaron movimientos válidos en el archivo CSV bancario');
+        }
+      } catch (err: unknown) {
+        toast.error(toFriendlyErrorMessage(err, 'No se pudo importar el archivo CSV bancario.'));
+      } finally {
+        setIsCsvUploading(false);
+      }
+    });
+  };
+
   const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || isWriteLocked) {
-      e.target.value = '';
-      return;
-    }
-    setIsCsvUploading(true);
-    try {
-      const buffer = await file.arrayBuffer();
-      const text = decodeBankCsvBytes(new Uint8Array(buffer));
-      const parsedLines = parseBankStatementCsv(text, defaultPeriodDate);
-
-      if (parsedLines.length > 0) {
-        await addBankLineMutation.mutateAsync({
-          companyId: activeCompanyId,
-          accountId: effectiveBankId,
-          lines: parsedLines
-        });
-      } else {
-        toast.error('No se detectaron movimientos válidos en el archivo CSV bancario');
-      }
-    } catch (err: unknown) {
-      toast.error(`Error al importar CSV bancario: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setIsCsvUploading(false);
-      e.target.value = '';
-    }
+    e.target.value = '';
+    if (!file) return;
+    await handleCsvFile(file);
   };
 
   const reconFormula = useMemo(() => {
@@ -263,7 +274,7 @@ export function useBancosTabState(params: {
 
   const handleAddBankLineSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isWriteLocked) return;
+    if (isWriteLocked || addBankLineMutation.isPending || !addLineLock.tryAcquire()) return;
     addBankLineMutation.mutate({
       companyId: activeCompanyId,
       accountId: effectiveBankId,
@@ -315,6 +326,7 @@ export function useBancosTabState(params: {
     addBankLineMutation,
     activeBankLineId,
     isCsvUploading,
+    handleCsvFile,
     handleCsvUpload,
     reconFormula,
     handleAddBankLineSubmit

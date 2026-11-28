@@ -18,8 +18,16 @@ export function computeCxcCxpAmarreSummary(
   trialBalance: readonly AccountWithBalance[]
 ) {
   const prefix = mode === 'CXC' ? '105' : '201';
-  const matchingAccs = trialBalance.filter((a) => a.isAffectable && a.code.startsWith(prefix));
-  const balanzaCents = sumCents(matchingAccs.map((a) => a.finalBalance));
+  const expectedNature = mode === 'CXC' ? 'DEUDORA' : 'ACREEDORA';
+  const matchingAccs = trialBalance.filter(
+    (a) => a.isAffectable && (a.code.startsWith(prefix) || a.satGroupCode?.startsWith(prefix))
+  );
+  const balanzaCents = sumCents(
+    matchingAccs.map((a) => {
+      const sign = a.nature && a.nature !== expectedNature ? -1 : 1;
+      return sign * a.finalBalance;
+    })
+  );
   const carteraCents = toCents(carteraTotal);
   const diffCents = balanzaCents - carteraCents;
   return {

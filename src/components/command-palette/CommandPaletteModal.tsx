@@ -217,7 +217,7 @@ export function CommandPaletteModal({
               onChange={(e) => onQueryChange(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Escribe una acción, cuenta (102-01), póliza o módulo..."
-              className="text-sm font-medium bg-transparent border-none px-0 py-0 focus:ring-0 focus:border-transparent"
+              className="text-sm font-medium bg-transparent border-none px-0 py-0 focus:ring-0 focus:border-transparent focus-visible:outline-none!"
             />
             {query.trim().length > 0 && (
               <IconButton

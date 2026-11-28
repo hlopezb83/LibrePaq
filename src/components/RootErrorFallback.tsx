@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import type { ErrorComponentProps } from '@tanstack/react-router';
+import { captureAppException } from '../lib/sentry';
 import { Button, SectionCard, getButtonClasses } from './ui';
 
 /**
@@ -7,6 +9,12 @@ import { Button, SectionCard, getButtonClasses } from './ui';
  * Atrapa cualquier fallo no controlado de render en rutas o vistas secundarias.
  */
 export function RootErrorFallback({ error, reset }: ErrorComponentProps) {
+  useEffect(() => {
+    if (error) {
+      captureAppException(error, { boundary: 'TanStackRootError' });
+    }
+  }, [error]);
+
   const errorMessage = error instanceof Error ? error.message : String(error || 'Error inesperado');
 
   return (

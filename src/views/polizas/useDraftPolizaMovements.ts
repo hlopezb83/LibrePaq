@@ -30,6 +30,17 @@ export function useDraftPolizaMovements(
   const difference = fromCents(diffCents);
   const isBalanced = totalCargosCents === totalAbonosCents && totalCargosCents > 0;
 
+  const tryResolveAccount = useCallback(
+    (roleKey: Parameters<typeof resolveFiscalAccount>[1]): Account | null => {
+      try {
+        return resolveFiscalAccount(accounts, roleKey);
+      } catch {
+        return null;
+      }
+    },
+    [accounts]
+  );
+
   const autoBalanceDifference = useCallback(() => {
     if (diffCents === 0 || movements.length === 0) return;
     const absDiff = fromCents(Math.abs(diffCents));
@@ -48,23 +59,29 @@ export function useDraftPolizaMovements(
       toast.success('Renglón Cuadrado', `Se asignó la diferencia de ${formatCurrency(absDiff)}.`);
       return;
     }
-    const defaultAcc =
-      diffCents > 0
-        ? resolveFiscalAccount(accounts, 'BANCO_PRINCIPAL')
-        : resolveFiscalAccount(accounts, 'PROVEEDORES_NACIONALES');
+    const defaultAcc = tryResolveAccount(
+      diffCents > 0 ? 'BANCO_PRINCIPAL' : 'PROVEEDORES_NACIONALES'
+    );
     setMovements((prev) => [
       ...prev,
       {
         _rowId: crypto.randomUUID(),
-        accountId: defaultAcc.id,
+        accountId: defaultAcc?.id ?? '',
         referencia: 'AJUSTE',
         concepto: 'Cuadre automático de partida doble',
         cargo: diffCents < 0 ? absDiff : 0,
         abono: diffCents > 0 ? absDiff : 0
       }
     ]);
-    toast.success('Partida de Cuadre Agregada', `Se insertó renglón con cuenta ${defaultAcc.code}.`);
-  }, [diffCents, movements, accounts, toast]);
+    if (defaultAcc) {
+      toast.success('Partida de Cuadre Agregada', `Se insertó renglón con cuenta ${defaultAcc.code}.`);
+    } else {
+      toast.warning(
+        'Partida de cuadre sin cuenta automática',
+        'No se encontró la cuenta sugerida en el catálogo. Selecciónala manualmente.'
+      );
+    }
+  }, [diffCents, movements, tryResolveAccount, toast]);
 
   const applyBalanceToRow = useCallback((rowIndex: number, type?: 'cargo' | 'abono') => {
     if (diffCents === 0 || rowIndex < 0 || rowIndex >= movements.length) return;
@@ -106,12 +123,11 @@ export function useDraftPolizaMovements(
       return;
     }
     const ivaCents = Math.round(baseCents * 0.16);
-    const ivaAcc =
-      baseRow.cargo > 0
-        ? resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_PAGADO')
-        : resolveFiscalAccount(accounts, 'IVA_TRASLADADO_COBRADO');
+    const ivaAcc = tryResolveAccount(
+      baseRow.cargo > 0 ? 'IVA_ACREDITABLE_PAGADO' : 'IVA_TRASLADADO_COBRADO'
+    );
     const ivaRowData = {
-      accountId: ivaAcc.id,
+      accountId: ivaAcc?.id ?? '',
       referencia: baseRow.referencia,
       concepto: `IVA 16% de ${baseRow.referencia || 'operación'}`,
       cargo: baseRow.cargo > 0 ? fromCents(ivaCents) : 0,
@@ -137,47 +153,59 @@ export function useDraftPolizaMovements(
         }
       ]);
     }
-    toast.info('Línea de IVA 16% Generada', `Calculado sobre ${formatCurrency(fromCents(baseCents))}.`);
-  }, [movements, accounts, toast]);
+    if (ivaAcc) {
+      toast.info('Línea de IVA 16% Generada', `Calculado sobre ${formatCurrency(fromCents(baseCents))}.`);
+    } else {
+      toast.warning(
+        'Línea de IVA 16% agregada sin cuenta',
+        `Se calculó el IVA sobre ${formatCurrency(fromCents(baseCents))}; selecciona la cuenta de IVA manualmente.`
+      );
+    }
+  }, [movements, tryResolveAccount, toast]);
 
   const applyQuickTemplate = useCallback((tpl: 'GASTO_16' | 'VENTA_PPD' | 'PAGO_IMPUESTOS') => {
     const ref = `TPL-${String(predictedNextFolio).padStart(3, '0')}`;
+    let hasMissing = false;
+    const pickId = (roleKey: Parameters<typeof resolveFiscalAccount>[1]): string => {
+      const acc = tryResolveAccount(roleKey);
+      if (!acc) hasMissing = true;
+      return acc?.id ?? '';
+    };
+
     if (tpl === 'GASTO_16') {
       setTipo('EGRESO');
       setConcepto('Pago de Servicios Operativos con IVA Acreditable 16%');
-      const g = resolveFiscalAccount(accounts, 'HONORARIOS_SERVICIOS');
-      const i = resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_PAGADO');
-      const b = resolveFiscalAccount(accounts, 'BANCO_PRINCIPAL');
       setMovements([
-        { _rowId: crypto.randomUUID(), accountId: g.id, referencia: ref, concepto: 'Gasto operativo gravado 16%', cargo: 1000, abono: 0 },
-        { _rowId: crypto.randomUUID(), accountId: i.id, referencia: ref, concepto: 'IVA Acreditable Pagado 16%', cargo: 160, abono: 0 },
-        { _rowId: crypto.randomUUID(), accountId: b.id, referencia: ref, concepto: 'Pago desde Bancos', cargo: 0, abono: 1160 }
+        { _rowId: crypto.randomUUID(), accountId: pickId('HONORARIOS_SERVICIOS'), referencia: ref, concepto: 'Gasto operativo gravado 16%', cargo: 1000, abono: 0 },
+        { _rowId: crypto.randomUUID(), accountId: pickId('IVA_ACREDITABLE_PAGADO'), referencia: ref, concepto: 'IVA Acreditable Pagado 16%', cargo: 160, abono: 0 },
+        { _rowId: crypto.randomUUID(), accountId: pickId('BANCO_PRINCIPAL'), referencia: ref, concepto: 'Pago desde Bancos', cargo: 0, abono: 1160 }
       ]);
     } else if (tpl === 'VENTA_PPD') {
       setTipo('DIARIO');
       setConcepto('Venta de Servicios a Crédito (PPD) con IVA por Cobrar');
-      const c = resolveFiscalAccount(accounts, 'CLIENTES_NACIONALES');
-      const v = resolveFiscalAccount(accounts, 'INGRESOS_TASA_16');
-      const i = resolveFiscalAccount(accounts, 'IVA_TRASLADADO_NO_COBRADO');
       setMovements([
-        { _rowId: crypto.randomUUID(), accountId: c.id, referencia: ref, concepto: 'Cliente Nacional (Factura PPD)', cargo: 5800, abono: 0 },
-        { _rowId: crypto.randomUUID(), accountId: v.id, referencia: ref, concepto: 'Ingresos por Venta Tasa 16%', cargo: 0, abono: 5000 },
-        { _rowId: crypto.randomUUID(), accountId: i.id, referencia: ref, concepto: 'IVA Trasladado No Cobrado 16%', cargo: 0, abono: 800 }
+        { _rowId: crypto.randomUUID(), accountId: pickId('CLIENTES_NACIONALES'), referencia: ref, concepto: 'Cliente Nacional (Factura PPD)', cargo: 5800, abono: 0 },
+        { _rowId: crypto.randomUUID(), accountId: pickId('INGRESOS_TASA_16'), referencia: ref, concepto: 'Ingresos por Venta Tasa 16%', cargo: 0, abono: 5000 },
+        { _rowId: crypto.randomUUID(), accountId: pickId('IVA_TRASLADADO_NO_COBRADO'), referencia: ref, concepto: 'IVA Trasladado No Cobrado 16%', cargo: 0, abono: 800 }
       ]);
     } else {
       setTipo('EGRESO');
       setConcepto('Pago de Impuestos Federales SAT (ISR / IVA Día 17)');
-      const isrAcc = resolveFiscalAccount(accounts, 'PROVISION_ISR_POR_PAGAR');
-      const ivaAcc = resolveFiscalAccount(accounts, 'PROVISION_IVA_POR_PAGAR');
-      const b = resolveFiscalAccount(accounts, 'BANCO_PRINCIPAL');
       setMovements([
-        { _rowId: crypto.randomUUID(), accountId: isrAcc.id, referencia: ref, concepto: 'Pago ISR Provisional del Periodo', cargo: 2000, abono: 0 },
-        { _rowId: crypto.randomUUID(), accountId: ivaAcc.id, referencia: ref, concepto: 'Pago IVA Definitivo del Periodo', cargo: 1500, abono: 0 },
-        { _rowId: crypto.randomUUID(), accountId: b.id, referencia: ref, concepto: 'Transferencia Pago de Impuestos SAT', cargo: 0, abono: 3500 }
+        { _rowId: crypto.randomUUID(), accountId: pickId('PROVISION_ISR_POR_PAGAR'), referencia: ref, concepto: 'Pago ISR Provisional del Periodo', cargo: 2000, abono: 0 },
+        { _rowId: crypto.randomUUID(), accountId: pickId('PROVISION_IVA_POR_PAGAR'), referencia: ref, concepto: 'Pago IVA Definitivo del Periodo', cargo: 1500, abono: 0 },
+        { _rowId: crypto.randomUUID(), accountId: pickId('BANCO_PRINCIPAL'), referencia: ref, concepto: 'Transferencia Pago de Impuestos SAT', cargo: 0, abono: 3500 }
       ]);
     }
-    toast.success('Plantilla Contable Aplicada', 'Se preconfiguraron las cuentas e importes balanceados.');
-  }, [predictedNextFolio, accounts, setTipo, setConcepto, toast]);
+    if (hasMissing) {
+      toast.warning(
+        'Plantilla aplicada con cuentas faltantes',
+        'Algunas cuentas sugeridas no existen en el catálogo; selecciónalas manualmente.'
+      );
+    } else {
+      toast.success('Plantilla Contable Aplicada', 'Se preconfiguraron las cuentas e importes balanceados.');
+    }
+  }, [predictedNextFolio, tryResolveAccount, setTipo, setConcepto, toast]);
 
   const applySavedTemplate = useCallback((tpl: PolizaTemplate, baseAmount = 1000) => {
     const affectable = accounts.filter((a) => a.isAffectable);

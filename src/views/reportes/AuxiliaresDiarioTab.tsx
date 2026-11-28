@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, BookText, Download, FileSpreadsheet, Loader2, Printer, RefreshCw } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
-import { Button, Checkbox, ClearFiltersButton, EmptyState, FormField, Input, SectionCard, Select, TabBar, type TabBarItem } from '../../components/ui';
+import { AlertBanner, Button, Checkbox, ClearFiltersButton, EmptyState, FormField, Input, SectionCard, Select, TabBar, type TabBarItem } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { AccountWithBalance, Company, Poliza } from '../../shared/types';
@@ -99,8 +100,10 @@ export function AuxiliaresDiarioTab({
     enabled: Boolean(company.id)
   });
 
+  const isDateRangeInvalid = Boolean(dateFrom && dateTo && dateFrom > dateTo);
   const rawPolizas = rangeData?.polizas ?? [];
   const polizas = useMemo(() => {
+    if (isDateRangeInvalid) return [];
     if (!dateFrom && !dateTo) return rawPolizas;
     return rawPolizas.filter((p) => {
       const f = p.fecha.slice(0, 10);
@@ -108,7 +111,7 @@ export function AuxiliaresDiarioTab({
       if (dateTo && f > dateTo) return false;
       return true;
     });
-  }, [rawPolizas, dateFrom, dateTo]);
+  }, [rawPolizas, dateFrom, dateTo, isDateRangeInvalid]);
   const startAccounts = rangeData?.startAccounts ?? trialBalance;
 
   const diarioTotals = useMemo(
@@ -121,16 +124,18 @@ export function AuxiliaresDiarioTab({
 
   const auxiliarBlocks = useMemo(
     () =>
-      buildAuxiliarAccountBlocks({
-        accountsStart: startAccounts,
-        polizas: rawPolizas,
-        codeFrom,
-        codeTo,
-        onlyWithActivity,
-        dateFrom: dateFrom || undefined,
-        dateTo: dateTo || undefined
-      }),
-    [startAccounts, rawPolizas, codeFrom, codeTo, onlyWithActivity, dateFrom, dateTo]
+      isDateRangeInvalid
+        ? []
+        : buildAuxiliarAccountBlocks({
+            accountsStart: startAccounts,
+            polizas: rawPolizas,
+            codeFrom,
+            codeTo,
+            onlyWithActivity,
+            dateFrom: dateFrom || undefined,
+            dateTo: dateTo || undefined
+          }),
+    [startAccounts, rawPolizas, codeFrom, codeTo, onlyWithActivity, dateFrom, dateTo, isDateRangeInvalid]
   );
 
   const accountFromId = useMemo(
@@ -159,8 +164,8 @@ export function AuxiliaresDiarioTab({
         await exportAuxiliaresRangeXlsx({ company, ejercicio, periodFrom: effectiveFrom, periodTo: effectiveTo, ...optDates, blocks: auxiliarBlocks });
       }
       toast.success('Archivo Excel (.XLSX) descargado');
-    } catch {
-      toast.error('No se pudo exportar a Excel (.XLSX)');
+    } catch (err: unknown) {
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo exportar a Excel (.XLSX)'));
     } finally {
       setIsExporting(false);
     }
@@ -225,7 +230,7 @@ export function AuxiliaresDiarioTab({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-200 items-end">
           <FormField label="Periodo Desde" htmlFor="aux-period-from">
-            <Select id="aux-period-from" size="sm" value={periodFrom} onChange={(e) => setPeriodFrom(Number(e.target.value))} className="font-mono tabular-nums">
+            <Select id="aux-period-from" size="sm" value={periodFrom} onChange={(e) => { const v = Number(e.target.value); setPeriodFrom(v); if (v > periodTo) setPeriodTo(v); }} className="font-mono tabular-nums">
               {MESES_SAT.map((m) => (
                 <option key={m.periodo} value={m.periodo}>P{String(m.periodo).padStart(2, '0')} - {m.nombre}</option>
               ))}
@@ -233,7 +238,7 @@ export function AuxiliaresDiarioTab({
           </FormField>
 
           <FormField label="Periodo Hasta" htmlFor="aux-period-to">
-            <Select id="aux-period-to" size="sm" value={periodTo} onChange={(e) => setPeriodTo(Number(e.target.value))} className="font-mono tabular-nums">
+            <Select id="aux-period-to" size="sm" value={periodTo} onChange={(e) => { const v = Number(e.target.value); setPeriodTo(v); if (v < periodFrom) setPeriodFrom(v); }} className="font-mono tabular-nums">
               {MESES_SAT.map((m) => (
                 <option key={m.periodo} value={m.periodo}>P{String(m.periodo).padStart(2, '0')} - {m.nombre}</option>
               ))}
@@ -242,28 +247,24 @@ export function AuxiliaresDiarioTab({
 
           <FormField label="Fecha Desde (Opcional)" htmlFor="aux-date-from">
             <Input
-              id="aux-date-from"
-              size="sm"
-              type="date"
-              value={dateFrom}
+              id="aux-date-from" size="sm" type="date" value={dateFrom}
+              aria-invalid={isDateRangeInvalid ? 'true' : 'false'}
+              aria-describedby={isDateRangeInvalid ? 'aux-date-range-error' : undefined}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="font-mono tabular-nums"
+              className={`font-mono tabular-nums ${isDateRangeInvalid ? 'border-red-600!' : ''}`}
             />
           </FormField>
 
           <FormField label="Fecha Hasta (Opcional)" htmlFor="aux-date-to">
             <div className="flex items-center gap-1.5">
               <Input
-                id="aux-date-to"
-                size="sm"
-                type="date"
-                value={dateTo}
+                id="aux-date-to" size="sm" type="date" value={dateTo}
+                aria-invalid={isDateRangeInvalid ? 'true' : 'false'}
+                aria-describedby={isDateRangeInvalid ? 'aux-date-range-error' : undefined}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="font-mono tabular-nums"
+                className={`font-mono tabular-nums ${isDateRangeInvalid ? 'border-red-600!' : ''}`}
               />
-              {(dateFrom || dateTo) && (
-                <ClearFiltersButton label="Limpiar" onClick={() => { setDateFrom(''); setDateTo(''); }} />
-              )}
+              {(dateFrom || dateTo) && <ClearFiltersButton label="Limpiar" onClick={() => { setDateFrom(''); setDateTo(''); }} />}
             </div>
           </FormField>
 
@@ -299,6 +300,22 @@ export function AuxiliaresDiarioTab({
             </>
           )}
         </div>
+
+        {isDateRangeInvalid && (
+          <div id="aux-date-range-error">
+            <AlertBanner
+              tone="danger"
+              liveMode="alert"
+              action={
+                <Button variant="secondary" size="sm" onClick={() => { setDateFrom(dateTo); setDateTo(dateFrom); }}>
+                  Invertir fechas
+                </Button>
+              }
+            >
+              La fecha inicial ({dateFrom}) no puede ser posterior a la fecha final ({dateTo}).
+            </AlertBanner>
+          </div>
+        )}
       </SectionCard>
 
       {isError ? (

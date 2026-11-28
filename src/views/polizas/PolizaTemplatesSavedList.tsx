@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BookmarkCheck, Pencil, Play, Trash2 } from 'lucide-react';
 import { Button, EmptyState, IconButton, InlineConfirm, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
@@ -22,6 +22,14 @@ export function PolizaTemplatesSavedList({
   onDelete
 }: PolizaTemplatesSavedListProps) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const wasDeletingRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (wasDeletingRef.current && !deletingId) {
+      setConfirmDeleteId(null);
+    }
+    wasDeletingRef.current = deletingId ?? null;
+  }, [deletingId]);
 
   if (templates.length === 0) {
     return (
@@ -53,7 +61,11 @@ export function PolizaTemplatesSavedList({
                   {sumCargoPct > 0 ? ` · ${sumCargoPct}%` : ''}
                 </span>
               </div>
-              {tpl.conceptoDefault && <p className="text-[11px] text-slate-600 truncate">{tpl.conceptoDefault}</p>}
+              {tpl.conceptoDefault && (
+                <p title={tpl.conceptoDefault} className="text-[11px] text-slate-600 truncate">
+                  {tpl.conceptoDefault}
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {!isWriteBlocked && (
@@ -63,10 +75,11 @@ export function PolizaTemplatesSavedList({
                     confirmLabel="Eliminar"
                     ariaLabel={`Confirmar eliminación de pre-póliza ${tpl.name}`}
                     busy={deletingId === tpl.id}
-                    onCancel={() => setConfirmDeleteId(null)}
+                    onCancel={() => {
+                      if (!deletingId) setConfirmDeleteId(null);
+                    }}
                     onConfirm={() => {
                       onDelete(tpl.id);
-                      setConfirmDeleteId(null);
                     }}
                   />
                 ) : (
@@ -83,6 +96,7 @@ export function PolizaTemplatesSavedList({
                       size="sm"
                       variant="ghost"
                       ariaLabel={`Editar ${tpl.name}`}
+                      title={`Editar pre-póliza "${tpl.name}"`}
                       onClick={() => onEdit(tpl)}
                       icon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
                     />
@@ -90,6 +104,7 @@ export function PolizaTemplatesSavedList({
                       size="sm"
                       variant="ghost"
                       ariaLabel={`Eliminar ${tpl.name}`}
+                      title={`Eliminar pre-póliza "${tpl.name}"`}
                       onClick={() => setConfirmDeleteId(tpl.id)}
                       className="text-red-700 hover:bg-red-50"
                       icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type { AccountType, AccountWithBalance } from '../../shared/types';
 import {
@@ -65,7 +66,7 @@ export function useCatalogoManager() {
     enabled: Boolean(activeCompanyId)
   });
 
-  const { hasPolizas } = useCatalogoReplaceEligibility({
+  const { canReplaceBaseCatalog, isCheckingEligibility, hasEligibilityError } = useCatalogoReplaceEligibility({
     activeCompanyId,
     currentYear,
     accounts
@@ -211,9 +212,10 @@ export function useCatalogoManager() {
           : `Cuenta contable ${code} creada exitosamente`
       );
     },
-    onError: (err: Error) => {
-      setFormError(err.message);
-      toast.error('Error al guardar cuenta', err.message);
+    onError: (err: unknown) => {
+      const msg = toFriendlyErrorMessage(err, 'No fue posible guardar la cuenta contable.');
+      setFormError(msg);
+      toast.error('Error al guardar cuenta', msg);
     }
   });
 
@@ -250,9 +252,9 @@ export function useCatalogoManager() {
       invalidateAccountingQueries(queryClient, ['accounts', 'reports', 'dashboard']);
       toast.success('Cuenta contable eliminada correctamente');
     },
-    onError: (err: Error) => {
+    onError: (err: unknown) => {
       setConfirmDeleteId(null);
-      toast.error('Error al eliminar cuenta', err.message);
+      toast.error('Error al eliminar cuenta', toFriendlyErrorMessage(err, 'No fue posible eliminar la cuenta contable.'));
     }
   });
 
@@ -283,7 +285,7 @@ export function useCatalogoManager() {
       setReplaceBaseCatalog(false);
       setCsvPreview(buildCatalogoImportPreview(file.name, text, accounts, { bnBalanceField: 'SaldoIni' }));
     } catch (err) {
-      toast.error('Error al leer archivo de catálogo', (err as Error).message);
+      toast.error('Error al leer archivo de catálogo', toFriendlyErrorMessage(err, 'No fue posible leer el archivo seleccionado.'));
     } finally {
       e.target.value = '';
     }
@@ -297,7 +299,7 @@ export function useCatalogoManager() {
   };
 
   const handleChangeReplaceBaseCatalog = (replace: boolean) => {
-    const allowed = replace && !hasPolizas;
+    const allowed = replace && canReplaceBaseCatalog;
     setReplaceBaseCatalog(allowed);
     if (importSource) {
       setCsvPreview(buildCatalogoImportPreview(importSource.fileName, importSource.text, accounts, { bnBalanceField, replaceBaseCatalog: allowed }));
@@ -309,13 +311,13 @@ export function useCatalogoManager() {
     try {
       setIsImportingCsv(true);
       await confirmImportCatalogoRows(csvPreview.allValidRows, activeCompanyId, queryClient, toast, {
-        replaceBaseCatalog: replaceBaseCatalog && !hasPolizas,
+        replaceBaseCatalog: replaceBaseCatalog && canReplaceBaseCatalog,
         existingAccounts: accounts
       });
       setCsvPreview(null);
       setImportSource(null);
     } catch (err) {
-      toast.error('Error al importar cuentas', (err as Error).message);
+      toast.error('Error al importar cuentas', toFriendlyErrorMessage(err, 'No fue posible importar las cuentas contables.'));
     } finally {
       setIsImportingCsv(false);
     }
@@ -339,7 +341,7 @@ export function useCatalogoManager() {
     deletingAccountId: deleteAccountMutation.isPending ? (deleteAccountMutation.variables ?? null) : null,
     handleExportCsv, handleImportAccountsCsv,
     csvPreview, setCsvPreview, isImportingCsv, handleConfirmImportCsv,
-    hasPolizas, bnBalanceField, handleChangeBnBalanceField,
+    canReplaceBaseCatalog, isCheckingEligibility, hasEligibilityError, bnBalanceField, handleChangeBnBalanceField,
     replaceBaseCatalog, handleChangeReplaceBaseCatalog
   };
 }

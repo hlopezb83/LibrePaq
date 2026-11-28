@@ -184,8 +184,8 @@ describe('Ronda 12 Fase 3 — Regresiones DIOT 54, Anexo 24 v1.3 y Amarre 3-Vía
     expect(colsI[26]).toBe('256');  // C27 IVA acred imp intangibles proporcional (640 * 0.5 * 0.8)
     expect(colsI[25]).toBe('');     // C26 íntegro vacío cuando aplica proporción
     expect(colsI[21]).toBe('');     // No mezclado en C22 nacional
-    expect(colsI[43]).toBe('320');  // C44 ivaNoAcreditableImportacionesIntangibles (640 * 0.5)
-    expect(colsI[44]).toBe('64');   // C45 ivaNoAcreditableImportacionesIntangiblesProrrata (320 * 0.2)
+    expect(colsI[43]).toBe('64');   // C44 ivaNoAcreditableImportacionesIntangiblesProrrata (320 * 0.2)
+    expect(colsI[44]).toBe('320');  // C45 ivaNoAcreditableImportacionesIntangiblesNoRequisitos (640 * 0.5)
     expect(colsI[46]).toBe('');     // Sin índice erróneo cols[46]
 
     // Bug 2: totales incluyen importaciones tangibles e intangibles (3,000 + 5,000 + 4,000)
@@ -249,10 +249,10 @@ describe('Ronda 12 Fase 3 — Regresiones DIOT 54, Anexo 24 v1.3 y Amarre 3-Vía
     expect(cols[12]).toBe('');     // No va a C13 nacional
     expect(cols[13]).toBe('10000');
     expect(cols[14]).toBe('4000'); // C15 devoluciones importaciones tangibles
-    // IVA no acreditable neto: (1600*0.5 - 640*0.5) = 800 - 320 = 480 (no 800 + 320 = 1120!)
-    expect(cols[39]).toBe('480');
     // Prorrata neta: (800*0.2 - 320*0.2) = 160 - 64 = 96
-    expect(cols[40]).toBe('96');
+    expect(cols[39]).toBe('96');
+    // IVA no acreditable no requisitos neto: (1600*0.5 - 640*0.5) = 800 - 320 = 480
+    expect(cols[40]).toBe('480');
 
     const line08 = buildDiot54BatchLine({
       rfc: 'EXT010101AA1',

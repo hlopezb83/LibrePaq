@@ -159,7 +159,20 @@ describe('Ronda 11 — Dossier Completo, Segmentos, Plantillas, Importador, Anex
       polizasInYear: []
     });
     expect(marchAnalysis.isJanuary).toBe(false);
-    expect(marchAnalysis.canGenerate).toBe(false);
+    expect(marchAnalysis.isAsambleaWindow).toBe(true);
+    expect(marchAnalysis.canGenerate).toBe(true);
+    expect(marchAnalysis.suggestedDraft?.periodo).toBe(3);
+
+    const mayAnalysis = analyzeAsambleaTraspaso({
+      companyId: COMPANY.id,
+      ejercicio: 2026,
+      periodo: 5,
+      accounts,
+      polizasInYear: []
+    });
+    expect(mayAnalysis.isJanuary).toBe(false);
+    expect(mayAnalysis.isAsambleaWindow).toBe(false);
+    expect(mayAnalysis.canGenerate).toBe(false);
   });
 
   test('2. Importador CSV y CONTPAQi TXT valida partida doble, cuentas afectables y bloqueos SAT', () => {

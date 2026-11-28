@@ -80,10 +80,11 @@ export function resolveMovementCounterpart(
     options?.counterpartRfc ||
     extractedRfc ||
     '';
-  const rawRfc = (explicitRfc || 'XAXX010101000').toUpperCase();
+  const rawRfc = (explicitRfc || 'XAXX010101000').trim().toUpperCase();
   const matchesOwnCompany = rawRfc === companyRfc.toUpperCase();
   const missingCounterpartRfc = !explicitRfc || matchesOwnCompany;
-  const thirdPartyRfc = matchesOwnCompany ? 'XAXX010101000' : truncXml(rawRfc, 13);
+  // Mantener thirdPartyRfc sin escapar hasta la serialización final del atributo XML.
+  const thirdPartyRfc = matchesOwnCompany ? 'XAXX010101000' : rawRfc.slice(0, 13);
 
   const monedaRaw = (cfdiInfo?.moneda || mov.cfdiMoneda || 'MXN').toUpperCase();
   const tcVal = cfdiInfo?.tipoCambio || mov.cfdiTipoCambio || 1;
@@ -120,12 +121,20 @@ export function buildBankPaymentNode(
   mov: PolizaMovement,
   thirdPartyRfc: string,
   fxAttrs: string,
-  cfdiInfo?: Anexo24CfdiMetadata
+  cfdiInfo?: Anexo24CfdiMetadata,
+  satGroupCode?: string
 ): string {
-  const isBankAccount = (mov.accountCode || '').trim().startsWith('102');
+  const effectiveSatGroup = (
+    satGroupCode ??
+    (mov as PolizaMovement & { satGroupCode?: string }).satGroupCode ??
+    ''
+  ).trim();
+  const isBankAccount = (mov.accountCode || '').trim().startsWith('102') || effectiveSatGroup.startsWith('102');
   const isEgreso = Number(mov.abono || 0) > 0 && Number(mov.cargo || 0) <= 0;
   const rawAmount = mov.cargo > 0 ? mov.cargo : mov.abono;
   if (!isBankAccount || !Number.isFinite(rawAmount) || rawAmount <= 0) return '';
+  // Monto proviene de cargo/abono contable en MXN: evita emitir Moneda extranjera y TipCamb contradictorios sobre pesos.
+  const safeFxAttrs = /\bMoneda="(?!MXN"|XXX")[^"]+"/i.test(fxAttrs) ? '' : fxAttrs;
 
   const ref = (mov.referencia || '').trim();
   const safeFecha = truncXml(fecha, 10);
@@ -152,9 +161,9 @@ export function buildBankPaymentNode(
       const rawCheque = mov.chequeNum?.trim() || (ref && !/^S\/N$/i.test(ref) ? ref : '');
       if (rawCheque && bancoOri && ctaOri) {
         const numCheque = truncXml(rawCheque, 20);
-        return `\n    <PLZ:Cheque Num="${numCheque}" BanEmisNal="${truncXml(bancoOri, 3)}" CtaOri="${ctaOri}" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
+        return `\n    <PLZ:Cheque Num="${numCheque}" BanEmisNal="${truncXml(bancoOri, 3)}" CtaOri="${ctaOri}" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${safeFxAttrs}/>`;
       }
-      return `\n    <PLZ:OtrMetodoPago MetPagoPol="02" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
+      return `\n    <PLZ:OtrMetodoPago MetPagoPol="02" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${safeFxAttrs}/>`;
     }
 
     const isTransfer = hasExplicitMethod
@@ -168,14 +177,14 @@ export function buildBankPaymentNode(
       const rawBancoDest = (mov.bankCodeDest || cfdiInfo?.bancoDestNal || '').trim();
       const bancoDest = /^\d{3}$/.test(rawBancoDest) ? rawBancoDest : '';
       if (ctaOri && bancoOri && rawCtaDest && bancoDest) {
-        return `\n    <PLZ:Transferencia CtaOri="${ctaOri}" BancoOriNal="${truncXml(bancoOri, 3)}" CtaDest="${truncXml(rawCtaDest, 50)}" BancoDestNal="${truncXml(bancoDest, 3)}" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
+        return `\n    <PLZ:Transferencia CtaOri="${ctaOri}" BancoOriNal="${truncXml(bancoOri, 3)}" CtaDest="${truncXml(rawCtaDest, 50)}" BancoDestNal="${truncXml(bancoDest, 3)}" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${safeFxAttrs}/>`;
       }
-      return `\n    <PLZ:OtrMetodoPago MetPagoPol="03" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
+      return `\n    <PLZ:OtrMetodoPago MetPagoPol="03" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${safeFxAttrs}/>`;
     }
   }
 
   const metPago = hasExplicitMethod
     ? normalizeMetPago(explicitMethod)
     : inferOtherPaymentMethodCode(hint, cfdiInfo?.formaPago);
-  return `\n    <PLZ:OtrMetodoPago MetPagoPol="${metPago}" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${fxAttrs}/>`;
+  return `\n    <PLZ:OtrMetodoPago MetPagoPol="${metPago}" Fecha="${safeFecha}" Benef="${benef}" RFC="${rfcAttr}" Monto="${monto}"${safeFxAttrs}/>`;
 }

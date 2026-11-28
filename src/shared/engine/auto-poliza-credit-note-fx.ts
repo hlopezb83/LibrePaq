@@ -22,13 +22,22 @@ export function resolveCreditNoteHistoricTc(
   return tc && tc > 0 ? tc : undefined;
 }
 
+/** Importe de una partida (contrapartida o impuestos pendientes) valuado al TC histórico del CFDI original. */
+export function creditNoteHistoricBridgeCents(
+  amount: number,
+  historicTc: number | undefined,
+  fallbackCents: number
+): number {
+  return historicTc && amount > 0 ? Math.round(toCents(amount) * historicTc) : fallbackCents;
+}
+
 /** Importe de la contrapartida (Clientes/Proveedores) valuado al TC histórico del CFDI original. */
 export function creditNoteHistoricCounterCents(
   cfdi: Pick<CfdiDocument, 'total'>,
   historicTc: number | undefined,
   fallbackCents: number
 ): number {
-  return historicTc ? Math.round(toCents(cfdi.total) * historicTc) : fallbackCents;
+  return creditNoteHistoricBridgeCents(cfdi.total, historicTc, fallbackCents);
 }
 
 /** Cierra la diferencia cambiaria resultante contra 702 (utilidad) / 701 (pérdida). */

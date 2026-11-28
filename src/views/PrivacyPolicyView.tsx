@@ -137,6 +137,7 @@ export function PrivacyPolicyView() {
             <li>Generar tus pólizas contables, libros diarios y balanzas de comprobación conforme al Anexo 24 del SAT.</li>
             <li>Almacenar de forma cifrada y respaldar tus CFDI en la bóveda digital (ADD).</li>
             <li>Permitirte descargar respaldos completos de tu contabilidad en tu computadora local.</li>
+            <li>Registrar fallos técnicos de interfaz de forma anonimizada para mantener la estabilidad del servicio, excluyendo comprobantes CFDI, RFCs, credenciales FIEL y datos personales o contables.</li>
           </ol>
         </SectionCard>
 

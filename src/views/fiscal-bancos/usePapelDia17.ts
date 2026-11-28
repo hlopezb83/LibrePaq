@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatSatDypWorkpaperText } from '../../shared/engine/sat-dyp-formatter';
+import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 
 interface UsePapelDia17Params {
   companyId: string;
@@ -72,6 +74,24 @@ export function usePapelDia17({
     enabled: Boolean(companyId)
   });
 
+  const { data: periodPolizas = [] } = useQuery({
+    queryKey: ['polizas', companyId, year, period],
+    queryFn: () => apiClient.getPolizas(companyId, year, period),
+    enabled: Boolean(companyId)
+  });
+
+  const existingProvisionPoliza =
+    periodPolizas.find((p) => isTaxProvisionPoliza(p, period)) ?? null;
+  const existingExchangePoliza =
+    periodPolizas.find((p) => {
+      const c = p.concepto.toUpperCase();
+      return (
+        c.includes('FLUCTUACIÓN CAMBIARIA') ||
+        c.includes('FLUCTUACION CAMBIARIA') ||
+        p.movements.some((m) => (m.referencia || '').toUpperCase().startsWith('TC-DOF-'))
+      );
+    }) ?? null;
+
   const [draftParams, setDraftParams] = useState<Dia17DraftParams>(EMPTY_DRAFT_PARAMS);
 
   const { copiedKey, copy: copySatDyp } = useCopyToClipboard<'sat-dyp'>(2500);
@@ -117,12 +137,23 @@ export function usePapelDia17({
     }));
   };
 
-  const parsedCoef = parseDraftNumber(draftParams.coefUtilidad, 1);
+  const parsedCoef = parseDraftNumber(draftParams.coefUtilidad);
   const parsedPerdidas = parseDraftNumber(draftParams.perdidasAmortizar);
   const parsedPagosPrevios = parseDraftNumber(draftParams.pagosPrevios);
   const parsedIvaFavor = parseDraftNumber(draftParams.ivaSaldoFavor);
   const parsedTcUsd = parseDraftNumber(draftParams.tcCierreUsd);
   const parsedPtuPagada = parseDraftNumber(draftParams.ptuPagadaEjercicio);
+
+  const coefError =
+    parsedCoef > 1
+      ? 'El coeficiente de utilidad no puede ser mayor a 1.0000 (Art. 14 LISR).'
+      : undefined;
+  const hasUsdBalance = (workpaper?.fluctuacionCambiaria.saldoMonedaExtranjeraUsd ?? 0) !== 0;
+  const tcUsdError =
+    hasUsdBalance && parsedTcUsd <= 0
+      ? 'Captura un Tipo de Cambio DOF mayor a 0 para valuar el saldo USD.'
+      : undefined;
+  const hasValidationError = Boolean(coefError || tcUsdError);
 
   const hasUnsavedParams = Boolean(
     workpaper?.parameters &&
@@ -148,6 +179,7 @@ export function usePapelDia17({
   const saveTaxParamsMutation = useMutation({
     mutationFn: () => {
       if (isWriteLocked) throw new Error(lockMsg);
+      if (hasValidationError) throw new Error(coefError || tcUsdError || 'Revisa los parámetros fiscales.');
       const normalized = {
         coefUtilidad: String(parsedCoef),
         perdidasAmortizar: String(parsedPerdidas),
@@ -175,7 +207,7 @@ export function usePapelDia17({
       onFeedback('Parámetros fiscales del mes actualizados y cédula Día 17 recalculada.');
     },
     onError: (err: Error) => {
-      onFeedback(`Error al guardar parámetros fiscales: ${err.message}`, 'error');
+      onFeedback(toFriendlyErrorMessage(err, 'No se pudieron guardar los parámetros fiscales.'), 'error');
     }
   });
 
@@ -195,7 +227,7 @@ export function usePapelDia17({
       onFeedback('¡Póliza de Provisión Mensual de ISR e IVA generada y aplicada en el Libro Diario!');
     },
     onError: (err: Error) => {
-      onFeedback(`Error al generar provisión de impuestos: ${err.message}`, 'error');
+      onFeedback(toFriendlyErrorMessage(err, 'No se pudo generar la provisión de impuestos.'), 'error');
     }
   });
 
@@ -215,7 +247,7 @@ export function usePapelDia17({
       onFeedback('¡Póliza de Fluctuación Cambiaria USD (Art. 8 CFF / NIF B-15) generada y aplicada en libros!');
     },
     onError: (err: Error) => {
-      onFeedback(`Error al generar fluctuación cambiaria: ${err.message}`, 'error');
+      onFeedback(toFriendlyErrorMessage(err, 'No se pudo generar la póliza de fluctuación cambiaria.'), 'error');
     }
   });
 
@@ -229,6 +261,11 @@ export function usePapelDia17({
     updateDraftField,
     normalizeDraftField,
     hasUnsavedParams,
+    coefError,
+    tcUsdError,
+    hasValidationError,
+    existingProvisionPoliza,
+    existingExchangePoliza,
     resetTaxParams: syncFromWorkpaper,
     copiedSatDyp,
     handleCopySatDyp,

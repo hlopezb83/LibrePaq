@@ -18,6 +18,23 @@ import { useSupportSession } from '../../lib/support-impersonation';
 import { AppShellSidebarNavItem } from './AppShellSidebarNavItem';
 import { IconButton, Kbd } from '../ui';
 
+export const PARTNER_PORTAL_ALLOWED_PATHS = new Set(['/', '/reportes', '/fiscal-bancos']);
+
+export function filterNavItemsForRole(
+  items: CommandPaletteNavItem[],
+  isReadOnlyClient: boolean,
+  isOwner = false
+): CommandPaletteNavItem[] {
+  if (isOwner || !isReadOnlyClient) return items;
+  return items
+    .filter((item) => PARTNER_PORTAL_ALLOWED_PATHS.has(item.to))
+    .map((item) =>
+      item.to === '/fiscal-bancos'
+        ? { ...item, label: 'Cartera y Día 17', sublabel: 'CxC / CxP y Cédula Día 17' }
+        : item
+    );
+}
+
 interface AppShellSidebarProps {
   sidebarCollapsed: boolean;
   setSidebarCollapsed: (val: boolean | ((prev: boolean) => boolean)) => void;
@@ -47,7 +64,7 @@ export function AppShellSidebar({
   onEmptyModuleClick,
   user,
   isReadOnlyClient = false,
-  effectiveCompanyRole = null
+  effectiveCompanyRole: _effectiveCompanyRole = null
 }: AppShellSidebarProps) {
   const { hasAdminAccess } = useAuth();
   const supportSession = useSupportSession();
@@ -59,6 +76,7 @@ export function AppShellSidebar({
   });
   const activeAdminTab = typeof routerSearch.tab === 'string' ? routerSearch.tab : undefined;
   const isOwner = (hasAdminAccess || checkIsSuperAdmin(user ?? null)) && !supportSession;
+  const visibleNavItems = filterNavItemsForRole(navItems, isReadOnlyClient, isOwner);
   const cmdPalettePlaceholder = isOwner ? 'Ir a sección o acción...' : 'Buscar cuenta o módulo...';
   const cmdPaletteAriaLabel = isOwner
     ? 'Ir a sección o acción (Ctrl+K)'
@@ -96,6 +114,24 @@ export function AppShellSidebar({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen, setMobileMenuOpen]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    if (mediaQuery.matches) {
+      setMobileMenuOpen(false);
+      return;
+    }
+    const handleMediaChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setMobileMenuOpen(false);
+      }
+    };
+    mediaQuery.addEventListener('change', handleMediaChange);
+    return () => mediaQuery.removeEventListener('change', handleMediaChange);
   }, [mobileMenuOpen, setMobileMenuOpen]);
 
   return (
@@ -266,24 +302,26 @@ export function AppShellSidebar({
         <nav id="primary-sidebar-nav" aria-label="Menú principal" className="px-2 pt-2 pb-6 lg:p-2 flex-1 space-y-1.5 lg:space-y-1">
           {!sidebarCollapsed && (
             <div className="px-2.5 py-1 flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
-              <span>{isOwner ? 'Consola de Propietario' : 'Módulos Contables'}</span>
-              {!isOwner && isReadOnlyClient && effectiveCompanyRole === 'CLIENTE_LECTURA' ? (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-900/70 text-sky-200 border border-sky-700/70 text-[10px] font-semibold normal-case tracking-normal">
-                  <Eye className="w-2.5 h-2.5" aria-hidden="true" />
-                  Solo lectura
+              {!isOwner && isReadOnlyClient ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-900/70 text-sky-200 border border-sky-700/70 text-[10px] font-semibold normal-case tracking-normal">
+                  <Eye className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  Portal Ejecutivo del Socio (Solo Lectura)
                 </span>
               ) : (
-                <span className="font-mono text-[10px] text-slate-300">
-                  Alt+1..7
-                </span>
+                <>
+                  <span>{isOwner ? 'Consola de Propietario' : 'Módulos Contables'}</span>
+                  <span className="font-mono text-[10px] text-slate-300">
+                    {`Alt+1..${visibleNavItems.length}`}
+                  </span>
+                </>
               )}
             </div>
           )}
           <ul className="grid grid-cols-1 gap-1" role="list">
-            {navItems.map((item) => (
+            {visibleNavItems.map((item, idx) => (
               <AppShellSidebarNavItem
                 key={item.to}
-                item={item}
+                item={{ ...item, shortcut: `Alt+${idx + 1}` }}
                 isOwner={isOwner}
                 isWorkspaceEmpty={isWorkspaceEmpty}
                 currentPath={currentPath}

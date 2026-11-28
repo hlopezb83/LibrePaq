@@ -15,8 +15,9 @@ import {
 } from '../../shared/sat-anexo24';
 import type { Poliza } from '../../shared/types';
 import { getThirdPartiesByCompany } from '../repositories/third-parties.repo';
+import { readQueryCompanyId } from '../auth-actor';
 import { buildSatAnexo24Xml, resolveYearAndPeriod } from '../validators';
-import { getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute } from './route-helpers';
 
 export const reportsRoutes = new Hono();
 
@@ -68,8 +69,11 @@ function enrichSqlitePolizaBankFields(polizas: Poliza[]): Poliza[] {
 }
 
 reportsRoutes.get('/reports', (c) => {
-  const companyId = c.req.query('companyId') || 'comp_tnn_01';
-  const company = getAuthorizedCompanyForRoute(c, companyId);
+  const q = readQueryCompanyId(c);
+  if (!q.ok) return q.response;
+  const denied = assertRouteCompanyAccess(c, q.companyId);
+  if (denied) return denied;
+  const company = getAuthorizedCompanyForRoute(c, q.companyId);
   if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
   const { year, period } = resolveYearAndPeriod(
@@ -83,9 +87,12 @@ reportsRoutes.get('/reports', (c) => {
 });
 
 reportsRoutes.get('/sat-xml', (c) => {
-  const companyId = c.req.query('companyId') || 'comp_tnn_01';
+  const q = readQueryCompanyId(c);
+  if (!q.ok) return q.response;
+  const denied = assertRouteCompanyAccess(c, q.companyId);
+  if (denied) return denied;
   const type = c.req.query('type') || 'balanza';
-  const company = getAuthorizedCompanyForRoute(c, companyId);
+  const company = getAuthorizedCompanyForRoute(c, q.companyId);
   if (!company) return c.json({ error: 'Empresa no encontrada o no autorizada' }, 404);
 
   const rawTipoEnvio = c.req.query('tipoEnvio')?.toUpperCase();
@@ -194,8 +201,11 @@ reportsRoutes.get('/sat-xml', (c) => {
 });
 
 reportsRoutes.get('/diot', (c) => {
-  const companyId = c.req.query('companyId') || 'comp_tnn_01';
-  const company = getAuthorizedCompanyForRoute(c, companyId);
+  const q = readQueryCompanyId(c);
+  if (!q.ok) return q.response;
+  const denied = assertRouteCompanyAccess(c, q.companyId);
+  if (denied) return denied;
+  const company = getAuthorizedCompanyForRoute(c, q.companyId);
   if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
   const { year, period } = resolveYearAndPeriod(

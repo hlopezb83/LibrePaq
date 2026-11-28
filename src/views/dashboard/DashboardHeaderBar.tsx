@@ -3,13 +3,15 @@ import {
   Clock,
   Eye,
   FileCode2,
+  FileSpreadsheet,
   LayoutDashboard,
   Lock,
+  Printer,
   ReceiptText,
   ShieldAlert,
   Sparkles
 } from 'lucide-react';
-import { PageHeader, StatusBadge, getButtonClasses } from '../../components/ui';
+import { Button, PageHeader, StatusBadge, getButtonClasses } from '../../components/ui';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { Company } from '../../shared/types';
 
@@ -20,6 +22,8 @@ export interface DashboardHeaderBarProps {
   efosAlertCount?: number;
   isPeriodLocked?: boolean;
   isReadOnly?: boolean;
+  isReadOnlyClient?: boolean;
+  onOpenDeliverables?: () => void;
 }
 
 export function DashboardHeaderBar({
@@ -28,7 +32,9 @@ export function DashboardHeaderBar({
   cfdisPendientesCount,
   efosAlertCount = 0,
   isPeriodLocked = false,
-  isReadOnly = false
+  isReadOnly = false,
+  isReadOnlyClient = false,
+  onOpenDeliverables
 }: DashboardHeaderBarProps) {
   const isAnnualAdjustment = company.currentPeriod === 13;
   const nextMonthPeriod = company.currentPeriod === 12 ? 1 : company.currentPeriod + 1;
@@ -49,19 +55,27 @@ export function DashboardHeaderBar({
       eyebrow={
         <>
           <StatusBadge tone="blue" icon={<Sparkles className="w-3 h-3" aria-hidden="true" />}>
-            Tablero Fiscal • {mesActualNombre} {company.currentYear}
+            {isReadOnlyClient ? 'Portal Ejecutivo' : 'Tablero Fiscal'} • {mesActualNombre} {company.currentYear}
           </StatusBadge>
-          <Link
-            to="/fiscal-bancos"
-            search={{ tab: 'DIA17' } as unknown as Record<string, string>}
-            title={satDeadlineTitle}
-            className="inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-          >
-            <StatusBadge tone="amber" icon={<Clock className="w-3 h-3" aria-hidden="true" />}>
-              {satDeadlineLabel}
-            </StatusBadge>
-          </Link>
-          {efosAlertCount > 0 && (
+          {isReadOnlyClient ? (
+            <span title={satDeadlineTitle}>
+              <StatusBadge tone="amber" icon={<Clock className="w-3 h-3" aria-hidden="true" />}>
+                {satDeadlineLabel}
+              </StatusBadge>
+            </span>
+          ) : (
+            <Link
+              to="/fiscal-bancos"
+              search={{ tab: 'DIA17' } as unknown as Record<string, string>}
+              title={satDeadlineTitle}
+              className="inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            >
+              <StatusBadge tone="amber" icon={<Clock className="w-3 h-3" aria-hidden="true" />}>
+                {satDeadlineLabel}
+              </StatusBadge>
+            </Link>
+          )}
+          {!isReadOnlyClient && efosAlertCount > 0 && (
             <Link
               to="/fiscal-bancos"
               search={{ tab: 'PADRON_RFC' } as unknown as Record<string, string>}
@@ -95,7 +109,7 @@ export function DashboardHeaderBar({
           )}
         </>
       }
-      title="Resumen General de Operaciones"
+      title={isReadOnlyClient ? 'Resumen Financiero Ejecutivo' : 'Resumen General de Operaciones'}
       subtitle={
         <>
           Ejercicio fiscal <span className="font-mono font-bold text-slate-900">{company.currentYear}</span> •{' '}
@@ -103,27 +117,55 @@ export function DashboardHeaderBar({
         </>
       }
       actions={
-        <>
-          <Link to="/add" className={getButtonClasses('secondary', 'md')}>
-            <FileCode2 className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
-            <span>Bóveda ADD ({cfdisPendientesCount} pendientes)</span>
-          </Link>
-          <Link
-            to="/polizas"
-            search={isCaptureDisabled ? undefined : ({ nueva: 'true' } as unknown as Record<string, string>)}
-            title={
-              isReadOnly
-                ? 'Modo solo lectura: consultar pólizas del periodo'
-                : isPeriodLocked
-                ? 'Periodo cerrado: consultar pólizas del periodo'
-                : 'Abrir captura rápida de nueva póliza contable'
-            }
-            className={getButtonClasses(isCaptureDisabled ? 'secondary' : 'primary', 'md')}
-          >
-            <ReceiptText className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isCaptureDisabled ? 'Consultar Pólizas' : 'Capturar Póliza'}</span>
-          </Link>
-        </>
+        isReadOnlyClient ? (
+          <>
+            <Link to="/reportes" className={getButtonClasses('secondary', 'md')}>
+              <FileSpreadsheet className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
+              <span>Estados Financieros</span>
+            </Link>
+            {onOpenDeliverables ? (
+              <Button
+                variant="primary"
+                size="md"
+                onClick={onOpenDeliverables}
+                leftIcon={<Printer className="w-3.5 h-3.5" aria-hidden="true" />}
+              >
+                Dossier Ejecutivo (PDF/Excel)
+              </Button>
+            ) : (
+              <Link
+                to="/reportes"
+                search={{ dossier: 'true' } as unknown as Record<string, string>}
+                className={getButtonClasses('primary', 'md')}
+              >
+                <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Dossier Ejecutivo</span>
+              </Link>
+            )}
+          </>
+        ) : (
+          <>
+            <Link to="/add" className={getButtonClasses('secondary', 'md')}>
+              <FileCode2 className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
+              <span>Bóveda ADD ({cfdisPendientesCount} pendientes)</span>
+            </Link>
+            <Link
+              to="/polizas"
+              search={isCaptureDisabled ? undefined : ({ nueva: 'true' } as unknown as Record<string, string>)}
+              title={
+                isReadOnly
+                  ? 'Modo solo lectura: consultar pólizas del periodo'
+                  : isPeriodLocked
+                  ? 'Periodo cerrado: consultar pólizas del periodo'
+                  : 'Abrir captura rápida de nueva póliza contable'
+              }
+              className={getButtonClasses(isCaptureDisabled ? 'secondary' : 'primary', 'md')}
+            >
+              <ReceiptText className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{isCaptureDisabled ? 'Consultar Pólizas' : 'Capturar Póliza'}</span>
+            </Link>
+          </>
+        )
       }
     />
   );

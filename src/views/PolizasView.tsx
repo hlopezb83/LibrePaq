@@ -1,11 +1,13 @@
 import { AlertCircle, FilePlus2, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
-import { Button, EmptyState, Kbd, SectionCard, getButtonClasses } from '../components/ui';
+import { Button, EmptyState, Kbd, getButtonClasses } from '../components/ui';
 import { useToast } from '../context/ToastContext';
 import { useUIModal } from '../context/UIModalContext';
+import { toFriendlyErrorMessage } from '../lib/friendly-error';
 import { AsambleaTraspasoModal } from './polizas/AsambleaTraspasoModal';
 import { PedimentoEditorModal } from './polizas/PedimentoEditorModal';
 import { PolizasFilterBar } from './polizas/PolizasFilterBar';
+import { PolizasLoadingSkeleton } from './polizas/PolizasLoadingSkeleton';
 import { PolizaCardItem } from './polizas/PolizaCardItem';
 import { PolizaEditorModal } from './polizas/PolizaEditorModal';
 import { PolizaImportModal } from './polizas/PolizaImportModal';
@@ -99,11 +101,10 @@ export function PolizasView() {
             tone="red"
             icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
             title="Error al cargar las pólizas del periodo"
-            description={
-              m.error instanceof Error
-                ? m.error.message
-                : 'Error de conexión con el servidor contable.'
-            }
+            description={toFriendlyErrorMessage(
+              m.error,
+              'Error de conexión con el servidor contable.'
+            )}
             actions={
               <Button
                 variant="primary"
@@ -117,39 +118,7 @@ export function PolizasView() {
           />
         </div>
       ) : m.isLoading ? (
-        <div
-          role="status"
-          aria-live="polite"
-          aria-busy="true"
-          className="space-y-4"
-        >
-          <span className="visually-hidden">Cargando pólizas del periodo...</span>
-          {[0, 1, 2].map((idx) => (
-            <div key={idx} aria-hidden="true">
-              <SectionCard
-                as="div"
-                className="border-slate-200! p-4! animate-pulse"
-                bodyClassName="space-y-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-6 w-24 rounded-lg bg-slate-200" />
-                    <div className="h-4 w-20 rounded bg-slate-200" />
-                    <div className="h-4 w-56 rounded bg-slate-200" />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-5 w-28 rounded bg-slate-200" />
-                    <div className="h-6 w-20 rounded-full bg-slate-200" />
-                  </div>
-                </div>
-                <div className="space-y-2 pt-2 border-t border-slate-100">
-                  <div className="h-4 w-full rounded bg-slate-100" />
-                  <div className="h-4 w-5/6 rounded bg-slate-100" />
-                </div>
-              </SectionCard>
-            </div>
-          ))}
-        </div>
+        <PolizasLoadingSkeleton />
       ) : m.filteredPolizas.length === 0 ? (
         <EmptyState
           variant="card"
@@ -225,8 +194,13 @@ export function PolizasView() {
                 isExpanded={isExpanded}
                 compactMode={m.compactMode}
                 isExactMatch={isExactMatch}
-                isPeriodLocked={m.isPeriodLocked}
+                isPeriodLocked={
+                  m.periodScope !== 'CURRENT'
+                    ? Boolean(m.periodLocksMap[pol.periodo])
+                    : m.isPeriodLocked
+                }
                 currentPeriod={m.currentPeriod}
+                businessSegments={m.businessSegments}
                 isReadOnlyClient={m.isReadOnlyClient}
                 isDeleting={m.deletePolizaMutation.isPending && m.deletePolizaMutation.variables === pol.id}
                 isReversing={m.reversePolizaMutation.isPending && m.reversePolizaMutation.variables?.id === pol.id}
@@ -268,7 +242,7 @@ export function PolizasView() {
         activeCompany={m.activeCompany}
         currentYear={m.currentYear}
         currentPeriod={m.currentPeriod}
-        isPeriodLocked={m.isWriteBlocked}
+        isPeriodLocked={m.isEditorPeriodLocked}
         predictedNextFolio={m.predictedNextFolio}
         tipo={m.tipo}
         setTipo={m.setTipo}
