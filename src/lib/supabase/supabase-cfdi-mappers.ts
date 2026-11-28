@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import { chunkArray } from '../../shared/array-utils';
+import { parseCalendarDate } from '../../shared/date-utils';
 import type { parseCfdiXmlString } from '../../shared/cfdi-xml';
 import {
   normalizeForeignNoCfdiRecord,
@@ -10,6 +11,7 @@ import {
   buildRelatedCfdiOverridesFromRows,
   type RelatedCfdiDbRowLike
 } from '../../shared/engine/auto-poliza-related';
+import { assertSupabasePeriodOpen } from './supabase-polizas-mappers';
 import type {
   CfdiCartaPorte,
   CfdiDocument,
@@ -235,6 +237,9 @@ export async function insertForeignNoCfdiWithClient(
   company: { rfc?: string | null; name?: string | null }
 ): Promise<CfdiDocument> {
   const norm = normalizeForeignNoCfdiRecord(payload, company);
+  const { year, month } = parseCalendarDate(norm.fecha);
+  await assertSupabasePeriodOpen(payload.companyId, year, month, client);
+
   const hashSeed = [
     payload.companyId,
     norm.mode,
@@ -253,6 +258,16 @@ export async function insertForeignNoCfdiWithClient(
   const deterministicUuid = payload.numFactExt?.trim()
     ? norm.uuid
     : `${prefix}-${datePart}-${hashHex.slice(0, 12)}`;
+  const { data: existingDup, error: dupErr } = await client
+    .from('cfdi_documents')
+    .select('id')
+    .eq('company_id', payload.companyId)
+    .eq('uuid', deterministicUuid)
+    .maybeSingle();
+  if (dupErr) throw new Error(dupErr.message);
+  if (existingDup) {
+    throw new Error(`DUPLICATE_CFDI_UUID: El comprobante con identificador ${deterministicUuid} ya existe en la Bóveda ADD.`);
+  }
   const id = `cfdi_${hashHex.slice(0, 12).toLowerCase()}`;
   const { data, error } = await client
     .from('cfdi_documents')
@@ -293,7 +308,10 @@ export async function insertForeignNoCfdiWithClient(
     })
     .select()
     .single();
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (error.code === '23505') throw new Error(`DUPLICATE_CFDI_UUID: El comprobante con identificador ${deterministicUuid} ya existe en la Bóveda ADD.`);
+    throw new Error(error.message);
+  }
 
   if (norm.mode === 'EXTRANJERO' && norm.direction === 'RECIBIDO' && norm.emisorNombre) {
     try {

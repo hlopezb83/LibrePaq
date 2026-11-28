@@ -79,7 +79,7 @@ export function buildCronCfdiDocumentRow(params: {
   receptorFallbackName: string;
   xmlRaw: string;
 }): { uuid: string; doc: Record<string, unknown> & { fecha?: string; fecha_pago?: string | null; tipo_comprobante?: string } } | null {
-  const parsed = parseCfdiXmlString(params.xmlRaw);
+  const parsed = parseCfdiXmlString(params.xmlRaw, { requireStamp: true });
   if (!parsed?.uuid) return null;
 
   const direction =
@@ -400,12 +400,30 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
         }
 
         if (estadoSol === '3') {
+          const numCfdis = parseInt(verText.match(/NumeroCFDIs="(\d+)"/i)?.[1] || '0', 10);
           const packageMatches = Array.from(
             verText.matchAll(/<(?:[A-Za-z_][\w.-]*:)?IdsPaquetes\b[^>]*>([^<]+)<\/(?:[A-Za-z_][\w.-]*:)?IdsPaquetes>/gi)
           );
-          const packageIds = packageMatches.length > 0
-            ? packageMatches.map((m) => (m[1] ? m[1].trim() : '')).filter(Boolean)
-            : [`${req.id_solicitud_sat}_01`];
+          const parsedPackageIds = packageMatches
+            .map((m) => (m[1] ? m[1].trim() : ''))
+            .filter(Boolean);
+
+          if (numCfdis === 0 && parsedPackageIds.length === 0) {
+            await supabase
+              .from('sat_download_requests')
+              .update({
+                estado_solicitud: 'TERMINADA',
+                codigo_estado_sat: '5000',
+                cfdis_descargados: 0,
+                mensaje_sat: 'SAT 5000: Solicitud completada por el SAT (0 comprobantes en el periodo).',
+                sync_locked_until: null
+              })
+              .eq('id', req.id);
+            continue;
+          }
+
+          const packageIds =
+            parsedPackageIds.length > 0 ? parsedPackageIds : [`${req.id_solicitud_sat}_01`];
 
           console.log(`[SAT Worker] Solicitud ${req.id_solicitud_sat} LISTA. Paquetes reportados: ${packageIds.join(', ')}`);
 
@@ -414,6 +432,7 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
             uuid: string;
           }> = [];
           let hadDownloadError = false;
+          let truncatedAtLimit = false;
 
           for (const idPaquete of packageIds) {
             console.log(`[SAT Worker] Descargando paquete ${idPaquete}...`);
@@ -470,11 +489,12 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
                 filter(file) {
                   entryCount += 1;
                   totalUncompressedBytes += file.originalSize;
-                  return (
+                  const withinLimits =
                     entryCount <= 5000 &&
                     file.originalSize <= 50 * 1024 * 1024 &&
-                    totalUncompressedBytes <= 90 * 1024 * 1024
-                  );
+                    totalUncompressedBytes <= 90 * 1024 * 1024;
+                  if (!withinLimits) truncatedAtLimit = true;
+                  return withinLimits;
                 }
               });
             } catch (zipErr) {
@@ -562,6 +582,18 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
                 estado_solicitud: 'EN_PROCESO',
                 cfdis_descargados: accumulatedCfdis,
                 mensaje_sat: `SAT 5000: Error parcial al descargar o guardar CFDIs (+${insertedCount} insertados). Se reintentará en el siguiente ciclo.`,
+                sync_locked_until: null
+              })
+              .eq('id', req.id);
+          } else if (truncatedAtLimit) {
+            await supabase
+              .from('sat_download_requests')
+              .update({
+                estado_solicitud: 'PARCIAL',
+                codigo_estado_sat: '5000',
+                cfdis_descargados: accumulatedCfdis,
+                id_paquete_sat: packageIds.join(','),
+                mensaje_sat: `SAT 5000: Descarga parcial (+${insertedCount} nuevos, ${skippedDuplicates} existentes): el paquete superó los límites de extracción (5,000 archivos o 90 MB).`,
                 sync_locked_until: null
               })
               .eq('id', req.id);

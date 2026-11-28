@@ -77,6 +77,7 @@ export function validateCfdi40CrossChecks(
   const regimen = (input.regimenFiscalReceptor ?? '').trim();
   const metodo = (input.metodoPago ?? '').trim().toUpperCase();
   const forma = (input.formaPago ?? '').trim();
+  const tipo = (input.tipoComprobante ?? '').trim().toUpperCase();
   const rfcRec = (input.receptorRfc ?? '').trim().toUpperCase();
 
   if (uso && regimen) {
@@ -94,16 +95,19 @@ export function validateCfdi40CrossChecks(
     }
   }
 
-  if (metodo === 'PPD' && forma && forma !== '99') {
-    warnings.push({
-      code: 'PPD_REQUIRES_FORMA_99',
-      message: `Método de pago PPD requiere FormaPago "99" (Por definir), recibido "${forma}".`
-    });
-  } else if (metodo === 'PUE' && forma === '99') {
-    warnings.push({
-      code: 'FORMA_99_WITH_PUE',
-      message: 'FormaPago "99" (Por definir) no debe usarse con Método de pago PUE.'
-    });
+  const skipMetodoFormaCheck = tipo === 'N' || tipo === 'T' || tipo === 'P';
+  if (!skipMetodoFormaCheck) {
+    if (metodo === 'PPD' && forma && forma !== '99') {
+      warnings.push({
+        code: 'PPD_REQUIRES_FORMA_99',
+        message: `Método de pago PPD requiere FormaPago "99" (Por definir), recibido "${forma}".`
+      });
+    } else if (metodo === 'PUE' && forma === '99') {
+      warnings.push({
+        code: 'FORMA_99_WITH_PUE',
+        message: 'FormaPago "99" (Por definir) no debe usarse con Método de pago PUE.'
+      });
+    }
   }
 
   const isGlobal = Boolean(input.hasInformacionGlobal) || rfcRec === 'XAXX010101000';

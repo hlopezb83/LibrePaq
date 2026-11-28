@@ -1,5 +1,5 @@
 import { db, mapCompanyRow, type CompanyDbRow } from '../connection';
-import { assertAccountingInvariant } from '../../shared/accounting-engine';
+import { AccountingInvariantError, assertAccountingInvariant } from '../../shared/accounting-engine';
 import {
   buildSatAutenticaSoapXml,
   buildSatSolicitaDescargaSoapXml,
@@ -14,9 +14,7 @@ import type {
 import { batchUploadCfdiXmlStrings, getCfdiById } from './cfdi.repo';
 import { syncThirdPartiesFromCfdis } from './third-parties.repo';
 import { generateMonthlyCfdiBatchXmls } from '../../shared/sat-monthly-batch';
-import { parseCalendarDate } from '../../shared/date-utils';
 import { decryptFielPrivateKeyPem, type FielDbRow } from './fiel-credentials.repo';
-import { getPeriodLock } from './period-locks.repo';
 
 function findCompany(companyId: string): Company | null {
   const row = db.query('SELECT * FROM companies WHERE id = ?').get(companyId) as CompanyDbRow | null;
@@ -90,6 +88,13 @@ export async function executeSatSoapMassiveDownload(
   );
 
   const modo: 'SAT_LIVE' | 'SANDBOX_CRYPTO' = input.modoEjecucion === 'SAT_LIVE' ? 'SAT_LIVE' : 'SANDBOX_CRYPTO';
+  const isDemo = company.name.startsWith('[DEMO]') || company.rfc === 'CEJ2106158A0' || company.id.includes('demo');
+  if (modo === 'SAT_LIVE' && !isDemo) {
+    throw new AccountingInvariantError(
+      'SAT_LIVE_REQUIRES_CLOUD',
+      'La descarga masiva SAT en vivo requiere el entorno Cloud (Supabase Edge Functions). En servidor local solo está disponible el modo Demo/Sandbox.'
+    );
+  }
 
   const privateKeyPem = decryptFielPrivateKeyPem(fielRow.private_key_pem);
 
@@ -119,7 +124,7 @@ export async function executeSatSoapMassiveDownload(
         method: 'POST',
         headers: {
           'Content-Type': 'text/xml;charset=UTF-8',
-          SOAPAction: 'http://DescargaMasivaTerceros.sat.gob.mx/IAutenticacion/Autentica'
+          SOAPAction: 'http://DescargaMasivaTerceros.gob.mx/IAutenticacion/Autentica'
         },
         body: authSoap.soapXml,
         signal: AbortSignal.timeout(5000)
@@ -136,7 +141,6 @@ export async function executeSatSoapMassiveDownload(
     }
   }
 
-  const isDemo = company.name.startsWith('[DEMO]') || company.rfc === 'CEJ2106158A0' || company.id.includes('demo');
   const generatedXmls = isDemo
     ? generateMonthlyCfdiBatchXmls({
         company,
@@ -212,13 +216,7 @@ export async function verifyCfdiStatusViaSatSoap(cfdiId: string): Promise<SatCfd
     isForeignNoCfdi: cfdi.isForeignNoCfdi
   });
 
-  const effectiveDate =
-    (cfdi.tipoComprobante === 'P' || cfdi.tipoComprobante === 'N') && cfdi.fechaPago
-      ? cfdi.fechaPago
-      : cfdi.fecha;
-  const { year, month } = parseCalendarDate(effectiveDate);
-  const isLocked = getPeriodLock(cfdi.companyId, year, month).isLocked;
-  if (result.modoConsulta === 'SAT_LIVE' && !isLocked) {
+  if (result.modoConsulta === 'SAT_LIVE') {
     db.prepare(
       'UPDATE cfdi_documents SET status_sat = ?, validacion_efos = ?, es_cancelable = ?, estatus_cancelacion = ? WHERE id = ?'
     ).run(result.estadoSat, result.validacionEfos, result.esCancelable, result.estatusCancelacion, cfdi.id);
