@@ -4,7 +4,7 @@ import { MESES_SAT } from '../../shared/sat-constants';
 import { logCompanyAuditEvent } from './audit-logger';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
 import { clearBankMatchesForMovements } from './supabase-bank-match-cleanup';
-import { assertSupabasePeriodOpen } from './supabase-polizas';
+import { assertSupabasePeriodOpen, isMissingPolizaRpc } from './supabase-polizas';
 
 export interface CloudReclassifyAccountInput {
   companyId: string;
@@ -37,6 +37,46 @@ export const supabasePolizasReclassify = {
       'La cuenta origen y la cuenta destino deben ser distintas.'
     );
 
+    const pFrom = Math.max(1, Math.min(13, input.periodFrom ?? 1));
+    const pTo = Math.max(pFrom, Math.min(13, input.periodTo ?? 13));
+
+    if (typeof supabase.rpc === 'function') {
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('reclassify_account_movements_atomic', {
+        p_company_id: input.companyId,
+        p_from_account_id: input.fromAccountId,
+        p_to_account_id: input.toAccountId,
+        p_ejercicio: input.ejercicio,
+        p_period_from: pFrom,
+        p_period_to: pTo
+      });
+      if (!rpcErr && rpcData) {
+        const res = rpcData as { updatedMovementsCount?: number; affectedPolizasCount?: number };
+        const out = {
+          updatedMovementsCount: Number(res.updatedMovementsCount ?? 0),
+          affectedPolizasCount: Number(res.affectedPolizasCount ?? 0)
+        };
+        logCompanyAuditEvent({
+          companyId: input.companyId,
+          action: 'ACCOUNT_RECLASSIFY',
+          entityType: 'account',
+          entityId: input.fromAccountId,
+          metadata: {
+            fromAccountId: input.fromAccountId,
+            toAccountId: input.toAccountId,
+            ejercicio: input.ejercicio,
+            periodFrom: pFrom,
+            periodTo: pTo,
+            updatedMovementsCount: out.updatedMovementsCount,
+            affectedPolizasCount: out.affectedPolizasCount
+          }
+        });
+        return out;
+      }
+      if (rpcErr && !isMissingPolizaRpc(rpcErr)) {
+        throw new Error(rpcErr.message);
+      }
+    }
+
     const { data: accRows, error: accErr } = await supabase
       .from('accounts')
       .select('id, code, name, is_affectable')
@@ -56,9 +96,6 @@ export const supabasePolizasReclassify = {
     if (!toAcc.is_affectable) {
       throw new Error(`La cuenta destino ${toAcc.code} es acumuladora y no afectable.`);
     }
-
-    const pFrom = Math.max(1, Math.min(13, input.periodFrom ?? 1));
-    const pTo = Math.max(pFrom, Math.min(13, input.periodTo ?? 13));
 
     const movRows = await fetchAllRows(async (from, to) =>
       supabase!

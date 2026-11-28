@@ -26,11 +26,14 @@ export const insertPolizaStmt = {
   run: (...args: SQLQueryBindings[]) => {
     if (!_insertPolizaStmt) {
       _insertPolizaStmt = db.prepare(`
-        INSERT INTO polizas (id, company_id, tipo, folio, fecha, ejercicio, periodo, concepto, cfdi_uuid, origin, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO polizas (id, company_id, tipo, folio, fecha, ejercicio, periodo, concepto, cfdi_uuid, origin, reversed_poliza_id, system_job_key, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
     }
-    return _insertPolizaStmt.run(...args);
+    const normalized = args.length === 11
+      ? [...args.slice(0, 10), null, null, args[10]!]
+      : args.length >= 13 ? args.slice(0, 13) : [...args, ...Array(13 - args.length).fill(null)];
+    return _insertPolizaStmt.run(...normalized);
   }
 };
 
@@ -113,6 +116,8 @@ export function createPolizaTransaction(input: {
   cfdiUuid: string | null;
   cfdiUuids?: string[];
   origin: 'MANUAL' | 'ADD_AUTO';
+  reversedPolizaId?: string | null;
+  systemJobKey?: string | null;
   movements: ReadonlyArray<PolizaMovementWriteInput>;
 }): Poliza {
   assertPeriodOpen(input.companyId, input.ejercicio, input.periodo);
@@ -132,6 +137,8 @@ export function createPolizaTransaction(input: {
   const nextFolio = (maxRow?.max_folio ?? 0) + 1;
   const polizaId = `pol_${crypto.randomUUID().slice(0, 8)}`;
   const now = new Date().toISOString();
+  const reversedPolizaId = input.reversedPolizaId?.trim() || null;
+  const systemJobKey = input.systemJobKey?.trim() || null;
 
   const tx = db.transaction(() => {
     insertPolizaStmt.run(
@@ -145,6 +152,8 @@ export function createPolizaTransaction(input: {
       input.concepto,
       primaryUuid,
       input.origin,
+      reversedPolizaId,
+      systemJobKey,
       now
     );
 

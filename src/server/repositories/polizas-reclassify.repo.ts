@@ -103,29 +103,59 @@ export function reclassifyAccountMovements(
   ensureBankN1MatchesTable(db);
 
   const tx = db.transaction(() => {
+    const movIds = new Set<string>(movementIds);
+    const lineIds = new Set<string>();
+    const ph = (n: number) => Array.from({ length: n }, () => '?').join(',');
+    const qIds = (sql: string, args: string[]) =>
+      (db.query(sql).all(...args) as Array<{ id?: string }>).map((r) => r.id).filter(Boolean) as string[];
+
+    for (let hop = 0; hop < 50; hop += 1) {
+      const [prevL, prevM] = [lineIds.size, movIds.size];
+      if (movIds.size > 0) {
+        const mArr = Array.from(movIds);
+        for (const id of qIds(`SELECT id FROM bank_statement_lines WHERE matched_movement_id IN (${ph(mArr.length)})`, mArr)) lineIds.add(id);
+        for (const id of qIds(`SELECT bank_line_id AS id FROM bank_statement_matches WHERE movement_id IN (${ph(mArr.length)})`, mArr)) lineIds.add(id);
+      }
+      if (lineIds.size > 0) {
+        const lArr = Array.from(lineIds);
+        for (const id of qIds(`SELECT matched_movement_id AS id FROM bank_statement_lines WHERE id IN (${ph(lArr.length)}) AND matched_movement_id IS NOT NULL`, lArr)) movIds.add(id);
+        for (const id of qIds(`SELECT movement_id AS id FROM bank_statement_matches WHERE bank_line_id IN (${ph(lArr.length)}) AND movement_id IS NOT NULL`, lArr)) movIds.add(id);
+      }
+      if (lineIds.size === prevL && movIds.size === prevM) break;
+    }
+
+    const lArr = Array.from(lineIds);
+    const mArr = Array.from(movIds);
+    if (lArr.length > 0) {
+      for (const r of db.query(`SELECT company_id, ejercicio, periodo FROM bank_statement_lines WHERE id IN (${ph(lArr.length)})`).all(...lArr) as Array<{ company_id: string; ejercicio: number; periodo: number }>) {
+        assertPeriodOpen(r.company_id, Number(r.ejercicio), Number(r.periodo));
+      }
+    }
+    if (mArr.length > 0) {
+      for (const r of db.query(`SELECT DISTINCT p.company_id, p.ejercicio, p.periodo FROM poliza_movements pm INNER JOIN polizas p ON p.id = pm.poliza_id WHERE pm.id IN (${ph(mArr.length)})`).all(...mArr) as Array<{ company_id: string; ejercicio: number; periodo: number }>) {
+        assertPeriodOpen(r.company_id, Number(r.ejercicio), Number(r.periodo));
+      }
+    }
+    if (lArr.length > 0) {
+      for (const r of db.query(`SELECT DISTINCT p.company_id, p.ejercicio, p.periodo FROM bank_statement_matches bsm INNER JOIN polizas p ON p.id = bsm.poliza_id WHERE bsm.bank_line_id IN (${ph(lArr.length)})`).all(...lArr) as Array<{ company_id: string; ejercicio: number; periodo: number }>) {
+        assertPeriodOpen(r.company_id, Number(r.ejercicio), Number(r.periodo));
+      }
+    }
+
+    if (lArr.length > 0) {
+      db.prepare(`UPDATE bank_statement_lines SET matched_movement_id = NULL WHERE id IN (${ph(lArr.length)})`).run(...lArr);
+      db.prepare(`DELETE FROM bank_statement_matches WHERE bank_line_id IN (${ph(lArr.length)})`).run(...lArr);
+    }
+    if (mArr.length > 0) {
+      db.prepare(`UPDATE bank_statement_lines SET matched_movement_id = NULL WHERE matched_movement_id IN (${ph(mArr.length)})`).run(...mArr);
+      db.prepare(`DELETE FROM bank_statement_matches WHERE movement_id IN (${ph(mArr.length)})`).run(...mArr);
+    }
+
     const updStmt = db.prepare(
       'UPDATE poliza_movements SET account_id = ?, account_code = ?, account_name = ? WHERE id = ?'
     );
     for (const movId of movementIds) {
       updStmt.run(toAcc!.id, toAcc!.code, toAcc!.name, movId);
-    }
-
-    for (let i = 0; i < movementIds.length; i += 100) {
-      const chunk = movementIds.slice(i, i + 100);
-      const ph = chunk.map(() => '?').join(',');
-      const matchRows = db
-        .prepare(`SELECT DISTINCT bank_line_id FROM bank_statement_matches WHERE movement_id IN (${ph})`)
-        .all(...chunk) as Array<{ bank_line_id: string }>;
-      const directRows = db
-        .prepare(`SELECT id FROM bank_statement_lines WHERE matched_movement_id IN (${ph})`)
-        .all(...chunk) as Array<{ id: string }>;
-      const lineIds = Array.from(new Set([...matchRows.map((r) => r.bank_line_id), ...directRows.map((r) => r.id)]));
-      if (lineIds.length > 0) {
-        const linePh = lineIds.map(() => '?').join(',');
-        db.prepare(`UPDATE bank_statement_lines SET matched_movement_id = NULL WHERE id IN (${linePh})`).run(...lineIds);
-        db.prepare(`DELETE FROM bank_statement_matches WHERE bank_line_id IN (${linePh})`).run(...lineIds);
-      }
-      db.prepare(`DELETE FROM bank_statement_matches WHERE movement_id IN (${ph})`).run(...chunk);
     }
   });
   tx();

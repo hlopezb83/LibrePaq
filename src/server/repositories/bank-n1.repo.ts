@@ -141,7 +141,7 @@ export function applyManyToOneMatchesRepo(
     'SELECT id, ejercicio, periodo, cargo_banco, abono_banco, matched_movement_id FROM bank_statement_lines WHERE id = ? AND company_id = ? AND account_id = ?'
   );
   const selectMovStmt = db.prepare(`
-    SELECT m.id as movement_id, m.poliza_id, m.cargo, m.abono
+    SELECT m.id as movement_id, m.poliza_id, m.cargo, m.abono, p.ejercicio, p.periodo
     FROM poliza_movements m
     INNER JOIN polizas p ON p.id = m.poliza_id
     WHERE m.id = ? AND p.company_id = ? AND m.account_id = ?
@@ -201,11 +201,14 @@ export function applyManyToOneMatchesRepo(
           poliza_id: string;
           cargo: number;
           abono: number;
+          ejercicio: number;
+          periodo: number;
         } | null;
         if (!movRow) {
           allValid = false;
           break;
         }
+        assertPeriodOpen(companyId, Number(movRow.ejercicio), Number(movRow.periodo));
         const signCheck = isCompatibleBankMovementSign({
           cargoBanco: Number(lineRow.cargo_banco),
           abonoBanco: Number(lineRow.abono_banco),

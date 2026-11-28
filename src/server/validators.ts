@@ -78,6 +78,8 @@ export const PolizaPayloadSchema = z.object({
   cfdiUuid: z.string().trim().nullable().optional(),
   cfdiUuids: z.array(z.string().trim()).optional(),
   origin: z.enum(['MANUAL', 'ADD_AUTO']).default('MANUAL'),
+  reversedPolizaId: z.string().trim().nullable().optional(),
+  systemJobKey: z.string().trim().nullable().optional(),
   movements: z.array(PolizaMovementSchema).default([])
 });
 
@@ -189,6 +191,8 @@ export function validatePolizaPayload(raw: unknown): {
   cfdiUuid: string | null;
   cfdiUuids?: string[];
   origin: 'MANUAL' | 'ADD_AUTO';
+  reversedPolizaId: string | null;
+  systemJobKey: string | null;
   movements: Array<{
     accountId: string;
     referencia?: string;
@@ -214,6 +218,8 @@ export function validatePolizaPayload(raw: unknown): {
     cfdiUuid: data.cfdiUuid || null,
     cfdiUuids: data.cfdiUuids,
     origin: data.origin,
+    reversedPolizaId: data.reversedPolizaId || null,
+    systemJobKey: data.systemJobKey || null,
     movements: data.movements.map((m) => ({
       accountId: m.accountId,
       referencia: m.referencia,

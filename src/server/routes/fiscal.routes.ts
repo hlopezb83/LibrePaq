@@ -189,8 +189,8 @@ fiscalRoutes.post('/fixed-assets/:id/baja', async (c) => {
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
     if (denied) return denied;
     const body = (await c.req.json()) as Record<string, unknown>;
-    const rawIva = body.ivaRatePct !== undefined ? Number(body.ivaRatePct) : 16;
-    const ivaRatePct = (rawIva === 8 ? 8 : rawIva === 0 ? 0 : 16) as 16 | 8 | 0;
+    const rawIvaNum = body.ivaRatePct !== undefined ? Number(body.ivaRatePct) : 16;
+    const ivaRatePct = (String(body.ivaRatePct ?? '').trim().toUpperCase() === 'EXENTO' ? 'EXENTO' : rawIvaNum === 8 ? 8 : rawIvaNum === 0 ? 0 : 16) as 16 | 8 | 0 | 'EXENTO';
     const res = retireFixedAssetRecord(id, {
       fechaBaja: String(body.fechaBaja ?? ''),
       precioVenta: Number(body.precioVenta ?? 0),

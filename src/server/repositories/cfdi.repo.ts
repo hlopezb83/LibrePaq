@@ -290,20 +290,15 @@ export function generateAutoPolizaFromCfdiId(
       now
     );
 
+    const overrideSeg = (overrides as { businessSegmentId?: string | null } | undefined)?.businessSegmentId?.trim() || null;
     for (let idx = 0; idx < plan.movements.length; idx += 1) {
       const m = plan.movements[idx];
       if (!m) continue;
+      const segId = (m as { businessSegmentId?: string | null }).businessSegmentId?.trim() || overrideSeg;
       insertMovementStmt.run(
-        `${polizaId}_m${idx + 1}`,
-        polizaId,
-        m.accountId,
-        m.accountCode,
-        m.accountName,
-        m.referencia,
-        m.concepto,
-        m.cargo,
-        m.abono,
-        cfdi.uuid
+        `${polizaId}_m${idx + 1}`, polizaId, m.accountId, m.accountCode, m.accountName,
+        m.referencia, m.concepto, m.cargo, m.abono, cfdi.uuid,
+        null, null, null, null, null, null, null, null, segId
       );
     }
 
