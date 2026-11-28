@@ -91,7 +91,7 @@ export function useCatalogoManager() {
   const isJanLocked = currentPeriod === 1 ? isPeriodLocked : Boolean(janPeriodLock?.isLocked);
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
 
-  const filters = useCatalogoFilters(accounts);
+  const filters = useCatalogoFilters(accounts, activeCompanyId);
   const getNextCode = (pCode: string) => suggestNextCodeForParent(pCode, accounts);
 
   const focusAccountName = () => {

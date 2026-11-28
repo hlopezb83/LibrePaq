@@ -421,7 +421,7 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
 
     const managerSrc = readText('src/views/catalogo/useCatalogoManager.ts');
     expect(managerSrc).not.toContain('ledgerAccountId');
-    expect(managerSrc).toContain('useCatalogoFilters(accounts)');
+    expect(managerSrc).toContain('useCatalogoFilters(accounts, activeCompanyId)');
     const viewSrc = readText('src/views/CatalogoCuentasView.tsx');
     expect(viewSrc).toContain('saveAccountMutation.mutateAsync().catch(() => undefined)');
 
