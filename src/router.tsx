@@ -62,24 +62,6 @@ function withOperationalRouteGuard<P extends object>(Component: ComponentType<P>
   };
 }
 
-function withFiscalConfigRouteGuard<P extends object>(Component: ComponentType<P>) {
-  return function GuardedFiscalConfigRoute(props: P) {
-    const { isReadOnlyClient, canManageFiscalConfig } = useCompany();
-    const navigate = useNavigate();
-    useEffect(() => {
-      if (isReadOnlyClient) {
-        void navigate({ to: '/reportes', replace: true });
-      } else if (!canManageFiscalConfig) {
-        void navigate({ to: '/', replace: true });
-      }
-    }, [isReadOnlyClient, canManageFiscalConfig, navigate]);
-    if (isReadOnlyClient || !canManageFiscalConfig) {
-      return null;
-    }
-    return <Component {...props} />;
-  };
-}
-
 const addRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/add',
@@ -208,8 +190,16 @@ const LazyDespachoMonitorPanel = lazyRouteComponent(
 );
 
 function DespachoMonitorRoutePage() {
-  const { companies, activeCompanyId, setActiveCompanyId } = useCompany();
+  const { companies, activeCompanyId, setActiveCompanyId, canManageFiscalConfig } = useCompany();
   const navigate = useNavigate();
+  useEffect(() => {
+    if (!canManageFiscalConfig) {
+      void navigate({ to: '/', replace: true });
+    }
+  }, [canManageFiscalConfig, navigate]);
+  if (!canManageFiscalConfig) {
+    return null;
+  }
   return (
     <div className="space-y-4">
       <Suspense fallback={null}>
@@ -227,7 +217,7 @@ function DespachoMonitorRoutePage() {
 const despachoRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/despacho',
-  component: withFiscalConfigRouteGuard(DespachoMonitorRoutePage)
+  component: withOperationalRouteGuard(DespachoMonitorRoutePage)
 });
 
 function NotFoundRouteFallback() {
