@@ -253,11 +253,28 @@ export function PadronProveedoresForm({
           setTpDeductiblePct={setTpDeductiblePct}
           tpArt5Classification={tpArt5Classification}
           setTpArt5Classification={setTpArt5Classification}
-          tpOperacion={tpOperacion}
-          setTpOperacion={setTpOperacion}
-          tpEfos={tpEfos}
-          setTpEfos={setTpEfos}
         />
+
+        <FormField label="Op. DIOT" htmlFor="tp-operacion-diot">
+          <Select id="tp-operacion-diot" size="sm" disabled={isReadOnly} value={tpOperacion} onChange={(e) => setTpOperacion(e.target.value as DiotTipoOperacion)} className="font-mono">
+            <option value="02">02 Enajenación de bienes</option>
+            <option value="03">03 Serv. Prof.</option>
+            <option value="06">06 Arrend.</option>
+            <option value="07">07 Imp. Bienes</option>
+            <option value="08">08 Imp. Servicios</option>
+            <option value="85">85 Otros</option>
+            <option value="87">87 Global (Tercero 15)</option>
+          </Select>
+        </FormField>
+
+        <FormField label="Lista 69-B" htmlFor="tp-efos">
+          <Select id="tp-efos" size="sm" disabled={isReadOnly} value={tpEfos} onChange={(e) => setTpEfos(e.target.value as Efos69BStatus)}>
+            <option value="LIMPIO">Limpio</option>
+            <option value="PRESUNTO_EFOS">Presunto</option>
+            <option value="DEFINITIVO_EFOS">Definitivo</option>
+            <option value="DESVIRTUADO">Desvirtuado</option>
+          </Select>
+        </FormField>
 
         <div className="lg:col-span-2 flex items-end justify-end gap-2">
           {(tpRfc || tpNombre) && (

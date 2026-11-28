@@ -599,11 +599,7 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
         tpDeductiblePct: 100,
         setTpDeductiblePct: () => undefined,
         tpArt5Classification: 'MIXTO',
-        setTpArt5Classification: () => undefined,
-        tpOperacion: '85',
-        setTpOperacion: () => undefined,
-        tpEfos: 'LIMPIO',
-        setTpEfos: () => undefined
+        setTpArt5Classification: () => undefined
       })
     );
     expect(padronRowHtml).toContain('tp-art5-iva');
