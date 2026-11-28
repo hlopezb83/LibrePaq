@@ -19,6 +19,13 @@ export type ReportTabId =
   | 'ANEXO24'
   | 'ENTREGABLES';
 
+export const PARTNER_ALLOWED_REPORT_TABS = new Set<ReportTabId>([
+  'ENTREGABLES',
+  'RESULTADOS',
+  'BALANCE',
+  'FLUJOS_CAPITAL'
+]);
+
 interface ReportesHeaderBarProps {
   company: Company;
   mesNombre: string;
@@ -26,6 +33,7 @@ interface ReportesHeaderBarProps {
   periodo?: number;
   activeTab: ReportTabId;
   isPeriodLocked?: boolean;
+  isReadOnlyClient?: boolean;
   onTabChange: (tab: ReportTabId) => void;
   onOpenDeliverables: () => void;
   onExportCsv: () => void;
@@ -49,10 +57,14 @@ export function ReportesHeaderBar({
   periodo,
   activeTab,
   isPeriodLocked = false,
+  isReadOnlyClient = false,
   onTabChange,
   onOpenDeliverables,
   onExportCsv
 }: ReportesHeaderBarProps) {
+  const visibleTabs = isReadOnlyClient
+    ? TABS.filter((t) => PARTNER_ALLOWED_REPORT_TABS.has(t.id))
+    : TABS;
   const isBalanzaFallbackCsv =
     activeTab === 'FLUJOS_CAPITAL' ||
     activeTab === 'ANEXO24' ||
@@ -125,7 +137,7 @@ export function ReportesHeaderBar({
       }
       tabs={
         <TabBar
-          tabs={TABS}
+          tabs={visibleTabs}
           activeId={activeTab}
           onSelect={onTabChange}
           idPrefix="report-tab-"

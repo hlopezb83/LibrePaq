@@ -379,8 +379,8 @@ describe('Ronda 5 Ola 1 — Parsers XML, SOAP & Seguridad IDOR', () => {
     const parsedNoStamp = parseCfdiXmlString(unstampedXml);
     expect(parsedNoStamp.serie).toBe('');
     expect(parsedNoStamp.folio).toBe('');
-    expect((parsedNoStamp.taxBreakdown as { baseNoObjeto?: number })?.baseNoObjeto).toBe(100);
-    expect(parsedNoStamp.taxBreakdown?.baseExento).toBe(0);
+    expect((parsedNoStamp.taxBreakdown as { baseNoObjeto?: number })?.baseNoObjeto ?? 0).toBe(0);
+    expect(parsedNoStamp.taxBreakdown?.baseExento).toBe(100);
 
     const multiRelAndImplocalXml = `<?xml version="1.0" encoding="utf-8"?>
 <cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:implocal="http://www.sat.gob.mx/implocal" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Fecha="2026-10-10T10:00:00" TipoDeComprobante="E" SubTotal="1000.00" Total="1140.00" Moneda="MXN">
@@ -407,8 +407,8 @@ describe('Ronda 5 Ola 1 — Parsers XML, SOAP & Seguridad IDOR', () => {
       'AAAA0000-0000-4000-8000-000000000002'
     ]);
     expect(pFull.uuidsRelacionados).toEqual(pXml.uuidsRelacionados);
-    expect((pXml.taxBreakdown as { baseNoObjeto?: number })?.baseNoObjeto).toBe(1000);
-    expect(pFull.taxBreakdown?.baseNoObjeto).toBe(1000);
+    expect(pXml.taxBreakdown?.baseExento).toBe(1000);
+    expect(pFull.taxBreakdown?.baseExento).toBe(1000);
     expect((pXml.taxBreakdown as { localRetenido?: number })?.localRetenido).toBe(20);
     expect((pXml.taxBreakdown as { localTrasladado?: number })?.localTrasladado).toBe(30);
     expect(pFull.taxBreakdown?.localRetenido).toBe(20);

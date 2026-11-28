@@ -192,6 +192,8 @@ export function exportAllDeliverablesCsv({
     const bs = reportsData.balanceSheet;
     const nif = bs.nifB6;
     const fZero = (list: AccountWithBalance[]) => (hideZeroAccounts ? list.filter((a) => Math.abs(a.finalBalance) >= 0.01) : list);
+    const capGanadoRows = fZero(nif?.capitalGanado ?? []);
+    const hasPrior305InCapGanado = capGanadoRows.some((a) => a.code === '305-01-001');
     const bgHeaders = ['Clasificación', 'Código', 'Nombre Cuenta', 'Saldo Final MXN'];
     const bgRows: Array<Array<string | number>> = [
       ...fZero(nif?.activoCirculante ?? bs.activos).map((a) => ['ACTIVO CIRCULANTE', a.code, a.name, signedBal(a, 'DEUDORA')]),
@@ -201,8 +203,18 @@ export function exportAllDeliverablesCsv({
       ...fZero(nif?.pasivoLargoPlazo ?? []).map((a) => ['PASIVO LARGO PLAZO', a.code, a.name, signedBal(a, 'ACREEDORA')]),
       ['TOTAL PASIVO', '200', 'Total Pasivo', bs.totalPasivo],
       ...fZero(nif?.capitalContribuido ?? bs.capital).map((a) => ['CAPITAL CONTRIBUIDO', a.code, a.name, signedBal(a, 'ACREEDORA')]),
-      ...fZero(nif?.capitalGanado ?? []).map((a) => ['CAPITAL GANADO', a.code, a.name, signedBal(a, 'ACREEDORA')]),
-      ['UTILIDAD EJERCICIO', '305-01-001', 'Resultado del Ejercicio Actual', bs.utilidadEjercicio],
+      ...capGanadoRows.map((a) => [
+        'CAPITAL GANADO',
+        a.code,
+        a.code === '305-01-001' ? `${a.name} (Pendiente traspaso de Asamblea — ejercicio anterior)` : a.name,
+        signedBal(a, 'ACREEDORA')
+      ]),
+      [
+        'UTILIDAD EJERCICIO',
+        hasPrior305InCapGanado ? 'NIF B-3' : '305-01-001',
+        hasPrior305InCapGanado ? 'Resultado del Ejercicio en Curso' : 'Resultado del Ejercicio Actual',
+        bs.utilidadEjercicio
+      ],
       ['TOTAL CAPITAL', '300', 'Total Capital Contable', bs.totalPasivoMasCapital - bs.totalPasivo],
       ['PASIVO + CAPITAL', '', 'Suma Pasivo y Capital Contable', bs.totalPasivoMasCapital]
     ];

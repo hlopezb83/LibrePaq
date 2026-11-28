@@ -206,6 +206,12 @@ export function DeliverableDia17Doc({
                 <span className="min-w-0">(−) IVA acreditable pagado</span>
                 <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.ivaDefinitivo.ivaAcreditablePagado)}</span>
               </div>
+              {(fiscalData.ivaDefinitivo.ivaRetenidoEnteradoMesAnterior ?? 0) > 0 && (
+                <div className="flex justify-between gap-3 text-[11px] text-emerald-800 pl-3 dia17-row min-w-0">
+                  <span className="min-w-0">Incluye IVA ret. enterado M-1 (Art. 5-IV LIVA)</span>
+                  <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.ivaDefinitivo.ivaRetenidoEnteradoMesAnterior ?? 0)}</span>
+                </div>
+              )}
               <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
                 <span className="min-w-0">(−) IVA retenido acreditable (por clientes)</span>
                 <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(ivaRetAcred)}</span>

@@ -200,12 +200,12 @@ export function extractCfdiTaxBreakdown(
       0,
       (parseFloat(getAttr(c, 'Importe') || '0') || 0) - (parseFloat(getAttr(c, 'Descuento') || '0') || 0)
     );
-    if ((obj === '01' || obj === '04') && cTraslados.length === 0) {
+    if (obj === '01' && cTraslados.length === 0) {
       baseNoObjeto += netImp;
-    } else if (obj === '03' && cTraslados.length === 0) {
+    } else if ((obj === '03' || obj === '04') && cTraslados.length === 0) {
       baseExento += netImp;
     } else if (cTraslados.length > 0 && cTraslados.every((ct) => getAttr(ct, 'Impuesto') === '003')) {
-      if (!hasRootExento) baseExento += cTraslados.reduce((s, ct) => s + (parseFloat(getAttr(ct, 'Base') || '0') || 0), 0) || netImp;
+      if (!hasRootExento) baseExento += netImp;
     } else if (rootTraslados.length > 0 && cTraslados.length > 0) {
       for (const ct of cTraslados) {
         const ctImp = getAttr(ct, 'Impuesto');
@@ -237,8 +237,8 @@ export function extractCfdiTaxBreakdown(
       // Ronda 16 (P2-06): solo IEPS (003) sin IVA -> la base no es objeto de IVA (exenta).
       const onlyIeps =
         traslados.length > 0 && traslados.every((t) => getAttr(t, 'Impuesto') === '003');
-      if (firstObjetoImp === '01' || firstObjetoImp === '04') baseNoObjeto = netSub;
-      else if (onlyIeps || firstObjetoImp === '03') baseExento = netSub;
+      if (firstObjetoImp === '01') baseNoObjeto = netSub;
+      else if (onlyIeps || firstObjetoImp === '03' || firstObjetoImp === '04') baseExento = netSub;
       else base0 = netSub;
     }
   }

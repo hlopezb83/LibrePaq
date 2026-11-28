@@ -419,8 +419,8 @@ describe('Ronda 20 Ola 2: Blindaje Fiscal SAT 2026', () => {
     const parsed = parseCfdiXmlString(xml);
     const tb = parsed.taxBreakdown as typeof parsed.taxBreakdown & { baseNoObjeto?: number };
 
-    expect(tb.baseNoObjeto).toBe(1040);
-    expect(tb.baseExento).toBe(0);
+    expect(tb.baseNoObjeto ?? 0).toBe(0);
+    expect(tb.baseExento).toBe(1040);
     expect(tb.ieps).toBe(80);
     expect(parsed.isrRetenido).toBe(100);
     expect(parsed.ivaRetenido).toBe(106.67);

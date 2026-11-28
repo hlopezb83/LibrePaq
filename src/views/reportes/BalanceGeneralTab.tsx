@@ -73,23 +73,28 @@ export function BalanceGeneralTab({
   const pasLp = nif?.pasivoLargoPlazo ?? [];
   const capContrib = nif?.capitalContribuido ?? bs.capital;
   const capGanado = nif?.capitalGanado ?? [];
+  const hasPrior305InCapGanado = capGanado.some((a) => a.code === '305-01-001');
 
-  const renderRows = (items: AccountWithBalance[], expectedNature: 'DEUDORA' | 'ACREEDORA') =>
+  const renderRows = (items: AccountWithBalance[], expectedNature: 'DEUDORA' | 'ACREEDORA', markPending305 = false) =>
     items.map((acc) => {
       const displayBal = acc.nature !== expectedNature ? -acc.finalBalance : acc.finalBalance;
+      const displayName =
+        markPending305 && acc.code === '305-01-001'
+          ? `${acc.name} (Pendiente traspaso de Asamblea — ejercicio anterior)`
+          : acc.name;
       return (
         <button
           key={acc.id}
           type="button"
           onClick={() => onSelectAccount(acc.id)}
-          title={`Ver auxiliar de ${acc.code} — ${acc.name}`}
+          title={`Ver auxiliar de ${acc.code} — ${displayName}`}
           className={`w-full py-1.5 flex justify-between gap-2 text-left text-xs hover:bg-blue-50/40 transition cursor-pointer ${
             acc.level === 2 ? 'font-bold text-slate-900 bg-slate-50/80 px-2 rounded' : 'pl-5 pr-2 text-slate-700'
           }`}
         >
           <span className="min-w-0 break-words">
             <span className="font-mono mr-2 text-blue-800 underline decoration-dotted whitespace-nowrap">{acc.code}</span>
-            {acc.name}
+            {displayName}
           </span>
           <span className={`flex items-center gap-3 font-mono tabular-nums shrink-0 ${displayBal < 0 ? 'text-red-700' : ''}`}>
             <span>{formatCurrency(displayBal)}</span>
@@ -109,7 +114,9 @@ export function BalanceGeneralTab({
     </div>
   );
 
-  const resultLabel = `305-01-001 Resultado (${isLoss ? 'Pérdida' : 'Utilidad'}) del Ejercicio Actual`;
+  const resultLabel = hasPrior305InCapGanado
+    ? `Resultado (${isLoss ? 'Pérdida' : 'Utilidad'}) del Ejercicio en Curso (NIF B-3)`
+    : `305-01-001 Resultado (${isLoss ? 'Pérdida' : 'Utilidad'}) del Ejercicio Actual`;
   const resultRowInner = (
     <>
       <span className={onViewIncomeStatement ? 'underline decoration-dotted underline-offset-2' : undefined}>{resultLabel}</span>
@@ -252,7 +259,7 @@ export function BalanceGeneralTab({
               <div className="space-y-1.5">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Capital Ganado</div>
                 <div className="divide-y divide-slate-100">
-                  {renderRows(capGanado, 'ACREEDORA')}
+                  {renderRows(capGanado, 'ACREEDORA', true)}
                   {onViewIncomeStatement ? (
                     <button
                       type="button"

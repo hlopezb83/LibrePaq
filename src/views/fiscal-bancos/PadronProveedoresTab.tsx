@@ -69,6 +69,8 @@ export function PadronProveedoresTab({
     setTpRegionFronteriza,
     tpDeductiblePct,
     setTpDeductiblePct,
+    tpArt5Classification,
+    setTpArt5Classification,
     tpEfos,
     setTpEfos,
     is69BModalOpen,
@@ -185,6 +187,8 @@ export function PadronProveedoresTab({
           setTpRegionFronteriza={setTpRegionFronteriza}
           tpDeductiblePct={tpDeductiblePct}
           setTpDeductiblePct={setTpDeductiblePct}
+          tpArt5Classification={tpArt5Classification}
+          setTpArt5Classification={setTpArt5Classification}
           tpOperacion={tpOperacion}
           setTpOperacion={setTpOperacion}
           tpEfos={tpEfos}

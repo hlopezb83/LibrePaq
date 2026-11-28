@@ -90,8 +90,7 @@ export const supabaseReportsAndDashboard = {
       fiscalWorkpaper
     });
 
-    const startM = Math.max(1, Math.min(7, p - 5));
-    const months = Array.from({ length: 6 }, (_, i) => startM + i);
+    const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
     let monthlyTrend = months.map((mIdx) => {
       const mesObj = MESES_SAT.find((m) => m.periodo === mIdx);
@@ -112,8 +111,8 @@ export const supabaseReportsAndDashboard = {
             .select('cargo, abono, polizas!inner(company_id, ejercicio, periodo), accounts!inner(type, code, sat_group_code)')
             .eq('polizas.company_id', company.id)
             .eq('polizas.ejercicio', y)
-            .gte('polizas.periodo', startM)
-            .lte('polizas.periodo', startM + 5)
+            .gte('polizas.periodo', 1)
+            .lte('polizas.periodo', 12)
             .in('accounts.type', ['INGRESOS', 'COSTOS', 'GASTOS'])
             .order('id', { ascending: true })
             .range(from, to)

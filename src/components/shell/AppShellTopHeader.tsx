@@ -12,6 +12,7 @@ import {
 import type { Company } from '../../shared/types';
 import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
 import type { User } from '@supabase/supabase-js';
+import { useOptionalCompany } from '../../context/CompanyContext';
 import { PeriodLockConfirmDialog } from './PeriodLockConfirmDialog';
 import { AppShellTopHeaderPeriod } from './AppShellTopHeaderPeriod';
 import { getCompanyInitials } from '../company-switcher/companyThemes';
@@ -58,10 +59,12 @@ export function AppShellTopHeader({
   onSignOut,
   isSigningOut = false
 }: AppShellTopHeaderProps) {
+  const companyCtx = useOptionalCompany();
+  const isReadOnlyBlocked = isReadOnlyClient || Boolean(companyCtx?.isReadOnlySupportMode);
   const lockConfirmDialogRef = useRef<HTMLDialogElement>(null);
   const [isLockConfirmOpen, setIsLockConfirmOpen] = useState(false);
   const canTogglePeriodLock =
-    !isReadOnlyClient &&
+    !isReadOnlyBlocked &&
     (effectiveCompanyRole === 'OWNER' ||
       effectiveCompanyRole === 'SOCIO' ||
       effectiveCompanyRole === 'CONTADOR');
@@ -151,16 +154,18 @@ export function AppShellTopHeader({
                 </div>
               </div>
 
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={onOpenNewCompany}
-                aria-label="Dar de alta nueva empresa"
-                title="Dar de alta nueva empresa"
-                leftIcon={<Plus className="w-3.5 h-3.5" aria-hidden="true" />}
-              >
-                <span className="hidden @[440px]:inline">Nueva Empresa</span>
-              </Button>
+              {!isReadOnlyBlocked && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={onOpenNewCompany}
+                  aria-label="Dar de alta nueva empresa"
+                  title="Dar de alta nueva empresa"
+                  leftIcon={<Plus className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
+                  <span className="hidden @[440px]:inline">Nueva Empresa</span>
+                </Button>
+              )}
             </div>
           )}
         </div>

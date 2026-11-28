@@ -14,13 +14,23 @@ import type { Company } from '../../shared/types';
 
 export { DEFAULT_DELIVERABLE_CONFIG, hasAnyDefaultSignature };
 
-export function useDeliverableBranding(company: Company, isReadOnly: boolean) {
+export function useDeliverableBranding(
+  company: Company,
+  isReadOnly: boolean,
+  year?: number,
+  period?: number
+) {
   const toast = useToast();
   const [isSavingBranding, setIsSavingBranding] = useState(false);
   const [isSavingOrgBranding, setIsSavingOrgBranding] = useState(false);
   const canSaveAtOrgLevel = Boolean(company.organizationId) && !isReadOnly;
+  const effectiveYear = year ?? company.currentYear;
+  const effectivePeriod = period ?? company.currentPeriod;
 
-  const initialBranding = useMemo(() => readLocalDeliverableBranding(company.id), [company.id]);
+  const initialBranding = useMemo(
+    () => readLocalDeliverableBranding(company.id, { year: effectiveYear, period: effectivePeriod }),
+    [company.id, effectiveYear, effectivePeriod]
+  );
   const [cfg, setCfg] = useState<DeliverableBrandingConfig>(initialBranding);
   const [issuanceDate, setIssuanceDate] = useState(() =>
     new Date().toLocaleDateString('es-MX', {
@@ -47,11 +57,15 @@ export function useDeliverableBranding(company: Company, isReadOnly: boolean) {
     let active = true;
     hasLoadedBrandingRef.current = false;
     isUserDirtyRef.current = false;
-    const local = readLocalDeliverableBranding(company.id);
+    const local = readLocalDeliverableBranding(company.id, { year: effectiveYear, period: effectivePeriod });
     lastPersistedJsonRef.current = JSON.stringify(local);
     setCfg(local);
 
-    void loadDeliverableBranding(company.id, { organizationId: company.organizationId ?? null })
+    void loadDeliverableBranding(company.id, {
+      organizationId: company.organizationId ?? null,
+      year: effectiveYear,
+      period: effectivePeriod
+    })
       .then((loaded) => {
         if (!active) return;
         if (!isUserDirtyRef.current) {
@@ -68,7 +82,7 @@ export function useDeliverableBranding(company: Company, isReadOnly: boolean) {
     return () => {
       active = false;
     };
-  }, [company.id, company.organizationId, toast]);
+  }, [company.id, company.organizationId, effectiveYear, effectivePeriod, toast]);
 
   useEffect(() => {
     if (isReadOnly || !hasLoadedBrandingRef.current || !isUserDirtyRef.current) return;
@@ -78,7 +92,9 @@ export function useDeliverableBranding(company: Company, isReadOnly: boolean) {
       autoSaveTimerRef.current = null;
       void saveDeliverableBranding(company.id, cfg, {
         isReadOnly,
-        organizationId: company.organizationId ?? null
+        organizationId: company.organizationId ?? null,
+        year: effectiveYear,
+        period: effectivePeriod
       })
         .then(({ savedToCloud }) => {
           lastPersistedJsonRef.current = serialized;
@@ -94,7 +110,7 @@ export function useDeliverableBranding(company: Company, isReadOnly: boolean) {
         autoSaveTimerRef.current = null;
       }
     };
-  }, [company.id, company.organizationId, cfg, isReadOnly, toast]);
+  }, [company.id, company.organizationId, effectiveYear, effectivePeriod, cfg, isReadOnly, toast]);
 
   const flushPendingSave = () => {
     if (isReadOnly || !hasLoadedBrandingRef.current || !isUserDirtyRef.current) return;
@@ -107,7 +123,9 @@ export function useDeliverableBranding(company: Company, isReadOnly: boolean) {
     }
     void saveDeliverableBranding(company.id, currentCfg, {
       isReadOnly,
-      organizationId: company.organizationId ?? null
+      organizationId: company.organizationId ?? null,
+      year: effectiveYear,
+      period: effectivePeriod
     })
       .then(({ savedToCloud }) => {
         lastPersistedJsonRef.current = serialized;
@@ -131,7 +149,9 @@ export function useDeliverableBranding(company: Company, isReadOnly: boolean) {
       const { savedToCloud } = await saveDeliverableBranding(company.id, cfg, {
         isReadOnly,
         organizationId: company.organizationId ?? null,
-        saveAtOrgLevel
+        saveAtOrgLevel,
+        year: effectiveYear,
+        period: effectivePeriod
       });
       lastPersistedJsonRef.current = JSON.stringify(cfg);
       if (savedToCloud) {

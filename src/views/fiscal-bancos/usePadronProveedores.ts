@@ -8,6 +8,7 @@ import { VALID_DIOT_OPERACIONES } from '../../shared/engine/diot-txt';
 import { checkRfc69BStatus } from '../../shared/sat-69b';
 import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
 import type { AccountWithBalance, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
+import type { PadronArt5Classification } from './PadronFiscalFieldsRow';
 
 interface UsePadronProveedoresParams {
   companyId: string;
@@ -82,6 +83,7 @@ export function extractThirdPartyDraft(
     tasaIvaDefault: (tp.tasaIvaDefault as 16 | 8 | 0) ?? 16,
     regionFronteriza: (tp.regionFronteriza as 'NORTE' | 'SUR' | undefined) ?? 'NORTE',
     deductiblePct: tp.deductiblePct ?? 100,
+    art5IvaClassification: (tp.art5IvaClassification ?? '') as PadronArt5Classification,
     tipoOperacionDiot: VALID_DIOT_OPERACIONES.has(tp.tipoOperacionDiot as DiotTipoOperacion)
       ? (tp.tipoOperacionDiot as DiotTipoOperacion)
       : ('03' as DiotTipoOperacion),
@@ -125,6 +127,7 @@ export function usePadronProveedores({
   const [tpIvaRate, setTpIvaRate] = useState<16 | 8 | 0>(16);
   const [tpRegionFronteriza, setTpRegionFronteriza] = useState<'NORTE' | 'SUR'>('NORTE');
   const [tpDeductiblePct, setTpDeductiblePct] = useState<number>(100);
+  const [tpArt5Classification, setTpArt5Classification] = useState<PadronArt5Classification>('');
   const [tpEfos, setTpEfos] = useState<Efos69BStatus>('LIMPIO');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingRfc, setEditingRfc] = useState<string | null>(null);
@@ -184,6 +187,7 @@ export function usePadronProveedores({
     setTpIvaRate(draft.tasaIvaDefault);
     setTpRegionFronteriza(draft.regionFronteriza);
     setTpDeductiblePct(draft.deductiblePct);
+    setTpArt5Classification(draft.art5IvaClassification);
     setTpOperacion(draft.tipoOperacionDiot);
     setTpEfos(draft.estatus69B);
     document.getElementById('tp-nombre')?.focus();
@@ -204,6 +208,7 @@ export function usePadronProveedores({
     setTpIvaRate(16);
     setTpRegionFronteriza('NORTE');
     setTpDeductiblePct(100);
+    setTpArt5Classification('');
     setTpOperacion('03');
     setTpEfos('LIMPIO');
   }, [defaultProveedorAccs]);
@@ -252,6 +257,7 @@ export function usePadronProveedores({
         tasaIvaDefault: tpIvaRate,
         regionFronteriza: tpIvaRate === 8 ? tpRegionFronteriza : undefined,
         deductiblePct: tpDeductiblePct,
+        art5IvaClassification: tpArt5Classification || null,
         estatus69B: tpEfos,
         idFiscal: tpTipoTercero === '05' ? tpIdFiscal.trim() || null : null,
         pais: tpTipoTercero === '05' ? paisNorm || null : null,
@@ -307,6 +313,7 @@ export function usePadronProveedores({
     tpContrapartidaAcc, setTpContrapartidaAcc, tpOperacion, setTpOperacion,
     tpExpenseAcc, setTpExpenseAcc, tpIvaRate, setTpIvaRate,
     tpRegionFronteriza, setTpRegionFronteriza, tpDeductiblePct, setTpDeductiblePct,
+    tpArt5Classification, setTpArt5Classification,
     tpEfos, setTpEfos, is69BModalOpen, setIs69BModalOpen, tpRfcRes,
     handleRfcChange, handle69BImportComplete, saveThirdPartyMutation, deleteThirdPartyMutation
   };

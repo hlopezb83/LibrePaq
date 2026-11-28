@@ -10,12 +10,13 @@ import {
   Upload
 } from 'lucide-react';
 import type { Company } from '../../shared/types';
-import type { UserWorkspace } from '../../context/CompanyContext';
-import { Button, Input, SectionCard, StatusBadge, getButtonClasses } from '../ui';
+import { useOptionalCompany, type UserWorkspace } from '../../context/CompanyContext';
+import { AlertBanner, Button, Input, SectionCard, StatusBadge, getButtonClasses } from '../ui';
 import { useWorkspaceEmptyActions } from './useWorkspaceActions';
 
 interface WorkspaceEmptyViewProps {
   workspace: UserWorkspace | null;
+  isReadOnly?: boolean;
   onRenameWorkspace: (nextName: string) => Promise<void>;
   onOpenNewCompanyWizard: () => void;
   onCompanyRestored: (companyId: string, company?: Company) => void;
@@ -23,10 +24,13 @@ interface WorkspaceEmptyViewProps {
 
 export function WorkspaceEmptyView({
   workspace,
+  isReadOnly = false,
   onRenameWorkspace,
   onOpenNewCompanyWizard,
   onCompanyRestored
 }: WorkspaceEmptyViewProps) {
+  const companyCtx = useOptionalCompany();
+  const isCreationBlocked = Boolean(isReadOnly || companyCtx?.isReadOnlyClient || companyCtx?.isReadOnlySupportMode);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const renameBtnRef = useRef<HTMLButtonElement>(null);
   const wasEditingNameRef = useRef(false);
@@ -73,24 +77,26 @@ export function WorkspaceEmptyView({
             </StatusBadge>
           </div>
 
-          {!isEditingName ? (
+          {!isEditingName || isCreationBlocked ? (
             <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 break-words">
                 {workspace?.name || 'Mi Despacho Contable'}
               </h1>
-              <Button
-                ref={renameBtnRef}
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setDraftName(workspace?.name || '');
-                  setIsEditingName(true);
-                }}
-                title="Personalizar nombre de tu Despacho o Cartera"
-                leftIcon={<Pencil className="w-3 h-3" aria-hidden="true" />}
-              >
-                Renombrar
-              </Button>
+              {!isCreationBlocked && (
+                <Button
+                  ref={renameBtnRef}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setDraftName(workspace?.name || '');
+                    setIsEditingName(true);
+                  }}
+                  title="Personalizar nombre de tu Despacho o Cartera"
+                  leftIcon={<Pencil className="w-3 h-3" aria-hidden="true" />}
+                >
+                  Renombrar
+                </Button>
+              )}
             </div>
           ) : (
             <form onSubmit={handleSaveName} className="flex flex-wrap items-center gap-2 max-w-md">
@@ -135,13 +141,18 @@ export function WorkspaceEmptyView({
           )}
 
           <p className="text-xs sm:text-sm text-slate-600 max-w-3xl leading-relaxed">
-            Tu despacho en la nube está listo. Elige cómo iniciar abajo: da de alta tu primera empresa
-            (RFC, XML o Constancia SAT), explora en 1 clic una{' '}
-            <strong className="text-slate-900">Empresa Ejemplo</strong> o restaura un respaldo previo.
+            {isCreationBlocked
+              ? 'Tu acceso actual es de solo lectura. Solicita al Contador o Socio del Despacho que te asigne una empresa para consultar sus reportes.'
+              : <>Tu despacho en la nube está listo. Elige cómo iniciar abajo: da de alta tu primera empresa (RFC, XML o Constancia SAT), explora en 1 clic una <strong className="text-slate-900">Empresa Ejemplo</strong> o restaura un respaldo previo.</>}
           </p>
         </div>
       </SectionCard>
 
+      {isCreationBlocked ? (
+        <AlertBanner tone="info" title="Acceso de solo lectura">
+          La creación de empresas, empresa demo o restauración de respaldos está deshabilitada en modo solo lectura.
+        </AlertBanner>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
         <SectionCard
           as="section"
@@ -239,6 +250,7 @@ export function WorkspaceEmptyView({
           </div>
         </SectionCard>
       </div>
+      )}
     </div>
   );
 }

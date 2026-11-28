@@ -85,11 +85,20 @@ export function AddCfdiView() {
     await reverseLock.runLocked(async () => {
       setIsReversingCancelled(true);
       try {
-        await reverseCancelledCfdiPolizas({
+        let reverseSummary = { createdCount: 0, blockedConcentratedCount: 0, unlinkedCount: 0 };
+        const createdCount = await reverseCancelledCfdiPolizas({
           companyId: activeCompanyId, currentYear, currentPeriod, isPeriodLocked, isReadOnlyClient,
-          targetCfdis: cancelledWithPolizaCfdis, queryClient, toast
+          targetCfdis: cancelledWithPolizaCfdis, queryClient, toast,
+          onResult: (summary) => {
+            reverseSummary = summary;
+          }
         });
-        handleDismissCancelledAlert();
+        if (
+          reverseSummary.blockedConcentratedCount === 0 &&
+          (createdCount > 0 || reverseSummary.unlinkedCount > 0)
+        ) {
+          handleDismissCancelledAlert();
+        }
       } catch (err: unknown) {
         toast.error('Error al revertir póliza', toFriendlyErrorMessage(err, 'No se pudo revertir la póliza.'));
       } finally {

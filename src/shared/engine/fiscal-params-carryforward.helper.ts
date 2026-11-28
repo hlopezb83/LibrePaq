@@ -89,11 +89,16 @@ export function mergeSavedTaxParamsOntoCarryforward(
   const hasPagosOverride = saved.overridePagosAnteriores === true || pagosOverrideCents > 0;
   const hasIvaOverride = saved.overrideSaldoFavorIva === true || ivaOverrideCents > 0;
   const hasIvaRetEntOverride = saved.overrideIvaRetenidoEnterado === true || ivaRetEntOverrideCents > 0;
+  const hasPerdidasOverride = saved.overridePerdidasFiscales === true;
   return {
     ...carried,
     periodo: targetPeriod,
     coeficienteUtilidad: saved.coeficienteUtilidad,
-    perdidasFiscalesPendientes: saved.perdidasFiscalesPendientes,
+    perdidasFiscalesPendientes: hasPerdidasOverride
+      ? saved.perdidasFiscalesPendientes
+      : toCents(saved.perdidasFiscalesPendientes) > 0
+        ? saved.perdidasFiscalesPendientes
+        : carried.perdidasFiscalesPendientes,
     tipoCambioDofCierre: saved.tipoCambioDofCierre,
     ptuPagadaEjercicio: saved.ptuPagadaEjercicio ?? carried.ptuPagadaEjercicio ?? 0,
     pagosProvisionalesAnteriores: hasPagosOverride
@@ -107,6 +112,7 @@ export function mergeSavedTaxParamsOntoCarryforward(
       : (carried.ivaRetenidoEnteradoMesAnterior ?? 0),
     overridePagosAnteriores: Boolean(saved.overridePagosAnteriores),
     overrideSaldoFavorIva: Boolean(saved.overrideSaldoFavorIva),
+    overridePerdidasFiscales: hasPerdidasOverride,
     overrideIvaRetenidoEnterado: Boolean(saved.overrideIvaRetenidoEnterado)
   };
 }
@@ -173,12 +179,28 @@ export function buildPersistableTaxParams(params: {
     input.overrideIvaRetenidoEnterado
   );
 
+  let perdidasValue: number;
+  let overridePerdidas: boolean;
+  if (input.overridePerdidasFiscales !== undefined) {
+    overridePerdidas = Boolean(input.overridePerdidasFiscales);
+    perdidasValue = input.perdidasFiscalesPendientes ?? base.perdidasFiscalesPendientes;
+  } else if (input.perdidasFiscalesPendientes === undefined) {
+    perdidasValue = base.perdidasFiscalesPendientes;
+    overridePerdidas = Boolean(existingSaved?.overridePerdidasFiscales ?? base.overridePerdidasFiscales);
+  } else if (toCents(input.perdidasFiscalesPendientes) === toCents(autoCarried.perdidasFiscalesPendientes)) {
+    perdidasValue = input.perdidasFiscalesPendientes;
+    overridePerdidas = false;
+  } else {
+    perdidasValue = fromCents(Math.max(0, toCents(input.perdidasFiscalesPendientes)));
+    overridePerdidas = true;
+  }
+
   return {
     companyId,
     ejercicio,
     periodo: targetPeriod,
     coeficienteUtilidad: input.coeficienteUtilidad ?? base.coeficienteUtilidad,
-    perdidasFiscalesPendientes: input.perdidasFiscalesPendientes ?? base.perdidasFiscalesPendientes,
+    perdidasFiscalesPendientes: perdidasValue,
     pagosProvisionalesAnteriores: pagosField.value,
     saldoFavorIvaAnterior: ivaField.value,
     ivaRetenidoEnteradoMesAnterior: ivaRetEntField.value,
@@ -186,13 +208,15 @@ export function buildPersistableTaxParams(params: {
     ptuPagadaEjercicio: input.ptuPagadaEjercicio ?? base.ptuPagadaEjercicio ?? 0,
     overridePagosAnteriores: pagosField.override,
     overrideSaldoFavorIva: ivaField.override,
+    overridePerdidasFiscales: overridePerdidas,
     overrideIvaRetenidoEnterado: ivaRetEntField.override
   };
 }
 
 /**
- * CR-06 (Art. 57 LISR): actualiza pérdidas fiscales pendientes con INPC de cierre anterior (P01..P06)
- * o junio del ejercicio (P07..P13) cuando no exista override manual (> 0) en parámetros del periodo.
+ * CR-06 (Art. 57 LISR) + AL-03: actualiza pérdidas fiscales pendientes con INPC de cierre anterior (P01..P06)
+ * o junio del ejercicio (P07..P13). Si `!parameters.overridePerdidasFiscales`, permite que P07-P12
+ * actualicen pérdidas con INPC de junio aunque se hayan guardado parámetros en P01-P06.
  */
 export function applyInpcFiscalLossesIfUnset(
   parameters: TaxParametersRecord,
@@ -201,7 +225,10 @@ export function applyInpcFiscalLossesIfUnset(
   periodo: number,
   customInpcEntries?: CustomInpcLossInput
 ): TaxParametersRecord {
-  if (toCents(parameters.perdidasFiscalesPendientes) > 0 || losses.length === 0) {
+  if (losses.length === 0 || parameters.overridePerdidasFiscales) {
+    return parameters;
+  }
+  if (periodo < 7 && toCents(parameters.perdidasFiscalesPendientes) > 0) {
     return parameters;
   }
   const targetRef = periodo >= 7 ? { year: ejercicio, month: 6 } : { year: ejercicio - 1, month: 12 };

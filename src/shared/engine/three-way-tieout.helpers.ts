@@ -1,4 +1,5 @@
 import type { CfdiDocument, Company, Poliza } from '../types';
+import { deductIvaRetenidoFromBreakdownCents } from './cash-basis-fiscal.helper';
 import { resolveDrPaidMxnForDiot } from './diot-txt';
 import { sumCents, toCents } from './invariants-and-math';
 
@@ -69,9 +70,9 @@ function getRate(doc: CfdiDocument): number {
 
 function resolveDocBaseMxnCents(doc: CfdiDocument): number {
   const tc = getRate(doc);
-  const tb = doc.taxBreakdown;
+  const tb = doc.taxBreakdown as (CfdiDocument['taxBreakdown'] & { baseNoObjeto?: number }) | undefined;
   if (tb) {
-    const tbBase = tb.base16 + tb.base8 + tb.base0 + tb.baseExento;
+    const tbBase = tb.base16 + tb.base8 + tb.base0 + tb.baseExento + (tb.baseNoObjeto ?? 0);
     if (tbBase > 0) return toCents(tbBase * tc);
   }
   if (doc.tipoComprobante === 'P') {
@@ -180,12 +181,25 @@ export function computeSatAddPillar(
     if (doc.tipoComprobante === 'N') continue;
     const isCreditNote = doc.tipoComprobante === 'E';
     const sign = isCreditNote ? -1 : 1;
+    const tc = getRate(doc);
     const baseCents = sign * resolveDocBaseMxnCents(doc);
     const ivaCents = sign * resolveDocIvaMxnCents(doc);
-    // IVA acreditable (RECIBIDO) solo en la proporción deducible del CFDI (default 100%)
+    // IVA acreditable (RECIBIDO) descuenta IVA retenido Art. 5-IV antes de aplicar proporción deducible
     const rawPct = Number(doc.deductiblePct ?? 100);
     const dedFactor = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) / 100 : 1;
-    const ivaAcredDocCents = doc.direction === 'RECIBIDO' ? Math.round(ivaCents * dedFactor) : ivaCents;
+    let ivaAcredDocCents = ivaCents;
+    if (doc.direction === 'RECIBIDO') {
+      const tbIva = doc.taxBreakdown;
+      const hasTbIva = tbIva && (tbIva.iva16 > 0 || tbIva.iva8 > 0);
+      const i16Cents = hasTbIva ? toCents(tbIva.iva16 * tc) : toCents((doc.ivaTrasladado || 0) * tc);
+      const i8Cents = hasTbIva ? toCents(tbIva.iva8 * tc) : 0;
+      const afterRet = deductIvaRetenidoFromBreakdownCents(
+        i16Cents,
+        i8Cents,
+        toCents(Math.max(0, doc.ivaRetenido || 0) * tc)
+      );
+      ivaAcredDocCents = Math.round(sign * (afterRet.i16 + afterRet.i8) * dedFactor);
+    }
 
     // 1. Ingresos / Gastos: PM 601 usa devengado (I/E incl. PPD, sin P); RESICO/PF usa flujo (PUE+P-E)
     //    y alinea PPD emitido/recibido en mes M cobrado en M+1+ para evitar falsos ROJO contra 401/501/601 devengados.

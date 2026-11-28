@@ -151,6 +151,8 @@ export function exportActiveReportCsv(params: {
   if (activeTab === 'BALANCE') {
     const bs = data.balanceSheet;
     const nif = bs.nifB6;
+    const capGanado = nif?.capitalGanado ?? [];
+    const hasPrior305InCapGanado = capGanado.some((a) => a.code === '305-01-001');
     const rows: Array<Array<string | number>> = [
       ...(nif?.activoCirculante ?? bs.activos).map((a) => ['ACTIVO CIRCULANTE', a.code, a.name, signedYtd(a, 'DEUDORA')]),
       ...(nif ? [['SUBTOTAL ACTIVO CIRCULANTE', '', 'Total Activo Circulante', nif.totalActivoCirculante]] : []),
@@ -164,8 +166,18 @@ export function exportActiveReportCsv(params: {
       ['TOTAL PASIVO', '200', 'Total Pasivo', bs.totalPasivo],
       ...(nif?.capitalContribuido ?? bs.capital).map((a) => ['CAPITAL CONTRIBUIDO', a.code, a.name, signedYtd(a, 'ACREEDORA')]),
       ...(nif ? [['SUBTOTAL CAPITAL CONTRIBUIDO', '', 'Total Capital Contribuido', nif.totalCapitalContribuido]] : []),
-      ...(nif?.capitalGanado ?? []).map((a) => ['CAPITAL GANADO', a.code, a.name, signedYtd(a, 'ACREEDORA')]),
-      ['UTILIDAD EJERCICIO', '305-01-001', 'Resultado del Ejercicio Actual', bs.utilidadEjercicio],
+      ...capGanado.map((a) => [
+        'CAPITAL GANADO',
+        a.code,
+        a.code === '305-01-001' ? `${a.name} (Pendiente traspaso de Asamblea — ejercicio anterior)` : a.name,
+        signedYtd(a, 'ACREEDORA')
+      ]),
+      [
+        'UTILIDAD EJERCICIO',
+        hasPrior305InCapGanado ? 'NIF B-3' : '305-01-001',
+        hasPrior305InCapGanado ? 'Resultado del Ejercicio en Curso' : 'Resultado del Ejercicio Actual',
+        bs.utilidadEjercicio
+      ],
       ...(nif ? [['SUBTOTAL CAPITAL GANADO', '', 'Total Capital Ganado', nif.totalCapitalGanado]] : []),
       ['TOTAL CAPITAL', '300', 'Total Capital Contable', bs.totalPasivoMasCapital - bs.totalPasivo],
       ['PASIVO + CAPITAL', '', 'Suma Pasivo y Capital Contable', bs.totalPasivoMasCapital]

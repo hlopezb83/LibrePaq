@@ -98,6 +98,11 @@ function resolveEquityBucket(acc: AccountWithBalance): EquityBucket {
 const lineIfNonZero = (code: string, label: string, cents: number, satReference: string): CashFlowLineItem[] =>
   cents !== 0 ? [{ code, label, amount: fromCents(cents), satReference }] : [];
 
+const isIsrPorPagarAcc = (s: Pick<AccountWithBalance, 'type' | 'code' | 'satGroupCode' | 'name'>): boolean =>
+  s.type === 'PASIVO' &&
+  ((s.satGroupCode || '').trim().startsWith('213.03') ||
+    (s.code === '213-01-002' && !s.name.toLowerCase().includes('iva')));
+
 function buildCashFlowStatement(
   pairs: readonly AccountPair[],
   currentLeaves: readonly AccountWithBalance[],
@@ -106,7 +111,7 @@ function buildCashFlowStatement(
   useComparativeOpening: boolean,
   assetSaleResultCents = 0
 ): CashFlowStatementData {
-  const acc = { cashBegin: 0, cashEnd: 0, clientes: 0, inv: 0, actCirc: 0, prov: 0, pasCirc: 0, af: 0, noCirc: 0, depAc: 0, deudaLp: 0, capSoc: 0, capOtr: 0 };
+  const acc = { cashBegin: 0, cashEnd: 0, clientes: 0, inv: 0, actCirc: 0, prov: 0, pasCirc: 0, isrPorPagar: 0, af: 0, noCirc: 0, depAc: 0, deudaLp: 0, capSoc: 0, capOtr: 0 };
   for (const { sample, beginCents, endCents } of pairs) {
     const d = endCents - beginCents;
     const p = getSatPrefixNum(sample);
@@ -121,12 +126,22 @@ function buildCashFlowStatement(
     } else if (sample.type === 'PASIVO') {
       if (p === 201) acc.prov += d;
       else if (p >= 250 && p <= 299) acc.deudaLp += d;
+      else if (isIsrPorPagarAcc(sample)) acc.isrPorPagar += d;
       else acc.pasCirc += d;
     } else if (sample.type === 'CAPITAL') {
       if (resolveEquityBucket(sample) === 'capitalSocial') acc.capSoc += d;
       else acc.capOtr += d;
     }
   }
+  const isrProvisionCents = currentLeaves.reduce((sum, a) => {
+    if ((a.type !== 'INGRESOS' && a.type !== 'COSTOS' && a.type !== 'GASTOS') || classifyPnlBucket(a) !== 'ISR') return sum;
+    const sign = a.nature === 'DEUDORA' ? 1 : -1;
+    return sum + sign * (toCents(a.finalBalance) - (useComparativeOpening ? 0 : toCents(a.initialBalanceComputed)));
+  }, 0);
+  const separateIsrFlow = isrProvisionCents !== 0 || acc.isrPorPagar < 0;
+  if (!separateIsrFlow) acc.pasCirc += acc.isrPorPagar;
+  const uaiFlowCents = separateIsrFlow ? utilidadNetaFlowCents + isrProvisionCents : utilidadNetaFlowCents;
+  const isrPaidCents = separateIsrFlow ? isrProvisionCents - acc.isrPorPagar : 0;
 
   const deprGasto = currentLeaves.reduce((sum, a) => (
     isDepreciationExpense(a) ? sum + toCents(a.finalBalance) - (useComparativeOpening ? 0 : toCents(a.initialBalanceComputed)) : sum
@@ -147,7 +162,10 @@ function buildCashFlowStatement(
     ...lineIfNonZero('205/213/216', 'Impuestos, Acreedores y Retenciones por Pagar', acc.pasCirc, 'SAT 205-216')
   ];
   const wcTotal = -acc.clientes - acc.inv - acc.actCirc + acc.prov + acc.pasCirc;
-  const flujoOp = utilidadNetaFlowCents + virtualTotal + wcTotal;
+  const flujoOp = uaiFlowCents + virtualTotal + wcTotal - isrPaidCents;
+  const isrPaidLines: CashFlowLineItem[] = separateIsrFlow
+    ? [{ code: 'ISR_PAG', label: '(-) Impuestos a la utilidad pagados', amount: fromCents(-isrPaidCents), satReference: isrProvisionCents !== 0 ? `NIF B-2 §46 | Prov. ISR $${fromCents(isrProvisionCents).toFixed(2)}` : 'NIF B-2 §46' }]
+    : [];
 
   const actividadesInversion = [
     ...lineIfNonZero('15x', 'Adquisición / Baja de Activos Fijos e Inversiones', -acc.af, 'SAT 151-179'),
@@ -169,7 +187,7 @@ function buildCashFlowStatement(
     utilidadNeta: fromCents(utilidadNetaFlowCents),
     ajustesPartidasVirtuales, totalPartidasVirtuales: fromCents(virtualTotal),
     cambiosCapitalTrabajo, totalCambiosCapitalTrabajo: fromCents(wcTotal),
-    actividadesOperacion: [{ code: 'NETO', label: 'Utilidad (o Pérdida) Neta del Periodo', amount: fromCents(utilidadNetaFlowCents), satReference: 'NIF B-3' }, ...ajustesPartidasVirtuales, ...cambiosCapitalTrabajo],
+    actividadesOperacion: [{ code: 'UAI', label: 'Utilidad (o Pérdida) antes de Impuestos a la Utilidad (UAI)', amount: fromCents(uaiFlowCents), satReference: 'NIF B-2 §44 / B-3' }, ...ajustesPartidasVirtuales, ...cambiosCapitalTrabajo, ...isrPaidLines],
     flujoNetoOperacion: fromCents(flujoOp),
     actividadesInversion, flujoNetoInversion: fromCents(flujoInv),
     actividadesFinanciamiento, flujoNetoFinanciamiento: fromCents(flujoFin),
@@ -233,31 +251,17 @@ function buildEquityChangesStatement(
   const capDelta = close.capitalSocial - open.capitalSocial;
   if (capDelta !== 0) rows.push(makeEquityRow('cap-social', 'Aportaciones / Movimientos de Capital Social (301)', 'MOVEMENT', { capitalSocial: capDelta }));
   const resDelta = close.reservaLegal - open.reservaLegal;
-  if (resDelta !== 0) {
-    rows.push(
-      makeEquityRow('reserva', 'Separación / Movimiento en Reserva Legal (303)', 'MOVEMENT', {
-        resultadosAcumulados: -resDelta,
-        reservaLegal: resDelta
-      })
-    );
-  }
+  if (resDelta !== 0) rows.push(makeEquityRow('reserva', 'Separación / Movimiento en Reserva Legal (303)', 'MOVEMENT', { resultadosAcumulados: -resDelta, reservaLegal: resDelta }));
   const accumResidual = (close.resultadosAcumulados - open.resultadosAcumulados) - carryforwardAmount + resDelta;
   if (accumResidual !== 0) rows.push(makeEquityRow('resultados-acum', 'Dividendos y Otros Movimientos en Resultados Acumulados (304)', 'MOVEMENT', { resultadosAcumulados: accumResidual }));
-
   const netMovement = (useComparativeOpening ? closeNet : flowNet) + (closePrior305 - (openPrior305 - singleYearCarryforward));
-  if (netMovement !== 0 || rows.length === 1) {
-    rows.push(makeEquityRow('net-income', 'Resultado Integral (Utilidad / Pérdida Neta del Periodo)', 'MOVEMENT', { resultadoEjercicio: netMovement }));
-  }
+  if (netMovement !== 0 || rows.length === 1) rows.push(makeEquityRow('net-income', 'Resultado Integral (Utilidad / Pérdida Neta del Periodo)', 'MOVEMENT', { resultadoEjercicio: netMovement }));
 
   const closingRow = makeEquityRow('closing', 'Saldos Finales del Capital Contable', 'CLOSING', close);
   rows.push(closingRow);
   const openingRow = rows[0]!;
   const movementNetCents = rows.filter((r) => r.rowType === 'MOVEMENT').reduce((acc, r) => acc + toCents(r.total), 0);
-  return {
-    columns: EQUITY_COLUMNS, rows,
-    saldoInicialTotal: openingRow.total, movimientoNetoTotal: fromCents(movementNetCents), saldoFinalTotal: closingRow.total,
-    isBalanced: Math.abs(toCents(openingRow.total) + movementNetCents - toCents(closingRow.total)) <= 1
-  };
+  return { columns: EQUITY_COLUMNS, rows, saldoInicialTotal: openingRow.total, movimientoNetoTotal: fromCents(movementNetCents), saldoFinalTotal: closingRow.total, isBalanced: Math.abs(toCents(openingRow.total) + movementNetCents - toCents(closingRow.total)) <= 1 };
 }
 
 function buildComparativeRows(

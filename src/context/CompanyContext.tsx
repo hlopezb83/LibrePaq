@@ -30,6 +30,7 @@ interface CompanyContextValue {
   isReadOnlySupportMode: boolean;
   isReadOnlyClient: boolean;
   effectiveCompanyRole: DespachoRole | 'OWNER' | null;
+  canManageFiscalConfig: boolean;
 }
 
 const CompanyContext = createContext<CompanyContextValue | null>(null);
@@ -99,19 +100,9 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
   }, [user, isOwner, isSupportImpersonation, hasAdminAccess, defaultWorkspaceName]);
 
   useEffect(() => {
-    if (!user) {
-      acceptedInvitesUserRef.current = null;
-      inFlightInvitesUserRef.current = null;
-      return;
-    }
+    if (!user) { acceptedInvitesUserRef.current = null; inFlightInvitesUserRef.current = null; return; }
     if (isOwner || isSupportImpersonation || hasAdminAccess || checkIsSuperAdmin(user)) return;
-    if (
-      user.user_metadata?.is_guest ||
-      acceptedInvitesUserRef.current === user.id ||
-      inFlightInvitesUserRef.current === user.id
-    ) {
-      return;
-    }
+    if (user.user_metadata?.is_guest || acceptedInvitesUserRef.current === user.id || inFlightInvitesUserRef.current === user.id) return;
     const targetUserId = user.id;
     inFlightInvitesUserRef.current = targetUserId;
     void workspaceRbacClient
@@ -256,6 +247,7 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
         ? isRoleUnresolved || !effectiveRoleInfo?.role ? null : effectiveRoleInfo.role
         : baseActiveCompany ? 'OWNER' : null;
   const isReadOnlySupportMode = isSupportImpersonation || isReadOnlyClient;
+  const canManageFiscalConfig = !isReadOnlyClient && !isReadOnlySupportMode && ['OWNER', 'SOCIO', 'CONTADOR'].includes(effectiveCompanyRole ?? '');
   const isExternalCompanyMember = Boolean(
     isReadOnlyClient ||
       (user && baseActiveCompany?.userId && baseActiveCompany.userId !== 'demo' && baseActiveCompany.userId !== user.id)
@@ -328,17 +320,20 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
       isLoading: isSupportImpersonation ? supportLoading : isLoading,
       isReadOnlySupportMode,
       isReadOnlyClient,
-      effectiveCompanyRole
+      effectiveCompanyRole,
+      canManageFiscalConfig
     }),
     [
       workspace, renameWorkspace, effectiveCompanies, activeCompany, resolvedActiveCompanyId,
       setActiveCompanyId, updatePeriod, isUpdatingPeriod, isSupportImpersonation,
-      isReadOnlySupportMode, isReadOnlyClient, effectiveCompanyRole, supportLoading, isLoading
+      isReadOnlySupportMode, isReadOnlyClient, effectiveCompanyRole, canManageFiscalConfig, supportLoading, isLoading
     ]
   );
 
   return <CompanyContext.Provider value={contextValue}>{children}</CompanyContext.Provider>;
 }
+
+export const useOptionalCompany = () => useContext(CompanyContext);
 
 export function useCompany() {
   const ctx = useContext(CompanyContext);

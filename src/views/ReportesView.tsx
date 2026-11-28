@@ -4,7 +4,7 @@ import { Button, EmptyState, SectionCard } from '../components/ui';
 import { toFriendlyErrorMessage } from '../lib/friendly-error';
 import { MESES_SAT } from '../shared/sat-constants';
 import { useUIModal } from '../context/UIModalContext';
-import { ReportesHeaderBar } from './reportes/ReportesHeaderBar';
+import { PARTNER_ALLOWED_REPORT_TABS, ReportesHeaderBar } from './reportes/ReportesHeaderBar';
 import { BalanzaTab } from './reportes/BalanzaTab';
 import { EstadoResultadosTab } from './reportes/EstadoResultadosTab';
 import { BalanceGeneralTab } from './reportes/BalanceGeneralTab';
@@ -19,6 +19,7 @@ export function ReportesView() {
   const { openLedger, openDeliverables } = useUIModal();
   const {
     activeTab,
+    isReadOnlyClient,
     setActiveTab,
     isDossierRequested,
     consumeDossierParam,
@@ -59,9 +60,14 @@ export function ReportesView() {
     consumeDossierParam();
   }, [isDossierRequested, setActiveTab, openDeliverables, consumeDossierParam]);
 
+  const safeActiveTab =
+    isReadOnlyClient && !PARTNER_ALLOWED_REPORT_TABS.has(activeTab)
+      ? 'ENTREGABLES'
+      : activeTab;
+
   const deliverableTabForActive =
-    activeTab === 'BALANZA' || activeTab === 'RESULTADOS' || activeTab === 'BALANCE'
-      ? activeTab
+    safeActiveTab === 'BALANZA' || safeActiveTab === 'RESULTADOS' || safeActiveTab === 'BALANCE'
+      ? safeActiveTab
       : 'DOSSIER';
 
   if (isError) {
@@ -114,15 +120,16 @@ export function ReportesView() {
         mesNombre={mesNombre}
         ejercicio={data.ejercicio}
         periodo={data.periodo}
-        activeTab={activeTab}
+        activeTab={safeActiveTab}
         isPeriodLocked={isPeriodLocked}
+        isReadOnlyClient={isReadOnlyClient}
         onTabChange={setActiveTab}
         onOpenDeliverables={() => openDeliverables(deliverableTabForActive)}
         onExportCsv={handleExportBalanzaCsv}
       />
 
       {/* PESTAÑA 1: BALANZA DE COMPROBACIÓN */}
-      {activeTab === 'BALANZA' && (
+      {!isReadOnlyClient && activeTab === 'BALANZA' && (
         <div role="tabpanel" id="report-panel-BALANZA" aria-labelledby="report-tab-BALANZA">
           <BalanzaTab
             trialBalance={data.trialBalance}
@@ -168,7 +175,7 @@ export function ReportesView() {
       )}
 
       {/* PESTAÑA: AUXILIARES Y DIARIO GENERAL */}
-      {activeTab === 'AUXILIARES' && (
+      {!isReadOnlyClient && activeTab === 'AUXILIARES' && (
         <div role="tabpanel" id="report-panel-AUXILIARES" aria-labelledby="report-tab-AUXILIARES">
           <AuxiliaresDiarioTab
             company={data.company}
@@ -199,7 +206,7 @@ export function ReportesView() {
       )}
 
       {/* PESTAÑA 5: DECLARACIÓN ANUAL, INFLACIÓN INPC, CUCA, CUFIN & PTU */}
-      {activeTab === 'ANUAL' && (
+      {!isReadOnlyClient && activeTab === 'ANUAL' && (
         <div
           role="tabpanel"
           id="report-panel-ANUAL"
@@ -210,7 +217,7 @@ export function ReportesView() {
       )}
 
       {/* PESTAÑA 6: EXPORTADOR XML CONTABILIDAD ELECTRÓNICA SAT ANEXO 24 */}
-      {activeTab === 'ANEXO24' && (
+      {!isReadOnlyClient && activeTab === 'ANEXO24' && (
         <div role="tabpanel" id="report-panel-ANEXO24" aria-labelledby="report-tab-ANEXO24">
           <Anexo24Tab
             companyId={data.company.id}
@@ -232,7 +239,7 @@ export function ReportesView() {
       )}
 
       {/* PESTAÑA 5: DOSSIER DE ENTREGABLES Y CARPETA DE CIERRE */}
-      {activeTab === 'ENTREGABLES' && (
+      {safeActiveTab === 'ENTREGABLES' && (
         <div role="tabpanel" id="report-panel-ENTREGABLES" aria-labelledby="report-tab-ENTREGABLES">
           <DossierEntregablesTab
             mesNombre={mesNombre}

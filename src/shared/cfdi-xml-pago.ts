@@ -221,9 +221,9 @@ export function parsePago20Complement(doc: XmlNode, fallbackUuidRel: string | nu
             : impPagado;
       drImpPagadoSum += impInHeaderCur;
       const objetoImpDr = getAttr(dr, 'ObjetoImpDR');
-      if (objetoImpDr === '01' || objetoImpDr === '04') {
+      if (objetoImpDr === '01') {
         noObjetoDrFallback += impInHeaderCur;
-      } else if (objetoImpDr === '03') {
+      } else if (objetoImpDr === '03' || objetoImpDr === '04') {
         exentoDrFallback += impInHeaderCur;
       }
       relatedDocs.push({
@@ -256,7 +256,7 @@ export function parsePago20Complement(doc: XmlNode, fallbackUuidRel: string | nu
   let taxBreakdown: CfdiTaxBreakdown;
 
   if (hasExplicitBases) {
-    const effectiveBaseExento = rawBaseExento !== '' ? baseExento : exentoDrFallback;
+    const effectiveBaseExento = baseExento + exentoDrFallback;
     const baseNoObjeto = round2(noObjetoDrFallback);
     subtotal = base16 + base8 + base0 + effectiveBaseExento + baseNoObjeto;
     ivaTrasladado = imp16 + imp8;
@@ -271,7 +271,7 @@ export function parsePago20Complement(doc: XmlNode, fallbackUuidRel: string | nu
       ieps: round2(nodeTaxes.ieps)
     } as CfdiTaxBreakdown;
   } else if (nodeTaxes.hasExplicit) {
-    const effectiveExento = nodeTaxes.baseExento > 0 ? nodeTaxes.baseExento : exentoDrFallback;
+    const effectiveExento = nodeTaxes.baseExento + exentoDrFallback;
     const baseNoObjeto = round2(noObjetoDrFallback);
     ivaTrasladado = nodeTaxes.iva16 + nodeTaxes.iva8;
     const baseSum = nodeTaxes.base16 + nodeTaxes.base8 + nodeTaxes.base0 + effectiveExento + baseNoObjeto;

@@ -154,6 +154,7 @@ export function upsertThirdPartyRecord(
     jurisdiccionFiscal?: string | null;
     regionFronteriza?: 'NORTE' | 'SUR';
     deductiblePct?: number;
+    art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO' | null;
   }
 ): ThirdPartyRecord {
   const isGlobal15 = input.tipoTerceroDiot === '15';
@@ -166,6 +167,13 @@ export function upsertThirdPartyRecord(
   const cleanRegion = input.regionFronteriza === 'SUR' ? 'SUR' : 'NORTE';
   const cleanTipoOperacion = isGlobal15 ? '87' : input.tipoOperacionDiot;
   const cleanDeductiblePct = Math.max(0, Math.min(100, Math.round(Number(input.deductiblePct ?? 100))));
+  const hasArt5 = input.art5IvaClassification !== undefined;
+  const cleanArt5 =
+    input.art5IvaClassification === 'GRAVADO' ||
+    input.art5IvaClassification === 'EXENTO' ||
+    input.art5IvaClassification === 'MIXTO'
+      ? input.art5IvaClassification
+      : null;
   const now = new Date().toISOString();
 
   const requestedId = input.id?.trim();
@@ -183,28 +191,32 @@ export function upsertThirdPartyRecord(
   const id = existing?.id ?? (input.tipoTerceroDiot === '05' ? `tp_${companyId}_${cleanRfc}_${crypto.randomUUID().slice(0, 6)}` : `tp_${companyId}_${cleanRfc}`);
 
   if (existing) {
+    const art5SetSql = hasArt5 ? ', art5_iva_classification = ?' : '';
+    const args: Array<string | number | null> = [
+      cleanRfc, cleanNombre, input.rol, input.cuentaOperacionCode, input.cuentaContrapartidaCode,
+      input.tipoTerceroDiot, cleanTipoOperacion, input.tasaIvaDefault, input.estatus69B,
+      cleanIdFiscal, cleanPais, cleanJuris, cleanRegion, cleanDeductiblePct, now
+    ];
+    if (hasArt5) args.push(cleanArt5);
+    args.push(id);
     db.prepare(`
       UPDATE third_parties SET
         rfc = ?, nombre = ?, rol = ?, cuenta_operacion_code = ?, cuenta_contrapartida_code = ?,
         tipo_tercero_diot = ?, tipo_operacion_diot = ?, tasa_iva_default = ?, estatus_69b = ?,
-        id_fiscal = ?, pais = ?, jurisdiccion_fiscal = ?, region_fronteriza = ?, deductible_pct = ?, updated_at = ?
+        id_fiscal = ?, pais = ?, jurisdiccion_fiscal = ?, region_fronteriza = ?, deductible_pct = ?, updated_at = ?${art5SetSql}
       WHERE id = ?
-    `).run(
-      cleanRfc, cleanNombre, input.rol, input.cuentaOperacionCode, input.cuentaContrapartidaCode,
-      input.tipoTerceroDiot, cleanTipoOperacion, input.tasaIvaDefault, input.estatus69B,
-      cleanIdFiscal, cleanPais, cleanJuris, cleanRegion, cleanDeductiblePct, now, id
-    );
+    `).run(...args);
   } else {
     db.prepare(`
       INSERT INTO third_parties (
         id, company_id, rfc, nombre, rol, cuenta_operacion_code, cuenta_contrapartida_code,
         tipo_tercero_diot, tipo_operacion_diot, tasa_iva_default, estatus_69b,
-        id_fiscal, pais, jurisdiccion_fiscal, region_fronteriza, deductible_pct, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id_fiscal, pais, jurisdiccion_fiscal, region_fronteriza, deductible_pct, art5_iva_classification, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id, companyId, cleanRfc, cleanNombre, input.rol, input.cuentaOperacionCode, input.cuentaContrapartidaCode,
       input.tipoTerceroDiot, cleanTipoOperacion, input.tasaIvaDefault, input.estatus69B,
-      cleanIdFiscal, cleanPais, cleanJuris, cleanRegion, cleanDeductiblePct, now
+      cleanIdFiscal, cleanPais, cleanJuris, cleanRegion, cleanDeductiblePct, cleanArt5, now
     );
   }
 

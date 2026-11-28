@@ -296,9 +296,9 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
             : impPagado;
       drImpPagadoSum += impInHeaderCur;
       const objetoImpDr = attr(dr, 'ObjetoImpDR');
-      if (objetoImpDr === '01' || objetoImpDr === '04') {
+      if (objetoImpDr === '01') {
         noObjetoDrFallback += impInHeaderCur;
-      } else if (objetoImpDr === '03') {
+      } else if (objetoImpDr === '03' || objetoImpDr === '04') {
         exentoDrFallback += impInHeaderCur;
       }
       relatedDocs.push({
@@ -386,7 +386,7 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
   let ivaTrasladado: number;
   let taxBreakdown: CfdiTaxBreakdown;
   if (hasExplicitBases) {
-    const effectiveBaseExento = rawBaseExento !== '' ? baseExento : exentoDrFallback;
+    const effectiveBaseExento = baseExento + exentoDrFallback;
     const baseNoObjeto = round2(noObjetoDrFallback);
     subtotal = base16 + base8 + base0 + effectiveBaseExento + baseNoObjeto;
     ivaTrasladado = imp16 + imp8;
@@ -401,7 +401,7 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
       ieps: round2(expIeps)
     };
   } else if (expHasExplicit) {
-    const effectiveEx = expBEx > 0 ? expBEx : exentoDrFallback;
+    const effectiveEx = expBEx + exentoDrFallback;
     const baseNoObjeto = round2(noObjetoDrFallback);
     ivaTrasladado = expI16 + expI8;
     const baseSum = expB16 + expB8 + expB0 + effectiveEx + baseNoObjeto;
@@ -562,13 +562,13 @@ function parseStandardImpuestosAndBreakdown(comprobante: XmlElementNode, netSubt
     if (!firstObjetoImp && obj) firstObjetoImp = obj;
     const cTraslados = findAll(c, 'Traslado');
     const netImp = Math.max(0, numAttr(c, 'Importe') - numAttr(c, 'Descuento'));
-    if ((obj === '01' || obj === '04') && cTraslados.length === 0) {
+    if (obj === '01' && cTraslados.length === 0) {
       baseNoObjeto += netImp;
-    } else if (obj === '03' && cTraslados.length === 0) {
+    } else if ((obj === '03' || obj === '04') && cTraslados.length === 0) {
       baseExento += netImp;
     } else if (cTraslados.length > 0 && cTraslados.every((ct) => attr(ct, 'Impuesto') === '003')) {
-      // Concepto solo con IEPS (sin traslado de IVA): base fuera de IVA → baseExento.
-      if (!hasRootExento) baseExento += cTraslados.reduce((s, ct) => s + (numAttr(ct, 'Base') || 0), 0) || netImp;
+      // Concepto solo con IEPS (sin traslado de IVA): usar importe neto (ct@Base puede ser unidades físicas en Cuota).
+      if (!hasRootExento) baseExento += netImp;
     } else if (rootTraslados.length > 0 && cTraslados.length > 0) {
       for (const ct of cTraslados) {
         const ctImp = attr(ct, 'Impuesto');
@@ -599,8 +599,8 @@ function parseStandardImpuestosAndBreakdown(comprobante: XmlElementNode, netSubt
       }
     } else if (netSub > 0) {
       const onlyIeps = traslados.length > 0 && traslados.every((t) => attr(t, 'Impuesto') === '003');
-      if (firstObjetoImp === '01' || firstObjetoImp === '04') baseNoObjeto = netSub;
-      else if (onlyIeps || firstObjetoImp === '03') baseExento = netSub;
+      if (firstObjetoImp === '01') baseNoObjeto = netSub;
+      else if (onlyIeps || firstObjetoImp === '03' || firstObjetoImp === '04') baseExento = netSub;
       else base0 = netSub;
     }
   }

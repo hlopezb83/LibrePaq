@@ -186,7 +186,12 @@ export function computeFiscalWorkpaper(params: {
   // Determinación Definitiva de IVA (Art. 5-D LIVA) + IVA Retenido Enterado M-1 (Art. 5-IV LIVA)
   const ivaCobradoCents = toCents(ivaTrasladadoCobrado);
   const ivaPagadoBaseCents = toCents(ivaAcreditablePagado);
-  const ivaRetEnteradoAntCents = Math.max(0, toCents(parameters.ivaRetenidoEnteradoMesAnterior ?? 0));
+  const rawIvaRetEnteradoAntCents = Math.max(0, toCents(parameters.ivaRetenidoEnteradoMesAnterior ?? 0));
+  const prorationFactor = Math.max(0, Math.min(1, params.ivaBreakdown?.prorationFactor ?? 1));
+  const ivaRetEnteradoAntCents =
+    prorationFactor < 1 && !parameters.overrideIvaRetenidoEnterado
+      ? Math.round(rawIvaRetEnteradoAntCents * prorationFactor)
+      : rawIvaRetEnteradoAntCents;
   const ivaPagadoCents = ivaPagadoBaseCents + ivaRetEnteradoAntCents;
   const ivaRetenidoCents = toCents(ivaRetenidoPorPagar);
   const ivaRetenidoFavorCents = toCents(ivaRetenidoFavorPeriodo ?? 0);

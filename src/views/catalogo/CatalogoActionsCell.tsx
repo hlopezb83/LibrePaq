@@ -1,5 +1,6 @@
 import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button, IconButton, InlineConfirm } from '../../components/ui';
+import { useOptionalCompany } from '../../context/CompanyContext';
 import { toCents } from '../../shared/accounting-engine';
 import type { AccountWithBalance } from '../../shared/types';
 
@@ -7,6 +8,7 @@ interface CatalogoActionsCellProps {
   row: AccountWithBalance;
   isPeriodLocked: boolean;
   isReadOnlyClient?: boolean;
+  canManageFiscalConfig?: boolean;
   isDeleting?: boolean;
   confirmDeleteId: string | null;
   setConfirmDeleteId: (id: string | null) => void;
@@ -20,6 +22,7 @@ export function CatalogoActionsCell({
   row,
   isPeriodLocked,
   isReadOnlyClient = false,
+  canManageFiscalConfig: canManageFiscalConfigProp,
   isDeleting = false,
   confirmDeleteId,
   setConfirmDeleteId,
@@ -28,6 +31,8 @@ export function CatalogoActionsCell({
   onOpenEditModal,
   onConfirmDelete
 }: CatalogoActionsCellProps) {
+  const companyCtx = useOptionalCompany();
+  const canManageFiscal = canManageFiscalConfigProp ?? (companyCtx ? companyCtx.canManageFiscalConfig : !isReadOnlyClient);
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
   const blockedTooltip = isReadOnlyClient
     ? 'Tu rol Cliente (Solo lectura) no permite modificar el catálogo'
@@ -40,6 +45,8 @@ export function CatalogoActionsCell({
   let deleteBlockReason: string | null = null;
   if (isWriteBlocked) {
     deleteBlockReason = blockedTooltip;
+  } else if (!canManageFiscal) {
+    deleteBlockReason = 'Solo un Contador o Socio puede eliminar cuentas del catálogo';
   } else if (!row.isAffectable) {
     deleteBlockReason = `No se puede eliminar ${row.code}: es una cuenta acumuladora`;
   } else if (hasMovements) {

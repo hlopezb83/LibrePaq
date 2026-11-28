@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AlertCircle, CheckCircle2, FileKey2, KeyRound, ShieldCheck } from 'lucide-react';
 import { AlertBanner, Button, SectionCard, StatusBadge } from '../../../components/ui';
+import { useOptionalCompany } from '../../../context/CompanyContext';
 import type { BatchPolizaGroupingMode } from '../../../shared/engine/auto-poliza-types';
 import { SatFielCredentialsCard } from './SatFielCredentialsCard';
 import { SatSoapDownloadCard } from './SatSoapDownloadCard';
@@ -21,6 +22,7 @@ interface SatSoapFielPanelProps {
   isBatchAutoPolizaPending?: boolean;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
+  canManageFiscalConfig?: boolean;
   onSoapPendingChange?: (pending: boolean) => void;
 }
 
@@ -39,8 +41,11 @@ export function SatSoapFielPanel({
   isBatchAutoPolizaPending,
   isPeriodLocked = false,
   isReadOnlyClient = false,
+  canManageFiscalConfig: canManageFiscalConfigProp,
   onSoapPendingChange
 }: SatSoapFielPanelProps) {
+  const companyCtx = useOptionalCompany();
+  const canManageFiscal = canManageFiscalConfigProp ?? (companyCtx ? companyCtx.canManageFiscalConfig : !isReadOnlyClient);
   const {
     cerInputRef,
     keyInputRef,
@@ -117,7 +122,7 @@ export function SatSoapFielPanel({
                 (Vigente hasta {fielStatus?.validTo?.slice(0, 10)})
               </span>
             </StatusBadge>
-            {!showChangeFiel && !isReadOnlyClient && (
+            {!showChangeFiel && !isReadOnlyClient && canManageFiscal && (
               <Button
                 variant="secondary"
                 size="sm"
@@ -159,29 +164,35 @@ export function SatSoapFielPanel({
           </AlertBanner>
         )}
 
-        {/* Si no hay credenciales o el usuario eligió cambiar su e.firma, mostramos el formulario de carga */}
+        {/* Si no hay credenciales o el usuario eligió cambiar su e.firma, mostramos el formulario solo a roles con config fiscal */}
         {(!hasCredentials || showChangeFiel) && (
-          <SatFielCredentialsCard
-            companyRfc={companyRfc}
-            fielStatus={fielStatus}
-            cerInputRef={cerInputRef}
-            keyInputRef={keyInputRef}
-            cerFileName={cerFileName}
-            keyFileName={keyFileName}
-            passphrase={passphrase}
-            setPassphrase={setPassphrase}
-            cerBase64={cerBase64}
-            keyBase64={keyBase64}
-            handleCerSelect={handleCerSelect}
-            handleKeySelect={handleKeySelect}
-            onFilesSelected={handleFilesDrop}
-            generateTestFielMutation={generateTestFielMutation}
-            saveFielMutation={saveFielMutation}
-            generatedTestFiles={generatedTestFiles}
-            isDemoCompany={isDemoCompany}
-            isReadOnlyClient={isReadOnlyClient}
-            onCancelChangeFiel={hasCredentials ? () => setShowChangeFiel(false) : undefined}
-          />
+          canManageFiscal ? (
+            <SatFielCredentialsCard
+              companyRfc={companyRfc}
+              fielStatus={fielStatus}
+              cerInputRef={cerInputRef}
+              keyInputRef={keyInputRef}
+              cerFileName={cerFileName}
+              keyFileName={keyFileName}
+              passphrase={passphrase}
+              setPassphrase={setPassphrase}
+              cerBase64={cerBase64}
+              keyBase64={keyBase64}
+              handleCerSelect={handleCerSelect}
+              handleKeySelect={handleKeySelect}
+              onFilesSelected={handleFilesDrop}
+              generateTestFielMutation={generateTestFielMutation}
+              saveFielMutation={saveFielMutation}
+              generatedTestFiles={generatedTestFiles}
+              isDemoCompany={isDemoCompany}
+              isReadOnlyClient={isReadOnlyClient}
+              onCancelChangeFiel={hasCredentials ? () => setShowChangeFiel(false) : undefined}
+            />
+          ) : (
+            <AlertBanner tone="info" icon={<FileKey2 className="w-4 h-4" aria-hidden="true" />}>
+              La carga o actualización de certificados e.firma (.cer y .key) está restringida al Contador, Socio o Titular del Despacho.
+            </AlertBanner>
+          )
         )}
 
         {/* Tarjeta Ejecutiva de Descarga del SAT */}

@@ -284,7 +284,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           tabIndex={-1}
           className="flex-1 min-w-0 p-3 sm:p-4 lg:p-5 pb-20 lg:pb-16 max-w-[1800px] w-full mx-auto focus:outline-none"
         >
-          {activeCompany && !isOwner && !user?.user_metadata?.is_guest && isSandboxDemoCompany(activeCompany) && (
+          {activeCompany && !isOwner && !isReadOnlyClient && !isReadOnlySupportMode && !user?.user_metadata?.is_guest && isSandboxDemoCompany(activeCompany) && (
             <SandboxDemoBanner
               company={activeCompany}
               onOpenNewCompanyWizard={openNewCompanyModal}
@@ -303,6 +303,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {isWorkspaceEmpty ? (
             <WorkspaceEmptyView
               workspace={workspace}
+              isReadOnly={isReadOnlyClient || isReadOnlySupportMode}
               onRenameWorkspace={renameWorkspace}
               onOpenNewCompanyWizard={openNewCompanyModal}
               onCompanyRestored={(id, comp) => setActiveCompanyId(id, comp)}

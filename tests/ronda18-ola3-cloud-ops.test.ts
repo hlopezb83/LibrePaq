@@ -156,30 +156,48 @@ describe('Ronda 18 Ola 3: Cloud Atomicity, RPC Wiring, Segments & Bank N:M Parit
     expect(deletedPolizas[0]?.companyId).toBe('comp_1');
   });
 
-  test('[ME-05] insertForeignNoCfdiWithClient deriva UUID e ID deterministas sin numFactExt', async () => {
+  test('[ME-05] insertForeignNoCfdiWithClient deriva UUID e ID deterministas sin numFactExt y bloquea duplicados', async () => {
     const inserted: Array<{ id: string; uuid: string }> = [];
-    const mockClient = {
-      from: (table: string) => ({
-        insert: (row: Record<string, unknown>) => {
-          if (table === 'cfdi_documents') {
-            inserted.push({ id: String(row.id), uuid: String(row.uuid) });
-          }
-          return {
-            select: () => ({
-              single: async () => ({
-                data: {
-                  ...row,
-                  poliza_id: null,
-                  status_sat: 'VIGENTE',
-                  is_foreign_no_cfdi: true
-                },
-                error: null
-              })
+    const makeMockClient = (existingUuids: Set<string>) =>
+      ({
+        from: (table: string) => {
+          const filters: Record<string, unknown> = {};
+          let insertRow: Record<string, unknown> = {};
+          const builder = {
+            select: () => builder,
+            eq: (k: string, v: unknown) => {
+              filters[k] = v;
+              return builder;
+            },
+            maybeSingle: async () => {
+              if (table === 'period_locks') return { data: { is_locked: false }, error: null };
+              if (table === 'cfdi_documents') {
+                const uuid = String(filters.uuid || '');
+                return { data: existingUuids.has(uuid) ? { id: 'cfdi_dup' } : null, error: null };
+              }
+              return { data: null, error: null };
+            },
+            insert: (row: Record<string, unknown>) => {
+              insertRow = row;
+              if (table === 'cfdi_documents') {
+                inserted.push({ id: String(row.id), uuid: String(row.uuid) });
+                existingUuids.add(String(row.uuid));
+              }
+              return builder;
+            },
+            single: async () => ({
+              data: {
+                ...insertRow,
+                poliza_id: null,
+                status_sat: 'VIGENTE',
+                is_foreign_no_cfdi: true
+              },
+              error: null
             })
           };
+          return builder;
         }
-      })
-    } as unknown as SupabaseClient;
+      }) as unknown as SupabaseClient;
 
     const payload = {
       companyId: 'comp_1',
@@ -192,8 +210,12 @@ describe('Ronda 18 Ola 3: Cloud Atomicity, RPC Wiring, Segments & Bank N:M Parit
       fecha: '2026-10-15'
     };
 
-    await insertForeignNoCfdiWithClient(mockClient, payload, { rfc: 'EMP010101AAA', name: 'Empresa' });
-    await insertForeignNoCfdiWithClient(mockClient, payload, { rfc: 'EMP010101AAA', name: 'Empresa' });
+    const existing = new Set<string>();
+    await insertForeignNoCfdiWithClient(makeMockClient(existing), payload, { rfc: 'EMP010101AAA', name: 'Empresa' });
+    await expect(
+      insertForeignNoCfdiWithClient(makeMockClient(existing), payload, { rfc: 'EMP010101AAA', name: 'Empresa' })
+    ).rejects.toThrow(/DUPLICATE_CFDI_UUID/);
+    await insertForeignNoCfdiWithClient(makeMockClient(new Set()), payload, { rfc: 'EMP010101AAA', name: 'Empresa' });
 
     expect(inserted).toHaveLength(2);
     expect(inserted[0]!.uuid).toBe(inserted[1]!.uuid);
