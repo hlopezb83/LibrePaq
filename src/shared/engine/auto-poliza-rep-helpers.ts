@@ -101,27 +101,39 @@ function appendRepRetentions(
   counterpartyCents: number,
   breakdown: ReturnType<typeof computeRepDocBreakdown>,
   overrides?: AutoPolizaOverrides
-): { histIsr: number; payIsr: number; histIva: number; payIva: number } {
-  const accPendIsr = findPendingRetentionAccount(accounts, 'ISR');
-  const accPendIva = findPendingRetentionAccount(accounts, 'IVA');
+): { histIsr: number; payIsr: number; histIva: number; payIva: number; rawPayIva: number } {
+  const esRecibido = cfdi.direction === 'RECIBIDO';
   let histIsr = 0;
   let payIsr = 0;
   let histIva = 0;
   let payIva = 0;
+  let rawPayIva = 0;
 
   const pushPair = (
-    pend: Account | undefined,
-    payAcc: Account,
+    resolvePend: () => Account | undefined,
+    resolveTarget: () => Account,
     hCents: number,
     pCents: number,
     label: string,
     isIsr: boolean
   ) => {
-    if (!pend || (hCents <= 0 && pCents <= 0)) return;
-    movements.push(
-      makeDraft(pend, ref, hCents, 0, `Reclasificación ${label} Retenido Pagado REP ${ref}`),
-      makeDraft(payAcc, ref, 0, pCents, `${label} Retenido Exigible REP ${ref}`)
-    );
+    if (hCents <= 0 && pCents <= 0) return;
+    if (!isIsr) rawPayIva += pCents;
+    const pend = resolvePend();
+    if (!pend) return;
+    const payAcc = resolveTarget();
+    if (!esRecibido && pend.id === payAcc.id) return;
+    if (esRecibido) {
+      movements.push(
+        makeDraft(pend, ref, hCents, 0, `Reclasificación ${label} Retenido Pagado REP ${ref}`),
+        makeDraft(payAcc, ref, 0, pCents, `${label} Retenido Exigible REP ${ref}`)
+      );
+    } else {
+      movements.push(
+        makeDraft(payAcc, ref, pCents, 0, `${label} Retenido Acreditable Cobrado REP ${ref}`),
+        makeDraft(pend, ref, 0, hCents, `Reclasificación ${label} Retenido Pendiente Cobro REP ${ref}`)
+      );
+    }
     if (isIsr) {
       histIsr += hCents;
       payIsr += pCents;
@@ -130,6 +142,15 @@ function appendRepRetentions(
       payIva += pCents;
     }
   };
+
+  const getPendIsr = () =>
+    esRecibido
+      ? findPendingRetentionAccount(accounts, 'ISR')
+      : accounts.find((a) => a.isAffectable && a.code === '113-02-003');
+  const getPendIva = () =>
+    esRecibido
+      ? findPendingRetentionAccount(accounts, 'IVA')
+      : accounts.find((a) => a.isAffectable && a.code === '113-01-003');
 
   const headerCur = (cfdi.moneda || 'MXN').toUpperCase();
   const headerTc = headerCur !== 'MXN' && cfdi.tipoCambio > 0 ? cfdi.tipoCambio : 1;
@@ -158,17 +179,25 @@ function appendRepRetentions(
         const useCfdi = singleDoc && cfdi.isrRetenido > 0;
         const p = useCfdi ? toMxnCents(cfdi.isrRetenido, cfdi) : xmlIsr > 0 ? xmlIsr : Math.round(toCents(rawIsrMxn) * docRatio * fxScale);
         const h = useCfdi && e.payMxnCents > 0 ? histFromPay(p) : xmlIsr > 0 ? histFromPay(p) : Math.round(toCents(rawIsrMxn) * docRatio);
-        pushPair(accPendIsr, resolveRecibidoIsrRetentionAccount(cfdi, accounts, e.meta), h, p, 'ISR', true);
+        pushPair(
+          getPendIsr,
+          () => (esRecibido ? resolveRecibidoIsrRetentionAccount(cfdi, accounts, e.meta) : resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO')),
+          h, p, 'ISR', true
+        );
       }
       const xmlIva = xr?.ivaCents ?? 0;
       if (rawIvaMxn > 0 || xmlIva > 0 || (singleDoc && cfdi.ivaRetenido > 0)) {
         const useCfdi = singleDoc && cfdi.ivaRetenido > 0;
         const p = useCfdi ? toMxnCents(cfdi.ivaRetenido, cfdi) : xmlIva > 0 ? xmlIva : Math.round(toCents(rawIvaMxn) * docRatio * fxScale);
         const h = useCfdi && e.payMxnCents > 0 ? histFromPay(p) : xmlIva > 0 ? histFromPay(p) : Math.round(toCents(rawIvaMxn) * docRatio);
-        pushPair(accPendIva, resolveFiscalAccount(accounts, 'IVA_RETENIDO_POR_PAGAR'), h, p, 'IVA', false);
+        pushPair(
+          getPendIva,
+          () => resolveFiscalAccount(accounts, esRecibido ? 'IVA_RETENIDO_POR_PAGAR' : 'IVA_ACREDITABLE_RETENIDO'),
+          h, p, 'IVA', false
+        );
       }
     }
-    return { histIsr, payIsr, histIva, payIva };
+    return { histIsr, payIsr, histIva, payIva, rawPayIva };
   }
 
   const singleMeta =
@@ -186,9 +215,17 @@ function appendRepRetentions(
   const pIva = cfdi.ivaRetenido > 0 ? toMxnCents(cfdi.ivaRetenido, cfdi) : overrides?.relatedPpdIvaRetenido ? Math.round(toCents(overrides.relatedPpdIvaRetenido) * ratio * payScale) : 0;
   const hIva = cfdi.ivaRetenido > 0 ? Math.round(pIva * histScale) : overrides?.relatedPpdIvaRetenido ? Math.round(toCents(overrides.relatedPpdIvaRetenido) * ratio) : 0;
 
-  pushPair(accPendIsr, resolveRecibidoIsrRetentionAccount(cfdi, accounts, singleMeta), hIsr, pIsr, 'ISR', true);
-  pushPair(accPendIva, resolveFiscalAccount(accounts, 'IVA_RETENIDO_POR_PAGAR'), hIva, pIva, 'IVA', false);
-  return { histIsr, payIsr, histIva, payIva };
+  pushPair(
+    getPendIsr,
+    () => (esRecibido ? resolveRecibidoIsrRetentionAccount(cfdi, accounts, singleMeta) : resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO')),
+    hIsr, pIsr, 'ISR', true
+  );
+  pushPair(
+    getPendIva,
+    () => resolveFiscalAccount(accounts, esRecibido ? 'IVA_RETENIDO_POR_PAGAR' : 'IVA_ACREDITABLE_RETENIDO'),
+    hIva, pIva, 'IVA', false
+  );
+  return { histIsr, payIsr, histIva, payIva, rawPayIva };
 }
 
 export function buildPaymentRepMovements(
@@ -213,19 +250,27 @@ export function buildPaymentRepMovements(
     const accProveedores = resolveFiscalAccount(accounts, 'PROVEEDORES_NACIONALES', opOverride);
     const accIvaPagado = resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_PAGADO');
     const accIvaPorAcreditar = resolveFiscalAccount(accounts, 'IVA_PENDIENTE_PAGO');
+    const retMovs: AutoPolizaMovementDraft[] = [];
+    const ret = appendRepRetentions(cfdi, accounts, retMovs, ref, totalCents, counterpartyCents, breakdown, overrides);
+    const ivaRetDeferredCents = Math.min(breakdown.deductiblePayIvaCents, Math.max(0, ret.rawPayIva));
+    const ivaImmediateCents = Math.max(0, breakdown.deductiblePayIvaCents - ivaRetDeferredCents);
 
     movements.push(
       makeDraft(accProveedores, ref, counterpartyCents, 0, `Liquidación a proveedor REP ${ref} - ${cfdi.emisorNombre}`),
       makeDraft(accBancos, ref, 0, totalCents, `Pago bancario REP ${ref}`)
     );
     if (breakdown.deductiblePayIvaCents > 0 || breakdown.deductibleHistIvaCents > 0) {
-      movements.push(
-        makeDraft(accIvaPagado, ref, breakdown.deductiblePayIvaCents, 0, `IVA Efectivamente Pagado REP ${ref}`),
-        makeDraft(accIvaPorAcreditar, ref, 0, breakdown.deductibleHistIvaCents, `Reclasificación IVA Pendiente REP ${ref}`)
-      );
+      if (ivaImmediateCents > 0) {
+        movements.push(makeDraft(accIvaPagado, ref, ivaImmediateCents, 0, `IVA Efectivamente Pagado REP ${ref}`));
+      }
+      if (ivaRetDeferredCents > 0) {
+        movements.push(makeDraft(resolveFiscalAccount(accounts, 'IVA_RETENIDO_PENDIENTE_ENTERO'), ref, ivaRetDeferredCents, 0, `IVA Retenido Pendiente de Entero (Art. 5-IV LIVA) REP ${ref}`));
+      }
+      if (breakdown.deductibleHistIvaCents > 0) {
+        movements.push(makeDraft(accIvaPorAcreditar, ref, 0, breakdown.deductibleHistIvaCents, `Reclasificación IVA Pendiente REP ${ref}`));
+      }
     }
-
-    const ret = appendRepRetentions(cfdi, accounts, movements, ref, totalCents, counterpartyCents, breakdown, overrides);
+    movements.push(...retMovs);
     const fxDiffCents = breakdown.hasForeignDoc
       ? counterpartyCents + breakdown.deductiblePayIvaCents + ret.histIsr + ret.histIva -
         (totalCents + breakdown.deductibleHistIvaCents + ret.payIsr + ret.payIva)
@@ -256,8 +301,9 @@ export function buildPaymentRepMovements(
       makeDraft(accIvaTrasCobrado, ref, 0, ivaCents, `IVA Efectivamente Cobrado REP ${ref}`)
     );
   }
+  const ret = appendRepRetentions(cfdi, accounts, movements, ref, totalCents, counterpartyCents, breakdown, overrides);
   const fxDiffCents = breakdown.hasForeignDoc
-    ? totalCents + historicalIvaCents - (counterpartyCents + ivaCents)
+    ? totalCents + historicalIvaCents + ret.payIsr + ret.payIva - (counterpartyCents + ivaCents + ret.histIsr + ret.histIva)
     : 0;
   if (fxDiffCents > 0) {
     movements.push(makeDraft(resolveFiscalAccount(accounts, 'UTILIDAD_CAMBIARIA'), ref, 0, fxDiffCents, `Utilidad cambiaria realizada REP ${ref}`));

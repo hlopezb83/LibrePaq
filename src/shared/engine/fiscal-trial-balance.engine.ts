@@ -3,10 +3,8 @@ import type {
   FixedAssetRecord, Poliza, RetencionDesgloseItem, TaxParametersRecord, ThirdPartyRecord
 } from '../types';
 import type { AccountingRuleRecord } from '../types/accounting-rules.types';
-import { parseCalendarDate } from '../date-utils';
-import { isBankIsrRetentionAccount } from './annual-tax-inflation.helper';
+import { isBankIsrRetentionAccount, isPendingCollection113Account } from './annual-tax-inflation.helper';
 import { computeCashBasisFiscalSummary } from './cash-basis-fiscal.engine';
-import { getCfdiExchangeRate } from './cash-basis-fiscal.helper';
 import { computeFiscalWorkpaper } from './fiscal.engine';
 import {
   hasUnpaidPpdInvoicesByDirection, isImss216Account, isIvaRetentionAccount,
@@ -16,6 +14,7 @@ import {
 import { computeNonCfdiCashDeductionsCents } from './fiscal-trial-balance-cash-deductions.helper';
 import type { CustomInpcInput } from './fiscal-trial-balance-assets.helper';
 import {
+  appendCfdiRetencionesDesgloseFallback,
   computeNet216AccountCents, extract113PeriodDeductionsCents, extractIvaFavorPeriodDeductionsCents
 } from './fiscal-trial-balance-retentions.helper';
 import { normalizePostCloseP13Accounts } from './financial-reports-helpers';
@@ -38,17 +37,29 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
   thirdParties?: readonly ThirdPartyRecord[];
   fixedAssets?: readonly FixedAssetRecord[];
   ytdIsrRetenidoCharges?: number;
+  ytdBankIsrRetenidoCharges?: number;
+  ytdSuaIsnPaidCharges?: number;
   periodPolizas?: readonly Poliza[];
   customInpcEntries?: CustomInpcInput;
 }): FiscalWorkpaperResponse {
   const {
     company, ejercicio, periodo, parameters, cfdis, rules, thirdParties,
-    fixedAssets, ytdIsrRetenidoCharges, periodPolizas, customInpcEntries
+    fixedAssets, ytdIsrRetenidoCharges, ytdBankIsrRetenidoCharges, ytdSuaIsnPaidCharges,
+    periodPolizas, customInpcEntries
   } = params;
   // P0-07: en P13 con cierre anual las cuentas de resultados quedan en $0; se reconstruye el pre-cierre.
   const trialBalance = normalizePostCloseP13Accounts(params.trialBalance, periodo).accounts;
+  const esResico = company.regimenFiscal.slice(0, 3) === '626';
+  const isPersonaFisica = company.rfc.trim().length === 13;
+  const esResicoPf = esResico && isPersonaFisica;
+  const exclude402 = !esResico && !isPersonaFisica;
 
-  const ingresosAccounts = trialBalance.filter((a) => a.isAffectable && a.type === 'INGRESOS');
+  const ingresosAccounts = trialBalance.filter(
+    (a) =>
+      a.isAffectable &&
+      a.type === 'INGRESOS' &&
+      !(exclude402 && (a.code.startsWith('402') || (a.satGroupCode ?? '').startsWith('402')))
+  );
   const egresosAccounts = trialBalance.filter(
     (a) =>
       a.isAffectable &&
@@ -85,19 +96,30 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
   );
   const accRetIvaList = retention216Accounts.filter(isIvaRetentionAccount);
   const accRetIsrList = retention216Accounts.filter((a) => !isIvaRetentionAccount(a));
-  const esResico = company.regimenFiscal.slice(0, 3) === '626';
-  const esResicoPf = esResico && company.rfc.trim().length === 13;
-  const isrRetenidoBancos = fromCents(
+  const bank113Accounts = trialBalance.filter(isBankIsrRetentionAccount);
+  const tbBankIsrFallback = fromCents(
     sumCents(
-      trialBalance
-        .filter(isBankIsrRetentionAccount)
-        .map((a) => Math.max(0, esResicoPf ? a.periodCharges : a.finalBalance > 0 ? a.finalBalance : a.periodCharges))
+      bank113Accounts.map((a) => Math.max(0, esResicoPf ? a.periodCharges : a.finalBalance > 0 ? a.finalBalance : a.periodCharges))
     )
   );
+  const tbBankIsrMes = fromCents(sumCents(bank113Accounts.map((a) => Math.max(0, a.periodCharges))));
+  const hasInitBank113 = bank113Accounts.some((a) => (a.initialBalance ?? 0) > 0);
+  const isrRetenidoBancos = esResicoPf
+    ? tbBankIsrMes
+    : ytdBankIsrRetenidoCharges !== undefined
+      ? Math.max(
+          ytdBankIsrRetenidoCharges,
+          tbBankIsrMes,
+          hasInitBank113 ? fromCents(sumCents(bank113Accounts.map((a) => Math.max(0, a.finalBalance)))) : 0
+        )
+      : tbBankIsrFallback;
   const accIsrFavor = trialBalance.find(
-    (a) => !isBankIsrRetentionAccount(a) && (a.code === '113-02-001' || a.satGroupCode === '113.02')
+    (a) =>
+      !isBankIsrRetentionAccount(a) &&
+      !isPendingCollection113Account(a) &&
+      (a.code === '113-02-001' || a.satGroupCode === '113.02')
   );
-  const accIvaFavor = trialBalance.find((a) => a.code === '113-01-002');
+  const accIvaFavor = trialBalance.find((a) => a.code === '113-01-002' && !isPendingCollection113Account(a));
 
   const usdCfdis = resolveOpenUsdPpdCfdis(cfdis, ejercicio, periodo);
 
@@ -247,55 +269,16 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
     }));
   const needIsrFallback = !retencionesDesglose.some((r) => r.tipo === 'ISR') && isrRetenidoPorPagar > 0;
   const needIvaFallback = !retencionesDesglose.some((r) => r.tipo === 'IVA') && ivaRetenidoPorPagar > 0;
-  if (needIsrFallback || needIvaFallback) {
-    const tpMap = new Map((thirdParties ?? []).filter((t) => t.rfc).map((t) => [t.rfc.trim().toUpperCase(), t]));
-    const targetPer = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
-    let s21601 = 0, s21603 = 0, s21604 = 0, s21609 = 0, i4 = 0, i1067 = 0;
-    for (const d of cfdis) {
-      if (d.statusSat === 'CANCELADO' || d.tipoComprobante === 'T') continue;
-      if (d.tipoComprobante !== 'N' && d.tipoComprobante !== 'P' && d.metodoPago === 'PPD') continue;
-      const eff = d.tipoComprobante === 'P' || d.tipoComprobante === 'N' ? (d.fechaPago || d.fecha) : d.fecha;
-      const cal = parseCalendarDate(eff, ejercicio, targetPer);
-      const inP = cal.year === ejercicio && (cal.month === targetPer || Boolean(polizaIdsInPeriod && d.polizaId && polizaIdsInPeriod.has(d.polizaId)));
-      if (!inP) continue;
-      const tc = getCfdiExchangeRate(d);
-      const sign = d.tipoComprobante === 'E' ? -1 : 1;
-      const baseC = d.tipoComprobante === 'P' ? toCents(d.total * tc) : Math.max(0, toCents((d.subtotal - (d.descuento || 0)) * tc));
-      if (needIsrFallback && d.isrRetenido > 0) {
-        const retC = sign * toCents(d.isrRetenido * tc);
-        if (d.tipoComprobante === 'N' && d.direction === 'EMITIDO') s21601 += retC;
-        else if (d.direction === 'RECIBIDO') {
-          const tpOp = tpMap.get(d.emisorRfc.trim().toUpperCase())?.tipoOperacionDiot;
-          if ((baseC > 0 && Math.abs(Math.abs(retC) / baseC - 0.0125) < 0.002) || /resico/i.test(d.conceptoPrincipal)) s21609 += retC;
-          else if (/renta|arrendamiento/i.test(d.conceptoPrincipal) || tpOp === '06') s21603 += retC;
-          else s21604 += retC;
-        }
-      }
-      if (needIvaFallback && d.direction === 'RECIBIDO' && d.ivaRetenido > 0) {
-        const retC = sign * toCents(d.ivaRetenido * tc);
-        if (baseC > 0 && Math.abs(Math.abs(retC) / baseC - 0.04) < 0.008) i4 += retC;
-        else i1067 += retC;
-      }
-    }
-    if (needIsrFallback) {
-      if (s21601 > 0) retencionesDesglose.push({ code: '216-01-001', satGroupCode: '216.01', name: 'ISR Retenido Sueldos y Salarios (CFDIs)', tipo: 'ISR', amount: fromCents(s21601) });
-      if (s21603 > 0) retencionesDesglose.push({ code: '216-03-001', satGroupCode: '216.03', name: 'ISR Retenido Arrendamiento (CFDIs)', tipo: 'ISR', amount: fromCents(s21603) });
-      if (s21604 > 0) retencionesDesglose.push({ code: '216-04-001', satGroupCode: '216.04', name: 'ISR Retenido Honorarios (CFDIs)', tipo: 'ISR', amount: fromCents(s21604) });
-      if (s21609 > 0) retencionesDesglose.push({ code: '216-09-001', satGroupCode: '216.09', name: 'ISR Retenido RESICO 1.25% (CFDIs)', tipo: 'ISR', amount: fromCents(s21609) });
-      if (s21601 + s21603 + s21604 + s21609 <= 0) retencionesDesglose.push({ code: '216-01-001', satGroupCode: '216.04', name: 'ISR Retenido por Pagar (CFDIs)', tipo: 'ISR', amount: isrRetenidoPorPagar });
-    }
-    if (needIvaFallback) {
-      if (i4 > 0) retencionesDesglose.push({ code: '216-10-001', satGroupCode: '216.10', name: 'IVA Retenido 4% Autotransporte (CFDIs)', tipo: 'IVA', amount: fromCents(i4) });
-      if (i1067 > 0) retencionesDesglose.push({ code: '216-10-002', satGroupCode: '216.10', name: 'IVA Retenido 10.6667% (2/3 IVA) (CFDIs)', tipo: 'IVA', amount: fromCents(i1067) });
-      if (i4 + i1067 <= 0) retencionesDesglose.push({ code: '216-01-002', satGroupCode: '216.10', name: 'IVA Retenido por Pagar (CFDIs)', tipo: 'IVA', amount: ivaRetenidoPorPagar });
-    }
-  }
+  appendCfdiRetencionesDesgloseFallback({
+    retencionesDesglose, needIsrFallback, needIvaFallback, isrRetenidoPorPagar, ivaRetenidoPorPagar,
+    cfdis, thirdParties, polizaIdsInPeriod, ejercicio, periodo
+  });
 
   const includeNonCfdiPayrollAndDep = useCashFlow && !esResicoPf;
   const nonCfdiDed = includeNonCfdiPayrollAndDep
     ? computeNonCfdiCashDeductionsCents({
         trialBalance, egresosAccounts, fixedAssets, cfdis, ejercicio, periodo,
-        customInpcEntries, regimenFiscal: company.regimenFiscal
+        customInpcEntries, regimenFiscal: company.regimenFiscal, ytdSuaIsnPaidCharges
       })
     : { periodoCents: 0, acumCents: 0 };
   const extraDedPeriodoCents = nonCfdiDed.periodoCents;

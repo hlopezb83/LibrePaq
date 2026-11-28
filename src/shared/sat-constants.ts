@@ -48,6 +48,7 @@ export const FISCAL_ACCOUNT_ROLES = {
     satGroupCode: '113.02',
     fallbackType: 'ACTIVO' as const
   },
+  ISR_RETENIDO_PENDIENTE_COBRO: { code: '113-02-003', aliases: ['113-02-001'], satGroupCode: '113.02', fallbackType: 'ACTIVO' as const, noGenericAssetFallback: true as const },
   SUBSIDIO_EMPLEO_POR_APLICAR: {
     code: '110-01-001',
     aliases: ['113-02-001'],
@@ -74,6 +75,7 @@ export const FISCAL_ACCOUNT_ROLES = {
     satGroupCode: '119.01',
     fallbackType: 'ACTIVO' as const
   },
+  IVA_RETENIDO_PENDIENTE_ENTERO: { code: '119-01-002', aliases: ['119-01-001'], satGroupCode: '119.01', fallbackType: 'ACTIVO' as const },
   PROVEEDORES_NACIONALES: {
     code: '201-01-099',
     aliases: ['201-01-001', '201-01-002'],
@@ -242,6 +244,7 @@ export const FISCAL_ACCOUNT_ROLES = {
     satGroupCode: '113.01',
     fallbackType: 'ACTIVO' as const
   },
+  IVA_RETENIDO_PENDIENTE_COBRO: { code: '113-01-003', aliases: ['113-01-002'], satGroupCode: '113.01', fallbackType: 'ACTIVO' as const, noGenericAssetFallback: true as const },
   OTRAS_CUENTAS_POR_PAGAR: {
     code: '211-01-001',
     aliases: ['201-01-099', '201-01-001'],

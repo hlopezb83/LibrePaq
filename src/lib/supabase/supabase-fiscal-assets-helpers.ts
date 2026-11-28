@@ -33,6 +33,8 @@ export type ThirdPartyWithBackupAliases = ThirdPartyRecord & {
 export function mapSupabaseThirdParty(t: Record<string, unknown>): ThirdPartyWithBackupAliases {
   const estatus = (t.estatus_69b || t.estatus69B || t.estatus69b || 'LIMPIO') as Efos69BStatus;
   const rawRegion = String(t.region_fronteriza ?? t.regionFronteriza ?? 'NORTE').toUpperCase();
+  const rawArt5 = String(t.art5_iva_classification ?? t.art5IvaClassification ?? '').trim().toUpperCase();
+  const art5 = rawArt5 === 'GRAVADO' || rawArt5 === 'EXENTO' || rawArt5 === 'MIXTO' ? rawArt5 : undefined;
   return {
     id: String(t.id),
     companyId: String(t.company_id),
@@ -46,6 +48,7 @@ export function mapSupabaseThirdParty(t: Record<string, unknown>): ThirdPartyWit
     tasaIvaDefault: (t.tasa_iva_default === 8 ? 8 : t.tasa_iva_default === 0 ? 0 : 16) as 16 | 8 | 0,
     regionFronteriza: rawRegion === 'SUR' ? 'SUR' : 'NORTE',
     deductiblePct: Number(t.deductible_pct ?? t.deductiblePct ?? 100),
+    ...(art5 ? { art5IvaClassification: art5 } : {}),
     estatus69B: estatus,
     estatus69b: estatus,
     idFiscal: t.id_fiscal ? String(t.id_fiscal) : (t.idFiscal ? String(t.idFiscal) : null),

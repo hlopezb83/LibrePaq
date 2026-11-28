@@ -193,6 +193,7 @@ export interface CfdiDocument {
   polizaId: string | null;
   polizaFolio?: string | null;
   deductiblePct?: number;
+  art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO';
   isForeignNoCfdi?: boolean;
   xmlRaw: string;
   taxBreakdown?: CfdiTaxBreakdown | null;

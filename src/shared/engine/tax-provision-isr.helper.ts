@@ -1,5 +1,5 @@
 import type { Account, AccountWithBalance, FiscalWorkpaperResponse } from '../types';
-import { isBankIsrRetentionAccount } from './annual-tax-inflation.helper';
+import { isBankIsrRetentionAccount, isPendingCollection113Account } from './annual-tax-inflation.helper';
 import { toCents } from './invariants-and-math';
 
 type AccountLike = Account | AccountWithBalance;
@@ -45,6 +45,7 @@ export function computeIsrProvisionApplication(
   const accs113 = accounts.filter(
     (a) =>
       a.isAffectable &&
+      !isPendingCollection113Account(a) &&
       (a.code === '113-02-001' || a.satGroupCode === '113.02' || isBankIsrRetentionAccount(a))
   ) as BalanceLike[];
   const active113 = accs113.filter(hasBookActivity);

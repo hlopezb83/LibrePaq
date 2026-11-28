@@ -6,7 +6,11 @@ import {
   resolveDrPaidMxnForDiot,
   type DiotInheritedPago
 } from './diot-pago-amounts';
-import { computeNonCreditableCauses, writeNonCreditableCols } from './diot-non-creditable.helper';
+import {
+  computeNonCreditableCauses,
+  deductDiotIvaRetenidoProportionally,
+  writeNonCreditableCols
+} from './diot-non-creditable.helper';
 import { validateDiotBatchLines, type DiotBatchValidationWarning } from './diot-validation';
 import { roundArt20Cff } from './sat-dyp-formatter';
 
@@ -296,8 +300,9 @@ export function resolveDiotDocAmounts(
   const art5Classification =
     options?.art5Classification ?? classifyReceivedCfdiArt5(doc, prorationFactor < 1, options?.cfdiByUuid, thirdParty);
   const isNoObjetoDoc = !isCreditNote && tb?.objetoImp === '01';
-  const c16 = computeNonCreditableCauses(rawIva16, dedPct, prorationFactor, art5Classification, isNoObjetoDoc);
-  const c8 = computeNonCreditableCauses(rawIva8, dedPct, prorationFactor, art5Classification, isNoObjetoDoc);
+  const effIva = deductDiotIvaRetenidoProportionally(rawIva16, rawIva8, (doc.ivaRetenido || 0) * tc);
+  const c16 = computeNonCreditableCauses(effIva.iva16, dedPct, prorationFactor, art5Classification, isNoObjetoDoc);
+  const c8 = computeNonCreditableCauses(effIva.iva8, dedPct, prorationFactor, art5Classification, isNoObjetoDoc);
   const isImport = isTangibleImport || isIntangibleImport;
   // P0-2 / P0-9: GRAVADO va íntegro (18/20/22/24/26); MIXTO con proporción < 1 va en proporcional (19/21/23/25/27); EXENTO 0% acreditable.
   const useProp = art5Classification === 'MIXTO' && prorationFactor < 1;

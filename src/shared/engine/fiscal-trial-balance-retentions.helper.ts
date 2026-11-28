@@ -1,5 +1,10 @@
-import type { AccountWithBalance, Poliza } from '../types';
-import { toCents } from './invariants-and-math';
+import type { AccountWithBalance, CfdiDocument, Poliza, RetencionDesgloseItem, ThirdPartyRecord } from '../types';
+import { extractNominaTipoRegimen } from '../cfdi-xml-complements';
+import { parseCalendarDate } from '../date-utils';
+import { getCfdiExchangeRate } from './cash-basis-fiscal.helper';
+import { fromCents, toCents } from './invariants-and-math';
+
+const ASIMILADOS_NOMINA_REGIMENES = new Set(['05', '06', '07', '08', '09', '10', '11']);
 
 const CANCEL_OR_NC_RE =
   /cancel|nota\s+de\s+cr[eé]dito|\bnc\b|devoluci[oó]n|reversi[oó]n|reclasific/i;
@@ -143,4 +148,68 @@ export function extract113PeriodDeductionsCents(
     }
   }
   return deductionCents;
+}
+
+/** Desglosa retenciones de ISR (incl. 216.02 Asimilados) e IVA desde CFDIs cuando no hay saldo en balanza 216. */
+export function appendCfdiRetencionesDesgloseFallback(params: {
+  retencionesDesglose: RetencionDesgloseItem[];
+  needIsrFallback: boolean;
+  needIvaFallback: boolean;
+  isrRetenidoPorPagar: number;
+  ivaRetenidoPorPagar: number;
+  cfdis: readonly CfdiDocument[];
+  thirdParties?: readonly ThirdPartyRecord[];
+  polizaIdsInPeriod?: ReadonlySet<string>;
+  ejercicio: number;
+  periodo: number;
+}): void {
+  const {
+    retencionesDesglose, needIsrFallback, needIvaFallback, isrRetenidoPorPagar,
+    ivaRetenidoPorPagar, cfdis, thirdParties, polizaIdsInPeriod, ejercicio, periodo
+  } = params;
+  if (!needIsrFallback && !needIvaFallback) return;
+  const tpMap = new Map((thirdParties ?? []).filter((t) => t.rfc).map((t) => [t.rfc.trim().toUpperCase(), t]));
+  const targetPer = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
+  let s21601 = 0, s21602 = 0, s21603 = 0, s21604 = 0, s21609 = 0, i4 = 0, i1067 = 0;
+  for (const d of cfdis) {
+    if (d.statusSat === 'CANCELADO' || d.tipoComprobante === 'T') continue;
+    if (d.tipoComprobante !== 'N' && d.tipoComprobante !== 'P' && d.metodoPago === 'PPD') continue;
+    const eff = d.tipoComprobante === 'P' || d.tipoComprobante === 'N' ? (d.fechaPago || d.fecha) : d.fecha;
+    const cal = parseCalendarDate(eff, ejercicio, targetPer);
+    const inP = cal.year === ejercicio && (cal.month === targetPer || Boolean(polizaIdsInPeriod && d.polizaId && polizaIdsInPeriod.has(d.polizaId)));
+    if (!inP) continue;
+    const tc = getCfdiExchangeRate(d);
+    const sign = d.tipoComprobante === 'E' ? -1 : 1;
+    const baseC = d.tipoComprobante === 'P' ? toCents(d.total * tc) : Math.max(0, toCents((d.subtotal - (d.descuento || 0)) * tc));
+    if (needIsrFallback && d.isrRetenido > 0) {
+      const retC = sign * toCents(d.isrRetenido * tc);
+      if (d.tipoComprobante === 'N' && d.direction === 'EMITIDO') {
+        if (ASIMILADOS_NOMINA_REGIMENES.has(extractNominaTipoRegimen(d.xmlRaw))) s21602 += retC;
+        else s21601 += retC;
+      } else if (d.direction === 'RECIBIDO') {
+        const tpOp = tpMap.get(d.emisorRfc.trim().toUpperCase())?.tipoOperacionDiot;
+        if ((baseC > 0 && Math.abs(Math.abs(retC) / baseC - 0.0125) < 0.002) || /resico/i.test(d.conceptoPrincipal)) s21609 += retC;
+        else if (/renta|arrendamiento/i.test(d.conceptoPrincipal) || tpOp === '06') s21603 += retC;
+        else s21604 += retC;
+      }
+    }
+    if (needIvaFallback && d.direction === 'RECIBIDO' && d.ivaRetenido > 0) {
+      const retC = sign * toCents(d.ivaRetenido * tc);
+      if (baseC > 0 && Math.abs(Math.abs(retC) / baseC - 0.04) < 0.008) i4 += retC;
+      else i1067 += retC;
+    }
+  }
+  if (needIsrFallback) {
+    if (s21601 > 0) retencionesDesglose.push({ code: '216-01-001', satGroupCode: '216.01', name: 'ISR Retenido Sueldos y Salarios (CFDIs)', tipo: 'ISR', amount: fromCents(s21601) });
+    if (s21602 > 0) retencionesDesglose.push({ code: '216-01-006', satGroupCode: '216.02', name: 'ISR Retenido Asimilados a Salarios (CFDIs)', tipo: 'ISR', amount: fromCents(s21602) });
+    if (s21603 > 0) retencionesDesglose.push({ code: '216-03-001', satGroupCode: '216.03', name: 'ISR Retenido Arrendamiento (CFDIs)', tipo: 'ISR', amount: fromCents(s21603) });
+    if (s21604 > 0) retencionesDesglose.push({ code: '216-04-001', satGroupCode: '216.04', name: 'ISR Retenido Honorarios (CFDIs)', tipo: 'ISR', amount: fromCents(s21604) });
+    if (s21609 > 0) retencionesDesglose.push({ code: '216-09-001', satGroupCode: '216.09', name: 'ISR Retenido RESICO 1.25% (CFDIs)', tipo: 'ISR', amount: fromCents(s21609) });
+    if (s21601 + s21602 + s21603 + s21604 + s21609 <= 0) retencionesDesglose.push({ code: '216-01-001', satGroupCode: '216.04', name: 'ISR Retenido por Pagar (CFDIs)', tipo: 'ISR', amount: isrRetenidoPorPagar });
+  }
+  if (needIvaFallback) {
+    if (i4 > 0) retencionesDesglose.push({ code: '216-10-001', satGroupCode: '216.10', name: 'IVA Retenido 4% Autotransporte (CFDIs)', tipo: 'IVA', amount: fromCents(i4) });
+    if (i1067 > 0) retencionesDesglose.push({ code: '216-10-002', satGroupCode: '216.10', name: 'IVA Retenido 10.6667% (2/3 IVA) (CFDIs)', tipo: 'IVA', amount: fromCents(i1067) });
+    if (i4 + i1067 <= 0) retencionesDesglose.push({ code: '216-01-002', satGroupCode: '216.10', name: 'IVA Retenido por Pagar (CFDIs)', tipo: 'IVA', amount: ivaRetenidoPorPagar });
+  }
 }

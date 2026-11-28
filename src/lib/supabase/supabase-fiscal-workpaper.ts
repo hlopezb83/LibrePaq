@@ -6,7 +6,7 @@ import {
   fromCents,
   toCents
 } from '../../shared/accounting-engine';
-import { buildPersistableTaxParams } from '../../shared/engine/fiscal-params-carryforward.helper';
+import { applyInpcFiscalLossesIfUnset, buildPersistableTaxParams } from '../../shared/engine/fiscal-params-carryforward.helper';
 import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 import { getDefaultDateForPeriod } from '../formatters';
 import type { FiscalWorkpaperResponse, Poliza, TaxParametersRecord } from '../../shared/types';
@@ -17,7 +17,10 @@ import { supabaseCfdi } from './supabase-cfdi';
 import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
 import { fetchSupabaseCustomInpcEntries } from './supabase-fiscal-assets-helpers';
 import {
+  fetchSupabaseFiscalLosses,
   fetchYtd113IsrCharges,
+  fetchYtdBank113IsrCharges,
+  fetchYtdSuaIsnPaidCharges,
   loadSupabaseTaxParamMap,
   mapSupabaseTaxParamRow,
   resolveSupabaseTaxParams
@@ -47,13 +50,15 @@ export const supabaseFiscalWorkpaper = {
     ptuPagadaEjercicio?: number;
     overridePagosAnteriores?: boolean;
     overrideSaldoFavorIva?: boolean;
+    ivaRetenidoEnteradoMesAnterior?: number;
+    overrideIvaRetenidoEnterado?: boolean;
   }): Promise<TaxParametersRecord> {
     if (!supabase) throw new Error('Supabase no disponible');
     const targetPeriod = payload.periodo ?? 0;
     if (targetPeriod > 0) {
       await assertSupabasePeriodOpen(payload.companyId, payload.ejercicio, targetPeriod);
     } else {
-      for (let p = 1; p <= 12; p += 1) await assertSupabasePeriodOpen(payload.companyId, payload.ejercicio, p);
+      for (let p = 1; p <= 13; p += 1) await assertSupabasePeriodOpen(payload.companyId, payload.ejercicio, p);
     }
     const byPeriod = await loadSupabaseTaxParamMap(payload.companyId, payload.ejercicio, targetPeriod);
     const withoutTarget = new Map(byPeriod);
@@ -68,22 +73,28 @@ export const supabaseFiscalWorkpaper = {
       existingSaved: byPeriod.get(targetPeriod)
     });
 
-    const { error } = await supabase.from('tax_parameters').upsert(
-      {
-        company_id: next.companyId,
-        ejercicio: next.ejercicio,
-        periodo: targetPeriod,
-        coeficiente_utilidad: next.coeficienteUtilidad,
-        perdidas_fiscales_pendientes: fromCents(toCents(next.perdidasFiscalesPendientes)),
-        pagos_provisionales_anteriores: fromCents(toCents(next.pagosProvisionalesAnteriores)),
-        saldo_favor_iva_anterior: fromCents(toCents(next.saldoFavorIvaAnterior)),
-        tipo_cambio_dof_cierre: next.tipoCambioDofCierre,
-        ptu_pagada_ejercicio: fromCents(toCents(next.ptuPagadaEjercicio ?? 0)),
-        override_pagos_anteriores: Boolean(next.overridePagosAnteriores),
-        override_saldo_favor_iva: Boolean(next.overrideSaldoFavorIva)
-      },
-      { onConflict: 'company_id,ejercicio,periodo' }
-    );
+    const baseRow = {
+      company_id: next.companyId,
+      ejercicio: next.ejercicio,
+      periodo: targetPeriod,
+      coeficiente_utilidad: next.coeficienteUtilidad,
+      perdidas_fiscales_pendientes: fromCents(toCents(next.perdidasFiscalesPendientes)),
+      pagos_provisionales_anteriores: fromCents(toCents(next.pagosProvisionalesAnteriores)),
+      saldo_favor_iva_anterior: fromCents(toCents(next.saldoFavorIvaAnterior)),
+      tipo_cambio_dof_cierre: next.tipoCambioDofCierre,
+      ptu_pagada_ejercicio: fromCents(toCents(next.ptuPagadaEjercicio ?? 0)),
+      override_pagos_anteriores: Boolean(next.overridePagosAnteriores),
+      override_saldo_favor_iva: Boolean(next.overrideSaldoFavorIva)
+    };
+    const fullRow = {
+      ...baseRow,
+      iva_retenido_enterado_mes_anterior: fromCents(toCents(next.ivaRetenidoEnteradoMesAnterior ?? 0)),
+      override_iva_retenido_enterado: Boolean(next.overrideIvaRetenidoEnterado)
+    };
+    let { error } = await supabase.from('tax_parameters').upsert(fullRow, { onConflict: 'company_id,ejercicio,periodo' });
+    if (error && /iva_retenido_enterado|override_iva_retenido_enterado/i.test(error.message)) {
+      ({ error } = await supabase.from('tax_parameters').upsert(baseRow, { onConflict: 'company_id,ejercicio,periodo' }));
+    }
 
     if (error) throw new Error(error.message);
     logCompanyAuditEvent({
@@ -108,7 +119,7 @@ export const supabaseFiscalWorkpaper = {
     const ejercicio = year || company.currentYear || 2026;
     const periodo = period || company.currentPeriod || 10;
 
-    const [parameters, trialBalance, cfdis, thirdParties, rules, periodPolizas, fixedAssetsRes, customInpcEntries] = await Promise.all([
+    const [rawParameters, trialBalance, cfdis, thirdParties, rules, periodPolizas, fixedAssetsRes, customInpcEntries, losses] = await Promise.all([
       this.getTaxParameters(company.id, ejercicio, periodo),
       supabaseCompaniesAndAccounts.getAccounts(company.id, ejercicio, periodo),
       supabaseCfdi.getCfdis(company.id),
@@ -116,16 +127,17 @@ export const supabaseFiscalWorkpaper = {
       supabaseAccountingRules.listAccountingRules(company.id),
       supabasePolizas.getPolizas(company.id, ejercicio, periodo),
       supabaseFiscalAndAssets.getFixedAssets(company.id, ejercicio, periodo),
-      fetchSupabaseCustomInpcEntries(company.id)
+      fetchSupabaseCustomInpcEntries(company.id),
+      fetchSupabaseFiscalLosses(company.id)
     ]);
 
+    const parameters = applyInpcFiscalLossesIfUnset(rawParameters, losses, ejercicio, periodo, customInpcEntries);
     const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
-    const ytdIsrRetenidoCharges = await fetchYtd113IsrCharges(
-      company.id,
-      ejercicio,
-      cutoffPeriod,
-      trialBalance
-    );
+    const [ytdIsrRetenidoCharges, ytdBankIsrRetenidoCharges, ytdSuaIsnPaidCharges] = await Promise.all([
+      fetchYtd113IsrCharges(company.id, ejercicio, cutoffPeriod, trialBalance),
+      fetchYtdBank113IsrCharges(company.id, ejercicio, cutoffPeriod, trialBalance),
+      fetchYtdSuaIsnPaidCharges(company.id, ejercicio, cutoffPeriod, trialBalance)
+    ]);
 
     return computeFiscalWorkpaperFromTrialBalance({
       company,
@@ -139,6 +151,8 @@ export const supabaseFiscalWorkpaper = {
       fixedAssets: fixedAssetsRes.assets,
       customInpcEntries,
       ytdIsrRetenidoCharges,
+      ytdBankIsrRetenidoCharges,
+      ytdSuaIsnPaidCharges,
       periodPolizas
     });
   },
