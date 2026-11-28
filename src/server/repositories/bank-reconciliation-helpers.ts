@@ -154,18 +154,22 @@ export function executeManualBankMatchSqlite(
 
   const movRow = database
     .query(`
-      SELECT m.id, m.account_id, m.cargo, m.abono, p.company_id
+      SELECT m.id, m.account_id, m.cargo, m.abono, p.company_id, p.ejercicio, p.periodo
       FROM poliza_movements m
       INNER JOIN polizas p ON p.id = m.poliza_id
       WHERE m.id = ?
     `)
-    .get(movementId) as { id: string; account_id: string; cargo: number; abono: number; company_id: string } | null;
+    .get(movementId) as {
+      id: string; account_id: string; cargo: number; abono: number;
+      company_id: string; ejercicio: number; periodo: number;
+    } | null;
 
   assertAccountingInvariant(
     movRow !== null && movRow.company_id === bLine.company_id,
     'MOVEMENT_NOT_FOUND',
     'El movimiento contable no existe o no pertenece a la empresa activa.'
   );
+  assertPeriodOpen(bLine.company_id, Number(movRow.ejercicio), Number(movRow.periodo));
   assertAccountingInvariant(
     movRow.account_id === bLine.account_id,
     'BANK_ACCOUNT_MISMATCH',

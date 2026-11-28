@@ -65,6 +65,7 @@ export const CREATE_TABLES_DDL = `
     is_foreign_no_cfdi INTEGER NOT NULL DEFAULT 0,
     tax_breakdown TEXT,
     related_docs TEXT,
+    art5_iva_classification TEXT,
     xml_raw TEXT NOT NULL,
     UNIQUE(company_id, uuid)
   );
@@ -80,6 +81,8 @@ export const CREATE_TABLES_DDL = `
     concepto TEXT NOT NULL,
     cfdi_uuid TEXT,
     origin TEXT NOT NULL DEFAULT 'MANUAL',
+    reversed_poliza_id TEXT,
+    system_job_key TEXT,
     created_at TEXT NOT NULL,
     UNIQUE(company_id, tipo, ejercicio, periodo, folio)
   );
@@ -179,6 +182,7 @@ export const CREATE_TABLES_DDL = `
     jurisdiccion_fiscal TEXT,
     region_fronteriza TEXT NOT NULL DEFAULT 'NORTE',
     deductible_pct INTEGER NOT NULL DEFAULT 100,
+    art5_iva_classification TEXT,
     updated_at TEXT NOT NULL
   );
 
@@ -216,6 +220,8 @@ export const CREATE_TABLES_DDL = `
     saldo_favor_iva_anterior REAL NOT NULL DEFAULT 0,
     tipo_cambio_dof_cierre REAL NOT NULL DEFAULT 0,
     ptu_pagada_ejercicio REAL NOT NULL DEFAULT 0,
+    iva_retenido_enterado_mes_anterior REAL NOT NULL DEFAULT 0,
+    override_iva_retenido_enterado INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (company_id, ejercicio, periodo)
   );
 

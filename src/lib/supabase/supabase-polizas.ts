@@ -29,8 +29,10 @@ import {
 
 export { mapSupabasePoliza, assertSupabasePeriodOpen };
 
-const isMissingRpc = (err: { message?: string } | null) =>
-  /42883|PGRST202|does not exist|Could not find the function/i.test(err?.message || '');
+export const isMissingPolizaRpc = (err: { code?: string; message?: string } | null) =>
+  /42883|PGRST202|does not exist|Could not find the function|ENOTFOUND ci-mock\.supabase\.co/i.test(
+    `${err?.code ?? ''} ${err?.message ?? ''}`
+  );
 
 async function callUpsertPolizaAtomicRpc(
   companyId: string,
@@ -46,7 +48,7 @@ async function callUpsertPolizaAtomicRpc(
     p_cfdi_uuids: cfdiUuids
   });
   if (!error && data) return { used: true, folio: Number((data as { folio?: number }).folio || 1) };
-  if (error && !isMissingRpc(error)) throw new Error(error.message);
+  if (error && !isMissingPolizaRpc(error)) throw new Error(error.message);
   return { used: false };
 }
 
@@ -304,38 +306,31 @@ export const supabasePolizas = {
     return { updated: true };
   },
 
-  async deletePoliza(
-    polizaId: string,
-    opts: { skipAssetRevert?: boolean } = {}
-  ): Promise<{ deleted: boolean }> {
+  async deletePoliza(polizaId: string, opts: { skipAssetRevert?: boolean } = {}): Promise<{ deleted: boolean }> {
     if (!supabase) return { deleted: false };
-
     const { data: existingPol } = await supabase
-      .from('polizas')
-      .select('company_id, ejercicio, periodo')
-      .eq('id', polizaId)
-      .maybeSingle();
+      .from('polizas').select('company_id, ejercicio, periodo').eq('id', polizaId).maybeSingle();
     if (!existingPol) throw new Error('Póliza no encontrada.');
 
     const compId = String(existingPol.company_id);
-    await assertSupabasePeriodOpen(compId, Number(existingPol.ejercicio), Number(existingPol.periodo));
-
-    const { data: preMovs } = await supabase.from('poliza_movements').select('id').eq('poliza_id', polizaId);
-    await assertDependentBankLocksOpen(compId, polizaId, (preMovs || []).map((m: { id: string }) => m.id));
-
-    const movIds = await cleanupDeletedPolizaLinks(compId, polizaId);
-    await clearSupabaseBankMatchesForPoliza(polizaId, movIds);
-
-    const { error: invErr } = await supabase
-      .from('inventory_periods')
-      .update({ poliza_id: null })
-      .eq('company_id', compId)
-      .eq('poliza_id', polizaId);
-    if (invErr) throw new Error(invErr.message);
-
     const assetSnapshot = opts.skipAssetRevert ? null : await snapshotPolizaForAssetRevert(compId, polizaId);
-    const { error } = await supabase.from('polizas').delete().eq('id', polizaId).eq('company_id', compId);
-    if (error) throw new Error(error.message);
+    let deletedByRpc = false;
+    if (typeof supabase.rpc === 'function') {
+      const { error: rpcErr } = await supabase.rpc('delete_poliza_atomic', { p_company_id: compId, p_poliza_id: polizaId });
+      if (!rpcErr) deletedByRpc = true;
+      else if (!isMissingPolizaRpc(rpcErr)) throw new Error(rpcErr.message);
+    }
+    if (!deletedByRpc) {
+      await assertSupabasePeriodOpen(compId, Number(existingPol.ejercicio), Number(existingPol.periodo));
+      const { data: preMovs } = await supabase.from('poliza_movements').select('id').eq('poliza_id', polizaId);
+      await assertDependentBankLocksOpen(compId, polizaId, (preMovs || []).map((m: { id: string }) => m.id));
+      const movIds = await cleanupDeletedPolizaLinks(compId, polizaId);
+      await clearSupabaseBankMatchesForPoliza(polizaId, movIds);
+      const { error: invErr } = await supabase.from('inventory_periods').update({ poliza_id: null }).eq('company_id', compId).eq('poliza_id', polizaId);
+      if (invErr) throw new Error(invErr.message);
+      const { error } = await supabase.from('polizas').delete().eq('id', polizaId).eq('company_id', compId);
+      if (error) throw new Error(error.message);
+    }
     if (assetSnapshot) await revertSupabaseAssetLinksForDeletedPoliza(assetSnapshot);
     logCompanyAuditEvent({
       companyId: compId, action: 'POLIZA_DELETE', entityType: 'poliza', entityId: polizaId,

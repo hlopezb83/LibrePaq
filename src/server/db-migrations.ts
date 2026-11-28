@@ -36,8 +36,16 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
   }
 
   const taxColsAfter = database.query('PRAGMA table_info(tax_parameters)').all() as Array<{ name: string }>;
-  if (taxColsAfter.length > 0 && !taxColsAfter.some((c) => c.name === 'ptu_pagada_ejercicio')) {
-    database.exec('ALTER TABLE tax_parameters ADD COLUMN ptu_pagada_ejercicio REAL NOT NULL DEFAULT 0;');
+  if (taxColsAfter.length > 0) {
+    if (!taxColsAfter.some((c) => c.name === 'ptu_pagada_ejercicio')) {
+      database.exec('ALTER TABLE tax_parameters ADD COLUMN ptu_pagada_ejercicio REAL NOT NULL DEFAULT 0;');
+    }
+    if (!taxColsAfter.some((c) => c.name === 'iva_retenido_enterado_mes_anterior')) {
+      database.exec('ALTER TABLE tax_parameters ADD COLUMN iva_retenido_enterado_mes_anterior REAL NOT NULL DEFAULT 0;');
+    }
+    if (!taxColsAfter.some((c) => c.name === 'override_iva_retenido_enterado')) {
+      database.exec('ALTER TABLE tax_parameters ADD COLUMN override_iva_retenido_enterado INTEGER NOT NULL DEFAULT 0;');
+    }
   }
 
   const tpCols = database.query('PRAGMA table_info(third_parties)').all() as Array<{ name: string }>;
@@ -51,6 +59,9 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
     if (!tpCols.some((c) => c.name === 'jurisdiccion_fiscal')) {
       database.exec('ALTER TABLE third_parties ADD COLUMN jurisdiccion_fiscal TEXT;');
     }
+    if (!tpCols.some((c) => c.name === 'art5_iva_classification')) {
+      database.exec('ALTER TABLE third_parties ADD COLUMN art5_iva_classification TEXT;');
+    }
   }
 
   const overrideCols = database.query('PRAGMA table_info(admin_user_overrides)').all() as Array<{ name: string }>;
@@ -59,8 +70,40 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
   }
 
   const cfdiCols = database.query('PRAGMA table_info(cfdi_documents)').all() as Array<{ name: string }>;
-  if (cfdiCols.length > 0 && !cfdiCols.some((c) => c.name === 'fecha_pago')) {
-    database.exec('ALTER TABLE cfdi_documents ADD COLUMN fecha_pago TEXT;');
+  if (cfdiCols.length > 0) {
+    if (!cfdiCols.some((c) => c.name === 'fecha_pago')) {
+      database.exec('ALTER TABLE cfdi_documents ADD COLUMN fecha_pago TEXT;');
+    }
+    if (!cfdiCols.some((c) => c.name === 'art5_iva_classification')) {
+      database.exec('ALTER TABLE cfdi_documents ADD COLUMN art5_iva_classification TEXT;');
+    }
+  }
+
+  const polizaCols = database.query('PRAGMA table_info(polizas)').all() as Array<{ name: string }>;
+  if (polizaCols.length > 0) {
+    if (!polizaCols.some((c) => c.name === 'reversed_poliza_id')) {
+      database.exec('ALTER TABLE polizas ADD COLUMN reversed_poliza_id TEXT;');
+    }
+    if (!polizaCols.some((c) => c.name === 'system_job_key')) {
+      database.exec('ALTER TABLE polizas ADD COLUMN system_job_key TEXT;');
+    }
+    database.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_polizas_reversed_poliza
+        ON polizas(company_id, reversed_poliza_id)
+        WHERE reversed_poliza_id IS NOT NULL;
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_polizas_system_job
+        ON polizas(company_id, system_job_key)
+        WHERE system_job_key IS NOT NULL;
+    `);
+    try {
+      database.exec(`
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_polizas_auto_company_cfdi
+          ON polizas(company_id, UPPER(cfdi_uuid))
+          WHERE origin = 'ADD_AUTO' AND cfdi_uuid IS NOT NULL AND TRIM(cfdi_uuid) <> '' AND reversed_poliza_id IS NULL;
+      `);
+    } catch {
+      // Preserva apertura en bases heredadas con duplicados históricos previos a Ronda 18
+    }
   }
 
   const profileTables = database
