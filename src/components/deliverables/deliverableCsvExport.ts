@@ -32,12 +32,19 @@ const isNonZeroRow = (a: AccountWithBalance) =>
   Math.abs(a.periodCredits) >= 0.01 ||
   Math.abs(a.finalBalance) >= 0.01;
 
+const withCsvBanner = (
+  rows: Array<Array<string | number>>,
+  cols: number,
+  tag: string,
+  msg: string
+): Array<Array<string | number>> => [[tag, msg, ...Array(Math.max(0, cols - 2)).fill('')], ...rows];
+
 export function exportAllDeliverablesCsv({
   reportsData, prevMonthIncomeStatement, fiscalData, extendedStatements, agingData, bankReconciliations,
   company, year, period, formatVerticalPct,
   hideZeroAccounts = false, includeCoverRatios = false, includeBalanza = true, includeResultados = true,
   includeBalance = true, includeDia17 = true, includeNifAging = true,
-  branding, ratios
+  branding, ratios, selectedSegmentLabel
 }: {
   reportsData: FinancialStatementsResponse | null | undefined;
   prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null;
@@ -45,41 +52,53 @@ export function exportAllDeliverablesCsv({
   extendedStatements?: ExtendedFinancialStatementsResponse | null;
   agingData?: CxcCxpAgingResponse | null;
   bankReconciliations?: BankReconciliationResponse[] | null;
-  company: Company;
-  year: number;
-  period: number;
+  company: Company; year: number; period: number;
   formatVerticalPct: (amount: number, base: number) => string;
-  hideZeroAccounts?: boolean;
-  includeCoverRatios?: boolean;
-  includeBalanza?: boolean;
-  includeResultados?: boolean;
-  includeBalance?: boolean;
-  includeDia17?: boolean;
-  includeNifAging?: boolean;
+  hideZeroAccounts?: boolean; includeCoverRatios?: boolean; includeBalanza?: boolean;
+  includeResultados?: boolean; includeBalance?: boolean; includeDia17?: boolean; includeNifAging?: boolean;
   branding?: Partial<DeliverableBrandingConfig> | null;
   ratios?: ExecutiveFinancialRatios | null;
+  selectedSegmentLabel?: string | null;
 }): boolean {
   if (!reportsData) return false;
   const files: Record<string, Uint8Array> = {};
+  const addCsv = (
+    name: string,
+    headers: string[],
+    rows: Array<Array<string | number>>,
+    consolidatedOnly = false
+  ) => {
+    const finalRows = selectedSegmentLabel
+      ? withCsvBanner(
+          rows,
+          headers.length,
+          consolidatedOnly ? 'AVISO' : 'SEGMENTO',
+          consolidatedOnly
+            ? `${selectedSegmentLabel} — Cifras consolidadas a nivel RFC (no segmentables)`
+            : selectedSegmentLabel
+        )
+      : rows;
+    files[name] = strToU8(buildCsvContent(headers, finalRows));
+  };
 
   if (includeCoverRatios) {
     const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
-    const mesLabel = `Periodo ${String(period).padStart(2, '0')}`;
-    const cutoff = formatBalanceCutoffLabel(year, period, mesLabel);
+    const cutoff = formatBalanceCutoffLabel(year, period, `Periodo ${String(period).padStart(2, '0')}`);
     const er = reportsData.incomeStatement;
     const bs = reportsData.balanceSheet;
     const p = er.periodTotals;
-    const resolvedRatios = ratios ?? computeExecutiveFinancialRatios(reportsData);
-    const fmtRatio = (val: number | null, suffix: string) =>
+    const r = ratios ?? computeExecutiveFinancialRatios(reportsData);
+    const fmtR = (val: number | null, suffix: string) =>
       val === null ? 'S/D' : `${val.toFixed(suffix === '%' ? 1 : 2)}${suffix}`;
     const saldoBancos = sumCashAndBanks101To103(reportsData.trialBalance);
-    const defaultNotes = `Los estados financieros adjuntos ${cutoff.toLowerCase()} fueron preparados conforme a las Normas de Información Financiera (NIF B-2, B-3, B-4 y B-6).`;
-    const notes = branding?.accountantNotes?.trim() || defaultNotes;
-
+    const notes = branding?.accountantNotes?.trim() || `Los estados financieros adjuntos ${cutoff.toLowerCase()} fueron preparados conforme a las Normas de Información Financiera (NIF B-2, B-3, B-4 y B-6).`;
     const coverHeaders = ['Sección', 'Concepto', 'Detalle / Fórmula', 'Valor / Resultado'];
     const coverRows: Array<Array<string | number>> = [
       ['Membrete', 'Despacho', firmHeader, company.name],
       ['Empresa', 'RFC / Régimen', `${company.rfc} | ${company.regimenFiscal}`, cutoff],
+      ...(selectedSegmentLabel
+        ? [['Segmento', 'Segmento de Negocio', selectedSegmentLabel, 'Día 17/Bancos/CxC-CxP: Cifras consolidadas a nivel RFC (no segmentables)'] as Array<string | number>]
+        : []),
       ['KPI', 'Ventas del Mes', 'Ingresos Netos del Periodo', p?.totalIngresos ?? 0],
       ['KPI', 'Ingresos Netos (Acum. Ejerc.)', 'Acumulado del Ejercicio', er.totalIngresos],
       ['KPI', 'Costos y Gastos (Mes)', 'Costo de Ventas + Gastos Operativos', (p?.totalCostos ?? 0) + (p?.totalGastos ?? 0)],
@@ -88,15 +107,15 @@ export function exportAllDeliverablesCsv({
       ['KPI', 'Efectivo y Bancos (101–103)', 'Disponibilidades al Cierre', saldoBancos],
       ['KPI', 'Total Activo (NIF B-6)', 'Situación Financiera', bs.totalActivo],
       ['KPI', 'Obligación SAT Día 17', 'Estimación Línea de Captura', fiscalData?.resumenLineaCapturaSat.totalEstimadoDia17 ?? 0],
-      ['NIF A-3', 'Razón de Liquidez (Circulante)', 'Activo Circulante / Pasivo Corto Plazo', fmtRatio(resolvedRatios.razonCirculante, 'x')],
-      ['NIF A-3', 'Prueba Ácida', '(Activo Circulante - Inventarios) / Pasivo CP', fmtRatio(resolvedRatios.pruebaAcida, 'x')],
-      ['NIF A-3', 'Capital de Trabajo Neto', 'Activo Circulante - Pasivo Corto Plazo', resolvedRatios.capitalTrabajoNeto],
-      ['NIF A-3', 'Nivel de Endeudamiento', 'Pasivo Total / Activo Total', fmtRatio(resolvedRatios.endeudamientoPct, '%')],
-      ['NIF A-3', 'Apalancamiento Financiero', 'Pasivo Total / Capital Contable', fmtRatio(resolvedRatios.apalancamiento, 'x')],
-      ['NIF A-3', 'Margen Bruto (NIF B-3)', 'Utilidad Bruta / Ventas Netas', fmtRatio(resolvedRatios.margenBrutoPct, '%')],
-      ['NIF A-3', 'Margen Operativo (NIF B-3)', 'Utilidad de Operación / Ventas Netas', fmtRatio(resolvedRatios.margenOperativoPct, '%')],
-      ['NIF A-3', 'Margen Neto (NIF B-3)', 'Utilidad Neta / Ventas Netas', fmtRatio(resolvedRatios.margenNetoPct, '%')],
-      ['NIF A-3', 'Rendimiento s/Capital (ROE)', 'Utilidad Neta / Capital Contable', fmtRatio(resolvedRatios.roePct, '%')],
+      ['NIF A-3', 'Razón de Liquidez (Circulante)', 'Activo Circulante / Pasivo Corto Plazo', fmtR(r.razonCirculante, 'x')],
+      ['NIF A-3', 'Prueba Ácida', '(Activo Circulante - Inventarios) / Pasivo CP', fmtR(r.pruebaAcida, 'x')],
+      ['NIF A-3', 'Capital de Trabajo Neto', 'Activo Circulante - Pasivo Corto Plazo', r.capitalTrabajoNeto],
+      ['NIF A-3', 'Nivel de Endeudamiento', 'Pasivo Total / Activo Total', fmtR(r.endeudamientoPct, '%')],
+      ['NIF A-3', 'Apalancamiento Financiero', 'Pasivo Total / Capital Contable', fmtR(r.apalancamiento, 'x')],
+      ['NIF A-3', 'Margen Bruto (NIF B-3)', 'Utilidad Bruta / Ventas Netas', fmtR(r.margenBrutoPct, '%')],
+      ['NIF A-3', 'Margen Operativo (NIF B-3)', 'Utilidad de Operación / Ventas Netas', fmtR(r.margenOperativoPct, '%')],
+      ['NIF A-3', 'Margen Neto (NIF B-3)', 'Utilidad Neta / Ventas Netas', fmtR(r.margenNetoPct, '%')],
+      ['NIF A-3', 'Rendimiento s/Capital (ROE)', 'Utilidad Neta / Capital Contable', fmtR(r.roePct, '%')],
       ['Notas', 'Notas del Contador Público', '', notes],
       ['Firmas', 'Elaboró', branding?.preparerName?.trim() || 'Auxiliar Contable', ''],
       ['Firmas', 'Revisó / Dictaminó', branding?.auditorName?.trim() || '', branding?.auditorCedula?.trim() || ''],
@@ -106,18 +125,9 @@ export function exportAllDeliverablesCsv({
   }
 
   if (includeBalanza) {
-    const balanzaHeaders = [
-      'Código Cuenta', 'Nombre de la Cuenta', 'Agrupador SAT', 'Naturaleza',
-      'Nivel', 'Saldo Inicial', 'Cargos (Debe)', 'Abonos (Haber)', 'Saldo Final'
-    ];
-    const tbRows = hideZeroAccounts
-      ? reportsData.trialBalance.filter(isNonZeroRow)
-      : reportsData.trialBalance;
-    const balanzaRows = tbRows.map((r) => [
-      r.code, r.name, r.satGroupCode, r.nature, r.level,
-      r.initialBalanceComputed, r.periodCharges, r.periodCredits, r.finalBalance
-    ]);
-    files['Balanza_Comprobacion.csv'] = strToU8(buildCsvContent(balanzaHeaders, balanzaRows));
+    const balanzaHeaders = ['Código Cuenta', 'Nombre de la Cuenta', 'Agrupador SAT', 'Naturaleza', 'Nivel', 'Saldo Inicial', 'Cargos (Debe)', 'Abonos (Haber)', 'Saldo Final'];
+    const tbRows = hideZeroAccounts ? reportsData.trialBalance.filter(isNonZeroRow) : reportsData.trialBalance;
+    addCsv('Balanza_Comprobacion.csv', balanzaHeaders, tbRows.map((r) => [r.code, r.name, r.satGroupCode, r.nature, r.level, r.initialBalanceComputed, r.periodCharges, r.periodCredits, r.finalBalance]));
   }
 
   const signedBal = (a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA') =>
@@ -133,23 +143,12 @@ export function exportAllDeliverablesCsv({
     const rifNeto = er.rifNeto ?? 0;
     const uai = er.utilidadAntesImpuestos ?? utilOp + rifNeto;
     const totalIsr = er.totalIsr ?? 0;
-    const safePct = (val: number) =>
-      !er.totalIngresos || Math.abs(er.totalIngresos) < 0.01 ? '0.0%' : formatVerticalPct(val, er.totalIngresos);
-    const safeMesPct = (val: number) =>
-      !(p?.totalIngresos) || Math.abs(p.totalIngresos) < 0.01 ? '0.0%' : formatVerticalPct(val, p.totalIngresos);
-    const momPct = (cur: number, prev: number) =>
-      period === 13
-        ? 'N/A — Cierre'
-        : Math.abs(prev) < 0.01
-          ? 'N/A'
-          : `${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
+    const safePct = (val: number) => (!er.totalIngresos || Math.abs(er.totalIngresos) < 0.01 ? '0.0%' : formatVerticalPct(val, er.totalIngresos));
+    const safeMesPct = (val: number) => (!(p?.totalIngresos) || Math.abs(p.totalIngresos) < 0.01 ? '0.0%' : formatVerticalPct(val, p.totalIngresos));
+    const momPct = (cur: number, prev: number) => (period === 13 ? 'N/A — Cierre' : Math.abs(prev) < 0.01 ? 'N/A' : `${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`);
     const prevMap = new Map<string, AccountWithBalance>();
     if (prevMonthIncomeStatement) {
-      for (const grp of [
-        prevMonthIncomeStatement.ingresos, prevMonthIncomeStatement.costos,
-        prevMonthIncomeStatement.gastos, prevMonthIncomeStatement.rifProductos ?? [],
-        prevMonthIncomeStatement.rifGastos ?? [], prevMonthIncomeStatement.isrEjercicio ?? []
-      ]) {
+      for (const grp of [prevMonthIncomeStatement.ingresos, prevMonthIncomeStatement.costos, prevMonthIncomeStatement.gastos, prevMonthIncomeStatement.rifProductos ?? [], prevMonthIncomeStatement.rifGastos ?? [], prevMonthIncomeStatement.isrEjercicio ?? []]) {
         for (const a of grp) prevMap.set(a.code, a);
       }
     }
@@ -157,53 +156,42 @@ export function exportAllDeliverablesCsv({
       hideZeroAccounts
         ? list.filter((a) => {
             const prevAcc = prevMap.get(a.code);
-            const prevMes = prevAcc ? signedMes(prevAcc, expected) : 0;
-            return (
-              Math.abs(a.finalBalance) >= 0.01 ||
-              Math.abs(signedMes(a, expected)) >= 0.01 ||
-              Math.abs(prevMes) >= 0.01
-            );
+            return Math.abs(a.finalBalance) >= 0.01 || Math.abs(signedMes(a, expected)) >= 0.01 || Math.abs(prevAcc ? signedMes(prevAcc, expected) : 0) >= 0.01;
           })
         : list;
     const mapEr = (rubro: string, a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA') => {
       const mes = signedMes(a, expected);
-      const prevAcc = prevMap.get(a.code);
-      const prevMes = prevAcc ? signedMes(prevAcc, expected) : 0;
+      const prevMes = prevMap.get(a.code) ? signedMes(prevMap.get(a.code)!, expected) : 0;
       const ytd = signedBal(a, expected);
       return [rubro, a.code, a.name, mes, safeMesPct(mes), prevMes, momPct(mes, prevMes), ytd, safePct(ytd)];
     };
+    const subRow = (rubro: string, label: string, m: number, pmVal: number, y: number) => [rubro, '', label, m, safeMesPct(m), pmVal, momPct(m, pmVal), y, safePct(y)];
 
-    const erHeaders = [
-      'Rubro Contable', 'Código', 'Nombre Cuenta',
-      'Del Mes MXN', '% Vert. Mes', 'Mes Ant. MXN', 'Var. MoM %', 'Acum. Ejercicio MXN', '% s/Ventas YTD'
-    ];
+    const erHeaders = ['Rubro Contable', 'Código', 'Nombre Cuenta', 'Del Mes MXN', '% Vert. Mes', 'Mes Ant. MXN', 'Var. MoM %', 'Acum. Ejercicio MXN', '% s/Ventas YTD'];
     const erRows: Array<Array<string | number>> = [
       ...filterEr(er.ingresos, 'ACREEDORA').map((a) => mapEr('INGRESOS', a, 'ACREEDORA')),
-      ['TOTAL INGRESOS', '', 'Ventas Netas del Periodo', p?.totalIngresos ?? 0, safeMesPct(p?.totalIngresos ?? 0), pm?.totalIngresos ?? 0, momPct(p?.totalIngresos ?? 0, pm?.totalIngresos ?? 0), er.totalIngresos, safePct(er.totalIngresos)],
+      subRow('TOTAL INGRESOS', 'Ventas Netas del Periodo', p?.totalIngresos ?? 0, pm?.totalIngresos ?? 0, er.totalIngresos),
       ...filterEr(er.costos, 'DEUDORA').map((a) => mapEr('COSTOS', a, 'DEUDORA')),
-      ['TOTAL COSTOS', '', 'Costo de Ventas', p?.totalCostos ?? 0, safeMesPct(p?.totalCostos ?? 0), pm?.totalCostos ?? 0, momPct(p?.totalCostos ?? 0, pm?.totalCostos ?? 0), er.totalCostos, safePct(er.totalCostos)],
-      ['UTILIDAD BRUTA', '', 'Utilidad Bruta Operativa', p?.utilidadBruta ?? 0, safeMesPct(p?.utilidadBruta ?? 0), pm?.utilidadBruta ?? 0, momPct(p?.utilidadBruta ?? 0, pm?.utilidadBruta ?? 0), er.utilidadBruta, safePct(er.utilidadBruta)],
+      subRow('TOTAL COSTOS', 'Costo de Ventas', p?.totalCostos ?? 0, pm?.totalCostos ?? 0, er.totalCostos),
+      subRow('UTILIDAD BRUTA', 'Utilidad Bruta Operativa', p?.utilidadBruta ?? 0, pm?.utilidadBruta ?? 0, er.utilidadBruta),
       ...filterEr(er.gastos, 'DEUDORA').map((a) => mapEr('GASTOS', a, 'DEUDORA')),
-      ['TOTAL GASTOS', '', 'Gastos Generales de Operación', p?.totalGastos ?? 0, safeMesPct(p?.totalGastos ?? 0), pm?.totalGastos ?? 0, momPct(p?.totalGastos ?? 0, pm?.totalGastos ?? 0), er.totalGastos, safePct(er.totalGastos)],
-      ['UTILIDAD OPERACION', '', 'Utilidad de Operación (NIF B-3)', p?.utilidadOperativa ?? 0, safeMesPct(p?.utilidadOperativa ?? 0), pm?.utilidadOperativa ?? 0, momPct(p?.utilidadOperativa ?? 0, pm?.utilidadOperativa ?? 0), utilOp, safePct(utilOp)],
+      subRow('TOTAL GASTOS', 'Gastos Generales de Operación', p?.totalGastos ?? 0, pm?.totalGastos ?? 0, er.totalGastos),
+      subRow('UTILIDAD OPERACION', 'Utilidad de Operación (NIF B-3)', p?.utilidadOperativa ?? 0, pm?.utilidadOperativa ?? 0, utilOp),
       ...filterEr(er.rifProductos ?? [], 'ACREEDORA').map((a) => mapEr('RIF PRODUCTOS', a, 'ACREEDORA')),
       ...filterEr(er.rifGastos ?? [], 'DEUDORA').map((a) => mapEr('RIF GASTOS', a, 'DEUDORA')),
-      ['RIF NETO', '', 'Resultado Integral de Financiamiento', p?.rifNeto ?? 0, safeMesPct(p?.rifNeto ?? 0), pm?.rifNeto ?? 0, momPct(p?.rifNeto ?? 0, pm?.rifNeto ?? 0), rifNeto, safePct(rifNeto)],
-      ['UAI', '', 'Utilidad antes de Impuestos', p?.utilidadAntesImpuestos ?? 0, safeMesPct(p?.utilidadAntesImpuestos ?? 0), pm?.utilidadAntesImpuestos ?? 0, momPct(p?.utilidadAntesImpuestos ?? 0, pm?.utilidadAntesImpuestos ?? 0), uai, safePct(uai)],
+      subRow('RIF NETO', 'Resultado Integral de Financiamiento', p?.rifNeto ?? 0, pm?.rifNeto ?? 0, rifNeto),
+      subRow('UAI', 'Utilidad antes de Impuestos', p?.utilidadAntesImpuestos ?? 0, pm?.utilidadAntesImpuestos ?? 0, uai),
       ...filterEr(er.isrEjercicio ?? [], 'DEUDORA').map((a) => mapEr('ISR EJERCICIO', a, 'DEUDORA')),
-      ...(totalIsr !== 0 || (er.isrEjercicio && er.isrEjercicio.length > 0)
-        ? [['PROVISION ISR', '', 'Provisión ISR del Ejercicio (NIF D-4)', p?.totalIsr ?? 0, safeMesPct(p?.totalIsr ?? 0), pm?.totalIsr ?? 0, momPct(p?.totalIsr ?? 0, pm?.totalIsr ?? 0), totalIsr, safePct(totalIsr)]]
-        : []),
-      ['UTILIDAD NETA', '', 'Utilidad Neta del Ejercicio (NIF B-3)', p?.utilidadNeta ?? 0, safeMesPct(p?.utilidadNeta ?? 0), pm?.utilidadNeta ?? 0, momPct(p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0), er.utilidadNeta, safePct(er.utilidadNeta)]
+      ...(totalIsr !== 0 || (er.isrEjercicio && er.isrEjercicio.length > 0) ? [subRow('PROVISION ISR', 'Provisión ISR del Ejercicio (NIF D-4)', p?.totalIsr ?? 0, pm?.totalIsr ?? 0, totalIsr)] : []),
+      subRow('UTILIDAD NETA', 'Utilidad Neta del Ejercicio (NIF B-3)', p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, er.utilidadNeta)
     ];
-    files['Estado_Resultados.csv'] = strToU8(buildCsvContent(erHeaders, erRows));
+    addCsv('Estado_Resultados.csv', erHeaders, erRows);
   }
 
   if (includeBalance) {
     const bs = reportsData.balanceSheet;
     const nif = bs.nifB6;
-    const fZero = (list: AccountWithBalance[]) =>
-      hideZeroAccounts ? list.filter((a) => Math.abs(a.finalBalance) >= 0.01) : list;
+    const fZero = (list: AccountWithBalance[]) => (hideZeroAccounts ? list.filter((a) => Math.abs(a.finalBalance) >= 0.01) : list);
     const bgHeaders = ['Clasificación', 'Código', 'Nombre Cuenta', 'Saldo Final MXN'];
     const bgRows: Array<Array<string | number>> = [
       ...fZero(nif?.activoCirculante ?? bs.activos).map((a) => ['ACTIVO CIRCULANTE', a.code, a.name, signedBal(a, 'DEUDORA')]),
@@ -218,34 +206,32 @@ export function exportAllDeliverablesCsv({
       ['TOTAL CAPITAL', '300', 'Total Capital Contable', bs.totalPasivoMasCapital - bs.totalPasivo],
       ['PASIVO + CAPITAL', '', 'Suma Pasivo y Capital Contable', bs.totalPasivoMasCapital]
     ];
-    files['Balance_General.csv'] = strToU8(buildCsvContent(bgHeaders, bgRows));
+    addCsv('Balance_General.csv', bgHeaders, bgRows);
   }
 
   if (includeDia17 && fiscalData) {
-    const d17Headers = ['Concepto Fiscal', 'Fundamento Legal / Base', 'Importe Determinado MXN'];
-    const d17Rows = buildPapelFiscalCsvRows(company, fiscalData);
-    files['Papel_Fiscal.csv'] = strToU8(buildCsvContent(d17Headers, d17Rows));
+    addCsv('Papel_Fiscal.csv', ['Concepto Fiscal', 'Fundamento Legal / Base', 'Importe Determinado MXN'], buildPapelFiscalCsvRows(company, fiscalData), true);
   }
 
   if (includeNifAging && extendedStatements) {
-    const flujos = buildFlujosNifB2Csv(extendedStatements);
-    files['Flujos_NIF_B2.csv'] = strToU8(buildCsvContent(flujos.headers, flujos.rows));
-    const cambios = buildCambiosCapitalNifB4Csv(extendedStatements);
-    files['Cambios_Capital_NIF_B4.csv'] = strToU8(buildCsvContent(cambios.headers, cambios.rows));
-    const comparativo = buildComparativoAnualCsv(extendedStatements);
-    files['Comparativo_Anual.csv'] = strToU8(buildCsvContent(comparativo.headers, comparativo.rows));
+    for (const [name, sheet] of [
+      ['Flujos_NIF_B2.csv', buildFlujosNifB2Csv(extendedStatements)],
+      ['Cambios_Capital_NIF_B4.csv', buildCambiosCapitalNifB4Csv(extendedStatements)],
+      ['Comparativo_Anual.csv', buildComparativoAnualCsv(extendedStatements)]
+    ] as const) {
+      addCsv(name, sheet.headers, sheet.rows as Array<Array<string | number>>);
+    }
   }
 
   if (includeNifAging && bankReconciliations && bankReconciliations.length > 0) {
-    const bankHeaders = ['Cuenta Bancaria', 'Sección / Origen', 'Concepto', 'Ref. / Póliza', 'Fecha', 'Cargo / Saldo MXN', 'Abono MXN'];
-    files['Conciliacion_Bancaria.csv'] = strToU8(buildCsvContent(bankHeaders, buildConciliacionBancariaCsvRows(bankReconciliations)));
+    addCsv('Conciliacion_Bancaria.csv', ['Cuenta Bancaria', 'Sección / Origen', 'Concepto', 'Ref. / Póliza', 'Fecha', 'Cargo / Saldo MXN', 'Abono MXN'], buildConciliacionBancariaCsvRows(bankReconciliations), true);
   }
 
   if (includeNifAging && agingData) {
     const resumen = buildAgingResumenCsv(agingData);
-    files['Antiguedad_Resumen.csv'] = strToU8(buildCsvContent(resumen.headers, resumen.rows));
+    addCsv('Antiguedad_Resumen.csv', resumen.headers, resumen.rows as Array<Array<string | number>>, true);
     const topContrapartes = buildAgingTopContrapartesCsv(agingData);
-    files['Antiguedad_Top_Contrapartes.csv'] = strToU8(buildCsvContent(topContrapartes.headers, topContrapartes.rows));
+    addCsv('Antiguedad_Top_Contrapartes.csv', topContrapartes.headers, topContrapartes.rows as Array<Array<string | number>>, true);
   }
 
   if (Object.keys(files).length === 0) return false;

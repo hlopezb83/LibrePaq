@@ -23,6 +23,7 @@ interface DeliverableCoverAndRatiosDocProps {
   auditorCedula: string;
   legalRepName: string;
   legalRepTitle: string;
+  selectedSegmentLabel?: string | null;
 }
 
 const fmtRatio = (val: number | null, suffix: string) =>
@@ -31,7 +32,7 @@ const fmtRatio = (val: number | null, suffix: string) =>
 export function DeliverableCoverAndRatiosDoc({
   company, year, period, mesNombre, firmName, preparerName, logoDataUrl,
   accountantNotes, issuanceCity, issuanceDate, reportsData, fiscalData,
-  auditorName, auditorCedula, legalRepName, legalRepTitle
+  auditorName, auditorCedula, legalRepName, legalRepTitle, selectedSegmentLabel
 }: DeliverableCoverAndRatiosDocProps) {
   const ratios = computeExecutiveFinancialRatios(reportsData);
   const cutoff = formatBalanceCutoffLabel(year, period, mesNombre);
@@ -89,7 +90,10 @@ export function DeliverableCoverAndRatiosDoc({
             <div className="text-xs font-bold text-slate-800 mt-1.5 uppercase">
               Informe Ejecutivo a Socios, Razones Financieras y Notas Contables
             </div>
-            <div className="text-[11px] text-slate-600">{cutoff} • Cifras en Pesos Mexicanos (MXN)</div>
+            <div className="text-[11px] text-slate-600">
+              {cutoff} • Cifras en Pesos Mexicanos (MXN)
+              {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
+            </div>
           </div>
         </div>
         <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0 whitespace-nowrap">
@@ -111,11 +115,18 @@ export function DeliverableCoverAndRatiosDoc({
       </div>
 
       {dia17 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-amber-200 bg-amber-50/50 p-3 text-[11px] font-mono tabular-nums">
-          <div><span className="font-sans text-slate-600 block">ISR Provisional</span><strong className="text-slate-900">{formatCurrency(dia17.isrProvisionalAPagar)}</strong></div>
-          <div><span className="font-sans text-slate-600 block">IVA Definitivo</span><strong className="text-slate-900">{formatCurrency(dia17.ivaDefinitivoAPagar)}</strong></div>
-          <div><span className="font-sans text-slate-600 block">Retenciones ISR</span><strong className="text-slate-900">{formatCurrency(dia17.retencionesIsrPorEnterar)}</strong></div>
-          <div><span className="font-sans text-slate-600 block">Retenciones IVA</span><strong className="text-slate-900">{formatCurrency(dia17.retencionesIvaPorEnterar)}</strong></div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 space-y-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono tabular-nums">
+            <div><span className="font-sans text-slate-600 block">ISR Provisional</span><strong className="text-slate-900">{formatCurrency(dia17.isrProvisionalAPagar)}</strong></div>
+            <div><span className="font-sans text-slate-600 block">IVA Definitivo</span><strong className="text-slate-900">{formatCurrency(dia17.ivaDefinitivoAPagar)}</strong></div>
+            <div><span className="font-sans text-slate-600 block">Retenciones ISR</span><strong className="text-slate-900">{formatCurrency(dia17.retencionesIsrPorEnterar)}</strong></div>
+            <div><span className="font-sans text-slate-600 block">Retenciones IVA</span><strong className="text-slate-900">{formatCurrency(dia17.retencionesIvaPorEnterar)}</strong></div>
+          </div>
+          {selectedSegmentLabel && (
+            <p className="text-[11px] text-amber-900 font-medium">
+              Nota Día 17: Cifras consolidadas a nivel RFC (no segmentables).
+            </p>
+          )}
         </div>
       )}
 

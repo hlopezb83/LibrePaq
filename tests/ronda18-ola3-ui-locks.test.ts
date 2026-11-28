@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { QueryClient } from '@tanstack/react-query';
 import { setGuestDemoMode } from '../src/lib/sandbox/guest-demo-mode';
 import { endSupportSession, setClientReadOnlyMode } from '../src/lib/support-impersonation';
+import { localApiClient } from '../src/lib/api-client';
+import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
 import { supabase } from '../src/lib/supabase';
 import { reverseCancelledCfdiPolizas } from '../src/views/cfdi/reverseCancelledCfdiPoliza';
 import { POLIZA_INVALIDATION_SCOPES } from '../src/views/polizas/usePolizasMutations';
@@ -149,20 +151,20 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
     expect(unlinkCalls).toEqual([{ companyId: 'comp-1', cfdiIds: ['cfdi-1'] }]);
   });
 
-  test('[CR-11] reverseCancelledCfdiPolizas pasa reversedPolizaId y llama rpc unlink_reversed_cancelled_cfdis_atomic', async () => {
+  test('[CR-11] reverseCancelledCfdiPolizas pasa reversedPolizaId vía apiClient y supabaseCloudApi llama rpc unlink_reversed_cancelled_cfdis_atomic', async () => {
     const origPol = makePoliza({ id: 'pol-orig-99' });
     const createdRev = makePoliza({ id: 'pol-rev-100', folio: 12, ejercicio: 2026, periodo: 3 });
 
     const createdDrafts: Array<Record<string, unknown>> = [];
-    const rpcCalls: Array<{ fn: string; args: Record<string, unknown> }> = [];
-    if (supabase) {
-      spies.push(
-        spyOn(supabase, 'rpc').mockImplementation((async (fn: string, args?: unknown) => {
-          rpcCalls.push({ fn, args: (args ?? {}) as Record<string, unknown> });
-          return { data: { unlinkedCount: 1 }, error: null };
-        }) as unknown as typeof supabase.rpc)
-      );
-    }
+    const unlinkApiCalls: Array<{ companyId: string; cfdiIds: string[]; reversePolizaId?: string }> = [];
+    spies.push(
+      spyOn(localApiClient, 'unlinkReversedCancelledCfdis').mockImplementation(
+        async (companyId: string, cfdiIds: string[], reversePolizaId?: string) => {
+          unlinkApiCalls.push({ companyId, cfdiIds, reversePolizaId });
+          return { unlinkedCount: cfdiIds.length };
+        }
+      )
+    );
 
     const toast = { success: () => {}, info: () => {}, warning: () => {}, error: () => {} };
     const qc = new QueryClient();
@@ -186,8 +188,19 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
     expect(count).toBe(1);
     expect(createdDrafts.length).toBe(1);
     expect(createdDrafts[0]?.reversedPolizaId).toBe('pol-orig-99');
+    expect(unlinkApiCalls).toEqual([
+      { companyId: 'comp-1', cfdiIds: ['cfdi-99'], reversePolizaId: 'pol-rev-100' }
+    ]);
 
     if (supabase) {
+      const rpcCalls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+      spies.push(
+        spyOn(supabase, 'rpc').mockImplementation((async (fn: string, args?: unknown) => {
+          rpcCalls.push({ fn, args: (args ?? {}) as Record<string, unknown> });
+          return { data: { unlinkedCount: 1 }, error: null };
+        }) as unknown as typeof supabase.rpc)
+      );
+      await supabaseCloudApi.unlinkReversedCancelledCfdis('comp-1', ['cfdi-99'], 'pol-rev-100');
       expect(rpcCalls).toEqual([
         {
           fn: 'unlink_reversed_cancelled_cfdis_atomic',
@@ -201,16 +214,14 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
     }
   });
 
-  test('[CR-11] reverseCancelledCfdiPolizas propaga error si rpc unlink_reversed_cancelled_cfdis_atomic falla', async () => {
-    if (!supabase) return;
+  test('[CR-11] reverseCancelledCfdiPolizas propaga error si apiClient o rpc unlink_reversed_cancelled_cfdis_atomic falla', async () => {
     const origPol = makePoliza({ id: 'pol-orig-err' });
     const createdRev = makePoliza({ id: 'pol-rev-err', folio: 13 });
 
     spies.push(
-      spyOn(supabase, 'rpc').mockResolvedValue({
-        data: null,
-        error: { message: 'PERIOD_LOCKED: fallo RPC' }
-      } as never)
+      spyOn(localApiClient, 'unlinkReversedCancelledCfdis').mockRejectedValue(
+        new Error('PERIOD_LOCKED: fallo RPC')
+      )
     );
 
     const toast = { success: () => {}, info: () => {}, warning: () => {}, error: () => {} };
@@ -228,6 +239,18 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
         toast
       })
     ).rejects.toThrow('PERIOD_LOCKED: fallo RPC');
+
+    if (supabase) {
+      spies.push(
+        spyOn(supabase, 'rpc').mockResolvedValue({
+          data: null,
+          error: { message: 'PERIOD_LOCKED: fallo RPC' }
+        } as never)
+      );
+      await expect(
+        supabaseCloudApi.unlinkReversedCancelledCfdis('comp-1', ['cfdi-err'], 'pol-rev-err')
+      ).rejects.toThrow('PERIOD_LOCKED: fallo RPC');
+    }
   });
 
   test('[CR-12] useSubmitLock existe con useRef<boolean> y se aplica en los 14 handlers críticos', () => {

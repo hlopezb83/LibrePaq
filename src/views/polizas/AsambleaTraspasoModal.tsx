@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowRightLeft, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, EmptyState, ModalShell, Select, StatusBadge, TableShell } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
@@ -40,6 +41,7 @@ export function AsambleaTraspasoModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const toast = useToast();
   const queryClient = useQueryClient();
+  const submitLock = useSubmitLock();
   const defaultPeriod = currentPeriod >= 1 && currentPeriod <= 4 ? currentPeriod : 1;
   const [selectedPeriod, setSelectedPeriod] = useState<number>(defaultPeriod);
   const [applyReservaLegal5Pct, setApplyReservaLegal5Pct] = useState(false);
@@ -139,7 +141,7 @@ export function AsambleaTraspasoModal({
             loading={createMutation.isPending}
             disabled={!canSubmit || createMutation.isPending}
             title={!canSubmit || createMutation.isPending ? submitDisabledReason : undefined}
-            onClick={() => createMutation.mutate()}
+            onClick={() => void submitLock.runLocked(() => createMutation.mutateAsync().catch(() => undefined))}
           >
             Generar Póliza de Traspaso
           </Button>

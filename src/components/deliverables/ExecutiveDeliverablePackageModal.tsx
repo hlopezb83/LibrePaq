@@ -43,15 +43,11 @@ export function ExecutiveDeliverablePackageModal({
   if (d.legalRepName.includes('Alejandro Garza Martínez')) defaultFields.push('Representante Legal');
 
   const sigProps = {
-    firmName: d.firmName,
-    preparerName: d.preparerName,
-    logoDataUrl: d.logoDataUrl,
-    issuanceCity: d.issuanceCity,
-    issuanceDate: d.issuanceDate,
-    auditorName: d.auditorName,
-    auditorCedula: d.auditorCedula,
-    legalRepName: d.legalRepName,
-    legalRepTitle: d.legalRepTitle
+    firmName: d.firmName, preparerName: d.preparerName, logoDataUrl: d.logoDataUrl,
+    issuanceCity: d.issuanceCity, issuanceDate: d.issuanceDate,
+    auditorName: d.auditorName, auditorCedula: d.auditorCedula,
+    legalRepName: d.legalRepName, legalRepTitle: d.legalRepTitle,
+    selectedSegmentLabel: d.selectedSegmentLabel
   };
 
   const quickToggles = [

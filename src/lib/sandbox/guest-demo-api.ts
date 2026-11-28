@@ -212,6 +212,24 @@ export const guestDemoApi = {
     };
   },
 
+  async unlinkReversedCancelledCfdis(
+    companyId: string,
+    cfdiIds: string[],
+    _reversePolizaId?: string
+  ): Promise<{ unlinkedCount: number }> {
+    const s = getGuestDemoState();
+    const idSet = new Set(cfdiIds);
+    let unlinkedCount = 0;
+    for (const c of s.cfdis) {
+      if (c.companyId === companyId && idSet.has(c.id) && c.statusSat === 'CANCELADO' && c.polizaId) {
+        c.polizaId = null;
+        c.polizaFolio = null;
+        unlinkedCount += 1;
+      }
+    }
+    return { unlinkedCount };
+  },
+
   async getSatXml(
     companyId: string,
     type: SatXmlType | string,

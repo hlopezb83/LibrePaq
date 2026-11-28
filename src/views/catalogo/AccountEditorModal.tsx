@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Layers, Lock, Sparkles } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, FormField, InlineConfirm, Input, ModalShell, Select, StatusBadge } from '../../components/ui';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import type { AccountType, AccountWithBalance, Company } from '../../shared/types';
 import { AccountEditorSubtitle } from './AccountEditorHeader';
 import { isValidAccountMask } from './catalogoCsvIo';
@@ -101,6 +102,7 @@ export function AccountEditorModal({
   const isSubmitDisabled =
     isSaving || isWriteBlocked || hasBlockedAffectableParent || isDuplicateCode || isMaskInvalid;
 
+  const submitLock = useSubmitLock();
   const prevIsOpenRef = useRef(false);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [initialSnapshot, setInitialSnapshot] = useState<string | null>(null);
@@ -168,7 +170,7 @@ export function AccountEditorModal({
         onSubmit={(e) => {
           e.preventDefault();
           if (isSubmitDisabled) return;
-          onSave();
+          void submitLock.runLocked(() => onSave());
         }}
         className="space-y-3.5"
       >

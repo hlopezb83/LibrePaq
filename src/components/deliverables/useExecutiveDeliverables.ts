@@ -234,7 +234,8 @@ export function useExecutiveDeliverables({
       includeDia17,
       includeNifAging,
       branding: brandingConfig,
-      ratios
+      ratios,
+      selectedSegmentLabel
     });
     if (exported) toast.success('¡Paquete .ZIP (CSV) de cédulas descargado exitosamente!');
     else toast.warning('No hay cédulas con datos seleccionadas para exportar.');
@@ -264,7 +265,8 @@ export function useExecutiveDeliverables({
         includeDia17,
         includeNifAging,
         branding: brandingConfig,
-        ratios
+        ratios,
+        selectedSegmentLabel
       });
       if (exported) toast.success('¡Dossier Ejecutivo descargado exitosamente en Excel (.XLSX)!');
       else toast.warning('No hay cédulas con datos seleccionadas para descargar.');
