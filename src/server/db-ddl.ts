@@ -222,7 +222,22 @@ export const CREATE_TABLES_DDL = `
     ptu_pagada_ejercicio REAL NOT NULL DEFAULT 0,
     iva_retenido_enterado_mes_anterior REAL NOT NULL DEFAULT 0,
     override_iva_retenido_enterado INTEGER NOT NULL DEFAULT 0,
+    override_perdidas_fiscales INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (company_id, ejercicio, periodo)
+  );
+
+  CREATE TABLE IF NOT EXISTS fixed_asset_depreciation_entries (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    asset_id TEXT NOT NULL REFERENCES fixed_assets(id) ON DELETE CASCADE,
+    ejercicio INTEGER NOT NULL,
+    periodo INTEGER NOT NULL,
+    dep_contable REAL NOT NULL DEFAULT 0,
+    dep_fiscal_actualizada REAL NOT NULL DEFAULT 0,
+    factor_inpc REAL NOT NULL DEFAULT 1,
+    poliza_id TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(asset_id, ejercicio, periodo)
   );
 
   CREATE TABLE IF NOT EXISTS poliza_cfdis (
@@ -296,36 +311,20 @@ export const CREATE_TABLES_DDL = `
   );
 
   CREATE TABLE IF NOT EXISTS workspace_quotas (
-    workspace_id TEXT PRIMARY KEY,
-    user_id TEXT,
-    plan_tier TEXT NOT NULL DEFAULT 'FREE',
-    max_companies INTEGER NOT NULL DEFAULT 3,
-    max_cfdis_per_month INTEGER NOT NULL DEFAULT 500,
-    max_storage_mb INTEGER NOT NULL DEFAULT 250,
-    notes TEXT,
-    updated_at TEXT NOT NULL,
-    updated_by TEXT
+    workspace_id TEXT PRIMARY KEY, user_id TEXT, plan_tier TEXT NOT NULL DEFAULT 'FREE',
+    max_companies INTEGER NOT NULL DEFAULT 3, max_cfdis_per_month INTEGER NOT NULL DEFAULT 500,
+    max_storage_mb INTEGER NOT NULL DEFAULT 250, notes TEXT, updated_at TEXT NOT NULL, updated_by TEXT
   );
-
   CREATE TABLE IF NOT EXISTS platform_alerts (
-    id TEXT PRIMARY KEY,
-    code TEXT NOT NULL,
-    severity TEXT NOT NULL,
-    category TEXT NOT NULL,
-    title TEXT NOT NULL,
-    message TEXT NOT NULL,
-    target_type TEXT NOT NULL,
-    target_id TEXT,
-    status TEXT NOT NULL DEFAULT 'open',
-    metadata_json TEXT NOT NULL DEFAULT '{}',
-    detected_at TEXT NOT NULL,
-    resolved_at TEXT,
-    resolved_by TEXT
+    id TEXT PRIMARY KEY, code TEXT NOT NULL, severity TEXT NOT NULL, category TEXT NOT NULL,
+    title TEXT NOT NULL, message TEXT NOT NULL, target_type TEXT NOT NULL, target_id TEXT,
+    status TEXT NOT NULL DEFAULT 'open', metadata_json TEXT NOT NULL DEFAULT '{}',
+    detected_at TEXT NOT NULL, resolved_at TEXT, resolved_by TEXT
   );
-
   CREATE INDEX IF NOT EXISTS idx_platform_broadcasts_active ON platform_broadcasts(active, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_created_at ON admin_audit_logs(created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_platform_alerts_status_detected ON platform_alerts(status, detected_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_fixed_asset_dep_entries_company_period ON fixed_asset_depreciation_entries(company_id, ejercicio, periodo);
 `;
 
 export type { SqliteDdlTarget } from './db-migrations';

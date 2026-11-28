@@ -46,7 +46,28 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
     if (!taxColsAfter.some((c) => c.name === 'override_iva_retenido_enterado')) {
       database.exec('ALTER TABLE tax_parameters ADD COLUMN override_iva_retenido_enterado INTEGER NOT NULL DEFAULT 0;');
     }
+    if (!taxColsAfter.some((c) => c.name === 'override_perdidas_fiscales')) {
+      database.exec('ALTER TABLE tax_parameters ADD COLUMN override_perdidas_fiscales INTEGER NOT NULL DEFAULT 0;');
+    }
   }
+
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS fixed_asset_depreciation_entries (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      asset_id TEXT NOT NULL REFERENCES fixed_assets(id) ON DELETE CASCADE,
+      ejercicio INTEGER NOT NULL,
+      periodo INTEGER NOT NULL,
+      dep_contable REAL NOT NULL DEFAULT 0,
+      dep_fiscal_actualizada REAL NOT NULL DEFAULT 0,
+      factor_inpc REAL NOT NULL DEFAULT 1,
+      poliza_id TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(asset_id, ejercicio, periodo)
+    );
+    CREATE INDEX IF NOT EXISTS idx_fixed_asset_dep_entries_company_period
+      ON fixed_asset_depreciation_entries(company_id, ejercicio, periodo);
+  `);
 
   const tpCols = database.query('PRAGMA table_info(third_parties)').all() as Array<{ name: string }>;
   if (tpCols.length > 0) {

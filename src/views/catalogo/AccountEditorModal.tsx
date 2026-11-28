@@ -25,6 +25,7 @@ export interface AccountEditorModalProps {
   isAffectable?: boolean;
   setIsAffectable?: (val: boolean) => void;
   isJanLocked?: boolean;
+  isPeriodLocked?: boolean;
   activeCompany?: Company | null;
   currentYear?: number;
   formError: string | null;
@@ -49,19 +50,36 @@ export interface AccountEditorModalProps {
   setInitialBalanceRaw: (val: string) => void;
   suggestNextCodeForParent: (pCode: string) => string;
   onClose: () => void;
-  onSave: () => void;
+  onSave: () => void | Promise<unknown>;
   isSaving: boolean;
   isWriteBlocked?: boolean;
 }
 
 export function AccountEditorModal({
   dialogRef, isOpen, editingAccountId, editingIsAffectable = true, isAffectable = true, setIsAffectable,
-  isJanLocked = false, activeCompany, currentYear, formError, parentCode, setParentCode,
+  isJanLocked = false, isPeriodLocked = false, activeCompany, currentYear, formError, parentCode, setParentCode,
   parentAccounts, accounts, code, setCode, name, setName,
   satGroupCode, setSatGroupCode, type, setType, nature, setNature,
   setLevel, currency = 'MXN', setCurrency, initialBalanceRaw, setInitialBalanceRaw,
   suggestNextCodeForParent, onClose, onSave, isSaving, isWriteBlocked = false
 }: AccountEditorModalProps) {
+  const editingAccount = editingAccountId ? accounts.find((a) => a.id === editingAccountId) : undefined;
+  const editingHasMovements = Boolean(
+    editingAccount &&
+      (editingAccount.periodCharges > 0 ||
+        editingAccount.periodCredits > 0 ||
+        Math.abs(editingAccount.initialBalanceComputed - editingAccount.initialBalance) >= 0.01)
+  );
+  const isCurrencyLocked = Boolean(
+    !setCurrency || (editingAccountId && (isJanLocked || isPeriodLocked || editingHasMovements))
+  );
+  const currencyLockTitle = !setCurrency
+    ? 'La moneda contable se hereda de la configuración de la empresa'
+    : isCurrencyLocked
+      ? editingHasMovements
+        ? 'No se puede cambiar la moneda de una cuenta que ya tiene movimientos registrados'
+        : 'Existen periodos cerrados ante el SAT; la moneda no puede modificarse'
+      : undefined;
   const selectedParent = parentCode ? accounts.find((a) => a.code === parentCode) : undefined;
   const computedLevel = Math.min(4, selectedParent ? selectedParent.level + 1 : 1);
   const parentHasActivity = Boolean(
@@ -106,7 +124,7 @@ export function AccountEditorModal({
   const prevIsOpenRef = useRef(false);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [initialSnapshot, setInitialSnapshot] = useState<string | null>(null);
-  const currentSnapshot = JSON.stringify({ parentCode, code, name, satGroupCode, type, nature, isAffectable, initialBalanceRaw });
+  const currentSnapshot = JSON.stringify({ parentCode, code, name, satGroupCode, type, nature, isAffectable, currency, initialBalanceRaw });
 
   useEffect(() => {
     const justOpened = isOpen && !prevIsOpenRef.current;
@@ -133,30 +151,17 @@ export function AccountEditorModal({
 
   return (
     <ModalShell
-      dialogRef={dialogRef}
-      isOpen={isOpen}
-      onClose={requestClose}
-      busy={isSaving}
-      deferClose={isDirty}
+      dialogRef={dialogRef} isOpen={isOpen} onClose={requestClose} busy={isSaving} deferClose={isDirty}
       titleId="modal-account-title"
       title={editingAccountId ? 'Editar Cuenta Contable' : 'Nueva Cuenta Contable'}
       subtitle={<AccountEditorSubtitle activeCompany={activeCompany} currentYear={currentYear} />}
-      icon={<Layers className="w-5 h-5" aria-hidden="true" />}
-      iconTone="blue"
-      maxWidth="xl"
+      icon={<Layers className="w-5 h-5" aria-hidden="true" />} iconTone="blue" maxWidth="xl"
       footer={
         <>
-          <Button variant="secondary" size="md" disabled={isSaving} onClick={requestClose}>
-            Cancelar
-          </Button>
+          <Button variant="secondary" size="md" disabled={isSaving} onClick={requestClose}>Cancelar</Button>
           <Button
-            type="submit"
-            form="account-editor-form"
-            variant="primary"
-            size="md"
-            loading={isSaving}
-            disabled={isSubmitDisabled}
-            title={submitDisabledTitle}
+            type="submit" form="account-editor-form" variant="primary" size="md"
+            loading={isSaving} disabled={isSubmitDisabled} title={submitDisabledTitle}
             leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
           >
             {isSaving ? 'Guardando...' : editingAccountId ? 'Guardar Cambios' : 'Crear Cuenta'}
@@ -233,9 +238,7 @@ export function AccountEditorModal({
           </FormField>
 
           <FormField
-            label={`Código (${activeCompany?.maskFormat || 'XXX-XX-XXX'})`}
-            htmlFor="acc-code"
-            required
+            label={`Código (${activeCompany?.maskFormat || 'XXX-XX-XXX'})`} htmlFor="acc-code" required
             labelExtra={
               <StatusBadge tone={effectiveAffectable ? 'emerald' : 'amber'} shape="tag">
                 N{computedLevel} · {effectiveAffectable ? 'Afectable' : 'Mayor'}
@@ -244,33 +247,21 @@ export function AccountEditorModal({
             error={
               isDuplicateCode
                 ? `El código ${trimmedCode} ya existe en el catálogo.`
-                : isMaskInvalid
-                ? 'Usa segmentos alfanuméricos separados por guion (ej. 601-01-006).'
-                : undefined
+                : isMaskInvalid ? 'Usa segmentos alfanuméricos separados por guion (ej. 601-01-006).' : undefined
             }
           >
             <div className="flex items-center gap-1.5">
               <Input
-                id="acc-code"
-                type="text"
-                required
-                aria-invalid={isDuplicateCode || isMaskInvalid}
+                id="acc-code" type="text" required aria-invalid={isDuplicateCode || isMaskInvalid}
                 disabled={Boolean(editingAccountId)}
                 title={editingAccountId ? 'El código contable no puede modificarse después de crear la cuenta' : undefined}
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                className={`font-mono text-sm ${
-                  isDuplicateCode || isMaskInvalid ? 'border-red-500! ring-1 ring-red-400' : ''
-                }`}
+                autoCorrect="off" autoCapitalize="off" spellCheck={false}
+                value={code} onChange={(e) => setCode(e.target.value)}
+                className={`font-mono text-sm ${isDuplicateCode || isMaskInvalid ? 'border-red-500! ring-1 ring-red-400' : ''}`}
               />
               {!editingAccountId && (
                 <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => setCode(suggestNextCodeForParent(parentCode))}
+                  variant="secondary" size="md" onClick={() => setCode(suggestNextCodeForParent(parentCode))}
                   title="Sugerir siguiente código disponible"
                   className="bg-blue-50! hover:bg-blue-100! text-blue-800! border-blue-200!"
                   leftIcon={<Sparkles className="w-3 h-3" aria-hidden="true" />}
@@ -329,8 +320,8 @@ export function AccountEditorModal({
             </Select>
           </FormField>
 
-          <FormField label="Moneda" htmlFor="acc-currency">
-            <Select id="acc-currency" disabled={!setCurrency} title={!setCurrency ? 'La moneda contable se hereda de la configuración de la empresa' : undefined} value={currency} onChange={(e) => setCurrency?.(e.target.value as 'MXN' | 'USD')}>
+          <FormField label="Moneda" htmlFor="acc-currency" labelExtra={editingAccountId && isCurrencyLocked ? <StatusBadge tone="amber" shape="tag" icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />} className="text-[11px]!">Bloqueada</StatusBadge> : undefined}>
+            <Select id="acc-currency" disabled={isCurrencyLocked} title={!setCurrency ? 'La moneda solo se define al crear la cuenta.' : currencyLockTitle} value={currency} onChange={(e) => setCurrency?.(e.target.value as 'MXN' | 'USD')}>
               <option value="MXN">MXN (Pesos)</option>
               <option value="USD">USD (Dólares)</option>
             </Select>

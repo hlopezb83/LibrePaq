@@ -42,6 +42,8 @@ export function closeYearPolizaTransaction(
       `Póliza de Cierre Anual del Ejercicio ${ejercicio} (Cancelación de Cuentas de Resultados)`,
       null,
       'CIERRE_ANUAL',
+      null,
+      `CIERRE_ANUAL:${ejercicio}`,
       now
     );
 
@@ -63,7 +65,7 @@ export function closeYearPolizaTransaction(
     }
 
     if (switchToPeriod13) {
-      db.prepare('UPDATE companies SET current_period = 13 WHERE id = ?').run(companyId);
+      db.prepare('UPDATE companies SET current_year = ?, current_period = 13 WHERE id = ?').run(ejercicio, companyId);
     }
   });
 

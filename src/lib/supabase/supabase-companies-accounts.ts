@@ -174,16 +174,9 @@ export const supabaseCompaniesAndAccounts = {
   },
 
   async createAccount(payload: {
-    companyId: string;
-    code: string;
-    name: string;
-    parentCode: string | null;
-    type: string;
-    nature: string;
-    level: number;
-    isAffectable: boolean;
-    satGroupCode: string;
-    initialBalance: number;
+    companyId: string; code: string; name: string; parentCode: string | null;
+    type: string; nature: string; level: number; isAffectable: boolean;
+    satGroupCode: string; currency?: 'MXN' | 'USD'; initialBalance: number;
   }): Promise<{ id: string; code: string; name: string }> {
     if (!supabase) throw new Error('Supabase no disponible');
     const cleanCode = payload.code.trim();
@@ -226,19 +219,12 @@ export const supabaseCompaniesAndAccounts = {
     }
 
     const id = `${payload.companyId}_${cleanCode}`;
+    const currency = payload.currency === 'USD' ? 'USD' : 'MXN';
     const { error } = await supabase.from('accounts').insert({
-      id,
-      company_id: payload.companyId,
-      code: cleanCode,
-      name: payload.name.trim(),
-      parent_code: cleanParent,
-      type: payload.type,
-      nature: payload.nature,
-      level: resolvedLevel,
-      is_affectable: payload.isAffectable,
-      sat_group_code: payload.satGroupCode.trim(),
-      currency: 'MXN',
-      initial_balance: initialBalanceNum
+      id, company_id: payload.companyId, code: cleanCode, name: payload.name.trim(),
+      parent_code: cleanParent, type: payload.type, nature: payload.nature,
+      level: resolvedLevel, is_affectable: payload.isAffectable,
+      sat_group_code: payload.satGroupCode.trim(), currency, initial_balance: initialBalanceNum
     });
     if (error) throw new Error(error.message);
 
@@ -257,32 +243,38 @@ export const supabaseCompaniesAndAccounts = {
 
   async updateAccount(
     accountId: string,
-    payload: { name: string; satGroupCode: string; type: string; nature: string; initialBalance: number; }
+    payload: {
+      name: string; satGroupCode: string; type: string;
+      nature: string; currency?: 'MXN' | 'USD'; initialBalance: number;
+    }
   ): Promise<{ updated: boolean }> {
     if (!supabase) return { updated: false };
     const { data: ex } = await supabase
       .from('accounts')
-      .select('company_id, name, initial_balance, nature, type')
+      .select('company_id, name, initial_balance, nature, type, currency')
       .eq('id', accountId)
       .maybeSingle();
     if (ex) {
       const isBalanceDiff = toCents(Number(ex.initial_balance || 0)) !== toCents(Number(payload.initialBalance || 0));
       const isNatureDiff = ex.nature !== payload.nature;
       const isTypeDiff = ex.type !== payload.type;
-      if (isNatureDiff || isTypeDiff) {
+      const isCurrencyDiff = payload.currency !== undefined && String(ex.currency || 'MXN') !== payload.currency;
+      if (isNatureDiff || isTypeDiff || isCurrencyDiff) {
         await assertAccountHasNoMovementsInSupabase(accountId);
       }
-      if (isBalanceDiff || isNatureDiff || isTypeDiff) {
+      if (isBalanceDiff || isNatureDiff || isTypeDiff || isCurrencyDiff) {
         await assertNoLockedPeriodsInSupabase(
           String(ex.company_id),
-          'modificar el saldo inicial, naturaleza o rubro de cuentas'
+          'modificar el saldo inicial, naturaleza, rubro o moneda de cuentas'
         );
       }
     }
     const cleanName = payload.name.trim();
     const { error } = await supabase.from('accounts').update({
       name: cleanName, sat_group_code: payload.satGroupCode.trim(),
-      nature: payload.nature, type: payload.type, initial_balance: Number(payload.initialBalance || 0)
+      nature: payload.nature, type: payload.type,
+      ...(payload.currency !== undefined ? { currency: payload.currency } : {}),
+      initial_balance: Number(payload.initialBalance || 0)
     }).eq('id', accountId);
     if (error) throw new Error(error.message);
     const nameChanged = ex ? String(ex.name ?? '').trim() !== cleanName : true;

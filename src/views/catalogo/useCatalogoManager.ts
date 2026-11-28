@@ -13,6 +13,10 @@ import {
   type CatalogoCsvImportPreview
 } from './catalogoCsvIo';
 import { suggestNextCodeForParent } from './catalogoHierarchy';
+import {
+  buildCreateCatalogoAccountPayload,
+  buildUpdateCatalogoAccountPayload
+} from './catalogoAccountPayload';
 import { useCatalogoFilters } from './useCatalogoFilters';
 import { useCatalogoReplaceEligibility } from './useCatalogoReplaceGuard';
 
@@ -29,7 +33,6 @@ export function useCatalogoManager() {
 
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [ledgerAccountId, setLedgerAccountId] = useState<string | null>(null);
   const [csvPreview, setCsvPreview] = useState<CatalogoCsvImportPreview | null>(null);
   const [importSource, setImportSource] = useState<{ fileName: string; text: string } | null>(null);
   const [bnBalanceField, setBnBalanceField] = useState<'SaldoIni' | 'SaldoFin'>('SaldoIni');
@@ -47,6 +50,7 @@ export function useCatalogoManager() {
   const [type, setType] = useState<AccountType>('GASTOS');
   const [nature, setNature] = useState<'DEUDORA' | 'ACREEDORA'>('DEUDORA');
   const [level, setLevel] = useState(3);
+  const [currency, setCurrency] = useState<'MXN' | 'USD'>('MXN');
   const [initialBalanceRaw, setInitialBalanceRaw] = useState('0');
   const parsedInitialBalance = Number.parseFloat(initialBalanceRaw);
   const initialBalance = Number.isFinite(parsedInitialBalance) ? parsedInitialBalance : 0;
@@ -54,7 +58,6 @@ export function useCatalogoManager() {
   useEffect(() => {
     setFormError(null);
     setConfirmDeleteId(null);
-    setLedgerAccountId(null);
     setEditingAccountId(null);
     setIsEditorOpen(false);
     setCsvPreview(null);
@@ -123,6 +126,7 @@ export function useCatalogoManager() {
     const nextLevel = defaultParentAcc ? Math.min(SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL, defaultParentAcc.level + 1) : 1;
     setLevel(nextLevel);
     setIsAffectable(nextLevel >= 3);
+    setCurrency(defaultParentAcc?.currency === 'USD' ? 'USD' : 'MXN');
     setInitialBalanceRaw('0');
     setIsEditorOpen(true);
     focusAccountName();
@@ -141,6 +145,7 @@ export function useCatalogoManager() {
     setNature(acc.nature);
     setLevel(acc.level);
     setIsAffectable(acc.isAffectable);
+    setCurrency(acc.currency === 'USD' ? 'USD' : 'MXN');
     setInitialBalanceRaw(String(acc.initialBalance ?? 0));
     setIsEditorOpen(true);
     focusAccountName();
@@ -167,6 +172,7 @@ export function useCatalogoManager() {
     const nextLevel = Math.min(SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL, parentAcc.level + 1);
     setLevel(nextLevel);
     setIsAffectable(nextLevel >= 3);
+    setCurrency(parentAcc.currency === 'USD' ? 'USD' : 'MXN');
     setInitialBalanceRaw('0');
     setIsEditorOpen(true);
     focusAccountName();
@@ -181,27 +187,14 @@ export function useCatalogoManager() {
             : 'El periodo contable está bloqueado ante el SAT.'
         );
       }
+      const input = {
+        editingAccountId, companyId: activeCompanyId, code, name, parentCode,
+        type, nature, level, isAffectable, satGroupCode, currency, initialBalance
+      };
       if (editingAccountId) {
-        return apiClient.updateAccount(editingAccountId, {
-          name,
-          satGroupCode,
-          type,
-          nature,
-          initialBalance
-        });
+        return apiClient.updateAccount(editingAccountId, buildUpdateCatalogoAccountPayload(input));
       }
-      return apiClient.createAccount({
-        companyId: activeCompanyId,
-        code,
-        name,
-        parentCode: parentCode || null,
-        type,
-        nature,
-        level,
-        isAffectable: level === 1 ? false : level >= 3 ? true : isAffectable,
-        satGroupCode,
-        initialBalance
-      });
+      return apiClient.createAccount(buildCreateCatalogoAccountPayload(input));
     },
     onSuccess: () => {
       invalidateAccountingQueries(queryClient, ['accounts', 'reports', 'dashboard']);
@@ -329,11 +322,12 @@ export function useCatalogoManager() {
     activeCompany, activeCompanyId, currentYear, currentPeriod,
     isPeriodLocked, isJanLocked, isReadOnlyClient, isWriteBlocked, dialogRef, csvImportRef,
     accounts, isLoading, isError, error, refetch, parentAccounts, ...filters,
-    formError, confirmDeleteId, setConfirmDeleteId, ledgerAccountId, setLedgerAccountId,
+    formError, confirmDeleteId, setConfirmDeleteId,
     isEditorOpen, editingAccountId, editingIsAffectable, isAffectable, setIsAffectable,
     code, setCode, name, setName,
     parentCode, setParentCode, satGroupCode, setSatGroupCode,
     type, setType, nature, setNature, level, setLevel,
+    currency, setCurrency,
     initialBalanceRaw, setInitialBalanceRaw,
     suggestNextCodeForParent: getNextCode,
     openCreateModal, openEditModal, openCreateSubaccountModal, closeEditorModal,

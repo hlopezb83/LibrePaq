@@ -220,16 +220,50 @@ export function useInventarioCosto(params: {
       }
       if (!polizaPlan) throw new Error('No hay un borrador de póliza válido para registrar.');
       const previousPolizaId = data?.polizaId ?? null;
+      const existingPeriodPoliza = previousPolizaId
+        ? periodPolizas.find(
+            (p) => p.id === previousPolizaId && p.ejercicio === targetYear && p.periodo === targetPeriod
+          )
+        : undefined;
 
-      // Crear/actualizar la póliza idempotente; solo borrar la anterior si cambió de ID
-      const poliza = await apiClient.createPoliza(
-        buildCostOfSalesPolizaPayload({
+      // Actualizar en sitio si la póliza previa pertenece al periodo; fallback a crear si no existe
+      let poliza: { id: string; folio: number } | null = null;
+      if (previousPolizaId && existingPeriodPoliza) {
+        const updatePayload = buildCostOfSalesPolizaPayload({
           polizaPlan,
           targetYear,
           targetPeriod,
           previousPolizaId
-        })
-      );
+        });
+        try {
+          const upd = await apiClient.updatePoliza(previousPolizaId, {
+            tipo: updatePayload.tipo,
+            fecha: updatePayload.fecha,
+            periodo: targetPeriod,
+            concepto: updatePayload.concepto,
+            movements: updatePayload.movements
+          });
+          if (upd.updated) {
+            poliza = { id: previousPolizaId, folio: existingPeriodPoliza.folio };
+          }
+        } catch (updErr) {
+          const msg = updErr instanceof Error ? updErr.message.toLowerCase() : '';
+          if (!msg.includes('no encontrad') && !msg.includes('not found') && !msg.includes('404')) {
+            throw updErr;
+          }
+        }
+      }
+
+      if (!poliza) {
+        poliza = await apiClient.createPoliza(
+          buildCostOfSalesPolizaPayload({
+            polizaPlan,
+            targetYear,
+            targetPeriod,
+            previousPolizaId: existingPeriodPoliza ? null : previousPolizaId
+          })
+        );
+      }
 
       try {
         await inventoryClient.saveInventoryPeriod(targetCompanyId, buildSavePayload(poliza.id));

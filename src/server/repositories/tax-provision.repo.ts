@@ -6,7 +6,6 @@ import {
 import { getDefaultDateForPeriod } from '../../shared/date-utils';
 import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 import type { Poliza } from '../../shared/types';
-import { getAccounts } from './accounts.repo';
 import { createPolizaTransaction, getPolizas } from './polizas.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 import { getFiscalWorkpaperReport } from './fiscal.repo';
@@ -35,7 +34,7 @@ export function generateExchangeFluctuationPoliza(
   );
 
   const wp = getFiscalWorkpaperReport(companyId, ejercicio, periodo);
-  const accounts = getAccounts(companyId);
+  const accounts = computeTrialBalance(companyId, ejercicio, periodo);
   const plan = buildExchangeFluctuationMovements(wp, accounts);
   const fecha = getDefaultDateForPeriod(ejercicio, periodo);
 
@@ -48,6 +47,7 @@ export function generateExchangeFluctuationPoliza(
     concepto: plan.concept,
     cfdiUuid: null,
     origin: 'MANUAL',
+    systemJobKey: `EXCHANGE_FLUCTUATION:${ejercicio}-${String(periodo).padStart(2, '0')}`,
     movements: plan.movements
   });
 }
@@ -83,6 +83,7 @@ export function generateTaxProvisionPoliza(
     concepto: `Póliza de Provisión de Impuestos Federales ISR e IVA (${periodo}/${ejercicio})`,
     cfdiUuid: null,
     origin: 'MANUAL',
+    systemJobKey: `TAX_PROVISION:${ejercicio}-${String(periodo).padStart(2, '0')}`,
     movements
   });
 }

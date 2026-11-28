@@ -26,15 +26,9 @@ export function batchImportAccountsCatalogHelper(
   companyId: string,
   existingAccounts: Account[],
   rows: ReadonlyArray<{
-    code: string;
-    name: string;
-    parentCode?: string | null;
-    type?: AccountType;
-    nature?: AccountNature;
-    level?: number;
-    satGroupCode?: string;
-    isAffectable?: boolean;
-    initialBalance?: number;
+    code: string; name: string; parentCode?: string | null; type?: AccountType;
+    nature?: AccountNature; level?: number; satGroupCode?: string;
+    isAffectable?: boolean; currency?: 'MXN' | 'USD'; initialBalance?: number;
   }>
 ): { importedCount: number; updatedCount: number } {
   const bound = Math.min(rows.length, SAFETY_BOUNDS.MAX_CSV_ROWS);
@@ -44,16 +38,11 @@ export function batchImportAccountsCatalogHelper(
   const upsertAcc = db.prepare(`
     INSERT INTO accounts (
       id, company_id, code, name, parent_code, type, nature, level, is_affectable, sat_group_code, currency, initial_balance
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(company_id, code) DO UPDATE SET
-      name = excluded.name,
-      parent_code = excluded.parent_code,
-      type = excluded.type,
-      nature = excluded.nature,
-      level = excluded.level,
-      is_affectable = excluded.is_affectable,
-      sat_group_code = excluded.sat_group_code,
-      initial_balance = excluded.initial_balance
+      name = excluded.name, parent_code = excluded.parent_code, type = excluded.type,
+      nature = excluded.nature, level = excluded.level, is_affectable = excluded.is_affectable,
+      sat_group_code = excluded.sat_group_code, currency = excluded.currency, initial_balance = excluded.initial_balance
   `);
 
   const existingByCode = new Map(existingAccounts.map((a) => [a.code, a]));
@@ -100,6 +89,7 @@ export function batchImportAccountsCatalogHelper(
       const nextBalCents = toCents(r.initialBalance ?? 0);
 
       const prev = existingByCode.get(code);
+      const currency: 'MXN' | 'USD' = r.currency === 'USD' ? 'USD' : r.currency === 'MXN' ? 'MXN' : (prev?.currency ?? 'MXN');
       let hasMovements = false;
       if (prev) {
         const movRow = db
@@ -109,14 +99,15 @@ export function batchImportAccountsCatalogHelper(
         const diffBal = toCents(prev.initialBalance) !== nextBalCents;
         const diffNat = prev.nature !== inferredNature;
         const diffType = prev.type !== inferredType;
-        if (diffNat || diffType) {
+        const diffCur = prev.currency !== currency;
+        if (diffNat || diffType || diffCur) {
           assertAccountingInvariant(
             !hasMovements,
             'ACCOUNT_HAS_MOVEMENTS',
-            `No se puede cambiar la naturaleza o rubro de la cuenta ${code} porque ya tiene movimientos contables registrados.`
+            `No se puede cambiar la naturaleza, rubro o moneda de la cuenta ${code} porque ya tiene movimientos contables registrados.`
           );
         }
-        if ((diffBal || diffNat || diffType) && !checkedAllLocks) {
+        if ((diffBal || diffNat || diffType || diffCur) && !checkedAllLocks) {
           assertNoLockedPeriodsOnSqlite(companyId);
           checkedAllLocks = true;
         }
@@ -156,17 +147,9 @@ export function batchImportAccountsCatalogHelper(
               : level >= 3;
 
       upsertAcc.run(
-        `${companyId}_${code}`,
-        companyId,
-        code,
-        r.name.trim(),
-        resolvedParentCode,
-        inferredType,
-        inferredNature,
-        level,
-        isAffectable ? 1 : 0,
-        satGroupCode,
-        fromCents(nextBalCents)
+        `${companyId}_${code}`, companyId, code, r.name.trim(), resolvedParentCode,
+        inferredType, inferredNature, level, isAffectable ? 1 : 0, satGroupCode,
+        currency, fromCents(nextBalCents)
       );
 
       if (prev) {
@@ -174,18 +157,9 @@ export function batchImportAccountsCatalogHelper(
       } else {
         importedCount += 1;
         existingByCode.set(code, {
-          id: `${companyId}_${code}`,
-          companyId,
-          code,
-          name: r.name.trim(),
-          parentCode: resolvedParentCode,
-          type: inferredType,
-          nature: inferredNature,
-          level,
-          isAffectable,
-          satGroupCode,
-          currency: 'MXN',
-          initialBalance: fromCents(nextBalCents)
+          id: `${companyId}_${code}`, companyId, code, name: r.name.trim(),
+          parentCode: resolvedParentCode, type: inferredType, nature: inferredNature,
+          level, isAffectable, satGroupCode, currency, initialBalance: fromCents(nextBalCents)
         });
       }
     }
@@ -224,15 +198,9 @@ export function checkCatalogReplaceEligibilitySqlite(companyId: string): {
 export function replaceCompanyCatalogAtomic(
   companyId: string,
   rows: ReadonlyArray<{
-    code: string;
-    name: string;
-    parentCode?: string | null;
-    type?: AccountType;
-    nature?: AccountNature;
-    level?: number;
-    satGroupCode?: string;
-    isAffectable?: boolean;
-    initialBalance?: number;
+    code: string; name: string; parentCode?: string | null; type?: AccountType;
+    nature?: AccountNature; level?: number; satGroupCode?: string;
+    isAffectable?: boolean; currency?: 'MXN' | 'USD'; initialBalance?: number;
   }>
 ): { importedCount: number; updatedCount: number } {
   const parentSet = new Set<string>();
@@ -244,15 +212,9 @@ export function replaceCompanyCatalogAtomic(
   const deduped = new Map<
     string,
     {
-      code: string;
-      name: string;
-      parentCode: string | null;
-      type: AccountType;
-      nature: AccountNature;
-      level: number;
-      isAffectable: boolean;
-      satGroupCode: string;
-      initialBalance: number;
+      code: string; name: string; parentCode: string | null; type: AccountType;
+      nature: AccountNature; level: number; isAffectable: boolean;
+      satGroupCode: string; currency: 'MXN' | 'USD'; initialBalance: number;
     }
   >();
 
@@ -283,14 +245,9 @@ export function replaceCompanyCatalogAtomic(
         ? r.isAffectable
         : level >= 3;
     deduped.set(code, {
-      code,
-      name: r.name.trim(),
-      parentCode: normalizeParentCode(code, r.parentCode),
-      type,
-      nature,
-      level,
-      isAffectable,
-      satGroupCode: rawSat || code.slice(0, 3),
+      code, name: r.name.trim(), parentCode: normalizeParentCode(code, r.parentCode),
+      type, nature, level, isAffectable, satGroupCode: rawSat || code.slice(0, 3),
+      currency: r.currency === 'USD' ? 'USD' : 'MXN',
       initialBalance: fromCents(toCents(r.initialBalance ?? 0))
     });
   }
@@ -322,22 +279,14 @@ export function replaceCompanyCatalogAtomic(
     const ins = db.prepare(`
       INSERT INTO accounts (
         id, company_id, code, name, parent_code, type, nature, level, is_affectable, sat_group_code, currency, initial_balance
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     for (const item of deduped.values()) {
       ins.run(
-        `${companyId}_${item.code}`,
-        companyId,
-        item.code,
-        item.name,
-        item.parentCode,
-        item.type,
-        item.nature,
-        item.level,
-        item.isAffectable ? 1 : 0,
-        item.satGroupCode,
-        item.initialBalance
+        `${companyId}_${item.code}`, companyId, item.code, item.name, item.parentCode,
+        item.type, item.nature, item.level, item.isAffectable ? 1 : 0, item.satGroupCode,
+        item.currency, item.initialBalance
       );
       importedCount += 1;
     }

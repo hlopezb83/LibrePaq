@@ -52,6 +52,7 @@ export function createAccountRecord(input: {
   level: number;
   isAffectable: boolean;
   satGroupCode: string;
+  currency?: 'MXN' | 'USD';
   initialBalance: number;
 }): { id: string; code: string; name: string } {
   const accounts = getAccounts(input.companyId);
@@ -86,10 +87,11 @@ export function createAccountRecord(input: {
   }
 
   const id = `${input.companyId}_${input.code}`;
+  const currency = input.currency === 'USD' ? 'USD' : 'MXN';
   db.prepare(`
     INSERT INTO accounts (
       id, company_id, code, name, parent_code, type, nature, level, is_affectable, sat_group_code, currency, initial_balance
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id,
     input.companyId,
@@ -101,6 +103,7 @@ export function createAccountRecord(input: {
     resolvedLevel,
     input.isAffectable ? 1 : 0,
     input.satGroupCode,
+    currency,
     fromCents(toCents(input.initialBalance))
   );
 
@@ -114,27 +117,32 @@ export function updateAccountRecord(
     satGroupCode: string;
     nature: AccountNature;
     type: AccountType;
+    currency?: 'MXN' | 'USD';
     initialBalance: number;
   }
 ): boolean {
   const existing = db
-    .prepare('SELECT company_id, initial_balance, nature, type FROM accounts WHERE id = ?')
-    .get(id) as { company_id: string; initial_balance: number; nature: string; type: string } | undefined;
+    .prepare('SELECT company_id, initial_balance, nature, type, currency FROM accounts WHERE id = ?')
+    .get(id) as { company_id: string; initial_balance: number; nature: string; type: string; currency: string } | undefined;
+  const resolvedCurrency = input.currency === 'USD' ? 'USD' : input.currency === 'MXN' ? 'MXN' : (existing?.currency === 'USD' ? 'USD' : 'MXN');
   if (existing) {
     const isBalanceDiff = toCents(existing.initial_balance) !== toCents(input.initialBalance);
     const isNatureDiff = existing.nature !== input.nature;
     const isTypeDiff = existing.type !== input.type;
-    if (isNatureDiff || isTypeDiff) {
+    const isCurrencyDiff = input.currency !== undefined && existing.currency !== input.currency;
+    if (isNatureDiff || isTypeDiff || isCurrencyDiff) {
       const movRow = db
         .query('SELECT COUNT(*) as c FROM poliza_movements WHERE account_id = ?')
         .get(id) as { c: number } | null;
       assertAccountingInvariant(
         (movRow?.c ?? 0) === 0,
         'ACCOUNT_HAS_MOVEMENTS',
-        'No se puede cambiar la naturaleza o rubro de una cuenta que ya tiene movimientos contables registrados.'
+        isCurrencyDiff && !isNatureDiff && !isTypeDiff
+          ? 'No se puede cambiar la moneda de una cuenta que ya tiene movimientos contables registrados.'
+          : 'No se puede cambiar la naturaleza, rubro o moneda de una cuenta que ya tiene movimientos contables registrados.'
       );
     }
-    if (isBalanceDiff || isNatureDiff || isTypeDiff) {
+    if (isBalanceDiff || isNatureDiff || isTypeDiff || isCurrencyDiff) {
       assertNoLockedPeriodsSqlite(existing.company_id);
     }
   }
@@ -143,7 +151,7 @@ export function updateAccountRecord(
     const res = db
       .prepare(`
         UPDATE accounts
-        SET name = ?, sat_group_code = ?, nature = ?, type = ?, initial_balance = ?
+        SET name = ?, sat_group_code = ?, nature = ?, type = ?, currency = ?, initial_balance = ?
         WHERE id = ?
       `)
       .run(
@@ -151,6 +159,7 @@ export function updateAccountRecord(
         input.satGroupCode,
         input.nature,
         input.type,
+        resolvedCurrency,
         fromCents(toCents(input.initialBalance)),
         id
       );
@@ -220,6 +229,7 @@ export function batchImportAccountsCatalog(
     level?: number;
     satGroupCode?: string;
     isAffectable?: boolean;
+    currency?: 'MXN' | 'USD';
     initialBalance?: number;
   }>
 ): { importedCount: number; updatedCount: number } {

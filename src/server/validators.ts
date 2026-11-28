@@ -49,6 +49,7 @@ export const AccountCreatePayloadSchema = z.object({
   level: z.number().int().min(1).max(5).default(3),
   isAffectable: z.boolean().optional(),
   satGroupCode: z.string().trim().default('601.84'),
+  currency: z.enum(['MXN', 'USD']).default('MXN'),
   initialBalance: z.number().default(0)
 });
 
@@ -57,6 +58,7 @@ export const AccountUpdatePayloadSchema = z.object({
   satGroupCode: z.string().trim().default('601.84'),
   nature: z.enum(['DEUDORA', 'ACREEDORA']).default('DEUDORA'),
   type: z.enum(['ACTIVO', 'PASIVO', 'CAPITAL', 'INGRESOS', 'COSTOS', 'GASTOS', 'ORDEN']).default('GASTOS'),
+  currency: z.enum(['MXN', 'USD']).optional(),
   initialBalance: z.number().default(0)
 });
 
@@ -136,6 +138,7 @@ export function validateAccountCreatePayload(raw: unknown): {
   level: number;
   isAffectable: boolean;
   satGroupCode: string;
+  currency: 'MXN' | 'USD';
   initialBalance: number;
 } {
   const result = AccountCreatePayloadSchema.safeParse(raw);
@@ -155,6 +158,7 @@ export function validateAccountCreatePayload(raw: unknown): {
     level: data.level,
     isAffectable: data.isAffectable !== undefined ? data.isAffectable : data.level >= 3,
     satGroupCode: data.satGroupCode || '601.84',
+    currency: data.currency,
     initialBalance: data.initialBalance
   };
 }
@@ -164,6 +168,7 @@ export function validateAccountUpdatePayload(raw: unknown): {
   satGroupCode: string;
   nature: AccountNature;
   type: AccountType;
+  currency?: 'MXN' | 'USD';
   initialBalance: number;
 } {
   const result = AccountUpdatePayloadSchema.safeParse(raw);
@@ -178,6 +183,7 @@ export function validateAccountUpdatePayload(raw: unknown): {
     satGroupCode: data.satGroupCode || '601.84',
     nature: data.nature as AccountNature,
     type: data.type as AccountType,
+    ...(data.currency !== undefined ? { currency: data.currency } : {}),
     initialBalance: data.initialBalance
   };
 }

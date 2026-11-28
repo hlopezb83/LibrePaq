@@ -79,6 +79,8 @@ export function CatalogoCuentasView() {
     nature,
     setNature,
     setLevel,
+    currency,
+    setCurrency,
     initialBalanceRaw,
     setInitialBalanceRaw,
     suggestNextCodeForParent,
@@ -170,7 +172,14 @@ export function CatalogoCuentasView() {
       />
 
       <SectionCard className="p-0! overflow-hidden" bodyClassName="mt-0!">
-        <CatalogoKeyboardShortcutsBar selectedAccount={selectedAccount} isWriteBlocked={isWriteBlocked} />
+        <CatalogoKeyboardShortcutsBar
+          selectedAccount={selectedAccount}
+          isWriteBlocked={isWriteBlocked}
+          onOpenLedger={openLedger}
+          onOpenEditModal={openEditModal}
+          onOpenCreateSubaccount={openCreateSubaccountModal}
+          onClearSelection={() => setSelectedAccountId(null)}
+        />
 
         {isError ? (
           <div role="alert">
@@ -231,6 +240,7 @@ export function CatalogoCuentasView() {
         isAffectable={isAffectable}
         setIsAffectable={setIsAffectable}
         isJanLocked={isJanLocked}
+        isPeriodLocked={isPeriodLocked}
         activeCompany={activeCompany}
         currentYear={currentYear}
         formError={formError}
@@ -249,11 +259,13 @@ export function CatalogoCuentasView() {
         nature={nature}
         setNature={setNature}
         setLevel={setLevel}
+        currency={currency}
+        setCurrency={setCurrency}
         initialBalanceRaw={initialBalanceRaw}
         setInitialBalanceRaw={setInitialBalanceRaw}
         suggestNextCodeForParent={suggestNextCodeForParent}
         onClose={closeEditorModal}
-        onSave={() => saveAccountMutation.mutate()}
+        onSave={() => saveAccountMutation.mutateAsync().catch(() => undefined)}
         isSaving={saveAccountMutation.isPending}
         isWriteBlocked={isWriteBlocked}
       />

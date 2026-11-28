@@ -18,6 +18,7 @@ import {
   applySupabaseAssetPostDepreciationUpdates,
   executeSupabaseFixedAssetBaja,
   executeSupabaseFixedAssetUpdate,
+  fetchSupabaseDepreciationHistoryMap,
   revertSupabaseDepreciationForPoliza,
   type UpdateFixedAssetPayload
 } from './supabase-fiscal-assets-dep';
@@ -111,20 +112,24 @@ export const supabaseFiscalAndAssets = {
         .range(from, to)
     );
 
-    const [periodPolizas, customInpcEntries] = await Promise.all([
-      supabasePolizas.getPolizas(companyId, effYear, effPeriod),
-      fetchSupabaseCustomInpcEntries(companyId)
-    ]);
-    const alreadyDepreciatedThisPeriod = hasExistingDepreciationPoliza(periodPolizas);
-    const depreciatedAssetCodes = alreadyDepreciatedThisPeriod
-      ? extractDepreciatedAssetCodes(periodPolizas)
-      : undefined;
     const rawAssets = data.map((f: Record<string, unknown>) => mapSupabaseFixedAsset(f));
+    const [periodPolizas, customInpcEntries, history] = await Promise.all([
+      supabasePolizas.getPolizas(companyId, effYear, effPeriod),
+      fetchSupabaseCustomInpcEntries(companyId),
+      fetchSupabaseDepreciationHistoryMap(companyId, rawAssets, effYear, effPeriod)
+    ]);
+    const hasPol = hasExistingDepreciationPoliza(periodPolizas);
+    const codeSet = hasPol ? extractDepreciatedAssetCodes(periodPolizas) : new Set<string>();
+    for (const a of rawAssets) {
+      if (history.depreciatedAssetIdsInPeriod.has(a.id)) codeSet.add(a.codigo);
+    }
+    const alreadyDepreciatedThisPeriod = hasPol || history.depreciatedAssetIdsInPeriod.size > 0;
     const periodCtx = {
       ejercicio: effYear,
       periodo: effPeriod,
       alreadyDepreciatedThisPeriod,
-      depreciatedAssetCodes
+      depreciatedAssetCodes: alreadyDepreciatedThisPeriod ? codeSet : undefined,
+      mesesDepreciadosAlCorteByAssetId: history.mesesAlCorteByAssetId
     };
     const assets = rawAssets.map((a) => computeFixedAssetWithDepreciation(a, periodCtx, customInpcEntries));
 
@@ -296,7 +301,14 @@ export const supabaseFiscalAndAssets = {
         { concepto: plan.polizaConcept, movements: plan.movements }
       ]);
       try {
-        await applySupabaseAssetPostDepreciationUpdates(companyId, faResponse.assets, includedCodes, periodCtx);
+        await applySupabaseAssetPostDepreciationUpdates(
+          companyId,
+          faResponse.assets,
+          includedCodes,
+          periodCtx,
+          poliza.id,
+          customInpcEntries
+        );
       } catch (err) {
         await supabasePolizas.deletePoliza(poliza.id, { skipAssetRevert: true }).catch(() => {});
         throw err;
@@ -308,6 +320,6 @@ export const supabaseFiscalAndAssets = {
 
   revertDepreciationForPoliza: (
     companyId: string,
-    poliza: Pick<Poliza, 'concepto' | 'origin' | 'movements'>
+    poliza: Pick<Poliza, 'concepto' | 'origin' | 'movements'> & { id?: string }
   ): Promise<void> => revertSupabaseDepreciationForPoliza(companyId, poliza)
 };

@@ -24,6 +24,7 @@ import {
   updateBusinessSegmentRepo,
   updatePolizaTemplateRepo
 } from '../repositories/ronda11.repo';
+import { deleteSqliteDepreciationEntriesForPoliza } from '../repositories/fixed-assets-history.repo';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 
 export const polizasRoutes = new Hono();
@@ -131,6 +132,7 @@ polizasRoutes.delete('/polizas/:id', (c) => {
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
     if (denied) return denied;
     deletePolizaTransaction(id);
+    deleteSqliteDepreciationEntriesForPoliza(row.company_id, id);
     return c.json({ deleted: true });
   } catch (err) {
     const { message, status } = errorStatus(err);
@@ -150,7 +152,16 @@ polizasRoutes.post('/polizas/close-year', async (c) => {
     const company = getAuthorizedCompanyForRoute(c, cid.companyId);
     if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
-    const res = closeYearPolizaTransaction(company.id, company.currentYear, switchToPeriod13);
+    const rawEjercicio = body.ejercicio ?? body.year;
+    const targetEjercicio =
+      rawEjercicio !== undefined && rawEjercicio !== null && rawEjercicio !== ''
+        ? Number(rawEjercicio)
+        : company.currentYear;
+    if (!Number.isInteger(targetEjercicio) || targetEjercicio < 2000 || targetEjercicio > 2100) {
+      return c.json({ error: 'El ejercicio fiscal debe estar entre 2000 y 2100.' }, 400);
+    }
+
+    const res = closeYearPolizaTransaction(company.id, targetEjercicio, switchToPeriod13);
     return c.json(res);
   } catch (err) {
     const { message, status } = errorStatus(err);

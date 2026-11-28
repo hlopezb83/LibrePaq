@@ -4,11 +4,14 @@ import { parseCalendarDate } from '../../shared/date-utils';
 import {
   buildFixedAssetDisposalPolizaPlan,
   computeAssetPostDepreciationUpdate,
+  computeFixedAssetWithDepreciation,
   extractDepreciatedAssetCodes,
   hasExistingDepreciationPoliza,
-  type BajaIvaRatePct
+  resolveMesesDepreciadosAlCorte,
+  type BajaIvaRatePct,
+  type CustomInpcLike
 } from '../../shared/engine/fixed-assets.engine';
-import type { FixedAssetCategory, FixedAssetRecord, Poliza, VehicleCapType } from '../../shared/types';
+import type { FixedAssetCategory, FixedAssetRecord, FixedAssetWithCalculation, Poliza, VehicleCapType } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
 import { fetchAllRows } from './supabase-pagination';
 import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
@@ -178,14 +181,59 @@ export async function executeSupabaseFixedAssetBaja(
   return { companyId: asset.companyId, effYear: bajaDate.year, effPeriod: bajaDate.month, poliza: createdPoliza };
 }
 
+const isMissingDepEntriesTable = (err: { code?: string; message?: string } | null): boolean =>
+  Boolean(err && /42P01|PGRST205|does not exist|Could not find the table/i.test(`${err.code ?? ''} ${err.message ?? ''}`));
+
+export async function fetchSupabaseDepreciationHistoryMap(
+  companyId: string,
+  assets: ReadonlyArray<Pick<FixedAssetRecord, 'id' | 'mesesDepreciadosPrevios'>>,
+  ejercicio: number,
+  periodo: number
+): Promise<{ mesesAlCorteByAssetId: Map<string, number>; depreciatedAssetIdsInPeriod: Set<string> }> {
+  const sb = getRequiredSupabase();
+  const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
+  const { data, error } = await sb
+    .from('fixed_asset_depreciation_entries')
+    .select('asset_id, ejercicio, periodo')
+    .eq('company_id', companyId);
+  if (error) {
+    if (!isMissingDepEntriesTable(error)) throw new Error(error.message);
+    const mesesAlCorteByAssetId = new Map(assets.map((a) => [a.id, Math.max(0, Math.floor(a.mesesDepreciadosPrevios))]));
+    return { mesesAlCorteByAssetId, depreciatedAssetIdsInPeriod: new Set() };
+  }
+  const totalByAsset = new Map<string, number>();
+  const upToCutoffByAsset = new Map<string, number>();
+  const depreciatedAssetIdsInPeriod = new Set<string>();
+  for (const r of (data ?? []) as Array<{ asset_id: string; ejercicio: number; periodo: number }>) {
+    const y = Number(r.ejercicio);
+    const p = Number(r.periodo);
+    totalByAsset.set(r.asset_id, (totalByAsset.get(r.asset_id) ?? 0) + 1);
+    if (y < ejercicio || (y === ejercicio && p <= cutoffPeriod)) {
+      upToCutoffByAsset.set(r.asset_id, (upToCutoffByAsset.get(r.asset_id) ?? 0) + 1);
+    }
+    if (y === ejercicio && p === periodo) depreciatedAssetIdsInPeriod.add(r.asset_id);
+  }
+  const mesesAlCorteByAssetId = new Map<string, number>();
+  for (const a of assets) {
+    mesesAlCorteByAssetId.set(
+      a.id,
+      resolveMesesDepreciadosAlCorte(a.mesesDepreciadosPrevios, upToCutoffByAsset.get(a.id) ?? 0, totalByAsset.get(a.id) ?? 0)
+    );
+  }
+  return { mesesAlCorteByAssetId, depreciatedAssetIdsInPeriod };
+}
+
 export async function applySupabaseAssetPostDepreciationUpdates(
   companyId: string,
-  assets: readonly FixedAssetRecord[],
+  assets: readonly (FixedAssetRecord & Partial<FixedAssetWithCalculation>)[],
   includedCodes: ReadonlySet<string>,
-  periodCtx: { ejercicio: number; periodo: number }
+  periodCtx: { ejercicio: number; periodo: number },
+  polizaId?: string | null,
+  customInpcEntries?: ReadonlyArray<CustomInpcLike>
 ): Promise<void> {
   const sb = getRequiredSupabase();
   const appliedPrev: Array<{ id: string; mesesDepreciadosPrevios: number; estatus: FixedAssetRecord['estatus'] }> = [];
+  const insertedEntryAssetIds: string[] = [];
 
   try {
     for (const asset of assets) {
@@ -195,28 +243,56 @@ export async function applySupabaseAssetPostDepreciationUpdates(
 
       const { error } = await sb
         .from('fixed_assets')
-        .update({
-          meses_depreciados_previos: nextUpdate.mesesDepreciadosPrevios,
-          estatus: nextUpdate.estatus
-        })
+        .update({ meses_depreciados_previos: nextUpdate.mesesDepreciadosPrevios, estatus: nextUpdate.estatus })
         .eq('id', asset.id)
         .eq('company_id', companyId);
       if (error) throw new Error(error.message);
 
-      appliedPrev.push({
-        id: asset.id,
-        mesesDepreciadosPrevios: asset.mesesDepreciadosPrevios,
-        estatus: asset.estatus
-      });
+      appliedPrev.push({ id: asset.id, mesesDepreciadosPrevios: asset.mesesDepreciadosPrevios, estatus: asset.estatus });
+
+      const calc =
+        asset.depreciacionMensualContable !== undefined &&
+        asset.depreciacionMensualFiscalActualizada !== undefined &&
+        asset.factorActualizacionInpc !== undefined
+          ? asset
+          : computeFixedAssetWithDepreciation(asset, periodCtx, customInpcEntries);
+      const entriesTable = sb.from('fixed_asset_depreciation_entries');
+      if ('upsert' in entriesTable && typeof entriesTable.upsert === 'function') {
+        const { error: entryErr } = await entriesTable.upsert(
+          {
+            id: `fade_${asset.id}_${periodCtx.ejercicio}_${periodCtx.periodo}`,
+            company_id: companyId,
+            asset_id: asset.id,
+            ejercicio: periodCtx.ejercicio,
+            periodo: periodCtx.periodo,
+            dep_contable: calc.depreciacionMensualContable ?? 0,
+            dep_fiscal_actualizada: calc.depreciacionMensualFiscalActualizada ?? 0,
+            factor_inpc: calc.factorActualizacionInpc ?? 1,
+            poliza_id: polizaId ?? null
+          },
+          { onConflict: 'asset_id,ejercicio,periodo' }
+        );
+        if (entryErr) {
+          if (!isMissingDepEntriesTable(entryErr)) throw new Error(entryErr.message);
+        } else {
+          insertedEntryAssetIds.push(asset.id);
+        }
+      }
     }
   } catch (err) {
+    if (insertedEntryAssetIds.length > 0) {
+      await sb
+        .from('fixed_asset_depreciation_entries')
+        .delete()
+        .eq('company_id', companyId)
+        .eq('ejercicio', periodCtx.ejercicio)
+        .eq('periodo', periodCtx.periodo)
+        .in('asset_id', insertedEntryAssetIds);
+    }
     for (const prev of appliedPrev) {
       await sb
         .from('fixed_assets')
-        .update({
-          meses_depreciados_previos: prev.mesesDepreciadosPrevios,
-          estatus: prev.estatus
-        })
+        .update({ meses_depreciados_previos: prev.mesesDepreciadosPrevios, estatus: prev.estatus })
         .eq('id', prev.id)
         .eq('company_id', companyId);
     }
@@ -226,13 +302,23 @@ export async function applySupabaseAssetPostDepreciationUpdates(
 
 export async function revertSupabaseDepreciationForPoliza(
   companyId: string,
-  poliza: Pick<Poliza, 'concepto' | 'origin' | 'movements'>
+  poliza: Pick<Poliza, 'concepto' | 'origin' | 'movements'> & { id?: string }
 ): Promise<void> {
+  const sb = getRequiredSupabase();
+  if (poliza.id) {
+    const { error: delEntryErr } = await sb
+      .from('fixed_asset_depreciation_entries')
+      .delete()
+      .eq('company_id', companyId)
+      .eq('poliza_id', poliza.id);
+    if (delEntryErr && !isMissingDepEntriesTable(delEntryErr)) {
+      throw new Error(delEntryErr.message);
+    }
+  }
   if (!hasExistingDepreciationPoliza([poliza])) return;
   const codes = extractDepreciatedAssetCodes([poliza]);
   if (codes.size === 0) return;
 
-  const sb = getRequiredSupabase();
   const rows = await fetchAllRows(async (from, to) =>
     sb
       .from('fixed_assets')

@@ -1,20 +1,17 @@
 import { db, mapFixedAssetRow, type FixedAssetDbRow } from '../connection';
 import {
   assertAccountingInvariant,
-  buildDepreciationPolizaPlan,
   computeFixedAssetWithDepreciation,
   fromCents,
   toCents
 } from '../../shared/accounting-engine';
 import {
   buildFixedAssetDisposalPolizaPlan,
-  computeAssetPostDepreciationUpdate,
   extractDepreciatedAssetCodes,
   hasExistingDepreciationPoliza,
   type BajaIvaRatePct
 } from '../../shared/engine/fixed-assets.engine';
-import { MESES_SAT } from '../../shared/sat-constants';
-import { getDefaultDateForPeriod, parseCalendarDate } from '../../shared/date-utils';
+import { parseCalendarDate } from '../../shared/date-utils';
 import type { FixedAssetCategory, FixedAssetRecord, FixedAssetsResponse, Poliza, VehicleCapType } from '../../shared/types';
 import { getAccounts } from './accounts.repo';
 import { getCompanyById } from './companies.repo';
@@ -23,11 +20,22 @@ import {
   listCustomInpcEntriesSqlite,
   upsertCustomInpcEntrySqlite
 } from './fixed-assets-inpc.repo';
-import { createPolizaTransaction, deletePolizaTransaction, getPolizas } from './polizas.repo';
+import {
+  generateMonthlyDepreciationPoliza,
+  getSqliteDepreciationHistoryMap,
+  revertDepreciationForPolizaRepo
+} from './fixed-assets-history.repo';
+import { createPolizaTransaction, getPolizas } from './polizas.repo';
 import { computeFixedAssetsTotals } from '../../shared/engine/fixed-assets-totals';
 import { assertPeriodOpen } from './period-locks.repo';
 
-export { deleteCustomInpcEntrySqlite, listCustomInpcEntriesSqlite, upsertCustomInpcEntrySqlite };
+export {
+  deleteCustomInpcEntrySqlite,
+  generateMonthlyDepreciationPoliza,
+  listCustomInpcEntriesSqlite,
+  revertDepreciationForPolizaRepo,
+  upsertCustomInpcEntrySqlite
+};
 
 export interface UpdateFixedAssetInput {
   codigo?: string;
@@ -50,17 +58,35 @@ export function getFixedAssetsResponse(companyId: string, year?: number, period?
   const rows = db
     .query('SELECT * FROM fixed_assets WHERE company_id = ? ORDER BY fecha_adquisicion ASC, codigo ASC')
     .all(companyId) as FixedAssetDbRow[];
+  const mappedAssets = rows.map(mapFixedAssetRow);
 
-  let targetPeriod: { ejercicio: number; periodo: number; alreadyDepreciatedThisPeriod?: boolean; depreciatedAssetCodes?: ReadonlySet<string> } | undefined;
+  let targetPeriod: {
+    ejercicio: number;
+    periodo: number;
+    alreadyDepreciatedThisPeriod?: boolean;
+    depreciatedAssetCodes?: ReadonlySet<string>;
+    mesesDepreciadosAlCorteByAssetId?: ReadonlyMap<string, number>;
+  } | undefined;
   if (year && period) {
     const periodPolizas = getPolizas(companyId, year, period);
-    const alreadyDepreciatedThisPeriod = hasExistingDepreciationPoliza(periodPolizas);
-    const depreciatedAssetCodes = alreadyDepreciatedThisPeriod ? extractDepreciatedAssetCodes(periodPolizas) : undefined;
-    targetPeriod = { ejercicio: year, periodo: period, alreadyDepreciatedThisPeriod, depreciatedAssetCodes };
+    const history = getSqliteDepreciationHistoryMap(companyId, mappedAssets, year, period);
+    const hasPol = hasExistingDepreciationPoliza(periodPolizas);
+    const codeSet = hasPol ? extractDepreciatedAssetCodes(periodPolizas) : new Set<string>();
+    for (const a of mappedAssets) {
+      if (history.depreciatedAssetIdsInPeriod.has(a.id)) codeSet.add(a.codigo);
+    }
+    const alreadyDepreciatedThisPeriod = hasPol || history.depreciatedAssetIdsInPeriod.size > 0;
+    targetPeriod = {
+      ejercicio: year,
+      periodo: period,
+      alreadyDepreciatedThisPeriod,
+      depreciatedAssetCodes: alreadyDepreciatedThisPeriod ? codeSet : undefined,
+      mesesDepreciadosAlCorteByAssetId: history.mesesAlCorteByAssetId
+    };
   }
   const customInpcEntries = listCustomInpcEntriesSqlite(companyId);
-  const assets = rows.map((r) =>
-    computeFixedAssetWithDepreciation(mapFixedAssetRow(r), targetPeriod, customInpcEntries)
+  const assets = mappedAssets.map((r) =>
+    computeFixedAssetWithDepreciation(r, targetPeriod, customInpcEntries)
   );
   return {
     assets,
@@ -253,95 +279,4 @@ export function deleteFixedAssetRecord(assetId: string): boolean {
   }
   const res = db.prepare('DELETE FROM fixed_assets WHERE id = ?').run(assetId);
   return res.changes > 0;
-}
-
-export function revertDepreciationForPolizaRepo(
-  companyId: string,
-  poliza: Pick<Poliza, 'concepto' | 'origin' | 'movements'>
-): void {
-  if (!hasExistingDepreciationPoliza([poliza])) return;
-  const codes = extractDepreciatedAssetCodes([poliza]);
-  if (codes.size === 0) return;
-
-  const updStmt = db.prepare(
-    'UPDATE fixed_assets SET meses_depreciados_previos = ?, estatus = ? WHERE id = ? AND company_id = ?'
-  );
-  const rows = db
-    .query('SELECT id, codigo, meses_depreciados_previos, estatus FROM fixed_assets WHERE company_id = ?')
-    .all(companyId) as Array<{ id: string; codigo: string; meses_depreciados_previos: number; estatus: string }>;
-
-  const tx = db.transaction(() => {
-    for (const r of rows) {
-      if (!codes.has(r.codigo)) continue;
-      const prevMonths = Math.max(0, Math.floor(Number(r.meses_depreciados_previos)) - 1);
-      const nextStatus = r.estatus === 'TOTALMENTE_DEPRECIADO' ? 'ACTIVO' : r.estatus;
-      updStmt.run(prevMonths, nextStatus, r.id, companyId);
-    }
-  });
-  tx();
-}
-
-export function generateMonthlyDepreciationPoliza(
-  companyId: string,
-  ejercicio?: number,
-  periodo?: number
-): Poliza {
-  const company = getCompanyById(companyId);
-  const effYear = ejercicio || company?.currentYear || 2026;
-  const effPeriod = periodo || company?.currentPeriod || 10;
-  assertPeriodOpen(companyId, effYear, effPeriod);
-
-  const existing = getPolizas(companyId, effYear, effPeriod);
-  assertAccountingInvariant(
-    !hasExistingDepreciationPoliza(existing),
-    'DUPLICATE_DEPRECIATION',
-    `Ya existe una póliza de depreciación registrada para ${effYear}-${String(effPeriod).padStart(2, '0')}`
-  );
-
-  const rawRows = db
-    .query('SELECT * FROM fixed_assets WHERE company_id = ? ORDER BY fecha_adquisicion ASC, codigo ASC')
-    .all(companyId) as FixedAssetDbRow[];
-  const assets = rawRows.map(mapFixedAssetRow);
-  const accounts = getAccounts(companyId);
-  const mesNombre = MESES_SAT.find((m) => m.periodo === effPeriod)?.nombre || `M${effPeriod}`;
-  const periodLabel = `${mesNombre} ${effYear}`;
-  const targetPeriod = { ejercicio: effYear, periodo: effPeriod };
-  const customInpcEntries = listCustomInpcEntriesSqlite(companyId);
-
-  const plan = buildDepreciationPolizaPlan(assets, accounts, periodLabel, targetPeriod, customInpcEntries);
-  const fecha = getDefaultDateForPeriod(effYear, effPeriod);
-
-  const poliza = createPolizaTransaction({
-    companyId,
-    ejercicio: effYear,
-    periodo: effPeriod,
-    tipo: plan.polizaType,
-    fecha,
-    concepto: plan.polizaConcept,
-    cfdiUuid: null,
-    origin: 'MANUAL',
-    movements: plan.movements
-  });
-
-  const includedCodes = extractDepreciatedAssetCodes([{ concepto: plan.polizaConcept, movements: plan.movements }]);
-  const updStmt = db.prepare(
-    'UPDATE fixed_assets SET meses_depreciados_previos = ?, estatus = ? WHERE id = ? AND company_id = ?'
-  );
-
-  try {
-    const tx = db.transaction(() => {
-      for (const asset of assets) {
-        if (!includedCodes.has(asset.codigo)) continue;
-        const nextUpdate = computeAssetPostDepreciationUpdate(asset, targetPeriod);
-        if (!nextUpdate) continue;
-        updStmt.run(nextUpdate.mesesDepreciadosPrevios, nextUpdate.estatus, asset.id, companyId);
-      }
-    });
-    tx();
-  } catch (err) {
-    deletePolizaTransaction(poliza.id, { skipAssetRevert: true });
-    throw err;
-  }
-
-  return poliza;
 }

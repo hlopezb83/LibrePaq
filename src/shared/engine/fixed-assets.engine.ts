@@ -128,6 +128,17 @@ export function extractDepreciatedAssetCodes(
   return codes;
 }
 
+export function resolveMesesDepreciadosAlCorte(
+  mesesDepreciadosPrevios: number,
+  entriesUpToCutoff: number,
+  totalEntries: number
+): number {
+  const rawPrev = Math.max(0, Math.floor(mesesDepreciadosPrevios));
+  if (totalEntries <= 0) return rawPrev;
+  const baselinePre = Math.max(0, rawPrev - Math.max(0, Math.floor(totalEntries)));
+  return baselinePre + Math.max(0, Math.floor(entriesUpToCutoff));
+}
+
 export function computeFixedAssetWithDepreciation(
   asset: FixedAssetRecord,
   targetPeriod?: {
@@ -136,6 +147,8 @@ export function computeFixedAssetWithDepreciation(
     alreadyDepreciatedThisPeriod?: boolean;
     depreciatedAssetCodes?: ReadonlySet<string>;
     customInpcEntries?: ReadonlyArray<CustomInpcLike>;
+    mesesDepreciadosAlCorteByAssetId?: ReadonlyMap<string, number>;
+    mesesDepreciadosAlCorte?: number;
   },
   customInpcEntries?: ReadonlyArray<CustomInpcLike>
 ): FixedAssetWithCalculation {
@@ -153,7 +166,13 @@ export function computeFixedAssetWithDepreciation(
     }
   }
 
-  const rawPriorMonths = Math.max(0, Math.floor(asset.mesesDepreciadosPrevios));
+  const resolvedCorte =
+    targetPeriod?.mesesDepreciadosAlCorte ??
+    targetPeriod?.mesesDepreciadosAlCorteByAssetId?.get(asset.id);
+  const rawPriorMonths =
+    resolvedCorte !== undefined
+      ? Math.max(0, Math.floor(resolvedCorte))
+      : Math.max(0, Math.floor(asset.mesesDepreciadosPrevios));
   const includedInPeriodPoliza = Boolean(targetPeriod?.alreadyDepreciatedThisPeriod) &&
     (!targetPeriod?.depreciatedAssetCodes || targetPeriod.depreciatedAssetCodes.has(asset.codigo));
   const isFinalMonthDisplay = asset.estatus === 'TOTALMENTE_DEPRECIADO' && includedInPeriodPoliza && rawPriorMonths > 0;
