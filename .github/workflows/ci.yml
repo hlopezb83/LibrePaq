@@ -50,6 +50,7 @@ jobs:
       - name: Run Typecheck, Security Audit, Tests & Build in Parallel
         shell: bash
         run: |
+          set +e
           set -u
           bun run typecheck > /tmp/typecheck.log 2>&1 &
           pid_tc=$!
