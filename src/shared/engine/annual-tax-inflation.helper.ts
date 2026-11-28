@@ -49,6 +49,18 @@ function isExcludedInflationCredit(acc: AccountWithBalance): boolean {
   const sat = acc.satGroupCode ?? '';
   if (code === '107-01-001' || sat === '107.01') return true;
   if (code.startsWith('107-02') || sat === '107.02' || sat.startsWith('107.02')) return true;
+  if (
+    code === '113-01-002' ||
+    code === '113-01-003' ||
+    code.startsWith('113-02') ||
+    code.startsWith('113-03') ||
+    sat === '113.02' ||
+    sat.startsWith('113.02') ||
+    sat === '113.03' ||
+    sat.startsWith('113.03')
+  ) {
+    return true;
+  }
   const lower = acc.name.toLowerCase();
   return (
     code.startsWith('107') &&
@@ -159,11 +171,17 @@ export function isBankIsrRetentionAccount(
   );
 }
 
+export function isPendingCollection113Account(
+  a: Pick<AccountWithBalance, 'code' | 'name'>
+): boolean {
+  return a.code === '113-01-003' || a.code === '113-02-003' || /pendiente\s+de\s+cobro/i.test(a.name ?? '');
+}
+
 export function sumMonthlyIsrRetentionChargesCents(monthlyBalancesByPeriod: AnnualMonthlyBalancesInput): number {
   let tbRetChargesCents = 0;
   for (const item of normalizeMonthlyBalances(monthlyBalancesByPeriod, [])) {
     for (const acc of pickEvalAccounts(item.accounts)) {
-      if (!isBankIsrRetentionAccount(acc) && (acc.code === '113-02-001' || acc.satGroupCode === '113.02')) {
+      if (!isBankIsrRetentionAccount(acc) && !isPendingCollection113Account(acc) && (acc.code === '113-02-001' || acc.satGroupCode === '113.02')) {
         tbRetChargesCents += Math.max(0, toCents(acc.periodCharges));
       }
     }

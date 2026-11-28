@@ -54,11 +54,17 @@ export function advanceCarryforwardTaxParameters(
   const nextPagosCents = isResicoPf
     ? 0
     : toCents(currentParams.pagosProvisionalesAnteriores) + priorIsrRoundedCents;
+  const priorIvaRetEnteradoCents = Math.max(
+    0,
+    toCents(priorWorkpaper.ivaDefinitivo.ivaRetenidoPorPagar ?? 0)
+  );
   return {
     ...currentParams,
     periodo: nextPeriodo,
     pagosProvisionalesAnteriores: fromCents(Math.max(0, nextPagosCents)),
-    saldoFavorIvaAnterior: fromCents(Math.max(0, toCents(priorWorkpaper.ivaDefinitivo.saldoFavorIvaRemanente)))
+    saldoFavorIvaAnterior: fromCents(Math.max(0, toCents(priorWorkpaper.ivaDefinitivo.saldoFavorIvaRemanente))),
+    ivaRetenidoEnteradoMesAnterior: fromCents(priorIvaRetEnteradoCents),
+    overrideIvaRetenidoEnterado: false
   };
 }
 
@@ -177,9 +183,11 @@ export function computeFiscalWorkpaper(params: {
     );
   }
 
-  // Determinación Definitiva de IVA (Art. 5-D LIVA)
+  // Determinación Definitiva de IVA (Art. 5-D LIVA) + IVA Retenido Enterado M-1 (Art. 5-IV LIVA)
   const ivaCobradoCents = toCents(ivaTrasladadoCobrado);
-  const ivaPagadoCents = toCents(ivaAcreditablePagado);
+  const ivaPagadoBaseCents = toCents(ivaAcreditablePagado);
+  const ivaRetEnteradoAntCents = Math.max(0, toCents(parameters.ivaRetenidoEnteradoMesAnterior ?? 0));
+  const ivaPagadoCents = ivaPagadoBaseCents + ivaRetEnteradoAntCents;
   const ivaRetenidoCents = toCents(ivaRetenidoPorPagar);
   const ivaRetenidoFavorCents = toCents(ivaRetenidoFavorPeriodo ?? 0);
   const saldoFavorAnteriorCents = Math.max(0, toCents(parameters.saldoFavorIvaAnterior));
@@ -276,6 +284,9 @@ export function computeFiscalWorkpaper(params: {
       ivaAcreditablePagado: fromCents(ivaPagadoCents),
       ivaRetenidoPorPagar: fromCents(ivaRetenidoCents),
       ivaRetenidoAcreditable: fromCents(ivaRetenidoFavorCents),
+      ...(ivaRetEnteradoAntCents > 0
+        ? { ivaRetenidoEnteradoMesAnterior: fromCents(ivaRetEnteradoAntCents) }
+        : {}),
       saldoFavorIvaAcreditable: fromCents(ivaAcreditableSaldoFavorAplicadoCents),
       saldoFavorIvaAnteriorDisponible: fromCents(saldoFavorAnteriorCents),
       saldoFavorIvaAplicado: fromCents(ivaAcreditableSaldoFavorAplicadoCents),

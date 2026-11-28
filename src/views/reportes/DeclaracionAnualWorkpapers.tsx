@@ -131,8 +131,8 @@ export function DeclaracionAnualConciliationCards({
       ];
 
   const inflationRows: ReadonlyArray<{ label: string; value: string; bold?: boolean }> = [
-    { label: 'Promedio Anual de Créditos (102, 103, 105, 106, 107*, 113)', value: formatCurrency(inflation.promedioCreditos) },
-    { label: 'Promedio Anual de Deudas (201, 202, 205, 206, 213*, 216, 251–253)', value: formatCurrency(inflation.promedioDeudas) },
+    { label: 'Promedio Anual de Créditos (102, 103, 105, 106, 107*, 113*)', value: formatCurrency(inflation.promedioCreditos) },
+    { label: 'Promedio Anual de Deudas (201, 202, 205, 213*, 216, 251–253)', value: formatCurrency(inflation.promedioDeudas) },
     { label: 'Diferencia Promedios', value: formatCurrency(inflation.diferenciaPromedios), bold: true },
     { label: `Factor Ajuste (${inflation.inpcCierreActual.toFixed(3)} / ${inflation.inpcCierreAnterior.toFixed(3)} - 1)`, value: inflation.factorAjuste.toFixed(4) }
   ];

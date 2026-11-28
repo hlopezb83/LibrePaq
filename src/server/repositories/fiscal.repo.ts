@@ -2,11 +2,10 @@ import { db, mapFixedAssetRow, type FixedAssetDbRow } from '../connection';
 import {
   assertAccountingInvariant,
   computeCxcCxpAging,
-  computeFiscalWorkpaperFromTrialBalance,
-  fromCents,
-  toCents
+  computeFiscalWorkpaperFromTrialBalance
 } from '../../shared/accounting-engine';
 import {
+  applyInpcFiscalLossesIfUnset,
   buildPersistableTaxParams,
   resolveDynamicTaxParametersSync
 } from '../../shared/engine/fiscal-params-carryforward.helper';
@@ -28,7 +27,13 @@ import { assertPeriodOpen, getPeriodLock } from './period-locks.repo';
 import { getPolizas } from './polizas.repo';
 import { getThirdPartiesByCompany } from './third-parties.repo';
 import { listCustomInpcEntriesSqlite } from './fixed-assets-inpc.repo';
-import { getYtd113IsrCharges } from './fiscal-ytd113.repo';
+import {
+  getFiscalLossesForWorkpaper,
+  getYtd113IsrCharges,
+  getYtdBank113IsrCharges,
+  getYtdSuaIsnPaidCharges,
+  upsertSqliteTaxParamsRow
+} from './fiscal-ytd113.repo';
 import { computeTrialBalance } from './trial-balance.repo';
 
 export {
@@ -64,6 +69,8 @@ type TaxParamRow = {
   ptu_pagada_ejercicio?: number;
   override_pagos_anteriores?: number | boolean | null;
   override_saldo_favor_iva?: number | boolean | null;
+  iva_retenido_enterado_mes_anterior?: number | null;
+  override_iva_retenido_enterado?: number | boolean | null;
 };
 
 function mapTaxParamRow(companyId: string, ejercicio: number, periodo: number, row?: TaxParamRow | null): TaxParametersRecord {
@@ -78,7 +85,9 @@ function mapTaxParamRow(companyId: string, ejercicio: number, periodo: number, r
     tipoCambioDofCierre: Number(row?.tipo_cambio_dof_cierre ?? 0),
     ptuPagadaEjercicio: Number(row?.ptu_pagada_ejercicio ?? 0),
     overridePagosAnteriores: Boolean(row?.override_pagos_anteriores),
-    overrideSaldoFavorIva: Boolean(row?.override_saldo_favor_iva)
+    overrideSaldoFavorIva: Boolean(row?.override_saldo_favor_iva),
+    ivaRetenidoEnteradoMesAnterior: Number(row?.iva_retenido_enterado_mes_anterior ?? 0),
+    overrideIvaRetenidoEnterado: Boolean(row?.override_iva_retenido_enterado)
   };
 }
 
@@ -113,6 +122,7 @@ function resolveTaxParamsFromMap(
     ? (db.query('SELECT * FROM fixed_assets WHERE company_id = ?').all(company!.id) as FixedAssetDbRow[]).map(mapFixedAssetRow)
     : [];
   const customInpcEntries = hasActivity ? listCustomInpcEntriesSqlite(company!.id) : [];
+  const losses = hasActivity ? getFiscalLossesForWorkpaper(company!.id) : [];
   return resolveDynamicTaxParametersSync({
     periodo,
     byPeriod,
@@ -123,7 +133,7 @@ function resolveTaxParamsFromMap(
         company: company!,
         ejercicio,
         periodo: m,
-        parameters: monthParams,
+        parameters: applyInpcFiscalLossesIfUnset(monthParams, losses, ejercicio, m, customInpcEntries),
         trialBalance: computeTrialBalance(company!.id, ejercicio, m),
         cfdis,
         rules,
@@ -131,6 +141,8 @@ function resolveTaxParamsFromMap(
         fixedAssets,
         customInpcEntries,
         ytdIsrRetenidoCharges: getYtd113IsrCharges(company!.id, ejercicio, m),
+        ytdBankIsrRetenidoCharges: getYtdBank113IsrCharges(company!.id, ejercicio, m),
+        ytdSuaIsnPaidCharges: getYtdSuaIsnPaidCharges(company!.id, ejercicio, m),
         periodPolizas: getPolizas(company!.id, ejercicio, m)
       })
   });
@@ -154,7 +166,7 @@ export function saveTaxParameters(
   if (periodo > 0) {
     assertPeriodOpen(companyId, ejercicio, periodo);
   } else {
-    for (let p = 1; p <= 12; p += 1) {
+    for (let p = 1; p <= 13; p += 1) {
       assertPeriodOpen(companyId, ejercicio, p);
     }
   }
@@ -171,32 +183,7 @@ export function saveTaxParameters(
     existingSaved: byPeriod.get(periodo)
   });
 
-  db.prepare(`
-    INSERT INTO tax_parameters (
-      company_id, ejercicio, periodo, coeficiente_utilidad, perdidas_fiscales_pendientes,
-      pagos_provisionales_anteriores, saldo_favor_iva_anterior, tipo_cambio_dof_cierre, ptu_pagada_ejercicio,
-      override_pagos_anteriores, override_saldo_favor_iva
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(company_id, ejercicio, periodo) DO UPDATE SET
-      coeficiente_utilidad = excluded.coeficiente_utilidad,
-      perdidas_fiscales_pendientes = excluded.perdidas_fiscales_pendientes,
-      pagos_provisionales_anteriores = excluded.pagos_provisionales_anteriores,
-      saldo_favor_iva_anterior = excluded.saldo_favor_iva_anterior,
-      tipo_cambio_dof_cierre = excluded.tipo_cambio_dof_cierre,
-      ptu_pagada_ejercicio = excluded.ptu_pagada_ejercicio,
-      override_pagos_anteriores = excluded.override_pagos_anteriores,
-      override_saldo_favor_iva = excluded.override_saldo_favor_iva
-  `).run(
-    companyId, ejercicio, periodo, next.coeficienteUtilidad,
-    fromCents(toCents(next.perdidasFiscalesPendientes)),
-    fromCents(toCents(next.pagosProvisionalesAnteriores)),
-    fromCents(toCents(next.saldoFavorIvaAnterior)),
-    next.tipoCambioDofCierre,
-    fromCents(toCents(next.ptuPagadaEjercicio ?? 0)),
-    next.overridePagosAnteriores ? 1 : 0,
-    next.overrideSaldoFavorIva ? 1 : 0
-  );
-
+  upsertSqliteTaxParamsRow(next, periodo);
   return getTaxParameters(companyId, ejercicio, periodo);
 }
 
@@ -204,7 +191,11 @@ export function getFiscalWorkpaperReport(companyId: string, ejercicio: number, p
   const company = getCompanyById(companyId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
-  const parameters = getTaxParameters(company.id, ejercicio, periodo);
+  const customInpcEntries = listCustomInpcEntriesSqlite(company.id);
+  const rawParameters = getTaxParameters(company.id, ejercicio, periodo);
+  const parameters = applyInpcFiscalLossesIfUnset(
+    rawParameters, getFiscalLossesForWorkpaper(company.id), ejercicio, periodo, customInpcEntries
+  );
   const trialBalance = computeTrialBalance(company.id, ejercicio, periodo);
   const cfdis = getCfdiDocuments(company.id);
   const rules = listAccountingRulesRepo(company.id);
@@ -215,11 +206,13 @@ export function getFiscalWorkpaperReport(companyId: string, ejercicio: number, p
   ).map(mapFixedAssetRow);
   const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
   const ytdIsrRetenidoCharges = getYtd113IsrCharges(company.id, ejercicio, cutoffPeriod);
+  const ytdBankIsrRetenidoCharges = getYtdBank113IsrCharges(company.id, ejercicio, cutoffPeriod);
+  const ytdSuaIsnPaidCharges = getYtdSuaIsnPaidCharges(company.id, ejercicio, cutoffPeriod);
 
   return computeFiscalWorkpaperFromTrialBalance({
     company, ejercicio, periodo, parameters, trialBalance, cfdis, rules, thirdParties,
-    fixedAssets, customInpcEntries: listCustomInpcEntriesSqlite(company.id),
-    ytdIsrRetenidoCharges, periodPolizas
+    fixedAssets, customInpcEntries,
+    ytdIsrRetenidoCharges, ytdBankIsrRetenidoCharges, ytdSuaIsnPaidCharges, periodPolizas
   });
 }
 

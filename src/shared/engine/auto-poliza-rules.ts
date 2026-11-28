@@ -1,7 +1,7 @@
 import type { Account, CfdiDocument, PolizaType } from '../types';
 import type { AutoPolizaMovementDraft, AutoPolizaOverrides } from './auto-poliza-types';
 import { inferExpenseAccountForCfdi, resolveFiscalAccount } from './auto-poliza-account-resolver';
-import { appendRecibidoDeductibleMovements } from './auto-poliza-deductible';
+import { appendDeferredIvaRetenidoMovements, appendRecibidoDeductibleMovements } from './auto-poliza-deductible';
 import { buildPayrollNominaMovements } from './auto-poliza-nomina';
 import {
   appendCreditNoteFxDifference,
@@ -198,11 +198,11 @@ export function buildCreditNoteEgresoMovements(
     movements.push(makeDraft(accIva, ref, bridgeIvaCents, 0, `Ajuste IVA Trasladado Nota de Crédito ${ref}`));
   }
   if (bridgeIsrRetCents > 0) {
-    const accIsrRet = resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO');
+    const accIsrRet = resolveFiscalAccount(accounts, esPagado ? 'ISR_ACREDITABLE_RETENIDO' : 'ISR_RETENIDO_PENDIENTE_COBRO');
     movements.push(makeDraft(accIsrRet, ref, 0, bridgeIsrRetCents, `Ajuste Retención ISR Nota Crédito ${ref}`));
   }
   if (bridgeIvaRetCents > 0) {
-    const accIvaRet = resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_RETENIDO');
+    const accIvaRet = resolveFiscalAccount(accounts, esPagado ? 'IVA_ACREDITABLE_RETENIDO' : 'IVA_RETENIDO_PENDIENTE_COBRO');
     movements.push(makeDraft(accIvaRet, ref, 0, bridgeIvaRetCents, `Ajuste Retención IVA Nota Crédito ${ref}`));
   }
   if (localRetenidoCents > 0) {
@@ -244,6 +244,7 @@ export function buildStandardIngresoMovements(
       ? resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_PAGADO')
       : resolveFiscalAccount(accounts, 'IVA_PENDIENTE_PAGO');
 
+    const ivaPendEnteroCents = esPagado && ivaRetCents > 0 ? Math.min(ivaCents, ivaRetCents) : 0;
     appendRecibidoDeductibleMovements({
       movements,
       accounts,
@@ -252,9 +253,15 @@ export function buildStandardIngresoMovements(
       ref,
       conceptoPrincipal: cfdi.conceptoPrincipal,
       subtotalCents: effectiveSubtotalCents,
-      ivaCents,
+      ivaCents: Math.max(0, ivaCents - ivaPendEnteroCents),
       deductiblePct: overrides?.deductiblePct
     });
+    if (ivaPendEnteroCents > 0) {
+      appendDeferredIvaRetenidoMovements({
+        movements, accounts, accIvaRetPend: resolveFiscalAccount(accounts, 'IVA_RETENIDO_PENDIENTE_ENTERO'),
+        ref, ivaRetPendCents: ivaPendEnteroCents, deductiblePct: overrides?.deductiblePct
+      });
+    }
     if (isrRetCents > 0) {
       const accIsrRet = esPagado
         ? resolveRecibidoIsrRetentionAccount(cfdi, accounts)
@@ -307,11 +314,11 @@ export function buildStandardIngresoMovements(
     )
   );
   if (isrRetCents > 0) {
-    const accIsrRet = resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO');
+    const accIsrRet = resolveFiscalAccount(accounts, esPagado ? 'ISR_ACREDITABLE_RETENIDO' : 'ISR_RETENIDO_PENDIENTE_COBRO');
     movements.push(makeDraft(accIsrRet, ref, isrRetCents, 0, `Retención ISR clientes ${ref}`));
   }
   if (ivaRetCents > 0) {
-    const accIvaRet = resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_RETENIDO');
+    const accIvaRet = resolveFiscalAccount(accounts, esPagado ? 'IVA_ACREDITABLE_RETENIDO' : 'IVA_RETENIDO_PENDIENTE_COBRO');
     movements.push(makeDraft(accIvaRet, ref, ivaRetCents, 0, `Retención IVA clientes ${ref}`));
   }
   if (localRetenidoCents > 0) {

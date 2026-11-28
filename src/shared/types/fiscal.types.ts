@@ -163,6 +163,7 @@ export interface ThirdPartyRecord {
   jurisdiccionFiscal?: string | null;
   regionFronteriza?: 'NORTE' | 'SUR';
   deductiblePct?: number;
+  art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO';
   updatedAt: string;
 }
 
@@ -230,6 +231,8 @@ export interface TaxParametersRecord {
   ptuPagadaEjercicio?: number;
   overridePagosAnteriores?: boolean;
   overrideSaldoFavorIva?: boolean;
+  ivaRetenidoEnteradoMesAnterior?: number;
+  overrideIvaRetenidoEnterado?: boolean;
 }
 
 export interface RetencionDesgloseItem {
@@ -272,6 +275,7 @@ export interface FiscalWorkpaperResponse {
     ivaAcreditablePagado: number;
     ivaRetenidoPorPagar: number;
     ivaRetenidoAcreditable?: number;
+    ivaRetenidoEnteradoMesAnterior?: number;
     saldoFavorIvaAcreditable: number;
     saldoFavorIvaAnteriorDisponible?: number;
     saldoFavorIvaAplicado?: number;

@@ -132,10 +132,10 @@ describe('Ronda 5 Ola 2 — Día 17 PyME/RESICO, Anual en Flujo, Auto-Póliza FX
     }
   });
 
-  test('1. Día 17: signo por naturaleza (402 resta), Tipo N EMITIDO + IMSS/ISN/Depreciación en RESICO PM / PF 612, y sat-dyp Art. 106', () => {
+  test('1. Día 17: PM 601 excluye 402 nominal (Art. 14-III), Tipo N EMITIDO + IMSS/ISN pagados (211-01-002/213-01-004)/Depreciación en RESICO PM / PF 612, y sat-dyp Art. 106', () => {
     const tbPm = makeSeedCatalog().map((a) => {
       if (a.code === '401-01-001') return { ...a, periodCredits: 100_000, finalBalance: 100_000 };
-      if (a.code === '402-01-001') return { ...a, periodCharges: 15_000, finalBalance: 15_000 }; // Deudora: debe restar!
+      if (a.code === '402-01-001') return { ...a, periodCharges: 15_000, finalBalance: 15_000 }; // CR-04: excluida en PM 601 Art. 14-III
       if (a.code === '601-01-001') return { ...a, periodCharges: 30_000, finalBalance: 30_000 };
       return a;
     });
@@ -147,13 +147,14 @@ describe('Ronda 5 Ola 2 — Día 17 PyME/RESICO, Anual en Flujo, Auto-Póliza FX
       trialBalance: tbPm,
       cfdis: []
     });
-    expect(wpPm601.isrProvisional.ingresosPeriodo).toBe(85_000);
-    expect(wpPm601.isrProvisional.ingresosAcumuladosEjercicio).toBe(85_000);
+    expect(wpPm601.isrProvisional.ingresosPeriodo).toBe(100_000);
+    expect(wpPm601.isrProvisional.ingresosAcumuladosEjercicio).toBe(100_000);
 
-    // RESICO PM (626) flujo: PUE venta $200k + PUE compra $40k + PPD compra NO pagada $50k + Tipo N EMITIDO $30k + Tipo N RECIBIDO $99k (ignorado) + IMSS 601-01-007 $5k + Dep. Fiscal 613 $4k
+    // RESICO PM (626) flujo: PUE venta $200k + PUE compra $40k + PPD compra NO pagada $50k + Tipo N EMITIDO $30k + Tipo N RECIBIDO $99k (ignorado) + SUA pagado 211-01-002 $5k + ISN pagado 213-01-004 $2k + Dep. Fiscal 613 $4k (601-01-007 devengado ignorado sin pago)
     const tbResicoPm = makeSeedCatalog().map((a) => {
-      if (a.code === '601-01-007') return { ...a, periodCharges: 5_000, finalBalance: 10_000 };
-      if (a.code === '601-01-008') return { ...a, periodCharges: 2_000, finalBalance: 4_000 };
+      if (a.code === '601-01-007') return { ...a, periodCharges: 9_999, finalBalance: 9_999 }; // AL-09d: gasto devengado no deducible en flujo
+      if (a.code === '211-01-002') return { ...a, periodCharges: 5_000, finalBalance: 0 };
+      if (a.code === '213-01-004') return { ...a, periodCharges: 2_000, finalBalance: 0 };
       if (a.code === '601-01-003') return { ...a, periodCharges: 40_000, finalBalance: 90_000 }; // ya cubierto por CFDIs, no debe duplicarse
       if (a.code === '601-01-006') return { ...a, periodCharges: 3_000, finalBalance: 6_000 }; // dep contable excluida
       return a;
@@ -189,11 +190,12 @@ describe('Ronda 5 Ola 2 — Día 17 PyME/RESICO, Anual en Flujo, Auto-Póliza FX
       periodo: 6,
       parameters: defaultParams,
       trialBalance: tbResicoPm,
-      cfdis: cfdisResicoPm
+      cfdis: cfdisResicoPm,
+      ytdSuaIsnPaidCharges: 14_000
     });
-    // Deducciones periodo: 40k (PUE I) + 30k (Nomina N EMITIDO) + 5k (601-01-007) + 2k (601-01-008) + 4k (613.05) = 81k
+    // Deducciones periodo: 40k (PUE I) + 30k (Nomina N EMITIDO) + 5k (211-01-002 pagado) + 2k (213-01-004 pagado) + 4k (613.05) = 81k
     expect(wpResicoPm.isrProvisional.deduccionesAutorizadasPeriodo).toBe(81_000);
-    // Deducciones acumuladas: 40k + 30k + 10k + 4k + 8k = 92k
+    // Deducciones acumuladas: 40k + 30k + 14k (YTD 211/213 pagado) + 8k (613.05) = 92k
     expect(wpResicoPm.isrProvisional.deduccionesAcumuladasEjercicio).toBe(92_000);
     expect(wpResicoPm.isrProvisional.utilidadFiscalEstimada).toBe(108_000);
 

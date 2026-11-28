@@ -84,3 +84,16 @@ export function buildNonCreditableDelta(
 ): Record<DiotNonCreditableKey, number> {
   return Object.fromEntries(DIOT_NON_CREDITABLE_KEYS.map((k) => [k, sign * amt[k]])) as Record<DiotNonCreditableKey, number>;
 }
+
+/** CR-03 (Art. 5-IV LIVA): descuenta proporcionalmente el IVA retenido del IVA 16%/8% inmediato del mes M. */
+export function deductDiotIvaRetenidoProportionally(
+  rawIva16: number,
+  rawIva8: number,
+  ivaRetenidoMxn: number
+): { iva16: number; iva8: number } {
+  const sum = rawIva16 + rawIva8;
+  const ret = Math.min(sum, Math.max(0, ivaRetenidoMxn));
+  if (ret <= 0 || sum <= 0) return { iva16: rawIva16, iva8: rawIva8 };
+  const ret16 = rawIva8 === 0 ? ret : rawIva16 === 0 ? 0 : (ret * rawIva16) / sum;
+  return { iva16: Math.max(0, rawIva16 - ret16), iva8: Math.max(0, rawIva8 - (ret - ret16)) };
+}

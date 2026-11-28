@@ -93,3 +93,26 @@ export function appendRecibidoDeductibleMovements(params: {
   pushSide(accIva, deductibleIvaCents, `IVA Acreditable (${pct}%) ${ref}`);
   pushSide(accNoDeducible, nonDeductibleIvaCents, `IVA No Acreditable (${nonPct}%) ${ref}`);
 }
+
+/** CR-03 (Art. 5-IV LIVA): registra el IVA retenido pendiente de entero en 119-01-002 (respetando deducibilidad). */
+export function appendDeferredIvaRetenidoMovements(params: {
+  movements: AutoPolizaMovementDraft[];
+  accounts: readonly Account[];
+  accIvaRetPend: Account;
+  ref: string;
+  ivaRetPendCents: number;
+  deductiblePct?: number;
+}): void {
+  const { movements, accounts, accIvaRetPend, ref, ivaRetPendCents } = params;
+  if (ivaRetPendCents <= 0) return;
+  const pct = clampDeductiblePct(params.deductiblePct);
+  if (pct >= 100) {
+    movements.push(createDraft(accIvaRetPend, ref, ivaRetPendCents, 0, `IVA Retenido Pendiente de Entero (Art. 5-IV LIVA) ${ref}`));
+    return;
+  }
+  const accNoDeducible = resolveNonDeductibleAccount(accounts);
+  const dedCents = Math.round((ivaRetPendCents * pct) / 100);
+  const nonDedCents = ivaRetPendCents - dedCents;
+  if (dedCents > 0) movements.push(createDraft(accIvaRetPend, ref, dedCents, 0, `IVA Retenido Pendiente de Entero (${pct}%) ${ref}`));
+  if (nonDedCents > 0) movements.push(createDraft(accNoDeducible, ref, nonDedCents, 0, `IVA Retenido No Acreditable (${Number((100 - pct).toFixed(2))}%) ${ref}`));
+}

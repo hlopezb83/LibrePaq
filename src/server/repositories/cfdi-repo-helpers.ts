@@ -23,6 +23,7 @@ export type CfdiRowExtra = CfdiDbRow & {
   es_cancelable?: string | null;
   estatus_cancelacion?: string | null;
   deductible_pct?: number | null;
+  art5_iva_classification?: string | null;
   is_foreign_no_cfdi?: number | boolean | null;
   exportacion?: string | null;
   informacion_global?: string | null;
@@ -33,6 +34,9 @@ export type CfdiRowExtra = CfdiDbRow & {
 export function mapCfdiRowWithExtras(r: CfdiRowExtra): CfdiDocument {
   const base = mapCfdiRow(r);
   const exp = r.exportacion ? String(r.exportacion).trim() : '';
+  const rawArt5 = r.art5_iva_classification ? String(r.art5_iva_classification).trim().toUpperCase() : '';
+  const art5IvaClassification =
+    rawArt5 === 'GRAVADO' || rawArt5 === 'EXENTO' || rawArt5 === 'MIXTO' ? rawArt5 : undefined;
   return {
     ...base,
     validacionEfos: r.validacion_efos ? String(r.validacion_efos) : null,
@@ -42,6 +46,7 @@ export function mapCfdiRowWithExtras(r: CfdiRowExtra): CfdiDocument {
       r.deductible_pct !== undefined && r.deductible_pct !== null
         ? Number(r.deductible_pct)
         : undefined,
+    ...(art5IvaClassification ? { art5IvaClassification } : {}),
     isForeignNoCfdi: Boolean(r.is_foreign_no_cfdi ?? false),
     ...(exp && ['01', '02', '03', '04'].includes(exp) ? { exportacion: exp as CfdiExportacion } : {}),
     informacionGlobal: parseOptionalJson<CfdiInformacionGlobal>(r.informacion_global),

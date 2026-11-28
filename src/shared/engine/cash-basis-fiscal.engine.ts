@@ -2,8 +2,8 @@ import type { CfdiDocument, Company, FiscalWorkpaperResponse, ThirdPartyRecord }
 import type { AccountingRuleRecord } from '../types/accounting-rules.types';
 import { parseCalendarDate } from '../date-utils';
 import {
-  buildEfos69bWarning, buildResicoAlert, computeNominaDeductibleCents, extractBreakdownCents,
-  getCfdiExchangeRate, resolveNonFixedAssetBaseCents,
+  buildEfos69bWarning, buildResicoAlert, computeNominaDeductibleCents, deductIvaRetenidoFromBreakdownCents,
+  extractBreakdownCents, getCfdiExchangeRate, resolveNonFixedAssetBaseCents,
   resolveRecibidoDeductiblePct, resolveRepBaseCents
 } from './cash-basis-fiscal.helper';
 import { checkCfdi69BBlock } from './efos-69b-block';
@@ -256,11 +256,13 @@ export function computeCashBasisFiscalSummary({
       dedAcumCents += sign * dedBaseCents;
       if (inPeriod) {
         dedPerCents += sign * dedBaseCents;
-        ivaRetPagarCents += sign * scaleC(toCents(doc.ivaRetenido * tc));
+        const docIvaRetCents = scaleC(toCents(doc.ivaRetenido * tc));
+        ivaRetPagarCents += sign * docIvaRetCents;
         isrRetPagarCents += sign * scaleC(toCents(doc.isrRetenido * tc));
         const bd = scaleBd(extractBreakdownCents(doc, rawBaseCents, tc));
-        const scaledI16 = dedPct === 100 ? bd.i16 : Math.round((bd.i16 * dedPct) / 100);
-        const scaledI8 = dedPct === 100 ? bd.i8 : Math.round((bd.i8 * dedPct) / 100);
+        const afterRet = deductIvaRetenidoFromBreakdownCents(bd.i16, bd.i8, docIvaRetCents);
+        const scaledI16 = dedPct === 100 ? afterRet.i16 : Math.round((afterRet.i16 * dedPct) / 100);
+        const scaledI8 = dedPct === 100 ? afterRet.i8 : Math.round((afterRet.i8 * dedPct) / 100);
         recI16 += sign * scaledI16;
         recI8 += sign * scaledI8;
         recIeps += sign * bd.ieps;

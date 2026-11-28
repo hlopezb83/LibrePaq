@@ -85,8 +85,10 @@ export function mergeSavedTaxParamsOntoCarryforward(
 
   const pagosOverrideCents = toCents(saved.pagosProvisionalesAnteriores);
   const ivaOverrideCents = toCents(saved.saldoFavorIvaAnterior);
+  const ivaRetEntOverrideCents = toCents(saved.ivaRetenidoEnteradoMesAnterior ?? 0);
   const hasPagosOverride = saved.overridePagosAnteriores === true || pagosOverrideCents > 0;
   const hasIvaOverride = saved.overrideSaldoFavorIva === true || ivaOverrideCents > 0;
+  const hasIvaRetEntOverride = saved.overrideIvaRetenidoEnterado === true || ivaRetEntOverrideCents > 0;
   return {
     ...carried,
     periodo: targetPeriod,
@@ -100,8 +102,12 @@ export function mergeSavedTaxParamsOntoCarryforward(
     saldoFavorIvaAnterior: hasIvaOverride
       ? fromCents(Math.max(0, ivaOverrideCents))
       : carried.saldoFavorIvaAnterior,
+    ivaRetenidoEnteradoMesAnterior: hasIvaRetEntOverride
+      ? fromCents(Math.max(0, ivaRetEntOverrideCents))
+      : (carried.ivaRetenidoEnteradoMesAnterior ?? 0),
     overridePagosAnteriores: Boolean(saved.overridePagosAnteriores),
-    overrideSaldoFavorIva: Boolean(saved.overrideSaldoFavorIva)
+    overrideSaldoFavorIva: Boolean(saved.overrideSaldoFavorIva),
+    overrideIvaRetenidoEnterado: Boolean(saved.overrideIvaRetenidoEnterado)
   };
 }
 
@@ -159,6 +165,13 @@ export function buildPersistableTaxParams(params: {
     existingSaved?.overrideSaldoFavorIva,
     input.overrideSaldoFavorIva
   );
+  const ivaRetEntField = resolveCarryField(
+    input.ivaRetenidoEnteradoMesAnterior,
+    autoCarried.ivaRetenidoEnteradoMesAnterior ?? 0,
+    existingSaved?.ivaRetenidoEnteradoMesAnterior,
+    existingSaved?.overrideIvaRetenidoEnterado,
+    input.overrideIvaRetenidoEnterado
+  );
 
   return {
     companyId,
@@ -168,11 +181,37 @@ export function buildPersistableTaxParams(params: {
     perdidasFiscalesPendientes: input.perdidasFiscalesPendientes ?? base.perdidasFiscalesPendientes,
     pagosProvisionalesAnteriores: pagosField.value,
     saldoFavorIvaAnterior: ivaField.value,
+    ivaRetenidoEnteradoMesAnterior: ivaRetEntField.value,
     tipoCambioDofCierre: input.tipoCambioDofCierre ?? base.tipoCambioDofCierre,
     ptuPagadaEjercicio: input.ptuPagadaEjercicio ?? base.ptuPagadaEjercicio ?? 0,
     overridePagosAnteriores: pagosField.override,
-    overrideSaldoFavorIva: ivaField.override
+    overrideSaldoFavorIva: ivaField.override,
+    overrideIvaRetenidoEnterado: ivaRetEntField.override
   };
+}
+
+/**
+ * CR-06 (Art. 57 LISR): actualiza pérdidas fiscales pendientes con INPC de cierre anterior (P01..P06)
+ * o junio del ejercicio (P07..P13) cuando no exista override manual (> 0) en parámetros del periodo.
+ */
+export function applyInpcFiscalLossesIfUnset(
+  parameters: TaxParametersRecord,
+  losses: readonly FiscalLossUpdateInput[],
+  ejercicio: number,
+  periodo: number,
+  customInpcEntries?: CustomInpcLossInput
+): TaxParametersRecord {
+  if (toCents(parameters.perdidasFiscalesPendientes) > 0 || losses.length === 0) {
+    return parameters;
+  }
+  const targetRef = periodo >= 7 ? { year: ejercicio, month: 6 } : { year: ejercicio - 1, month: 12 };
+  const inpcTarget =
+    getOfficialInpc(targetRef.year, targetRef.month, customInpcEntries) ??
+    getLatestPublishedInpc(customInpcEntries);
+  const updatedCents = computeUpdatedFiscalLossesCents(losses, inpcTarget, ejercicio, customInpcEntries);
+  return updatedCents > 0
+    ? { ...parameters, perdidasFiscalesPendientes: fromCents(updatedCents) }
+    : parameters;
 }
 
 /**

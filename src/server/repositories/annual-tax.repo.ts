@@ -6,7 +6,7 @@ import {
   computeAnnualProvisionalPayments
 } from '../../shared/engine/annual-tax-balances.helper';
 import { computeDisposedAssetsBookValueOffset, resolveAnnualXmlDeductedUuids } from '../../shared/engine/annual-tax-assets.helper';
-import { isBankIsrRetentionAccount } from '../../shared/engine/annual-tax-inflation.helper';
+import { isBankIsrRetentionAccount, isPendingCollection113Account } from '../../shared/engine/annual-tax-inflation.helper';
 import { computeAnnualTaxSummary, resolveAnnualInpcPair } from '../../shared/engine/annual-tax.engine';
 import { computeNet113RetainedIsrCents } from '../../shared/engine/fiscal-trial-balance-retentions.helper';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -307,12 +307,12 @@ export function getAnnualTaxSummaryRepo(
   const thirdParties = getThirdPartiesByCompany(company.id);
   const lossCarryforwards = listFiscalLossesRepo(company.id, userId);
 
-  const isrFavorIds = new Set(accounts.filter((a) => !isBankIsrRetentionAccount(a) && (a.code === '113-02-001' || a.satGroupCode === '113.02')).map((a) => a.id));
+  const isrFavorIds = new Set(accounts.filter((a) => !isBankIsrRetentionAccount(a) && !isPendingCollection113Account(a) && (a.code === '113-02-001' || a.satGroupCode === '113.02')).map((a) => a.id));
   const bankIsrIds = new Set(accounts.filter((a) => isBankIsrRetentionAccount(a)).map((a) => a.id));
   const inYear = (r: (typeof joinedMovs)[number]) => r.polizas.ejercicio === targetYear && r.polizas.periodo >= 1 && r.polizas.periodo <= 12;
   const ytdIsrRetCents = computeNet113RetainedIsrCents(joinedMovs.filter((r) => isrFavorIds.has(r.account_id) && inYear(r)));
   const ytdBankIsrCents = computeNet113RetainedIsrCents(joinedMovs.filter((r) => bankIsrIds.has(r.account_id) && inYear(r)));
-  const isrFavorAcc = trialBalance.find((a) => !isBankIsrRetentionAccount(a) && (a.code === '113-02-001' || a.satGroupCode === '113.02'));
+  const isrFavorAcc = trialBalance.find((a) => !isBankIsrRetentionAccount(a) && !isPendingCollection113Account(a) && (a.code === '113-02-001' || a.satGroupCode === '113.02'));
   const init113Cents = Math.max(0, toCents(isrFavorAcc?.initialBalance ?? 0));
   const isrRetenidoAcreditable = fromCents(Math.max(ytdIsrRetCents, init113Cents > 0 ? Math.max(0, toCents(isrFavorAcc?.finalBalance ?? 0)) : 0));
   const bankFinalCents = trialBalance.filter((a) => isBankIsrRetentionAccount(a) && toCents(a.initialBalance) > 0).reduce((s, a) => s + Math.max(0, toCents(a.finalBalance)), 0);

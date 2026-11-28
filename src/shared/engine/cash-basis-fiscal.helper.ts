@@ -243,3 +243,17 @@ export function buildResicoAlert(
   } as const;
   return { applies: esResico, thresholdMxn, accumulatedRevenueMxn, utilizationPct, status, label: labels[status] };
 }
+
+/** CR-03 (Art. 5-IV LIVA): descuenta proporcionalmente el IVA retenido (no acreditable hasta su entero) del IVA 16%/8%. */
+export function deductIvaRetenidoFromBreakdownCents(
+  i16Cents: number,
+  i8Cents: number,
+  ivaRetenidoCents: number
+): { i16: number; i8: number } {
+  const rawSum = i16Cents + i8Cents;
+  const ret = Math.min(rawSum, Math.max(0, ivaRetenidoCents));
+  if (ret <= 0 || rawSum <= 0) return { i16: i16Cents, i8: i8Cents };
+  const ret16 = i8Cents === 0 ? ret : i16Cents === 0 ? 0 : Math.round((ret * i16Cents) / rawSum);
+  const ret8 = ret - ret16;
+  return { i16: Math.max(0, i16Cents - ret16), i8: Math.max(0, i8Cents - ret8) };
+}

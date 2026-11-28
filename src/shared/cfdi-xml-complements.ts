@@ -1,11 +1,21 @@
 import type { CfdiTaxBreakdown } from './types';
 import { findNode, findNodes, getAttr, round2, type XmlNode } from './cfdi-xml-nodes';
+import { stripXmlAddenda } from './xml-utils';
 export { parsePago20Complement } from './cfdi-xml-pago';
 
 export { findNode, findNodes, getAttr, type XmlNode };
 
 function numAttr(node: unknown, name: string): number {
   return parseFloat(getAttr(node, name) || '0') || 0;
+}
+
+export function extractNominaTipoRegimen(xmlRaw?: string | null): string {
+  if (!xmlRaw) return '';
+  const clean = stripXmlAddenda(xmlRaw);
+  const nomMatch = /<(?:[A-Za-z_][\w.-]*:)?Nomina\b[\s\S]*$/i.exec(clean);
+  const scope = nomMatch ? nomMatch[0] : clean;
+  const m = /<(?:[A-Za-z_][\w.-]*:)?Receptor\b[^>]*\bTipoRegimen\s*=\s*["']([^"']+)["']/i.exec(scope);
+  return m?.[1]?.trim() ?? '';
 }
 
 export function parseNomina12Complement(doc: XmlNode, baseSubtotal: number, baseDescuento = 0) {
@@ -17,6 +27,9 @@ export function parseNomina12Complement(doc: XmlNode, baseSubtotal: number, base
   }
   const rawFechaPago = nominaNodes.map((n) => getAttr(n, 'FechaPago')).find((f) => f !== '') ?? '';
   const fechaPago = rawFechaPago ? rawFechaPago.slice(0, 10) : null;
+  const tipoRegimenNomina = nominaNodes
+    .map((n) => getAttr(findNode(n, 'Receptor'), 'TipoRegimen').trim())
+    .find((r) => r !== '') || undefined;
   const hasRawPercepciones = nominaNodes.some((n) => getAttr(n, 'TotalPercepciones') !== '');
   let totalPercepciones = 0;
   let totalOtrosPagos = 0;
@@ -53,7 +66,8 @@ export function parseNomina12Complement(doc: XmlNode, baseSubtotal: number, base
     isrRetenido,
     descuento,
     total,
-    otrosPagosNomina: Number(totalOtrosPagos.toFixed(2))
+    otrosPagosNomina: Number(totalOtrosPagos.toFixed(2)),
+    ...(tipoRegimenNomina ? { tipoRegimenNomina } : {})
   };
 }
 

@@ -85,6 +85,9 @@ export function mapSupabaseCfdi(
       : null;
 
   const exp = row.exportacion ? String(row.exportacion).trim() : '';
+  const rawArt5 = row.art5_iva_classification ? String(row.art5_iva_classification).trim().toUpperCase() : '';
+  const art5IvaClassification =
+    rawArt5 === 'GRAVADO' || rawArt5 === 'EXENTO' || rawArt5 === 'MIXTO' ? rawArt5 : undefined;
 
   return {
     id: String(row.id),
@@ -127,6 +130,7 @@ export function mapSupabaseCfdi(
       row.deductible_pct !== undefined && row.deductible_pct !== null
         ? Number(row.deductible_pct)
         : undefined,
+    ...(art5IvaClassification ? { art5IvaClassification } : {}),
     isForeignNoCfdi: Boolean(row.is_foreign_no_cfdi ?? false),
     taxBreakdown: parseJsonField<CfdiTaxBreakdown>(row.tax_breakdown),
     relatedDocs: parseJsonField<CfdiRelatedDoc[]>(row.related_docs),

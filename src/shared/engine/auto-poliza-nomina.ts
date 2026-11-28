@@ -1,5 +1,6 @@
 import type { Account, CfdiDocument, PolizaType } from '../types';
 import { extractNominaOtrosPagos } from '../cfdi-xml';
+import { extractNominaTipoRegimen } from '../cfdi-xml-complements';
 import { assertAccountingInvariant } from './invariants-and-math';
 import type { AutoPolizaMovementDraft, AutoPolizaOverrides } from './auto-poliza-types';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
@@ -28,6 +29,8 @@ function resolveNominaAccount(
   );
   return found;
 }
+const ASIMILADOS_TIPO_REGIMEN = new Set(['05', '06', '07', '08', '09', '10', '11']);
+
 export function buildPayrollNominaMovements(
   cfdi: CfdiDocument,
   accounts: readonly Account[],
@@ -44,7 +47,11 @@ export function buildPayrollNominaMovements(
 
   const accSueldos = resolveFiscalAccount(accounts, 'SUELDOS_Y_SALARIOS', opOverride);
   const accBancos = resolveFiscalAccount(accounts, 'BANCO_SECUNDARIO', counterOverride);
-  const accIsrRetPorPagar = resolveFiscalAccount(accounts, 'ISR_RETENIDO_POR_PAGAR');
+  const isAsimilados = ASIMILADOS_TIPO_REGIMEN.has(extractNominaTipoRegimen(cfdi.xmlRaw));
+  const accIsrRetPorPagar = resolveFiscalAccount(
+    accounts,
+    isAsimilados ? 'ISR_RETENIDO_ASIMILADOS' : 'ISR_RETENIDO_POR_PAGAR'
+  );
 
   const subtotalCents = toMxnCents(cfdi.subtotal, cfdi);
   const rawOtrosPagos = extractNominaOtrosPagos(cfdi.xmlRaw);

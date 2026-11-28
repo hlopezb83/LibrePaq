@@ -1,7 +1,11 @@
 import { getRequiredSupabase, supabase } from '../supabase';
-import { computeFiscalWorkpaperFromTrialBalance, fromCents } from '../../shared/accounting-engine';
-import { isBankIsrRetentionAccount } from '../../shared/engine/annual-tax-inflation.helper';
-import { resolveDynamicTaxParametersAsync } from '../../shared/engine/fiscal-params-carryforward.helper';
+import { computeFiscalWorkpaperFromTrialBalance, fromCents, toCents } from '../../shared/accounting-engine';
+import { isBankIsrRetentionAccount, isPendingCollection113Account } from '../../shared/engine/annual-tax-inflation.helper';
+import {
+  applyInpcFiscalLossesIfUnset,
+  resolveDynamicTaxParametersAsync,
+  type FiscalLossUpdateInput
+} from '../../shared/engine/fiscal-params-carryforward.helper';
 import {
   computeNet113RetainedIsrCents,
   type Isr113MovementLike
@@ -32,25 +36,26 @@ export function mapSupabaseTaxParamRow(
     tipoCambioDofCierre: Number(row?.tipo_cambio_dof_cierre ?? 0),
     ptuPagadaEjercicio: Number(row?.ptu_pagada_ejercicio ?? 0),
     overridePagosAnteriores: Boolean(row?.override_pagos_anteriores),
-    overrideSaldoFavorIva: Boolean(row?.override_saldo_favor_iva)
+    overrideSaldoFavorIva: Boolean(row?.override_saldo_favor_iva),
+    ivaRetenidoEnteradoMesAnterior: Number(row?.iva_retenido_enterado_mes_anterior ?? 0),
+    overrideIvaRetenidoEnterado: Boolean(row?.override_iva_retenido_enterado)
   };
 }
 
-export async function fetchYtd113IsrCharges(
+type TbAccLike = { id: string; code: string; name: string; satGroupCode: string; isAffectable: boolean };
+
+async function fetchYtdMovsForAccountIds(
   companyId: string,
   ejercicio: number,
   cutoffPeriod: number,
-  trialBalance: ReadonlyArray<{ id: string; code: string; name: string; satGroupCode: string; isAffectable: boolean }>
-): Promise<number> {
-  const isrFavorIds = trialBalance
-    .filter((a) => a.isAffectable && !isBankIsrRetentionAccount(a) && (a.code === '113-02-001' || a.satGroupCode === '113.02'))
-    .map((a) => a.id);
-  if (!supabase || isrFavorIds.length === 0) return 0;
-  const ytdMovs = await fetchAllRows<Isr113MovementLike>(async (from, to) =>
+  accountIds: readonly string[]
+): Promise<Isr113MovementLike[]> {
+  if (!supabase || accountIds.length === 0) return [];
+  return fetchAllRows<Isr113MovementLike>(async (from, to) =>
     getRequiredSupabase()
       .from('poliza_movements')
       .select('cargo, abono, referencia, concepto, polizas!inner(company_id, ejercicio, periodo)')
-      .in('account_id', isrFavorIds)
+      .in('account_id', accountIds as string[])
       .eq('polizas.company_id', companyId)
       .eq('polizas.ejercicio', ejercicio)
       .gte('polizas.periodo', 1)
@@ -58,7 +63,64 @@ export async function fetchYtd113IsrCharges(
       .order('id', { ascending: true })
       .range(from, to)
   );
+}
+
+export async function fetchYtd113IsrCharges(
+  companyId: string,
+  ejercicio: number,
+  cutoffPeriod: number,
+  trialBalance: ReadonlyArray<TbAccLike>
+): Promise<number> {
+  const isrFavorIds = trialBalance
+    .filter((a) => a.isAffectable && !isBankIsrRetentionAccount(a) && !isPendingCollection113Account(a) && (a.code === '113-02-001' || a.satGroupCode === '113.02'))
+    .map((a) => a.id);
+  const ytdMovs = await fetchYtdMovsForAccountIds(companyId, ejercicio, cutoffPeriod, isrFavorIds);
   return fromCents(computeNet113RetainedIsrCents(ytdMovs));
+}
+
+export async function fetchYtdBank113IsrCharges(
+  companyId: string,
+  ejercicio: number,
+  cutoffPeriod: number,
+  trialBalance: ReadonlyArray<TbAccLike>
+): Promise<number> {
+  const bankIds = trialBalance.filter((a) => isBankIsrRetentionAccount(a)).map((a) => a.id);
+  const ytdMovs = await fetchYtdMovsForAccountIds(companyId, ejercicio, cutoffPeriod, bankIds);
+  return fromCents(computeNet113RetainedIsrCents(ytdMovs));
+}
+
+export async function fetchYtdSuaIsnPaidCharges(
+  companyId: string,
+  ejercicio: number,
+  cutoffPeriod: number,
+  trialBalance: ReadonlyArray<TbAccLike>
+): Promise<number> {
+  const suaIsnIds = trialBalance
+    .filter((a) => a.isAffectable && (a.code === '211-01-002' || a.code === '213-01-004' || a.satGroupCode === '213.04'))
+    .map((a) => a.id);
+  const ytdMovs = await fetchYtdMovsForAccountIds(companyId, ejercicio, cutoffPeriod, suaIsnIds);
+  const cents = ytdMovs.reduce((s, m) => s + Math.max(0, toCents(m.cargo ?? 0)), 0);
+  return fromCents(cents);
+}
+
+export async function fetchSupabaseFiscalLosses(companyId: string): Promise<FiscalLossUpdateInput[]> {
+  if (!supabase) return [];
+  try {
+    const res = await supabase
+      .from('fiscal_loss_carryforwards')
+      .select('loss_year, remaining_amount, inpc_first_update_month, inpc_last_applied')
+      .eq('company_id', companyId)
+      .order('loss_year', { ascending: true });
+    if (res.error || !Array.isArray(res.data)) return [];
+    return (res.data as Array<Record<string, unknown>>).map((r) => ({
+      lossYear: Number(r.loss_year),
+      remainingAmount: Number(r.remaining_amount ?? 0),
+      inpcFirstUpdateMonth: r.inpc_first_update_month !== null && r.inpc_first_update_month !== undefined ? Number(r.inpc_first_update_month) : null,
+      inpcLastApplied: r.inpc_last_applied !== null && r.inpc_last_applied !== undefined ? Number(r.inpc_last_applied) : null
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export async function resolveSupabaseTaxParams(
@@ -84,12 +146,13 @@ export async function resolveSupabaseTaxParams(
     });
   }
 
-  const [cfdis, rules, thirdParties, fixedAssetsRes, customInpcEntries] = await Promise.all([
+  const [cfdis, rules, thirdParties, fixedAssetsRes, customInpcEntries, losses] = await Promise.all([
     supabaseCfdi.getCfdis(company.id),
     supabaseAccountingRules.listAccountingRules(company.id),
     supabaseFiscalAndAssets.getThirdParties(company.id),
     supabaseFiscalAndAssets.getFixedAssets(company.id, ejercicio, cutoff),
-    fetchSupabaseCustomInpcEntries(company.id)
+    fetchSupabaseCustomInpcEntries(company.id),
+    fetchSupabaseFiscalLosses(company.id)
   ]);
 
   return resolveDynamicTaxParametersAsync({
@@ -99,11 +162,17 @@ export async function resolveSupabaseTaxParams(
         supabaseCompaniesAndAccounts.getAccounts(company.id, ejercicio, m),
         supabasePolizas.getPolizas(company.id, ejercicio, m)
       ]);
-      const ytd = await fetchYtd113IsrCharges(company.id, ejercicio, m, tb);
+      const [ytd, ytdBank, ytdSuaIsn] = await Promise.all([
+        fetchYtd113IsrCharges(company.id, ejercicio, m, tb),
+        fetchYtdBank113IsrCharges(company.id, ejercicio, m, tb),
+        fetchYtdSuaIsnPaidCharges(company.id, ejercicio, m, tb)
+      ]);
       return computeFiscalWorkpaperFromTrialBalance({
-        company, ejercicio, periodo: m, parameters: monthParams, trialBalance: tb,
-        cfdis, rules, thirdParties, fixedAssets: fixedAssetsRes.assets,
-        customInpcEntries, ytdIsrRetenidoCharges: ytd, periodPolizas: pols
+        company, ejercicio, periodo: m,
+        parameters: applyInpcFiscalLossesIfUnset(monthParams, losses, ejercicio, m, customInpcEntries),
+        trialBalance: tb, cfdis, rules, thirdParties, fixedAssets: fixedAssetsRes.assets,
+        customInpcEntries, ytdIsrRetenidoCharges: ytd, ytdBankIsrRetenidoCharges: ytdBank,
+        ytdSuaIsnPaidCharges: ytdSuaIsn, periodPolizas: pols
       });
     }
   });
