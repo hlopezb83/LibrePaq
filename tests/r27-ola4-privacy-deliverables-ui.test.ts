@@ -461,13 +461,13 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
     }
 
     const calls: Array<{ companyId: string; cfdiIds: string[]; reversePolizaId?: string }> = [];
+    const mockUnlink = async (companyId: string, cfdiIds: string[], reversePolizaId?: string) => {
+      calls.push({ companyId, cfdiIds, reversePolizaId });
+      return { unlinkedCount: cfdiIds.length };
+    };
     spies.push(
-      spyOn(localApiClient, 'unlinkReversedCancelledCfdis').mockImplementation(
-        async (companyId: string, cfdiIds: string[], reversePolizaId?: string) => {
-          calls.push({ companyId, cfdiIds, reversePolizaId });
-          return { unlinkedCount: cfdiIds.length };
-        }
-      )
+      spyOn(localApiClient, 'unlinkReversedCancelledCfdis').mockImplementation(mockUnlink),
+      spyOn(supabaseCloudApi, 'unlinkReversedCancelledCfdis').mockImplementation(mockUnlink)
     );
     const origPol: Poliza = {
       id: 'pol-o1', companyId: 'comp-1', tipo: 'EGRESO', folio: 1, fecha: '2026-10-05',

@@ -148,13 +148,19 @@ export const apiClient: typeof rawApiClient = new Proxy(rawApiClient, {
       }
       return undefined;
     }
-    const value = Reflect.get(target, prop, receiver);
+    const liveOwner =
+      typeof prop === 'string' && shouldUseSupabase && prop in supabaseCloudApi
+        ? supabaseCloudApi
+        : typeof prop === 'string' && prop in localApiClient
+          ? localApiClient
+          : target;
+    const value = Reflect.get(liveOwner, prop, liveOwner);
     if (typeof prop === 'string' && typeof value === 'function') {
       return (...args: unknown[]) => {
         if (isReadOnlyWriteBlocked() && isReadOnlyBlockedMethod(prop)) {
           throw new Error(getReadOnlyWriteErrorMessage());
         }
-        return (value as (...fnArgs: unknown[]) => unknown).apply(target, args);
+        return (value as (...fnArgs: unknown[]) => unknown).apply(liveOwner, args);
       };
     }
     return value;

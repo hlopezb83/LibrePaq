@@ -157,13 +157,14 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
 
     const createdDrafts: Array<Record<string, unknown>> = [];
     const unlinkApiCalls: Array<{ companyId: string; cfdiIds: string[]; reversePolizaId?: string }> = [];
+    const mockUnlink = async (companyId: string, cfdiIds: string[], reversePolizaId?: string) => {
+      unlinkApiCalls.push({ companyId, cfdiIds, reversePolizaId });
+      return { unlinkedCount: cfdiIds.length };
+    };
+    const cloudUnlinkSpy = spyOn(supabaseCloudApi, 'unlinkReversedCancelledCfdis').mockImplementation(mockUnlink);
     spies.push(
-      spyOn(localApiClient, 'unlinkReversedCancelledCfdis').mockImplementation(
-        async (companyId: string, cfdiIds: string[], reversePolizaId?: string) => {
-          unlinkApiCalls.push({ companyId, cfdiIds, reversePolizaId });
-          return { unlinkedCount: cfdiIds.length };
-        }
-      )
+      spyOn(localApiClient, 'unlinkReversedCancelledCfdis').mockImplementation(mockUnlink),
+      cloudUnlinkSpy
     );
 
     const toast = { success: () => {}, info: () => {}, warning: () => {}, error: () => {} };
@@ -184,6 +185,7 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
       },
       toast
     });
+    cloudUnlinkSpy.mockRestore();
 
     expect(count).toBe(1);
     expect(createdDrafts.length).toBe(1);
@@ -218,10 +220,14 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
     const origPol = makePoliza({ id: 'pol-orig-err' });
     const createdRev = makePoliza({ id: 'pol-rev-err', folio: 13 });
 
+    const cloudErrSpy = spyOn(supabaseCloudApi, 'unlinkReversedCancelledCfdis').mockRejectedValue(
+      new Error('PERIOD_LOCKED: fallo RPC')
+    );
     spies.push(
       spyOn(localApiClient, 'unlinkReversedCancelledCfdis').mockRejectedValue(
         new Error('PERIOD_LOCKED: fallo RPC')
-      )
+      ),
+      cloudErrSpy
     );
 
     const toast = { success: () => {}, info: () => {}, warning: () => {}, error: () => {} };
@@ -239,6 +245,7 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
         toast
       })
     ).rejects.toThrow('PERIOD_LOCKED: fallo RPC');
+    cloudErrSpy.mockRestore();
 
     if (supabase) {
       spies.push(
