@@ -55,6 +55,8 @@ jobs:
           bun run typecheck > /tmp/typecheck.log 2>&1 &
           pid_tc=$!
 
+          VITE_SUPABASE_URL="https://ci-mock.supabase.co" \
+          VITE_SUPABASE_ANON_KEY="ci-mock-anon-key-for-unit-tests-only" \
           bun test > /tmp/test.log 2>&1 &
           pid_test=$!
 

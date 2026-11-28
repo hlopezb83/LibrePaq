@@ -180,7 +180,7 @@ export async function runBatchAutoPolizaWithClient(
           throw new Error(`El periodo contable ${mesNombre} ${year} está CERRADO con candado fiscal.`);
         }
       } else {
-        await assertSupabasePeriodOpen(cfdi.companyId, year, period);
+        await assertSupabasePeriodOpen(cfdi.companyId, year, period, client);
       }
 
       if (cfdi.tipoComprobante === 'I' || cfdi.tipoComprobante === 'E') {

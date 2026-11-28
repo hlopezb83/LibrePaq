@@ -1,10 +1,11 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   buildDeliverablesSheets,
   exportDeliverablesXlsx
 } from '../src/lib/excel-export';
+import { supabase } from '../src/lib/supabase';
 import {
   DEFAULT_DELIVERABLE_CONFIG,
   loadDeliverableBranding,
@@ -446,11 +447,29 @@ describe('Ronda 7 — Ola 4: NIF B-6/B-3/B-2/B-4, Dossier PDF/Excel & Dashboard'
     expect(ratios.capitalTrabajoNeto).toBe(181_379.31);
     expect(ratios.razonCirculante).toBeGreaterThan(7);
 
-    // Branding read-only guard y fallback sin throwing en entorno local/test
-    const readOnlyRes = await saveDeliverableBranding(COMPANY.id, DEFAULT_DELIVERABLE_CONFIG, { isReadOnly: true });
-    expect(readOnlyRes.savedToCloud).toBe(false);
-    const loaded = await loadDeliverableBranding(COMPANY.id);
-    expect(loaded.firmName).toBe(DEFAULT_DELIVERABLE_CONFIG.firmName);
+    // Branding read-only guard y fallback sin throwing en entorno local/test (aislado de red)
+    const fromSpy = supabase
+      ? spyOn(supabase, 'from').mockImplementation((() => {
+          const builder: Record<string, unknown> = {
+            select: () => builder,
+            eq: () => builder,
+            in: () => builder,
+            order: () => builder,
+            maybeSingle: async () => ({ data: null, error: { message: 'offline' } }),
+            single: async () => ({ data: null, error: { message: 'offline' } }),
+            then: (res: (v: unknown) => void) => res({ data: null, error: { message: 'offline' } })
+          };
+          return builder as never;
+        }) as unknown as typeof supabase.from)
+      : null;
+    try {
+      const readOnlyRes = await saveDeliverableBranding(COMPANY.id, DEFAULT_DELIVERABLE_CONFIG, { isReadOnly: true });
+      expect(readOnlyRes.savedToCloud).toBe(false);
+      const loaded = await loadDeliverableBranding(COMPANY.id);
+      expect(loaded.firmName).toBe(DEFAULT_DELIVERABLE_CONFIG.firmName);
+    } finally {
+      fromSpy?.mockRestore();
+    }
   });
 
   test('8. CI Invariant: Ola 4 files in src/ <= 350 lines and zero : any in src/views or src/components', () => {

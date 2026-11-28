@@ -60,6 +60,9 @@ jobs:
 
       - name: Run Full Test Suite
         if: ${{ inputs.run_tests != false }}
+        env:
+          VITE_SUPABASE_URL: https://ci-mock.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-mock-anon-key-for-unit-tests-only
         run: bun test
 
       - name: Build Production Bundle (with Optional Private Sentry Sourcemaps)

@@ -622,6 +622,7 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
           order: () => b,
           limit: () => b,
           range: () => b,
+          maybeSingle: async () => ({ data: null, error: null }),
           insert: () => {
             op = 'insert';
             return b;

@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { fromCents, sumCents, toCents } from '../../shared/engine/invariants-and-math';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import { MESES_SAT } from '../../shared/sat-constants';
@@ -121,10 +122,12 @@ export function mapSupabasePoliza(
 export async function assertSupabasePeriodOpen(
   companyId: string,
   year: number,
-  period: number
+  period: number,
+  clientOverride?: SupabaseClient | null
 ): Promise<void> {
-  if (!supabase) return;
-  const { data, error } = await supabase
+  const db = clientOverride ?? supabase;
+  if (!db) return;
+  const { data, error } = await db
     .from('period_locks')
     .select('is_locked')
     .eq('company_id', companyId)

@@ -227,7 +227,7 @@ export async function runAutoPolizaFromCfdiWithClient(
       );
     }
   } else {
-    await assertSupabasePeriodOpen(cfdi.companyId, year, period);
+    await assertSupabasePeriodOpen(cfdi.companyId, year, period, client);
   }
 
   const polizaId = `pol_${crypto.randomUUID().slice(0, 12)}`;
