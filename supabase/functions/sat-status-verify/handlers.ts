@@ -255,8 +255,41 @@ async function verifySingleCfdiItem(params: {
   const cancelledWithPoliza = newStatusSat === 'CANCELADO' && Boolean(polizaId);
 
   if (periodLocked) {
-    // Periodo cerrado (period_locks): informar lo que dice el SAT pero NO mutar cfdi_documents.
+    // Periodo cerrado (period_locks): si hay cambio concluyente, sincronizar solo los 4 campos externos vía RPC controlada.
     const differs = String(existing.status_sat || '').toUpperCase() !== newStatusSat;
+    if (differs && typeof supabase.rpc === 'function') {
+      try {
+        const { error: rpcErr } = await supabase.rpc('sync_cfdi_sat_external_status', {
+          p_company_id: companyId,
+          p_cfdi_id: cfdiId,
+          p_status_sat: newStatusSat,
+          p_validacion_efos: validacionEfos,
+          p_es_cancelable: esCancelable,
+          p_estatus_cancelacion: estatusCancelacion
+        });
+        if (!rpcErr) {
+          return {
+            cfdiId,
+            uuid,
+            ok: true,
+            estado: isCancelado ? 'Cancelado' : 'Vigente',
+            statusSat: newStatusSat,
+            previousStatusSat: existing.status_sat ?? null,
+            estatusCancelacion,
+            codigoEstatus,
+            esCancelable,
+            validacionEfos,
+            polizaId,
+            cancelledWithPoliza,
+            updated: true,
+            periodLocked: true
+          };
+        }
+      } catch {
+        // Fallback seguro si la RPC aún no existe o falla en runtime
+      }
+    }
+
     return {
       cfdiId,
       uuid,

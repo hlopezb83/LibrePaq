@@ -268,14 +268,14 @@ export function SatMetadataReconcileModal({
                           <span className="text-slate-900">{formatCurrency(f.totalVault)}</span>
                           {f.status === 'AMOUNT_MISMATCH' && <div className="text-[10px] text-orange-700 font-semibold">Dif: {formatCurrency(f.amountDiff)}</div>}
                         </div>
-                      ) : <span className="text-slate-400">Ausente</span>}
+                      ) : <span className="text-slate-600">Ausente</span>}
                     </td>
                     <td className="py-2 px-3 align-top">
                       {f.hasPoliza ? (
                         <StatusBadge tone={f.status === 'CANCELLED_IN_SAT_LIVE_IN_VAULT' ? 'red' : 'blue'}>
                           Con Póliza{f.polizaFolio ? ` (${f.polizaFolio})` : ''}
                         </StatusBadge>
-                      ) : <span className="text-slate-400">Sin póliza</span>}
+                      ) : <span className="text-slate-600">Sin póliza</span>}
                     </td>
                   </tr>
                 );

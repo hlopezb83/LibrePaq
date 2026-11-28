@@ -3,87 +3,206 @@
  * Ejecuta la verificación y descarga desatendida de comprobantes desde el Web Service del SAT.
  * Diseñado para correr en GitHub Actions (cron cada 15 min), Supabase o Daemon local.
  */
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import * as fflate from 'fflate';
 import {
   buildSatAutenticaSoapXml,
   buildSatVerificaDescargaSoapXml,
-  buildSatDescargaPaqueteSoapXml
+  buildSatDescargaPaqueteSoapXml,
+  decryptPrivateKeyIfNeeded
 } from '../supabase/functions/sat-soap-sync/crypto-helpers';
+import { applyIngestGuards } from '../supabase/functions/sat-soap-sync/ingest-guards';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://utrtmhdoknthuitknfro.supabase.co';
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const FIEL_ENCRYPTION_KEY = process.env.FIEL_ENCRYPTION_KEY || '';
+export { decryptPrivateKeyIfNeeded };
 
-if (!SERVICE_KEY) {
-  console.error('[SAT Worker] Error de seguridad: SUPABASE_SERVICE_ROLE_KEY no está configurada en las variables de entorno.');
+export function resolveSupabaseUrl(env: Record<string, string | undefined> = process.env): string {
+  return (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim();
 }
 
-async function decryptPrivateKeyIfNeeded(rawPem: string): Promise<string> {
-  if (!rawPem.startsWith('ENC:v1:')) return rawPem;
-  if (!FIEL_ENCRYPTION_KEY) {
-    throw new Error('FIEL_ENCRYPTION_KEY es requerida para desencriptar llaves privadas ENC:v1:.');
+function createDefaultSupabaseClient(): SupabaseClient {
+  const supabaseUrl = resolveSupabaseUrl();
+  if (!supabaseUrl) {
+    throw new Error('[SAT Worker] Error de configuración: SUPABASE_URL o VITE_SUPABASE_URL es requerida.');
   }
-  const parts = rawPem.split(':');
-  const ivB64 = parts[2] || '';
-  const ctB64 = parts[3] || '';
-  const keyBytes = new TextEncoder().encode(FIEL_ENCRYPTION_KEY.padEnd(32, '0').slice(0, 32));
-  const cryptoKey = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt']);
-  const iv = Uint8Array.from(Buffer.from(ivB64, 'base64'));
-  const ciphertext = Uint8Array.from(Buffer.from(ctB64, 'base64'));
-  const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, cryptoKey, ciphertext);
-  return new TextDecoder().decode(decrypted);
-}
-
-const supabase = createClient(SUPABASE_URL, SERVICE_KEY || 'dummy_key');
-
-interface PendingSatRequest {
-  id: string;
-  company_id: string;
-  id_solicitud_sat: string;
-  tipo_solicitud: 'EMITIDOS' | 'RECIBIDOS';
-  fecha_inicial: string;
-  fecha_final: string;
-  estado_solicitud: string;
-}
-
-export async function runSatCronWorker(): Promise<{
-  processed: number;
-  downloadedCfdis: number;
-  companiesChecked: number;
-}> {
-  if (!SERVICE_KEY) {
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!serviceKey) {
     throw new Error('[SAT Worker] Error de seguridad: SUPABASE_SERVICE_ROLE_KEY es requerida.');
   }
+  return createClient(supabaseUrl, serviceKey);
+}
 
-  console.log(`[SAT Worker] Iniciando ciclo de verificación: ${new Date().toISOString()}`);
+export interface ClaimedSatRequest {
+  id: string;
+  id_solicitud_sat: string;
+  cfdis_descargados: number | null;
+}
 
-  const { data: pendingRequests, error } = await supabase
+export interface SatCronWorkerDeps {
+  supabase?: SupabaseClient;
+  fetchFn?: typeof fetch;
+}
+
+export async function authenticateSatWrap(
+  certificateBase64: string,
+  privateKeyPem: string,
+  fetchFn: typeof fetch = fetch
+): Promise<string> {
+  const { soapXml: autXml } = buildSatAutenticaSoapXml({ certificateBase64, privateKeyPem });
+  const autRes = await fetchFn(
+    'https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/xml;charset=UTF-8',
+        SOAPAction: 'http://DescargaMasivaTerceros.gob.mx/IAutenticacion/Autentica'
+      },
+      body: autXml,
+      signal: AbortSignal.timeout(12000)
+    }
+  );
+  if (!autRes.ok) {
+    throw new Error(`SAT Autentica HTTP ${autRes.status}`);
+  }
+  const autText = await autRes.text();
+  const tokenMatch = autText.match(/<AutenticaResult>(.*?)<\/AutenticaResult>/i);
+  const rawToken = tokenMatch?.[1]?.trim() || '';
+  if (!rawToken) {
+    throw new Error('SAT Autentica no devolvió un token WRAP válido.');
+  }
+  return rawToken.startsWith('WRAP') ? rawToken : `WRAP access_token="${rawToken}"`;
+}
+
+export function buildCronCfdiDocumentRow(params: {
+  companyId: string;
+  companyRfc: string;
+  receptorFallbackName: string;
+  xmlRaw: string;
+}): { uuid: string; doc: Record<string, unknown> & { fecha?: string; fecha_pago?: string | null; tipo_comprobante?: string } } | null {
+  const parsed = parseCfdiXmlString(params.xmlRaw);
+  if (!parsed?.uuid) return null;
+
+  const direction =
+    parsed.emisorRfc && parsed.emisorRfc.toUpperCase() === params.companyRfc
+      ? 'EMITIDO'
+      : 'RECIBIDO';
+  const id = `cfdi_${crypto.randomUUID().slice(0, 12)}`;
+
+  return {
+    uuid: parsed.uuid,
+    doc: {
+      id,
+      company_id: params.companyId,
+      uuid: parsed.uuid,
+      fecha: parsed.fecha,
+      fecha_pago: parsed.fechaPago ?? null,
+      tipo_comprobante: parsed.tipoComprobante,
+      direction,
+      serie: parsed.serie || '',
+      folio: parsed.folio || '',
+      emisor_rfc: parsed.emisorRfc || 'XAXX010101000',
+      emisor_nombre: parsed.emisorNombre || 'PROVEEDOR NACIONAL',
+      receptor_rfc: parsed.receptorRfc || params.companyRfc,
+      receptor_nombre: parsed.receptorNombre || params.receptorFallbackName,
+      concepto_principal: parsed.conceptoPrincipal || 'Operación comercial',
+      clave_prod_serv: parsed.claveProdServ || '01010101',
+      moneda: parsed.moneda || 'MXN',
+      tipo_cambio: parsed.tipoCambio || 1,
+      tipo_cambio_invalido: Boolean(parsed.tipoCambioInvalido),
+      subtotal: parsed.subtotal || 0,
+      descuento: parsed.descuento || 0,
+      iva_trasladado: parsed.ivaTrasladado || 0,
+      isr_retenido: parsed.isrRetenido || 0,
+      iva_retenido: parsed.ivaRetenido || 0,
+      total: parsed.total || 0,
+      metodo_pago: parsed.metodoPago || 'PUE',
+      forma_pago: parsed.formaPago || '03',
+      uso_cfdi: parsed.usoCfdi || 'G03',
+      uuid_relacionado: parsed.uuidRelacionado || null,
+      exportacion: parsed.exportacion ?? null,
+      informacion_global: parsed.informacionGlobal ?? null,
+      carta_porte: parsed.cartaPorte ?? null,
+      status_sat: 'VIGENTE',
+      tax_breakdown: parsed.taxBreakdown ?? null,
+      related_docs: parsed.relatedDocs ?? null,
+      xml_raw: params.xmlRaw
+    }
+  };
+}
+
+async function releaseRequestLock(supabase: SupabaseClient, requestIds: string[]): Promise<void> {
+  if (requestIds.length === 0) return;
+  await supabase
     .from('sat_download_requests')
-    .select('id, company_id, id_solicitud_sat, tipo_solicitud, fecha_inicial, fecha_final, estado_solicitud')
+    .update({ sync_locked_until: null })
+    .in('id', requestIds);
+}
+
+async function claimCompanyPendingRequests(
+  supabase: SupabaseClient,
+  companyId: string
+): Promise<ClaimedSatRequest[]> {
+  const { data: claimedReqs, error: claimErr } = await supabase.rpc('claim_sat_download_requests_atomic', {
+    p_company_id: companyId,
+    p_limit: 30
+  });
+  if (!claimErr && Array.isArray(claimedReqs)) {
+    return claimedReqs as ClaimedSatRequest[];
+  }
+  const isMissingRpc =
+    claimErr?.code === 'PGRST202' ||
+    claimErr?.code === '42883' ||
+    /42883|PGRST202/i.test(claimErr?.message || '');
+  if (!isMissingRpc) {
+    console.warn(`[SAT Worker] No se pudieron reclamar solicitudes de ${companyId}:`, claimErr?.message);
+    return [];
+  }
+  const { data: fallbackReqs } = await supabase
+    .from('sat_download_requests')
+    .select('id, id_solicitud_sat, cfdis_descargados')
+    .eq('company_id', companyId)
     .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
     .order('created_at', { ascending: false })
     .limit(30);
+  return (fallbackReqs as ClaimedSatRequest[] | null) || [];
+}
+
+async function collectCandidateCompanyIds(supabase: SupabaseClient): Promise<string[]> {
+  const { data: pendingRows, error } = await supabase
+    .from('sat_download_requests')
+    .select('company_id')
+    .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
+    .order('created_at', { ascending: false })
+    .limit(60);
 
   if (error) {
     throw new Error(`[SAT Worker] Error al consultar solicitudes pendientes: ${error.message}`);
   }
 
-  const allRequestsToProcess: PendingSatRequest[] = [...((pendingRequests as PendingSatRequest[]) || [])];
+  const companyIds = new Set<string>(
+    ((pendingRows || []) as Array<{ company_id?: string | null }>)
+      .map((r) => String(r.company_id || '').trim())
+      .filter(Boolean)
+  );
 
   // Reconciliación proactiva: Detectar solicitudes marcadas TERMINADA pero huérfanas en cfdi_documents
   try {
     const { data: terminatedRequests } = await supabase
       .from('sat_download_requests')
-      .select('id, company_id, id_solicitud_sat, tipo_solicitud, fecha_inicial, fecha_final, estado_solicitud, cfdis_descargados')
+      .select('id, company_id, id_solicitud_sat, fecha_inicial, fecha_final, cfdis_descargados')
       .eq('estado_solicitud', 'TERMINADA')
       .gt('cfdis_descargados', 0)
       .order('created_at', { ascending: false })
       .limit(20);
 
     if (terminatedRequests && terminatedRequests.length > 0) {
-      for (const req of terminatedRequests as Array<PendingSatRequest & { cfdis_descargados: number }>) {
+      for (const req of terminatedRequests as Array<{
+        id: string;
+        company_id: string;
+        id_solicitud_sat: string;
+        fecha_inicial: string;
+        fecha_final: string;
+      }>) {
         const { count } = await supabase
           .from('cfdi_documents')
           .select('id', { count: 'exact', head: true })
@@ -100,7 +219,7 @@ export async function runSatCronWorker(): Promise<{
               mensaje_sat: 'SAT 5000: Reabriendo descarga de paquetes para sincronización física en Bóveda ADD...'
             })
             .eq('id', req.id);
-          allRequestsToProcess.push(req);
+          companyIds.add(req.company_id);
         }
       }
     }
@@ -108,33 +227,46 @@ export async function runSatCronWorker(): Promise<{
     console.warn('[SAT Worker] Error en reconciliación de solicitudes huérfanas:', reconErr);
   }
 
-  if (allRequestsToProcess.length === 0) {
+  return Array.from(companyIds);
+}
+
+export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
+  processed: number;
+  downloadedCfdis: number;
+  companiesChecked: number;
+}> {
+  const supabase = deps?.supabase ?? createDefaultSupabaseClient();
+  const fetchFn = deps?.fetchFn ?? fetch;
+
+  console.log(`[SAT Worker] Iniciando ciclo de verificación: ${new Date().toISOString()}`);
+
+  const candidateCompanies = await collectCandidateCompanyIds(supabase);
+  if (candidateCompanies.length === 0) {
     console.log('[SAT Worker] No hay solicitudes pendientes ni huérfanas. Todas las empresas al día.');
     return { processed: 0, downloadedCfdis: 0, companiesChecked: 0 };
   }
 
-  console.log(`[SAT Worker] Se procesarán ${allRequestsToProcess.length} solicitudes (pendientes + reconciliadas).`);
-
-  const byCompany = new Map<string, PendingSatRequest[]>();
-  for (const req of allRequestsToProcess) {
-    const list = byCompany.get(req.company_id) || [];
-    list.push(req);
-    byCompany.set(req.company_id, list);
-  }
-
   let totalDownloaded = 0;
   let totalProcessed = 0;
+  let companiesChecked = 0;
 
-  for (const [companyId, requests] of byCompany.entries()) {
-    console.log(`\n--- Procesando empresa: ${companyId} (${requests.length} solicitudes) ---`);
+  for (const companyId of candidateCompanies) {
+    const requests = await claimCompanyPendingRequests(supabase, companyId);
+    if (requests.length === 0) continue;
+
+    companiesChecked++;
+    const claimedIds = requests.map((r) => r.id);
+    console.log(`\n--- Procesando empresa: ${companyId} (${requests.length} solicitudes reclamadas) ---`);
+
     const { data: creds } = await supabase
       .from('fiel_credentials')
       .select('cer_base64, private_key_pem, rfc_titular')
       .eq('company_id', companyId)
-      .maybeSingle();
+      .maybeSingle<{ cer_base64?: string | null; private_key_pem?: string | null; rfc_titular?: string | null }>();
 
     if (!creds || !creds.private_key_pem || !creds.cer_base64) {
       console.warn(`[SAT Worker] Empresa ${companyId} sin credenciales e.firma completas, omitiendo.`);
+      await releaseRequestLock(supabase, claimedIds);
       continue;
     }
 
@@ -142,11 +274,12 @@ export async function runSatCronWorker(): Promise<{
       .from('companies')
       .select('rfc, name')
       .eq('id', companyId)
-      .maybeSingle();
+      .maybeSingle<{ rfc?: string | null; name?: string | null }>();
 
     const rfcCandidate = creds.rfc_titular || comp?.rfc;
     if (!rfcCandidate) {
       console.warn(`[SAT Worker] Empresa ${companyId} sin RFC registrado en credenciales ni perfil, omitiendo.`);
+      await releaseRequestLock(supabase, claimedIds);
       continue;
     }
     const companyRfc = rfcCandidate.trim().toUpperCase();
@@ -156,75 +289,87 @@ export async function runSatCronWorker(): Promise<{
       decryptedPrivateKeyPem = await decryptPrivateKeyIfNeeded(creds.private_key_pem);
     } catch (decErr) {
       console.warn(`[SAT Worker] No se pudo desencriptar private_key_pem para ${companyRfc}:`, decErr);
+      await releaseRequestLock(supabase, claimedIds);
       continue;
     }
 
-    // Autenticar ante el SAT para obtener WRAP token
-    let token = '';
+    let authHeader = '';
     try {
-      const { soapXml: autXml } = buildSatAutenticaSoapXml({
-        certificateBase64: creds.cer_base64,
-        privateKeyPem: decryptedPrivateKeyPem
-      });
-
-      const autRes = await fetch(
-        'https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'text/xml;charset=UTF-8',
-            SOAPAction: 'http://DescargaMasivaTerceros.gob.mx/IAutenticacion/Autentica'
-          },
-          body: autXml,
-          signal: AbortSignal.timeout(12000)
-        }
-      );
-
-      const autText = await autRes.text();
-      const tokenMatch = autText.match(/<AutenticaResult>(.*?)<\/AutenticaResult>/i);
-      token = tokenMatch && tokenMatch[1] ? tokenMatch[1] : '';
+      authHeader = await authenticateSatWrap(creds.cer_base64, decryptedPrivateKeyPem, fetchFn);
     } catch (authErr) {
       console.warn(`[SAT Worker] Error autenticando ante el SAT para ${companyRfc}:`, authErr);
+      await releaseRequestLock(supabase, claimedIds);
       continue;
     }
 
-    if (!token) {
-      console.warn(`[SAT Worker] No se obtuvo token SAT para ${companyRfc}.`);
-      continue;
-    }
-
-    const authHeader = token.startsWith('WRAP') ? token : `WRAP access_token="${token}"`;
+    let refreshedToken = false;
 
     for (const req of requests) {
       totalProcessed++;
       try {
-        const { soapXml: verXml } = buildSatVerificaDescargaSoapXml({
-          rfcSolicitante: companyRfc,
-          idSolicitudSat: req.id_solicitud_sat,
-          certificateBase64: creds.cer_base64,
-          privateKeyPem: decryptedPrivateKeyPem
-        });
+        const callVerifica = async (tokenHeader: string) => {
+          const { soapXml: verXml } = buildSatVerificaDescargaSoapXml({
+            rfcSolicitante: companyRfc,
+            idSolicitudSat: req.id_solicitud_sat,
+            certificateBase64: creds.cer_base64!,
+            privateKeyPem: decryptedPrivateKeyPem
+          });
+          return await fetchFn(
+            'https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'text/xml;charset=UTF-8',
+                SOAPAction:
+                  'http://DescargaMasivaTerceros.sat.gob.mx/IVerificaSolicitudDescargaService/VerificaSolicitudDescarga',
+                Authorization: tokenHeader
+              },
+              body: verXml,
+              signal: AbortSignal.timeout(12000)
+            }
+          );
+        };
 
-        const verRes = await fetch(
-          'https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'text/xml;charset=UTF-8',
-              SOAPAction:
-                'http://DescargaMasivaTerceros.sat.gob.mx/IVerificaSolicitudDescargaService/VerificaSolicitudDescarga',
-              Authorization: authHeader
-            },
-            body: verXml,
-            signal: AbortSignal.timeout(12000)
+        let verRes = await callVerifica(authHeader);
+        if (!verRes.ok) {
+          await releaseRequestLock(supabase, [req.id]);
+          continue;
+        }
+
+        let verText = await verRes.text();
+        let estadoSol = verText.match(/EstadoSolicitud="(\d+)"/i)?.[1] || '2';
+
+        // EstadoSolicitud === '0' indica token WRAP expirado o inválido: renovar y reintentar una vez.
+        if (estadoSol === '0' && !refreshedToken) {
+          try {
+            authHeader = await authenticateSatWrap(creds.cer_base64, decryptedPrivateKeyPem, fetchFn);
+            refreshedToken = true;
+            verRes = await callVerifica(authHeader);
+            if (verRes.ok) {
+              verText = await verRes.text();
+              estadoSol = verText.match(/EstadoSolicitud="(\d+)"/i)?.[1] || '2';
+            }
+          } catch {
+            // Mantener EN_PROCESO si falla renovación temporal
           }
-        );
+        }
 
-        if (!verRes.ok) continue;
+        const codEstatus = verText.match(/CodEstatus="(\d+)"/i)?.[1] || '5000';
+        const codigoEstadoSol = verText.match(/CodigoEstadoSolicitud="(\d+)"/i)?.[1] || codEstatus;
 
-        const verText = await verRes.text();
-        const estadoMatch = verText.match(/EstadoSolicitud="(\d+)"/i);
-        const estadoSol = estadoMatch ? estadoMatch[1] : '2';
+        if (estadoSol === '0') {
+          console.warn(`[SAT Worker] Token WRAP expirado/inválido para ${req.id_solicitud_sat} (Estado 0). Se mantiene EN_PROCESO para reintento.`);
+          await supabase
+            .from('sat_download_requests')
+            .update({
+              estado_solicitud: 'EN_PROCESO',
+              codigo_estado_sat: codigoEstadoSol,
+              mensaje_sat: `SAT ${codigoEstadoSol}: Token de sesión expirado ante el SAT (EstadoSolicitud 0). Se reintentará en el siguiente ciclo.`,
+              sync_locked_until: null
+            })
+            .eq('id', req.id);
+          continue;
+        }
 
         if (estadoSol === '1' || estadoSol === '2') {
           console.log(`[SAT Worker] Solicitud ${req.id_solicitud_sat} sigue en proceso en el SAT (Estado ${estadoSol}).`);
@@ -232,26 +377,29 @@ export async function runSatCronWorker(): Promise<{
             .from('sat_download_requests')
             .update({
               estado_solicitud: 'EN_PROCESO',
-              mensaje_sat: `SAT Estado ${estadoSol}: El SAT continúa empaquetando tus comprobantes.`
+              codigo_estado_sat: codigoEstadoSol,
+              mensaje_sat: `SAT Estado ${estadoSol}: El SAT continúa empaquetando tus comprobantes.`,
+              sync_locked_until: null
             })
             .eq('id', req.id);
           continue;
         }
 
-        if (estadoSol === '0' || estadoSol === '4' || estadoSol === '5' || estadoSol === '6') {
+        if (['4', '5', '6'].includes(estadoSol) || codEstatus === '5004' || codigoEstadoSol === '5004') {
           console.warn(`[SAT Worker] Solicitud ${req.id_solicitud_sat} rechazada/vencida en el SAT (Código ${estadoSol}).`);
           await supabase
             .from('sat_download_requests')
             .update({
               estado_solicitud: 'ERROR',
-              mensaje_sat: `SAT: Solicitud rechazada, vencida o con error en el SAT (Código ${estadoSol}).`
+              codigo_estado_sat: codigoEstadoSol,
+              mensaje_sat: `SAT: Solicitud rechazada, vencida o con error en el SAT (Código ${codigoEstadoSol || estadoSol}).`,
+              sync_locked_until: null
             })
             .eq('id', req.id);
           continue;
         }
 
         if (estadoSol === '3') {
-          // Solicitud TERMINADA: Descargar todos los paquetes reportados por el SAT
           const packageMatches = Array.from(
             verText.matchAll(/<(?:[A-Za-z_][\w.-]*:)?IdsPaquetes\b[^>]*>([^<]+)<\/(?:[A-Za-z_][\w.-]*:)?IdsPaquetes>/gi)
           );
@@ -262,7 +410,7 @@ export async function runSatCronWorker(): Promise<{
           console.log(`[SAT Worker] Solicitud ${req.id_solicitud_sat} LISTA. Paquetes reportados: ${packageIds.join(', ')}`);
 
           const parsedList: Array<{
-            doc: Record<string, unknown>;
+            doc: Record<string, unknown> & { fecha?: string; fecha_pago?: string | null; tipo_comprobante?: string };
             uuid: string;
           }> = [];
           let hadDownloadError = false;
@@ -277,7 +425,7 @@ export async function runSatCronWorker(): Promise<{
               privateKeyPem: decryptedPrivateKeyPem
             });
 
-            const descRes = await fetch(
+            const descRes = await fetchFn(
               'https://cfdidescargamasiva.clouda.sat.gob.mx/DescargaMasivaService.svc',
               {
                 method: 'POST',
@@ -311,7 +459,6 @@ export async function runSatCronWorker(): Promise<{
             let unzipped: Record<string, Uint8Array>;
             try {
               const zipBytes = Buffer.from(paqueteMatch[1] || '', 'base64');
-              // Límite de seguridad: Paquete ZIP no mayor a 100MB ni > 90MB descomprimido / 5,000 archivos
               if (zipBytes.length > 100 * 1024 * 1024) {
                 hadDownloadError = true;
                 console.warn(`[SAT Worker] Paquete ${idPaquete} excede límite de seguridad (100MB). Omitiendo.`);
@@ -336,64 +483,24 @@ export async function runSatCronWorker(): Promise<{
               continue;
             }
 
-            const fileNames = Object.keys(unzipped);
-
-            for (const fName of fileNames) {
+            for (const fName of Object.keys(unzipped)) {
               if (!fName.toLowerCase().endsWith('.xml')) continue;
               try {
                 const xmlRaw = new TextDecoder('utf-8').decode(unzipped[fName]);
-                const parsed = parseCfdiXmlString(xmlRaw);
-                if (!parsed?.uuid) continue;
-
-                const direction =
-                  parsed.emisorRfc && parsed.emisorRfc.toUpperCase() === companyRfc
-                    ? 'EMITIDO'
-                    : 'RECIBIDO';
-                const id = `cfdi_${crypto.randomUUID().slice(0, 12)}`;
-
-                parsedList.push({
-                  uuid: parsed.uuid,
-                  doc: {
-                    id,
-                    company_id: companyId,
-                    uuid: parsed.uuid,
-                    fecha: parsed.fecha,
-                    fecha_pago: parsed.fechaPago ?? null,
-                    tipo_comprobante: parsed.tipoComprobante,
-                    direction,
-                    serie: parsed.serie || '',
-                    folio: parsed.folio || '',
-                    emisor_rfc: parsed.emisorRfc || 'XAXX010101000',
-                    emisor_nombre: parsed.emisorNombre || 'PROVEEDOR NACIONAL',
-                    receptor_rfc: parsed.receptorRfc || companyRfc,
-                    receptor_nombre: parsed.receptorNombre || (comp?.name || 'EMPRESA CONTABLE'),
-                    concepto_principal: parsed.conceptoPrincipal || 'Operación comercial',
-                    clave_prod_serv: parsed.claveProdServ || '01010101',
-                    moneda: parsed.moneda || 'MXN',
-                    tipo_cambio: parsed.tipoCambio || 1,
-                    subtotal: parsed.subtotal || 0,
-                    descuento: parsed.descuento || 0,
-                    iva_trasladado: parsed.ivaTrasladado || 0,
-                    isr_retenido: parsed.isrRetenido || 0,
-                    iva_retenido: parsed.ivaRetenido || 0,
-                    total: parsed.total || 0,
-                    metodo_pago: parsed.metodoPago || 'PUE',
-                    forma_pago: parsed.formaPago || '03',
-                    uso_cfdi: parsed.usoCfdi || 'G03',
-                    uuid_relacionado: parsed.uuidRelacionado || null,
-                    status_sat: 'VIGENTE',
-                    tax_breakdown: parsed.taxBreakdown ?? null,
-                    related_docs: parsed.relatedDocs ?? null,
-                    xml_raw: xmlRaw
-                  }
+                const mapped = buildCronCfdiDocumentRow({
+                  companyId,
+                  companyRfc,
+                  receptorFallbackName: comp?.name || 'EMPRESA CONTABLE',
+                  xmlRaw
                 });
+                if (mapped) parsedList.push(mapped);
               } catch (xmlParseErr) {
                 console.warn(`[SAT Worker] XML individual inválido en ${fName}, omitiendo:`, xmlParseErr);
               }
             }
           }
 
-          // Verificación y deduplicación intra-lote de UUIDs
+          // Deduplicación intra-lote contra Bóveda ADD existente
           const allUuids = Array.from(new Set(parsedList.map((p) => p.uuid)));
           const existingUuids = new Set<string>();
           for (let i = 0; i < allUuids.length; i += 100) {
@@ -404,26 +511,40 @@ export async function runSatCronWorker(): Promise<{
               .eq('company_id', companyId)
               .in('uuid', chunk);
             if (exRows) {
-              for (const row of exRows) existingUuids.add(row.uuid);
+              for (const row of exRows as Array<{ uuid: string }>) existingUuids.add(row.uuid);
             }
           }
 
-          const toInsert: Array<Record<string, unknown>> = [];
+          const toInsert: Array<Record<string, unknown> & { fecha?: string; fecha_pago?: string | null; tipo_comprobante?: string }> = [];
+          let skippedDuplicates = 0;
           for (const item of parsedList) {
-            if (existingUuids.has(item.uuid)) continue;
+            if (existingUuids.has(item.uuid)) {
+              skippedDuplicates++;
+              continue;
+            }
             existingUuids.add(item.uuid);
             toInsert.push(item.doc);
           }
 
+          // Guardas de ingesta (period_locks y workspace_quotas) equivalentes a Edge Function
+          const guarded = await applyIngestGuards(
+            supabase as unknown as Parameters<typeof applyIngestGuards>[0],
+            companyId,
+            toInsert
+          );
+
           let insertedCount = 0;
           let hadInsertError = false;
-          for (let i = 0; i < toInsert.length; i += 50) {
-            const batch = toInsert.slice(i, i + 50);
-            const { error: insErr } = await supabase
+          for (let i = 0; i < guarded.allowed.length; i += 50) {
+            const batch = guarded.allowed.slice(i, i + 50);
+            const { data: insertedRows, error: insErr } = await supabase
               .from('cfdi_documents')
-              .upsert(batch, { onConflict: 'company_id,uuid', ignoreDuplicates: true });
+              .upsert(batch, { onConflict: 'company_id,uuid', ignoreDuplicates: true })
+              .select('id');
             if (!insErr) {
-              insertedCount += batch.length;
+              const inserted = Array.isArray(insertedRows) ? insertedRows.length : 0;
+              insertedCount += inserted;
+              skippedDuplicates += Math.max(0, batch.length - inserted);
             } else {
               hadInsertError = true;
               console.warn('[SAT Worker] Error en batch insert CFDI:', insErr.message);
@@ -431,37 +552,57 @@ export async function runSatCronWorker(): Promise<{
           }
 
           totalDownloaded += insertedCount;
+          const accumulatedCfdis = (Number(req.cfdis_descargados) || 0) + insertedCount;
           console.log(`[SAT Worker] Solicitud ${req.id_solicitud_sat} integrada: +${insertedCount} XMLs.`);
 
-          if (!hadInsertError && !hadDownloadError) {
+          if (hadInsertError || hadDownloadError) {
             await supabase
               .from('sat_download_requests')
               .update({
-                estado_solicitud: 'TERMINADA',
+                estado_solicitud: 'EN_PROCESO',
+                cfdis_descargados: accumulatedCfdis,
+                mensaje_sat: `SAT 5000: Error parcial al descargar o guardar CFDIs (+${insertedCount} insertados). Se reintentará en el siguiente ciclo.`,
+                sync_locked_until: null
+              })
+              .eq('id', req.id);
+          } else if (guarded.skippedLocked > 0 || guarded.skippedQuota > 0) {
+            await supabase
+              .from('sat_download_requests')
+              .update({
+                estado_solicitud: 'PARCIAL',
                 codigo_estado_sat: '5000',
-                mensaje_sat: `SAT 5000: ${insertedCount} comprobantes descargados e integrados exitosamente.`,
-                cfdis_descargados: insertedCount,
-                id_paquete_sat: packageIds.join(',')
+                cfdis_descargados: accumulatedCfdis,
+                id_paquete_sat: packageIds.join(','),
+                mensaje_sat: `SAT 5000: Descarga parcial (+${insertedCount} nuevos). ${guarded.skippedLocked} omitidos por periodos cerrados y ${guarded.skippedQuota} por cupo mensual.`,
+                sync_locked_until: null
               })
               .eq('id', req.id);
           } else {
             await supabase
               .from('sat_download_requests')
               .update({
-                estado_solicitud: 'EN_PROCESO',
-                mensaje_sat: `SAT 5000: Error parcial al descargar o guardar CFDIs (+${insertedCount} insertados). Se reintentará en el siguiente ciclo.`
+                estado_solicitud: 'TERMINADA',
+                codigo_estado_sat: '5000',
+                mensaje_sat:
+                  insertedCount > 0 || skippedDuplicates === 0
+                    ? `SAT 5000: ${insertedCount} comprobantes descargados e integrados exitosamente.`
+                    : `SAT 5000: Paquete procesado; los ${skippedDuplicates} comprobantes ya existían en la Bóveda ADD.`,
+                cfdis_descargados: accumulatedCfdis,
+                id_paquete_sat: packageIds.join(','),
+                sync_locked_until: null
               })
               .eq('id', req.id);
           }
         }
       } catch (reqErr) {
         console.warn(`[SAT Worker] Error procesando solicitud ${req.id_solicitud_sat}:`, reqErr);
+        await releaseRequestLock(supabase, [req.id]);
       }
     }
   }
 
   console.log(`[SAT Worker] Finalizado. Solicitudes procesadas: ${totalProcessed}, Facturas descargadas: ${totalDownloaded}`);
-  return { processed: totalProcessed, downloadedCfdis: totalDownloaded, companiesChecked: byCompany.size };
+  return { processed: totalProcessed, downloadedCfdis: totalDownloaded, companiesChecked };
 }
 
 if (import.meta.main) {

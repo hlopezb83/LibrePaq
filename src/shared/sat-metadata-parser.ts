@@ -163,6 +163,7 @@ export function reconcileSatMetadataWithVault(
     let status: SatReconciliationStatus;
     if (!vault) status = row.estatusSat === 'VIGENTE' ? 'MISSING_IN_VAULT' : 'MATCHED';
     else if (row.estatusSat === 'CANCELADO' && estatusVault === 'VIGENTE') status = 'CANCELLED_IN_SAT_LIVE_IN_VAULT';
+    else if ((row.efectoComprobante === 'P' || vault.tipoComprobante === 'P') && Math.abs(row.monto) <= 0.01) status = 'MATCHED';
     else if (Math.abs(row.monto - (totalVault ?? 0)) > 0.01) status = 'AMOUNT_MISMATCH';
     else status = 'MATCHED';
 
