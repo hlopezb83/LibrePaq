@@ -196,7 +196,13 @@ export function extractBreakdownCents(doc: CfdiDocument, baseCents: number, tc: 
     tb &&
     (tb.base16 > 0 || tb.base8 > 0 || tb.base0 > 0 || tb.baseExento > 0 || tbBaseNoObj > 0 || tb.ieps > 0 || tb.iva16 > 0 || tb.iva8 > 0);
   if (hasTb) {
-    const isObj04NoObj = objetoImp === '04' && tbBaseNoObj > 0;
+    const isObj04NoObj =
+      objetoImp === '04' &&
+      tbBaseNoObj > 0 &&
+      tb.baseExento === 0 &&
+      tb.base16 === 0 &&
+      tb.base8 === 0 &&
+      tb.base0 === 0;
     return {
       b16: toCents(tb.base16 * tc), i16: toCents(tb.iva16 * tc),
       b8: toCents(tb.base8 * tc), i8: toCents(tb.iva8 * tc),

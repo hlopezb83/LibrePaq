@@ -22,106 +22,90 @@ export function PapelDia17IsrCard({ workpaper, period }: { workpaper: FiscalWork
         ? 'Art. 106 LISR — Tarifa Progresiva'
         : 'Art. 14 C.U.';
 
+  const isrRetBancos = workpaper.isrProvisional.isrRetenidoBancos ?? 0;
+  const isrRetTerceros = isrRetBancos > 0 ? Math.max(0, workpaper.isrProvisional.isrRetenidoPeriodo - isrRetBancos) : workpaper.isrProvisional.isrRetenidoPeriodo;
+
   return (
     <SectionCard as="div" bodyClassName="space-y-2.5">
       <div className="border-b border-slate-200 pb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-blue-800">
-          1. Pago Provisional ISR ({isrMethodLabel})
-        </h3>
-        <StatusBadge tone="blue" shape="tag" className="shrink-0">
-          Tasa {workpaper.isrProvisional.tasaIsrPct}%
-        </StatusBadge>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-blue-800">1. Pago Provisional ISR ({isrMethodLabel})</h3>
+        <StatusBadge tone="blue" shape="tag" className="shrink-0">Tasa {workpaper.isrProvisional.tasaIsrPct}%</StatusBadge>
       </div>
       <dl className="space-y-1.5 text-xs font-mono tabular-nums">
         <div className="flex justify-between">
           <dt className="font-sans text-slate-600">Ingresos Nominales del Mes:</dt>
-          <dd className="font-semibold text-slate-900">
-            {formatCurrency(workpaper.isrProvisional.ingresosPeriodo)}
-          </dd>
+          <dd className="font-semibold text-slate-900">{formatCurrency(workpaper.isrProvisional.ingresosPeriodo)}</dd>
         </div>
         <div className="flex justify-between">
           <dt className="font-sans text-slate-600">Ingresos Acumulados (P01-P{String(period).padStart(2, '0')}):</dt>
-          <dd className="font-semibold text-slate-900">
-            {formatCurrency(workpaper.isrProvisional.ingresosAcumuladosEjercicio)}
-          </dd>
+          <dd className="font-semibold text-slate-900">{formatCurrency(workpaper.isrProvisional.ingresosAcumuladosEjercicio)}</dd>
         </div>
         {!isResicoPf && (isResicoPm || isPfGeneral) && (
           <>
             <div className="flex justify-between">
               <dt className="font-sans text-slate-600">(-) Deducciones del Mes:</dt>
-              <dd className="font-semibold text-slate-900">
-                -{formatCurrency(workpaper.isrProvisional.deduccionesAutorizadasPeriodo)}
-              </dd>
+              <dd className="font-semibold text-slate-900">-{formatCurrency(workpaper.isrProvisional.deduccionesAutorizadasPeriodo)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="font-sans text-slate-600">
-                (-) Deducciones Acumuladas (P01-P{String(period).padStart(2, '0')}):
-              </dt>
-              <dd className="font-semibold text-slate-900">
-                -{formatCurrency(dedAcum)}
-              </dd>
+              <dt className="font-sans text-slate-600">(-) Deducciones Acumuladas (P01-P{String(period).padStart(2, '0')}):</dt>
+              <dd className="font-semibold text-slate-900">-{formatCurrency(dedAcum)}</dd>
             </div>
           </>
         )}
         {!isResicoPf && (workpaper.isrProvisional.ptuPagadaAplicada ?? 0) > 0 && (
           <div className="flex justify-between">
             <dt className="font-sans text-slate-600">(-) PTU Pagada Deducible:</dt>
-            <dd className="text-emerald-700">
-              -{formatCurrency(workpaper.isrProvisional.ptuPagadaAplicada ?? 0)}
-            </dd>
+            <dd className="text-emerald-700">-{formatCurrency(workpaper.isrProvisional.ptuPagadaAplicada ?? 0)}</dd>
           </div>
         )}
         {!isResicoPf && (
           <div className="flex justify-between">
             <dt className="font-sans text-slate-600">
-              {isResicoPm || isPfGeneral
-                ? '(=) Utilidad Fiscal (Ing. - Ded.):'
-                : `(x) Coeficiente Utilidad (${workpaper.isrProvisional.coeficienteUtilidadAplicado.toFixed(4)}):`}
+              {isResicoPm || isPfGeneral ? '(=) Utilidad Fiscal (Ing. - Ded.):' : `(x) Coeficiente Utilidad (${workpaper.isrProvisional.coeficienteUtilidadAplicado.toFixed(4)}):`}
             </dt>
-            <dd className="font-semibold text-slate-900">
-              {formatCurrency(workpaper.isrProvisional.utilidadFiscalEstimada)}
-            </dd>
+            <dd className="font-semibold text-slate-900">{formatCurrency(workpaper.isrProvisional.utilidadFiscalEstimada)}</dd>
           </div>
         )}
         {!isResicoPf && (
           <div className="flex justify-between">
             <dt className="font-sans text-slate-600">(-) Pérdidas Fiscales Amortizadas:</dt>
-            <dd className="text-emerald-700">
-              -{formatCurrency(workpaper.isrProvisional.perdidasFiscalesAplicadas)}
-            </dd>
+            <dd className="text-emerald-700">-{formatCurrency(workpaper.isrProvisional.perdidasFiscalesAplicadas)}</dd>
           </div>
         )}
         <div className="flex justify-between pt-1 border-t border-slate-100">
           <dt className="font-sans font-semibold text-slate-800">(=) Base Gravable ISR:</dt>
-          <dd className="font-bold text-slate-900">
-            {formatCurrency(workpaper.isrProvisional.baseGravableIsr)}
-          </dd>
+          <dd className="font-bold text-slate-900">{formatCurrency(workpaper.isrProvisional.baseGravableIsr)}</dd>
         </div>
         <div className="flex justify-between">
           <dt className="font-sans text-slate-600">(=) ISR Causado del Periodo:</dt>
-          <dd className="font-semibold text-slate-900">
-            {formatCurrency(workpaper.isrProvisional.isrCausado)}
-          </dd>
+          <dd className="font-semibold text-slate-900">{formatCurrency(workpaper.isrProvisional.isrCausado)}</dd>
         </div>
         {!isResicoPf && (
           <div className="flex justify-between">
             <dt className="font-sans text-slate-600">(-) Pagos Prov. Anteriores:</dt>
-            <dd className="text-emerald-700">
-              -{formatCurrency(workpaper.isrProvisional.pagosProvisionalesPrevios)}
-            </dd>
+            <dd className="text-emerald-700">-{formatCurrency(workpaper.isrProvisional.pagosProvisionalesPrevios)}</dd>
           </div>
         )}
-        <div className="flex justify-between">
-          <dt className="font-sans text-slate-600">(-) ISR Retenido por Clientes:</dt>
-          <dd className="text-emerald-700">
-            -{formatCurrency(workpaper.isrProvisional.isrRetenidoPeriodo)}
-          </dd>
-        </div>
+        {isrRetBancos > 0 ? (
+          <>
+            <div className="flex justify-between">
+              <dt className="font-sans text-slate-600">(-) ISR Retenido por Terceros:</dt>
+              <dd className="text-emerald-700">-{formatCurrency(isrRetTerceros)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="font-sans text-slate-600">(-) ISR Retenido por Bancos (Art. 54 LISR):</dt>
+              <dd className="text-emerald-700">-{formatCurrency(isrRetBancos)}</dd>
+            </div>
+          </>
+        ) : (
+          <div className="flex justify-between">
+            <dt className="font-sans text-slate-600">(-) ISR Retenido por Clientes:</dt>
+            <dd className="text-emerald-700">-{formatCurrency(workpaper.isrProvisional.isrRetenidoPeriodo)}</dd>
+          </div>
+        )}
         <div className="flex justify-between pt-2 border-t border-slate-200 text-sm">
           <dt className="font-sans font-bold text-slate-900">ISR A CARGO DÍA 17:</dt>
-          <dd className="font-bold text-blue-800">
-            {formatCurrency(workpaper.isrProvisional.isrNetoAPagar)}
-          </dd>
+          <dd className="font-bold text-blue-800">{formatCurrency(workpaper.isrProvisional.isrNetoAPagar)}</dd>
         </div>
       </dl>
     </SectionCard>
@@ -213,6 +197,7 @@ export function PapelDia17UsdCard({
   workpaper,
   isPeriodLocked = false,
   isReadOnlyClient = false,
+  lockTitle,
   hasUnsavedParams = false,
   existingExchangePoliza = null,
   genExchangePolizaMutation
@@ -220,6 +205,7 @@ export function PapelDia17UsdCard({
   workpaper: FiscalWorkpaperResponse;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
+  lockTitle?: string;
   hasUnsavedParams?: boolean;
   existingExchangePoliza?: { folio: string | number } | null;
   genExchangePolizaMutation: { isPending: boolean; mutate: (vars: void, opts?: { onSuccess?: () => void }) => void };
@@ -329,7 +315,7 @@ export function PapelDia17UsdCard({
             loading={genExchangePolizaMutation.isPending}
             disabled={isLocked || noExchangeDiff || hasUnsavedParams}
             title={
-              isLocked ? (isReadOnlyClient ? 'Modo solo lectura' : 'Periodo fiscal bloqueado ante el SAT')
+              isLocked ? (lockTitle ?? (isReadOnlyClient ? 'Modo solo lectura' : 'Periodo fiscal bloqueado ante el SAT'))
                 : hasUnsavedParams ? 'Aplica los cambios con Recalcular antes de generar la póliza cambiaria'
                 : noExchangeDiff ? 'Sin diferencia cambiaria pendiente por contabilizar'
                 : 'Generar póliza de utilidad o pérdida cambiaria USD'

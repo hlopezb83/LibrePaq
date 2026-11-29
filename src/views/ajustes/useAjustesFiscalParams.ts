@@ -12,6 +12,7 @@ export interface FiscalParamsDraft {
   pagosAnt: string;
   saldoIvaAnt: string;
   ptuPagada?: string;
+  ivaRetEnteradoAnt?: string;
 }
 
 export interface FiscalSavedParams {
@@ -21,55 +22,50 @@ export interface FiscalSavedParams {
   pagosProvisionalesAnteriores: number;
   saldoFavorIvaAnterior: number;
   ptuPagadaEjercicio?: number;
+  ivaRetenidoEnteradoMesAnterior?: number;
 }
 
-const ptuDraftStore = new Map<string, string>();
-const ptuSetterStore = new Map<string, (v: string) => void>();
-const ptuListeners = new Set<() => void>();
-
-function notifyPtuListeners() {
-  for (const l of ptuListeners) l();
-}
-
-export function getSharedPtuDraftKey(companyId: string, year: number, period: number): string {
-  return `${companyId}:${year}-${period}`;
-}
-
-export function getSharedPtuDraft(companyId: string, year: number, period: number, fallback = 0): string {
-  return ptuDraftStore.get(getSharedPtuDraftKey(companyId, year, period)) ?? String(fallback);
-}
-
-export function setSharedPtuDraft(companyId: string, year: number, period: number, value: string): void {
-  const key = getSharedPtuDraftKey(companyId, year, period);
-  const setter = ptuSetterStore.get(key);
-  if (setter) setter(value);
-  ptuDraftStore.set(key, value);
-  notifyPtuListeners();
-}
-
-export function useSharedPtuDraft(
-  companyId: string,
-  year: number,
-  period: number,
-  fallback = 0
-): [string, (v: string) => void] {
-  const key = getSharedPtuDraftKey(companyId, year, period);
-  const value = useSyncExternalStore(
-    (cb) => {
-      ptuListeners.add(cb);
-      return () => ptuListeners.delete(cb);
-    },
-    () => ptuDraftStore.get(key) ?? String(fallback),
-    () => String(fallback)
-  );
-  const setValue = (v: string) => {
-    const setter = ptuSetterStore.get(key);
-    if (setter) setter(v);
-    ptuDraftStore.set(key, v);
-    notifyPtuListeners();
+function createSharedPeriodDraftStore() {
+  const draftStore = new Map<string, string>();
+  const setterStore = new Map<string, (v: string) => void>();
+  const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const l of listeners) l();
   };
-  return [value, setValue];
+  const getKey = (companyId: string, year: number, period: number) => `${companyId}:${year}-${period}`;
+  const getDraft = (companyId: string, year: number, period: number, fallback = 0) =>
+    draftStore.get(getKey(companyId, year, period)) ?? String(fallback);
+  const setDraft = (companyId: string, year: number, period: number, value: string) => {
+    const key = getKey(companyId, year, period);
+    setterStore.get(key)?.(value);
+    draftStore.set(key, value);
+    notify();
+  };
+  const useDraft = (companyId: string, year: number, period: number, fallback = 0): [string, (v: string) => void] => {
+    const key = getKey(companyId, year, period);
+    const value = useSyncExternalStore(
+      (cb) => {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+      () => draftStore.get(key) ?? String(fallback),
+      () => String(fallback)
+    );
+    return [value, (v: string) => setDraft(companyId, year, period, v)];
+  };
+  return { draftStore, setterStore, notify, getKey, getDraft, setDraft, useDraft };
 }
+
+const ptuChannel = createSharedPeriodDraftStore();
+const ivaRetChannel = createSharedPeriodDraftStore();
+
+export const getSharedPtuDraftKey = ptuChannel.getKey;
+export const getSharedPtuDraft = ptuChannel.getDraft;
+export const setSharedPtuDraft = ptuChannel.setDraft;
+export const useSharedPtuDraft = ptuChannel.useDraft;
+export const getSharedIvaRetDraft = ivaRetChannel.getDraft;
+export const setSharedIvaRetDraft = ivaRetChannel.setDraft;
+export const useSharedIvaRetDraft = ivaRetChannel.useDraft;
 
 export function parseNonNegative(raw: string, maxDecimals = 4): number {
   return parseDecimalDraft(raw, maxDecimals);
@@ -85,7 +81,8 @@ export const DEFAULT_FISCAL_SAVED_PARAMS: FiscalSavedParams = {
   perdidasFiscalesPendientes: 0,
   pagosProvisionalesAnteriores: 0,
   saldoFavorIvaAnterior: 0,
-  ptuPagadaEjercicio: 0
+  ptuPagadaEjercicio: 0,
+  ivaRetenidoEnteradoMesAnterior: 0
 };
 
 /**
@@ -104,7 +101,9 @@ export function hasFiscalParamsUserEdits(
     parseNonNegative(draft.pagosAnt) !== baseline.pagosProvisionalesAnteriores ||
     parseNonNegative(draft.saldoIvaAnt) !== baseline.saldoFavorIvaAnterior ||
     (draft.ptuPagada !== undefined &&
-      parseNonNegative(draft.ptuPagada) !== (baseline.ptuPagadaEjercicio ?? 0))
+      parseNonNegative(draft.ptuPagada) !== (baseline.ptuPagadaEjercicio ?? 0)) ||
+    (draft.ivaRetEnteradoAnt !== undefined &&
+      parseNonNegative(draft.ivaRetEnteradoAnt) !== (baseline.ivaRetenidoEnteradoMesAnterior ?? 0))
   );
 }
 
@@ -149,17 +148,24 @@ export function useAjustesFiscalParams(
   const [pagosAnt, setPagosAnt] = useState<string>('0');
   const [saldoIvaAnt, setSaldoIvaAnt] = useState<string>('0');
   const [ptuPagada, setPtuPagada] = useState<string>('0');
+  const [ivaRetEnteradoAnt, setIvaRetEnteradoAnt] = useState<string>('0');
 
   const periodKey = getSharedPtuDraftKey(activeCompanyId, currentYear, currentPeriod);
   const syncSharedPtu = (val: string) => {
-    ptuDraftStore.set(periodKey, val);
-    notifyPtuListeners();
+    ptuChannel.draftStore.set(periodKey, val);
+    ptuChannel.notify();
+  };
+  const syncSharedIvaRet = (val: string) => {
+    ivaRetChannel.draftStore.set(periodKey, val);
+    ivaRetChannel.notify();
   };
 
   React.useEffect(() => {
-    ptuSetterStore.set(periodKey, setPtuPagada);
+    ptuChannel.setterStore.set(periodKey, setPtuPagada);
+    ivaRetChannel.setterStore.set(periodKey, setIvaRetEnteradoAnt);
     return () => {
-      ptuSetterStore.delete(periodKey);
+      ptuChannel.setterStore.delete(periodKey);
+      ivaRetChannel.setterStore.delete(periodKey);
     };
   }, [periodKey]);
 
@@ -170,7 +176,9 @@ export function useAjustesFiscalParams(
     setPagosAnt('0');
     setSaldoIvaAnt('0');
     setPtuPagada('0');
+    setIvaRetEnteradoAnt('0');
     syncSharedPtu('0');
+    syncSharedIvaRet('0');
   }, [activeCompanyId]);
 
   React.useEffect(() => {
@@ -181,8 +189,11 @@ export function useAjustesFiscalParams(
       setPagosAnt(String(fiscalWp.parameters.pagosProvisionalesAnteriores));
       setSaldoIvaAnt(String(fiscalWp.parameters.saldoFavorIvaAnterior));
       const ptuStr = String(fiscalWp.parameters.ptuPagadaEjercicio ?? 0);
+      const ivaRetStr = String(fiscalWp.parameters.ivaRetenidoEnteradoMesAnterior ?? 0);
       setPtuPagada(ptuStr);
+      setIvaRetEnteradoAnt(ivaRetStr);
       syncSharedPtu(ptuStr);
+      syncSharedIvaRet(ivaRetStr);
     }
   }, [fiscalWp]);
 
@@ -202,6 +213,10 @@ export function useAjustesFiscalParams(
       const pagosNum = parseNonNegative(pagosAnt);
       const ivaNum = parseNonNegative(saldoIvaAnt);
       const ptuNum = parseNonNegative(ptuPagada);
+      const ivaRetNum = parseNonNegative(ivaRetEnteradoAnt);
+      const origParams = fiscalWp?.parameters;
+      const perdidasChanged = origParams ? perdidasNum !== origParams.perdidasFiscalesPendientes : false;
+      const ivaRetChanged = origParams ? ivaRetNum !== (origParams.ivaRetenidoEnteradoMesAnterior ?? 0) : false;
 
       setCoefUtilidad(String(cuNum));
       setTcDof(String(tcNum));
@@ -209,7 +224,9 @@ export function useAjustesFiscalParams(
       setPagosAnt(String(pagosNum));
       setSaldoIvaAnt(String(ivaNum));
       setPtuPagada(String(ptuNum));
+      setIvaRetEnteradoAnt(String(ivaRetNum));
       syncSharedPtu(String(ptuNum));
+      syncSharedIvaRet(String(ivaRetNum));
 
       return apiClient.saveTaxParameters({
         companyId: activeCompanyId,
@@ -220,7 +237,10 @@ export function useAjustesFiscalParams(
         perdidasFiscalesPendientes: perdidasNum,
         pagosProvisionalesAnteriores: pagosNum,
         saldoFavorIvaAnterior: ivaNum,
-        ptuPagadaEjercicio: ptuNum
+        ptuPagadaEjercicio: ptuNum,
+        ivaRetenidoEnteradoMesAnterior: ivaRetNum,
+        overrideIvaRetenidoEnterado: ivaRetChanged ? true : Boolean(origParams?.overrideIvaRetenidoEnterado),
+        overridePerdidasFiscales: perdidasChanged ? true : Boolean(origParams?.overridePerdidasFiscales)
       });
     },
     onSuccess: () => {
@@ -234,7 +254,7 @@ export function useAjustesFiscalParams(
     }
   });
 
-  const draftSnapshot = { coefUtilidad, tcDof, perdidasAnt, pagosAnt, saldoIvaAnt, ptuPagada };
+  const draftSnapshot = { coefUtilidad, tcDof, perdidasAnt, pagosAnt, saldoIvaAnt, ptuPagada, ivaRetEnteradoAnt };
   const hasUserEdits = isErrorFiscalWp
     ? false
     : hasFiscalParamsUserEdits(draftSnapshot, fiscalWp?.parameters);
@@ -251,7 +271,9 @@ export function useAjustesFiscalParams(
       setPagosAnt('0');
       setSaldoIvaAnt('0');
       setPtuPagada('0');
+      setIvaRetEnteradoAnt('0');
       syncSharedPtu('0');
+      syncSharedIvaRet('0');
       return;
     }
     setCoefUtilidad(String(fiscalWp.parameters.coeficienteUtilidad));
@@ -260,8 +282,11 @@ export function useAjustesFiscalParams(
     setPagosAnt(String(fiscalWp.parameters.pagosProvisionalesAnteriores));
     setSaldoIvaAnt(String(fiscalWp.parameters.saldoFavorIvaAnterior));
     const ptuStr = String(fiscalWp.parameters.ptuPagadaEjercicio ?? 0);
+    const ivaRetStr = String(fiscalWp.parameters.ivaRetenidoEnteradoMesAnterior ?? 0);
     setPtuPagada(ptuStr);
+    setIvaRetEnteradoAnt(ivaRetStr);
     syncSharedPtu(ptuStr);
+    syncSharedIvaRet(ivaRetStr);
   };
 
   return {
@@ -283,6 +308,11 @@ export function useAjustesFiscalParams(
     setPtuPagada: (v: string) => {
       setPtuPagada(v);
       syncSharedPtu(v);
+    },
+    ivaRetEnteradoAnt,
+    setIvaRetEnteradoAnt: (v: string) => {
+      setIvaRetEnteradoAnt(v);
+      syncSharedIvaRet(v);
     },
     isFiscalDirty,
     canSaveFiscalParams,

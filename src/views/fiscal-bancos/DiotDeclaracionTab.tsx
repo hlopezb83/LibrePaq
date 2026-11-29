@@ -151,7 +151,7 @@ export function DiotDeclaracionTab({
           label="(-) IVA Acreditable Pagado DIOT"
           value={formatCurrency(diotData.totals.ivaAcreditable16)}
           valueClassName="text-emerald-800"
-          hint={`Base pagada: ${formatCurrency(fromCents(totalBasePagadaCents))}`}
+          hint={`Base gravada pagada (16%/8%/Imp.): ${formatCurrency(fromCents(totalBasePagadaCents))}`}
         />
         <KpiCard
           label="(=) IVA Neto a Cargo / Favor"
@@ -159,8 +159,8 @@ export function DiotDeclaracionTab({
           valueClassName={diotData.totals.ivaNetoCargoFavor >= 0 ? 'text-blue-800' : 'text-emerald-800'}
           hint={
             diotData.totals.ivaNetoCargoFavor >= 0
-              ? 'Impuesto a cargo en pago definitivo (Art. 5-D LIVA)'
-              : 'Saldo a favor del periodo'
+              ? 'Preliminar (Cobrado − DIOT); pago definitivo (Art. 5-D LIVA) en Día 17'
+              : 'Saldo a favor preliminar (Cobrado − DIOT); ver pago definitivo (Art. 5-D LIVA) en Día 17'
           }
         />
         <KpiCard

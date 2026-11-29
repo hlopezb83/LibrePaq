@@ -105,7 +105,7 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
   const tbBankIsrMes = fromCents(sumCents(bank113Accounts.map((a) => Math.max(0, a.periodCharges))));
   const hasInitBank113 = bank113Accounts.some((a) => (a.initialBalance ?? 0) > 0);
   const isrRetenidoBancos = esResicoPf
-    ? tbBankIsrMes
+    ? 0
     : ytdBankIsrRetenidoCharges !== undefined
       ? Math.max(
           ytdBankIsrRetenidoCharges,
@@ -304,7 +304,7 @@ export function computeFiscalWorkpaperFromTrialBalance(params: {
   });
   wp.art5IvaBreakdown = cashResult.art5IvaBreakdown;
   if (isrRetenidoBancos > 0) {
-    (wp.isrProvisional as typeof wp.isrProvisional & { isrRetenidoBancos?: number }).isrRetenidoBancos = isrRetenidoBancos;
+    wp.isrProvisional.isrRetenidoBancos = isrRetenidoBancos;
   }
   const wpExt = wp as FiscalWorkpaperResponse & {
     efos69bWarnings?: typeof cashResult.efos69bWarnings;

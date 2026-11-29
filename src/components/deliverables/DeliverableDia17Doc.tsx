@@ -167,10 +167,30 @@ export function DeliverableDia17Doc({
                   <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.isrProvisional.pagosProvisionalesPrevios)}</span>
                 </div>
               )}
-              <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
-                <span className="min-w-0">(−) ISR retenido acreditable</span>
-                <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.isrProvisional.isrRetenidoPeriodo)}</span>
-              </div>
+              {(() => {
+                const isrRetBancos = fiscalData.isrProvisional.isrRetenidoBancos ?? 0;
+                if (isrRetBancos <= 0) {
+                  return (
+                    <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                      <span className="min-w-0">(−) ISR retenido acreditable</span>
+                      <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.isrProvisional.isrRetenidoPeriodo)}</span>
+                    </div>
+                  );
+                }
+                const isrRetTerceros = Math.max(0, fiscalData.isrProvisional.isrRetenidoPeriodo - isrRetBancos);
+                return (
+                  <>
+                    <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                      <span className="min-w-0">(−) ISR retenido por terceros</span>
+                      <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(isrRetTerceros)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
+                      <span className="min-w-0">(−) ISR retenido por bancos (Art. 54 LISR)</span>
+                      <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(isrRetBancos)}</span>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
           <div className="mt-2">

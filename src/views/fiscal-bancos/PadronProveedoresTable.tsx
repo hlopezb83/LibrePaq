@@ -118,9 +118,19 @@ export function PadronProveedoresTable({
                   </td>
                   <td className="py-2.5 px-3 font-mono text-slate-700 whitespace-nowrap">
                     <div>IVA {tp.tasaIvaDefault}%{tp.tasaIvaDefault === 8 && tp.regionFronteriza ? ` (${tp.regionFronteriza})` : ''} • Op {tp.tipoOperacionDiot}</div>
-                    {tp.deductiblePct !== undefined && tp.deductiblePct < 100 && (
-                      <div className="text-[11px] font-bold text-amber-700">Ded. {tp.deductiblePct}%</div>
-                    )}
+                    <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                      {tp.deductiblePct !== undefined && tp.deductiblePct < 100 && (
+                        <span className="text-[11px] font-bold text-amber-700">Ded. {tp.deductiblePct}%</span>
+                      )}
+                      {tp.art5IvaClassification && (
+                        <StatusBadge
+                          tone={tp.art5IvaClassification === 'GRAVADO' ? 'emerald' : tp.art5IvaClassification === 'EXENTO' ? 'red' : 'amber'}
+                          shape="tag"
+                        >
+                          Art. 5-V: {tp.art5IvaClassification}
+                        </StatusBadge>
+                      )}
+                    </div>
                   </td>
                   <td className="py-2.5 px-3 text-center">
                     {tp.estatus69B === 'LIMPIO' ? (

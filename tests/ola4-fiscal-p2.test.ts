@@ -36,12 +36,12 @@ describe('Ola 4 — Art. 106 / Art. 96 LISR 2026 brackets', () => {
     expect(calculateArt106PfIsr(0, 1, 2026)).toEqual({ isrCents: 0, effectiveRatePct: 0 });
     expect(calculateArt106PfIsr(-5000, 3, 2026)).toEqual({ isrCents: 0, effectiveRatePct: 0 });
 
-    // Mes 1 con $10,000 MXN: en 2026 cae en tramo 3 (límite 12,598.02, cuota 420.95, 10.88% sobre excedente de 7,168.51)
+    // Mes 1 con $10,000 MXN: en 2026 cae en tramo 3 (límite 12,598.02, cuota 420.95, 10.88% sobre excedente de 7,168.52)
     const jan2026 = calculateArt106PfIsr(1_000_000, 1, 2026);
     expect(jan2026.bracketDetail?.marginalRatePct).toBe(10.88);
-    expect(jan2026.bracketDetail?.lowerLimit).toBe(7168.51);
+    expect(jan2026.bracketDetail?.lowerLimit).toBe(7168.52);
     expect(jan2026.bracketDetail?.cuotaFija).toBe(420.95);
-    expect(jan2026.isrCents).toBe(Math.round((420.95 + (10000 - 7168.51) * 0.1088) * 100));
+    expect(jan2026.isrCents).toBe(Math.round((420.95 + (10000 - 7168.52) * 0.1088) * 100));
 
     // Mismo ingreso en 2025 paga más ISR porque los tramos no están actualizados por inflación
     const jan2025 = calculateArt106PfIsr(1_000_000, 1, 2025);

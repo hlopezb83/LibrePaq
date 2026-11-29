@@ -229,6 +229,7 @@ export interface TaxParametersRecord {
   saldoFavorIvaAnterior: number;
   tipoCambioDofCierre: number;
   ptuPagadaEjercicio?: number;
+  mesPagoPtu?: number;
   overridePagosAnteriores?: boolean;
   overrideSaldoFavorIva?: boolean;
   overridePerdidasFiscales?: boolean;
@@ -261,7 +262,24 @@ export interface IsrProvisionalSummary {
   pagosProvisionalesPrevios: number;
   isrRetenidoPeriodo: number;
   isrRetenidoMesActual?: number;
+  isrRetenidoBancos?: number;
   isrNetoAPagar: number;
+}
+
+export interface IvaDefinitivoSummary {
+  actosGravadosCobrado16: number;
+  ivaTrasladadoCobrado: number;
+  ivaAcreditablePagado: number;
+  ivaRetenidoPorPagar: number;
+  ivaRetenidoAcreditable?: number;
+  ivaRetenidoEnteradoMesAnterior?: number;
+  ivaRetenidoEnteradoNoAcreditable?: number;
+  saldoFavorIvaAcreditable: number;
+  saldoFavorIvaAnteriorDisponible?: number;
+  saldoFavorIvaAplicado?: number;
+  saldoFavorIvaMes?: number;
+  ivaNetoAPagar: number;
+  saldoFavorIvaRemanente: number;
 }
 
 export interface FiscalWorkpaperResponse {
@@ -270,20 +288,7 @@ export interface FiscalWorkpaperResponse {
   periodo: number;
   parameters: TaxParametersRecord;
   isrProvisional: IsrProvisionalSummary;
-  ivaDefinitivo: {
-    actosGravadosCobrado16: number;
-    ivaTrasladadoCobrado: number;
-    ivaAcreditablePagado: number;
-    ivaRetenidoPorPagar: number;
-    ivaRetenidoAcreditable?: number;
-    ivaRetenidoEnteradoMesAnterior?: number;
-    saldoFavorIvaAcreditable: number;
-    saldoFavorIvaAnteriorDisponible?: number;
-    saldoFavorIvaAplicado?: number;
-    saldoFavorIvaMes?: number;
-    ivaNetoAPagar: number;
-    saldoFavorIvaRemanente: number;
-  };
+  ivaDefinitivo: IvaDefinitivoSummary;
   fluctuacionCambiaria: {
     cfdisUsdCount: number;
     saldoMonedaExtranjeraUsd: number;

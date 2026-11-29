@@ -75,11 +75,19 @@ export function buildDia17SheetData(
     );
   }
 
+  const isrRetBancos = isr?.isrRetenidoBancos ?? 0;
+  const isrRetRows: SheetData = isrRetBancos > 0
+    ? [
+        [dStr('(-) ISR Retenido por Terceros'), dStr('Art. 14 / 106 / 113-E LISR'), dNum(negVal(Math.max(0, (isr?.isrRetenidoPeriodo ?? 0) - isrRetBancos)))],
+        [dStr('(-) ISR Retenido por Bancos (Art. 54 LISR)'), dStr('Art. 54 LISR'), dNum(negVal(isrRetBancos))]
+      ]
+    : [[dStr('(-) ISR Retenido Acreditable'), dStr('Art. 14 / 106 / 113-E LISR'), dNum(negVal(isr?.isrRetenidoPeriodo))]];
+
   rows.push(
     [dStr('(=) Base Gravable ISR'), dStr(isResicoPf ? 'Art. 113-E LISR (Mensual)' : isPfGeneral ? 'Tarifa Art. 106 LISR' : 'Base Gravable ISR'), dNum(isr?.baseGravableIsr ?? 0)],
     [dStr('ISR Causado'), dStr(`Tasa Efectiva ${(isr?.tasaIsrPct ?? 30).toFixed(2)}%`), dNum(isr?.isrCausado ?? 0)],
     ...(!isResicoPf ? [[dStr('(-) Pagos Provisionales Previos'), dStr('Acreditamiento'), dNum(negVal(isr?.pagosProvisionalesPrevios))] as SheetData[number]] : []),
-    [dStr('(-) ISR Retenido Acreditable'), dStr('Art. 14 / 106 / 113-E LISR'), dNum(negVal(isr?.isrRetenidoPeriodo))],
+    ...isrRetRows,
     [dStr('(=) ISR Neto a Pagar Periodo', true), dStr('Línea de Captura Día 17'), dNum(isr?.isrNetoAPagar ?? 0, true)],
     [dStr('IVA Trasladado Cobrado'), dStr('Art. 1 / 1-B LIVA'), dNum(iva?.ivaTrasladadoCobrado ?? 0)],
     [dStr('(-) IVA Acreditable Pagado'), dStr('Art. 4 / 5 LIVA'), dNum(negVal(iva?.ivaAcreditablePagado))],
