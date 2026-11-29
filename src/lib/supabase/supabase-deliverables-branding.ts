@@ -162,13 +162,22 @@ function mergeOrgAndCompanyBranding(
 
   const hasOrgLogo = hasNonEmptyStr(orgRow.logo_data_url) || hasNonEmptyStr(orgRow.logo_url);
   const hasCompLogo = hasNonEmptyStr(compRow.logo_data_url) || hasNonEmptyStr(compRow.logo_url);
+  const compClearedLogo = compRow.logo_data_url === '' || (compRow.logo_data_url == null && compRow.logo_url === '');
+  const orgClearedLogo = orgRow.logo_data_url === '' || (orgRow.logo_data_url == null && orgRow.logo_url === '');
   const bothDated = Number.isFinite(orgTs) && Number.isFinite(compTs);
-  const logoDataUrl =
-    isCompNewer && hasCompLogo
+  const logoDataUrl = isCompNewer
+    ? hasCompLogo
       ? compFull.logoDataUrl
-      : hasOrgLogo || (bothDated && orgRow.logo_data_url !== undefined)
-        ? orgBase.logoDataUrl
-        : compFull.logoDataUrl;
+      : compClearedLogo
+        ? ''
+        : hasOrgLogo
+          ? orgBase.logoDataUrl
+          : ''
+    : hasOrgLogo || (bothDated && orgClearedLogo)
+      ? orgBase.logoDataUrl
+      : hasCompLogo
+        ? compFull.logoDataUrl
+        : orgBase.logoDataUrl;
 
   return {
     firmName: pickInst(orgBase.firmName, compFull.firmName, orgRow.firm_name, compRow.firm_name),
@@ -268,7 +277,7 @@ export async function saveDeliverableBranding(
       auditor_name: config.auditorName,
       auditor_cedula: config.auditorCedula,
       issuance_city: config.issuanceCity,
-      logo_data_url: config.logoDataUrl || null,
+      logo_data_url: config.logoDataUrl ? config.logoDataUrl : '',
       updated_at: nowIso
     };
     const companyPrivateFields = {
@@ -304,7 +313,7 @@ export async function saveDeliverableBranding(
     }
 
     let orgError: unknown = null;
-    if (!error && !periodError && options?.saveAtOrgLevel && options?.organizationId) {
+    if (!error && options?.saveAtOrgLevel && options?.organizationId) {
       const { error: upsertOrgError } = await supabase.from('despacho_deliverable_branding').upsert(
         {
           id: `brand_org_${options.organizationId}`,

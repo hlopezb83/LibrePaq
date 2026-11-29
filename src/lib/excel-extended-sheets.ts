@@ -1,6 +1,6 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
 import { sanitizeSpreadsheetText } from '../shared/date-utils';
-import type { ExtendedFinancialStatementsResponse } from '../shared/types/extended-statements.types';
+import type { CashFlowLineItem, ExtendedFinancialStatementsResponse } from '../shared/types/extended-statements.types';
 import { buildSignatureFooterRows } from './excel-deliverable-sheets';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 
@@ -23,6 +23,22 @@ const mxnCell = (value: number, bold = false) => ({
   fontWeight: bold ? ('bold' as const) : undefined
 });
 
+/** Resuelve la etiqueta de sección para una partida de `cashFlow.actividadesOperacion`. */
+export function resolveCashFlowOperatingSection(
+  cf: ExtendedFinancialStatementsResponse['cashFlow'],
+  item: CashFlowLineItem
+): string {
+  if (item.code === 'UAI') return 'ACTIVIDADES DE OPERACIÓN';
+  if (item.code === 'ISR_PAG') return 'Impuestos a la Utilidad';
+  if (cf.ajustesPartidasVirtuales.some((v) => v.code === item.code && v.label === item.label)) {
+    return 'Partidas Virtuales';
+  }
+  if (cf.cambiosCapitalTrabajo.some((w) => w.code === item.code && w.label === item.label)) {
+    return 'Capital de Trabajo';
+  }
+  return 'ACTIVIDADES DE OPERACIÓN';
+}
+
 export function buildCashFlowSheetData(
   data: ExtendedFinancialStatementsResponse,
   mesNombre: string,
@@ -41,13 +57,15 @@ export function buildCashFlowSheetData(
       { value: 'Concepto', fontWeight: 'bold' },
       { value: 'Importe MXN', fontWeight: 'bold', align: 'right' }
     ],
-    [labelCell('ACTIVIDADES DE OPERACIÓN', true), sCell('NETO'), labelCell('Utilidad (o Pérdida) Neta del Periodo', true), mxnCell(cf.utilidadNeta, true)],
-    ...cf.ajustesPartidasVirtuales.map((item): SheetData[number] => [
-      labelCell('Partidas Virtuales'), sCell(item.satReference ?? item.code), sCell(item.label), mxnCell(item.amount)
-    ]),
-    ...cf.cambiosCapitalTrabajo.map((item): SheetData[number] => [
-      labelCell('Capital de Trabajo'), sCell(item.satReference ?? item.code), sCell(item.label), mxnCell(item.amount)
-    ]),
+    ...cf.actividadesOperacion.map((item): SheetData[number] => {
+      const isUai = item.code === 'UAI';
+      return [
+        labelCell(resolveCashFlowOperatingSection(cf, item), isUai),
+        sCell(item.satReference ?? item.code),
+        sCell(item.label, isUai),
+        mxnCell(item.amount, isUai)
+      ];
+    }),
     [labelCell('FLUJO NETO DE OPERACIÓN', true), sCell(''), labelCell('Suma de Actividades de Operación', true), mxnCell(cf.flujoNetoOperacion, true)],
     [],
     ...(cf.actividadesInversion.length > 0
@@ -90,7 +108,7 @@ export function buildEquityChangesSheetData(
       { value: 'Capital Social (301)', fontWeight: 'bold', align: 'right' },
       { value: 'Reserva Legal (303)', fontWeight: 'bold', align: 'right' },
       { value: 'Resultados Acumulados (304)', fontWeight: 'bold', align: 'right' },
-      { value: 'Resultado del Ejercicio (302/Neto)', fontWeight: 'bold', align: 'right' },
+      { value: 'Resultado del Ejercicio (305/Neto)', fontWeight: 'bold', align: 'right' },
       { value: 'Total Capital Contable', fontWeight: 'bold', align: 'right' }
     ],
     ...eq.rows.map((row): SheetData[number] => {

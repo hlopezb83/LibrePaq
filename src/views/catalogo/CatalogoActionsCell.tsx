@@ -8,6 +8,7 @@ interface CatalogoActionsCellProps {
   row: AccountWithBalance;
   isPeriodLocked: boolean;
   isReadOnlyClient?: boolean;
+  isReadOnlySupportMode?: boolean;
   canManageFiscalConfig?: boolean;
   isDeleting?: boolean;
   confirmDeleteId: string | null;
@@ -22,6 +23,7 @@ export function CatalogoActionsCell({
   row,
   isPeriodLocked,
   isReadOnlyClient = false,
+  isReadOnlySupportMode: isReadOnlySupportModeProp,
   canManageFiscalConfig: canManageFiscalConfigProp,
   isDeleting = false,
   confirmDeleteId,
@@ -33,10 +35,13 @@ export function CatalogoActionsCell({
 }: CatalogoActionsCellProps) {
   const companyCtx = useOptionalCompany();
   const canManageFiscal = canManageFiscalConfigProp ?? (companyCtx ? companyCtx.canManageFiscalConfig : !isReadOnlyClient);
-  const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
-  const blockedTooltip = isReadOnlyClient
-    ? 'Tu rol Cliente (Solo lectura) no permite modificar el catálogo'
-    : 'Periodo bloqueado ante el SAT';
+  const isSupportOnly = isReadOnlySupportModeProp ?? Boolean(companyCtx?.isReadOnlySupportMode && !companyCtx?.isReadOnlyClient);
+  const isWriteBlocked = isPeriodLocked || isReadOnlyClient || isSupportOnly;
+  const blockedTooltip = isSupportOnly
+    ? 'Modo Soporte (solo lectura): no permite modificar el catálogo'
+    : isReadOnlyClient
+      ? 'Tu rol Cliente (Solo lectura) no permite modificar el catálogo'
+      : 'Periodo bloqueado ante el SAT';
 
   const hasMovements = row.periodCharges > 0 || row.periodCredits > 0;
   const hasInitialBal =

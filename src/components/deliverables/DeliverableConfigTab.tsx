@@ -1,5 +1,7 @@
 import { useState, type ChangeEvent } from 'react';
 import { Building2, Cloud, ImagePlus, Trash2 } from 'lucide-react';
+import { useOptionalCompany } from '../../context/CompanyContext';
+import { MESES_SAT } from '../../shared/sat-constants';
 import {
   AlertBanner,
   Button,
@@ -53,6 +55,9 @@ interface DeliverableConfigTabProps {
   canSaveAtOrgLevel?: boolean;
   isSavingOrgBranding?: boolean;
   onSaveOrgBranding?: () => void;
+  year?: number;
+  period?: number;
+  mesNombre?: string;
   onPreviewDossier: () => void;
 }
 
@@ -76,8 +81,14 @@ export function DeliverableConfigTab({
   hideZeroAccounts = false, setHideZeroAccounts,
   isReadOnly = false, isSavingBranding = false, onSaveBranding,
   canSaveAtOrgLevel = false, isSavingOrgBranding = false, onSaveOrgBranding,
+  year, period, mesNombre,
   onPreviewDossier
 }: DeliverableConfigTabProps) {
+  const companyCtx = useOptionalCompany();
+  const resolvedYear = year ?? companyCtx?.activeCompany?.currentYear;
+  const resolvedPeriod = period ?? companyCtx?.activeCompany?.currentPeriod;
+  const resolvedMesNombre = mesNombre ?? (resolvedPeriod ? MESES_SAT.find((m) => m.periodo === resolvedPeriod)?.nombre : undefined);
+  const notesPeriodSuffix = resolvedYear && resolvedPeriod ? (resolvedPeriod === 13 ? ` (Cierre Anual ${resolvedYear})` : ` (${resolvedMesNombre ?? `Periodo ${resolvedPeriod}`} ${resolvedYear})`) : '';
   const [logoError, setLogoError] = useState<string | null>(null);
   const [confirmRemoveLogo, setConfirmRemoveLogo] = useState(false);
 
@@ -251,7 +262,7 @@ export function DeliverableConfigTab({
           </div>
         )}
 
-        <FormField htmlFor="deliv-accountant-notes" label="Notas Ejecutivas del Contador / Observaciones a Socios">
+        <FormField htmlFor="deliv-accountant-notes" label={`Notas Ejecutivas del Contador / Observaciones a Socios${notesPeriodSuffix}`}>
           <Textarea
             id="deliv-accountant-notes"
             rows={3}

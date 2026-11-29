@@ -53,7 +53,7 @@ export interface PolizasFilterBarProps {
   onOpenPedimentoModal?: () => void;
   onExportCsv: () => void;
   onPrintPdf?: () => void;
-  onCloseYear: () => void;
+  onCloseYear: () => void | Promise<unknown>;
   isCloseYearPending: boolean;
 }
 

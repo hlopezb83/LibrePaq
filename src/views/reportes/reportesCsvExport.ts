@@ -1,4 +1,8 @@
-import { downloadCsvFile } from '../../lib/formatters';
+import { downloadBlobFile, downloadCsvFile } from '../../lib/formatters';
+import {
+  buildIncomeStatement12ColCsv,
+  type IncomeStatement12ColData
+} from '../../shared/engine/income-statement-12m.engine';
 import type {
   AccountWithBalance,
   FinancialStatementsResponse
@@ -69,9 +73,24 @@ export function exportActiveReportCsv(params: {
   balanzaOptions?: BalanzaExportFilterOptions;
   prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null;
   segmentLabel?: string | null;
+  incomeStatement12Col?: IncomeStatement12ColData | null;
 }): string {
-  const { activeTab, data, annualTaxData, balanzaOptions, prevMonthIncomeStatement, segmentLabel } = params;
+  const { activeTab, data, annualTaxData, balanzaOptions, prevMonthIncomeStatement, segmentLabel, incomeStatement12Col } = params;
   const periodCode = `P${String(data.periodo).padStart(2, '0')}`;
+
+  if (activeTab === 'RESULTADOS' && incomeStatement12Col) {
+    const csv = buildIncomeStatement12ColCsv(incomeStatement12Col, data.company, segmentLabel);
+    const safeRfc = data.company.rfc.replace(/[^a-zA-Z0-9]/g, '');
+    const segSlug = segmentLabel?.trim()
+      ? `_${segmentLabel.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 24)}`
+      : '';
+    downloadBlobFile(
+      `Estado_Resultados_12M_${safeRfc}_${data.ejercicio}${segSlug}.csv`,
+      csv,
+      'text/csv;charset=utf-8;'
+    );
+    return 'Estado de Resultados 12 Columnas exportado en CSV';
+  }
 
   if (activeTab === 'RESULTADOS') {
     const er = data.incomeStatement;
@@ -79,7 +98,9 @@ export function exportActiveReportCsv(params: {
     const pm = prevMonthIncomeStatement?.periodTotals;
     const activeSegment = segmentLabel?.trim() || 'Consolidado';
     const base = er.totalIngresos || 0;
-    const pct = (val: number) => (base !== 0 ? `${((val / base) * 100).toFixed(1)}%` : '0.0%');
+    const baseMes = p?.totalIngresos || 0;
+    const pct = (val: number) => (Math.abs(base) >= 0.01 ? `${((val / base) * 100).toFixed(1)}%` : '0.0%');
+    const pctMes = (val: number) => (Math.abs(baseMes) >= 0.01 ? `${((val / baseMes) * 100).toFixed(1)}%` : '0.0%');
     const momPct = (cur: number, prev: number) =>
       data.periodo === 13
         ? 'N/A — Cierre'
@@ -110,11 +131,11 @@ export function exportActiveReportCsv(params: {
       const prevAcc = prevMap.get(a.code);
       const prevMes = prevAcc ? signedMes(prevAcc, expected) : 0;
       const ytd = signedYtd(a, expected);
-      return [rubro, activeSegment, a.code, a.name, mes, prevMes, momPct(mes, prevMes), ytd, pct(ytd)];
+      return [rubro, activeSegment, a.code, a.name, mes, pctMes(mes), prevMes, momPct(mes, prevMes), ytd, pct(ytd)];
     };
 
     const subRow = (rubro: string, desc: string, mesVal: number, prevMesVal: number, ytdVal: number): Array<string | number> => [
-      rubro, activeSegment, '', desc, mesVal, prevMesVal, momPct(mesVal, prevMesVal), ytdVal, pct(ytdVal)
+      rubro, activeSegment, '', desc, mesVal, pctMes(mesVal), prevMesVal, momPct(mesVal, prevMesVal), ytdVal, pct(ytdVal)
     ];
 
     const rows: Array<Array<string | number>> = [
@@ -142,7 +163,7 @@ export function exportActiveReportCsv(params: {
       : '';
     downloadCsvFile(
       `Estado_Resultados_${data.company.rfc}_${data.ejercicio}_${periodCode}${segSlug}.csv`,
-      ['Rubro Contable', 'Segmento', 'Código', 'Nombre Cuenta', 'Del Mes MXN', 'Mes Ant. MXN', 'Var. MoM %', 'Acumulado YTD MXN', '% s/Ventas'],
+      ['Rubro Contable', 'Segmento', 'Código', 'Nombre Cuenta', 'Del Mes MXN', '% Mes', 'Mes Ant. MXN', 'Var. MoM %', 'Acumulado YTD MXN', '% s/Ventas'],
       rows
     );
     return 'Estado de Resultados exportado en CSV';
@@ -152,7 +173,7 @@ export function exportActiveReportCsv(params: {
     const bs = data.balanceSheet;
     const nif = bs.nifB6;
     const capGanado = nif?.capitalGanado ?? [];
-    const hasPrior305InCapGanado = capGanado.some((a) => a.code === '305-01-001');
+    const hasPrior305InCapGanado = capGanado.some((a) => a.code.startsWith('305-'));
     const rows: Array<Array<string | number>> = [
       ...(nif?.activoCirculante ?? bs.activos).map((a) => ['ACTIVO CIRCULANTE', a.code, a.name, signedYtd(a, 'DEUDORA')]),
       ...(nif ? [['SUBTOTAL ACTIVO CIRCULANTE', '', 'Total Activo Circulante', nif.totalActivoCirculante]] : []),
@@ -169,7 +190,7 @@ export function exportActiveReportCsv(params: {
       ...capGanado.map((a) => [
         'CAPITAL GANADO',
         a.code,
-        a.code === '305-01-001' ? `${a.name} (Pendiente traspaso de Asamblea — ejercicio anterior)` : a.name,
+        a.code.startsWith('305-') ? `${a.name} (Pendiente traspaso de Asamblea — ejercicio anterior)` : a.name,
         signedYtd(a, 'ACREEDORA')
       ]),
       [

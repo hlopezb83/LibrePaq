@@ -13,6 +13,8 @@ const ALLOWED_EXACT_METHODS = new Set<string>([
 
 const ALLOWED_READ_PREFIXES = ['get', 'list', 'fetch', 'query', 'export', 'download', 'check'] as const;
 
+const CLIENT_BLOCKED_READ_METHODS = new Set<string>(['exportCompanyBackup']);
+
 const BLOCKED_MUTATION_PREFIXES = [
   'create', 'update', 'upsert', 'save', 'delete', 'remove', 'import', 'sync',
   'set', 'publish', 'clear', 'close', 'reopen', 'reconcile', 'reclassify',
@@ -153,6 +155,7 @@ export function useSupportSession(): SupportImpersonationSession | null {
 
 export function isReadOnlyBlockedMethod(methodName: string): boolean {
   if (!methodName) return true;
+  if (isReadOnlyClientMode() && CLIENT_BLOCKED_READ_METHODS.has(methodName)) return true;
   if (ALLOWED_EXACT_METHODS.has(methodName)) return false;
   if (BLOCKED_MUTATION_PREFIXES.some((prefix) => methodName.startsWith(prefix))) return true;
   return !ALLOWED_READ_PREFIXES.some((prefix) => methodName.startsWith(prefix));

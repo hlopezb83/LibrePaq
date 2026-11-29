@@ -177,8 +177,10 @@ export function DeliverableBancosCxcDoc({
                   </tbody>
                 </TableShell>
                 {hiddenPendingCount > 0 && (
-                  <p className="mt-1 text-[11px] font-sans text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
-                    Se muestran {visiblePending.length} de {pendingRows.length} partidas en tránsito ({hiddenPendingCount} partida(s) adicionales fuera de esta vista PDF; consulta el detalle completo en Excel/CSV).
+                  <p className="mt-1 text-[11px] font-sans tabular-nums text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                    Se muestran <span className="font-mono tabular-nums font-semibold">{visiblePending.length}</span> de{' '}
+                    <span className="font-mono tabular-nums font-semibold">{pendingRows.length}</span> partidas en tránsito (
+                    <span className="font-mono tabular-nums font-semibold">{hiddenPendingCount}</span> partida(s) adicionales fuera de esta vista PDF; consulta el detalle completo en Excel/CSV).
                   </p>
                 )}
               </div>

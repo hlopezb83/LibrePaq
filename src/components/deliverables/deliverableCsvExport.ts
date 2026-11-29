@@ -193,7 +193,7 @@ export function exportAllDeliverablesCsv({
     const nif = bs.nifB6;
     const fZero = (list: AccountWithBalance[]) => (hideZeroAccounts ? list.filter((a) => Math.abs(a.finalBalance) >= 0.01) : list);
     const capGanadoRows = fZero(nif?.capitalGanado ?? []);
-    const hasPrior305InCapGanado = capGanadoRows.some((a) => a.code === '305-01-001');
+    const hasPrior305InCapGanado = capGanadoRows.some((a) => a.code.startsWith('305-'));
     const bgHeaders = ['Clasificación', 'Código', 'Nombre Cuenta', 'Saldo Final MXN'];
     const bgRows: Array<Array<string | number>> = [
       ...fZero(nif?.activoCirculante ?? bs.activos).map((a) => ['ACTIVO CIRCULANTE', a.code, a.name, signedBal(a, 'DEUDORA')]),
@@ -206,7 +206,7 @@ export function exportAllDeliverablesCsv({
       ...capGanadoRows.map((a) => [
         'CAPITAL GANADO',
         a.code,
-        a.code === '305-01-001' ? `${a.name} (Pendiente traspaso de Asamblea — ejercicio anterior)` : a.name,
+        a.code.startsWith('305-') ? `${a.name} (Pendiente traspaso de Asamblea — ejercicio anterior)` : a.name,
         signedBal(a, 'ACREEDORA')
       ]),
       [

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Calendar, DollarSign, Plus, Trash2 } from 'lucide-react';
 import { Button, FormField, IconButton, InlineConfirm, Input, ModalShell, Select, StatusBadge, TabBar, TableShell, type TabBarItem } from '../../components/ui';
-import { useCompany } from '../../context/CompanyContext';
+import { useOptionalCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { apiClient, invalidateAccountingQueries, type AccountingQueryScope } from '../../lib/api-client';
@@ -32,6 +32,7 @@ export interface InpcCatalogModalProps {
   activeYear?: number;
   companyId?: string;
   isReadOnly?: boolean;
+  canManageFiscalConfig?: boolean;
 }
 
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -41,10 +42,17 @@ export function InpcCatalogModal({
   onClose,
   activeYear = 2026,
   companyId: companyIdProp,
-  isReadOnly = false
+  isReadOnly = false,
+  canManageFiscalConfig: canManageFiscalConfigProp
 }: InpcCatalogModalProps) {
-  const { activeCompanyId } = useCompany();
+  const companyCtx = useOptionalCompany();
+  const activeCompanyId = companyCtx?.activeCompanyId ?? '';
   const companyId = companyIdProp || activeCompanyId;
+  const canManageInpc =
+    (canManageFiscalConfigProp ?? (companyCtx ? companyCtx.canManageFiscalConfig : !isReadOnly)) &&
+    !isReadOnly &&
+    !companyCtx?.isReadOnlyClient &&
+    !companyCtx?.isReadOnlySupportMode;
   const toast = useToast();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<'INPC' | 'DOF'>('INPC');
@@ -143,7 +151,9 @@ export function InpcCatalogModal({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-slate-600 text-[11px]">
             {tab === 'INPC'
-              ? 'Base: 2a quincena jul 2018 = 100. Haz clic para copiar o captura manualmente meses recientes/futuros abajo.'
+              ? canManageInpc
+                ? 'Base: 2a quincena jul 2018 = 100. Haz clic para copiar o captura manualmente meses recientes/futuros abajo.'
+                : 'Base: 2a quincena jul 2018 = 100. Haz clic para copiar. (Edición restringida a Contador, Socio o Titular).'
               : 'Solo cifras publicadas Banxico DOF (2023–Ene 2025, sin tasas sintéticas). Haz clic para copiar.'}
           </p>
           {copiedCell && (
@@ -155,11 +165,11 @@ export function InpcCatalogModal({
           )}
         </div>
 
-        {tab === 'INPC' && !isReadOnly && companyId && (
+        {tab === 'INPC' && canManageInpc && companyId && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (Number.parseFloat(editValue) > 0) saveInpcMut.mutate();
+              if (canManageInpc && Number.parseFloat(editValue) > 0) saveInpcMut.mutate();
             }}
             className="flex flex-wrap items-end gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200"
           >
@@ -285,7 +295,7 @@ export function InpcCatalogModal({
                           type="button"
                           onClick={() => {
                             handleCopyValue(formatted);
-                            if (tab === 'INPC' && !isReadOnly) {
+                            if (tab === 'INPC' && canManageInpc) {
                               setEditYear(yr);
                               setEditYearDraft(String(yr));
                               setEditMonth(m);
@@ -294,7 +304,9 @@ export function InpcCatalogModal({
                           }}
                           title={
                             tab === 'INPC'
-                              ? `Copiar/editar INPC ${MONTHS[m - 1]} ${yr}: ${formatted}`
+                              ? canManageInpc
+                                ? `Copiar/editar INPC ${MONTHS[m - 1]} ${yr}: ${formatted}`
+                                : `Copiar INPC ${MONTHS[m - 1]} ${yr}: ${formatted}`
                               : `Copiar TC DOF ${MONTHS[m - 1]} ${yr}: ${formatted}`
                           }
                           aria-label={
@@ -307,7 +319,7 @@ export function InpcCatalogModal({
                           {tab === 'DOF' ? `$${formatted}` : formatted}
                         </button>
                       ) : (
-                        tab === 'INPC' && !isReadOnly ? (
+                        tab === 'INPC' && canManageInpc ? (
                           <IconButton
                             size="sm"
                             variant="ghost"

@@ -87,7 +87,7 @@ satRoutes.post('/sat/fiel/generate-test', async (c) => {
 satRoutes.get('/sat/requests', (c) => {
   const q = readQueryCompanyId(c);
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
+  const denied = assertRouteCompanyAccess(c, q.companyId, { minRole: 'AUXILIAR' });
   if (denied) return denied;
   return c.json(getSatDownloadRequests(q.companyId));
 });

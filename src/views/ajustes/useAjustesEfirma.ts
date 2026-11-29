@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useOptionalCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient } from '../../lib/api-client';
@@ -8,17 +9,19 @@ import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 export function useAjustesEfirma(activeCompanyId: string | null) {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const companyCtx = useOptionalCompany();
+  const isReadOnlyClient = Boolean(companyCtx?.isReadOnlyClient);
 
   const { data: fielStatus, isLoading: isLoadingFiel, isError: isErrorFiel, refetch: refetchFiel } = useQuery({
     queryKey: ['fiel-status', activeCompanyId],
     queryFn: () => (activeCompanyId ? apiClient.getFielStatus(activeCompanyId) : null),
-    enabled: Boolean(activeCompanyId)
+    enabled: Boolean(activeCompanyId) && !isReadOnlyClient
   });
 
   const { data: soapRequests } = useQuery({
     queryKey: ['sat-requests', activeCompanyId],
     queryFn: () => (activeCompanyId ? apiClient.getSatDownloadRequests(activeCompanyId) : []),
-    enabled: Boolean(activeCompanyId)
+    enabled: Boolean(activeCompanyId) && !isReadOnlyClient
   });
 
   const [cerFile, setCerFile] = useState<File | null>(null);
@@ -49,7 +52,7 @@ export function useAjustesEfirma(activeCompanyId: string | null) {
 
   const handleUploadFiel = async (e: FormEvent) => {
     e.preventDefault();
-    if (!activeCompanyId) return;
+    if (!activeCompanyId || isReadOnlyClient) return;
 
     if (!fielPass || fielPass.trim().length === 0) {
       toast.error('Debes ingresar la contraseña de la e.firma.');
@@ -106,7 +109,7 @@ export function useAjustesEfirma(activeCompanyId: string | null) {
   };
 
   const handleGenerateTestFiel = async () => {
-    if (!activeCompanyId) return;
+    if (!activeCompanyId || isReadOnlyClient) return;
     await fielLock.runLocked(async () => {
       try {
         setIsUploadingFiel(true);

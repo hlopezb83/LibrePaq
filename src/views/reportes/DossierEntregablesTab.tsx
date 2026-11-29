@@ -1,5 +1,6 @@
 import { CalendarClock, FileCheck2, FileSpreadsheet, Printer, Scale, TrendingUp } from 'lucide-react';
 import { Button, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
+import { useOptionalCompany } from '../../context/CompanyContext';
 import { formatCurrency } from '../../lib/formatters';
 import { formatBalanceCutoffLabel, calculateDia17Deadline } from '../../shared/date-utils';
 import type { DeliverableTabId } from '../../components/deliverables/useExecutiveDeliverables';
@@ -11,6 +12,7 @@ interface DossierEntregablesTabProps {
   totals: { finalDeudor: number };
   incomeStatement: { utilidadNeta: number };
   balanceSheet: { totalActivo: number };
+  isReadOnlyClient?: boolean;
   onOpenDeliverablesModal: (tab?: DeliverableTabId) => void;
 }
 
@@ -21,8 +23,12 @@ export function DossierEntregablesTab({
   totals,
   incomeStatement,
   balanceSheet,
+  isReadOnlyClient: isReadOnlyClientProp,
   onOpenDeliverablesModal
 }: DossierEntregablesTabProps) {
+  const companyCtx = useOptionalCompany();
+  const isReadOnly =
+    isReadOnlyClientProp ?? Boolean(companyCtx?.isReadOnlyClient || companyCtx?.isReadOnlySupportMode);
   const dia17Deadline = calculateDia17Deadline(ejercicio, periodo).formattedSpanish;
   const isLoss = incomeStatement.utilidadNeta < 0;
 
@@ -58,22 +64,24 @@ export function DossierEntregablesTab({
         </div>
       </SectionCard>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard
-          label="1 · Balanza de Comprobación"
-          value={formatCurrency(totals.finalDeudor)}
-          valueClassName="text-emerald-800"
-          icon={<FileSpreadsheet className="w-4 h-4" aria-hidden="true" />}
-          iconTone="blue"
-          hint="Anexo 24 R.M.F. / NIF B-1"
-          onClick={() => onOpenDeliverablesModal('BALANZA')}
-          footer={
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-600 font-medium">Sumas Iguales</span>
-              <span className="font-semibold text-blue-700">Vista previa →</span>
-            </div>
-          }
-        />
+      <div className={`grid grid-cols-1 md:grid-cols-2 ${isReadOnly ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-4`}>
+        {!isReadOnly && (
+          <KpiCard
+            label="1 · Balanza de Comprobación"
+            value={formatCurrency(totals.finalDeudor)}
+            valueClassName="text-emerald-800"
+            icon={<FileSpreadsheet className="w-4 h-4" aria-hidden="true" />}
+            iconTone="blue"
+            hint="Anexo 24 R.M.F. / NIF B-1"
+            onClick={() => onOpenDeliverablesModal('BALANZA')}
+            footer={
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-slate-600 font-medium">Sumas Iguales</span>
+                <span className="font-semibold text-blue-700">Vista previa →</span>
+              </div>
+            }
+          />
+        )}
 
         <KpiCard
           label="2 · Estado de Resultados"

@@ -9,6 +9,7 @@ import { downloadBlobFile } from '../../lib/formatters';
 import { exportActiveReportCsv, type BalanzaExportFilterOptions } from './reportesCsvExport';
 import type { FinancialStatementsResponse } from '../../shared/types';
 import { getTodayLocalIso } from '../../shared/date-utils';
+import { computeMonthlyIncomeStatement12Col } from '../../shared/engine/income-statement-12m.engine';
 import { detectCancelledCfdisWithLivePoliza } from '../../shared/engine/three-way-tieout.helpers';
 import {
   isValidSatNumOrden,
@@ -76,6 +77,8 @@ export function useReportesManager() {
     data?: FinancialStatementsResponse | null;
     prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null;
     segmentLabel?: string | null;
+    viewMode?: '7COL' | '12COL';
+    selectedSegmentId?: string;
   }>({});
 
   useEffect(() => {
@@ -160,19 +163,32 @@ export function useReportesManager() {
   const { data: annualTaxData } = useQuery({
     queryKey: ['annual-tax', activeCompanyId, currentYear ?? 2026],
     queryFn: () => annualTaxClient.getAnnualTaxSummary(activeCompanyId, currentYear ?? 2026),
-    enabled: Boolean(activeCompanyId && activeTab === 'ANUAL')
+    enabled: Boolean(activeCompanyId && activeTab === 'ANUAL' && !isReadOnlyClient)
   });
 
   const { data: balanzaCfdis = [] } = useQuery({
     queryKey: ['cfdis', activeCompanyId],
     queryFn: () => apiClient.getCfdis(activeCompanyId),
-    enabled: Boolean(activeCompanyId && activeTab === 'BALANZA')
+    enabled: Boolean(activeCompanyId && activeTab === 'BALANZA' && !isReadOnlyClient)
   });
 
   const { data: balanzaPolizas = [] } = useQuery({
     queryKey: ['polizas', activeCompanyId, currentYear, currentPeriod],
     queryFn: () => apiClient.getPolizas(activeCompanyId, currentYear, currentPeriod),
-    enabled: Boolean(activeCompanyId && activeTab === 'BALANZA')
+    enabled: Boolean(activeCompanyId && activeTab === 'BALANZA' && !isReadOnlyClient)
+  });
+
+  const isEr12Col = activeTab === 'RESULTADOS' && resultadosExportContext.viewMode === '12COL';
+  const er12Year = data?.ejercicio ?? currentYear ?? 2026;
+  const { data: er12Accounts } = useQuery({
+    queryKey: ['accounts', activeCompanyId, er12Year, 12],
+    queryFn: () => apiClient.getAccounts(activeCompanyId, er12Year, 12),
+    enabled: Boolean(activeCompanyId && isEr12Col)
+  });
+  const { data: er12Polizas } = useQuery({
+    queryKey: ['polizas', activeCompanyId, er12Year, 'ALL'],
+    queryFn: () => apiClient.getPolizas(activeCompanyId, er12Year, 'ALL'),
+    enabled: Boolean(activeCompanyId && isEr12Col)
   });
 
   const cancelledCfdisWithPoliza = useMemo(
@@ -237,8 +253,34 @@ export function useReportesManager() {
 
   const handleExportBalanzaCsv = () => {
     if (!data) return;
+    if (isReadOnlyClient && activeTab !== 'RESULTADOS' && activeTab !== 'BALANCE') return;
     if (activeTab === 'ANUAL' && !annualTaxData) {
       toast.info('Calculando resumen de Declaración Anual, intenta nuevamente en un segundo.');
+      return;
+    }
+    if (isEr12Col) {
+      if (!er12Accounts || !er12Polizas) {
+        toast.info('Calculando Estado de Resultados 12 Columnas, intenta nuevamente en un segundo.');
+        return;
+      }
+      const incomeStatement12Col = computeMonthlyIncomeStatement12Col(
+        data.company,
+        er12Accounts,
+        er12Polizas,
+        data.ejercicio,
+        { businessSegmentId: resultadosExportContext.selectedSegmentId || null }
+      );
+      const msg = exportActiveReportCsv({
+        activeTab,
+        data,
+        segmentLabel: resultadosExportContext.segmentLabel ?? null,
+        incomeStatement12Col
+      });
+      toast.success(msg);
+      return;
+    }
+    if (activeTab === 'RESULTADOS' && resultadosExportContext.selectedSegmentId && !resultadosExportContext.data) {
+      toast.info('Cargando Estado de Resultados del segmento seleccionado, intenta nuevamente en un segundo.');
       return;
     }
     const effectiveData =

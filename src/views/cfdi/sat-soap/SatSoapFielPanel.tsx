@@ -118,7 +118,7 @@ export function SatSoapFielPanel({
               icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}
             >
               <span>e.firma Activa: {fielStatus?.nombreTitular || fielStatus?.rfcTitular}</span>
-              <span className="text-[10px] font-mono">
+              <span className="text-[11px] font-mono">
                 (Vigente hasta {fielStatus?.validTo?.slice(0, 10)})
               </span>
             </StatusBadge>

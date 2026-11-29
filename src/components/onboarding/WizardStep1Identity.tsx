@@ -3,6 +3,7 @@ import { REGIMENES_FISCALES_SAT, MESES_SAT } from '../../shared/sat-constants';
 import type { RfcModulo11Result } from '../../shared/accounting-engine';
 import type { CfdiCompanyCandidate } from '../../shared/cfdi-company-extractor';
 import { Button, FormField, Input, Select, StatusBadge } from '../ui';
+import { resolveAvailablePeriodYears } from '../shell/AppShellTopHeaderPeriod';
 import { WizardXmlAutofillBox } from './WizardXmlAutofillBox';
 import { WizardModulo11Breakdown } from './WizardModulo11Breakdown';
 import { WizardPersonTypeSelector } from './WizardPersonTypeSelector';
@@ -295,9 +296,7 @@ export function WizardStep1Identity({
             onChange={(e) => setCurrentYear(Number(e.target.value))}
             className="font-bold font-mono"
           >
-            {Array.from(new Set([2022, 2023, 2024, 2025, 2026, 2027, currentYear]))
-              .sort((a, b) => a - b)
-              .map((yr) => (
+            {resolveAvailablePeriodYears(currentYear).map((yr) => (
                 <option key={yr} value={yr}>
                   {yr}
                 </option>

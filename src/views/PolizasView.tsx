@@ -281,7 +281,7 @@ export function PolizasView() {
         editorSessionId={m.editorSessionId}
         initialSnapshot={m.initialSnapshot}
         isPendingSave={m.savePolizaMutation.isPending}
-        onSave={() => m.savePolizaMutation.mutate()}
+        onSave={() => m.savePolizaMutation.mutateAsync().catch(() => undefined)}
       />
 
       <PedimentoEditorModal

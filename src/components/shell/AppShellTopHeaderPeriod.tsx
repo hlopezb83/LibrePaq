@@ -9,8 +9,13 @@ interface AppShellTopHeaderPeriodProps {
   updatePeriod: (year: number, period: number) => void;
 }
 
-export function resolveAvailablePeriodYears(currentYear: number): number[] {
-  return Array.from(new Set([2022, 2023, 2024, 2025, 2026, 2027, currentYear])).sort((a, b) => a - b);
+export function resolveAvailablePeriodYears(
+  currentYear: number,
+  referenceYear = new Date().getFullYear()
+): number[] {
+  const minYear = Math.min(2022, currentYear);
+  const maxYear = Math.max(referenceYear + 1, currentYear + 1, 2027);
+  return Array.from({ length: maxYear - minYear + 1 }, (_, idx) => minYear + idx);
 }
 
 export function resolveTopHeaderPeriodStep(

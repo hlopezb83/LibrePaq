@@ -55,6 +55,17 @@ export function usePolizasKeyboardShortcuts({
   useEffect(() => {
     function handleGlobalKeyDown(e: KeyboardEvent) {
       if (dialogRef.current?.open || document.querySelector('dialog[open]')) return;
+
+      if (e.key === 'F3' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        const searchInput = document.getElementById('polizas-search') as HTMLInputElement | null;
+        if (searchInput) {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+        return;
+      }
+
       if (isEditableElementActive()) return;
 
       if ((e.key === '/' && !e.altKey && !e.ctrlKey && !e.metaKey) || (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'f')) {

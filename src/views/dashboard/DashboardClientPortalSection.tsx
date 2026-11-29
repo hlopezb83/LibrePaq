@@ -27,7 +27,7 @@ interface PortalShortcutItem {
 const PORTAL_SHORTCUTS: readonly PortalShortcutItem[] = [
   { to: '/reportes', tab: 'RESULTADOS', title: 'Estado de Resultados', description: 'Ingresos, costos, gastos y utilidad (NIF B-3)', icon: TrendingUp },
   { to: '/reportes', tab: 'BALANCE', title: 'Balance General', description: 'Situación financiera NIF B-6', icon: Scale },
-  { to: '/reportes', tab: 'BALANZA', title: 'Balanza y Reportes', description: 'Balanza, flujos NIF B-2 y carpeta de cierre', icon: FileSpreadsheet },
+  { to: '/reportes', tab: 'FLUJOS_CAPITAL', title: 'Flujos y Capital (NIF)', description: 'Flujos NIF B-2, cambios en capital y carpeta de cierre', icon: FileSpreadsheet },
   { to: '/fiscal-bancos', tab: 'CXC_CXP', title: 'Cartera CxC / CxP', description: 'Saldos pendientes PPD, antigüedad y estados de cuenta', icon: Wallet },
   { to: '/fiscal-bancos', tab: 'PAPEL_DIA_17', title: 'Cédula Impuestos Día 17', description: 'ISR provisional, IVA definitivo y guía SAT (Solo lectura)', icon: Calculator }
 ];

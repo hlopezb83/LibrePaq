@@ -40,7 +40,7 @@ export function DeliverableBalanceDoc({
   const capContrib = nif?.capitalContribuido ?? balanceSheet.capital;
   const capGanado = nif?.capitalGanado ?? [];
   const visibleCapGanado = hideZeroAccounts ? capGanado.filter((a) => Math.abs(a.finalBalance) >= 0.01) : capGanado;
-  const hasPrior305InCapGanado = visibleCapGanado.some((a) => a.code === '305-01-001');
+  const hasPrior305InCapGanado = visibleCapGanado.some((a) => a.code.startsWith('305-'));
 
   const renderSectionRows = (items: AccountWithBalance[], expectedNature: 'DEUDORA' | 'ACREEDORA', markPending305 = false) =>
     items
@@ -48,7 +48,7 @@ export function DeliverableBalanceDoc({
       .map((a) => {
         const displayBal = a.nature !== expectedNature ? -a.finalBalance : a.finalBalance;
         const displayName =
-          markPending305 && a.code === '305-01-001'
+          markPending305 && a.code.startsWith('305-')
             ? `${a.name} (Pendiente traspaso de Asamblea — ejercicio anterior)`
             : a.name;
         return (
