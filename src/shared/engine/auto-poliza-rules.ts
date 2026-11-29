@@ -123,18 +123,11 @@ export function buildCreditNoteEgresoMovements(
 
   if (esRecibido) {
     const accGasto = inferExpenseAccountForCfdi(cfdi, accounts, opOverride);
-    const accContrapartida = resolveFiscalAccount(
-      accounts,
-      esPagado ? 'BANCO_PRINCIPAL' : 'PROVEEDORES_NACIONALES',
-      counterOverride
-    );
-    const accIva = esPagado
-      ? resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_PAGADO')
-      : resolveFiscalAccount(accounts, 'IVA_PENDIENTE_PAGO');
+    const accContrapartida = resolveFiscalAccount(accounts, esPagado ? 'BANCO_PRINCIPAL' : 'PROVEEDORES_NACIONALES', counterOverride);
+    const accIva = resolveFiscalAccount(accounts, esPagado ? 'IVA_ACREDITABLE_PAGADO' : 'IVA_PENDIENTE_PAGO');
+    const ivaPendEnteroCents = esPagado && bridgeIvaRetCents > 0 ? Math.min(bridgeIvaCents, bridgeIvaRetCents) : 0;
 
-    movements.push(
-      makeDraft(accContrapartida, ref, counterCents, 0, `Nota de Crédito proveedor ${cfdi.emisorNombre}`)
-    );
+    movements.push(makeDraft(accContrapartida, ref, counterCents, 0, `Nota de Crédito proveedor ${cfdi.emisorNombre}`));
     if (bridgeIsrRetCents > 0) {
       const accIsrRet = esPagado
         ? resolveRecibidoIsrRetentionAccount(cfdi, accounts)
@@ -152,17 +145,21 @@ export function buildCreditNoteEgresoMovements(
       movements.push(makeDraft(accLocalRet, ref, localRetenidoCents, 0, `Reverso Retención Local Nota Crédito ${ref}`));
     }
     appendRecibidoDeductibleMovements({
-      movements,
-      accounts,
-      accGasto,
-      accIva,
-      ref,
+      movements, accounts, accGasto, accIva, ref,
       conceptoPrincipal: cfdi.conceptoPrincipal,
       subtotalCents: effectiveSubtotalCents,
-      ivaCents: bridgeIvaCents,
+      ivaCents: Math.max(0, bridgeIvaCents - ivaPendEnteroCents),
       deductiblePct: overrides?.deductiblePct,
       isCreditNoteReversal: true
     });
+    if (ivaPendEnteroCents > 0) {
+      const deferredMovs: AutoPolizaMovementDraft[] = [];
+      appendDeferredIvaRetenidoMovements({
+        movements: deferredMovs, accounts, accIvaRetPend: resolveFiscalAccount(accounts, 'IVA_RETENIDO_PENDIENTE_ENTERO'),
+        ref, ivaRetPendCents: ivaPendEnteroCents, deductiblePct: overrides?.deductiblePct
+      });
+      for (const m of deferredMovs) movements.push({ ...m, cargo: 0, abono: m.cargo, concepto: `Reverso ${m.concepto}` });
+    }
     if (historicTc) appendCreditNoteFxDifference(movements, accounts, ref);
     return {
       polizaType: overrides?.polizaType ?? 'DIARIO',

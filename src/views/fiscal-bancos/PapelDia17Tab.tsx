@@ -6,11 +6,7 @@ import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { calculateDia17Deadline } from '../../shared/date-utils';
-import {
-  PapelDia17IsrCard,
-  PapelDia17IvaCard,
-  PapelDia17UsdCard
-} from './PapelDia17Cards';
+import { PapelDia17IsrCard, PapelDia17IvaCard, PapelDia17UsdCard } from './PapelDia17Cards';
 import { PapelDia17DypDrawer } from './PapelDia17DypDrawer';
 import { PapelDia17ParamsForm } from './PapelDia17ParamsForm';
 import { PapelDia17SummaryBar } from './PapelDia17SummaryBar';
@@ -235,6 +231,11 @@ export function PapelDia17Tab({
             className="w-full justify-between"
             message={
               <span className="font-mono text-[11px]">
+                {unpostedPaidCfdisCount > 0 && (
+                  <strong className="block font-sans text-amber-950 mb-0.5">
+                    Advertencia: hay {unpostedPaidCfdisCount} CFDI(s) pagado(s) sin póliza contable; los saldos en Balanza (118/208/113) podrían diferir de la Cédula Día 17.
+                  </strong>
+                )}
                 {existingProvisionPoliza
                   ? `Ya existe póliza #${existingProvisionPoliza.folio}. ¿Generar nueva? `
                   : ''}
@@ -337,6 +338,7 @@ export function PapelDia17Tab({
           workpaper={workpaper}
           isPeriodLocked={isWriteLocked}
           isReadOnlyClient={isReadOnly}
+          lockTitle={lockTitle}
           hasUnsavedParams={hasUnsavedParams}
           existingExchangePoliza={existingExchangePoliza}
           genExchangePolizaMutation={genExchangePolizaMutation}

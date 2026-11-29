@@ -128,6 +128,7 @@ export function computeFiscalWorkpaper(params: {
   const ptuPagadaCents = Math.max(0, toCents(parameters.ptuPagadaEjercicio ?? 0));
   const isrRetenidoAcreditableCents = toCents(isrRetenidoFavorPeriodo);
   const effectiveMes = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
+  const mesPagoPtu = Math.max(1, Math.min(12, Math.trunc(parameters.mesPagoPtu ?? (isPersonaFisica ? 6 : 5))));
 
   let utilidadFiscalEstimadaCents = 0;
   let perdidasAplicadasCents = 0;
@@ -147,7 +148,7 @@ export function computeFiscalWorkpaper(params: {
     isrCausadoCents = Math.round(baseGravableIsrCents * (tasaIsrPct / 100));
     isrNetoAPagarCents = Math.max(0, isrCausadoCents - isrRetenidoAcreditableCents);
   } else if (esResico && !isPersonaFisica) {
-    ptuDeducibleCents = ptuPagadaCents;
+    ptuDeducibleCents = effectiveMes >= mesPagoPtu ? ptuPagadaCents : 0;
     utilidadFiscalEstimadaCents = Math.max(0, ingresosAcumCents - deduccionesAcumCents - ptuDeducibleCents);
     perdidasAplicadasCents = Math.min(utilidadFiscalEstimadaCents, perdidasDisponiblesCents);
     baseGravableIsrCents = Math.max(0, utilidadFiscalEstimadaCents - perdidasAplicadasCents);
@@ -158,7 +159,7 @@ export function computeFiscalWorkpaper(params: {
       isrCausadoCents - pagosPreviosCents - isrRetenidoAcreditableCents
     );
   } else if (isPersonaFisica && !esResico) {
-    ptuDeducibleCents = ptuPagadaCents;
+    ptuDeducibleCents = effectiveMes >= mesPagoPtu ? ptuPagadaCents : 0;
     utilidadFiscalEstimadaCents = Math.max(0, ingresosAcumCents - deduccionesAcumCents - ptuDeducibleCents);
     perdidasAplicadasCents = Math.min(utilidadFiscalEstimadaCents, perdidasDisponiblesCents);
     baseGravableIsrCents = Math.max(0, utilidadFiscalEstimadaCents - perdidasAplicadasCents);
@@ -192,6 +193,7 @@ export function computeFiscalWorkpaper(params: {
     prorationFactor < 1 && !parameters.overrideIvaRetenidoEnterado
       ? Math.round(rawIvaRetEnteradoAntCents * prorationFactor)
       : rawIvaRetEnteradoAntCents;
+  const ivaRetEnteradoNoAcredCents = rawIvaRetEnteradoAntCents - ivaRetEnteradoAntCents;
   const ivaPagadoCents = ivaPagadoBaseCents + ivaRetEnteradoAntCents;
   const ivaRetenidoCents = toCents(ivaRetenidoPorPagar);
   const ivaRetenidoFavorCents = toCents(ivaRetenidoFavorPeriodo ?? 0);
@@ -291,6 +293,9 @@ export function computeFiscalWorkpaper(params: {
       ivaRetenidoAcreditable: fromCents(ivaRetenidoFavorCents),
       ...(ivaRetEnteradoAntCents > 0
         ? { ivaRetenidoEnteradoMesAnterior: fromCents(ivaRetEnteradoAntCents) }
+        : {}),
+      ...(ivaRetEnteradoNoAcredCents > 0
+        ? { ivaRetenidoEnteradoNoAcreditable: fromCents(ivaRetEnteradoNoAcredCents) }
         : {}),
       saldoFavorIvaAcreditable: fromCents(ivaAcreditableSaldoFavorAplicadoCents),
       saldoFavorIvaAnteriorDisponible: fromCents(saldoFavorAnteriorCents),

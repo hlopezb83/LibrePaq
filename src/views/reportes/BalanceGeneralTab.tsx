@@ -38,8 +38,8 @@ export function BalanceGeneralTab({
   const effectivePeriod = periodo ?? company.currentPeriod ?? 10;
 
   const { data: loadedBranding } = useQuery({
-    queryKey: ['deliverable-branding', company.id, company.organizationId ?? null],
-    queryFn: () => loadDeliverableBranding(company.id, { organizationId: company.organizationId }),
+    queryKey: ['deliverable-branding', company.id, company.organizationId ?? null, ejercicio, effectivePeriod],
+    queryFn: () => loadDeliverableBranding(company.id, { organizationId: company.organizationId, year: ejercicio, period: effectivePeriod }),
     enabled: Boolean(company.id) && !branding
   });
   const { data: segments = [] } = useQuery({
@@ -73,13 +73,13 @@ export function BalanceGeneralTab({
   const pasLp = nif?.pasivoLargoPlazo ?? [];
   const capContrib = nif?.capitalContribuido ?? bs.capital;
   const capGanado = nif?.capitalGanado ?? [];
-  const hasPrior305InCapGanado = capGanado.some((a) => a.code === '305-01-001');
+  const hasPrior305InCapGanado = capGanado.some((a) => a.code.startsWith('305-'));
 
   const renderRows = (items: AccountWithBalance[], expectedNature: 'DEUDORA' | 'ACREEDORA', markPending305 = false) =>
     items.map((acc) => {
       const displayBal = acc.nature !== expectedNature ? -acc.finalBalance : acc.finalBalance;
       const displayName =
-        markPending305 && acc.code === '305-01-001'
+        markPending305 && acc.code.startsWith('305-')
           ? `${acc.name} (Pendiente traspaso de Asamblea — ejercicio anterior)`
           : acc.name;
       return (

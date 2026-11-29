@@ -43,7 +43,7 @@ export function useExecutiveDeliverables({
   const [activeTab, setActiveTabState] = useState<DeliverableTabId>(initialTab);
   const [isExporting, setIsExporting] = useState(false);
   const [selectedSegmentId, setSelectedSegmentId] = useState('');
-  const branding = useDeliverableBranding(company, isReadOnly);
+  const branding = useDeliverableBranding(company, isReadOnly, year, period);
 
   useEffect(() => {
     setSelectedSegmentId('');
@@ -294,7 +294,8 @@ export function useExecutiveDeliverables({
       accountantNotes: branding.accountantNotes,
       prevMonthEr: prevMonthReportsData?.incomeStatement,
       agingData,
-      extendedStatements
+      extendedStatements,
+      selectedSegmentLabel
     });
     const copied = await copySummaryToClipboard(summary, 'summary');
     if (copied) toast.success('¡Resumen Ejecutivo formal copiado al portapapeles!');

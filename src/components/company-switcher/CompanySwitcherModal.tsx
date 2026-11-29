@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Building2, FolderLock, Plus, ShieldCheck } from 'lucide-react';
 import type { Company } from '../../shared/types';
 import { MESES_SAT } from '../../shared/sat-constants';
@@ -41,6 +41,8 @@ export function CompanySwitcherModal({
   const [search, setSearch] = useState('');
   const [pendingTargetCompany, setPendingTargetCompany] = useState<Company | null>(null);
   const [hasAcknowledged, setHasAcknowledged] = useState(false);
+  const [highlightedIdx, setHighlightedIdx] = useState(-1);
+  const optionRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const activeCompany = useMemo(
     () => companies.find((c) => c.id === activeCompanyId) ?? companies[0] ?? null,
@@ -62,30 +64,35 @@ export function CompanySwitcherModal({
     setPendingTargetCompany(null);
     setHasAcknowledged(false);
     setSearch('');
+    setHighlightedIdx(-1);
     if (dialogRef.current?.open) dialogRef.current.close();
     onClose?.();
   };
 
-  const handleRequestClose = () => {
-    if (pendingTargetCompany) {
-      setPendingTargetCompany(null);
-      setHasAcknowledged(false);
-      return;
+  useEffect(() => {
+    if (highlightedIdx >= 0 && highlightedIdx < filteredCompanies.length) {
+      optionRefs.current[highlightedIdx]?.scrollIntoView({ block: 'nearest' });
     }
+  }, [highlightedIdx, filteredCompanies.length]);
+
+  const highlightedCompany =
+    highlightedIdx >= 0 && highlightedIdx < filteredCompanies.length
+      ? filteredCompanies[highlightedIdx] ?? null
+      : null;
+  const activeOptionId = highlightedCompany ? `company-option-${highlightedCompany.id}` : undefined;
+
+  const handleRequestClose = () => {
+    if (pendingTargetCompany) { setPendingTargetCompany(null); setHasAcknowledged(false); return; }
     handleClose();
   };
-
   const handleStartSwitch = (target: Company) => {
     if (target.id === activeCompanyId) return;
-    setPendingTargetCompany(target);
-    setHasAcknowledged(false);
+    setPendingTargetCompany(target); setHasAcknowledged(false);
   };
-
   const handleConfirmSwitch = () => {
     if (!pendingTargetCompany || !hasAcknowledged) return;
     const target = pendingTargetCompany;
-    handleClose();
-    onSelectCompany(target);
+    handleClose(); onSelectCompany(target);
   };
 
   const currentTheme = activeCompany ? getCompanyTheme(activeCompany.rfc) : getCompanyTheme('');
@@ -159,22 +166,40 @@ export function CompanySwitcherModal({
         <div className="space-y-4">
           <SearchInput
             autoFocus
+            role="combobox"
+            aria-expanded={!pendingTargetCompany && filteredCompanies.length > 0}
+            aria-controls="company-switcher-listbox"
+            aria-activedescendant={activeOptionId}
             value={search}
-            onChange={setSearch}
+            onChange={(next) => {
+              setSearch(next);
+              setHighlightedIdx(-1);
+            }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                const firstSwitchable = filteredCompanies.find((c) => c.id !== activeCompanyId);
-                if (firstSwitchable) {
+              if (e.key === 'ArrowDown') {
+                if (filteredCompanies.length === 0) return;
+                e.preventDefault();
+                setHighlightedIdx((prev) => (prev + 1) % filteredCompanies.length);
+              } else if (e.key === 'ArrowUp') {
+                if (filteredCompanies.length === 0) return;
+                e.preventDefault();
+                setHighlightedIdx((prev) => (prev <= 0 ? filteredCompanies.length - 1 : prev - 1));
+              } else if (e.key === 'Enter') {
+                const target =
+                  highlightedCompany && highlightedCompany.id !== activeCompanyId
+                    ? highlightedCompany
+                    : filteredCompanies.find((c) => c.id !== activeCompanyId);
+                if (target) {
                   e.preventDefault();
-                  handleStartSwitch(firstSwitchable);
+                  handleStartSwitch(target);
                 }
               }
             }}
             aria-label="Buscar empresa por Razón Social o RFC"
-            placeholder="Buscar empresa por Razón Social o RFC..."
+            placeholder="Buscar empresa por Razón Social o RFC (↑↓ para elegir)..."
           />
 
-          <div className="space-y-2.5">
+          <div id="company-switcher-listbox" role="listbox" aria-label="Empresas registradas" className="space-y-2.5">
             <div
               aria-live="polite"
               className="text-[11px] font-bold uppercase tracking-wider text-slate-600 px-1"
@@ -211,24 +236,36 @@ export function CompanySwitcherModal({
               />
             )}
 
-            {filteredCompanies.map((comp) => {
+            {filteredCompanies.map((comp, idx) => {
               const isActive = comp.id === activeCompanyId;
+              const isHighlighted = idx === highlightedIdx;
               const theme = getCompanyTheme(comp.rfc);
               const mesNombre =
                 MESES_SAT.find((m) => m.periodo === comp.currentPeriod)?.nombre ||
                 `P${comp.currentPeriod}`;
 
               return (
-                <SectionCard
+                <div
                   key={comp.id}
-                  as="div"
-                  className={`p-3.5! sm:p-4! transition ${
-                    isActive
-                      ? 'bg-emerald-50/40! border-emerald-300!'
-                      : 'border-slate-200! hover:border-blue-300! hover:shadow-xs'
-                  }`}
-                  bodyClassName="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  id={`company-option-${comp.id}`}
+                  ref={(el) => {
+                    optionRefs.current[idx] = el;
+                  }}
+                  role="option"
+                  aria-selected={isHighlighted}
+                  onMouseEnter={() => setHighlightedIdx(idx)}
                 >
+                  <SectionCard
+                    as="div"
+                    className={`p-3.5! sm:p-4! transition ${
+                      isActive
+                        ? `bg-emerald-50/40! border-emerald-300! ${isHighlighted ? 'ring-2 ring-emerald-500' : ''}`
+                        : isHighlighted
+                          ? 'border-blue-500! bg-blue-50/40! ring-2 ring-blue-500/70 shadow-xs'
+                          : 'border-slate-200! hover:border-blue-300! hover:shadow-xs'
+                    }`}
+                    bodyClassName="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
                   <div className="flex items-start gap-3 min-w-0">
                     <div
                       aria-hidden="true"
@@ -282,7 +319,8 @@ export function CompanySwitcherModal({
                       </Button>
                     )}
                   </div>
-                </SectionCard>
+                  </SectionCard>
+                </div>
               );
             })}
           </div>

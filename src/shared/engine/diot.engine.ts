@@ -262,7 +262,7 @@ export function computeDiotReportData({
       devolucionesImportacionesTangibles: amt.devolucionImportacionesTangibles,
       devolucionesImportacionesIntangibles: amt.devolucionImportacionesIntangibles,
       importacionesTangibles16: amt.importacionesTangibles16, importacionesIntangibles16: amt.importacionesIntangibles16,
-      importacionesExentas: amt.importacionesExentas, actosNoObjeto: amt.actosNoObjeto, actosNoObjetoExtranjero: amt.actosNoObjetoExtranjero,
+      importacionesExentas: amt.importacionesExentas, actosNoObjeto: sign * amt.actosNoObjeto, actosNoObjetoExtranjero: sign * amt.actosNoObjetoExtranjero,
       ...buildNonCreditableDelta(amt, sign)
     };
     const delta = capScale < 1
@@ -297,7 +297,14 @@ export function computeDiotReportData({
     ivaRetenido: r.ivaRetenido, isrRetenido: r.isrRetenido, totalPagado: r.totalPagado, cfdiCount: r.cfdiCount,
     ...(r.importacionesTangibles16 ? { importacionesTangibles16: r.importacionesTangibles16 } : {}),
     ...(r.importacionesIntangibles16 ? { importacionesIntangibles16: r.importacionesIntangibles16 } : {}),
-    batchLine: buildDiot54BatchLine({ ...r, actosPagados0: Math.max(0, r.actosPagados0), actosExentos: Math.max(0, r.actosExentos), ivaAcreditable16: r.ivaAcreditable16Only })
+    batchLine: buildDiot54BatchLine({
+      ...r,
+      actosPagados0: Math.max(0, r.actosPagados0),
+      actosExentos: Math.max(0, r.actosExentos),
+      actosNoObjeto: Math.max(0, r.actosNoObjeto),
+      actosNoObjetoExtranjero: Math.max(0, r.actosNoObjetoExtranjero),
+      ivaAcreditable16: r.ivaAcreditable16Only
+    })
   } as DiotSupplierRow));
 
   const actosPagados16Only = fromCents(sumCents(internalRows.map((r) => r.actosPagados16)));

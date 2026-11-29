@@ -239,11 +239,11 @@ export function buildIncomeStatement12ColCsv(
     formatSummaryCsvRow('Total Ingresos Netos', t.ingresos),
     ...data.costos.map(formatAccountCsvRow),
     formatSummaryCsvRow('Total Costo de Ventas', t.costos),
-    formatSummaryCsvRow(t.utilidadBruta.annualTotal < 0 ? '(-) Pérdida Bruta' : '(=) Utilidad Bruta', t.utilidadBruta),
+    formatSummaryCsvRow(t.utilidadBruta.annualTotal < 0 ? '(=) Pérdida Bruta' : '(=) Utilidad Bruta', t.utilidadBruta),
     ...data.gastos.map(formatAccountCsvRow),
     formatSummaryCsvRow('Total Gastos de Operación', t.gastos),
     formatSummaryCsvRow(
-      t.utilidadOperativa.annualTotal < 0 ? '(-) Pérdida de Operación' : '(=) Utilidad de Operación',
+      t.utilidadOperativa.annualTotal < 0 ? '(=) Pérdida de Operación' : '(=) Utilidad de Operación',
       t.utilidadOperativa
     ),
     ...data.rifProductos.map(formatAccountCsvRow),
@@ -252,7 +252,7 @@ export function buildIncomeStatement12ColCsv(
       ? [formatSummaryCsvRow('(=) RIF Neto (702 - 701)', t.rifNeto)]
       : []),
     formatSummaryCsvRow(
-      t.utilidadAntesImpuestos.annualTotal < 0 ? '(-) Pérdida antes de Impuestos' : '(=) Utilidad antes de Impuestos',
+      t.utilidadAntesImpuestos.annualTotal < 0 ? '(=) Pérdida antes de Impuestos' : '(=) Utilidad antes de Impuestos',
       t.utilidadAntesImpuestos
     ),
     ...data.isrEjercicio.map(formatAccountCsvRow),

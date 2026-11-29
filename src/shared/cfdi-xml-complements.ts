@@ -205,7 +205,7 @@ export function extractCfdiTaxBreakdown(
     } else if ((obj === '03' || obj === '04') && cTraslados.length === 0) {
       baseExento += netImp;
     } else if (cTraslados.length > 0 && cTraslados.every((ct) => getAttr(ct, 'Impuesto') === '003')) {
-      if (!hasRootExento) baseExento += netImp;
+      baseExento += netImp;
     } else if (rootTraslados.length > 0 && cTraslados.length > 0) {
       for (const ct of cTraslados) {
         const ctImp = getAttr(ct, 'Impuesto');

@@ -24,9 +24,10 @@ export interface SatMetadataReconcileModalProps {
 
 type CategoryFilter = 'ALL' | SatReconciliationStatus;
 
-const STATUS_BADGE_MAP: Record<SatReconciliationStatus, { label: string; tone: BadgeTone }> = {
+const STATUS_BADGE_MAP: Record<SatReconciliationStatus | 'CANCELLED_ABSENT_IN_VAULT', { label: string; tone: BadgeTone }> = {
   MISSING_IN_VAULT: { label: 'Faltante en Bóveda', tone: 'amber' },
   CANCELLED_IN_SAT_LIVE_IN_VAULT: { label: 'Cancelado SAT / Vigente Bóveda', tone: 'red' },
+  CANCELLED_ABSENT_IN_VAULT: { label: 'Cancelado SAT (Ausente Bóveda)', tone: 'slate' },
   AMOUNT_MISMATCH: { label: 'Diferencia de Monto', tone: 'orange' },
   MATCHED: { label: 'Cuadrado', tone: 'emerald' }
 };
@@ -255,18 +256,18 @@ export function SatMetadataReconcileModal({
                     <td className="py-2 px-3 align-top max-w-[240px]">
                       <div className="font-mono text-[11px] font-semibold text-slate-800">{f.rfcEmisor || '—'}</div>
                       <div className="truncate text-slate-600">{f.nombreEmisor || '—'}</div>
-                      <div className="font-mono text-[10px] text-slate-500">Rec: {f.rfcReceptor || '—'}</div>
+                      <div className="font-mono text-[11px] text-slate-600">Rec: {f.rfcReceptor || '—'}</div>
                     </td>
                     <td className="py-2 px-3 align-top whitespace-nowrap font-mono text-slate-700">
                       <div>{f.fechaEmision.slice(0, 10) || '—'}</div>
-                      <div className="text-[10px] text-slate-500">Efecto {f.efectoComprobante} · SAT: {f.estatusSat}</div>
+                      <div className="text-[11px] text-slate-600">Efecto {f.efectoComprobante} · SAT: {f.estatusSat}</div>
                     </td>
                     <td className="py-2 px-3 align-top text-right font-mono tabular-nums font-semibold text-slate-900">{formatCurrency(f.montoSat)}</td>
                     <td className="py-2 px-3 align-top text-right font-mono tabular-nums">
                       {f.totalVault !== null ? (
                         <div>
                           <span className="text-slate-900">{formatCurrency(f.totalVault)}</span>
-                          {f.status === 'AMOUNT_MISMATCH' && <div className="text-[10px] text-orange-700 font-semibold">Dif: {formatCurrency(f.amountDiff)}</div>}
+                          {f.status === 'AMOUNT_MISMATCH' && <div className="text-[11px] text-orange-700 font-semibold">Dif: {formatCurrency(f.amountDiff)}</div>}
                         </div>
                       ) : <span className="text-slate-600">Ausente</span>}
                     </td>

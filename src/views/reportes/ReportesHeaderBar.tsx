@@ -70,6 +70,7 @@ export function ReportesHeaderBar({
     activeTab === 'ANEXO24' ||
     activeTab === 'ENTREGABLES' ||
     activeTab === 'AUXILIARES';
+  const hideCsvButton = isReadOnlyClient && (activeTab === 'BALANZA' || isBalanzaFallbackCsv);
   const csvButtonLabel = isBalanzaFallbackCsv
     ? 'Balanza (.CSV)'
     : activeTab === 'ANUAL'
@@ -98,15 +99,17 @@ export function ReportesHeaderBar({
       subtitle={`Periodo: ${periodo === 13 ? formatBalanceCutoffLabel(ejercicio, periodo, mesNombre) : `${mesNombre} ${ejercicio}`} • Análisis Vertical (%) y Formatos Oficiales SAT (${company.rfc})`}
       actions={
         <div className="flex flex-wrap items-center gap-2 no-print">
-          <Button
-            variant="export-outline"
-            size="md"
-            onClick={onExportCsv}
-            title={csvButtonTitle}
-            leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
-          >
-            {csvButtonLabel}
-          </Button>
+          {!hideCsvButton && (
+            <Button
+              variant="export-outline"
+              size="md"
+              onClick={onExportCsv}
+              title={csvButtonTitle}
+              leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}
+            >
+              {csvButtonLabel}
+            </Button>
+          )}
 
           {!isPrintDisabled && (
             <Button

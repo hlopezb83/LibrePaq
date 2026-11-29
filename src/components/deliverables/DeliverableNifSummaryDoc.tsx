@@ -81,7 +81,7 @@ export function DeliverableNifSummaryDoc({
             {cashFlow.actividadesOperacion.map((item) => (
               <div key={`${item.code}-${item.label}`} className="flex justify-between gap-2">
                 <span className="font-sans text-slate-700">
-                  <span className="font-mono text-[10px] text-slate-500 mr-1.5">{item.satReference ?? item.code}</span>
+                  <span className="font-mono text-[11px] text-slate-600 mr-1.5">{item.satReference ?? item.code}</span>
                   {item.label}
                 </span>
                 <span className={item.amount < 0 ? 'text-red-700' : ''}>{formatCurrency(item.amount)}</span>
@@ -98,12 +98,12 @@ export function DeliverableNifSummaryDoc({
               Actividades de Inversión
             </div>
             {cashFlow.actividadesInversion.length === 0 ? (
-              <div className="font-sans text-slate-500 italic">Sin movimientos de inversión en el periodo.</div>
+              <div className="font-sans text-slate-600 italic">Sin movimientos de inversión en el periodo.</div>
             ) : (
               cashFlow.actividadesInversion.map((item) => (
                 <div key={`${item.code}-${item.label}`} className="flex justify-between gap-2">
                   <span className="font-sans text-slate-700">
-                    <span className="font-mono text-[10px] text-slate-500 mr-1.5">{item.satReference ?? item.code}</span>
+                    <span className="font-mono text-[11px] text-slate-600 mr-1.5">{item.satReference ?? item.code}</span>
                     {item.label}
                   </span>
                   <span className={item.amount < 0 ? 'text-red-700' : ''}>{formatCurrency(item.amount)}</span>
@@ -121,12 +121,12 @@ export function DeliverableNifSummaryDoc({
               Actividades de Financiamiento
             </div>
             {cashFlow.actividadesFinanciamiento.length === 0 ? (
-              <div className="font-sans text-slate-500 italic">Sin movimientos de financiamiento en el periodo.</div>
+              <div className="font-sans text-slate-600 italic">Sin movimientos de financiamiento en el periodo.</div>
             ) : (
               cashFlow.actividadesFinanciamiento.map((item) => (
                 <div key={`${item.code}-${item.label}`} className="flex justify-between gap-2">
                   <span className="font-sans text-slate-700">
-                    <span className="font-mono text-[10px] text-slate-500 mr-1.5">{item.satReference ?? item.code}</span>
+                    <span className="font-mono text-[11px] text-slate-600 mr-1.5">{item.satReference ?? item.code}</span>
                     {item.label}
                   </span>
                   <span className={item.amount < 0 ? 'text-red-700' : ''}>{formatCurrency(item.amount)}</span>

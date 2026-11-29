@@ -1,5 +1,6 @@
 import { db } from '../connection';
 import {
+  AccountingInvariantError,
   assertAccountingInvariant,
   buildAutoPolizaPlan,
   validateDoubleEntryMovements,
@@ -124,11 +125,13 @@ export function batchUploadCfdiXmlStrings(
 ): {
   uploaded: CfdiDocument[];
   skippedDuplicates: number;
+  skippedLocked: number;
   rejectedForeign: number;
   rejectedErrors: string[];
 } {
   const uploaded: CfdiDocument[] = [];
   let skippedDuplicates = 0;
+  let skippedLocked = 0;
   let rejectedForeign = 0;
   const rejectedErrors: string[] = [];
   const checkExistingStmt = db.prepare('SELECT id FROM cfdi_documents WHERE company_id = ? AND uuid = ?');
@@ -151,13 +154,17 @@ export function batchUploadCfdiXmlStrings(
           }
           uploaded.push(insertParsedCfdiRecord(company, parsed));
         } catch (err) {
-          rejectedErrors.push(err instanceof Error ? err.message : String(err));
+          if (err instanceof AccountingInvariantError && err.code === 'PERIOD_LOCKED') {
+            skippedLocked += 1;
+          } else {
+            rejectedErrors.push(err instanceof Error ? err.message : String(err));
+          }
         }
       }
     });
     tx();
   }
-  return { uploaded, skippedDuplicates, rejectedForeign, rejectedErrors };
+  return { uploaded, skippedDuplicates, skippedLocked, rejectedForeign, rejectedErrors };
 }
 
 export function batchGenerateAutoPolizasFromCfdiIds(

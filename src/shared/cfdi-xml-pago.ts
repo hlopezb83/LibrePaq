@@ -76,6 +76,12 @@ function collectExplicitNodeTaxes(
     const monedaDr = (getAttr(dr, 'MonedaDR') || pagoMoneda).toUpperCase();
     const rawEq = getAttr(dr, 'EquivalenciaDR') || getAttr(dr, 'TipoCambioDR');
     const eqDr = rawEq ? parseFloat(rawEq) : NaN;
+    const isInvalidMxnEq =
+      monedaDr === 'MXN' &&
+      headerMoneda === 'MXN' &&
+      pagoMoneda !== 'MXN' &&
+      (!Number.isFinite(eqDr) || eqDr <= 0 || Math.abs(eqDr - 1) < 1e-6);
+    if (isInvalidMxnEq) return 1;
     const drToPago = Number.isFinite(eqDr) && eqDr > 0 && pagoMoneda !== monedaDr ? 1 / eqDr : 1;
     return drToPago * pagoMult;
   };
@@ -205,19 +211,34 @@ export function parsePago20Complement(doc: XmlNode, fallbackUuidRel: string | nu
       const rawEq = getAttr(dr, 'EquivalenciaDR') || getAttr(dr, 'TipoCambioDR');
       const parsedEq = rawEq ? parseFloat(rawEq) : NaN;
       const equivalenciaDr = Number.isFinite(parsedEq) && parsedEq > 0 ? parsedEq : undefined;
+      const isInvalidMxnEq = Boolean(
+        monedaDr === 'MXN' &&
+          g.pagoMoneda !== 'MXN' &&
+          (equivalenciaDr === undefined || Math.abs(equivalenciaDr - 1) < 1e-6)
+      );
       const equivalenciaDrInvalida = Boolean(
-        monedaDr && monedaDr !== 'XXX' && monedaDr !== g.pagoMoneda && equivalenciaDr === undefined
+        (monedaDr && monedaDr !== 'XXX' && monedaDr !== g.pagoMoneda && equivalenciaDr === undefined) ||
+          isInvalidMxnEq
       );
       if (equivalenciaDrInvalida) hasInvalidPagoTc = true;
+      const hasValidDrEq =
+        equivalenciaDr !== undefined &&
+        !(monedaDr === 'MXN' && g.pagoMoneda !== 'MXN' && Math.abs(equivalenciaDr - 1) < 1e-6);
       const impInHeaderCur =
-        moneda === 'MXN' && (monedaDr || g.pagoMoneda) !== 'MXN'
-          ? monedaDr === g.pagoMoneda || !monedaDr
-            ? impPagado * g.pagoTipoCambio
-            : equivalenciaDr
-              ? (impPagado / equivalenciaDr) * g.pagoTipoCambio
-              : impPagado * g.pagoTipoCambio
-          : moneda !== 'MXN' && monedaDr && monedaDr !== g.pagoMoneda && equivalenciaDr
-            ? impPagado / equivalenciaDr
+        moneda === 'MXN'
+          ? monedaDr === 'MXN'
+            ? g.pagoMoneda !== 'MXN' && hasValidDrEq
+              ? (impPagado / equivalenciaDr!) * g.pagoTipoCambio
+              : impPagado
+            : (monedaDr || g.pagoMoneda) !== 'MXN'
+              ? monedaDr === g.pagoMoneda || !monedaDr
+                ? impPagado * g.pagoTipoCambio
+                : hasValidDrEq
+                  ? (impPagado / equivalenciaDr!) * g.pagoTipoCambio
+                  : impPagado * g.pagoTipoCambio
+              : impPagado
+          : monedaDr && monedaDr !== g.pagoMoneda && hasValidDrEq
+            ? impPagado / equivalenciaDr!
             : impPagado;
       drImpPagadoSum += impInHeaderCur;
       const objetoImpDr = getAttr(dr, 'ObjetoImpDR');

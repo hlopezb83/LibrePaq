@@ -38,6 +38,24 @@ function fmtExactMxn(val: number): string {
   });
 }
 
+function computeSatDypRetencionesRounded(workpaper: FiscalWorkpaperResponse): {
+  retIsrPesos: number;
+  retIvaPesos: number;
+  totalRetPesos: number;
+} {
+  const cap = workpaper.resumenLineaCapturaSat;
+  const desglose = workpaper.retencionesDesglose ?? [];
+  const isrItems = desglose.filter((r) => r.tipo === 'ISR');
+  const ivaItems = desglose.filter((r) => r.tipo === 'IVA');
+  const retIsrPesos = isrItems.length > 0
+    ? isrItems.reduce((sum, r) => sum + roundArt20Cff(r.amount), 0)
+    : roundArt20Cff(cap.retencionesIsrPorEnterar);
+  const retIvaPesos = ivaItems.length > 0
+    ? ivaItems.reduce((sum, r) => sum + roundArt20Cff(r.amount), 0)
+    : roundArt20Cff(cap.retencionesIvaPorEnterar);
+  return { retIsrPesos, retIvaPesos, totalRetPesos: retIsrPesos + retIvaPesos };
+}
+
 export interface SatDypCasillaItem {
   id: string;
   section: 'ISR' | 'IVA' | 'RETENCIONES' | 'TOTAL';
@@ -163,17 +181,17 @@ export function buildSatDypCasillas(
     }
   }
 
+  const { retIsrPesos, retIvaPesos, totalRetPesos } = computeSatDypRetencionesRounded(workpaper);
   for (const r of workpaper.retencionesDesglose ?? []) {
     push(`ret-${r.code}-${r.satGroupCode}`, 'RETENCIONES', `${r.name} (${r.satGroupCode})`, `DyP Ret. ${r.tipo}`, r.amount);
   }
-  push('ret-isr', 'RETENCIONES', 'Total Retenciones ISR por enterar', 'DyP · Retenciones ISR', cap.retencionesIsrPorEnterar);
-  push('ret-iva', 'RETENCIONES', 'Total Retenciones IVA por enterar', 'DyP · Retenciones IVA', cap.retencionesIvaPorEnterar);
+  push('ret-isr', 'RETENCIONES', 'Total Retenciones ISR por enterar', 'DyP · Retenciones ISR', retIsrPesos);
+  push('ret-iva', 'RETENCIONES', 'Total Retenciones IVA por enterar', 'DyP · Retenciones IVA', retIvaPesos);
 
   const totalRounded =
     roundArt20Cff(cap.isrProvisionalAPagar) +
     roundArt20Cff(cap.ivaDefinitivoAPagar) +
-    roundArt20Cff(cap.retencionesIsrPorEnterar) +
-    roundArt20Cff(cap.retencionesIvaPorEnterar);
+    totalRetPesos;
   items.push({
     id: 'total-dia17',
     section: 'TOTAL',
@@ -279,11 +297,11 @@ export function formatSatDypWorkpaperText(
     (r) => `  * [${r.satGroupCode}] ${r.name} (${r.tipo}): ${fmtDypPesos(r.amount)}`
   );
 
+  const { retIsrPesos, retIvaPesos, totalRetPesos } = computeSatDypRetencionesRounded(workpaper);
   const totalPagarRounded =
     roundArt20Cff(cap.isrProvisionalAPagar) +
     roundArt20Cff(cap.ivaDefinitivoAPagar) +
-    roundArt20Cff(cap.retencionesIsrPorEnterar) +
-    roundArt20Cff(cap.retencionesIvaPorEnterar);
+    totalRetPesos;
 
   return [
     '=======================================================',
@@ -309,8 +327,8 @@ export function formatSatDypWorkpaperText(
       : []),
     '',
     '3. RETENCIONES POR ENTERAR:',
-    `- Retenciones de ISR por Enterar: ${fmtDypPesos(cap.retencionesIsrPorEnterar)}`,
-    `- Retenciones de IVA por Enterar: ${fmtDypPesos(cap.retencionesIvaPorEnterar)}`,
+    `- Retenciones de ISR por Enterar: ${fmtDypPesos(retIsrPesos)}`,
+    `- Retenciones de IVA por Enterar: ${fmtDypPesos(retIvaPesos)}`,
     ...retDesgloseLines,
     '',
     '-------------------------------------------------------',

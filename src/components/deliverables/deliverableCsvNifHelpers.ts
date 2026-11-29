@@ -1,4 +1,5 @@
 import { buildTopCounterpartyAging } from '../../lib/excel-bancarios-cxc-sheets';
+import { resolveCashFlowOperatingSection } from '../../lib/excel-extended-sheets';
 import { sanitizeSpreadsheetText } from '../../shared/date-utils';
 import type { CxcCxpAgingResponse } from '../../shared/types';
 import type { ExtendedFinancialStatementsResponse } from '../../shared/types/extended-statements.types';
@@ -22,9 +23,12 @@ export function buildFlujosNifB2Csv(data: ExtendedFinancialStatementsResponse): 
   const cf = data.cashFlow;
   const headers = ['Sección NIF B-2', 'Código / SAT', 'Concepto', 'Importe MXN'];
   const rows: CsvRow[] = [
-    ['ACTIVIDADES DE OPERACIÓN', 'NETO', 'Utilidad (o Pérdida) Neta del Periodo', cf.utilidadNeta],
-    ...cf.ajustesPartidasVirtuales.map((item) => ['Partidas Virtuales', item.satReference ?? item.code, item.label, item.amount]),
-    ...cf.cambiosCapitalTrabajo.map((item) => ['Capital de Trabajo', item.satReference ?? item.code, item.label, item.amount]),
+    ...cf.actividadesOperacion.map((item) => [
+      resolveCashFlowOperatingSection(cf, item),
+      item.satReference ?? item.code,
+      item.label,
+      item.amount
+    ]),
     ['FLUJO NETO DE OPERACIÓN', '', 'Suma de Actividades de Operación', cf.flujoNetoOperacion],
     ...(cf.actividadesInversion.length > 0
       ? cf.actividadesInversion.map((item) => ['ACTIVIDADES DE INVERSIÓN', item.satReference ?? item.code, item.label, item.amount])
@@ -48,7 +52,7 @@ export function buildCambiosCapitalNifB4Csv(data: ExtendedFinancialStatementsRes
     'Capital Social (301)',
     'Reserva Legal (303)',
     'Resultados Acumulados (304)',
-    'Resultado del Ejercicio (302/Neto)',
+    'Resultado del Ejercicio (305/Neto)',
     'Total Capital Contable'
   ];
   const rows: CsvRow[] = data.equityChanges.rows.map((r) => [

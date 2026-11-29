@@ -11,6 +11,15 @@ export function useAddCfdiKeyboardShortcuts(params: {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return;
+      if (e.key === 'F3' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        const searchInput = document.getElementById('add-search') as HTMLInputElement | null;
+        if (searchInput) {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+        return;
+      }
       const el = document.activeElement as HTMLElement | null;
       const tag = (el?.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || el?.isContentEditable) return;

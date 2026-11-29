@@ -280,19 +280,34 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
       const rawEq = attr(dr, 'EquivalenciaDR') || attr(dr, 'TipoCambioDR');
       const parsedEq = rawEq ? parseFloat(rawEq) : NaN;
       const equivalenciaDr = Number.isFinite(parsedEq) && parsedEq > 0 ? parsedEq : undefined;
+      const isInvalidMxnEq = Boolean(
+        monedaDr === 'MXN' &&
+          g.pagoMoneda !== 'MXN' &&
+          (equivalenciaDr === undefined || Math.abs(equivalenciaDr - 1) < 1e-6)
+      );
       const equivalenciaDrInvalida = Boolean(
-        monedaDr && monedaDr !== 'XXX' && monedaDr !== g.pagoMoneda && equivalenciaDr === undefined
+        (monedaDr && monedaDr !== 'XXX' && monedaDr !== g.pagoMoneda && equivalenciaDr === undefined) ||
+          isInvalidMxnEq
       );
       if (equivalenciaDrInvalida) hasInvalidPagoTc = true;
+      const hasValidDrEq =
+        equivalenciaDr !== undefined &&
+        !(monedaDr === 'MXN' && g.pagoMoneda !== 'MXN' && Math.abs(equivalenciaDr - 1) < 1e-6);
       const impInHeaderCur =
-        moneda === 'MXN' && (monedaDr || g.pagoMoneda) !== 'MXN'
-          ? monedaDr === g.pagoMoneda || !monedaDr
-            ? impPagado * g.pagoTipoCambio
-            : equivalenciaDr
-              ? (impPagado / equivalenciaDr) * g.pagoTipoCambio
-              : impPagado * g.pagoTipoCambio
-          : moneda !== 'MXN' && monedaDr && monedaDr !== g.pagoMoneda && equivalenciaDr
-            ? impPagado / equivalenciaDr
+        moneda === 'MXN'
+          ? monedaDr === 'MXN'
+            ? g.pagoMoneda !== 'MXN' && hasValidDrEq
+              ? (impPagado / equivalenciaDr!) * g.pagoTipoCambio
+              : impPagado
+            : (monedaDr || g.pagoMoneda) !== 'MXN'
+              ? monedaDr === g.pagoMoneda || !monedaDr
+                ? impPagado * g.pagoTipoCambio
+                : hasValidDrEq
+                  ? (impPagado / equivalenciaDr!) * g.pagoTipoCambio
+                  : impPagado * g.pagoTipoCambio
+              : impPagado
+          : monedaDr && monedaDr !== g.pagoMoneda && hasValidDrEq
+            ? impPagado / equivalenciaDr!
             : impPagado;
       drImpPagadoSum += impInHeaderCur;
       const objetoImpDr = attr(dr, 'ObjetoImpDR');
@@ -365,6 +380,12 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
       const monedaDr = (attr(dr, 'MonedaDR') || g.pagoMoneda).toUpperCase();
       const rawEq = attr(dr, 'EquivalenciaDR') || attr(dr, 'TipoCambioDR');
       const eqDr = rawEq ? parseFloat(rawEq) : NaN;
+      const isInvalidMxnEq =
+        monedaDr === 'MXN' &&
+        moneda === 'MXN' &&
+        g.pagoMoneda !== 'MXN' &&
+        (!Number.isFinite(eqDr) || eqDr <= 0 || Math.abs(eqDr - 1) < 1e-6);
+      if (isInvalidMxnEq) return 1;
       const drToPago = Number.isFinite(eqDr) && eqDr > 0 && g.pagoMoneda !== monedaDr ? 1 / eqDr : 1;
       return drToPago * mult;
     };
@@ -568,7 +589,7 @@ function parseStandardImpuestosAndBreakdown(comprobante: XmlElementNode, netSubt
       baseExento += netImp;
     } else if (cTraslados.length > 0 && cTraslados.every((ct) => attr(ct, 'Impuesto') === '003')) {
       // Concepto solo con IEPS (sin traslado de IVA): usar importe neto (ct@Base puede ser unidades físicas en Cuota).
-      if (!hasRootExento) baseExento += netImp;
+      baseExento += netImp;
     } else if (rootTraslados.length > 0 && cTraslados.length > 0) {
       for (const ct of cTraslados) {
         const ctImp = attr(ct, 'Impuesto');

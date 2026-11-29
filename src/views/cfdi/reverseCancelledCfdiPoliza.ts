@@ -7,6 +7,38 @@ import type { CfdiDocument, Poliza } from '../../shared/types';
 
 type PolizaWithReversal = Poliza & { reversedPolizaId?: string | null; systemJobKey?: string | null };
 
+function collectPartiallyReversedUuids(
+  allPolizas: readonly PolizaWithReversal[],
+  origPol: Poliza
+): Set<string> {
+  const reversed = new Set<string>();
+  const prefix = `REVERSE_PARTIAL:${origPol.id}:`;
+  const conceptTail = `) de ${origPol.tipo} #${origPol.folio}:`;
+  const addCsv = (csv: string) => {
+    for (const u of csv.split(',')) {
+      const clean = u.trim().toUpperCase();
+      if (clean) reversed.add(clean);
+    }
+  };
+  for (const existing of allPolizas) {
+    if (typeof existing.systemJobKey === 'string' && existing.systemJobKey.startsWith(prefix)) {
+      addCsv(existing.systemJobKey.slice(prefix.length));
+    } else if (existing.concepto.startsWith('Reverso parcial (') && existing.concepto.includes(conceptTail)) {
+      addCsv(existing.concepto.slice('Reverso parcial ('.length, existing.concepto.indexOf(conceptTail)));
+    }
+  }
+  return reversed;
+}
+
+function polizaSuggestsBankCross(pol: Poliza, movements: readonly Poliza['movements'][number][]): boolean {
+  if (pol.tipo === 'INGRESO' || pol.tipo === 'EGRESO') return true;
+  return movements.some(
+    (m) =>
+      m.accountCode.startsWith('102-') ||
+      Boolean(m.bankCodeOri || m.bankCodeDest || m.accountOri || m.accountDest || m.chequeNum)
+  );
+}
+
 export function collectCancelledWithPolizaTargets(params: {
   scopedCfdis: readonly CfdiDocument[];
   allCfdis: readonly CfdiDocument[];
@@ -72,12 +104,18 @@ export async function reverseCancelledCfdiPolizas(params: {
     if (c.uuid) uuidsToReverse.add(c.uuid.trim().toUpperCase());
   }
 
-  const targetPolizas = allPolizas.filter(
-    (p) =>
-      polizaIdsToReverse.has(p.id) ||
-      (p.cfdiUuid && uuidsToReverse.has(p.cfdiUuid.trim().toUpperCase())) ||
+  const targetPolizas = (allPolizas as PolizaWithReversal[]).filter((p) => {
+    if (polizaIdsToReverse.has(p.id)) return true;
+    const isReversal =
+      Boolean(p.reversedPolizaId) ||
+      (typeof p.systemJobKey === 'string' &&
+        (p.systemJobKey.startsWith('REVERSE:') || p.systemJobKey.startsWith('REVERSE_PARTIAL:')));
+    if (isReversal) return false;
+    return (
+      Boolean(p.cfdiUuid && uuidsToReverse.has(p.cfdiUuid.trim().toUpperCase())) ||
       Boolean(p.cfdiUuids?.some((u) => uuidsToReverse.has(u.trim().toUpperCase())))
-  );
+    );
+  });
 
   if (targetPolizas.length === 0) {
     params.toast.info(
@@ -91,6 +129,7 @@ export async function reverseCancelledCfdiPolizas(params: {
   const targetFecha = getDefaultDateForPeriod(params.currentYear, params.currentPeriod);
   let createdCount = 0;
   let blockedConcentratedCount = 0;
+  let bankCrossCount = 0;
   const reversedPolizaIds = new Set<string>();
   const reversedUuids = new Set<string>();
   const reversePolizaIdByOrigId = new Map<string, string>();
@@ -109,23 +148,62 @@ export async function reverseCancelledCfdiPolizas(params: {
           .filter(Boolean)
       )
     );
-    const otherActiveUuids = polLinkedUuids.filter((u) => !uuidsToReverse.has(u));
+    const alreadyPartiallyReversedUuids = collectPartiallyReversedUuids(
+      allPolizas as PolizaWithReversal[],
+      pol
+    );
+    const unreversedTargetUuids = polLinkedUuids.filter(
+      (u) => uuidsToReverse.has(u) && !alreadyPartiallyReversedUuids.has(u)
+    );
+    if (polLinkedUuids.length > 0 && unreversedTargetUuids.length === 0) {
+      const partialPrefix = `REVERSE_PARTIAL:${pol.id}:`;
+      for (const u of polLinkedUuids) {
+        if (!uuidsToReverse.has(u)) continue;
+        const matchPartial = (allPolizas as PolizaWithReversal[]).find(
+          (ex) =>
+            (typeof ex.systemJobKey === 'string' &&
+              ex.systemJobKey.startsWith(partialPrefix) &&
+              ex.systemJobKey.toUpperCase().includes(u)) ||
+            ex.concepto.toUpperCase().includes(u)
+        );
+        if (matchPartial) {
+          reversedUuids.add(u);
+          reversePolizaIdByUuid.set(u, matchPartial.id);
+          lastReversePolizaId = matchPartial.id;
+        }
+      }
+      continue;
+    }
+
+    const otherActiveUuids = polLinkedUuids.filter(
+      (u) => !uuidsToReverse.has(u) && !alreadyPartiallyReversedUuids.has(u)
+    );
+    const hasPriorPartial = alreadyPartiallyReversedUuids.size > 0;
+    const needsPartial = otherActiveUuids.length > 0 || hasPriorPartial;
+    const directMatching = needsPartial
+      ? pol.movements.filter((m) => {
+          const movUuid = (m.cfdiUuid ?? '').trim().toUpperCase();
+          return movUuid !== '' && uuidsToReverse.has(movUuid) && !alreadyPartiallyReversedUuids.has(movUuid);
+        })
+      : [];
     const matchingMovements =
-      otherActiveUuids.length > 0
-        ? pol.movements.filter((m) => {
-            const movUuid = (m.cfdiUuid ?? '').trim().toUpperCase();
-            return movUuid !== '' && uuidsToReverse.has(movUuid);
-          })
-        : [];
+      directMatching.length > 0 || otherActiveUuids.length > 0
+        ? directMatching
+        : needsPartial
+          ? pol.movements.filter((m) => {
+              const movUuid = (m.cfdiUuid ?? '').trim().toUpperCase();
+              return !alreadyPartiallyReversedUuids.has(movUuid);
+            })
+          : [];
     const subsetCargosCents = sumCents(matchingMovements.map((m) => m.cargo));
     const subsetAbonosCents = sumCents(matchingMovements.map((m) => m.abono));
     const isPartial =
-      otherActiveUuids.length > 0 &&
+      needsPartial &&
       matchingMovements.length > 0 &&
       subsetCargosCents > 0 &&
       subsetCargosCents === subsetAbonosCents;
 
-    if (otherActiveUuids.length > 0 && !isPartial) {
+    if (needsPartial && !isPartial) {
       blockedConcentratedCount += 1;
       const warnFn = params.toast.warning ?? params.toast.error;
       warnFn(
@@ -136,7 +214,9 @@ export async function reverseCancelledCfdiPolizas(params: {
     }
 
     const partialUuids = isPartial
-      ? Array.from(new Set(matchingMovements.map((m) => (m.cfdiUuid ?? '').trim().toUpperCase()).filter(Boolean)))
+      ? directMatching.length > 0
+        ? Array.from(new Set(matchingMovements.map((m) => (m.cfdiUuid ?? '').trim().toUpperCase()).filter(Boolean)))
+        : unreversedTargetUuids
       : polLinkedUuids;
     const partialJobKey = isPartial ? `REVERSE_PARTIAL:${pol.id}:${partialUuids.slice().sort().join(',')}` : `REVERSE:${pol.id}`;
     const expectedPrefix = `Reverso de ${pol.tipo} #${pol.folio}:`;
@@ -176,6 +256,9 @@ export async function reverseCancelledCfdiPolizas(params: {
     const created = await createPoliza(draft);
     allPolizas.push(created);
     createdCount += 1;
+    if (polizaSuggestsBankCross(pol, isPartial ? matchingMovements : pol.movements)) {
+      bankCrossCount += 1;
+    }
     if (!isPartial) {
       reversedPolizaIds.add(pol.id);
       reversePolizaIdByOrigId.set(pol.id, created.id);
@@ -243,17 +326,16 @@ export async function reverseCancelledCfdiPolizas(params: {
       'La contabilidad quedó revertida sin duplicar vínculos CFDI.'
     );
   }
+  if (bankCrossCount > 0) {
+    const warnFn = params.toast.warning ?? params.toast.info;
+    warnFn(
+      'Verifica conciliación bancaria',
+      `${bankCrossCount === 1 ? 'La póliza revertida involucra' : `${bankCrossCount} pólizas revertidas involucran`} movimientos bancarios (INGRESO/EGRESO/102-). Revisa si existen cruces o conciliaciones bancarias por deshacer.`
+    );
+  }
 
   invalidateAccountingQueries(params.queryClient, [
-    'polizas',
-    'accounts',
-    'account-ledger',
-    'reports',
-    'dashboard',
-    'cfdis',
-    'fiscal-workpaper',
-    'diot',
-    'sat-xml'
+    'polizas', 'accounts', 'account-ledger', 'reports', 'dashboard', 'cfdis', 'fiscal-workpaper', 'diot', 'sat-xml'
   ]);
 
   return createdCount;

@@ -86,8 +86,8 @@ export function PolizaEditorModal({
   }, [editorSessionId, editingPolizaId]);
 
   useEffect(() => {
-    if (!isPendingSave) submitLock.release();
-  }, [isPendingSave, formError, editorSessionId, submitLock]);
+    if (!isOpen) submitLock.release();
+  }, [isOpen, editorSessionId, submitLock]);
 
   const computeIsDirty = useCallback(() => {
     const currentSnap = createPolizaSnapshot({
@@ -298,10 +298,12 @@ export function PolizaEditorModal({
         className="w-full min-w-0 max-w-full"
         onSubmit={(e) => {
           e.preventDefault();
-          if (isPendingSave || isPeriodLocked || !submitLock.tryAcquire()) return;
-          setConfirmDiscard(false);
-          setFormError(null);
-          onSave();
+          if (isPendingSave || isPeriodLocked) return;
+          void submitLock.runLocked(async () => {
+            setConfirmDiscard(false);
+            setFormError(null);
+            await Promise.resolve(onSave() as unknown);
+          });
         }}
       >
         <PolizaMovementsTable

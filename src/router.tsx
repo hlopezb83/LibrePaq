@@ -48,14 +48,15 @@ const indexRoute = createRoute({
 
 function withOperationalRouteGuard<P extends object>(Component: ComponentType<P>) {
   return function GuardedOperationalRoute(props: P) {
-    const { isReadOnlyClient } = useCompany();
+    const { isReadOnlyClient, isLoading, isRoleResolving } = useCompany();
     const navigate = useNavigate();
     useEffect(() => {
+      if (isLoading || isRoleResolving) return;
       if (isReadOnlyClient) {
         void navigate({ to: '/reportes', replace: true });
       }
-    }, [isReadOnlyClient, navigate]);
-    if (isReadOnlyClient) {
+    }, [isLoading, isRoleResolving, isReadOnlyClient, navigate]);
+    if (isLoading || isRoleResolving || isReadOnlyClient) {
       return null;
     }
     return <Component {...props} />;
@@ -190,14 +191,15 @@ const LazyDespachoMonitorPanel = lazyRouteComponent(
 );
 
 function DespachoMonitorRoutePage() {
-  const { companies, activeCompanyId, setActiveCompanyId, canManageFiscalConfig } = useCompany();
+  const { companies, activeCompanyId, setActiveCompanyId, canManageFiscalConfig, isLoading, isRoleResolving } = useCompany();
   const navigate = useNavigate();
   useEffect(() => {
+    if (isLoading || isRoleResolving) return;
     if (!canManageFiscalConfig) {
       void navigate({ to: '/', replace: true });
     }
-  }, [canManageFiscalConfig, navigate]);
-  if (!canManageFiscalConfig) {
+  }, [isLoading, isRoleResolving, canManageFiscalConfig, navigate]);
+  if (isLoading || isRoleResolving || !canManageFiscalConfig) {
     return null;
   }
   return (

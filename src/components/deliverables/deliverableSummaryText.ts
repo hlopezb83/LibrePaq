@@ -33,7 +33,8 @@ export function generateDeliverableSummaryText({
   prevMonthEr,
   agingData,
   extendedStatements,
-  efectivoBancos
+  efectivoBancos,
+  selectedSegmentLabel
 }: {
   company: Company;
   year: number;
@@ -53,6 +54,7 @@ export function generateDeliverableSummaryText({
   agingData?: CxcCxpAgingResponse | null;
   extendedStatements?: ExtendedFinancialStatementsResponse | null;
   efectivoBancos?: number;
+  selectedSegmentLabel?: string | null;
 }): string {
   if (!reportsData) return '';
 
@@ -77,6 +79,9 @@ export function generateDeliverableSummaryText({
     `RESUMEN EJECUTIVO DE CIERRE CONTABLE Y FISCAL`,
     `EMPRESA: ${company.name} (${company.rfc})`,
     `PERIODO: ${mesNombre} ${year} | RÉGIMEN: ${company.regimenFiscal}`,
+    ...(selectedSegmentLabel?.trim()
+      ? [`SEGMENTO: ${selectedSegmentLabel.trim()} (Día 17 / Bancos / CxC-CxP consolidados a nivel RFC)`]
+      : []),
     `FECHA DE EMISIÓN: ${issuanceCity}, a ${issuanceDate}`,
     `DESPACHO: ${firmName}`,
     `--------------------------------------------------------------------------------`,

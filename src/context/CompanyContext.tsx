@@ -27,6 +27,7 @@ interface CompanyContextValue {
   updatePeriod: (year: number, period: number) => void;
   isUpdatingPeriod: boolean;
   isLoading: boolean;
+  isRoleResolving: boolean;
   isReadOnlySupportMode: boolean;
   isReadOnlyClient: boolean;
   effectiveCompanyRole: DespachoRole | 'OWNER' | null;
@@ -318,6 +319,7 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
       updatePeriod,
       isUpdatingPeriod,
       isLoading: isSupportImpersonation ? supportLoading : isLoading,
+      isRoleResolving: isRoleUnresolved,
       isReadOnlySupportMode,
       isReadOnlyClient,
       effectiveCompanyRole,
@@ -325,7 +327,7 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       workspace, renameWorkspace, effectiveCompanies, activeCompany, resolvedActiveCompanyId,
-      setActiveCompanyId, updatePeriod, isUpdatingPeriod, isSupportImpersonation,
+      setActiveCompanyId, updatePeriod, isUpdatingPeriod, isSupportImpersonation, isRoleUnresolved,
       isReadOnlySupportMode, isReadOnlyClient, effectiveCompanyRole, canManageFiscalConfig, supportLoading, isLoading
     ]
   );

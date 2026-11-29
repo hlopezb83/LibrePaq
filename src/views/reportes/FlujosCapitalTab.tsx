@@ -1,10 +1,16 @@
 import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowRightLeft, CheckCircle2, Download, Layers } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, EmptyState, SectionCard, StatusBadge, TabBar, TableShell, type TabBarItem } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import { exportExtendedStatementsXlsx } from '../../lib/excel-export';
 import { formatCurrency } from '../../lib/formatters';
+import {
+  DEFAULT_DELIVERABLE_CONFIG,
+  loadDeliverableBranding,
+  type DeliverableBrandingConfig
+} from '../../lib/supabase/supabase-deliverables-branding';
 import { computeExtendedFinancialStatements } from '../../shared/engine/extended-statements.engine';
 import type { AccountWithBalance, ClosingMovementsRecord, Company } from '../../shared/types';
 import { FlujosCapitalFlowPanel } from './FlujosCapitalFlowPanel';
@@ -22,6 +28,7 @@ interface FlujosCapitalTabProps {
   previousClosingMovementsByAccountId?: ClosingMovementsRecord | null;
   isLoadingPrevReports?: boolean;
   onSelectAccount?: (accountId: string) => void;
+  branding?: Partial<DeliverableBrandingConfig> | null;
 }
 
 const SUB_TABS: ReadonlyArray<TabBarItem<SubTabId>> = [
@@ -31,7 +38,7 @@ const SUB_TABS: ReadonlyArray<TabBarItem<SubTabId>> = [
 ];
 
 export function FlujosCapitalTab({
-  company, ejercicio, periodo, mesNombre, trialBalance, previousTrialBalance, closingMovementsByAccountId, previousClosingMovementsByAccountId, isLoadingPrevReports = false, onSelectAccount
+  company, ejercicio, periodo, mesNombre, trialBalance, previousTrialBalance, closingMovementsByAccountId, previousClosingMovementsByAccountId, isLoadingPrevReports = false, onSelectAccount, branding
 }: FlujosCapitalTabProps) {
   const toast = useToast();
   const [activeSubTab, setActiveSubTab] = useState<SubTabId>('FLUJOS');
@@ -39,6 +46,12 @@ export function FlujosCapitalTab({
   const [hideZeroRows, setHideZeroRows] = useState(true);
 
   const effectivePeriodo = periodo ?? company.currentPeriod ?? 12;
+  const { data: loadedBranding } = useQuery({
+    queryKey: ['deliverable-branding', company.id, company.organizationId ?? null, ejercicio, effectivePeriodo],
+    queryFn: () => loadDeliverableBranding(company.id, { organizationId: company.organizationId, year: ejercicio, period: effectivePeriodo }),
+    enabled: Boolean(company.id) && !branding
+  });
+  const sig = { ...DEFAULT_DELIVERABLE_CONFIG, ...(loadedBranding ?? {}), ...(branding ?? {}) };
   const data = useMemo(
     () => computeExtendedFinancialStatements({ company, ejercicio, periodo: effectivePeriodo, currentTrialBalance: trialBalance, previousTrialBalance, currentClosingMovements: closingMovementsByAccountId, previousClosingMovements: previousClosingMovementsByAccountId }),
     [company, ejercicio, effectivePeriodo, trialBalance, previousTrialBalance, closingMovementsByAccountId, previousClosingMovementsByAccountId]
@@ -51,7 +64,7 @@ export function FlujosCapitalTab({
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      await exportExtendedStatementsXlsx({ data, mesNombre });
+      await exportExtendedStatementsXlsx({ data, mesNombre, branding: sig });
       toast.success('Estados financieros NIF B-2 / B-4 y Comparativo exportados en Excel (.xlsx)');
     } catch {
       toast.error('No se pudo generar el archivo Excel NIF (.xlsx)');

@@ -35,7 +35,7 @@ export function ActivosFijosTab({
   onFeedback,
   onDirtyChange
 }: ActivosFijosTabProps) {
-  const { activeCompany, isReadOnlyClient, isReadOnlySupportMode } = useCompany();
+  const { activeCompany, isReadOnlyClient, isReadOnlySupportMode, canManageFiscalConfig } = useCompany();
   const toast = useToast();
   const isReadOnly = Boolean(isReadOnlyClientProp) || isReadOnlyClient || isReadOnlySupportMode;
   const isWriteLocked = isPeriodLocked || isReadOnly;
@@ -294,6 +294,7 @@ export function ActivosFijosTab({
             activeYear={year}
             companyId={companyId}
             isReadOnly={isReadOnly}
+            canManageFiscalConfig={canManageFiscalConfig}
           />
         </>
       )}

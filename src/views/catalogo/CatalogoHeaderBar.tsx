@@ -13,6 +13,7 @@ export interface CatalogoHeaderBarProps {
   csvImportRef: React.RefObject<HTMLInputElement | null>;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
+  isReadOnlySupportMode?: boolean;
   canManageFiscalConfig?: boolean;
   filteredCount?: number;
   onImportCsv: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -25,6 +26,7 @@ export function CatalogoHeaderBar({
   csvImportRef,
   isPeriodLocked = false,
   isReadOnlyClient = false,
+  isReadOnlySupportMode: isReadOnlySupportModeProp,
   canManageFiscalConfig: canManageFiscalConfigProp,
   filteredCount,
   onImportCsv,
@@ -34,12 +36,15 @@ export function CatalogoHeaderBar({
 }: CatalogoHeaderBarProps) {
   const companyCtx = useOptionalCompany();
   const canManageFiscal = canManageFiscalConfigProp ?? (companyCtx ? companyCtx.canManageFiscalConfig : !isReadOnlyClient);
+  const isSupportOnly = isReadOnlySupportModeProp ?? Boolean(companyCtx?.isReadOnlySupportMode && !companyCtx?.isReadOnlyClient);
   const isExportDisabled = filteredCount === 0;
-  const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
+  const isWriteBlocked = isPeriodLocked || isReadOnlyClient || isSupportOnly;
   const isReclassifyBlocked = isWriteBlocked || !canManageFiscal;
-  const blockedReason = isReadOnlyClient
-    ? 'Tu rol Cliente (Solo lectura) no permite modificar el catálogo'
-    : 'Periodo fiscal bloqueado ante el SAT';
+  const blockedReason = isSupportOnly
+    ? 'Modo Soporte (solo lectura): no permite modificar el catálogo'
+    : isReadOnlyClient
+      ? 'Tu rol Cliente (Solo lectura) no permite modificar el catálogo'
+      : 'Periodo fiscal bloqueado ante el SAT';
 
   const secondaryMenuItems: DropdownMenuItem[] = [
     {

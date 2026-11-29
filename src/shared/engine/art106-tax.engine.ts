@@ -98,7 +98,8 @@ export function calculateArt106PfIsr(
     const curLimit = b.limit === Infinity ? Infinity : Number((b.limit * m).toFixed(2));
     const curCuota = Number((b.cuota * m).toFixed(2));
     if (baseMxn <= curLimit) {
-      const excedente = Math.max(0, baseMxn - prevLimit);
+      const curLower = Number((prevLimit + 0.01).toFixed(2));
+      const excedente = Math.max(0, baseMxn - curLower);
       const impuestoMarginal = Number((excedente * b.pct).toFixed(2));
       const isrMxn = curCuota + excedente * b.pct;
       const isrCents = Math.round(isrMxn * 100);
@@ -107,7 +108,7 @@ export function calculateArt106PfIsr(
         isrCents,
         effectiveRatePct,
         bracketDetail: {
-          lowerLimit: prevLimit,
+          lowerLimit: curLower,
           upperLimit: curLimit,
           cuotaFija: curCuota,
           excedente: Number(excedente.toFixed(2)),

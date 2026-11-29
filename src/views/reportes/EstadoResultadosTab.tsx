@@ -26,15 +26,18 @@ interface EstadoResultadosTabProps {
     data: FinancialStatementsResponse | null;
     prevMonthIncomeStatement: FinancialStatementsResponse['incomeStatement'] | null;
     segmentLabel: string | null;
+    viewMode?: '7COL' | '12COL';
+    selectedSegmentId?: string;
   }) => void;
 }
 
 export function EstadoResultadosTab({
   company, ejercicio, periodo, mesNombre, incomeStatement, onSelectAccount, branding, onExportContextChange
 }: EstadoResultadosTabProps) {
+  const effectivePeriod = periodo ?? company.currentPeriod ?? 10;
   const { data: loadedBranding } = useQuery({
-    queryKey: ['deliverable-branding', company.id, company.organizationId ?? null],
-    queryFn: () => loadDeliverableBranding(company.id, { organizationId: company.organizationId }),
+    queryKey: ['deliverable-branding', company.id, company.organizationId ?? null, ejercicio, effectivePeriod],
+    queryFn: () => loadDeliverableBranding(company.id, { organizationId: company.organizationId, year: ejercicio, period: effectivePeriod }),
     enabled: Boolean(company.id) && !branding
   });
   const sig = { ...DEFAULT_DELIVERABLE_CONFIG, ...(loadedBranding ?? {}), ...(branding ?? {}) };
@@ -43,7 +46,6 @@ export function EstadoResultadosTab({
   useEffect(() => {
     setSelectedSegmentId('');
   }, [company.id]);
-  const effectivePeriod = periodo ?? company.currentPeriod ?? 10;
   const periodLabel = formatIncomePeriodLabel(ejercicio, effectivePeriod, mesNombre);
   const prevTarget = effectivePeriod === 1
     ? { year: ejercicio - 1, period: 12 }
@@ -178,9 +180,11 @@ export function EstadoResultadosTab({
     onExportContextChange?.({
       data: selectedSegmentId ? (segmentReports ?? null) : null,
       prevMonthIncomeStatement: prevEr,
-      segmentLabel: activeSegmentLabel
+      segmentLabel: activeSegmentLabel,
+      viewMode,
+      selectedSegmentId
     });
-  }, [onExportContextChange, selectedSegmentId, segmentReports, prevEr, activeSegmentLabel]);
+  }, [onExportContextChange, selectedSegmentId, segmentReports, prevEr, activeSegmentLabel, viewMode]);
 
   return (
     <SectionCard as="div" className={`p-3.5! sm:p-6! ${viewMode === '12COL' ? 'max-w-full' : 'max-w-5xl'} mx-auto`} bodyClassName="space-y-5">

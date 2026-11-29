@@ -328,7 +328,7 @@ describe('Ronda 20 Ola 2: Blindaje Fiscal SAT 2026', () => {
     expect(abonoClientes?.abono).toBe(500);
   });
 
-  it('4b. fiscal-trial-balance usa solo periodCharges para isrRetenidoBancos cuando esResicoPf === true', () => {
+  it('4b. fiscal-trial-balance fija isrRetenidoBancos = 0 cuando esResicoPf === true (AL-05)', () => {
     const companyPfResico = makeCompany({ rfc: 'XAXX010101000', regimenFiscal: '626' });
     const trialBalance: AccountWithBalance[] = [
       makeAccBalance({
@@ -352,7 +352,7 @@ describe('Ronda 20 Ola 2: Blindaje Fiscal SAT 2026', () => {
       cfdis: []
     }) as FiscalWorkpaperResponse & { isrProvisional: { isrRetenidoBancos?: number } };
 
-    expect(wp.isrProvisional.isrRetenidoBancos).toBe(150);
+    expect(wp.isrProvisional.isrRetenidoBancos ?? 0).toBe(0);
   });
 
   it('5. fiscal-trial-balance-assets degrada tasa RESICO PM por tope $3M solo para activos adquiridos en el ejercicio', () => {

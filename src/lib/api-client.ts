@@ -127,6 +127,8 @@ const rawApiClient = shouldUseSupabase
     }
   : localApiClient;
 
+const hasOwn = (obj: object, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key);
+
 export const apiClient: typeof rawApiClient = new Proxy(rawApiClient, {
   get(target, prop, receiver) {
     if (typeof prop === 'string' && isGuestDemoMode()) {
@@ -134,7 +136,7 @@ export const apiClient: typeof rawApiClient = new Proxy(rawApiClient, {
       if (typeof demoFn === 'function') {
         return (...args: unknown[]) => {
           if (isReadOnlyWriteBlocked() && isReadOnlyBlockedMethod(prop)) {
-            throw new Error(getReadOnlyWriteErrorMessage());
+            return Promise.reject(new Error(getReadOnlyWriteErrorMessage()));
           }
           return (demoFn as (...fnArgs: unknown[]) => unknown).apply(guestDemoApi, args);
         };
@@ -149,16 +151,16 @@ export const apiClient: typeof rawApiClient = new Proxy(rawApiClient, {
       return undefined;
     }
     const liveOwner =
-      typeof prop === 'string' && shouldUseSupabase && prop in supabaseCloudApi
+      typeof prop === 'string' && shouldUseSupabase && hasOwn(supabaseCloudApi, prop)
         ? supabaseCloudApi
-        : typeof prop === 'string' && prop in localApiClient
+        : typeof prop === 'string' && hasOwn(localApiClient, prop)
           ? localApiClient
           : target;
     const value = Reflect.get(liveOwner, prop, liveOwner);
     if (typeof prop === 'string' && typeof value === 'function') {
       return (...args: unknown[]) => {
         if (isReadOnlyWriteBlocked() && isReadOnlyBlockedMethod(prop)) {
-          throw new Error(getReadOnlyWriteErrorMessage());
+          return Promise.reject(new Error(getReadOnlyWriteErrorMessage()));
         }
         return (value as (...fnArgs: unknown[]) => unknown).apply(liveOwner, args);
       };

@@ -4,7 +4,7 @@ import { AlertBanner, Button, FormField, Input, SectionCard, StatusBadge, getBut
 import { useCompany } from '../../context/CompanyContext';
 import { parseDecimalDraft } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
-import { sanitizeFiscalDecimalInput, useSharedPtuDraft } from './useAjustesFiscalParams';
+import { sanitizeFiscalDecimalInput, useSharedIvaRetDraft, useSharedPtuDraft } from './useAjustesFiscalParams';
 
 export interface AjustesFiscalTabProps {
   companyId?: string;
@@ -22,6 +22,8 @@ export interface AjustesFiscalTabProps {
   setSaldoIvaAnt: (v: string) => void;
   ptuPagada?: string;
   setPtuPagada?: (v: string) => void;
+  ivaRetEnteradoAnt?: string;
+  setIvaRetEnteradoAnt?: (v: string) => void;
   regimenFiscal?: string;
   rfc?: string;
   isFiscalDirty: boolean;
@@ -33,7 +35,7 @@ export interface AjustesFiscalTabProps {
   };
   fiscalWp?: {
     company?: { rfc: string; regimenFiscal: string };
-    parameters?: { ptuPagadaEjercicio?: number };
+    parameters?: { ptuPagadaEjercicio?: number; ivaRetenidoEnteradoMesAnterior?: number };
     isrProvisional: {
       regimenClave?: string;
       esResico?: boolean;
@@ -71,6 +73,8 @@ export function AjustesFiscalTab({
   setSaldoIvaAnt,
   ptuPagada: ptuPagadaProp,
   setPtuPagada: setPtuPagadaProp,
+  ivaRetEnteradoAnt: ivaRetProp,
+  setIvaRetEnteradoAnt: setIvaRetProp,
   regimenFiscal,
   rfc,
   isFiscalDirty,
@@ -91,8 +95,16 @@ export function AjustesFiscalTab({
     currentPeriod,
     fiscalWp?.parameters?.ptuPagadaEjercicio ?? 0
   );
+  const [sharedIvaRet, setSharedIvaRet] = useSharedIvaRetDraft(
+    resolvedCompanyId,
+    currentYear,
+    currentPeriod,
+    fiscalWp?.parameters?.ivaRetenidoEnteradoMesAnterior ?? 0
+  );
   const ptuPagada = ptuPagadaProp ?? sharedPtu;
   const setPtuPagada = setPtuPagadaProp ?? setSharedPtu;
+  const ivaRetEnteradoAnt = ivaRetProp ?? sharedIvaRet;
+  const setIvaRetEnteradoAnt = setIvaRetProp ?? setSharedIvaRet;
 
   const regimenClave =
     (regimenFiscal ?? fiscalWp?.company?.regimenFiscal ?? '').slice(0, 3) ||
@@ -102,6 +114,19 @@ export function AjustesFiscalTab({
   const isResico = regimenClave === '626' || Boolean(fiscalWp?.isrProvisional.esResico);
   const isResicoPf = isResico && isPersonaFisica;
   const showCoefUtilidad = regimenClave ? regimenClave === '601' : !isResico;
+
+  const renderMxnField = (id: string, label: string, hint: string, value: string, setValue: (v: string) => void) => (
+    <FormField htmlFor={id} label={label} hint={hint}>
+      <Input
+        id={id} type="text" inputMode="decimal" disabled={isReadOnly} value={value}
+        onChange={(e) => setValue(sanitizeFiscalDecimalInput(e.target.value))}
+        onBlur={() => setValue(normalizeDecimalDraft(value))}
+        leftAddon={<span className="font-mono font-bold">$</span>}
+        rightAddon={<span className="font-mono">MXN</span>}
+        className="pr-12 font-mono font-bold"
+      />
+    </FormField>
+  );
 
   return (
     <section className="space-y-5">
@@ -186,54 +211,13 @@ export function AjustesFiscalTab({
 
               {!isResicoPf && (
                 <>
-                  <FormField htmlFor="p-perdidas" label="Pérdidas Fiscales de Ejercicios Anteriores Pendientes" hint="Amortizables contra la utilidad fiscal estimada.">
-                    <Input
-                      id="p-perdidas" type="text" inputMode="decimal" disabled={isReadOnly} value={perdidasAnt}
-                      onChange={(e) => setPerdidasAnt(sanitizeFiscalDecimalInput(e.target.value))}
-                      onBlur={() => setPerdidasAnt(normalizeDecimalDraft(perdidasAnt))}
-                      leftAddon={<span className="font-mono font-bold">$</span>}
-                      rightAddon={<span className="font-mono">MXN</span>}
-                      className="pr-12 font-mono font-bold"
-                    />
-                  </FormField>
-                  <FormField htmlFor="p-pagos-ant" label="Pagos Provisionales de ISR Efectuados con Anterioridad" hint="Suma de pagos de ISR realizados de enero al mes previo.">
-                    <Input
-                      id="p-pagos-ant" type="text" inputMode="decimal" disabled={isReadOnly} value={pagosAnt}
-                      onChange={(e) => setPagosAnt(sanitizeFiscalDecimalInput(e.target.value))}
-                      onBlur={() => setPagosAnt(normalizeDecimalDraft(pagosAnt))}
-                      leftAddon={<span className="font-mono font-bold">$</span>}
-                      rightAddon={<span className="font-mono">MXN</span>}
-                      className="pr-12 font-mono font-bold"
-                    />
-                  </FormField>
-                  <FormField htmlFor="p-ptu" label="PTU Pagada en el Ejercicio (Art. 14 / 106 LISR)" hint="Disminuible en pagos provisionales (mayo-diciembre en PM 601).">
-                    <Input
-                      id="p-ptu" type="text" inputMode="decimal" disabled={isReadOnly} value={ptuPagada}
-                      onChange={(e) => setPtuPagada(sanitizeFiscalDecimalInput(e.target.value))}
-                      onBlur={() => setPtuPagada(normalizeDecimalDraft(ptuPagada))}
-                      leftAddon={<span className="font-mono font-bold">$</span>}
-                      rightAddon={<span className="font-mono">MXN</span>}
-                      className="pr-12 font-mono font-bold"
-                    />
-                  </FormField>
+                  {renderMxnField('p-perdidas', 'Pérdidas Fiscales de Ejercicios Anteriores Pendientes', 'Amortizables contra la utilidad fiscal estimada.', perdidasAnt, setPerdidasAnt)}
+                  {renderMxnField('p-pagos-ant', 'Pagos Provisionales de ISR Efectuados con Anterioridad', 'Suma de pagos de ISR realizados de enero al mes previo.', pagosAnt, setPagosAnt)}
+                  {renderMxnField('p-ptu', 'PTU Pagada en el Ejercicio (Art. 14 / 106 LISR)', 'Disminuible en pagos provisionales (mayo-diciembre en PM 601).', ptuPagada, setPtuPagada)}
                 </>
               )}
-
-              <FormField
-                htmlFor="p-iva-ant"
-                label="Saldo a Favor de IVA de Meses Anteriores por Acreditar"
-                hint="Acreditamiento directo contra el IVA a cargo del periodo."
-                className={isResicoPf ? 'sm:col-span-2' : undefined}
-              >
-                <Input
-                  id="p-iva-ant" type="text" inputMode="decimal" disabled={isReadOnly} value={saldoIvaAnt}
-                  onChange={(e) => setSaldoIvaAnt(sanitizeFiscalDecimalInput(e.target.value))}
-                  onBlur={() => setSaldoIvaAnt(normalizeDecimalDraft(saldoIvaAnt))}
-                  leftAddon={<span className="font-mono font-bold">$</span>}
-                  rightAddon={<span className="font-mono">MXN</span>}
-                  className="pr-12 font-mono font-bold"
-                />
-              </FormField>
+              {renderMxnField('p-iva-ant', 'Saldo a Favor de IVA de Meses Anteriores por Acreditar', 'Acreditamiento directo contra el IVA a cargo del periodo.', saldoIvaAnt, setSaldoIvaAnt)}
+              {renderMxnField('p-iva-ret-enterado', 'IVA Retenido Enterado M-1 (Art. 5-IV LIVA)', 'Acreditable en el mes (sujeto a prorrateo Art. 5 LIVA si aplica).', ivaRetEnteradoAnt, setIvaRetEnteradoAnt)}
             </div>
           )}
 

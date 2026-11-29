@@ -298,7 +298,7 @@ export function buildBalanceGeneralSheetData(
 
   const mapBgRow = (section: string, a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA', markPending305 = false): SheetData[number] => {
     const val = signedBal(a, expected);
-    const labelName = markPending305 && a.code === '305-01-001' ? `${a.name} (Pendiente traspaso de Asamblea — ejercicio anterior)` : a.name;
+    const labelName = markPending305 && a.code.startsWith('305-') ? `${a.name} (Pendiente traspaso de Asamblea — ejercicio anterior)` : a.name;
     return [
       xStr(section),
       xStr(a.code),
@@ -308,7 +308,7 @@ export function buildBalanceGeneralSheetData(
     ];
   };
   const capGanadoRows = filterZero(nif?.capitalGanado ?? []);
-  const hasPrior305InCapGanado = capGanadoRows.some((a) => a.code === '305-01-001');
+  const hasPrior305InCapGanado = capGanadoRows.some((a) => a.code.startsWith('305-'));
 
   const firmHeader = branding?.firmName?.trim() || 'LIBREPAQ PRO ERP';
 

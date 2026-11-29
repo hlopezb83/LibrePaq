@@ -40,6 +40,14 @@ export function useCatalogoKeyboardNavigation({
       const activeElement = document.activeElement;
       const isArrowKey =
         e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+      const isCtrlDKey = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd';
+      const isRowShortcutKey =
+        e.key === 'F2' ||
+        e.key === 'Insert' ||
+        e.key === 'Escape' ||
+        e.key === 'Home' ||
+        e.key === 'End' ||
+        isCtrlDKey;
       const focusedTreeRow =
         activeElement instanceof HTMLElement ? activeElement.closest('tr[id^="acc-row-"]') : null;
       const isRowButton = activeElement instanceof HTMLButtonElement && Boolean(focusedTreeRow);
@@ -47,7 +55,7 @@ export function useCatalogoKeyboardNavigation({
         activeElement instanceof HTMLInputElement ||
         activeElement instanceof HTMLTextAreaElement ||
         activeElement instanceof HTMLSelectElement ||
-        (activeElement instanceof HTMLButtonElement && !(isRowButton && isArrowKey)) ||
+        (activeElement instanceof HTMLButtonElement && !((isRowButton && isArrowKey) || (isRowButton && isRowShortcutKey))) ||
         activeElement instanceof HTMLAnchorElement ||
         (activeElement as HTMLElement)?.isContentEditable;
 

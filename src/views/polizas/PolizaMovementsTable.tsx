@@ -59,8 +59,10 @@ export function PolizaMovementsTable({
     if (movements.length > prevLengthRef.current) {
       const targetIdx = movements.length - 1;
       requestAnimationFrame(() => {
-        accountRefs.current[targetIdx]?.focus();
-        accountRefs.current[targetIdx]?.select();
+        const targetInput = accountRefs.current[targetIdx];
+        targetInput?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        targetInput?.focus();
+        targetInput?.select();
       });
     }
     prevLengthRef.current = movements.length;
