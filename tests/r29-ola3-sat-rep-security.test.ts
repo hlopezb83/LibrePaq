@@ -121,13 +121,15 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
         reversedPolizaId?: string | null;
         systemJobKey?: string | null;
       }
-    ) => {
+    ): Promise<Poliza> => {
       const id = `pol_rev_${storedPolizas.length}`;
       db.prepare(
         `INSERT INTO polizas (id, company_id, tipo, folio, fecha, ejercicio, periodo, concepto, cfdi_uuid, origin, reversed_poliza_id, system_job_key, created_at)
          VALUES (?, ?, ?, ?, ?, 2026, 2, ?, NULL, 'ADD_AUTO', ?, ?, ?)`
       ).run(id, comp.id, draft.tipo, storedPolizas.length + 10, draft.fecha, draft.concepto, draft.reversedPolizaId ?? null, draft.systemJobKey ?? null, nowIso);
-      const created = {
+      const totalCargos = Number(draft.movements.reduce((s, m) => s + m.cargo, 0).toFixed(2));
+      const totalAbonos = Number(draft.movements.reduce((s, m) => s + m.abono, 0).toFixed(2));
+      const created: Poliza & { reversedPolizaId?: string | null; systemJobKey?: string | null } = {
         ...polConcentrada,
         id,
         folio: storedPolizas.length + 10,
@@ -136,11 +138,20 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
         concepto: draft.concepto,
         cfdiUuid: null,
         cfdiUuids: [],
-        totalCargos: draft.totalCargos,
-        totalAbonos: draft.totalAbonos,
+        totalCargos,
+        totalAbonos,
         reversedPolizaId: draft.reversedPolizaId ?? null,
         systemJobKey: draft.systemJobKey ?? null,
-        movements: draft.movements.map((m, idx) => ({ ...m, id: `${id}_m${idx}`, polizaId: id }))
+        movements: draft.movements.map((m, idx) => ({
+          ...m,
+          id: `${id}_m${idx}`,
+          polizaId: id,
+          referencia: m.referencia ?? '',
+          concepto: m.concepto ?? draft.concepto,
+          cfdiUuid: m.cfdiUuid ?? null,
+          accountCode: 'accountCode' in m && typeof m.accountCode === 'string' ? m.accountCode : '102-01-001',
+          accountName: 'accountName' in m && typeof m.accountName === 'string' ? m.accountName : 'Cuenta'
+        }))
       };
       storedPolizas.push(created);
       return created;
