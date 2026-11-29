@@ -1,4 +1,4 @@
-import type { DragEvent, FormEvent } from 'react';
+import { useState, type DragEvent, type FormEvent } from 'react';
 import {
   FileCode2,
   KeyRound,
@@ -16,17 +16,31 @@ function makeFielDropHandlers(
   ext: '.cer' | '.key',
   isReadOnly: boolean,
   onSelect: (file: File | null) => void,
-  onInvalidExt: (expectedExt: '.cer' | '.key', fileName: string) => void
+  onInvalidExt: (expectedExt: '.cer' | '.key', fileName: string) => void,
+  onDragChange: (target: '.cer' | '.key' | null) => void
 ) {
   return {
+    onDragEnter: (e: DragEvent<HTMLLabelElement>) => {
+      if (isReadOnly) return;
+      e.preventDefault();
+      onDragChange(ext);
+    },
     onDragOver: (e: DragEvent<HTMLLabelElement>) => {
       if (isReadOnly) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
+      onDragChange(ext);
+    },
+    onDragLeave: (e: DragEvent<HTMLLabelElement>) => {
+      if (isReadOnly) return;
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+        onDragChange(null);
+      }
     },
     onDrop: (e: DragEvent<HTMLLabelElement>) => {
       if (isReadOnly) return;
       e.preventDefault();
+      onDragChange(null);
       const dropped = e.dataTransfer.files?.[0];
       if (!dropped) return;
       if (dropped.name.toLowerCase().endsWith(ext)) onSelect(dropped);
@@ -35,10 +49,11 @@ function makeFielDropHandlers(
   };
 }
 
-function getDropzoneClass(isReadOnly: boolean, hasFile: boolean): string {
+function getDropzoneClass(isReadOnly: boolean, hasFile: boolean, isDraggingOver = false): string {
   const base =
     'relative border-2 border-dashed rounded-xl p-3.5 text-center flex flex-col items-center justify-center gap-1 transition focus-within:outline-2 focus-within:outline-blue-700 focus-within:outline-offset-2 focus-within:border-blue-600';
   if (isReadOnly) return `${base} border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed opacity-70`;
+  if (isDraggingOver) return `${base} border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/30 text-blue-950 cursor-copy`;
   if (hasFile) return `${base} border-emerald-300 bg-emerald-50/40 text-emerald-900 cursor-pointer`;
   return `${base} border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/30 cursor-pointer`;
 }
@@ -83,6 +98,7 @@ export function AjustesEfirmaTab({
   isReadOnly = false
 }: AjustesEfirmaTabProps) {
   const toast = useToast();
+  const [dragTarget, setDragTarget] = useState<'.cer' | '.key' | null>(null);
   const handleInvalidExt = (expectedExt: '.cer' | '.key', fileName: string) => {
     toast.warning(`Archivo inválido (${fileName}). Arrastra o selecciona un archivo con extensión ${expectedExt}.`);
   };
@@ -131,8 +147,8 @@ export function AjustesEfirmaTab({
                 <label
                   htmlFor="efirma-cer-input"
                   title={isReadOnly ? 'Modo solo lectura: no puedes cargar archivos .cer' : 'Haz clic o arrastra tu archivo .cer'}
-                  {...makeFielDropHandlers('.cer', Boolean(isReadOnly), setCerFile, handleInvalidExt)}
-                  className={getDropzoneClass(Boolean(isReadOnly), Boolean(cerFile))}
+                  {...makeFielDropHandlers('.cer', Boolean(isReadOnly), setCerFile, handleInvalidExt, setDragTarget)}
+                  className={getDropzoneClass(Boolean(isReadOnly), Boolean(cerFile), dragTarget === '.cer')}
                 >
                   <span className="text-xs font-bold text-slate-700 block mb-1">Certificado Público SAT (.cer) *</span>
                   <input
@@ -177,8 +193,8 @@ export function AjustesEfirmaTab({
                 <label
                   htmlFor="efirma-key-input"
                   title={isReadOnly ? 'Modo solo lectura: no puedes cargar archivos .key' : 'Haz clic o arrastra tu archivo .key'}
-                  {...makeFielDropHandlers('.key', Boolean(isReadOnly), setKeyFile, handleInvalidExt)}
-                  className={getDropzoneClass(Boolean(isReadOnly), Boolean(keyFile))}
+                  {...makeFielDropHandlers('.key', Boolean(isReadOnly), setKeyFile, handleInvalidExt, setDragTarget)}
+                  className={getDropzoneClass(Boolean(isReadOnly), Boolean(keyFile), dragTarget === '.key')}
                 >
                   <span className="text-xs font-bold text-slate-700 block mb-1">Clave Privada (.key) *</span>
                   <input
@@ -229,6 +245,10 @@ export function AjustesEfirmaTab({
                   name="fielPassword"
                   type={showFielPass ? 'text' : 'password'}
                   autoComplete="new-password"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  aria-describedby="efirma-pass-status"
                   disabled={isReadOnly}
                   value={fielPass}
                   onChange={(e) => setFielPass(e.target.value)}
@@ -251,19 +271,21 @@ export function AjustesEfirmaTab({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
-              {fielStatus?.hasCredentials && !fielStatus?.hasPrivateKey ? (
-                <span className="text-xs text-blue-700 font-medium">
-                  Tus archivos ya están cargados. Ingresa tu contraseña para autorizar la descarga del SAT.
-                </span>
-              ) : (
-                <span className="text-[11px] text-slate-600">
-                  {!fielStatus?.hasCredentials && (!cerFile || !keyFile)
-                    ? 'Selecciona tus archivos .cer y .key del SAT'
-                    : !fielPass
-                      ? 'Ingresa la contraseña de tu e.firma para validar'
-                      : 'Credenciales listas para cifrar y validar'}
-                </span>
-              )}
+              <div id="efirma-pass-status" role="status" aria-live="polite" className="min-w-0">
+                {fielStatus?.hasCredentials && !fielStatus?.hasPrivateKey ? (
+                  <span className="text-xs text-blue-700 font-medium">
+                    Tus archivos ya están cargados. Ingresa tu contraseña para autorizar la descarga del SAT.
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-slate-600">
+                    {!fielStatus?.hasCredentials && (!cerFile || !keyFile)
+                      ? 'Selecciona tus archivos .cer y .key del SAT'
+                      : !fielPass
+                        ? 'Ingresa la contraseña de tu e.firma para validar'
+                        : 'Credenciales listas para cifrar y validar'}
+                  </span>
+                )}
+              </div>
               <Button
                 type="submit"
                 variant="primary"

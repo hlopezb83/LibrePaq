@@ -96,8 +96,11 @@ export function AjustesEmpresaTab({
                   id="set-name"
                   type="text"
                   required
+                  autoComplete="organization"
+                  spellCheck={false}
                   disabled={isReadOnly}
                   aria-invalid={!compName.trim()}
+                  aria-describedby={!compName.trim() ? 'set-name-error' : undefined}
                   value={compName}
                   onChange={(e) => setCompName(e.target.value)}
                   className="font-semibold"
@@ -148,6 +151,9 @@ export function AjustesEmpresaTab({
                     id="set-rfc"
                     type="text"
                     required
+                    autoCorrect="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
                     disabled={isReadOnly}
                     maxLength={13}
                     aria-invalid={!isRfcValid}
@@ -176,11 +182,13 @@ export function AjustesEmpresaTab({
                     id="set-cp"
                     type="text"
                     inputMode="numeric"
+                    autoComplete="postal-code"
                     required
                     disabled={isReadOnly}
                     pattern="\d{5}"
                     maxLength={5}
                     aria-invalid={!isCpValid}
+                    aria-describedby={isCpValid ? 'set-cp-hint' : 'set-cp-error'}
                     value={compCp}
                     onChange={(e) => setCompCp(e.target.value.replace(/\D/g, ''))}
                     className={`font-mono font-bold ${isCpValid ? '' : 'border-red-300 bg-red-50/30'}`}
@@ -208,7 +216,7 @@ export function AjustesEmpresaTab({
           </div>
 
           <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div role="status" aria-live="polite" className="flex items-center gap-2 flex-wrap">
               <span className="text-[11px] text-slate-600 font-medium">
                 {!compName.trim()
                   ? 'Ingresa la razón social'

@@ -63,14 +63,19 @@ export function AjustesDirectorioCompanyCard({
             <CopyableChip value={c.rfc} label={`RFC: ${c.rfc}`} ariaLabel={`Copiar RFC ${c.rfc}`} />
             {m11.isValidCheckDigit ? (
               <span title="Dígito verificador SAT Módulo 11 válido" className="text-emerald-700 text-[11px] cursor-help">
-                ✓ M11
+                <span aria-hidden="true">✓ </span>M11
+                <span className="visually-hidden"> (Dígito verificador SAT Módulo 11 válido)</span>
               </span>
             ) : m11.expectedCheckDigit ? (
               <span
                 title={`Dígito verificador SAT Módulo 11 esperado: ${m11.expectedCheckDigit}`}
                 className="text-amber-700 text-[11px] cursor-help"
               >
-                ⚠ M11:{m11.expectedCheckDigit}
+                <span aria-hidden="true">⚠ </span>M11:{m11.expectedCheckDigit}
+                <span className="visually-hidden">
+                  {' '}
+                  (Dígito verificador SAT Módulo 11 esperado: {m11.expectedCheckDigit})
+                </span>
               </span>
             ) : null}
           </span>

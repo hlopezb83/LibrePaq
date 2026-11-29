@@ -138,6 +138,7 @@ export function AjustesRespaldosTab({
           <div>
             <label
               htmlFor="ajustes-restore-backup-input"
+              aria-busy={isRestoringBackup}
               title={!canRestoreBackup ? 'Solo el Titular o Socio puede restaurar respaldos' : undefined}
               className={`w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition shadow-2xs focus-within:outline-2 focus-within:outline-blue-700 focus-within:outline-offset-2 ${
                 isRestoringBackup || !canRestoreBackup ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
@@ -151,9 +152,13 @@ export function AjustesRespaldosTab({
                 accept=".json"
                 disabled={isRestoringBackup || !canRestoreBackup}
                 onChange={handleRestoreBackupFile}
-                className="sr-only"
+                className="visually-hidden"
               />
-              <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
+              {isRestoringBackup ? (
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+              ) : (
+                <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
               <span>{isRestoringBackup ? 'Restaurando empresa...' : 'Seleccionar Archivo de Respaldo'}</span>
             </label>
           </div>
@@ -169,11 +174,8 @@ export function AjustesRespaldosTab({
             <p className="text-xs text-slate-600 leading-relaxed">
               Importa hasta miles de cuentas desde Excel / CSV con las columnas estándar de CONTPAQi Contabilidad.
             </p>
-            <div
-              className="p-2 rounded-lg bg-purple-50/60 border border-purple-100 text-[11px] text-purple-900 font-mono break-words"
-              title="Código, Nombre, Padre, Tipo, Naturaleza, AgrupadorSAT, Afectable, SaldoInicial"
-            >
-              Cols: Código, Nombre, Padre, Tipo, Naturaleza...
+            <div className="p-2 rounded-lg bg-purple-50/60 border border-purple-100 text-[11px] text-purple-900 font-mono break-words">
+              Cols: Código, Nombre, Padre, Tipo, Naturaleza, AgrupadorSAT, Afectable, SaldoInicial
             </div>
           </div>
 
@@ -194,7 +196,7 @@ export function AjustesRespaldosTab({
                 accept=".csv,.txt,.xml"
                 disabled={!canImportCsv || isImportingCsv}
                 onChange={handleImportCsvCatalog}
-                className="sr-only"
+                className="visually-hidden"
               />
               {isImportingCsv ? (
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
@@ -294,6 +296,10 @@ export function AjustesRespaldosTab({
                       id="confirm-restore-rfc-input"
                       size="sm"
                       type="text"
+                      autoCorrect="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      aria-invalid={confirmRfcText.trim().length > 0 && !isRfcConfirmMatched ? true : undefined}
                       value={confirmRfcText}
                       onChange={(e) => setConfirmRfcText(e.target.value.toUpperCase())}
                       placeholder={pendingRestore.backupRfc}

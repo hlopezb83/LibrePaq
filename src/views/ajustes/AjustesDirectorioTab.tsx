@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Activity, Building2, LayoutGrid, Plus, Search, Users } from 'lucide-react';
 import { Button, ClearFiltersButton, EmptyState, SearchInput, SectionCard, SegmentedControl, StatusBadge } from '../../components/ui';
 import { useUIModal } from '../../context/UIModalContext';
@@ -66,6 +66,37 @@ export function AjustesDirectorioTab({
     toast.success(`Cambiado a: ${name} (${rfc})`);
   };
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) return;
+      if (e.key === 'F3' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        const input = document.getElementById('directorio-company-search') as HTMLInputElement | null;
+        if (input) {
+          e.preventDefault();
+          input.focus();
+          input.select();
+        }
+        return;
+      }
+      const active = document.activeElement as HTMLElement | null;
+      const tag = active?.tagName.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || active?.isContentEditable) return;
+      if (
+        (e.key === '/' && !e.altKey && !e.ctrlKey && !e.metaKey) ||
+        (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'f')
+      ) {
+        const input = document.getElementById('directorio-company-search') as HTMLInputElement | null;
+        if (input) {
+          e.preventDefault();
+          input.focus();
+          input.select();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
     <section className="space-y-5">
       <SectionCard as="div" bodyClassName="mt-0!">
@@ -100,15 +131,23 @@ export function AjustesDirectorioTab({
               />
             )}
 
+            <label htmlFor="directorio-company-search" className="visually-hidden">
+              Buscar empresa por razón social, RFC o régimen fiscal
+            </label>
             <SearchInput
               id="directorio-company-search"
               name="companySearch"
+              hintKey="/"
+              aria-keyshortcuts="/"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
               aria-label="Buscar empresa por razón social, RFC o régimen fiscal"
               value={companySearch}
               onChange={setCompanySearch}
-              placeholder="Buscar por nombre o RFC..."
+              placeholder="Buscar nombre o RFC..."
               clearLabel="Limpiar búsqueda de empresas"
-              containerClassName="flex-1 min-w-0 sm:min-w-[180px] sm:max-w-xs"
+              containerClassName="flex-1 min-w-0 sm:min-w-[220px] sm:max-w-xs"
             />
 
             {canCreateCompany && (
