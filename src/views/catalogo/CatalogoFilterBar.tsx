@@ -92,8 +92,8 @@ export function CatalogoFilterBar({
 
   return (
     <div className="bg-white p-3.5 rounded-2xl border border-slate-300/90 shadow-2xs space-y-2.5 no-print">
-      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-2.5">
-        <div className="flex-1 min-w-0 max-w-2xl">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+        <div className="flex-1 min-w-0 xl:max-w-md 2xl:max-w-xl">
           <label htmlFor="search-accounts" className="visually-hidden">
             Buscar cuenta por código, nombre o código agrupador SAT
           </label>
@@ -103,10 +103,11 @@ export function CatalogoFilterBar({
             onChange={setGlobalFilter}
             clearLabel="Limpiar búsqueda de cuentas"
             hintKey="F3"
+            aria-keyshortcuts="F3 /"
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
-            placeholder="Buscar por código (102-01), nombre o código SAT (Atajo: F3)..."
+            placeholder="Código (102-01), nombre o SAT (F3)..."
           />
         </div>
 
