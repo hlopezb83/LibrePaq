@@ -13,19 +13,30 @@ import { resolveYearAndPeriod, validatePolizaPayload } from '../validators';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
 import type { PolizaTemplateMovement, PolizaType } from '../../shared/types';
 import {
-  createBusinessSegmentRepo,
-  createPolizaTemplateRepo,
-  deleteBusinessSegmentRepo,
-  deletePolizaTemplateRepo,
-  extractRonda11MovementFields,
-  getSegmentFinancialStatementsRepo,
-  listBusinessSegmentsRepo,
-  listPolizaTemplatesRepo,
-  updateBusinessSegmentRepo,
-  updatePolizaTemplateRepo
+  createBusinessSegmentRepo, createPolizaTemplateRepo, deleteBusinessSegmentRepo,
+  deletePolizaTemplateRepo, extractRonda11MovementFields, getSegmentFinancialStatementsRepo,
+  listBusinessSegmentsRepo, listPolizaTemplatesRepo, updateBusinessSegmentRepo, updatePolizaTemplateRepo
 } from '../repositories/ronda11.repo';
-import { deleteSqliteDepreciationEntriesForPoliza } from '../repositories/fixed-assets-history.repo';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+
+function extractFxMovementFields(raw: unknown) {
+  if (!raw || typeof raw !== 'object') return {};
+  const r = raw as Record<string, unknown>;
+  const opt = (v: unknown) => {
+    if (v === undefined) return undefined;
+    if (v === null || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? n : undefined;
+  };
+  const cargoMe = opt(r.cargoMe ?? r.cargo_me);
+  const abonoMe = opt(r.abonoMe ?? r.abono_me);
+  const tc = opt(r.tipoCambio ?? r.tipo_cambio);
+  return {
+    ...(cargoMe !== undefined ? { cargoMe } : {}),
+    ...(abonoMe !== undefined ? { abonoMe } : {}),
+    ...(tc !== undefined ? { tipoCambio: tc !== null && tc > 0 ? tc : null } : {})
+  };
+}
 
 export const polizasRoutes = new Hono();
 
@@ -72,7 +83,8 @@ polizasRoutes.post('/polizas', async (c) => {
     const rawMovs = Array.isArray(raw.movements) ? raw.movements : [];
     const enrichedMovements = payload.movements.map((m, idx) => ({
       ...m,
-      ...extractRonda11MovementFields(rawMovs[idx])
+      ...extractRonda11MovementFields(rawMovs[idx]),
+      ...extractFxMovementFields(rawMovs[idx])
     }));
 
     const created = createPolizaTransaction({
@@ -111,7 +123,8 @@ polizasRoutes.put('/polizas/:id', async (c) => {
     const rawMovs = Array.isArray(raw.movements) ? raw.movements : [];
     const enrichedMovements = payload.movements.map((m, idx) => ({
       ...m,
-      ...extractRonda11MovementFields(rawMovs[idx])
+      ...extractRonda11MovementFields(rawMovs[idx]),
+      ...extractFxMovementFields(rawMovs[idx])
     }));
     const updated = updatePolizaTransaction(polizaId, { ...payload, movements: enrichedMovements });
     if (!updated) return c.json({ error: 'Póliza no encontrada' }, 404);
@@ -132,7 +145,6 @@ polizasRoutes.delete('/polizas/:id', (c) => {
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
     if (denied) return denied;
     deletePolizaTransaction(id);
-    deleteSqliteDepreciationEntriesForPoliza(row.company_id, id);
     return c.json({ deleted: true });
   } catch (err) {
     const { message, status } = errorStatus(err);

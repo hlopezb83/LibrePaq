@@ -183,7 +183,12 @@ export function generateMonthlyDepreciationPoliza(
   const accounts = getAccounts(companyId);
   const mesNombre = MESES_SAT.find((m) => m.periodo === effPeriod)?.nombre || `M${effPeriod}`;
   const periodLabel = `${mesNombre} ${effYear}`;
-  const targetPeriod = { ejercicio: effYear, periodo: effPeriod };
+  const history = getSqliteDepreciationHistoryMap(companyId, assets, effYear, effPeriod);
+  const targetPeriod = {
+    ejercicio: effYear,
+    periodo: effPeriod,
+    mesesDepreciadosAlCorteByAssetId: history.mesesAlCorteByAssetId
+  };
   const customInpcEntries = listCustomInpcEntriesSqlite(companyId);
 
   const plan = buildDepreciationPolizaPlan(assets, accounts, periodLabel, targetPeriod, customInpcEntries);

@@ -88,7 +88,7 @@ export const supabaseClosingAndVerification = {
     if (switchToPeriod13) {
       const { error: updErr } = await supabase
         .from('companies')
-        .update({ current_period: 13 })
+        .update({ current_year: ejercicio, current_period: 13 })
         .eq('id', companyId);
       if (updErr) throw new Error(updErr.message);
     }

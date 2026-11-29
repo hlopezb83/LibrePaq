@@ -9,21 +9,12 @@ export interface Iva118SubaccountSlot {
 }
 
 function pushMov(
-  movements: AutoPolizaMovementDraft[],
-  acc: Account,
-  referencia: string,
-  concepto: string,
-  cargoCents: number,
-  abonoCents: number
+  movements: AutoPolizaMovementDraft[], acc: Account, referencia: string,
+  concepto: string, cargoCents: number, abonoCents: number
 ): void {
   movements.push({
-    accountId: acc.id,
-    accountCode: acc.code,
-    accountName: acc.name,
-    referencia,
-    concepto,
-    cargo: fromCents(cargoCents),
-    abono: fromCents(abonoCents)
+    accountId: acc.id, accountCode: acc.code, accountName: acc.name,
+    referencia, concepto, cargo: fromCents(cargoCents), abono: fromCents(abonoCents)
   });
 }
 
@@ -130,6 +121,20 @@ export function push118WithCap(
   return credit118;
 }
 
+export interface ExchangeFluctuationMovementInput {
+  accountId: string;
+  cargo?: number;
+  abono?: number;
+  cargoMe?: number | null;
+  abonoMe?: number | null;
+  tipoCambio?: number | null;
+}
+
+export interface BuildExchangeFluctuationOptions {
+  movements?: ReadonlyArray<ExchangeFluctuationMovementInput>;
+  meBalancesByAccountId?: ReadonlyMap<string, number> | Record<string, number>;
+}
+
 function resolveFxMonetaryAccount(accounts: readonly Account[], isNetPayable: boolean): Account {
   if (isNetPayable) {
     return (
@@ -142,6 +147,7 @@ function resolveFxMonetaryAccount(accounts: readonly Account[], isNetPayable: bo
   return (
     accounts.find((a) => a.isAffectable && a.currency === 'USD' && (a.code.startsWith('105') || a.satGroupCode?.startsWith('105'))) ??
     accounts.find((a) => a.isAffectable && (a.code.startsWith('105-02') || a.satGroupCode === '105.02')) ??
+    accounts.find((a) => a.isAffectable && a.currency === 'USD' && a.type === 'ACTIVO' && !a.code.startsWith('102')) ??
     accounts.find((a) => a.isAffectable && a.currency === 'USD' && a.type === 'ACTIVO') ??
     resolveFiscalAccount(accounts, 'CLIENTES_NACIONALES')
   );
@@ -149,50 +155,97 @@ function resolveFxMonetaryAccount(accounts: readonly Account[], isNetPayable: bo
 
 const NON_MONETARY_PREFIXES = ['115', '15', '171'];
 
+type UsdAccountWithMe = Account & Partial<AccountWithBalance> & { saldoMe?: number | null; finalBalanceMe?: number | null };
+
+function resolveAccountSignedMeCents(acc: UsdAccountWithMe, options?: BuildExchangeFluctuationOptions): number | null {
+  const mapVal = options?.meBalancesByAccountId instanceof Map
+    ? options.meBalancesByAccountId.get(acc.id)
+    : options?.meBalancesByAccountId
+      ? (options.meBalancesByAccountId as Record<string, number>)[acc.id]
+      : undefined;
+  const direct = typeof mapVal === 'number' ? mapVal : typeof acc.finalBalanceMe === 'number' ? acc.finalBalanceMe : typeof acc.saldoMe === 'number' ? acc.saldoMe : undefined;
+  if (typeof direct === 'number' && Number.isFinite(direct)) {
+    return (acc.nature === 'ACREEDORA' ? -1 : 1) * toCents(direct);
+  }
+  if (options?.movements) {
+    let hasMe = false;
+    let netSigned = 0;
+    for (const m of options.movements) {
+      if (m.accountId !== acc.id) continue;
+      if (m.cargoMe != null || m.abonoMe != null) {
+        hasMe = true;
+        netSigned += toCents(Number(m.cargoMe ?? 0)) - toCents(Number(m.abonoMe ?? 0));
+      }
+    }
+    if (hasMe) return netSigned;
+  }
+  return null;
+}
+
+function allocateBySignedWeights(
+  items: ReadonlyArray<{ account: Account; signedCents: number }>,
+  diffCents: number
+): Array<{ account: Account; diffCents: number }> {
+  const denom = items.reduce((s, x) => s + x.signedCents, 0);
+  if (denom === 0) return [];
+  let assigned = 0;
+  return items.map((item, idx) => {
+    const partCents = idx === items.length - 1 ? diffCents - assigned : Math.round((diffCents * item.signedCents) / denom);
+    assigned += partCents;
+    return { account: item.account, diffCents: partCents };
+  });
+}
+
 function resolveUsdMonetaryTargets(
   accounts: readonly Account[],
   diffCents: number,
   tcPromedio: number,
-  tcDof: number
-): Array<{ account: Account; diffCents: number }> {
-  const usdMonetary = accounts
-    .filter(
-      (a) =>
-        a.isAffectable &&
-        a.currency === 'USD' &&
-        (a.type === 'ACTIVO' || a.type === 'PASIVO') &&
-        !NON_MONETARY_PREFIXES.some((p) => a.code.startsWith(p))
-    )
+  tcDof: number,
+  options?: BuildExchangeFluctuationOptions
+): { targets: Array<{ account: Account; diffCents: number }>; usedExactMe: boolean } {
+  const usdMonetaryAll = (accounts as UsdAccountWithMe[]).filter(
+    (a) => a.isAffectable && a.currency === 'USD' && (a.type === 'ACTIVO' || a.type === 'PASIVO') && !NON_MONETARY_PREFIXES.some((p) => a.code.startsWith(p))
+  );
+  const exactTargets: Array<{ account: Account; diffCents: number }> = [];
+  let hasAnyMe = false;
+  for (const a of usdMonetaryAll) {
+    const signedMeCents = resolveAccountSignedMeCents(a, options);
+    if (signedMeCents === null) continue;
+    hasAnyMe = true;
+    const rawBal = typeof a.finalBalance === 'number' ? a.finalBalance : a.initialBalance;
+    const signedBookMxnCents = (a.nature === 'ACREEDORA' ? -1 : 1) * toCents(rawBal);
+    const accDiff = Math.round(signedMeCents * tcDof) - signedBookMxnCents;
+    if (accDiff !== 0) exactTargets.push({ account: a, diffCents: accDiff });
+  }
+  if (hasAnyMe) return { targets: exactTargets, usedExactMe: true };
+
+  // Fallback sin movimientos ME: nunca prorratear CFDIs PPD sobre cuentas bancarias 102 USD ni invertir signos de pasivo.
+  const prorationPool = usdMonetaryAll
+    .filter((a) => !a.code.startsWith('102') && !a.satGroupCode?.startsWith('102'))
     .map((a) => {
-      const bal = a as Account & Partial<AccountWithBalance>;
-      const rawBal = typeof bal.finalBalance === 'number' ? bal.finalBalance : a.initialBalance;
+      const rawBal = typeof a.finalBalance === 'number' ? a.finalBalance : a.initialBalance;
       const balCents = toCents(rawBal);
-      const signedCents = (a.nature === 'ACREEDORA' ? -1 : 1) * balCents;
-      return { account: a, absCents: Math.abs(balCents), signedCents };
+      return { account: a, absCents: Math.abs(balCents), signedCents: (a.nature === 'ACREEDORA' ? -1 : 1) * balCents };
     })
     .filter((item) => item.absCents > 0);
 
-  if (usdMonetary.length === 0) return [];
-  if (usdMonetary.length === 1) return [{ account: usdMonetary[0]!.account, diffCents }];
+  if (prorationPool.length === 0) return { targets: [], usedExactMe: false };
+  if (prorationPool.length === 1) return { targets: [{ account: prorationPool[0]!.account, diffCents }], usedExactMe: false };
 
-  const totalAbsCents = usdMonetary.reduce((s, x) => s + x.absCents, 0);
-  const netSignedCents = usdMonetary.reduce((s, x) => s + x.signedCents, 0);
+  const totalAbsCents = prorationPool.reduce((s, x) => s + x.absCents, 0);
+  const netSignedCents = prorationPool.reduce((s, x) => s + x.signedCents, 0);
   const tcDelta = tcDof - tcPromedio;
   const canUseSigned =
     netSignedCents !== 0 &&
     Math.abs(netSignedCents) >= totalAbsCents * 0.25 &&
     (Math.abs(tcDelta) <= 0.0001 || (netSignedCents * tcDelta > 0) === (diffCents > 0));
 
-  const weights = usdMonetary.map((item) => (canUseSigned ? item.signedCents : item.absCents));
-  const denom = canUseSigned ? netSignedCents : totalAbsCents;
+  if (canUseSigned) return { targets: allocateBySignedWeights(prorationPool, diffCents), usedExactMe: false };
 
-  let assigned = 0;
-  return usdMonetary.map((item, idx) => {
-    const isLast = idx === usdMonetary.length - 1;
-    const partCents = isLast ? diffCents - assigned : Math.round((diffCents * weights[idx]!) / denom);
-    assigned += partCents;
-    return { account: item.account, diffCents: partCents };
-  });
+  const sameSign = Math.abs(tcDelta) > 0.0001
+    ? prorationPool.filter((x) => (x.signedCents * tcDelta > 0) === (diffCents > 0))
+    : prorationPool.filter((x) => (x.signedCents < 0) === (diffCents < 0));
+  return { targets: sameSign.length > 0 ? allocateBySignedWeights(sameSign, diffCents) : [], usedExactMe: false };
 }
 
 function appendFxLinePair(
@@ -215,60 +268,36 @@ function appendFxLinePair(
   }
 }
 
-/**
- * Motor Contable para Revaluación Mensual de Moneda Extranjera USD (NIF B-15).
- */
 export function buildExchangeFluctuationMovements(
-  wp: FiscalWorkpaperResponse,
-  accounts: readonly Account[]
-): {
-  movements: AutoPolizaMovementDraft[];
-  concept: string;
-} {
+  wp: FiscalWorkpaperResponse, accounts: readonly Account[], options?: BuildExchangeFluctuationOptions
+): { movements: AutoPolizaMovementDraft[]; concept: string } {
   const diffCents = toCents(wp.fluctuacionCambiaria.diferenciaCambiariaMxn);
+  const { targets, usedExactMe } = resolveUsdMonetaryTargets(
+    accounts, diffCents, wp.fluctuacionCambiaria.tipoCambioPromedioRegistro,
+    wp.fluctuacionCambiaria.tipoCambioDofCierre, options
+  );
   assertAccountingInvariant(
-    Math.abs(diffCents) > 0,
+    usedExactMe ? targets.length > 0 : Math.abs(diffCents) > 0,
     'ZERO_EXCHANGE_DIFF',
     'No existe diferencia cambiaria USD por registrar con el Tipo de Cambio DOF actual.'
   );
-
   const accUtilidad = resolveFiscalAccount(accounts, 'UTILIDAD_CAMBIARIA');
   const accPerdida = resolveFiscalAccount(accounts, 'PERDIDA_CAMBIARIA');
   const tcStr = wp.fluctuacionCambiaria.tipoCambioDofCierre.toFixed(4);
   const referencia = `TC-DOF-${tcStr}`;
-
-  const targets = resolveUsdMonetaryTargets(
-    accounts,
-    diffCents,
-    wp.fluctuacionCambiaria.tipoCambioPromedioRegistro,
-    wp.fluctuacionCambiaria.tipoCambioDofCierre
-  );
-
   const movements: AutoPolizaMovementDraft[] = [];
   if (targets.length > 0) {
-    for (const target of targets) {
-      appendFxLinePair(movements, target.account, accUtilidad, accPerdida, target.diffCents, referencia);
-    }
+    for (const target of targets) appendFxLinePair(movements, target.account, accUtilidad, accPerdida, target.diffCents, referencia);
   } else {
     const isNetPayable = toCents(wp.fluctuacionCambiaria.saldoMonedaExtranjeraUsd) < 0;
-    const accMonetaria = resolveFxMonetaryAccount(accounts, isNetPayable);
-    appendFxLinePair(movements, accMonetaria, accUtilidad, accPerdida, diffCents, referencia);
+    appendFxLinePair(movements, resolveFxMonetaryAccount(accounts, isNetPayable), accUtilidad, accPerdida, diffCents, referencia);
   }
-
-  return {
-    movements,
-    concept: `Póliza de Fluctuación Cambiaria USD (T.C. DOF $${tcStr})`
-  };
+  return { movements, concept: `Póliza de Fluctuación Cambiaria USD (T.C. DOF $${tcStr})` };
 }
 
 export function appendIvaNoAcreditableMovements(
-  movements: AutoPolizaMovementDraft[],
-  accounts: readonly Account[],
-  slots118: Iva118SubaccountSlot[],
-  accIvaPagadoFallback: Account,
-  enforce118Cap: boolean,
-  ivaNoAcreditableCents: number,
-  periodo: number
+  movements: AutoPolizaMovementDraft[], accounts: readonly Account[], slots118: Iva118SubaccountSlot[],
+  accIvaPagadoFallback: Account, enforce118Cap: boolean, ivaNoAcreditableCents: number, periodo: number
 ): void {
   if (ivaNoAcreditableCents <= 0) return;
   const accGastoIvaNoAcred =
@@ -277,53 +306,25 @@ export function appendIvaNoAcreditableMovements(
     accounts.find((a) => a.isAffectable && a.satGroupCode === '601.56') ??
     resolveFiscalAccount(accounts, 'HONORARIOS_SERVICIOS');
   const noAcredTransferred = credit118Subaccounts(
-    movements,
-    slots118,
-    accIvaPagadoFallback,
-    ivaNoAcreditableCents,
-    enforce118Cap,
-    `IVA-M${periodo}`,
-    'Cancelación de IVA no acreditable por prorrateo Art. 5 LIVA'
+    movements, slots118, accIvaPagadoFallback, ivaNoAcreditableCents, enforce118Cap,
+    `IVA-M${periodo}`, 'Cancelación de IVA no acreditable por prorrateo Art. 5 LIVA'
   );
   if (noAcredTransferred > 0) {
-    pushMov(
-      movements,
-      accGastoIvaNoAcred,
-      `IVA-M${periodo}`,
-      'IVA no acreditable por prorrateo Art. 5 LIVA (Gasto deducible Art. 28 LISR)',
-      noAcredTransferred,
-      0
-    );
+    pushMov(movements, accGastoIvaNoAcred, `IVA-M${periodo}`, 'IVA no acreditable por prorrateo Art. 5 LIVA (Gasto deducible Art. 28 LISR)', noAcredTransferred, 0);
   }
 }
 
 export function pushRoundedIvaPayable(
-  movements: AutoPolizaMovementDraft[],
-  accounts: readonly Account[],
-  accIvaPorPagar: Account,
-  rawCents: number,
-  applyArt20: boolean,
-  referencia: string,
-  concepto: string
+  movements: AutoPolizaMovementDraft[], accounts: readonly Account[], accIvaPorPagar: Account,
+  rawCents: number, applyArt20: boolean, referencia: string, concepto: string
 ): void {
   if (rawCents <= 0) return;
   const payableCents = applyArt20 ? roundArt20Cff(rawCents, { isCents: true }) * 100 : rawCents;
   const roundingDiff = payableCents - rawCents;
-  assertAccountingInvariant(
-    Math.abs(roundingDiff) <= 50,
-    'ART20_ROUNDING_EXCEEDED',
-    'Ajuste por redondeo Art. 20 CFF fuera de rango ±$0.50.'
-  );
+  assertAccountingInvariant(Math.abs(roundingDiff) <= 50, 'ART20_ROUNDING_EXCEEDED', 'Ajuste por redondeo Art. 20 CFF fuera de rango ±$0.50.');
   if (payableCents > 0) pushMov(movements, accIvaPorPagar, referencia, concepto, 0, payableCents);
   if (roundingDiff !== 0) {
     const accRound = resolveFiscalAccount(accounts, 'GASTO_NO_DEDUCIBLE');
-    pushMov(
-      movements,
-      accRound,
-      referencia,
-      'Ajuste por redondeo fiscal Art. 20 CFF (IVA)',
-      roundingDiff > 0 ? roundingDiff : 0,
-      roundingDiff < 0 ? Math.abs(roundingDiff) : 0
-    );
+    pushMov(movements, accRound, referencia, 'Ajuste por redondeo fiscal Art. 20 CFF (IVA)', roundingDiff > 0 ? roundingDiff : 0, roundingDiff < 0 ? Math.abs(roundingDiff) : 0);
   }
 }

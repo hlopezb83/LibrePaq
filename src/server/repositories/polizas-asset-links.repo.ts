@@ -3,7 +3,7 @@ import { extractDepreciatedAssetCodes, hasExistingDepreciationPoliza } from '../
 
 /**
  * P0-23: al eliminar una póliza se deben deshacer sus efectos laterales:
- *  - depreciación mensual (meses_depreciados_previos / estatus),
+ *  - entradas en fixed_asset_depreciation_entries + depreciación mensual (meses_depreciados_previos / estatus),
  *  - baja de activo (baja_poliza_id, estatus BAJA, fecha_baja, precio_venta),
  *  - vínculo inventory_periods.poliza_id.
  * Debe invocarse dentro de la transacción de borrado de la póliza.
@@ -19,7 +19,44 @@ export function revertAssetLinksForDeletedPolizaTx(
     .all(polizaId) as Array<{ referencia: string | null }>;
   const poliza = { concepto, origin, movements: movRefs.map((m) => ({ referencia: m.referencia })) };
 
-  if (hasExistingDepreciationPoliza([poliza])) {
+  const hasEntriesTable = Boolean(
+    db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'fixed_asset_depreciation_entries'").get()
+  );
+
+  let deletedEntriesCount = 0;
+  if (hasEntriesTable) {
+    const entryRows = db
+      .prepare('SELECT asset_id FROM fixed_asset_depreciation_entries WHERE company_id = ? AND poliza_id = ?')
+      .all(companyId, polizaId) as Array<{ asset_id: string }>;
+    if (entryRows.length > 0) {
+      db.prepare('DELETE FROM fixed_asset_depreciation_entries WHERE company_id = ? AND poliza_id = ?').run(
+        companyId,
+        polizaId
+      );
+      const countByAssetId = new Map<string, number>();
+      for (const e of entryRows) {
+        countByAssetId.set(e.asset_id, (countByAssetId.get(e.asset_id) ?? 0) + 1);
+      }
+      deletedEntriesCount = entryRows.length;
+      const selById = db.prepare(
+        'SELECT id, meses_depreciados_previos, estatus FROM fixed_assets WHERE id = ? AND company_id = ?'
+      );
+      const upd = db.prepare(
+        'UPDATE fixed_assets SET meses_depreciados_previos = ?, estatus = ? WHERE id = ? AND company_id = ?'
+      );
+      for (const [assetId, dec] of countByAssetId.entries()) {
+        const r = selById.get(assetId, companyId) as
+          | { id: string; meses_depreciados_previos: number; estatus: string }
+          | undefined;
+        if (!r || r.estatus === 'BAJA') continue;
+        const prevMonths = Math.max(0, Math.floor(Number(r.meses_depreciados_previos)) - dec);
+        const nextStatus = r.estatus === 'TOTALMENTE_DEPRECIADO' ? 'ACTIVO' : r.estatus;
+        upd.run(prevMonths, nextStatus, r.id, companyId);
+      }
+    }
+  }
+
+  if (deletedEntriesCount === 0 && hasExistingDepreciationPoliza([poliza])) {
     const codes = extractDepreciatedAssetCodes([poliza]);
     if (codes.size > 0) {
       const rows = db

@@ -57,6 +57,9 @@ export interface PolizaMovement {
   concepto: string;
   cargo: number;
   abono: number;
+  cargoMe?: number | null;
+  abonoMe?: number | null;
+  tipoCambio?: number | null;
   cfdiUuid: string | null;
   rfcContraparte?: string | null;
   cfdiTotal?: number | null;
@@ -85,6 +88,8 @@ export interface Poliza {
   cfdiUuid: string | null;
   cfdiUuids?: string[];
   origin: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
+  reversedPolizaId?: string | null;
+  systemJobKey?: string | null;
   totalCargos: number;
   totalAbonos: number;
   isBalanced: boolean;

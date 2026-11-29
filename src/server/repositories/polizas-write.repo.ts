@@ -45,12 +45,13 @@ export const insertMovementStmt = {
         INSERT INTO poliza_movements (
           id, poliza_id, account_id, account_code, account_name, referencia, concepto, cargo, abono, cfdi_uuid,
           payment_method_sat, bank_code_ori, account_ori, bank_code_dest, account_dest,
-          beneficiary_name, beneficiary_rfc, cheque_num, business_segment_id
+          beneficiary_name, beneficiary_rfc, cheque_num, business_segment_id,
+          cargo_me, abono_me, tipo_cambio
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
     }
-    const padded = args.length >= 19 ? args.slice(0, 19) : [...args, ...Array(19 - args.length).fill(null)];
+    const padded = args.length >= 22 ? args.slice(0, 22) : [...args, ...Array(22 - args.length).fill(null)];
     return _insertMovementStmt.run(...padded);
   }
 };
@@ -75,6 +76,9 @@ export interface PolizaMovementWriteInput {
   concepto?: string;
   cargo: number;
   abono: number;
+  cargoMe?: number | null;
+  abonoMe?: number | null;
+  tipoCambio?: number | null;
   cfdiUuid?: string | null;
   paymentMethodSat?: string | null;
   bankCodeOri?: string | null;
@@ -86,6 +90,18 @@ export interface PolizaMovementWriteInput {
   chequeNum?: string | null;
   businessSegmentId?: string | null;
 }
+
+const optFxAmount = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? fromCents(toCents(n)) : null;
+};
+
+const optFxRate = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Number(n.toFixed(6)) : null;
+};
 
 function insertMovementRow(
   movId: string,
@@ -102,7 +118,8 @@ function insertMovementRow(
     fromCents(toCents(m.cargo)), fromCents(toCents(m.abono)), movUuid,
     m.paymentMethodSat ?? null, m.bankCodeOri ?? null, m.accountOri ?? null,
     m.bankCodeDest ?? null, m.accountDest ?? null, m.beneficiaryName ?? null,
-    m.beneficiaryRfc ?? null, m.chequeNum ?? null, m.businessSegmentId ?? null
+    m.beneficiaryRfc ?? null, m.chequeNum ?? null, m.businessSegmentId ?? null,
+    optFxAmount(m.cargoMe), optFxAmount(m.abonoMe), optFxRate(m.tipoCambio)
   );
 }
 

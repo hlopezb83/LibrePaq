@@ -30,6 +30,7 @@ export interface ParsedCatalogoCsvRow {
   level?: number;
   isAffectable?: boolean;
   initialBalance?: number;
+  currency?: 'MXN' | 'USD';
 }
 
 export interface CatalogoCsvSkippedRow {
@@ -117,6 +118,9 @@ export function parseCatalogoCsvWithReport(text: string): {
   const colParent = hasHeader
     ? firstCols.findIndex((h) => h.includes('padre') || h.includes('parent'))
     : 11;
+  const colCurrency = hasHeader
+    ? firstCols.findIndex((h) => h.includes('moneda') || h.includes('currency') || h.includes('divisa'))
+    : -1;
 
   const tempRows: ParsedCatalogoCsvRow[] = [];
   const skipped: CatalogoCsvSkippedRow[] = [];
@@ -166,6 +170,13 @@ export function parseCatalogoCsvWithReport(text: string): {
     const parsedBal = cleanedBalText ? Number(cleanedBalText) : 0;
     const rawBalVal = Number.isFinite(parsedBal) ? (isParenNeg ? -Math.abs(parsedBal) : parsedBal) : 0;
     const rawParent = colParent >= 0 ? normalizeMigrationAccountCode(cols[colParent] ?? '') : '';
+    const rawCurr = colCurrency >= 0 ? (cols[colCurrency] ?? '').trim().toUpperCase() : '';
+    const parsedCurrency: 'MXN' | 'USD' | undefined =
+      rawCurr === 'USD' || rawCurr === 'DLLS' || rawCurr === 'DOLARES' || rawCurr === 'DÓLARES'
+        ? 'USD'
+        : rawCurr === 'MXN' || rawCurr === 'MN' || rawCurr === 'PESOS'
+          ? 'MXN'
+          : undefined;
 
     tempRows.push({
       code: rawCode,
@@ -176,7 +187,8 @@ export function parseCatalogoCsvWithReport(text: string): {
       nature: parsedNature,
       level,
       ...(parsedAff !== undefined ? { isAffectable: parsedAff } : {}),
-      initialBalance: Number.isFinite(rawBalVal) ? rawBalVal : 0
+      initialBalance: Number.isFinite(rawBalVal) ? rawBalVal : 0,
+      ...(parsedCurrency ? { currency: parsedCurrency } : {})
     });
   }
 

@@ -625,9 +625,9 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
     expect(byId.get(provPol.id)).toBe('TAX_PROVISION:2026-10');
     expect(byId.get(fxPol.id)).toBe('EXCHANGE_FLUCTUATION:2026-10');
     expect(byId.get(depPol.id)).toBe('DEPRECIATION:2026-10');
-    // Verifica que la póliza FX generó líneas separadas por las 2 cuentas USD
+    // Verifica que la póliza FX no prorratea CFDIs PPD sobre cuentas bancarias 102 USD sin ME
     expect(fxPol.movements.some((m) => m.accountCode === '105-02-001')).toBe(true);
-    expect(fxPol.movements.some((m) => m.accountCode === '102-02-001')).toBe(true);
+    expect(fxPol.movements.some((m) => m.accountCode === '102-02-001')).toBe(false);
     expect(sumCents(fxPol.movements.map((m) => m.cargo))).toBe(sumCents(fxPol.movements.map((m) => m.abono)));
   });
 
@@ -736,9 +736,9 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
       makeMockWorkpaper(2000, 2000),
       [...baseAccs, usdBank, usdCli, usdProv]
     );
-    expect(fxMixed.movements.some((m) => m.accountCode === '102-02-001' && m.cargo === 1000)).toBe(true);
-    expect(fxMixed.movements.some((m) => m.accountCode === '105-02-001' && m.cargo === 2000)).toBe(true);
-    expect(fxMixed.movements.some((m) => m.accountCode === '201-02-001' && m.abono === 1000)).toBe(true);
+    expect(fxMixed.movements.some((m) => m.accountCode === '102-02-001')).toBe(false);
+    expect(fxMixed.movements.some((m) => m.accountCode === '105-02-001' && m.cargo === 4000)).toBe(true);
+    expect(fxMixed.movements.some((m) => m.accountCode === '201-02-001' && m.abono === 2000)).toBe(true);
     const totalCargos = sumCents(fxMixed.movements.map((m) => m.cargo));
     const totalAbonos = sumCents(fxMixed.movements.map((m) => m.abono));
     expect(totalCargos).toBe(totalAbonos);
@@ -754,8 +754,8 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
           select: () => b,
           eq: () => b,
           order: () => b,
-          range: async () => {
-            if (table === 'fixed_assets') {
+          range: async (from = 0) => {
+            if (table === 'fixed_assets' && from === 0) {
               return {
                 data: [
                   {
@@ -777,6 +777,15 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
                     estatus: 'ACTIVO',
                     created_at: '2026-01-10'
                   }
+                ],
+                error: null
+              };
+            }
+            if (table === 'fixed_asset_depreciation_entries' && from === 0) {
+              return {
+                data: [
+                  { asset_id: 'fa_sb_1', ejercicio: 2026, periodo: 2 },
+                  { asset_id: 'fa_sb_1', ejercicio: 2026, periodo: 3 }
                 ],
                 error: null
               };

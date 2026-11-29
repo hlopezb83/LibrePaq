@@ -1,12 +1,16 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { fromCents, sumCents, toCents } from '../../shared/engine/invariants-and-math';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
-import { MESES_SAT } from '../../shared/sat-constants';
-import type { Account, Poliza, PolizaType } from '../../shared/types';
+import type { Poliza, PolizaType } from '../../shared/types';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
-import { mapSupabaseAccount } from './supabase-mappers';
 import { reconcileRemovedPolizaCfdiLinks } from './supabase-polizas-cfdi-helpers';
+import {
+  assertSupabasePeriodOpen,
+  resolveAccountsMap,
+  resolveNextSupabasePolizaFolio
+} from './supabase-polizas-locks';
+
+export { assertSupabasePeriodOpen, resolveAccountsMap, resolveNextSupabasePolizaFolio };
 
 export interface PolizaMovementInput {
   accountId: string;
@@ -16,6 +20,9 @@ export interface PolizaMovementInput {
   concepto?: string;
   cargo: number;
   abono: number;
+  cargoMe?: number | null;
+  abonoMe?: number | null;
+  tipoCambio?: number | null;
   cfdiUuid?: string | null;
   paymentMethodSat?: string | null;
   bankCodeOri?: string | null;
@@ -55,6 +62,11 @@ export function mapSupabasePoliza(
 ): Poliza {
   const movsList = Array.isArray(movementsRaw) ? (movementsRaw as Array<Record<string, unknown>>) : [];
   const opt = (v: unknown) => (v ? String(v) : null);
+  const optNum = (v: unknown): number | null => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
   const movements = movsList.map((m, idx: number) => ({
     id: String(m.id || `mov_${idx}`),
     polizaId: String(m.poliza_id || row.id),
@@ -65,6 +77,9 @@ export function mapSupabasePoliza(
     concepto: String(m.concepto || ''),
     cargo: Number(m.cargo || 0),
     abono: Number(m.abono || 0),
+    cargoMe: optNum(m.cargo_me ?? m.cargoMe),
+    abonoMe: optNum(m.abono_me ?? m.abonoMe),
+    tipoCambio: optNum(m.tipo_cambio ?? m.tipoCambio),
     cfdiUuid: opt(m.cfdi_uuid),
     paymentMethodSat: opt(m.payment_method_sat),
     bankCodeOri: opt(m.bank_code_ori),
@@ -111,81 +126,14 @@ export function mapSupabasePoliza(
     cfdiUuid: row.cfdi_uuid ? String(row.cfdi_uuid) : (cfdiUuids[0] ?? null),
     cfdiUuids,
     origin: (row.origin as Poliza['origin']) || 'MANUAL',
+    reversedPolizaId: opt(row.reversed_poliza_id ?? row.reversedPolizaId),
+    systemJobKey: opt(row.system_job_key ?? row.systemJobKey),
     totalCargos,
     totalAbonos,
     isBalanced,
     createdAt: row.created_at ? String(row.created_at) : new Date().toISOString(),
     movements
   };
-}
-
-export async function assertSupabasePeriodOpen(
-  companyId: string,
-  year: number,
-  period: number,
-  clientOverride?: SupabaseClient | null
-): Promise<void> {
-  const db = clientOverride ?? supabase;
-  if (!db) return;
-  const { data, error } = await db
-    .from('period_locks')
-    .select('is_locked')
-    .eq('company_id', companyId)
-    .eq('ejercicio', year)
-    .eq('periodo', period)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`[Supabase Candado] No se pudo verificar el estado del periodo: ${error.message}`);
-  }
-
-  if (data?.is_locked) {
-    const mesNombre = MESES_SAT.find((m) => m.periodo === period)?.nombre || `Periodo ${period}`;
-    throw new Error(
-      `El periodo contable ${mesNombre} ${year} está CERRADO con candado fiscal. Ábrelo primero si necesitas registrar, editar o eliminar pólizas.`
-    );
-  }
-}
-
-export async function resolveNextSupabasePolizaFolio(
-  companyId: string,
-  tipo: PolizaType,
-  year: number,
-  period: number
-): Promise<number> {
-  if (!supabase) return 1;
-  const { data, error } = await supabase
-    .from('polizas')
-    .select('folio')
-    .eq('company_id', companyId)
-    .eq('tipo', tipo)
-    .eq('ejercicio', year)
-    .eq('periodo', period)
-    .order('folio', { ascending: false })
-    .limit(1);
-  if (error) throw new Error(error.message);
-  return Number(data?.[0]?.folio || 0) + 1;
-}
-
-export async function resolveAccountsMap(
-  companyId: string
-): Promise<Map<string, Account>> {
-  const map = new Map<string, Account>();
-  if (!supabase || !companyId) return map;
-  const data = await fetchAllRows(async (from, to) =>
-    getRequiredSupabase()
-      .from('accounts')
-      .select('*')
-      .eq('company_id', companyId)
-      .order('code', { ascending: true })
-      .order('id', { ascending: true })
-      .range(from, to)
-  );
-  for (const row of data) {
-    const mapped = mapSupabaseAccount(row as Record<string, unknown>);
-    map.set(mapped.id, mapped);
-  }
-  return map;
 }
 
 export async function syncUpdatedPolizaCfdiLink(
@@ -243,6 +191,16 @@ export function buildPolizaMovementInsertRows(
   cfdiUuid?: string | null
 ) {
   const headerUuid = cfdiUuid?.trim().toUpperCase() || null;
+  const optAmt = (v: unknown): number | null => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? fromCents(toCents(n)) : null;
+  };
+  const optTc = (v: unknown): number | null => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Number(n.toFixed(6)) : null;
+  };
   return movements.map((m, idx) => {
     const cached = accMap.get(m.accountId);
     const explicitMovUuid = m.cfdiUuid?.trim().toUpperCase() || null;
@@ -258,6 +216,9 @@ export function buildPolizaMovementInsertRows(
       // Ronda 16 (P2-09): persistir exactamente lo validado en centavos (paridad SQLite).
       cargo: fromCents(toCents(Number(m.cargo || 0))),
       abono: fromCents(toCents(Number(m.abono || 0))),
+      cargo_me: optAmt(m.cargoMe),
+      abono_me: optAmt(m.abonoMe),
+      tipo_cambio: optTc(m.tipoCambio),
       cfdi_uuid: movUuid,
       payment_method_sat: m.paymentMethodSat || null,
       bank_code_ori: m.bankCodeOri || null,

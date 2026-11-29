@@ -175,8 +175,21 @@ export function computeFixedAssetWithDepreciation(
       : Math.max(0, Math.floor(asset.mesesDepreciadosPrevios));
   const includedInPeriodPoliza = Boolean(targetPeriod?.alreadyDepreciatedThisPeriod) &&
     (!targetPeriod?.depreciatedAssetCodes || targetPeriod.depreciatedAssetCodes.has(asset.codigo));
+
+  let isRetiredAtTarget = asset.estatus === 'BAJA';
+  if (targetPeriod && asset.estatus === 'BAJA' && asset.fechaBaja) {
+    const baja = parseCalendarDate(asset.fechaBaja, targetPeriod.ejercicio, 1);
+    const effectiveMonth = isPeriod13 ? 12 : Math.min(12, targetPeriod.periodo);
+    isRetiredAtTarget =
+      baja.year < targetPeriod.ejercicio ||
+      (baja.year === targetPeriod.ejercicio && baja.month <= effectiveMonth);
+  }
+
   const isFinalMonthDisplay = asset.estatus === 'TOTALMENTE_DEPRECIADO' && includedInPeriodPoliza && rawPriorMonths > 0;
-  const isDepreciableNow = (asset.estatus === 'ACTIVO' || isFinalMonthDisplay) && !notYetDepreciable && !isPeriod13;
+  const isActiveAtTarget = targetPeriod
+    ? !isRetiredAtTarget && (asset.estatus !== 'TOTALMENTE_DEPRECIADO' || isFinalMonthDisplay || resolvedCorte !== undefined)
+    : asset.estatus === 'ACTIVO';
+  const isDepreciableNow = isActiveAtTarget && !notYetDepreciable && !isPeriod13;
 
   const priorMonths = includedInPeriodPoliza && isDepreciableNow && rawPriorMonths > 0 ? rawPriorMonths - 1 : rawPriorMonths;
   const priorAccumulatedCents = priorMonths > 0 ? Math.min(moiCents, Math.round((moiCents * annualRate * priorMonths) / 12)) : 0;
@@ -217,7 +230,11 @@ export function buildDepreciationPolizaPlan(
   assets: readonly FixedAssetRecord[],
   accounts: readonly Account[],
   periodLabel: string,
-  targetPeriod?: { ejercicio: number; periodo: number },
+  targetPeriod?: {
+    ejercicio: number;
+    periodo: number;
+    mesesDepreciadosAlCorteByAssetId?: ReadonlyMap<string, number>;
+  },
   customInpcEntries?: ReadonlyArray<CustomInpcLike>
 ): AutoPolizaPlan {
   assertAccountingInvariant(
@@ -270,7 +287,11 @@ export function buildDepreciationPolizaPlan(
  */
 export function computeAssetPostDepreciationUpdate(
   asset: FixedAssetRecord,
-  targetPeriod?: { ejercicio: number; periodo: number }
+  targetPeriod?: {
+    ejercicio: number;
+    periodo: number;
+    mesesDepreciadosAlCorteByAssetId?: ReadonlyMap<string, number>;
+  }
 ): { mesesDepreciadosPrevios: number; estatus: FixedAssetRecord['estatus'] } | null {
   if (asset.estatus !== 'ACTIVO') return null;
   const calc = computeFixedAssetWithDepreciation(asset, targetPeriod);

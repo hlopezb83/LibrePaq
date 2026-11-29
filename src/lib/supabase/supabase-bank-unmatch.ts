@@ -1,6 +1,12 @@
 import { supabase } from '../supabase';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
 
+const isMissingRpcErr = (err: { code?: string; message?: string } | null | undefined): boolean =>
+  Boolean(
+    err &&
+      /42883|PGRST202|does not exist|Could not find the function/i.test(`${err.code ?? ''} ${err.message ?? ''}`)
+  );
+
 export async function executeDeleteBankStatementLine(
   lineId: string,
   deps?: {
@@ -14,9 +20,37 @@ export async function executeDeleteBankStatementLine(
   linePeriod: number;
 }> {
   const client = deps?.client !== undefined ? deps.client : supabase;
+  const checkPeriodOpen = deps?.assertPeriodOpen ?? assertSupabasePeriodOpen;
   if (!client) throw new Error('Supabase no disponible');
 
-  const { companyId, accountId, lineYear, linePeriod } = await executeUnmatchBankLine(lineId, deps);
+  const { data: bLine, error: fetchErr } = await client
+    .from('bank_statement_lines')
+    .select('company_id, account_id, ejercicio, periodo')
+    .eq('id', lineId)
+    .maybeSingle();
+  if (fetchErr) throw new Error(fetchErr.message);
+  if (!bLine) throw new Error('Movimiento bancario no encontrado');
+
+  const companyId = String(bLine.company_id);
+  const accountId = String(bLine.account_id);
+  const lineYear = Number(bLine.ejercicio) || 2026;
+  const linePeriod = Number(bLine.periodo) || 10;
+  await checkPeriodOpen(companyId, lineYear, linePeriod);
+
+  if (typeof client.rpc === 'function') {
+    const { data: rpcData, error: rpcErr } = await client.rpc('delete_bank_statement_line_atomic', {
+      p_company_id: companyId,
+      p_bank_line_id: lineId
+    });
+    if (!rpcErr && rpcData) {
+      return { companyId, accountId, lineYear, linePeriod };
+    }
+    if (rpcErr && !isMissingRpcErr(rpcErr)) {
+      throw new Error(rpcErr.message);
+    }
+  }
+
+  await executeUnmatchBankLine(lineId, deps);
 
   const { error: matchDelErr } = await client
     .from('bank_statement_matches')
@@ -72,12 +106,7 @@ export async function executeUnmatchBankLine(
     if (!rpcErr && rpcData) {
       return { companyId, accountId, lineYear, linePeriod };
     }
-    if (
-      rpcErr &&
-      !/42883|PGRST202|does not exist|Could not find the function/i.test(
-        `${rpcErr.code ?? ''} ${rpcErr.message ?? ''}`
-      )
-    ) {
+    if (rpcErr && !isMissingRpcErr(rpcErr)) {
       throw new Error(rpcErr.message);
     }
   }

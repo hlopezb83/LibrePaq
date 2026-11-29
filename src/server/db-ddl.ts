@@ -106,7 +106,10 @@ export const CREATE_TABLES_DDL = `
     beneficiary_name TEXT,
     beneficiary_rfc TEXT,
     cheque_num TEXT,
-    business_segment_id TEXT
+    business_segment_id TEXT,
+    cargo_me REAL,
+    abono_me REAL,
+    tipo_cambio REAL
   );
 
   CREATE TABLE IF NOT EXISTS bank_statement_lines (

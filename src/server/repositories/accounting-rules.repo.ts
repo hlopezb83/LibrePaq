@@ -67,10 +67,10 @@ export function deactivateOrphanAccountingRules(companyId: string): { deactivate
       `SELECT r.id FROM accounting_rules r
        WHERE r.company_id = ? AND r.is_active = 1
          AND (
-           NOT EXISTS (SELECT 1 FROM accounts a WHERE a.company_id = r.company_id AND a.code = r.operation_account_code)
+           NOT EXISTS (SELECT 1 FROM accounts a WHERE a.company_id = r.company_id AND a.code = r.operation_account_code AND a.is_affectable = 1)
            OR (
              r.counter_account_code IS NOT NULL AND TRIM(r.counter_account_code) <> ''
-             AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.company_id = r.company_id AND a.code = r.counter_account_code)
+             AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.company_id = r.company_id AND a.code = r.counter_account_code AND a.is_affectable = 1)
            )
          )`
     )

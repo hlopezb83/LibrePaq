@@ -196,11 +196,22 @@ export function autoMatchBankLinesTransaction(
   const lockedPeriods = new Set(lockRows.map((r) => `${Number(r.ejercicio)}:${Number(r.periodo)}`));
   const isPeriodLocked = (y: number, p: number) => lockedPeriods.has(`${y}:${p}`);
 
+  const polizaIds = Array.from(new Set(current.bookMovements.map((b) => b.polizaId).filter(Boolean)));
+  const polizaPeriodMap = new Map<string, { ejercicio: number; periodo: number }>();
+  if (polizaIds.length > 0) {
+    const ph = polizaIds.map(() => '?').join(',');
+    for (const p of db
+      .query(`SELECT id, ejercicio, periodo FROM polizas WHERE id IN (${ph})`)
+      .all(...polizaIds) as Array<{ id: string; ejercicio: number; periodo: number }>) {
+      polizaPeriodMap.set(p.id, { ejercicio: Number(p.ejercicio), periodo: Number(p.periodo) });
+    }
+  }
   const globallyMatchedIds = collectAllMatchedMovementIdsSqlite(db, company.id);
   const availableBooks = current.bookMovements
     .filter((b) => {
-      const { year: bY, month: bP } = parseCalendarDate(b.fecha, effectiveYear, effectivePeriod);
-      return !isPeriodLocked(bY, bP);
+      const pInfo = polizaPeriodMap.get(b.polizaId);
+      const fallback = parseCalendarDate(b.fecha, effectiveYear, effectivePeriod);
+      return !isPeriodLocked(pInfo?.ejercicio ?? fallback.year, pInfo?.periodo ?? fallback.month);
     })
     .map((bm) => ({
       ...bm,
@@ -251,6 +262,43 @@ export function manualMatchBankLineTransaction(
   };
 }
 
+function unmatchBankLineGroupInTx(companyId: string, lineId: string): void {
+  const lineIds = new Set<string>([lineId]);
+  const movIds = new Set<string>();
+  const ph = (n: number) => Array.from({ length: n }, () => '?').join(',');
+  const qIds = (sql: string, args: string[]) =>
+    (db.query(sql).all(...args) as Array<{ id?: string }>).map((r) => r.id).filter(Boolean) as string[];
+
+  for (let hop = 0; hop < 50; hop += 1) {
+    const [prevL, prevM] = [lineIds.size, movIds.size];
+    const lArr = Array.from(lineIds);
+    const phL = ph(lArr.length);
+    for (const id of qIds(`SELECT matched_movement_id AS id FROM bank_statement_lines WHERE company_id = ? AND id IN (${phL}) AND matched_movement_id IS NOT NULL`, [companyId, ...lArr])) movIds.add(id);
+    for (const id of qIds(`SELECT movement_id AS id FROM bank_statement_matches WHERE company_id = ? AND bank_line_id IN (${phL}) AND movement_id IS NOT NULL`, [companyId, ...lArr])) movIds.add(id);
+    if (movIds.size > 0) {
+      const mArr = Array.from(movIds);
+      const phM = ph(mArr.length);
+      for (const id of qIds(`SELECT id FROM bank_statement_lines WHERE company_id = ? AND matched_movement_id IN (${phM})`, [companyId, ...mArr])) lineIds.add(id);
+      for (const id of qIds(`SELECT bank_line_id AS id FROM bank_statement_matches WHERE company_id = ? AND movement_id IN (${phM})`, [companyId, ...mArr])) lineIds.add(id);
+    }
+    if (lineIds.size === prevL && movIds.size === prevM) break;
+  }
+
+  const allLineIds = Array.from(lineIds);
+  const allMovIds = Array.from(movIds);
+  for (const r of db.query(`SELECT ejercicio, periodo FROM bank_statement_lines WHERE company_id = ? AND id IN (${ph(allLineIds.length)})`).all(companyId, ...allLineIds) as Array<{ ejercicio: number; periodo: number }>) {
+    assertPeriodOpen(companyId, Number(r.ejercicio), Number(r.periodo));
+  }
+  if (allMovIds.length > 0) {
+    for (const r of db.query(`SELECT DISTINCT p.ejercicio, p.periodo FROM poliza_movements pm INNER JOIN polizas p ON p.id = pm.poliza_id WHERE p.company_id = ? AND pm.id IN (${ph(allMovIds.length)})`).all(companyId, ...allMovIds) as Array<{ ejercicio: number; periodo: number }>) {
+      assertPeriodOpen(companyId, Number(r.ejercicio), Number(r.periodo));
+    }
+    db.prepare(`DELETE FROM bank_statement_matches WHERE company_id = ? AND movement_id IN (${ph(allMovIds.length)})`).run(companyId, ...allMovIds);
+  }
+  db.prepare(`DELETE FROM bank_statement_matches WHERE company_id = ? AND bank_line_id IN (${ph(allLineIds.length)})`).run(companyId, ...allLineIds);
+  db.prepare(`UPDATE bank_statement_lines SET matched_movement_id = NULL WHERE company_id = ? AND id IN (${ph(allLineIds.length)})`).run(companyId, ...allLineIds);
+}
+
 export function unmatchBankLineTransaction(lineId: string): {
   found: boolean;
   reconciliation?: BankReconciliationResponse | null;
@@ -261,51 +309,8 @@ export function unmatchBankLineTransaction(lineId: string): {
   const companyId = bLine.company_id;
   assertPeriodOpen(companyId, Number(bLine.ejercicio), Number(bLine.periodo));
   ensureBankN1MatchesTable(db);
-
-  const lineIds = new Set<string>([lineId]);
-  const movIds = new Set<string>();
-  const placeholders = (n: number) => Array.from({ length: n }, () => '?').join(',');
-  for (let hop = 0; hop < 50; hop += 1) {
-    const prevL = lineIds.size;
-    const prevM = movIds.size;
-    const lArr = Array.from(lineIds);
-    const phL = placeholders(lArr.length);
-    for (const r of db.query(`SELECT matched_movement_id AS mid FROM bank_statement_lines WHERE company_id = ? AND id IN (${phL}) AND matched_movement_id IS NOT NULL`).all(companyId, ...lArr) as Array<{ mid: string }>) {
-      if (r.mid) movIds.add(r.mid);
-    }
-    for (const r of db.query(`SELECT movement_id AS mid FROM bank_statement_matches WHERE company_id = ? AND bank_line_id IN (${phL}) AND movement_id IS NOT NULL`).all(companyId, ...lArr) as Array<{ mid: string }>) {
-      if (r.mid) movIds.add(r.mid);
-    }
-    if (movIds.size > 0) {
-      const mArr = Array.from(movIds);
-      const phM = placeholders(mArr.length);
-      for (const r of db.query(`SELECT id FROM bank_statement_lines WHERE company_id = ? AND matched_movement_id IN (${phM})`).all(companyId, ...mArr) as Array<{ id: string }>) {
-        if (r.id) lineIds.add(r.id);
-      }
-      for (const r of db.query(`SELECT bank_line_id AS id FROM bank_statement_matches WHERE company_id = ? AND movement_id IN (${phM})`).all(companyId, ...mArr) as Array<{ id: string }>) {
-        if (r.id) lineIds.add(r.id);
-      }
-    }
-    if (lineIds.size === prevL && movIds.size === prevM) break;
-  }
-
-  const allLineIds = Array.from(lineIds);
-  const allMovIds = Array.from(movIds);
-  for (const r of db.query(`SELECT ejercicio, periodo FROM bank_statement_lines WHERE company_id = ? AND id IN (${placeholders(allLineIds.length)})`).all(companyId, ...allLineIds) as Array<{ ejercicio: number; periodo: number }>) {
-    assertPeriodOpen(companyId, Number(r.ejercicio), Number(r.periodo));
-  }
-  if (allMovIds.length > 0) {
-    for (const r of db.query(`SELECT DISTINCT p.ejercicio, p.periodo FROM poliza_movements pm INNER JOIN polizas p ON p.id = pm.poliza_id WHERE p.company_id = ? AND pm.id IN (${placeholders(allMovIds.length)})`).all(companyId, ...allMovIds) as Array<{ ejercicio: number; periodo: number }>) {
-      assertPeriodOpen(companyId, Number(r.ejercicio), Number(r.periodo));
-    }
-  }
-
   db.transaction(() => {
-    db.prepare(`DELETE FROM bank_statement_matches WHERE company_id = ? AND bank_line_id IN (${placeholders(allLineIds.length)})`).run(companyId, ...allLineIds);
-    if (allMovIds.length > 0) {
-      db.prepare(`DELETE FROM bank_statement_matches WHERE company_id = ? AND movement_id IN (${placeholders(allMovIds.length)})`).run(companyId, ...allMovIds);
-    }
-    db.prepare(`UPDATE bank_statement_lines SET matched_movement_id = NULL WHERE company_id = ? AND id IN (${placeholders(allLineIds.length)})`).run(companyId, ...allLineIds);
+    unmatchBankLineGroupInTx(companyId, lineId);
   })();
   const company = getCompanyById(companyId);
   if (!company) return { found: true, reconciliation: null };
@@ -323,17 +328,19 @@ export function deleteBankStatementLineTransaction(lineId: string): {
   const bLine = db.query('SELECT * FROM bank_statement_lines WHERE id = ?').get(lineId) as BankLineDbRow | null;
   if (!bLine) return { deleted: false };
 
+  const companyId = bLine.company_id;
   const lineYear = Number(bLine.ejercicio);
   const linePeriod = Number(bLine.periodo);
-  unmatchBankLineTransaction(lineId);
-  const tx = db.transaction(() => {
-    db.prepare('DELETE FROM bank_statement_matches WHERE bank_line_id = ?').run(lineId);
-    db.prepare('DELETE FROM bank_statement_lines WHERE id = ?').run(lineId);
-  });
-  tx();
+  assertPeriodOpen(companyId, lineYear, linePeriod);
+  ensureBankN1MatchesTable(db);
+  db.transaction(() => {
+    unmatchBankLineGroupInTx(companyId, lineId);
+    db.prepare('DELETE FROM bank_statement_matches WHERE company_id = ? AND bank_line_id = ?').run(companyId, lineId);
+    db.prepare('DELETE FROM bank_statement_lines WHERE id = ? AND company_id = ?').run(lineId, companyId);
+  })();
 
   return {
     deleted: true,
-    reconciliation: getBankReconciliation(bLine.company_id, bLine.account_id, lineYear, linePeriod)
+    reconciliation: getBankReconciliation(companyId, bLine.account_id, lineYear, linePeriod)
   };
 }

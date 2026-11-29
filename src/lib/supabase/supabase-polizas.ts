@@ -168,7 +168,7 @@ export const supabasePolizas = {
     logCompanyAuditEvent({ companyId: payload.companyId, action: 'POLIZA_CREATE', entityType: 'poliza', entityId: polizaId, metadata: { tipo: payload.tipo, folio: nextFolio, ejercicio: year, periodo: period } });
 
     return mapSupabasePoliza(
-      { id: polizaId, company_id: payload.companyId, tipo: payload.tipo, folio: nextFolio, fecha: payload.fecha, ejercicio: year, periodo: period, concepto: payload.concepto, cfdi_uuid: primaryUuid, origin: payload.origin || 'MANUAL', created_at: now },
+      { id: polizaId, company_id: payload.companyId, tipo: payload.tipo, folio: nextFolio, fecha: payload.fecha, ejercicio: year, periodo: period, concepto: payload.concepto, cfdi_uuid: primaryUuid, origin: payload.origin || 'MANUAL', reversed_poliza_id: payload.reversedPolizaId ?? null, system_job_key: payload.systemJobKey ?? null, created_at: now },
       movementsToInsert,
       allUuids.map((u) => ({ cfdi_uuid: u }))
     );
@@ -331,7 +331,7 @@ export const supabasePolizas = {
       const { error } = await supabase.from('polizas').delete().eq('id', polizaId).eq('company_id', compId);
       if (error) throw new Error(error.message);
     }
-    if (assetSnapshot) await revertSupabaseAssetLinksForDeletedPoliza(assetSnapshot);
+    if (assetSnapshot && !deletedByRpc) await revertSupabaseAssetLinksForDeletedPoliza(assetSnapshot);
     logCompanyAuditEvent({
       companyId: compId, action: 'POLIZA_DELETE', entityType: 'poliza', entityId: polizaId,
       metadata: { ejercicio: Number(existingPol.ejercicio), periodo: Number(existingPol.periodo) }

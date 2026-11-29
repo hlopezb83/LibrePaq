@@ -108,23 +108,39 @@ accountsRoutes.delete('/accounts/:id', (c) => {
   const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
   if (denied) return denied;
 
-  const res = deleteAccountRecord(id);
-  if (res.hasMovements) {
-    return c.json(
-      { error: 'No se puede eliminar una cuenta que ya tiene movimientos contables registrados.' },
-      400
-    );
+  try {
+    const res = deleteAccountRecord(id);
+    if (res.hasBankLines) {
+      return c.json(
+        { error: 'No se puede eliminar una cuenta que tiene movimientos o estados de cuenta bancarios.' },
+        400
+      );
+    }
+    if (res.hasInitialBalance) {
+      return c.json(
+        { error: 'No se puede eliminar una cuenta que tiene saldo inicial registrado.' },
+        400
+      );
+    }
+    if (res.hasMovements) {
+      return c.json(
+        { error: 'No se puede eliminar una cuenta que ya tiene movimientos contables registrados.' },
+        400
+      );
+    }
+    if (res.hasChildren) {
+      return c.json(
+        { error: 'No se puede eliminar una cuenta que contiene subcuentas dependientes.' },
+        400
+      );
+    }
+    if (!res.deleted) {
+      return c.json({ error: 'Cuenta no encontrada.' }, 404);
+    }
+    return c.json({ deleted: true });
+  } catch (err) {
+    return c.json({ error: (err as Error).message }, errorStatus(err));
   }
-  if (res.hasChildren) {
-    return c.json(
-      { error: 'No se puede eliminar una cuenta que contiene subcuentas dependientes.' },
-      400
-    );
-  }
-  if (!res.deleted) {
-    return c.json({ error: 'Cuenta no encontrada.' }, 404);
-  }
-  return c.json({ deleted: true });
 });
 
 accountsRoutes.post('/accounts/batch-import', async (c) => {

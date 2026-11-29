@@ -127,6 +127,19 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
     }
   }
 
+  const movCols = database.query('PRAGMA table_info(poliza_movements)').all() as Array<{ name: string }>;
+  if (movCols.length > 0) {
+    if (!movCols.some((c) => c.name === 'cargo_me')) {
+      database.exec('ALTER TABLE poliza_movements ADD COLUMN cargo_me REAL;');
+    }
+    if (!movCols.some((c) => c.name === 'abono_me')) {
+      database.exec('ALTER TABLE poliza_movements ADD COLUMN abono_me REAL;');
+    }
+    if (!movCols.some((c) => c.name === 'tipo_cambio')) {
+      database.exec('ALTER TABLE poliza_movements ADD COLUMN tipo_cambio REAL;');
+    }
+  }
+
   const profileTables = database
     .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user_profiles'")
     .all() as Array<{ name: string }>;

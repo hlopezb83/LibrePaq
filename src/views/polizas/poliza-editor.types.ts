@@ -16,6 +16,9 @@ export interface DraftMovement {
   concepto: string;
   cargo: number;
   abono: number;
+  cargoMe?: number | null;
+  abonoMe?: number | null;
+  tipoCambio?: number | null;
   cfdiUuid?: string | null;
   paymentMethodSat?: string | null;
   bankCodeOri?: string | null;

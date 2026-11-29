@@ -125,7 +125,7 @@ export function useCatalogoColumns({
                     onOpenLedger(row.id);
                   }}
                   title="Ver Tarjeta Auxiliar / Libro Mayor"
-                  className="font-mono text-xs text-blue-800 hover:text-blue-950 underline decoration-dotted underline-offset-2 cursor-pointer font-semibold whitespace-nowrap tabular-nums"
+                  className="min-h-[24px] inline-flex items-center font-mono text-xs text-blue-800 hover:text-blue-950 underline decoration-dotted underline-offset-2 cursor-pointer font-semibold whitespace-nowrap tabular-nums"
                 >
                   {info.getValue()}
                 </button>
@@ -153,7 +153,7 @@ export function useCatalogoColumns({
           }
         }),
         columnHelper.accessor('name', {
-          header: 'Nombre de la Cuenta Contable',
+          header: 'Nombre de la Cuenta',
           cell: (info) => {
             const row = info.row.original;
             return (
@@ -166,7 +166,7 @@ export function useCatalogoColumns({
                   onSelectAccount(row.id);
                   onOpenLedger(row.id);
                 }}
-                className={`text-left hover:text-blue-800 cursor-pointer block truncate max-w-[150px] lg:max-w-[165px] xl:max-w-[280px] 2xl:max-w-[360px] ${
+                className={`min-h-[24px] inline-flex items-center text-left hover:text-blue-800 cursor-pointer max-w-[140px] lg:max-w-[155px] xl:max-w-[175px] 2xl:max-w-[300px] ${
                   row.level === 1
                     ? 'font-bold text-slate-900 uppercase tracking-tight text-xs'
                     : row.level === 2
@@ -174,13 +174,13 @@ export function useCatalogoColumns({
                     : 'text-slate-700 text-xs pl-1'
                 }`}
               >
-                {info.getValue()}
+                <span className="truncate">{info.getValue()}</span>
               </button>
             );
           }
         }),
         columnHelper.accessor('satGroupCode', {
-          header: 'Agrupador SAT',
+          header: 'SAT',
           cell: (info) => {
             const val = info.getValue()?.trim();
             if (!val) {
@@ -227,6 +227,13 @@ export function useCatalogoColumns({
                     {row.nature === 'DEUDORA' ? 'D' : 'A'}
                   </StatusBadge>
                 </span>
+                {row.currency === 'USD' && (
+                  <span title="Cuenta en Dólares (USD)">
+                    <StatusBadge tone="emerald" shape="tag" className="px-1!">
+                      USD
+                    </StatusBadge>
+                  </span>
+                )}
               </div>
             );
           }

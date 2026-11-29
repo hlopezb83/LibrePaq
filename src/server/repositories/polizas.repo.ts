@@ -87,6 +87,11 @@ export function collectPolizaCfdiUuidsRepo(
 }
 
 function mapPolizaMovementRow(m: PolizaMovementDbRow & Record<string, unknown>): PolizaMovement {
+  const optNum = (v: unknown): number | null => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
   return {
     id: m.id,
     polizaId: m.poliza_id,
@@ -97,6 +102,9 @@ function mapPolizaMovementRow(m: PolizaMovementDbRow & Record<string, unknown>):
     concepto: m.concepto,
     cargo: Number(m.cargo),
     abono: Number(m.abono),
+    cargoMe: optNum(m.cargo_me),
+    abonoMe: optNum(m.abono_me),
+    tipoCambio: optNum(m.tipo_cambio),
     cfdiUuid: m.cfdi_uuid,
     paymentMethodSat: m.payment_method_sat ? String(m.payment_method_sat) : null,
     bankCodeOri: m.bank_code_ori ? String(m.bank_code_ori) : null,
@@ -157,6 +165,7 @@ export function getPolizas(companyId: string, ejercicio?: number, periodo?: numb
   }
 
   return polizaRows.map((p) => {
+    const rawP = p as PolizaDbRow & { reversed_poliza_id?: string | null; system_job_key?: string | null };
     const movements = movMap.get(p.id) || [];
     const totalCargosCents = sumCents(movements.map((m) => m.cargo));
     const totalAbonosCents = sumCents(movements.map((m) => m.abono));
@@ -174,6 +183,8 @@ export function getPolizas(companyId: string, ejercicio?: number, periodo?: numb
       cfdiUuid: p.cfdi_uuid ?? cfdiUuids[0] ?? null,
       cfdiUuids,
       origin: p.origin,
+      reversedPolizaId: rawP.reversed_poliza_id ?? null,
+      systemJobKey: rawP.system_job_key ?? null,
       totalCargos: fromCents(totalCargosCents),
       totalAbonos: fromCents(totalAbonosCents),
       isBalanced: totalCargosCents === totalAbonosCents && totalCargosCents > 0,
@@ -209,6 +220,7 @@ export function getPolizaById(polizaId: string): Poliza | null {
   const totalAbonosCents = sumCents(movements.map((m) => m.abono));
   const cfdiUuids = collectPolizaCfdiUuidsRepo(p.cfdi_uuid, linkUuids, movements);
 
+  const rawP = p as PolizaDbRow & { reversed_poliza_id?: string | null; system_job_key?: string | null };
   return {
     id: p.id,
     companyId: p.company_id,
@@ -221,6 +233,8 @@ export function getPolizaById(polizaId: string): Poliza | null {
     cfdiUuid: p.cfdi_uuid ?? cfdiUuids[0] ?? null,
     cfdiUuids,
     origin: p.origin,
+    reversedPolizaId: rawP.reversed_poliza_id ?? null,
+    systemJobKey: rawP.system_job_key ?? null,
     totalCargos: fromCents(totalCargosCents),
     totalAbonos: fromCents(totalAbonosCents),
     isBalanced: totalCargosCents === totalAbonosCents && totalCargosCents > 0,

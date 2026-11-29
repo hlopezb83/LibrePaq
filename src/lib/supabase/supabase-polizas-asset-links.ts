@@ -9,6 +9,9 @@ export interface DeletedPolizaSnapshot {
   referencias: string[];
 }
 
+const isMissingDepEntriesTable = (err: { code?: string; message?: string } | null): boolean =>
+  Boolean(err && /42P01|PGRST205|does not exist|Could not find the table/i.test(`${err.code ?? ''} ${err.message ?? ''}`));
+
 /** Captura concepto/origen/referencias ANTES de borrar la póliza (los movimientos se pierden en cascada). */
 export async function snapshotPolizaForAssetRevert(
   companyId: string,
@@ -28,9 +31,32 @@ export async function snapshotPolizaForAssetRevert(
   };
 }
 
+async function decrementAssetsByCount(
+  companyId: string,
+  rows: ReadonlyArray<Record<string, unknown>>,
+  countByAssetId?: ReadonlyMap<string, number>
+): Promise<void> {
+  const sb = getRequiredSupabase();
+  for (const r of rows) {
+    const status = String(r.estatus || 'ACTIVO');
+    if (status === 'BAJA') continue;
+    const dec = countByAssetId ? (countByAssetId.get(String(r.id)) ?? 1) : 1;
+    const { error } = await sb
+      .from('fixed_assets')
+      .update({
+        meses_depreciados_previos: Math.max(0, Math.floor(Number(r.meses_depreciados_previos || 0)) - dec),
+        estatus: status === 'TOTALMENTE_DEPRECIADO' ? 'ACTIVO' : status
+      })
+      .eq('id', String(r.id))
+      .eq('company_id', companyId);
+    if (error) throw new Error(error.message);
+  }
+}
+
 /**
- * P0-23: deshace depreciación, baja de activo (`baja_poliza_id`) y `inventory_periods.poliza_id`
- * ligados a una póliza eliminada. No depende de `supabasePolizas` (evita import circular).
+ * P0-23: deshace depreciación (incluyendo `fixed_asset_depreciation_entries`),
+ * baja de activo (`baja_poliza_id`) y `inventory_periods.poliza_id`
+ * ligados a una póliza eliminada en fallback cuando no se usó RPC atómica.
  */
 export async function revertSupabaseAssetLinksForDeletedPoliza(snap: DeletedPolizaSnapshot): Promise<void> {
   const sb = getRequiredSupabase();
@@ -40,7 +66,37 @@ export async function revertSupabaseAssetLinksForDeletedPoliza(snap: DeletedPoli
     movements: snap.referencias.map((referencia) => ({ referencia }))
   };
 
-  if (hasExistingDepreciationPoliza([poliza])) {
+  let deletedEntriesCount = 0;
+  const delEntriesRes = await sb
+    .from('fixed_asset_depreciation_entries')
+    .delete()
+    .eq('company_id', snap.companyId)
+    .eq('poliza_id', snap.polizaId)
+    .select('asset_id');
+
+  if (delEntriesRes.error) {
+    if (!isMissingDepEntriesTable(delEntriesRes.error)) {
+      throw new Error(delEntriesRes.error.message);
+    }
+  } else if (Array.isArray(delEntriesRes.data) && delEntriesRes.data.length > 0) {
+    const countByAssetId = new Map<string, number>();
+    for (const entry of delEntriesRes.data as Array<{ asset_id?: string }>) {
+      if (!entry.asset_id) continue;
+      countByAssetId.set(entry.asset_id, (countByAssetId.get(entry.asset_id) ?? 0) + 1);
+    }
+    deletedEntriesCount = countByAssetId.size;
+    if (countByAssetId.size > 0) {
+      const { data: rows, error: selErr } = await sb
+        .from('fixed_assets')
+        .select('id, meses_depreciados_previos, estatus')
+        .eq('company_id', snap.companyId)
+        .in('id', Array.from(countByAssetId.keys()));
+      if (selErr) throw new Error(selErr.message);
+      await decrementAssetsByCount(snap.companyId, (rows ?? []) as Array<Record<string, unknown>>, countByAssetId);
+    }
+  }
+
+  if (deletedEntriesCount === 0 && hasExistingDepreciationPoliza([poliza])) {
     const codes = extractDepreciatedAssetCodes([poliza]);
     if (codes.size > 0) {
       const { data: rows, error: selErr } = await sb
@@ -49,19 +105,7 @@ export async function revertSupabaseAssetLinksForDeletedPoliza(snap: DeletedPoli
         .eq('company_id', snap.companyId)
         .in('codigo', Array.from(codes));
       if (selErr) throw new Error(selErr.message);
-      for (const r of (rows ?? []) as Array<Record<string, unknown>>) {
-        const status = String(r.estatus || 'ACTIVO');
-        if (status === 'BAJA') continue;
-        const { error } = await sb
-          .from('fixed_assets')
-          .update({
-            meses_depreciados_previos: Math.max(0, Math.floor(Number(r.meses_depreciados_previos || 0)) - 1),
-            estatus: status === 'TOTALMENTE_DEPRECIADO' ? 'ACTIVO' : status
-          })
-          .eq('id', String(r.id))
-          .eq('company_id', snap.companyId);
-        if (error) throw new Error(error.message);
-      }
+      await decrementAssetsByCount(snap.companyId, (rows ?? []) as Array<Record<string, unknown>>);
     }
   }
 

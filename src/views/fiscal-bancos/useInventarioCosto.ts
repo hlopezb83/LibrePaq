@@ -260,7 +260,7 @@ export function useInventarioCosto(params: {
             polizaPlan,
             targetYear,
             targetPeriod,
-            previousPolizaId: existingPeriodPoliza ? null : previousPolizaId
+            previousPolizaId: null
           })
         );
       }

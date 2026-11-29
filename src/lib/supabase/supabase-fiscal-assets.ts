@@ -274,8 +274,13 @@ export const supabaseFiscalAndAssets = {
       );
     }
 
-    const periodCtx = { ejercicio, periodo };
     const faResponse = await this.getFixedAssets(companyId, ejercicio, periodo);
+    const history = await fetchSupabaseDepreciationHistoryMap(companyId, faResponse.assets, ejercicio, periodo);
+    const periodCtx = {
+      ejercicio,
+      periodo,
+      mesesDepreciadosAlCorteByAssetId: history.mesesAlCorteByAssetId
+    };
     const accounts = await supabaseCompaniesAndAccounts.getAccounts(companyId, ejercicio, periodo);
     const mesNombre = MESES_SAT.find((m) => m.periodo === periodo)?.nombre || `M${periodo}`;
     const periodLabel = `${mesNombre} ${ejercicio}`;

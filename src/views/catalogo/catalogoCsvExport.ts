@@ -14,11 +14,12 @@ export function downloadCatalogoTemplateCsv() {
     'Nivel',
     'Afectable',
     'Saldo Inicial',
-    'Cuenta Padre'
+    'Cuenta Padre',
+    'Moneda'
   ];
   const rows = [
-    ['601-00-000', 'Gastos Generales', '601.01', 'GASTOS', 'DEUDORA', 2, 'No', 0, '600-00-000'],
-    ['601-01-099', 'Gastos de Publicidad Digital', '601.84', 'GASTOS', 'DEUDORA', 3, 'Sí', 0, '601-00-000']
+    ['601-00-000', 'Gastos Generales', '601.01', 'GASTOS', 'DEUDORA', 2, 'No', 0, '600-00-000', 'MXN'],
+    ['601-01-099', 'Gastos de Publicidad Digital', '601.84', 'GASTOS', 'DEUDORA', 3, 'Sí', 0, '601-00-000', 'MXN']
   ];
   downloadCsvFile('Plantilla_Catalogo_Cuentas_SAT.csv', headers, rows);
 }
@@ -42,7 +43,8 @@ export function exportCatalogoCsv(
     'Cargos del Periodo',
     'Abonos del Periodo',
     'Saldo Final',
-    'Cuenta Padre'
+    'Cuenta Padre',
+    'Moneda'
   ];
   const rows = accounts.map((a) => [
     a.code,
@@ -57,7 +59,8 @@ export function exportCatalogoCsv(
     a.periodCharges,
     a.periodCredits,
     a.finalBalance,
-    a.parentCode || ''
+    a.parentCode || '',
+    a.currency || 'MXN'
   ]);
   const pStr = period ? `_P${String(period).padStart(2, '0')}` : '';
   downloadCsvFile(

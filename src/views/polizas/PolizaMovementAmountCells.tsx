@@ -3,6 +3,7 @@ import { Trash2, Zap } from 'lucide-react';
 import { Button, IconButton, Input } from '../../components/ui';
 import { formatDecimalOnBlur, parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
+import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { Account } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
 import { appendBlankDraftMovement } from './polizaDirtyCheck';
@@ -61,6 +62,12 @@ export function PolizaMovementAmountCells({
 }: PolizaMovementAmountCellsProps) {
   const [cargoDraft, setCargoDraft] = useState<string | null>(null);
   const [abonoDraft, setAbonoDraft] = useState<string | null>(null);
+  const [cargoMeDraft, setCargoMeDraft] = useState<string | null>(null);
+  const [abonoMeDraft, setAbonoMeDraft] = useState<string | null>(null);
+  const [tcDraft, setTcDraft] = useState<string | null>(null);
+
+  const selectedAcc = affectableAccounts.find((a) => a.id === mov.accountId);
+  const isUsdAccount = selectedAcc?.currency === 'USD';
 
   const isAlreadyBalanced =
     isBalanced !== undefined
@@ -79,11 +86,39 @@ export function PolizaMovementAmountCells({
     setMovements((prev) =>
       prev.map((item, i) => {
         if (i !== idx) return item;
+        const tc = item.tipoCambio && item.tipoCambio > 0 ? item.tipoCambio : null;
+        const derivedMe = tc && val > 0 ? fromCents(toCents(val / tc)) : val > 0 ? (field === 'cargo' ? item.cargoMe ?? null : item.abonoMe ?? null) : null;
         return field === 'cargo'
-          ? { ...item, cargo: val, abono: val > 0 ? 0 : item.abono }
-          : { ...item, abono: val, cargo: val > 0 ? 0 : item.cargo };
+          ? { ...item, cargo: val, abono: val > 0 ? 0 : item.abono, ...(isUsdAccount ? { cargoMe: derivedMe, abonoMe: val > 0 ? null : item.abonoMe } : {}) }
+          : { ...item, abono: val, cargo: val > 0 ? 0 : item.cargo, ...(isUsdAccount ? { abonoMe: derivedMe, cargoMe: val > 0 ? null : item.cargoMe } : {}) };
       })
     );
+  };
+
+  const updateMeAmount = (field: 'cargoMe' | 'abonoMe', val: number) => {
+    const clean = val > 0 ? fromCents(toCents(val)) : null;
+    setMovements((prev) => prev.map((item, i) => {
+      if (i !== idx) return item;
+      const tc = item.tipoCambio && item.tipoCambio > 0 ? item.tipoCambio : 0;
+      const mxn = clean !== null && tc > 0 ? fromCents(toCents(clean * tc)) : undefined;
+      if (field === 'cargoMe') {
+        return { ...item, cargoMe: clean, abonoMe: clean !== null ? null : item.abonoMe, ...(mxn !== undefined ? { cargo: mxn, abono: 0 } : val === 0 ? { cargo: 0 } : {}) };
+      }
+      return { ...item, abonoMe: clean, cargoMe: clean !== null ? null : item.cargoMe, ...(mxn !== undefined ? { abono: mxn, cargo: 0 } : val === 0 ? { abono: 0 } : {}) };
+    }));
+  };
+
+  const updateTipoCambio = (rawTc: number) => {
+    const nextTc = rawTc > 0 ? Number(rawTc.toFixed(6)) : null;
+    setMovements((prev) => prev.map((item, i) => {
+      if (i !== idx) return item;
+      if (!nextTc) return { ...item, tipoCambio: null };
+      if ((item.cargoMe ?? 0) > 0) return { ...item, tipoCambio: nextTc, cargo: fromCents(toCents((item.cargoMe ?? 0) * nextTc)), abono: 0 };
+      if ((item.abonoMe ?? 0) > 0) return { ...item, tipoCambio: nextTc, abono: fromCents(toCents((item.abonoMe ?? 0) * nextTc)), cargo: 0 };
+      if (item.cargo > 0) return { ...item, tipoCambio: nextTc, cargoMe: fromCents(toCents(item.cargo / nextTc)) };
+      if (item.abono > 0) return { ...item, tipoCambio: nextTc, abonoMe: fromCents(toCents(item.abono / nextTc)) };
+      return { ...item, tipoCambio: nextTc };
+    }));
   };
 
   const handleFieldChange = (field: 'cargo' | 'abono', raw: string) => {
@@ -94,8 +129,7 @@ export function PolizaMovementAmountCells({
   };
 
   const handleFieldPaste = (field: 'cargo' | 'abono', e: React.ClipboardEvent<HTMLInputElement>) => {
-    const pasted = e.clipboardData.getData('text');
-    const sanitized = sanitizeDecimalInput(pasted);
+    const sanitized = sanitizeDecimalInput(e.clipboardData.getData('text'));
     e.preventDefault();
     if (field === 'cargo') setCargoDraft(sanitized);
     else setAbonoDraft(sanitized);
@@ -114,14 +148,15 @@ export function PolizaMovementAmountCells({
 
   const cargoDisplay = cargoDraft !== null ? cargoDraft : formatMovementAmountDisplay(mov.cargo);
   const abonoDisplay = abonoDraft !== null ? abonoDraft : formatMovementAmountDisplay(mov.abono);
+  const cargoMeDisplay = cargoMeDraft !== null ? cargoMeDraft : formatMovementAmountDisplay(mov.cargoMe ?? 0);
+  const abonoMeDisplay = abonoMeDraft !== null ? abonoMeDraft : formatMovementAmountDisplay(mov.abonoMe ?? 0);
+  const tcDisplay = tcDraft !== null ? tcDraft : mov.tipoCambio && mov.tipoCambio > 0 ? String(mov.tipoCambio) : '';
 
   return (
     <>
-      <td className="p-2 w-36 text-right">
+      <td className="p-2 w-36 text-right align-top">
         <Input
-          ref={(el) => {
-            cargoRefs.current[idx] = el;
-          }}
+          ref={(el) => { cargoRefs.current[idx] = el; }}
           size="sm"
           type="text"
           inputMode="decimal"
@@ -138,27 +173,18 @@ export function PolizaMovementAmountCells({
           onBlur={() => handleFieldBlur('cargo')}
           onPaste={(e) => handleFieldPaste('cargo', e)}
           onKeyDown={(e) => {
-            if (['e', 'E', '+', '-'].includes(e.key)) {
-              e.preventDefault();
-              return;
-            }
+            if (['e', 'E', '+', '-'].includes(e.key)) { e.preventDefault(); return; }
             if (e.key === '=' || e.key === ' ') {
               e.preventDefault();
-              if (difference !== 0) {
-                applyBalanceToRow(idx, 'cargo');
-                setCargoDraft(null);
-              }
+              if (difference !== 0) { applyBalanceToRow(idx, 'cargo'); setCargoDraft(null); }
               return;
             }
             if (e.key === 'Enter') {
               e.preventDefault();
               if (mov.cargo > 0) {
                 if (isLastRow) {
-                  if (isAlreadyBalanced) {
-                    onLastRowSubmitFocus();
-                  } else {
-                    appendBlankRowAndFocus();
-                  }
+                  if (isAlreadyBalanced) onLastRowSubmitFocus();
+                  else appendBlankRowAndFocus();
                 } else {
                   accountRefs.current[idx + 1]?.focus();
                   accountRefs.current[idx + 1]?.select();
@@ -172,27 +198,39 @@ export function PolizaMovementAmountCells({
           onChange={(e) => handleFieldChange('cargo', e.target.value)}
           className="font-mono tabular-nums text-right"
         />
+        {isUsdAccount && (
+          <div className="mt-1 grid grid-cols-2 gap-1">
+            <Input
+              size="sm"
+              type="text"
+              inputMode="decimal"
+              aria-label={`Cargo USD partida ${idx + 1}`}
+              value={cargoMeDisplay}
+              placeholder="USD 0.00"
+              onFocus={() => setCargoMeDraft(mov.cargoMe && mov.cargoMe > 0 ? String(mov.cargoMe) : '')}
+              onBlur={() => { if (cargoMeDraft === null) return; const n = resolveMovementBlurAmount(cargoMeDraft); setCargoMeDraft(null); if (n !== null) updateMeAmount('cargoMe', n); }}
+              onChange={(e) => { const s = sanitizeDecimalInput(e.target.value); setCargoMeDraft(s); updateMeAmount('cargoMe', parseDecimalDraft(s)); }}
+              className="font-mono tabular-nums text-right text-[11px]! py-0.5! bg-emerald-50/50!" />
+            <Input size="sm" type="text" inputMode="decimal" aria-label={`Tipo de cambio partida ${idx + 1}`}
+              value={tcDisplay} placeholder="T.C."
+              onFocus={() => setTcDraft(mov.tipoCambio && mov.tipoCambio > 0 ? String(mov.tipoCambio) : '')}
+              onBlur={() => { if (tcDraft === null) return; const n = parseDecimalDraft(tcDraft); setTcDraft(null); updateTipoCambio(n); }}
+              onChange={(e) => { const s = sanitizeDecimalInput(e.target.value); setTcDraft(s); updateTipoCambio(parseDecimalDraft(s)); }}
+              className="font-mono tabular-nums text-right text-[11px]! py-0.5! bg-slate-50!" />
+          </div>
+        )}
         {difference < 0 && !mov.cargo && !mov.abono && (
-          <Button
-            variant="export-outline"
-            size="sm"
-            tabIndex={-1}
-            onClick={() => applyBalanceToRow(idx, 'cargo')}
-            title="Pulsa = o clic para cuadrar este cargo"
-            leftIcon={<Zap className="w-3 h-3" aria-hidden="true" />}
-            className="mt-1 w-full text-[11px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!"
-          >
-            <span>Cuadrar</span>
-            <span>{formatCurrency(Math.abs(difference))}</span>
+          <Button variant="export-outline" size="sm" tabIndex={-1} onClick={() => applyBalanceToRow(idx, 'cargo')}
+            title="Pulsa = o clic para cuadrar este cargo" leftIcon={<Zap className="w-3 h-3" aria-hidden="true" />}
+            className="mt-1 w-full text-[11px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!">
+            <span>Cuadrar</span><span>{formatCurrency(Math.abs(difference))}</span>
           </Button>
         )}
       </td>
 
-      <td className="p-2 w-36 text-right">
+      <td className="p-2 w-36 text-right align-top">
         <Input
-          ref={(el) => {
-            abonoRefs.current[idx] = el;
-          }}
+          ref={(el) => { abonoRefs.current[idx] = el; }}
           size="sm"
           type="text"
           inputMode="decimal"
@@ -209,26 +247,17 @@ export function PolizaMovementAmountCells({
           onBlur={() => handleFieldBlur('abono')}
           onPaste={(e) => handleFieldPaste('abono', e)}
           onKeyDown={(e) => {
-            if (['e', 'E', '+', '-'].includes(e.key)) {
-              e.preventDefault();
-              return;
-            }
+            if (['e', 'E', '+', '-'].includes(e.key)) { e.preventDefault(); return; }
             if (e.key === '=' || e.key === ' ') {
               e.preventDefault();
-              if (difference !== 0) {
-                applyBalanceToRow(idx, 'abono');
-                setAbonoDraft(null);
-              }
+              if (difference !== 0) { applyBalanceToRow(idx, 'abono'); setAbonoDraft(null); }
               return;
             }
             if (e.key === 'Enter') {
               e.preventDefault();
               if (isLastRow) {
-                if (isAlreadyBalanced) {
-                  onLastRowSubmitFocus();
-                } else {
-                  appendBlankRowAndFocus();
-                }
+                if (isAlreadyBalanced) onLastRowSubmitFocus();
+                else appendBlankRowAndFocus();
               } else {
                 accountRefs.current[idx + 1]?.focus();
                 accountRefs.current[idx + 1]?.select();
@@ -238,18 +267,21 @@ export function PolizaMovementAmountCells({
           onChange={(e) => handleFieldChange('abono', e.target.value)}
           className="font-mono tabular-nums text-right"
         />
+        {isUsdAccount && (
+          <div className="mt-1 flex items-center gap-1">
+            <Input size="sm" type="text" inputMode="decimal" aria-label={`Abono USD partida ${idx + 1}`}
+              value={abonoMeDisplay} placeholder="USD 0.00"
+              onFocus={() => setAbonoMeDraft(mov.abonoMe && mov.abonoMe > 0 ? String(mov.abonoMe) : '')}
+              onBlur={() => { if (abonoMeDraft === null) return; const n = resolveMovementBlurAmount(abonoMeDraft); setAbonoMeDraft(null); if (n !== null) updateMeAmount('abonoMe', n); }}
+              onChange={(e) => { const s = sanitizeDecimalInput(e.target.value); setAbonoMeDraft(s); updateMeAmount('abonoMe', parseDecimalDraft(s)); }}
+              className="font-mono tabular-nums text-right text-[11px]! py-0.5! bg-emerald-50/50!" />
+          </div>
+        )}
         {difference > 0 && !mov.cargo && !mov.abono && (
-          <Button
-            variant="export-outline"
-            size="sm"
-            tabIndex={-1}
-            onClick={() => applyBalanceToRow(idx, 'abono')}
-            title="Pulsa = o clic para cuadrar este abono"
-            leftIcon={<Zap className="w-3 h-3" aria-hidden="true" />}
-            className="mt-1 w-full text-[11px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!"
-          >
-            <span>Cuadrar</span>
-            <span>{formatCurrency(difference)}</span>
+          <Button variant="export-outline" size="sm" tabIndex={-1} onClick={() => applyBalanceToRow(idx, 'abono')}
+            title="Pulsa = o clic para cuadrar este abono" leftIcon={<Zap className="w-3 h-3" aria-hidden="true" />}
+            className="mt-1 w-full text-[11px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!">
+            <span>Cuadrar</span><span>{formatCurrency(difference)}</span>
           </Button>
         )}
       </td>
