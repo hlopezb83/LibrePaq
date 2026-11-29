@@ -121,6 +121,10 @@ interface ExistingCfdiRow {
   tipo_comprobante: string | null;
   fecha: string | null;
   fecha_pago: string | null;
+  is_foreign_no_cfdi?: boolean | number | null;
+  validacion_efos?: string | null;
+  es_cancelable?: string | null;
+  estatus_cancelacion?: string | null;
 }
 
 export interface VerifyBatchItemResult {
@@ -183,6 +187,15 @@ async function verifySingleCfdiItem(params: {
 
   // Datos autoritativos: SIEMPRE desde cfdi_documents (nunca del cliente).
   const uuid = String(existing.uuid || '').trim().toUpperCase();
+  if (Boolean(existing.is_foreign_no_cfdi) || /^(?:EXT|NOCFDI)-/i.test(uuid)) {
+    return failedResult(cfdiId, existing, {
+      codigoEstatus: 'N - Comprobante sin CFDI / extranjero no verificable ante el SAT.',
+      esCancelable: 'No aplica (sin CFDI)',
+      estatusCancelacion: 'No aplica',
+      validacionEfos: existing.validacion_efos ?? 'NO_VERIFICADO_TIMEOUT_SAT',
+      error: 'Comprobante sin CFDI / extranjero: omitido en consulta SOAP del SAT.'
+    });
+  }
   const emisorRfc = String(existing.emisor_rfc || '').trim().toUpperCase();
   const receptorRfc = String(existing.receptor_rfc || '').trim().toUpperCase();
   if (!uuid || !emisorRfc || !receptorRfc) {
@@ -255,8 +268,12 @@ async function verifySingleCfdiItem(params: {
   const cancelledWithPoliza = newStatusSat === 'CANCELADO' && Boolean(polizaId);
 
   if (periodLocked) {
-    // Periodo cerrado (period_locks): si hay cambio concluyente, sincronizar solo los 4 campos externos vía RPC controlada.
-    const differs = String(existing.status_sat || '').toUpperCase() !== newStatusSat;
+    // Periodo cerrado (period_locks): comparar los 4 campos SAT/EFOS antes de invocar RPC controlada.
+    const differs =
+      String(existing.status_sat || '').toUpperCase() !== newStatusSat ||
+      (existing.validacion_efos ?? null) !== (validacionEfos ?? null) ||
+      (existing.es_cancelable ?? null) !== (esCancelable ?? null) ||
+      (existing.estatus_cancelacion ?? null) !== (estatusCancelacion ?? null);
     if (differs && typeof supabase.rpc === 'function') {
       try {
         const { error: rpcErr } = await supabase.rpc('sync_cfdi_sat_external_status', {
@@ -403,7 +420,7 @@ export async function handleVerifyBatch(
     const { data: rows, error: fetchErr } = await supabase
       .from('cfdi_documents')
       .select(
-        'id, uuid, status_sat, poliza_id, emisor_rfc, receptor_rfc, total, xml_raw, tipo_comprobante, fecha, fecha_pago'
+        'id, uuid, status_sat, poliza_id, emisor_rfc, receptor_rfc, total, xml_raw, tipo_comprobante, fecha, fecha_pago, is_foreign_no_cfdi, validacion_efos, es_cancelable, estatus_cancelacion'
       )
       .eq('company_id', payload.companyId)
       .in('id', cfdiIds);

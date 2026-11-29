@@ -15,12 +15,16 @@ interface RevPolizaRow {
   ejercicio: number;
   periodo: number;
   reversed_poliza_id: string | null;
+  system_job_key: string | null;
 }
 
 function ensurePolizasReversedPolizaColumn(): void {
   const cols = db.query('PRAGMA table_info(polizas)').all() as Array<{ name: string }>;
   if (!cols.some((c) => c.name === 'reversed_poliza_id')) {
     db.exec('ALTER TABLE polizas ADD COLUMN reversed_poliza_id TEXT NULL;');
+  }
+  if (!cols.some((c) => c.name === 'system_job_key')) {
+    db.exec('ALTER TABLE polizas ADD COLUMN system_job_key TEXT NULL;');
   }
 }
 
@@ -47,7 +51,7 @@ export function unlinkReversedCancelledCfdisRepo(
     if (reversePolizaId && reversePolizaId.trim().length > 0) {
       revRow = db
         .query(
-          'SELECT id, ejercicio, periodo, reversed_poliza_id FROM polizas WHERE id = ? AND company_id = ?'
+          'SELECT id, ejercicio, periodo, reversed_poliza_id, system_job_key FROM polizas WHERE id = ? AND company_id = ?'
         )
         .get(reversePolizaId.trim(), companyId) as RevPolizaRow | null;
       assertAccountingInvariant(
@@ -101,7 +105,10 @@ export function unlinkReversedCancelledCfdisRepo(
         .all(companyId, ...linkedPolizaIds) as Array<{ id: string; ejercicio: number; periodo: number }>;
       for (const p of polizaPeriods) {
         const hasValidOpenReversal = Boolean(
-          revRow && revRow.reversed_poliza_id && revRow.reversed_poliza_id === p.id
+          revRow &&
+            (revRow.reversed_poliza_id === p.id ||
+              (typeof revRow.system_job_key === 'string' &&
+                revRow.system_job_key.startsWith(`REVERSE_PARTIAL:${p.id}:`)))
         );
         if (!hasValidOpenReversal) {
           assertPeriodOpen(companyId, Number(p.ejercicio), Number(p.periodo));

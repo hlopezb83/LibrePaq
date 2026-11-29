@@ -154,12 +154,8 @@ function parseXmlTrasladoDrIvaMxnByDocIndex(xmlRaw: string, headerCur: string, h
         if ((imp === '002' || imp === '') && factor !== 'Exento' && impVal > 0) ivaInDr += impVal;
       }
       if (ivaInDr > 0) {
-        const payFactor =
-          pCur !== drCur && Number.isFinite(eqDr) && eqDr > 0
-            ? pTc / eqDr
-            : drCur === 'MXN'
-              ? 1
-              : pTc;
+        const invalidMxnDrEq = drCur === 'MXN' && headerCur === 'MXN' && pCur !== 'MXN' && (!Number.isFinite(eqDr) || eqDr <= 0 || Math.abs(eqDr - 1) < 1e-6);
+        const payFactor = invalidMxnDrEq ? 1 : pCur !== drCur && Number.isFinite(eqDr) && eqDr > 0 ? pTc / eqDr : drCur === 'MXN' ? 1 : pTc;
         result.set(drGlobalIdx, Math.round(toCents(ivaInDr) * payFactor));
       }
       drGlobalIdx += 1;
@@ -202,7 +198,7 @@ function resolveDrMxnAmounts(
     const histMxn = toCents(dr.impPagado);
     // SAT Pagos 2.0: EquivalenciaDR = unidades de MonedaDR por 1 unidad de MonedaP.
     // Con MonedaP != MXN y MonedaDR == MXN: Monto(MonedaP) = ImpPagado / EquivalenciaDR.
-    if (pCur !== 'MXN' && pTc > 0 && dr.equivalenciaDr && dr.equivalenciaDr > 0) {
+    if (pCur !== 'MXN' && pTc > 0 && dr.equivalenciaDr && dr.equivalenciaDr > 0 && Math.abs(dr.equivalenciaDr - 1) >= 1e-6 && !dr.equivalenciaDrInvalida) {
       const payMxn = Math.round((histMxn / dr.equivalenciaDr) * pTc);
       return { isForeign, payMxnCents: payMxn, histMxnCents: histMxn };
     }

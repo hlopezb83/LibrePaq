@@ -4,7 +4,11 @@ import { sanitizeSpreadsheetText } from './date-utils';
 export type SatMetadataEstatus = 'VIGENTE' | 'CANCELADO';
 export type SatMetadataDirection = 'EMITIDO' | 'RECIBIDO' | 'OTRO';
 export type SatReconciliationStatus =
-  | 'MISSING_IN_VAULT' | 'CANCELLED_IN_SAT_LIVE_IN_VAULT' | 'AMOUNT_MISMATCH' | 'MATCHED';
+  | 'MISSING_IN_VAULT'
+  | 'CANCELLED_IN_SAT_LIVE_IN_VAULT'
+  | 'CANCELLED_ABSENT_IN_VAULT'
+  | 'AMOUNT_MISMATCH'
+  | 'MATCHED';
 
 export interface SatMetadataRow {
   uuid: string; rfcEmisor: string; nombreEmisor: string; rfcReceptor: string; nombreReceptor: string;
@@ -119,7 +123,11 @@ export function parseSatMetadataTxt(content: string): SatMetadataParseResult {
 }
 
 const STATUS_PRIORITY: Record<SatReconciliationStatus, number> = {
-  CANCELLED_IN_SAT_LIVE_IN_VAULT: 0, MISSING_IN_VAULT: 1, AMOUNT_MISMATCH: 2, MATCHED: 3
+  CANCELLED_IN_SAT_LIVE_IN_VAULT: 0,
+  MISSING_IN_VAULT: 1,
+  AMOUNT_MISMATCH: 2,
+  CANCELLED_ABSENT_IN_VAULT: 3,
+  MATCHED: 4
 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -157,21 +165,28 @@ export function reconcileSatMetadataWithVault(
     const estatusVault: 'VIGENTE' | 'CANCELADO' | 'AUSENTE' = vault
       ? (vault.statusSat === 'CANCELADO' ? 'CANCELADO' : 'VIGENTE') : 'AUSENTE';
     const totalVault = vault ? Number(vault.total ?? 0) : null;
-    const amountDiff = totalVault !== null ? round2(row.monto - totalVault) : row.monto;
+    let amountDiff = totalVault !== null ? round2(row.monto - totalVault) : row.monto;
     const hasPoliza = Boolean(vault?.polizaId);
 
     let status: SatReconciliationStatus;
-    if (!vault) status = row.estatusSat === 'VIGENTE' ? 'MISSING_IN_VAULT' : 'MATCHED';
-    else if (row.estatusSat === 'CANCELADO' && estatusVault === 'VIGENTE') status = 'CANCELLED_IN_SAT_LIVE_IN_VAULT';
-    else if ((row.efectoComprobante === 'P' || vault.tipoComprobante === 'P') && Math.abs(row.monto) <= 0.01) status = 'MATCHED';
-    else if (Math.abs(row.monto - (totalVault ?? 0)) > 0.01) status = 'AMOUNT_MISMATCH';
-    else status = 'MATCHED';
+    if (!vault) {
+      status = row.estatusSat === 'VIGENTE' ? 'MISSING_IN_VAULT' : 'CANCELLED_ABSENT_IN_VAULT';
+    } else if (row.estatusSat === 'CANCELADO' && estatusVault === 'VIGENTE') {
+      status = 'CANCELLED_IN_SAT_LIVE_IN_VAULT';
+    } else if ((row.efectoComprobante === 'P' || vault.tipoComprobante === 'P') && Math.abs(row.monto) <= 0.01) {
+      status = 'MATCHED';
+      amountDiff = 0;
+    } else if (Math.abs(row.monto - (totalVault ?? 0)) > 0.01) {
+      status = 'AMOUNT_MISMATCH';
+    } else {
+      status = 'MATCHED';
+    }
 
     totalMontoSat += row.monto;
     if (status === 'MISSING_IN_VAULT') { missingInVault++; totalMontoMissing += row.monto; }
     else if (status === 'CANCELLED_IN_SAT_LIVE_IN_VAULT') { cancelledInSatLiveInVault++; if (hasPoliza) cancelledWithPoliza++; }
     else if (status === 'AMOUNT_MISMATCH') amountMismatch++;
-    else matched++;
+    else if (status === 'MATCHED') matched++;
 
     findings.push({
       uuid: row.uuid, status, direction, efectoComprobante: row.efectoComprobante,
@@ -200,6 +215,7 @@ export function reconcileSatMetadataWithVault(
 const FINDING_LABELS: Record<SatReconciliationStatus, string> = {
   MISSING_IN_VAULT: 'Faltante en Bóveda',
   CANCELLED_IN_SAT_LIVE_IN_VAULT: 'Cancelado en SAT (Vigente local)',
+  CANCELLED_ABSENT_IN_VAULT: 'Cancelado en SAT (Ausente en Bóveda)',
   AMOUNT_MISMATCH: 'Diferencia de Monto',
   MATCHED: 'Cuadrado'
 };

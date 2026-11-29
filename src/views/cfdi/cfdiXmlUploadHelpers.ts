@@ -116,10 +116,11 @@ export async function deleteCfdisInBatches(ids: string[]): Promise<{
 /** Extracts valid XML payloads from dropped/selected XML or ZIP files within safety bounds (no 250 cap). */
 export async function extractXmlStringsFromFiles(
   fileList: FileList | File[],
-  toast: Pick<ToastContextType, 'error'>
+  toast: Pick<ToastContextType, 'error'> & Partial<Pick<ToastContextType, 'warning' | 'info'>>
 ): Promise<string[]> {
   const rawFiles = Array.from(fileList);
   const xmlList: string[] = [];
+  const MAX_ZIP_XML_ENTRIES = 2500;
 
   for (const file of rawFiles) {
     const lower = file.name.toLowerCase();
@@ -137,15 +138,34 @@ export async function extractXmlStringsFromFiles(
         }
         const buffer = new Uint8Array(await file.arrayBuffer());
         const { unzipSync, strFromU8 } = await import('fflate');
+        let xmlEntryCount = 0;
+        let totalUncompressedBytes = 0;
+        let truncated = false;
         const unzipped = unzipSync(buffer, {
           filter(fileInfo) {
-            return fileInfo.originalSize <= SAFETY_BOUNDS.MAX_XML_BYTES;
+            if (!fileInfo.name.toLowerCase().endsWith('.xml')) return false;
+            const entrySize =
+              Number.isFinite(fileInfo.originalSize) && fileInfo.originalSize > 0 ? fileInfo.originalSize : 0;
+            if (
+              entrySize > SAFETY_BOUNDS.MAX_XML_BYTES ||
+              xmlEntryCount >= MAX_ZIP_XML_ENTRIES ||
+              totalUncompressedBytes + entrySize > SAFETY_BOUNDS.MAX_ZIP_UNCOMPRESSED_BYTES
+            ) {
+              truncated = true;
+              return false;
+            }
+            xmlEntryCount += 1;
+            totalUncompressedBytes += entrySize;
+            return true;
           }
         });
         for (const [name, content] of Object.entries(unzipped)) {
-          if (name.toLowerCase().endsWith('.xml')) {
-            xmlList.push(strFromU8(content));
-          }
+          if (name.toLowerCase().endsWith('.xml')) xmlList.push(strFromU8(content));
+        }
+        if (truncated) {
+          (toast.warning ?? toast.info ?? toast.error)(
+            `El ZIP ${file.name} fue truncado por límites de seguridad (máx. 2,500 XML, 5MB por XML y 50MB descomprimidos).`
+          );
         }
       } catch {
         toast.error(`No fue posible leer el archivo ZIP: ${file.name}`);
@@ -275,66 +295,43 @@ function resolveDefaultAccountsRaw(
     );
     const esEmitido = cfdi.direction === 'EMITIDO';
     const esPue = cfdi.metodoPago === 'PUE';
+    const pickAcc = (prefixes: readonly string[], fallbackRole: Parameters<typeof resolveFiscalAccount>[1]) =>
+      findMovementByPrefixes(nonTaxMovements, prefixes) ?? resolveFiscalAccount(accounts, fallbackRole).code;
 
     if (cfdi.tipoComprobante === 'P') {
-      const opCode =
-        findMovementByPrefixes(nonTaxMovements, esEmitido ? ['105-'] : ['201-']) ??
-        resolveFiscalAccount(
-          accounts,
-          esEmitido ? 'CLIENTES_NACIONALES' : 'PROVEEDORES_NACIONALES'
-        ).code;
-      const counterCode =
-        findMovementByPrefixes(nonTaxMovements, ['102-', '101-']) ??
-        resolveFiscalAccount(accounts, 'BANCO_PRINCIPAL').code;
-      return { operationAccountCode: opCode, counterAccountCode: counterCode };
+      return {
+        operationAccountCode: pickAcc(esEmitido ? ['105-'] : ['201-'], esEmitido ? 'CLIENTES_NACIONALES' : 'PROVEEDORES_NACIONALES'),
+        counterAccountCode: pickAcc(['102-', '101-'], 'BANCO_PRINCIPAL')
+      };
     }
-
     if (cfdi.tipoComprobante === 'N') {
-      const opCode =
-        findMovementByPrefixes(nonTaxMovements, ['601-', '501-']) ??
-        resolveFiscalAccount(accounts, 'SUELDOS_Y_SALARIOS').code;
-      const counterCode =
-        findMovementByPrefixes(nonTaxMovements, ['102-', '101-', '107-']) ??
-        resolveFiscalAccount(accounts, 'BANCO_SECUNDARIO').code;
-      return { operationAccountCode: opCode, counterAccountCode: counterCode };
+      return {
+        operationAccountCode: pickAcc(['601-', '501-'], 'SUELDOS_Y_SALARIOS'),
+        counterAccountCode: pickAcc(['102-', '101-', '107-'], 'BANCO_SECUNDARIO')
+      };
     }
-
     if (cfdi.tipoComprobante === 'E') {
       if (esEmitido) {
-        const opCode =
-          findMovementByPrefixes(nonTaxMovements, ['402-', '401-']) ??
-          resolveFiscalAccount(accounts, 'DEVOLUCIONES_DESCUENTOS').code;
-        const counterCode =
-          findMovementByPrefixes(nonTaxMovements, ['105-', '102-', '101-']) ??
-          resolveFiscalAccount(accounts, 'CLIENTES_NACIONALES').code;
-        return { operationAccountCode: opCode, counterAccountCode: counterCode };
+        return {
+          operationAccountCode: pickAcc(['402-', '401-'], 'DEVOLUCIONES_DESCUENTOS'),
+          counterAccountCode: pickAcc(['105-', '102-', '101-'], 'CLIENTES_NACIONALES')
+        };
       }
-      const opCode =
-        findMovementByPrefixes(nonTaxMovements, ['601-', '501-', '115-']) ??
-        inferExpenseAccountForCfdi(cfdi, accounts).code;
-      const counterCode =
-        findMovementByPrefixes(nonTaxMovements, ['201-', '205-', '102-', '101-']) ??
-        resolveFiscalAccount(accounts, 'PROVEEDORES_NACIONALES').code;
-      return { operationAccountCode: opCode, counterAccountCode: counterCode };
+      return {
+        operationAccountCode: findMovementByPrefixes(nonTaxMovements, ['601-', '501-', '115-']) ?? inferExpenseAccountForCfdi(cfdi, accounts).code,
+        counterAccountCode: pickAcc(['201-', '205-', '102-', '101-'], 'PROVEEDORES_NACIONALES')
+      };
     }
-
     if (esEmitido) {
-      const opCode =
-        findMovementByPrefixes(nonTaxMovements, ['401-', '402-', '403-']) ??
-        resolveFiscalAccount(accounts, 'INGRESOS_TASA_16').code;
-      const counterCode =
-        findMovementByPrefixes(nonTaxMovements, esPue ? ['102-', '101-'] : ['105-']) ??
-        resolveFiscalAccount(accounts, esPue ? 'BANCO_PRINCIPAL' : 'CLIENTES_NACIONALES').code;
-      return { operationAccountCode: opCode, counterAccountCode: counterCode };
+      return {
+        operationAccountCode: pickAcc(['401-', '402-', '403-'], 'INGRESOS_TASA_16'),
+        counterAccountCode: pickAcc(esPue ? ['102-', '101-'] : ['105-'], esPue ? 'BANCO_PRINCIPAL' : 'CLIENTES_NACIONALES')
+      };
     }
-
-    const opCode =
-      findMovementByPrefixes(nonTaxMovements, ['601-', '501-', '15', '115-']) ??
-      inferExpenseAccountForCfdi(cfdi, accounts).code;
-    const counterCode =
-      findMovementByPrefixes(nonTaxMovements, esPue ? ['102-', '101-'] : ['201-', '205-']) ??
-      resolveFiscalAccount(accounts, esPue ? 'BANCO_PRINCIPAL' : 'PROVEEDORES_NACIONALES').code;
-    return { operationAccountCode: opCode, counterAccountCode: counterCode };
+    return {
+      operationAccountCode: findMovementByPrefixes(nonTaxMovements, ['601-', '501-', '15', '115-']) ?? inferExpenseAccountForCfdi(cfdi, accounts).code,
+      counterAccountCode: pickAcc(esPue ? ['102-', '101-'] : ['201-', '205-'], esPue ? 'BANCO_PRINCIPAL' : 'PROVEEDORES_NACIONALES')
+    };
   } catch {
     return { operationAccountCode: '', counterAccountCode: '' };
   }

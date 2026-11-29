@@ -12,6 +12,7 @@ import type {
   SatDownloadRequestRecord
 } from '../../shared/types';
 import { batchUploadCfdiXmlStrings, getCfdiById } from './cfdi.repo';
+import { getLocalSat69BSituacion } from './cfdi-repo-helpers';
 import { syncThirdPartiesFromCfdis } from './third-parties.repo';
 import { generateMonthlyCfdiBatchXmls } from '../../shared/sat-monthly-batch';
 import { decryptFielPrivateKeyPem, type FielDbRow } from './fiel-credentials.repo';
@@ -216,10 +217,41 @@ export async function verifyCfdiStatusViaSatSoap(cfdiId: string): Promise<SatCfd
     isForeignNoCfdi: cfdi.isForeignNoCfdi
   });
 
-  if (result.modoConsulta === 'SAT_LIVE') {
-    db.prepare(
-      'UPDATE cfdi_documents SET status_sat = ?, validacion_efos = ?, es_cancelable = ?, estatus_cancelacion = ? WHERE id = ?'
-    ).run(result.estadoSat, result.validacionEfos, result.esCancelable, result.estatusCancelacion, cfdi.id);
+  const isNotFoundInSat =
+    result.esCancelable === 'No Encontrado en SAT' ||
+    result.estatusCancelacion === 'No Encontrado' ||
+    result.codigoEstatus.includes('602');
+  let effectiveValidacionEfos: SatCfdiStatusCheckResult['validacionEfos'] = result.validacionEfos;
+  if (effectiveValidacionEfos !== '100_PRESUNTO_O_DEFINITIVO_69B') {
+    const sit69b = String(getLocalSat69BSituacion(cfdi.emisorRfc) || '').toUpperCase();
+    if (sit69b.includes('PRESUNTO') || sit69b.includes('DEFINITIV')) {
+      effectiveValidacionEfos = '100_PRESUNTO_O_DEFINITIVO_69B';
+    }
   }
-  return result;
+  const preserveExistingEfosOnNotFound =
+    isNotFoundInSat && effectiveValidacionEfos === 'NO_VERIFICADO_TIMEOUT_SAT';
+
+  if (result.modoConsulta === 'SAT_LIVE') {
+    if (preserveExistingEfosOnNotFound) {
+      db.prepare(
+        'UPDATE cfdi_documents SET status_sat = ?, es_cancelable = ?, estatus_cancelacion = ? WHERE id = ?'
+      ).run(result.estadoSat, result.esCancelable, result.estatusCancelacion, cfdi.id);
+    } else {
+      db.prepare(
+        'UPDATE cfdi_documents SET status_sat = ?, validacion_efos = ?, es_cancelable = ?, estatus_cancelacion = ? WHERE id = ?'
+      ).run(
+        result.estadoSat,
+        effectiveValidacionEfos,
+        result.esCancelable,
+        result.estatusCancelacion,
+        cfdi.id
+      );
+    }
+  }
+  return {
+    ...result,
+    validacionEfos: preserveExistingEfosOnNotFound
+      ? ((cfdi.validacionEfos as SatCfdiStatusCheckResult['validacionEfos'] | null) ?? result.validacionEfos)
+      : effectiveValidacionEfos
+  };
 }

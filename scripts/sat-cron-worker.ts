@@ -144,7 +144,7 @@ async function claimCompanyPendingRequests(
 ): Promise<ClaimedSatRequest[]> {
   const { data: claimedReqs, error: claimErr } = await supabase.rpc('claim_sat_download_requests_atomic', {
     p_company_id: companyId,
-    p_limit: 30
+    p_limit: 10
   });
   if (!claimErr && Array.isArray(claimedReqs)) {
     return claimedReqs as ClaimedSatRequest[];
@@ -163,7 +163,7 @@ async function claimCompanyPendingRequests(
     .eq('company_id', companyId)
     .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
     .order('created_at', { ascending: false })
-    .limit(30);
+    .limit(10);
   return (fallbackReqs as ClaimedSatRequest[] | null) || [];
 }
 
@@ -185,13 +185,15 @@ async function collectCandidateCompanyIds(supabase: SupabaseClient): Promise<str
       .filter(Boolean)
   );
 
-  // Reconciliación proactiva: Detectar solicitudes marcadas TERMINADA pero huérfanas en cfdi_documents
+  // Reconciliación proactiva: Detectar solicitudes recientes (<=72h) marcadas TERMINADA pero huérfanas en cfdi_documents
   try {
+    const cutoff72hIso = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
     const { data: terminatedRequests } = await supabase
       .from('sat_download_requests')
-      .select('id, company_id, id_solicitud_sat, fecha_inicial, fecha_final, cfdis_descargados')
+      .select('id, company_id, id_solicitud_sat, tipo_solicitud, fecha_inicial, fecha_final, cfdis_descargados, created_at')
       .eq('estado_solicitud', 'TERMINADA')
       .gt('cfdis_descargados', 0)
+      .gte('created_at', cutoff72hIso)
       .order('created_at', { ascending: false })
       .limit(20);
 
@@ -200,15 +202,23 @@ async function collectCandidateCompanyIds(supabase: SupabaseClient): Promise<str
         id: string;
         company_id: string;
         id_solicitud_sat: string;
+        tipo_solicitud?: string | null;
         fecha_inicial: string;
         fecha_final: string;
       }>) {
-        const { count } = await supabase
+        const tipoUpper = String(req.tipo_solicitud || '').trim().toUpperCase();
+        const expectedDirection =
+          tipoUpper === 'EMITIDOS' ? 'EMITIDO' : tipoUpper === 'RECIBIDOS' ? 'RECIBIDO' : null;
+        let countQuery = supabase
           .from('cfdi_documents')
           .select('id', { count: 'exact', head: true })
           .eq('company_id', req.company_id)
           .gte('fecha', req.fecha_inicial)
           .lte('fecha', `${req.fecha_final}T23:59:59`);
+        if (expectedDirection) {
+          countQuery = countQuery.eq('direction', expectedDirection);
+        }
+        const { count } = await countQuery;
 
         if (count === 0) {
           console.warn(`[SAT Worker] Reconciliando solicitud huérfana ${req.id_solicitud_sat}: marcada TERMINADA pero con 0 CFDIs. Reabriendo para ingesta física.`);
@@ -275,6 +285,17 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
       .select('rfc, name')
       .eq('id', companyId)
       .maybeSingle<{ rfc?: string | null; name?: string | null }>();
+
+    const fielRfc = String(creds.rfc_titular || '').trim().toUpperCase();
+    const dbCompanyRfc = String(comp?.rfc || '').trim().toUpperCase();
+    const rfcMismatch = Boolean(dbCompanyRfc && fielRfc && fielRfc !== dbCompanyRfc);
+    if (rfcMismatch) {
+      console.warn(
+        `[SAT Worker] RFC mismatch en empresa ${companyId}: fiel_credentials.rfc_titular (${fielRfc}) !== companies.rfc (${dbCompanyRfc}), omitiendo.`
+      );
+      await releaseRequestLock(supabase, claimedIds);
+      continue;
+    }
 
     const rfcCandidate = creds.rfc_titular || comp?.rfc;
     if (!rfcCandidate) {
@@ -582,6 +603,18 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
                 estado_solicitud: 'EN_PROCESO',
                 cfdis_descargados: accumulatedCfdis,
                 mensaje_sat: `SAT 5000: Error parcial al descargar o guardar CFDIs (+${insertedCount} insertados). Se reintentará en el siguiente ciclo.`,
+                sync_locked_until: null
+              })
+              .eq('id', req.id);
+          } else if (numCfdis > 0 && parsedList.length === 0) {
+            await supabase
+              .from('sat_download_requests')
+              .update({
+                estado_solicitud: 'ERROR',
+                codigo_estado_sat: codigoEstadoSol,
+                cfdis_descargados: accumulatedCfdis,
+                id_paquete_sat: packageIds.join(','),
+                mensaje_sat: `SAT 5000: El paquete reportó ${numCfdis} CFDI(s) pero no se extrajo ningún XML válido.`,
                 sync_locked_until: null
               })
               .eq('id', req.id);
