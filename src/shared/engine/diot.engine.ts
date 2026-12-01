@@ -198,8 +198,8 @@ export function computeDiotReportData({
   for (const c of cfdis) {
     if (c.direction !== 'RECIBIDO' || c.statusSat === 'CANCELADO' || c.tipoComprobante === 'T' || c.tipoComprobante === 'N') continue;
     if (c.metodoPago !== 'PUE' && c.tipoComprobante !== 'P') continue;
-    const cal = parseCalendarDate(c.tipoComprobante === 'P' ? (c.fechaPago || c.fecha) : c.fecha, ejercicio, periodo);
-    if (cal.year === ejercicio && cal.month === periodo && (!c.polizaId || !polizaIdsInPeriod.has(c.polizaId))) unpostedPaidCfdisCount += 1;
+    const cal = parseCalendarDate(c.tipoComprobante === 'P' ? (c.fechaPago || c.fecha) : c.fecha, ejercicio, targetPeriod);
+    if (cal.year === ejercicio && cal.month === targetPeriod && (!c.polizaId || !polizaIdsInPeriod.has(c.polizaId))) unpostedPaidCfdisCount += 1;
   }
 
   const prorationFactor =

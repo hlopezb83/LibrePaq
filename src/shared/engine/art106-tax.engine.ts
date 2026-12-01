@@ -101,7 +101,7 @@ export function calculateArt106PfIsr(
       const curLower = Number((prevLimit + 0.01).toFixed(2));
       const excedente = Math.max(0, baseMxn - curLower);
       const impuestoMarginal = Number((excedente * b.pct).toFixed(2));
-      const isrMxn = curCuota + excedente * b.pct;
+      const isrMxn = Number((curCuota + impuestoMarginal).toFixed(2));
       const isrCents = Math.round(isrMxn * 100);
       const effectiveRatePct = Number(((isrMxn / baseMxn) * 100).toFixed(2));
       return {
@@ -137,7 +137,7 @@ export function calculateArt152AnnualPfIsr(
     if (baseMxn <= b.limit) {
       const excedente = Math.max(0, baseMxn - b.lowerLimit);
       const impuestoMarginal = Number((excedente * b.pct).toFixed(2));
-      const isrMxn = b.cuota + excedente * b.pct;
+      const isrMxn = Number((b.cuota + impuestoMarginal).toFixed(2));
       const isrCents = Math.round(isrMxn * 100);
       const effectiveRatePct = Number(((isrMxn / baseMxn) * 100).toFixed(2));
       return {

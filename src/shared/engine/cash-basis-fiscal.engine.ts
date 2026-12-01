@@ -175,14 +175,15 @@ export function computeCashBasisFiscalSummary({
     if (doc.tipoComprobante === 'N') {
       if (doc.direction !== 'EMITIDO') continue;
       const calN = parseCalendarDate(doc.fechaPago || doc.fecha, ejercicio, targetPeriod);
-      if (calN.year !== ejercicio || calN.month > targetPeriod) continue;
+      const inPolizaN = Boolean(polizaIdsInPeriod && doc.polizaId && polizaIdsInPeriod.has(doc.polizaId));
+      if (!inPolizaN && (calN.year !== ejercicio || calN.month > targetPeriod)) continue;
       const tcN = getCfdiExchangeRate(doc);
       const nominaCents = computeNominaDeductibleCents(doc, tcN);
       const retIsrNCents = Math.max(0, toCents((doc.isrRetenido || 0) * tcN));
       if (nominaCents <= 0 && retIsrNCents <= 0) continue;
       hasPayrollCashActivity = true;
       if (!esResicoPf) dedAcumCents += nominaCents;
-      const inPeriodN = calN.month === targetPeriod || Boolean(polizaIdsInPeriod && doc.polizaId && polizaIdsInPeriod.has(doc.polizaId));
+      const inPeriodN = polizaIdsInPeriod && doc.polizaId ? inPolizaN : calN.month === targetPeriod;
       if (inPeriodN) {
         if (!esResicoPf) dedPerCents += nominaCents;
         isrRetPagarCents += retIsrNCents;
@@ -201,8 +202,9 @@ export function computeCashBasisFiscalSummary({
 
     const effectiveDate = doc.tipoComprobante === 'P' ? (doc.fechaPago || doc.fecha) : doc.fecha;
     const cal = parseCalendarDate(effectiveDate, ejercicio, targetPeriod);
-    if (cal.year !== ejercicio || cal.month > targetPeriod) continue;
-    const inPeriod = cal.month === targetPeriod || Boolean(polizaIdsInPeriod && doc.polizaId && polizaIdsInPeriod.has(doc.polizaId));
+    const inPoliza = Boolean(polizaIdsInPeriod && doc.polizaId && polizaIdsInPeriod.has(doc.polizaId));
+    if (!inPoliza && (cal.year !== ejercicio || cal.month > targetPeriod)) continue;
+    const inPeriod = polizaIdsInPeriod && doc.polizaId ? inPoliza : cal.month === targetPeriod;
 
     const tc = getCfdiExchangeRate(doc);
     const isCreditNote = doc.tipoComprobante === 'E';

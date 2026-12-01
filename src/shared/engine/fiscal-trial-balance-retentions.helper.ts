@@ -176,7 +176,9 @@ export function appendCfdiRetencionesDesgloseFallback(params: {
     if (d.tipoComprobante !== 'N' && d.tipoComprobante !== 'P' && d.metodoPago === 'PPD') continue;
     const eff = d.tipoComprobante === 'P' || d.tipoComprobante === 'N' ? (d.fechaPago || d.fecha) : d.fecha;
     const cal = parseCalendarDate(eff, ejercicio, targetPer);
-    const inP = cal.year === ejercicio && (cal.month === targetPer || Boolean(polizaIdsInPeriod && d.polizaId && polizaIdsInPeriod.has(d.polizaId)));
+    const inP = polizaIdsInPeriod && d.polizaId
+      ? polizaIdsInPeriod.has(d.polizaId)
+      : cal.year === ejercicio && cal.month === targetPer;
     if (!inP) continue;
     const tc = getCfdiExchangeRate(d);
     const sign = d.tipoComprobante === 'E' ? -1 : 1;

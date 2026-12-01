@@ -6,6 +6,7 @@ import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { calculateDia17Deadline } from '../../shared/date-utils';
+import { roundArt20Cff } from '../../shared/engine/sat-dyp-formatter';
 import { PapelDia17IsrCard, PapelDia17IvaCard, PapelDia17UsdCard } from './PapelDia17Cards';
 import { PapelDia17DypDrawer } from './PapelDia17DypDrawer';
 import { PapelDia17ParamsForm } from './PapelDia17ParamsForm';
@@ -239,7 +240,7 @@ export function PapelDia17Tab({
                 {existingProvisionPoliza
                   ? `Ya existe póliza #${existingProvisionPoliza.folio}. ¿Generar nueva? `
                   : ''}
-                Debe: Provisión ISR ({formatCurrency(workpaper.isrProvisional.isrNetoAPagar)}) + IVA ({formatCurrency(workpaper.ivaDefinitivo.ivaNetoAPagar)}) · Haber: Impuestos por Pagar 213-01 ({formatCurrency(cap.isrProvisionalAPagar + cap.ivaDefinitivoAPagar)})
+                Debe: Provisión ISR ({formatCurrency(roundArt20Cff(workpaper.isrProvisional.isrNetoAPagar))}) + IVA ({formatCurrency(roundArt20Cff(workpaper.ivaDefinitivo.ivaNetoAPagar))}) · Haber: Impuestos por Pagar 213-01 ({formatCurrency(roundArt20Cff(cap.isrProvisionalAPagar) + roundArt20Cff(cap.ivaDefinitivoAPagar))})
               </span>
             }
             onCancel={() => setConfirmProvision(false)}
@@ -251,7 +252,6 @@ export function PapelDia17Tab({
             }}
           />
         )}
-
         <PapelDia17ParamsForm
           isResico={isResico} isResicoPf={isResicoPf} isPfGeneral={isPfGeneral}
           isWriteLocked={isWriteLocked} lockTitle={lockTitle} draftParams={draftParams}
