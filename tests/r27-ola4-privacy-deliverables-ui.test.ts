@@ -341,8 +341,8 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
     expect(sheetText('Antigüedad CxC-CxP')).toContain('Cifras consolidadas a nivel RFC (no segmentables)');
 
     let capturedBlob: Blob | null = null;
-    const origUrl = globalThis.URL;
-    const origDoc = globalThis.document;
+    const origUrl = Object.getOwnPropertyDescriptor(globalThis, 'URL');
+    const origDoc = Object.getOwnPropertyDescriptor(globalThis, 'document');
     Object.defineProperty(globalThis, 'URL', {
       value: {
         createObjectURL: (b: Blob) => { capturedBlob = b; return 'blob:mock'; },
@@ -367,9 +367,13 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
       expect(ok).toBe(true);
       expect(capturedBlob).not.toBeNull();
     } finally {
-      Object.defineProperty(globalThis, 'URL', { value: origUrl, configurable: true });
-      Object.defineProperty(globalThis, 'document', { value: origDoc, configurable: true });
+      if (origUrl) Object.defineProperty(globalThis, 'URL', origUrl);
+      else Reflect.deleteProperty(globalThis, 'URL');
+      if (origDoc) Object.defineProperty(globalThis, 'document', origDoc);
+      else Reflect.deleteProperty(globalThis, 'document');
     }
+    expect(Object.getOwnPropertyDescriptor(globalThis, 'URL')).toEqual(origUrl);
+    expect(Object.getOwnPropertyDescriptor(globalThis, 'document')).toEqual(origDoc);
     const zipBytesPromise = (capturedBlob as unknown as Blob).arrayBuffer();
     return zipBytesPromise.then((ab) => {
       const unzipped = unzipSync(new Uint8Array(ab));
