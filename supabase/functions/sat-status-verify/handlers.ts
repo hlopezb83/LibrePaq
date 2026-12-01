@@ -310,7 +310,7 @@ async function verifySingleCfdiItem(params: {
     return {
       cfdiId,
       uuid,
-      ok: true,
+      ok: !differs,
       estado: isCancelado ? 'Cancelado' : 'Vigente',
       statusSat: newStatusSat,
       previousStatusSat: existing.status_sat ?? null,

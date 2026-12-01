@@ -131,7 +131,7 @@ describe('Ronda 24 Ola 3 — CFDI 4.0, REP 2.0, EFOS 69-B y Pólizas UI/API', ()
       'E',
       2
     );
-    expect(mixed.relatedStatusSat).toBeUndefined();
+    expect(mixed.relatedStatusSat).toBe('CANCELADO');
     expect(mixed.relatedDocsMetaByUuid?.U1?.statusSat).toBe('CANCELADO');
     expect(mixed.relatedDocsMetaByUuid?.U2?.statusSat).toBe('VIGENTE');
   });

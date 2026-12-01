@@ -110,6 +110,8 @@ function parseAttributes(attrText: string): Record<string, string> {
   return attrs;
 }
 
+const MAX_XML_TAGS = 2500;
+
 function parseXmlTree(xmlRaw: string): XmlElementNode {
   const cleaned = xmlRaw
     .replace(/<(?:[A-Za-z_][\w.-]*:)?Addenda\b[^>]*>[\s\S]*?<\/(?:[A-Za-z_][\w.-]*:)?Addenda\s*>/gi, '')
@@ -121,6 +123,7 @@ function parseXmlTree(xmlRaw: string): XmlElementNode {
   const stack: XmlElementNode[] = [root];
   const tagRegex = /<(\/?)([A-Za-z_][\w:.-]*)((?:\s+(?:"[^"]*"|'[^']*'|[^<>"'/])*)?)(\/?)>/g;
   let m: RegExpExecArray | null;
+  let tagCount = 0;
 
   while ((m = tagRegex.exec(cleaned)) !== null) {
     const isClosing = m[1] === '/';
@@ -137,6 +140,13 @@ function parseXmlTree(xmlRaw: string): XmlElementNode {
         }
       }
       continue;
+    }
+
+    tagCount += 1;
+    if (tagCount > MAX_XML_TAGS) {
+      throw new Error(
+        `CFDI_XML_MAX_TAGS_EXCEEDED: El archivo XML excede el límite de seguridad de ${MAX_XML_TAGS} nodos.`
+      );
     }
 
     const node: XmlElementNode = {
@@ -313,8 +323,11 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
       const objetoImpDr = attr(dr, 'ObjetoImpDR');
       if (objetoImpDr === '01') {
         noObjetoDrFallback += impInHeaderCur;
-      } else if (objetoImpDr === '03' || objetoImpDr === '04') {
-        exentoDrFallback += impInHeaderCur;
+      } else if ((objetoImpDr === '03' || objetoImpDr === '04') && baseExento <= 0) {
+        const hasExentoDr = findAll(dr, 'TrasladoDR').some(
+          (t) => (attr(t, 'TipoFactorDR') || attr(t, 'TipoFactor')) === 'Exento'
+        );
+        if (!hasExentoDr) exentoDrFallback += impInHeaderCur;
       }
       relatedDocs.push({
         idDocumento,
@@ -343,7 +356,8 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
   let expB0 = 0;
   let expBEx = 0;
   let expIeps = 0;
-  const hasRetTotals = isrRetenido !== 0 || ivaRetenido !== 0;
+  let nodeIsrRet = 0;
+  let nodeIvaRet = 0;
   for (const g of pagoGroups) {
     if (!g.pNode) continue;
     const mult = moneda === 'MXN' && g.pagoMoneda !== 'MXN' ? g.pagoTipoCambio : 1;
@@ -371,8 +385,8 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
       for (const r of nodes) {
         const imp = attr(r, 'ImpuestoP') || attr(r, 'ImpuestoDR') || attr(r, 'Impuesto');
         const importe = (numAttr(r, 'ImporteP') || numAttr(r, 'ImporteDR') || numAttr(r, 'Importe')) * factorMult;
-        if (imp === '001') isrRetenido += importe;
-        else if (imp === '002') ivaRetenido += importe;
+        if (imp === '001') nodeIsrRet += importe;
+        else if (imp === '002') nodeIvaRet += importe;
       }
     };
     // TrasladoDR/RetencionDR vienen en la moneda del documento relacionado: 1/EquivalenciaDR → moneda del pago.
@@ -394,14 +408,14 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
     else if (g.drNodes.length > 0) {
       for (const dr of g.drNodes) accumTraslados(findAll(dr, 'TrasladoDR'), resolveDrMult(dr));
     } else accumTraslados(findAll(g.pNode, 'TrasladoDR'), mult);
-    if (!hasRetTotals) {
-      const pRet = [...findAll(g.pNode, 'RetencionP'), ...findAll(g.pNode, 'Retencion')];
-      if (pRet.length > 0) accumRetenciones(pRet, mult);
-      else if (g.drNodes.length > 0) {
-        for (const dr of g.drNodes) accumRetenciones(findAll(dr, 'RetencionDR'), resolveDrMult(dr));
-      } else accumRetenciones(findAll(g.pNode, 'RetencionDR'), mult);
-    }
+    const pRet = [...findAll(g.pNode, 'RetencionP'), ...findAll(g.pNode, 'Retencion')];
+    if (pRet.length > 0) accumRetenciones(pRet, mult);
+    else if (g.drNodes.length > 0) {
+      for (const dr of g.drNodes) accumRetenciones(findAll(dr, 'RetencionDR'), resolveDrMult(dr));
+    } else accumRetenciones(findAll(g.pNode, 'RetencionDR'), mult);
   }
+  if (isrRetenido === 0) isrRetenido = nodeIsrRet;
+  if (ivaRetenido === 0) ivaRetenido = nodeIvaRet;
 
   let subtotal: number;
   let ivaTrasladado: number;
