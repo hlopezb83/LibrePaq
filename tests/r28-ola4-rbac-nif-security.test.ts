@@ -283,8 +283,8 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
 
     let capturedZip: Blob | null = null;
     const capturedBlobs: Blob[] = [];
-    const origUrl = globalThis.URL;
-    const origDoc = globalThis.document;
+    const origUrl = Object.getOwnPropertyDescriptor(globalThis, 'URL');
+    const origDoc = Object.getOwnPropertyDescriptor(globalThis, 'document');
     let capturedCsvName = '';
     Object.defineProperty(globalThis, 'URL', {
       value: {
@@ -320,9 +320,13 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
       expect(capturedCsvName).toContain('Balance_General');
       activeCsvText = await (capturedBlobs[1] as Blob).text();
     } finally {
-      Object.defineProperty(globalThis, 'URL', { value: origUrl, configurable: true });
-      Object.defineProperty(globalThis, 'document', { value: origDoc, configurable: true });
+      if (origUrl) Object.defineProperty(globalThis, 'URL', origUrl);
+      else Reflect.deleteProperty(globalThis, 'URL');
+      if (origDoc) Object.defineProperty(globalThis, 'document', origDoc);
+      else Reflect.deleteProperty(globalThis, 'document');
     }
+    expect(Object.getOwnPropertyDescriptor(globalThis, 'URL')).toEqual(origUrl);
+    expect(Object.getOwnPropertyDescriptor(globalThis, 'document')).toEqual(origDoc);
     expect(activeCsvText).toContain('Pendiente traspaso de Asamblea — ejercicio anterior');
     expect(activeCsvText).toContain('NIF B-3,Resultado del Ejercicio en Curso');
     const ab = await (capturedZip as unknown as Blob).arrayBuffer();
