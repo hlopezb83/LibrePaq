@@ -222,13 +222,15 @@ export const supabaseBank = {
     let applied = 0;
     for (const pair of pairs) {
       if (allMatchedIds.has(pair.movementId)) continue;
-      const { error: updErr } = await supabase
+      const { data: claimed, error: updErr } = await supabase
         .from('bank_statement_lines')
         .update({ matched_movement_id: pair.movementId })
         .eq('id', pair.statementLineId)
         .eq('company_id', companyId)
-        .is('matched_movement_id', null);
+        .is('matched_movement_id', null)
+        .select('id');
       if (updErr) throw new Error(updErr.message);
+      if (!claimed || claimed.length === 0) continue;
       allMatchedIds.add(pair.movementId);
       applied += 1;
     }

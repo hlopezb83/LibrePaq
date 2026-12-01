@@ -139,7 +139,8 @@ accountsRoutes.delete('/accounts/:id', (c) => {
     }
     return c.json({ deleted: true });
   } catch (err) {
-    return c.json({ error: (err as Error).message }, errorStatus(err));
+    const { message, status } = errorStatus(err);
+    return c.json({ error: message }, status);
   }
 });
 
@@ -148,7 +149,7 @@ accountsRoutes.post('/accounts/batch-import', async (c) => {
     const body = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, body);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const rows = Array.isArray(body.rows)

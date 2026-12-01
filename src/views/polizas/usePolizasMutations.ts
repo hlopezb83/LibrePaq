@@ -1,6 +1,7 @@
-import { type RefObject } from 'react';
+import { type RefObject, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
 import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
@@ -76,6 +77,7 @@ export function usePolizasMutations({
 }: UsePolizasMutationsParams) {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const deletePolizaLock = useSubmitLock();
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
 
   const savePolizaMutation = useMutation({
@@ -141,7 +143,7 @@ export function usePolizasMutations({
     }
   });
 
-  const deletePolizaMutation = useMutation({
+  const rawDeletePolizaMutation = useMutation({
     mutationFn: (id: string) => {
       const targetPol = polizas.find((p) => p.id === id);
       const targetLocked = isPolizaPeriodLockedForScope({
@@ -171,6 +173,16 @@ export function usePolizasMutations({
       );
     }
   });
+
+  const deletePolizaMutation = useMemo(() => ({
+    ...rawDeletePolizaMutation,
+    mutate: (id: string, options?: Parameters<typeof rawDeletePolizaMutation.mutate>[1]) => {
+      if (!deletePolizaLock.tryAcquire()) return;
+      rawDeletePolizaMutation.mutate(id, { ...options, onSettled: (...a) => { deletePolizaLock.release(); options?.onSettled?.(...a); } });
+    },
+    mutateAsync: (id: string, options?: Parameters<typeof rawDeletePolizaMutation.mutateAsync>[1]) =>
+      deletePolizaLock.runLocked(() => rawDeletePolizaMutation.mutateAsync(id, options))
+  }), [rawDeletePolizaMutation, deletePolizaLock]);
 
   const closeYearMutation = useMutation({
     mutationFn: async () => {
