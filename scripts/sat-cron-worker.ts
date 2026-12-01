@@ -1,7 +1,7 @@
 /**
  * LibrePaq Pro — SAT Background Cron Worker
  * Ejecuta la verificación y descarga desatendida de comprobantes desde el Web Service del SAT.
- * Diseñado para correr en GitHub Actions (cron cada 15 min), Supabase o Daemon local.
+ * Diseñado para correr en GitHub Actions según el calendario del workflow.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import * as fflate from 'fflate';
@@ -41,6 +41,42 @@ export interface ClaimedSatRequest {
 export interface SatCronWorkerDeps {
   supabase?: SupabaseClient;
   fetchFn?: typeof fetch;
+}
+
+type FailureReason =
+  | 'claim_failed'
+  | 'orphan_reconciliation_failed'
+  | 'credential_lookup_failed'
+  | 'fiel_incomplete'
+  | 'rfc_mismatch'
+  | 'rfc_missing'
+  | 'fiel_encryption_key_missing'
+  | 'fiel_decryption_failed'
+  | 'fiel_private_key_invalid'
+  | 'sat_auth_failed'
+  | 'sat_verify_http_failed'
+  | 'sat_verify_invalid_response'
+  | 'sat_token_failed'
+  | 'sat_package_failed'
+  | 'cfdi_ingest_failed'
+  | 'request_failed'
+  | 'unlock_failed';
+
+export interface SatCronSummary {
+  outcome: 'idle' | 'no_claims' | 'ok' | 'partial' | 'blocked';
+  claimed: number;
+  /** Verification attempts, including failed attempts. */
+  processed: number;
+  waitingAtSat: number;
+  /** Requests with a provider result successfully recorded, without processing errors. */
+  verified: number;
+  downloadedCfdis: number;
+  companiesChecked: number;
+  failures: Partial<Record<FailureReason, number>>;
+}
+
+export function satCronExitCode(summary: SatCronSummary): 0 | 1 {
+  return summary.outcome === 'blocked' ? 1 : 0;
 }
 
 export async function authenticateSatWrap(
@@ -132,10 +168,16 @@ export function buildCronCfdiDocumentRow(params: {
 
 async function releaseRequestLock(supabase: SupabaseClient, requestIds: string[]): Promise<void> {
   if (requestIds.length === 0) return;
-  await supabase
+  const { error } = await supabase
     .from('sat_download_requests')
     .update({ sync_locked_until: null })
     .in('id', requestIds);
+  if (error) throw new Error('No se pudo liberar el reclamo.');
+}
+
+async function updateRequest(supabase: SupabaseClient, id: string, fields: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.from('sat_download_requests').update(fields).eq('id', id);
+  if (error) throw new Error('No se pudo guardar el estado de la solicitud.');
 }
 
 async function claimCompanyPendingRequests(
@@ -154,20 +196,23 @@ async function claimCompanyPendingRequests(
     claimErr?.code === '42883' ||
     /42883|PGRST202/i.test(claimErr?.message || '');
   if (!isMissingRpc) {
-    console.warn(`[SAT Worker] No se pudieron reclamar solicitudes de ${companyId}:`, claimErr?.message);
-    return [];
+    throw new Error('No se pudieron reclamar solicitudes.');
   }
-  const { data: fallbackReqs } = await supabase
+  const { data: fallbackReqs, error: fallbackErr } = await supabase
     .from('sat_download_requests')
     .select('id, id_solicitud_sat, cfdis_descargados')
     .eq('company_id', companyId)
     .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
     .order('created_at', { ascending: false })
     .limit(10);
+  if (fallbackErr) throw new Error('No se pudo consultar el reclamo alternativo.');
   return (fallbackReqs as ClaimedSatRequest[] | null) || [];
 }
 
-async function collectCandidateCompanyIds(supabase: SupabaseClient): Promise<string[]> {
+async function collectCandidateCompanyIds(
+  supabase: SupabaseClient,
+  onFailure: (reason: FailureReason) => void
+): Promise<string[]> {
   const { data: pendingRows, error } = await supabase
     .from('sat_download_requests')
     .select('company_id')
@@ -176,7 +221,7 @@ async function collectCandidateCompanyIds(supabase: SupabaseClient): Promise<str
     .limit(60);
 
   if (error) {
-    throw new Error(`[SAT Worker] Error al consultar solicitudes pendientes: ${error.message}`);
+    throw new Error('[SAT Worker] Error al consultar solicitudes pendientes.');
   }
 
   const companyIds = new Set<string>(
@@ -188,7 +233,7 @@ async function collectCandidateCompanyIds(supabase: SupabaseClient): Promise<str
   // Reconciliación proactiva: Detectar solicitudes recientes (<=72h) marcadas TERMINADA pero huérfanas en cfdi_documents
   try {
     const cutoff72hIso = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
-    const { data: terminatedRequests } = await supabase
+    const { data: terminatedRequests, error: terminatedError } = await supabase
       .from('sat_download_requests')
       .select('id, company_id, id_solicitud_sat, tipo_solicitud, fecha_inicial, fecha_final, cfdis_descargados, created_at')
       .eq('estado_solicitud', 'TERMINADA')
@@ -197,6 +242,7 @@ async function collectCandidateCompanyIds(supabase: SupabaseClient): Promise<str
       .order('created_at', { ascending: false })
       .limit(20);
 
+    if (terminatedError) throw new Error();
     if (terminatedRequests && terminatedRequests.length > 0) {
       for (const req of terminatedRequests as Array<{
         id: string;
@@ -218,108 +264,130 @@ async function collectCandidateCompanyIds(supabase: SupabaseClient): Promise<str
         if (expectedDirection) {
           countQuery = countQuery.eq('direction', expectedDirection);
         }
-        const { count } = await countQuery;
+        const { count, error: countError } = await countQuery;
+        if (countError) {
+          onFailure('orphan_reconciliation_failed');
+          continue;
+        }
 
         if (count === 0) {
-          console.warn(`[SAT Worker] Reconciliando solicitud huérfana ${req.id_solicitud_sat}: marcada TERMINADA pero con 0 CFDIs. Reabriendo para ingesta física.`);
-          await supabase
-            .from('sat_download_requests')
-            .update({
+          try {
+            await updateRequest(supabase, req.id, {
               estado_solicitud: 'EN_PROCESO',
               mensaje_sat: 'SAT 5000: Reabriendo descarga de paquetes para sincronización física en Bóveda ADD...'
-            })
-            .eq('id', req.id);
+            });
+          } catch {
+            onFailure('orphan_reconciliation_failed');
+            continue;
+          }
           companyIds.add(req.company_id);
         }
       }
     }
-  } catch (reconErr) {
-    console.warn('[SAT Worker] Error en reconciliación de solicitudes huérfanas:', reconErr);
+  } catch {
+    onFailure('orphan_reconciliation_failed');
   }
 
   return Array.from(companyIds);
 }
 
-export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
-  processed: number;
-  downloadedCfdis: number;
-  companiesChecked: number;
-}> {
+export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCronSummary> {
   const supabase = deps?.supabase ?? createDefaultSupabaseClient();
   const fetchFn = deps?.fetchFn ?? fetch;
+  const failures: SatCronSummary['failures'] = {};
+  const fail = (reason: FailureReason) => { failures[reason] = (failures[reason] ?? 0) + 1; };
 
-  console.log(`[SAT Worker] Iniciando ciclo de verificación: ${new Date().toISOString()}`);
-
-  const candidateCompanies = await collectCandidateCompanyIds(supabase);
-  if (candidateCompanies.length === 0) {
-    console.log('[SAT Worker] No hay solicitudes pendientes ni huérfanas. Todas las empresas al día.');
-    return { processed: 0, downloadedCfdis: 0, companiesChecked: 0 };
+  async function unlock(ids: string[]) {
+    try {
+      await releaseRequestLock(supabase, ids);
+    } catch {
+      fail('unlock_failed');
+    }
   }
 
+  const candidateCompanies = await collectCandidateCompanyIds(supabase, fail);
   let totalDownloaded = 0;
   let totalProcessed = 0;
+  let waitingAtSat = 0;
+  let verified = 0;
+  let claimed = 0;
   let companiesChecked = 0;
 
   for (const companyId of candidateCompanies) {
-    const requests = await claimCompanyPendingRequests(supabase, companyId);
+    let requests: ClaimedSatRequest[];
+    try {
+      requests = await claimCompanyPendingRequests(supabase, companyId);
+    } catch {
+      fail('claim_failed');
+      continue;
+    }
     if (requests.length === 0) continue;
 
     companiesChecked++;
+    claimed += requests.length;
     const claimedIds = requests.map((r) => r.id);
-    console.log(`\n--- Procesando empresa: ${companyId} (${requests.length} solicitudes reclamadas) ---`);
 
-    const { data: creds } = await supabase
-      .from('fiel_credentials')
-      .select('cer_base64, private_key_pem, rfc_titular')
-      .eq('company_id', companyId)
-      .maybeSingle<{ cer_base64?: string | null; private_key_pem?: string | null; rfc_titular?: string | null }>();
-
-    if (!creds || !creds.private_key_pem || !creds.cer_base64) {
-      console.warn(`[SAT Worker] Empresa ${companyId} sin credenciales e.firma completas, omitiendo.`);
-      await releaseRequestLock(supabase, claimedIds);
+    let creds: { cer_base64?: string | null; private_key_pem?: string | null; rfc_titular?: string | null } | null;
+    let comp: { rfc?: string | null; name?: string | null } | null;
+    try {
+      const credentials = await supabase
+        .from('fiel_credentials')
+        .select('cer_base64, private_key_pem, rfc_titular')
+        .eq('company_id', companyId)
+        .maybeSingle<NonNullable<typeof creds>>();
+      if (credentials.error) throw new Error();
+      creds = credentials.data;
+      const company = await supabase
+        .from('companies')
+        .select('rfc, name')
+        .eq('id', companyId)
+        .maybeSingle<NonNullable<typeof comp>>();
+      if (company.error) throw new Error();
+      comp = company.data;
+    } catch {
+      fail('credential_lookup_failed');
+      await unlock(claimedIds);
       continue;
     }
-
-    const { data: comp } = await supabase
-      .from('companies')
-      .select('rfc, name')
-      .eq('id', companyId)
-      .maybeSingle<{ rfc?: string | null; name?: string | null }>();
+    if (!creds?.private_key_pem || !creds.cer_base64) {
+      fail('fiel_incomplete');
+      await unlock(claimedIds);
+      continue;
+    }
 
     const fielRfc = String(creds.rfc_titular || '').trim().toUpperCase();
     const dbCompanyRfc = String(comp?.rfc || '').trim().toUpperCase();
-    const rfcMismatch = Boolean(dbCompanyRfc && fielRfc && fielRfc !== dbCompanyRfc);
-    if (rfcMismatch) {
-      console.warn(
-        `[SAT Worker] RFC mismatch en empresa ${companyId}: fiel_credentials.rfc_titular (${fielRfc}) !== companies.rfc (${dbCompanyRfc}), omitiendo.`
-      );
-      await releaseRequestLock(supabase, claimedIds);
+    if (dbCompanyRfc && fielRfc && fielRfc !== dbCompanyRfc) {
+      fail('rfc_mismatch');
+      await unlock(claimedIds);
       continue;
     }
-
-    const rfcCandidate = creds.rfc_titular || comp?.rfc;
-    if (!rfcCandidate) {
-      console.warn(`[SAT Worker] Empresa ${companyId} sin RFC registrado en credenciales ni perfil, omitiendo.`);
-      await releaseRequestLock(supabase, claimedIds);
+    const companyRfc = fielRfc || dbCompanyRfc;
+    if (!companyRfc) {
+      fail('rfc_missing');
+      await unlock(claimedIds);
       continue;
     }
-    const companyRfc = rfcCandidate.trim().toUpperCase();
 
     let decryptedPrivateKeyPem: string;
     try {
       decryptedPrivateKeyPem = await decryptPrivateKeyIfNeeded(creds.private_key_pem);
-    } catch (decErr) {
-      console.warn(`[SAT Worker] No se pudo desencriptar private_key_pem para ${companyRfc}:`, decErr);
-      await releaseRequestLock(supabase, claimedIds);
+    } catch (err) {
+      // Only map the helper's configuration error to a fixed label, never log it.
+      fail(err instanceof Error && err.message.startsWith('FIEL_ENCRYPTION_KEY es requerida')
+        ? 'fiel_encryption_key_missing' : 'fiel_decryption_failed');
+      await unlock(claimedIds);
       continue;
     }
 
-    let authHeader = '';
+    let authHeader: string;
     try {
       authHeader = await authenticateSatWrap(creds.cer_base64, decryptedPrivateKeyPem, fetchFn);
-    } catch (authErr) {
-      console.warn(`[SAT Worker] Error autenticando ante el SAT para ${companyRfc}:`, authErr);
-      await releaseRequestLock(supabase, claimedIds);
+    } catch (err) {
+      const code = (err as { code?: unknown } | null)?.code;
+      fail(code === 'ERR_OSSL_PEM_NO_START_LINE' || code === 'ERR_OSSL_UNSUPPORTED'
+        ? 'fiel_private_key_invalid' : 'sat_auth_failed');
+      await unlock(claimedIds);
       continue;
     }
 
@@ -353,12 +421,13 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
 
         let verRes = await callVerifica(authHeader);
         if (!verRes.ok) {
-          await releaseRequestLock(supabase, [req.id]);
+          fail('sat_verify_http_failed');
+          await unlock([req.id]);
           continue;
         }
 
         let verText = await verRes.text();
-        let estadoSol = verText.match(/EstadoSolicitud="(\d+)"/i)?.[1] || '2';
+        let estadoSol = verText.match(/EstadoSolicitud="(\d+)"/i)?.[1];
 
         // EstadoSolicitud === '0' indica token WRAP expirado o inválido: renovar y reintentar una vez.
         if (estadoSol === '0' && !refreshedToken) {
@@ -368,55 +437,53 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
             verRes = await callVerifica(authHeader);
             if (verRes.ok) {
               verText = await verRes.text();
-              estadoSol = verText.match(/EstadoSolicitud="(\d+)"/i)?.[1] || '2';
+              estadoSol = verText.match(/EstadoSolicitud="(\d+)"/i)?.[1];
             }
           } catch {
             // Mantener EN_PROCESO si falla renovación temporal
           }
         }
 
+        if (!estadoSol || !['0', '1', '2', '3', '4', '5', '6'].includes(estadoSol)) {
+          fail('sat_verify_invalid_response');
+          await unlock([req.id]);
+          continue;
+        }
+
         const codEstatus = verText.match(/CodEstatus="(\d+)"/i)?.[1] || '5000';
         const codigoEstadoSol = verText.match(/CodigoEstadoSolicitud="(\d+)"/i)?.[1] || codEstatus;
 
         if (estadoSol === '0') {
-          console.warn(`[SAT Worker] Token WRAP expirado/inválido para ${req.id_solicitud_sat} (Estado 0). Se mantiene EN_PROCESO para reintento.`);
-          await supabase
-            .from('sat_download_requests')
-            .update({
-              estado_solicitud: 'EN_PROCESO',
-              codigo_estado_sat: codigoEstadoSol,
-              mensaje_sat: `SAT ${codigoEstadoSol}: Token de sesión expirado ante el SAT (EstadoSolicitud 0). Se reintentará en el siguiente ciclo.`,
-              sync_locked_until: null
-            })
-            .eq('id', req.id);
+          fail('sat_token_failed');
+          await updateRequest(supabase, req.id, {
+          estado_solicitud: 'EN_PROCESO',
+          codigo_estado_sat: codigoEstadoSol,
+          mensaje_sat: `SAT ${codigoEstadoSol}: Token de sesión expirado ante el SAT (EstadoSolicitud 0). Se reintentará en el siguiente ciclo.`,
+          sync_locked_until: null
+        });
           continue;
         }
 
         if (estadoSol === '1' || estadoSol === '2') {
-          console.log(`[SAT Worker] Solicitud ${req.id_solicitud_sat} sigue en proceso en el SAT (Estado ${estadoSol}).`);
-          await supabase
-            .from('sat_download_requests')
-            .update({
-              estado_solicitud: 'EN_PROCESO',
-              codigo_estado_sat: codigoEstadoSol,
-              mensaje_sat: `SAT Estado ${estadoSol}: El SAT continúa empaquetando tus comprobantes.`,
-              sync_locked_until: null
-            })
-            .eq('id', req.id);
+          await updateRequest(supabase, req.id, {
+          estado_solicitud: 'EN_PROCESO',
+          codigo_estado_sat: codigoEstadoSol,
+          mensaje_sat: `SAT Estado ${estadoSol}: El SAT continúa empaquetando tus comprobantes.`,
+          sync_locked_until: null
+        });
+          waitingAtSat++;
+          verified++;
           continue;
         }
 
         if (['4', '5', '6'].includes(estadoSol) || codEstatus === '5004' || codigoEstadoSol === '5004') {
-          console.warn(`[SAT Worker] Solicitud ${req.id_solicitud_sat} rechazada/vencida en el SAT (Código ${estadoSol}).`);
-          await supabase
-            .from('sat_download_requests')
-            .update({
-              estado_solicitud: 'ERROR',
-              codigo_estado_sat: codigoEstadoSol,
-              mensaje_sat: `SAT: Solicitud rechazada, vencida o con error en el SAT (Código ${codigoEstadoSol || estadoSol}).`,
-              sync_locked_until: null
-            })
-            .eq('id', req.id);
+          await updateRequest(supabase, req.id, {
+          estado_solicitud: 'ERROR',
+          codigo_estado_sat: codigoEstadoSol,
+          mensaje_sat: `SAT: Solicitud rechazada, vencida o con error en el SAT (Código ${codigoEstadoSol || estadoSol}).`,
+          sync_locked_until: null
+        });
+          verified++;
           continue;
         }
 
@@ -430,23 +497,19 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
             .filter(Boolean);
 
           if (numCfdis === 0 && parsedPackageIds.length === 0) {
-            await supabase
-              .from('sat_download_requests')
-              .update({
-                estado_solicitud: 'TERMINADA',
-                codigo_estado_sat: '5000',
-                cfdis_descargados: 0,
-                mensaje_sat: 'SAT 5000: Solicitud completada por el SAT (0 comprobantes en el periodo).',
-                sync_locked_until: null
-              })
-              .eq('id', req.id);
+            await updateRequest(supabase, req.id, {
+            estado_solicitud: 'TERMINADA',
+            codigo_estado_sat: '5000',
+            cfdis_descargados: 0,
+            mensaje_sat: 'SAT 5000: Solicitud completada por el SAT (0 comprobantes en el periodo).',
+            sync_locked_until: null
+          });
+            verified++;
             continue;
           }
 
           const packageIds =
             parsedPackageIds.length > 0 ? parsedPackageIds : [`${req.id_solicitud_sat}_01`];
-
-          console.log(`[SAT Worker] Solicitud ${req.id_solicitud_sat} LISTA. Paquetes reportados: ${packageIds.join(', ')}`);
 
           const parsedList: Array<{
             doc: Record<string, unknown> & { fecha?: string; fecha_pago?: string | null; tipo_comprobante?: string };
@@ -456,7 +519,6 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
           let truncatedAtLimit = false;
 
           for (const idPaquete of packageIds) {
-            console.log(`[SAT Worker] Descargando paquete ${idPaquete}...`);
 
             const { soapXml: descXml } = buildSatDescargaPaqueteSoapXml({
               rfcSolicitante: companyRfc,
@@ -482,7 +544,6 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
 
             if (!descRes.ok) {
               hadDownloadError = true;
-              console.warn(`[SAT Worker] Falló descarga HTTP de ${idPaquete}: ${descRes.status}`);
               continue;
             }
 
@@ -492,7 +553,6 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
             );
             if (!paqueteMatch) {
               hadDownloadError = true;
-              console.warn(`[SAT Worker] Paquete ${idPaquete} sin contenido base64 en respuesta SAT.`);
               continue;
             }
 
@@ -501,7 +561,6 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
               const zipBytes = Buffer.from(paqueteMatch[1] || '', 'base64');
               if (zipBytes.length > 100 * 1024 * 1024) {
                 hadDownloadError = true;
-                console.warn(`[SAT Worker] Paquete ${idPaquete} excede límite de seguridad (100MB). Omitiendo.`);
                 continue;
               }
               let entryCount = 0;
@@ -518,9 +577,8 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
                   return withinLimits;
                 }
               });
-            } catch (zipErr) {
+            } catch {
               hadDownloadError = true;
-              console.warn(`[SAT Worker] Error descomprimiendo paquete ZIP ${idPaquete}:`, zipErr);
               continue;
             }
 
@@ -535,8 +593,8 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
                   xmlRaw
                 });
                 if (mapped) parsedList.push(mapped);
-              } catch (xmlParseErr) {
-                console.warn(`[SAT Worker] XML individual inválido en ${fName}, omitiendo:`, xmlParseErr);
+              } catch {
+                // Ignore unreadable entries without emitting their names or payloads.
               }
             }
           }
@@ -588,93 +646,89 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<{
               skippedDuplicates += Math.max(0, batch.length - inserted);
             } else {
               hadInsertError = true;
-              console.warn('[SAT Worker] Error en batch insert CFDI:', insErr.message);
             }
           }
 
           totalDownloaded += insertedCount;
           const accumulatedCfdis = (Number(req.cfdis_descargados) || 0) + insertedCount;
-          console.log(`[SAT Worker] Solicitud ${req.id_solicitud_sat} integrada: +${insertedCount} XMLs.`);
 
+          if (hadInsertError) fail('cfdi_ingest_failed');
+          if (hadDownloadError) fail('sat_package_failed');
           if (hadInsertError || hadDownloadError) {
-            await supabase
-              .from('sat_download_requests')
-              .update({
-                estado_solicitud: 'EN_PROCESO',
-                cfdis_descargados: accumulatedCfdis,
-                mensaje_sat: `SAT 5000: Error parcial al descargar o guardar CFDIs (+${insertedCount} insertados). Se reintentará en el siguiente ciclo.`,
-                sync_locked_until: null
-              })
-              .eq('id', req.id);
+            await updateRequest(supabase, req.id, {
+            estado_solicitud: 'EN_PROCESO',
+            cfdis_descargados: accumulatedCfdis,
+            mensaje_sat: `SAT 5000: Error parcial al descargar o guardar CFDIs (+${insertedCount} insertados). Se reintentará en el siguiente ciclo.`,
+            sync_locked_until: null
+          });
           } else if (numCfdis > 0 && parsedList.length === 0) {
-            await supabase
-              .from('sat_download_requests')
-              .update({
-                estado_solicitud: 'ERROR',
-                codigo_estado_sat: codigoEstadoSol,
-                cfdis_descargados: accumulatedCfdis,
-                id_paquete_sat: packageIds.join(','),
-                mensaje_sat: `SAT 5000: El paquete reportó ${numCfdis} CFDI(s) pero no se extrajo ningún XML válido.`,
-                sync_locked_until: null
-              })
-              .eq('id', req.id);
+            fail('sat_package_failed');
+            await updateRequest(supabase, req.id, {
+            estado_solicitud: 'ERROR',
+            codigo_estado_sat: codigoEstadoSol,
+            cfdis_descargados: accumulatedCfdis,
+            id_paquete_sat: packageIds.join(','),
+            mensaje_sat: `SAT 5000: El paquete reportó ${numCfdis} CFDI(s) pero no se extrajo ningún XML válido.`,
+            sync_locked_until: null
+          });
           } else if (truncatedAtLimit) {
-            await supabase
-              .from('sat_download_requests')
-              .update({
-                estado_solicitud: 'PARCIAL',
-                codigo_estado_sat: '5000',
-                cfdis_descargados: accumulatedCfdis,
-                id_paquete_sat: packageIds.join(','),
-                mensaje_sat: `SAT 5000: Descarga parcial (+${insertedCount} nuevos, ${skippedDuplicates} existentes): el paquete superó los límites de extracción (5,000 archivos o 90 MB).`,
-                sync_locked_until: null
-              })
-              .eq('id', req.id);
+            await updateRequest(supabase, req.id, {
+            estado_solicitud: 'PARCIAL',
+            codigo_estado_sat: '5000',
+            cfdis_descargados: accumulatedCfdis,
+            id_paquete_sat: packageIds.join(','),
+            mensaje_sat: `SAT 5000: Descarga parcial (+${insertedCount} nuevos, ${skippedDuplicates} existentes): el paquete superó los límites de extracción (5,000 archivos o 90 MB).`,
+            sync_locked_until: null
+          });
           } else if (guarded.skippedLocked > 0 || guarded.skippedQuota > 0) {
-            await supabase
-              .from('sat_download_requests')
-              .update({
-                estado_solicitud: 'PARCIAL',
-                codigo_estado_sat: '5000',
-                cfdis_descargados: accumulatedCfdis,
-                id_paquete_sat: packageIds.join(','),
-                mensaje_sat: `SAT 5000: Descarga parcial (+${insertedCount} nuevos). ${guarded.skippedLocked} omitidos por periodos cerrados y ${guarded.skippedQuota} por cupo mensual.`,
-                sync_locked_until: null
-              })
-              .eq('id', req.id);
+            await updateRequest(supabase, req.id, {
+            estado_solicitud: 'PARCIAL',
+            codigo_estado_sat: '5000',
+            cfdis_descargados: accumulatedCfdis,
+            id_paquete_sat: packageIds.join(','),
+            mensaje_sat: `SAT 5000: Descarga parcial (+${insertedCount} nuevos). ${guarded.skippedLocked} omitidos por periodos cerrados y ${guarded.skippedQuota} por cupo mensual.`,
+            sync_locked_until: null
+          });
           } else {
-            await supabase
-              .from('sat_download_requests')
-              .update({
-                estado_solicitud: 'TERMINADA',
-                codigo_estado_sat: '5000',
-                mensaje_sat:
-                  insertedCount > 0 || skippedDuplicates === 0
-                    ? `SAT 5000: ${insertedCount} comprobantes descargados e integrados exitosamente.`
-                    : `SAT 5000: Paquete procesado; los ${skippedDuplicates} comprobantes ya existían en la Bóveda ADD.`,
-                cfdis_descargados: accumulatedCfdis,
-                id_paquete_sat: packageIds.join(','),
-                sync_locked_until: null
-              })
-              .eq('id', req.id);
+            await updateRequest(supabase, req.id, {
+            estado_solicitud: 'TERMINADA',
+            codigo_estado_sat: '5000',
+            mensaje_sat:
+              insertedCount > 0 || skippedDuplicates === 0
+                ? `SAT 5000: ${insertedCount} comprobantes descargados e integrados exitosamente.`
+                : `SAT 5000: Paquete procesado; los ${skippedDuplicates} comprobantes ya existían en la Bóveda ADD.`,
+            cfdis_descargados: accumulatedCfdis,
+            id_paquete_sat: packageIds.join(','),
+            sync_locked_until: null
+          });
           }
+          if (!hadInsertError && !hadDownloadError && (numCfdis === 0 || parsedList.length > 0)) verified++;
         }
-      } catch (reqErr) {
-        console.warn(`[SAT Worker] Error procesando solicitud ${req.id_solicitud_sat}:`, reqErr);
-        await releaseRequestLock(supabase, [req.id]);
+      } catch {
+        fail('request_failed');
+        await unlock([req.id]);
       }
     }
   }
 
-  console.log(`[SAT Worker] Finalizado. Solicitudes procesadas: ${totalProcessed}, Facturas descargadas: ${totalDownloaded}`);
-  return { processed: totalProcessed, downloadedCfdis: totalDownloaded, companiesChecked };
+  const hasFailures = Object.keys(failures).length > 0;
+  const outcome = hasFailures ? (verified > 0 || totalDownloaded > 0 ? 'partial' : 'blocked')
+    : claimed > 0 ? 'ok' : candidateCompanies.length > 0 ? 'no_claims' : 'idle';
+  return { outcome, claimed, processed: totalProcessed, waitingAtSat, verified,
+    downloadedCfdis: totalDownloaded, companiesChecked, failures };
 }
 
 if (import.meta.main) {
   runSatCronWorker()
-    .then(() => process.exit(0))
-    .catch((err) => {
-      console.error('[SAT Worker Fatal Error]', err);
-      process.exit(1);
+    .then((summary) => {
+      console.log('[SAT Worker] Resumen:', JSON.stringify(summary));
+      if (summary.outcome === 'partial') {
+        console.warn('::warning::SAT Worker: algunas operaciones quedaron bloqueadas. Consulta los contadores.');
+      }
+      process.exitCode = satCronExitCode(summary);
+    })
+    .catch(() => {
+      console.error('[SAT Worker] Falló el inicio o la consulta de la cola. Verifica la configuración y el acceso a Supabase.');
+      process.exitCode = 1;
     });
 }
