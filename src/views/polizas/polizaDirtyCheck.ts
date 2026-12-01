@@ -12,6 +12,9 @@ export interface PolizaEditorSnapshot {
     concepto: string;
     cargo: number;
     abono: number;
+    cargoMe: number | null;
+    abonoMe: number | null;
+    tipoCambio: number | null;
     cfdiUuid: string | null;
     paymentMethodSat: string | null;
     bankCodeOri: string | null;
@@ -48,6 +51,9 @@ export function createPolizaSnapshot(params: {
       concepto: m.concepto,
       cargo: Number(m.cargo || 0),
       abono: Number(m.abono || 0),
+      cargoMe: m.cargoMe ?? null,
+      abonoMe: m.abonoMe ?? null,
+      tipoCambio: m.tipoCambio ?? null,
       cfdiUuid: m.cfdiUuid ? m.cfdiUuid.trim().toUpperCase() : null,
       paymentMethodSat: normStr(m.paymentMethodSat),
       bankCodeOri: normStr(m.bankCodeOri),
@@ -94,6 +100,9 @@ export function isPolizaSnapshotDirty(
       a.concepto !== b.concepto ||
       a.cargo !== b.cargo ||
       a.abono !== b.abono ||
+      a.cargoMe !== b.cargoMe ||
+      a.abonoMe !== b.abonoMe ||
+      a.tipoCambio !== b.tipoCambio ||
       a.cfdiUuid !== b.cfdiUuid ||
       a.paymentMethodSat !== b.paymentMethodSat ||
       a.bankCodeOri !== b.bankCodeOri ||
@@ -167,6 +176,9 @@ export function mapPolizaMovementsToDraft(pol: Poliza, preserveIds: boolean): Dr
     concepto: m.concepto,
     cargo: m.cargo,
     abono: m.abono,
+    cargoMe: m.cargoMe ?? null,
+    abonoMe: m.abonoMe ?? null,
+    tipoCambio: m.tipoCambio ?? null,
     ...(preserveIds ? { cfdiUuid: m.cfdiUuid ?? null } : {}),
     paymentMethodSat: m.paymentMethodSat ?? null,
     bankCodeOri: m.bankCodeOri ?? null,

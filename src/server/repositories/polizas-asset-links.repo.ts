@@ -74,11 +74,27 @@ export function revertAssetLinksForDeletedPolizaTx(
     }
   }
 
-  db.prepare(
-    `UPDATE fixed_assets
-        SET baja_poliza_id = NULL, estatus = 'ACTIVO', fecha_baja = NULL, precio_venta = NULL
-      WHERE company_id = ? AND baja_poliza_id = ?`
-  ).run(companyId, polizaId);
+  const bajaAssets = db
+    .prepare(
+      'SELECT id, tasa_anual_pct, meses_depreciados_previos FROM fixed_assets WHERE company_id = ? AND baja_poliza_id = ?'
+    )
+    .all(companyId, polizaId) as Array<{
+    id: string;
+    tasa_anual_pct: number;
+    meses_depreciados_previos: number;
+  }>;
+  if (bajaAssets.length > 0) {
+    const updBaja = db.prepare(
+      'UPDATE fixed_assets SET baja_poliza_id = NULL, estatus = ?, fecha_baja = NULL, precio_venta = NULL WHERE company_id = ? AND id = ?'
+    );
+    for (const a of bajaAssets) {
+      const tasa = Number(a.tasa_anual_pct || 0);
+      const meses = Math.max(0, Math.floor(Number(a.meses_depreciados_previos || 0)));
+      const vidaUtilMeses = tasa > 0 ? Math.ceil(1200 / tasa) : Number.POSITIVE_INFINITY;
+      const restoredStatus = meses >= vidaUtilMeses ? 'TOTALMENTE_DEPRECIADO' : 'ACTIVO';
+      updBaja.run(restoredStatus, companyId, a.id);
+    }
+  }
 
   const hasInventory = db
     .prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'inventory_periods'")

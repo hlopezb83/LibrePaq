@@ -16,6 +16,8 @@ import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { supabaseCfdi } from './supabase-cfdi';
 import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
 import { fetchSupabaseCustomInpcEntries } from './supabase-fiscal-assets-helpers';
+import { fetchAllRows } from './supabase-pagination';
+import { getRequiredSupabase } from '../supabase';
 import {
   fetchSupabaseFiscalLosses,
   fetchYtd113IsrCharges,
@@ -232,7 +234,46 @@ export const supabaseFiscalWorkpaper = {
 
     const wp = await this.getFiscalWorkpaper(companyId, ejercicio, periodo);
     const accounts = await supabaseCompaniesAndAccounts.getAccounts(companyId, ejercicio, periodo);
-    const plan = buildExchangeFluctuationMovements(wp, accounts);
+    const usdAccById = new Map(
+      accounts.filter((a) => a.isAffectable && a.currency === 'USD').map((a) => [a.id, a])
+    );
+    const meBalancesByAccountId = new Map<string, number>();
+    if (usdAccById.size > 0 && supabase) {
+      type MeMovRow = {
+        account_id: string;
+        cargo_me: number | null;
+        abono_me: number | null;
+        polizas: { ejercicio: number; periodo: number } | Array<{ ejercicio: number; periodo: number }>;
+      };
+      const rows = await fetchAllRows<MeMovRow>(async (from, to) =>
+        getRequiredSupabase()
+          .from('poliza_movements')
+          .select('account_id, cargo_me, abono_me, polizas!inner(company_id, ejercicio, periodo)')
+          .in('account_id', Array.from(usdAccById.keys()))
+          .eq('polizas.company_id', companyId)
+          .lte('polizas.ejercicio', ejercicio)
+          .order('id', { ascending: true })
+          .range(from, to)
+      );
+      const sumsByAcc = new Map<string, { cargoCents: number; abonoCents: number }>();
+      for (const r of rows) {
+        if (r.cargo_me == null && r.abono_me == null) continue;
+        const pol = Array.isArray(r.polizas) ? r.polizas[0] : r.polizas;
+        if (!pol) continue;
+        if (pol.ejercicio > ejercicio || (pol.ejercicio === ejercicio && pol.periodo > periodo)) continue;
+        const prev = sumsByAcc.get(r.account_id) ?? { cargoCents: 0, abonoCents: 0 };
+        prev.cargoCents += toCents(Number(r.cargo_me ?? 0));
+        prev.abonoCents += toCents(Number(r.abono_me ?? 0));
+        sumsByAcc.set(r.account_id, prev);
+      }
+      for (const [accountId, sums] of sumsByAcc.entries()) {
+        const acc = usdAccById.get(accountId);
+        if (!acc) continue;
+        const netCents = acc.nature === 'ACREEDORA' ? sums.abonoCents - sums.cargoCents : sums.cargoCents - sums.abonoCents;
+        meBalancesByAccountId.set(accountId, fromCents(netCents));
+      }
+    }
+    const plan = buildExchangeFluctuationMovements(wp, accounts, { meBalancesByAccountId });
     const fecha = getDefaultDateForPeriod(ejercicio, periodo);
 
     return supabasePolizas.createPoliza({

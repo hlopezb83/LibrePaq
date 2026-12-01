@@ -11,7 +11,7 @@ import {
   computePurchasesFromMovements,
   type CostPolizaMovementInput
 } from '../../shared/engine/cost-of-sales.engine';
-import { toCents } from '../../shared/engine/invariants-and-math';
+import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance } from '../../shared/types';
 import type { InventoryMethod } from '../../shared/types/cost-of-sales.types';
 
@@ -146,6 +146,9 @@ export function useInventarioCosto(params: {
   );
 
   const exceedsAvailable = parseNonNeg(finalInput) > liveCost.availableMerchandise;
+  const effectiveFinalInventory = fromCents(
+    Math.min(toCents(parseNonNeg(finalInput)), toCents(liveCost.availableMerchandise))
+  );
   const hasAnalyticalAdjustment =
     method === 'ANALITICO' &&
     (toCents(liveCost.initialInventory) > 0 || toCents(liveCost.finalInventory) > 0);
@@ -195,7 +198,7 @@ export function useInventarioCosto(params: {
     periodo: targetPeriod,
     initialInventory: parseNonNeg(initialInput),
     purchasesOverride: hasOverride ? parseNonNeg(purchasesInput) : null,
-    finalInventory: parseNonNeg(finalInput),
+    finalInventory: effectiveFinalInventory,
     method,
     ...(polizaId !== undefined ? { polizaId } : {})
   });
@@ -270,6 +273,15 @@ export function useInventarioCosto(params: {
       } catch (saveErr) {
         if (!previousPolizaId || poliza.id !== previousPolizaId) {
           await apiClient.deletePoliza(poliza.id).catch(() => {});
+        } else if (existingPeriodPoliza) {
+          await apiClient.updatePoliza(previousPolizaId, {
+            tipo: existingPeriodPoliza.tipo, fecha: existingPeriodPoliza.fecha, periodo: existingPeriodPoliza.periodo,
+            concepto: existingPeriodPoliza.concepto, cfdiUuid: existingPeriodPoliza.cfdiUuid ?? null,
+            movements: existingPeriodPoliza.movements.map((m) => ({
+              accountId: m.accountId, referencia: m.referencia, concepto: m.concepto,
+              cargo: m.cargo, abono: m.abono, cfdiUuid: m.cfdiUuid ?? null, businessSegmentId: m.businessSegmentId ?? null
+            }))
+          }).catch(() => {});
         }
         throw saveErr;
       }

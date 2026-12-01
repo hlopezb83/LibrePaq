@@ -100,6 +100,8 @@ export async function restoreBackupChildTables(
       concepto: p.concepto,
       cfdi_uuid: p.cfdiUuid || null,
       origin: p.origin || 'MANUAL',
+      reversed_poliza_id: p.reversedPolizaId ?? null,
+      system_job_key: p.systemJobKey ?? null,
       created_at: p.createdAt || new Date().toISOString()
     }));
     for (const chunk of chunkArray(polsToUpsert, 100)) {
@@ -117,6 +119,9 @@ export async function restoreBackupChildTables(
         concepto: m.concepto || '',
         cargo: Number(m.cargo || 0),
         abono: Number(m.abono || 0),
+        cargo_me: m.cargoMe ?? null,
+        abono_me: m.abonoMe ?? null,
+        tipo_cambio: m.tipoCambio ?? null,
         cfdi_uuid: m.cfdiUuid || null,
         payment_method_sat: m.paymentMethodSat ?? null,
         bank_code_ori: m.bankCodeOri ?? null,

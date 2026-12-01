@@ -18,6 +18,9 @@ export interface InversePolizaDraft {
     concepto: string;
     cargo: number;
     abono: number;
+    cargoMe?: number | null;
+    abonoMe?: number | null;
+    tipoCambio?: number | null;
     cfdiUuid: null;
     paymentMethodSat?: string | null;
     bankCodeOri?: string | null;
@@ -56,6 +59,9 @@ export function buildInversePolizaDraft(
     concepto: `Reverso: ${m.concepto || source.concepto}`,
     cargo: fromCents(toCents(m.abono)),
     abono: fromCents(toCents(m.cargo)),
+    cargoMe: m.abonoMe ?? null,
+    abonoMe: m.cargoMe ?? null,
+    tipoCambio: m.tipoCambio ?? null,
     cfdiUuid: null,
     paymentMethodSat: m.paymentMethodSat ?? null,
     bankCodeOri: m.bankCodeOri ?? null,

@@ -133,7 +133,30 @@ export function buildGuestDemoBankAndOps(deps: {
     async generateExchangePoliza(companyId: string, year?: number, period?: number): Promise<Poliza> {
       const wp = await deps.getFiscalWorkpaper(companyId, year, period);
       const rep = await deps.getReports(companyId, wp.ejercicio, wp.periodo);
-      const plan = buildExchangeFluctuationMovements(wp, rep.trialBalance);
+      const usdAccById = new Map(
+        rep.trialBalance.filter((a) => a.isAffectable && a.currency === 'USD').map((a) => [a.id, a])
+      );
+      const meAccCents = new Map<string, { cargoCents: number; abonoCents: number }>();
+      for (const p of getGuestDemoState().polizas) {
+        if (p.companyId !== companyId) continue;
+        if (p.ejercicio > wp.ejercicio || (p.ejercicio === wp.ejercicio && p.periodo > wp.periodo)) continue;
+        for (const m of p.movements) {
+          if (!usdAccById.has(m.accountId)) continue;
+          if (m.cargoMe == null && m.abonoMe == null) continue;
+          const prev = meAccCents.get(m.accountId) ?? { cargoCents: 0, abonoCents: 0 };
+          prev.cargoCents += toCents(Number(m.cargoMe ?? 0));
+          prev.abonoCents += toCents(Number(m.abonoMe ?? 0));
+          meAccCents.set(m.accountId, prev);
+        }
+      }
+      const meBalancesByAccountId = new Map<string, number>();
+      for (const [accountId, sums] of meAccCents.entries()) {
+        const acc = usdAccById.get(accountId);
+        if (!acc) continue;
+        const netCents = acc.nature === 'ACREEDORA' ? sums.abonoCents - sums.cargoCents : sums.cargoCents - sums.abonoCents;
+        meBalancesByAccountId.set(accountId, fromCents(netCents));
+      }
+      const plan = buildExchangeFluctuationMovements(wp, rep.trialBalance, { meBalancesByAccountId });
       return guestDemoPolizasCfdi.createPoliza({
         companyId,
         tipo: 'DIARIO',

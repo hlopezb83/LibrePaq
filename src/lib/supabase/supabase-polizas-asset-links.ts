@@ -109,12 +109,24 @@ export async function revertSupabaseAssetLinksForDeletedPoliza(snap: DeletedPoli
     }
   }
 
-  const { error: bajaErr } = await sb
+  const { data: bajaRows, error: bajaSelErr } = await sb
     .from('fixed_assets')
-    .update({ baja_poliza_id: null, estatus: 'ACTIVO', fecha_baja: null, precio_venta: null })
+    .select('id, tasa_anual_pct, meses_depreciados_previos')
     .eq('company_id', snap.companyId)
     .eq('baja_poliza_id', snap.polizaId);
-  if (bajaErr) throw new Error(bajaErr.message);
+  if (bajaSelErr) throw new Error(bajaSelErr.message);
+  for (const r of (bajaRows ?? []) as Array<Record<string, unknown>>) {
+    const tasa = Number(r.tasa_anual_pct || 0);
+    const meses = Math.max(0, Math.floor(Number(r.meses_depreciados_previos || 0)));
+    const vidaUtilMeses = tasa > 0 ? Math.ceil(1200 / tasa) : Number.POSITIVE_INFINITY;
+    const restoredStatus = meses >= vidaUtilMeses ? 'TOTALMENTE_DEPRECIADO' : 'ACTIVO';
+    const { error: bajaErr } = await sb
+      .from('fixed_assets')
+      .update({ baja_poliza_id: null, estatus: restoredStatus, fecha_baja: null, precio_venta: null })
+      .eq('company_id', snap.companyId)
+      .eq('id', String(r.id));
+    if (bajaErr) throw new Error(bajaErr.message);
+  }
 
   const { error: invErr } = await sb
     .from('inventory_periods')

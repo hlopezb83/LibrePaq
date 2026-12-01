@@ -94,22 +94,42 @@ export function useDraftPolizaMovements(
         if (idx !== rowIndex) return m;
         const otherCargos = prevCargos - toCents(m.cargo);
         const otherAbonos = prevAbonos - toCents(m.abono);
+        let nextCargo = 0;
+        let nextAbono = 0;
         if (targetType === 'cargo') {
           const desiredCargo = otherAbonos - otherCargos;
           if (desiredCargo >= 0) {
-            return { ...m, cargo: fromCents(desiredCargo), abono: 0 };
+            nextCargo = fromCents(desiredCargo);
+          } else {
+            nextAbono = fromCents(Math.abs(desiredCargo));
           }
-          return { ...m, cargo: 0, abono: fromCents(Math.abs(desiredCargo)) };
+        } else {
+          const desiredAbono = otherCargos - otherAbonos;
+          if (desiredAbono >= 0) {
+            nextAbono = fromCents(desiredAbono);
+          } else {
+            nextCargo = fromCents(Math.abs(desiredAbono));
+          }
         }
-        const desiredAbono = otherCargos - otherAbonos;
-        if (desiredAbono >= 0) {
-          return { ...m, abono: fromCents(desiredAbono), cargo: 0 };
+        const acc = accounts.find((a) => a.id === m.accountId);
+        const tc =
+          typeof m.tipoCambio === 'number' && Number.isFinite(m.tipoCambio) && m.tipoCambio > 0
+            ? m.tipoCambio
+            : 0;
+        if (acc?.currency === 'USD' && tc > 0) {
+          return {
+            ...m,
+            cargo: nextCargo,
+            abono: nextAbono,
+            cargoMe: nextCargo > 0 ? fromCents(Math.round(toCents(nextCargo) / tc)) : 0,
+            abonoMe: nextAbono > 0 ? fromCents(Math.round(toCents(nextAbono) / tc)) : 0
+          };
         }
-        return { ...m, abono: 0, cargo: fromCents(Math.abs(desiredAbono)) };
+        return { ...m, cargo: nextCargo, abono: nextAbono };
       });
     });
     toast.success('Fila Cuadrada', `Se ajustó la diferencia de ${formatCurrency(absDiff)}.`);
-  }, [diffCents, movements.length, toast]);
+  }, [accounts, diffCents, movements.length, toast]);
 
   const addIva16Line = useCallback((baseIndex: number) => {
     const baseRow = movements[baseIndex];

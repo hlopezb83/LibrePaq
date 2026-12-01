@@ -1,7 +1,10 @@
+import { db } from '../connection';
 import {
   assertAccountingInvariant,
   buildExchangeFluctuationMovements,
-  buildTaxProvisionMovements
+  buildTaxProvisionMovements,
+  fromCents,
+  toCents
 } from '../../shared/accounting-engine';
 import { getDefaultDateForPeriod } from '../../shared/date-utils';
 import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
@@ -35,7 +38,40 @@ export function generateExchangeFluctuationPoliza(
 
   const wp = getFiscalWorkpaperReport(companyId, ejercicio, periodo);
   const accounts = computeTrialBalance(companyId, ejercicio, periodo);
-  const plan = buildExchangeFluctuationMovements(wp, accounts);
+  const usdAccById = new Map(
+    accounts.filter((a) => a.isAffectable && a.currency === 'USD').map((a) => [a.id, a])
+  );
+  const meBalancesByAccountId = new Map<string, number>();
+  if (usdAccById.size > 0) {
+    const placeholders = Array.from(usdAccById.keys()).map(() => '?').join(', ');
+    const rows = db
+      .query(
+        `
+        SELECT m.account_id, COALESCE(SUM(m.cargo_me), 0) AS sum_cargo_me, COALESCE(SUM(m.abono_me), 0) AS sum_abono_me
+        FROM poliza_movements m
+        INNER JOIN polizas p ON m.poliza_id = p.id
+        WHERE p.company_id = ?
+          AND (p.ejercicio < ? OR (p.ejercicio = ? AND p.periodo <= ?))
+          AND m.account_id IN (${placeholders})
+          AND (m.cargo_me IS NOT NULL OR m.abono_me IS NOT NULL)
+        GROUP BY m.account_id
+      `
+      )
+      .all(companyId, ejercicio, ejercicio, periodo, ...usdAccById.keys()) as Array<{
+      account_id: string;
+      sum_cargo_me: number;
+      sum_abono_me: number;
+    }>;
+    for (const r of rows) {
+      const acc = usdAccById.get(r.account_id);
+      if (!acc) continue;
+      const cargoCents = toCents(Number(r.sum_cargo_me || 0));
+      const abonoCents = toCents(Number(r.sum_abono_me || 0));
+      const netCents = acc.nature === 'ACREEDORA' ? abonoCents - cargoCents : cargoCents - abonoCents;
+      meBalancesByAccountId.set(r.account_id, fromCents(netCents));
+    }
+  }
+  const plan = buildExchangeFluctuationMovements(wp, accounts, { meBalancesByAccountId });
   const fecha = getDefaultDateForPeriod(ejercicio, periodo);
 
   return createPolizaTransaction({

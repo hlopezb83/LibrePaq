@@ -31,13 +31,18 @@ export const polizasAndCfdiApi = {
     concepto: string;
     cfdiUuid?: string | null;
     cfdiUuids?: string[];
-    origin?: 'MANUAL' | 'ADD_AUTO';
+    origin?: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
+    reversedPolizaId?: string | null;
+    systemJobKey?: string | null;
     movements: Array<{
       accountId: string;
       referencia?: string;
       concepto?: string;
       cargo: number;
       abono: number;
+      cargoMe?: number | null;
+      abonoMe?: number | null;
+      tipoCambio?: number | null;
       cfdiUuid?: string | null;
       businessSegmentId?: string | null;
     }>;
@@ -57,12 +62,18 @@ export const polizasAndCfdiApi = {
       concepto: string;
       cfdiUuid?: string | null;
       cfdiUuids?: string[];
+      origin?: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
+      reversedPolizaId?: string | null;
+      systemJobKey?: string | null;
       movements: Array<{
         accountId: string;
         referencia?: string;
         concepto?: string;
         cargo: number;
         abono: number;
+        cargoMe?: number | null;
+        abonoMe?: number | null;
+        tipoCambio?: number | null;
         cfdiUuid?: string | null;
         businessSegmentId?: string | null;
       }>;

@@ -214,8 +214,8 @@ export function PolizaMovementAmountCells({
             <Input size="sm" type="text" inputMode="decimal" aria-label={`Tipo de cambio partida ${idx + 1}`}
               value={tcDisplay} placeholder="T.C."
               onFocus={() => setTcDraft(mov.tipoCambio && mov.tipoCambio > 0 ? String(mov.tipoCambio) : '')}
-              onBlur={() => { if (tcDraft === null) return; const n = parseDecimalDraft(tcDraft); setTcDraft(null); updateTipoCambio(n); }}
-              onChange={(e) => { const s = sanitizeDecimalInput(e.target.value); setTcDraft(s); updateTipoCambio(parseDecimalDraft(s)); }}
+              onBlur={() => { if (tcDraft === null) return; const n = parseDecimalDraft(tcDraft, 6); setTcDraft(null); updateTipoCambio(n); }}
+              onChange={(e) => { const s = sanitizeDecimalInput(e.target.value, 6); setTcDraft(s); updateTipoCambio(parseDecimalDraft(s, 6)); }}
               className="font-mono tabular-nums text-right text-[11px]! py-0.5! bg-slate-50!" />
           </div>
         )}
