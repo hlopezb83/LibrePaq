@@ -1,5 +1,6 @@
 import type { SheetData } from 'write-excel-file/browser';
 import { formatBalanceCutoffLabel, sanitizeSpreadsheetText } from '../shared/date-utils';
+import { roundArt20Cff } from '../shared/engine/sat-dyp-formatter';
 import type { Company, FiscalWorkpaperResponse } from '../shared/types';
 import { buildSignatureFooterRows } from './excel-deliverable-sheets';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
@@ -83,12 +84,25 @@ export function buildDia17SheetData(
       ]
     : [[dStr('(-) ISR Retenido Acreditable'), dStr('Art. 14 / 106 / 113-E LISR'), dNum(negVal(isr?.isrRetenidoPeriodo))]];
 
+  const isrSat = roundArt20Cff(cap?.isrProvisionalAPagar ?? isr?.isrNetoAPagar ?? 0);
+  const ivaSat = roundArt20Cff(cap?.ivaDefinitivoAPagar ?? iva?.ivaNetoAPagar ?? 0);
+  const retDesglose = fiscalData?.retencionesDesglose ?? [];
+  const retIsrItems = retDesglose.filter((r) => r.tipo === 'ISR');
+  const retIvaItems = retDesglose.filter((r) => r.tipo === 'IVA');
+  const retIsrSat = retIsrItems.length > 0
+    ? retIsrItems.reduce((s, r) => s + roundArt20Cff(r.amount), 0)
+    : roundArt20Cff(cap?.retencionesIsrPorEnterar ?? 0);
+  const retIvaSat = retIvaItems.length > 0
+    ? retIvaItems.reduce((s, r) => s + roundArt20Cff(r.amount), 0)
+    : roundArt20Cff(cap?.retencionesIvaPorEnterar ?? 0);
+  const totalDia17Sat = isrSat + ivaSat + retIsrSat + retIvaSat;
+
   rows.push(
     [dStr('(=) Base Gravable ISR'), dStr(isResicoPf ? 'Art. 113-E LISR (Mensual)' : isPfGeneral ? 'Tarifa Art. 106 LISR' : 'Base Gravable ISR'), dNum(isr?.baseGravableIsr ?? 0)],
     [dStr('ISR Causado'), dStr(`Tasa Efectiva ${(isr?.tasaIsrPct ?? 30).toFixed(2)}%`), dNum(isr?.isrCausado ?? 0)],
     ...(!isResicoPf ? [[dStr('(-) Pagos Provisionales Previos'), dStr('Acreditamiento'), dNum(negVal(isr?.pagosProvisionalesPrevios))] as SheetData[number]] : []),
     ...isrRetRows,
-    [dStr('(=) ISR Neto a Pagar Periodo', true), dStr('Línea de Captura Día 17'), dNum(isr?.isrNetoAPagar ?? 0, true)],
+    [dStr('(=) ISR Neto a Pagar Periodo', true), dStr('Línea de Captura Día 17'), dNum(isrSat, true)],
     [dStr('IVA Trasladado Cobrado'), dStr('Art. 1 / 1-B LIVA'), dNum(iva?.ivaTrasladadoCobrado ?? 0)],
     [dStr('(-) IVA Acreditable Pagado'), dStr('Art. 4 / 5 LIVA'), dNum(negVal(iva?.ivaAcreditablePagado))],
     ...((iva?.ivaRetenidoEnteradoMesAnterior ?? 0) > 0
@@ -96,10 +110,10 @@ export function buildDia17SheetData(
       : []),
     [dStr('(-) IVA Retenido Acreditable (por Clientes)'), dStr('Art. 1-A / 5 LIVA'), dNum(negVal(iva?.ivaRetenidoAcreditable))],
     [dStr('(-) Saldo a Favor IVA Previo'), dStr('Art. 6 LIVA'), dNum(negVal(iva?.saldoFavorIvaAcreditable))],
-    [dStr('(=) IVA Neto a Pagar', true), dStr('Liquidación Mensual LIVA'), dNum(iva?.ivaNetoAPagar ?? 0, true)],
-    [dStr('Retenciones de ISR por Enterar'), dStr('Art. 96 / 106 / 113-J LISR'), dNum(cap?.retencionesIsrPorEnterar ?? 0)],
-    [dStr('Retenciones de IVA por Enterar'), dStr('Art. 1-A LIVA'), dNum(cap?.retencionesIvaPorEnterar ?? 0)],
-    [dStr('TOTAL ESTIMADO LÍNEA CAPTURA', true), dStr('SAT Día 17 Oficial', true), dNum(cap?.totalEstimadoDia17 ?? 0, true)],
+    [dStr('(=) IVA Neto a Pagar', true), dStr('Liquidación Mensual LIVA'), dNum(ivaSat, true)],
+    [dStr('Retenciones de ISR por Enterar'), dStr('Art. 96 / 106 / 113-J LISR'), dNum(retIsrSat)],
+    [dStr('Retenciones de IVA por Enterar'), dStr('Art. 1-A LIVA'), dNum(retIvaSat)],
+    [dStr('TOTAL ESTIMADO LÍNEA CAPTURA', true), dStr('SAT Día 17 Oficial', true), dNum(totalDia17Sat, true)],
     ...buildSignatureFooterRows(branding)
   );
   return rows;

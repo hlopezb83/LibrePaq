@@ -1,5 +1,6 @@
 import { formatCurrency } from '../../lib/formatters';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
+import { roundArt20Cff } from '../../shared/engine/sat-dyp-formatter';
 import type { Company, FiscalWorkpaperResponse } from '../../shared/types';
 import { AlertBanner } from '../ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
@@ -49,9 +50,13 @@ export function DeliverableDia17Doc({
   const pCode = `P${String(Math.min(period, 12)).padStart(2, '0')}`;
   const ivaRetAcred = fiscalData.ivaDefinitivo.ivaRetenidoAcreditable ?? 0;
   const retDesglose = fiscalData.retencionesDesglose ?? [];
-  const totalRetenciones =
-    fiscalData.resumenLineaCapturaSat.retencionesIsrPorEnterar +
-    fiscalData.resumenLineaCapturaSat.retencionesIvaPorEnterar;
+  const isrAPagarSat = roundArt20Cff(fiscalData.resumenLineaCapturaSat.isrProvisionalAPagar);
+  const ivaAPagarSat = roundArt20Cff(fiscalData.resumenLineaCapturaSat.ivaDefinitivoAPagar);
+  const totalRetenciones = retDesglose.length > 0
+    ? retDesglose.reduce((sum, r) => sum + roundArt20Cff(r.amount), 0)
+    : roundArt20Cff(fiscalData.resumenLineaCapturaSat.retencionesIsrPorEnterar) +
+      roundArt20Cff(fiscalData.resumenLineaCapturaSat.retencionesIvaPorEnterar);
+  const totalDia17Sat = isrAPagarSat + ivaAPagarSat + totalRetenciones;
   const periodLabel = period === 13 ? formatBalanceCutoffLabel(year, period, mesNombre) : `${mesNombre} ${year}`;
 
   return (
@@ -297,10 +302,10 @@ export function DeliverableDia17Doc({
         </div>
         <div className="text-right tabular-nums">
           <div className="text-amber-300 text-lg sm:text-xl font-extrabold font-mono whitespace-nowrap">
-            {formatCurrency(fiscalData.resumenLineaCapturaSat.totalEstimadoDia17)}
+            {formatCurrency(totalDia17Sat)}
           </div>
           <div className="text-[11px] text-slate-300 font-normal">
-            (ISR: {formatCurrency(fiscalData.resumenLineaCapturaSat.isrProvisionalAPagar)} + IVA: {formatCurrency(fiscalData.resumenLineaCapturaSat.ivaDefinitivoAPagar)} + Retenciones: {formatCurrency(totalRetenciones)})
+            (ISR: {formatCurrency(isrAPagarSat)} + IVA: {formatCurrency(ivaAPagarSat)} + Retenciones: {formatCurrency(totalRetenciones)})
           </div>
         </div>
       </div>

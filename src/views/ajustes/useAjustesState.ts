@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
@@ -149,8 +150,10 @@ export function useAjustesState() {
   });
 
   const [confirmDeleteCompany, setConfirmDeleteCompany] = useState(false);
+  const deleteCompanyLock = useSubmitLock();
+  const periodLockSubmitLock = useSubmitLock();
 
-  const deleteCompanyMutation = useMutation({
+  const rawDeleteCompanyMutation = useMutation({
     mutationFn: (companyId: string) => apiClient.deleteCompany(companyId),
     onSuccess: (_data, deletedCompanyId) => {
       queryClient.invalidateQueries({ queryKey: ['companies'] });
@@ -166,6 +169,25 @@ export function useAjustesState() {
       toast.error(toFriendlyErrorMessage(err, 'No se pudo eliminar la empresa.'));
     }
   });
+
+  const deleteCompanyMutation = React.useMemo(
+    () => ({
+      ...rawDeleteCompanyMutation,
+      mutate: (companyId: string, options?: Parameters<typeof rawDeleteCompanyMutation.mutate>[1]) => {
+        if (!deleteCompanyLock.tryAcquire()) return;
+        rawDeleteCompanyMutation.mutate(companyId, {
+          ...options,
+          onSettled: (...args) => {
+            deleteCompanyLock.release();
+            options?.onSettled?.(...args);
+          }
+        });
+      },
+      mutateAsync: (companyId: string, options?: Parameters<typeof rawDeleteCompanyMutation.mutateAsync>[1]) =>
+        deleteCompanyLock.runLocked(() => rawDeleteCompanyMutation.mutateAsync(companyId, options))
+    }),
+    [rawDeleteCompanyMutation, deleteCompanyLock]
+  );
 
   // Candado Fiscal
   const { data: periodLock } = useQuery({
@@ -186,7 +208,7 @@ export function useAjustesState() {
     enabled: Boolean(activeCompany)
   });
 
-  const togglePeriodLockMutation = useMutation({
+  const rawTogglePeriodLockMutation = useMutation({
     mutationFn: async (isLocked: boolean) => {
       if (!canEditFiscalConfig) throw new Error('Solo un Contador o Socio puede modificar el candado fiscal.');
       if (!activeCompany) return;
@@ -212,6 +234,25 @@ export function useAjustesState() {
       toast.error(toFriendlyErrorMessage(err, 'No se pudo actualizar el candado fiscal.'));
     }
   });
+
+  const togglePeriodLockMutation = React.useMemo(
+    () => ({
+      ...rawTogglePeriodLockMutation,
+      mutate: (isLocked: boolean, options?: Parameters<typeof rawTogglePeriodLockMutation.mutate>[1]) => {
+        if (!periodLockSubmitLock.tryAcquire()) return;
+        rawTogglePeriodLockMutation.mutate(isLocked, {
+          ...options,
+          onSettled: (...args) => {
+            periodLockSubmitLock.release();
+            options?.onSettled?.(...args);
+          }
+        });
+      },
+      mutateAsync: (isLocked: boolean, options?: Parameters<typeof rawTogglePeriodLockMutation.mutateAsync>[1]) =>
+        periodLockSubmitLock.runLocked(() => rawTogglePeriodLockMutation.mutateAsync(isLocked, options))
+    }),
+    [rawTogglePeriodLockMutation, periodLockSubmitLock]
+  );
 
   // Tab 2: e.firma
   const efirma = useAjustesEfirma(activeCompanyId);

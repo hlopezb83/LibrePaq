@@ -147,28 +147,56 @@ export function filterPeriodNominaCfdis(cfdis: readonly CfdiDocument[], ejercici
   });
 }
 
+export const UMA_DIARIA_2024 = 108.57;
+export const SUBSIDIO_EMPLEO_TOPE_ENE_2025 = Math.round(UMA_DIARIA_2024 * 30.4 * 0.1182 * 100) / 100;
+export const SUBSIDIO_EMPLEO_TOPE_MENSUAL_2025 = 474.65;
+export const SUBSIDIO_EMPLEO_INGRESO_MAX_ENE_2025 = 9081.0;
+export const SUBSIDIO_EMPLEO_INGRESO_MAX_2025 = 10171.0;
+export const SUBSIDIO_EMPLEO_INGRESO_MAX_2026 = 11492.66;
+
 export const UMA_DIARIA_2026 = 117.31;
 export const SUBSIDIO_EMPLEO_TOPE_MENSUAL_2026 = Math.round(UMA_DIARIA_2026 * 30.4 * 0.1502 * 100) / 100;
 export const SUBSIDIO_EMPLEO_TOPE_ENE_2026 = 536.21;
 
 export function getSubsidioEmpleoTopeMensual(ejercicio = 2026, periodo?: number): number {
+  if (ejercicio === 2025) return periodo === 1 ? SUBSIDIO_EMPLEO_TOPE_ENE_2025 : SUBSIDIO_EMPLEO_TOPE_MENSUAL_2025;
   if (ejercicio === 2026 && periodo === 1) return SUBSIDIO_EMPLEO_TOPE_ENE_2026;
-  return ejercicio >= 2026 ? SUBSIDIO_EMPLEO_TOPE_MENSUAL_2026 : 474.65;
+  return ejercicio >= 2026 ? SUBSIDIO_EMPLEO_TOPE_MENSUAL_2026 : SUBSIDIO_EMPLEO_TOPE_MENSUAL_2025;
+}
+
+export function getSubsidioEmpleoIngresoMaxMensual(ejercicio = 2026, periodo?: number): number {
+  if (ejercicio <= 2025) {
+    return ejercicio === 2025 && periodo === 1 ? SUBSIDIO_EMPLEO_INGRESO_MAX_ENE_2025 : SUBSIDIO_EMPLEO_INGRESO_MAX_2025;
+  }
+  return SUBSIDIO_EMPLEO_INGRESO_MAX_2026;
 }
 
 export function checkSubsidioCausadoTope2026(
   subsidioCausado: number,
   ejercicio = 2026,
-  periodo?: number
-): { exceedsCap: boolean; cap: number; alert: string | null } {
+  periodo?: number,
+  ingresosGravadosMensuales?: number
+): { exceedsCap: boolean; exceedsIncomeLimit: boolean; cap: number; maxIncome: number; alert: string | null } {
   const cap = getSubsidioEmpleoTopeMensual(ejercicio, periodo);
+  const maxIncome = getSubsidioEmpleoIngresoMaxMensual(ejercicio, periodo);
   const exceedsCap = toCents(subsidioCausado) > toCents(cap);
+  const exceedsIncomeLimit =
+    ingresosGravadosMensuales !== undefined &&
+    toCents(subsidioCausado) > 0 &&
+    toCents(ingresosGravadosMensuales) > toCents(maxIncome);
+  const alerts: string[] = [];
+  if (exceedsCap) {
+    alerts.push(`SubsidioCausado ($${subsidioCausado.toFixed(2)}) excede el tope mensual UMA ${ejercicio} ($${cap.toFixed(2)}).`);
+  }
+  if (exceedsIncomeLimit) {
+    alerts.push(`Ingreso gravado ($${ingresosGravadosMensuales!.toFixed(2)}) excede el límite mensual del Decreto ($${maxIncome.toFixed(2)}) para tener derecho al subsidio.`);
+  }
   return {
-    exceedsCap,
+    exceedsCap: exceedsCap || exceedsIncomeLimit,
+    exceedsIncomeLimit,
     cap,
-    alert: exceedsCap
-      ? `SubsidioCausado ($${subsidioCausado.toFixed(2)}) excede el tope mensual UMA ${ejercicio} ($${cap.toFixed(2)}).`
-      : null
+    maxIncome,
+    alert: alerts.length > 0 ? alerts.join(' ') : null
   };
 }
 
@@ -189,7 +217,7 @@ export function parseNominaCfdiMetrics(cfdi: CfdiDocument) {
   const sbc = extractAttrNumber(cfdi.xmlRaw, 'SalarioBaseCotApor') ?? 0;
   const tipoNomina = extractTipoNomina(cfdi.xmlRaw);
   const effectiveDate = parseCalendarDate(cfdi.fechaPago || cfdi.fecha, 2026, 1);
-  const subsidioAlert = checkSubsidioCausadoTope2026(subsidioCausado, effectiveDate.year, effectiveDate.month).alert;
+  const subsidioAlert = checkSubsidioCausadoTope2026(subsidioCausado, effectiveDate.year, effectiveDate.month, gravado).alert;
   return { rate, subsidio, subsidioEfectivo, subsidioCausado, subsidioAlert, percepciones, gravado, exento, isrRet, imssObrero, numDiasPagados, sbc, tipoNomina };
 }
 

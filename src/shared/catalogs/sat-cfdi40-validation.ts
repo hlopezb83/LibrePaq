@@ -8,8 +8,10 @@ const REGIMENES_GENERAL = [
 ] as const;
 
 const REGIMENES_PF_DEDUCCIONES = [
-  '605', '606', '607', '608', '611', '612', '614', '615', '625'
+  '605', '606', '607', '608', '611', '612', '614', '615', '621', '625'
 ] as const;
+
+const VALID_EXPORTACION = new Set(['01', '02', '03', '04']);
 
 const ALL_REGIMENES_RECEPTOR = [
   '601', '603', '605', '606', '607', '608', '610', '611', '612', '614', '615',
@@ -60,6 +62,8 @@ export interface Cfdi40CrossCheckInput {
   usoCfdi?: string;
   receptorRfc?: string;
   regimenFiscalReceptor?: string;
+  domicilioFiscalReceptor?: string;
+  exportacion?: string;
   hasInformacionGlobal?: boolean;
 }
 
@@ -79,6 +83,22 @@ export function validateCfdi40CrossChecks(
   const forma = (input.formaPago ?? '').trim();
   const tipo = (input.tipoComprobante ?? '').trim().toUpperCase();
   const rfcRec = (input.receptorRfc ?? '').trim().toUpperCase();
+  const domicilio = (input.domicilioFiscalReceptor ?? '').trim();
+  const exportacion = (input.exportacion ?? '').trim();
+
+  if (domicilio && !/^\d{5}$/.test(domicilio)) {
+    warnings.push({
+      code: 'INVALID_DOMICILIO_FISCAL_RECEPTOR',
+      message: `DomicilioFiscalReceptor "${domicilio}" debe ser un código postal de 5 dígitos.`
+    });
+  }
+
+  if (exportacion && !VALID_EXPORTACION.has(exportacion)) {
+    warnings.push({
+      code: 'INVALID_EXPORTACION',
+      message: `Exportacion "${exportacion}" no pertenece al catálogo c_Exportacion (01-04).`
+    });
+  }
 
   if (uso && regimen) {
     const entry = C_USO_CFDI[uso];
@@ -128,6 +148,12 @@ export function validateCfdi40CrossChecks(
       warnings.push({
         code: 'GLOBAL_REQUIRES_RFC_GENERICO',
         message: `InformacionGlobal requiere RFC receptor genérico "XAXX010101000", recibido "${rfcRec}".`
+      });
+    }
+    if (rfcRec === 'XAXX010101000' && !input.hasInformacionGlobal && tipo !== 'P' && tipo !== 'T' && tipo !== 'N') {
+      warnings.push({
+        code: 'GLOBAL_REQUIRES_INFORMACION_GLOBAL',
+        message: 'Factura Global (RFC receptor XAXX010101000) debe incluir nodo InformacionGlobal.'
       });
     }
   }

@@ -26,6 +26,7 @@ import { chunkArray, fetchAllRows } from './supabase-pagination';
 import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
 import { assertSupabaseFiscalLossPeriodsOpen } from './supabase-annual-tax-losses-guard';
+import { assertSupabasePeriodOpen } from './supabase-polizas-locks';
 
 function mapSnapshot(
   row: Record<string, unknown> | null,
@@ -302,6 +303,8 @@ export const supabaseAnnualTax = {
 
   async saveAnnualTaxInputs(companyId: string, payload: SaveAnnualTaxInputsPayload): Promise<AnnualTaxSummaryResponse> {
     if (!supabase) throw new Error('Supabase no disponible');
+    await assertSupabasePeriodOpen(companyId, payload.ejercicio, 12);
+    await assertSupabasePeriodOpen(companyId, payload.ejercicio, 13);
     const sb = getRequiredSupabase();
     const clean = (v: number) => fromCents(Math.max(0, toCents(v)));
     const id = `ats_${companyId}_${payload.ejercicio}`;

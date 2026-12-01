@@ -239,13 +239,13 @@ describe('Ronda 28 Ola 3 — SAT Ops, XML Parsers, Cron Worker, Foreign CFDI y R
 
     const repXml = parseCfdiXmlString(repMixtoXml);
     const repFull = parseCfdiFull(repMixtoXml)!;
-    // baseExento = 500 (Totales) + 300 (ObjetoImpDR=03) + 250 (ObjetoImpDR=04) = 1050; baseNoObjeto = 150 (ObjetoImpDR=01)
-    expect(repXml.taxBreakdown?.baseExento).toBe(1050);
+    // Totales@TotalTrasladosBaseIVAExento=500 ya cubre Exento (no duplica con exentoDrFallback); baseNoObjeto = 150 (ObjetoImpDR=01)
+    expect(repXml.taxBreakdown?.baseExento).toBe(500);
     expect(repXml.taxBreakdown?.baseNoObjeto).toBe(150);
-    expect(repXml.subtotal).toBe(2200);
-    expect(repFull.taxBreakdown?.baseExento).toBe(1050);
+    expect(repXml.subtotal).toBe(1650);
+    expect(repFull.taxBreakdown?.baseExento).toBe(500);
     expect(repFull.taxBreakdown?.baseNoObjeto).toBe(150);
-    expect(repFull.subtotal).toBe(2200);
+    expect(repFull.subtotal).toBe(1650);
 
     // AL-04 en CFDI estándar: ObjetoImp="04" -> baseExento; ObjetoImp="01" -> baseNoObjeto
     const std04Xml = `<?xml version="1.0" encoding="utf-8"?>

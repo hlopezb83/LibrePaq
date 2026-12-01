@@ -268,6 +268,7 @@ export const supabasePolizas = {
     let nextFolio = rpcRes.folio ?? initialFolio;
 
     if (!rpcRes.used) {
+      await clearSupabaseBankMatchesForPoliza(compId, polizaId, oldMovIds);
       nextFolio = await updatePolizaHeaderWithFolioRetry({
         polizaId, tipo: payload.tipo, initialFolio, concepto: payload.concepto.trim(),
         fecha: payload.fecha, year: newYear, period: newPeriod, primaryUuid: primaryNextUuid,
@@ -292,8 +293,6 @@ export const supabasePolizas = {
       }
       await syncUpdatedPolizaCfdiLink(compId, polizaId, prevUuids, nextUuids);
     }
-
-    await clearSupabaseBankMatchesForPoliza(polizaId, oldMovIds);
 
     logCompanyAuditEvent({
       companyId: compId,
@@ -325,7 +324,7 @@ export const supabasePolizas = {
       const { data: preMovs } = await supabase.from('poliza_movements').select('id').eq('poliza_id', polizaId);
       await assertDependentBankLocksOpen(compId, polizaId, (preMovs || []).map((m: { id: string }) => m.id));
       const movIds = await cleanupDeletedPolizaLinks(compId, polizaId);
-      await clearSupabaseBankMatchesForPoliza(polizaId, movIds);
+      await clearSupabaseBankMatchesForPoliza(compId, polizaId, movIds);
       const { error: invErr } = await supabase.from('inventory_periods').update({ poliza_id: null }).eq('company_id', compId).eq('poliza_id', polizaId);
       if (invErr) throw new Error(invErr.message);
       const { error } = await supabase.from('polizas').delete().eq('id', polizaId).eq('company_id', compId);

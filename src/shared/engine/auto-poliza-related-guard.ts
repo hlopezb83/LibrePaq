@@ -22,9 +22,9 @@ export interface RelatedCfdiGuardOptions {
 
 /**
  * Valida guardas fiscales para CFDIs relacionados de Nota de Crédito (E) y REP (P):
- * (a) Bloquea siempre si todos los CFDIs origen relacionados están CANCELADO ante el SAT.
+ * (a) Bloquea siempre si al menos un CFDI origen relacionado está CANCELADO ante el SAT.
  * (b) Bloquea si una NC (E) excede el saldo insoluto del documento relacionado (> saldoRef + 0.01),
- *     salvo que `options?.allowOverAppliedCredit === true`.
+ *     incluyendo facturas 100% liquidadas (saldoRef === 0), salvo `options?.allowOverAppliedCredit === true`.
  */
 export function assertRelatedCfdiAllowedForPoliza(
   cfdi: Pick<
@@ -40,9 +40,9 @@ export function assertRelatedCfdiAllowedForPoliza(
 
   const rel = relatedOverrides ?? {};
   const metas = Object.values(rel.relatedDocsMetaByUuid ?? {}).filter(Boolean);
-  const allMetasCancelled = metas.length > 0 && metas.every((m) => m?.statusSat === 'CANCELADO');
+  const anyMetaCancelled = metas.length > 0 && metas.some((m) => m?.statusSat === 'CANCELADO');
 
-  if (rel.relatedStatusSat === 'CANCELADO' || rel.hasCancelledRelatedCfdi === true || allMetasCancelled) {
+  if (rel.relatedStatusSat === 'CANCELADO' || rel.hasCancelledRelatedCfdi === true || anyMetaCancelled) {
     const tipoLabel = cfdi.tipoComprobante === 'E' ? 'la Nota de Crédito' : 'el REP';
     throw new AccountingInvariantError(
       'RELATED_CFDI_CANCELLED',
@@ -96,10 +96,10 @@ export function assertRelatedCfdiAllowedForPoliza(
       saldoRefMxn = hasAnyBalance ? Number(sum.toFixed(2)) : undefined;
     }
     const exceedsRef =
-      saldoRefMxn !== undefined && saldoRefMxn > 0 && ncTotalMxn > saldoRefMxn + 0.01;
+      saldoRefMxn !== undefined && saldoRefMxn >= 0 && ncTotalMxn > saldoRefMxn + 0.01;
 
     if ((exceedsDr || exceedsRef) && options?.allowOverAppliedCredit !== true) {
-      const refSuffix = saldoRefMxn ? ` ($${saldoRefMxn.toFixed(2)} MXN)` : '';
+      const refSuffix = saldoRefMxn !== undefined ? ` ($${saldoRefMxn.toFixed(2)} MXN)` : '';
       throw new AccountingInvariantError(
         'NC_EXCEEDS_RELATED_BALANCE',
         `Nota de Crédito ${cfdi.uuid} ($${ncTotalMxn.toFixed(2)} MXN) supera el saldo insoluto del documento relacionado${refSuffix}.`

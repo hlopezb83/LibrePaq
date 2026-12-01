@@ -552,7 +552,7 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
     );
     const fallbackBody = (await fallbackRes.json()) as { results: Array<Record<string, unknown>> };
     expect(fallbackBody.results[0]).toMatchObject({
-      ok: true,
+      ok: false,
       statusSat: 'CANCELADO',
       updated: false,
       periodLocked: true,

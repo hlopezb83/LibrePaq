@@ -254,7 +254,7 @@ describe('Ronda 6 Ola 2 — Tablero Fiscal, ADD, SAT e.firma y Visor CFDI', () =
 
     const xmlP = buildSimulatedCfdiXml({ ...basePayload, tipoComprobante: 'P' });
     expect(xmlP).toContain('Total="0"');
-    expect(xmlP).toContain('TotalTrasladosImpuestoIVA16="0.00"');
+    expect(xmlP).toContain('TotalTrasladosBaseIVA0="10000.00"');
     expect(xmlP).toContain('MontoTotalPagos="10000.00"');
   });
 

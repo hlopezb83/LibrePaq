@@ -130,11 +130,27 @@ export function buildBankPaymentNode(
     ''
   ).trim();
   const isBankAccount = (mov.accountCode || '').trim().startsWith('102') || effectiveSatGroup.startsWith('102');
-  const isEgreso = Number(mov.abono || 0) > 0 && Number(mov.cargo || 0) <= 0;
-  const rawAmount = mov.cargo > 0 ? mov.cargo : mov.abono;
+  const isEgreso =
+    (Number(mov.abono || 0) > 0 || Number(mov.abonoMe || 0) > 0) &&
+    Number(mov.cargo || 0) <= 0 &&
+    Number(mov.cargoMe || 0) <= 0;
+  const rawMxn = mov.cargo > 0 ? mov.cargo : mov.abono;
+  const rawMe = Number(mov.cargoMe || 0) > 0 ? Number(mov.cargoMe) : Number(mov.abonoMe || 0);
+  const movTc = Number(mov.tipoCambio || 0);
+  const fxMonedaMatch = /\bMoneda="([^"]+)"/i.exec(fxAttrs);
+  const resolvedMoneda = (
+    (fxMonedaMatch?.[1] && fxMonedaMatch[1] !== 'MXN' && fxMonedaMatch[1] !== 'XXX' ? fxMonedaMatch[1] : null) ??
+    (cfdiInfo?.moneda && cfdiInfo.moneda !== 'MXN' && cfdiInfo.moneda !== 'XXX' ? cfdiInfo.moneda : null) ??
+    (mov.cfdiMoneda && mov.cfdiMoneda !== 'MXN' && mov.cfdiMoneda !== 'XXX' ? mov.cfdiMoneda : null) ??
+    'USD'
+  ).toUpperCase();
+  const hasMeAmount = rawMe > 0 && movTc > 0 && resolvedMoneda !== 'MXN' && resolvedMoneda !== 'XXX';
+  const rawAmount = hasMeAmount ? rawMe : rawMxn;
   if (!isBankAccount || !Number.isFinite(rawAmount) || rawAmount <= 0) return '';
-  // Monto proviene de cargo/abono contable en MXN: evita emitir Moneda extranjera y TipCamb contradictorios sobre pesos.
-  const safeFxAttrs = /\bMoneda="(?!MXN"|XXX")[^"]+"/i.test(fxAttrs) ? '' : fxAttrs;
+  // Con cargoMe/abonoMe + tipoCambio se emite Monto en ME con Moneda y TipCamb; sin ME, Monto va en MXN sin atributos extranjeros.
+  const safeFxAttrs = hasMeAmount
+    ? ` Moneda="${truncXml(resolvedMoneda, 3)}" TipCamb="${movTc.toFixed(4)}"`
+    : (/\bMoneda="(?!MXN"|XXX")[^"]+"/i.test(fxAttrs) ? '' : fxAttrs);
 
   const ref = (mov.referencia || '').trim();
   const safeFecha = truncXml(fecha, 10);

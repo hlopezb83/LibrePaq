@@ -188,7 +188,8 @@ describe('Ronda 12 Fase 2 — Fiscal Día 17, Provisión y Declaración Anual', 
           ivaTrasladado: 1_600,
           isrRetenido: 0,
           ivaRetenido: 1_066.67,
-          total: 10_533.33
+          total: 10_533.33,
+          polizaId: null
         })
       ],
       periodPolizas

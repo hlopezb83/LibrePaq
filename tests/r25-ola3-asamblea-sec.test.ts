@@ -271,7 +271,7 @@ describe('Ronda 25 Ola 3 — Asamblea LGSM, Cierre 305.02, Paridad Bancos/Póliz
               }
               if (table === 'bank_statement_lines' && op === 'update') {
                 updatedLineIds.push(String(filters.id));
-                return res({ data: [], error: null });
+                return res({ data: [{ id: String(filters.id) }], error: null });
               }
               return res({ data: [], error: null });
             }

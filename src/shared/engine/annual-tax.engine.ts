@@ -158,9 +158,11 @@ export function computeAnnualTaxSummary(params: ComputeAnnualTaxParams): AnnualT
       ? 0
       : sumMonthlyIsrRetentionChargesCents(monthlyBalancesByPeriod);
   const bankRetChargesCents =
-    params.bankIsrRetenidoAcreditable !== undefined
-      ? Math.max(0, toCents(params.bankIsrRetenidoAcreditable))
-      : sumMonthlyBankIsrRetentionChargesCents(monthlyBalancesByPeriod);
+    tipoRegimenAnual === 'PF_RESICO'
+      ? 0
+      : params.bankIsrRetenidoAcreditable !== undefined
+        ? Math.max(0, toCents(params.bankIsrRetenidoAcreditable))
+        : sumMonthlyBankIsrRetentionChargesCents(monthlyBalancesByPeriod);
   const isrRetenidoCents =
     Math.max(toCents(params.isrRetenidoAcreditable ?? 0), cashRetCents, tbRetChargesCents) +
     bankRetChargesCents;

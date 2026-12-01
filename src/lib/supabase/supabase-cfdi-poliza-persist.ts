@@ -37,7 +37,7 @@ export interface AutoPolizaMovementInsertRow {
 export async function persistAutoPolizaWithClient(params: {
   client: SupabaseClient;
   cfdiId: string;
-  cfdi: Pick<CfdiDocument, 'companyId' | 'uuid' | 'tipoComprobante'>;
+  cfdi: Pick<CfdiDocument, 'companyId' | 'uuid' | 'tipoComprobante'> & { deductiblePct?: number };
   polizaId: string;
   polizaType: PolizaType;
   polizaConcept: string;
@@ -77,7 +77,8 @@ export async function persistAutoPolizaWithClient(params: {
       },
       p_movements: movementsToInsert,
       p_cfdi_uuids: [cfdi.uuid],
-      p_cfdi_ids: [cfdiId]
+      p_cfdi_ids: [cfdiId],
+      p_deductible_pct: persistedDeductiblePct
     });
     if (!rpcErr && rpcData) {
       usedAtomicRpc = true;
@@ -100,17 +101,7 @@ export async function persistAutoPolizaWithClient(params: {
     }
   }
 
-  if (usedAtomicRpc && polizaData) {
-    if (cfdi.tipoComprobante !== 'P') {
-      const { error: dedErr } = await client
-        .from('cfdi_documents')
-        .update({ deductible_pct: persistedDeductiblePct })
-        .eq('id', cfdiId)
-        .eq('company_id', cfdi.companyId)
-        .eq('poliza_id', polizaId);
-      if (dedErr) throw new Error(dedErr.message);
-    }
-  } else {
+  if (!usedAtomicRpc || !polizaData) {
     let prevFolio = 0;
     for (let attempt = 0; attempt < MAX_FOLIO_CONFLICT_RETRIES; attempt++) {
       const { data: maxRows, error: maxErr } = await client

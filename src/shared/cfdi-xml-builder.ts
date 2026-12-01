@@ -50,6 +50,9 @@ export function buildCfdi40Xml(data: Cfdi40BuilderInput): string {
       data.moneda && data.moneda !== 'XXX' ? data.moneda : 'MXN'
     );
     const formaPagoP = escapeXmlAttr(data.formaPago);
+    const totalesIvaAttrs = hasIva
+      ? `TotalTrasladosBaseIVA16="${baseGravable.toFixed(2)}" TotalTrasladosImpuestoIVA16="${data.ivaTrasladado.toFixed(2)}"`
+      : `TotalTrasladosBaseIVA0="${baseGravable.toFixed(2)}"`;
     return `<?xml version="1.0" encoding="UTF-8"?>
 <cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:pago20="http://www.sat.gob.mx/Pagos20" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="${serie}" Folio="${folio}" Fecha="${fecha}T14:00:00" SubTotal="0" Moneda="XXX" Total="0" TipoDeComprobante="P" Exportacion="01" LugarExpedicion="64000">
   <cfdi:Emisor Rfc="${emisorRfc}" Nombre="${emisorNombre}" RegimenFiscal="601"/>
@@ -59,7 +62,7 @@ export function buildCfdi40Xml(data: Cfdi40BuilderInput): string {
   </cfdi:Conceptos>
   <cfdi:Complemento>
     <pago20:Pagos Version="2.0">
-      <pago20:Totales TotalTrasladosBaseIVA16="${baseGravable.toFixed(2)}" TotalTrasladosImpuestoIVA16="${data.ivaTrasladado.toFixed(2)}" MontoTotalPagos="${data.total.toFixed(2)}"/>
+      <pago20:Totales ${totalesIvaAttrs} MontoTotalPagos="${data.total.toFixed(2)}"/>
       <pago20:Pago FechaPago="${fecha}T12:00:00" FormaDePagoP="${formaPagoP}" MonedaP="${monedaPago}" TipoCambioP="${data.tipoCambio || 1}" Monto="${data.total.toFixed(2)}">
         <pago20:DoctoRelacionado IdDocumento="${relatedUuid}" Serie="FAC" Folio="1042" MonedaDR="${monedaPago}" EquivalenciaDR="1" NumParcialidad="1" ImpSaldoAnt="${data.total.toFixed(2)}" ImpPagado="${data.total.toFixed(2)}" ImpSaldoInsoluto="0.00" ObjetoImpDR="02">
           <pago20:ImpuestosDR>
@@ -94,6 +97,9 @@ export function buildCfdi40Xml(data: Cfdi40BuilderInput): string {
 </cfdi:Comprobante>`;
   }
 
+  const totalRetenidos =
+    (Number.isFinite(data.isrRetenido) ? data.isrRetenido : 0) +
+    (Number.isFinite(data.ivaRetenido) ? data.ivaRetenido : 0);
   const hasRetenciones = data.isrRetenido > 0 || data.ivaRetenido > 0;
   const retencionesBlock = hasRetenciones
     ? `    <cfdi:Retenciones>
@@ -101,7 +107,7 @@ ${data.isrRetenido > 0 ? `      <cfdi:Retencion Impuesto="001" Importe="${data.i
     : '';
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="${serie}" Folio="${folio}" Fecha="${fecha}T12:30:00" FormaPago="${formaPago}" SubTotal="${data.subtotal.toFixed(2)}" Descuento="${data.descuento.toFixed(2)}" Moneda="${escapeXmlAttr(data.moneda)}" TipoCambio="${data.tipoCambio}" Total="${data.total.toFixed(2)}" TipoDeComprobante="${escapeXmlAttr(data.tipoComprobante)}" Exportacion="01" MetodoPago="${escapeXmlAttr(data.metodoPago)}" LugarExpedicion="64000">
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="${serie}" Folio="${folio}" Fecha="${fecha}T12:30:00" FormaPago="${formaPago}" SubTotal="${data.subtotal.toFixed(2)}"${descuento > 0 ? ` Descuento="${descuento.toFixed(2)}"` : ''} Moneda="${escapeXmlAttr(data.moneda)}" TipoCambio="${data.tipoCambio}" Total="${data.total.toFixed(2)}" TipoDeComprobante="${escapeXmlAttr(data.tipoComprobante)}" Exportacion="01" MetodoPago="${escapeXmlAttr(data.metodoPago)}" LugarExpedicion="64000">
   <cfdi:Emisor Rfc="${emisorRfc}" Nombre="${emisorNombre}" RegimenFiscal="601"/>
   <cfdi:Receptor Rfc="${receptorRfc}" Nombre="${receptorNombre}" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="${escapeXmlAttr(data.usoCfdi)}"/>
   <cfdi:Conceptos>
@@ -113,7 +119,7 @@ ${data.isrRetenido > 0 ? `      <cfdi:Retencion Impuesto="001" Importe="${data.i
       </cfdi:Impuestos>
     </cfdi:Concepto>
   </cfdi:Conceptos>
-  <cfdi:Impuestos TotalImpuestosTrasladados="${data.ivaTrasladado.toFixed(2)}" TotalImpuestosRetenidos="${(data.isrRetenido + data.ivaRetenido).toFixed(2)}">
+  <cfdi:Impuestos TotalImpuestosTrasladados="${data.ivaTrasladado.toFixed(2)}"${totalRetenidos > 0 ? ` TotalImpuestosRetenidos="${totalRetenidos.toFixed(2)}"` : ''}>
 ${retencionesBlock}    <cfdi:Traslados>
       <cfdi:Traslado Base="${baseGravable.toFixed(2)}" Impuesto="002" TipoFactor="Tasa" TasaOCuota="${tasaOCuota}" Importe="${data.ivaTrasladado.toFixed(2)}"/>
     </cfdi:Traslados>

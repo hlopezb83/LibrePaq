@@ -59,15 +59,19 @@ export function CfdiFacturaTab({
   const folioDisplay = formatSerieFolio(cfdi.serie, cfdi.folio);
   const cfdi40Warnings = useMemo(
     () =>
-      validateCfdi40CrossChecks({
-        tipoComprobante: preview.comprobante.tipoDeComprobante || cfdi.tipoComprobante,
-        metodoPago: preview.comprobante.metodoPago || cfdi.metodoPago,
-        formaPago: preview.comprobante.formaPago || cfdi.formaPago,
-        usoCfdi: preview.receptor.usoCfdi || cfdi.usoCfdi,
-        receptorRfc: preview.receptor.rfc || cfdi.receptorRfc,
-        regimenFiscalReceptor: preview.receptor.regimenFiscalReceptor,
-        hasInformacionGlobal: Boolean(preview.informacionGlobal ?? cfdi.informacionGlobal)
-      }),
+      preview.comprobante.version === '4.0'
+        ? validateCfdi40CrossChecks({
+            tipoComprobante: preview.comprobante.tipoDeComprobante || cfdi.tipoComprobante,
+            metodoPago: preview.comprobante.metodoPago || cfdi.metodoPago,
+            formaPago: preview.comprobante.formaPago || cfdi.formaPago,
+            usoCfdi: preview.receptor.usoCfdi || cfdi.usoCfdi,
+            receptorRfc: preview.receptor.rfc || cfdi.receptorRfc,
+            regimenFiscalReceptor: preview.receptor.regimenFiscalReceptor,
+            domicilioFiscalReceptor: preview.receptor.domicilioFiscalReceptor,
+            exportacion: preview.comprobante.exportacion || cfdi.exportacion,
+            hasInformacionGlobal: Boolean(preview.informacionGlobal ?? cfdi.informacionGlobal)
+          })
+        : [],
     [cfdi, preview]
   );
 
