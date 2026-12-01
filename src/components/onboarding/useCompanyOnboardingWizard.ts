@@ -16,7 +16,7 @@ import { useOnboardingAutofill } from './useOnboardingAutofill';
 
 export interface UseCompanyOnboardingWizardProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
-  onCompanyCreated: (companyId: string, company?: Company) => void;
+  onCompanyCreated: (companyId: string, company?: Company) => void | Promise<void>;
 }
 
 export function useCompanyOnboardingWizard({
@@ -205,7 +205,7 @@ export function useCompanyOnboardingWizard({
       });
       return { created, resolvedFlow };
     },
-    onSuccess: ({ created, resolvedFlow }) => {
+    onSuccess: async ({ created, resolvedFlow }) => {
       queryClient.setQueryData<Company[]>(['companies', userScope], (prev = []) => {
         const filtered = (prev || []).filter((c) => c.id !== created.id);
         return [...filtered, created];
@@ -214,8 +214,8 @@ export function useCompanyOnboardingWizard({
       invalidateAccountingQueries(queryClient);
       trackFirstCompanyCreatedConversion({ isDemo: false, creationFlow: resolvedFlow });
 
+      await onCompanyCreated(created.id, created);
       dialogRef.current?.close();
-      onCompanyCreated(created.id, created);
       toast.success(`¡Empresa "${created.name}" creada y activada con éxito!`);
     },
     onError: (err: unknown) => {

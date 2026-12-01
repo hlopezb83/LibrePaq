@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { AlertCircle, CheckCircle2, Sparkles } from 'lucide-react';
 import { REGIMENES_FISCALES_SAT, MESES_SAT } from '../../shared/sat-constants';
 import type { RfcModulo11Result } from '../../shared/accounting-engine';
@@ -80,22 +81,31 @@ export function WizardStep1Identity({
       ? [regimenFiscal, ...regimenesDisponibles]
       : regimenesDisponibles;
 
-  const showNameError = name.trim().length > 0 && name.trim().length < 3;
-  const showRfcError = rfc.length > 0 && !isRfcValid;
-  const showCpError = codigoPostal.length > 0 && !/^(?!00000)\d{5}$/.test(codigoPostal);
+  const [touched, setTouched] = useState({ name: false, rfc: false, cp: false });
+
+  const showNameError = touched.name && name.trim().length > 0 && name.trim().length < 3;
+  const showRfcError = touched.rfc && rfc.length > 0 && !isRfcValid;
+  const showCpError = touched.cp && codigoPostal.length > 0 && !/^(?!00000)\d{5}$/.test(codigoPostal);
 
   const handleRfcChange = (rawVal: string) => {
     const nextRfc = rawVal.toUpperCase().replace(/[^A-Z0-9&Ñ]/g, '').slice(0, 13);
+    let nextPersonType = personType;
     if (nextRfc.length === 13 && /^[A-Z&Ñ]{4}\d{6}/.test(nextRfc) && personType !== 'FISICA') {
+      nextPersonType = 'FISICA';
       setPersonType('FISICA');
       if (MORAL_REGIMEN_CODES.has(regimenFiscal.slice(0, 3)) && regimenFiscal.slice(0, 3) !== '626') {
         setRegimenFiscal('612 - Personas Físicas con Actividades Empresariales y Profesionales');
       }
     } else if (nextRfc.length === 12 && /^[A-Z&Ñ]{3}\d{6}/.test(nextRfc) && personType !== 'MORAL') {
+      nextPersonType = 'MORAL';
       setPersonType('MORAL');
       if (!MORAL_REGIMEN_CODES.has(regimenFiscal.slice(0, 3))) {
         setRegimenFiscal(REGIMENES_FISCALES_SAT[0] ?? '601 - General de Ley Personas Morales');
       }
+    }
+    const targetLen = nextPersonType === 'FISICA' ? 13 : 12;
+    if (nextRfc.length >= targetLen) {
+      setTouched((prev) => (prev.rfc ? prev : { ...prev, rfc: true }));
     }
     setRfc(nextRfc);
     setBypassRfcCheckDigit(false);
@@ -185,6 +195,7 @@ export function WizardStep1Identity({
           aria-describedby={showNameError ? 'wizard-name-error' : undefined}
           value={name}
           onChange={(e) => setName(e.target.value)}
+          onBlur={() => setTouched((prev) => (prev.name ? prev : { ...prev, name: true }))}
           placeholder={
             personType === 'MORAL'
               ? 'Ej. Soluciones Contables y Fiscales S.A. de C.V.'
@@ -219,6 +230,7 @@ export function WizardStep1Identity({
             aria-describedby={showRfcError ? 'wizard-rfc-error' : undefined}
             value={rfc}
             onChange={(e) => handleRfcChange(e.target.value)}
+            onBlur={() => setTouched((prev) => (prev.rfc ? prev : { ...prev, rfc: true }))}
             placeholder={personType === 'MORAL' ? 'BBA830831LJ2' : 'GODE561231GR8'}
             className={`py-2.5 text-sm font-mono uppercase ${
               isRfcValid
@@ -249,7 +261,14 @@ export function WizardStep1Identity({
             aria-invalid={showCpError}
             aria-describedby={showCpError ? 'wizard-cp-error' : undefined}
             value={codigoPostal}
-            onChange={(e) => setCodigoPostal(e.target.value.replace(/\D/g, ''))}
+            onChange={(e) => {
+              const nextCp = e.target.value.replace(/\D/g, '');
+              if (nextCp.length === 5) {
+                setTouched((prev) => (prev.cp ? prev : { ...prev, cp: true }));
+              }
+              setCodigoPostal(nextCp);
+            }}
+            onBlur={() => setTouched((prev) => (prev.cp ? prev : { ...prev, cp: true }))}
             placeholder="Ej. 06600"
             className={`py-2.5 text-sm font-mono ${showCpError ? 'border-red-500 bg-red-50/20' : ''}`}
           />

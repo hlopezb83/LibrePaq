@@ -139,12 +139,25 @@ export function ModalShell({
     }
   }, [dialogRef, isOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        const prev = previousFocusRef.current;
+        previousFocusRef.current = null;
+        if (prev && prev.isConnected) {
+          prev.focus();
+        }
+      }
+    };
+  }, []);
+
   const allowLightDismiss = !busy && role !== 'alertdialog';
 
   useDialogLightDismiss(dialogRef, allowLightDismiss ? onClose : undefined, {
     isOpen,
     deferClose,
-    enabled: allowLightDismiss
+    enabled: allowLightDismiss && !deferClose
   });
 
   const markHandledByCancel = () => {

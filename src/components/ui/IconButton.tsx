@@ -72,6 +72,7 @@ export function IconButton({
       aria-busy={loading || undefined}
       className={`inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0 ${SIZE_CLASSES[size]} ${variantClass} ${className}`.trim()}
       {...rest}
+      title={rest.title ?? ariaLabel}
     >
       {content}
     </button>

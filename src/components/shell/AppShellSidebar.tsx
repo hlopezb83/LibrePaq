@@ -1,14 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useRouterState } from '@tanstack/react-router';
-import {
-  ChevronRight,
-  Eye,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  X
-} from 'lucide-react';
+import { ChevronRight, Eye, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import { LibrePaqLogo, LibrePaqIcon } from '../LibrePaqLogo';
 import type { CommandPaletteNavItem } from '../command-palette/CommandPaletteModal';
 import type { User } from '@supabase/supabase-js';
@@ -87,7 +79,17 @@ export function AppShellSidebar({
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     requestAnimationFrame(() => drawerCloseBtnRef.current?.focus());
+
+    const getFocusables = () =>
+      Array.from(
+        drawerRef.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      );
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -95,41 +97,45 @@ export function AppShellSidebar({
         requestAnimationFrame(() => mobileMenuBtnRef.current?.focus());
         return;
       }
-      if (e.key === 'Tab' && drawerRef.current) {
-        const focusables = drawerRef.current.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (!first || !last) return;
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
+      if (e.key !== 'Tab' || !drawerRef.current) return;
+      const focusables = getFocusables();
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!first || !last) return;
+      if (!drawerRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
     };
+
+    const handleFocusIn = (e: FocusEvent) => {
+      if (!drawerRef.current || drawerRef.current.contains(e.target as Node)) return;
+      (drawerCloseBtnRef.current ?? getFocusables()[0])?.focus();
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('focusin', handleFocusIn);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('focusin', handleFocusIn);
+    };
   }, [mobileMenuOpen, setMobileMenuOpen]);
 
   useEffect(() => {
-    if (!mobileMenuOpen || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
-    }
+    if (!mobileMenuOpen || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const mediaQuery = window.matchMedia('(min-width: 1024px)');
     if (mediaQuery.matches) {
       setMobileMenuOpen(false);
       return;
     }
-    const handleMediaChange = (event: MediaQueryListEvent) => {
-      if (event.matches) {
-        setMobileMenuOpen(false);
-      }
-    };
+    const handleMediaChange = (e: MediaQueryListEvent) => { if (e.matches) setMobileMenuOpen(false); };
     mediaQuery.addEventListener('change', handleMediaChange);
     return () => mediaQuery.removeEventListener('change', handleMediaChange);
   }, [mobileMenuOpen, setMobileMenuOpen]);
@@ -217,13 +223,7 @@ export function AppShellSidebar({
             aria-expanded={mobileMenuOpen}
             aria-controls="primary-sidebar-nav"
             ariaLabel={mobileMenuOpen ? 'Cerrar menú de módulos' : 'Abrir menú de módulos'}
-            icon={
-              mobileMenuOpen ? (
-                <X className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <Menu className="w-4 h-4" aria-hidden="true" />
-              )
-            }
+            icon={mobileMenuOpen ? <X className="w-4 h-4" aria-hidden="true" /> : <Menu className="w-4 h-4" aria-hidden="true" />}
           />
         </div>
       </div>
@@ -231,10 +231,7 @@ export function AppShellSidebar({
       {mobileMenuOpen && (
         <div
           aria-hidden="true"
-          onClick={() => {
-            setMobileMenuOpen(false);
-            requestAnimationFrame(() => mobileMenuBtnRef.current?.focus());
-          }}
+          onClick={() => { setMobileMenuOpen(false); requestAnimationFrame(() => mobileMenuBtnRef.current?.focus()); }}
           className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs lg:hidden"
         />
       )}
@@ -258,10 +255,7 @@ export function AppShellSidebar({
               surface="dark"
               size="md"
               variant="ghost"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                requestAnimationFrame(() => mobileMenuBtnRef.current?.focus());
-              }}
+              onClick={() => { setMobileMenuOpen(false); requestAnimationFrame(() => mobileMenuBtnRef.current?.focus()); }}
               ariaLabel="Cerrar menú de módulos"
               icon={<X className="w-4 h-4" aria-hidden="true" />}
             />
@@ -330,6 +324,13 @@ export function AppShellSidebar({
                 onNavigateItem={() => {
                   onBeforeNavigate?.();
                   setMobileMenuOpen(false);
+                  requestAnimationFrame(() => {
+                    const mainEl = document.getElementById('main-content');
+                    if (mainEl) {
+                      if (!mainEl.hasAttribute('tabindex')) mainEl.setAttribute('tabindex', '-1');
+                      mainEl.focus();
+                    }
+                  });
                 }}
                 onEmptyModuleClick={onEmptyModuleClick}
               />

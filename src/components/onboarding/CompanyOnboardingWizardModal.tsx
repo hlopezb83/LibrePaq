@@ -74,9 +74,7 @@ export function CompanyOnboardingWizardModal({
     createCompanyMutation, submitCompany, quickCreateCompany, nextStep, prevStep, goToStep
   } = useCompanyOnboardingWizard({
     dialogRef,
-    onCompanyCreated: (cid, comp) => {
-      void handleWrappedCompanyCreated(cid, comp);
-    }
+    onCompanyCreated: (cid, comp) => handleWrappedCompanyCreated(cid, comp)
   });
 
   catalogPresetRef.current = catalogPreset;
@@ -121,6 +119,10 @@ export function CompanyOnboardingWizardModal({
 
   const handleRequestClose = () => {
     if (createCompanyMutation.isPending) return;
+    if (confirmDiscard) {
+      setConfirmDiscard(false);
+      return;
+    }
     if (isDirty) {
       setConfirmDiscard(true);
       return;
@@ -158,7 +160,7 @@ export function CompanyOnboardingWizardModal({
       }
     >
       {confirmDiscard && (
-        <div ref={confirmDiscardRef} tabIndex={-1} className="focus:outline-none">
+        <div ref={confirmDiscardRef} tabIndex={-1} className="focus:ring-2 focus:ring-blue-600 focus:outline-none rounded-xl">
           <AlertBanner
             tone="warning"
             action={
@@ -180,7 +182,7 @@ export function CompanyOnboardingWizardModal({
       )}
 
       {errorMessage && (
-        <div ref={errorAlertRef} tabIndex={-1} className="focus:outline-none">
+        <div ref={errorAlertRef} tabIndex={-1} className="focus:ring-2 focus:ring-blue-600 focus:outline-none rounded-xl">
           <AlertBanner tone="danger">
             <span className="font-semibold">{errorMessage}</span>
           </AlertBanner>

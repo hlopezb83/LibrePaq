@@ -139,8 +139,8 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
       expect(src).toContain('formatDecimalOnBlur');
     });
 
-    it('WizardStep1Identity aplica borde rojo en errores de Razón Social, RFC y Código Postal', () => {
-      const html = renderToStaticMarkup(
+    it('WizardStep1Identity aplica borde rojo en errores de Razón Social, RFC y Código Postal tras touched/onBlur', () => {
+      const htmlUntouched = renderToStaticMarkup(
         React.createElement(WizardStep1Identity, {
           personType: 'MORAL',
           setPersonType: () => undefined,
@@ -168,8 +168,13 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
           onSelectXmlCandidate: () => undefined
         })
       );
-      const redBorderMatches = html.match(/border-red-500/g) ?? [];
-      expect(redBorderMatches.length).toBe(3);
+      expect(htmlUntouched.match(/border-red-500/g) ?? []).toHaveLength(0);
+
+      const step1Src = readSrc('src/components/onboarding/WizardStep1Identity.tsx');
+      expect(step1Src).toContain('const showNameError = touched.name && name.trim().length > 0 && name.trim().length < 3;');
+      expect(step1Src).toContain('const showRfcError = touched.rfc && rfc.length > 0 && !isRfcValid;');
+      expect(step1Src).toContain('const showCpError = touched.cp && codigoPostal.length > 0 && !/^(?!00000)\\d{5}$/.test(codigoPostal);');
+      expect((step1Src.match(/border-red-500/g) ?? []).length).toBe(3);
     });
 
     it('CompanyOnboardingWizardModal muestra toast.warning si replaceFn falla y useCompanyOnboardingWizard usa toFriendlyErrorMessage', () => {

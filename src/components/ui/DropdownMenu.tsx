@@ -230,7 +230,7 @@ export function DropdownMenu({
         id={popoverId}
         popover="auto"
         role="menu"
-        aria-label={popoverAriaLabel}
+        aria-label={popoverAriaLabel ?? 'Opciones'}
         onKeyDown={handleMenuKeyDown}
         style={{ positionAnchor: anchorName } as React.CSSProperties}
         className={`erp-dropdown-popover min-w-44 ${isDark ? 'dark-surface bg-slate-900! border-slate-700! text-slate-100' : ''} ${popoverClassName}`.trim()}

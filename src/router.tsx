@@ -15,7 +15,7 @@ import { AppShell } from './components/AppShell';
 import { RootErrorFallback } from './components/RootErrorFallback';
 import { SentryContextSync } from './components/SentryContextSync';
 import { TopLoadingBar } from './components/shell/TopLoadingBar';
-import { Button, SectionCard } from './components/ui';
+import { Button, LoadingState, SectionCard } from './components/ui';
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -56,7 +56,14 @@ function withOperationalRouteGuard<P extends object>(Component: ComponentType<P>
         void navigate({ to: '/reportes', replace: true });
       }
     }, [isLoading, isRoleResolving, isReadOnlyClient, navigate]);
-    if (isLoading || isRoleResolving || isReadOnlyClient) {
+    if (isLoading || isRoleResolving) {
+      return (
+        <div className="p-4 max-w-md mx-auto">
+          <LoadingState title="Verificando permisos…" bodyClassName="py-5 sm:py-6" />
+        </div>
+      );
+    }
+    if (isReadOnlyClient) {
       return null;
     }
     return <Component {...props} />;
@@ -199,7 +206,14 @@ function DespachoMonitorRoutePage() {
       void navigate({ to: '/', replace: true });
     }
   }, [isLoading, isRoleResolving, canManageFiscalConfig, navigate]);
-  if (isLoading || isRoleResolving || !canManageFiscalConfig) {
+  if (isLoading || isRoleResolving) {
+    return (
+      <div className="p-4 max-w-md mx-auto">
+        <LoadingState title="Verificando permisos…" bodyClassName="py-5 sm:py-6" />
+      </div>
+    );
+  }
+  if (!canManageFiscalConfig) {
     return null;
   }
   return (

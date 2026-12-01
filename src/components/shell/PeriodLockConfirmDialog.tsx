@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type React from 'react';
 import { Lock, LockOpen, ShieldAlert } from 'lucide-react';
 import { AlertBanner, Button, ModalShell } from '../ui';
@@ -45,6 +46,8 @@ export function PeriodLockConfirmDialog({
   onCancel,
   onConfirm
 }: PeriodLockConfirmDialogProps) {
+  const titleId = useId();
+  const descriptionId = useId();
   const periodLabel = `P${String(period).padStart(2, '0')}/${year}`;
   const preLockWarnings = !isPeriodLocked
     ? buildPreLockChecklistWarnings(pendingCfdisCount, unreconciledBankLinesCount)
@@ -60,8 +63,8 @@ export function PeriodLockConfirmDialog({
       noPrint
       busy={isPending}
       bodyClassName="space-y-3"
-      titleId="period-lock-confirm-title"
-      descriptionId="period-lock-confirm-desc"
+      titleId={titleId}
+      descriptionId={descriptionId}
       icon={
         isPeriodLocked ? (
           <LockOpen className="w-5 h-5" aria-hidden="true" />

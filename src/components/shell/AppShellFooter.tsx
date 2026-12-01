@@ -3,7 +3,7 @@ import { BookOpen, Keyboard, ShieldCheck } from 'lucide-react';
 import { sumCents } from '../../shared/accounting-engine';
 import type { AccountWithBalance, Company } from '../../shared/types';
 import { WhatsAppSupportButton } from '../WhatsAppSupportButton';
-import { Kbd } from '../ui';
+import { CopyableChip, Kbd } from '../ui';
 
 interface AppShellFooterProps {
   activeCompany: Company;
@@ -31,10 +31,22 @@ export function AppShellFooter({
         <div className="flex items-center gap-2 min-w-0">
           <span className="flex items-center gap-1.5 font-mono text-slate-300 font-medium truncate">
             <span className={`w-2 h-2 rounded-full shrink-0 ${currentTheme.bg}`} aria-hidden="true" />
-            <span className="font-mono text-slate-300 text-[11px] truncate max-w-md">
+            <span
+              title={activeCompany.regimenFiscal}
+              className="font-mono text-slate-300 text-[11px] truncate max-w-md"
+            >
               Régimen {activeCompany.regimenFiscal}
             </span>
           </span>
+          {activeCompany.rfc && (
+            <CopyableChip
+              value={activeCompany.rfc}
+              surface="dark"
+              size="sm"
+              ariaLabel={`Copiar RFC ${activeCompany.rfc}`}
+              className="shrink-0"
+            />
+          )}
         </div>
 
         {/* Indicadores de Sistema y Auditoría */}

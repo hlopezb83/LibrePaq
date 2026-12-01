@@ -73,6 +73,7 @@ export function SearchInput({
       />
       {!hasValue && hintKey && (
         <Kbd
+          tone={surface}
           aria-hidden="true"
           className="hidden sm:inline-flex pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
         >
