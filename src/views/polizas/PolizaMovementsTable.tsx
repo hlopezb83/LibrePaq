@@ -8,6 +8,7 @@ import { appendBlankDraftMovement } from './polizaDirtyCheck';
 import { PolizaMovementRow } from './PolizaMovementRow';
 
 interface PolizaMovementsTableProps {
+  isPeriodLocked?: boolean;
   movements: DraftMovement[];
   setMovements: React.Dispatch<React.SetStateAction<DraftMovement[]>>;
   accounts: Account[];
@@ -31,6 +32,7 @@ interface PolizaMovementsTableProps {
 }
 
 export function PolizaMovementsTable({
+  isPeriodLocked = false,
   movements,
   setMovements,
   accounts,
@@ -104,6 +106,7 @@ export function PolizaMovementsTable({
           <Button
             variant="export-outline"
             size="sm"
+            disabled={isPeriodLocked}
             onClick={() => addIva16Line(Math.min(activeRowIdx, movements.length - 1))}
             title="Calcula el 16% de IVA sobre la partida activa (atajo F4) y genera el asiento automáticamente"
             leftIcon={<Calculator className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -115,6 +118,7 @@ export function PolizaMovementsTable({
             <Button
               variant="secondary"
               size="sm"
+              disabled={isPeriodLocked}
               onClick={autoBalanceDifference}
               title="Genera o completa la partida de contrapartida para igualar Cargos y Abonos"
               leftIcon={<Scale className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -128,6 +132,7 @@ export function PolizaMovementsTable({
           <Button
             variant="secondary"
             size="sm"
+            disabled={isPeriodLocked}
             className="bg-blue-50! text-blue-800! border-blue-200! hover:bg-blue-100!"
             leftIcon={<Plus className="w-3.5 h-3.5" aria-hidden="true" />}
             onClick={() =>
@@ -161,6 +166,7 @@ export function PolizaMovementsTable({
             {movements.map((mov, idx) => (
               <PolizaMovementRow
                 key={mov._rowId || `mov-${idx}`}
+                isPeriodLocked={isPeriodLocked}
                 idx={idx}
                 mov={mov}
                 movementsCount={movements.length}

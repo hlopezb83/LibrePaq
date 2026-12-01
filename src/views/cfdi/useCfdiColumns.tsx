@@ -133,7 +133,7 @@ export function useCfdiColumns({
           <button
             type="button"
             onClick={() => onToggleSort?.('fecha')}
-            className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-slate-700 hover:text-blue-800 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-slate-700 hover:text-blue-800 cursor-pointer whitespace-nowrap rounded-sm focus-visible:outline-2 focus-visible:outline-blue-700"
             title="Ordenar por fecha"
           >
             <span>Fecha / Folio</span>
@@ -149,7 +149,7 @@ export function useCfdiColumns({
                 type="button"
                 onClick={() => onPreviewInvoice(row)}
                 title="Ver Representación Impresa (PDF / Factura Oficial)"
-                className={`font-mono font-bold hover:underline flex items-center gap-1 cursor-pointer text-left ${
+                className={`font-mono font-bold hover:underline flex items-center gap-1 cursor-pointer text-left rounded-sm focus-visible:outline-2 focus-visible:outline-blue-700 ${
                   isCancelled ? 'line-through decoration-slate-500 text-slate-600' : 'text-blue-900 hover:text-blue-700'
                 }`}
               >
@@ -237,7 +237,7 @@ export function useCfdiColumns({
             <button
               type="button"
               onClick={() => onToggleSort?.('total')}
-              className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-slate-700 hover:text-blue-800 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-slate-700 hover:text-blue-800 cursor-pointer whitespace-nowrap rounded-sm focus-visible:outline-2 focus-visible:outline-blue-700"
               title="Ordenar por Total Neto"
             >
               <span>Total Neto</span>

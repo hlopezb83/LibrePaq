@@ -14,6 +14,7 @@ import {
 
 export interface CfdiTableProps extends UseCfdiColumnsProps {
   isLoading: boolean;
+  totalPeriodCfdisCount?: number;
   filteredTotals: {
     subtotal: number;
     iva: number;
@@ -108,7 +109,7 @@ export function CfdiTable(props: CfdiTableProps) {
         isEmpty={!isLoading && rows.length === 0}
         emptyState={
           <div className="py-8 px-4">
-            {props.tab === 'PENDING' && !hasSecondaryFilters ? (
+            {props.tab === 'PENDING' && !hasSecondaryFilters && (props.totalPeriodCfdisCount ?? 0) > 0 ? (
               <EmptyState
                 variant="dashed"
                 tone="emerald"
@@ -117,7 +118,7 @@ export function CfdiTable(props: CfdiTableProps) {
                 description="Todos los comprobantes de este periodo ya cuentan con póliza contable asociada."
                 className="max-w-md mx-auto"
               />
-            ) : props.hasActiveFilters ? (
+            ) : hasSecondaryFilters || (props.hasActiveFilters && (props.totalPeriodCfdisCount ?? 0) > 0) ? (
               <EmptyState
                 variant="dashed"
                 tone="slate"
@@ -210,7 +211,7 @@ export function CfdiTable(props: CfdiTableProps) {
                     aria-sort={ariaSort}
                     className={`py-2 px-2.5 ${
                       isActions
-                        ? 'md:sticky md:right-0 md:z-20 bg-slate-50 md:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]'
+                        ? 'xl:sticky xl:right-0 xl:z-20 bg-slate-50 xl:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]'
                         : ''
                     }`}
                   >
@@ -279,7 +280,7 @@ export function CfdiTable(props: CfdiTableProps) {
                           key={cell.id}
                           className={`py-2 px-2.5 ${
                             isActions
-                              ? `md:sticky md:right-0 md:z-10 ${stickyBg} md:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]`
+                              ? `xl:sticky xl:right-0 xl:z-10 ${stickyBg} xl:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]`
                               : ''
                           }`}
                         >
@@ -333,7 +334,7 @@ export function CfdiTable(props: CfdiTableProps) {
                 {formatCurrency(filteredTotals.total)}
               </td>
               <td />
-              <td className="md:sticky md:right-0 md:z-20 bg-slate-100 md:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]" />
+              <td className="xl:sticky xl:right-0 xl:z-20 bg-slate-100 xl:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]" />
             </tr>
           </tfoot>
         )}

@@ -221,7 +221,7 @@ export function AddCfdiView() {
               tone="red"
               icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
               title="Error al cargar la Bóveda Digital ADD"
-              description={error instanceof Error ? error.message : 'Error de conexión con el servidor contable.'}
+              description={toFriendlyErrorMessage(error, 'Error de conexión con el servidor contable.')}
               actions={
                 <Button variant="primary" onClick={() => void refetch()} leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}>
                   Reintentar
@@ -232,6 +232,7 @@ export function AddCfdiView() {
         ) : (
           <CfdiTable
             filteredCfdis={filteredCfdis}
+            totalPeriodCfdisCount={scopedCfdis.length}
             isLoading={isLoading}
             selectedCfdiIds={selectedCfdiIds}
             toggleSelectAll={toggleSelectAll}
@@ -308,6 +309,7 @@ export function AddCfdiView() {
               deductiblePct: opts?.deductiblePct,
               direction: contabilizarCfdi.direction,
               ...(opts?.allowEfos69B === true ? { allowEfos69B: true } : {}),
+              ...(opts?.allowOverAppliedCredit === true ? { allowOverAppliedCredit: true } : {}),
               ...(opts?.businessSegmentId ? { businessSegmentId: opts.businessSegmentId } : {})
             });
           }

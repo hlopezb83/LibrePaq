@@ -36,10 +36,10 @@ export function CfdiSimulatorModal({
   const {
     mode, handleModeChange, numFactExt, setNumFactExt, taxId, setTaxId,
     country, setCountry, counterpartyName, setCounterpartyName, concepto, setConcepto,
-    moneda, setMoneda, tipoCambio, setTipoCambio, tipoCambioDisplay,
+    moneda, handleMonedaChange, tipoCambio, tipoCambioDisplay,
     subtotal, subtotalDisplay, ivaTrasladado, ivaDisplay,
     handleDecimalChange, handleDecimalBlur, deductiblePct, setDeductiblePct,
-    metodoPago, setMetodoPago, fecha, setFecha, isDirty, resetForm, applyPreset, handleSubmit
+    metodoPago, setMetodoPago, fecha, setFecha, formError, isDirty, resetForm, applyPreset, handleSubmit
   } = useCfdiSimulatorForm({ activeCompanyId, currentYear, currentPeriod, isOpen, onSubmit });
 
   useEffect(() => {
@@ -142,6 +142,7 @@ export function CfdiSimulatorModal({
       {showDemoPresets && <CfdiSimulatorHeader onApplyPreset={applyPreset} />}
 
       <form id="cfdi-foreign-form" method="post" onSubmit={handleSubmit} className="space-y-3">
+        {formError && <AlertBanner tone="danger">{formError}</AlertBanner>}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <FormField label="Tipo de Registro" htmlFor="foreign-mode">
             <Select
@@ -244,12 +245,7 @@ export function CfdiSimulatorModal({
             <Select
               id="foreign-moneda"
               value={moneda}
-              onChange={(e) => {
-                const cur = e.target.value;
-                setMoneda(cur);
-                if (cur === 'MXN') setTipoCambio(1);
-                else if (tipoCambio <= 1) setTipoCambio(20.0);
-              }}
+              onChange={(e) => handleMonedaChange(e.target.value)}
               className="font-mono"
             >
               <option value="USD">USD</option>

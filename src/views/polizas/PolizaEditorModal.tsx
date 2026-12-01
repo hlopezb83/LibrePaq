@@ -79,6 +79,8 @@ export function PolizaEditorModal({
   const [pendingCfdiUuid, setPendingCfdiUuid] = useState<string | null>(null);
   const submitLock = useSubmitLock();
 
+  const missingAccountCount = countMovementsMissingAccount(movements);
+
   useEffect(() => {
     setConfirmDiscard(false);
     setPendingQuickTemplate(null);
@@ -157,12 +159,12 @@ export function PolizaEditorModal({
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        if (isBalanced && !isPendingSave && !isPeriodLocked) {
+        if (isBalanced && missingAccountCount === 0 && !isPendingSave && !isPeriodLocked) {
           e.preventDefault();
           setConfirmDiscard(false);
           (document.getElementById('poliza-form') as HTMLFormElement | null)?.requestSubmit();
         }
-      } else if (e.altKey && !editingPolizaId) {
+      } else if (e.altKey && !editingPolizaId && !isPeriodLocked) {
         const tplMap: Record<string, 'GASTO_16' | 'VENTA_PPD' | 'PAGO_IMPUESTOS'> = {
           '1': 'GASTO_16',
           '2': 'VENTA_PPD',
@@ -179,16 +181,8 @@ export function PolizaEditorModal({
     dialog.addEventListener('keydown', handleKeyDown);
     return () => dialog.removeEventListener('keydown', handleKeyDown);
   }, [
-    dialogRef,
-    confirmDiscard,
-    isBalanced,
-    isPendingSave,
-    isPeriodLocked,
-    editingPolizaId,
-    affectableAccounts,
-    concepto,
-    setMovements,
-    handleRequestQuickTemplate
+    dialogRef, confirmDiscard, isBalanced, missingAccountCount, isPendingSave,
+    isPeriodLocked, editingPolizaId, affectableAccounts, concepto, setMovements, handleRequestQuickTemplate
   ]);
 
   return (
@@ -228,7 +222,7 @@ export function PolizaEditorModal({
           totalCargos={totalCargos}
           totalAbonos={totalAbonos}
           difference={difference}
-          missingAccountCount={countMovementsMissingAccount(movements)}
+          missingAccountCount={missingAccountCount}
           isPendingSave={isPendingSave}
           isPeriodLocked={isPeriodLocked}
           editingPolizaId={editingPolizaId}
@@ -298,7 +292,7 @@ export function PolizaEditorModal({
         className="w-full min-w-0 max-w-full"
         onSubmit={(e) => {
           e.preventDefault();
-          if (isPendingSave || isPeriodLocked) return;
+          if (isPendingSave || isPeriodLocked || missingAccountCount > 0) return;
           void submitLock.runLocked(async () => {
             setConfirmDiscard(false);
             setFormError(null);
@@ -307,6 +301,7 @@ export function PolizaEditorModal({
         }}
       >
         <PolizaMovementsTable
+          isPeriodLocked={isPeriodLocked}
           movements={movements}
           setMovements={setMovements}
           accounts={accounts}

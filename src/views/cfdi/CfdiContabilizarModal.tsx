@@ -243,7 +243,7 @@ export function CfdiContabilizarModal({
             <AlertBanner tone="warning" icon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />} title="Nota de Crédito excede saldo relacionado">
               <div className="space-y-2">
                 <p>Esta Nota de Crédito (${overApplied.ncTotalMxn.toFixed(2)} MXN) supera el saldo relacionado{overApplied.saldoRefMxn ? ` ($${overApplied.saldoRefMxn.toFixed(2)} MXN)` : ''}.</p>
-                <Checkbox id="cfdi-over-applied-confirm" checked={allowOverAppliedCredit} onChange={setAllowOverAppliedCredit} disabled={isWriteBlocked} label="Confirmo aplicar el excedente de crédito (allowOverAppliedCredit)" />
+                <Checkbox id="cfdi-over-applied-confirm" checked={allowOverAppliedCredit} onChange={setAllowOverAppliedCredit} disabled={isWriteBlocked} label="Confirmo aplicar la Nota de Crédito aunque supere el saldo relacionado" />
               </div>
             </AlertBanner>
           )}

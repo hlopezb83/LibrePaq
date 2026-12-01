@@ -148,7 +148,7 @@ describe('Ronda 23 Ola 3 — Bóveda ADD (CFDI 4.0, REP 2.0, SAT SOAP y Vista Pr
 
     const tableSrc = readSrc('src/views/cfdi/CfdiTable.tsx');
     const pendingIdx = tableSrc.indexOf("props.tab === 'PENDING' && !hasSecondaryFilters");
-    const activeIdx = tableSrc.indexOf('props.hasActiveFilters ?');
+    const activeIdx = tableSrc.indexOf('props.hasActiveFilters &&');
     expect(pendingIdx).toBeGreaterThan(-1);
     expect(activeIdx).toBeGreaterThan(pendingIdx);
   });

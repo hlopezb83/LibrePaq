@@ -1,5 +1,5 @@
 import { type RefObject, useMemo } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { type MutateOptions, type UseMutationResult, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
@@ -21,6 +21,21 @@ import {
 import { buildPedimentoMovementsForAccounts } from './pedimentoMovements';
 
 export { POLIZA_INVALIDATION_SCOPES };
+
+function lockMutation<TData, TError, TVariables, TContext>(
+  mutation: UseMutationResult<TData, TError, TVariables, TContext>,
+  lock: ReturnType<typeof useSubmitLock>
+) {
+  return {
+    ...mutation,
+    mutate: (variables: TVariables, options?: MutateOptions<TData, TError, TVariables, TContext>) => {
+      if (!lock.tryAcquire()) return;
+      mutation.mutate(variables, { ...options, onSettled: (...a) => { lock.release(); options?.onSettled?.(...a); } });
+    },
+    mutateAsync: (variables: TVariables, options?: MutateOptions<TData, TError, TVariables, TContext>) =>
+      lock.runLocked(() => mutation.mutateAsync(variables, options))
+  };
+}
 
 export interface UsePolizasMutationsParams {
   activeCompanyId: string;
@@ -78,6 +93,8 @@ export function usePolizasMutations({
   const queryClient = useQueryClient();
   const toast = useToast();
   const deletePolizaLock = useSubmitLock();
+  const reversePolizaLock = useSubmitLock();
+  const pedimentoLock = useSubmitLock();
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
 
   const savePolizaMutation = useMutation({
@@ -174,15 +191,10 @@ export function usePolizasMutations({
     }
   });
 
-  const deletePolizaMutation = useMemo(() => ({
-    ...rawDeletePolizaMutation,
-    mutate: (id: string, options?: Parameters<typeof rawDeletePolizaMutation.mutate>[1]) => {
-      if (!deletePolizaLock.tryAcquire()) return;
-      rawDeletePolizaMutation.mutate(id, { ...options, onSettled: (...a) => { deletePolizaLock.release(); options?.onSettled?.(...a); } });
-    },
-    mutateAsync: (id: string, options?: Parameters<typeof rawDeletePolizaMutation.mutateAsync>[1]) =>
-      deletePolizaLock.runLocked(() => rawDeletePolizaMutation.mutateAsync(id, options))
-  }), [rawDeletePolizaMutation, deletePolizaLock]);
+  const deletePolizaMutation = useMemo(
+    () => lockMutation(rawDeletePolizaMutation, deletePolizaLock),
+    [rawDeletePolizaMutation, deletePolizaLock]
+  );
 
   const closeYearMutation = useMutation({
     mutationFn: async () => {
@@ -208,24 +220,14 @@ export function usePolizasMutations({
       );
     },
     onError: (err: unknown) => {
-      toast.error(
-        'Error en Cierre Anual',
-        toFriendlyErrorMessage(err, 'No fue posible ejecutar el cierre anual.')
-      );
+      toast.error('Error en Cierre Anual', toFriendlyErrorMessage(err, 'No fue posible ejecutar el cierre anual.'));
     }
   });
 
-  const createPedimentoMutation = useMutation({
+  const rawCreatePedimentoMutation = useMutation({
     mutationFn: (pedimentoData: {
-      tipo: 'EGRESO' | 'DIARIO';
-      fecha: string;
-      concepto: string;
-      movements: Array<{
-        accountCode: string;
-        concepto: string;
-        cargo: number;
-        abono: number;
-      }>;
+      tipo: 'EGRESO' | 'DIARIO'; fecha: string; concepto: string;
+      movements: Array<{ accountCode: string; concepto: string; cargo: number; abono: number }>;
     }) => {
       if (isWriteBlocked) {
         throw new Error(
@@ -235,16 +237,11 @@ export function usePolizasMutations({
         );
       }
       const mappedMovements = buildPedimentoMovementsForAccounts(pedimentoData.movements, accounts);
-
       return apiClient.createPoliza({
         companyId: activeCompanyId,
         tipo: pedimentoData.tipo,
         fecha: pedimentoData.fecha,
-        periodo:
-          currentPeriod === 13 &&
-          parseCalendarDate(pedimentoData.fecha, currentYear, 12).month === 12
-            ? 13
-            : undefined,
+        periodo: currentPeriod === 13 && parseCalendarDate(pedimentoData.fecha, currentYear, 12).month === 12 ? 13 : undefined,
         concepto: pedimentoData.concepto,
         movements: mappedMovements
       });
@@ -252,28 +249,19 @@ export function usePolizasMutations({
     onSuccess: () => {
       invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES);
       onPedimentoSuccess?.();
-      toast.success(
-        'Pedimento Registrado',
-        'La póliza de importación aduanal se generó y cuadró con éxito.'
-      );
+      toast.success('Pedimento Registrado', 'La póliza de importación aduanal se generó y cuadró con éxito.');
     },
     onError: (err: unknown) => {
-      toast.error(
-        'Error al registrar pedimento',
-        toFriendlyErrorMessage(err, 'No fue posible registrar la póliza de pedimento.')
-      );
+      toast.error('Error al registrar pedimento', toFriendlyErrorMessage(err, 'No fue posible registrar la póliza de pedimento.'));
     }
   });
 
-  const reversePolizaMutation = useMutation({
+  const createPedimentoMutation = useMemo(() => lockMutation(rawCreatePedimentoMutation, pedimentoLock), [rawCreatePedimentoMutation, pedimentoLock]);
+
+  const rawReversePolizaMutation = useMutation({
     mutationFn: (poliza: Poliza) => {
       const targetPeriod = currentPeriod ?? poliza.periodo;
-      const targetLocked = isPolizaPeriodLockedForScope({
-        periodScope: 'CURRENT',
-        periodo: targetPeriod,
-        isPeriodLocked,
-        periodLocksMap
-      });
+      const targetLocked = isPolizaPeriodLockedForScope({ periodScope: 'CURRENT', periodo: targetPeriod, isPeriodLocked, periodLocksMap });
       if (isReadOnlyClient || targetLocked) {
         throw new Error(
           isReadOnlyClient
@@ -282,32 +270,20 @@ export function usePolizasMutations({
         );
       }
       const targetFecha = getDefaultDateForPeriod(currentYear, targetPeriod);
-      const draft = buildInversePolizaDraft(poliza, {
-        fecha: targetFecha,
-        periodo: targetPeriod
-      });
-      const payload = {
-        ...draft,
-        reversedPolizaId: poliza.id,
-        systemJobKey: `REVERSE:${poliza.id}`
-      };
-      return apiClient.createPoliza(payload);
+      const draft = buildInversePolizaDraft(poliza, { fecha: targetFecha, periodo: targetPeriod });
+      return apiClient.createPoliza({ ...draft, reversedPolizaId: poliza.id, systemJobKey: `REVERSE:${poliza.id}` });
     },
     onSuccess: (saved) => {
       setConfirmReverseId?.(null);
       invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES);
-      toast.success(
-        `Póliza Inversa ${saved.tipo} #${saved.folio} Generada`,
-        `Reversión balanceada por ${formatCurrency(saved.totalCargos)}.`
-      );
+      toast.success(`Póliza Inversa ${saved.tipo} #${saved.folio} Generada`, `Reversión balanceada por ${formatCurrency(saved.totalCargos)}.`);
     },
     onError: (err: unknown) => {
-      toast.error(
-        'Error al generar póliza inversa',
-        toFriendlyErrorMessage(err, 'No fue posible generar la póliza inversa.')
-      );
+      toast.error('Error al generar póliza inversa', toFriendlyErrorMessage(err, 'No fue posible generar la póliza inversa.'));
     }
   });
+
+  const reversePolizaMutation = useMemo(() => lockMutation(rawReversePolizaMutation, reversePolizaLock), [rawReversePolizaMutation, reversePolizaLock]);
 
   const savePolizaTemplateMutation = useMutation({
     mutationFn: (templateName: string) => {

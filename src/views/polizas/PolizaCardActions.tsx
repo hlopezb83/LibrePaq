@@ -15,6 +15,7 @@ interface PolizaCardActionsProps {
   isWriteBlocked: boolean;
   isReadOnlyClient: boolean;
   isPeriodLocked: boolean;
+  isCurrentPeriodLocked?: boolean;
   currentPeriod?: number;
   isDeleting?: boolean;
   isReversing?: boolean;
@@ -39,6 +40,7 @@ export function PolizaCardActions({
   isWriteBlocked,
   isReadOnlyClient,
   isPeriodLocked,
+  isCurrentPeriodLocked,
   currentPeriod,
   isDeleting = false,
   isReversing = false,
@@ -58,6 +60,8 @@ export function PolizaCardActions({
   onRequestDelete
 }: PolizaCardActionsProps) {
   const reverseTargetPeriod = String(currentPeriod ?? pol.periodo).padStart(2, '0');
+  const isReversePeriodLocked = isCurrentPeriodLocked ?? isPeriodLocked;
+  const isReverseBlocked = isReversePeriodLocked || isReadOnlyClient;
   const canReverse = Boolean(onConfirmReverse || onReverse);
 
   return (
@@ -126,7 +130,7 @@ export function PolizaCardActions({
             message={`Reverso en P${reverseTargetPeriod}`}
             confirmLabel={isReversing ? 'Revirtiendo...' : 'Confirmar'}
             cancelLabel="No"
-            busy={isWriteBlocked || isReversing}
+            busy={isReverseBlocked || isReversing}
             ariaLabel={`Confirmar reverso de póliza ${pol.tipo} #${pol.folio} en P${reverseTargetPeriod}`}
             className="bg-amber-50 border-amber-300"
             onConfirm={() => (onConfirmReverse ? onConfirmReverse(pol) : onReverse?.(pol))}
@@ -137,23 +141,23 @@ export function PolizaCardActions({
             variant="secondary"
             size="sm"
             loading={isReversing}
-            disabled={isWriteBlocked || isReversing}
+            disabled={isReverseBlocked || isReversing}
             onClick={() => {
-              if (isWriteBlocked) return;
+              if (isReverseBlocked) return;
               if (onRequestReverse) onRequestReverse(pol.id);
               else onReverse?.(pol);
             }}
             title={
               isReadOnlyClient
                 ? 'Tu rol Cliente (Solo lectura) no permite generar pólizas inversas'
-                : isPeriodLocked
-                ? 'Periodo bloqueado ante el SAT'
+                : isReversePeriodLocked
+                ? 'Periodo activo bloqueado ante el SAT'
                 : 'Generar Póliza Inversa (Reversión)'
             }
             aria-label={`Generar Póliza Inversa (Reversión) de ${pol.tipo} #${pol.folio}`}
             leftIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
             className={`min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 ${
-              isWriteBlocked || isReversing ? '' : 'text-amber-900! bg-amber-50! border-amber-200! hover:bg-amber-100!'
+              isReverseBlocked || isReversing ? '' : 'text-amber-900! bg-amber-50! border-amber-200! hover:bg-amber-100!'
             }`}
           >
             <span className="hidden sm:inline">{isReversing ? 'Revirtiendo...' : 'Revertir'}</span>

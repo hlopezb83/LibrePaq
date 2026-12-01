@@ -9,6 +9,7 @@ import type { DraftMovement } from './poliza-editor.types';
 import { appendBlankDraftMovement } from './polizaDirtyCheck';
 
 interface PolizaMovementAmountCellsProps {
+  isPeriodLocked?: boolean;
   idx: number;
   mov: DraftMovement;
   movementsCount: number;
@@ -43,6 +44,7 @@ export function formatMovementAmountDisplay(amount: number): string {
 }
 
 export function PolizaMovementAmountCells({
+  isPeriodLocked = false,
   idx,
   mov,
   movementsCount,
@@ -80,6 +82,27 @@ export function PolizaMovementAmountCells({
       accountRefs.current[idx + 1]?.focus();
       accountRefs.current[idx + 1]?.select();
     });
+  };
+
+  const advanceOnEnter = (hasPositiveAmount: boolean, isCargoSide: boolean) => {
+    if (isCargoSide && !hasPositiveAmount) {
+      abonoRefs.current[idx]?.focus();
+      abonoRefs.current[idx]?.select();
+      return;
+    }
+    if (isLastRow) {
+      if (isAlreadyBalanced) onLastRowSubmitFocus();
+      else appendBlankRowAndFocus();
+    } else {
+      accountRefs.current[idx + 1]?.focus();
+      accountRefs.current[idx + 1]?.select();
+    }
+  };
+
+  const selectOnFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    const target = e.currentTarget;
+    target.select();
+    requestAnimationFrame(() => target.select());
   };
 
   const updateAmount = (field: 'cargo' | 'abono', val: number) => {
@@ -160,15 +183,14 @@ export function PolizaMovementAmountCells({
           size="sm"
           type="text"
           inputMode="decimal"
+          disabled={isPeriodLocked}
           aria-label={`Cargo partida ${idx + 1}`}
           value={cargoDisplay}
           placeholder="0.00"
           onFocus={(e) => {
             onRowFocus(idx);
             setCargoDraft(mov.cargo > 0 ? String(mov.cargo) : '');
-            const target = e.currentTarget;
-            target.select();
-            requestAnimationFrame(() => target.select());
+            selectOnFocus(e);
           }}
           onBlur={() => handleFieldBlur('cargo')}
           onPaste={(e) => handleFieldPaste('cargo', e)}
@@ -181,45 +203,51 @@ export function PolizaMovementAmountCells({
             }
             if (e.key === 'Enter') {
               e.preventDefault();
-              if (mov.cargo > 0) {
-                if (isLastRow) {
-                  if (isAlreadyBalanced) onLastRowSubmitFocus();
-                  else appendBlankRowAndFocus();
-                } else {
-                  accountRefs.current[idx + 1]?.focus();
-                  accountRefs.current[idx + 1]?.select();
-                }
-              } else {
-                abonoRefs.current[idx]?.focus();
-                abonoRefs.current[idx]?.select();
-              }
+              advanceOnEnter(mov.cargo > 0, true);
             }
           }}
           onChange={(e) => handleFieldChange('cargo', e.target.value)}
           className="font-mono tabular-nums text-right"
         />
         {isUsdAccount && (
-          <div className="mt-1 grid grid-cols-2 gap-1">
+          <div className="mt-1 flex flex-col gap-1">
             <Input
               size="sm"
               type="text"
               inputMode="decimal"
+              disabled={isPeriodLocked}
               aria-label={`Cargo USD partida ${idx + 1}`}
               value={cargoMeDisplay}
               placeholder="USD 0.00"
-              onFocus={() => setCargoMeDraft(mov.cargoMe && mov.cargoMe > 0 ? String(mov.cargoMe) : '')}
+              onFocus={(e) => {
+                onRowFocus(idx);
+                setCargoMeDraft(mov.cargoMe && mov.cargoMe > 0 ? String(mov.cargoMe) : '');
+                selectOnFocus(e);
+              }}
               onBlur={() => { if (cargoMeDraft === null) return; const n = resolveMovementBlurAmount(cargoMeDraft); setCargoMeDraft(null); if (n !== null) updateMeAmount('cargoMe', n); }}
+              onKeyDown={(e) => {
+                if (['e', 'E', '+', '-'].includes(e.key)) { e.preventDefault(); return; }
+                if (e.key === 'Enter') { e.preventDefault(); advanceOnEnter((mov.cargoMe ?? 0) > 0 || mov.cargo > 0, true); }
+              }}
               onChange={(e) => { const s = sanitizeDecimalInput(e.target.value); setCargoMeDraft(s); updateMeAmount('cargoMe', parseDecimalDraft(s)); }}
               className="font-mono tabular-nums text-right text-[11px]! py-0.5! bg-emerald-50/50!" />
-            <Input size="sm" type="text" inputMode="decimal" aria-label={`Tipo de cambio partida ${idx + 1}`}
+            <Input size="sm" type="text" inputMode="decimal" disabled={isPeriodLocked} aria-label={`Tipo de cambio partida ${idx + 1}`}
               value={tcDisplay} placeholder="T.C."
-              onFocus={() => setTcDraft(mov.tipoCambio && mov.tipoCambio > 0 ? String(mov.tipoCambio) : '')}
+              onFocus={(e) => {
+                onRowFocus(idx);
+                setTcDraft(mov.tipoCambio && mov.tipoCambio > 0 ? String(mov.tipoCambio) : '');
+                selectOnFocus(e);
+              }}
               onBlur={() => { if (tcDraft === null) return; const n = parseDecimalDraft(tcDraft, 6); setTcDraft(null); updateTipoCambio(n); }}
+              onKeyDown={(e) => {
+                if (['e', 'E', '+', '-'].includes(e.key)) { e.preventDefault(); return; }
+                if (e.key === 'Enter') { e.preventDefault(); advanceOnEnter(mov.cargo > 0 || mov.abono > 0, mov.cargo > 0); }
+              }}
               onChange={(e) => { const s = sanitizeDecimalInput(e.target.value, 6); setTcDraft(s); updateTipoCambio(parseDecimalDraft(s, 6)); }}
               className="font-mono tabular-nums text-right text-[11px]! py-0.5! bg-slate-50!" />
           </div>
         )}
-        {difference < 0 && !mov.cargo && !mov.abono && (
+        {difference < 0 && !mov.cargo && !mov.abono && !isPeriodLocked && (
           <Button variant="export-outline" size="sm" tabIndex={-1} onClick={() => applyBalanceToRow(idx, 'cargo')}
             title="Pulsa = o clic para cuadrar este cargo" leftIcon={<Zap className="w-3 h-3" aria-hidden="true" />}
             className="mt-1 w-full text-[11px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!">
@@ -234,15 +262,14 @@ export function PolizaMovementAmountCells({
           size="sm"
           type="text"
           inputMode="decimal"
+          disabled={isPeriodLocked}
           aria-label={`Abono partida ${idx + 1}`}
           value={abonoDisplay}
           placeholder="0.00"
           onFocus={(e) => {
             onRowFocus(idx);
             setAbonoDraft(mov.abono > 0 ? String(mov.abono) : '');
-            const target = e.currentTarget;
-            target.select();
-            requestAnimationFrame(() => target.select());
+            selectOnFocus(e);
           }}
           onBlur={() => handleFieldBlur('abono')}
           onPaste={(e) => handleFieldPaste('abono', e)}
@@ -255,29 +282,31 @@ export function PolizaMovementAmountCells({
             }
             if (e.key === 'Enter') {
               e.preventDefault();
-              if (isLastRow) {
-                if (isAlreadyBalanced) onLastRowSubmitFocus();
-                else appendBlankRowAndFocus();
-              } else {
-                accountRefs.current[idx + 1]?.focus();
-                accountRefs.current[idx + 1]?.select();
-              }
+              advanceOnEnter(true, false);
             }
           }}
           onChange={(e) => handleFieldChange('abono', e.target.value)}
           className="font-mono tabular-nums text-right"
         />
         {isUsdAccount && (
-          <div className="mt-1 flex items-center gap-1">
-            <Input size="sm" type="text" inputMode="decimal" aria-label={`Abono USD partida ${idx + 1}`}
+          <div className="mt-1 flex flex-col gap-1">
+            <Input size="sm" type="text" inputMode="decimal" disabled={isPeriodLocked} aria-label={`Abono USD partida ${idx + 1}`}
               value={abonoMeDisplay} placeholder="USD 0.00"
-              onFocus={() => setAbonoMeDraft(mov.abonoMe && mov.abonoMe > 0 ? String(mov.abonoMe) : '')}
+              onFocus={(e) => {
+                onRowFocus(idx);
+                setAbonoMeDraft(mov.abonoMe && mov.abonoMe > 0 ? String(mov.abonoMe) : '');
+                selectOnFocus(e);
+              }}
               onBlur={() => { if (abonoMeDraft === null) return; const n = resolveMovementBlurAmount(abonoMeDraft); setAbonoMeDraft(null); if (n !== null) updateMeAmount('abonoMe', n); }}
+              onKeyDown={(e) => {
+                if (['e', 'E', '+', '-'].includes(e.key)) { e.preventDefault(); return; }
+                if (e.key === 'Enter') { e.preventDefault(); advanceOnEnter(true, false); }
+              }}
               onChange={(e) => { const s = sanitizeDecimalInput(e.target.value); setAbonoMeDraft(s); updateMeAmount('abonoMe', parseDecimalDraft(s)); }}
               className="font-mono tabular-nums text-right text-[11px]! py-0.5! bg-emerald-50/50!" />
           </div>
         )}
-        {difference > 0 && !mov.cargo && !mov.abono && (
+        {difference > 0 && !mov.cargo && !mov.abono && !isPeriodLocked && (
           <Button variant="export-outline" size="sm" tabIndex={-1} onClick={() => applyBalanceToRow(idx, 'abono')}
             title="Pulsa = o clic para cuadrar este abono" leftIcon={<Zap className="w-3 h-3" aria-hidden="true" />}
             className="mt-1 w-full text-[11px]! font-mono tabular-nums px-1! py-0.5! rounded! gap-1!">
@@ -291,6 +320,7 @@ export function PolizaMovementAmountCells({
           <IconButton
             size="sm"
             variant="ghost"
+            disabled={isPeriodLocked}
             ariaLabel={`Eliminar partida ${idx + 1}`}
             onClick={() => onDeleteRow(idx)}
             className="text-slate-600 hover:text-red-700 hover:bg-red-50"

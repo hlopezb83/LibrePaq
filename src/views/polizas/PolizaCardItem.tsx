@@ -24,6 +24,7 @@ export interface PolizaCardItemProps {
   compactMode: boolean;
   isExactMatch: boolean;
   isPeriodLocked: boolean;
+  isCurrentPeriodLocked?: boolean;
   currentPeriod?: number;
   isReadOnlyClient?: boolean;
   isDeleting?: boolean;
@@ -53,6 +54,7 @@ function PolizaCardItemBase({
   compactMode,
   isExactMatch,
   isPeriodLocked,
+  isCurrentPeriodLocked,
   currentPeriod,
   isReadOnlyClient = false,
   isDeleting = false,
@@ -234,6 +236,7 @@ function PolizaCardItemBase({
             isWriteBlocked={isWriteBlocked}
             isReadOnlyClient={isReadOnlyClient}
             isPeriodLocked={isPeriodLocked}
+            isCurrentPeriodLocked={isCurrentPeriodLocked}
             currentPeriod={currentPeriod}
             isDeleting={isDeleting}
             isReversing={isReversing}

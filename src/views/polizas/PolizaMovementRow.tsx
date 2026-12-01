@@ -9,6 +9,7 @@ import { PolizaMovementBankFields } from './PolizaMovementBankFields';
 import { shouldTriggerDittoKey } from './polizaDirtyCheck';
 
 export interface PolizaMovementRowProps {
+  isPeriodLocked?: boolean;
   idx: number;
   mov: DraftMovement;
   movementsCount: number;
@@ -35,6 +36,7 @@ export interface PolizaMovementRowProps {
 }
 
 export const PolizaMovementRow = React.memo(function PolizaMovementRow({
+  isPeriodLocked = false,
   idx,
   mov,
   movementsCount,
@@ -72,7 +74,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
     <tr
       onFocusCapture={() => onRowFocus(idx)}
       onKeyDown={(e) => {
-        if (e.key === 'F4') {
+        if (e.key === 'F4' && !isPeriodLocked) {
           e.preventDefault();
           e.stopPropagation();
           addIva16Line(idx);
@@ -84,6 +86,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
         <AccountPickerCombobox
           accounts={affectableAccounts}
           value={mov.accountId}
+          disabled={isPeriodLocked}
           onInputRef={(el) => {
             accountRefs.current[idx] = el;
           }}
@@ -144,6 +147,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
           }}
           size="sm"
           type="text"
+          disabled={isPeriodLocked}
           aria-label={`Referencia partida ${idx + 1}`}
           value={mov.referencia}
           placeholder="REF"
@@ -187,6 +191,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
           }}
           size="sm"
           type="text"
+          disabled={isPeriodLocked}
           aria-label={`Concepto partida ${idx + 1}`}
           value={mov.concepto}
           placeholder={concepto || 'Concepto...'}
@@ -228,6 +233,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
         {cfdiUuids.length > 0 && (
           <Select
             size="sm"
+            disabled={isPeriodLocked}
             aria-label={`UUID CFDI partida ${idx + 1}`}
             value={mov.cfdiUuid ?? ''}
             onChange={(e) => {
@@ -260,6 +266,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
         {businessSegments.length > 0 && (
           <Select
             size="sm"
+            disabled={isPeriodLocked}
             aria-label={`Segmento de negocio partida ${idx + 1}`}
             value={mov.businessSegmentId ?? ''}
             onChange={(e) => {
@@ -281,6 +288,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
       </td>
 
       <PolizaMovementAmountCells
+        isPeriodLocked={isPeriodLocked}
         idx={idx}
         mov={mov}
         movementsCount={movementsCount}
