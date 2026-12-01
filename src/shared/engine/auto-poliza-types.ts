@@ -14,6 +14,9 @@ export interface AutoPolizaMovementDraft {
   referencia: string;
   cargo: number;
   abono: number;
+  cargoMe?: number | null;
+  abonoMe?: number | null;
+  tipoCambio?: number | null;
   concepto: string;
 }
 

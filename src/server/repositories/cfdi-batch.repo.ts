@@ -291,10 +291,12 @@ export function batchGenerateAutoPolizasFromCfdiIds(
           grp.movements.forEach((m, idx) => {
             const movSegmentId =
               (m as { businessSegmentId?: string | null }).businessSegmentId?.trim() || overrideSegmentId;
+            const mFx = m as { cargoMe?: number | null; abonoMe?: number | null; tipoCambio?: number | null };
             insertMovementStmt.run(
               `${polizaId}_m${idx + 1}`, polizaId, m.accountId, m.accountCode, m.accountName,
               m.referencia, m.concepto, m.cargo, m.abono, m.cfdiUuid,
-              null, null, null, null, null, null, null, null, movSegmentId ?? null
+              null, null, null, null, null, null, null, null, movSegmentId ?? null,
+              mFx.cargoMe ?? null, mFx.abonoMe ?? null, mFx.tipoCambio ?? null
             );
           });
           const cfdiPh = grp.cfdiIds.map(() => '?').join(',');

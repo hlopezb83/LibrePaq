@@ -296,7 +296,8 @@ export function generateAutoPolizaFromCfdiId(
       insertMovementStmt.run(
         `${polizaId}_m${idx + 1}`, polizaId, m.accountId, m.accountCode, m.accountName,
         m.referencia, m.concepto, m.cargo, m.abono, cfdi.uuid,
-        null, null, null, null, null, null, null, null, segId
+        null, null, null, null, null, null, null, null, segId,
+        m.cargoMe ?? null, m.abonoMe ?? null, m.tipoCambio ?? null
       );
     }
 

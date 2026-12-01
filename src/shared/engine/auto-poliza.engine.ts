@@ -181,9 +181,27 @@ export function buildAutoPolizaPlan(
   const finalCargoCents = sumCents(built.movements.map((m) => m.cargo));
   const finalAbonoCents = sumCents(built.movements.map((m) => m.abono));
   const segmentId = overrides?.businessSegmentId?.trim() || null;
-  const movements = segmentId
-    ? built.movements.map((m) => ({ ...m, businessSegmentId: segmentId }))
-    : built.movements;
+  const cfdiMoneda = (cfdi.moneda || 'MXN').trim().toUpperCase();
+  const cfdiTc = Number(cfdi.tipoCambio || 0);
+  const accById = new Map(accounts.map((a) => [a.id, a]));
+  const movements = built.movements.map((m) => {
+    const acc = accById.get(m.accountId);
+    const accCur = (acc?.currency || 'MXN').trim().toUpperCase();
+    const isUsdTarget = accCur !== 'MXN' || /^(?:102|105|201)-02(?:-|$)/.test(m.accountCode);
+    const hasMe = cfdiMoneda !== 'MXN' && cfdiTc > 0 && isUsdTarget && (accCur === 'MXN' || accCur === cfdiMoneda);
+    const tcFixed = hasMe ? Number(cfdiTc.toFixed(6)) : null;
+    return {
+      ...m,
+      ...(hasMe && tcFixed
+        ? {
+            cargoMe: m.cargo > 0 ? fromCents(Math.round(toCents(m.cargo) / tcFixed)) : 0,
+            abonoMe: m.abono > 0 ? fromCents(Math.round(toCents(m.abono) / tcFixed)) : 0,
+            tipoCambio: tcFixed
+          }
+        : {}),
+      ...(segmentId ? { businessSegmentId: segmentId } : {})
+    };
+  });
 
   return {
     polizaType: built.polizaType,

@@ -8,6 +8,7 @@ import { annualTaxClient } from '../../lib/annual-tax-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
 import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
+import { DeclaracionAnualDypCard } from './DeclaracionAnualDypCard';
 import { DeclaracionAnualInputsCard } from './DeclaracionAnualInputsCard';
 import { DeclaracionAnualIsrCard, DeclaracionAnualKpiGrid } from './DeclaracionAnualIsrCard';
 import { DeclaracionAnualLossesCard, exportDeclaracionAnualXlsx } from './DeclaracionAnualLossesCard';
@@ -168,6 +169,8 @@ export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: Dec
       )}
 
       <DeclaracionAnualIsrCard ejercicio={data.ejercicio} determination={determination} inputs={inputs} />
+
+      <DeclaracionAnualDypCard summary={data} />
 
       <DeclaracionAnualLossesCard companyId={targetCompanyId} ejercicio={data.ejercicio} tipoRegimenAnual={determination.tipoRegimenAnual} isReadOnly={isReadOnly} />
 

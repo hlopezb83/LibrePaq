@@ -30,6 +30,9 @@ export interface AutoPolizaMovementInsertRow {
   concepto: string;
   cargo: number;
   abono: number;
+  cargo_me?: number | null;
+  abono_me?: number | null;
+  tipo_cambio?: number | null;
   cfdi_uuid: string;
   business_segment_id: string | null;
 }

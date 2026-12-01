@@ -243,6 +243,9 @@ export async function runAutoPolizaFromCfdiWithClient(
     concepto: m.concepto || plan.polizaConcept,
     cargo: Number(m.cargo || 0),
     abono: Number(m.abono || 0),
+    ...(m.cargoMe !== undefined ? { cargo_me: m.cargoMe } : {}),
+    ...(m.abonoMe !== undefined ? { abono_me: m.abonoMe } : {}),
+    ...(m.tipoCambio !== undefined ? { tipo_cambio: m.tipoCambio } : {}),
     cfdi_uuid: cfdi.uuid,
     business_segment_id: segmentId
   }));
