@@ -10,7 +10,7 @@ export interface ActivosFijosTableProps {
   isReadOnlyClient?: boolean;
   onEditAsset?: (asset: FixedAssetWithCalculation) => void;
   onRetireAsset?: (asset: FixedAssetWithCalculation) => void;
-  onDeleteAsset: (id: string) => void;
+  onDeleteAsset: (id: string, options?: { onSettled?: () => void }) => void;
   isDeleting: boolean;
 }
 
@@ -81,8 +81,10 @@ export function ActivosFijosTable({
               className="hover:bg-blue-50/30"
             >
               <th scope="row" className="py-2 px-2.5 text-left font-normal">
-                <span className="font-mono font-bold text-blue-800 mr-1.5 whitespace-nowrap">{asset.codigo}</span>
-                <span className="font-medium text-slate-900">{asset.nombre}</span>
+                <div className="flex items-center gap-1.5 max-w-[280px]">
+                  <span className="font-mono font-bold text-blue-800 whitespace-nowrap shrink-0">{asset.codigo}</span>
+                  <span className="font-medium text-slate-900 truncate" title={asset.nombre}>{asset.nombre}</span>
+                </div>
               </th>
               <td className="py-2 px-2.5 font-mono text-slate-600 whitespace-nowrap tabular-nums">
                 {formatShortDate(asset.fechaAdquisicion)}
@@ -124,8 +126,7 @@ export function ActivosFijosTable({
                     cancelLabel="Cancelar"
                     onCancel={() => setConfirmDeleteId(null)}
                     onConfirm={() => {
-                      onDeleteAsset(asset.id);
-                      setConfirmDeleteId(null);
+                      onDeleteAsset(asset.id, { onSettled: () => setConfirmDeleteId(null) });
                     }}
                   />
                 ) : (

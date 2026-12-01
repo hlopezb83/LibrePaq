@@ -79,8 +79,8 @@ export function CatalogoHeaderBar({
       title="Catálogo de Cuentas SAT (Anexo 24) y Libro Mayor"
       subtitle={
         <>
-          Árbol jerárquico plegable: haz clic en <strong>▶/▼</strong> para contraer nodos o en cualquier cuenta para abrir su{' '}
-          <strong>Libro Mayor</strong>
+          Árbol jerárquico plegable: haz clic en una fila para seleccionarla, en <strong>▶/▼</strong> para plegar nodos, o en el{' '}
+          <strong>código, nombre o botón Mayor</strong> para abrir su <strong>Libro Mayor</strong>
         </>
       }
       icon={<FolderTree className="w-5 h-5" aria-hidden="true" />}

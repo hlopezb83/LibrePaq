@@ -52,9 +52,9 @@ export function CatalogoKeyboardShortcutsBar({
           <span>Plegar/Desplegar</span>
         </span>
         <span className="text-slate-300" aria-hidden="true">|</span>
-        <span className="inline-flex items-center gap-1">
+        <span className="inline-flex items-center gap-1" title="Pulsa Espacio o haz clic en el código, nombre o botón Mayor para abrir el Libro Mayor (clic en la fila solo selecciona)">
           <Kbd>Espacio</Kbd>
-          <span>Mayor</span>
+          <span>Abrir Mayor (clic en código, nombre o botón Mayor; la fila solo selecciona)</span>
         </span>
         <span className="text-slate-300" aria-hidden="true">|</span>
         <span className="inline-flex items-center gap-1">

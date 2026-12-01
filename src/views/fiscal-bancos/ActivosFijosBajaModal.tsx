@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArchiveX } from 'lucide-react';
-import { AlertBanner, Button, Checkbox, FormField, Input, ModalShell, Select } from '../../components/ui';
+import { AlertBanner, Button, Checkbox, FormField, InlineConfirm, Input, ModalShell, Select } from '../../components/ui';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
@@ -47,7 +47,9 @@ export function ActivosFijosBajaModal({
   const [ivaRatePct, setIvaRatePct] = useState<BajaIvaRatePct>(16);
   const [generatePoliza, setGeneratePoliza] = useState(true);
   const cobroAccounts = accounts.filter((a) => a.isAffectable && (a.code.startsWith('102') || a.code.startsWith('107')));
-  const [cuentaCobroCode, setCuentaCobroCode] = useState(cobroAccounts[0]?.code ?? '102-01-001');
+  const defaultCuentaCobro = cobroAccounts[0]?.code ?? '102-01-001';
+  const [cuentaCobroCode, setCuentaCobroCode] = useState(defaultCuentaCobro);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const { data: fetchedCustomInpc = [] } = useQuery({
     queryKey: ['custom-inpc', asset?.companyId],
@@ -66,10 +68,26 @@ export function ActivosFijosBajaModal({
     setPrecioVenta('0');
     setIvaRatePct(16);
     setGeneratePoliza(true);
-    setCuentaCobroCode(cobroAccounts[0]?.code ?? '102-01-001');
+    setCuentaCobroCode(defaultCuentaCobro);
+    setConfirmDiscard(false);
   }, [asset?.id, defaultDate]);
 
   if (!asset) return null;
+  const isDirty =
+    fechaBaja !== defaultDate ||
+    precioVenta !== '0' ||
+    ivaRatePct !== 16 ||
+    generatePoliza !== true ||
+    cuentaCobroCode !== defaultCuentaCobro;
+  const handleSafeClose = () => {
+    if (isSubmitting) return;
+    if (isDirty && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setConfirmDiscard(false);
+    onClose();
+  };
   const parsedSale = Math.max(0, parseDecimalDraft(precioVenta));
   const saleCents = toCents(parsedSale);
   const ivaCents = saleCents > 0 && ivaRatePct === 16 ? Math.round(saleCents * 0.16) : 0;
@@ -82,7 +100,7 @@ export function ActivosFijosBajaModal({
     <ModalShell
       dialogRef={dialogRef}
       isOpen={Boolean(asset)}
-      onClose={() => !isSubmitting && onClose()}
+      onClose={handleSafeClose}
       deferClose={true}
       busy={isSubmitting}
       title="Baja / Enajenación de Activo Fijo (Art. 31 LISR)"
@@ -93,7 +111,7 @@ export function ActivosFijosBajaModal({
       maxWidth="lg"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>Cancelar</Button>
+          <Button variant="secondary" onClick={handleSafeClose} disabled={isSubmitting}>Cancelar</Button>
           <Button
             type="submit"
             form="fa-baja-form"
@@ -162,6 +180,9 @@ export function ActivosFijosBajaModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
               <FormField label="Cuenta de Cobro (Bancos / Deudores)" htmlFor="baja-cuenta-cobro">
                 <Select id="baja-cuenta-cobro" size="sm" value={cuentaCobroCode} onChange={(e) => setCuentaCobroCode(e.target.value)} className="font-mono">
+                  {cobroAccounts.length === 0 && (
+                    <option value={cuentaCobroCode}>{cuentaCobroCode} — Bancos / Deudores (por defecto)</option>
+                  )}
                   {cobroAccounts.map((a) => (
                     <option key={a.id} value={a.code}>{a.code} — {a.name}</option>
                   ))}
@@ -197,6 +218,20 @@ export function ActivosFijosBajaModal({
             </div>
           </div>
         </div>
+        {confirmDiscard && (
+          <InlineConfirm
+            tone="warning"
+            message="Tienes cambios sin guardar en la baja del activo. ¿Descartarlos y cerrar?"
+            cancelLabel="Seguir editando"
+            confirmLabel="Descartar y cerrar"
+            onCancel={() => setConfirmDiscard(false)}
+            onConfirm={() => {
+              setConfirmDiscard(false);
+              onClose();
+            }}
+            className="w-full justify-between"
+          />
+        )}
       </form>
     </ModalShell>
   );

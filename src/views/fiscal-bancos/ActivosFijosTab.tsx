@@ -6,7 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import type { AccountWithBalance } from '../../shared/types';
+import type { AccountWithBalance, VehicleCapType } from '../../shared/types';
 import { ActivosFijosBajaModal } from './ActivosFijosBajaModal';
 import { exportFixedAssetsXlsx } from './ActivosFijosExport';
 import { ActivosFijosForm } from './ActivosFijosForm';
@@ -58,7 +58,22 @@ export function ActivosFijosTab({
   const depMensual = fa.fixedAssetsData?.totals.totalDepreciacionMensualContable ?? 0;
   const noDepAmount = depMensual <= 0;
 
-  const isFormDirty = Boolean(fa.editingAssetId) || fa.assetName.trim() !== '' || fa.assetMoi.trim() !== '';
+  const editingAsset = fa.editingAssetId
+    ? fa.fixedAssetsData?.assets.find((a) => a.id === fa.editingAssetId)
+    : undefined;
+  const isFormDirty = editingAsset
+    ? fa.assetCode !== editingAsset.codigo ||
+      fa.assetName !== editingAsset.nombre ||
+      fa.assetCat !== editingAsset.categoria ||
+      fa.vehicleCapType !== ((editingAsset.vehicleCapType as VehicleCapType) || 'AUTO_COMBUSTION') ||
+      fa.assetDate !== editingAsset.fechaAdquisicion ||
+      fa.assetMoi !== String(editingAsset.montoOriginalInversion) ||
+      fa.assetRate !== String(editingAsset.tasaAnualPct) ||
+      fa.mesesDepreciadosPrevios !== String(editingAsset.mesesDepreciadosPrevios) ||
+      fa.assetStatus !== editingAsset.estatus ||
+      fa.assetInpcAdq !== String(editingAsset.inpcAdquisicion) ||
+      fa.assetInpcUso !== String(editingAsset.inpcMedioPeriodo)
+    : Boolean(fa.editingAssetId) || fa.assetName.trim() !== '' || fa.assetMoi.trim() !== '';
 
   useEffect(() => {
     onDirtyChange?.(isFormDirty);
@@ -274,7 +289,7 @@ export function ActivosFijosTab({
               isReadOnlyClient={isReadOnly}
               onEditAsset={fa.startEditAsset}
               onRetireAsset={(asset) => fa.setBajaModalAsset(asset)}
-              onDeleteAsset={(id) => fa.deleteAssetMutation.mutate(id)}
+              onDeleteAsset={(id, options) => fa.deleteAssetMutation.mutate(id, options)}
               isDeleting={fa.deleteAssetMutation.isPending || fa.retireAssetMutation.isPending}
             />
           </SectionCard>

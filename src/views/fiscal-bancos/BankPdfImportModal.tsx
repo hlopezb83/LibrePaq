@@ -5,6 +5,7 @@ import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { bankN1Client } from '../../lib/bank-n1-client';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { bufferToBase64 } from '../../shared/gemini-csf-extractor';
 import type { ExtractedBankPdfMovement } from '../../shared/types/bank-n1.types';
 
@@ -104,7 +105,10 @@ export function BankPdfImportModal({
       const res = await bankN1Client.extractBankPdfStatement(reqCompanyId, base64, file.type || 'application/pdf');
       if (activeKeyRef.current !== reqKey) return;
       if (!res.ok || !res.movimientos) {
-        setExtractError((res.code && ERROR_MESSAGES[res.code]) || res.error || 'No se pudo extraer el PDF.');
+        setExtractError(
+          (res.code && ERROR_MESSAGES[res.code]) ||
+            (res.error ? toFriendlyErrorMessage(res.error, 'No se pudo extraer el PDF.') : 'No se pudo extraer el PDF.')
+        );
         return;
       }
       setMeta({ banco: res.banco || 'Banco detectado', cuenta: res.cuenta || '—', moneda: res.moneda || 'MXN', periodo: res.periodo || '—' });
@@ -119,7 +123,7 @@ export function BankPdfImportModal({
       if (hydrated.length === 0) setExtractError('El lector inteligente de PDF no detectó movimientos bancarios en el archivo.');
     } catch (err: unknown) {
       if (activeKeyRef.current !== reqKey) return;
-      setExtractError(err instanceof Error ? err.message : 'Error leyendo el estado de cuenta PDF.');
+      setExtractError(toFriendlyErrorMessage(err, 'Error leyendo el estado de cuenta PDF.'));
     } finally {
       if (activeKeyRef.current === reqKey) setIsExtracting(false);
     }
@@ -160,7 +164,7 @@ export function BankPdfImportModal({
         resetAndClose();
       } catch (err: unknown) {
         if (activeKeyRef.current !== reqKey) return;
-        onFeedback(err instanceof Error ? err.message : 'Error al guardar los movimientos importados.', 'error');
+        onFeedback(toFriendlyErrorMessage(err, 'Error al guardar los movimientos importados.'), 'error');
       } finally {
         if (activeKeyRef.current === reqKey) setIsImporting(false);
       }

@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { upsert69BBatchToLocalServer } from '../../lib/api/sat-69b.api';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import {
@@ -51,6 +52,7 @@ export function Importar69BModal({
   const [syncProgress, setSyncProgress] = useState<{ done: number; total: number } | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const isSyncing = Boolean(syncProgress);
+  const isBusy = isSyncing || isProcessing;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -86,9 +88,7 @@ export function Importar69BModal({
         }
         setParseResult(parsed);
       } catch (err: unknown) {
-        setParseError(
-          `No se pudo leer el archivo CSV: ${err instanceof Error ? err.message : 'Formato inválido'}`
-        );
+        setParseError(toFriendlyErrorMessage(err, 'No se pudo leer el archivo CSV seleccionado.'));
       } finally {
         setIsProcessing(false);
         resetInput?.();
@@ -112,7 +112,7 @@ export function Importar69BModal({
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    if (!isSyncing && !isDragging) setIsDragging(true);
+    if (!isBusy && !isDragging) setIsDragging(true);
   };
 
   const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
@@ -125,7 +125,7 @@ export function Importar69BModal({
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
-    if (isSyncing) return;
+    if (isBusy) return;
     const file = e.dataTransfer.files?.[0];
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.csv') && !file.type.includes('csv') && !file.type.includes('text')) {
@@ -163,9 +163,9 @@ export function Importar69BModal({
           }
         }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
-        setParseError(`Error sincronizando padrón 69-B con la nube: ${msg}`);
-        toast.error(`Error subiendo padrón 69-B a la nube: ${msg}`);
+        const msg = toFriendlyErrorMessage(err, 'Error sincronizando padrón 69-B con la nube.');
+        setParseError(msg);
+        toast.error(msg);
         setSyncProgress(null);
         return;
       }
@@ -177,9 +177,9 @@ export function Importar69BModal({
         setSyncProgress({ done: 0, total: array.length });
         await upsert69BBatchToLocalServer(array, (done, total) => setSyncProgress({ done, total }));
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
-        setParseError(`Error guardando padrón 69-B en el servidor local: ${msg}`);
-        toast.error(`Error guardando padrón 69-B en el servidor local: ${msg}`);
+        const msg = toFriendlyErrorMessage(err, 'Error guardando padrón 69-B en el servidor local.');
+        setParseError(msg);
+        toast.error(msg);
         setSyncProgress(null);
         return;
       }
@@ -199,8 +199,8 @@ export function Importar69BModal({
     <ModalShell
       dialogRef={dialogRef}
       isOpen={isOpen}
-      onClose={() => { if (!isSyncing) onClose(); }}
-      busy={isSyncing}
+      onClose={() => { if (!isBusy) onClose(); }}
+      busy={isBusy}
       title="Padrón Oficial Lista Negra SAT (Art. 69-B CFF)"
       subtitle="Actualiza la base completa de contribuyentes no localizados, presuntos y definitivos"
       icon={<ShieldAlert className="w-5 h-5" aria-hidden="true" />}
@@ -214,9 +214,9 @@ export function Importar69BModal({
         <>
           <Button
             variant="secondary"
-            onClick={() => { if (!isSyncing) onClose(); }}
-            disabled={isSyncing}
-            title={isSyncing ? 'Sincronización en curso' : 'Cancelar importación'}
+            onClick={() => { if (!isBusy) onClose(); }}
+            disabled={isBusy}
+            title={isSyncing ? 'Sincronización en curso' : isProcessing ? 'Procesando archivo CSV...' : 'Cancelar importación'}
           >
             Cancelar
           </Button>
@@ -280,9 +280,9 @@ export function Importar69BModal({
         <FileSpreadsheet className="w-8 h-8 mx-auto text-slate-600 mb-2" aria-hidden="true" />
         <label
           htmlFor="csv-69b-upload"
-          title={isSyncing ? 'Sincronización en progreso' : 'Seleccionar o arrastrar Listado_Completo_69-B.csv'}
+          title={isBusy ? 'Procesamiento en progreso' : 'Seleccionar o arrastrar Listado_Completo_69-B.csv'}
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-700 hover:bg-blue-800 focus-within:outline-2 focus-within:outline-blue-600 focus-within:outline-offset-2 text-white mb-1 ${
-            isSyncing ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+            isBusy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
           }`}
         >
           <input
@@ -290,7 +290,7 @@ export function Importar69BModal({
             ref={fileInputRef}
             type="file"
             accept=".csv,text/csv"
-            disabled={isSyncing}
+            disabled={isBusy}
             onChange={handleFileChange}
             className="visually-hidden"
           />

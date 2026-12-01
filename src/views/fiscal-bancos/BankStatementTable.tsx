@@ -11,8 +11,8 @@ interface BankStatementTableProps {
   isCreatePolizaPending: boolean;
   onCreatePolizaFromBank: (lineId: string) => void;
   isUnmatchPending: boolean;
-  onUnmatchBankLine: (lineId: string) => void;
-  onDeleteBankLine?: (lineId: string) => void;
+  onUnmatchBankLine: (lineId: string, options?: { onSettled?: () => void }) => void;
+  onDeleteBankLine?: (lineId: string, options?: { onSettled?: () => void }) => void;
   isDeletePending?: boolean;
   showOnlyPending?: boolean;
   selectedLineId?: string | null;
@@ -196,7 +196,9 @@ export function BankStatementTable({
                     <td className="py-2.5 px-4 font-mono font-bold text-slate-900 w-[130px] whitespace-nowrap">
                       {line.referencia}
                     </td>
-                    <td className="py-2.5 px-4 text-slate-800 font-medium">{line.descripcion}</td>
+                    <td className="py-2.5 px-4 text-slate-800 font-medium max-w-[280px] truncate" title={line.descripcion}>
+                      {line.descripcion}
+                    </td>
                     <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
                       {line.cargoBanco > 0 ? formatCurrency(line.cargoBanco) : '—'}
                     </td>
@@ -247,8 +249,7 @@ export function BankStatementTable({
                                   cancelLabel="Cancelar"
                                   onCancel={() => setConfirmDeleteId(null)}
                                   onConfirm={() => {
-                                    setConfirmDeleteId(null);
-                                    onDeleteBankLine(line.id);
+                                    onDeleteBankLine(line.id, { onSettled: () => setConfirmDeleteId(null) });
                                   }}
                                 />
                               </div>
@@ -275,8 +276,7 @@ export function BankStatementTable({
                             cancelLabel="Cancelar"
                             onCancel={() => setConfirmUnmatchId(null)}
                             onConfirm={() => {
-                              setConfirmUnmatchId(null);
-                              onUnmatchBankLine(line.id);
+                              onUnmatchBankLine(line.id, { onSettled: () => setConfirmUnmatchId(null) });
                             }}
                           />
                         </div>

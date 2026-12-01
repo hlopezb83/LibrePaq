@@ -25,7 +25,7 @@ export interface PadronProveedoresTableProps {
   isReadOnlyClient?: boolean;
   isDeleting?: boolean;
   onEditThirdParty: (tp: ThirdPartyRecord) => void;
-  onDeleteThirdParty?: (tpId: string) => void;
+  onDeleteThirdParty?: (tpId: string, options?: { onSettled?: () => void }) => void;
   onClearSearch?: () => void;
 }
 
@@ -168,7 +168,9 @@ export function PadronProveedoresTable({
                             message={`¿Eliminar ${tp.rfc}?`}
                             busy={isDeleting}
                             confirmLabel="Eliminar"
-                            onConfirm={() => { onDeleteThirdParty(tp.id); setPendingDeleteId(null); }}
+                            onConfirm={() => {
+                              onDeleteThirdParty(tp.id, { onSettled: () => setPendingDeleteId(null) });
+                            }}
                             onCancel={() => setPendingDeleteId(null)}
                           />
                         ) : (

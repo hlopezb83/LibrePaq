@@ -147,7 +147,7 @@ export function BankBookMovementsTable({
                     <td className="py-2.5 px-4 font-mono text-slate-600 w-[130px] whitespace-nowrap">
                       {bm.referencia}
                     </td>
-                    <td className="py-2.5 px-4 text-slate-800">{bm.concepto}</td>
+                    <td className="py-2.5 px-4 text-slate-800 max-w-[280px] truncate" title={bm.concepto}>{bm.concepto}</td>
                     <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
                       {bm.cargoContable > 0 ? formatCurrency(bm.cargoContable) : '—'}
                     </td>
