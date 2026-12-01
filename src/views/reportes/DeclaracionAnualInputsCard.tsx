@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Lock, Save } from 'lucide-react';
+import { Lock, RotateCcw, Save } from 'lucide-react';
 import { AlertBanner, Button, Input, SectionCard, StatusBadge } from '../../components/ui';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
@@ -11,6 +11,7 @@ interface DeclaracionAnualInputsCardProps {
   isSaving: boolean;
   isReadOnly?: boolean;
   onSave: (payload: SaveAnnualTaxInputsPayload) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 type InputFieldKey = keyof Omit<AnnualTaxInputs, 'companyId' | 'ejercicio' | 'updatedAt'>;
@@ -79,7 +80,8 @@ export function DeclaracionAnualInputsCard({
   tipoRegimenAnual,
   isSaving,
   isReadOnly = false,
-  onSave
+  onSave,
+  onDirtyChange
 }: DeclaracionAnualInputsCardProps) {
   const submitLock = useSubmitLock();
   const [drafts, setDrafts] = useState<Record<InputFieldKey, string>>(() => buildDrafts(inputs));
@@ -114,6 +116,18 @@ export function DeclaracionAnualInputsCard({
       ),
     [drafts, inputs, visibleFields]
   );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => {
+      onDirtyChange?.(false);
+    };
+  }, [isDirty, onDirtyChange]);
+
+  const handleDiscard = () => {
+    setDrafts(buildDrafts(inputs));
+    setValidationError(null);
+  };
 
   const lastSavedText = formatUpdatedAt(inputs.updatedAt);
 
@@ -174,18 +188,31 @@ export function DeclaracionAnualInputsCard({
             {lastSavedText && <span className="ml-1.5 font-medium text-slate-700">• Último guardado: {lastSavedText}</span>}
           </p>
         </div>
-        <Button
-          type="submit"
-          variant="primary"
-          size="md"
-          loading={isSaving}
-          disabled={isReadOnly || (!isDirty && !isSaving)}
-          title={isReadOnly ? 'Modo solo lectura' : !isDirty && !isSaving ? 'Sin cambios por guardar' : undefined}
-          leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
-          className="hidden sm:inline-flex"
-        >
-          {isSaving ? 'Guardando...' : 'Guardar y Recalcular'}
-        </Button>
+        <div className="hidden sm:flex items-center gap-2">
+          {isDirty && !isReadOnly && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              disabled={isSaving}
+              onClick={handleDiscard}
+              leftIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
+            >
+              Descartar
+            </Button>
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            loading={isSaving}
+            disabled={isReadOnly || (!isDirty && !isSaving)}
+            title={isReadOnly ? 'Modo solo lectura' : !isDirty && !isSaving ? 'Sin cambios por guardar' : undefined}
+            leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
+          >
+            {isSaving ? 'Guardando...' : 'Guardar y Recalcular'}
+          </Button>
+        </div>
       </div>
 
       {isReadOnly && (
@@ -248,7 +275,20 @@ export function DeclaracionAnualInputsCard({
         })}
       </div>
 
-      <div className="sm:hidden pt-1">
+      <div className="sm:hidden pt-1 flex flex-col gap-2">
+        {isDirty && !isReadOnly && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="lg"
+            disabled={isSaving}
+            onClick={handleDiscard}
+            leftIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
+            className="w-full"
+          >
+            Descartar
+          </Button>
+        )}
         <Button
           type="submit"
           variant="primary"

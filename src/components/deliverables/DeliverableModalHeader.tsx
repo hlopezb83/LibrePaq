@@ -67,6 +67,9 @@ export function DeliverableHeaderActions({
           <span className="hidden sm:inline">Copiar Resumen</span>
         )}
       </Button>
+      <span className="visually-hidden" aria-live="polite">
+        {copiedSummary ? 'Resumen ejecutivo copiado al portapapeles' : ''}
+      </span>
 
       {onExportXlsx && (
         <Button

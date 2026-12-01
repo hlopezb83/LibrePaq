@@ -204,7 +204,7 @@ export function BalanzaTab({
         onSelectSegment={setSelectedSegmentId}
         isLoading={Boolean(selectedSegmentId) && isLoadingSegment}
         isError={Boolean(selectedSegmentId) && isSegmentError}
-        errorMessage={segmentError instanceof Error ? segmentError.message : null}
+        errorMessage={isSegmentError ? toFriendlyErrorMessage(segmentError, 'No se pudo cargar la balanza del segmento.') : null}
         className="px-4 py-2.5 border-b border-slate-200 bg-white"
       />
 
@@ -282,9 +282,9 @@ export function BalanzaTab({
                 <EmptyState
                   icon={<Search className="w-5 h-5" aria-hidden="true" />}
                   tone="slate"
-                  title="Sin cuentas en la balanza"
-                  description="No se encontraron cuentas con los filtros actuales."
-                  actions={<ClearFiltersButton onClick={handleClearFilters} />}
+                  title={activeTrialBalance.length === 0 ? 'La empresa aún no tiene cuentas contables' : 'Sin cuentas en la balanza'}
+                  description={activeTrialBalance.length === 0 ? 'Importa o crea el catálogo de cuentas para visualizar la balanza de comprobación.' : 'No se encontraron cuentas con los filtros actuales.'}
+                  actions={activeTrialBalance.length === 0 ? undefined : <ClearFiltersButton onClick={handleClearFilters} />}
                 />
               </td>
             </tr>

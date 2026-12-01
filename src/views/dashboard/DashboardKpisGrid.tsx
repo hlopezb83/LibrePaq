@@ -142,7 +142,7 @@ export function DashboardKpisGrid({
             type="button"
             onClick={() => onOpenLedger(`${activeCompanyId}_105-00-000`)}
             title="Consultar auxiliar de Clientes en Libro Mayor"
-            className="min-w-0 text-left space-y-1 hover:bg-slate-50 rounded-lg p-1.5 sm:pr-3 transition cursor-pointer"
+            className="min-w-0 text-left space-y-1 hover:bg-slate-50 rounded-lg p-1.5 sm:pr-3 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
             <span className="text-[10px] uppercase font-bold text-slate-600 block">
               Cuentas por Cobrar (Clientes)
@@ -160,7 +160,7 @@ export function DashboardKpisGrid({
             type="button"
             onClick={() => onOpenLedger(`${activeCompanyId}_201-00-000`)}
             title="Consultar auxiliar de Proveedores en Libro Mayor"
-            className="min-w-0 text-left space-y-1 border-t border-slate-100 pt-2 min-[420px]:border-t-0 min-[420px]:pt-0 p-1.5 sm:px-3 hover:bg-slate-50 rounded-lg transition cursor-pointer"
+            className="min-w-0 text-left space-y-1 border-t border-slate-100 pt-2 min-[420px]:border-t-0 min-[420px]:pt-0 p-1.5 sm:px-3 hover:bg-slate-50 rounded-lg transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
             <span className="text-[10px] uppercase font-bold text-slate-600 block">
               Cuentas por Pagar (Proveedores)
@@ -178,7 +178,7 @@ export function DashboardKpisGrid({
             to="/fiscal-bancos"
             search={{ tab: 'DIA17' } as unknown as Record<string, string>}
             title="Abrir Cédula Fiscal Día 17 e impuestos mensuales ante el SAT"
-            className="min-w-0 space-y-1 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0 p-1.5 sm:px-3 block hover:bg-slate-50 rounded-lg transition cursor-pointer"
+            className="min-w-0 space-y-1 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0 p-1.5 sm:px-3 block hover:bg-slate-50 rounded-lg transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
             <span className="text-[10px] uppercase font-bold text-slate-600 block">
               IVA Neto del Mes (SAT)
@@ -237,7 +237,7 @@ export function DashboardKpisGrid({
               )}
               <Link
                 to="/add"
-                className="text-blue-700 hover:underline font-semibold ml-auto inline-flex items-center gap-0.5"
+                className="text-blue-700 hover:underline font-semibold ml-auto inline-flex items-center gap-0.5 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
                 <span>Bóveda</span>
                 <ArrowRight className="w-2.5 h-2.5" aria-hidden="true" />

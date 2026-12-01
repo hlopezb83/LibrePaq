@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { AlertBanner, Button, FormField, IconButton, InlineConfirm, Input, SectionCard, StatusBadge, TableShell } from '../../components/ui';
+import { AlertBanner, Button, EmptyState, FormField, IconButton, InlineConfirm, Input, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
@@ -162,7 +162,7 @@ export function DeclaracionAnualLossesCard({
               value={lossYear}
               onWheel={(e) => e.currentTarget.blur()}
               onChange={(e) => { setLossYear(e.target.value); setFormErrors((p) => ({ ...p, year: undefined })); }}
-              className="font-mono tabular-nums"
+              className="font-mono tabular-nums text-right"
             />
           </FormField>
           <FormField htmlFor="loss-orig-input" label="Pérdida Original" error={formErrors.orig}>
@@ -178,7 +178,7 @@ export function DeclaracionAnualLossesCard({
               value={originalAmount}
               onWheel={(e) => e.currentTarget.blur()}
               onChange={(e) => { setOriginalAmount(e.target.value); setFormErrors((p) => ({ ...p, orig: undefined, rem: undefined })); }}
-              className="font-mono tabular-nums"
+              className="font-mono tabular-nums text-right"
             />
           </FormField>
           <FormField htmlFor="loss-rem-input" label="Pendiente Nominal" error={formErrors.rem}>
@@ -194,7 +194,7 @@ export function DeclaracionAnualLossesCard({
               value={remainingAmount}
               onWheel={(e) => e.currentTarget.blur()}
               onChange={(e) => { setRemainingAmount(e.target.value); setFormErrors((p) => ({ ...p, rem: undefined })); }}
-              className="font-mono tabular-nums"
+              className="font-mono tabular-nums text-right"
             />
           </FormField>
           <FormField htmlFor="loss-notes-input" label="Notas">
@@ -223,9 +223,15 @@ export function DeclaracionAnualLossesCard({
             </Button>
           }
         >
-          {error instanceof Error ? error.message : 'No se pudieron cargar las pérdidas fiscales.'}
+          {toFriendlyErrorMessage(error, 'No se pudieron cargar las pérdidas fiscales.')}
         </AlertBanner>
-      ) : losses.length > 0 && (
+      ) : losses.length === 0 ? (
+        <EmptyState
+          tone="slate"
+          title="Sin pérdidas fiscales registradas"
+          description="Aún no hay pérdidas fiscales de ejercicios anteriores por amortizar (Art. 57 LISR)."
+        />
+      ) : (
         <TableShell caption="Pérdidas fiscales por amortizar conforme al Art. 57 LISR" tableClassName="text-xs">
           <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
             <tr>

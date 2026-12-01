@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Scale } from 'lucide-react';
 import { AlertBanner, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
 import {
   DEFAULT_DELIVERABLE_CONFIG,
@@ -156,7 +157,11 @@ export function BalanceGeneralTab({
           onSelectSegment={setSelectedSegmentId}
           isLoading={Boolean(selectedSegmentId) && isLoadingSegment}
           isError={Boolean(selectedSegmentId) && isSegmentError}
-          errorMessage={segmentError instanceof Error ? segmentError.message : null}
+          errorMessage={
+            isSegmentError
+              ? toFriendlyErrorMessage(segmentError, 'No se pudo cargar el Balance General del segmento.')
+              : null
+          }
           className="mt-3 pt-3 border-t border-slate-200"
         />
       </SectionCard>

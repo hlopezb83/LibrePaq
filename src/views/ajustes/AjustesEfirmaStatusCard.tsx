@@ -1,4 +1,4 @@
-import { KeyRound, Loader2, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { KeyRound, Loader2, RefreshCw, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 import { AlertBanner, Button, SectionCard } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatShortDate } from '../../lib/formatters';
@@ -9,6 +9,7 @@ export interface AjustesEfirmaStatusCardProps {
   fielStatus?: FielCredentialStatus | null;
   isLoadingFiel?: boolean;
   isErrorFiel?: boolean;
+  refetchFiel?: () => void;
   isUploadingFiel: boolean;
   isReadOnly: boolean;
   handleGenerateTestFiel: () => void;
@@ -19,6 +20,7 @@ export function AjustesEfirmaStatusCard({
   fielStatus,
   isLoadingFiel = false,
   isErrorFiel = false,
+  refetchFiel,
   isUploadingFiel,
   isReadOnly,
   handleGenerateTestFiel
@@ -49,6 +51,18 @@ export function AjustesEfirmaStatusCard({
             tone="danger"
             icon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />}
             title="No se pudo consultar la e.firma"
+            action={
+              refetchFiel ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={refetchFiel}
+                  leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
+                  Reintentar
+                </Button>
+              ) : undefined
+            }
           >
             <span className="block text-[11px]">
               Verifica tu conexión o vuelve a cargar la vista para consultar las credenciales SAT.
@@ -138,6 +152,7 @@ export function AjustesEfirmaStatusCard({
           <Button
             variant="secondary"
             className="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300"
+            loading={isUploadingFiel}
             disabled={isUploadingFiel || isReadOnly}
             leftIcon={<Sparkles className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />}
             onClick={handleGenerateTestFiel}

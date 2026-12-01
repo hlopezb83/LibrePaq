@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, Coins, Loader2, RotateCcw, Save } from 'lucide-react';
 import { AlertBanner, Button, FormField, Input, SectionCard, StatusBadge, getButtonClasses } from '../../components/ui';
-import { useCompany } from '../../context/CompanyContext';
+import { useOptionalCompany } from '../../context/CompanyContext';
 import { parseDecimalDraft } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
 import { sanitizeFiscalDecimalInput, useSharedIvaRetDraft, useSharedPtuDraft } from './useAjustesFiscalParams';
@@ -87,8 +87,8 @@ export function AjustesFiscalTab({
   isReadOnly = false
 }: AjustesFiscalTabProps) {
   const canSave = canSaveFiscalParams ?? isFiscalDirty;
-  const { activeCompanyId } = useCompany();
-  const resolvedCompanyId = companyId ?? activeCompanyId ?? '';
+  const companyCtx = useOptionalCompany();
+  const resolvedCompanyId = companyId ?? companyCtx?.activeCompanyId ?? '';
   const [sharedPtu, setSharedPtu] = useSharedPtuDraft(
     resolvedCompanyId,
     currentYear,
@@ -114,6 +114,11 @@ export function AjustesFiscalTab({
   const isResico = regimenClave === '626' || Boolean(fiscalWp?.isrProvisional.esResico);
   const isResicoPf = isResico && isPersonaFisica;
   const showCoefUtilidad = regimenClave ? regimenClave === '601' : !isResico;
+  const parsedCoef = parseDecimalDraft(coefUtilidad, 4);
+  const isCoefInvalid = showCoefUtilidad && parsedCoef > 1;
+  const coefError = isCoefInvalid
+    ? 'Captura el coeficiente en decimal entre 0 y 1, ej. 0.1845'
+    : undefined;
 
   const renderMxnField = (id: string, label: string, hint: string, value: string, setValue: (v: string) => void) => (
     <FormField htmlFor={id} label={label} hint={hint}>
@@ -123,7 +128,7 @@ export function AjustesFiscalTab({
         onBlur={() => setValue(normalizeDecimalDraft(value))}
         leftAddon={<span className="font-mono font-bold">$</span>}
         rightAddon={<span className="font-mono">MXN</span>}
-        className="pr-12 font-mono font-bold"
+        className="pr-12 font-mono font-bold tabular-nums text-right"
       />
     </FormField>
   );
@@ -140,7 +145,7 @@ export function AjustesFiscalTab({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!isReadOnly) saveFiscalParamsMutation.mutate();
+              if (!isReadOnly && !isCoefInvalid) saveFiscalParamsMutation.mutate();
             }}
             className="space-y-4"
           >
@@ -177,6 +182,7 @@ export function AjustesFiscalTab({
                   htmlFor="p-cu"
                   label="Coeficiente de Utilidad (C.U. Art. 14 LISR)"
                   required
+                  error={coefError}
                   hint={
                     <>
                       Margen fiscal equivalente:{' '}
@@ -186,10 +192,11 @@ export function AjustesFiscalTab({
                 >
                   <Input
                     id="p-cu" type="text" inputMode="decimal" required disabled={isReadOnly} value={coefUtilidad}
+                    aria-invalid={isCoefInvalid || undefined}
                     onChange={(e) => setCoefUtilidad(sanitizeFiscalDecimalInput(e.target.value))}
-                    onBlur={() => setCoefUtilidad(normalizeDecimalDraft(coefUtilidad, 1))}
+                    onBlur={() => setCoefUtilidad(normalizeDecimalDraft(coefUtilidad))}
                     rightAddon={<span className="font-mono font-bold">C.U.</span>}
-                    className="pr-12 font-mono font-bold"
+                    className={`pr-12 font-mono font-bold tabular-nums text-right ${isCoefInvalid ? 'border-red-500' : ''}`}
                   />
                 </FormField>
               )}
@@ -205,7 +212,7 @@ export function AjustesFiscalTab({
                   onChange={(e) => setTcDof(sanitizeFiscalDecimalInput(e.target.value))}
                   onBlur={() => setTcDof(normalizeDecimalDraft(tcDof))}
                   rightAddon={<span className="font-mono font-bold">MXN/USD</span>}
-                  className="pr-20 font-mono font-bold"
+                  className="pr-20 font-mono font-bold tabular-nums text-right"
                 />
               </FormField>
 
@@ -222,7 +229,7 @@ export function AjustesFiscalTab({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-200">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" role="status" aria-live="polite">
               {isFiscalDirty && <StatusBadge tone="amber">Cambios sin guardar</StatusBadge>}
             </div>
             <div className="flex flex-wrap items-center gap-2 ml-auto">
@@ -239,14 +246,16 @@ export function AjustesFiscalTab({
               <Button
                 type="submit"
                 variant="export"
-                disabled={isReadOnly || saveFiscalParamsMutation.isPending || !canSave}
+                disabled={isReadOnly || saveFiscalParamsMutation.isPending || !canSave || isCoefInvalid}
                 loading={saveFiscalParamsMutation.isPending}
                 title={
                   isReadOnly
                     ? 'Solo un Contador o Socio puede modificar parámetros fiscales'
-                    : !canSave
-                      ? 'No hay cambios pendientes por guardar'
-                      : 'Guardar parámetros fiscales del periodo'
+                    : isCoefInvalid
+                      ? 'Corrige el Coeficiente de Utilidad antes de guardar'
+                      : !canSave
+                        ? 'No hay cambios pendientes por guardar'
+                        : 'Guardar parámetros fiscales del periodo'
                 }
                 leftIcon={<Save className="w-4 h-4" aria-hidden="true" />}
               >

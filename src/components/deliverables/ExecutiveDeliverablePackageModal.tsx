@@ -131,7 +131,7 @@ export function ExecutiveDeliverablePackageModal({
               onSelectSegment={d.setSelectedSegmentId}
               isLoading={Boolean(d.selectedSegmentId) && d.isLoadingData}
               isError={Boolean(d.selectedSegmentId) && d.isErrorData}
-              errorMessage={d.dataError instanceof Error ? d.dataError.message : null}
+              errorMessage={d.isErrorData ? toFriendlyErrorMessage(d.dataError, 'No se pudo cargar el segmento.') : null}
             />
           </div>
         )}

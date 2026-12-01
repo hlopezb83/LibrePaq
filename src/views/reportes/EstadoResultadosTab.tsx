@@ -5,6 +5,7 @@ import { AlertBanner, Button, SectionCard, SegmentedControl, Select, StatusBadge
 import { toast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
 import { DEFAULT_DELIVERABLE_CONFIG, loadDeliverableBranding, type DeliverableBrandingConfig } from '../../lib/supabase/supabase-deliverables-branding';
 import { getMomVarianceColorClass } from '../../components/deliverables/DeliverableResultadosDoc';
@@ -255,7 +256,7 @@ export function EstadoResultadosTab({
         <EstadoResultados12ColView company={company} ejercicio={ejercicio} selectedSegmentId={selectedSegmentId} segmentLabel={activeSegmentLabel} branding={sig} onSelectAccount={onSelectAccount} />
       ) : selectedSegmentId && isSegmentError ? (
         <AlertBanner tone="danger" liveMode="alert">
-          {segmentError instanceof Error ? segmentError.message : 'No se pudo cargar el Estado de Resultados del segmento.'}
+          {toFriendlyErrorMessage(segmentError, 'No se pudo cargar el Estado de Resultados del segmento.')}
         </AlertBanner>
       ) : isWaitingSegment ? (
         <div role="status" aria-live="polite" aria-busy="true" className="p-8 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs flex items-center justify-center gap-2">
