@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Link2, RefreshCw } from 'lucide-react';
+import { AlertCircle, Landmark, Link2, RefreshCw } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, Kbd, LoadingState } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
@@ -41,7 +42,7 @@ export interface ConciliacionBancosTabProps {
   reconFormula: ReconciliationFormulaData | null;
   onCreatePolizaFromBank: (lineId: string) => void;
   isCreatePolizaPending: boolean;
-  onUnmatchBankLine: (lineId: string) => void;
+  onUnmatchBankLine: (lineId: string, options?: { onSettled?: () => void }) => void;
   isUnmatchPending: boolean;
   activeBankLineId?: string | null;
   bFecha: string;
@@ -68,6 +69,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
   } = props;
 
   const { activeCompanyId, activeCompany, isReadOnlyClient, isReadOnlySupportMode } = useCompany();
+  const navigate = useNavigate();
   const isReadOnly = Boolean(isReadOnlyClientProp) || isReadOnlyClient || isReadOnlySupportMode;
   const isWriteLocked = isPeriodLocked || isReadOnly;
   const queryClient = useQueryClient();
@@ -262,20 +264,22 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
             }
           />
         </div>
+      ) : bankAccounts.length === 0 && !isLoadingRecon ? (
+        <div className="max-w-lg mx-auto my-8">
+          <EmptyState
+            variant="card"
+            tone="blue"
+            icon={<Landmark className="w-6 h-6" aria-hidden="true" />}
+            title="No hay cuentas bancarias (102-*) registradas"
+            description="Da de alta al menos una cuenta bancaria afectable en el Catálogo de Cuentas para iniciar la conciliación."
+            actions={<Button variant="primary" onClick={() => void navigate({ to: '/cuentas' })}>Ir a Catálogo de Cuentas</Button>}
+          />
+        </div>
       ) : isLoadingRecon || !reconData || !reconFormula ? (
         <LoadingState title="Cargando estado de cuenta bancario y movimientos contables..." />
       ) : (
         <>
-          <ConciliacionArithmeticCard
-            reconData={reconData}
-            reconFormula={reconFormula}
-            bankStatementFinalBalance={actions.bankStatementBalance}
-            bankBalanceDraft={actions.bankBalanceDraft}
-            hasCapturedBankBalance={actions.hasCapturedBankBalance}
-            closureSaveStatus={actions.closureSaveStatus}
-            onBankBalanceDraftChange={actions.handleBankBalanceChange}
-            isLocked={isWriteLocked}
-          />
+          <ConciliacionArithmeticCard reconData={reconData} reconFormula={reconFormula} bankStatementFinalBalance={actions.bankStatementBalance} bankBalanceDraft={actions.bankBalanceDraft} hasCapturedBankBalance={actions.hasCapturedBankBalance} closureSaveStatus={actions.closureSaveStatus} onBankBalanceDraftChange={actions.handleBankBalanceChange} isLocked={isWriteLocked} />
           <BankStatementTable
             reconData={reconData}
             isPeriodLocked={isPeriodLocked}
@@ -284,7 +288,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
             onCreatePolizaFromBank={(lineId) => actions.setPolizaModalLine(reconData.statementLines.find((l) => l.id === lineId) ?? null)}
             isUnmatchPending={isUnmatchPending}
             onUnmatchBankLine={onUnmatchBankLine}
-            onDeleteBankLine={(lineId) => actions.deleteBankLineMutation.mutate(lineId)}
+            onDeleteBankLine={(lineId, options) => actions.deleteBankLineMutation.mutate(lineId, options)}
             isDeletePending={actions.deleteBankLineMutation.isPending}
             showOnlyPending={showOnlyPending}
             selectedLineIds={selectedLineIdSet}

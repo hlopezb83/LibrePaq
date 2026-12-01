@@ -325,7 +325,7 @@ export function AuxiliaresDiarioTab({
             tone="red"
             icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
             title="Error al consultar Diario General y Auxiliares"
-            description={error instanceof Error ? error.message : 'Error de conexión con el servidor contable.'}
+            description={toFriendlyErrorMessage(error, 'Error de conexión con el servidor contable.')}
             actions={<Button variant="primary" size="sm" onClick={() => void refetch()} leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}>Reintentar</Button>}
           />
         </div>

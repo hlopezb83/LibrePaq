@@ -53,7 +53,7 @@ export function PapelDia17ParamsForm({
         if (!isWriteLocked && hasUnsavedParams && !hasValidationError) onSave();
       }}
       className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${
-        isResicoPf ? 'xl:grid-cols-4' : isPfGeneral ? 'xl:grid-cols-7' : 'xl:grid-cols-4'
+        isResicoPf ? 'xl:grid-cols-4' : isPfGeneral ? 'xl:grid-cols-4' : 'xl:grid-cols-4'
       } items-end gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs`}
     >
       {!isPfGeneral && !isResicoPf && (

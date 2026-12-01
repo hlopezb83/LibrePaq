@@ -34,6 +34,7 @@ interface ReportesHeaderBarProps {
   activeTab: ReportTabId;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
+  isResultados12Col?: boolean;
   onTabChange: (tab: ReportTabId) => void;
   onOpenDeliverables: () => void;
   onExportCsv: () => void;
@@ -58,6 +59,7 @@ export function ReportesHeaderBar({
   activeTab,
   isPeriodLocked = false,
   isReadOnlyClient = false,
+  isResultados12Col = false,
   onTabChange,
   onOpenDeliverables,
   onExportCsv
@@ -83,6 +85,7 @@ export function ReportesHeaderBar({
       : 'Exportar reporte activo en formato CSV para Excel';
   const isPrintDisabled = activeTab === 'ANEXO24' || activeTab === 'AUXILIARES';
   const usesDeliverablePrint = activeTab === 'BALANZA' || activeTab === 'ENTREGABLES';
+  const isWide12ColPrint = activeTab === 'RESULTADOS' && isResultados12Col;
 
   return (
     <PageHeader
@@ -119,12 +122,23 @@ export function ReportesHeaderBar({
               title={
                 usesDeliverablePrint
                   ? 'Abrir vista previa imprimible completa sin recorte de tabla'
-                  : 'Imprimir o guardar como PDF'
+                  : isWide12ColPrint
+                    ? 'La vista 12 columnas es ancha y puede imprimirse recortada; se recomienda exportar Excel (.CSV) o Dossier'
+                    : 'Imprimir o guardar como PDF'
               }
               leftIcon={<Printer className="w-3.5 h-3.5" aria-hidden="true" />}
             >
               Imprimir / PDF
             </Button>
+          )}
+
+          {isWide12ColPrint && (
+            <span
+              role="note"
+              className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1"
+            >
+              Vista 12 Col: exporta Excel (.CSV) para evitar recorte al imprimir
+            </span>
           )}
 
           <Button

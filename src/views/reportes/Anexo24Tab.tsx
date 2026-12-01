@@ -15,6 +15,7 @@ import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { apiClient } from '../../lib/api-client';
 import { downloadBlobFile } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { SatXmlType } from '../../shared/sat-anexo24';
 import {
   buildSatAnexo24Zip,
@@ -218,7 +219,7 @@ export function Anexo24Tab({
             tone="red"
             icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
             title="No se pudo generar el XML Anexo 24"
-            description={xmlError instanceof Error ? xmlError.message : 'Error de conexión al generar el XML.'}
+            description={toFriendlyErrorMessage(xmlError, 'Error de conexión al generar el XML.')}
             actions={
               onRetryXml ? (
                 <Button

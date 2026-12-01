@@ -2,17 +2,7 @@ import { useState, type ChangeEvent } from 'react';
 import { Building2, Cloud, ImagePlus, Trash2 } from 'lucide-react';
 import { useOptionalCompany } from '../../context/CompanyContext';
 import { MESES_SAT } from '../../shared/sat-constants';
-import {
-  AlertBanner,
-  Button,
-  Checkbox,
-  FormField,
-  getButtonClasses,
-  InlineConfirm,
-  Input,
-  SectionCard,
-  Textarea
-} from '../ui';
+import { AlertBanner, Button, Checkbox, FormField, getButtonClasses, InlineConfirm, Input, SectionCard, Textarea } from '../ui';
 
 interface DeliverableConfigTabProps {
   firmName: string;
@@ -91,6 +81,7 @@ export function DeliverableConfigTab({
   const notesPeriodSuffix = resolvedYear && resolvedPeriod ? (resolvedPeriod === 13 ? ` (Cierre Anual ${resolvedYear})` : ` (${resolvedMesNombre ?? `Periodo ${resolvedPeriod}`} ${resolvedYear})`) : '';
   const [logoError, setLogoError] = useState<string | null>(null);
   const [confirmRemoveLogo, setConfirmRemoveLogo] = useState(false);
+  const [confirmApplyAll, setConfirmApplyAll] = useState(false);
 
   const handleLogoFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
@@ -136,26 +127,25 @@ export function DeliverableConfigTab({
           <div className="flex flex-col items-end gap-1.5">
             <div className="flex flex-wrap items-center justify-end gap-2">
               {canSaveAtOrgLevel && onSaveOrgBranding && (
-                <Button
-                  variant="secondary"
-                  size="md"
-                  loading={isSavingOrgBranding}
-                  disabled={isSavingBranding || isSavingOrgBranding}
-                  onClick={onSaveOrgBranding}
-                  leftIcon={<Building2 className="w-3.5 h-3.5" aria-hidden="true" />}
-                >
-                  {isSavingOrgBranding ? 'Aplicando al Despacho...' : 'Aplicar a todo el Despacho'}
-                </Button>
+                confirmApplyAll ? (
+                  <InlineConfirm
+                    tone="warning"
+                    message="¿Aplicar membrete a todo el Despacho?"
+                    confirmLabel="Sí, aplicar a todo"
+                    cancelLabel="Cancelar"
+                    busy={isSavingOrgBranding}
+                    ariaLabel="Confirmar aplicación de membrete a todo el despacho"
+                    onConfirm={() => { setConfirmApplyAll(false); onSaveOrgBranding(); }}
+                    onCancel={() => setConfirmApplyAll(false)}
+                  />
+                ) : (
+                  <Button variant="secondary" size="md" loading={isSavingOrgBranding} disabled={isSavingBranding || isSavingOrgBranding} onClick={() => setConfirmApplyAll(true)} leftIcon={<Building2 className="w-3.5 h-3.5" aria-hidden="true" />}>
+                    {isSavingOrgBranding ? 'Aplicando al Despacho...' : 'Aplicar a todo el Despacho'}
+                  </Button>
+                )
               )}
               {onSaveBranding && (
-                <Button
-                  variant="primary"
-                  size="md"
-                  loading={isSavingBranding}
-                  disabled={isSavingBranding || isSavingOrgBranding}
-                  onClick={onSaveBranding}
-                  leftIcon={<Cloud className="w-3.5 h-3.5" aria-hidden="true" />}
-                >
+                <Button variant="primary" size="md" loading={isSavingBranding} disabled={isSavingBranding || isSavingOrgBranding} onClick={onSaveBranding} leftIcon={<Cloud className="w-3.5 h-3.5" aria-hidden="true" />}>
                   {isSavingBranding ? 'Guardando...' : 'Guardar en la Nube'}
                 </Button>
               )}

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Calculator, FileCheck2, FileCode2, FolderTree, Loader2, Lock, LockOpen, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Calculator, FileCheck2, FileCode2, FolderTree, Lock, LockOpen, ShieldCheck } from 'lucide-react';
 import { AlertBanner, Button, InlineConfirm, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import type { Company } from '../../shared/types';
 
@@ -19,6 +19,16 @@ export function AjustesEmpresaComplianceCards({
   isReadOnly = false
 }: AjustesEmpresaComplianceCardsProps) {
   const [confirmLockToggle, setConfirmLockToggle] = useState(false);
+  const wasPendingRef = useRef(false);
+
+  useEffect(() => {
+    if (togglePeriodLockMutation.isPending) {
+      wasPendingRef.current = true;
+    } else if (wasPendingRef.current) {
+      wasPendingRef.current = false;
+      setConfirmLockToggle(false);
+    }
+  }, [togglePeriodLockMutation.isPending]);
 
   return (
     <div className="space-y-5">
@@ -70,8 +80,9 @@ export function AjustesEmpresaComplianceCards({
               confirmLabel={periodLock?.isLocked ? 'Sí, reabrir periodo' : 'Sí, bloquear periodo'}
               onCancel={() => setConfirmLockToggle(false)}
               onConfirm={() => {
-                togglePeriodLockMutation.mutate(!(periodLock?.isLocked ?? false));
-                setConfirmLockToggle(false);
+                if (!togglePeriodLockMutation.isPending) {
+                  togglePeriodLockMutation.mutate(!(periodLock?.isLocked ?? false));
+                }
               }}
               className="w-full justify-between"
             />
@@ -88,9 +99,7 @@ export function AjustesEmpresaComplianceCards({
                   : undefined
               }
               leftIcon={
-                togglePeriodLockMutation.isPending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                ) : periodLock?.isLocked ? (
+                periodLock?.isLocked ? (
                   <LockOpen className="w-4 h-4" aria-hidden="true" />
                 ) : (
                   <Lock className="w-4 h-4" aria-hidden="true" />

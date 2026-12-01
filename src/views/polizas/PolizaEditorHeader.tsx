@@ -71,7 +71,7 @@ export function PolizaEditorHeader({
           title="Aviso de Periodo Fiscal:"
           action={
             onUseActivePeriodDate ? (
-              <Button variant="secondary" size="sm" onClick={onUseActivePeriodDate}>
+              <Button variant="secondary" size="sm" disabled={isPeriodLocked} onClick={onUseActivePeriodDate}>
                 Usar fecha del periodo activo
               </Button>
             ) : undefined
@@ -107,6 +107,7 @@ export function PolizaEditorHeader({
             <Button
               variant="secondary"
               size="sm"
+              disabled={isPeriodLocked}
               onClick={() => applyQuickTemplate('GASTO_16')}
               title="Gasto general pagado con IVA acreditable 16% (Atajo: Alt+1)"
               className="py-1! text-[11px]!"
@@ -117,6 +118,7 @@ export function PolizaEditorHeader({
             <Button
               variant="secondary"
               size="sm"
+              disabled={isPeriodLocked}
               onClick={() => applyQuickTemplate('VENTA_PPD')}
               title="Venta a crédito PPD con IVA trasladado no cobrado (Atajo: Alt+2)"
               className="py-1! text-[11px]!"
@@ -127,6 +129,7 @@ export function PolizaEditorHeader({
             <Button
               variant="secondary"
               size="sm"
+              disabled={isPeriodLocked}
               onClick={() => applyQuickTemplate('PAGO_IMPUESTOS')}
               title="Pago de impuestos federales ISR e IVA en bancos (Atajo: Alt+3)"
               className="py-1! text-[11px]!"
@@ -137,6 +140,7 @@ export function PolizaEditorHeader({
             {polizaTemplates.length > 0 && applySavedTemplate && (
               <Select
                 size="sm"
+                disabled={isPeriodLocked}
                 containerClassName="w-full sm:w-auto"
                 aria-label="Aplicar pre-póliza guardada"
                 defaultValue=""
@@ -176,6 +180,7 @@ export function PolizaEditorHeader({
           <Select
             id="pol-tipo"
             form="poliza-form"
+            disabled={isPeriodLocked}
             value={tipo}
             onChange={(e) => setTipo(e.target.value as PolizaType)}
             onKeyDown={(e) => {
@@ -200,6 +205,7 @@ export function PolizaEditorHeader({
             form="poliza-form"
             type="date"
             required
+            disabled={isPeriodLocked}
             value={fecha}
             onChange={(e) => setFecha(e.target.value)}
             onKeyDown={(e) => {
@@ -220,6 +226,7 @@ export function PolizaEditorHeader({
             type="text"
             autoFocus
             required
+            disabled={isPeriodLocked}
             value={concepto}
             onChange={(e) => setConcepto(e.target.value)}
             onKeyDown={(e) => {

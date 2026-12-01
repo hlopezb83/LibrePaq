@@ -82,12 +82,15 @@ export function ActivosFijosForm({
   const isResicoPm =
     (regimenFiscal ?? '').slice(0, 3) === '626' &&
     (rfc ?? '').trim().length === 12;
+  const parsedMoi = parseDecimalDraft(assetMoi);
+  const isSubmitDisabled =
+    isWriteLocked || !assetCode.trim() || !assetName.trim() || parsedMoi <= 0;
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!isWriteLocked) onSubmit();
+        if (!isSubmitDisabled) onSubmit();
       }}
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs"
     >
@@ -282,8 +285,16 @@ export function ActivosFijosForm({
           variant="primary"
           size="sm"
           loading={isPending}
-          disabled={isWriteLocked}
-          title={isWriteLocked ? lockTitle : undefined}
+          disabled={isSubmitDisabled}
+          title={
+            isWriteLocked
+              ? lockTitle
+              : !assetCode.trim() || !assetName.trim()
+                ? 'Captura código y descripción del bien'
+                : parsedMoi <= 0
+                  ? 'El MOI debe ser mayor a $0.00'
+                  : undefined
+          }
           leftIcon={
             isEditing
               ? <Save className="w-3.5 h-3.5" aria-hidden="true" />

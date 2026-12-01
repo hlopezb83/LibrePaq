@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
-import { Button, EmptyState, SectionCard } from '../components/ui';
+import { Button, EmptyState, InlineConfirm, SectionCard } from '../components/ui';
 import { toFriendlyErrorMessage } from '../lib/friendly-error';
 import { MESES_SAT } from '../shared/sat-constants';
 import { useUIModal } from '../context/UIModalContext';
-import { PARTNER_ALLOWED_REPORT_TABS, ReportesHeaderBar } from './reportes/ReportesHeaderBar';
+import { PARTNER_ALLOWED_REPORT_TABS, ReportesHeaderBar, type ReportTabId } from './reportes/ReportesHeaderBar';
 import { BalanzaTab } from './reportes/BalanzaTab';
 import { EstadoResultadosTab } from './reportes/EstadoResultadosTab';
 import { BalanceGeneralTab } from './reportes/BalanceGeneralTab';
@@ -60,10 +60,34 @@ export function ReportesView() {
     consumeDossierParam();
   }, [isDossierRequested, setActiveTab, openDeliverables, consumeDossierParam]);
 
+  const [isAnualDirty, setIsAnualDirty] = useState(false);
+  const [pendingTab, setPendingTab] = useState<ReportTabId | null>(null);
+  const [resultadosViewMode, setResultadosViewMode] = useState<'7COL' | '12COL'>('7COL');
+
   const safeActiveTab =
     isReadOnlyClient && !PARTNER_ALLOWED_REPORT_TABS.has(activeTab)
       ? 'ENTREGABLES'
       : activeTab;
+
+  useEffect(() => {
+    if (safeActiveTab !== 'ANUAL') {
+      setIsAnualDirty(false);
+      setPendingTab(null);
+    }
+  }, [safeActiveTab]);
+
+  const handleTabChange = useCallback(
+    (nextTab: ReportTabId) => {
+      if (nextTab === safeActiveTab) return;
+      if (safeActiveTab === 'ANUAL' && isAnualDirty) {
+        setPendingTab(nextTab);
+        return;
+      }
+      setPendingTab(null);
+      setActiveTab(nextTab);
+    },
+    [safeActiveTab, isAnualDirty, setActiveTab]
+  );
 
   const deliverableTabForActive =
     safeActiveTab === 'BALANZA' || safeActiveTab === 'RESULTADOS' || safeActiveTab === 'BALANCE'
@@ -123,10 +147,31 @@ export function ReportesView() {
         activeTab={safeActiveTab}
         isPeriodLocked={isPeriodLocked}
         isReadOnlyClient={isReadOnlyClient}
-        onTabChange={setActiveTab}
+        isResultados12Col={safeActiveTab === 'RESULTADOS' && resultadosViewMode === '12COL'}
+        onTabChange={handleTabChange}
         onOpenDeliverables={() => openDeliverables(deliverableTabForActive)}
         onExportCsv={handleExportBalanzaCsv}
       />
+
+      {pendingTab && (
+        <div className="no-print">
+          <InlineConfirm
+            tone="warning"
+            message="Tienes cambios sin guardar en Declaración Anual. ¿Deseas salir sin guardar?"
+            confirmLabel="Salir sin guardar"
+            cancelLabel="Seguir editando"
+            ariaLabel="Confirmar cambio de pestaña con cambios sin guardar en Declaración Anual"
+            className="w-full justify-between"
+            onConfirm={() => {
+              const target = pendingTab;
+              setPendingTab(null);
+              setIsAnualDirty(false);
+              setActiveTab(target);
+            }}
+            onCancel={() => setPendingTab(null)}
+          />
+        </div>
+      )}
 
       {/* PESTAÑA 1: BALANZA DE COMPROBACIÓN */}
       {!isReadOnlyClient && activeTab === 'BALANZA' && (
@@ -154,7 +199,10 @@ export function ReportesView() {
             mesNombre={mesNombre}
             incomeStatement={data.incomeStatement}
             onSelectAccount={openLedger}
-            onExportContextChange={setResultadosExportContext}
+            onExportContextChange={(ctx) => {
+              setResultadosViewMode(ctx.viewMode ?? '7COL');
+              setResultadosExportContext(ctx);
+            }}
           />
         </div>
       )}
@@ -212,7 +260,11 @@ export function ReportesView() {
           id="report-panel-ANUAL"
           aria-labelledby="report-tab-ANUAL"
         >
-          <DeclaracionAnualTab companyId={data.company.id} ejercicio={data.ejercicio} />
+          <DeclaracionAnualTab
+            companyId={data.company.id}
+            ejercicio={data.ejercicio}
+            onDirtyChange={setIsAnualDirty}
+          />
         </div>
       )}
 

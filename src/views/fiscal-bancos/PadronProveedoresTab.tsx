@@ -9,7 +9,7 @@ import type { AccountWithBalance } from '../../shared/types';
 import { Importar69BModal } from './Importar69BModal';
 import { PadronProveedoresForm } from './PadronProveedoresForm';
 import { PadronProveedoresTable } from './PadronProveedoresTable';
-import { usePadronProveedores } from './usePadronProveedores';
+import { extractThirdPartyDraft, usePadronProveedores } from './usePadronProveedores';
 
 export interface PadronProveedoresTabProps {
   companyId: string;
@@ -82,7 +82,24 @@ export function PadronProveedoresTab({
     deleteThirdPartyMutation
   } = usePadronProveedores({ companyId, accounts, isReadOnlyClient: isReadOnly, onFeedback });
 
-  const isFormDirty = Boolean(isEditing) || tpRfc.trim() !== '' || tpNombre.trim() !== '';
+  const editingTp = isEditing ? thirdParties.find((tp) => tp.rfc === tpRfc.trim()) : undefined;
+  const editingDraft = editingTp ? extractThirdPartyDraft(editingTp, accounts) : null;
+  const isFormDirty = editingDraft
+    ? tpNombre !== editingDraft.nombre ||
+      tpRol !== editingDraft.rol ||
+      tpTipoTercero !== editingDraft.tipoTerceroDiot ||
+      tpIdFiscal !== editingDraft.idFiscal ||
+      tpPais !== editingDraft.pais ||
+      tpJurisdiccionFiscal !== editingDraft.jurisdiccionFiscal ||
+      tpContrapartidaAcc !== editingDraft.cuentaContrapartidaCode ||
+      tpExpenseAcc !== editingDraft.cuentaOperacionCode ||
+      tpIvaRate !== editingDraft.tasaIvaDefault ||
+      tpRegionFronteriza !== editingDraft.regionFronteriza ||
+      tpDeductiblePct !== editingDraft.deductiblePct ||
+      tpArt5Classification !== editingDraft.art5IvaClassification ||
+      tpOperacion !== editingDraft.tipoOperacionDiot ||
+      tpEfos !== editingDraft.estatus69B
+    : Boolean(isEditing) || tpRfc.trim() !== '' || tpNombre.trim() !== '';
 
   useEffect(() => {
     onDirtyChange?.(isFormDirty);
@@ -253,7 +270,7 @@ export function PadronProveedoresTab({
             isReadOnlyClient={isReadOnly}
             isDeleting={deleteThirdPartyMutation.isPending}
             onEditThirdParty={selectThirdPartyForEdit}
-            onDeleteThirdParty={(id) => deleteThirdPartyMutation.mutate(id)}
+            onDeleteThirdParty={(id, options) => deleteThirdPartyMutation.mutate(id, options)}
             onClearSearch={() => setSearchQuery('')}
           />
         )}

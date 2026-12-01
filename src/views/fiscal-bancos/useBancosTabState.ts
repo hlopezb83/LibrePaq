@@ -65,7 +65,7 @@ export function useBancosTabState(params: {
     [accounts]
   );
 
-  const effectiveBankId = selectedBankId || bankAccounts[0]?.id || `${activeCompanyId}_102-01-001`;
+  const effectiveBankId = selectedBankId || bankAccounts[0]?.id || '';
 
   const {
     data: reconData,

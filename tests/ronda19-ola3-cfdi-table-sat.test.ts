@@ -75,7 +75,7 @@ describe('Ronda 19 Ola 3: CFDI Vault Table, Batch Actions & SAT SOAP Panel', () 
     expect(actionsCell).toContain("id: 'view-xml'");
     expect(actionsCell).toContain("id: 'delete'");
 
-    expect(table).toContain('md:sticky md:right-0');
+    expect(table).toContain('xl:sticky xl:right-0');
     expect(table).not.toContain('lg:sticky lg:right-0');
     expect(table).toContain("? 'bg-slate-50'");
     expect(table).not.toContain('bg-slate-50/90');

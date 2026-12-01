@@ -1,4 +1,5 @@
-import { useState, type DragEvent, type FormEvent } from 'react';
+import { useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   FileCode2,
   KeyRound,
@@ -63,6 +64,7 @@ export interface AjustesEfirmaTabProps {
   fielStatus?: FielCredentialStatus | null;
   isLoadingFiel?: boolean;
   isErrorFiel?: boolean;
+  refetchFiel?: () => void;
   soapRequests?: SoapHistoryItem[];
   isUploadingFiel: boolean;
   handleGenerateTestFiel: () => void;
@@ -83,6 +85,7 @@ export function AjustesEfirmaTab({
   fielStatus,
   isLoadingFiel = false,
   isErrorFiel = false,
+  refetchFiel,
   soapRequests,
   isUploadingFiel,
   handleGenerateTestFiel,
@@ -98,7 +101,13 @@ export function AjustesEfirmaTab({
   isReadOnly = false
 }: AjustesEfirmaTabProps) {
   const toast = useToast();
+  const queryClient = useQueryClient();
+  const cerInputRef = useRef<HTMLInputElement>(null);
+  const keyInputRef = useRef<HTMLInputElement>(null);
   const [dragTarget, setDragTarget] = useState<'.cer' | '.key' | null>(null);
+  const effectiveRefetchFiel =
+    refetchFiel ?? (() => void queryClient.invalidateQueries({ queryKey: ['fiel-status', activeCompany.id] }));
+  const hasIncompletePair = Boolean(cerFile) !== Boolean(keyFile);
   const handleInvalidExt = (expectedExt: '.cer' | '.key', fileName: string) => {
     toast.warning(`Archivo inválido (${fileName}). Arrastra o selecciona un archivo con extensión ${expectedExt}.`);
   };
@@ -111,6 +120,7 @@ export function AjustesEfirmaTab({
           fielStatus={fielStatus}
           isLoadingFiel={isLoadingFiel}
           isErrorFiel={isErrorFiel}
+          refetchFiel={effectiveRefetchFiel}
           isUploadingFiel={isUploadingFiel}
           isReadOnly={Boolean(isReadOnly)}
           handleGenerateTestFiel={handleGenerateTestFiel}
@@ -152,6 +162,7 @@ export function AjustesEfirmaTab({
                 >
                   <span className="text-xs font-bold text-slate-700 block mb-1">Certificado Público SAT (.cer) *</span>
                   <input
+                    ref={cerInputRef}
                     id="efirma-cer-input"
                     name="cerFile"
                     type="file"
@@ -182,7 +193,7 @@ export function AjustesEfirmaTab({
                     variant="ghost"
                     ariaLabel="Quitar archivo .cer seleccionado"
                     title="Quitar archivo .cer seleccionado"
-                    onClick={() => setCerFile(null)}
+                    onClick={() => { setCerFile(null); if (cerInputRef.current) cerInputRef.current.value = ''; }}
                     className="absolute top-2 right-2 text-slate-600 hover:text-red-700 hover:bg-red-50"
                     icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
                   />
@@ -198,6 +209,7 @@ export function AjustesEfirmaTab({
                 >
                   <span className="text-xs font-bold text-slate-700 block mb-1">Clave Privada (.key) *</span>
                   <input
+                    ref={keyInputRef}
                     id="efirma-key-input"
                     name="keyFile"
                     type="file"
@@ -232,7 +244,7 @@ export function AjustesEfirmaTab({
                     variant="ghost"
                     ariaLabel="Quitar archivo .key seleccionado"
                     title="Quitar archivo .key seleccionado"
-                    onClick={() => setKeyFile(null)}
+                    onClick={() => { setKeyFile(null); if (keyInputRef.current) keyInputRef.current.value = ''; }}
                     className="absolute top-2 right-2 text-slate-600 hover:text-red-700 hover:bg-red-50"
                     icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
                   />
@@ -289,16 +301,18 @@ export function AjustesEfirmaTab({
               <Button
                 type="submit"
                 variant="primary"
-                disabled={isReadOnly || isUploadingFiel || !fielPass || (!fielStatus?.hasCredentials && (!cerFile || !keyFile))}
+                disabled={isReadOnly || isUploadingFiel || !fielPass || hasIncompletePair || (!fielStatus?.hasCredentials && (!cerFile || !keyFile))}
                 loading={isUploadingFiel}
                 title={
                   isReadOnly
                     ? 'Solo un Contador o Socio puede modificar la e.firma'
-                    : !fielStatus?.hasCredentials && (!cerFile || !keyFile)
-                      ? 'Selecciona primero los archivos .cer y .key de tu e.firma SAT'
-                      : !fielPass
-                        ? 'Ingresa la contraseña de tu clave privada .key'
-                        : 'Cifrar y validar credenciales SAT'
+                    : hasIncompletePair
+                      ? 'Selecciona ambos archivos: .cer y .key'
+                      : !fielStatus?.hasCredentials && (!cerFile || !keyFile)
+                        ? 'Selecciona primero los archivos .cer y .key de tu e.firma SAT'
+                        : !fielPass
+                          ? 'Ingresa la contraseña de tu clave privada .key'
+                          : 'Cifrar y validar credenciales SAT'
                 }
                 leftIcon={<Save className="w-4 h-4" aria-hidden="true" />}
               >

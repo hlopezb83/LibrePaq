@@ -199,6 +199,7 @@ export function PolizasView() {
                     ? Boolean(m.periodLocksMap[pol.periodo])
                     : m.isPeriodLocked
                 }
+                isCurrentPeriodLocked={m.isPeriodLocked}
                 currentPeriod={m.currentPeriod}
                 businessSegments={m.businessSegments}
                 isReadOnlyClient={m.isReadOnlyClient}

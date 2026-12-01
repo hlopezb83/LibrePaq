@@ -220,10 +220,12 @@ export function PolizaEditorFooter({
               variant="primary"
               size="md"
               loading={isPendingSave}
-              disabled={!isBalanced || isPendingSave || isPeriodLocked}
+              disabled={!isBalanced || missingAccountCount > 0 || isPendingSave || isPeriodLocked}
               title={
                 isPeriodLocked
                   ? 'Periodo fiscal bloqueado ante el SAT'
+                  : missingAccountCount > 0
+                  ? `${missingAccountCount} ${missingAccountCount === 1 ? 'renglón con importe sin cuenta contable' : 'renglones con importe sin cuenta contable'}`
                   : isEmpty
                   ? 'Captura al menos dos partidas mayores a $0.00'
                   : !isBalanced
@@ -237,6 +239,8 @@ export function PolizaEditorFooter({
                   ? 'Guardando póliza contable'
                   : isPeriodLocked
                   ? 'Periodo bloqueado ante el SAT'
+                  : missingAccountCount > 0
+                  ? `${missingAccountCount} ${missingAccountCount === 1 ? 'renglón con importe sin cuenta contable' : 'renglones con importe sin cuenta contable'}`
                   : isEmpty
                   ? 'Captura al menos dos partidas mayores a $0.00'
                   : !isBalanced

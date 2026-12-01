@@ -72,7 +72,7 @@ export function PadronProveedoresForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!isReadOnly) onSubmit();
+        if (!isReadOnly && !rfcError) onSubmit();
       }}
       className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3"
     >
@@ -294,8 +294,16 @@ export function PadronProveedoresForm({
             variant="primary"
             size="sm"
             loading={isPending}
-            disabled={isReadOnly}
-            title={isReadOnly ? 'Modo solo lectura' : isEditing ? 'Actualizar datos del tercero' : 'Guardar nuevo tercero en el padrón'}
+            disabled={isReadOnly || Boolean(rfcError)}
+            title={
+              isReadOnly
+                ? 'Modo solo lectura'
+                : rfcError
+                  ? rfcError
+                  : isEditing
+                    ? 'Actualizar datos del tercero'
+                    : 'Guardar nuevo tercero en el padrón'
+            }
             leftIcon={
               isEditing
                 ? <Save className="w-3.5 h-3.5" aria-hidden="true" />

@@ -66,11 +66,11 @@ export function CfdiTerceroCell({
   const isCancelled = row.statusSat === 'CANCELADO';
 
   return (
-    <div className="max-w-[260px]">
-      <div className="font-semibold text-slate-900 flex items-center gap-1.5 flex-wrap">
+    <div className="max-w-[260px] min-w-0">
+      <div className="font-semibold text-slate-900 flex items-center gap-1.5 flex-wrap min-w-0 max-w-full">
         <span
           title={terceroNombre}
-          className={`truncate ${isCancelled ? 'line-through decoration-slate-500 text-slate-600' : ''}`}
+          className={`truncate min-w-0 max-w-full ${isCancelled ? 'line-through decoration-slate-500 text-slate-600' : ''}`}
         >
           {terceroNombre}
         </span>

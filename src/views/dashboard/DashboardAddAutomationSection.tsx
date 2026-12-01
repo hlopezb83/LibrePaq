@@ -148,9 +148,14 @@ export function DashboardAddAutomationSection({
                       <span className="font-mono text-xs font-bold text-slate-900">
                         {serieFolio}
                       </span>
-                      <span className="text-xs font-semibold text-slate-800 truncate min-w-0">
-                        {cfdi.direction === 'EMITIDO' ? cfdi.receptorNombre : cfdi.emisorNombre}
-                      </span>
+                      {(() => {
+                        const partyName = cfdi.direction === 'EMITIDO' ? cfdi.receptorNombre : cfdi.emisorNombre;
+                        return (
+                          <span className="text-xs font-semibold text-slate-800 truncate min-w-0" title={partyName}>
+                            {partyName}
+                          </span>
+                        );
+                      })()}
                     </div>
                     <p className="text-xs text-slate-600 truncate" title={cfdi.conceptoPrincipal}>
                       {cfdi.conceptoPrincipal}

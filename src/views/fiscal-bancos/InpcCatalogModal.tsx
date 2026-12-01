@@ -60,6 +60,7 @@ export function InpcCatalogModal({
   const [editYearDraft, setEditYearDraft] = useState(String(activeYear));
   const [editMonth, setEditMonth] = useState(11);
   const [editValue, setEditValue] = useState('');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmDeleteInpc, setConfirmDeleteInpc] = useState<{ year: number; month: number } | null>(null);
   const { copiedKey: copiedCell, copy: copyValue } = useCopyToClipboard<string>(1500);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -89,6 +90,7 @@ export function InpcCatalogModal({
     onSuccess: (saved) => {
       invalidateInpcDependents();
       setEditValue('');
+      setConfirmDiscard(false);
       toast.success(`INPC ${MONTHS[saved.month - 1]} ${saved.year} guardado (${saved.inpcValue.toFixed(3)}).`);
     },
     onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo guardar el INPC manual.'))
@@ -110,37 +112,29 @@ export function InpcCatalogModal({
 
   if (!isOpen) return null;
 
+  const parsedInpcValue = parseDecimalDraft(editValue, 4);
+  const isInpcValueInvalid = editValue.trim() !== '' && parsedInpcValue <= 0;
+  const isDirty = editValue.trim() !== '';
+  const handleSafeClose = () => {
+    if (saveInpcMut.isPending || deleteInpcMut.isPending) return;
+    if (isDirty && !confirmDiscard) { setConfirmDiscard(true); return; }
+    setConfirmDiscard(false);
+    setEditValue('');
+    onClose();
+  };
   const inpcYears = Array.from(new Set([...Object.keys(OFFICIAL_INPC_TABLE).map(Number), ...customEntries.map((c) => c.year)])).sort((a, b) => b - a);
   const dofYears = Object.keys(OFFICIAL_DOF_EXCHANGE_RATES).map(Number).sort((a, b) => b - a);
 
   return (
     <ModalShell
-      dialogRef={dialogRef}
-      isOpen={isOpen}
-      onClose={onClose}
+      dialogRef={dialogRef} isOpen={isOpen} onClose={handleSafeClose} deferClose={true}
+      busy={saveInpcMut.isPending || deleteInpcMut.isPending}
       title="Catálogo Oficial INEGI / DOF (Art. 20 y 31 LISR)"
       subtitle="Índice Nacional de Precios al Consumidor y Tipos de Cambio DOF Banxico"
-      icon={<BookOpen className="w-5 h-5" aria-hidden="true" />}
-      iconTone="blue"
-      titleId="modal-inpc-title"
-      maxWidth="4xl"
-      closeLabel="Cerrar catálogo INPC y DOF"
-      bodyClassName="text-xs"
-      headerTabs={
-        <TabBar
-          tabs={INPC_TABS}
-          activeId={tab}
-          onSelect={setTab}
-          idPrefix="inpc-tab-"
-          ariaLabel="Selector de catálogo fiscal"
-          panelId={`inpc-panel-${tab}`}
-        />
-      }
-      footer={
-        <Button variant="primary" onClick={onClose}>
-          Cerrar
-        </Button>
-      }
+      icon={<BookOpen className="w-5 h-5" aria-hidden="true" />} iconTone="blue" titleId="modal-inpc-title" maxWidth="4xl"
+      closeLabel="Cerrar catálogo INPC y DOF" bodyClassName="text-xs"
+      headerTabs={<TabBar tabs={INPC_TABS} activeId={tab} onSelect={setTab} idPrefix="inpc-tab-" ariaLabel="Selector de catálogo fiscal" panelId={`inpc-panel-${tab}`} />}
+      footer={<Button variant="primary" onClick={handleSafeClose}>Cerrar</Button>}
     >
       <div
         role="tabpanel"
@@ -169,7 +163,7 @@ export function InpcCatalogModal({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (canManageInpc && Number.parseFloat(editValue) > 0) saveInpcMut.mutate();
+              if (canManageInpc && parsedInpcValue > 0 && !saveInpcMut.isPending) saveInpcMut.mutate();
             }}
             className="flex flex-wrap items-end gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200"
           >
@@ -201,7 +195,7 @@ export function InpcCatalogModal({
                 {MONTHS.map((m, idx) => <option key={m} value={idx + 1}>{m}</option>)}
               </Select>
             </FormField>
-            <FormField label="INPC Manual" htmlFor="inpc-edit-value">
+            <FormField label="INPC Manual" htmlFor="inpc-edit-value" error={isInpcValueInvalid ? 'El INPC debe ser mayor a 0.' : undefined}>
               <Input
                 id="inpc-edit-value"
                 size="sm"
@@ -214,7 +208,7 @@ export function InpcCatalogModal({
                 className="w-28 font-mono tabular-nums text-right"
               />
             </FormField>
-            <Button type="submit" size="sm" variant="primary" loading={saveInpcMut.isPending} leftIcon={<Plus className="w-3.5 h-3.5" aria-hidden="true" />}>
+            <Button type="submit" size="sm" variant="primary" loading={saveInpcMut.isPending} disabled={parsedInpcValue <= 0} leftIcon={<Plus className="w-3.5 h-3.5" aria-hidden="true" />}>
               Guardar INPC
             </Button>
             {customEntries.length > 0 && (
@@ -259,7 +253,7 @@ export function InpcCatalogModal({
         >
           <thead>
             <tr className="bg-slate-50 text-[11px] font-bold text-slate-700 border-b border-slate-200">
-              <th scope="col" className="sticky left-0 z-10 bg-slate-50 py-2 px-2.5 text-left">Año</th>
+              <th scope="col" className="sticky left-0 z-20 bg-slate-50 py-2 px-2.5 text-left">Año</th>
               {MONTHS.map((m) => (
                 <th scope="col" key={m} className="py-2 px-1 font-semibold">{m}</th>
               ))}
@@ -338,6 +332,17 @@ export function InpcCatalogModal({
             ))}
           </tbody>
         </TableShell>
+        {confirmDiscard && (
+          <InlineConfirm
+            tone="warning"
+            message="Tienes un valor de INPC sin guardar. ¿Descartarlo y cerrar?"
+            cancelLabel="Seguir editando"
+            confirmLabel="Descartar y cerrar"
+            onCancel={() => setConfirmDiscard(false)}
+            onConfirm={() => { setConfirmDiscard(false); setEditValue(''); onClose(); }}
+            className="w-full justify-between"
+          />
+        )}
       </div>
     </ModalShell>
   );

@@ -131,6 +131,7 @@ export function useAjustesEfirma(activeCompanyId: string | null) {
     fielStatus,
     isLoadingFiel,
     isErrorFiel,
+    refetchFiel,
     soapRequests,
     cerFile,
     setCerFile,

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { BookOpen, FileCode2 } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { StatusBadge, TableShell } from '../../components/ui';
+import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatCurrency } from '../../lib/formatters';
 import type { BusinessSegment, Poliza } from '../../shared/types';
 
@@ -53,7 +54,7 @@ export function PolizaCardMovementsTable({
                   onClick={() => onOpenLedger(mov.accountId)}
                   title="Abrir Tarjeta Auxiliar / Libro Mayor de esta cuenta"
                   aria-label={`Abrir Libro Mayor de cuenta ${mov.accountCode}`}
-                  className="group/acc inline-flex items-center gap-1.5 font-mono tabular-nums font-bold text-blue-800 hover:text-blue-950 transition cursor-pointer"
+                  className="group/acc inline-flex items-center gap-1.5 font-mono tabular-nums font-bold text-blue-800 hover:text-blue-950 transition cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                 >
                   <span className="px-1.5 py-0.5 rounded-md bg-blue-50 group-hover/acc:bg-blue-100/80 border border-blue-200/70 group-hover/acc:border-blue-300 text-blue-900 underline decoration-dotted underline-offset-2 flex items-center gap-1 shadow-2xs">
                     <BookOpen className="w-3 h-3 text-blue-600 group-hover/acc:text-blue-800" aria-hidden="true" />
@@ -72,15 +73,12 @@ export function PolizaCardMovementsTable({
                 <div>{mov.concepto}</div>
                 <div className="flex flex-wrap items-center gap-1 mt-0.5">
                   {mov.cfdiUuid && (
-                    <span title={`UUID CFDI vinculado: ${mov.cfdiUuid}`}>
-                      <StatusBadge
-                        tone="slate"
-                        shape="tag"
-                        icon={<FileCode2 className="w-2.5 h-2.5 text-blue-700" aria-hidden="true" />}
-                      >
-                        UUID: {mov.cfdiUuid.slice(0, 12)}...
-                      </StatusBadge>
-                    </span>
+                    <CopyableChip
+                      value={mov.cfdiUuid}
+                      label={`UUID: ${mov.cfdiUuid.slice(0, 12)}...`}
+                      ariaLabel={`Copiar UUID CFDI ${mov.cfdiUuid}`}
+                      title={`Copiar UUID CFDI vinculado: ${mov.cfdiUuid}`}
+                    />
                   )}
                   {(mov.paymentMethodSat || mov.chequeNum || mov.accountDest) && (
                     <StatusBadge tone="blue" shape="tag">

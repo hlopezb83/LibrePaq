@@ -36,6 +36,7 @@ export function useCfdiSimulatorForm({
   const [deductiblePct, setDeductiblePct] = useState(100);
   const [metodoPago, setMetodoPago] = useState<'PUE' | 'PPD'>('PUE');
   const [fecha, setFecha] = useState(() => getDefaultDateForPeriod(currentYear, currentPeriod));
+  const [formError, setFormError] = useState<string | null>(null);
 
   const resetForm = useCallback(() => {
     setMode('EXTRANJERO');
@@ -54,6 +55,7 @@ export function useCfdiSimulatorForm({
     setDeductiblePct(100);
     setMetodoPago('PUE');
     setFecha(getDefaultDateForPeriod(currentYear, currentPeriod));
+    setFormError(null);
   }, [currentYear, currentPeriod]);
 
   useEffect(() => {
@@ -67,6 +69,7 @@ export function useCfdiSimulatorForm({
     setTipoCambioDraft(null);
     setSubtotalDraft(null);
     setIvaDraft(null);
+    setFormError(null);
     if (preset === 'FOREIGN_USD') {
       setMode('EXTRANJERO');
       setNumFactExt('INV-2026-1042');
@@ -112,6 +115,7 @@ export function useCfdiSimulatorForm({
   const handleModeChange = (nextMode: ForeignNoCfdiMode) => {
     setMode(nextMode);
     setTipoCambioDraft(null);
+    setFormError(null);
     if (nextMode === 'GASTO_SIN_CFDI') {
       setMoneda('MXN');
       setTipoCambio(1);
@@ -127,6 +131,13 @@ export function useCfdiSimulatorForm({
     }
   };
 
+  const handleMonedaChange = (cur: string) => {
+    setMoneda(cur);
+    setTipoCambioDraft(null);
+    if (cur === 'MXN') setTipoCambio(1);
+    else if (tipoCambio <= 1) setTipoCambio(20.0);
+  };
+
   const handleDecimalChange = (field: 'tc' | 'subtotal' | 'iva', raw: string) => {
     const maxDec = field === 'tc' ? 4 : 2;
     const sanitized = sanitizeDecimalInput(raw, maxDec);
@@ -137,6 +148,7 @@ export function useCfdiSimulatorForm({
     } else if (field === 'subtotal') {
       setSubtotalDraft(sanitized);
       setSubtotal(parsed);
+      if (parsed > 0) setFormError(null);
     } else {
       setIvaDraft(sanitized);
       setIvaTrasladado(parsed);
@@ -162,6 +174,11 @@ export function useCfdiSimulatorForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!(subtotal > 0)) {
+      setFormError('El subtotal debe ser mayor a $0.00.');
+      return;
+    }
+    setFormError(null);
     const effectiveCur = moneda.trim().toUpperCase() || 'MXN';
     const effectiveTc = effectiveCur === 'MXN' ? 1 : Math.max(0.0001, Number(tipoCambio || 1));
     const trimmedTaxId = taxId.trim().toUpperCase();
@@ -225,6 +242,7 @@ export function useCfdiSimulatorForm({
     setConcepto,
     moneda,
     setMoneda,
+    handleMonedaChange,
     tipoCambio,
     setTipoCambio,
     tipoCambioDisplay,
@@ -240,6 +258,7 @@ export function useCfdiSimulatorForm({
     setMetodoPago,
     fecha,
     setFecha,
+    formError,
     isDirty,
     resetForm,
     applyPreset,

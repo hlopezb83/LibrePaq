@@ -255,7 +255,7 @@ export function CatalogoTable({
                     aria-expanded={!acc.isAffectable ? !collapsedCodes[acc.code] : undefined}
                     aria-selected={isSelected}
                     data-selected={isSelected ? 'true' : undefined}
-                    className={`transition group cursor-pointer ${
+                    className={`transition group cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:-outline-offset-2 ${
                       isSelected
                         ? 'bg-blue-50/90 ring-1 ring-blue-500/50 shadow-2xs'
                         : acc.level === 1

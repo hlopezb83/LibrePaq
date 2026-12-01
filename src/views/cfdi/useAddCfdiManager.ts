@@ -280,11 +280,14 @@ export function useAddCfdiManager() {
   };
 
   const handleExportZipSelected = async () => {
+    if (isExportingZip) return;
     const selected = filteredCfdis.filter((c) => selectedCfdiIds.has(c.id));
     const targets = selected.length > 0 ? selected : filteredCfdis;
     setIsExportingZip(true);
     try {
       await exportCfdisZip(targets, activeCompany?.rfc || 'Empresa', currentYear, currentPeriod, toast);
+    } catch (err: unknown) {
+      toast.error('Error al exportar ZIP', toFriendlyErrorMessage(err, 'No se pudo generar el archivo ZIP de CFDIs.'));
     } finally {
       setIsExportingZip(false);
     }

@@ -19,6 +19,7 @@ import {
 interface DeclaracionAnualTabProps {
   companyId?: string;
   ejercicio?: number;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const REGIME_LABELS: Record<AnnualTaxRegimeType, string> = {
@@ -28,7 +29,7 @@ const REGIME_LABELS: Record<AnnualTaxRegimeType, string> = {
   PF_RESICO: 'Persona Física RESICO Anual (1%–2.5%)'
 };
 
-export function DeclaracionAnualTab({ companyId, ejercicio }: DeclaracionAnualTabProps) {
+export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: DeclaracionAnualTabProps) {
   const { activeCompanyId, activeCompany, isReadOnlySupportMode, isReadOnlyClient, effectiveCompanyRole } = useCompany();
   const isReadOnly = isReadOnlySupportMode || isReadOnlyClient || effectiveCompanyRole === 'AUXILIAR';
   const toast = useToast();
@@ -176,6 +177,7 @@ export function DeclaracionAnualTab({ companyId, ejercicio }: DeclaracionAnualTa
         isSaving={saveMutation.isPending}
         isReadOnly={isReadOnly}
         onSave={(payload) => saveMutation.mutate({ companyId: targetCompanyId, year: targetYear, payload })}
+        onDirtyChange={onDirtyChange}
       />
     </div>
   );
