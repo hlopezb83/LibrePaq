@@ -478,6 +478,7 @@ describe('Ronda 18 Ola 3: Cloud Atomicity, RPC Wiring, Segments & Bank N:M Parit
           update: () => builder,
           eq: () => builder,
           in: () => builder,
+          lte: () => builder,
           order: () => builder,
           range: async () => ({ data: [], error: null }),
           maybeSingle: async () => ({ data: null, error: null }),
