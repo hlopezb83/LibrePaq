@@ -10,7 +10,8 @@ import {
   buildCronCfdiDocumentRow,
   decryptPrivateKeyIfNeeded,
   resolveSupabaseUrl,
-  runSatCronWorker
+  runSatCronWorker,
+  satCronExitCode
 } from '../scripts/sat-cron-worker';
 import { encryptPrivateKeyIfConfigured } from '../supabase/functions/sat-soap-sync/crypto-helpers';
 import { handleVerifyBatch } from '../supabase/functions/sat-status-verify/handlers';
@@ -223,6 +224,95 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
     );
     const legacyPayload = `ENC:v1:${Buffer.from(iv).toString('base64')}:${Buffer.from(new Uint8Array(legacyCt)).toString('base64')}`;
     expect(await decryptPrivateKeyIfNeeded(legacyPayload)).toBe(samplePem);
+  });
+
+  test('cron distinguishes an empty queue, contended claims and claim failures', async () => {
+    const noFetch = (async () => { throw new Error('Unexpected network call'); }) as unknown as typeof fetch;
+    const idle = makeCronSupabaseMock({});
+    expect(await runSatCronWorker({ supabase: idle.client, fetchFn: noFetch }))
+      .toMatchObject({ outcome: 'idle', claimed: 0, failures: {} });
+
+    const pending = makeCronSupabaseMock({
+      pendingRequests: [{ id: 'req-a', company_id: 'company-a', estado_solicitud: 'ACEPTADA' }]
+    });
+    const mockClient = (rpcResult: object) => ({
+      from: pending.client.from,
+      rpc: async () => rpcResult
+    }) as unknown as SupabaseClient;
+    const contended = await runSatCronWorker({
+      supabase: mockClient({ data: [], error: null }), fetchFn: noFetch
+    });
+    expect(contended).toMatchObject({ outcome: 'no_claims', claimed: 0, failures: {} });
+    expect(satCronExitCode(contended)).toBe(0);
+
+    const blocked = await runSatCronWorker({
+      supabase: mockClient({ data: null, error: { code: 'XX000', message: 'private-source-id' } }),
+      fetchFn: noFetch
+    });
+    expect(blocked).toMatchObject({ outcome: 'blocked', claimed: 0, failures: { claim_failed: 1 } });
+    expect(satCronExitCode(blocked)).toBe(1);
+    expect(JSON.stringify(blocked)).not.toContain('private-source-id');
+  });
+
+  test('cron releases all blocked claims, and missing FIEL encryption does not prevent other companies from waiting on SAT', async () => {
+    delete process.env.FIEL_ENCRYPTION_KEY;
+    const sensitiveRfc = 'ZZZ010101ZZ9';
+    const badCompany = 'company-' + sensitiveRfc;
+    const fakeCertificate = Buffer.from('CERT').toString('base64');
+    const pending = (companyId: string) => ({
+      id: 'internal-' + companyId, company_id: companyId, id_solicitud_sat: 'external-' + companyId,
+      estado_solicitud: 'EN_PROCESO'
+    });
+    const badRequest = pending(badCompany);
+    const encrypted = { company_id: badCompany, cer_base64: fakeCertificate,
+      private_key_pem: 'ENC:v1:synthetic:synthetic', rfc_titular: sensitiveRfc };
+    const invalid = { company_id: 'invalid', cer_base64: fakeCertificate,
+      private_key_pem: 'not-a-PEM', rfc_titular: sensitiveRfc };
+    const blockedDb = makeCronSupabaseMock({
+      pendingRequests: [badRequest, pending('invalid')],
+      fielCreds: [encrypted, invalid]
+    });
+    let calls = 0;
+    let verifyBody = '<VerificaSolicitudDescargaResult EstadoSolicitud="2" CodEstatus="5000" />';
+    const fetchFn = (async (url: unknown) => {
+      calls++;
+      return String(url).includes('Autenticacion.svc')
+        ? new Response('<AutenticaResult>TEST_TOKEN</AutenticaResult>')
+        : new Response(verifyBody);
+    }) as unknown as typeof fetch;
+    const blocked = await runSatCronWorker({ supabase: blockedDb.client, fetchFn });
+    expect(blocked).toMatchObject({ outcome: 'blocked', claimed: 2, processed: 0, waitingAtSat: 0,
+      failures: { fiel_encryption_key_missing: 1, fiel_private_key_invalid: 1 } });
+    expect(satCronExitCode(blocked)).toBe(1);
+    expect(calls).toBe(0);
+    expect(blockedDb.updates).toHaveLength(2);
+    expect(blockedDb.updates.every((u) => u.values.sync_locked_until === null)).toBe(true);
+    expect(JSON.stringify(blocked)).not.toContain(sensitiveRfc);
+    expect(JSON.stringify(blocked)).not.toContain('not-a-PEM');
+
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const working = { company_id: 'working', cer_base64: fakeCertificate,
+      private_key_pem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+      rfc_titular: 'AAA010101AAA' };
+    const pendingDb = makeCronSupabaseMock({ pendingRequests: [pending('working')], fielCreds: [working] });
+    const healthy = await runSatCronWorker({ supabase: pendingDb.client, fetchFn });
+    expect(healthy).toMatchObject({ outcome: 'ok', claimed: 1, verified: 1, waitingAtSat: 1, failures: {} });
+    expect(satCronExitCode(healthy)).toBe(0);
+
+    const mixedDb = makeCronSupabaseMock({
+      pendingRequests: [badRequest, pending('working')], fielCreds: [encrypted, working]
+    });
+    const mixed = await runSatCronWorker({ supabase: mixedDb.client, fetchFn });
+    expect(mixed).toMatchObject({ outcome: 'partial', claimed: 2, verified: 1, waitingAtSat: 1,
+      failures: { fiel_encryption_key_missing: 1 } });
+    expect(satCronExitCode(mixed)).toBe(0);
+    expect(calls).toBe(4);
+
+    verifyBody = '<s:Fault>private-response-content</s:Fault>';
+    const malformed = await runSatCronWorker({ supabase: pendingDb.client, fetchFn });
+    expect(malformed).toMatchObject({ outcome: 'blocked', waitingAtSat: 0, verified: 0,
+      failures: { sat_verify_invalid_response: 1 } });
+    expect(JSON.stringify(malformed)).not.toContain('private-response-content');
   });
 
   test('2. [CR-02] estadoSol === "0" renueva token WRAP y mantiene EN_PROCESO (nunca ERROR) tras reclamar con claim_sat_download_requests_atomic', async () => {
