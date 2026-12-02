@@ -54,6 +54,6 @@
 **Aprendizaje:** En formularios de carga de archivos dentro de `<label>` (como `.cer`/`.key`), `className="hidden"` (`display: none`) elimina el `<input type="file">` del orden `Tab` del teclado. Además, en cabeceras de 6 pestañas con `xl:flex-row`, a `1280px` se comprime el título y el `overflow-x-auto` nativo muestra barras de scroll gruesas en `350x680` y `691x598`.
 **Acción:** Usar `className="visually-hidden"` en `<input type="file">` dentro de `<label>` con `focus-within:outline-2`, implementar navegación WAI-ARIA (`ArrowLeft`/`ArrowRight`/`Home`/`End` + `scrollIntoView`) y aplicar la clase global `.erp-tab-scroller` (máscara scroll-driven en bordes sin scrollbar nativo) junto con `2xl:flex-row` en cabeceras densas.
 
-## 2026-11-27 - Colisión `hidden` + `inline-flex` en `<Kbd>` sobre `350x680`
-**Aprendizaje:** `Kbd.tsx` antepone `inline-flex` en su `className` base; en Tailwind v4, pasar `className="hidden sm:inline-flex"` directamente a `<Kbd>` deja visible la insignia en móviles `350x680` porque `inline-flex` prevalece sobre `hidden`, truncando el texto del CTA primario (`+ Captura... Alt+N`).
-**Acción:** Envolver `<Kbd>` en `<span className="hidden sm:inline-flex">` cuando el atajo deba ocultarse en móvil para preservar íntegro el texto del botón en `350x680`.
+## 2026-11-27 - Colisión `hidden` + `inline-flex` en `<Kbd>` sobre `350x680` *(Resuelto)*
+**Aprendizaje:** `Kbd.tsx` anteponía `inline-flex` en su `className` base; en Tailwind v4, pasar `className="hidden sm:inline-flex"` directamente a `<Kbd>` dejaba visible la insignia en móviles `350x680` porque `inline-flex` prevalecía sobre `hidden`, truncando el texto del CTA primario (`+ Captura... Alt+N`).
+**Resolución:** Corregido en `src/components/ui/Kbd.tsx` (`const displayClass = /\bhidden\b/.test(className) ? '' : 'inline-flex';`), por lo que `<Kbd className="hidden sm:inline-flex">` ya oculta correctamente la insignia en móvil sin necesidad de envolverlo en `<span>`.

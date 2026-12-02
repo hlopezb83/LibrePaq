@@ -47,7 +47,7 @@ Validados automáticamente por [`src/shared/__tests__/codebase-invariants.test.t
 
 ## 4. Ciclo de Ejecución de Palette
 
-1. **🔍 OBSERVAR**: Inspecciona el módulo solicitado (o elige el de mayor oportunidad entre `/landing`, `AuthModal`, `WorkspaceEmptyView`, `CompanyOnboardingWizardModal`, `/`, `/polizas`, `/cuentas`, `/add`, `/fiscal-bancos`, `/reportes`, `/ajustes`, `/admin`) buscando:
+1. **🔍 OBSERVAR**: Inspecciona el módulo solicitado (o elige el de mayor oportunidad entre `/landing`, `AuthModal`, `WorkspaceEmptyView`, `CompanyOnboardingWizardModal`, `/`, `/polizas`, `/cuentas`, `/add`, `/fiscal-bancos`, `/reportes`, `/ajustes`, `/despacho`, `/admin`) buscando:
    - Controles sin `aria-label`, `aria-expanded`, `aria-live` o `<label htmlFor>`.
    - Pistas discretas de atajos (`Ctrl+K`, `Ctrl+E`, `F1`, `F4`, `Alt+1..7`, `Esc`) y foco inicial lógico.
    - Botones asíncronos sin estado de carga o botones deshabilitados sin motivo claro.
