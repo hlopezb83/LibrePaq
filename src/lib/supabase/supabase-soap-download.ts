@@ -48,13 +48,15 @@ export const supabaseSoapDownload = {
 
   async executeSatSoapDownload(payload: {
     companyId: string;
-    tipoSolicitud: 'EMITIDOS' | 'RECIBIDOS';
+    tipoSolicitud: 'EMITIDOS' | 'RECIBIDOS' | 'AMBOS';
     fechaInicial: string;
     fechaFinal: string;
     modoEjecucion?: 'SAT_LIVE' | 'SANDBOX_CRYPTO';
     isDemoCompany?: boolean;
   }): Promise<{
     requestRecord: SatDownloadRequestRecord;
+    requestRecords?: SatDownloadRequestRecord[];
+    partialErrors?: Array<{ tipoSolicitud: 'RECIBIDOS' | 'EMITIDOS'; error: string }>;
     downloadedCfdis: CfdiDocument[];
   }> {
     const modo = payload.modoEjecucion === 'SAT_LIVE' ? 'SAT_LIVE' : 'SANDBOX_CRYPTO';
@@ -89,12 +91,16 @@ export const supabaseSoapDownload = {
     const safeFechaInicial = payload.fechaInicial > safeFechaFinal ? safeFechaFinal : payload.fechaInicial;
 
     let edgeRecord: SatDownloadRequestRecord | null = null;
+    let edgeRecords: SatDownloadRequestRecord[] = [];
+    let partialErrors: Array<{ tipoSolicitud: 'RECIBIDOS' | 'EMITIDOS'; error: string }> | undefined;
     if (typeof window !== 'undefined' && supabase) {
       try {
         const { data, error } = await supabase.functions.invoke<{
           ok: boolean;
           error?: string;
           requestRecord: SatDownloadRequestRecord;
+          requestRecords?: SatDownloadRequestRecord[];
+          partialErrors?: Array<{ tipoSolicitud: 'RECIBIDOS' | 'EMITIDOS'; error: string }>;
         }>('sat-soap-sync', {
           body: {
             companyId: payload.companyId,
@@ -106,8 +112,12 @@ export const supabaseSoapDownload = {
             modoEjecucion: modo
           }
         });
-        if (!error && data?.ok && data.requestRecord) {
-          edgeRecord = data.requestRecord;
+        if (!error && data?.ok && (data.requestRecord || data.requestRecords?.length)) {
+          edgeRecords = Array.isArray(data.requestRecords) && data.requestRecords.length > 0
+            ? data.requestRecords
+            : [data.requestRecord];
+          edgeRecord = edgeRecords[0] ?? null;
+          partialErrors = data.partialErrors;
         } else if (!isDemo && modo === 'SAT_LIVE' && (error || (data && !data.ok))) {
           const errMsg =
             data?.error ||
@@ -122,75 +132,80 @@ export const supabaseSoapDownload = {
       }
     }
 
+    const effectiveTipos: Array<'EMITIDOS' | 'RECIBIDOS'> =
+      payload.tipoSolicitud === 'AMBOS' ? ['RECIBIDOS', 'EMITIDOS'] : [payload.tipoSolicitud];
     const xmls = isDemo
-      ? generateMonthlyCfdiBatchXmls({
-          company: { id: payload.companyId, rfc: companyRfc, name: companyName },
-          tipoSolicitud: payload.tipoSolicitud,
-          fechaInicial: safeFechaInicial,
-          fechaFinal: safeFechaFinal
-        })
+      ? effectiveTipos.flatMap((tipo) =>
+          generateMonthlyCfdiBatchXmls({
+            company: { id: payload.companyId, rfc: companyRfc, name: companyName },
+            tipoSolicitud: tipo,
+            fechaInicial: safeFechaInicial,
+            fechaFinal: safeFechaFinal
+          })
+        )
       : [];
-
     const batchRes = xmls.length > 0
       ? await supabaseCfdi.batchUploadCfdiXmls(payload.companyId, xmls)
       : { uploaded: [], skippedDuplicates: 0 };
 
-    const idSolicitudSat = edgeRecord?.idSolicitudSat || crypto.randomUUID().toUpperCase();
-    const idPaqueteSat = `${idSolicitudSat}_01`;
+    if (edgeRecord) {
+      return {
+        requestRecord: edgeRecord,
+        requestRecords: edgeRecords,
+        ...(partialErrors && partialErrors.length > 0 ? { partialErrors } : {}),
+        downloadedCfdis: batchRes.uploaded
+      };
+    }
+
     const now = new Date().toISOString();
-
-    const requestRecord: SatDownloadRequestRecord = {
-      id: edgeRecord?.id || `satreq_${crypto.randomUUID().slice(0, 8)}`,
-      companyId: payload.companyId,
-      idSolicitudSat,
-      tipoSolicitud: payload.tipoSolicitud,
-      fechaInicial: safeFechaInicial,
-      fechaFinal: safeFechaFinal,
-      estadoSolicitud: isDemo ? 'TERMINADA' : 'ACEPTADA',
-      codigoEstadoSat: '5000',
-      mensajeSat: isDemo
-        ? (modo === 'SAT_LIVE'
+    const createdRecords: SatDownloadRequestRecord[] = effectiveTipos.map((tipo, idx) => {
+      const idSolicitudSat = crypto.randomUUID().toUpperCase();
+      return {
+        id: `satreq_${crypto.randomUUID().slice(0, 8)}`,
+        companyId: payload.companyId,
+        idSolicitudSat,
+        tipoSolicitud: tipo,
+        fechaInicial: safeFechaInicial,
+        fechaFinal: safeFechaFinal,
+        estadoSolicitud: isDemo ? 'TERMINADA' : 'ACEPTADA',
+        codigoEstadoSat: '5000',
+        mensajeSat: isDemo
+          ? modo === 'SAT_LIVE'
             ? `SAT Live: Sincronizado con clouda.sat.gob.mx. Folio ${idSolicitudSat.slice(0, 8)}`
-            : '5000 - Solicitud recibida y paquete criptográfico importado en Sandbox')
-        : `SAT 5000: Solicitud transmitida al Web Service oficial. Folio asignado: ${idSolicitudSat.slice(0, 8)}. El SAT está empaquetando los comprobantes.`,
-      idPaqueteSat,
-      cfdisDescargados: batchRes.uploaded.length > 0 ? batchRes.uploaded.length : (isDemo ? xmls.length : 0),
-      modoEjecucion: modo,
-      soapRequestXml: `<SolicitaDescarga xmlns="http://DescargaMasivaTerceros.sat.gob.mx" RfcSolicitante="${companyRfc}" TipoSolicitud="${payload.tipoSolicitud}"/>`,
-      soapResponseXml: `<SolicitaDescargaResult CodEstatus="5000" EstadoSolicitud="1" CodigoEstadoSolicitud="5000" IdSolicitud="${idSolicitudSat}"/>`,
-      createdAt: now
-    };
+            : '5000 - Solicitud recibida y paquete criptográfico importado en Sandbox'
+          : `SAT 5000: Solicitud (${tipo}) transmitida al Web Service oficial. Folio asignado: ${idSolicitudSat.slice(0, 8)}. El SAT está empaquetando los comprobantes.`,
+        idPaqueteSat: `${idSolicitudSat}_01`,
+        cfdisDescargados: idx === 0
+          ? (batchRes.uploaded.length > 0 ? batchRes.uploaded.length : (isDemo ? xmls.length : 0))
+          : 0,
+        modoEjecucion: modo,
+        soapRequestXml: `<SolicitaDescarga xmlns="http://DescargaMasivaTerceros.sat.gob.mx" RfcSolicitante="${companyRfc}" TipoSolicitud="${tipo}"/>`,
+        soapResponseXml: `<SolicitaDescargaResult CodEstatus="5000" EstadoSolicitud="1" CodigoEstadoSolicitud="5000" IdSolicitud="${idSolicitudSat}"/>`,
+        createdAt: now
+      };
+    });
 
-    if (supabase && !edgeRecord) {
+    if (supabase) {
       try {
-        await supabase.from('sat_download_requests').insert({
-          id: requestRecord.id,
-          company_id: requestRecord.companyId,
-          id_solicitud_sat: requestRecord.idSolicitudSat,
-          tipo_solicitud: requestRecord.tipoSolicitud,
-          fecha_inicial: requestRecord.fechaInicial,
-          fecha_final: requestRecord.fechaFinal,
-          estado_solicitud: requestRecord.estadoSolicitud,
-          codigo_estado_sat: requestRecord.codigoEstadoSat,
-          mensaje_sat: requestRecord.mensajeSat,
-          id_paquete_sat: requestRecord.idPaqueteSat,
-          cfdis_descargados: requestRecord.cfdisDescargados,
-          modo_ejecucion: requestRecord.modoEjecucion,
-          soap_request_xml: requestRecord.soapRequestXml,
-          soap_response_xml: requestRecord.soapResponseXml,
-          created_at: requestRecord.createdAt
-        });
-      } catch {
-        // Fallback
+        await supabase.from('sat_download_requests').insert(
+          createdRecords.map((r) => ({
+            id: r.id, company_id: r.companyId, id_solicitud_sat: r.idSolicitudSat,
+            tipo_solicitud: r.tipoSolicitud, fecha_inicial: r.fechaInicial, fecha_final: r.fechaFinal,
+            estado_solicitud: r.estadoSolicitud, codigo_estado_sat: r.codigoEstadoSat, mensaje_sat: r.mensajeSat,
+            id_paquete_sat: r.idPaqueteSat, cfdis_descargados: r.cfdisDescargados, modo_ejecucion: r.modoEjecucion,
+            soap_request_xml: r.soapRequestXml, soap_response_xml: r.soapResponseXml, created_at: r.createdAt
+          }))
+        );
+      } catch { /* Fallback */ }
+    } else if (typeof window !== 'undefined' && window.localStorage) {
+      let existing = await supabaseSoapDownload.getSatDownloadRequests(payload.companyId);
+      for (const rec of [...createdRecords].reverse()) {
+        saveSoapRequestToStorage(payload.companyId, rec, existing);
+        existing = [rec, ...existing].slice(0, 30);
       }
     }
 
-    if (!supabase && typeof window !== 'undefined' && window.localStorage) {
-      const existing = await supabaseSoapDownload.getSatDownloadRequests(payload.companyId);
-      saveSoapRequestToStorage(payload.companyId, requestRecord, existing);
-    }
-
-    return { requestRecord, downloadedCfdis: batchRes.uploaded };
+    return { requestRecord: createdRecords[0]!, requestRecords: createdRecords, downloadedCfdis: batchRes.uploaded };
   },
 
   async verifyPendingSatRequests(companyId: string): Promise<{
@@ -239,40 +254,23 @@ export const supabaseSoapDownload = {
 
       if (data?.ok) {
         for (const r of data.results || []) {
-          if (r.estadoSat === '0') {
-            r.estadoSolicitud = 'EN_PROCESO';
-            const resolvedSatCode = r.codigoEstadoSat || r.estadoSat;
-            const resolvedMsg =
-              r.mensajeSat ||
-              `SAT ${resolvedSatCode}: Token de sesión inválido o expirado ante el SAT (EstadoSolicitud 0). Reintenta la verificación con tu e.firma.`;
-            r.mensajeSat = resolvedMsg;
-            if (r.id) {
-              await supabase
-                .from('sat_download_requests')
-                .update({
-                  estado_solicitud: 'EN_PROCESO',
-                  codigo_estado_sat: resolvedSatCode,
-                  mensaje_sat: resolvedMsg
-                })
-                .eq('id', r.id);
-            }
-          } else if (r.estadoSat === '4' || r.estadoSat === '5' || r.estadoSat === '6') {
-            r.estadoSolicitud = 'ERROR';
-            const resolvedSatCode = r.codigoEstadoSat || r.estadoSat;
-            const resolvedMsg =
-              r.mensajeSat ||
-              `SAT ${resolvedSatCode}: Solicitud rechazada, con error o vencida en servidores del SAT.`;
-            r.mensajeSat = resolvedMsg;
-            if (r.id) {
-              await supabase
-                .from('sat_download_requests')
-                .update({
-                  estado_solicitud: 'ERROR',
-                  codigo_estado_sat: resolvedSatCode,
-                  mensaje_sat: resolvedMsg
-                })
-                .eq('id', r.id);
-            }
+          const nextStatus = r.estadoSat === '0'
+            ? 'EN_PROCESO'
+            : (r.estadoSat === '4' || r.estadoSat === '5' || r.estadoSat === '6')
+              ? 'ERROR'
+              : null;
+          if (!nextStatus) continue;
+          r.estadoSolicitud = nextStatus;
+          const resolvedSatCode = r.codigoEstadoSat || r.estadoSat;
+          const resolvedMsg = r.mensajeSat || (nextStatus === 'EN_PROCESO'
+            ? `SAT ${resolvedSatCode}: Token de sesión inválido o expirado ante el SAT (EstadoSolicitud 0). Reintenta la verificación con tu e.firma.`
+            : `SAT ${resolvedSatCode}: Solicitud rechazada, con error o vencida en servidores del SAT.`);
+          r.mensajeSat = resolvedMsg;
+          if (r.id) {
+            await supabase
+              .from('sat_download_requests')
+              .update({ estado_solicitud: nextStatus, codigo_estado_sat: resolvedSatCode, mensaje_sat: resolvedMsg })
+              .eq('id', r.id);
           }
         }
         const finished = (data.results || []).filter(

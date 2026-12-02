@@ -7,6 +7,7 @@
  */
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { authenticateActiveUser, authorizeCompanyRole } from '../_shared/admin-edge-auth.ts';
+import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
 import {
   extractBankStatementMovements,
   validateBankPdfRequest,
@@ -43,54 +44,76 @@ const STATUS_BY_CODE: Record<BankPdfFailureCode | 'UNAUTHORIZED' | 'FORBIDDEN', 
 };
 
 Deno.serve(async (req: Request) => {
+  const telemetry = createEdgeTelemetry('extract-bank-statement', req);
   const headers = {
     ...corsHeaders(req.headers.get('Origin')),
     'Content-Type': 'application/json'
   };
-  const fail = (code: BankPdfFailureCode | 'UNAUTHORIZED' | 'FORBIDDEN', error?: string) =>
-    new Response(JSON.stringify({ ok: false, code, ...(error ? { error } : {}) }), {
-      status: STATUS_BY_CODE[code],
+  const fail = (code: BankPdfFailureCode | 'UNAUTHORIZED' | 'FORBIDDEN', error?: string) => {
+    const status = STATUS_BY_CODE[code];
+    telemetry.logComplete(status, { code });
+    return new Response(JSON.stringify({ ok: false, code, ...(error ? { error } : {}) }), {
+      status,
       headers
     });
+  };
 
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
   if (req.method !== 'POST') return fail('INVALID_INPUT');
 
-  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
-  if (!token) return fail('UNAUTHORIZED');
-
-  const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-  if (!supabaseUrl || !anonKey) return fail('UNAUTHORIZED');
-
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  if (!serviceRoleKey) return fail('FORBIDDEN', 'Configuración incompleta');
-  const adminClient = createClient(supabaseUrl, serviceRoleKey);
-  const auth = await authenticateActiveUser(req, adminClient);
-  if (!auth.ok) return fail(auth.status === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN', auth.error);
-
-  let body: { data?: unknown; mimeType?: unknown; companyId?: unknown };
   try {
-    body = await req.json();
-  } catch {
-    return fail('INVALID_INPUT');
+    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return fail('UNAUTHORIZED');
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+    if (!supabaseUrl || !anonKey) return fail('UNAUTHORIZED');
+
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+    if (!serviceRoleKey) return fail('FORBIDDEN', 'Configuración incompleta');
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    const auth = await authenticateActiveUser(req, adminClient);
+    if (!auth.ok) return fail(auth.status === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN', auth.error);
+
+    let body: { data?: unknown; mimeType?: unknown; companyId?: unknown };
+    try {
+      body = await req.json();
+    } catch {
+      return fail('INVALID_INPUT');
+    }
+
+    // Ronda 16 P2-03: exige empresa explícita y rol AUXILIAR o superior (bloquea SUPPORT_READONLY y CLIENTE_LECTURA).
+    const companyId = typeof body.companyId === 'string' ? body.companyId.trim() : '';
+    if (!companyId) return fail('INVALID_INPUT', 'companyId requerido');
+    const authz = await authorizeCompanyRole(adminClient, auth, companyId, 'AUXILIAR');
+    if (!authz.ok) return fail('FORBIDDEN', authz.error);
+
+    const invalid = validateBankPdfRequest(body.data, body.mimeType);
+    if (invalid) return fail(invalid);
+
+    const result = await extractBankStatementMovements(
+      body.data as string,
+      body.mimeType as string,
+      Deno.env.get('GEMINI_API_KEY')
+    );
+    if (!result.ok) {
+      if (result.code === 'AI_UNAVAILABLE' || result.code === 'AI_NOT_CONFIGURED') {
+        await telemetry.captureException(new Error(`Bank PDF extraction failed: ${result.code}`), {
+          status: STATUS_BY_CODE[result.code],
+          code: result.code
+        });
+      }
+      return fail(result.code);
+    }
+
+    telemetry.logComplete(200);
+    return new Response(JSON.stringify(result), { status: 200, headers });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Error interno en extract-bank-statement';
+    await telemetry.captureException(err, { status: 500 });
+    return new Response(JSON.stringify({ ok: false, code: 'AI_UNAVAILABLE', error: message }), {
+      status: 500,
+      headers
+    });
   }
-
-  // Ronda 16 P2-03: exige empresa explícita y rol AUXILIAR o superior (bloquea SUPPORT_READONLY y CLIENTE_LECTURA).
-  const companyId = typeof body.companyId === 'string' ? body.companyId.trim() : '';
-  if (!companyId) return fail('INVALID_INPUT', 'companyId requerido');
-  const authz = await authorizeCompanyRole(adminClient, auth, companyId, 'AUXILIAR');
-  if (!authz.ok) return fail('FORBIDDEN', authz.error);
-
-  const invalid = validateBankPdfRequest(body.data, body.mimeType);
-  if (invalid) return fail(invalid);
-
-  const result = await extractBankStatementMovements(
-    body.data as string,
-    body.mimeType as string,
-    Deno.env.get('GEMINI_API_KEY')
-  );
-  if (!result.ok) return fail(result.code);
-
-  return new Response(JSON.stringify(result), { status: 200, headers });
 });

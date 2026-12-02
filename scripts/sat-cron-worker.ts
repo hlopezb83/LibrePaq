@@ -9,7 +9,8 @@ import {
   buildSatAutenticaSoapXml,
   buildSatVerificaDescargaSoapXml,
   buildSatDescargaPaqueteSoapXml,
-  decryptPrivateKeyIfNeeded
+  decryptPrivateKeyIfNeeded,
+  computeSatRetryState
 } from '../supabase/functions/sat-soap-sync/crypto-helpers';
 import { applyIngestGuards } from '../supabase/functions/sat-soap-sync/ingest-guards';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
@@ -36,6 +37,8 @@ export interface ClaimedSatRequest {
   id: string;
   id_solicitud_sat: string;
   cfdis_descargados: number | null;
+  retry_count?: number | null;
+  completed_package_ids?: string[] | null;
 }
 
 export interface SatCronWorkerDeps {
@@ -200,7 +203,7 @@ async function claimCompanyPendingRequests(
   }
   const { data: fallbackReqs, error: fallbackErr } = await supabase
     .from('sat_download_requests')
-    .select('id, id_solicitud_sat, cfdis_descargados')
+    .select('id, id_solicitud_sat, cfdis_descargados, retry_count, completed_package_ids')
     .eq('company_id', companyId)
     .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
     .order('created_at', { ascending: false })
@@ -455,10 +458,17 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
 
         if (estadoSol === '0') {
           fail('sat_token_failed');
+          const retryState = computeSatRetryState({
+            currentRetryCount: Number(req.retry_count) || 0,
+            lastError: `SAT ${codigoEstadoSol}: Token de sesión expirado (EstadoSolicitud 0)`
+          });
           await updateRequest(supabase, req.id, {
-          estado_solicitud: 'EN_PROCESO',
+          estado_solicitud: retryState.exhausted ? 'ERROR' : 'EN_PROCESO',
           codigo_estado_sat: codigoEstadoSol,
           mensaje_sat: `SAT ${codigoEstadoSol}: Token de sesión expirado ante el SAT (EstadoSolicitud 0). Se reintentará en el siguiente ciclo.`,
+          retry_count: retryState.retry_count,
+          next_retry_at: retryState.next_retry_at,
+          last_error: retryState.last_error,
           sync_locked_until: null
         });
           continue;
@@ -510,6 +520,10 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
 
           const packageIds =
             parsedPackageIds.length > 0 ? parsedPackageIds : [`${req.id_solicitud_sat}_01`];
+          const completedPackages = new Set<string>(
+            Array.isArray(req.completed_package_ids) ? req.completed_package_ids : []
+          );
+          const downloadedPackagesThisRun: string[] = [];
 
           const parsedList: Array<{
             doc: Record<string, unknown> & { fecha?: string; fecha_pago?: string | null; tipo_comprobante?: string };
@@ -519,6 +533,7 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
           let truncatedAtLimit = false;
 
           for (const idPaquete of packageIds) {
+            if (completedPackages.has(idPaquete)) continue;
 
             const { soapXml: descXml } = buildSatDescargaPaqueteSoapXml({
               rfcSolicitante: companyRfc,
@@ -597,6 +612,7 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
                 // Ignore unreadable entries without emitting their names or payloads.
               }
             }
+            downloadedPackagesThisRun.push(idPaquete);
           }
 
           // Deduplicación intra-lote contra Bóveda ADD existente
@@ -652,22 +668,44 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
           totalDownloaded += insertedCount;
           const accumulatedCfdis = (Number(req.cfdis_descargados) || 0) + insertedCount;
 
+          const shouldMarkEmptyError =
+            !hadInsertError && !hadDownloadError && numCfdis > 0 && parsedList.length === 0 && downloadedPackagesThisRun.length > 0;
+          if (!hadInsertError && !shouldMarkEmptyError) {
+            for (const pkgId of downloadedPackagesThisRun) {
+              completedPackages.add(pkgId);
+            }
+          }
+          const completedPkgArray = Array.from(completedPackages);
+
           if (hadInsertError) fail('cfdi_ingest_failed');
           if (hadDownloadError) fail('sat_package_failed');
           if (hadInsertError || hadDownloadError) {
+            const retryState = computeSatRetryState({
+              currentRetryCount: Number(req.retry_count) || 0,
+              lastError: hadInsertError
+                ? 'Error al guardar lote de CFDIs en cfdi_documents'
+                : 'Error al descargar/descomprimir paquete SAT'
+            });
             await updateRequest(supabase, req.id, {
-            estado_solicitud: 'EN_PROCESO',
+            estado_solicitud: retryState.exhausted ? 'ERROR' : 'EN_PROCESO',
             cfdis_descargados: accumulatedCfdis,
-            mensaje_sat: `SAT 5000: Error parcial al descargar o guardar CFDIs (+${insertedCount} insertados). Se reintentará en el siguiente ciclo.`,
+            completed_package_ids: completedPkgArray,
+            retry_count: retryState.retry_count,
+            next_retry_at: retryState.next_retry_at,
+            last_error: retryState.last_error,
+            mensaje_sat: retryState.exhausted
+              ? `SAT 5000: Se alcanzó el máximo de reintentos (${retryState.retry_count}) al descargar/guardar CFDIs (+${insertedCount} insertados).`
+              : `SAT 5000: Error parcial al descargar o guardar CFDIs (+${insertedCount} insertados). Se reintentará en el siguiente ciclo.`,
             sync_locked_until: null
           });
-          } else if (numCfdis > 0 && parsedList.length === 0) {
+          } else if (shouldMarkEmptyError) {
             fail('sat_package_failed');
             await updateRequest(supabase, req.id, {
             estado_solicitud: 'ERROR',
             codigo_estado_sat: codigoEstadoSol,
             cfdis_descargados: accumulatedCfdis,
             id_paquete_sat: packageIds.join(','),
+            last_error: 'Paquete SAT sin XMLs válidos',
             mensaje_sat: `SAT 5000: El paquete reportó ${numCfdis} CFDI(s) pero no se extrajo ningún XML válido.`,
             sync_locked_until: null
           });
@@ -676,6 +714,10 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
             estado_solicitud: 'PARCIAL',
             codigo_estado_sat: '5000',
             cfdis_descargados: accumulatedCfdis,
+            completed_package_ids: completedPkgArray,
+            retry_count: 0,
+            next_retry_at: null,
+            last_error: null,
             id_paquete_sat: packageIds.join(','),
             mensaje_sat: `SAT 5000: Descarga parcial (+${insertedCount} nuevos, ${skippedDuplicates} existentes): el paquete superó los límites de extracción (5,000 archivos o 90 MB).`,
             sync_locked_until: null
@@ -685,6 +727,10 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
             estado_solicitud: 'PARCIAL',
             codigo_estado_sat: '5000',
             cfdis_descargados: accumulatedCfdis,
+            completed_package_ids: completedPkgArray,
+            retry_count: 0,
+            next_retry_at: null,
+            last_error: null,
             id_paquete_sat: packageIds.join(','),
             mensaje_sat: `SAT 5000: Descarga parcial (+${insertedCount} nuevos). ${guarded.skippedLocked} omitidos por periodos cerrados y ${guarded.skippedQuota} por cupo mensual.`,
             sync_locked_until: null
@@ -693,6 +739,10 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
             await updateRequest(supabase, req.id, {
             estado_solicitud: 'TERMINADA',
             codigo_estado_sat: '5000',
+            completed_package_ids: completedPkgArray,
+            retry_count: 0,
+            next_retry_at: null,
+            last_error: null,
             mensaje_sat:
               insertedCount > 0 || skippedDuplicates === 0
                 ? `SAT 5000: ${insertedCount} comprobantes descargados e integrados exitosamente.`
@@ -724,6 +774,8 @@ if (import.meta.main) {
       console.log('[SAT Worker] Resumen:', JSON.stringify(summary));
       if (summary.outcome === 'partial') {
         console.warn('::warning::SAT Worker: algunas operaciones quedaron bloqueadas. Consulta los contadores.');
+      } else if (summary.outcome === 'blocked') {
+        console.error(`::error::SAT Worker blocked: ${JSON.stringify(summary.failures)}`);
       }
       process.exitCode = satCronExitCode(summary);
     })

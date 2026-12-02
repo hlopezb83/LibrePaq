@@ -22,6 +22,32 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
 jobs:
+  deno-edge-check:
+    name: Deno Edge Functions Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Cache Deno Store
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/deno
+          key: ${{ runner.os }}-deno-${{ hashFiles('supabase/functions/**/*.ts') }}
+          restore-keys: |
+            ${{ runner.os }}-deno-
+
+      - name: Typecheck Supabase Edge Functions
+        shell: bash
+        run: deno check $(find supabase/functions -name '*.ts' | sort)
+
   quality-gate:
     name: Typecheck, Audit, Fiscal Tests & Build
     runs-on: ubuntu-latest
@@ -46,6 +72,9 @@ jobs:
 
       - name: Install Dependencies
         run: bun install --frozen-lockfile
+
+      - name: Install libxml2-utils for XSD Validation
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
 
       - name: Run Typecheck, Security Audit, Tests & Build in Parallel
         shell: bash
@@ -96,3 +125,11 @@ jobs:
             echo "CI failed (typecheck=$rc_tc, test=$rc_test, build=$rc_build, audit=$rc_audit)"
             exit 1
           fi
+
+      - name: Run Browser Smoke E2E (Puppeteer)
+        shell: bash
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+          VITE_SUPABASE_URL: https://ci-mock.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-mock-anon-key-for-unit-tests-only
+        run: bun run test:e2e

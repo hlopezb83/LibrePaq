@@ -11,6 +11,7 @@ import {
   corsHeaders,
   jsonResponse
 } from '../_shared/admin-edge-auth.ts';
+import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
 
 interface HealthScanResult {
   scannedAtIso?: string;
@@ -19,17 +20,22 @@ interface HealthScanResult {
 }
 
 Deno.serve(async (req: Request) => {
+  const telemetry = createEdgeTelemetry('admin-health-monitor', req);
   const headers = {
     ...corsHeaders(req.headers.get('Origin'), 'x-cron-secret'),
     'Content-Type': 'application/json'
   };
 
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
-  if (req.method !== 'POST') return jsonResponse({ ok: false, error: 'Método no permitido' }, 405, headers);
+  if (req.method !== 'POST') {
+    telemetry.logComplete(405);
+    return jsonResponse({ ok: false, error: 'Método no permitido' }, 405, headers);
+  }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
   if (!supabaseUrl || !serviceRoleKey) {
+    await telemetry.captureException(new Error('Configuración de servidor incompleta en Edge Function'), { status: 500 });
     return jsonResponse({ ok: false, error: 'Configuración de servidor incompleta en Edge Function' }, 500, headers);
   }
 
@@ -43,15 +49,22 @@ Deno.serve(async (req: Request) => {
 
     if (!isValidCron) {
       const auth = await authenticateAdminRequest(req, supabase, 'Autorización requerida (Bearer JWT o x-cron-secret)');
-      if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status, headers);
+      if (!auth.ok) {
+        telemetry.logComplete(auth.status);
+        return jsonResponse({ ok: false, error: auth.error }, auth.status, headers);
+      }
       if (auth.role === 'SUPPORT_READONLY') {
+        telemetry.logComplete(403);
         return jsonResponse({ ok: false, error: 'Acceso denegado: SUPPORT_READONLY no puede ejecutar escaneos de salud' }, 403, headers);
       }
       actorUser = { id: auth.user.id, email: auth.user.email, role: auth.role };
     }
 
     const { data: scanData, error: scanErr } = await supabase.rpc('admin_run_health_scan');
-    if (scanErr) return jsonResponse({ ok: false, error: scanErr.message }, 500, headers);
+    if (scanErr) {
+      await telemetry.captureException(new Error(scanErr.message), { status: 500, action: 'RUN_HEALTH_SCAN' });
+      return jsonResponse({ ok: false, error: scanErr.message }, 500, headers);
+    }
 
     const result = (scanData ?? {}) as HealthScanResult;
     const scannedAtIso = String(result.scannedAtIso || new Date().toISOString());
@@ -110,9 +123,11 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    telemetry.logComplete(200, { action: 'RUN_HEALTH_SCAN' });
     return jsonResponse({ ok: true, scannedAtIso, alertsCreated, openAlertsCount }, 200, headers);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error interno en admin-health-monitor';
+    await telemetry.captureException(err, { status: 500, action: 'RUN_HEALTH_SCAN' });
     return jsonResponse({ ok: false, error: message }, 500, headers);
   }
 });

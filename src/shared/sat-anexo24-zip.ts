@@ -1,3 +1,4 @@
+import { XMLValidator } from 'fast-xml-parser';
 import { strToU8, zipSync } from 'fflate';
 import {
   isBeyondN2BalanzaAccount,
@@ -37,6 +38,44 @@ export interface Anexo24XsdValidationResult {
 
 const INVALID_ROOT_COD_AGRUP = new Set(['100', '200', '300', '400', '500', '600', '700', '800', '900']);
 const VALID_SAT_GROUP_CODES = new Set(SAT_GROUP_CODES.map((c) => c.code));
+
+const XSD_SCHEMA_SPECS: Record<
+  'catalogo' | 'balanza' | 'polizas' | 'auxiliar_folios' | 'auxiliar_cuentas',
+  { rootTag: string; namespace: string; schemaFile: string }
+> = {
+  catalogo: {
+    rootTag: 'catalogocuentas:Catalogo',
+    namespace: 'http://www.sat.gob.mx/esquemas/ContabilidadE/1_3/CatalogoCuentas',
+    schemaFile: 'CatalogoCuentas_1_3.xsd'
+  },
+  balanza: {
+    rootTag: 'BCE:Balanza',
+    namespace: 'http://www.sat.gob.mx/esquemas/ContabilidadE/1_3/BalanzaComprobacion',
+    schemaFile: 'BalanzaComprobacion_1_3.xsd'
+  },
+  polizas: {
+    rootTag: 'PLZ:Polizas',
+    namespace: 'http://www.sat.gob.mx/esquemas/ContabilidadE/1_3/PolizasPeriodo',
+    schemaFile: 'PolizasPeriodo_1_3.xsd'
+  },
+  auxiliar_folios: {
+    rootTag: 'RepAux:RepAuxFol',
+    namespace: 'http://www.sat.gob.mx/esquemas/ContabilidadE/1_3/AuxiliarFolios',
+    schemaFile: 'AuxiliarFolios_1_3.xsd'
+  },
+  auxiliar_cuentas: {
+    rootTag: 'AuxiliarCtas:AuxiliarCtas',
+    namespace: 'http://www.sat.gob.mx/esquemas/ContabilidadE/1_3/AuxiliarCtas',
+    schemaFile: 'AuxiliarCtas_1_3.xsd'
+  }
+};
+
+function resolveXsdSpecKey(type: SatXmlType | string) {
+  if (type === 'xf') return 'auxiliar_folios';
+  if (type === 'xc') return 'auxiliar_cuentas';
+  if (type in XSD_SCHEMA_SPECS) return type as keyof typeof XSD_SCHEMA_SPECS;
+  return 'balanza';
+}
 
 function resolveSatArchiveSuffix(
   type: SatXmlType | string,
@@ -170,7 +209,30 @@ export function validateAnexo24XmlXsd(
   const warnings: string[] = [];
   if (!xml.trim()) return { isValid: false, errors: ['XML vacío.'], warnings };
 
+  const xmlCheck = XMLValidator.validate(xml);
+  if (xmlCheck !== true) {
+    errors.push(`XML mal formado (línea ${xmlCheck.err.line}): ${xmlCheck.err.msg}`);
+    return { isValid: false, errors, warnings };
+  }
+
+  const spec = XSD_SCHEMA_SPECS[resolveXsdSpecKey(satXmlType)];
+  if (!new RegExp(`<${spec.rootTag}\\b`).test(xml)) {
+    errors.push(`Nodo raíz inválido; se esperaba <${spec.rootTag}>.`);
+  }
+  const hasXmlns = /\bxmlns:[A-Za-z_][\w-]*="/.test(xml);
+  if (hasXmlns && !xml.includes(spec.namespace)) {
+    errors.push(`Namespace inválido; se esperaba ${spec.namespace}.`);
+  }
+  if (xml.includes('xsi:schemaLocation=') && !xml.includes(spec.schemaFile)) {
+    errors.push(`Atributo schemaLocation inválido; se esperaba ${spec.schemaFile}.`);
+  }
+
   if (!xml.includes('Version="1.3"')) errors.push('Falta atributo obligatorio Version="1.3".');
+  const anioMatch = /\bAnio="(\d{4})"/.exec(xml);
+  const anio = Number(anioMatch?.[1] ?? '0');
+  if (anio < 2000 || anio > 2100) {
+    errors.push('Atributo Anio inválido o ausente en el nodo raíz.');
+  }
   const rfcMatch = /\bRFC="([^"]*)"/.exec(xml);
   const decodedRfc = rfcMatch?.[1] ? decodeXmlEntities(rfcMatch[1]).trim() : '';
   if (!decodedRfc || !/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/i.test(decodedRfc)) {

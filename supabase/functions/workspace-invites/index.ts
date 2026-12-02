@@ -5,6 +5,7 @@
  */
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { corsHeaders, jsonResponse } from '../_shared/admin-edge-auth.ts';
+import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
 import {
   assertCompaniesBelongToWorkspace,
   getCallerContext,
@@ -62,16 +63,25 @@ function maskEmailsInMetadata(value: unknown): unknown {
 }
 
 Deno.serve(async (req: Request) => {
+  const telemetry = createEdgeTelemetry('workspace-invites', req);
   const headers = { ...corsHeaders(req.headers.get('Origin')), 'Content-Type': 'application/json' };
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
-  if (req.method !== 'POST') return jsonResponse({ ok: false, error: 'Método no permitido' }, 405, headers);
+  if (req.method !== 'POST') {
+    telemetry.logComplete(405);
+    return jsonResponse({ ok: false, error: 'Método no permitido' }, 405, headers);
+  }
 
   const url = Deno.env.get('SUPABASE_URL') || '';
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-  if (!url || !key) return jsonResponse({ ok: false, error: 'Configuración incompleta' }, 500, headers);
+  if (!url || !key) {
+    await telemetry.captureException(new Error('Configuración incompleta'), { status: 500 });
+    return jsonResponse({ ok: false, error: 'Configuración incompleta' }, 500, headers);
+  }
   const supabase = createClient(url, key);
+  let action: string | undefined;
 
   try {
+    const res = await (async (): Promise<Response> => {
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
     if (!token) return jsonResponse({ ok: false, error: 'Authorization Bearer requerido' }, 401, headers);
     const { data: authData, error: authErr } = await supabase.auth.getUser(token);
@@ -81,7 +91,7 @@ Deno.serve(async (req: Request) => {
     if (ctx.suspended) return jsonResponse({ ok: false, error: 'Cuenta suspendida' }, 403, headers);
 
     const body = (await req.json().catch(() => ({}))) as WorkspaceInvitesReqBody;
-    const action = String(body.action || '').trim().toUpperCase();
+    action = String(body.action || '').trim().toUpperCase();
     const wsId = String(body.workspaceId || '').trim();
     const nowIso = new Date().toISOString();
 
@@ -413,7 +423,11 @@ Deno.serve(async (req: Request) => {
     }
 
     return jsonResponse({ ok: false, error: `Acción '${action}' no soportada` }, 400, headers);
+    })();
+    telemetry.logComplete(res.status, { action });
+    return res;
   } catch (err: unknown) {
+    await telemetry.captureException(err, { status: 500, action });
     return jsonResponse({ ok: false, error: err instanceof Error ? err.message : 'Error interno' }, 500, headers);
   }
 });

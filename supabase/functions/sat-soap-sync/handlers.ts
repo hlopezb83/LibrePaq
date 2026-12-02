@@ -6,7 +6,9 @@ import {
   buildSatSolicitaDescargaSoapXml,
   buildSatVerificaDescargaSoapXml,
   buildSatDescargaPaqueteSoapXml,
-  escapeXmlAttr
+  escapeXmlAttr,
+  computeSatRetryState,
+  fetchSatWithRetry
 } from './crypto-helpers.ts';
 import { parseCfdiFull, type ParsedCfdiFull } from './cfdi-full-parser.ts';
 import { applyIngestGuards } from './ingest-guards.ts';
@@ -221,7 +223,7 @@ async function executeSingleSatSolicitaDescarga(params: {
         privateKeyPem
       });
 
-      const solRes = await fetch(
+      const solRes = await fetchSatWithRetry(
         'https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc',
         {
           method: 'POST',
@@ -487,7 +489,7 @@ async function ingestSatPackage(params: {
     privateKeyPem
   });
 
-  const descRes = await fetch(
+  const descRes = await fetchSatWithRetry(
     'https://cfdidescargamasiva.clouda.sat.gob.mx/DescargaMasivaService.svc',
     {
       method: 'POST',
@@ -662,17 +664,19 @@ export async function handleVerificaDescarga(
     return jsonResponse({ ok: false, error: 'Credenciales e.firma no encontradas para verificar.' }, 400, headers);
   }
 
-  let pendingRequests: Array<{ id: string; id_solicitud_sat: string; cfdis_descargados: number | null }> = [];
+  let pendingRequests: Array<{
+    id: string;
+    id_solicitud_sat: string;
+    cfdis_descargados: number | null;
+    retry_count?: number | null;
+    completed_package_ids?: string[] | null;
+  }> = [];
   const { data: claimedReqs, error: claimErr } = await supabase.rpc('claim_sat_download_requests_atomic', {
     p_company_id: payload.companyId,
     p_limit: 10
   });
   if (!claimErr && Array.isArray(claimedReqs)) {
-    pendingRequests = claimedReqs as Array<{
-      id: string;
-      id_solicitud_sat: string;
-      cfdis_descargados: number | null;
-    }>;
+    pendingRequests = claimedReqs as typeof pendingRequests;
   } else {
     const isMissingRpc =
       claimErr?.code === 'PGRST202' ||
@@ -687,16 +691,12 @@ export async function handleVerificaDescarga(
     }
     const { data: reqs } = await supabase
       .from('sat_download_requests')
-      .select('id, id_solicitud_sat, cfdis_descargados')
+      .select('id, id_solicitud_sat, cfdis_descargados, retry_count, completed_package_ids')
       .eq('company_id', payload.companyId)
       .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
       .order('created_at', { ascending: false })
       .limit(10);
-    pendingRequests = (reqs || []) as Array<{
-      id: string;
-      id_solicitud_sat: string;
-      cfdis_descargados: number | null;
-    }>;
+    pendingRequests = (reqs || []) as typeof pendingRequests;
   }
 
   if (pendingRequests.length === 0) {
@@ -717,7 +717,7 @@ export async function handleVerificaDescarga(
           certificateBase64: cerBase64,
           privateKeyPem
         });
-        return await fetch(
+        return await fetchSatWithRetry(
           'https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc',
           {
             method: 'POST',
@@ -734,9 +734,19 @@ export async function handleVerificaDescarga(
 
       let verRes = await callVerifica(authHeader);
       if (!verRes.ok) {
+        const retryState = computeSatRetryState({
+          currentRetryCount: Number(reqItem.retry_count) || 0,
+          lastError: `HTTP ${verRes.status} al verificar solicitud SAT`
+        });
         await supabase
           .from('sat_download_requests')
-          .update({ sync_locked_until: null })
+          .update({
+            estado_solicitud: retryState.exhausted ? 'ERROR' : 'EN_PROCESO',
+            retry_count: retryState.retry_count,
+            next_retry_at: retryState.next_retry_at,
+            last_error: retryState.last_error,
+            sync_locked_until: null
+          })
           .eq('id', reqItem.id);
         continue;
       }
@@ -768,11 +778,20 @@ export async function handleVerificaDescarga(
       let totalIngested = 0;
       let truncatedAtLimitAny = false;
       let hadAnyPackageError = false;
+      const completedPackages = new Set<string>(
+        Array.isArray(reqItem.completed_package_ids) ? reqItem.completed_package_ids : []
+      );
+      let retryUpdate: { retry_count: number; next_retry_at: string | null; last_error: string | null } = {
+        retry_count: Number(reqItem.retry_count) || 0,
+        next_retry_at: null,
+        last_error: null
+      };
 
       if (estadoSol === '3') {
         if (numCfdis === 0) {
           nuevoEstado = 'TERMINADA';
           nuevoMensaje = 'SAT 5000: Solicitud completada por el SAT (0 comprobantes en el periodo).';
+          retryUpdate = { retry_count: 0, next_retry_at: null, last_error: null };
         } else {
           const idsPaquetes = [
             ...verText.matchAll(/<(?:[\w-]+:)?IdsPaquetes\b[^>]*>([^<]+)<\/(?:[\w-]+:)?IdsPaquetes>/gi)
@@ -787,6 +806,7 @@ export async function handleVerificaDescarga(
           let totalParsedAll = 0;
           let downloadedAnyNonEmptyZip = false;
           for (const idPaq of idsPaquetes) {
+            if (completedPackages.has(idPaq)) continue;
             try {
               const pkgRes = await ingestSatPackage({
                 supabase,
@@ -805,6 +825,15 @@ export async function handleVerificaDescarga(
               if (pkgRes.truncatedAtLimit) truncatedAtLimitAny = true;
               skippedLockedTotal += pkgRes.skippedLocked ?? 0;
               skippedQuotaTotal += pkgRes.skippedQuota ?? 0;
+              if (!pkgRes.hadInsertErrors && (pkgRes.downloadedZip || pkgRes.totalParsed > 0)) {
+                completedPackages.add(idPaq);
+                if (idsPaquetes.length > 1) {
+                  await supabase
+                    .from('sat_download_requests')
+                    .update({ completed_package_ids: Array.from(completedPackages) })
+                    .eq('id', reqItem.id);
+                }
+              }
             } catch (paqErr) {
               hadAnyPackageError = true;
               console.warn('[Error descargando paquete SAT]', idPaq, paqErr);
@@ -812,36 +841,70 @@ export async function handleVerificaDescarga(
           }
 
           if (hadAnyPackageError) {
-            nuevoEstado = 'EN_PROCESO';
-            nuevoMensaje =
-              totalIngested > 0
+            const retryState = computeSatRetryState({
+              currentRetryCount: Number(reqItem.retry_count) || 0,
+              lastError: 'Error parcial al descargar o integrar paquetes SAT'
+            });
+            retryUpdate = {
+              retry_count: retryState.retry_count,
+              next_retry_at: retryState.next_retry_at,
+              last_error: retryState.last_error
+            };
+            nuevoEstado = retryState.exhausted ? 'ERROR' : 'EN_PROCESO';
+            nuevoMensaje = retryState.exhausted
+              ? `SAT 5000: Se alcanzó el máximo de reintentos (${retryState.retry_count}) con errores en paquetes (${totalIngested} integrados). Genera una nueva solicitud.`
+              : totalIngested > 0
                 ? `SAT 5000: Se integraron parcialmente ${totalIngested} comprobantes a la Bóveda ADD, pero ocurrió un error en parte de los paquetes o bloques. Vuelve a verificar para reintentar el resto.`
                 : `SAT 5000: ${numCfdis} comprobantes listos en servidores del SAT, pero ocurrió un error al descargar o integrar los paquetes. Vuelve a verificar para reintentar el resto.`;
           } else if (truncatedAtLimitAny) {
             nuevoEstado = 'PARCIAL';
+            retryUpdate = { retry_count: 0, next_retry_at: null, last_error: null };
             nuevoMensaje = `SAT 5000: Descarga parcial (${totalIngested} nuevos, ${skippedDuplicatesTotal} existentes): el paquete superó el límite de ${MAX_XML_FILES_PER_PACKAGE} XML o 80 MB. Divide el periodo en rangos más cortos para descargar los comprobantes faltantes.`;
           } else if (skippedLockedTotal > 0 || skippedQuotaTotal > 0) {
             nuevoEstado = 'PARCIAL';
+            retryUpdate = { retry_count: 0, next_retry_at: null, last_error: null };
             nuevoMensaje = `SAT 5000: Descarga parcial (${totalIngested} nuevos). ${skippedLockedTotal} comprobantes omitidos por pertenecer a periodos cerrados y ${skippedQuotaTotal} por exceder el cupo mensual de CFDIs del plan. Reabre el periodo o amplía el cupo y vuelve a solicitar el rango.`;
           } else if (totalIngested > 0) {
             nuevoEstado = 'TERMINADA';
+            retryUpdate = { retry_count: 0, next_retry_at: null, last_error: null };
             nuevoMensaje = `SAT 5000: ${totalIngested} comprobantes descargados e integrados exitosamente a la Bóveda ADD.`;
-          } else if (skippedDuplicatesTotal > 0) {
+          } else if (skippedDuplicatesTotal > 0 || completedPackages.size === idsPaquetes.length) {
             nuevoEstado = 'TERMINADA';
+            retryUpdate = { retry_count: 0, next_retry_at: null, last_error: null };
             nuevoMensaje = `SAT 5000: Paquete procesado; los ${skippedDuplicatesTotal} comprobantes ya existían en la Bóveda ADD.`;
           } else if (downloadedAnyNonEmptyZip && totalParsedAll === 0) {
             nuevoEstado = 'ERROR';
+            retryUpdate = { retry_count: 0, next_retry_at: null, last_error: 'ZIP sin XMLs válidos' };
             nuevoMensaje = `SAT ${codigoEstadoSol}: Se descargó el archivo ZIP del SAT (${numCfdis} comprobantes reportados), pero no contenía CFDIs XML válidos o legibles (0 comprobantes extraídos).`;
           } else {
-            nuevoEstado = 'EN_PROCESO';
+            const retryState = computeSatRetryState({
+              currentRetryCount: Number(reqItem.retry_count) || 0,
+              lastError: 'Paquete aún no disponible o vacío al descargar'
+            });
+            retryUpdate = {
+              retry_count: retryState.retry_count,
+              next_retry_at: retryState.next_retry_at,
+              last_error: retryState.last_error
+            };
+            nuevoEstado = retryState.exhausted ? 'ERROR' : 'EN_PROCESO';
             nuevoMensaje = `SAT 5000: ${numCfdis} comprobantes listos en servidores del SAT. Reintentando descarga e integración a Bóveda ADD...`;
           }
         }
       } else if (estadoSol === '0') {
-        nuevoEstado = 'EN_PROCESO';
+        const retryState = computeSatRetryState({
+          currentRetryCount: Number(reqItem.retry_count) || 0,
+          lastError: `SAT EstadoSolicitud 0 (${codigoEstadoSol})`
+        });
+        retryUpdate = {
+          retry_count: retryState.retry_count,
+          next_retry_at: retryState.next_retry_at,
+          last_error: retryState.last_error
+        };
+        nuevoEstado = retryState.exhausted ? 'ERROR' : 'EN_PROCESO';
         nuevoMensaje = `SAT ${codigoEstadoSol}: Token de sesión expirado ante el SAT (EstadoSolicitud 0). Vuelve a verificar para reintentar sin perder tu solicitud.`;
       } else if (['4', '5', '6'].includes(estadoSol) || codEstatus === '5004' || codigoEstadoSol === '5004') {
         nuevoEstado = 'ERROR';
+        retryUpdate = { retry_count: 0, next_retry_at: null, last_error: satMsg || `SAT ${codigoEstadoSol || estadoSol}` };
         nuevoMensaje = satMsg
           ? `SAT ${codigoEstadoSol}: ${satMsg}`
           : `SAT: Solicitud no encontrada, rechazada o vencida en servidores del SAT (Código ${codigoEstadoSol || estadoSol}).`;
@@ -855,6 +918,10 @@ export async function handleVerificaDescarga(
           codigo_estado_sat: codigoEstadoSol,
           mensaje_sat: nuevoMensaje,
           cfdis_descargados: accumulatedCfdis,
+          completed_package_ids: Array.from(completedPackages),
+          retry_count: retryUpdate.retry_count,
+          next_retry_at: retryUpdate.next_retry_at,
+          last_error: retryUpdate.last_error,
           sync_locked_until: null
         })
         .eq('id', reqItem.id);

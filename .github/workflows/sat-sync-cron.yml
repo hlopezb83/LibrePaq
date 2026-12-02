@@ -59,3 +59,17 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           FIEL_ENCRYPTION_KEY: ${{ secrets.FIEL_ENCRYPTION_KEY }}
         run: bun run scripts/sat-cron-worker.ts
+
+      - name: Notify on Worker Failure
+        if: failure()
+        shell: bash
+        env:
+          ADMIN_ALERT_WEBHOOK_URL: ${{ secrets.ADMIN_ALERT_WEBHOOK_URL }}
+          GH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "::error::SAT Background Sync Worker failed. See run: $GH_RUN_URL"
+          if [ -n "$ADMIN_ALERT_WEBHOOK_URL" ]; then
+            payload=$(printf '{"event":"librepaq.sat_sync_cron.failed","workflow":"%s","repository":"%s","runId":"%s","runUrl":"%s","ref":"%s","sha":"%s","timestamp":"%s"}' \
+              "$GITHUB_WORKFLOW" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GH_RUN_URL" "$GITHUB_REF_NAME" "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)")
+            curl -sS -m 5 -X POST -H "Content-Type: application/json" -d "$payload" "$ADMIN_ALERT_WEBHOOK_URL" || true
+          fi
