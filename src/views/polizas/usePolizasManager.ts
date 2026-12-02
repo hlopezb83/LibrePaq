@@ -153,7 +153,7 @@ export function usePolizasManager() {
 
   const {
     savePolizaMutation, deletePolizaMutation, closeYearMutation,
-    createPedimentoMutation, reversePolizaMutation, savePolizaTemplateMutation
+    createPedimentoMutation, reversePolizaMutation, savePolizaTemplateMutation, reviewStatusMutation
   } = usePolizasMutations({
     activeCompanyId, currentYear, currentPeriod, isPeriodLocked, isPeriod13Locked,
     isReadOnlyClient, periodScope, periodLocksMap, polizas, editingPolizaId, editingPolizaPeriodo, tipo, fecha, concepto,
@@ -321,7 +321,7 @@ export function usePolizasManager() {
     tipo, setTipo, fecha, setFecha, concepto, setConcepto,
     cfdiUuid, cfdiUuids, pendingCfdiOverwriteUuid, setPendingCfdiOverwriteUuid, formError, setFormError,
     predictedNextFolio, isDateDifferentPeriod, savePolizaMutation, deletePolizaMutation,
-    closeYearMutation, createPedimentoMutation, reversePolizaMutation,
+    closeYearMutation, createPedimentoMutation, reversePolizaMutation, reviewStatusMutation,
     isPedimentoModalOpen, setIsPedimentoModalOpen,
     isTemplatesModalOpen, setIsTemplatesModalOpen,
     isImportModalOpen, setIsImportModalOpen,

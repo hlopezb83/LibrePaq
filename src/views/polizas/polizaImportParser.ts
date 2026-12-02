@@ -1,6 +1,7 @@
 import { fromCents, sumCents, toCents } from '../../shared/engine/invariants-and-math';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
 import type { Account, PolizaType } from '../../shared/types';
+import { parseAnexo24PolizasXmlGroups } from './polizaAnexo24PlParser';
 import {
   isValidCalendarIsoDate,
   normalizePolizaImportDate,
@@ -210,6 +211,12 @@ export function buildPolizaImportPreview(params: {
     } catch (e) {
       globalErrors.push(e instanceof Error ? e.message : 'No se pudo leer el archivo .xlsx');
     }
+  } else if (
+    lower.endsWith('.xml') ||
+    textContent.includes('<PLZ:Polizas') ||
+    textContent.includes('<Polizas')
+  ) {
+    rawGroups = parseAnexo24PolizasXmlGroups(textContent, globalErrors);
   } else {
     const cleanText = textContent.replace(/^\uFEFF/, '');
     const lines = cleanText.split(/\r?\n/).filter((l) => l.trim().length > 0);

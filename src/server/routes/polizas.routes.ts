@@ -1,17 +1,20 @@
-import { Hono } from 'hono';
-import { readBodyCompanyId, readQueryCompanyId, rejectNonStringBodyCompanyId } from '../auth-actor';
+import { Hono, type Context } from 'hono';
+import { readBodyCompanyId, readQueryCompanyId, rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor';
 import {
-  closeYearPolizaTransaction,
-  createPolizaTransaction,
-  db,
-  deletePolizaTransaction,
-  getPolizas,
-  reclassifyAccountMovements,
-  updatePolizaTransaction
+  closeYearPolizaTransaction, createPolizaTransaction, db, deletePolizaTransaction,
+  getPolizas, reclassifyAccountMovements, updatePolizaTransaction
 } from '../db';
+import { transitionPolizaReviewStatus } from '../repositories/polizas-review.repo';
+import { getEffectiveCompanyRoleRepo } from '../repositories/workspace-members.repo';
 import { resolveYearAndPeriod, validatePolizaPayload } from '../validators';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
-import type { PolizaTemplateMovement, PolizaType } from '../../shared/types';
+import type { PolizaReviewStatus, PolizaTemplateMovement, PolizaType } from '../../shared/types';
+
+function resolveActorInfo(c: Context, companyId: string) {
+  const actor = resolveRequestActor(c);
+  const eff = getEffectiveCompanyRoleRepo(companyId, actor.userId, actor.userEmail);
+  return { role: eff.role, label: actor.userName || actor.userEmail || actor.userId || 'usuario' };
+}
 import {
   createBusinessSegmentRepo, createPolizaTemplateRepo, deleteBusinessSegmentRepo,
   deletePolizaTemplateRepo, extractRonda11MovementFields, getSegmentFinancialStatementsRepo,
@@ -87,8 +90,11 @@ polizasRoutes.post('/polizas', async (c) => {
       ...extractFxMovementFields(rawMovs[idx])
     }));
 
+    const { role } = resolveActorInfo(c, payload.companyId);
     const created = createPolizaTransaction({
       ...payload,
+      reviewStatus: raw.reviewStatus as PolizaReviewStatus | undefined,
+      actorRole: role,
       movements: enrichedMovements,
       ejercicio: resolved.ejercicio,
       periodo: resolved.periodo
@@ -126,7 +132,8 @@ polizasRoutes.put('/polizas/:id', async (c) => {
       ...extractRonda11MovementFields(rawMovs[idx]),
       ...extractFxMovementFields(rawMovs[idx])
     }));
-    const updated = updatePolizaTransaction(polizaId, { ...payload, movements: enrichedMovements });
+    const { role } = resolveActorInfo(c, row.company_id);
+    const updated = updatePolizaTransaction(polizaId, { ...payload, actorRole: role, movements: enrichedMovements });
     if (!updated) return c.json({ error: 'Póliza no encontrada' }, 404);
     return c.json({ updated: true });
   } catch (err) {
@@ -144,12 +151,26 @@ polizasRoutes.delete('/polizas/:id', (c) => {
     if (!row?.company_id) return c.json({ error: 'Póliza no encontrada' }, 404);
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
     if (denied) return denied;
-    deletePolizaTransaction(id);
+    const { role } = resolveActorInfo(c, row.company_id);
+    deletePolizaTransaction(id, { actorRole: role });
     return c.json({ deleted: true });
   } catch (err) {
     const { message, status } = errorStatus(err);
     return c.json({ error: message }, status);
   }
+});
+
+polizasRoutes.patch('/polizas/:id/review-status', async (c) => {
+  try {
+    const id = c.req.param('id');
+    const row = db.query('SELECT company_id FROM polizas WHERE id = ?').get(id) as { company_id?: string } | null;
+    if (!row?.company_id) return c.json({ error: 'Póliza no encontrada' }, 404);
+    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    if (denied) return denied;
+    const body = (await c.req.json()) as { reviewStatus?: PolizaReviewStatus };
+    const { role, label } = resolveActorInfo(c, row.company_id);
+    return c.json(transitionPolizaReviewStatus({ companyId: row.company_id, polizaId: id, targetStatus: body.reviewStatus as PolizaReviewStatus, actorRole: role, actorLabel: label }));
+  } catch (err) { const { message, status } = errorStatus(err); return c.json({ error: message }, status); }
 });
 
 polizasRoutes.post('/polizas/close-year', async (c) => {
@@ -223,14 +244,10 @@ polizasRoutes.post('/poliza-templates', async (c) => {
     if (!cid.ok) return cid.response;
     const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
     if (denied) return denied;
-    const created = createPolizaTemplateRepo({
-      companyId: cid.companyId,
-      name: String(raw.name ?? ''),
-      tipo: (String(raw.tipo ?? 'DIARIO') as PolizaType),
-      conceptoDefault: String(raw.conceptoDefault ?? ''),
-      movementsJson: Array.isArray(raw.movementsJson) ? (raw.movementsJson as PolizaTemplateMovement[]) : []
-    });
-    return c.json(created, 201);
+    return c.json(createPolizaTemplateRepo({
+      companyId: cid.companyId, name: String(raw.name ?? ''), tipo: (String(raw.tipo ?? 'DIARIO') as PolizaType),
+      conceptoDefault: String(raw.conceptoDefault ?? ''), movementsJson: Array.isArray(raw.movementsJson) ? (raw.movementsJson as PolizaTemplateMovement[]) : []
+    }), 201);
   } catch (err) {
     const { message, status } = errorStatus(err);
     return c.json({ error: message }, status);
@@ -239,20 +256,16 @@ polizasRoutes.post('/poliza-templates', async (c) => {
 
 polizasRoutes.put('/poliza-templates/:id', async (c) => {
   try {
-    const id = c.req.param('id');
     const raw = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, raw);
     if (!cid.ok) return cid.response;
     const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
     if (denied) return denied;
-    const updated = updatePolizaTemplateRepo(id, cid.companyId, {
-      name: String(raw.name ?? ''),
-      tipo: (String(raw.tipo ?? 'DIARIO') as PolizaType),
-      conceptoDefault: String(raw.conceptoDefault ?? ''),
-      movementsJson: Array.isArray(raw.movementsJson) ? (raw.movementsJson as PolizaTemplateMovement[]) : []
+    const updated = updatePolizaTemplateRepo(c.req.param('id'), cid.companyId, {
+      name: String(raw.name ?? ''), tipo: (String(raw.tipo ?? 'DIARIO') as PolizaType),
+      conceptoDefault: String(raw.conceptoDefault ?? ''), movementsJson: Array.isArray(raw.movementsJson) ? (raw.movementsJson as PolizaTemplateMovement[]) : []
     });
-    if (!updated) return c.json({ error: 'Plantilla no encontrada' }, 404);
-    return c.json(updated);
+    return updated ? c.json(updated) : c.json({ error: 'Plantilla no encontrada' }, 404);
   } catch (err) {
     const { message, status } = errorStatus(err);
     return c.json({ error: message }, status);
@@ -283,14 +296,10 @@ polizasRoutes.post('/business-segments', async (c) => {
     if (!cid.ok) return cid.response;
     const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
     if (denied) return denied;
-    const created = createBusinessSegmentRepo({
-      companyId: cid.companyId,
-      code: String(raw.code ?? ''),
-      name: String(raw.name ?? ''),
-      parentId: raw.parentId ? String(raw.parentId) : null,
-      isActive: raw.isActive === undefined ? true : Boolean(raw.isActive)
-    });
-    return c.json(created, 201);
+    return c.json(createBusinessSegmentRepo({
+      companyId: cid.companyId, code: String(raw.code ?? ''), name: String(raw.name ?? ''),
+      parentId: raw.parentId ? String(raw.parentId) : null, isActive: raw.isActive === undefined ? true : Boolean(raw.isActive)
+    }), 201);
   } catch (err) {
     const { message, status } = errorStatus(err);
     return c.json({ error: message }, status);
@@ -299,20 +308,16 @@ polizasRoutes.post('/business-segments', async (c) => {
 
 polizasRoutes.put('/business-segments/:id', async (c) => {
   try {
-    const id = c.req.param('id');
     const raw = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, raw);
     if (!cid.ok) return cid.response;
     const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
     if (denied) return denied;
-    const updated = updateBusinessSegmentRepo(id, cid.companyId, {
-      code: String(raw.code ?? ''),
-      name: String(raw.name ?? ''),
-      parentId: raw.parentId ? String(raw.parentId) : null,
-      isActive: raw.isActive === undefined ? true : Boolean(raw.isActive)
+    const updated = updateBusinessSegmentRepo(c.req.param('id'), cid.companyId, {
+      code: String(raw.code ?? ''), name: String(raw.name ?? ''),
+      parentId: raw.parentId ? String(raw.parentId) : null, isActive: raw.isActive === undefined ? true : Boolean(raw.isActive)
     });
-    if (!updated) return c.json({ error: 'Segmento no encontrado' }, 404);
-    return c.json(updated);
+    return updated ? c.json(updated) : c.json({ error: 'Segmento no encontrado' }, 404);
   } catch (err) {
     const { message, status } = errorStatus(err);
     return c.json({ error: message }, status);

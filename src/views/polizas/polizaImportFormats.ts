@@ -289,6 +289,16 @@ export function parseContpaqiTxtGroups(lines: string[]): RawImportGroup[] {
         abono: isAbono ? amount : 0,
         uuid: parts[6]?.trim() || null
       });
+    } else if (/^(?:AD|UUID|CFDI)\b/i.test(parts[0] || '') && current && current.rows.length > 0) {
+      const uuidMatch = parts
+        .slice(1)
+        .join(' ')
+        .match(/[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}/i);
+      if (uuidMatch) {
+        const foundUuid = uuidMatch[0].toUpperCase();
+        const targetRow = current.rows.find((r) => !r.uuid) ?? current.rows[current.rows.length - 1]!;
+        if (!targetRow.uuid) targetRow.uuid = foundUuid;
+      }
     }
   }
   return groups;

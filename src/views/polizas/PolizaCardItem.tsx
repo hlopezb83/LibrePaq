@@ -13,7 +13,7 @@ import { Button, IconButton, SectionCard, StatusBadge } from '../../components/u
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
-import type { BusinessSegment, Poliza } from '../../shared/types';
+import type { BusinessSegment, Poliza, PolizaReviewStatus } from '../../shared/types';
 import { PolizaCardActions } from './PolizaCardActions';
 import { PolizaCardMovementsTable } from './PolizaCardMovementsTable';
 import { collectPolizaUniqueUuids } from './filterPolizas';
@@ -27,8 +27,10 @@ export interface PolizaCardItemProps {
   isCurrentPeriodLocked?: boolean;
   currentPeriod?: number;
   isReadOnlyClient?: boolean;
+  effectiveCompanyRole?: string | null;
   isDeleting?: boolean;
   isReversing?: boolean;
+  isUpdatingReview?: boolean;
   copiedPolizaId: string | null;
   confirmDeleteId: string | null;
   confirmReverseId?: string | null;
@@ -44,6 +46,7 @@ export interface PolizaCardItemProps {
   onConfirmDelete: (id: string) => void;
   onCancelDelete: () => void;
   onRequestDelete: (id: string) => void;
+  onTransitionReviewStatus?: (pol: Poliza, reviewStatus: PolizaReviewStatus) => void;
   onOpenLedger: (accountId: string) => void;
   businessSegments?: BusinessSegment[];
 }
@@ -57,8 +60,10 @@ function PolizaCardItemBase({
   isCurrentPeriodLocked,
   currentPeriod,
   isReadOnlyClient = false,
+  effectiveCompanyRole = null,
   isDeleting = false,
   isReversing = false,
+  isUpdatingReview = false,
   copiedPolizaId,
   confirmDeleteId,
   confirmReverseId = null,
@@ -74,6 +79,7 @@ function PolizaCardItemBase({
   onConfirmDelete,
   onCancelDelete,
   onRequestDelete,
+  onTransitionReviewStatus,
   onOpenLedger,
   businessSegments = []
 }: PolizaCardItemProps) {
@@ -159,6 +165,12 @@ function PolizaCardItemBase({
               Auto ADD
             </StatusBadge>
           )}
+          {(() => {
+            const st = pol.reviewStatus ?? 'APROBADA';
+            const tone = st === 'BORRADOR' ? 'amber' : st === 'REVISADA' ? 'blue' : 'emerald';
+            const label = st === 'BORRADOR' ? 'Borrador' : st === 'REVISADA' ? 'Revisada' : 'Aprobada';
+            return <StatusBadge tone={tone}>{label}</StatusBadge>;
+          })()}
           {allUuids.length > 0 && (
             <div className="inline-flex flex-wrap items-center gap-1">
               {allUuids.length > 1 && (
@@ -235,11 +247,13 @@ function PolizaCardItemBase({
             pol={pol}
             isWriteBlocked={isWriteBlocked}
             isReadOnlyClient={isReadOnlyClient}
+            effectiveCompanyRole={effectiveCompanyRole}
             isPeriodLocked={isPeriodLocked}
             isCurrentPeriodLocked={isCurrentPeriodLocked}
             currentPeriod={currentPeriod}
             isDeleting={isDeleting}
             isReversing={isReversing}
+            isUpdatingReview={isUpdatingReview}
             copiedPolizaId={copiedPolizaId}
             confirmDeleteId={confirmDeleteId}
             confirmReverseId={confirmReverseId}
@@ -254,6 +268,7 @@ function PolizaCardItemBase({
             onConfirmDelete={onConfirmDelete}
             onCancelDelete={onCancelDelete}
             onRequestDelete={onRequestDelete}
+            onTransitionReviewStatus={onTransitionReviewStatus}
           />
         </div>
       </div>

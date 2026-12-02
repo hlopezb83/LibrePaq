@@ -220,8 +220,8 @@ export function PolizaImportModal({
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <label htmlFor="poliza-import-file" className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 transition-colors max-w-full ${isImporting ? 'opacity-50 pointer-events-none' : ''}`}>
             <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{fileName ? `Archivo: ${fileName}` : 'Seleccionar o soltar CSV / XLSX / TXT'}</span>
-            <input id="poliza-import-file" type="file" accept=".csv,.xlsx,.txt" disabled={isImporting} onChange={(e) => void handleFileChange(e)} className="visually-hidden" />
+            <span className="truncate">{fileName ? `Archivo: ${fileName}` : 'Seleccionar o soltar CSV / XLSX / TXT / PL.xml'}</span>
+            <input id="poliza-import-file" type="file" accept=".csv,.xlsx,.txt,.xml" disabled={isImporting} onChange={(e) => void handleFileChange(e)} className="visually-hidden" />
           </label>
           {rawSource && (
             <Button variant="ghost" size="sm" disabled={isImporting} onClick={clearSelectedFile} title="Quitar archivo seleccionado" leftIcon={<X className="w-3.5 h-3.5" aria-hidden="true" />}>

@@ -331,10 +331,14 @@ export const supabasePolizas = {
       if (error) throw new Error(error.message);
     }
     if (assetSnapshot && !deletedByRpc) await revertSupabaseAssetLinksForDeletedPoliza(assetSnapshot);
-    logCompanyAuditEvent({
-      companyId: compId, action: 'POLIZA_DELETE', entityType: 'poliza', entityId: polizaId,
-      metadata: { ejercicio: Number(existingPol.ejercicio), periodo: Number(existingPol.periodo) }
-    });
+    logCompanyAuditEvent({ companyId: compId, action: 'POLIZA_DELETE', entityType: 'poliza', entityId: polizaId, metadata: { ejercicio: Number(existingPol.ejercicio), periodo: Number(existingPol.periodo) } });
     return { deleted: true };
+  },
+
+  async transitionPolizaReviewStatus(companyId: string, polizaId: string, reviewStatus: 'BORRADOR' | 'REVISADA' | 'APROBADA') {
+    if (!supabase) throw new Error('Supabase no disponible');
+    const { data, error } = await supabase.rpc('transition_poliza_review_status_atomic', { p_company_id: companyId, p_poliza_id: polizaId, p_target_status: reviewStatus });
+    if (error) throw new Error(error.message);
+    return (data as { id: string; companyId: string; reviewStatus: string }) || { id: polizaId, companyId, reviewStatus };
   }
 };

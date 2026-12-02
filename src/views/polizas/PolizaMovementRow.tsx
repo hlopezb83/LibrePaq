@@ -82,7 +82,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
       }}
       className="hover:bg-slate-50/70 transition"
     >
-      <td className="p-2 min-w-[280px]">
+      <td className="p-2 min-w-[220px] xl:min-w-[250px]">
         <AccountPickerCombobox
           accounts={affectableAccounts}
           value={mov.accountId}
@@ -140,7 +140,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
         )}
       </td>
 
-      <td className="p-2 w-28">
+      <td className="p-2 w-24">
         <Input
           ref={(el) => {
             referenciaRefs.current[idx] = el;
@@ -184,7 +184,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
         />
       </td>
 
-      <td className="p-2 min-w-[220px] space-y-1">
+      <td className="p-2 min-w-[170px] xl:min-w-[200px] space-y-1">
         <Input
           ref={(el) => {
             conceptoRefs.current[idx] = el;

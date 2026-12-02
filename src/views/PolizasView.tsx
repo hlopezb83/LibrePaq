@@ -203,8 +203,10 @@ export function PolizasView() {
                 currentPeriod={m.currentPeriod}
                 businessSegments={m.businessSegments}
                 isReadOnlyClient={m.isReadOnlyClient}
+                effectiveCompanyRole={m.effectiveCompanyRole}
                 isDeleting={m.deletePolizaMutation.isPending && m.deletePolizaMutation.variables === pol.id}
                 isReversing={m.reversePolizaMutation.isPending && m.reversePolizaMutation.variables?.id === pol.id}
+                isUpdatingReview={m.reviewStatusMutation.isPending && m.reviewStatusMutation.variables?.polizaId === pol.id}
                 copiedPolizaId={m.copiedPolizaId}
                 confirmDeleteId={m.confirmDeleteId}
                 confirmReverseId={m.confirmReverseId}
@@ -227,6 +229,7 @@ export function PolizasView() {
                   m.setConfirmReverseId(null);
                   m.setConfirmDeleteId(id);
                 }}
+                onTransitionReviewStatus={(p, reviewStatus) => m.reviewStatusMutation.mutate({ polizaId: p.id, reviewStatus })}
                 onOpenLedger={openLedger}
               />
             );

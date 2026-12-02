@@ -214,7 +214,7 @@ export function PolizaEditorModal({
       }
       icon={<ReceiptText className="w-4 h-4" aria-hidden="true" />}
       iconTone="blue"
-      maxWidth="5xl"
+      maxWidth="6xl"
       busy={isPendingSave}
       deferClose={true}
       closeLabel="Cerrar captura de póliza"

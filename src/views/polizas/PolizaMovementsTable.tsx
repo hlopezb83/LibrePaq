@@ -150,11 +150,11 @@ export function PolizaMovementsTable({
       >
         <thead>
             <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600 bg-slate-50/90">
-              <th scope="col" className="py-2.5 px-3 min-w-[280px]">
+              <th scope="col" className="py-2.5 px-3 min-w-[220px] xl:min-w-[250px]">
                 Cuenta Contable Afectable (Buscar Código o Nombre)
               </th>
-              <th scope="col" className="py-2.5 px-3 w-28">Referencia</th>
-              <th scope="col" className="py-2.5 px-3 min-w-[220px]">Concepto del Movimiento</th>
+              <th scope="col" className="py-2.5 px-3 w-24">Referencia</th>
+              <th scope="col" className="py-2.5 px-3 min-w-[170px] xl:min-w-[200px]">Concepto del Movimiento</th>
               <th scope="col" className="py-2.5 px-3 w-36 text-right">Cargo (Debe)</th>
               <th scope="col" className="py-2.5 px-3 w-36 text-right">Abono (Haber)</th>
               <th scope="col" className="py-2.5 px-2 w-10 text-center">

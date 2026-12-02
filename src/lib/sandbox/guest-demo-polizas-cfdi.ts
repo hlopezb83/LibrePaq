@@ -115,6 +115,7 @@ export const guestDemoPolizasCfdi = {
       totalCargos: totC,
       totalAbonos: totA,
       isBalanced: toCents(totC) === toCents(totA),
+      reviewStatus: 'APROBADA',
       createdAt: new Date().toISOString(),
       movements: payload.movements.map((m, i) => {
         const acc = accMap.get(m.accountId);
@@ -236,6 +237,16 @@ export const guestDemoPolizasCfdi = {
       }
     });
     return { deleted: true };
+  },
+
+  async transitionPolizaReviewStatus(companyId: string, polizaId: string, reviewStatus: 'BORRADOR' | 'REVISADA' | 'APROBADA') {
+    const pol = getGuestDemoState().polizas.find((p) => p.id === polizaId && p.companyId === companyId);
+    if (!pol) throw new Error('Póliza no encontrada.');
+    assertDemoPeriodOpen(pol.companyId, pol.ejercicio, pol.periodo);
+    pol.reviewStatus = reviewStatus;
+    if (reviewStatus === 'REVISADA') pol.reviewedAt = new Date().toISOString();
+    else if (reviewStatus === 'APROBADA') pol.approvedAt = new Date().toISOString();
+    return { id: pol.id, companyId: pol.companyId, reviewStatus };
   },
 
   async getCfdis(companyId: string): Promise<CfdiDocument[]> {

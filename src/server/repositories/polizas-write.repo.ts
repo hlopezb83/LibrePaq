@@ -7,12 +7,16 @@ import {
   validateDoubleEntryMovements
 } from '../../shared/accounting-engine';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
-import type { Poliza, PolizaType } from '../../shared/types';
+import type { Poliza, PolizaReviewStatus, PolizaType } from '../../shared/types';
 import { getAccounts } from './accounts.repo';
 import { clearBankMatchesForPolizaTx } from './bank-reconciliation-helpers';
 import { ensureBankN1MatchesTable } from './bank-n1.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 import { revertAssetLinksForDeletedPolizaTx } from './polizas-asset-links.repo';
+import {
+  assertPolizaEditableByActor,
+  resolveInitialReviewStatus
+} from './polizas-review.repo';
 import {
   collectPolizaCfdiUuidsRepo,
   getPolizaById,
@@ -26,13 +30,15 @@ export const insertPolizaStmt = {
   run: (...args: SQLQueryBindings[]) => {
     if (!_insertPolizaStmt) {
       _insertPolizaStmt = db.prepare(`
-        INSERT INTO polizas (id, company_id, tipo, folio, fecha, ejercicio, periodo, concepto, cfdi_uuid, origin, reversed_poliza_id, system_job_key, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO polizas (id, company_id, tipo, folio, fecha, ejercicio, periodo, concepto, cfdi_uuid, origin, reversed_poliza_id, system_job_key, created_at, review_status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
     }
     const normalized = args.length === 11
-      ? [...args.slice(0, 10), null, null, args[10]!]
-      : args.length >= 13 ? args.slice(0, 13) : [...args, ...Array(13 - args.length).fill(null)];
+      ? [...args.slice(0, 10), null, null, args[10]!, 'APROBADA']
+      : args.length === 13
+        ? [...args.slice(0, 13), 'APROBADA']
+        : args.length >= 14 ? args.slice(0, 14) : [...args, ...Array(13 - args.length).fill(null), 'APROBADA'];
     return _insertPolizaStmt.run(...normalized);
   }
 };
@@ -135,6 +141,8 @@ export function createPolizaTransaction(input: {
   origin: 'MANUAL' | 'ADD_AUTO';
   reversedPolizaId?: string | null;
   systemJobKey?: string | null;
+  reviewStatus?: PolizaReviewStatus;
+  actorRole?: string | null;
   movements: ReadonlyArray<PolizaMovementWriteInput>;
 }): Poliza {
   assertPeriodOpen(input.companyId, input.ejercicio, input.periodo);
@@ -156,40 +164,21 @@ export function createPolizaTransaction(input: {
   const now = new Date().toISOString();
   const reversedPolizaId = input.reversedPolizaId?.trim() || null;
   const systemJobKey = input.systemJobKey?.trim() || null;
+  const reviewStatus = resolveInitialReviewStatus(input.reviewStatus, input.actorRole);
 
   const tx = db.transaction(() => {
     insertPolizaStmt.run(
-      polizaId,
-      input.companyId,
-      input.tipo,
-      nextFolio,
-      input.fecha,
-      input.ejercicio,
-      input.periodo,
-      input.concepto,
-      primaryUuid,
-      input.origin,
-      reversedPolizaId,
-      systemJobKey,
-      now
+      polizaId, input.companyId, input.tipo, nextFolio, input.fecha, input.ejercicio, input.periodo,
+      input.concepto, primaryUuid, input.origin, reversedPolizaId, systemJobKey, now, reviewStatus
     );
-
     for (let idx = 0; idx < input.movements.length; idx += 1) {
       const m = input.movements[idx];
       if (!m) continue;
       const acc = accById.get(m.accountId);
-      assertAccountingInvariant(
-        acc !== undefined,
-        'ACCOUNT_NOT_FOUND',
-        `Cuenta contable inválida: ${m.accountId}`
-      );
+      assertAccountingInvariant(acc !== undefined, 'ACCOUNT_NOT_FOUND', `Cuenta contable inválida: ${m.accountId}`);
       const movUuid = m.cfdiUuid?.trim().toUpperCase() || primaryUuid || null;
-      insertMovementRow(
-        `${polizaId}_m${idx + 1}`, polizaId, acc, m,
-        `${input.tipo.slice(0, 1)}-${nextFolio}`, input.concepto, movUuid
-      );
+      insertMovementRow(`${polizaId}_m${idx + 1}`, polizaId, acc, m, `${input.tipo.slice(0, 1)}-${nextFolio}`, input.concepto, movUuid);
     }
-
     syncPolizaCfdisTx(db, input.companyId, polizaId, [], allUuids);
   });
 
@@ -209,12 +198,14 @@ export function updatePolizaTransaction(
     concepto: string;
     cfdiUuid?: string | null;
     cfdiUuids?: string[];
+    actorRole?: string | null;
     movements: ReadonlyArray<PolizaMovementWriteInput>;
   }
 ): boolean {
   const existing = db.query('SELECT * FROM polizas WHERE id = ?').get(polizaId) as PolizaDbRow | null;
   if (!existing) return false;
 
+  assertPolizaEditableByActor(existing, input.actorRole);
   assertPeriodOpen(existing.company_id, Number(existing.ejercicio), Number(existing.periodo));
 
   const accounts = getAccounts(existing.company_id);
@@ -305,10 +296,14 @@ export function updatePolizaTransaction(
   return true;
 }
 
-export function deletePolizaTransaction(polizaId: string, opts: { skipAssetRevert?: boolean } = {}): boolean {
+export function deletePolizaTransaction(
+  polizaId: string,
+  opts: { skipAssetRevert?: boolean; actorRole?: string | null } = {}
+): boolean {
   const existing = db.query('SELECT * FROM polizas WHERE id = ?').get(polizaId) as PolizaDbRow | null;
   if (!existing) return false;
 
+  assertPolizaEditableByActor(existing, opts.actorRole);
   assertPeriodOpen(existing.company_id, Number(existing.ejercicio), Number(existing.periodo));
 
   const tx = db.transaction(() => {

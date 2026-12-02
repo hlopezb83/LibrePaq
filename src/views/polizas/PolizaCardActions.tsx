@@ -1,24 +1,29 @@
 import {
   Check,
+  CheckCircle2,
   Copy,
   CopyPlus,
   Pencil,
   Printer,
   RotateCcw,
-  Trash2
+  Send,
+  Trash2,
+  Undo2
 } from 'lucide-react';
 import { Button, IconButton, InlineConfirm } from '../../components/ui';
-import type { Poliza } from '../../shared/types';
+import type { Poliza, PolizaReviewStatus } from '../../shared/types';
 
 interface PolizaCardActionsProps {
   pol: Poliza;
   isWriteBlocked: boolean;
   isReadOnlyClient: boolean;
+  effectiveCompanyRole?: string | null;
   isPeriodLocked: boolean;
   isCurrentPeriodLocked?: boolean;
   currentPeriod?: number;
   isDeleting?: boolean;
   isReversing?: boolean;
+  isUpdatingReview?: boolean;
   copiedPolizaId: string | null;
   confirmDeleteId: string | null;
   confirmReverseId?: string | null;
@@ -33,17 +38,20 @@ interface PolizaCardActionsProps {
   onConfirmDelete: (id: string) => void;
   onCancelDelete: () => void;
   onRequestDelete: (id: string) => void;
+  onTransitionReviewStatus?: (pol: Poliza, reviewStatus: PolizaReviewStatus) => void;
 }
 
 export function PolizaCardActions({
   pol,
   isWriteBlocked,
   isReadOnlyClient,
+  effectiveCompanyRole = null,
   isPeriodLocked,
   isCurrentPeriodLocked,
   currentPeriod,
   isDeleting = false,
   isReversing = false,
+  isUpdatingReview = false,
   copiedPolizaId,
   confirmDeleteId,
   confirmReverseId = null,
@@ -57,12 +65,18 @@ export function PolizaCardActions({
   onEdit,
   onConfirmDelete,
   onCancelDelete,
-  onRequestDelete
+  onRequestDelete,
+  onTransitionReviewStatus
 }: PolizaCardActionsProps) {
   const reverseTargetPeriod = String(currentPeriod ?? pol.periodo).padStart(2, '0');
   const isReversePeriodLocked = isCurrentPeriodLocked ?? isPeriodLocked;
   const isReverseBlocked = isReversePeriodLocked || isReadOnlyClient;
   const canReverse = Boolean(onConfirmReverse || onReverse);
+  const reviewStatus: PolizaReviewStatus = pol.reviewStatus ?? 'APROBADA';
+  const isAuxiliar = (effectiveCompanyRole || '').toUpperCase() === 'AUXILIAR';
+  const canApproveOrReturn = !isReadOnlyClient && !isAuxiliar;
+  const isApprovalLockedForActor = isAuxiliar && reviewStatus === 'APROBADA';
+  const isEditDeleteBlocked = isWriteBlocked || isApprovalLockedForActor;
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 no-print">
@@ -165,16 +179,38 @@ export function PolizaCardActions({
         )
       )}
 
+      {onTransitionReviewStatus && !isWriteBlocked && (
+        <>
+          {reviewStatus === 'BORRADOR' && (
+            <Button variant="secondary" size="sm" disabled={isUpdatingReview} onClick={() => onTransitionReviewStatus(pol, 'REVISADA')} leftIcon={<Send className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />}>
+              <span className="hidden sm:inline">Enviar a revisión</span>
+            </Button>
+          )}
+          {reviewStatus !== 'APROBADA' && canApproveOrReturn && (
+            <Button variant="secondary" size="sm" disabled={isUpdatingReview} onClick={() => onTransitionReviewStatus(pol, 'APROBADA')} className="text-emerald-800! bg-emerald-50! border-emerald-200! hover:bg-emerald-100!" leftIcon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>
+              <span className="hidden sm:inline">Aprobar</span>
+            </Button>
+          )}
+          {reviewStatus !== 'BORRADOR' && canApproveOrReturn && (
+            <Button variant="secondary" size="sm" disabled={isUpdatingReview} onClick={() => onTransitionReviewStatus(pol, 'BORRADOR')} leftIcon={<Undo2 className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}>
+              <span className="hidden sm:inline">Devolver a borrador</span>
+            </Button>
+          )}
+        </>
+      )}
+
       <Button
         variant="secondary"
         size="sm"
-        disabled={isWriteBlocked}
+        disabled={isEditDeleteBlocked}
         onClick={() => onEdit(pol)}
         title={
           isReadOnlyClient
             ? 'Tu rol Cliente (Solo lectura) no permite editar pólizas'
             : isPeriodLocked
             ? 'Periodo bloqueado ante el SAT'
+            : isApprovalLockedForActor
+            ? 'Póliza aprobada: solo un Contador o Socio puede editarla'
             : 'Editar póliza'
         }
         aria-label={`Editar póliza ${pol.tipo} #${pol.folio}`}
@@ -189,7 +225,7 @@ export function PolizaCardActions({
           tone="danger"
           confirmLabel={isDeleting ? 'Borrando...' : 'Confirmar'}
           cancelLabel="No"
-          busy={isWriteBlocked || isDeleting}
+          busy={isEditDeleteBlocked || isDeleting}
           ariaLabel={`Confirmar eliminación de póliza ${pol.tipo} #${pol.folio}`}
           onConfirm={() => onConfirmDelete(pol.id)}
           onCancel={onCancelDelete}
@@ -198,15 +234,17 @@ export function PolizaCardActions({
         <IconButton
           size="sm"
           variant="ghost"
-          disabled={isWriteBlocked}
+          disabled={isEditDeleteBlocked}
           onClick={() => {
-            if (!isWriteBlocked) onRequestDelete(pol.id);
+            if (!isEditDeleteBlocked) onRequestDelete(pol.id);
           }}
           title={
             isReadOnlyClient
               ? 'Tu rol Cliente (Solo lectura) no permite eliminar pólizas'
               : isPeriodLocked
               ? 'Periodo bloqueado ante el SAT'
+              : isApprovalLockedForActor
+              ? 'Póliza aprobada: solo un Contador o Socio puede eliminarla'
               : 'Eliminar póliza'
           }
           ariaLabel={`Eliminar póliza ${pol.tipo} #${pol.folio}`}

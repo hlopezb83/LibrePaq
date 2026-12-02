@@ -83,6 +83,11 @@ export const CREATE_TABLES_DDL = `
     origin TEXT NOT NULL DEFAULT 'MANUAL',
     reversed_poliza_id TEXT,
     system_job_key TEXT,
+    review_status TEXT NOT NULL DEFAULT 'APROBADA',
+    reviewed_by TEXT,
+    reviewed_at TEXT,
+    approved_by TEXT,
+    approved_at TEXT,
     created_at TEXT NOT NULL,
     UNIQUE(company_id, tipo, ejercicio, periodo, folio)
   );

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { flexRender, useTable, type SortingState } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
-import { AlertBanner, ClearFiltersButton, EmptyState, SectionCard, TableShell } from '../../components/ui';
+import { AlertBanner, Button, ClearFiltersButton, EmptyState, SectionCard, TableShell } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { useToast } from '../../context/ToastContext';
 import { formatCurrency } from '../../lib/formatters';
@@ -39,6 +40,7 @@ const isZeroRow = (r: AccountWithBalance) =>
 export function BalanzaTab({
   trialBalance, company, ejercicio, periodo, mesNombre, onSelectAccount, cancelledCfdisWithPoliza = [], onFilterOptionsChange
 }: BalanzaTabProps) {
+  const navigate = useNavigate();
   const toast = useToast();
   const [levelScope, setLevelScope] = useState<BalanzaLevelScope>('ALL');
   const [hideZeroBalances, setHideZeroBalances] = useState(false);
@@ -284,7 +286,15 @@ export function BalanzaTab({
                   tone="slate"
                   title={activeTrialBalance.length === 0 ? 'La empresa aún no tiene cuentas contables' : 'Sin cuentas en la balanza'}
                   description={activeTrialBalance.length === 0 ? 'Importa o crea el catálogo de cuentas para visualizar la balanza de comprobación.' : 'No se encontraron cuentas con los filtros actuales.'}
-                  actions={activeTrialBalance.length === 0 ? undefined : <ClearFiltersButton onClick={handleClearFilters} />}
+                  actions={
+                    activeTrialBalance.length === 0 ? (
+                      <Button variant="primary" size="sm" onClick={() => void navigate({ to: '/cuentas' })}>
+                        Ir a Catálogo de Cuentas
+                      </Button>
+                    ) : (
+                      <ClearFiltersButton onClick={handleClearFilters} />
+                    )
+                  }
                 />
               </td>
             </tr>

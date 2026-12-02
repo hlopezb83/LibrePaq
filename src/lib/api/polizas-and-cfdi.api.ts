@@ -90,6 +90,13 @@ export const polizasAndCfdiApi = {
       method: 'DELETE'
     }).then((r) => handleResponse<{ deleted: boolean }>(r)),
 
+  transitionPolizaReviewStatus: (_companyId: string, polizaId: string, reviewStatus: 'BORRADOR' | 'REVISADA' | 'APROBADA') =>
+    fetchWithTimeout(`/api/polizas/${encodeURIComponent(polizaId)}/review-status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reviewStatus })
+    }).then((r) => handleResponse<{ id: string; companyId: string; reviewStatus: string }>(r)),
+
   closeYearPoliza: (companyId: string, ejercicio?: number) =>
     fetchWithTimeout('/api/polizas/close-year', {
       method: 'POST',

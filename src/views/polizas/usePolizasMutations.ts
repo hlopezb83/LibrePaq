@@ -312,12 +312,26 @@ export function usePolizasMutations({
     }
   });
 
+  const reviewStatusMutation = useMutation({
+    mutationFn: ({ polizaId, reviewStatus }: { polizaId: string; reviewStatus: 'BORRADOR' | 'REVISADA' | 'APROBADA' }) =>
+      apiClient.transitionPolizaReviewStatus(activeCompanyId, polizaId, reviewStatus),
+    onSuccess: (_res, vars) => {
+      invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES);
+      const label = vars.reviewStatus === 'APROBADA' ? 'Aprobada' : vars.reviewStatus === 'REVISADA' ? 'Enviada a revisión' : 'Devuelta a borrador';
+      toast.success(`Póliza ${label}`, 'El estatus de revisión se actualizó correctamente.');
+    },
+    onError: (err: unknown) => {
+      toast.error('No se pudo cambiar el estatus', toFriendlyErrorMessage(err, 'Error al actualizar el estatus de revisión.'));
+    }
+  });
+
   return {
     savePolizaMutation,
     deletePolizaMutation,
     closeYearMutation,
     createPedimentoMutation,
     reversePolizaMutation,
-    savePolizaTemplateMutation
+    savePolizaTemplateMutation,
+    reviewStatusMutation
   };
 }

@@ -5,6 +5,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { downloadCsvFile } from '../../lib/formatters';
 import type { Company, CompanyBackupBundle } from '../../shared/types';
 import { AjustesRespaldosMetricsCard } from './AjustesRespaldosMetricsCard';
+import { ContpaqMigrationWizardModal } from './ContpaqMigrationWizardModal';
 
 export interface PendingBackupRestore {
   bundle: CompanyBackupBundle;
@@ -65,6 +66,7 @@ export function AjustesRespaldosTab({
   const allowExportBackup = canExportBackup ?? canManageFiscalConfig;
   const restoreDialogRef = useRef<HTMLDialogElement>(null);
   const [confirmRfcText, setConfirmRfcText] = useState('');
+  const [isContpaqWizardOpen, setIsContpaqWizardOpen] = useState(false);
 
   useEffect(() => {
     setConfirmRfcText('');
@@ -230,6 +232,9 @@ export function AjustesRespaldosTab({
             >
               Descargar Plantilla CSV Ejemplo
             </Button>
+            <Button variant="secondary" size="sm" disabled={!canImportCsv} className="w-full" onClick={() => setIsContpaqWizardOpen(true)}>
+              Asistente de Migración CONTPAQi (3 Pasos)
+            </Button>
           </div>
         </SectionCard>
       </div>
@@ -326,6 +331,12 @@ export function AjustesRespaldosTab({
         isLoadingMetrics={isLoadingMetrics}
         isErrorMetrics={isErrorMetrics}
         refetchMetrics={refetchMetrics}
+      />
+
+      <ContpaqMigrationWizardModal
+        isOpen={isContpaqWizardOpen} onClose={() => setIsContpaqWizardOpen(false)}
+        companyId={activeCompany.id} companyName={activeCompany.name}
+        currentYear={activeCompany.currentYear} currentPeriod={activeCompany.currentPeriod}
       />
     </section>
   );

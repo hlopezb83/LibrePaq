@@ -1,5 +1,5 @@
 import { BarChart3 } from 'lucide-react';
-import { EmptyState, SectionCard } from '../../components/ui';
+import { EmptyState, SectionCard, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { DashboardSummary } from '../../shared/types';
 
@@ -206,8 +206,7 @@ export function DashboardTrendSection({
         )}
 
         <div className="visually-hidden">
-          <table>
-            <caption>Evolución mensual de ingresos y egresos {companyYear}</caption>
+          <TableShell caption={`Evolución mensual de ingresos y egresos ${companyYear}`}>
             <thead>
               <tr>
                 <th scope="col">Mes</th>
@@ -226,7 +225,7 @@ export function DashboardTrendSection({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TableShell>
         </div>
       </div>
     </SectionCard>

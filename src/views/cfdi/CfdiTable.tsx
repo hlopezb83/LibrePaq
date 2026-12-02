@@ -228,11 +228,7 @@ export function CfdiTable(props: CfdiTableProps) {
           {isLoading ? (
             <tr>
               <td colSpan={columns.length} className="py-12 text-center text-slate-600 font-medium">
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="inline-flex items-center justify-center gap-2 text-xs font-medium text-slate-600"
-                >
+                <div role="status" aria-live="polite" className="inline-flex items-center justify-center gap-2 text-xs font-medium text-slate-600">
                   <Loader2 className="w-4 h-4 animate-spin text-blue-700 shrink-0" aria-hidden="true" />
                   <span>Cargando comprobantes fiscales de la Bóveda Digital...</span>
                 </div>
@@ -241,13 +237,7 @@ export function CfdiTable(props: CfdiTableProps) {
           ) : (
             <>
               {paddingTop > 0 && (
-                <tr aria-hidden="true">
-                  <td
-                    data-spacer="true"
-                    style={{ height: `${paddingTop}px` }}
-                    colSpan={columns.length}
-                  />
-                </tr>
+                <tr aria-hidden="true"><td data-spacer="true" style={{ height: `${paddingTop}px` }} colSpan={columns.length} /></tr>
               )}
               {virtualRows.map((virtualRow) => {
                 const row = rows[virtualRow.index];
@@ -255,22 +245,20 @@ export function CfdiTable(props: CfdiTableProps) {
                 const doc = row.original;
                 const isSelected = props.selectedCfdiIds.has(doc.id);
                 const isCancelled = doc.statusSat === 'CANCELADO';
-                const stickyBg = isSelected
-                  ? 'bg-blue-50'
-                  : isCancelled
-                  ? 'bg-slate-50'
-                  : 'bg-white';
+                const stickyBg = isSelected ? 'bg-blue-50' : isCancelled ? 'bg-slate-50' : 'bg-white';
                 return (
                   <tr
                     key={row.id}
                     ref={rowVirtualizer.measureElement}
                     data-index={virtualRow.index}
-                    className={`transition ${
-                      isSelected
-                        ? 'bg-blue-50/70 hover:bg-blue-50'
-                        : isCancelled
-                        ? 'bg-slate-50 text-slate-600 hover:bg-slate-100/80'
-                        : 'hover:bg-slate-50/70'
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === ' ') { e.preventDefault(); props.toggleSelectOne(doc.id, e.shiftKey); }
+                      else if (e.key === 'Enter') { e.preventDefault(); props.onOpenXmlViewer(doc); }
+                    }}
+                    className={`transition focus-visible:outline-2 focus-visible:outline-blue-700 ${
+                      isSelected ? 'bg-blue-50/70 hover:bg-blue-50' : isCancelled ? 'bg-slate-50 text-slate-600 hover:bg-slate-100/80' : 'hover:bg-slate-50/70'
                     }`}
                   >
                     {row.getAllCells().map((cell) => {
@@ -278,11 +266,7 @@ export function CfdiTable(props: CfdiTableProps) {
                       return (
                         <td
                           key={cell.id}
-                          className={`py-2 px-2.5 ${
-                            isActions
-                              ? `xl:sticky xl:right-0 xl:z-10 ${stickyBg} xl:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]`
-                              : ''
-                          }`}
+                          className={`py-2 px-2.5 ${isActions ? `xl:sticky xl:right-0 xl:z-10 ${stickyBg} xl:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]` : ''}`}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </td>
@@ -292,13 +276,7 @@ export function CfdiTable(props: CfdiTableProps) {
                 );
               })}
               {paddingBottom > 0 && (
-                <tr aria-hidden="true">
-                  <td
-                    data-spacer="true"
-                    style={{ height: `${paddingBottom}px` }}
-                    colSpan={columns.length}
-                  />
-                </tr>
+                <tr aria-hidden="true"><td data-spacer="true" style={{ height: `${paddingBottom}px` }} colSpan={columns.length} /></tr>
               )}
             </>
           )}

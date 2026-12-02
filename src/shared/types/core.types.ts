@@ -76,36 +76,23 @@ export interface PolizaMovement {
   businessSegmentId?: string | null;
 }
 
+export type PolizaReviewStatus = 'BORRADOR' | 'REVISADA' | 'APROBADA';
 export interface Poliza {
-  id: string;
-  companyId: string;
-  tipo: PolizaType;
-  folio: number;
-  fecha: string;
-  ejercicio: number;
-  periodo: number;
-  concepto: string;
-  cfdiUuid: string | null;
-  cfdiUuids?: string[];
+  id: string; companyId: string; tipo: PolizaType; folio: number; fecha: string;
+  ejercicio: number; periodo: number; concepto: string; cfdiUuid: string | null; cfdiUuids?: string[];
   origin: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
-  reversedPolizaId?: string | null;
-  systemJobKey?: string | null;
-  totalCargos: number;
-  totalAbonos: number;
-  isBalanced: boolean;
-  createdAt: string;
-  movements: PolizaMovement[];
+  reversedPolizaId?: string | null; systemJobKey?: string | null;
+  reviewStatus?: PolizaReviewStatus; reviewedBy?: string | null; reviewedAt?: string | null;
+  approvedBy?: string | null; approvedAt?: string | null;
+  totalCargos: number; totalAbonos: number; isBalanced: boolean; createdAt: string; movements: PolizaMovement[];
 }
-
 export type CfdiTipo = 'I' | 'E' | 'P' | 'N' | 'T';
 export type CfdiExportacion = '01' | '02' | '03' | '04';
-
 export interface CfdiInformacionGlobal {
   periodicidad: string;
   meses: string;
   anio: string;
 }
-
 export interface CfdiCartaPorte {
   version: string;
   idCcp: string;
