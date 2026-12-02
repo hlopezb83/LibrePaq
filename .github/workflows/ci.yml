@@ -46,7 +46,7 @@ jobs:
 
       - name: Typecheck Supabase Edge Functions
         shell: bash
-        run: deno check $(find supabase/functions -name '*.ts' | sort)
+        run: deno check --no-config --node-modules-dir=none $(find supabase/functions -name '*.ts' | sort)
 
   quality-gate:
     name: Typecheck, Audit, Fiscal Tests & Build
