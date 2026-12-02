@@ -187,26 +187,14 @@ export function AddCfdiView() {
       />
 
       <CfdiFilterBar
-        periodScope={periodScope}
-        setPeriodScope={setPeriodScope}
-        currentPeriod={currentPeriod}
-        currentYear={currentYear}
-        countInCurrentPeriod={countInCurrentPeriod}
-        totalCfdisCount={scopedCfdis.length}
-        allYearCount={countInCurrentYear}
-        tab={tab}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        tipoFilter={tipoFilter}
-        setTipoFilter={setTipoFilter}
-        metodoFilter={metodoFilter}
-        setMetodoFilter={setMetodoFilter}
-        statusSatFilter={statusSatFilter}
-        setStatusSatFilter={setStatusSatFilter}
-        formaPagoFilter={formaPagoFilter}
-        setFormaPagoFilter={setFormaPagoFilter}
-        filteredCount={filteredCfdis.length}
-        onResetFilters={resetFilters}
+        periodScope={periodScope} setPeriodScope={setPeriodScope}
+        currentPeriod={currentPeriod} currentYear={currentYear}
+        countInCurrentPeriod={countInCurrentPeriod} totalCfdisCount={scopedCfdis.length} allYearCount={countInCurrentYear}
+        tab={tab} searchQuery={searchQuery} setSearchQuery={setSearchQuery}
+        tipoFilter={tipoFilter} setTipoFilter={setTipoFilter} metodoFilter={metodoFilter} setMetodoFilter={setMetodoFilter}
+        statusSatFilter={statusSatFilter} setStatusSatFilter={setStatusSatFilter}
+        formaPagoFilter={formaPagoFilter} setFormaPagoFilter={setFormaPagoFilter}
+        filteredCount={filteredCfdis.length} onResetFilters={resetFilters}
       />
 
       <SectionCard id="cfdi-table-wrapper" className="p-0! overflow-hidden" bodyClassName="mt-0!">
@@ -334,8 +322,12 @@ export function AddCfdiView() {
         isReadOnlyClient={isReadOnlyClient}
         onConfirm={(opts) => {
           setIsBatchPreviewOpen(false);
+          const eligibleIds = cfdis
+            .filter((c) => selectedCfdiIds.has(c.id) && !c.polizaId && c.statusSat !== 'CANCELADO' && c.tipoComprobante !== 'T' && (c.total > 0 || c.subtotal > 0))
+            .map((c) => c.id);
+          if (eligibleIds.length === 0) return;
           batchContabilizarMutation.mutate({
-            ids: Array.from(selectedCfdiIds),
+            ids: eligibleIds,
             groupingMode: batchGroupingMode,
             ...(batchSegmentId ? { businessSegmentId: batchSegmentId } : {}),
             ...(opts.allowEfos69B ? { allowEfos69B: true } : {})

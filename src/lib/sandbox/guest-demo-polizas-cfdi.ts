@@ -84,9 +84,10 @@ export const guestDemoPolizasCfdi = {
     cfdiUuid?: string | null;
     cfdiUuids?: string[];
     origin?: 'MANUAL' | 'ADD_AUTO';
+    reviewStatus?: 'BORRADOR' | 'REVISADA' | 'APROBADA';
     ejercicio?: number;
     periodo?: number;
-    movements: Array<{ accountId: string; accountCode?: string; accountName?: string; referencia?: string; concepto?: string; cargo: number; abono: number; cfdiUuid?: string | null }>;
+    movements: Array<{ accountId: string; accountCode?: string; accountName?: string; referencia?: string; concepto?: string; cargo: number; abono: number; cfdiUuid?: string | null; businessSegmentId?: string | null }>;
   }): Promise<Poliza> {
     const s = getGuestDemoState();
     const resolved = resolvePolizaYearPeriod(payload.fecha, payload.periodo);
@@ -115,36 +116,24 @@ export const guestDemoPolizasCfdi = {
       totalCargos: totC,
       totalAbonos: totA,
       isBalanced: toCents(totC) === toCents(totA),
-      reviewStatus: 'APROBADA',
+      reviewStatus: payload.reviewStatus ?? 'APROBADA',
       createdAt: new Date().toISOString(),
       movements: payload.movements.map((m, i) => {
         const acc = accMap.get(m.accountId);
-        return {
-          id: `mov_${polId}_${i + 1}`,
-          polizaId: polId,
-          accountId: m.accountId,
-          accountCode: m.accountCode || acc?.code || '',
-          accountName: m.accountName || acc?.name || '',
-          referencia: m.referencia || '',
-          concepto: m.concepto || payload.concepto,
-          cargo: Number(m.cargo || 0),
-          abono: Number(m.abono || 0),
-          cfdiUuid: m.cfdiUuid ?? payload.cfdiUuid ?? null
-        };
+        return { id: `mov_${polId}_${i + 1}`, polizaId: polId, accountId: m.accountId, accountCode: m.accountCode || acc?.code || '', accountName: m.accountName || acc?.name || '', referencia: m.referencia || '', concepto: m.concepto || payload.concepto, cargo: Number(m.cargo || 0), abono: Number(m.abono || 0), cfdiUuid: m.cfdiUuid ?? payload.cfdiUuid ?? null, businessSegmentId: m.businessSegmentId ?? null };
       })
     };
     s.polizas.unshift(pol);
     return pol;
   },
 
-  async updatePoliza(
-    polizaId: string,
-    payload: Partial<Poliza> & { periodo?: number | null }
-  ): Promise<{ updated: boolean }> {
+  async updatePoliza(polizaId: string, payload: Partial<Poliza> & { periodo?: number | null; actorRole?: string | null }): Promise<{ updated: boolean }> {
     const s = getGuestDemoState();
     const pol = s.polizas.find((p) => p.id === polizaId);
     if (!pol) throw new Error('Póliza no encontrada');
-
+    if (payload.actorRole === 'AUXILIAR' && (pol.reviewStatus ?? 'APROBADA') === 'APROBADA') {
+      throw new Error('POLIZA_APPROVED_LOCKED: Una póliza APROBADA no puede ser editada por un Auxiliar.');
+    }
     assertDemoPeriodOpen(pol.companyId, pol.ejercicio, pol.periodo);
 
     const nextFecha = payload.fecha ?? pol.fecha;
@@ -223,10 +212,13 @@ export const guestDemoPolizasCfdi = {
     return { updated: true };
   },
 
-  async deletePoliza(polizaId: string): Promise<{ deleted: boolean }> {
+  async deletePoliza(polizaId: string, opts?: { actorRole?: string | null }): Promise<{ deleted: boolean }> {
     const s = getGuestDemoState();
     const target = s.polizas.find((p) => p.id === polizaId);
     if (target) {
+      if (opts?.actorRole === 'AUXILIAR' && (target.reviewStatus ?? 'APROBADA') === 'APROBADA') {
+        throw new Error('POLIZA_APPROVED_LOCKED: Una póliza APROBADA no puede ser eliminada por un Auxiliar.');
+      }
       assertDemoPeriodOpen(target.companyId, target.ejercicio, target.periodo);
     }
     s.polizas = s.polizas.filter((p) => p.id !== polizaId);
@@ -282,12 +274,15 @@ export const guestDemoPolizasCfdi = {
 
   async autoPolizaFromCfdi(
     cfdiId: string,
-    options?: { operationAccountCode?: string; counterAccountCode?: string; deductiblePct?: number }
+    options?: { operationAccountCode?: string; counterAccountCode?: string; deductiblePct?: number; allowEfos69B?: boolean; businessSegmentId?: string | null }
   ): Promise<Poliza> {
     const s = getGuestDemoState();
     const cfdi = s.cfdis.find((c) => c.id === cfdiId);
     if (!cfdi) throw new Error('CFDI no encontrado');
     if (cfdi.polizaId) throw new Error('Este CFDI ya está contabilizado');
+    if (cfdi.validacionEfos === 'EFOS_DEFINITIVO' || (cfdi.validacionEfos === 'EFOS_PRESUNTO' && !options?.allowEfos69B)) {
+      throw new Error(`EFOS 69-B: Comprobante bloqueado (${cfdi.validacionEfos}).`);
+    }
     const comp = s.companies.find((c) => c.id === cfdi.companyId) ?? s.companies[0];
     if (!comp) throw new Error('Empresa demo no encontrada');
     const accs: AccountWithBalance[] = s.accounts
@@ -299,16 +294,11 @@ export const guestDemoPolizasCfdi = {
     const rep = computeFinancialStatementsData(comp, accs, movs, comp.currentYear, comp.currentPeriod);
     const plan = buildAutoPolizaPlan(cfdi, rep.trialBalance, options);
     const { year, month } = parseCalendarDate(cfdi.fecha);
+    const segId = options?.businessSegmentId ?? null;
     const pol = await this.createPoliza({
-      companyId: cfdi.companyId,
-      tipo: plan.polizaType,
-      fecha: cfdi.fecha,
-      ejercicio: year,
-      periodo: month,
-      concepto: plan.polizaConcept,
-      cfdiUuid: cfdi.uuid,
-      origin: 'ADD_AUTO',
-      movements: plan.movements
+      companyId: cfdi.companyId, tipo: plan.polizaType, fecha: cfdi.fecha, ejercicio: year, periodo: month,
+      concepto: plan.polizaConcept, cfdiUuid: cfdi.uuid, origin: 'ADD_AUTO',
+      movements: plan.movements.map((m) => ({ ...m, ...(segId ? { businessSegmentId: segId } : {}) }))
     });
     cfdi.polizaId = pol.id;
     cfdi.polizaFolio = `${pol.tipo.slice(0, 3)}-${pol.folio}`;

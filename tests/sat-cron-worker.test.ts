@@ -269,4 +269,95 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
       fromSpy?.mockRestore();
     }
   });
+
+  test('runSatCronWorker persists retry_count and next_retry_at on HTTP failure in VerificaSolicitudDescarga', async () => {
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const privateKeyPem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    const updates: Array<Record<string, unknown>> = [];
+
+    const mockSupabase = {
+      rpc: async (fnName: string) => {
+        if (fnName === 'claim_sat_download_requests_atomic') {
+          return {
+            data: [{ id: 'req_http_err', id_solicitud_sat: 'SOL-ERR', cfdis_descargados: 0, retry_count: 0, completed_package_ids: [] }],
+            error: null
+          };
+        }
+        return { data: null, error: null };
+      },
+      from: (table: string) => {
+        const filters: Array<[string, unknown]> = [];
+        let updateFields: Record<string, unknown> | null = null;
+        const builder = {
+          select: () => builder,
+          update: (fields: Record<string, unknown>) => {
+            updateFields = fields;
+            return builder;
+          },
+          eq: (k: string, v: unknown) => {
+            filters.push([k, v]);
+            return builder;
+          },
+          in: (k: string, v: unknown[]) => {
+            filters.push([k, v]);
+            return builder;
+          },
+          gte: () => builder,
+          lte: () => builder,
+          gt: () => builder,
+          order: () => builder,
+          limit: () => builder,
+          maybeSingle: async () => {
+            if (table === 'fiel_credentials') {
+              return {
+                data: { cer_base64: Buffer.from('C').toString('base64'), private_key_pem: privateKeyPem, rfc_titular: 'TNN180920K71' },
+                error: null
+              };
+            }
+            if (table === 'companies') {
+              return { data: { rfc: 'TNN180920K71', name: 'TRANSPORTES DEL NORTE' }, error: null };
+            }
+            return { data: null, error: null };
+          },
+          then: (resolve: (v: { data: unknown; count?: number; error: null }) => unknown) => {
+            if (updateFields && table === 'sat_download_requests') {
+              updates.push(updateFields);
+              return Promise.resolve({ data: [], error: null }).then(resolve);
+            }
+            if (table === 'sat_download_requests') {
+              const isOrphanQuery = filters.some(([k, v]) => k === 'estado_solicitud' && v === 'TERMINADA');
+              return Promise.resolve({ data: isOrphanQuery ? [] : [{ company_id: 'comp_1' }], error: null }).then(resolve);
+            }
+            return Promise.resolve({ data: [], count: 0, error: null }).then(resolve);
+          }
+        };
+        return builder;
+      }
+    };
+
+    const mockFetch = (async (url: string | URL | Request) => {
+      const target = String(url);
+      if (target.includes('Autenticacion.svc')) {
+        return new Response('<AutenticaResult>TOKEN123</AutenticaResult>', { status: 200 });
+      }
+      if (target.includes('VerificaSolicitudDescargaService.svc')) {
+        return new Response('Service Unavailable', { status: 503 });
+      }
+      return new Response('', { status: 404 });
+    }) as unknown as typeof fetch;
+
+    const summary = await runSatCronWorker({
+      supabase: mockSupabase as unknown as Parameters<typeof runSatCronWorker>[0] extends { supabase?: infer S } ? S : never,
+      fetchFn: mockFetch
+    });
+
+    expect(summary.outcome).toBe('blocked');
+    expect(summary.failures.sat_verify_http_failed).toBe(1);
+    const retryUpd = updates.find((u) => u.retry_count === 1);
+    expect(retryUpd).toBeDefined();
+    expect(retryUpd?.estado_solicitud).toBe('EN_PROCESO');
+    expect(typeof retryUpd?.next_retry_at).toBe('string');
+    expect(String(retryUpd?.last_error)).toContain('HTTP 503');
+    expect(retryUpd?.sync_locked_until).toBeNull();
+  });
 });

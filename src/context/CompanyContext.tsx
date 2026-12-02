@@ -59,6 +59,8 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
+    setWorkspaceNameOverride(localStorage.getItem(wsStorageKey));
+    setViewedPeriods(loadStoredViewedPeriods(userScope));
     const urlComp = readUrlCompanyParam();
     if (urlComp) {
       setActiveCompanyIdState(urlComp);
@@ -66,8 +68,6 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setActiveCompanyIdState(localStorage.getItem(storageKey) || '');
-    setWorkspaceNameOverride(localStorage.getItem(wsStorageKey));
-    setViewedPeriods(loadStoredViewedPeriods(userScope));
   }, [storageKey, wsStorageKey, userScope]);
 
   const defaultWorkspaceName = user

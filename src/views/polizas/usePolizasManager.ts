@@ -217,14 +217,17 @@ export function usePolizasManager() {
     });
   }, [isWriteBlocked, openEditorWithDraft, defaultPeriodDate, affectableAccounts]);
 
+  const isAuxiliar = (effectiveCompanyRole || '').toUpperCase() === 'AUXILIAR';
+  const pendingTemplateSnapshotRef = useRef(false);
+
   const openEditPolizaModal = useCallback((pol: Poliza) => {
     const targetLocked = isPolizaPeriodLockedForScope({ periodScope, periodo: pol.periodo, isPeriodLocked, periodLocksMap });
-    if (isReadOnlyClient || targetLocked) return;
+    if (isReadOnlyClient || targetLocked || (isAuxiliar && (pol.reviewStatus ?? 'APROBADA') === 'APROBADA')) return;
     openEditorWithDraft({
       editId: pol.id, editPeriodo: pol.periodo, nextTipo: pol.tipo, nextFecha: pol.fecha,
       nextConcepto: pol.concepto, nextUuids: collectPolizaUniqueUuids(pol), nextMovements: mapPolizaMovementsToDraft(pol, true)
     });
-  }, [isReadOnlyClient, periodScope, isPeriodLocked, periodLocksMap, openEditorWithDraft]);
+  }, [isReadOnlyClient, isAuxiliar, periodScope, isPeriodLocked, periodLocksMap, openEditorWithDraft]);
 
   const openDuplicatePolizaModal = (pol: Poliza) => {
     const targetLocked = isPolizaPeriodLockedForScope({ periodScope, periodo: pol.periodo, isPeriodLocked, periodLocksMap });
@@ -240,8 +243,15 @@ export function usePolizasManager() {
   const openNewPolizaWithTemplate = useCallback((tpl: PolizaTemplate) => {
     if (isWriteBlocked) return;
     openNewPolizaModal();
+    pendingTemplateSnapshotRef.current = true;
     draft.applySavedTemplate(tpl);
   }, [isWriteBlocked, openNewPolizaModal, draft]);
+
+  useEffect(() => {
+    if (!pendingTemplateSnapshotRef.current) return;
+    pendingTemplateSnapshotRef.current = false;
+    setInitialSnapshot(createPolizaSnapshot({ tipo, fecha, concepto, cfdiUuids, movements }));
+  }, [tipo, fecha, concepto, cfdiUuids, movements]);
 
   const handleSaveAsTemplate = useCallback(async (name: string) => {
     await savePolizaTemplateMutation.mutateAsync(name);
@@ -300,8 +310,10 @@ export function usePolizasManager() {
     isWriteBlocked, accountsCount: accounts.length, openNewPolizaModal
   });
 
+  const editingPoliza = editingPolizaId ? polizas.find((p) => p.id === editingPolizaId) : null;
   const isEditorPeriodLocked =
     isReadOnlyClient ||
+    Boolean(isAuxiliar && editingPoliza && (editingPoliza.reviewStatus ?? 'APROBADA') === 'APROBADA') ||
     isPolizaPeriodLockedForScope({
       periodScope,
       periodo: resolveDraftTargetPeriod({ editingPolizaId, editingPolizaPeriodo, fecha, currentYear, currentPeriod }),

@@ -86,12 +86,19 @@ export function useDashboardManager() {
   } = useQuery({
     queryKey: ['bank-reconciliation', activeCompanyId, bankAccountIds, currentYear, currentPeriod],
     queryFn: async () => {
-      const recs = await Promise.all(
+      const settled = await Promise.allSettled(
         bankAccountIds.map((id) =>
           apiClient.getBankReconciliation(activeCompanyId, id, currentYear, currentPeriod)
         )
       );
-      return aggregateBankReconciliations(recs);
+      const fulfilled = settled
+        .filter((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof apiClient.getBankReconciliation>>> => r.status === 'fulfilled')
+        .map((r) => r.value);
+      if (fulfilled.length === 0) {
+        const firstErr = settled.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+        throw firstErr?.reason ?? new Error('No se pudo consultar la conciliación bancaria.');
+      }
+      return aggregateBankReconciliations(fulfilled);
     },
     enabled: Boolean(activeCompanyId && bankAccountIds.length > 0)
   });

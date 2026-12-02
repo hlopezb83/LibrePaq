@@ -425,7 +425,17 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
         let verRes = await callVerifica(authHeader);
         if (!verRes.ok) {
           fail('sat_verify_http_failed');
-          await unlock([req.id]);
+          const retryState = computeSatRetryState({
+            currentRetryCount: Number(req.retry_count) || 0,
+            lastError: `HTTP ${verRes.status} al verificar solicitud SAT`
+          });
+          await updateRequest(supabase, req.id, {
+            estado_solicitud: retryState.exhausted ? 'ERROR' : 'EN_PROCESO',
+            retry_count: retryState.retry_count,
+            next_retry_at: retryState.next_retry_at,
+            last_error: retryState.last_error,
+            sync_locked_until: null
+          });
           continue;
         }
 
@@ -449,7 +459,17 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
 
         if (!estadoSol || !['0', '1', '2', '3', '4', '5', '6'].includes(estadoSol)) {
           fail('sat_verify_invalid_response');
-          await unlock([req.id]);
+          const retryState = computeSatRetryState({
+            currentRetryCount: Number(req.retry_count) || 0,
+            lastError: 'Respuesta SOAP inválida al verificar solicitud SAT'
+          });
+          await updateRequest(supabase, req.id, {
+            estado_solicitud: retryState.exhausted ? 'ERROR' : 'EN_PROCESO',
+            retry_count: retryState.retry_count,
+            next_retry_at: retryState.next_retry_at,
+            last_error: retryState.last_error,
+            sync_locked_until: null
+          });
           continue;
         }
 
@@ -754,9 +774,19 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
           }
           if (!hadInsertError && !hadDownloadError && (numCfdis === 0 || parsedList.length > 0)) verified++;
         }
-      } catch {
+      } catch (err: unknown) {
         fail('request_failed');
-        await unlock([req.id]);
+        const retryState = computeSatRetryState({
+          currentRetryCount: Number(req.retry_count) || 0,
+          lastError: err instanceof Error ? err.message : 'Error inesperado al procesar solicitud SAT'
+        });
+        await updateRequest(supabase, req.id, {
+          estado_solicitud: retryState.exhausted ? 'ERROR' : 'EN_PROCESO',
+          retry_count: retryState.retry_count,
+          next_retry_at: retryState.next_retry_at,
+          last_error: retryState.last_error,
+          sync_locked_until: null
+        });
       }
     }
   }

@@ -39,7 +39,7 @@ async function callUpsertPolizaAtomicRpc(
   poliza: Record<string, unknown>,
   movements: unknown[],
   cfdiUuids: string[]
-): Promise<{ used: boolean; folio?: number }> {
+): Promise<{ used: boolean; folio?: number; reviewStatus?: string }> {
   if (!supabase || typeof supabase.rpc !== 'function') return { used: false };
   const { data, error } = await supabase.rpc('upsert_poliza_atomic', {
     p_company_id: companyId,
@@ -47,7 +47,10 @@ async function callUpsertPolizaAtomicRpc(
     p_movements: movements,
     p_cfdi_uuids: cfdiUuids
   });
-  if (!error && data) return { used: true, folio: Number((data as { folio?: number }).folio || 1) };
+  if (!error && data) {
+    const parsed = data as { folio?: number; reviewStatus?: string };
+    return { used: true, folio: Number(parsed.folio || 1), reviewStatus: parsed.reviewStatus };
+  }
   if (error && !isMissingPolizaRpc(error)) throw new Error(error.message);
   return { used: false };
 }
@@ -114,6 +117,7 @@ export const supabasePolizas = {
     periodo?: number;
     reversedPolizaId?: string | null;
     systemJobKey?: string | null;
+    reviewStatus?: 'BORRADOR' | 'REVISADA' | 'APROBADA';
     movements: PolizaMovementInput[];
   }): Promise<Poliza> {
     if (!supabase) throw new Error('Supabase no disponible');
@@ -144,7 +148,8 @@ export const supabasePolizas = {
     const rpcRes = await callUpsertPolizaAtomicRpc(payload.companyId, {
       id: polizaId, tipo: payload.tipo, fecha: payload.fecha, ejercicio: year, periodo: period,
       concepto: payload.concepto.trim(), cfdiUuid: primaryUuid, origin: payload.origin || 'MANUAL',
-      reversedPolizaId: payload.reversedPolizaId ?? null, systemJobKey: payload.systemJobKey ?? null, createdAt: now
+      reversedPolizaId: payload.reversedPolizaId ?? null, systemJobKey: payload.systemJobKey ?? null,
+      ...(payload.reviewStatus ? { reviewStatus: payload.reviewStatus } : {}), createdAt: now
     }, movementsToInsert, allUuids);
     let nextFolio = rpcRes.folio ?? 1;
 
@@ -168,7 +173,7 @@ export const supabasePolizas = {
     logCompanyAuditEvent({ companyId: payload.companyId, action: 'POLIZA_CREATE', entityType: 'poliza', entityId: polizaId, metadata: { tipo: payload.tipo, folio: nextFolio, ejercicio: year, periodo: period } });
 
     return mapSupabasePoliza(
-      { id: polizaId, company_id: payload.companyId, tipo: payload.tipo, folio: nextFolio, fecha: payload.fecha, ejercicio: year, periodo: period, concepto: payload.concepto, cfdi_uuid: primaryUuid, origin: payload.origin || 'MANUAL', reversed_poliza_id: payload.reversedPolizaId ?? null, system_job_key: payload.systemJobKey ?? null, created_at: now },
+      { id: polizaId, company_id: payload.companyId, tipo: payload.tipo, folio: nextFolio, fecha: payload.fecha, ejercicio: year, periodo: period, concepto: payload.concepto, cfdi_uuid: primaryUuid, origin: payload.origin || 'MANUAL', reversed_poliza_id: payload.reversedPolizaId ?? null, system_job_key: payload.systemJobKey ?? null, review_status: rpcRes.reviewStatus ?? payload.reviewStatus ?? 'APROBADA', created_at: now },
       movementsToInsert,
       allUuids.map((u) => ({ cfdi_uuid: u }))
     );

@@ -7,9 +7,9 @@ import { useToast } from '../../context/ToastContext';
 import { annualTaxClient } from '../../lib/annual-tax-client';
 import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { toCents } from '../../shared/accounting-engine';
+import { fromCents, toCents } from '../../shared/accounting-engine';
 import { computeAnnualProvisionalPaymentsSync } from '../../shared/engine/dia17-annual-sync';
-import type { AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
+import type { AnnualTaxRegimeType, AnnualTaxSummaryResponse, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
 import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
 import { DeclaracionAnualDypCard } from './DeclaracionAnualDypCard';
 import { DeclaracionAnualInputsCard } from './DeclaracionAnualInputsCard';
@@ -49,7 +49,7 @@ export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: Dec
     enabled: Boolean(targetCompanyId)
   });
 
-  const dia17Period = activeCompany?.currentPeriod ?? 12;
+  const dia17Period = 12;
   const { data: dia17Workpaper } = useQuery({
     queryKey: ['fiscal-workpaper', targetCompanyId, targetYear, dia17Period],
     queryFn: () => apiClient.getFiscalWorkpaper(targetCompanyId, targetYear, dia17Period),
@@ -203,8 +203,27 @@ export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: Dec
         onDirtyChange={onDirtyChange}
         provisionalSync={provisionalSync}
         onSyncDia17Provisional={() => {
-          void queryClient.invalidateQueries({ queryKey: ['annual-tax', targetCompanyId, targetYear] });
-          void refetch();
+          const syncedVal = fromCents(provisionalSync.suggestedCents);
+          queryClient.setQueryData<AnnualTaxSummaryResponse>(
+            ['annual-tax', targetCompanyId, targetYear],
+            (prev) => {
+              if (!prev) return prev;
+              const netCents =
+                toCents(prev.determination.isrAnualCausado) -
+                provisionalSync.suggestedCents -
+                toCents(prev.determination.isrRetenidoAcreditable);
+              return {
+                ...prev,
+                determination: {
+                  ...prev.determination,
+                  pagosProvisionalesEfectuados: syncedVal,
+                  isrAnualCargoFavor: fromCents(netCents),
+                  isrACargo: netCents > 0 ? fromCents(netCents) : 0,
+                  isrAFavor: netCents < 0 ? fromCents(Math.abs(netCents)) : 0
+                }
+              };
+            }
+          );
           toast.success('Pagos provisionales sincronizados desde Día 17');
         }}
       />

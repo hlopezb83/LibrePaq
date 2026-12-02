@@ -68,15 +68,15 @@ export function PolizaCardActions({
   onRequestDelete,
   onTransitionReviewStatus
 }: PolizaCardActionsProps) {
+  const canReverse = Boolean(onConfirmReverse || onReverse);
   const reverseTargetPeriod = String(currentPeriod ?? pol.periodo).padStart(2, '0');
   const isReversePeriodLocked = isCurrentPeriodLocked ?? isPeriodLocked;
-  const isReverseBlocked = isReversePeriodLocked || isReadOnlyClient;
-  const canReverse = Boolean(onConfirmReverse || onReverse);
   const reviewStatus: PolizaReviewStatus = pol.reviewStatus ?? 'APROBADA';
   const isAuxiliar = (effectiveCompanyRole || '').toUpperCase() === 'AUXILIAR';
   const canApproveOrReturn = !isReadOnlyClient && !isAuxiliar;
   const isApprovalLockedForActor = isAuxiliar && reviewStatus === 'APROBADA';
   const isEditDeleteBlocked = isWriteBlocked || isApprovalLockedForActor;
+  const isReverseBlocked = isReversePeriodLocked || isReadOnlyClient || isApprovalLockedForActor;
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 no-print">

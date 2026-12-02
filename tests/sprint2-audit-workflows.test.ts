@@ -98,6 +98,9 @@ describe('Sprint 2 — Audit Workflows (Dossier ZIP, Bank CSV Mapper, Dia 17 <->
     expect(names.some((n) => n.endsWith('CT.xml'))).toBe(true);
     expect(names.some((n) => n.endsWith('BN.xml'))).toBe(true);
     expect(strFromU8(unzipped['01_Balanza_Comprobacion.csv']!)).toContain('102-01-001');
+    const bgCsv = strFromU8(unzipped['03_Balance_General.csv']!);
+    expect(bgCsv).toContain('Resultado del Ejercicio');
+    expect(bgCsv).toContain('3000');
   });
 
   test('detectBankCsvMapping and mapBankCsvRows handle BBVA split and Santander signed CSVs', () => {
@@ -172,5 +175,22 @@ describe('Sprint 2 — Audit Workflows (Dossier ZIP, Bank CSV Mapper, Dia 17 <->
       suggestedCents: 8_500_000,
       deltaCents: 2_500_000
     });
+  });
+
+  test('mapBankCsvRows rejects non-date summary rows, parses MM/DD/YYYY, and routes negative SPLIT amounts', () => {
+    const csv = [
+      'Fecha,Descripcion,Referencia,Cargo,Abono',
+      '10/25/2026,Compra POS,POS-1,-120.00,',
+      '10/26/2026,Devolucion,DEV-1,,-80.00',
+      'Total,Suma del periodo,,120.00,80.00',
+      'Saldo Final,Corte,,,1000.00'
+    ].join('\n');
+    const parsed = parseRawBankCsv(csv);
+    const mapping = detectBankCsvMapping(parsed.headers, parsed.rows, 'AUTO');
+    const rows = mapBankCsvRows(parsed.rows, mapping, '2026-10-01');
+    expect(rows).toEqual([
+      { fecha: '2026-10-25', descripcion: 'Compra POS', referencia: 'POS-1', cargo: 0, abono: 120 },
+      { fecha: '2026-10-26', descripcion: 'Devolucion', referencia: 'DEV-1', cargo: 80, abono: 0 }
+    ]);
   });
 });

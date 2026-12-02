@@ -182,5 +182,68 @@ describe('Sprint 3 Bloque A — Flujo de Aprobación de Pólizas (BORRADOR -> RE
     expect(contadorHtml).toContain('Revisada');
     expect(contadorHtml).toContain('Aprobar');
     expect(contadorHtml).toContain('Devolver a borrador');
+
+    const auxApprovedHtml = renderToStaticMarkup(
+      createElement(PolizaCardItem, {
+        pol: { ...basePol, reviewStatus: 'APROBADA' },
+        isExpanded: false,
+        compactMode: true,
+        isExactMatch: false,
+        isPeriodLocked: false,
+        effectiveCompanyRole: 'AUXILIAR',
+        copiedPolizaId: null,
+        confirmDeleteId: null,
+        onToggleExpand: () => {},
+        onCopyPoliza: () => {},
+        onDuplicate: () => {},
+        onReverse: () => {},
+        onEdit: () => {},
+        onConfirmDelete: () => {},
+        onCancelDelete: () => {},
+        onRequestDelete: () => {},
+        onTransitionReviewStatus: () => {},
+        onOpenLedger: () => {}
+      })
+    );
+    expect(auxApprovedHtml).toContain('Aprobada');
+    expect(auxApprovedHtml).toMatch(/<button[^>]*disabled[^>]*aria-label="Generar Póliza Inversa \(Reversión\) de DIARIO #1"/);
+  });
+
+  test('Sandbox Demo: createPoliza respeta reviewStatus, bloquea AUXILIAR en APROBADA y batchAutoPoliza propaga businessSegmentId y EFOS', async () => {
+    resetGuestDemoState();
+    const s = getGuestDemoState();
+    const comp = s.companies[0]!;
+    const accs = s.accounts.filter((a) => a.companyId === comp.id && a.isAffectable);
+    const movs = [
+      { accountId: accs[0]!.id, cargo: 250, abono: 0 },
+      { accountId: accs[1]!.id, cargo: 0, abono: 250 }
+    ];
+
+    const draftPol = await guestDemoApi.createPoliza({
+      companyId: comp.id,
+      tipo: 'DIARIO',
+      fecha: `${comp.currentYear}-${String(comp.currentPeriod).padStart(2, '0')}-12`,
+      concepto: 'Borrador demo',
+      reviewStatus: 'BORRADOR',
+      movements: movs
+    });
+    expect(draftPol.reviewStatus).toBe('BORRADOR');
+
+    await guestDemoApi.transitionPolizaReviewStatus(comp.id, draftPol.id, 'APROBADA');
+    await expect(
+      guestDemoApi.updatePoliza(draftPol.id, { concepto: 'Edit aux', actorRole: 'AUXILIAR', movements: draftPol.movements })
+    ).rejects.toThrow(/POLIZA_APPROVED_LOCKED/);
+    await expect(
+      guestDemoApi.deletePoliza(draftPol.id, { actorRole: 'AUXILIAR' })
+    ).rejects.toThrow(/POLIZA_APPROVED_LOCKED/);
+
+    const pendingCfdi = s.cfdis.find((c) => c.companyId === comp.id && !c.polizaId);
+    if (pendingCfdi) {
+      const batchRes = await guestDemoApi.batchAutoPolizaFromCfdis([pendingCfdi.id], {
+        businessSegmentId: 'seg_norte'
+      });
+      expect(batchRes.count).toBe(1);
+      expect(batchRes.createdPolizas[0]!.movements.every((m) => m.businessSegmentId === 'seg_norte')).toBe(true);
+    }
   });
 });

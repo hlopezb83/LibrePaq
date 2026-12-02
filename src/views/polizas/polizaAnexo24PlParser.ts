@@ -63,24 +63,44 @@ export function parseAnexo24PolizasXmlGroups(
       rootMes && Number.isInteger(rootMes) && rootMes >= 1 && rootMes <= 13 ? rootMes : undefined;
 
     const txs = asArray(pol.Transaccion as Record<string, unknown>[]);
+    const overflowUuids: Array<{ code: string; uuid: string }> = [];
     const rows = txs.map((tx) => {
       const compNal = asArray(tx.CompNal as Record<string, unknown>[]);
       const compExt = asArray(tx.CompExt as Record<string, unknown>[]);
-      const firstUuid = compNal[0]?.['@_UUID_CFDI']
-        ? String(compNal[0]['@_UUID_CFDI']).trim().toUpperCase()
-        : compExt[0]?.['@_NumFactExt']
-          ? String(compExt[0]['@_NumFactExt']).trim().toUpperCase()
-          : null;
+      const txUuids = [
+        ...compNal.map((n) => String(n?.['@_UUID_CFDI'] ?? '').trim().toUpperCase()),
+        ...compExt.map((e) => String(e?.['@_NumFactExt'] ?? '').trim().toUpperCase())
+      ].filter(Boolean);
+      const code = String(tx['@_NumCta'] ?? '').trim();
+      for (const extra of txUuids.slice(1)) {
+        overflowUuids.push({ code, uuid: extra });
+      }
 
       return {
-        code: String(tx['@_NumCta'] ?? '').trim(),
+        code,
         ref: numUnIdenPol,
         concepto: String(tx['@_Concepto'] ?? '').trim() || concepto,
         cargo: Number(tx['@_Debe'] ?? 0) || 0,
         abono: Number(tx['@_Haber'] ?? 0) || 0,
-        uuid: firstUuid
+        uuid: txUuids[0] ?? null
       };
     });
+
+    for (const item of overflowUuids) {
+      const emptyRow = rows.find((r) => !r.uuid);
+      if (emptyRow) {
+        emptyRow.uuid = item.uuid;
+      } else {
+        rows.push({
+          code: item.code,
+          ref: numUnIdenPol,
+          concepto,
+          cargo: 0,
+          abono: 0,
+          uuid: item.uuid
+        });
+      }
+    }
 
     return {
       key: `${fecha}_${tipo}_${folio}_${idx}`,

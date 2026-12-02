@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
@@ -75,14 +75,20 @@ export function useContpaqMigrationWizard(params: {
     [accounts]
   );
 
+  const basePolizaPreview = useMemo(() => {
+    if (!polizaSource) return null;
+    return buildPolizaImportPreview({ ...polizaSource, affectableAccounts, lockedPeriods: new Set() });
+  }, [polizaSource, affectableAccounts]);
+
   const yearsToCheck = useMemo(() => {
     const years = new Set<number>([currentYear]);
-    if (polizaSource) {
-      const base = buildPolizaImportPreview({ ...polizaSource, affectableAccounts, lockedPeriods: new Set() });
-      for (const p of base.polizas) if (p.ejercicio >= 2000 && p.ejercicio <= 2100) years.add(p.ejercicio);
+    if (basePolizaPreview) {
+      for (const p of basePolizaPreview.polizas) {
+        if (p.ejercicio >= 2000 && p.ejercicio <= 2100) years.add(p.ejercicio);
+      }
     }
     return Array.from(years);
-  }, [currentYear, polizaSource, affectableAccounts]);
+  }, [currentYear, basePolizaPreview]);
 
   const { lockedPeriods, isCheckingLocks } = usePolizaImportPeriodLocks({
     isOpen: isOpen && step === 2,
@@ -91,9 +97,31 @@ export function useContpaqMigrationWizard(params: {
   });
 
   const polizaPreview: PolizaImportPreview | null = useMemo(() => {
-    if (!polizaSource) return null;
-    return buildPolizaImportPreview({ ...polizaSource, affectableAccounts, lockedPeriods });
-  }, [polizaSource, affectableAccounts, lockedPeriods]);
+    if (!basePolizaPreview) return null;
+    if (lockedPeriods.size === 0) return basePolizaPreview;
+    return {
+      ...basePolizaPreview,
+      polizas: basePolizaPreview.polizas.map((p) => {
+        const isPeriodLocked =
+          p.ejercicio > 0 && lockedPeriods.has(`${p.ejercicio}:${p.periodo}`);
+        return {
+          ...p,
+          isPeriodLocked,
+          canImport: !isPeriodLocked && p.isBalanced && !p.hasAccountError && p.errors.length === 0
+        };
+      }),
+      lockedCount: basePolizaPreview.polizas.filter(
+        (p) => p.ejercicio > 0 && lockedPeriods.has(`${p.ejercicio}:${p.periodo}`)
+      ).length,
+      validCount: basePolizaPreview.polizas.filter(
+        (p) =>
+          !(p.ejercicio > 0 && lockedPeriods.has(`${p.ejercicio}:${p.periodo}`)) &&
+          p.isBalanced &&
+          !p.hasAccountError &&
+          p.errors.length === 0
+      ).length
+    };
+  }, [basePolizaPreview, lockedPeriods]);
 
   const trialBalanceSummary = useMemo(
     () => computeDashboardTrialBalanceSummary(accounts),
@@ -179,6 +207,10 @@ export function useContpaqMigrationWizard(params: {
     setImportedPolizaKeys(new Set());
     setPolizaImportErrors([]);
   };
+
+  useEffect(() => {
+    resetWizard();
+  }, [companyId]);
 
   return {
     step, setStep, accounts, canReplaceBaseCatalog,

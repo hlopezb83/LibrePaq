@@ -176,7 +176,7 @@ function AccountPickerComboboxBase({
         hasNavigatedRef.current = true;
         setHighlightedIndex(filteredAccounts.length - 1);
       }
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
       if (effectiveOpen && filteredAccounts.length > 0) {
         e.preventDefault();
         e.stopPropagation();

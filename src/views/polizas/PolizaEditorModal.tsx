@@ -298,7 +298,7 @@ export function PolizaEditorModal({
         className="w-full min-w-0 max-w-full"
         onSubmit={(e) => {
           e.preventDefault();
-          if (isPendingSave || isPeriodLocked || missingAccountCount > 0) return;
+          if (isPendingSave || isPeriodLocked || missingAccountCount > 0 || !isBalanced) return;
           void submitLock.runLocked(async () => {
             setConfirmDiscard(false);
             setFormError(null);

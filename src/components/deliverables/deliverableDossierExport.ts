@@ -89,6 +89,7 @@ export function buildDossierClosingZipBytes({
         ...bs.activos.map((a) => ['Activo', a.code, a.name, a.finalBalance]),
         ...bs.pasivos.map((a) => ['Pasivo', a.code, a.name, a.finalBalance]),
         ...bs.capital.map((a) => ['Capital', a.code, a.name, a.finalBalance]),
+        ['Capital', '', 'Resultado del Ejercicio', bs.utilidadEjercicio],
         ['Totales', '', 'Total Activo', bs.totalActivo],
         ['Totales', '', 'Total Pasivo + Capital + Resultado', bs.totalPasivo + bs.totalCapitalBase + bs.utilidadEjercicio]
       ]

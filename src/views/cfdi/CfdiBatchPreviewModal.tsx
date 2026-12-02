@@ -63,27 +63,36 @@ export function CfdiBatchPreviewModal({
   });
 
   const stats = useMemo(() => {
-    const pending = selectedCfdis.filter((c) => !c.polizaId);
-    const alreadyPostedCount = selectedCfdis.length - pending.length;
+    const eligiblePending = selectedCfdis.filter(
+      (c) => !c.polizaId && c.statusSat !== 'CANCELADO' && c.tipoComprobante !== 'T' && (c.total > 0 || c.subtotal > 0)
+    );
+    const alreadyPostedCount = selectedCfdis.filter((c) => Boolean(c.polizaId)).length;
+    const cancelledCount = selectedCfdis.filter((c) => !c.polizaId && c.statusSat === 'CANCELADO').length;
+    const excludedOtherCount =
+      selectedCfdis.length - eligiblePending.length - alreadyPostedCount - cancelledCount;
     let matchedRuleCount = 0;
-    for (const cfdi of pending) {
+    for (const cfdi of eligiblePending) {
       if (resolveMatchingAccountingRule(cfdi, rules)) {
         matchedRuleCount += 1;
       }
     }
-    const defaultMappingCount = pending.length - matchedRuleCount;
-    const efosCount = selectedCfdis.filter(
-      (c) => c.validacionEfos === 'DEFINITIVO' || c.validacionEfos === 'PRESUNTO'
+    const defaultMappingCount = eligiblePending.length - matchedRuleCount;
+    const efosPresuntoCount = eligiblePending.filter(
+      (c) => c.direction !== 'EMITIDO' && c.validacionEfos === 'PRESUNTO'
     ).length;
-    const cancelledCount = selectedCfdis.filter((c) => c.statusSat === 'CANCELADO').length;
+    const efosDefinitivoCount = eligiblePending.filter(
+      (c) => c.direction !== 'EMITIDO' && c.validacionEfos === 'DEFINITIVO'
+    ).length;
     return {
       totalSelected: selectedCfdis.length,
-      pendingCount: pending.length,
+      pendingCount: eligiblePending.length,
       alreadyPostedCount,
+      cancelledCount,
+      excludedOtherCount,
       matchedRuleCount,
       defaultMappingCount,
-      efosCount,
-      cancelledCount
+      efosPresuntoCount,
+      efosDefinitivoCount
     };
   }, [selectedCfdis, rules]);
 
@@ -130,7 +139,8 @@ export function CfdiBatchPreviewModal({
               {stats.totalSelected}
             </p>
             <p className="text-[11px] text-slate-600">
-              {stats.pendingCount} pendiente(s) · {stats.alreadyPostedCount} ya contabilizado(s)
+              {stats.pendingCount} elegible(s) · {stats.alreadyPostedCount} contabilizado(s)
+              {stats.excludedOtherCount > 0 ? ` · ${stats.excludedOtherCount} omitido(s)` : ''}
             </p>
           </div>
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -161,11 +171,11 @@ export function CfdiBatchPreviewModal({
           </div>
         </div>
 
-        {(stats.efosCount > 0 || stats.cancelledCount > 0) && (
+        {(stats.efosDefinitivoCount > 0 || stats.efosPresuntoCount > 0 || stats.cancelledCount > 0) && (
           <AlertBanner
-            tone={stats.efosCount > 0 ? 'danger' : 'warning'}
+            tone={stats.efosDefinitivoCount > 0 || stats.efosPresuntoCount > 0 ? 'danger' : 'warning'}
             icon={
-              stats.efosCount > 0 ? (
+              stats.efosDefinitivoCount > 0 || stats.efosPresuntoCount > 0 ? (
                 <ShieldAlert className="w-4 h-4" aria-hidden="true" />
               ) : (
                 <AlertTriangle className="w-4 h-4" aria-hidden="true" />
@@ -174,13 +184,13 @@ export function CfdiBatchPreviewModal({
           >
             <div className="space-y-1.5">
               <p className="font-semibold">
-                Alertas detectadas en la selección: {stats.efosCount} EFOS 69-B · {stats.cancelledCount} cancelado(s) SAT.
+                Alertas: {stats.efosDefinitivoCount} EFOS DEFINITIVO (siempre bloqueados) · {stats.efosPresuntoCount} EFOS PRESUNTO · {stats.cancelledCount} cancelado(s) SAT (omitidos).
               </p>
-              {stats.efosCount > 0 && (
+              {stats.efosPresuntoCount > 0 && (
                 <Checkbox
                   checked={allowEfos69B}
                   onChange={(checked) => setAllowEfos69B(checked)}
-                  label="Autorizar contabilización de comprobantes con alerta EFOS 69-B bajo mi responsabilidad"
+                  label="Autorizar contabilización de comprobantes EFOS 69-B PRESUNTO bajo mi responsabilidad"
                 />
               )}
             </div>
@@ -189,7 +199,7 @@ export function CfdiBatchPreviewModal({
 
         {stats.pendingCount === 0 && (
           <AlertBanner tone="info" icon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}>
-            Todos los comprobantes seleccionados ya cuentan con póliza contable asociada.
+            No hay comprobantes elegibles para contabilizar en la selección actual.
           </AlertBanner>
         )}
       </div>

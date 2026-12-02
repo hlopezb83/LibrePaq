@@ -223,6 +223,28 @@ export function detectBankCsvMapping(
   };
 }
 
+function parseStrictBankCsvDate(raw: string | undefined, fallbackDate: string): string {
+  const clean = (raw ?? '').trim().replace(/^["']|["']$/g, '');
+  if (!clean) return fallbackDate;
+  const sentinel = '__INVALID_DATE__';
+  const parsed = parseBankCsvDate(clean, sentinel);
+  if (parsed !== sentinel) return parsed;
+  const mdy = /^(\d{1,2})[-/](\d{1,2})[-/](\d{2}|\d{4})(?:\s.*)?$/.exec(clean);
+  if (mdy) {
+    const first = Number(mdy[1]);
+    const second = Number(mdy[2]);
+    const rawYear = mdy[3] ?? '';
+    const year = rawYear.length === 2 ? 2000 + Number(rawYear) : Number(rawYear);
+    if (first >= 1 && first <= 12 && second > 12 && second <= 31) {
+      const dt = new Date(Date.UTC(year, first - 1, second));
+      if (dt.getUTCFullYear() === year && dt.getUTCMonth() === first - 1 && dt.getUTCDate() === second) {
+        return `${String(year).padStart(4, '0')}-${String(first).padStart(2, '0')}-${String(second).padStart(2, '0')}`;
+      }
+    }
+  }
+  return '';
+}
+
 /**
  * Convierte filas crudas de CSV en movimientos bancarios normalizados usando el mapeo seleccionado.
  */
@@ -235,7 +257,7 @@ export function mapBankCsvRows(
 
   for (const row of rows) {
     const rawFecha = mapping.fechaCol >= 0 ? row[mapping.fechaCol] : undefined;
-    const fecha = parseBankCsvDate(rawFecha, fallbackDate);
+    const fecha = parseStrictBankCsvDate(rawFecha, fallbackDate);
     if (!fecha) continue;
 
     const descripcion = (
@@ -255,8 +277,10 @@ export function mapBankCsvRows(
     } else {
       const rawCargo = mapping.cargoCol >= 0 ? parseMoneyValue(row[mapping.cargoCol]) : 0;
       const rawAbono = mapping.abonoCol >= 0 ? parseMoneyValue(row[mapping.abonoCol]) : 0;
-      cargo = Math.abs(rawCargo);
-      abono = Math.abs(rawAbono);
+      if (rawCargo > 0) cargo += rawCargo;
+      else if (rawCargo < 0) abono += Math.abs(rawCargo);
+      if (rawAbono > 0) abono += rawAbono;
+      else if (rawAbono < 0) cargo += Math.abs(rawAbono);
     }
 
     if (cargo <= 0 && abono <= 0) continue;
