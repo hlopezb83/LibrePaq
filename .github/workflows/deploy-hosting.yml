@@ -58,6 +58,11 @@ jobs:
       - name: Typecheck & High Security Audit
         run: bun run typecheck && bun audit --audit-level=high
 
+      - name: Install libxml2-utils for XSD Validation
+        if: ${{ inputs.run_tests != false }}
+        shell: bash
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+
       - name: Run Full Test Suite
         if: ${{ inputs.run_tests != false }}
         env:
