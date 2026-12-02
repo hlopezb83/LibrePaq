@@ -133,6 +133,12 @@ export function ActivosFijosTab({
             />
           </div>
 
+          {fa.resicoCapResult?.exceeded && fa.resicoCapResult.warningMessage && (
+            <AlertBanner tone="warning" title="Tope anual RESICO PM ($3,000,000.00 MXN — Art. 209 LISR) excedido">
+              {fa.resicoCapResult.warningMessage}
+            </AlertBanner>
+          )}
+
           <SectionCard as="div" bodyClassName="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div className="flex items-start gap-2.5 min-w-0">

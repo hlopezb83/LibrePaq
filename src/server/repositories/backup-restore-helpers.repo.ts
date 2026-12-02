@@ -160,8 +160,11 @@ export function restoreSqliteAccounts(companyId: string, accounts: Account[]): v
 
 export function restoreSqlitePolizas(companyId: string, polizas: Poliza[]): void {
   const insertPol = db.prepare(`
-    INSERT OR REPLACE INTO polizas (id, company_id, tipo, folio, fecha, ejercicio, periodo, concepto, cfdi_uuid, origin, reversed_poliza_id, system_job_key, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT OR REPLACE INTO polizas (
+      id, company_id, tipo, folio, fecha, ejercicio, periodo, concepto, cfdi_uuid, origin,
+      reversed_poliza_id, system_job_key, review_status, reviewed_by, reviewed_at, approved_by, approved_at, created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const insertMov = db.prepare(`
     INSERT OR REPLACE INTO poliza_movements (
@@ -174,6 +177,9 @@ export function restoreSqlitePolizas(companyId: string, polizas: Poliza[]): void
   `);
   for (const p of polizas) {
     assertNoCrossTenantRowId('polizas', p.id, companyId);
+    const rs = p.reviewStatus === 'BORRADOR' || p.reviewStatus === 'REVISADA' || p.reviewStatus === 'APROBADA'
+      ? p.reviewStatus
+      : 'APROBADA';
     insertPol.run(
       p.id,
       companyId,
@@ -187,6 +193,11 @@ export function restoreSqlitePolizas(companyId: string, polizas: Poliza[]): void
       p.origin || 'MANUAL',
       p.reversedPolizaId ?? null,
       p.systemJobKey ?? null,
+      rs,
+      p.reviewedBy ?? null,
+      p.reviewedAt ?? null,
+      p.approvedBy ?? null,
+      p.approvedAt ?? null,
       p.createdAt || new Date().toISOString()
     );
     if (Array.isArray(p.movements)) {

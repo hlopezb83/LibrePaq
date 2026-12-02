@@ -10,6 +10,8 @@ import {
   updatePolizaTransaction
 } from '../src/server/repositories/polizas-write.repo';
 import { transitionPolizaReviewStatus } from '../src/server/repositories/polizas-review.repo';
+import { restoreSqlitePolizas } from '../src/server/repositories/backup-restore-helpers.repo';
+import { getPolizas } from '../src/server/repositories/polizas.repo';
 import { guestDemoApi } from '../src/lib/sandbox/guest-demo-api';
 import { getGuestDemoState, resetGuestDemoState } from '../src/lib/sandbox/guest-demo-store';
 import { PolizaCardItem } from '../src/views/polizas/PolizaCardItem';
@@ -245,5 +247,93 @@ describe('Sprint 3 Bloque A — Flujo de Aprobación de Pólizas (BORRADOR -> RE
       expect(batchRes.count).toBe(1);
       expect(batchRes.createdPolizas[0]!.movements.every((m) => m.businessSegmentId === 'seg_norte')).toBe(true);
     }
+  });
+
+  test('SQLite Backup Restore: restoreSqlitePolizas preserva reviewStatus BORRADOR y REVISADA', () => {
+    initDatabase();
+    const company = getCompanies()[0]!;
+    const affectable = getAccounts(company.id).filter((a) => a.isAffectable);
+    const acc1 = affectable[0]!;
+    const acc2 = affectable[1]!;
+
+    const baseId1 = `pol_${company.id}_rest_borrador`;
+    const baseId2 = `pol_${company.id}_rest_revisada`;
+    const makeMovs = (suffix: string) => [
+      {
+        id: `mov_${company.id}_r1_${suffix}`,
+        polizaId: suffix === '1' ? baseId1 : baseId2,
+        accountId: acc1.id,
+        accountCode: acc1.code,
+        accountName: acc1.name,
+        referencia: 'REST-1',
+        concepto: 'Cargo',
+        cargo: 50,
+        abono: 0,
+        cfdiUuid: null
+      },
+      {
+        id: `mov_${company.id}_r2_${suffix}`,
+        polizaId: suffix === '1' ? baseId1 : baseId2,
+        accountId: acc2.id,
+        accountCode: acc2.code,
+        accountName: acc2.name,
+        referencia: 'REST-1',
+        concepto: 'Abono',
+        cargo: 0,
+        abono: 50,
+        cfdiUuid: null
+      }
+    ];
+
+    restoreSqlitePolizas(company.id, [
+      {
+        id: baseId1,
+        companyId: company.id,
+        tipo: 'DIARIO',
+        folio: 9901,
+        fecha: `${company.currentYear}-${String(company.currentPeriod).padStart(2, '0')}-10`,
+        ejercicio: company.currentYear,
+        periodo: company.currentPeriod,
+        concepto: 'Respaldo borrador',
+        cfdiUuid: null,
+        origin: 'MANUAL',
+        reviewStatus: 'BORRADOR',
+        totalCargos: 50,
+        totalAbonos: 50,
+        isBalanced: true,
+        createdAt: '2026-10-10T00:00:00.000Z',
+        movements: makeMovs('1')
+      },
+      {
+        id: baseId2,
+        companyId: company.id,
+        tipo: 'DIARIO',
+        folio: 9902,
+        fecha: `${company.currentYear}-${String(company.currentPeriod).padStart(2, '0')}-11`,
+        ejercicio: company.currentYear,
+        periodo: company.currentPeriod,
+        concepto: 'Respaldo revisada',
+        cfdiUuid: null,
+        origin: 'MANUAL',
+        reviewStatus: 'REVISADA',
+        reviewedBy: 'aux@despacho.mx',
+        reviewedAt: '2026-10-11T12:00:00.000Z',
+        totalCargos: 50,
+        totalAbonos: 50,
+        isBalanced: true,
+        createdAt: '2026-10-11T00:00:00.000Z',
+        movements: makeMovs('2')
+      }
+    ]);
+
+    const restored = getPolizas(company.id);
+    const p1 = restored.find((p) => p.id === baseId1);
+    const p2 = restored.find((p) => p.id === baseId2);
+    expect(p1?.reviewStatus).toBe('BORRADOR');
+    expect(p2?.reviewStatus).toBe('REVISADA');
+    expect(p2?.reviewedBy).toBe('aux@despacho.mx');
+
+    deletePolizaTransaction(baseId1, { actorRole: 'CONTADOR' });
+    deletePolizaTransaction(baseId2, { actorRole: 'CONTADOR' });
   });
 });

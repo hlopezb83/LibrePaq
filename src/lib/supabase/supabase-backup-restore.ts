@@ -1,4 +1,5 @@
 import { supabase } from '../supabase';
+import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { logCompanyAuditEvent } from './audit-logger';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { fetchAllRows } from './supabase-pagination';
@@ -46,6 +47,9 @@ export const supabaseBackupRestore = {
   },
 
   async exportCompanyBackup(companyId: string): Promise<ExtendedBackupBundle> {
+    if (isGuestDemoMode()) {
+      throw new Error('DEMO_SANDBOX_UNSUPPORTED: La exportación de respaldos en la nube no está disponible en Modo Demo.');
+    }
     const client = supabase;
     if (!client) throw new Error('Supabase no disponible');
 
@@ -145,6 +149,9 @@ export const supabaseBackupRestore = {
   },
 
   async restoreCompanyBackup(bundle: CompanyBackupBundle): Promise<Company> {
+    if (isGuestDemoMode()) {
+      throw new Error('DEMO_SANDBOX_UNSUPPORTED: La restauración de respaldos en la nube no está disponible en Modo Demo.');
+    }
     const client = supabase;
     if (!client) throw new Error('Supabase no disponible');
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { apiClient } from '../../lib/api-client';
 import { useToast } from '../../context/ToastContext';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import type { Company } from '../../shared/types';
 import { AlertBanner, Button, ModalShell } from '../ui';
 import { WIZARD_STEP_SUBTITLES, WizardHeader } from './WizardHeader';
@@ -90,6 +91,8 @@ export function CompanyOnboardingWizardModal({
   const errorAlertRef = useRef<HTMLDivElement>(null);
   const confirmDiscardRef = useRef<HTMLDivElement>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  useUnsavedChangesGuard(isOpen && isDirty);
 
   const scrollBodyTop = () => {
     dialogRef.current?.querySelector('.overflow-y-auto')?.scrollTo({ top: 0, behavior: 'auto' });

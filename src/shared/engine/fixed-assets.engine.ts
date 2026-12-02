@@ -245,9 +245,8 @@ export function buildDepreciationPolizaPlan(
 
   const movements: AutoPolizaMovementDraft[] = [];
   const maxPairs = Math.floor(SAFETY_BOUNDS.MAX_POLIZA_MOVEMENTS / 2);
-  const activeAssets = assets.filter((a) => a.estatus === 'ACTIVO');
 
-  for (const rawAsset of activeAssets) {
+  for (const rawAsset of assets) {
     if (movements.length / 2 >= maxPairs) break;
 
     const calc = computeFixedAssetWithDepreciation(rawAsset, targetPeriod, customInpcEntries);

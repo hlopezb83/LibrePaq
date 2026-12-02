@@ -66,8 +66,8 @@ export function useInventarioCosto(params: {
   });
 
   const { data: fetchedAccounts = [] } = useQuery({
-    queryKey: ['accounts', targetCompanyId],
-    queryFn: () => apiClient.getAccounts(targetCompanyId),
+    queryKey: ['accounts', targetCompanyId, targetYear, targetPeriod],
+    queryFn: () => apiClient.getAccounts(targetCompanyId, targetYear, targetPeriod),
     enabled: Boolean(targetCompanyId) && !(accountsProp && accountsProp.length > 0)
   });
 

@@ -92,7 +92,7 @@ export function useAccountLedger(
         effectiveTo
       ),
     placeholderData: keepPreviousData,
-    enabled: Boolean(accountId)
+    enabled: Boolean(companyId && accountId)
   });
 
   const data = useMemo(() => {

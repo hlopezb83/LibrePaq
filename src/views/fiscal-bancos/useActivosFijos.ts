@@ -7,6 +7,7 @@ import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
 import {
+  evaluateResicoPmInvestmentCap,
   hasExistingDepreciationPoliza,
   RESICO_PM_DEPRECIATION_RATES,
   resolveLisrInpcMedioPeriodo,
@@ -108,6 +109,11 @@ export function useActivosFijos({
     rawFixedAssetsData && hasDepPolizaThisPeriod && !usingCloud
       ? adjustLocalAssetsWithInpc(rawFixedAssetsData, periodPolizas, year, activePeriod, customInpcEntries)
       : rawFixedAssetsData;
+
+  const resicoCapResult =
+    isResicoPm && fixedAssetsData
+      ? evaluateResicoPmInvestmentCap(fixedAssetsData.assets, year)
+      : null;
 
   const [editingAssetId, setEditingAssetId] = useState<string | null>(null);
   const [bajaModalAsset, setBajaModalAsset] = useState<FixedAssetWithCalculation | null>(null);
@@ -302,7 +308,7 @@ export function useActivosFijos({
   });
 
   return {
-    activePeriod, hasDepPolizaThisPeriod, fixedAssetsData, loadingAssets, isErrorAssets, errorAssets, refetchAssets,
+    activePeriod, hasDepPolizaThisPeriod, fixedAssetsData, resicoCapResult, loadingAssets, isErrorAssets, errorAssets, refetchAssets,
     editingAssetId, startEditAsset, cancelEditAsset: resetForm,
     assetCode, setAssetCode, assetName, setAssetName, assetCat, setAssetCat, vehicleCapType, setVehicleCapType,
     customInpcEntries, bajaModalAsset, setBajaModalAsset, assetDate, handleDateChange,
