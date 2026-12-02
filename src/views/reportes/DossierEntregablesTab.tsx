@@ -1,8 +1,16 @@
-import { CalendarClock, FileCheck2, FileSpreadsheet, Printer, Scale, TrendingUp } from 'lucide-react';
+import { useState } from 'react';
+import { CalendarClock, FileArchive, FileCheck2, FileSpreadsheet, Printer, Scale, TrendingUp } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { useOptionalCompany } from '../../context/CompanyContext';
+import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { formatBalanceCutoffLabel, calculateDia17Deadline } from '../../shared/date-utils';
+import {
+  downloadDossierClosingZip,
+  exportDossierExcelWorkbook
+} from '../../components/deliverables/deliverableDossierExport';
 import type { DeliverableTabId } from '../../components/deliverables/useExecutiveDeliverables';
 
 interface DossierEntregablesTabProps {
@@ -27,10 +35,42 @@ export function DossierEntregablesTab({
   onOpenDeliverablesModal
 }: DossierEntregablesTabProps) {
   const companyCtx = useOptionalCompany();
+  const [busyAction, setBusyAction] = useState<'xlsx' | 'zip' | null>(null);
   const isReadOnly =
     isReadOnlyClientProp ?? Boolean(companyCtx?.isReadOnlyClient || companyCtx?.isReadOnlySupportMode);
+  const activeCompany = companyCtx?.activeCompany ?? null;
   const dia17Deadline = calculateDia17Deadline(ejercicio, periodo).formattedSpanish;
   const isLoss = incomeStatement.utilidadNeta < 0;
+
+  const handleOneClickExport = async (mode: 'xlsx' | 'zip') => {
+    if (!activeCompany || busyAction) return;
+    setBusyAction(mode);
+    try {
+      const [reportsData, fiscalData] = await Promise.all([
+        apiClient.getReports(activeCompany.id, ejercicio, periodo),
+        apiClient.getFiscalWorkpaper(activeCompany.id, ejercicio, Math.min(periodo, 12)).catch(() => null)
+      ]);
+      if (mode === 'xlsx') {
+        await exportDossierExcelWorkbook({
+          reportsData,
+          fiscalData,
+          company: activeCompany,
+          year: ejercicio,
+          period: periodo,
+          mesNombre,
+          formatVerticalPct: (a, b) => (b ? `${((a / b) * 100).toFixed(1)}%` : '0.0%')
+        });
+        toast.success('Libro Excel (.xlsx) del Dossier descargado.');
+      } else {
+        downloadDossierClosingZip({ company: activeCompany, year: ejercicio, period: periodo, reportsData, fiscalData });
+        toast.success('Carpeta de Cierre (.zip) descargada con CSVs y Anexo 24.');
+      }
+    } catch (err) {
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo generar el entregable.'));
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -51,10 +91,30 @@ export function DossierEntregablesTab({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button
-              variant="primary"
-              size="lg"
+              variant="export"
+              size="md"
+              loading={busyAction === 'xlsx'}
+              disabled={!activeCompany || Boolean(busyAction)}
+              onClick={() => void handleOneClickExport('xlsx')}
+              leftIcon={<FileSpreadsheet className="w-4 h-4" aria-hidden="true" />}
+            >
+              Descargar Libro Excel (.xlsx)
+            </Button>
+            <Button
+              variant="export-outline"
+              size="md"
+              loading={busyAction === 'zip'}
+              disabled={!activeCompany || Boolean(busyAction)}
+              onClick={() => void handleOneClickExport('zip')}
+              leftIcon={<FileArchive className="w-4 h-4" aria-hidden="true" />}
+            >
+              Carpeta de Cierre (.zip)
+            </Button>
+            <Button
+              variant="secondary"
+              size="md"
               onClick={() => onOpenDeliverablesModal('DOSSIER')}
               leftIcon={<Printer className="w-4 h-4" aria-hidden="true" />}
             >

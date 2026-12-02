@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { annualTaxClient } from '../../lib/annual-tax-client';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { fromCents, toCents } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
+import {
+  computeAvailableLossCarryforwardCents,
+  computeDia17LossDiscrepancy
+} from '../../shared/engine/dia17-annual-sync';
 import { formatSatDypWorkpaperText } from '../../shared/engine/sat-dyp-formatter';
 import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 
@@ -89,6 +95,12 @@ export function usePapelDia17({
     enabled: Boolean(companyId)
   });
 
+  const { data: fiscalLosses = [] } = useQuery({
+    queryKey: ['annual-tax-losses', companyId],
+    queryFn: () => annualTaxClient.listFiscalLosses(companyId),
+    enabled: Boolean(companyId)
+  });
+
   const unpostedPaidCfdisCount = companyCfdis.filter((c) => {
     if (c.statusSat === 'CANCELADO' || c.tipoComprobante === 'T' || c.polizaId) return false;
     if (c.metodoPago === 'PPD' && c.tipoComprobante !== 'P') return false;
@@ -157,6 +169,14 @@ export function usePapelDia17({
 
   const parsedCoef = parseDraftNumber(draftParams.coefUtilidad);
   const parsedPerdidas = parseDraftNumber(draftParams.perdidasAmortizar);
+  const availableLossesCents = computeAvailableLossCarryforwardCents(fiscalLosses);
+  const lossSync = computeDia17LossDiscrepancy(toCents(parsedPerdidas), availableLossesCents);
+  const applySuggestedLosses = () => {
+    setDraftParams((prev) => ({
+      ...prev,
+      perdidasAmortizar: String(fromCents(lossSync.suggestedCents))
+    }));
+  };
   const parsedPagosPrevios = parseDraftNumber(draftParams.pagosPrevios);
   const parsedIvaFavor = parseDraftNumber(draftParams.ivaSaldoFavor);
   const parsedIvaRetEnterado = parseDraftNumber(draftParams.ivaRetEnteradoAnt);
@@ -294,6 +314,8 @@ export function usePapelDia17({
     existingProvisionPoliza,
     existingExchangePoliza,
     unpostedPaidCfdisCount,
+    lossSync,
+    applySuggestedLosses,
     resetTaxParams: syncFromWorkpaper,
     copiedSatDyp,
     handleCopySatDyp,

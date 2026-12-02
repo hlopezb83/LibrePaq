@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
+import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
 import type { CfdiDocument } from '../../shared/types';
 import {
   buildContabilizarPreviewMovements,
@@ -51,6 +52,7 @@ export function useAddCfdiManager() {
   const [copiedUuid, setCopiedUuid] = useState<string | null>(null);
   const [confirmDeleteCfdiId, setConfirmDeleteCfdiId] = useState<string | null>(null);
   const [batchGroupingMode, setBatchGroupingMode] = useState<BatchPolizaGroupingMode>('PER_CFDI');
+  const [batchSegmentId, setBatchSegmentId] = useState<string>('');
   const [uploadPartialAlert, setUploadPartialAlert] = useState<BatchPartialAlertData | null>(null);
   const [showSoapFielPanel, setShowSoapFielPanel] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -65,6 +67,7 @@ export function useAddCfdiManager() {
     setPreviewInvoiceCfdi(null);
     setIsSimulatorOpen(false);
     setUploadPartialAlert(null);
+    setBatchSegmentId('');
   }, [activeCompanyId]);
 
   useBeforeUnloadGuard(isUploadingFiles);
@@ -93,6 +96,11 @@ export function useAddCfdiManager() {
   const { data: accounts = [] } = useQuery({
     queryKey: ['accounts', activeCompanyId, currentYear, currentPeriod],
     queryFn: () => apiClient.getAccounts(activeCompanyId, currentYear, currentPeriod),
+    enabled: Boolean(activeCompanyId)
+  });
+  const { data: businessSegments = [] } = useQuery({
+    queryKey: ['business-segments', activeCompanyId],
+    queryFn: () => ronda11Client.listBusinessSegments(activeCompanyId),
     enabled: Boolean(activeCompanyId)
   });
 
@@ -329,16 +337,13 @@ export function useAddCfdiManager() {
     batchContabilizarMutation, batchDeleteMutation, verifySatMutation,
     verifySatBatchMutation, satBatchAlert, dismissSatBatchAlert,
     batchPartialAlert: uploadPartialAlert ?? batchPartialAlert,
-    dismissBatchPartialAlert: () => {
-      setUploadPartialAlert(null);
-      dismissBatchPartialAlert();
-    },
+    dismissBatchPartialAlert: () => { setUploadPartialAlert(null); dismissBatchPartialAlert(); },
     processXmlFiles, handleFileUpload, handleDrop,
     openContabilizarModal, openXmlViewer, handleCopyUuid, handleDownloadSelectedXml,
     previewMovements, filteredCfdis, sortedCfdis, filteredTotals,
     toggleSelectAll, toggleSelectOne, handleExportCsv, handleExportZipSelected,
     handleSimulateSubmit, onSoapDownloadSuccess, batchProgress,
-    batchGroupingMode, setBatchGroupingMode,
+    batchGroupingMode, setBatchGroupingMode, batchSegmentId, setBatchSegmentId, businessSegments,
     scopedCfdis, emitidosCount, recibidosCount
   };
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FileArchive, Loader2, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { Button, InlineConfirm, Select, StatusBadge } from '../../components/ui';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
+import type { BusinessSegment } from '../../shared/types';
 
 export interface CfdiBatchActionBarProps {
   selectedCfdiIds: Set<string>;
@@ -10,6 +11,9 @@ export interface CfdiBatchActionBarProps {
   batchProgress?: { current: number; total: number } | null;
   batchGroupingMode?: BatchPolizaGroupingMode;
   onChangeBatchGroupingMode?: (mode: BatchPolizaGroupingMode) => void;
+  businessSegments?: readonly BusinessSegment[];
+  batchSegmentId?: string;
+  onChangeBatchSegmentId?: (segmentId: string) => void;
   onBatchContabilizarSelected: () => void;
   isVerifySatBatchPending?: boolean;
   onVerifySatBatchSelected?: () => void;
@@ -28,6 +32,9 @@ export function CfdiBatchActionBar({
   batchProgress,
   batchGroupingMode = 'PER_CFDI',
   onChangeBatchGroupingMode,
+  businessSegments = [],
+  batchSegmentId = '',
+  onChangeBatchSegmentId,
   onBatchContabilizarSelected,
   isVerifySatBatchPending = false,
   onVerifySatBatchSelected,
@@ -98,6 +105,26 @@ export function CfdiBatchActionBar({
             <option value="BY_DAY">Concentrada por día</option>
             <option value="BY_RFC">Concentrada por RFC</option>
             <option value="BY_NOMINA">Concentrada nómina</option>
+          </Select>
+        )}
+        {!isReadOnlyClient && onChangeBatchSegmentId && businessSegments.some((s) => s.isActive) && (
+          <Select
+            aria-label="Segmento de negocio para pólizas en lote"
+            size="sm"
+            value={batchSegmentId}
+            disabled={isAnyBatchPending || isWriteBlocked}
+            onChange={(e) => onChangeBatchSegmentId(e.target.value)}
+            containerClassName="w-auto min-w-[160px]"
+            title="Asignar segmento de negocio opcional a las pólizas generadas"
+          >
+            <option value="">Sin segmento</option>
+            {businessSegments
+              .filter((s) => s.isActive)
+              .map((seg) => (
+                <option key={seg.id} value={seg.id}>
+                  {seg.code} — {seg.name}
+                </option>
+              ))}
           </Select>
         )}
         {!isReadOnlyClient && (

@@ -306,7 +306,13 @@ export const guestDemoPolizasCfdi = {
 
   async batchAutoPolizaFromCfdis(
     cfdiIds: string[],
-    options?: { operationAccountCode?: string; counterAccountCode?: string; deductiblePct?: number }
+    options?: {
+      operationAccountCode?: string;
+      counterAccountCode?: string;
+      deductiblePct?: number;
+      allowEfos69B?: boolean;
+      businessSegmentId?: string | null;
+    }
   ): Promise<{
     createdPolizas: Poliza[];
     count: number;

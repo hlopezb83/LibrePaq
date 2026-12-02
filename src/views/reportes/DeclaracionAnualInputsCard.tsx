@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Lock, RotateCcw, Save } from 'lucide-react';
+import { Lock, RefreshCw, RotateCcw, Save } from 'lucide-react';
 import { AlertBanner, Button, Input, SectionCard, StatusBadge } from '../../components/ui';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
+import { formatCurrency } from '../../lib/formatters';
+import { fromCents } from '../../shared/accounting-engine';
+import type { Dia17SyncComparison } from '../../shared/engine/dia17-annual-sync';
 import type { AnnualTaxInputs, AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
 
 interface DeclaracionAnualInputsCardProps {
@@ -12,6 +15,8 @@ interface DeclaracionAnualInputsCardProps {
   isReadOnly?: boolean;
   onSave: (payload: SaveAnnualTaxInputsPayload) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  provisionalSync?: Dia17SyncComparison;
+  onSyncDia17Provisional?: () => void;
 }
 
 type InputFieldKey = keyof Omit<AnnualTaxInputs, 'companyId' | 'ejercicio' | 'updatedAt'>;
@@ -81,7 +86,9 @@ export function DeclaracionAnualInputsCard({
   isSaving,
   isReadOnly = false,
   onSave,
-  onDirtyChange
+  onDirtyChange,
+  provisionalSync,
+  onSyncDia17Provisional
 }: DeclaracionAnualInputsCardProps) {
   const submitLock = useSubmitLock();
   const [drafts, setDrafts] = useState<Record<InputFieldKey, string>>(() => buildDrafts(inputs));
@@ -214,6 +221,28 @@ export function DeclaracionAnualInputsCard({
           </Button>
         </div>
       </div>
+
+      {provisionalSync?.hasDiscrepancy && (
+        <AlertBanner tone="warning" title="Diferencia en Pagos Provisionales vs. Cédula Día 17">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Día 17 acumula <strong className="font-mono">{formatCurrency(fromCents(provisionalSync.suggestedCents))}</strong>{' '}
+              en pagos provisionales (diferencia de <strong className="font-mono">{formatCurrency(fromCents(provisionalSync.deltaCents))}</strong>).
+            </span>
+            {!isReadOnly && onSyncDia17Provisional && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onSyncDia17Provisional}
+                leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+              >
+                Sincronizar desde Día 17
+              </Button>
+            )}
+          </div>
+        </AlertBanner>
+      )}
 
       {isReadOnly && (
         <AlertBanner tone="warning" icon={<Lock className="w-4 h-4" aria-hidden="true" />}>

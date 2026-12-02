@@ -74,8 +74,7 @@ export function PapelDia17Tab({
     hasValidationError,
     existingProvisionPoliza,
     existingExchangePoliza,
-    unpostedPaidCfdisCount,
-    resetTaxParams,
+    unpostedPaidCfdisCount, lossSync, applySuggestedLosses, resetTaxParams,
     copiedSatDyp,
     handleCopySatDyp,
     saveTaxParamsMutation,
@@ -262,7 +261,7 @@ export function PapelDia17Tab({
             if (saveTaxParamsMutation.isPending || isWriteLocked || hasValidationError || !saveLock.tryAcquire()) return;
             saveTaxParamsMutation.mutate();
           }}
-          onReset={resetTaxParams}
+          onReset={resetTaxParams} lossSync={lossSync} onSyncLosses={applySuggestedLosses}
         />
 
         {hasUnsavedParams && (

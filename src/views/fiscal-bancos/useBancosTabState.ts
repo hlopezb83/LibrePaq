@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
-import { getDefaultDateForPeriod, parseBankStatementCsv } from '../../lib/formatters';
+import { getDefaultDateForPeriod } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
+import { detectBankCsvMapping, mapBankCsvRows, parseRawBankCsv } from '../../shared/csv-bank-mapper';
 import { decodeBankCsvBytes } from '../../shared/csv-bank-parser';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
@@ -217,7 +218,15 @@ export function useBancosTabState(params: {
       try {
         const buffer = await file.arrayBuffer();
         const text = decodeBankCsvBytes(new Uint8Array(buffer));
-        const parsedLines = parseBankStatementCsv(text, defaultPeriodDate);
+        const raw = parseRawBankCsv(text);
+        const mapping = detectBankCsvMapping(raw.headers, raw.rows);
+        const parsedLines = mapBankCsvRows(raw.rows, mapping, defaultPeriodDate).map((r) => ({
+          fecha: r.fecha,
+          referencia: r.referencia,
+          descripcion: r.descripcion,
+          cargoBanco: r.cargo,
+          abonoBanco: r.abono
+        }));
 
         if (parsedLines.length > 0) {
           await addBankLineMutation.mutateAsync({

@@ -67,7 +67,7 @@ export function useAddCfdiMutations({
 type UploadCfdiPayload = { companyId: string; xmlRaw: string } | ForeignNoCfdiPayload;
 type BatchAutoPolizaFn = (
   cfdiIds: string[],
-  options?: { groupingMode?: BatchPolizaGroupingMode; allowEfos69B?: boolean },
+  options?: { groupingMode?: BatchPolizaGroupingMode; allowEfos69B?: boolean; businessSegmentId?: string },
   onProgress?: (current: number, total: number) => void
 ) => Promise<{
   createdPolizas: Poliza[];
@@ -146,17 +146,22 @@ type BatchAutoPolizaFn = (
   useEffect(() => { setBatchPartialAlert(null); }, [activeCompanyId]);
 
   const batchContabilizarMutation = useMutation({
-    mutationFn: async (input: string[] | { ids: string[]; groupingMode?: BatchPolizaGroupingMode; allowEfos69B?: boolean }) => {
+    mutationFn: async (input: string[] | { ids: string[]; groupingMode?: BatchPolizaGroupingMode; allowEfos69B?: boolean; businessSegmentId?: string }) => {
       assertWriteAllowed('Acceso de solo lectura: no es posible contabilizar en lote.', 'Periodo bloqueado ante el SAT. No es posible contabilizar en lote.');
       const targetCompanyId = activeCompanyId;
       const ids = Array.isArray(input) ? input : input.ids;
       const groupingMode = Array.isArray(input) ? 'PER_CFDI' : (input.groupingMode ?? 'PER_CFDI');
       const allowEfos69B = Array.isArray(input) ? false : Boolean(input.allowEfos69B);
+      const businessSegmentId = Array.isArray(input) ? undefined : input.businessSegmentId;
       setBatchProgress({ current: 0, total: ids.length });
       try {
         const res = await (apiClient.batchAutoPolizaFromCfdis as unknown as BatchAutoPolizaFn)(
           ids,
-          { groupingMode, ...(allowEfos69B ? { allowEfos69B } : {}) },
+          {
+            groupingMode,
+            ...(allowEfos69B ? { allowEfos69B } : {}),
+            ...(businessSegmentId ? { businessSegmentId } : {})
+          },
           (current, total) => { if (latestCompanyIdRef.current === targetCompanyId) setBatchProgress({ current, total }); }
         );
         return { ...res, targetCompanyId };

@@ -5,6 +5,7 @@ import { Button, EmptyState, SectionCard } from '../components/ui';
 import { CfdiInvoicePreviewModal } from './cfdi/preview/CfdiInvoicePreviewModal';
 import { CfdiAlertsBanners } from './cfdi/CfdiAlertsBanners';
 import { CfdiBatchActionBar } from './cfdi/CfdiBatchActionBar';
+import { CfdiBatchPreviewModal } from './cfdi/CfdiBatchPreviewModal';
 import { CfdiContabilizarModal } from './cfdi/CfdiContabilizarModal';
 import { CfdiDropzoneBar } from './cfdi/CfdiDropzoneBar';
 import { CfdiFilterBar } from './cfdi/CfdiFilterBar';
@@ -28,6 +29,7 @@ export function AddCfdiView() {
   const [isReversingCancelled, setIsReversingCancelled] = useState(false);
   const [dismissedCancelledIds, setDismissedCancelledIds] = useState<Set<string>>(() => new Set());
   const [isSatMetadataOpen, setIsSatMetadataOpen] = useState(false);
+  const [isBatchPreviewOpen, setIsBatchPreviewOpen] = useState(false);
 
   const {
     activeCompany, activeCompanyId, currentYear, currentPeriod,
@@ -54,21 +56,16 @@ export function AddCfdiView() {
     handleCopyUuid, handleDownloadSelectedXml, previewMovements,
     filteredCfdis, filteredTotals, toggleSelectAll, toggleSelectOne,
     handleExportCsv, handleExportZipSelected, handleSimulateSubmit, onSoapDownloadSuccess, batchProgress,
-    batchGroupingMode, setBatchGroupingMode,
+    batchGroupingMode, setBatchGroupingMode, batchSegmentId, setBatchSegmentId, businessSegments,
     scopedCfdis, emitidosCount, recibidosCount
   } = manager;
 
   useAddCfdiKeyboardShortcuts({ fileInputRef, isReadOnlyClient, setIsSimulatorOpen });
 
-  useEffect(() => {
-    setDismissedCancelledIds(new Set());
-  }, [activeCompanyId]);
+  useEffect(() => { setDismissedCancelledIds(new Set()); setIsBatchPreviewOpen(false); }, [activeCompanyId]);
 
   const cancelledWithPolizaCfdis = collectCancelledWithPolizaTargets({
-    scopedCfdis,
-    allCfdis: cfdis,
-    satBatchAlerts: satBatchAlert?.alerts,
-    dismissedIds: dismissedCancelledIds
+    scopedCfdis, allCfdis: cfdis, satBatchAlerts: satBatchAlert?.alerts, dismissedIds: dismissedCancelledIds
   });
 
   const handleDismissCancelledAlert = () => {
@@ -175,12 +172,10 @@ export function AddCfdiView() {
         batchProgress={batchProgress}
         batchGroupingMode={batchGroupingMode}
         onChangeBatchGroupingMode={setBatchGroupingMode}
-        onBatchContabilizarSelected={() =>
-          batchContabilizarMutation.mutate({
-            ids: Array.from(selectedCfdiIds),
-            groupingMode: batchGroupingMode
-          })
-        }
+        businessSegments={businessSegments}
+        batchSegmentId={batchSegmentId}
+        onChangeBatchSegmentId={setBatchSegmentId}
+        onBatchContabilizarSelected={() => setIsBatchPreviewOpen(true)}
         isVerifySatBatchPending={verifySatBatchMutation.isPending}
         onVerifySatBatchSelected={() => verifySatBatchMutation.mutate(Array.from(selectedCfdiIds))}
         isExportZipPending={isExportingZip}
@@ -316,30 +311,36 @@ export function AddCfdiView() {
         }}
       />
 
-      <CfdiXmlViewerModal
-        dialogRef={xmlModalRef}
-        selectedCfdi={xmlViewerCfdi}
-        onDownloadXml={handleDownloadSelectedXml}
-        onClose={() => setXmlViewerCfdi(null)}
-      />
+      <CfdiXmlViewerModal dialogRef={xmlModalRef} selectedCfdi={xmlViewerCfdi} onDownloadXml={handleDownloadSelectedXml} onClose={() => setXmlViewerCfdi(null)} />
 
       <CfdiSimulatorModal
-        dialogRef={simModalRef}
-        isOpen={isSimulatorOpen}
-        activeCompany={activeCompany}
-        activeCompanyId={activeCompanyId}
-        currentYear={currentYear}
-        currentPeriod={currentPeriod}
-        onSubmit={handleSimulateSubmit}
-        isPending={uploadXmlMutation.isPending}
-        onClose={() => setIsSimulatorOpen(false)}
+        dialogRef={simModalRef} isOpen={isSimulatorOpen} activeCompany={activeCompany} activeCompanyId={activeCompanyId}
+        currentYear={currentYear} currentPeriod={currentPeriod} onSubmit={handleSimulateSubmit}
+        isPending={uploadXmlMutation.isPending} onClose={() => setIsSimulatorOpen(false)}
       />
 
-      <SatMetadataReconcileModal
-        isOpen={isSatMetadataOpen}
-        cfdis={cfdis}
-        company={activeCompany}
-        onClose={() => setIsSatMetadataOpen(false)}
+      <SatMetadataReconcileModal isOpen={isSatMetadataOpen} cfdis={cfdis} company={activeCompany} onClose={() => setIsSatMetadataOpen(false)} />
+
+      <CfdiBatchPreviewModal
+        isOpen={isBatchPreviewOpen}
+        onClose={() => setIsBatchPreviewOpen(false)}
+        companyId={activeCompanyId}
+        selectedCfdis={cfdis.filter((c) => selectedCfdiIds.has(c.id))}
+        groupingMode={batchGroupingMode}
+        businessSegmentId={batchSegmentId}
+        businessSegments={businessSegments}
+        isPending={batchContabilizarMutation.isPending}
+        isPeriodLocked={isPeriodLocked}
+        isReadOnlyClient={isReadOnlyClient}
+        onConfirm={(opts) => {
+          setIsBatchPreviewOpen(false);
+          batchContabilizarMutation.mutate({
+            ids: Array.from(selectedCfdiIds),
+            groupingMode: batchGroupingMode,
+            ...(batchSegmentId ? { businessSegmentId: batchSegmentId } : {}),
+            ...(opts.allowEfos69B ? { allowEfos69B: true } : {})
+          });
+        }}
       />
     </div>
   );

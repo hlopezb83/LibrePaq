@@ -1,5 +1,8 @@
-import { RotateCcw, Save } from 'lucide-react';
-import { Button, FormField, Input } from '../../components/ui';
+import { RefreshCw, RotateCcw, Save } from 'lucide-react';
+import { Button, FormField, Input, StatusBadge } from '../../components/ui';
+import { formatCurrency } from '../../lib/formatters';
+import { fromCents } from '../../shared/accounting-engine';
+import type { Dia17SyncComparison } from '../../shared/engine/dia17-annual-sync';
 
 export interface PapelDia17DraftParams {
   coefUtilidad: string;
@@ -27,6 +30,8 @@ export interface PapelDia17ParamsFormProps {
   isSaving: boolean;
   onSave: () => void;
   onReset: () => void;
+  lossSync?: Dia17SyncComparison;
+  onSyncLosses?: () => void;
 }
 
 export function PapelDia17ParamsForm({
@@ -44,7 +49,9 @@ export function PapelDia17ParamsForm({
   hasValidationError = false,
   isSaving,
   onSave,
-  onReset
+  onReset,
+  lossSync,
+  onSyncLosses
 }: PapelDia17ParamsFormProps) {
   return (
     <form
@@ -86,7 +93,31 @@ export function PapelDia17ParamsForm({
 
       {!isResicoPf && (
         <>
-          <FormField label="Pérdidas x Amortizar ($)" htmlFor="dia17-perdidas-amortizar">
+          <FormField
+            label="Pérdidas x Amortizar ($)"
+            htmlFor="dia17-perdidas-amortizar"
+            labelExtra={
+              lossSync?.hasDiscrepancy ? (
+                <StatusBadge tone="amber" shape="tag" className="font-mono">
+                  Anual: {formatCurrency(fromCents(lossSync.suggestedCents))}
+                </StatusBadge>
+              ) : undefined
+            }
+            hint={
+              lossSync?.hasDiscrepancy && onSyncLosses && !isWriteLocked ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={onSyncLosses}
+                  leftIcon={<RefreshCw className="w-3 h-3" aria-hidden="true" />}
+                  className="mt-1 h-6! px-2! text-[11px]!"
+                >
+                  Sincronizar pérdidas
+                </Button>
+              ) : undefined
+            }
+          >
             <Input
               id="dia17-perdidas-amortizar"
               size="sm"

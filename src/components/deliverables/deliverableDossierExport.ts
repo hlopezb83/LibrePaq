@@ -1,0 +1,118 @@
+import { strToU8, zipSync } from 'fflate';
+import { exportDeliverablesXlsx, type ExportDeliverablesXlsxParams } from '../../lib/excel-export';
+import { downloadBlobFile } from '../../lib/formatters';
+import { buildSatAnexo24Xml } from '../../shared/sat-anexo24';
+import type {
+  Company,
+  FinancialStatementsResponse,
+  FiscalWorkpaperResponse
+} from '../../shared/types';
+import { buildPapelFiscalCsvRows } from './deliverableCsvExport';
+import { buildCsvContent } from './deliverableCsvNifHelpers';
+
+export interface DossierClosingZipParams {
+  company: Company;
+  year: number;
+  period: number;
+  reportsData: FinancialStatementsResponse;
+  fiscalData?: FiscalWorkpaperResponse | null;
+}
+
+export interface DossierClosingZipResult {
+  bytes: Uint8Array;
+  fileName: string;
+  entryNames: string[];
+}
+
+/** Exporta en 1 clic el libro Excel multi-hoja del Dossier (Resumen/Ratios, Balanza, Resultados, Balance, Día 17). */
+export async function exportDossierExcelWorkbook(
+  params: ExportDeliverablesXlsxParams
+): Promise<boolean> {
+  return exportDeliverablesXlsx({
+    includeCoverRatios: true,
+    includeBalanza: true,
+    includeResultados: true,
+    includeBalance: true,
+    includeDia17: true,
+    includeNifAging: true,
+    ...params
+  });
+}
+
+/** Construye en memoria el ZIP unificado de cierre (CSVs contables/fiscales + XMLs Anexo 24 CT y BN). */
+export function buildDossierClosingZipBytes({
+  company,
+  year,
+  period,
+  reportsData,
+  fiscalData
+}: DossierClosingZipParams): DossierClosingZipResult {
+  const safeRfc = company.rfc.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'SINRFC';
+  const periodStr = String(period).padStart(2, '0');
+  const fileName = `Dossier_Cierre_${safeRfc}_${year}_P${periodStr}.zip`;
+  const files: Record<string, Uint8Array> = {};
+
+  files['01_Balanza_Comprobacion.csv'] = strToU8(
+    buildCsvContent(
+      ['Código Cuenta', 'Nombre', 'Agrupador SAT', 'Naturaleza', 'Saldo Inicial', 'Cargos', 'Abonos', 'Saldo Final'],
+      reportsData.trialBalance.map((r) => [
+        r.code,
+        r.name,
+        r.satGroupCode,
+        r.nature,
+        r.initialBalanceComputed,
+        r.periodCharges,
+        r.periodCredits,
+        r.finalBalance
+      ])
+    )
+  );
+
+  const er = reportsData.incomeStatement;
+  files['02_Estado_Resultados.csv'] = strToU8(
+    buildCsvContent(
+      ['Rubro', 'Código', 'Cuenta', 'Saldo Acumulado'],
+      [
+        ...er.ingresos.map((a) => ['Ingresos', a.code, a.name, a.finalBalance]),
+        ...er.costos.map((a) => ['Costos', a.code, a.name, a.finalBalance]),
+        ...er.gastos.map((a) => ['Gastos', a.code, a.name, a.finalBalance]),
+        ['Resumen', '', 'Utilidad / Pérdida Neta', er.utilidadNeta]
+      ]
+    )
+  );
+
+  const bs = reportsData.balanceSheet;
+  files['03_Balance_General.csv'] = strToU8(
+    buildCsvContent(
+      ['Rubro', 'Código', 'Cuenta', 'Saldo'],
+      [
+        ...bs.activos.map((a) => ['Activo', a.code, a.name, a.finalBalance]),
+        ...bs.pasivos.map((a) => ['Pasivo', a.code, a.name, a.finalBalance]),
+        ...bs.capital.map((a) => ['Capital', a.code, a.name, a.finalBalance]),
+        ['Totales', '', 'Total Activo', bs.totalActivo],
+        ['Totales', '', 'Total Pasivo + Capital + Resultado', bs.totalPasivo + bs.totalCapitalBase + bs.utilidadEjercicio]
+      ]
+    )
+  );
+
+  if (fiscalData) {
+    files['04_Papel_Dia_17.csv'] = strToU8(
+      buildCsvContent(['Concepto Fiscal', 'Importe / Detalle'], buildPapelFiscalCsvRows(company, fiscalData))
+    );
+  }
+
+  const ctRes = buildSatAnexo24Xml(company, year, period, 'catalogo', reportsData.trialBalance);
+  const bnRes = buildSatAnexo24Xml(company, year, period, 'balanza', reportsData.trialBalance, [], { tipoEnvio: 'N' });
+  files[ctRes.filename] = strToU8(ctRes.xml);
+  files[bnRes.filename] = strToU8(bnRes.xml);
+
+  const bytes = zipSync(files, { level: 6 });
+  return { bytes, fileName, entryNames: Object.keys(files) };
+}
+
+/** Descarga en 1 clic la Carpeta de Cierre (.zip) con CSVs + XMLs Anexo 24 (CT y BN). */
+export function downloadDossierClosingZip(params: DossierClosingZipParams): string {
+  const { bytes, fileName } = buildDossierClosingZipBytes(params);
+  downloadBlobFile(fileName, bytes as BlobPart, 'application/zip');
+  return fileName;
+}

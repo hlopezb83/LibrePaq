@@ -12,6 +12,7 @@ import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance, BankReconciliationResponse, ReconciliationFormulaData } from '../../shared/types';
 import { AddBankStatementLineModal } from './AddBankStatementLineModal';
 import { BankBookMovementsTable } from './BankBookMovementsTable';
+import { BankCsvMapperModal, useBankCsvMapperState } from './BankCsvMapperModal';
 import { BankLinePolizaModal } from './BankLinePolizaModal';
 import { BankPdfImportModal } from './BankPdfImportModal';
 import { BankStatementTable } from './BankStatementTable';
@@ -62,7 +63,7 @@ export interface ConciliacionBancosTabProps {
 export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
   const {
     effectiveBankId, setSelectedBankId, bankAccounts, onOpenLedger,
-    csvInputRef, onCsvUpload, onCsvFile, isPeriodLocked, isReadOnlyClient: isReadOnlyClientProp = false, addBankModalRef,
+    csvInputRef, isPeriodLocked, isReadOnlyClient: isReadOnlyClientProp = false, addBankModalRef,
     onAutoMatch, isAutoMatchPending, isLoadingRecon, isErrorRecon,
     errorRecon, onRetryRecon, reconData, reconFormula,
     isCreatePolizaPending, onUnmatchBankLine, isUnmatchPending, activeBankLineId = null
@@ -82,6 +83,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
   const companyId = reconData?.account.companyId || activeCompanyId;
   const year = reconData?.ejercicio ?? activeCompany?.currentYear;
   const period = reconData?.periodo ?? activeCompany?.currentPeriod;
+  const csvMapper = useBankCsvMapperState({ companyId, accountId: effectiveBankId, year, period, isWriteLocked });
 
   useEffect(() => {
     setShowOnlyPending(false);
@@ -153,9 +155,9 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
         showOnlyPending={showOnlyPending}
         onTogglePending={() => setShowOnlyPending((p) => !p)}
         csvInputRef={csvInputRef}
-        onCsvUpload={onCsvUpload}
-        onCsvFile={onCsvFile}
-        isCsvUploading={props.isCsvUploading}
+        onCsvUpload={csvMapper.handleFileChange}
+        onCsvFile={csvMapper.openFile}
+        isCsvUploading={props.isCsvUploading || csvMapper.isImporting}
         onOpenPdfImport={() => setIsPdfModalOpen(true)}
         onOpenAddLine={() => setIsAddLineOpen(true)}
         onExportExcel={() => void actions.handleExportExcel()}
@@ -281,47 +283,29 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
         <>
           <ConciliacionArithmeticCard reconData={reconData} reconFormula={reconFormula} bankStatementFinalBalance={actions.bankStatementBalance} bankBalanceDraft={actions.bankBalanceDraft} hasCapturedBankBalance={actions.hasCapturedBankBalance} closureSaveStatus={actions.closureSaveStatus} onBankBalanceDraftChange={actions.handleBankBalanceChange} isLocked={isWriteLocked} />
           <BankStatementTable
-            reconData={reconData}
-            isPeriodLocked={isPeriodLocked}
-            isReadOnlyClient={isReadOnly}
+            reconData={reconData} isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnly}
             isCreatePolizaPending={isCreatePolizaPending || actions.customCreatePolizaMutation.isPending}
             onCreatePolizaFromBank={(lineId) => actions.setPolizaModalLine(reconData.statementLines.find((l) => l.id === lineId) ?? null)}
-            isUnmatchPending={isUnmatchPending}
-            onUnmatchBankLine={onUnmatchBankLine}
+            isUnmatchPending={isUnmatchPending} onUnmatchBankLine={onUnmatchBankLine}
             onDeleteBankLine={(lineId, options) => actions.deleteBankLineMutation.mutate(lineId, options)}
-            isDeletePending={actions.deleteBankLineMutation.isPending}
-            showOnlyPending={showOnlyPending}
-            selectedLineIds={selectedLineIdSet}
-            onToggleLine={actions.toggleLineId}
-            activeBankLineId={
-              actions.customCreatePolizaMutation.isPending
-                ? (actions.customCreatePolizaMutation.variables?.lineId ?? null)
-                : activeBankLineId
-            }
-            onTriggerCsvImport={() => csvInputRef.current?.click()}
-            onOpenPdfImport={() => setIsPdfModalOpen(true)}
-            onOpenAddLine={() => setIsAddLineOpen(true)}
-            onClearPendingFilter={() => setShowOnlyPending(false)}
+            isDeletePending={actions.deleteBankLineMutation.isPending} showOnlyPending={showOnlyPending}
+            selectedLineIds={selectedLineIdSet} onToggleLine={actions.toggleLineId}
+            activeBankLineId={actions.customCreatePolizaMutation.isPending ? (actions.customCreatePolizaMutation.variables?.lineId ?? null) : activeBankLineId}
+            onTriggerCsvImport={() => csvInputRef.current?.click()} onOpenPdfImport={() => setIsPdfModalOpen(true)}
+            onOpenAddLine={() => setIsAddLineOpen(true)} onClearPendingFilter={() => setShowOnlyPending(false)}
           />
           <BankBookMovementsTable
-            reconData={reconData}
-            showOnlyPending={showOnlyPending}
-            highlightAmount={highlightAmount}
+            reconData={reconData} showOnlyPending={showOnlyPending} highlightAmount={highlightAmount}
             selectedBankDirection={selectedLines.length > 0 && !hasMixedBankDirections ? (isDepositLine ? 'DEPOSIT' : 'WITHDRAWAL') : null}
-            isWriteLocked={isWriteLocked}
-            selectedBookMovementIds={selectedBookIdSet}
-            onToggleBookMovement={actions.toggleBookMovId}
+            isWriteLocked={isWriteLocked} selectedBookMovementIds={selectedBookIdSet} onToggleBookMovement={actions.toggleBookMovId}
           />
         </>
       )}
 
       <BankLinePolizaModal
-        line={actions.polizaModalLine}
-        accounts={allAccounts.length > 0 ? allAccounts : bankAccounts}
-        currentBankAccountId={effectiveBankId}
-        isSubmitting={actions.customCreatePolizaMutation.isPending}
-        onClose={() => actions.setPolizaModalLine(null)}
-        onSubmit={(lineId, options) => actions.customCreatePolizaMutation.mutate({ lineId, options })}
+        line={actions.polizaModalLine} accounts={allAccounts.length > 0 ? allAccounts : bankAccounts}
+        currentBankAccountId={effectiveBankId} isSubmitting={actions.customCreatePolizaMutation.isPending}
+        onClose={() => actions.setPolizaModalLine(null)} onSubmit={(lineId, options) => actions.customCreatePolizaMutation.mutate({ lineId, options })}
       />
 
       <AddBankStatementLineModal
@@ -341,6 +325,17 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
         isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnly}
         onImported={(importedCompanyId) => invalidateAccountingQueries(queryClient, ['bank-reconciliation', 'dashboard'], importedCompanyId)}
         onFeedback={(msg, type) => (type === 'error' ? toast.error(msg) : toast.success(msg))}
+      />
+      <BankCsvMapperModal
+        isOpen={Boolean(csvMapper.draft)}
+        fileName={csvMapper.draft?.fileName ?? ''}
+        headers={csvMapper.draft?.headers ?? []}
+        rows={csvMapper.draft?.rows ?? []}
+        initialMapping={csvMapper.draft?.initialMapping ?? { preset: 'AUTO', fechaCol: 0, descripcionCol: 1, referenciaCol: -1, amountMode: 'SPLIT', cargoCol: -1, abonoCol: -1, montoCol: -1 }}
+        fallbackDate={csvMapper.fallbackDate}
+        isSubmitting={csvMapper.isImporting}
+        onClose={csvMapper.closeModal}
+        onConfirmImport={csvMapper.confirmImport}
       />
     </div>
   );

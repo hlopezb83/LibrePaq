@@ -5,7 +5,10 @@ import { Button, EmptyState, SectionCard, StatusBadge } from '../../components/u
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { annualTaxClient } from '../../lib/annual-tax-client';
+import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
+import { toCents } from '../../shared/accounting-engine';
+import { computeAnnualProvisionalPaymentsSync } from '../../shared/engine/dia17-annual-sync';
 import type { AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
 import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
 import { DeclaracionAnualDypCard } from './DeclaracionAnualDypCard';
@@ -43,6 +46,13 @@ export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: Dec
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['annual-tax', targetCompanyId, targetYear],
     queryFn: () => annualTaxClient.getAnnualTaxSummary(targetCompanyId, targetYear),
+    enabled: Boolean(targetCompanyId)
+  });
+
+  const dia17Period = activeCompany?.currentPeriod ?? 12;
+  const { data: dia17Workpaper } = useQuery({
+    queryKey: ['fiscal-workpaper', targetCompanyId, targetYear, dia17Period],
+    queryFn: () => apiClient.getFiscalWorkpaper(targetCompanyId, targetYear, dia17Period),
     enabled: Boolean(targetCompanyId)
   });
 
@@ -105,6 +115,16 @@ export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: Dec
   const { inflation, reconciliation, determination, inputs } = data;
   const isPersonaFisica =
     determination.tipoRegimenAnual === 'PF_RESICO' || determination.tipoRegimenAnual === 'PF_ART152';
+  const dia17PagosPreviosCents = dia17Workpaper
+    ? toCents(
+        Math.max(0, dia17Workpaper.isrProvisional.pagosProvisionalesPrevios) +
+          Math.max(0, dia17Workpaper.isrProvisional.isrNetoAPagar)
+      )
+    : toCents(determination.pagosProvisionalesEfectuados);
+  const provisionalSync = computeAnnualProvisionalPaymentsSync(
+    dia17PagosPreviosCents,
+    toCents(determination.pagosProvisionalesEfectuados)
+  );
 
   const handleExportXlsx = async () => {
     if (isExporting) return;
@@ -181,6 +201,12 @@ export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: Dec
         isReadOnly={isReadOnly}
         onSave={(payload) => saveMutation.mutate({ companyId: targetCompanyId, year: targetYear, payload })}
         onDirtyChange={onDirtyChange}
+        provisionalSync={provisionalSync}
+        onSyncDia17Provisional={() => {
+          void queryClient.invalidateQueries({ queryKey: ['annual-tax', targetCompanyId, targetYear] });
+          void refetch();
+          toast.success('Pagos provisionales sincronizados desde Día 17');
+        }}
       />
     </div>
   );
