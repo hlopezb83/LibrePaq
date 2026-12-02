@@ -1,10 +1,11 @@
-import type { createClient } from 'jsr:@supabase/supabase-js@2';
+import type { SupabaseClient as JsSupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import {
   buildSatAutenticaSoapXml,
   decryptPrivateKeyIfNeeded
 } from './crypto-helpers.ts';
 
-export type SupabaseClient = ReturnType<typeof createClient>;
+// deno-lint-ignore no-explicit-any
+export type SupabaseClient = JsSupabaseClient<any>;
 
 export interface SatRequestPayload {
   action?: 'store-fiel' | 'solicita-descarga' | 'verifica-descarga';

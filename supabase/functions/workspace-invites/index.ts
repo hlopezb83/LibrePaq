@@ -297,7 +297,7 @@ Deno.serve(async (req: Request) => {
       if (existing || cids.length > 0) {
         const assigned = await assignCompanyAccess(supabase, {
           workspaceId: wsId,
-          member: memberRow,
+          member: memberRow as { id: unknown; user_id?: unknown },
           companyIds: cids,
           roleOverride: null,
           nowIso

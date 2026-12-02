@@ -5,7 +5,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { authenticateAdminRequest, corsHeaders, jsonResponse } from '../_shared/admin-edge-auth.ts';
 import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
-import { ACTION_ALLOWED_ROLES, type AdminOpsRequestBody } from './mappers.ts';
+import { ACTION_ALLOWED_ROLES, type AdminOpsAction, type AdminOpsRequestBody } from './mappers.ts';
 import { dispatchAdminOpsAction } from './handlers.ts';
 
 Deno.serve(async (req: Request) => {
@@ -26,7 +26,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const supabase = createClient(supabaseUrl, serviceRoleKey);
-  let action: string | undefined;
+  let action: AdminOpsAction | undefined;
 
   try {
     const auth = await authenticateAdminRequest(req, supabase);
