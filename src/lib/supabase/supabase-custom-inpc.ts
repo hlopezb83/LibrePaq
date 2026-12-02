@@ -1,7 +1,10 @@
 import { getAuthHeaders, handleResponse } from '../api/api-helpers';
+import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { getRequiredSupabase, isSupabaseConfigured } from '../supabase';
 import { createReadOnlyGuardedClient } from '../support-impersonation';
 import type { CustomInpcEntry } from '../../shared/types';
+
+const demoCustomInpcStore = new Map<string, CustomInpcEntry[]>();
 
 function shouldUseCloudInpc(): boolean {
   return (
@@ -14,6 +17,9 @@ function shouldUseCloudInpc(): boolean {
 const rawCustomInpcClient = {
   async listCustomInpcEntries(companyId: string): Promise<CustomInpcEntry[]> {
     if (!companyId) return [];
+    if (isGuestDemoMode()) {
+      return [...(demoCustomInpcStore.get(companyId) ?? [])];
+    }
     if (shouldUseCloudInpc()) {
       const { data, error } = await getRequiredSupabase()
         .from('custom_inpc_entries')
@@ -44,6 +50,21 @@ const rawCustomInpcClient = {
     inpcValue: number;
     source?: string;
   }): Promise<CustomInpcEntry> {
+    if (isGuestDemoMode()) {
+      const entry: CustomInpcEntry = {
+        companyId: payload.companyId,
+        year: payload.year,
+        month: payload.month,
+        inpcValue: payload.inpcValue,
+        source: payload.source ?? 'MANUAL',
+        updatedAt: new Date().toISOString()
+      };
+      const prev = demoCustomInpcStore.get(payload.companyId) ?? [];
+      const next = prev.filter((e) => !(e.year === payload.year && e.month === payload.month));
+      next.push(entry);
+      demoCustomInpcStore.set(payload.companyId, next);
+      return entry;
+    }
     if (shouldUseCloudInpc()) {
       const now = new Date().toISOString();
       const { data, error } = await getRequiredSupabase()
@@ -84,6 +105,14 @@ const rawCustomInpcClient = {
     year: number,
     month: number
   ): Promise<void> {
+    if (isGuestDemoMode()) {
+      const prev = demoCustomInpcStore.get(companyId) ?? [];
+      demoCustomInpcStore.set(
+        companyId,
+        prev.filter((e) => !(e.year === year && e.month === month))
+      );
+      return;
+    }
     if (shouldUseCloudInpc()) {
       const { error } = await getRequiredSupabase()
         .from('custom_inpc_entries')

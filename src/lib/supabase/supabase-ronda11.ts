@@ -25,6 +25,12 @@ function useCloudRonda11(): boolean {
   );
 }
 
+function assertNotGuestDemo(op: string): void {
+  if (isGuestDemoMode()) {
+    throw new Error(`DEMO_SANDBOX_UNSUPPORTED: "${op}" requiere una cuenta registrada.`);
+  }
+}
+
 function mapSupabaseTemplate(row: Record<string, unknown>): PolizaTemplate {
   let movs: PolizaTemplateMovement[] = [];
   if (Array.isArray(row.movements_json)) {
@@ -93,6 +99,7 @@ const rawRonda11Client = {
     conceptoDefault: string;
     movementsJson: PolizaTemplateMovement[];
   }): Promise<PolizaTemplate> {
+    assertNotGuestDemo('createPolizaTemplate');
     if (useCloudRonda11() && supabase) {
       const id = `ptpl_${crypto.randomUUID().slice(0, 10)}`;
       const now = new Date().toISOString();
@@ -132,6 +139,7 @@ const rawRonda11Client = {
       movementsJson: PolizaTemplateMovement[];
     }
   ): Promise<PolizaTemplate> {
+    assertNotGuestDemo('updatePolizaTemplate');
     if (useCloudRonda11() && supabase) {
       const { data, error } = await supabase
         .from('poliza_templates')
@@ -158,6 +166,7 @@ const rawRonda11Client = {
   },
 
   async deletePolizaTemplate(id: string, companyId: string): Promise<{ deleted: boolean }> {
+    assertNotGuestDemo('deletePolizaTemplate');
     if (useCloudRonda11() && supabase) {
       const { error } = await supabase
         .from('poliza_templates')
@@ -196,6 +205,7 @@ const rawRonda11Client = {
     parentId?: string | null;
     isActive?: boolean;
   }): Promise<BusinessSegment> {
+    assertNotGuestDemo('createBusinessSegment');
     if (useCloudRonda11() && supabase) {
       const id = `seg_${crypto.randomUUID().slice(0, 10)}`;
       const now = new Date().toISOString();
@@ -234,6 +244,7 @@ const rawRonda11Client = {
       isActive?: boolean;
     }
   ): Promise<BusinessSegment> {
+    assertNotGuestDemo('updateBusinessSegment');
     if (useCloudRonda11() && supabase) {
       const { data, error } = await supabase
         .from('business_segments')
@@ -260,6 +271,7 @@ const rawRonda11Client = {
   },
 
   async deleteBusinessSegment(id: string, companyId: string): Promise<{ deleted: boolean }> {
+    assertNotGuestDemo('deleteBusinessSegment');
     if (useCloudRonda11() && supabase) {
       await deleteBusinessSegmentInCloud(id, companyId);
       return { deleted: true };
@@ -277,6 +289,9 @@ const rawRonda11Client = {
     period: number,
     segmentId: string
   ): Promise<FinancialStatementsResponse> {
+    if (isGuestDemoMode()) {
+      return computeFinancialStatementsData({ id: companyId, name: 'Demo', rfc: 'XAXX010101000', regimenFiscal: '601', codigoPostal: '64000', maskFormat: 'XXX-XX-XXX', currentYear: year, currentPeriod: period, createdAt: '' }, [], [], year, period, { businessSegmentId: segmentId });
+    }
     if (useCloudRonda11() && supabase) {
       const { data: cRow } = await supabase.from('companies').select('*').eq('id', companyId).maybeSingle();
       const company = cRow ? mapSupabaseCompany(cRow) : null;

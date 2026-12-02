@@ -154,9 +154,9 @@ describe('Ronda 18 Ola 2 — Anexo 24 v1.3 y Amarre 3-Vías', () => {
     expect(bnZip.zipFilename).toBe('EMP010101AB1202601BN.zip');
 
     const tabSource = readFileSync(join(process.cwd(), 'src/views/reportes/Anexo24Tab.tsx'), 'utf8');
-    expect(tabSource).not.toContain('buildSatAnexo24CombinedMonthlyZip');
-    expect(tabSource).toContain("type: 'catalogo'");
-    expect(tabSource).toContain("type: 'balanza'");
+    expect(tabSource).toContain('buildSatAnexo24CombinedMonthlyZip');
+    expect(tabSource).toContain("'catalogo'");
+    expect(tabSource).toContain("'balanza'");
   });
 
   test('CR-06: computeContabilidadPillar excluye abonos a 118 por 601-01-012 (Art. 5 LIVA) de la reversión mensual', () => {

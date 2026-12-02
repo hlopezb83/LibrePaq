@@ -12,6 +12,7 @@ import { computeDashboardCashCoverage } from '../../shared/engine/dashboard.engi
 import { MESES_SAT } from '../../shared/sat-constants';
 import { formatCfdiBatchError } from '../cfdi/cfdiDisplayHelpers';
 import {
+  aggregateBankReconciliations,
   computeDashboardTrialBalanceSummary,
   computeEfosDashboardSummary,
   resolveLedgerAccountId
@@ -71,9 +72,9 @@ export function useDashboardManager() {
     enabled: Boolean(activeCompanyId)
   });
 
-  const primaryBankAccountId = useMemo(() => {
-    const found = accounts.find((a) => a.code === '102-01-001' || a.code.startsWith('102'));
-    return found ? found.id : `${activeCompanyId}_102-01-001`;
+  const bankAccountIds = useMemo(() => {
+    const list = accounts.filter((a) => a.isAffectable && a.code.startsWith('102')).map((a) => a.id);
+    return list.length > 0 ? list : [`${activeCompanyId}_102-01-001`];
   }, [accounts, activeCompanyId]);
 
   const {
@@ -83,15 +84,16 @@ export function useDashboardManager() {
     isFetching: isBankRecFetching,
     refetch: refetchBankRec
   } = useQuery({
-    queryKey: ['bank-reconciliation', activeCompanyId, primaryBankAccountId, currentYear, currentPeriod],
-    queryFn: () =>
-      apiClient.getBankReconciliation(
-        activeCompanyId,
-        primaryBankAccountId,
-        currentYear,
-        currentPeriod
-      ),
-    enabled: Boolean(activeCompanyId && primaryBankAccountId)
+    queryKey: ['bank-reconciliation', activeCompanyId, bankAccountIds, currentYear, currentPeriod],
+    queryFn: async () => {
+      const recs = await Promise.all(
+        bankAccountIds.map((id) =>
+          apiClient.getBankReconciliation(activeCompanyId, id, currentYear, currentPeriod)
+        )
+      );
+      return aggregateBankReconciliations(recs);
+    },
+    enabled: Boolean(activeCompanyId && bankAccountIds.length > 0)
   });
 
   const { data: periodLock } = useQuery({

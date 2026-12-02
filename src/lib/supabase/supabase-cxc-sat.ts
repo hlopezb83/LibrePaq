@@ -136,6 +136,11 @@ export async function upsert69BBatchToCloud(
   records: Sat69BRecord[],
   opts?: { companyId?: string; onProgress?: (done: number, total: number) => void }
 ): Promise<{ upsertedCount: number }> {
+  if (isGuestDemoMode()) {
+    const uniqueCount = dedupe69BRecordsByPrecedence(records).length;
+    opts?.onProgress?.(uniqueCount, uniqueCount);
+    return { upsertedCount: uniqueCount };
+  }
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase Cloud no está configurado en este entorno.');
   }

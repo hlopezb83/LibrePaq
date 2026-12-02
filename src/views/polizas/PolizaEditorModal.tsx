@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReceiptText } from 'lucide-react';
 import { ModalShell } from '../../components/ui';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import type { PolizaTemplate } from '../../shared/types';
 import type { DraftMovement, PolizaEditorModalProps } from './poliza-editor.types';
 import { appendBlankDraftMovement, createPolizaSnapshot, isPolizaSnapshotDirty } from './polizaDirtyCheck';
@@ -102,6 +103,14 @@ export function PolizaEditorModal({
     return isPolizaSnapshotDirty(initialSnapshot, currentSnap);
   }, [tipo, fecha, concepto, cfdiUuids, cfdiUuid, movements, initialSnapshot]);
 
+  useUnsavedChangesGuard(isOpen && computeIsDirty());
+
+  useEffect(() => {
+    if (!isOpen || isPeriodLocked) return;
+    const rafId = requestAnimationFrame(() => conceptoInputRef.current?.focus());
+    return () => cancelAnimationFrame(rafId);
+  }, [isOpen, isPeriodLocked]);
+
   const handleRequestQuickTemplate = useCallback(
     (tpl: 'GASTO_16' | 'VENTA_PPD' | 'PAGO_IMPUESTOS') => {
       if (computeIsDirty()) setPendingQuickTemplate({ kind: 'quick', tpl });
@@ -158,9 +167,9 @@ export function PolizaEditorModal({
         setMovements((prev) => appendBlankDraftMovement(prev, affectableAccounts, concepto));
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        if (isBalanced && missingAccountCount === 0 && !isPendingSave && !isPeriodLocked) {
-          e.preventDefault();
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'Enter' || e.key.toLowerCase() === 's')) {
+        e.preventDefault();
+        if (isBalanced && movements.length > 0 && missingAccountCount === 0 && !isPendingSave && !isPeriodLocked) {
           setConfirmDiscard(false);
           (document.getElementById('poliza-form') as HTMLFormElement | null)?.requestSubmit();
         }
@@ -180,10 +189,7 @@ export function PolizaEditorModal({
     };
     dialog.addEventListener('keydown', handleKeyDown);
     return () => dialog.removeEventListener('keydown', handleKeyDown);
-  }, [
-    dialogRef, confirmDiscard, isBalanced, missingAccountCount, isPendingSave,
-    isPeriodLocked, editingPolizaId, affectableAccounts, concepto, setMovements, handleRequestQuickTemplate
-  ]);
+  }, [dialogRef, confirmDiscard, isBalanced, movements.length, missingAccountCount, isPendingSave, isPeriodLocked, editingPolizaId, affectableAccounts, concepto, setMovements, handleRequestQuickTemplate]);
 
   return (
     <ModalShell

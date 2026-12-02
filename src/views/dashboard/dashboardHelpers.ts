@@ -3,6 +3,7 @@ import { toCents, fromCents } from '../../shared/engine/invariants-and-math';
 import { checkRfc69BStatus } from '../../shared/sat-69b';
 import type {
   AccountWithBalance,
+  BankReconciliationResponse,
   CfdiDocument,
   DashboardTrialBalanceSummary,
   ThirdPartyRecord
@@ -123,5 +124,36 @@ export function computeEfosDashboardSummary(
     definitivosCount,
     presuntosCount,
     totalThirdParties: thirdParties.length
+  };
+}
+
+/**
+ * Consolida conciliaciones bancarias de múltiples cuentas 102* para auditoría en Tablero.
+ */
+export function aggregateBankReconciliations(
+  recs: ReadonlyArray<BankReconciliationResponse>
+): BankReconciliationResponse | undefined {
+  if (recs.length === 0) return undefined;
+  if (recs.length === 1) return recs[0];
+  const first = recs[0]!;
+  const allClosed = recs.every((r) => r.summary.saldoBancoCierre != null);
+  return {
+    account: first.account,
+    ejercicio: first.ejercicio,
+    periodo: first.periodo,
+    statementLines: recs.flatMap((r) => r.statementLines),
+    bookMovements: recs.flatMap((r) => r.bookMovements),
+    summary: {
+      saldoInicialLibros: fromCents(recs.reduce((s, r) => s + toCents(r.summary.saldoInicialLibros), 0)),
+      saldoFinalLibros: fromCents(recs.reduce((s, r) => s + toCents(r.summary.saldoFinalLibros), 0)),
+      totalDepositosBanco: fromCents(recs.reduce((s, r) => s + toCents(r.summary.totalDepositosBanco), 0)),
+      totalRetirosBanco: fromCents(recs.reduce((s, r) => s + toCents(r.summary.totalRetirosBanco), 0)),
+      movimientosConciliados: recs.reduce((s, r) => s + r.summary.movimientosConciliados, 0),
+      movimientosPendientesBanco: recs.reduce((s, r) => s + r.summary.movimientosPendientesBanco, 0),
+      movimientosPendientesLibros: recs.reduce((s, r) => s + r.summary.movimientosPendientesLibros, 0),
+      saldoBancoCierre: allClosed
+        ? fromCents(recs.reduce((s, r) => s + toCents(r.summary.saldoBancoCierre ?? 0), 0))
+        : null
+    }
   };
 }

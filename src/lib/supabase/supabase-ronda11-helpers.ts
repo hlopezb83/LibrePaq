@@ -1,4 +1,5 @@
 import { chunkArray } from '../../shared/array-utils';
+import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { supabase } from '../supabase';
 import { fetchAllRows } from './supabase-pagination';
 
@@ -8,7 +9,7 @@ export async function resolveClientDespachoNameWithClient(company: {
   id: string;
   organizationId?: string | null;
 }): Promise<string | null> {
-  if (!supabase || !company.id) return null;
+  if (isGuestDemoMode() || !supabase || !company.id) return null;
   try {
     const { data: rpcName, error: rpcErr } = await supabase.rpc('get_company_despacho_name', {
       p_company_id: company.id

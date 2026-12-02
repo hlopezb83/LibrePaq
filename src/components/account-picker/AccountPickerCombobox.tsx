@@ -35,6 +35,7 @@ function AccountPickerComboboxBase({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const hasNavigatedRef = useRef(false);
   const listboxId = useId();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -93,8 +94,15 @@ function AccountPickerComboboxBase({
       setIsOpen(false);
       setQuery('');
       setIsTyping(false);
+      hasNavigatedRef.current = false;
     }
   }, [disabled, isOpen]);
+
+  useEffect(() => {
+    if (!effectiveOpen) {
+      hasNavigatedRef.current = false;
+    }
+  }, [effectiveOpen]);
 
   useEffect(() => {
     if (isTyping && query.trim().length > 0) {
@@ -132,6 +140,7 @@ function AccountPickerComboboxBase({
 
   const handleSelect = (account: Account | AccountWithBalance) => {
     if (disabled) return;
+    hasNavigatedRef.current = false;
     onChange(account.id);
     setIsOpen(false);
     setQuery('');
@@ -143,6 +152,7 @@ function AccountPickerComboboxBase({
     if (disabled) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
+      hasNavigatedRef.current = true;
       if (!effectiveOpen) {
         setIsOpen(true);
       } else {
@@ -150,17 +160,20 @@ function AccountPickerComboboxBase({
       }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
+      hasNavigatedRef.current = true;
       if (effectiveOpen) {
         setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0));
       }
     } else if (e.key === 'Home') {
       if (effectiveOpen && filteredAccounts.length > 0) {
         e.preventDefault();
+        hasNavigatedRef.current = true;
         setHighlightedIndex(0);
       }
     } else if (e.key === 'End') {
       if (effectiveOpen && filteredAccounts.length > 0) {
         e.preventDefault();
+        hasNavigatedRef.current = true;
         setHighlightedIndex(filteredAccounts.length - 1);
       }
     } else if (e.key === 'Enter') {
@@ -174,10 +187,15 @@ function AccountPickerComboboxBase({
         onAdvance?.();
       }
     } else if (e.key === 'Tab') {
-      if (effectiveOpen && filteredAccounts.length > 0) {
+      if (
+        effectiveOpen &&
+        filteredAccounts.length > 0 &&
+        ((isTyping && query.trim().length > 0) || hasNavigatedRef.current)
+      ) {
         const selected = filteredAccounts[highlightedIndex];
         if (selected && selected.id !== value) onChange(selected.id);
       }
+      hasNavigatedRef.current = false;
       setIsOpen(false);
       setQuery('');
       setIsTyping(false);
@@ -185,6 +203,7 @@ function AccountPickerComboboxBase({
       if (effectiveOpen) {
         e.preventDefault();
         e.stopPropagation();
+        hasNavigatedRef.current = false;
         setIsOpen(false);
         setQuery('');
         setIsTyping(false);

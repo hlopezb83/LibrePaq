@@ -18,6 +18,7 @@ import { downloadBlobFile } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { SatXmlType } from '../../shared/sat-anexo24';
 import {
+  buildSatAnexo24CombinedMonthlyZip,
   buildSatAnexo24Zip,
   validateAnexo24XmlXsd
 } from '../../shared/sat-anexo24-zip';
@@ -133,27 +134,20 @@ export function Anexo24Tab({
         toast.error(ctVal.errors[0] || bnVal.errors[0] || 'Error XSD en CT o BN.');
         return;
       }
-      const ctZip = buildSatAnexo24Zip({
+      const combined = buildSatAnexo24CombinedMonthlyZip({
         company: { rfc: companyRfc },
         year: ejercicio,
         period: periodo,
-        type: 'catalogo',
-        xmlResult: ctRes,
+        ctXml: ctRes.xml,
+        bnXml: bnRes.xml,
         tipoEnvio: anexo24Options.tipoEnvio
       });
-      const bnZip = buildSatAnexo24Zip({
-        company: { rfc: companyRfc },
-        year: ejercicio,
-        period: periodo,
-        type: 'balanza',
-        xmlResult: bnRes,
-        tipoEnvio: anexo24Options.tipoEnvio
-      });
-      const toBuf = (bytes: Uint8Array) =>
-        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-      downloadBlobFile(ctZip.zipFilename, toBuf(ctZip.zipBytes), 'application/zip');
-      downloadBlobFile(bnZip.zipFilename, toBuf(bnZip.zipBytes), 'application/zip');
-      toast.success(`Paquetes SAT descargados: ${ctZip.zipFilename} y ${bnZip.zipFilename}`);
+      const buf = combined.zipBytes.buffer.slice(
+        combined.zipBytes.byteOffset,
+        combined.zipBytes.byteOffset + combined.zipBytes.byteLength
+      ) as ArrayBuffer;
+      downloadBlobFile(combined.zipFilename, buf, 'application/zip');
+      toast.success(`Paquete SAT mensual descargado: ${combined.zipFilename}`);
     } catch {
       toast.error('No se pudieron descargar los paquetes mensuales CT y BN.');
     } finally {

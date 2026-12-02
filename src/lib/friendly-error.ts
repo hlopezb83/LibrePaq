@@ -60,6 +60,34 @@ export function toFriendlyErrorMessage(err: unknown, fallback = DEFAULT_FALLBACK
   const { message, code, status, name } = extractErrorParts(err);
   const haystack = `${name} ${code} ${status ?? ''} ${message}`.toLowerCase();
 
+  if (/periodo_bloqueado|period_locked|periodo cerrado/.test(haystack)) {
+    return 'El periodo fiscal está cerrado ante el SAT. Reábrelo en Ajustes para realizar cambios.';
+  }
+
+  if (/quota_exceeded|cupo mensual|límite mensual de cfdis/.test(haystack)) {
+    return 'Alcanzaste el límite mensual de comprobantes de tu plan. Amplía tu cuota para continuar.';
+  }
+
+  if (/fiel_invalid|err_ossl_pem|bad decrypt|fiel_decryption_failed|e\.firma inválida/.test(haystack)) {
+    return 'La e.firma (.cer/.key) o su contraseña son incorrectas o están dañadas. Verifica tus archivos.';
+  }
+
+  if (/\bsat\s*300\b|codigoestadosolicitud="300"|autenticación inválida/.test(haystack)) {
+    return 'SAT 300: Error de autenticación con la e.firma ante el SAT. Verifica la vigencia de tu certificado.';
+  }
+
+  if (/\bsat\s*301\b|codigoestadosolicitud="301"|xml mal formado/.test(haystack)) {
+    return 'SAT 301: El SAT rechazó la solicitud por formato o rango de fechas inválido.';
+  }
+
+  if (/\bsat\s*5001\b|codigoestadosolicitud="5001"|agotado las solicitudes/.test(haystack)) {
+    return 'SAT 5001: Se alcanzó el límite diario de solicitudes en el Web Service del SAT. Intenta más tarde.';
+  }
+
+  if (/\bsat\s*5004\b|codigoestadosolicitud="5004"|no se encontró la información/.test(haystack)) {
+    return 'SAT 5004: El SAT no encontró comprobantes o la solicitud venció en sus servidores.';
+  }
+
   if (
     /failed to fetch|networkerror|network request failed|err_network|load failed|econnrefused|enotfound|offline/.test(
       haystack
