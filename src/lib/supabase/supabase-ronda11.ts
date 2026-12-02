@@ -11,6 +11,7 @@ import type {
 import { fetchAllRows } from './supabase-pagination';
 import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
 import { createReadOnlyGuardedClient } from '../support-impersonation';
+import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import {
   deleteBusinessSegmentInCloud,
   resolveClientDespachoNameWithClient
@@ -70,7 +71,7 @@ export async function resolveClientDespachoName(company: {
 
 const rawRonda11Client = {
   async listPolizaTemplates(companyId: string): Promise<PolizaTemplate[]> {
-    if (!companyId) return [];
+    if (!companyId || isGuestDemoMode()) return [];
     if (useCloudRonda11() && supabase) {
       const { data, error } = await supabase
         .from('poliza_templates')
@@ -174,7 +175,7 @@ const rawRonda11Client = {
   },
 
   async listBusinessSegments(companyId: string): Promise<BusinessSegment[]> {
-    if (!companyId) return [];
+    if (!companyId || isGuestDemoMode()) return [];
     if (useCloudRonda11() && supabase) {
       const { data, error } = await supabase
         .from('business_segments')
