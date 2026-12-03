@@ -50,8 +50,15 @@ export function AsambleaTraspasoModal({
   useEffect(() => {
     if (!isOpen) return;
     setSelectedPeriod(currentPeriod >= 1 && currentPeriod <= 4 ? currentPeriod : 1);
+    setApplyReservaLegal5Pct(false);
     setAllowOverrideManual(false);
   }, [isOpen, currentPeriod, companyId]);
+
+  const { data: selectedPeriodLock } = useQuery({
+    queryKey: ['period-lock', companyId, currentYear, selectedPeriod],
+    queryFn: () => apiClient.getPeriodLock(companyId, currentYear, selectedPeriod),
+    enabled: isOpen && Boolean(companyId) && selectedPeriod !== currentPeriod
+  });
 
   const { data: yearPolizas = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ['polizas', companyId, currentYear, 'ALL', 'asamblea'],
@@ -92,7 +99,8 @@ export function AsambleaTraspasoModal({
       )
   });
 
-  const isSelectedPeriodLocked = selectedPeriod === currentPeriod && isPeriodLocked;
+  const isSelectedPeriodLocked =
+    selectedPeriod === currentPeriod ? isPeriodLocked : Boolean(selectedPeriodLock?.isLocked);
   const canSubmit =
     !isError &&
     !isLoading &&

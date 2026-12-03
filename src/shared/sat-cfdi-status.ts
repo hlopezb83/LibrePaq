@@ -114,19 +114,23 @@ export async function querySatCfdiStatusSoap(params: {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3200);
-    const response = await fetch(
-      'https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/xml;charset=UTF-8',
-          SOAPAction: 'http://tempuri.org/IConsultaCFDIService/Consulta'
-        },
-        body: soapEnvelopeXml,
-        signal: controller.signal
-      }
-    );
-    clearTimeout(timer);
+    let response: Response;
+    try {
+      response = await fetch(
+        'https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/xml;charset=UTF-8',
+            SOAPAction: 'http://tempuri.org/IConsultaCFDIService/Consulta'
+          },
+          body: soapEnvelopeXml,
+          signal: controller.signal
+        }
+      );
+    } finally {
+      clearTimeout(timer);
+    }
 
     if (response.ok) {
       const xmlText = await response.text();

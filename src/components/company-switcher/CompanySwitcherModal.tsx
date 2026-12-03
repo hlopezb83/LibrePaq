@@ -185,10 +185,8 @@ export function CompanySwitcherModal({
                 e.preventDefault();
                 setHighlightedIdx((prev) => (prev <= 0 ? filteredCompanies.length - 1 : prev - 1));
               } else if (e.key === 'Enter') {
-                const target =
-                  highlightedCompany && highlightedCompany.id !== activeCompanyId
-                    ? highlightedCompany
-                    : filteredCompanies.find((c) => c.id !== activeCompanyId);
+                if (highlightedCompany && highlightedCompany.id === activeCompanyId) return;
+                const target = highlightedCompany ?? filteredCompanies.find((c) => c.id !== activeCompanyId);
                 if (target) {
                   e.preventDefault();
                   handleStartSwitch(target);
