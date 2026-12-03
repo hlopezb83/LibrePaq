@@ -239,7 +239,7 @@ export function computeFiscalWorkpaper(params: {
     const effectiveUsd = doc.saldoInsolutoUsd !== undefined ? doc.saldoInsolutoUsd : doc.total;
     const usdAmountCents = toCents(effectiveUsd);
     if (usdAmountCents <= 0) continue;
-    const tcDoc = doc.tipoCambio > 1 ? doc.tipoCambio : 19.5;
+    const tcDoc = doc.tipoCambio > 0 ? doc.tipoCambio : 19.5;
     const mxnAmountCents = Math.round(usdAmountCents * tcDoc);
     netUsdCents += sign * usdAmountCents;
     bookMxnCents += sign * mxnAmountCents;

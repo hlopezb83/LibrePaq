@@ -130,7 +130,7 @@ export async function fetchDespachoMonitorCloud(
         .from('cfdi_documents')
         .select('id, company_id, fecha, fecha_pago, tipo_comprobante, direction, metodo_pago, status_sat, validacion_efos, poliza_id, total, iva_trasladado, isr_retenido, iva_retenido, subtotal, descuento, moneda, tipo_cambio, related_docs, tax_breakdown')
         .in('company_id', ids)
-        .gte('fecha', `${minYear}-01-01`)
+        .gte('fecha', `${minYear - 1}-12-01`)
         .order('id', { ascending: true })
         .range(from, to)
     ),

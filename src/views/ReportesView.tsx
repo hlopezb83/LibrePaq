@@ -4,6 +4,7 @@ import { Button, EmptyState, InlineConfirm, SectionCard } from '../components/ui
 import { toFriendlyErrorMessage } from '../lib/friendly-error';
 import { MESES_SAT } from '../shared/sat-constants';
 import { useUIModal } from '../context/UIModalContext';
+import { useCompany } from '../context/CompanyContext';
 import { PARTNER_ALLOWED_REPORT_TABS, ReportesHeaderBar, type ReportTabId } from './reportes/ReportesHeaderBar';
 import { BalanzaTab } from './reportes/BalanzaTab';
 import { EstadoResultadosTab } from './reportes/EstadoResultadosTab';
@@ -16,6 +17,7 @@ import { AuxiliaresDiarioTab } from './reportes/AuxiliaresDiarioTab';
 import { useReportesManager } from './reportes/useReportesManager';
 
 export function ReportesView() {
+  const { activeCompanyId } = useCompany();
   const { openLedger, openDeliverables } = useUIModal();
   const {
     activeTab,
@@ -68,6 +70,11 @@ export function ReportesView() {
     isReadOnlyClient && !PARTNER_ALLOWED_REPORT_TABS.has(activeTab)
       ? 'ENTREGABLES'
       : activeTab;
+
+  useEffect(() => {
+    setIsAnualDirty(false);
+    setPendingTab(null);
+  }, [activeCompanyId]);
 
   useEffect(() => {
     if (safeActiveTab !== 'ANUAL') {
