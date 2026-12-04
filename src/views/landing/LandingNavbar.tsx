@@ -68,12 +68,6 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
             <a href="#caracteristicas" className="hover:text-blue-600 transition-colors whitespace-nowrap">
               Módulos Fiscales
             </a>
-            <a href="#mod-anual-605" className="hover:text-blue-600 transition-colors flex items-center gap-1.5 whitespace-nowrap">
-              <span>Anual 605</span>
-              <StatusBadge tone="emerald" shape="tag">
-                Nuevo
-              </StatusBadge>
-            </a>
             <a href="#calculadora" className="hover:text-blue-600 transition-colors flex items-center gap-1.5 whitespace-nowrap">
               <span>Calculadora</span>
               <StatusBadge tone="emerald" shape="tag">
@@ -163,7 +157,6 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
       >
         <a href="#comparativa" className="hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">vs. CONTPAQi®</a>
         <a href="#caracteristicas" className="hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Módulos</a>
-        <a href="#mod-anual-605" className="hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Anual 605</a>
         <a href="#calculadora" className="hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Calculadora</a>
         <a href="#precios" className="hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Planes ($0)</a>
         <a href="#faq" className="hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Preguntas</a>

@@ -38,7 +38,7 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
                 </StatusBadge>
               </div>
               <h3 className="text-2xl font-bold text-slate-900 mt-2">Prueba Libre</h3>
-              <p className="text-sm text-slate-600 mt-2">Para personas físicas (Declaración Anual 605) y contadores independientes.</p>
+              <p className="text-sm text-slate-600 mt-2">Para contadores independientes, contribuyentes RESICO y profesionistas.</p>
 
               <div className="mt-6 mb-6">
                 <div className="flex items-baseline gap-2">
@@ -67,11 +67,11 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-                  <span className="text-emerald-700 font-medium">Declaración Anual Personas Físicas (Régimen 605)</span>
+                  <span className="text-blue-700 font-medium">Respaldo local en 1 clic</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-                  <span className="text-blue-700 font-medium">Respaldo local en 1 clic</span>
+                  <span>Extra: Declaración Anual Personas Físicas (605)</span>
                 </li>
               </ul>
             </div>
@@ -142,7 +142,7 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-                  <span className="text-emerald-700 font-medium">Modo Declaración Anual Personas Físicas (605) incluido</span>
+                  <span>Extra incluido: Declaración Anual Personas Físicas (605)</span>
                 </li>
               </ul>
             </div>
@@ -226,13 +226,14 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
           icon={<HardDrive className="w-5 h-5" aria-hidden="true" />}
           title="Soberanía Absoluta de Tus Datos Contables"
           badge={<StatusBadge tone="emerald" shape="tag">Tu Información es Tuya</StatusBadge>}
+          headerClassName="flex-col sm:flex-row sm:items-center"
           actions={
             <Button
               variant="primary"
               size="md"
               onClick={onOpenAuth}
               leftIcon={<Download className="w-4 h-4" aria-hidden="true" />}
-              className="font-bold shadow-sm"
+              className="w-full sm:w-auto font-bold shadow-sm"
             >
               Crear Cuenta y Probar Respaldo
             </Button>

@@ -2,7 +2,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { StatusBadge } from '../../components/ui';
 
 interface LandingInteractivePreviewProps {
-  activePreviewTab: 'polizas' | 'boveda' | 'balanza' | 'fiscal' | 'anual605';
+  activePreviewTab: 'polizas' | 'boveda' | 'balanza' | 'fiscal';
 }
 
 export function LandingInteractivePreview({ activePreviewTab }: LandingInteractivePreviewProps) {
@@ -247,48 +247,6 @@ export function LandingInteractivePreview({ activePreviewTab }: LandingInteracti
               <p className="text-lg font-bold text-emerald-700 mt-1 tabular-nums">$18,450.00</p>
               <p className="text-[11px] text-emerald-700 mt-1 font-semibold">Causado $96,000.00 - Acreditable $77,550.00</p>
             </div>
-          </div>
-        </div>
-      )}
-
-      {activePreviewTab === 'anual605' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 p-3.5 sm:p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
-            <div>
-              <StatusBadge tone="emerald" shape="tag" className="px-2 py-0.5 text-[11px]">
-                MODO PERSONA FÍSICA · RÉGIMEN 605
-              </StatusBadge>
-              <p className="text-xs text-slate-700 mt-1">
-                Cálculo anual de Sueldos y Salarios Art. 152 LISR · Ejercicio {new Date().getFullYear()}
-              </p>
-            </div>
-            <StatusBadge tone="blue" shape="tag" className="px-2.5 py-1 text-xs">
-              Sin pólizas ni catálogos complejos
-            </StatusBadge>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-[11px] text-slate-600 uppercase font-semibold">Ingresos Gravados Nómina</p>
-              <p className="text-lg font-bold text-slate-900 mt-1 tabular-nums">$620,000.00</p>
-              <p className="text-[11px] text-blue-700 mt-1 font-semibold">2 patrones · Exento $35,000.00</p>
-            </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-[11px] text-slate-600 uppercase font-semibold">Deducciones Personales</p>
-              <p className="text-lg font-bold text-slate-900 mt-1 tabular-nums">$68,400.00</p>
-              <p className="text-[11px] text-slate-600 mt-1">D01 Médicos, D07 Seguros, D10 Colegiaturas · Tope Art. 151 OK</p>
-            </div>
-            <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
-              <p className="text-[11px] text-emerald-800 uppercase font-semibold">Saldo a Favor Estimado</p>
-              <p className="text-lg font-bold text-emerald-700 mt-1 tabular-nums">$18,920.00</p>
-              <p className="text-[11px] text-emerald-700 mt-1 font-semibold">ISR Retenido $121,500.00 − ISR Anual $102,580.00</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 pt-1">
-            <StatusBadge tone="slate" shape="tag">Descarga SAT con e.firma</StatusBadge>
-            <StatusBadge tone="slate" shape="tag">Tope Art. 151 automático</StatusBadge>
-            <StatusBadge tone="slate" shape="tag">Papel de trabajo en Excel</StatusBadge>
           </div>
         </div>
       )}

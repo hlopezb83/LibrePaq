@@ -5,11 +5,7 @@ import { StatusBadge } from '../../components/ui';
 const FAQ_ITEMS = [
   {
     q: '¿Por qué todos los planes son gratis por tiempo limitado?',
-    a: 'Queremos que todos los contadores, despachos, empresas y personas físicas de México comprueben de primera mano una alternativa ágil y confiable a CONTPAQi® sin gastar más de $20,000 MXN en licencias ni soporte técnico. Durante este periodo especial de lanzamiento, el acceso a todos los planes (incluyendo Pro y Corporativo) es 100% gratuito.'
-  },
-  {
-    q: '¿Sirve para personas físicas con Sueldos y Salarios (Régimen 605) que preparan su Declaración Anual?',
-    a: 'Sí. Al dar de alta un RFC con Régimen 605, LibrePaq activa automáticamente el Modo Persona Física: oculta pólizas y catálogos complejos, descarga con tu e.firma tus recibos de nómina y deducciones personales (D01–D10), aplica topes del Art. 151 y la tarifa anual del Art. 152 LISR para estimar tu Saldo a Favor o ISR a Cargo, y exporta tu papel de trabajo en Excel.'
+    a: 'Queremos que todos los contadores, despachos, empresas y contribuyentes RESICO de México comprueben de primera mano una alternativa ágil y confiable a CONTPAQi® sin gastar más de $20,000 MXN en licencias ni soporte técnico. Durante este periodo especial de lanzamiento, el acceso a todos los planes (incluyendo Pro y Corporativo) es 100% gratuito.'
   },
   {
     q: '¿Necesito instalar algún programa en mi computadora o pagarle a un técnico?',
@@ -38,6 +34,10 @@ const FAQ_ITEMS = [
   {
     q: '¿Es seguro usar mi e.firma (.cer y .key) para descargas ante el SAT?',
     a: 'Sí. Tus archivos de e.firma (.cer y .key) se procesan mediante canales cifrados exclusivamente para consultar y descargar tus CFDI oficiales ante el SAT. LibrePaq Pro nunca almacena contraseñas de clave privada en texto plano ni comparte tus certificados.'
+  },
+  {
+    q: '¿Sirve también como extra para Personas Físicas con Sueldos y Salarios (Régimen 605)?',
+    a: 'Sí. Aunque LibrePaq Pro está diseñado para empresas, despachos y RESICO, incluye un modo simplificado automático para Personas Físicas (605): descarga nóminas y deducciones D01–D10 con e.firma, calcula tu ISR anual (Art. 151 y 152 LISR) y exporta tu papel de trabajo en Excel.'
   },
   {
     q: '¿Qué pasará con mis datos y tarifas al terminar la promoción de lanzamiento?',
@@ -72,7 +72,7 @@ export function LandingFaqSection() {
             RESOLVEMOS TUS DUDAS
           </StatusBadge>
           <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">
-            Preguntas Frecuentes de Contadores, Empresas y Personas Físicas
+            Preguntas Frecuentes de Contadores, Empresas y RESICO
           </h2>
         </div>
 
