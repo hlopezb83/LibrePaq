@@ -240,8 +240,7 @@ describe('Power of 10 Fiscal Rules — Unified Auto-Póliza Engine (CFDI I, E, P
         tipoComprobante: 'I',
         total: 0,
         subtotal: 0.01,
-        descuento: 0.01,
-        ivaTrasladado: 0
+        descuento: 0.01
       })
     ).toBe(true);
 
@@ -250,8 +249,7 @@ describe('Power of 10 Fiscal Rules — Unified Auto-Póliza Engine (CFDI I, E, P
         tipoComprobante: 'E',
         total: 0,
         subtotal: 0.01,
-        descuento: 0.01,
-        ivaTrasladado: 0
+        descuento: 0.01
       })
     ).toBe(true);
 
@@ -260,8 +258,7 @@ describe('Power of 10 Fiscal Rules — Unified Auto-Póliza Engine (CFDI I, E, P
         tipoComprobante: 'I',
         total: 116,
         subtotal: 100,
-        descuento: 0,
-        ivaTrasladado: 16
+        descuento: 0
       })
     ).toBe(false);
 
@@ -271,8 +268,7 @@ describe('Power of 10 Fiscal Rules — Unified Auto-Póliza Engine (CFDI I, E, P
         tipoComprobante: 'I',
         total: 0,
         subtotal: 100,
-        descuento: 0,
-        ivaTrasladado: 16
+        descuento: 0
       })
     ).toBe(false);
 
@@ -282,8 +278,7 @@ describe('Power of 10 Fiscal Rules — Unified Auto-Póliza Engine (CFDI I, E, P
         tipoComprobante: 'P',
         total: 1500,
         subtotal: 0,
-        descuento: 0,
-        ivaTrasladado: 0
+        descuento: 0
       })
     ).toBe(false);
 
@@ -292,8 +287,7 @@ describe('Power of 10 Fiscal Rules — Unified Auto-Póliza Engine (CFDI I, E, P
         tipoComprobante: 'P',
         total: 0,
         subtotal: 0,
-        descuento: 0,
-        ivaTrasladado: 0
+        descuento: 0
       })
     ).toBe(true);
   });

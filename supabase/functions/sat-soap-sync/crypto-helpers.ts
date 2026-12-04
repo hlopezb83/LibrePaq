@@ -107,35 +107,42 @@ export async function decryptPrivateKeyIfNeeded(rawPem: string): Promise<string>
     ciphertext = new Uint8Array(rawBuf.buffer, rawBuf.byteOffset, rawBuf.byteLength) as Uint8Array<ArrayBuffer>;
   }
 
-  const candidateKeys: CryptoKey[] = [
-    await deriveFielAesGcmKey(trimmed, ['decrypt']),
-    await globalThis.crypto.subtle.importKey(
-      'raw',
-      new TextEncoder().encode(secret.padEnd(32, '0').slice(0, 32)),
-      { name: 'AES-GCM' },
-      false,
-      ['decrypt']
-    )
-  ];
+  // 1. Intentar primero el formato actual SHA-256(secret)
+  const primaryKey = await deriveFielAesGcmKey(trimmed, ['decrypt']);
+  try {
+    const decrypted = await globalThis.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, primaryKey, ciphertext);
+    return new TextDecoder().decode(decrypted);
+  } catch {
+    // Continuar con derivaciones legadas solo si falla SHA-256
+  }
+
+  const fallbackRawKeys: Array<Uint8Array<ArrayBuffer>> = [];
+  const asciiBytes = new TextEncoder().encode(secret.padEnd(32, '0')).slice(0, 32);
+  if (asciiBytes.byteLength === 32) {
+    fallbackRawKeys.push(
+      new Uint8Array(asciiBytes.buffer, asciiBytes.byteOffset, asciiBytes.byteLength) as Uint8Array<ArrayBuffer>
+    );
+  }
 
   if (/^[0-9a-fA-F]{64}$/.test(trimmed)) {
     const hexBuf = Buffer.from(trimmed, 'hex');
-    const hexBytes = new Uint8Array(hexBuf.buffer, hexBuf.byteOffset, hexBuf.byteLength) as Uint8Array<ArrayBuffer>;
-    candidateKeys.push(
-      await globalThis.crypto.subtle.importKey('raw', hexBytes, { name: 'AES-GCM' }, false, ['decrypt'])
-    );
+    if (hexBuf.length === 32) {
+      fallbackRawKeys.push(
+        new Uint8Array(hexBuf.buffer, hexBuf.byteOffset, hexBuf.byteLength) as Uint8Array<ArrayBuffer>
+      );
+    }
   }
 
   const b64Buf = Buffer.from(trimmed, 'base64');
   if (b64Buf.length === 32) {
-    const b64Bytes = new Uint8Array(b64Buf.buffer, b64Buf.byteOffset, b64Buf.byteLength) as Uint8Array<ArrayBuffer>;
-    candidateKeys.push(
-      await globalThis.crypto.subtle.importKey('raw', b64Bytes, { name: 'AES-GCM' }, false, ['decrypt'])
+    fallbackRawKeys.push(
+      new Uint8Array(b64Buf.buffer, b64Buf.byteOffset, b64Buf.byteLength) as Uint8Array<ArrayBuffer>
     );
   }
 
-  for (const key of candidateKeys) {
+  for (const rawKeyBytes of fallbackRawKeys) {
     try {
+      const key = await globalThis.crypto.subtle.importKey('raw', rawKeyBytes, { name: 'AES-GCM' }, false, ['decrypt']);
       const decrypted = await globalThis.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
       return new TextDecoder().decode(decrypted);
     } catch {

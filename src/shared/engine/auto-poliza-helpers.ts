@@ -21,7 +21,7 @@ export const CREDIT_NOTE_NON_CASH_FORMAS = new Set(['15', '17', '30', '99']);
  * en estados de cuenta bancarios), por lo que no debe generar póliza contable.
  */
 export function isZeroNetCfdi(
-  cfdi: Pick<CfdiDocument, 'tipoComprobante' | 'total' | 'subtotal' | 'descuento' | 'ivaTrasladado'>
+  cfdi: Pick<CfdiDocument, 'tipoComprobante' | 'total' | 'subtotal' | 'descuento'>
 ): boolean {
   const totalCents = toCents(Number(cfdi.total || 0));
   const subtotalCents = toCents(Number(cfdi.subtotal || 0));
@@ -29,9 +29,8 @@ export function isZeroNetCfdi(
     return totalCents <= 0 && subtotalCents <= 0;
   }
   const descuentoCents = toCents(Number(cfdi.descuento || 0));
-  const ivaCents = toCents(Number(cfdi.ivaTrasladado || 0));
   const netSubtotalCents = subtotalCents - descuentoCents;
-  return totalCents <= 0 && netSubtotalCents <= 0 && ivaCents <= 0;
+  return totalCents <= 0 && netSubtotalCents <= 0;
 }
 
 export function isNonCashCreditNote(
