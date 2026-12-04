@@ -125,7 +125,8 @@ export function CfdiContabilizarModal({
     selectedCfdi &&
       (businessSegmentId !== '' || cancelWarningConfirmed || allowOverAppliedCredit || efosConfirmed ||
         hasExplicitDeductibleEdit || rememberRule ||
-        operationAccountCode !== initialOpCodeRef.current || counterAccountCode !== initialCounterCodeRef.current)
+        (userEditedOpRef.current && operationAccountCode !== initialOpCodeRef.current) ||
+        (userEditedCounterRef.current && counterAccountCode !== initialCounterCodeRef.current))
   );
 
   const forceClose = () => {

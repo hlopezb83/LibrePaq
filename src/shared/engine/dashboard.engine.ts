@@ -193,13 +193,19 @@ export function buildDashboardKpisFromTrialBalance(params: {
     .reduce((sum, a) => sum + (a.nature === 'ACREEDORA' ? 1 : -1) * toCents(a.finalBalance), 0);
 
   const periodPrefix = `${year}-${String(period).padStart(2, '0')}`;
-  const periodCfdis = cfdis.filter(
-    (doc) => doc.fecha?.startsWith(periodPrefix) && doc.statusSat !== 'CANCELADO'
-  );
+  const periodCfdis = cfdis.filter((doc) => {
+    if (doc.statusSat === 'CANCELADO') return false;
+    const effectiveDate =
+      (doc.tipoComprobante === 'P' || doc.tipoComprobante === 'N') && doc.fechaPago
+        ? doc.fechaPago
+        : doc.fecha || '';
+    return effectiveDate.startsWith(periodPrefix);
+  });
   const pendingCfdis = periodCfdis.filter(
     (doc) =>
       !doc.polizaId &&
       doc.statusSat !== 'CANCELADO' &&
+      doc.tipoCambioInvalido !== true &&
       (doc.tipoComprobante as string) !== 'T' &&
       !(doc.tipoComprobante === 'N' && doc.direction === 'RECIBIDO') &&
       !isZeroNetCfdi(doc)
