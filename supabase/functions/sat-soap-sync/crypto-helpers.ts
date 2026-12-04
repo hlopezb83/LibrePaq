@@ -61,7 +61,7 @@ export async function encryptPrivateKeyIfConfigured(pem: string): Promise<string
   if (!pem) {
     throw new Error('La llave privada (PEM) es requerida para cifrar.');
   }
-  if (pem.startsWith('ENC:v1:')) return pem;
+  if (/^enc:v1:/i.test(pem)) return pem;
   const secret = getFielEncryptionKeySecret();
   if (!secret || !secret.trim()) {
     throw new Error('FIEL_ENCRYPTION_KEY es requerida para cifrar y almacenar llaves privadas de e.firma.');
@@ -79,14 +79,24 @@ export async function encryptPrivateKeyIfConfigured(pem: string): Promise<string
 }
 
 export async function decryptPrivateKeyIfNeeded(rawPem: string): Promise<string> {
-  if (!rawPem || !rawPem.startsWith('ENC:v1:')) return rawPem;
+  if (!rawPem || !/^enc:v1:/i.test(rawPem)) return rawPem;
   const secret = getFielEncryptionKeySecret();
   if (!secret || !secret.trim()) {
     throw new Error('FIEL_ENCRYPTION_KEY es requerida para desencriptar llaves privadas ENC:v1:.');
   }
   const parts = rawPem.split(':');
   const iv = Uint8Array.from(Buffer.from(parts[2] || '', 'base64'));
-  const ciphertext = Uint8Array.from(Buffer.from(parts[3] || '', 'base64'));
+  let ciphertext: Uint8Array<ArrayBuffer>;
+  if (parts.length === 5) {
+    // Formato Node AES-256-GCM: enc:v1:<iv>:<tag>:<ct> -> WebCrypto espera ct || tag
+    const tagBuf = Buffer.from(parts[3] || '', 'base64');
+    const ctBuf = Buffer.from(parts[4] || '', 'base64');
+    const combined = Buffer.concat([ctBuf, tagBuf]);
+    ciphertext = new Uint8Array(combined.buffer, combined.byteOffset, combined.byteLength) as Uint8Array<ArrayBuffer>;
+  } else {
+    const rawBuf = Buffer.from(parts[3] || '', 'base64');
+    ciphertext = new Uint8Array(rawBuf.buffer, rawBuf.byteOffset, rawBuf.byteLength) as Uint8Array<ArrayBuffer>;
+  }
   const cryptoKey = await deriveFielAesGcmKey(secret, ['decrypt']);
   try {
     const decrypted = await globalThis.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, cryptoKey, ciphertext);

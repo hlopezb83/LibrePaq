@@ -703,7 +703,21 @@ export async function handleVerificaDescarga(
     return jsonResponse({ ok: true, message: 'No hay solicitudes pendientes por verificar.', updatedCount: 0 }, 200, headers);
   }
 
-  const rawToken = await getSatAuthToken(cerBase64, privateKeyPem);
+  let rawToken: string;
+  try {
+    rawToken = await getSatAuthToken(cerBase64, privateKeyPem);
+  } catch (authErr) {
+    console.warn('[SAT SOAP Verify Auth Error]', authErr);
+    const pendingIds = pendingRequests.map((r) => r.id);
+    if (pendingIds.length > 0) {
+      await supabase
+        .from('sat_download_requests')
+        .update({ sync_locked_until: null })
+        .in('id', pendingIds);
+    }
+    const errDetail = authErr instanceof Error ? authErr.message : 'Error al autenticar con el SAT';
+    return jsonResponse({ ok: false, error: `Error al autenticar con el SAT: ${errDetail}` }, 502, headers);
+  }
   let authHeader = rawToken.startsWith('WRAP') ? rawToken : `WRAP access_token="${rawToken}"`;
   let refreshedToken = false;
   const results = [];
