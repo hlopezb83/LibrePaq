@@ -16,8 +16,12 @@ import { DashboardTieoutCard } from './dashboard/DashboardTieoutCard';
 import { useDashboardManager } from './dashboard/useDashboardManager';
 
 export function DashboardView() {
-  const { activeCompany, isReadOnlyClient } = useCompany();
-  const { isPersonal605Active } = usePersonal605Mode(activeCompany);
+  const { activeCompany } = useCompany();
+  return usePersonal605Mode(activeCompany).isPersonal605Active ? <Dashboard605View /> : <DashboardFullView />;
+}
+
+function DashboardFullView() {
+  const { isReadOnlyClient } = useCompany();
   const {
     activeCompanyId,
     updatePeriod,
@@ -38,10 +42,6 @@ export function DashboardView() {
     batchAutoPolizaMutation,
     derived
   } = useDashboardManager();
-
-  if (isPersonal605Active) {
-    return <Dashboard605View />;
-  }
 
   if (isError) {
     return (

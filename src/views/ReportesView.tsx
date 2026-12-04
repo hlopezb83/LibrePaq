@@ -19,8 +19,12 @@ import { AuxiliaresDiarioTab } from './reportes/AuxiliaresDiarioTab';
 import { useReportesManager } from './reportes/useReportesManager';
 
 export function ReportesView() {
-  const { activeCompany, activeCompanyId } = useCompany();
-  const { isPersonal605Active } = usePersonal605Mode(activeCompany);
+  const { activeCompany } = useCompany();
+  return usePersonal605Mode(activeCompany).isPersonal605Active ? <DeclaracionAnual605View /> : <ReportesFullView />;
+}
+
+function ReportesFullView() {
+  const { activeCompanyId } = useCompany();
   const { openLedger, openDeliverables } = useUIModal();
   const {
     activeTab,
@@ -78,10 +82,6 @@ export function ReportesView() {
     setIsAnualDirty(false);
     setPendingTab(null);
   }, [activeCompanyId]);
-
-  if (isPersonal605Active) {
-    return <DeclaracionAnual605View />;
-  }
 
   useEffect(() => {
     if (safeActiveTab !== 'ANUAL') {
