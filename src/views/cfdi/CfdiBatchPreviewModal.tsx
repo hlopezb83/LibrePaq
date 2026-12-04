@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Layers, ShieldAlert, Sparkles } from 'luci
 import { AlertBanner, Button, Checkbox, ModalShell, StatusBadge } from '../../components/ui';
 import { accountingRulesClient } from '../../lib/accounting-rules-client';
 import { resolveMatchingAccountingRule } from '../../shared/engine/auto-poliza.engine';
+import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
 import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
 import type { BusinessSegment, CfdiDocument } from '../../shared/types';
@@ -64,7 +65,7 @@ export function CfdiBatchPreviewModal({
 
   const stats = useMemo(() => {
     const eligiblePending = selectedCfdis.filter(
-      (c) => !c.polizaId && c.statusSat !== 'CANCELADO' && c.tipoComprobante !== 'T' && (c.total > 0 || c.subtotal > 0)
+      (c) => !c.polizaId && c.statusSat !== 'CANCELADO' && c.tipoComprobante !== 'T' && !isZeroNetCfdi(c)
     );
     const alreadyPostedCount = selectedCfdis.filter((c) => Boolean(c.polizaId)).length;
     const cancelledCount = selectedCfdis.filter((c) => !c.polizaId && c.statusSat === 'CANCELADO').length;

@@ -2,6 +2,7 @@ import type { Account, CfdiDocument } from '../types';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import type { AutoPolizaOverrides } from './auto-poliza-types';
 import { toMxnCents } from './auto-poliza-rep-helpers';
+import { toCents } from './invariants-and-math';
 
 export {
   buildPaymentRepMovements,
@@ -14,6 +15,24 @@ export {
 } from './auto-poliza-rep-helpers';
 
 export const CREDIT_NOTE_NON_CASH_FORMAS = new Set(['15', '17', '30', '99']);
+
+/**
+ * Determina si un CFDI tiene importe neto $0.00 (p. ej. Subtotal $0.01 - Descuento $0.01 = Total $0.00
+ * en estados de cuenta bancarios), por lo que no debe generar póliza contable.
+ */
+export function isZeroNetCfdi(
+  cfdi: Pick<CfdiDocument, 'tipoComprobante' | 'total' | 'subtotal' | 'descuento' | 'ivaTrasladado'>
+): boolean {
+  const totalCents = toCents(Number(cfdi.total || 0));
+  const subtotalCents = toCents(Number(cfdi.subtotal || 0));
+  if (cfdi.tipoComprobante === 'P') {
+    return totalCents <= 0 && subtotalCents <= 0;
+  }
+  const descuentoCents = toCents(Number(cfdi.descuento || 0));
+  const ivaCents = toCents(Number(cfdi.ivaTrasladado || 0));
+  const netSubtotalCents = subtotalCents - descuentoCents;
+  return totalCents <= 0 && netSubtotalCents <= 0 && ivaCents <= 0;
+}
 
 export function isNonCashCreditNote(
   cfdi: Pick<CfdiDocument, 'tipoComprobante' | 'metodoPago' | 'formaPago'>,

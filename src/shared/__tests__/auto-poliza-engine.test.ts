@@ -4,6 +4,7 @@ import {
   resolveFiscalAccount,
   validateDoubleEntryMovements
 } from '../accounting-engine';
+import { isZeroNetCfdi } from '../engine/auto-poliza-helpers';
 import type { CfdiDocument } from '../types';
 import { createMockCatalog } from './test-helpers';
 
@@ -231,5 +232,69 @@ describe('Power of 10 Fiscal Rules — Unified Auto-Póliza Engine (CFDI I, E, P
     const validation = validateDoubleEntryMovements(plan.movements, byId);
     expect(validation.totalCargo).toBe(23200);
     expect(validation.totalAbono).toBe(23200);
+  });
+
+  test('isZeroNetCfdi detects $0.01 subtotal - $0.01 descuento = $0.00 bank CFDIs while preserving REPs and retention CFDIs', () => {
+    expect(
+      isZeroNetCfdi({
+        tipoComprobante: 'I',
+        total: 0,
+        subtotal: 0.01,
+        descuento: 0.01,
+        ivaTrasladado: 0
+      })
+    ).toBe(true);
+
+    expect(
+      isZeroNetCfdi({
+        tipoComprobante: 'E',
+        total: 0,
+        subtotal: 0.01,
+        descuento: 0.01,
+        ivaTrasladado: 0
+      })
+    ).toBe(true);
+
+    expect(
+      isZeroNetCfdi({
+        tipoComprobante: 'I',
+        total: 116,
+        subtotal: 100,
+        descuento: 0,
+        ivaTrasladado: 16
+      })
+    ).toBe(false);
+
+    // CFDI con retenciones donde total = 0 pero subtotal neto > 0 debe seguir contabilizándose
+    expect(
+      isZeroNetCfdi({
+        tipoComprobante: 'I',
+        total: 0,
+        subtotal: 100,
+        descuento: 0,
+        ivaTrasladado: 16
+      })
+    ).toBe(false);
+
+    // REP (tipo P): lleva el importe en el complemento de pago
+    expect(
+      isZeroNetCfdi({
+        tipoComprobante: 'P',
+        total: 1500,
+        subtotal: 0,
+        descuento: 0,
+        ivaTrasladado: 0
+      })
+    ).toBe(false);
+
+    expect(
+      isZeroNetCfdi({
+        tipoComprobante: 'P',
+        total: 0,
+        subtotal: 0,
+        descuento: 0,
+        ivaTrasladado: 0
+      })
+    ).toBe(true);
   });
 });

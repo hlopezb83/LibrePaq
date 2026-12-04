@@ -20,6 +20,7 @@ import { useAddCfdiKeyboardShortcuts } from './cfdi/useAddCfdiViewActions';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 import { useToast } from '../context/ToastContext';
 import { toFriendlyErrorMessage } from '../lib/friendly-error';
+import { isZeroNetCfdi } from '../shared/engine/auto-poliza-helpers';
 
 export function AddCfdiView() {
   const manager = useAddCfdiManager();
@@ -323,7 +324,7 @@ export function AddCfdiView() {
         onConfirm={(opts) => {
           setIsBatchPreviewOpen(false);
           const eligibleIds = cfdis
-            .filter((c) => selectedCfdiIds.has(c.id) && !c.polizaId && c.statusSat !== 'CANCELADO' && c.tipoComprobante !== 'T' && (c.total > 0 || c.subtotal > 0))
+            .filter((c) => selectedCfdiIds.has(c.id) && !c.polizaId && c.statusSat !== 'CANCELADO' && c.tipoComprobante !== 'T' && !isZeroNetCfdi(c))
             .map((c) => c.id);
           if (eligibleIds.length === 0) return;
           batchContabilizarMutation.mutate({

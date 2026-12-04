@@ -11,6 +11,7 @@ import {
   type BatchPreparedCfdiPlan
 } from '../../shared/engine/auto-poliza-batch';
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
+import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
 import {
   assertRelatedCfdiAllowedForPoliza,
   type RelatedCfdiGuardOverrides
@@ -148,7 +149,7 @@ export async function runBatchAutoPolizaWithClient(
       if (cfdi.polizaId) throw new Error('Este CFDI ya tiene una póliza contable asociada');
       if (cfdi.tipoComprobante === 'T') throw new Error('Los comprobantes de Traslado (T) no generan póliza');
       if (cfdi.statusSat === 'CANCELADO') throw new Error('No se pueden contabilizar comprobantes cancelados ante el SAT');
-      if (cfdi.total <= 0 && cfdi.subtotal <= 0) throw new Error('Los comprobantes en $0.00 no generan póliza');
+      if (isZeroNetCfdi(cfdi)) throw new Error('Los comprobantes en $0.00 no generan póliza');
 
       const batchCtx = contextByCompanyId.get(cfdi.companyId);
       const rfc = getCfdiCounterpartyRfc(cfdi);
@@ -168,7 +169,12 @@ export async function runBatchAutoPolizaWithClient(
         rules: batchCtx?.rules ?? [],
         thirdParty: tp
       });
-      if (!plan.isBalanced) throw new Error(`Póliza descuadrada para ${cfdi.uuid}`);
+      if (!plan.isBalanced) {
+        if (plan.movements.length === 0 || (plan.totalCargo === 0 && plan.totalAbono === 0)) {
+          throw new Error(`El comprobante ${cfdi.uuid} tiene importe neto de $0.00 y no genera póliza contable.`);
+        }
+        throw new Error(`Póliza descuadrada para ${cfdi.uuid}`);
+      }
       validateDoubleEntryMovements(plan.movements, new Map(accounts.map((a) => [a.id, a])));
 
       const accountingDate = normalizeMexicoAccountingDate(getCfdiAccountingDate(cfdi));

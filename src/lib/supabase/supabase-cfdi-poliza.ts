@@ -3,6 +3,7 @@ import { supabase } from '../supabase';
 import { buildAutoPolizaPlan } from '../../shared/engine/auto-poliza.engine';
 import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
+import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
 import {
   assertRelatedCfdiAllowedForPoliza,
   type RelatedCfdiGuardOverrides
@@ -158,7 +159,7 @@ export async function runAutoPolizaFromCfdiWithClient(
   if (cfdi.statusSat === 'CANCELADO') {
     throw new Error('No se pueden contabilizar comprobantes cancelados ante el SAT');
   }
-  if (cfdi.total <= 0 && cfdi.subtotal <= 0) {
+  if (isZeroNetCfdi(cfdi)) {
     throw new Error('Los comprobantes en $0.00 no generan póliza contable');
   }
 
@@ -205,6 +206,9 @@ export async function runAutoPolizaFromCfdiWithClient(
   });
 
   if (!plan.isBalanced) {
+    if (plan.movements.length === 0 || (plan.totalCargo === 0 && plan.totalAbono === 0)) {
+      throw new Error(`El comprobante ${cfdi.uuid} tiene importe neto de $0.00 y no genera póliza contable.`);
+    }
     throw new Error(
       `Póliza automática descuadrada para el CFDI ${cfdi.uuid}: Cargos ($${plan.totalCargo.toFixed(2)}) ≠ Abonos ($${plan.totalAbono.toFixed(2)}).`
     );

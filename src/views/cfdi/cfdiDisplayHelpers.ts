@@ -1,4 +1,5 @@
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
+import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
 import type { CfdiDocument } from '../../shared/types';
 
@@ -31,18 +32,25 @@ export function sortCfdis(
 }
 
 export function isCfdiNonContabilizable(
-  cfdi: Pick<CfdiDocument, 'statusSat' | 'tipoComprobante' | 'tipoCambioInvalido' | 'direction'>
+  cfdi: Pick<
+    CfdiDocument,
+    'statusSat' | 'tipoComprobante' | 'tipoCambioInvalido' | 'direction' | 'total' | 'subtotal' | 'descuento' | 'ivaTrasladado'
+  >
 ): boolean {
   return (
     cfdi.statusSat === 'CANCELADO' ||
     cfdi.tipoComprobante === 'T' ||
     cfdi.tipoCambioInvalido === true ||
-    (cfdi.tipoComprobante === 'N' && cfdi.direction === 'RECIBIDO')
+    (cfdi.tipoComprobante === 'N' && cfdi.direction === 'RECIBIDO') ||
+    isZeroNetCfdi(cfdi)
   );
 }
 
 export function getCfdiContabilizarDisabledReason(
-  cfdi: Pick<CfdiDocument, 'statusSat' | 'tipoComprobante' | 'tipoCambioInvalido' | 'direction'>,
+  cfdi: Pick<
+    CfdiDocument,
+    'statusSat' | 'tipoComprobante' | 'tipoCambioInvalido' | 'direction' | 'total' | 'subtotal' | 'descuento' | 'ivaTrasladado'
+  >,
   locks: { isReadOnlyClient?: boolean; isPeriodLocked?: boolean; isWriteBlocked?: boolean }
 ): string | undefined {
   if (locks.isReadOnlyClient) {
@@ -65,6 +73,9 @@ export function getCfdiContabilizarDisabledReason(
   }
   if (cfdi.tipoComprobante === 'N' && cfdi.direction === 'RECIBIDO') {
     return 'Nómina recibida (N) — comprobante de empleado no contabilizable como gasto directo';
+  }
+  if (isZeroNetCfdi(cfdi)) {
+    return 'CFDI con importe neto $0.00 (ej. Subtotal $0.01 − Descuento $0.01) — no genera póliza contable';
   }
   return undefined;
 }
