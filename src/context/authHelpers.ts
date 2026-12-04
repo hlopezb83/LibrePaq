@@ -36,12 +36,16 @@ export interface UserAccessCheck {
   platformRole: PlatformRole;
 }
 
-export async function fetchUserAccessCheck(sessionUser: User): Promise<UserAccessCheck> {
-  const fallbackRole = normalizePlatformRole(
+export function resolveFallbackPlatformRole(sessionUser: User): PlatformRole {
+  return normalizePlatformRole(
     String(sessionUser.app_metadata?.platform_role || ''),
     sessionUser.app_metadata?.role === 'superadmin',
     sessionUser.email
   );
+}
+
+export async function fetchUserAccessCheck(sessionUser: User): Promise<UserAccessCheck> {
+  const fallbackRole = resolveFallbackPlatformRole(sessionUser);
   if (sessionUser.user_metadata?.is_guest) return { suspended: false, platformRole: 'NONE' };
   if (!supabase || !isSupabaseConfigured || typeof supabase.from !== 'function') {
     return { suspended: false, platformRole: fallbackRole };

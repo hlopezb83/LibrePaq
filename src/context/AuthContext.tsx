@@ -16,7 +16,8 @@ import {
   GUEST_DEMO_KEY,
   GUEST_DEMO_USER,
   checkIsSuperAdmin,
-  fetchUserAccessCheck
+  fetchUserAccessCheck,
+  resolveFallbackPlatformRole
 } from './authHelpers';
 
 export { SUPERADMIN_EMAILS, GUEST_DEMO_KEY, GUEST_DEMO_USER, checkIsSuperAdmin };
@@ -82,9 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (client: NonNullable<typeof supabase>) => {
       activeUserIdRef.current = null;
       setGuestDemoMode(false);
-      try {
-        localStorage.removeItem(GUEST_DEMO_KEY);
-      } catch { /* Ignorar errores de almacenamiento */ }
+      try { localStorage.removeItem(GUEST_DEMO_KEY); } catch { /* Ignorar errores */ }
       setSupportActorAllowed(false);
       endSupportSession();
       setIsSuspended(true);
@@ -94,9 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setApiAuthUser(null);
       queryClient.clear();
-      try {
-        await client.auth.signOut();
-      } catch { /* Ignorar error de cierre de sesión suspendida */ }
+      try { await client.auth.signOut(); } catch { /* Ignorar error */ }
       notifySuspendedAccount();
     },
     [queryClient]
@@ -149,6 +146,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     const applyAuthenticatedSession = async (activeSession: Session, seq: number) => {
+      const fallbackRole = resolveFallbackPlatformRole(activeSession.user);
+      commitSession(activeSession, fallbackRole);
       const access = await fetchUserAccessCheck(activeSession.user);
       if (!isMounted || seq !== authCheckSeqRef.current) return;
       if (access.suspended) {
@@ -156,7 +155,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (isMounted && seq === authCheckSeqRef.current) setLoading(false);
         return;
       }
-      commitSession(activeSession, access.platformRole);
+      if (access.platformRole !== fallbackRole) {
+        setPlatformRole(access.platformRole);
+        const canImpersonate = checkIsSuperAdmin(activeSession.user) || access.platformRole === 'SUPERADMIN' || access.platformRole === 'SUPPORT_READONLY';
+        setSupportActorAllowed(canImpersonate);
+        if (!canImpersonate) endSupportSession();
+      }
     };
 
     const initialSeq = ++authCheckSeqRef.current;

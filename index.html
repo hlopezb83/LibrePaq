@@ -55,6 +55,22 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       />
     </noscript>
+    <style>
+      @keyframes lp-indeterminate {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(260%); }
+      }
+      .lp-boot-bar {
+        width: 42%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #2563eb, #38bdf8);
+        animation: lp-indeterminate 1.25s ease-in-out infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .lp-boot-bar { animation: none; width: 65%; }
+      }
+    </style>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-600 selection:text-white">
     <div id="root">
@@ -64,9 +80,10 @@
           <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff;box-shadow:0 8px 20px rgba(6,182,212,0.3);">LP</div>
           <span style="font-size:20px;font-weight:800;letter-spacing:-0.02em;">LibrePaq <span style="color:#38bdf8;">Pro</span></span>
         </div>
-        <div style="margin-top:16px;width:140px;height:3px;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;">
-          <div style="width:60%;height:100%;background:#38bdf8;border-radius:999px;"></div>
+        <div style="margin-top:16px;width:160px;height:3px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;">
+          <div class="lp-boot-bar"></div>
         </div>
+        <p style="margin-top:10px;font-size:11px;letter-spacing:0.04em;color:#94a3b8;">Cargando entorno contable...</p>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

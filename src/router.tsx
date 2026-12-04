@@ -16,6 +16,7 @@ import { RootErrorFallback } from './components/RootErrorFallback';
 import { SentryContextSync } from './components/SentryContextSync';
 import { TopLoadingBar } from './components/shell/TopLoadingBar';
 import { Button, LoadingState, SectionCard } from './components/ui';
+import { IndexView } from './views/IndexView';
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -36,14 +37,11 @@ const rootRoute = createRootRoute({
   errorComponent: RootErrorFallback
 });
 
-// H-22: Carga diferida (Code-Splitting) por ruta con lazyRouteComponent
+// H-22: Carga diferida (Code-Splitting) por ruta con lazyRouteComponent (IndexView síncrono para evitar salto extra en /)
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: lazyRouteComponent(
-    () => import('./views/IndexView'),
-    'IndexView'
-  )
+  component: IndexView
 });
 
 function withOperationalRouteGuard<P extends object>(Component: ComponentType<P>) {
