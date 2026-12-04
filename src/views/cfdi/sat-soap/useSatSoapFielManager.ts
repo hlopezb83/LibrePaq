@@ -253,12 +253,14 @@ export function useSatSoapFielManager({
           : res.tipoDescarga === 'EMITIDOS'
             ? 'emitidas (ingresos)'
             : 'recibidas (gastos)';
-      const foliosLabel =
-        res.tipoDescarga === 'AMBOS' && res.receivedRecord && res.emittedRecord
-          ? `Folios SAT — Recibidas: ${res.receivedRecord.idSolicitudSat.slice(0, 8)} • Emitidas: ${res.emittedRecord.idSolicitudSat.slice(0, 8)}`
-          : `Folio ${res.requestRecord.idSolicitudSat.slice(0, 8)}`;
+      const isBothSubmitted = Boolean(res.tipoDescarga === 'AMBOS' && res.receivedRecord && res.emittedRecord);
+      const foliosLabel = isBothSubmitted
+        ? `Recibidas: ${res.receivedRecord!.idSolicitudSat.slice(0, 8)} • Emitidas: ${res.emittedRecord!.idSolicitudSat.slice(0, 8)}`
+        : `Folio ${res.requestRecord.idSolicitudSat.slice(0, 8)} · ${desc}`;
       const msg = !isDemoCompany
-        ? `${foliosLabel}. El SAT está empaquetando tus facturas.${res.requestRecord.mensajeSat ? ` (${res.requestRecord.mensajeSat})` : ''}`
+        ? isBothSubmitted
+          ? `Solicitudes aceptadas por el SAT (${foliosLabel}). El SAT está preparando ambos paquetes de facturas.`
+          : `Solicitud aceptada por el SAT (${foliosLabel}). El SAT está preparando tu paquete de facturas.`
         : res.totalCount === 0
           ? `Sincronización SAT al día: ${res.requestRecord.cfdisDescargados} comprobante(s) de ${desc} ya están en la Bóveda (${foliosLabel}).`
           : `Sincronización exitosa: ${res.totalCount} factura(s) ${desc} integradas a la Bóveda (${foliosLabel}).`;
