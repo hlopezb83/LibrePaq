@@ -307,6 +307,12 @@ export function WizardStep1Identity({
         </Select>
       </FormField>
 
+      {regimenFiscal.startsWith('605') && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
+          <strong>Modo Asalariado 605:</strong> LibrePaq enfocará tu menú en Nómina, Deducciones Personales y Declaración Anual (sin pólizas contables).
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1 pb-2">
         <FormField label="Ejercicio Fiscal de Arranque" htmlFor="wizard-comp-year">
           <Select

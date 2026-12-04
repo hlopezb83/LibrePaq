@@ -5,6 +5,8 @@ import { toFriendlyErrorMessage } from '../lib/friendly-error';
 import { MESES_SAT } from '../shared/sat-constants';
 import { useUIModal } from '../context/UIModalContext';
 import { useCompany } from '../context/CompanyContext';
+import { usePersonal605Mode } from '../lib/personal-605-mode';
+import { DeclaracionAnual605View } from './reportes/DeclaracionAnual605View';
 import { PARTNER_ALLOWED_REPORT_TABS, ReportesHeaderBar, type ReportTabId } from './reportes/ReportesHeaderBar';
 import { BalanzaTab } from './reportes/BalanzaTab';
 import { EstadoResultadosTab } from './reportes/EstadoResultadosTab';
@@ -17,7 +19,8 @@ import { AuxiliaresDiarioTab } from './reportes/AuxiliaresDiarioTab';
 import { useReportesManager } from './reportes/useReportesManager';
 
 export function ReportesView() {
-  const { activeCompanyId } = useCompany();
+  const { activeCompany, activeCompanyId } = useCompany();
+  const { isPersonal605Active } = usePersonal605Mode(activeCompany);
   const { openLedger, openDeliverables } = useUIModal();
   const {
     activeTab,
@@ -75,6 +78,10 @@ export function ReportesView() {
     setIsAnualDirty(false);
     setPendingTab(null);
   }, [activeCompanyId]);
+
+  if (isPersonal605Active) {
+    return <DeclaracionAnual605View />;
+  }
 
   useEffect(() => {
     if (safeActiveTab !== 'ANUAL') {

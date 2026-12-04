@@ -1,6 +1,8 @@
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Button, EmptyState } from '../components/ui';
 import { useCompany } from '../context/CompanyContext';
+import { usePersonal605Mode } from '../lib/personal-605-mode';
+import { Dashboard605View } from './dashboard/Dashboard605View';
 import { DashboardHeaderBar } from './dashboard/DashboardHeaderBar';
 import { DashboardClientPortalSection } from './dashboard/DashboardClientPortalSection';
 import { DashboardAuditBar } from './dashboard/DashboardAuditBar';
@@ -14,7 +16,8 @@ import { DashboardTieoutCard } from './dashboard/DashboardTieoutCard';
 import { useDashboardManager } from './dashboard/useDashboardManager';
 
 export function DashboardView() {
-  const { isReadOnlyClient } = useCompany();
+  const { activeCompany, isReadOnlyClient } = useCompany();
+  const { isPersonal605Active } = usePersonal605Mode(activeCompany);
   const {
     activeCompanyId,
     updatePeriod,
@@ -35,6 +38,10 @@ export function DashboardView() {
     batchAutoPolizaMutation,
     derived
   } = useDashboardManager();
+
+  if (isPersonal605Active) {
+    return <Dashboard605View />;
+  }
 
   if (isError) {
     return (

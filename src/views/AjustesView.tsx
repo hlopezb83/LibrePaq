@@ -18,6 +18,7 @@ import { AjustesEquipoTab } from './ajustes/AjustesEquipoTab';
 import { AjustesFiscalTab } from './ajustes/AjustesFiscalTab';
 import { AjustesRespaldosTab } from './ajustes/AjustesRespaldosTab';
 import { AjustesAtajosTab } from './ajustes/AjustesAtajosTab';
+import { AjustesMode605Card } from './ajustes/AjustesMode605Card';
 import { useAjustesState, type AjustesTab } from './ajustes/useAjustesState';
 
 export function AjustesView() {
@@ -82,6 +83,8 @@ export function AjustesView() {
           />
         }
       />
+
+      <AjustesMode605Card company={activeCompany} />
 
       {pendingTab && (
         <InlineConfirm

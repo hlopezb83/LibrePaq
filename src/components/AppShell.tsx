@@ -13,7 +13,8 @@ import { AppShellSidebar, filterNavItemsForRole } from './shell/AppShellSidebar'
 import { AppShellTopHeader } from './shell/AppShellTopHeader';
 import { AppShellFooter } from './shell/AppShellFooter';
 import { AppShellCompanyAlert } from './shell/AppShellCompanyAlert';
-import { APP_SHELL_NAV_ITEMS, SUPERADMIN_NAV_ITEMS } from './shell/appShellNavItems';
+import { usePersonal605Mode, usePersonal605RouteGuard } from '../lib/personal-605-mode';
+import { APP_SHELL_NAV_ITEMS, PERSONAL_605_NAV_ITEMS, SUPERADMIN_NAV_ITEMS } from './shell/appShellNavItems';
 import { useAppShellKeyboard } from './shell/useAppShellKeyboard';
 import { AppShellModals } from './shell/AppShellModals';
 import { parseNavTarget } from './shell/parseNavTarget';
@@ -110,14 +111,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { accounts, polizas, periodLock, pendingCfdisCount, unreconciledBankLinesCount, togglePeriodLockMutation, togglePeriodLock } = useAppShellData({
     activeCompanyId, activeYear, activePeriod, isPublicPage, hasOpenedCmd, toast
   });
-
-
   const hasPlatformRole = hasAdminAccess || checkIsSuperAdmin(user);
   const isOwner = hasPlatformRole && !isReadOnlySupportMode;
-  const navItems = useMemo(
-    () => filterNavItemsForRole(isOwner ? SUPERADMIN_NAV_ITEMS : APP_SHELL_NAV_ITEMS, isReadOnlyClient, isOwner),
-    [isOwner, isReadOnlyClient]
-  );
+  const { isPersonal605Active } = usePersonal605Mode(activeCompany);
+  const navItems = useMemo(() => filterNavItemsForRole(isOwner ? SUPERADMIN_NAV_ITEMS : isPersonal605Active ? PERSONAL_605_NAV_ITEMS : APP_SHELL_NAV_ITEMS, isReadOnlyClient, isOwner), [isOwner, isReadOnlyClient, isPersonal605Active]);
+  usePersonal605RouteGuard({ isPersonal605Active, isOwner, currentPath, onRedirect: () => void navigate({ to: '/', replace: true }) });
   const isWorkspaceEmpty = Boolean(user && !hasPlatformRole && !companiesLoading && companies.length === 0);
   const canTogglePeriodLock = !isReadOnlySupportMode && !isReadOnlyClient && (effectiveCompanyRole === 'OWNER' || effectiveCompanyRole === 'SOCIO' || effectiveCompanyRole === 'CONTADOR');
 

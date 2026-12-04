@@ -125,3 +125,34 @@ export const APP_SHELL_NAV_ITEMS: CommandPaletteNavItem[] = [
     shortcut: 'Alt+8'
   }
 ];
+
+export const PERSONAL_605_NAV_ITEMS: CommandPaletteNavItem[] = [
+  {
+    to: '/',
+    label: 'Mi Resumen Fiscal',
+    sublabel: 'Nómina, Deducciones y Saldo Anual',
+    icon: LayoutDashboard,
+    shortcut: 'Alt+1'
+  },
+  {
+    to: '/add',
+    label: 'Mis Comprobantes SAT',
+    sublabel: 'Recibos de Nómina y Deducciones',
+    icon: FileCode2,
+    shortcut: 'Alt+2'
+  },
+  {
+    to: '/reportes',
+    label: 'Declaración Anual',
+    sublabel: 'Papel de Trabajo Art. 151 y 152',
+    icon: FileSpreadsheet,
+    shortcut: 'Alt+3'
+  },
+  {
+    to: '/ajustes',
+    label: 'Mi Perfil y e.firma',
+    sublabel: 'Datos Fiscales, e.firma y Modo',
+    icon: Settings,
+    shortcut: 'Alt+4'
+  }
+];

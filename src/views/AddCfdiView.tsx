@@ -19,10 +19,18 @@ import { useAddCfdiManager } from './cfdi/useAddCfdiManager';
 import { useAddCfdiKeyboardShortcuts } from './cfdi/useAddCfdiViewActions';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 import { useToast } from '../context/ToastContext';
-import { toFriendlyErrorMessage } from '../lib/friendly-error';
+import { useCompany } from '../context/CompanyContext';
+import { usePersonal605Mode } from '../lib/personal-605-mode';
+import { AddCfdi605View } from './cfdi/AddCfdi605View';
 import { isZeroNetCfdi } from '../shared/engine/auto-poliza-helpers';
+import { toFriendlyErrorMessage } from '../lib/friendly-error';
 
 export function AddCfdiView() {
+  const { activeCompany } = useCompany();
+  return usePersonal605Mode(activeCompany).isPersonal605Active ? <AddCfdi605View /> : <AddCfdiFullView />;
+}
+
+function AddCfdiFullView() {
   const manager = useAddCfdiManager();
   const toast = useToast();
   const queryClient = useQueryClient();
