@@ -304,12 +304,7 @@ export function SatSoapDownloadCard({
           />
         )}
 
-        <SatRequestsHistoryCard
-          satRequests={satRequests}
-          onVerifyPending={onVerifyPending}
-          isVerifyingPending={isVerifyingPending}
-          isReadOnlyClient={isReadOnlyClient}
-        />
+        <SatRequestsHistoryCard satRequests={satRequests} />
       </div>
     </SectionCard>
   );

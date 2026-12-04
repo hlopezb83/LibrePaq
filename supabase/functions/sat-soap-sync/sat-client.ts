@@ -1,7 +1,8 @@
 import type { SupabaseClient as JsSupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import {
   buildSatAutenticaSoapXml,
-  decryptPrivateKeyIfNeeded
+  decryptPrivateKeyIfNeeded,
+  FielDecryptionError
 } from './crypto-helpers.ts';
 
 // deno-lint-ignore no-explicit-any
@@ -66,9 +67,16 @@ export async function resolveCompanyFielCredentials(
   supabase: SupabaseClient,
   companyId: string,
   initialRfc = ''
-): Promise<{ cerBase64: string; privateKeyPem: string; companyRfc: string; rfcMismatch: boolean }> {
+): Promise<{
+  cerBase64: string;
+  privateKeyPem: string;
+  companyRfc: string;
+  rfcMismatch: boolean;
+  decryptionError?: string;
+}> {
   let cerBase64 = '';
   let privateKeyPem = '';
+  let decryptionError: string | undefined;
 
   const { data: creds } = await supabase
     .from('fiel_credentials')
@@ -90,12 +98,20 @@ export async function resolveCompanyFielCredentials(
 
   if (creds && !rfcMismatch) {
     cerBase64 = creds.cer_base64 || '';
-    privateKeyPem = creds.private_key_pem
-      ? await decryptPrivateKeyIfNeeded(creds.private_key_pem)
-      : '';
+    if (creds.private_key_pem) {
+      try {
+        privateKeyPem = await decryptPrivateKeyIfNeeded(creds.private_key_pem);
+      } catch (err) {
+        if (err instanceof FielDecryptionError) {
+          decryptionError = err.message;
+        } else {
+          throw err;
+        }
+      }
+    }
   }
 
   const companyRfc = dbCompanyRfc || fielRfc || initialRfc;
 
-  return { cerBase64, privateKeyPem, companyRfc, rfcMismatch };
+  return { cerBase64, privateKeyPem, companyRfc, rfcMismatch, decryptionError };
 }

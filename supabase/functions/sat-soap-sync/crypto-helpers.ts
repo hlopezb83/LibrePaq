@@ -78,12 +78,21 @@ export async function encryptPrivateKeyIfConfigured(pem: string): Promise<string
   return `ENC:v1:${ivB64}:${ctB64}`;
 }
 
+export class FielDecryptionError extends Error {
+  readonly code = 'FIEL_REAUTH_REQUIRED' as const;
+  constructor(message: string) {
+    super(message);
+    this.name = 'FielDecryptionError';
+  }
+}
+
 export async function decryptPrivateKeyIfNeeded(rawPem: string): Promise<string> {
   if (!rawPem || !/^enc:v1:/i.test(rawPem)) return rawPem;
   const secret = getFielEncryptionKeySecret();
   if (!secret || !secret.trim()) {
     throw new Error('FIEL_ENCRYPTION_KEY es requerida para desencriptar llaves privadas ENC:v1:.');
   }
+  const trimmed = secret.trim();
   const parts = rawPem.split(':');
   const iv = Uint8Array.from(Buffer.from(parts[2] || '', 'base64'));
   let ciphertext: Uint8Array<ArrayBuffer>;
@@ -97,17 +106,46 @@ export async function decryptPrivateKeyIfNeeded(rawPem: string): Promise<string>
     const rawBuf = Buffer.from(parts[3] || '', 'base64');
     ciphertext = new Uint8Array(rawBuf.buffer, rawBuf.byteOffset, rawBuf.byteLength) as Uint8Array<ArrayBuffer>;
   }
-  const cryptoKey = await deriveFielAesGcmKey(secret, ['decrypt']);
-  try {
-    const decrypted = await globalThis.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, cryptoKey, ciphertext);
-    return new TextDecoder().decode(decrypted);
-  } catch {
-    // Compatibilidad retroactiva para registros cifrados con derivación ASCII truncada a 32 bytes
-    const legacyKeyBytes = new TextEncoder().encode(secret.padEnd(32, '0').slice(0, 32));
-    const legacyKey = await globalThis.crypto.subtle.importKey('raw', legacyKeyBytes, { name: 'AES-GCM' }, false, ['decrypt']);
-    const decrypted = await globalThis.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, legacyKey, ciphertext);
-    return new TextDecoder().decode(decrypted);
+
+  const candidateKeys: CryptoKey[] = [
+    await deriveFielAesGcmKey(trimmed, ['decrypt']),
+    await globalThis.crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(secret.padEnd(32, '0').slice(0, 32)),
+      { name: 'AES-GCM' },
+      false,
+      ['decrypt']
+    )
+  ];
+
+  if (/^[0-9a-fA-F]{64}$/.test(trimmed)) {
+    const hexBuf = Buffer.from(trimmed, 'hex');
+    const hexBytes = new Uint8Array(hexBuf.buffer, hexBuf.byteOffset, hexBuf.byteLength) as Uint8Array<ArrayBuffer>;
+    candidateKeys.push(
+      await globalThis.crypto.subtle.importKey('raw', hexBytes, { name: 'AES-GCM' }, false, ['decrypt'])
+    );
   }
+
+  const b64Buf = Buffer.from(trimmed, 'base64');
+  if (b64Buf.length === 32) {
+    const b64Bytes = new Uint8Array(b64Buf.buffer, b64Buf.byteOffset, b64Buf.byteLength) as Uint8Array<ArrayBuffer>;
+    candidateKeys.push(
+      await globalThis.crypto.subtle.importKey('raw', b64Bytes, { name: 'AES-GCM' }, false, ['decrypt'])
+    );
+  }
+
+  for (const key of candidateKeys) {
+    try {
+      const decrypted = await globalThis.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+      return new TextDecoder().decode(decrypted);
+    } catch {
+      // Intentar siguiente derivación de llave
+    }
+  }
+
+  throw new FielDecryptionError(
+    'Tu e.firma guardada fue cifrada con una versión anterior y requiere re-autorización. Vuelve a cargar tus archivos .cer, .key y contraseña en el panel de e.firma.'
+  );
 }
 
 export function computeSha1Base64(content: string): string {

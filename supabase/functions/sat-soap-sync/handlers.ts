@@ -349,6 +349,13 @@ export async function handleSolicitaDescarga(
       headers
     );
   }
+  if (creds.decryptionError) {
+    return jsonResponse(
+      { ok: false, code: 'FIEL_REAUTH_REQUIRED', error: creds.decryptionError },
+      400,
+      headers
+    );
+  }
   companyRfc = creds.companyRfc;
   if (!companyRfc) {
     return jsonResponse({ ok: false, error: 'companyRfc es requerido para la solicitud al SAT' }, 400, headers);
@@ -646,7 +653,7 @@ export async function handleVerificaDescarga(
   payload: SatRequestPayload,
   headers: Record<string, string>
 ): Promise<Response> {
-  const { cerBase64, privateKeyPem, companyRfc, rfcMismatch } = await resolveCompanyFielCredentials(
+  const { cerBase64, privateKeyPem, companyRfc, rfcMismatch, decryptionError } = await resolveCompanyFielCredentials(
     supabase,
     payload.companyId,
     payload.companyRfc || ''
@@ -655,6 +662,13 @@ export async function handleVerificaDescarga(
   if (rfcMismatch) {
     return jsonResponse(
       { ok: false, error: 'La e.firma almacenada no corresponde al RFC de la empresa. Vuelve a registrar la e.firma correcta.' },
+      400,
+      headers
+    );
+  }
+  if (decryptionError) {
+    return jsonResponse(
+      { ok: false, code: 'FIEL_REAUTH_REQUIRED', error: decryptionError },
       400,
       headers
     );

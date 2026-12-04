@@ -8,7 +8,6 @@ import {
   Clock,
   Copy,
   History,
-  RefreshCw,
   XCircle
 } from 'lucide-react';
 import { Button, IconButton, SectionCard, StatusBadge } from '../../../components/ui';
@@ -18,17 +17,9 @@ import { translateSatErrorCode } from './satErrorTranslator';
 
 export interface SatRequestsHistoryCardProps {
   satRequests: SatDownloadRequestRecord[];
-  onVerifyPending?: () => void;
-  isVerifyingPending?: boolean;
-  isReadOnlyClient?: boolean;
 }
 
-export function SatRequestsHistoryCard({
-  satRequests,
-  onVerifyPending,
-  isVerifyingPending,
-  isReadOnlyClient = false
-}: SatRequestsHistoryCardProps) {
+export function SatRequestsHistoryCard({ satRequests }: SatRequestsHistoryCardProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const historyPanelId = useId();
@@ -36,15 +27,7 @@ export function SatRequestsHistoryCard({
 
   if (satRequests.length === 0) return null;
 
-  const hasPending = satRequests.some(
-    (r) => r.estadoSolicitud === 'ACEPTADA' || r.estadoSolicitud === 'EN_PROCESO'
-  );
   const visibleRequests = showAll ? satRequests : satRequests.slice(0, 10);
-  const verifyDisabledReason = isReadOnlyClient
-    ? 'Modo solo lectura: consulta SAT deshabilitada'
-    : isVerifyingPending
-    ? 'Consultando estatus de solicitudes ante el SAT...'
-    : 'Consultar al SAT estatus de las solicitudes pendientes';
 
   const handleCopy = (folio: string) => {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -85,35 +68,6 @@ export function SatRequestsHistoryCard({
             )}
           </div>
         </button>
-
-        {hasPending && onVerifyPending && (
-          <Button
-            variant="primary"
-            size="sm"
-            loading={isVerifyingPending}
-            disabled={isVerifyingPending || isReadOnlyClient}
-            onClick={onVerifyPending}
-            aria-label={
-              isVerifyingPending
-                ? 'Consultando al SAT solicitudes pendientes'
-                : 'Comprobar con el SAT solicitudes pendientes'
-            }
-            title={verifyDisabledReason}
-            leftIcon={
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${isVerifyingPending ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-            }
-          >
-            <span className="sm:hidden">
-              {isVerifyingPending ? '...' : 'Verificar'}
-            </span>
-            <span className="hidden sm:inline">
-              {isVerifyingPending ? 'Consultando...' : 'Comprobar con el SAT'}
-            </span>
-          </Button>
-        )}
       </div>
 
       {isOpen && (
@@ -226,17 +180,6 @@ export function SatRequestsHistoryCard({
                         >
                           En proceso SAT
                         </StatusBadge>
-                        {onVerifyPending && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            disabled={isVerifyingPending || isReadOnlyClient}
-                            onClick={onVerifyPending}
-                            title={verifyDisabledReason}
-                          >
-                            Comprobar
-                          </Button>
-                        )}
                       </div>
                     )}
 

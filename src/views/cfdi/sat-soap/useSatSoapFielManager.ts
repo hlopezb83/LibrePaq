@@ -146,8 +146,16 @@ export function useSatSoapFielManager({
     onSuccess: ({ res, targetCompanyId }) => {
       invalidateAccountingQueries(queryClient, ['cfdis', 'sat-requests', 'dashboard', 'fiscal-workpaper'], targetCompanyId);
       if (targetCompanyId !== latestCompanyIdRef.current) return;
+      if (res.ok === false) {
+        const msg = res.message || 'No se pudo verificar la solicitud ante el SAT.';
+        setPanelFeedback(null);
+        setPanelError(msg);
+        toast.error('Error al verificar con el SAT', msg);
+        return;
+      }
       if (res.downloadedCount > 0) {
         const msg = `¡Sincronización completada! ${res.downloadedCount} comprobante(s) integrados con éxito a la Bóveda ADD.`;
+        setPanelError(null);
         setPanelFeedback(msg);
         toast.success('Sincronización SAT Exitosa', msg);
       } else if (res.rejectedCount && res.rejectedCount > 0 && (!res.pendingCount || res.pendingCount === 0)) {
@@ -156,6 +164,7 @@ export function useSatSoapFielManager({
         setPanelError(msg);
         toast.warning('Aviso del SAT', msg);
       } else if (res.pendingCount && res.pendingCount > 0) {
+        setPanelError(null);
         setPanelFeedback('Verificación con el SAT: El paquete sigue preparándose en los servidores del SAT.');
         toast.info('SAT en Proceso', 'El paquete sigue preparándose en los servidores del SAT.');
       } else {
