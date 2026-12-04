@@ -107,6 +107,13 @@ export function filterPolizas(
       if (!matchConcept && !matchFolio && !matchUuid && !matchMovement) return false;
     }
     return true;
+  }).sort((a, b) => {
+    if (b.ejercicio !== a.ejercicio) return b.ejercicio - a.ejercicio;
+    if (b.periodo !== a.periodo) return b.periodo - a.periodo;
+    const dateCmp = (b.fecha || '').localeCompare(a.fecha || '');
+    if (dateCmp !== 0) return dateCmp;
+    if (b.folio !== a.folio) return b.folio - a.folio;
+    return a.id.localeCompare(b.id);
   });
 }
 

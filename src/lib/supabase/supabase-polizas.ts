@@ -91,8 +91,8 @@ export const supabasePolizas = {
       if (typeof period === 'number') query = query.eq('periodo', period);
 
       return query
-        .order('folio', { ascending: false })
-        .order('id', { ascending: true })
+        .order('ejercicio', { ascending: false }).order('periodo', { ascending: false })
+        .order('fecha', { ascending: false }).order('folio', { ascending: false }).order('id', { ascending: true })
         .range(from, to);
     });
     const ids = data.map((r) => String((r as Record<string, unknown>).id));
