@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { getDefaultDateForPeriod } from '../../lib/formatters';
+import {
+  fetchDofUsdRateForDate,
+  resolveDofMonthlyFallback,
+  type DofRateLookupResult
+} from '../../lib/supabase/supabase-dof-rates';
 import type { ForeignNoCfdiMode, ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import {
   deriveReceiptPeriod,
+  FOREIGN_PRESET_VALUES,
   resolveBlurDecimalValue,
   SIMULATOR_FIELD_IDS,
   SIMULATOR_FIELD_ORDER,
   validateSimulatorForm,
+  type ForeignReceiptPreset,
   type SimulatorErrorField,
   type SimulatorFieldErrors
 } from './cfdiSimulatorHelpers';
 
-export type ForeignReceiptPreset = 'FOREIGN_USD' | 'FOREIGN_EUR' | 'NO_CFDI';
+export type { ForeignReceiptPreset };
 
 export interface UseCfdiSimulatorFormProps {
   activeCompanyId: string;
@@ -37,7 +44,10 @@ export function useCfdiSimulatorForm({
   const [counterpartyName, setCounterpartyNameState] = useState('');
   const [concepto, setConceptoState] = useState('');
   const [moneda, setMoneda] = useState('USD');
-  const [tipoCambio, setTipoCambio] = useState(20.0);
+  const [tipoCambio, setTipoCambio] = useState(() => resolveDofMonthlyFallback(defaultFecha).rate);
+  const [dofRateInfo, setDofRateInfo] = useState<DofRateLookupResult | null>(() =>
+    resolveDofMonthlyFallback(defaultFecha)
+  );
   const [subtotal, setSubtotal] = useState(0);
   const [ivaTrasladado, setIvaTrasladado] = useState(0);
   const [tipoCambioDraft, setTipoCambioDraft] = useState<string | null>(null);
@@ -48,6 +58,7 @@ export function useCfdiSimulatorForm({
   const [fecha, setFechaState] = useState(defaultFecha);
   const [fieldErrors, setFieldErrors] = useState<SimulatorFieldErrors>({});
   const wasOpenRef = useRef(false);
+  const userEditedTcRef = useRef(false);
 
   const clearFieldError = useCallback((field: SimulatorErrorField) => {
     setFieldErrors((prev) => {
@@ -90,8 +101,12 @@ export function useCfdiSimulatorForm({
     setCountry('USA');
     setCounterpartyNameState('');
     setConceptoState('');
+    const nextFecha = getDefaultDateForPeriod(currentYear, currentPeriod);
+    const fallbackDof = resolveDofMonthlyFallback(nextFecha);
+    userEditedTcRef.current = false;
     setMoneda('USD');
-    setTipoCambio(20.0);
+    setTipoCambio(fallbackDof.rate);
+    setDofRateInfo(fallbackDof);
     setSubtotal(0);
     setIvaTrasladado(0);
     setTipoCambioDraft(null);
@@ -99,63 +114,56 @@ export function useCfdiSimulatorForm({
     setIvaDraft(null);
     setDeductiblePct(100);
     setMetodoPago('PUE');
-    setFechaState(getDefaultDateForPeriod(currentYear, currentPeriod));
+    setFechaState(nextFecha);
     setFieldErrors({});
   }, [currentYear, currentPeriod]);
 
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
+      userEditedTcRef.current = false;
       setFechaState(getDefaultDateForPeriod(currentYear, currentPeriod));
     }
     wasOpenRef.current = isOpen;
   }, [currentYear, currentPeriod, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || mode !== 'EXTRANJERO' || moneda !== 'USD') {
+      if (moneda !== 'USD') setDofRateInfo(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchDofUsdRateForDate(fecha).then((res) => {
+      if (cancelled) return;
+      setDofRateInfo(res);
+      if (!userEditedTcRef.current) {
+        setTipoCambioDraft(null);
+        setTipoCambio(res.rate);
+        clearFieldError('tipoCambio');
+      }
+    });
+    return () => { cancelled = true; };
+  }, [isOpen, mode, moneda, fecha, clearFieldError]);
+
   const applyPreset = (preset: ForeignReceiptPreset) => {
+    const p = FOREIGN_PRESET_VALUES[preset];
+    userEditedTcRef.current = false;
     setFechaState(getDefaultDateForPeriod(currentYear, currentPeriod));
     setTipoCambioDraft(null);
     setSubtotalDraft(null);
     setIvaDraft(null);
     setFieldErrors({});
-    if (preset === 'FOREIGN_USD') {
-      setMode('EXTRANJERO');
-      setNumFactExtState('INV-2026-1042');
-      setTaxIdState('US-91-2345678');
-      setCountry('USA');
-      setCounterpartyNameState('Amazon Web Services, Inc.');
-      setConceptoState('Servicios de Infraestructura Cloud (Regla 2.7.1.14 RMF)');
-      setMoneda('USD');
-      setTipoCambio(20.0);
-      setSubtotal(250);
-      setIvaTrasladado(0);
-      setDeductiblePct(100);
-      setMetodoPago('PUE');
-    } else if (preset === 'FOREIGN_EUR') {
-      setMode('EXTRANJERO');
-      setNumFactExtState('EU-2026-8831');
-      setTaxIdState('ESB12345678');
-      setCountry('ESP');
-      setCounterpartyNameState('Consultoría Tecnológica Europa S.L.');
-      setConceptoState('Licenciamiento SaaS Internacional');
-      setMoneda('EUR');
-      setTipoCambio(21.5);
-      setSubtotal(500);
-      setIvaTrasladado(0);
-      setDeductiblePct(100);
-      setMetodoPago('PUE');
-    } else {
-      setMode('GASTO_SIN_CFDI');
-      setNumFactExtState('VALE-001');
-      setTaxIdState('');
-      setCountry('MEX');
-      setCounterpartyNameState('Gastos Menores / Caja Chica Sin CFDI');
-      setConceptoState('Gasto operativo sin comprobante fiscal (Art. 28 LISR)');
-      setMoneda('MXN');
-      setTipoCambio(1);
-      setSubtotal(500);
-      setIvaTrasladado(0);
-      setDeductiblePct(0);
-      setMetodoPago('PUE');
-    }
+    setMode(p.mode);
+    setNumFactExtState(p.numFactExt);
+    setTaxIdState(p.taxId);
+    setCountry(p.country);
+    setCounterpartyNameState(p.counterpartyName);
+    setConceptoState(p.concepto);
+    setMoneda(p.moneda);
+    setTipoCambio(p.tipoCambio);
+    setSubtotal(p.subtotal);
+    setIvaTrasladado(p.ivaTrasladado);
+    setDeductiblePct(p.deductiblePct);
+    setMetodoPago('PUE');
   };
 
   const handleModeChange = (nextMode: ForeignNoCfdiMode) => {
@@ -164,6 +172,7 @@ export function useCfdiSimulatorForm({
     setIvaDraft(null);
     setFieldErrors({});
     if (nextMode === 'GASTO_SIN_CFDI') {
+      userEditedTcRef.current = false;
       setMoneda('MXN');
       setTipoCambio(1);
       setCountry('MEX');
@@ -171,8 +180,9 @@ export function useCfdiSimulatorForm({
       setDeductiblePct(0);
     } else {
       if (moneda === 'MXN') {
+        userEditedTcRef.current = false;
         setMoneda('USD');
-        setTipoCambio(20.0);
+        setTipoCambio(dofRateInfo?.rate ?? resolveDofMonthlyFallback(fecha).rate);
       }
       if (country === 'MEX') setCountry('USA');
       setDeductiblePct(100);
@@ -183,8 +193,22 @@ export function useCfdiSimulatorForm({
     setMoneda(cur);
     setTipoCambioDraft(null);
     clearFieldError('tipoCambio');
-    if (cur === 'MXN') setTipoCambio(1);
-    else if (tipoCambio <= 1) setTipoCambio(20.0);
+    if (cur === 'MXN') {
+      setTipoCambio(1);
+    } else if (cur === 'USD') {
+      userEditedTcRef.current = false;
+      setTipoCambio(dofRateInfo?.rate ?? resolveDofMonthlyFallback(fecha).rate);
+    } else if (tipoCambio <= 1) {
+      setTipoCambio(20.0);
+    }
+  };
+
+  const applyDofRate = () => {
+    if (!dofRateInfo) return;
+    userEditedTcRef.current = false;
+    setTipoCambioDraft(null);
+    setTipoCambio(dofRateInfo.rate);
+    clearFieldError('tipoCambio');
   };
 
   const handleDecimalChange = (field: 'tc' | 'subtotal' | 'iva', raw: string) => {
@@ -192,6 +216,7 @@ export function useCfdiSimulatorForm({
     const sanitized = sanitizeDecimalInput(raw, maxDec);
     const parsed = parseDecimalDraft(sanitized, maxDec);
     if (field === 'tc') {
+      userEditedTcRef.current = true;
       setTipoCambioDraft(sanitized);
       setTipoCambio(parsed);
       if (parsed > 0) clearFieldError('tipoCambio');
@@ -308,6 +333,7 @@ export function useCfdiSimulatorForm({
     mode, handleModeChange, numFactExt, setNumFactExt, taxId, setTaxId,
     country, setCountry, counterpartyName, setCounterpartyName, concepto, setConcepto,
     moneda, setMoneda, handleMonedaChange, tipoCambio, setTipoCambio, tipoCambioDisplay,
+    dofRateInfo, applyDofRate,
     subtotal, subtotalDisplay, ivaTrasladado, ivaDisplay,
     handleDecimalChange, handleDecimalBlur, deductiblePct, setDeductiblePct,
     metodoPago, setMetodoPago, fecha, setFecha,

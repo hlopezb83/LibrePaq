@@ -42,6 +42,7 @@ export function CfdiSimulatorModal({
     mode, handleModeChange, numFactExt, setNumFactExt, taxId, setTaxId,
     country, setCountry, counterpartyName, setCounterpartyName, concepto, setConcepto,
     moneda, handleMonedaChange, tipoCambio, tipoCambioDisplay,
+    dofRateInfo, applyDofRate,
     subtotal, subtotalDisplay, ivaTrasladado, ivaDisplay,
     handleDecimalChange, handleDecimalBlur, deductiblePct, setDeductiblePct,
     metodoPago, setMetodoPago, fecha, setFecha,
@@ -288,7 +289,10 @@ export function CfdiSimulatorModal({
           mode={mode}
           moneda={moneda}
           onMonedaChange={handleMonedaChange}
+          tipoCambio={tipoCambio}
           tipoCambioDisplay={tipoCambioDisplay}
+          dofRateInfo={dofRateInfo}
+          onApplyDofRate={applyDofRate}
           subtotalDisplay={subtotalDisplay}
           ivaDisplay={ivaDisplay}
           deductiblePct={deductiblePct}

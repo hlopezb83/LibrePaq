@@ -1,4 +1,5 @@
 import { FormField, Input, Select } from '../../components/ui';
+import type { DofRateLookupResult } from '../../lib/supabase/supabase-dof-rates';
 import type { ForeignNoCfdiMode } from '../../shared/cfdi-xml-foreign';
 import type { SimulatorFieldErrors } from './cfdiSimulatorHelpers';
 
@@ -6,7 +7,10 @@ interface CfdiSimulatorAmountsSectionProps {
   mode: ForeignNoCfdiMode;
   moneda: string;
   onMonedaChange: (cur: string) => void;
+  tipoCambio: number;
   tipoCambioDisplay: string;
+  dofRateInfo: DofRateLookupResult | null;
+  onApplyDofRate: () => void;
   subtotalDisplay: string;
   ivaDisplay: string;
   deductiblePct: number;
@@ -20,7 +24,10 @@ export function CfdiSimulatorAmountsSection({
   mode,
   moneda,
   onMonedaChange,
+  tipoCambio,
   tipoCambioDisplay,
+  dofRateInfo,
+  onApplyDofRate,
   subtotalDisplay,
   ivaDisplay,
   deductiblePct,
@@ -84,7 +91,30 @@ export function CfdiSimulatorAmountsSection({
         </Select>
       </FormField>
 
-      <FormField label="Tipo Cambio" htmlFor="foreign-tc" error={fieldErrors.tipoCambio} className="col-span-1 sm:col-span-2">
+      <FormField
+        label="Tipo Cambio"
+        htmlFor="foreign-tc"
+        error={fieldErrors.tipoCambio}
+        hint={
+          moneda === 'USD' && dofRateInfo
+            ? `${dofRateInfo.referenceLabel} · editable`
+            : moneda !== 'MXN'
+              ? 'TC bancario o equivalencia DOF'
+              : undefined
+        }
+        labelExtra={
+          moneda === 'USD' && dofRateInfo && Math.abs(tipoCambio - dofRateInfo.rate) >= 0.0001 ? (
+            <button
+              type="button"
+              onClick={onApplyDofRate}
+              className="text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer"
+            >
+              Usar DOF
+            </button>
+          ) : undefined
+        }
+        className="col-span-1 sm:col-span-2"
+      >
         <Input
           id="foreign-tc"
           name="tipoCambio"
