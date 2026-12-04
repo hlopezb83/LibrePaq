@@ -12,6 +12,7 @@ import {
   normalizePostCloseP13Accounts
 } from './financial-reports-helpers';
 import type { ClosingMovementCents } from './financial-reports-rollup';
+import { isZeroNetCfdi } from './auto-poliza-helpers';
 import { fromCents, toCents } from './invariants-and-math';
 
 /**
@@ -195,7 +196,14 @@ export function buildDashboardKpisFromTrialBalance(params: {
   const periodCfdis = cfdis.filter(
     (doc) => doc.fecha?.startsWith(periodPrefix) && doc.statusSat !== 'CANCELADO'
   );
-  const pendingCfdis = periodCfdis.filter((doc) => !doc.polizaId);
+  const pendingCfdis = periodCfdis.filter(
+    (doc) =>
+      !doc.polizaId &&
+      doc.statusSat !== 'CANCELADO' &&
+      (doc.tipoComprobante as string) !== 'T' &&
+      !(doc.tipoComprobante === 'N' && doc.direction === 'RECIBIDO') &&
+      !isZeroNetCfdi(doc)
+  );
 
   const cajaCents = sumGroupBySatPrefix(trialBalance, leafIds, '101', 'DEUDORA');
   const bancosCents = sumGroupBySatPrefix(trialBalance, leafIds, '102', 'DEUDORA');

@@ -1,3 +1,4 @@
+import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { CfdiDocument } from '../../shared/types';
 
@@ -76,7 +77,7 @@ export function isCfdiPendingForPoliza(doc: CfdiDocument): boolean {
     doc.tipoCambioInvalido !== true &&
     (doc.tipoComprobante as string) !== 'T' &&
     !(doc.tipoComprobante === 'N' && doc.direction === 'RECIBIDO') &&
-    (doc.total > 0 || doc.subtotal > 0)
+    !isZeroNetCfdi(doc)
   );
 }
 

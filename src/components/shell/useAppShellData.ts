@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
+import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import type { ToastContextType } from '../../context/ToastContext';
@@ -55,7 +56,15 @@ export function useAppShellData({
 
   const targetYm = `${effectiveYear}-${String(effectivePeriod).padStart(2, '0')}`;
   const pendingCfdisCount = cfdis.filter((c) => {
-    if (c.polizaId || c.statusSat === 'CANCELADO') return false;
+    if (
+      c.polizaId ||
+      c.statusSat === 'CANCELADO' ||
+      (c.tipoComprobante as string) === 'T' ||
+      (c.tipoComprobante === 'N' && c.direction === 'RECIBIDO') ||
+      isZeroNetCfdi(c)
+    ) {
+      return false;
+    }
     const effectiveDate = c.fechaPago || c.fecha || '';
     return effectiveDate.startsWith(targetYm);
   }).length;
