@@ -26,6 +26,7 @@ export interface PolizaCardItemProps {
   isPeriodLocked: boolean;
   isCurrentPeriodLocked?: boolean;
   currentPeriod?: number;
+  showPeriodPrefix?: boolean;
   isReadOnlyClient?: boolean;
   effectiveCompanyRole?: string | null;
   isDeleting?: boolean;
@@ -59,6 +60,7 @@ function PolizaCardItemBase({
   isPeriodLocked,
   isCurrentPeriodLocked,
   currentPeriod,
+  showPeriodPrefix = false,
   isReadOnlyClient = false,
   effectiveCompanyRole = null,
   isDeleting = false,
@@ -85,6 +87,8 @@ function PolizaCardItemBase({
 }: PolizaCardItemProps) {
   const { copiedKey: copiedUuid, copy } = useCopyToClipboard<string>(2000);
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
+  const periodTag = pol.periodo === 13 ? 'P13' : `P${String(pol.periodo).padStart(2, '0')}`;
+  const folioLabel = showPeriodPrefix ? `${periodTag} · ${pol.tipo} #${pol.folio}` : `${pol.tipo} #${pol.folio}`;
   const allUuids = collectPolizaUniqueUuids(pol);
   const discrepancyAmount = Math.abs(pol.totalCargos - pol.totalAbonos);
   const tipoTone =
@@ -132,10 +136,10 @@ function PolizaCardItemBase({
             />
           )}
           <CopyableChip
-            value={`${pol.tipo} #${pol.folio}`}
-            label={`${pol.tipo} #${pol.folio}`}
-            ariaLabel={`Copiar folio ${pol.tipo} #${pol.folio}`}
-            title={`Copiar folio ${pol.tipo} #${pol.folio}`}
+            value={folioLabel}
+            label={folioLabel}
+            ariaLabel={`Copiar folio ${folioLabel}`}
+            title={`Copiar folio ${folioLabel}`}
             className={`px-2.5! py-1! text-xs! font-bold shrink-0 ${tipoChipClasses}`}
           />
           <span className="font-mono tabular-nums text-xs text-slate-600 shrink-0">

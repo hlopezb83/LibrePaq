@@ -1,9 +1,11 @@
+import { Fragment } from 'react';
 import { AlertCircle, FilePlus2, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { Button, EmptyState, Kbd, getButtonClasses } from '../components/ui';
 import { useToast } from '../context/ToastContext';
 import { useUIModal } from '../context/UIModalContext';
 import { toFriendlyErrorMessage } from '../lib/friendly-error';
+import { MESES_SAT } from '../shared/sat-constants';
 import { AsambleaTraspasoModal } from './polizas/AsambleaTraspasoModal';
 import { PedimentoEditorModal } from './polizas/PedimentoEditorModal';
 import { PolizasFilterBar } from './polizas/PolizasFilterBar';
@@ -180,18 +182,45 @@ export function PolizasView() {
         />
       ) : (
         <div className="space-y-4">
-          {m.filteredPolizas.map((pol) => {
-            const isExpanded = !m.compactMode || Boolean(m.expandedIds[pol.id]);
-            const isExactMatch =
-              Boolean(m.searchQuery.trim()) &&
-              (String(pol.folio) === m.searchQuery.trim() ||
-                `${pol.tipo} #${pol.folio}`.toLowerCase() === m.searchQuery.trim().toLowerCase());
+          {(() => {
+            const isMultiPeriod = m.periodScope !== 'CURRENT';
+            const periodCounts = new Map<number, number>();
+            if (isMultiPeriod) {
+              for (const item of m.filteredPolizas) {
+                periodCounts.set(item.periodo, (periodCounts.get(item.periodo) ?? 0) + 1);
+              }
+            }
+            return m.filteredPolizas.map((pol, idx) => {
+              const showPeriodHeader =
+                isMultiPeriod && (idx === 0 || m.filteredPolizas[idx - 1]?.periodo !== pol.periodo);
+              const periodTag = pol.periodo === 13 ? 'P13' : `P${String(pol.periodo).padStart(2, '0')}`;
+              const mesNombre =
+                pol.periodo === 13
+                  ? 'Cierre Anual'
+                  : MESES_SAT.find((mes) => mes.periodo === pol.periodo)?.nombre || `Periodo ${pol.periodo}`;
+              const periodCount = periodCounts.get(pol.periodo) ?? 0;
+              const isExpanded = !m.compactMode || Boolean(m.expandedIds[pol.id]);
+              const isExactMatch =
+                Boolean(m.searchQuery.trim()) &&
+                (String(pol.folio) === m.searchQuery.trim() ||
+                  `${pol.tipo} #${pol.folio}`.toLowerCase() === m.searchQuery.trim().toLowerCase());
 
-            return (
-              <PolizaCardItem
-                key={pol.id}
-                pol={pol}
-                isExpanded={isExpanded}
+              return (
+                <Fragment key={pol.id}>
+                  {showPeriodHeader && (
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100/90 border border-slate-200/80 text-xs">
+                      <span className="font-bold text-slate-800">
+                        {periodTag} - {mesNombre} {pol.ejercicio}
+                      </span>
+                      <span className="font-mono tabular-nums text-slate-600">
+                        {periodCount} póliza{periodCount === 1 ? '' : 's'}
+                      </span>
+                    </div>
+                  )}
+                  <PolizaCardItem
+                    pol={pol}
+                    showPeriodPrefix={isMultiPeriod}
+                    isExpanded={isExpanded}
                 compactMode={m.compactMode}
                 isExactMatch={isExactMatch}
                 isPeriodLocked={
@@ -230,10 +259,12 @@ export function PolizasView() {
                   m.setConfirmDeleteId(id);
                 }}
                 onTransitionReviewStatus={(p, reviewStatus) => m.reviewStatusMutation.mutate({ polizaId: p.id, reviewStatus })}
-                onOpenLedger={openLedger}
-              />
-            );
-          })}
+                    onOpenLedger={openLedger}
+                  />
+                </Fragment>
+              );
+            });
+          })()}
         </div>
       )}
 
