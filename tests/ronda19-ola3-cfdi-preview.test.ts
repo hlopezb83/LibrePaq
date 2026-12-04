@@ -85,6 +85,7 @@ describe('Ronda 19 Ola 3 — CFDI Preview, XML Viewer, Simulator & Contabilizar 
 
   test('4. [UI-C05 & UI-A03] useCfdiSimulatorForm & CfdiSimulatorModal: inicia vacío, sync fecha, presets solo en demo, decimal-input, deferClose y sin jerga TI', () => {
     const hookSrc = readSrc('src/views/cfdi/useCfdiSimulatorForm.ts');
+    const helpersSrc = readSrc('src/views/cfdi/cfdiSimulatorHelpers.ts');
     expect(hookSrc).toContain("useState('')");
     expect(hookSrc).toContain('useState(0)');
     expect(hookSrc).not.toContain("useState('Amazon Web Services, Inc.')");
@@ -92,17 +93,19 @@ describe('Ronda 19 Ola 3 — CFDI Preview, XML Viewer, Simulator & Contabilizar 
     expect(hookSrc).toContain('[currentYear, currentPeriod, isOpen]');
     expect(hookSrc).toContain('taxId: trimmedTaxId || undefined');
     expect(hookSrc).toContain('sanitizeDecimalInput');
-    expect(hookSrc).toContain('formatDecimalOnBlur');
+    expect(helpersSrc).toContain('formatDecimalOnBlur');
     expect(hookSrc).toContain('isDirty');
 
     const modalSrc = readSrc('src/views/cfdi/CfdiSimulatorModal.tsx');
+    const amountsSrc = readSrc('src/views/cfdi/CfdiSimulatorAmountsSection.tsx');
     expect(modalSrc).toContain('isGuestDemoMode()');
     expect(modalSrc).toContain('isSandboxDemoCompany(activeCompany)');
     expect(modalSrc).toContain('deferClose={isDirty}');
     expect(modalSrc).toContain('disabled={isPending}');
-    expect(modalSrc).toContain('inputMode="decimal"');
-    expect(modalSrc).toContain('text-right');
+    expect(amountsSrc).toContain('inputMode="decimal"');
+    expect(amountsSrc).toContain('text-right');
     expect(modalSrc).not.toContain('type="number"');
+    expect(amountsSrc).not.toContain('type="number"');
     expect(modalSrc).not.toContain('CompExt');
     expect(modalSrc).not.toContain('CompNal');
     expect(modalSrc).not.toMatch(/\bNumFactExt\b/);

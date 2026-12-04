@@ -5,7 +5,11 @@ import { StatusBadge } from '../../components/ui';
 const FAQ_ITEMS = [
   {
     q: '¿Por qué todos los planes son gratis por tiempo limitado?',
-    a: 'Queremos que todos los contadores, despachos y empresarios de México comprueben de primera mano una alternativa ágil y confiable a CONTPAQi® sin gastar más de $20,000 MXN en licencias ni soporte técnico. Durante este periodo especial de lanzamiento, el acceso a todos los planes (incluyendo Pro y Corporativo) es 100% gratuito.'
+    a: 'Queremos que todos los contadores, despachos, empresas y personas físicas de México comprueben de primera mano una alternativa ágil y confiable a CONTPAQi® sin gastar más de $20,000 MXN en licencias ni soporte técnico. Durante este periodo especial de lanzamiento, el acceso a todos los planes (incluyendo Pro y Corporativo) es 100% gratuito.'
+  },
+  {
+    q: '¿Sirve para personas físicas con Sueldos y Salarios (Régimen 605) que preparan su Declaración Anual?',
+    a: 'Sí. Al dar de alta un RFC con Régimen 605, LibrePaq activa automáticamente el Modo Persona Física: oculta pólizas y catálogos complejos, descarga con tu e.firma tus recibos de nómina y deducciones personales (D01–D10), aplica topes del Art. 151 y la tarifa anual del Art. 152 LISR para estimar tu Saldo a Favor o ISR a Cargo, y exporta tu papel de trabajo en Excel.'
   },
   {
     q: '¿Necesito instalar algún programa en mi computadora o pagarle a un técnico?',
@@ -68,7 +72,7 @@ export function LandingFaqSection() {
             RESOLVEMOS TUS DUDAS
           </StatusBadge>
           <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">
-            Preguntas Frecuentes de Contadores y Asesores Fiscales
+            Preguntas Frecuentes de Contadores, Empresas y Personas Físicas
           </h2>
         </div>
 

@@ -12,10 +12,10 @@ export function LandingCtaSection({ onOpenAuth }: LandingCtaSectionProps) {
     <section className="dark-surface py-14 sm:py-20 lg:py-24 bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900 relative overflow-hidden text-center">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <h2 className="text-3xl sm:text-4xl font-extrabold text-white text-balance">
-          Moderniza la Contabilidad de Tu Despacho Hoy Mismo
+          Moderniza Tu Contabilidad o Prepara Tu Declaración Anual Hoy
         </h2>
         <p className="mt-4 text-base sm:text-lg text-blue-50 max-w-2xl mx-auto text-pretty">
-          Comienza en menos de 30 segundos. Registra tu despacho con catálogo SAT precargado y descarga tus facturas CFDI directamente a la nube.
+          Comienza en menos de 30 segundos. Registra tu despacho, empresa o RFC de Persona Física (605) y descarga tus comprobantes CFDI directamente a la nube.
         </p>
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
           {onOpenAuth ? (
@@ -65,6 +65,7 @@ export function LandingFooterSection() {
           <div>
             <h2 className="font-bold text-white text-sm mb-3">Módulos Contables</h2>
             <ul className="space-y-2">
+              <li><a href="#mod-anual-605" className="hover:text-white transition cursor-pointer">Declaración Anual 605 (PF)</a></li>
               <li><a href="#mod-cierre" className="hover:text-white transition cursor-pointer">Candados y Cierre P13</a></li>
               <li><a href="#mod-polizas" className="hover:text-white transition cursor-pointer">Pólizas y Movimientos</a></li>
               <li><a href="#mod-catalogo" className="hover:text-white transition cursor-pointer">Catálogo de Cuentas SAT</a></li>
@@ -80,6 +81,7 @@ export function LandingFooterSection() {
               <li><span className="text-slate-300">Anexo 24 de la RMF (XML v1.3)</span></li>
               <li><span className="text-slate-300">CFDI 4.0 y Complemento de Pagos 2.0</span></li>
               <li><span className="text-slate-300">Art. 14 LISR (Pagos Provisionales)</span></li>
+              <li><span className="text-slate-300">Art. 151 y 152 LISR (Declaración Anual PF)</span></li>
               <li><span className="text-slate-300">Art. 31 LISR (Depreciación e INPC)</span></li>
               <li><span className="text-slate-300">Validación RFC con Dígito Verificador</span></li>
             </ul>

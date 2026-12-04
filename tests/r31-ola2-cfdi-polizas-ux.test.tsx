@@ -201,13 +201,15 @@ describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
 
   it('3. [UX-ME-04] Simulador CFDI limpia tipoCambioDraft al cambiar moneda y valida subtotal > 0', () => {
     const simForm = readSrc('src/views/cfdi/useCfdiSimulatorForm.ts');
+    const simHelpers = readSrc('src/views/cfdi/cfdiSimulatorHelpers.ts');
+    const simAmounts = readSrc('src/views/cfdi/CfdiSimulatorAmountsSection.tsx');
     const simModal = readSrc('src/views/cfdi/CfdiSimulatorModal.tsx');
 
     expect(simForm).toContain('const handleMonedaChange');
     expect(simForm).toContain('setTipoCambioDraft(null)');
-    expect(simForm).toContain('El subtotal debe ser mayor a $0.00.');
-    expect(simModal).toContain('handleMonedaChange(e.target.value)');
-    expect(simModal).toContain('formError');
+    expect(simHelpers).toContain('El subtotal debe ser mayor a $0.00.');
+    expect(simAmounts).toContain('onMonedaChange(e.target.value)');
+    expect(simModal).toContain('fieldErrors={fieldErrors}');
   });
 
   it('4. [UX-AL-01 + UX-ME-05 + QW10] Revertir evalúa isCurrentPeriodLocked, UUID copiable y lock en mutaciones', () => {

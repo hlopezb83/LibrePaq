@@ -19,7 +19,8 @@ const PREVIEW_TABS = [
   { id: 'polizas', label: 'Póliza Balanceada' },
   { id: 'boveda', label: 'Bóveda CFDI 4.0' },
   { id: 'balanza', label: 'Balanza SAT' },
-  { id: 'fiscal', label: 'Día 17 Fiscal' }
+  { id: 'fiscal', label: 'Día 17 Fiscal' },
+  { id: 'anual605', label: 'Anual 605' }
 ] as const;
 type HeroPreviewTab = (typeof PREVIEW_TABS)[number]['id'];
 
@@ -59,6 +60,8 @@ export function LandingHeroSection({
           <span className="text-slate-700 hidden md:inline">Nube y Respaldos Incluidos</span>
           <span aria-hidden="true" className="text-slate-300">•</span>
           <span className="text-blue-700 font-bold">Alternativa en la Nube a CONTPAQi®</span>
+          <span aria-hidden="true" className="text-slate-300 hidden sm:inline">•</span>
+          <span className="text-emerald-800 font-bold hidden sm:inline">Nuevo: Anual Personas Físicas 605</span>
         </div>
 
         {/* Titular Principal Claro y Autorizado */}
@@ -69,10 +72,11 @@ export function LandingHeroSection({
           </span>
         </h1>
 
-        {/* Subtítulo enfocado en dolores reales del contador y despacho */}
+        {/* Subtítulo enfocado en dolores reales del contador, despacho y persona física */}
         <p className="mt-3 sm:mt-4 text-sm sm:text-base lg:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed text-pretty font-normal">
-          Opera desde cualquier PC, Mac o laptop sin instalar nada ni pagarle a técnicos al cambiar de equipo,{' '}
-          <strong className="text-slate-900 font-semibold">ahorrando más de $20,000 MXN al año</strong> en renovaciones. Descarga tu respaldo contable completo en 1 clic cuando gustes.
+          Opera desde cualquier PC, Mac o laptop sin instalar nada ni pagarle a técnicos,{' '}
+          <strong className="text-slate-900 font-semibold">ahorrando más de $20,000 MXN al año</strong> en renovaciones.
+          Incluye <strong className="text-slate-900 font-semibold">Declaración Anual para Personas Físicas (Sueldos y Salarios 605)</strong> con descarga SAT y cálculo Art. 152 LISR.
         </p>
 
         {/* Botones de Llamada a la Acción (CTA) */}

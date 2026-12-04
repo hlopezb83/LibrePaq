@@ -38,7 +38,7 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
                 </StatusBadge>
               </div>
               <h3 className="text-2xl font-bold text-slate-900 mt-2">Prueba Libre</h3>
-              <p className="text-sm text-slate-600 mt-2">Para contadores independientes y profesionistas.</p>
+              <p className="text-sm text-slate-600 mt-2">Para personas físicas (Declaración Anual 605) y contadores independientes.</p>
 
               <div className="mt-6 mb-6">
                 <div className="flex items-baseline gap-2">
@@ -64,6 +64,10 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
                   <span>Almacenamiento en la nube listo</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                  <span className="text-emerald-700 font-medium">Declaración Anual Personas Físicas (Régimen 605)</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
@@ -135,6 +139,10 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
                   <span>Depreciación fiscal de Activos Fijos con INPC</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                  <span className="text-emerald-700 font-medium">Modo Declaración Anual Personas Físicas (605) incluido</span>
                 </li>
               </ul>
             </div>

@@ -1,7 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import { formatDecimalOnBlur, parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { getDefaultDateForPeriod } from '../../lib/formatters';
 import type { ForeignNoCfdiMode, ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
+import {
+  deriveReceiptPeriod,
+  resolveBlurDecimalValue,
+  SIMULATOR_FIELD_IDS,
+  SIMULATOR_FIELD_ORDER,
+  validateSimulatorForm,
+  type SimulatorErrorField,
+  type SimulatorFieldErrors
+} from './cfdiSimulatorHelpers';
 
 export type ForeignReceiptPreset = 'FOREIGN_USD' | 'FOREIGN_EUR' | 'NO_CFDI';
 
@@ -20,12 +29,13 @@ export function useCfdiSimulatorForm({
   isOpen = true,
   onSubmit
 }: UseCfdiSimulatorFormProps) {
+  const defaultFecha = getDefaultDateForPeriod(currentYear, currentPeriod);
   const [mode, setMode] = useState<ForeignNoCfdiMode>('EXTRANJERO');
-  const [numFactExt, setNumFactExt] = useState('');
-  const [taxId, setTaxId] = useState('');
+  const [numFactExt, setNumFactExtState] = useState('');
+  const [taxId, setTaxIdState] = useState('');
   const [country, setCountry] = useState('USA');
-  const [counterpartyName, setCounterpartyName] = useState('');
-  const [concepto, setConcepto] = useState('');
+  const [counterpartyName, setCounterpartyNameState] = useState('');
+  const [concepto, setConceptoState] = useState('');
   const [moneda, setMoneda] = useState('USD');
   const [tipoCambio, setTipoCambio] = useState(20.0);
   const [subtotal, setSubtotal] = useState(0);
@@ -35,16 +45,51 @@ export function useCfdiSimulatorForm({
   const [ivaDraft, setIvaDraft] = useState<string | null>(null);
   const [deductiblePct, setDeductiblePct] = useState(100);
   const [metodoPago, setMetodoPago] = useState<'PUE' | 'PPD'>('PUE');
-  const [fecha, setFecha] = useState(() => getDefaultDateForPeriod(currentYear, currentPeriod));
-  const [formError, setFormError] = useState<string | null>(null);
+  const [fecha, setFechaState] = useState(defaultFecha);
+  const [fieldErrors, setFieldErrors] = useState<SimulatorFieldErrors>({});
+  const wasOpenRef = useRef(false);
+
+  const clearFieldError = useCallback((field: SimulatorErrorField) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }, []);
+
+  const setNumFactExt = (value: string) => {
+    setNumFactExtState(value);
+    if (value.trim()) clearFieldError('numFactExt');
+  };
+
+  const setTaxId = (value: string) => {
+    setTaxIdState(value);
+    if (value.trim()) clearFieldError('taxId');
+  };
+
+  const setCounterpartyName = (value: string) => {
+    setCounterpartyNameState(value);
+    if (value.trim()) clearFieldError('counterpartyName');
+  };
+
+  const setConcepto = (value: string) => {
+    setConceptoState(value);
+    if (value.trim()) clearFieldError('concepto');
+  };
+
+  const setFecha = (value: string) => {
+    setFechaState(value);
+    if (value) clearFieldError('fecha');
+  };
 
   const resetForm = useCallback(() => {
     setMode('EXTRANJERO');
-    setNumFactExt('');
-    setTaxId('');
+    setNumFactExtState('');
+    setTaxIdState('');
     setCountry('USA');
-    setCounterpartyName('');
-    setConcepto('');
+    setCounterpartyNameState('');
+    setConceptoState('');
     setMoneda('USD');
     setTipoCambio(20.0);
     setSubtotal(0);
@@ -54,29 +99,30 @@ export function useCfdiSimulatorForm({
     setIvaDraft(null);
     setDeductiblePct(100);
     setMetodoPago('PUE');
-    setFecha(getDefaultDateForPeriod(currentYear, currentPeriod));
-    setFormError(null);
+    setFechaState(getDefaultDateForPeriod(currentYear, currentPeriod));
+    setFieldErrors({});
   }, [currentYear, currentPeriod]);
 
   useEffect(() => {
-    if (isOpen) {
-      setFecha(getDefaultDateForPeriod(currentYear, currentPeriod));
+    if (isOpen && !wasOpenRef.current) {
+      setFechaState(getDefaultDateForPeriod(currentYear, currentPeriod));
     }
+    wasOpenRef.current = isOpen;
   }, [currentYear, currentPeriod, isOpen]);
 
   const applyPreset = (preset: ForeignReceiptPreset) => {
-    setFecha(getDefaultDateForPeriod(currentYear, currentPeriod));
+    setFechaState(getDefaultDateForPeriod(currentYear, currentPeriod));
     setTipoCambioDraft(null);
     setSubtotalDraft(null);
     setIvaDraft(null);
-    setFormError(null);
+    setFieldErrors({});
     if (preset === 'FOREIGN_USD') {
       setMode('EXTRANJERO');
-      setNumFactExt('INV-2026-1042');
-      setTaxId('US-91-2345678');
+      setNumFactExtState('INV-2026-1042');
+      setTaxIdState('US-91-2345678');
       setCountry('USA');
-      setCounterpartyName('Amazon Web Services, Inc.');
-      setConcepto('Servicios de Infraestructura Cloud (Regla 2.7.1.14 RMF)');
+      setCounterpartyNameState('Amazon Web Services, Inc.');
+      setConceptoState('Servicios de Infraestructura Cloud (Regla 2.7.1.14 RMF)');
       setMoneda('USD');
       setTipoCambio(20.0);
       setSubtotal(250);
@@ -85,11 +131,11 @@ export function useCfdiSimulatorForm({
       setMetodoPago('PUE');
     } else if (preset === 'FOREIGN_EUR') {
       setMode('EXTRANJERO');
-      setNumFactExt('EU-2026-8831');
-      setTaxId('ESB12345678');
+      setNumFactExtState('EU-2026-8831');
+      setTaxIdState('ESB12345678');
       setCountry('ESP');
-      setCounterpartyName('Consultoría Tecnológica Europa S.L.');
-      setConcepto('Licenciamiento SaaS Internacional');
+      setCounterpartyNameState('Consultoría Tecnológica Europa S.L.');
+      setConceptoState('Licenciamiento SaaS Internacional');
       setMoneda('EUR');
       setTipoCambio(21.5);
       setSubtotal(500);
@@ -98,11 +144,11 @@ export function useCfdiSimulatorForm({
       setMetodoPago('PUE');
     } else {
       setMode('GASTO_SIN_CFDI');
-      setNumFactExt('VALE-001');
-      setTaxId('');
+      setNumFactExtState('VALE-001');
+      setTaxIdState('');
       setCountry('MEX');
-      setCounterpartyName('Gastos Menores / Caja Chica Sin CFDI');
-      setConcepto('Gasto operativo sin comprobante fiscal (Art. 28 LISR)');
+      setCounterpartyNameState('Gastos Menores / Caja Chica Sin CFDI');
+      setConceptoState('Gasto operativo sin comprobante fiscal (Art. 28 LISR)');
       setMoneda('MXN');
       setTipoCambio(1);
       setSubtotal(500);
@@ -115,11 +161,13 @@ export function useCfdiSimulatorForm({
   const handleModeChange = (nextMode: ForeignNoCfdiMode) => {
     setMode(nextMode);
     setTipoCambioDraft(null);
-    setFormError(null);
+    setIvaDraft(null);
+    setFieldErrors({});
     if (nextMode === 'GASTO_SIN_CFDI') {
       setMoneda('MXN');
       setTipoCambio(1);
       setCountry('MEX');
+      setIvaTrasladado(0);
       setDeductiblePct(0);
     } else {
       if (moneda === 'MXN') {
@@ -134,6 +182,7 @@ export function useCfdiSimulatorForm({
   const handleMonedaChange = (cur: string) => {
     setMoneda(cur);
     setTipoCambioDraft(null);
+    clearFieldError('tipoCambio');
     if (cur === 'MXN') setTipoCambio(1);
     else if (tipoCambio <= 1) setTipoCambio(20.0);
   };
@@ -145,46 +194,72 @@ export function useCfdiSimulatorForm({
     if (field === 'tc') {
       setTipoCambioDraft(sanitized);
       setTipoCambio(parsed);
+      if (parsed > 0) clearFieldError('tipoCambio');
     } else if (field === 'subtotal') {
       setSubtotalDraft(sanitized);
       setSubtotal(parsed);
-      if (parsed > 0) setFormError(null);
+      if (parsed > 0) clearFieldError('subtotal');
     } else {
       setIvaDraft(sanitized);
       setIvaTrasladado(parsed);
+      if (parsed >= 0) clearFieldError('ivaTrasladado');
     }
   };
 
   const handleDecimalBlur = (field: 'tc' | 'subtotal' | 'iva') => {
     const maxDec = field === 'tc' ? 4 : 2;
-    const draft = field === 'tc' ? tipoCambioDraft : field === 'subtotal' ? subtotalDraft : ivaDraft;
-    const formatted = draft !== null ? formatDecimalOnBlur(draft, maxDec) : '';
-    const parsed = parseDecimalDraft(formatted, maxDec);
     if (field === 'tc') {
+      if (tipoCambioDraft === null) return;
+      const nextVal = resolveBlurDecimalValue(tipoCambio, tipoCambioDraft, maxDec);
       setTipoCambioDraft(null);
-      setTipoCambio(parsed > 0 ? parsed : 1);
+      setTipoCambio(nextVal);
+      if (moneda !== 'MXN' && !(nextVal > 0)) {
+        setFieldErrors((prev) => ({ ...prev, tipoCambio: 'Captura un tipo de cambio mayor a 0.' }));
+      }
     } else if (field === 'subtotal') {
+      if (subtotalDraft === null) return;
+      const nextVal = resolveBlurDecimalValue(subtotal, subtotalDraft, maxDec);
       setSubtotalDraft(null);
-      setSubtotal(parsed);
+      setSubtotal(nextVal);
     } else {
+      if (ivaDraft === null) return;
+      const nextVal = resolveBlurDecimalValue(ivaTrasladado, ivaDraft, maxDec);
       setIvaDraft(null);
-      setIvaTrasladado(parsed);
+      setIvaTrasladado(nextVal);
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!(subtotal > 0)) {
-      setFormError('El subtotal debe ser mayor a $0.00.');
+    const errors = validateSimulatorForm({
+      mode,
+      numFactExt,
+      fecha,
+      taxId,
+      counterpartyName,
+      concepto,
+      moneda,
+      tipoCambio,
+      subtotal,
+      ivaTrasladado
+    });
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      const firstErrorField = SIMULATOR_FIELD_ORDER.find((key) => Boolean(errors[key]));
+      if (firstErrorField && typeof document !== 'undefined') {
+        document.getElementById(SIMULATOR_FIELD_IDS[firstErrorField])?.focus();
+      }
       return;
     }
-    setFormError(null);
-    const effectiveCur = moneda.trim().toUpperCase() || 'MXN';
+    setFieldErrors({});
+    const isForeign = mode === 'EXTRANJERO';
+    const effectiveCur = isForeign ? moneda.trim().toUpperCase() || 'USD' : 'MXN';
     const effectiveTc = effectiveCur === 'MXN' ? 1 : Math.max(0.0001, Number(tipoCambio || 1));
+    const effectiveIva = isForeign ? Number(ivaTrasladado || 0) : 0;
+    const effectiveCountry = isForeign ? country.trim().toUpperCase() || 'USA' : 'MEX';
     const trimmedTaxId = taxId.trim().toUpperCase();
     const isMexicanRfc = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(trimmedTaxId);
-    const counterpartyRfc =
-      mode === 'EXTRANJERO' ? 'XEXX010101000' : isMexicanRfc ? trimmedTaxId : 'XAXX010101000';
+    const counterpartyRfc = isForeign ? 'XEXX010101000' : isMexicanRfc ? trimmedTaxId : 'XAXX010101000';
 
     onSubmit({
       companyId: activeCompanyId,
@@ -193,31 +268,33 @@ export function useCfdiSimulatorForm({
       direction: 'RECIBIDO',
       numFactExt: numFactExt.trim(),
       taxId: trimmedTaxId || undefined,
-      country: country.trim().toUpperCase(),
+      country: effectiveCountry,
       counterpartyRfc,
       counterpartyName: counterpartyName.trim(),
       conceptoPrincipal: concepto.trim(),
       moneda: effectiveCur,
       tipoCambio: effectiveTc,
       subtotal: Number(subtotal || 0),
-      ivaTrasladado: Number(ivaTrasladado || 0),
+      ivaTrasladado: effectiveIva,
       isrRetenido: 0,
       ivaRetenido: 0,
       metodoPago,
       formaPago: '03',
-      fecha: fecha || getDefaultDateForPeriod(currentYear, currentPeriod),
+      fecha: fecha || defaultFecha,
       deductiblePct,
       tipoOperacionDiot: '85'
     });
   };
 
+  const derivedPeriod = deriveReceiptPeriod(fecha, currentYear, currentPeriod);
   const isDirty = Boolean(
     numFactExt.trim() ||
       taxId.trim() ||
       counterpartyName.trim() ||
       concepto.trim() ||
       subtotal > 0 ||
-      ivaTrasladado > 0
+      ivaTrasladado > 0 ||
+      (fecha && fecha !== defaultFecha)
   );
 
   const tipoCambioDisplay =
@@ -228,40 +305,12 @@ export function useCfdiSimulatorForm({
     ivaDraft !== null ? ivaDraft : ivaTrasladado > 0 ? ivaTrasladado.toFixed(2) : '';
 
   return {
-    mode,
-    handleModeChange,
-    numFactExt,
-    setNumFactExt,
-    taxId,
-    setTaxId,
-    country,
-    setCountry,
-    counterpartyName,
-    setCounterpartyName,
-    concepto,
-    setConcepto,
-    moneda,
-    setMoneda,
-    handleMonedaChange,
-    tipoCambio,
-    setTipoCambio,
-    tipoCambioDisplay,
-    subtotal,
-    subtotalDisplay,
-    ivaTrasladado,
-    ivaDisplay,
-    handleDecimalChange,
-    handleDecimalBlur,
-    deductiblePct,
-    setDeductiblePct,
-    metodoPago,
-    setMetodoPago,
-    fecha,
-    setFecha,
-    formError,
-    isDirty,
-    resetForm,
-    applyPreset,
-    handleSubmit
+    mode, handleModeChange, numFactExt, setNumFactExt, taxId, setTaxId,
+    country, setCountry, counterpartyName, setCounterpartyName, concepto, setConcepto,
+    moneda, setMoneda, handleMonedaChange, tipoCambio, setTipoCambio, tipoCambioDisplay,
+    subtotal, subtotalDisplay, ivaTrasladado, ivaDisplay,
+    handleDecimalChange, handleDecimalBlur, deductiblePct, setDeductiblePct,
+    metodoPago, setMetodoPago, fecha, setFecha,
+    fieldErrors, derivedPeriod, isDirty, resetForm, applyPreset, handleSubmit
   };
 }
