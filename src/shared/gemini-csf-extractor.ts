@@ -2,19 +2,12 @@ import { sanitizeSatCompanyName, type ExtractedCsfCompany } from './sat-csf-type
 import { REGIMENES_FISCALES_SAT } from './sat-constants';
 
 /**
- * Resuelve la clave de API de Gemini desde variables de entorno de Vite o Node/Bun.
+ * Resuelve la clave de API de Gemini únicamente desde variables de entorno de servidor (Node/Bun).
+ * Nunca lee variables VITE_* para evitar exposición en el bundle público del cliente.
  */
 export function getGeminiApiKey(): string | null {
-  if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_API_KEY) {
-    return String(import.meta.env.VITE_GEMINI_API_KEY).trim();
-  }
   if (typeof process !== 'undefined' && process.env) {
-    return (
-      process.env.VITE_GEMINI_API_KEY ||
-      process.env.GEMINI_API_KEY ||
-      process.env.GOOGLE_API_KEY ||
-      null
-    );
+    return process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || null;
   }
   return null;
 }

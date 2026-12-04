@@ -245,7 +245,7 @@ bankN1Routes.post('/companies/:companyId/bank-reconciliation/extract-pdf', async
     return c.json({ ok: false, code: invalid, error: 'Archivo PDF inválido o excede 10 MB.' }, status);
   }
 
-  const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
   const result = await extractBankStatementMovements(body.data as string, body.mimeType as string, apiKey);
   if (!result.ok) {
     const status = result.code === 'AI_NOT_CONFIGURED' ? 500 : result.code === 'INVALID_DOCUMENT' ? 422 : 503;

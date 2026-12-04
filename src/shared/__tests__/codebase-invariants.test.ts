@@ -94,4 +94,19 @@ describe('CI Architectural & Codebase Invariants', () => {
 
     expect(anyMatches).toEqual([]);
   });
+
+  test('Client Secret Hygiene: zero files in src/ reference VITE_GEMINI_API_KEY', () => {
+    const forbiddenVar = ['VITE', 'GEMINI', 'API', 'KEY'].join('_');
+    const offendingFiles: string[] = [];
+
+    for (const file of allFiles) {
+      if (file.includes('__tests__')) continue;
+      const content = fs.readFileSync(file, 'utf8');
+      if (content.includes(forbiddenVar)) {
+        offendingFiles.push(path.relative(process.cwd(), file));
+      }
+    }
+
+    expect(offendingFiles).toEqual([]);
+  });
 });
