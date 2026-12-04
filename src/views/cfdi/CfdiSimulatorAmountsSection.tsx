@@ -31,8 +31,8 @@ export function CfdiSimulatorAmountsSection({
 }: CfdiSimulatorAmountsSectionProps) {
   if (mode !== 'EXTRANJERO') {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <FormField label="Importe Total (MXN)" htmlFor="foreign-subtotal" required error={fieldErrors.subtotal}>
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+        <FormField label="Importe Total (MXN)" htmlFor="foreign-subtotal" required error={fieldErrors.subtotal} className="sm:col-span-6">
           <Input
             id="foreign-subtotal"
             name="subtotal"
@@ -49,7 +49,7 @@ export function CfdiSimulatorAmountsSection({
           />
         </FormField>
 
-        <FormField label="% Deducible" htmlFor="foreign-deductible">
+        <FormField label="% Deducible" htmlFor="foreign-deductible" className="sm:col-span-6">
           <Select
             id="foreign-deductible"
             name="deductiblePct"
@@ -67,8 +67,8 @@ export function CfdiSimulatorAmountsSection({
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-      <FormField label="Moneda" htmlFor="foreign-moneda">
+    <div className="grid grid-cols-2 sm:grid-cols-12 gap-3.5">
+      <FormField label="Moneda" htmlFor="foreign-moneda" className="col-span-1 sm:col-span-2">
         <Select
           id="foreign-moneda"
           name="moneda"
@@ -84,7 +84,7 @@ export function CfdiSimulatorAmountsSection({
         </Select>
       </FormField>
 
-      <FormField label="Tipo Cambio" htmlFor="foreign-tc" error={fieldErrors.tipoCambio}>
+      <FormField label="Tipo Cambio" htmlFor="foreign-tc" error={fieldErrors.tipoCambio} className="col-span-1 sm:col-span-2">
         <Input
           id="foreign-tc"
           name="tipoCambio"
@@ -101,7 +101,7 @@ export function CfdiSimulatorAmountsSection({
         />
       </FormField>
 
-      <FormField label={`Subtotal (${moneda})`} htmlFor="foreign-subtotal" required error={fieldErrors.subtotal}>
+      <FormField label={`Subtotal (${moneda})`} htmlFor="foreign-subtotal" required error={fieldErrors.subtotal} className="col-span-1 sm:col-span-3">
         <Input
           id="foreign-subtotal"
           name="subtotal"
@@ -118,7 +118,7 @@ export function CfdiSimulatorAmountsSection({
         />
       </FormField>
 
-      <FormField label="IVA Aduana/Otro" htmlFor="foreign-iva" error={fieldErrors.ivaTrasladado}>
+      <FormField label="IVA Aduana/Otro" htmlFor="foreign-iva" error={fieldErrors.ivaTrasladado} className="col-span-1 sm:col-span-3">
         <Input
           id="foreign-iva"
           name="ivaTrasladado"
@@ -134,7 +134,7 @@ export function CfdiSimulatorAmountsSection({
         />
       </FormField>
 
-      <FormField label="% Deducible" htmlFor="foreign-deductible" className="col-span-2 sm:col-span-1">
+      <FormField label="% Deducible" htmlFor="foreign-deductible" className="col-span-2 sm:col-span-2">
         <Select
           id="foreign-deductible"
           name="deductiblePct"

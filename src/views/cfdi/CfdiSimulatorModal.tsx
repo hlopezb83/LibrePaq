@@ -75,7 +75,7 @@ export function CfdiSimulatorModal({
       isOpen={isOpen}
       onClose={handleRequestClose}
       deferClose={isDirty}
-      maxWidth="xl"
+      maxWidth="3xl"
       titleId="modal-sim-cfdi-title"
       icon={isForeign ? <Globe2 className="w-5 h-5" aria-hidden="true" /> : <Receipt className="w-5 h-5" aria-hidden="true" />}
       iconTone={isForeign ? 'blue' : 'amber'}
@@ -91,7 +91,7 @@ export function CfdiSimulatorModal({
         </span>
       }
       busy={isPending}
-      bodyClassName="space-y-3.5 scrollable-panel"
+      bodyClassName="space-y-4 scrollable-panel"
       footer={
         <>
           <Button type="button" variant="secondary" size="md" disabled={isPending} onClick={handleRequestClose}>
@@ -130,16 +130,16 @@ export function CfdiSimulatorModal({
 
       {showDemoPresets && <CfdiSimulatorHeader onApplyPreset={applyPreset} />}
 
-      <form id="cfdi-foreign-form" method="post" noValidate onSubmit={handleSubmit} className="space-y-3.5">
+      <form id="cfdi-foreign-form" method="post" noValidate onSubmit={handleSubmit} className="space-y-4">
         <fieldset>
           <legend className="sr-only">Tipo de Registro</legend>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {MODE_OPTIONS.map((opt) => {
               const selected = mode === opt.value;
               return (
                 <label
                   key={opt.value}
-                  className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-blue-600/30 ${
+                  className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-blue-600/30 ${
                     selected ? 'border-blue-600 bg-blue-50/70 text-slate-900' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                   }`}
                 >
@@ -161,8 +161,14 @@ export function CfdiSimulatorModal({
           </div>
         </fieldset>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <FormField label="Folio / Número de Comprobante" htmlFor="foreign-folio" required error={fieldErrors.numFactExt}>
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+          <FormField
+            label="Folio / Número de Comprobante"
+            htmlFor="foreign-folio"
+            required
+            error={fieldErrors.numFactExt}
+            className="sm:col-span-4"
+          >
             <Input
               id="foreign-folio"
               name="numFactExt"
@@ -185,6 +191,7 @@ export function CfdiSimulatorModal({
             required
             error={fieldErrors.fecha}
             hint={derivedPeriod.isDifferentFromActive ? `Se registrará en ${derivedPeriod.label} (activo: ${activePeriodLabel}).` : undefined}
+            className="sm:col-span-4"
           >
             <Input
               id="foreign-fecha"
@@ -199,7 +206,7 @@ export function CfdiSimulatorModal({
             />
           </FormField>
 
-          <FormField label="Método de Pago" htmlFor="foreign-metodo">
+          <FormField label="Método de Pago" htmlFor="foreign-metodo" className="sm:col-span-4">
             <Select id="foreign-metodo" name="metodoPago" value={metodoPago} onChange={(e) => setMetodoPago(e.target.value as 'PUE' | 'PPD')}>
               <option value="PUE">PUE - Pagado de Contado</option>
               <option value="PPD">PPD - Crédito / Por Pagar</option>
@@ -207,13 +214,13 @@ export function CfdiSimulatorModal({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
           <FormField
             label={isForeign ? 'Proveedor / Emisor Extranjero' : 'Proveedor / Establecimiento'}
             htmlFor="foreign-nombre"
             required
             error={fieldErrors.counterpartyName}
-            className={isForeign ? 'sm:col-span-2' : 'sm:col-span-3'}
+            className={isForeign ? 'sm:col-span-6' : 'sm:col-span-8'}
           >
             <Input
               id="foreign-nombre"
@@ -229,7 +236,7 @@ export function CfdiSimulatorModal({
           </FormField>
 
           {isForeign && (
-            <FormField label="País (ISO-3)" htmlFor="foreign-country" required>
+            <FormField label="País (ISO-3)" htmlFor="foreign-country" required className="sm:col-span-3">
               <Select id="foreign-country" name="country" value={country} onChange={(e) => setCountry(e.target.value)}>
                 {FOREIGN_COUNTRIES.map((c) => (
                   <option key={c.code} value={c.code}>{c.label}</option>
@@ -238,7 +245,13 @@ export function CfdiSimulatorModal({
             </FormField>
           )}
 
-          <FormField label={isForeign ? 'Tax ID / ID Fiscal' : 'Referencia / RFC'} htmlFor="foreign-taxid" required={isForeign} error={fieldErrors.taxId}>
+          <FormField
+            label={isForeign ? 'Tax ID / ID Fiscal' : 'Referencia / RFC'}
+            htmlFor="foreign-taxid"
+            required={isForeign}
+            error={fieldErrors.taxId}
+            className={isForeign ? 'sm:col-span-3' : 'sm:col-span-4'}
+          >
             <Input
               id="foreign-taxid"
               name="taxId"
@@ -255,21 +268,21 @@ export function CfdiSimulatorModal({
               className="font-mono uppercase"
             />
           </FormField>
-        </div>
 
-        <FormField label="Concepto de Operación" htmlFor="foreign-concepto" required error={fieldErrors.concepto}>
-          <Input
-            id="foreign-concepto"
-            name="concepto"
-            type="text"
-            required
-            value={concepto}
-            onChange={(e) => setConcepto(e.target.value)}
-            placeholder="Descripción del bien o servicio adquirido"
-            aria-invalid={fieldErrors.concepto ? 'true' : 'false'}
-            aria-describedby={fieldErrors.concepto ? 'foreign-concepto-error' : undefined}
-          />
-        </FormField>
+          <FormField label="Concepto de Operación" htmlFor="foreign-concepto" required error={fieldErrors.concepto} className="sm:col-span-12">
+            <Input
+              id="foreign-concepto"
+              name="concepto"
+              type="text"
+              required
+              value={concepto}
+              onChange={(e) => setConcepto(e.target.value)}
+              placeholder="Descripción del bien o servicio adquirido"
+              aria-invalid={fieldErrors.concepto ? 'true' : 'false'}
+              aria-describedby={fieldErrors.concepto ? 'foreign-concepto-error' : undefined}
+            />
+          </FormField>
+        </div>
 
         <CfdiSimulatorAmountsSection
           mode={mode}
@@ -285,15 +298,25 @@ export function CfdiSimulatorModal({
           fieldErrors={fieldErrors}
         />
 
-        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono text-slate-700 flex flex-wrap items-center justify-between gap-2">
-          <span className="tabular-nums">
-            {isForeign && moneda !== 'MXN'
-              ? `Total ${moneda}: ${totalOrig.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (TC ${effectiveTc.toFixed(4)})`
-              : DEDUCTIBLE_LABELS[deductiblePct] ?? `${deductiblePct}% deducible`}
-          </span>
-          <strong className="text-blue-800 tabular-nums">
-            {isForeign && moneda !== 'MXN' ? `Equivalente MXN: ${formatCurrency(totalMxn)}` : `Total MXN: ${formatCurrency(totalMxn)}`}
-          </strong>
+        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+          <div>
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {isForeign && moneda !== 'MXN' ? `Importe en ${moneda}` : 'Tratamiento Fiscal'}
+            </span>
+            <span className="block text-xs font-mono font-semibold text-slate-800 tabular-nums mt-0.5">
+              {isForeign && moneda !== 'MXN'
+                ? `${totalOrig.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda} · TC ${effectiveTc.toFixed(4)}`
+                : DEDUCTIBLE_LABELS[deductiblePct] ?? `${deductiblePct}% deducible`}
+            </span>
+          </div>
+          <div className="sm:text-right">
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {isForeign && moneda !== 'MXN' ? 'Equivalente MXN' : 'Total MXN'}
+            </span>
+            <strong className="block text-sm font-mono font-bold text-blue-800 tabular-nums mt-0.5">
+              {formatCurrency(totalMxn)}
+            </strong>
+          </div>
         </div>
       </form>
     </ModalShell>
