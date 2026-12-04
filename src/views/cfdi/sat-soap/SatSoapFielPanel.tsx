@@ -91,6 +91,16 @@ export function SatSoapFielPanel({
     onDownloadSuccess
   });
 
+  const needsFielReauth = Boolean(
+    panelError && /requiere re-autorizaci[oó]n|FIEL_REAUTH_REQUIRED/i.test(panelError)
+  );
+
+  useEffect(() => {
+    if (needsFielReauth && !isReadOnlyClient && canManageFiscal) {
+      setShowChangeFiel(true);
+    }
+  }, [needsFielReauth, isReadOnlyClient, canManageFiscal, setShowChangeFiel]);
+
   useEffect(() => {
     onSoapPendingChange?.(soapDownloadMutation.isPending);
     return () => onSoapPendingChange?.(false);
@@ -113,15 +123,24 @@ export function SatSoapFielPanel({
       actions={
         hasCredentials ? (
           <>
-            <StatusBadge
-              tone="emerald"
-              icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}
-            >
-              <span>e.firma Activa: {fielStatus?.nombreTitular || fielStatus?.rfcTitular}</span>
-              <span className="text-[11px] font-mono">
-                (Vigente hasta {fielStatus?.validTo?.slice(0, 10)})
-              </span>
-            </StatusBadge>
+            {needsFielReauth ? (
+              <StatusBadge
+                tone="amber"
+                icon={<KeyRound className="w-3.5 h-3.5" aria-hidden="true" />}
+              >
+                e.firma requiere re-autorización
+              </StatusBadge>
+            ) : (
+              <StatusBadge
+                tone="emerald"
+                icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}
+              >
+                <span>e.firma Activa: {fielStatus?.nombreTitular || fielStatus?.rfcTitular}</span>
+                <span className="text-[11px] font-mono">
+                  (Vigente hasta {fielStatus?.validTo?.slice(0, 10)})
+                </span>
+              </StatusBadge>
+            )}
             {!showChangeFiel && !isReadOnlyClient && canManageFiscal && (
               <Button
                 variant="secondary"
