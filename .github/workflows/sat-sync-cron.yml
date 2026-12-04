@@ -2,12 +2,8 @@ name: LibrePaq Pro — SAT Background Sync Worker
 
 on:
   schedule:
-    # L-V 07:00-22:30 hora centro MX (UTC-6): cada 30 min
-    - cron: '*/30 13-23,0-4 * * 1-5'
-    # L-V madrugada MX: barrido cada 3 h
-    - cron: '0 6,9,12 * * 1-5'
-    # Fines de semana: cada 3 h
-    - cron: '0 */3 * * 0,6'
+    # Respaldo 2x/día (06:00 y 17:00 hora centro MX); el barrido principal cada 5 min corre en Supabase pg_cron
+    - cron: '0 12,23 * * *'
   workflow_dispatch:
 
 permissions:

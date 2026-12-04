@@ -312,6 +312,8 @@ async function executeSingleSatSolicitaDescarga(params: {
     modo_ejecucion: requestRecord.modoEjecucion,
     soap_request_xml: requestRecord.soapRequestXml,
     soap_response_xml: requestRecord.soapResponseXml,
+    backoff_minutes: 2,
+    next_retry_at: new Date(Date.now() + 2 * 60_000).toISOString(),
     created_at: requestRecord.createdAt
   });
 
@@ -651,8 +653,10 @@ async function ingestSatPackage(params: {
 export async function handleVerificaDescarga(
   supabase: SupabaseClient,
   payload: SatRequestPayload,
-  headers: Record<string, string>
+  headers: Record<string, string>,
+  options?: { ignoreBackoff?: boolean }
 ): Promise<Response> {
+  const ignoreBackoff = options?.ignoreBackoff ?? true;
   const { cerBase64, privateKeyPem, companyRfc, rfcMismatch, decryptionError } = await resolveCompanyFielCredentials(
     supabase,
     payload.companyId,
@@ -684,10 +688,12 @@ export async function handleVerificaDescarga(
     cfdis_descargados: number | null;
     retry_count?: number | null;
     completed_package_ids?: string[] | null;
+    backoff_minutes?: number | null;
   }> = [];
   const { data: claimedReqs, error: claimErr } = await supabase.rpc('claim_sat_download_requests_atomic', {
     p_company_id: payload.companyId,
-    p_limit: 10
+    p_limit: 10,
+    p_ignore_backoff: ignoreBackoff
   });
   if (!claimErr && Array.isArray(claimedReqs)) {
     pendingRequests = claimedReqs as typeof pendingRequests;
@@ -705,7 +711,7 @@ export async function handleVerificaDescarga(
     }
     const { data: reqs } = await supabase
       .from('sat_download_requests')
-      .select('id, id_solicitud_sat, cfdis_descargados, retry_count, completed_package_ids')
+      .select('id, id_solicitud_sat, cfdis_descargados, retry_count, completed_package_ids, backoff_minutes')
       .eq('company_id', payload.companyId)
       .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
       .order('created_at', { ascending: false })
@@ -938,6 +944,13 @@ export async function handleVerificaDescarga(
           : `SAT: Solicitud no encontrada, rechazada o vencida en servidores del SAT (Código ${codigoEstadoSol || estadoSol}).`;
       }
 
+      const backoffSteps = [2, 5, 10, 20, 30];
+      const currentBackoff = Number(reqItem.backoff_minutes) || 0;
+      const nextBackoffMinutes = backoffSteps.find((m) => m > currentBackoff) ?? 30;
+      if (nuevoEstado === 'EN_PROCESO' && !retryUpdate.next_retry_at) {
+        retryUpdate.next_retry_at = new Date(Date.now() + nextBackoffMinutes * 60_000).toISOString();
+      }
+
       const accumulatedCfdis = (Number(reqItem.cfdis_descargados) || 0) + totalIngested;
       await supabase
         .from('sat_download_requests')
@@ -949,6 +962,8 @@ export async function handleVerificaDescarga(
           completed_package_ids: Array.from(completedPackages),
           retry_count: retryUpdate.retry_count,
           next_retry_at: retryUpdate.next_retry_at,
+          backoff_minutes: nuevoEstado === 'EN_PROCESO' ? nextBackoffMinutes : (reqItem.backoff_minutes ?? 2),
+          last_attempt_at: new Date().toISOString(),
           last_error: retryUpdate.last_error,
           sync_locked_until: null
         })
@@ -976,4 +991,62 @@ export async function handleVerificaDescarga(
   }
 
   return jsonResponse({ ok: true, message: `Verificación completada para ${results.length} solicitudes del SAT.`, results }, 200, headers);
+}
+
+/**
+ * Barrido automático invocado por pg_cron + pg_net: selecciona empresas con solicitudes
+ * listas (next_retry_at <= now()) y ejecuta verifica-descarga respetando backoff progresivo.
+ */
+export async function handleCronSweep(
+  supabase: SupabaseClient,
+  maxCompanies: number,
+  headers: Record<string, string>
+): Promise<Response> {
+  const limitCompanies = Math.max(1, Math.min(10, Math.floor(maxCompanies) || 5));
+  const nowIso = new Date().toISOString();
+
+  const { data: rows, error: queryErr } = await supabase
+    .from('sat_download_requests')
+    .select('company_id')
+    .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
+    .or(`sync_locked_until.is.null,sync_locked_until.lt.${nowIso}`)
+    .or(`next_retry_at.is.null,next_retry_at.lte.${nowIso}`)
+    .order('created_at', { ascending: true })
+    .limit(50);
+
+  if (queryErr) {
+    return jsonResponse({ ok: false, error: `Error consultando pendientes: ${queryErr.message}` }, 500, headers);
+  }
+
+  const companyIds: string[] = [];
+  const seen = new Set<string>();
+  for (const row of rows || []) {
+    const cid = String((row as { company_id?: string }).company_id || '').trim();
+    if (!cid || seen.has(cid)) continue;
+    seen.add(cid);
+    companyIds.push(cid);
+    if (companyIds.length >= limitCompanies) break;
+  }
+
+  const summaries: Array<{ companyId: string; status: number }> = [];
+  for (const companyId of companyIds) {
+    try {
+      const res = await handleVerificaDescarga(
+        supabase,
+        { action: 'verifica-descarga', companyId },
+        headers,
+        { ignoreBackoff: false }
+      );
+      summaries.push({ companyId, status: res.status });
+    } catch (err) {
+      console.warn('[SAT Cron Sweep Error]', companyId, err);
+      summaries.push({ companyId, status: 500 });
+    }
+  }
+
+  return jsonResponse(
+    { ok: true, sweptCompanies: companyIds.length, summaries },
+    200,
+    headers
+  );
 }

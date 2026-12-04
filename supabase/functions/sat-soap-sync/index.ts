@@ -2,6 +2,8 @@
  * Supabase Edge Function: sat-soap-sync
  * Worker oficial para el Web Service de Descarga Masiva del SAT v1.5
  */
+import { timingSafeEqual } from 'node:crypto';
+import { Buffer } from 'node:buffer';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
   authenticateActiveUser,
@@ -11,10 +13,19 @@ import {
 import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
 import { jsonResponse, type SatRequestPayload } from './sat-client.ts';
 import {
+  handleCronSweep,
   handleSolicitaDescarga,
   handleStoreFiel,
   handleVerificaDescarga
 } from './handlers.ts';
+
+function isValidCronSecret(provided: string, expected: string): boolean {
+  if (!provided || !expected) return false;
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 Deno.serve(async (req: Request) => {
   const telemetry = createEdgeTelemetry('sat-soap-sync', req);
@@ -39,6 +50,29 @@ Deno.serve(async (req: Request) => {
   let action: string | undefined;
 
   try {
+    const cronHeader = req.headers.get('x-sat-cron-secret')?.trim() || '';
+    if (cronHeader) {
+      const expectedCronSecret = (Deno.env.get('SAT_CRON_SECRET') || '').trim();
+      if (!isValidCronSecret(cronHeader, expectedCronSecret)) {
+        telemetry.logComplete(401, { action: 'cron-sweep' });
+        return jsonResponse({ ok: false, error: 'Cron secret inválido' }, 401, headers);
+      }
+      let cronPayload: { action?: string; maxCompanies?: number } = {};
+      try {
+        cronPayload = (await req.json()) as { action?: string; maxCompanies?: number };
+      } catch {
+        // Default cron-sweep payload
+      }
+      if (cronPayload.action && cronPayload.action !== 'cron-sweep') {
+        telemetry.logComplete(400, { action: cronPayload.action });
+        return jsonResponse({ ok: false, error: 'Acción no permitida con x-sat-cron-secret' }, 400, headers);
+      }
+      action = 'cron-sweep';
+      const res = await handleCronSweep(supabase, Number(cronPayload.maxCompanies) || 5, headers);
+      telemetry.logComplete(res.status, { action });
+      return res;
+    }
+
     const auth = await authenticateActiveUser(req, supabase);
     if (!auth.ok) {
       telemetry.logComplete(auth.status);
