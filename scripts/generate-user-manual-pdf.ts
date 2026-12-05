@@ -568,26 +568,26 @@ function buildManualHtml(logoDataUri: string): string {
     <h1 class="cover-title">Manual de Usuario<br /><span>LibrePaq Pro</span></h1>
     <p class="cover-desc">
       Todo lo que necesitas para operar tu despacho contable, empresas PyME o contribuyentes RESICO:
-      descarga masiva del SAT, Auto-Póliza inteligente, conciliación bancaria múltiple con IA,
-      cierre fiscal del Día 17, 4 Estados Financieros NIF, Declaración Anual y Anexo 24 en .zip oficial.
+      descarga masiva automática del SAT, Auto-Póliza inteligente, conciliación bancaria múltiple con IA,
+      cierre fiscal del Día 17, 4 Estados Financieros NIF, Declaración Anual, Anexo 24 en .zip oficial y módulo extra de Anual Personas Físicas (605).
     </p>
 
     <div class="cover-pillars">
       <div class="pillar">
-        <div class="pillar-title">1. Alta con CSF/XML y Equipo del Despacho</div>
-        <div class="pillar-text">Crea empresas en segundos desde tu CSF (PDF) o CFDI 4.0 con catálogo SAT o RESICO, e invita a tu equipo o clientes por rol.</div>
+        <div class="pillar-title">1. Alta con CSF/XML, CONTPAQi® y Equipo</div>
+        <div class="pillar-text">Crea empresas desde CSF (PDF) o CFDI 4.0, migra desde CONTPAQi® en 3 pasos e invita a tu equipo o clientes por rol.</div>
       </div>
       <div class="pillar">
-        <div class="pillar-title">2. Bóveda ADD, 69-B y Reglas Contables</div>
-        <div class="pillar-text">Descarga Emitidos + Recibidos del SAT, valida estatus en lote y Padrón 69-B en la nube, y automatiza pólizas por RFC y No Deducibles (801).</div>
+        <div class="pillar-title">2. Bóveda ADD, TC DOF y Reglas Contables</div>
+        <div class="pillar-text">Sincronización SAT en segundo plano, Padrón 69-B, Comprobantes Extranjeros con TC DOF y pólizas por RFC / Segmentos.</div>
       </div>
       <div class="pillar">
         <div class="pillar-title">3. Bancos Varios a 1, CxC/CxP y Nómina</div>
-        <div class="pillar-text">Importa estados de cuenta PDF con IA, concilia múltiples pólizas (Varios a 1), controla cartera PPD por antigüedad y amarra Nómina 1.2, SUA e ISN.</div>
+        <div class="pillar-text">Importa PDF con IA o CSV mapeado, concilia múltiples pólizas (Varios a 1), controla cartera PPD y amarra Nómina 1.2, SUA e ISN.</div>
       </div>
       <div class="pillar">
-        <div class="pillar-title">4. Día 17 RESICO, NIF y Anual</div>
-        <div class="pillar-text">Flujo de efectivo RESICO con semáforo de topes, prorrateo IVA Art. 5, 4 Estados NIF, Declaración Anual y Anexo 24 en .zip oficial.</div>
+        <div class="pillar-title">4. Día 17 RESICO, NIF y Anual (incl. 605)</div>
+        <div class="pillar-text">Flujo RESICO con semáforo, 4 Estados NIF, Anual PM/PF, Anexo 24 .zip y módulo extra para Asalariados (605).</div>
       </div>
     </div>
   </div>
@@ -595,8 +595,8 @@ function buildManualHtml(logoDataUri: string): string {
   <div class="cover-bottom">
     <div class="cover-footer">
       <div>
-        <strong>Edición Noviembre 2026 • Actualizada</strong> • Plataforma Web Multi-RFC<br />
-        Normativa SAT: CFDI 4.0 • Complemento Pagos 2.0 • Nómina 1.2 • Anexo 24
+        <strong>Edición Diciembre 2026 • Actualizada</strong> • Plataforma Web Multi-RFC<br />
+        Normativa SAT: CFDI 4.0 • Pagos 2.0 • Nómina 1.2 • Anexo 24 • Art. 20 CFF y Art. 151/152 LISR
       </div>
       <div style="text-align: right;">
         <strong>librepaq.com</strong><br />
@@ -626,7 +626,7 @@ function buildManualHtml(logoDataUri: string): string {
   <div class="toc-card">
     <div class="toc-num">Capítulo 2</div>
     <div class="toc-title">Alta de tu Primera Empresa Fiscal</div>
-    <div class="toc-desc">Asistente guiado de 5 pasos, autocompletado con CSF PDF o CFDI XML, catálogo base y e.firma opcional.</div>
+    <div class="toc-desc">Asistente de 5 pasos, CSF PDF/XML, Migración CONTPAQi® en 3 pasos, catálogo base y e.firma opcional.</div>
   </div>
   <div class="toc-card">
     <div class="toc-num">Capítulo 3</div>
@@ -636,12 +636,12 @@ function buildManualHtml(logoDataUri: string): string {
   <div class="toc-card">
     <div class="toc-num">Capítulo 4</div>
     <div class="toc-title">Bóveda Digital (ADD) y Descarga SAT</div>
-    <div class="toc-desc">Descarga SAT Emitidos + Recibidos en paquetes grandes, validación en lote (canceladas con póliza) y Padrón 69-B en la nube.</div>
+    <div class="toc-desc">Sincronización SAT en segundo plano, Extranjeros con TC DOF, fecha de pago en REP, 69-B y previsualización en lote.</div>
   </div>
   <div class="toc-card">
     <div class="toc-num">Capítulo 5</div>
     <div class="toc-title">Auto-Póliza, Reglas y Partida Doble</div>
-    <div class="toc-desc">Reglas aprendidas por RFC/ClaveProdServ, separación a No Deducibles (801), atajos contables y Cierre Anual (Periodo 13).</div>
+    <div class="toc-desc">Reglas por RFC/Segmentos, aprobación de pólizas, vista multi-periodo cronológica y Cierre Anual (P13).</div>
   </div>
   <div class="toc-card">
     <div class="toc-num">Capítulo 6</div>
@@ -651,12 +651,12 @@ function buildManualHtml(logoDataUri: string): string {
   <div class="toc-card">
     <div class="toc-num">Capítulo 7</div>
     <div class="toc-title">Bancos, CxC/CxP, Nómina, Inventario y Día 17</div>
-    <div class="toc-desc">PDF bancario con IA, conciliación múltiple (Varios a 1), PPD por antigüedad, Nómina/SUA/ISN, Inventario y Cédula Día 17 RESICO e IVA.</div>
+    <div class="toc-desc">PDF con IA y mapeador CSV, conciliación múltiple, PPD, Nómina/SUA/ISN, Inventario y Cédula Día 17 ↔ Anual.</div>
   </div>
   <div class="toc-card">
     <div class="toc-num">Capítulo 8</div>
-    <div class="toc-title">4 Estados NIF, Anual y Anexo 24 .zip</div>
-    <div class="toc-desc">Flujos NIF B-2, Capital NIF B-4, Comparativo, Declaración Anual (INPC, PTU, ISR Neto, CUCA/CUFIN) y Anexo 24 en .zip oficial.</div>
+    <div class="toc-title">4 Estados NIF, Anual, 605 y Anexo 24 .zip</div>
+    <div class="toc-desc">Flujos NIF B-2, Capital B-4, Declaración Anual PM/PF, módulo extra Asalariados (605) y Anexo 24 .zip oficial.</div>
   </div>
   <div class="toc-card">
     <div class="toc-num">Capítulo 9</div>
@@ -845,8 +845,8 @@ function buildManualHtml(logoDataUri: string): string {
 </ol>
 
 <div class="callout callout-amber">
-  <div class="callout-title">Validación de RFC y Régimen Fiscal</div>
-  Seleccionar correctamente si la empresa es <strong>Persona Moral (ej. 601 General de Ley, 626 RESICO PM)</strong> o <strong>Persona Física (ej. 612 Actividades Empresariales, 626 RESICO PF)</strong> determina el cálculo automático del ISR provisional en la Cédula del Día 17.
+  <div class="callout-title">Validación de RFC, Régimen Fiscal y Migración CONTPAQi® en 3 Pasos</div>
+  Seleccionar correctamente si la empresa es <strong>Persona Moral (ej. 601 General de Ley, 626 RESICO PM)</strong> o <strong>Persona Física (ej. 612 Actividades Empresariales, 626 RESICO PF)</strong> determina el cálculo automático del ISR provisional en la Cédula del Día 17. Si el RFC corresponde a <strong>Régimen 605 (Sueldos y Salarios)</strong>, LibrePaq activa automáticamente la interfaz simplificada de Declaración Anual. ¿Vienes de <strong>CONTPAQi®</strong>? Desde <em>Configuración y Empresa → 5. Respaldos</em> o el asistente inicial puedes usar el <strong>Asistente de Migración CONTPAQi® (3 pasos)</strong> para importar tu catálogo TXT y saldos iniciales con validación previa.
 </div>
 
 <!-- ==================== CAPÍTULO 3 ==================== -->
@@ -927,18 +927,18 @@ function buildManualHtml(logoDataUri: string): string {
 <h2>4.1 Dos Formas de Alimentar tu Bóveda ADD</h2>
 <div class="card-grid-2">
   <div class="info-card">
-    <div class="info-card-title">A. Carga Manual de XML o ZIP (<kbd>Alt</kbd>+<kbd>U</kbd>)</div>
-    <p>Arrastra archivos <code>.xml</code> o paquetes <code>.zip</code> sobre la zona superior o presiona <kbd>Alt</kbd>+<kbd>U</kbd> (usa <kbd>Alt</kbd>+<kbd>S</kbd> para captura manual). Detecta si el CFDI es <strong>Emitido</strong> o <strong>Recibido</strong> por RFC, evita duplicados por UUID y desglosa IVA y retenciones.</p>
+    <div class="info-card-title">A. Carga Manual XML/ZIP (<kbd>Alt</kbd>+<kbd>U</kbd>) y Extranjeros (<kbd>Alt</kbd>+<kbd>S</kbd>)</div>
+    <p>Arrastra <code>.xml</code> o <code>.zip</code> (<kbd>Alt</kbd>+<kbd>U</kbd>) o registra comprobantes sin CFDI (<kbd>Alt</kbd>+<kbd>S</kbd>): elige <em>Comprobante Extranjero</em> o <em>Gasto Sin CFDI</em>, verifica el periodo dinámico y aprovecha la sugerencia automática del <strong>Tipo de Cambio DOF (Art. 20 CFF)</strong> con enlace <em>Usar DOF</em> (editable para TC bancario en <code>PUE</code>).</p>
   </div>
   <div class="info-card">
-    <div class="info-card-title">B. Descarga SAT EMITIDOS + RECIBIDOS (Paquetes Grandes)</div>
-    <p>Abre el panel <strong>Descarga Masiva directa del SAT</strong> con tu e.firma. Elige <em>Recibidos</em>, <em>Emitidos</em> o <strong>Ambos (EMITIDOS + RECIBIDOS)</strong>, selecciona rangos rápidos (<em>Mes Actual</em>, <em>Mes Anterior</em>, <em>Bimestre</em>) y solicita la descarga. Al verificar, integra incluso <strong>paquetes ZIP grandes del SAT</strong> sin interrupciones ni duplicados.</p>
+    <div class="info-card-title">B. Descarga SAT EMITIDOS + RECIBIDOS (Segundo Plano)</div>
+    <p>Abre el panel <strong>Descarga Masiva directa del SAT</strong> con tu e.firma. Elige <em>Recibidos</em>, <em>Emitidos</em> o <strong>Ambos</strong> y solicita la descarga. La plataforma sincroniza tus solicitudes <strong>automáticamente en segundo plano</strong> (y cuentas con un botón único <strong>Comprobar</strong>; si tu llave requiere renovación, te guía para re-autorizar tu e.firma).</p>
   </div>
 </div>
 
 <div class="callout callout-emerald">
-  <div class="callout-title">Tiempos de Descarga del Portal SAT</div>
-  Al enviar una solicitud masiva, el SAT prepara los paquetes en segundo plano (<em>Aceptada → En proceso → Terminada</em>). Puedes seguir trabajando en otros módulos y pulsar <strong>Verificar</strong> cuando esté lista para integrar automáticamente todos tus comprobantes sin duplicados.
+  <div class="callout-title">Fecha Efectiva (REP / Nómina) y Exclusión de CFDI Bancarios Neto $0.00</div>
+  Los <strong>Complementos de Pago (Tipo P)</strong> y <strong>Nóminas (Tipo N)</strong> se clasifican automáticamente en el periodo de su <strong>fecha real de pago (<code>fechaPago</code>)</strong> tanto en el Tablero Fiscal como en la Bóveda ADD. Además, los CFDIs bancarios con neto <code>$0.00</code> (subtotal igual a descuento) y los recibos de nómina recibidos se excluyen de <em>Por Contabilizar</em> para evitar falsos pendientes.
 </div>
 
 <h2>4.2 Validación de Estatus SAT en Lote, Padrón 69-B y Visor CFDI 4.0</h2>
@@ -956,7 +956,7 @@ function buildManualHtml(logoDataUri: string): string {
   </li>
   <li>
     <div class="step-num">2</div>
-    <div class="step-body"><strong>Contabilización masiva en lote:</strong> marca múltiples comprobantes pendientes y ejecútalos en lote aplicando automáticamente tus <strong>reglas contables y % deducible (801)</strong>. LibrePaq procesa automáticamente <strong>moneda extranjera (USD/EUR)</strong>, <strong>Nómina 1.2</strong> y <strong>Complementos de Pago 2.0</strong> (incluyendo tasas exentas mixtas e IEPS en notas de crédito).</div>
+    <div class="step-body"><strong>Contabilización masiva en lote con previsualización y segmentos:</strong> marca múltiples comprobantes pendientes, previsualiza los asientos agrupados (por CFDI o por periodo), asigna un <strong>Segmento de Negocio</strong> opcional y ejecútalos en lote aplicando tus <strong>reglas contables y % deducible (801)</strong>. LibrePaq procesa automáticamente <strong>moneda extranjera (USD/EUR)</strong>, <strong>Nómina 1.2</strong> y <strong>Complementos de Pago 2.0</strong>.</div>
   </li>
 </ol>
 
@@ -1023,6 +1023,14 @@ function buildManualHtml(logoDataUri: string): string {
     <tr>
       <td><strong>Póliza de Cierre Anual (Periodo 13)</strong></td>
       <td>Al posicionarte en el cierre del ejercicio, utiliza <strong>Cierre Anual</strong> para saldar automáticamente cuentas de resultados contra <em>Resultado del Ejercicio (301-02-001)</em> en el Periodo 13.</td>
+    </tr>
+    <tr>
+      <td><strong>Flujo de Aprobación y Segmentos</strong></td>
+      <td>Controla el estatus de revisión de cada póliza (<em>Borrador</em>, <em>En Revisión</em> o <em>Aprobada</em>) y clasifícala por <strong>Segmento de Negocio</strong> (sucursal, proyecto o unidad) para filtrar estados financieros.</td>
+    </tr>
+    <tr>
+      <td><strong>Vista Multi-Periodo Cronológica</strong></td>
+      <td>Al consultar todo el ejercicio, las pólizas se ordenan cronológicamente por periodo y fecha descendente con separadores mensuales y prefijo de periodo (ej. <code>P01 · EGRESO #9</code>).</td>
     </tr>
     <tr>
       <td><strong>Exportación CSV</strong></td>
@@ -1127,7 +1135,7 @@ function buildManualHtml(logoDataUri: string): string {
     <tr>
       <td><strong>1. Conciliación Bancos</strong></td>
       <td>
-        Importa estados de cuenta en <strong>CSV</strong> o mediante <strong>Importar PDF Bancario</strong> (hasta <code>7.5 MB</code>), con edición en línea, sumas de control (<em>Total Cargos / Abonos</em>) y alertas por fila. Ejecuta <strong>Conciliar Automáticamente</strong> (movimiento por movimiento) o <strong>Conciliar Múltiples Pólizas</strong> (<em>Varios a 1</em>, varias pólizas en un mismo cargo/abono) con confirmación segura y creación rápida de pólizas faltantes.
+        Importa estados de cuenta mediante <strong>Mapeador CSV Flexible</strong> (asigna columnas de fecha, concepto, cargo y abono sin plantillas rígidas) o <strong>Importar PDF Bancario con IA</strong> (hasta <code>7.5 MB</code>), con edición en línea y sumas de control. Ejecuta <strong>Conciliar Automáticamente</strong> o <strong>Conciliar Múltiples Pólizas</strong> (<em>Varios a 1</em>).
       </td>
     </tr>
     <tr>
@@ -1145,7 +1153,7 @@ function buildManualHtml(logoDataUri: string): string {
     <tr>
       <td><strong>5. Cédula Día 17</strong></td>
       <td>
-        Determina pagos provisionales de ISR y definitivos de IVA (Régimen General, PF y RESICO), calcula prorrateo Art. 5 LIVA, fluctuación cambiaria USD y genera las pólizas de provisión con fecha límite en día hábil.
+        Determina pagos provisionales de ISR y definitivos de IVA (Régimen General, PF y RESICO), calcula prorrateo Art. 5 LIVA, fluctuación cambiaria USD, sincroniza directamente pagos provisionales con la <strong>Declaración Anual</strong> y genera las pólizas de provisión.
       </td>
     </tr>
     <tr>
@@ -1231,6 +1239,18 @@ function buildManualHtml(logoDataUri: string): string {
 <div class="callout callout-blue">
   <div class="callout-title">Anexo 24 v1.3 en .zip Oficial SAT y Dossier Ejecutivo (.xlsx / Paquete .ZIP / PDF)</div>
   En <strong>XML SAT Anexo 24</strong> descarga directamente el paquete comprimido <strong><code>.zip</code> oficial SAT</strong> (Regla 2.8.1.5 RMF) para <em>Catálogo (CT)</em>, <em>Balanza (BN Normal/Complementaria)</em> y <em>Pólizas (PL)</em> —recordando sustituir el número de orden o trámite de ejemplo en el archivo de Pólizas (<code>PL</code>) por el folio oficial del requerimiento SAT—. Desde la pestaña <strong>Dossier de Cierre</strong> o el botón <strong>Entregables Ejecutivos</strong> exporta el libro <strong>Excel (<code>.xlsx</code>)</strong>, el <strong>Paquete .ZIP (CSV)</strong> identificado por mes o periodo o el PDF (con alerta si siguen activas las firmas o cédula de ejemplo en <em>Firmas y Membrete</em>).
+</div>
+
+<h2>8.4 Módulo Extra: Declaración Anual Personas Físicas — Sueldos y Salarios (605)</h2>
+<div class="callout callout-emerald">
+  <div class="callout-title">Modo Adaptativo Automático para Asalariados (Régimen 605)</div>
+  <p style="margin-bottom: 4px;">
+    Al dar de alta un RFC con <strong>Régimen 605</strong>, LibrePaq oculta pólizas y catálogos complejos para mostrar 4 vistas enfocadas: <em>Mi Resumen Fiscal</em>, <em>Mis CFDI</em>, <em>Mi Declaración Anual</em> y <em>Configuración</em> (puedes alternar a <em>ERP Completo</em> cuando lo necesites).
+  </p>
+  <ul style="margin: 0;">
+    <li><strong>Nóminas y Deducciones Personales:</strong> descarga con e.firma recibos de nómina (<code>CFDI N</code>) agrupados por patrón (gravado, exento e ISR retenido) y facturas <code>D01–D10</code> aplicando topes del <strong>Art. 151 LISR</strong>, más captura manual de intereses hipotecarios (<code>D05</code>) e intereses bancarios.</li>
+    <li><strong>Cálculo Art. 152 LISR y Excel:</strong> estima <strong>Saldo a Favor</strong> o <strong>ISR a Cargo</strong>, alerta obligatoriedad (2 o más patrones o ingresos mayores a <code>$400,000</code>) y exporta el papel de trabajo a Excel (<code>.xlsx</code>).</li>
+  </ul>
 </div>
 
 <!-- ==================== CAPÍTULO 9 ==================== -->
