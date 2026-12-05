@@ -9,6 +9,7 @@ export const GOOGLE_ADS_ID = 'AW-18538290375';
 export const OFFICIAL_GOOGLE_ADS_SIGNUP_LABEL = 'AdpFCLTsx64dEMe534dF';
 export const OFFICIAL_GOOGLE_ADS_SIGNUP_SEND_TO = `${GOOGLE_ADS_ID}/${OFFICIAL_GOOGLE_ADS_SIGNUP_LABEL}`;
 const ATTRIBUTION_STORAGE_KEY = 'librepaq_ad_attribution';
+const SIGNUP_CONVERSION_SENT_KEY = 'librepaq_gads_signup_sent';
 
 export interface AdAttributionData {
   source: 'google_ads' | 'utm' | 'organic_or_direct';
@@ -51,7 +52,8 @@ export function trackAnalyticsEvent(
 export function trackAdsConversion(
   conversionLabel: string,
   value = 0,
-  currency = 'MXN'
+  currency = 'MXN',
+  transactionId?: string
 ): void {
   if (!conversionLabel) return;
   const sendTo = conversionLabel.startsWith('AW-')
@@ -60,7 +62,8 @@ export function trackAdsConversion(
   trackAnalyticsEvent('conversion', {
     send_to: sendTo,
     value,
-    currency
+    currency,
+    ...(transactionId ? { transaction_id: transactionId } : {})
   });
 }
 
@@ -143,8 +146,16 @@ export function getStoredAdAttribution(): AdAttributionData | null {
  */
 export function trackWorkspaceSignupConversion(
   method: string,
-  attribution: AdAttributionData | null
+  attribution: AdAttributionData | null,
+  userId?: string
 ): void {
+  try {
+    if (typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
+      if (sessionStorage.getItem(SIGNUP_CONVERSION_SENT_KEY)) return;
+      sessionStorage.setItem(SIGNUP_CONVERSION_SENT_KEY, userId || '1');
+    }
+  } catch { /* ignore storage errors */ }
+
   const payload = {
     method,
     acquisition_source: attribution?.source || 'organic_or_direct',
@@ -160,7 +171,8 @@ export function trackWorkspaceSignupConversion(
   const signupLabel =
     (import.meta.env.VITE_GOOGLE_ADS_SIGNUP_LABEL as string | undefined) ||
     OFFICIAL_GOOGLE_ADS_SIGNUP_LABEL;
-  trackAdsConversion(signupLabel, 1.0, 'MXN');
+  const txId = userId ? `signup_${userId}` : `signup_${Date.now()}`;
+  trackAdsConversion(signupLabel, 1.0, 'MXN', txId);
 }
 
 export function trackDirectGoogleAdsSignupConversion(method = 'direct'): void {

@@ -97,7 +97,7 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
       utmTerm: attribution?.utmTerm || null
     });
 
-    trackWorkspaceSignupConversion(provider, attribution);
+    trackWorkspaceSignupConversion(provider, attribution, user.id);
   }, [user, isOwner, isSupportImpersonation, hasAdminAccess, defaultWorkspaceName]);
 
   useEffect(() => {
