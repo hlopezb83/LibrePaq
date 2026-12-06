@@ -12,6 +12,7 @@ import { fetchAllRows } from './supabase-pagination';
 import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
 import { createReadOnlyGuardedClient } from '../support-impersonation';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
+import { createDemoBusinessSegment, deleteDemoBusinessSegment, listDemoBusinessSegments, updateDemoBusinessSegment } from '../sandbox/guest-demo-segments';
 import {
   deleteBusinessSegmentInCloud,
   resolveClientDespachoNameWithClient
@@ -184,7 +185,8 @@ const rawRonda11Client = {
   },
 
   async listBusinessSegments(companyId: string): Promise<BusinessSegment[]> {
-    if (!companyId || isGuestDemoMode()) return [];
+    if (!companyId) return [];
+    if (isGuestDemoMode()) return listDemoBusinessSegments(companyId);
     if (useCloudRonda11() && supabase) {
       const { data, error } = await supabase
         .from('business_segments')
@@ -198,14 +200,8 @@ const rawRonda11Client = {
     return handleResponse<BusinessSegment[]>(res);
   },
 
-  async createBusinessSegment(payload: {
-    companyId: string;
-    code: string;
-    name: string;
-    parentId?: string | null;
-    isActive?: boolean;
-  }): Promise<BusinessSegment> {
-    assertNotGuestDemo('createBusinessSegment');
+  async createBusinessSegment(payload: { companyId: string; code: string; name: string; parentId?: string | null; isActive?: boolean }): Promise<BusinessSegment> {
+    if (isGuestDemoMode()) return createDemoBusinessSegment(payload);
     if (useCloudRonda11() && supabase) {
       const id = `seg_${crypto.randomUUID().slice(0, 10)}`;
       const now = new Date().toISOString();
@@ -244,7 +240,7 @@ const rawRonda11Client = {
       isActive?: boolean;
     }
   ): Promise<BusinessSegment> {
-    assertNotGuestDemo('updateBusinessSegment');
+    if (isGuestDemoMode()) return updateDemoBusinessSegment(id, payload);
     if (useCloudRonda11() && supabase) {
       const { data, error } = await supabase
         .from('business_segments')
@@ -271,7 +267,7 @@ const rawRonda11Client = {
   },
 
   async deleteBusinessSegment(id: string, companyId: string): Promise<{ deleted: boolean }> {
-    assertNotGuestDemo('deleteBusinessSegment');
+    if (isGuestDemoMode()) return deleteDemoBusinessSegment(id, companyId);
     if (useCloudRonda11() && supabase) {
       await deleteBusinessSegmentInCloud(id, companyId);
       return { deleted: true };

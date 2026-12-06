@@ -184,7 +184,7 @@ export function Select({
   const caretTone = surface === 'dark' ? 'text-slate-300' : 'text-slate-600';
   return (
     <div className={`relative min-w-0 max-w-full ${containerClassName}`.trim()}>
-      <select ref={ref} className={`${base} erp-select-control appearance-none min-w-0 max-w-full truncate pr-8 cursor-pointer ${className}`.trim()} {...rest}>
+      <select ref={ref} className={`${base} erp-select-control appearance-none min-w-0 max-w-full truncate pl-2.5 pr-9! cursor-pointer ${className}`.trim()} {...rest}>
         {children}
       </select>
       <ChevronDown

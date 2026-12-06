@@ -176,6 +176,11 @@ export const supabaseFiscalAndAssets = {
     const estatus: FixedAssetRecord['estatus'] =
       moiCents > 0 && priorAccumCents >= moiCents ? 'TOTALMENTE_DEPRECIADO' : 'ACTIVO';
 
+    const inpcAdq = payload.inpcAdquisicion ?? 132.54;
+    const inpcMedio = payload.inpcMedioPeriodo ?? 136.82;
+    if (!Number.isFinite(inpcAdq) || inpcAdq <= 0 || !Number.isFinite(inpcMedio) || inpcMedio <= 0) {
+      throw new Error('El INPC de adquisición y el INPC medio del periodo deben ser mayores a cero.');
+    }
     const id = `fa_${crypto.randomUUID().slice(0, 8)}`;
     const { error } = await supabase.from('fixed_assets').insert({
       id,
@@ -188,8 +193,8 @@ export const supabaseFiscalAndAssets = {
       monto_original_inversion: payload.montoOriginalInversion,
       tasa_anual_pct: payload.tasaAnualPct,
       meses_depreciados_previos: priorMonths,
-      inpc_adquisicion: payload.inpcAdquisicion || 132.54,
-      inpc_medio_periodo: payload.inpcMedioPeriodo || 136.82,
+      inpc_adquisicion: inpcAdq,
+      inpc_medio_periodo: inpcMedio,
       cuenta_activo_code: payload.cuentaActivoCode || '156-01-001',
       cuenta_dep_acum_code: payload.cuentaDepAcumCode || '171-01-001',
       cuenta_gasto_dep_code: payload.cuentaGastoDepCode || '601-01-006',

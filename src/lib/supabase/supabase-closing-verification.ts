@@ -62,10 +62,12 @@ export const supabaseClosingAndVerification = {
       .eq('origin', 'CIERRE_ANUAL');
     if (oldPolsErr) throw new Error(oldPolsErr.message);
 
-    // Reemplazar atómicamente si existe cierre previo (evita conflicto con system_job_key único)
-    const primaryExistingId = oldPols?.[0]?.id;
+    // Eliminar cierres previos antes de insertar el nuevo (evita PK duplicada y conflicto con system_job_key único)
+    for (const p of oldPols || []) {
+      await supabasePolizas.deletePoliza(p.id);
+    }
+
     const createdPol = await supabasePolizas.createPoliza({
-      ...(primaryExistingId ? { id: primaryExistingId } : {}),
       companyId,
       tipo: 'DIARIO',
       fecha: `${ejercicio}-12-31`,
@@ -77,13 +79,6 @@ export const supabaseClosingAndVerification = {
       periodo: 13,
       movements
     });
-
-    const extraOldPols = (oldPols || []).filter((p) => p.id !== createdPol.id);
-    if (extraOldPols.length > 0) {
-      for (const p of extraOldPols) {
-        await supabasePolizas.deletePoliza(p.id);
-      }
-    }
 
     if (switchToPeriod13) {
       const { error: updErr } = await supabase

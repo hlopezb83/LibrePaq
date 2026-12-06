@@ -3,6 +3,7 @@ import { CheckCircle2, Coins, Sparkles } from 'lucide-react';
 import { Button, InlineConfirm, SectionCard, StatusBadge } from '../../components/ui';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { formatCurrency } from '../../lib/formatters';
+import { fromCents, toCents } from '../../shared/accounting-engine';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
 
 export function PapelDia17IsrCard({ workpaper, period }: { workpaper: FiscalWorkpaperResponse; period: number }) {
@@ -52,18 +53,29 @@ export function PapelDia17IsrCard({ workpaper, period }: { workpaper: FiscalWork
             </div>
           </>
         )}
+        {!isResicoPf && (
+          <div className="flex justify-between">
+            <dt className="font-sans text-slate-600">
+              {isResicoPm || isPfGeneral
+                ? '(=) Utilidad Fiscal (Ing. - Ded.):'
+                : `(x) Coeficiente Utilidad (${workpaper.isrProvisional.coeficienteUtilidadAplicado.toFixed(4)}):`}
+            </dt>
+            <dd className="font-semibold text-slate-900">
+              {formatCurrency(
+                (workpaper.isrProvisional.ptuPagadaAplicada ?? 0) > 0
+                  ? fromCents(
+                      toCents(workpaper.isrProvisional.utilidadFiscalEstimada) +
+                        toCents(workpaper.isrProvisional.ptuPagadaAplicada ?? 0)
+                    )
+                  : workpaper.isrProvisional.utilidadFiscalEstimada
+              )}
+            </dd>
+          </div>
+        )}
         {!isResicoPf && (workpaper.isrProvisional.ptuPagadaAplicada ?? 0) > 0 && (
           <div className="flex justify-between">
             <dt className="font-sans text-slate-600">(-) PTU Pagada Deducible:</dt>
             <dd className="text-emerald-700">-{formatCurrency(workpaper.isrProvisional.ptuPagadaAplicada ?? 0)}</dd>
-          </div>
-        )}
-        {!isResicoPf && (
-          <div className="flex justify-between">
-            <dt className="font-sans text-slate-600">
-              {isResicoPm || isPfGeneral ? '(=) Utilidad Fiscal (Ing. - Ded.):' : `(x) Coeficiente Utilidad (${workpaper.isrProvisional.coeficienteUtilidadAplicado.toFixed(4)}):`}
-            </dt>
-            <dd className="font-semibold text-slate-900">{formatCurrency(workpaper.isrProvisional.utilidadFiscalEstimada)}</dd>
           </div>
         )}
         {!isResicoPf && (

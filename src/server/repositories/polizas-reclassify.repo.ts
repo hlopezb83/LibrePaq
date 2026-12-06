@@ -61,6 +61,11 @@ export function reclassifyAccountMovements(
     'NON_AFFECTABLE_ACCOUNT',
     `La cuenta destino ${toAcc?.code || ''} es acumuladora y no afectable.`
   );
+  assertAccountingInvariant(
+    (fromAcc?.currency || 'MXN') === (toAcc?.currency || 'MXN'),
+    'CURRENCY_MISMATCH',
+    `No se puede reclasificar entre cuentas de distinta moneda (${fromAcc?.currency || 'MXN'} vs ${toAcc?.currency || 'MXN'}).`
+  );
 
   const pFrom = Math.max(1, Math.min(13, input.periodFrom ?? 1));
   const pTo = Math.max(pFrom, Math.min(13, input.periodTo ?? 13));
@@ -75,6 +80,7 @@ export function reclassifyAccountMovements(
         AND p.ejercicio = ?
         AND p.periodo >= ?
         AND p.periodo <= ?
+        AND (p.origin IS NULL OR p.origin != 'CIERRE_ANUAL')
         AND m.account_id = ?
     `
     )

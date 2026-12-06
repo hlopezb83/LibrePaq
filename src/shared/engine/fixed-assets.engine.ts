@@ -200,10 +200,10 @@ export function computeFixedAssetWithDepreciation(
   const netBookValueCents = Math.max(0, moiCents - totalAccumulatedCents);
 
   const inpcEntries = customInpcEntries ?? targetPeriod?.customInpcEntries;
-  const inpcBase = asset.inpcAdquisicion > 0 ? asset.inpcAdquisicion : 1;
+  const inpcBase = asset.inpcAdquisicion;
   const inpcCurrent = targetPeriod
     ? resolveLisrInpcMedioPeriodo(asset.fechaAdquisicion, targetPeriod.ejercicio, inpcEntries)
-    : asset.inpcMedioPeriodo > 0 ? asset.inpcMedioPeriodo : inpcBase;
+    : asset.inpcMedioPeriodo;
   const factorActualizacionInpc = calculateInpcFactor(inpcBase, inpcCurrent);
 
   const fiscalMoiCents = resolveFiscalDepreciableMoiCents(asset, moiCents);

@@ -58,10 +58,14 @@ export function transitionPolizaReviewStatus(params: {
   }
 
   const currentStatus = (row.review_status || 'APROBADA') as PolizaReviewStatus;
-  if (targetStatus === 'APROBADA' || (targetStatus === 'BORRADOR' && currentStatus !== 'BORRADOR')) {
+  if (
+    targetStatus === 'APROBADA' ||
+    currentStatus === 'APROBADA' ||
+    (targetStatus === 'BORRADOR' && currentStatus !== 'BORRADOR')
+  ) {
     if (!CONTADOR_OR_HIGHER.has(role)) {
       throw new Error(
-        'UNAUTHORIZED_REVIEW: Se requiere rol CONTADOR o superior para aprobar o devolver pólizas.'
+        'UNAUTHORIZED_REVIEW: Se requiere rol CONTADOR o superior para aprobar, modificar o devolver pólizas aprobadas.'
       );
     }
   }

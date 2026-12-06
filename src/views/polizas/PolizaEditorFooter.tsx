@@ -57,12 +57,12 @@ export function PolizaEditorFooter({
   };
 
   return (
-    <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+    <div className="w-full flex flex-wrap items-center justify-between gap-2.5 text-xs">
       <div
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className="flex-1 flex flex-wrap items-center gap-2 min-w-0"
+        className="flex-1 flex flex-wrap items-center gap-2 min-w-[min(260px,100%)]"
       >
         {isBalanced ? (
           <>

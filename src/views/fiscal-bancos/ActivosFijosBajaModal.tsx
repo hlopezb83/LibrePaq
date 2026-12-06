@@ -131,6 +131,7 @@ export function ActivosFijosBajaModal({
           e.preventDefault();
           if (isSubmitting || isFechaBajaInvalid || !submitLock.tryAcquire()) return;
           onConfirm({ assetId: asset.id, fechaBaja, precioVenta: parsedSale, generatePoliza, cuentaCobroCode, ivaRatePct });
+          setTimeout(() => submitLock.release(), 400);
         }}
         className="space-y-4 text-xs"
       >

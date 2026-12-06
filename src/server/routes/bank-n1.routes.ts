@@ -41,7 +41,7 @@ bankN1Routes.get('/companies/:companyId/bank-reconciliation/n-to-1', (c) => {
 bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-1', async (c) => {
   try {
     const companyId = c.req.param('companyId');
-    const accessErr = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
+    const accessErr = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (accessErr) return accessErr;
 
     const company = getAuthorizedCompanyForRoute(c, companyId);
@@ -70,7 +70,7 @@ bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-1', async (c) 
 bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-m', async (c) => {
   try {
     const companyId = c.req.param('companyId');
-    const accessErr = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
+    const accessErr = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (accessErr) return accessErr;
 
     const company = getAuthorizedCompanyForRoute(c, companyId);

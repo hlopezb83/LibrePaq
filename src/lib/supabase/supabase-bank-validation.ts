@@ -1,5 +1,5 @@
 import { getRequiredSupabase } from '../supabase';
-import { toCents } from '../../shared/accounting-engine';
+import { fromCents, toCents } from '../../shared/accounting-engine';
 import { fetchAllRows } from './supabase-pagination';
 import { assertMovementNotAlreadyMatched } from './supabase-bank-helpers';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
@@ -171,4 +171,24 @@ export async function executeManualBankMatch(
   if (updErr) throw new Error(updErr.message);
 
   return { companyId, accountId, lineYear, linePeriod };
+}
+
+export function validateSupabaseBankLineAmounts(
+  rawCargo: unknown,
+  rawAbono: unknown
+): { cargo: number; abono: number } {
+  const c = Number(rawCargo ?? 0);
+  const a = Number(rawAbono ?? 0);
+  if (!Number.isFinite(c) || !Number.isFinite(a) || c < 0 || a < 0) {
+    throw new Error('Los importes bancarios de cargo y abono deben ser mayores o iguales a cero.');
+  }
+  const cargoCents = toCents(c);
+  const abonoCents = toCents(a);
+  if (cargoCents === 0 && abonoCents === 0) {
+    throw new Error('Cada movimiento bancario debe tener un importe mayor a cero.');
+  }
+  if (cargoCents > 0 && abonoCents > 0) {
+    throw new Error('Un movimiento bancario no puede tener cargo y abono simultáneos.');
+  }
+  return { cargo: fromCents(cargoCents), abono: fromCents(abonoCents) };
 }

@@ -125,7 +125,7 @@ export function CfdiDropzoneBar({
     <>
       <div
         onDragOver={(e) => {
-          if (isReadOnlyClient) return;
+          if (isWriteBlocked) return;
           e.preventDefault();
           setIsDragging(true);
         }}
@@ -135,7 +135,7 @@ export function CfdiDropzoneBar({
           }
         }}
         onDrop={(e) => {
-          if (isReadOnlyClient) {
+          if (isWriteBlocked) {
             e.preventDefault();
             setIsDragging(false);
             return;
@@ -196,17 +196,19 @@ export function CfdiDropzoneBar({
                   <Button
                     variant={showSoapFielPanel ? 'primary' : 'secondary'}
                     size="md"
-                    disabled={isSoapDownloadPending}
+                    disabled={isSoapDownloadPending || isWriteBlocked}
                     aria-expanded={showSoapFielPanel}
                     aria-controls="sat-soap-fiel-section"
                     onClick={() => {
-                      if (isSoapDownloadPending) return;
+                      if (isSoapDownloadPending || isWriteBlocked) return;
                       setShowSoapFielPanel((prev) => !prev);
                     }}
                     title={
-                      isSoapDownloadPending
-                        ? 'Descarga SAT en curso — espera a que termine antes de cerrar el panel'
-                        : 'Descargar automáticamente facturas emitidas y recibidas del SAT con e.firma'
+                      isPeriodLocked
+                        ? 'Periodo bloqueado ante el SAT'
+                        : isSoapDownloadPending
+                          ? 'Descarga SAT en curso — espera a que termine antes de cerrar el panel'
+                          : 'Descargar automáticamente facturas emitidas y recibidas del SAT con e.firma'
                     }
                     leftIcon={<CloudDownload className="w-4 h-4" aria-hidden="true" />}
                     rightIcon={
@@ -224,7 +226,7 @@ export function CfdiDropzoneBar({
                     id="cfdi-dropzone-upload"
                     ref={fileInputRef}
                     type="file"
-                    disabled={isUploadingFiles}
+                    disabled={isUploadingFiles || isWriteBlocked}
                     accept=".xml,text/xml,.zip,application/zip,application/x-zip-compressed"
                     multiple
                     onChange={handleFileUpload}
@@ -234,12 +236,14 @@ export function CfdiDropzoneBar({
                     variant="primary"
                     size="md"
                     loading={isUploadingFiles}
-                    disabled={isUploadingFiles}
+                    disabled={isUploadingFiles || isWriteBlocked}
                     onClick={() => fileInputRef.current?.click()}
                     title={
-                      isUploadingFiles
-                        ? 'Importando archivos XML...'
-                        : 'Subir archivos XML o ZIP locales a la Bóveda ADD (Alt+U)'
+                      isPeriodLocked
+                        ? 'Periodo bloqueado ante el SAT'
+                        : isUploadingFiles
+                          ? 'Importando archivos XML...'
+                          : 'Subir archivos XML o ZIP locales a la Bóveda ADD (Alt+U)'
                     }
                     leftIcon={
                       <UploadCloud

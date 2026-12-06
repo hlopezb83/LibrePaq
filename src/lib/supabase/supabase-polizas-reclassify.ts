@@ -79,7 +79,7 @@ export const supabasePolizasReclassify = {
 
     const { data: accRows, error: accErr } = await supabase
       .from('accounts')
-      .select('id, code, name, is_affectable')
+      .select('id, code, name, is_affectable, currency')
       .eq('company_id', input.companyId)
       .in('id', [input.fromAccountId, input.toAccountId]);
 
@@ -96,11 +96,18 @@ export const supabasePolizasReclassify = {
     if (!toAcc.is_affectable) {
       throw new Error(`La cuenta destino ${toAcc.code} es acumuladora y no afectable.`);
     }
+    const fromCur = String(fromAcc.currency || 'MXN');
+    const toCur = String(toAcc.currency || 'MXN');
+    assertAccountingInvariant(
+      fromCur === toCur,
+      'CURRENCY_MISMATCH',
+      `No se puede reclasificar entre cuentas de distinta moneda (${fromCur} vs ${toCur}).`
+    );
 
-    const movRows = await fetchAllRows(async (from, to) =>
+    const rawMovRows = await fetchAllRows(async (from, to) =>
       supabase!
         .from('poliza_movements')
-        .select('id, poliza_id, polizas!inner(id, company_id, ejercicio, periodo)')
+        .select('id, poliza_id, polizas!inner(id, company_id, ejercicio, periodo, origin)')
         .eq('account_id', input.fromAccountId)
         .eq('polizas.company_id', input.companyId)
         .eq('polizas.ejercicio', input.ejercicio)
@@ -109,6 +116,10 @@ export const supabasePolizasReclassify = {
         .order('id', { ascending: true })
         .range(from, to)
     );
+    const movRows = rawMovRows.filter((row) => {
+      const pol = row.polizas as unknown as { origin?: string | null } | null;
+      return pol?.origin !== 'CIERRE_ANUAL';
+    });
 
     const { data: lockRows, error: lockErr } = await supabase
       .from('period_locks')

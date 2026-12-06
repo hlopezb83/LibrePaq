@@ -30,11 +30,16 @@ export function buildSampleCfdiXmlsForCompany(
   const cleanRfc = companyRfc.trim().toUpperCase() || SANDBOX_DEMO_RFC;
   const cleanName = companyName.replace(/^\[DEMO\]\s*/i, '').trim() || 'Empresa Contribuyente';
   const monthStr = String(Math.min(12, Math.max(1, period))).padStart(2, '0');
-  const suffix = cleanRfc.slice(0, 4).replace(/[^A-Z0-9]/g, 'X').padEnd(4, '0');
+  const yearHex = String(year).replace(/[^0-9]/g, '0').padStart(4, '0').slice(0, 4);
+  const hexSuffix = Array.from(cleanRfc.slice(0, 2))
+    .map((c) => c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'))
+    .join('')
+    .padEnd(4, '0')
+    .slice(0, 4);
 
-  const uuid1 = `D3M01001-${year}-${monthStr}05-9A11-${suffix}00000101`;
-  const uuid2 = `D3M01002-${year}-${monthStr}10-9A11-${suffix}00000202`;
-  const uuid3 = `D3M01003-${year}-${monthStr}15-9A11-${suffix}00000303`;
+  const uuid1 = `DE301001-${yearHex}-4${monthStr}5-9A11-${hexSuffix}00000101`;
+  const uuid2 = `DE301002-${yearHex}-4${monthStr}A-9A11-${hexSuffix}00000202`;
+  const uuid3 = `DE301003-${yearHex}-4${monthStr}F-9A11-${hexSuffix}00000303`;
 
   const xmlIngreso = buildCfdi40Xml({
     uuid: uuid1,

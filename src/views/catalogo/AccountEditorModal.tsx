@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Layers, Lock, Sparkles } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, FormField, InlineConfirm, Input, ModalShell, Select, StatusBadge } from '../../components/ui';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { fromCents, NEGATIVE_INITIAL_BALANCE_ALLOWED_TYPES, toCents } from '../../shared/accounting-engine';
 import type { AccountType, AccountWithBalance, Company } from '../../shared/types';
 import { AccountEditorSubtitle } from './AccountEditorHeader';
 import { isValidAccountMask } from './catalogoCsvIo';
@@ -108,6 +109,8 @@ export function AccountEditorModal({
       : isAccumulative
       ? 'Las cuentas acumuladoras calculan su saldo automáticamente desde sus subcuentas'
       : undefined;
+  const parsedInitBal = Number(initialBalanceRaw || 0);
+  const isNegativeInitBalBlocked = Number.isFinite(parsedInitBal) && parsedInitBal < 0 && !NEGATIVE_INITIAL_BALANCE_ALLOWED_TYPES.has(type);
   const submitDisabledTitle = isWriteBlocked
     ? 'Periodo bloqueado o modo solo lectura'
     : hasBlockedAffectableParent
@@ -116,9 +119,11 @@ export function AccountEditorModal({
     ? 'El código contable ya existe en el catálogo'
     : isMaskInvalid
     ? 'Usa segmentos alfanuméricos separados por guion (ej. 601-01-006)'
+    : isNegativeInitBalBlocked
+    ? `El rubro ${type} no permite saldo inicial negativo`
     : undefined;
   const isSubmitDisabled =
-    isSaving || isWriteBlocked || hasBlockedAffectableParent || isDuplicateCode || isMaskInvalid;
+    isSaving || isWriteBlocked || hasBlockedAffectableParent || isDuplicateCode || isMaskInvalid || isNegativeInitBalBlocked;
 
   const submitLock = useSubmitLock();
   const prevIsOpenRef = useRef(false);
@@ -327,8 +332,14 @@ export function AccountEditorModal({
             </Select>
           </FormField>
 
-          <FormField label="Saldo Apertura" htmlFor="acc-init-bal" labelExtra={financialLockBadge ? <StatusBadge tone="amber" shape="tag" icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />} className="text-[11px]!">Bloqueado</StatusBadge> : undefined}>
-            <Input id="acc-init-bal" type="text" inputMode="decimal" disabled={isFinancialFieldsLocked} title={financialLockTitle} value={initialBalanceRaw} onChange={(e) => setInitialBalanceRaw(e.target.value.replace(/[^0-9.-]/g, ''))} placeholder="0.00" className="font-mono tabular-nums text-right" />
+          <FormField label="Saldo Apertura" htmlFor="acc-init-bal" error={isNegativeInitBalBlocked ? `El rubro ${type} no permite saldo inicial negativo` : undefined} labelExtra={financialLockBadge ? <StatusBadge tone="amber" shape="tag" icon={<Lock className="w-2.5 h-2.5" aria-hidden="true" />} className="text-[11px]!">Bloqueado</StatusBadge> : undefined}>
+            <Input
+              id="acc-init-bal" type="text" inputMode="decimal" disabled={isFinancialFieldsLocked} title={financialLockTitle}
+              aria-invalid={isNegativeInitBalBlocked} value={initialBalanceRaw}
+              onChange={(e) => setInitialBalanceRaw(e.target.value.replace(/[^0-9.-]/g, ''))}
+              onBlur={() => { if (initialBalanceRaw.trim() && Number.isFinite(Number(initialBalanceRaw))) setInitialBalanceRaw(fromCents(toCents(Number(initialBalanceRaw))).toFixed(2)); }}
+              placeholder="0.00" className={`font-mono tabular-nums text-right ${isNegativeInitBalBlocked ? 'border-red-500! ring-1 ring-red-400' : ''}`}
+            />
           </FormField>
         </div>
       </form>

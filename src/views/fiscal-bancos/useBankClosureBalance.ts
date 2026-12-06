@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
+import { sanitizeDecimalInput } from '../../lib/decimal-input';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { isGuestDemoMode } from '../../lib/sandbox/guest-demo-mode';
 import { useToast } from '../../context/ToastContext';
@@ -102,7 +103,8 @@ export function useBankClosureBalance(params: {
     );
   };
 
-  const handleBankBalanceChange = (raw: string) => {
+  const handleBankBalanceChange = (rawInput: string) => {
+    const raw = sanitizeDecimalInput(rawInput, 2);
     if (saveClosureTimerRef.current) {
       clearTimeout(saveClosureTimerRef.current);
       saveClosureTimerRef.current = null;

@@ -65,6 +65,9 @@ const rawCustomInpcClient = {
       demoCustomInpcStore.set(payload.companyId, next);
       return entry;
     }
+    if (!Number.isFinite(payload.inpcValue) || payload.inpcValue <= 0) {
+      throw new Error('El valor INPC debe ser mayor a cero.');
+    }
     if (shouldUseCloudInpc()) {
       const now = new Date().toISOString();
       const { data, error } = await getRequiredSupabase()

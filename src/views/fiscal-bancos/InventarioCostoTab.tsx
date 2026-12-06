@@ -7,11 +7,11 @@ import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { toCents } from '../../shared/engine/invariants-and-math';
+import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance } from '../../shared/types';
 import type { InventoryMethod } from '../../shared/types/cost-of-sales.types';
 import { InventarioCostoPolizaPreview } from './InventarioCostoPolizaPreview';
-import { useInventarioCosto } from './useInventarioCosto';
+import { parseNonNeg, useInventarioCosto } from './useInventarioCosto';
 
 export interface InventarioCostoTabProps {
   companyId?: string;
@@ -211,7 +211,8 @@ export function InventarioCostoTab({
               inputMode="decimal"
               disabled={isLocked}
               value={initialInput}
-              onChange={(e) => { setInitialInput(sanitizeDecimalInput(e.target.value)); setIsDirty(true); setConfirmPoliza(false); }}
+              onChange={(e) => { setInitialInput(sanitizeDecimalInput(e.target.value, 4)); setIsDirty(true); setConfirmPoliza(false); }}
+              onBlur={() => setInitialInput(fromCents(toCents(parseNonNeg(initialInput))).toFixed(2))}
               className="font-mono tabular-nums text-right"
             />
           </FormField>
@@ -240,7 +241,8 @@ export function InventarioCostoTab({
               disabled={isLocked}
               placeholder={`Balanza: ${formatCurrency(purchasesFromBalance)}`}
               value={purchasesInput}
-              onChange={(e) => { setPurchasesInput(sanitizeDecimalInput(e.target.value)); setIsDirty(true); setConfirmPoliza(false); }}
+              onChange={(e) => { setPurchasesInput(sanitizeDecimalInput(e.target.value, 4)); setIsDirty(true); setConfirmPoliza(false); }}
+              onBlur={() => { if (purchasesInput.trim()) setPurchasesInput(fromCents(toCents(parseNonNeg(purchasesInput))).toFixed(2)); }}
               className="font-mono tabular-nums text-right"
             />
           </FormField>
@@ -252,7 +254,8 @@ export function InventarioCostoTab({
               inputMode="decimal"
               disabled={isLocked}
               value={finalInput}
-              onChange={(e) => { setFinalInput(sanitizeDecimalInput(e.target.value)); setIsDirty(true); setConfirmPoliza(false); }}
+              onChange={(e) => { setFinalInput(sanitizeDecimalInput(e.target.value, 4)); setIsDirty(true); setConfirmPoliza(false); }}
+              onBlur={() => setFinalInput(fromCents(toCents(parseNonNeg(finalInput))).toFixed(2))}
               className="font-mono tabular-nums text-right"
             />
           </FormField>
@@ -293,13 +296,17 @@ export function InventarioCostoTab({
           <Button
             variant="primary"
             loading={createPolizaMutation.isPending}
-            disabled={isLocked || !polizaPlan || exceedsAvailable || confirmPoliza}
-            title={polizaTitle}
+            disabled={isLocked || !polizaPlan || exceedsAvailable || confirmPoliza || Boolean(data.polizaId)}
+            title={data.polizaId ? 'Ya existe una póliza de costo de ventas vinculada en este periodo' : polizaTitle}
             onClick={handlePolizaClick}
             className="max-w-full min-w-0"
             leftIcon={<Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
           >
-            {createPolizaMutation.isPending ? 'Registrando...' : 'Registrar Póliza de Costo de Ventas'}
+            {createPolizaMutation.isPending
+              ? 'Registrando...'
+              : data.polizaId
+                ? 'Póliza de Costo ya Vinculada'
+                : 'Registrar Póliza de Costo de Ventas'}
           </Button>
         </div>
       </SectionCard>

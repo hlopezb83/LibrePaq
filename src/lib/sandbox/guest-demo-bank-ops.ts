@@ -1,4 +1,4 @@
-import { buildBankLinePolizaPlan } from '../../shared/accounting-engine';
+import { buildBankLinePolizaPlan, fromCents, toCents } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { type BankCounterLineInput, findBankReconciliationMatches } from '../../shared/engine/bank-and-closing.engine';
 import type { AccountWithBalance, BankReconciliationResponse } from '../../shared/types';
@@ -22,6 +22,19 @@ export function buildGuestDemoBankOps(
     }): Promise<BankReconciliationResponse> {
       const s = getGuestDemoState();
       for (const l of payload.lines) {
+        const rawCargo = Number(l.cargoBanco || 0);
+        const rawAbono = Number(l.abonoBanco || 0);
+        if (!Number.isFinite(rawCargo) || !Number.isFinite(rawAbono) || rawCargo < 0 || rawAbono < 0) {
+          throw new Error('Los importes bancarios de cargo y abono deben ser mayores o iguales a cero.');
+        }
+        const cargoCents = toCents(rawCargo);
+        const abonoCents = toCents(rawAbono);
+        if (cargoCents === 0 && abonoCents === 0) {
+          throw new Error('Cada movimiento bancario debe tener un importe mayor a cero.');
+        }
+        if (cargoCents > 0 && abonoCents > 0) {
+          throw new Error('Un movimiento bancario no puede tener cargo y abono simultáneos.');
+        }
         const { year, month } = parseCalendarDate(l.fecha);
         assertDemoPeriodOpen(payload.companyId, year, month);
         s.bankLines.push({
@@ -33,8 +46,8 @@ export function buildGuestDemoBankOps(
           periodo: month,
           referencia: l.referencia,
           descripcion: l.descripcion,
-          cargoBanco: Number(l.cargoBanco || 0),
-          abonoBanco: Number(l.abonoBanco || 0),
+          cargoBanco: fromCents(cargoCents),
+          abonoBanco: fromCents(abonoCents),
           matchedMovementId: null,
           matchedPolizaFolio: null
         });

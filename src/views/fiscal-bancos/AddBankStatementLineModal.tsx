@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Landmark } from 'lucide-react';
 import { AlertBanner, Button, FormField, InlineConfirm, Input, ModalShell, Select } from '../../components/ui';
 
@@ -45,6 +45,7 @@ export function AddBankStatementLineModal({
 }: AddBankStatementLineModalProps) {
   const [montoDraft, setMontoDraft] = useState(bMonto > 0 ? String(bMonto) : '');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const wasPendingRef = useRef(false);
 
   useEffect(() => {
     if (bMonto === 0) setMontoDraft('');
@@ -53,6 +54,14 @@ export function AddBankStatementLineModal({
   useEffect(() => {
     if (!isOpen) setConfirmDiscard(false);
   }, [isOpen]);
+
+  useEffect(() => {
+    if (wasPendingRef.current && !isAddBankLinePending && isOpen && !addBankModalRef.current?.open) {
+      setConfirmDiscard(false);
+      onClose();
+    }
+    wasPendingRef.current = isAddBankLinePending;
+  }, [isAddBankLinePending, isOpen, addBankModalRef, onClose]);
 
   const trimmedRef = bRef.trim();
   const trimmedDesc = bDesc.trim();

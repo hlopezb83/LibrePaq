@@ -173,6 +173,7 @@ select.erp-select-control {
   -moz-appearance: none;
   appearance: none;
   background-image: none;
+  padding-inline-end: 2.25rem !important;
   min-width: 0;
   max-width: 100%;
 }

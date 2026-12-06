@@ -15,10 +15,11 @@ export function useNominaPayrollSettings(params: {
   companyId: string;
   year: number;
   period: number;
+  defaultBase?: number;
   isLocked: boolean;
   onNotify: (msg: string, type?: 'success' | 'error') => void;
 }) {
-  const { companyId, year, period, isLocked, onNotify } = params;
+  const { companyId, year, period, defaultBase = 0, isLocked, onNotify } = params;
   const queryClient = useQueryClient();
 
   const [stateCode, setStateCode] = useState<string>('CMX');
@@ -27,12 +28,9 @@ export function useNominaPayrollSettings(params: {
   const [imssInput, setImssInputState] = useState<string>('0');
   const [rcvInput, setRcvInputState] = useState<string>('0');
   const [infonavitInput, setInfonavitInputState] = useState<string>('0');
-  const [isDirty, setIsDirty] = useState(false);
 
   const contextKey = `${companyId}::${year}::${period}`;
   const hydratedKeyRef = useRef<string>('');
-  const isDirtyRef = useRef(isDirty);
-  isDirtyRef.current = isDirty;
 
   const { data: savedSettings } = useQuery({
     queryKey: ['payroll-settings', companyId, year, period],
@@ -40,9 +38,24 @@ export function useNominaPayrollSettings(params: {
     enabled: Boolean(companyId)
   });
 
+  const baselineStateCode = savedSettings ? savedSettings.stateCode : 'CMX';
+  const baselineIsnRate = savedSettings ? String(savedSettings.isnRate) : '4';
+  const baselineImss = savedSettings ? String(savedSettings.imssPatronal) : '0';
+  const baselineRcv = savedSettings ? String(savedSettings.rcv) : '0';
+  const baselineInfonavit = savedSettings ? String(savedSettings.infonavit) : '0';
+
+  const isDirty =
+    stateCode !== baselineStateCode ||
+    parseNonNeg(isnRateInput) !== parseNonNeg(baselineIsnRate) ||
+    parseNonNeg(imssInput) !== parseNonNeg(baselineImss) ||
+    parseNonNeg(rcvInput) !== parseNonNeg(baselineRcv) ||
+    parseNonNeg(infonavitInput) !== parseNonNeg(baselineInfonavit) ||
+    (baseInput !== null && parseNonNeg(baseInput) !== defaultBase);
+  const isDirtyRef = useRef(isDirty);
+  isDirtyRef.current = isDirty;
+
   useEffect(() => {
     setBaseInputState(null);
-    setIsDirty(false);
   }, [contextKey]);
 
   useEffect(() => {
@@ -62,24 +75,19 @@ export function useNominaPayrollSettings(params: {
       setRcvInputState('0');
       setInfonavitInputState('0');
     }
-    setIsDirty(false);
   }, [contextKey, savedSettings]);
 
   const handleStateChange = (nextCode: string) => {
     setStateCode(nextCode);
     const matched = MEXICO_ISN_RATES.find((s) => s.code === nextCode);
     if (matched) setIsnRateInputState(String(matched.ratePct));
-    setIsDirty(true);
   };
 
-  const setIsnRateInput = (v: string) => { setIsnRateInputState(v); setIsDirty(true); };
-  const setBaseInput = (v: string | null) => {
-    setBaseInputState(v);
-    if (v !== null || baseInput !== null) setIsDirty(true);
-  };
-  const setImssInput = (v: string) => { setImssInputState(v); setIsDirty(true); };
-  const setRcvInput = (v: string) => { setRcvInputState(v); setIsDirty(true); };
-  const setInfonavitInput = (v: string) => { setInfonavitInputState(v); setIsDirty(true); };
+  const setIsnRateInput = (v: string) => setIsnRateInputState(v);
+  const setBaseInput = (v: string | null) => setBaseInputState(v);
+  const setImssInput = (v: string) => setImssInputState(v);
+  const setRcvInput = (v: string) => setRcvInputState(v);
+  const setInfonavitInput = (v: string) => setInfonavitInputState(v);
 
   const parsedIsnRate = Number.parseFloat(isnRateInput);
   const isIsnRateValid =
@@ -104,7 +112,6 @@ export function useNominaPayrollSettings(params: {
     if (!isIsnRateValid) throw new Error('La tasa ISN debe estar entre 0% y 10%.');
     const saved = await savePayrollPeriodSettings(buildPayload());
     queryClient.setQueryData(['payroll-settings', companyId, year, period], saved);
-    setIsDirty(false);
     return saved;
   };
 

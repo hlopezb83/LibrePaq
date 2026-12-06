@@ -201,21 +201,17 @@ export function PapelDia17Tab({
             {!isReadOnly && (
               <Button
                 variant="primary"
-                disabled={genTaxProvisionMutation.isPending || isWriteLocked || hasUnsavedParams}
+                disabled={genTaxProvisionMutation.isPending || isWriteLocked || hasUnsavedParams || Boolean(existingProvisionPoliza)}
                 aria-busy={genTaxProvisionMutation.isPending}
-                title={isWriteLocked ? lockTitle : hasUnsavedParams ? unsavedTitle : 'Contabilizar provisión mensual de ISR e IVA'}
+                title={existingProvisionPoliza ? `Ya existe la póliza de provisión #${existingProvisionPoliza.folio} en este periodo` : isWriteLocked ? lockTitle : hasUnsavedParams ? unsavedTitle : 'Contabilizar provisión mensual de ISR e IVA'}
                 onClick={() => {
-                  if (genTaxProvisionMutation.isPending || isWriteLocked || hasUnsavedParams) return;
+                  if (genTaxProvisionMutation.isPending || isWriteLocked || hasUnsavedParams || Boolean(existingProvisionPoliza)) return;
                   setConfirmProvision(true);
                 }}
                 className="max-w-full min-w-0"
-                leftIcon={
-                  genTaxProvisionMutation.isPending
-                    ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    : <Sparkles className="w-4 h-4" aria-hidden="true" />
-                }
+                leftIcon={genTaxProvisionMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
               >
-                {genTaxProvisionMutation.isPending ? 'Contabilizando Provisión...' : 'Generar Póliza de Provisión ISR + IVA'}
+                {genTaxProvisionMutation.isPending ? 'Contabilizando Provisión...' : existingProvisionPoliza ? `Provisión del Mes ya Generada (#${existingProvisionPoliza.folio})` : 'Generar Póliza de Provisión ISR + IVA'}
               </Button>
             )}
           </div>

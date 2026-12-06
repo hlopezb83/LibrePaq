@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, Landmark, Lock, Plus, Sparkles, Trash2, Unlink, UploadCloud } from 'lucide-react';
 import { Button, Checkbox, ClearFiltersButton, EmptyState, IconButton, InlineConfirm, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
+import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { BankReconciliationResponse } from '../../shared/types';
 
 interface BankStatementTableProps {
@@ -55,8 +56,8 @@ export function BankStatementTable({
   const visibleLines = showOnlyPending
     ? reconData.statementLines.filter((l) => !l.matchedMovementId)
     : reconData.statementLines;
-  const totalCargos = visibleLines.reduce((acc, l) => acc + l.cargoBanco, 0);
-  const totalAbonos = visibleLines.reduce((acc, l) => acc + l.abonoBanco, 0);
+  const totalCargos = fromCents(sumCents(visibleLines.map((l) => l.cargoBanco)));
+  const totalAbonos = fromCents(sumCents(visibleLines.map((l) => l.abonoBanco)));
 
   return (
     <SectionCard

@@ -1,5 +1,5 @@
 import { db, type BankLineDbRow } from '../connection';
-import { fromCents, sumCents, toCents } from '../../shared/accounting-engine';
+import { fromCents, sumCents } from '../../shared/accounting-engine';
 import { findBankReconciliationMatches } from '../../shared/engine/bank-and-closing.engine';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import { getDefaultDateForPeriod, parseCalendarDate } from '../../shared/date-utils';
@@ -10,7 +10,8 @@ import { assertPeriodOpen } from './period-locks.repo';
 import { ensureBankN1MatchesTable } from './bank-n1.repo';
 import {
   bankLineDedupKey, buildSqliteReconRows, collectAllMatchedMovementIdsSqlite,
-  executeManualBankMatchSqlite, getBankClosureBalanceSqlite, type SqliteBookRow
+  executeManualBankMatchSqlite, getBankClosureBalanceSqlite, type SqliteBookRow,
+  validateBankLineAmounts
 } from './bank-reconciliation-helpers';
 
 export function getBankReconciliation(companyId: string, accountId: string, ejercicio: number, periodo: number): BankReconciliationResponse | null {
@@ -147,13 +148,12 @@ export function addBankStatementLinesTransaction(
     for (let i = 0; i < bound; i += 1) {
       const line = lines[i];
       if (!line) continue;
+      const { cargo, abono } = validateBankLineAmounts(line.cargoBanco, line.abonoBanco);
       const lFecha = line.fecha || defaultDate;
       const lYear = parseInt(lFecha.slice(0, 4), 10) || company.currentYear;
       const lPeriod = parseInt(lFecha.slice(5, 7), 10) || company.currentPeriod;
       const ref = line.referencia || 'MOV-BANCO';
       const desc = line.descripcion || 'Movimiento en estado de cuenta bancario';
-      const cargo = fromCents(toCents(line.cargoBanco));
-      const abono = fromCents(toCents(line.abonoBanco));
 
       const sigKey = bankLineDedupKey({
         fecha: lFecha,

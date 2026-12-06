@@ -21,7 +21,8 @@ import {
 } from './supabase-bank-helpers';
 import {
   executeManualBankMatch,
-  fetchAllMatchedMovementIdsAcrossPeriods
+  fetchAllMatchedMovementIdsAcrossPeriods,
+  validateSupabaseBankLineAmounts
 } from './supabase-bank-validation';
 import {
   executeDeleteBankStatementLine,
@@ -143,6 +144,7 @@ export const supabaseBank = {
 
     const dedupedLines = deduplicateBankLinesByOccurrence(payload.lines, existingLines);
     const toInsert = dedupedLines.map((l) => {
+      const { cargo, abono } = validateSupabaseBankLineAmounts(l.cargoBanco, l.abonoBanco);
       const { year, month } = parseCalendarDate(l.fecha);
       return {
         id: `bank_${crypto.randomUUID().slice(0, 12)}`,
@@ -153,8 +155,8 @@ export const supabaseBank = {
         periodo: month,
         referencia: l.referencia,
         descripcion: l.descripcion,
-        cargo_banco: l.cargoBanco,
-        abono_banco: l.abonoBanco
+        cargo_banco: cargo,
+        abono_banco: abono
       };
     });
 

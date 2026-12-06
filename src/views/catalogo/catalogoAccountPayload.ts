@@ -1,3 +1,4 @@
+import { normalizeAccountInitialBalance } from '../../shared/accounting-engine';
 import type { AccountNature, AccountType } from '../../shared/types';
 
 export interface SaveCatalogoAccountInput {
@@ -29,7 +30,7 @@ export function buildUpdateCatalogoAccountPayload(input: SaveCatalogoAccountInpu
     type: input.type,
     nature: input.nature,
     currency: input.currency,
-    initialBalance: input.initialBalance
+    initialBalance: normalizeAccountInitialBalance(input.initialBalance, input.type)
   };
 }
 
@@ -57,6 +58,6 @@ export function buildCreateCatalogoAccountPayload(input: SaveCatalogoAccountInpu
     isAffectable: input.level === 1 ? false : input.level >= 3 ? true : input.isAffectable,
     satGroupCode: input.satGroupCode,
     currency: input.currency,
-    initialBalance: input.initialBalance
+    initialBalance: normalizeAccountInitialBalance(input.initialBalance, input.type)
   };
 }

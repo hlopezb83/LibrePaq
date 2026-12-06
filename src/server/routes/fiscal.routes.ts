@@ -83,11 +83,16 @@ fiscalRoutes.get('/fixed-assets', (c) => {
 fiscalRoutes.post('/fixed-assets', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const { err, company } = resolveBodyCompany(c, body);
+    const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
     if (err || !company) return err!;
     const codigo = String(body.codigo ?? '').trim();
     const nombre = String(body.nombre ?? '').trim();
     if (!codigo || !nombre) return c.json({ error: 'Código y nombre del activo fijo son obligatorios.' }, 400);
+    const inpcAdquisicion = body.inpcAdquisicion !== undefined ? Number(body.inpcAdquisicion) : 132.54;
+    const inpcMedioPeriodo = body.inpcMedioPeriodo !== undefined ? Number(body.inpcMedioPeriodo) : 136.82;
+    if (!Number.isFinite(inpcAdquisicion) || inpcAdquisicion <= 0 || !Number.isFinite(inpcMedioPeriodo) || inpcMedioPeriodo <= 0) {
+      return c.json({ error: 'El INPC de adquisición y el INPC medio del periodo deben ser mayores a cero.' }, 400);
+    }
     const catRaw = String(body.categoria ?? 'COMPUTO_30').toUpperCase();
     const categoria = (['COMPUTO_30', 'TRANSPORTE_25', 'MOBILIARIO_10', 'MAQUINARIA_10', 'EDIFICIOS_5'].includes(catRaw) ? catRaw : 'COMPUTO_30') as FixedAssetCategory;
     return c.json(createFixedAssetRecord(company.id, {
@@ -97,8 +102,8 @@ fiscalRoutes.post('/fixed-assets', async (c) => {
       montoOriginalInversion: Number(body.montoOriginalInversion ?? 50000),
       tasaAnualPct: Number(body.tasaAnualPct ?? 30),
       mesesDepreciadosPrevios: Number(body.mesesDepreciadosPrevios ?? 0),
-      inpcAdquisicion: Number(body.inpcAdquisicion ?? 132.54),
-      inpcMedioPeriodo: Number(body.inpcMedioPeriodo ?? 136.82),
+      inpcAdquisicion,
+      inpcMedioPeriodo,
       cuentaActivoCode: body.cuentaActivoCode ? String(body.cuentaActivoCode) : '156-01-001',
       cuentaDepAcumCode: body.cuentaDepAcumCode ? String(body.cuentaDepAcumCode) : '171-01-001',
       cuentaGastoDepCode: body.cuentaGastoDepCode ? String(body.cuentaGastoDepCode) : '601-01-006',
@@ -114,9 +119,21 @@ fiscalRoutes.put('/fixed-assets/:id', async (c) => {
     const id = c.req.param('id');
     const row = db.query('SELECT company_id FROM fixed_assets WHERE id = ?').get(id) as { company_id?: string } | null;
     if (!row?.company_id) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const body = (await c.req.json()) as Record<string, unknown>;
+    if (body.inpcAdquisicion !== undefined) {
+      const val = Number(body.inpcAdquisicion);
+      if (!Number.isFinite(val) || val <= 0) {
+        return c.json({ error: 'El INPC de adquisición debe ser mayor a cero.' }, 400);
+      }
+    }
+    if (body.inpcMedioPeriodo !== undefined) {
+      const val = Number(body.inpcMedioPeriodo);
+      if (!Number.isFinite(val) || val <= 0) {
+        return c.json({ error: 'El INPC medio del periodo debe ser mayor a cero.' }, 400);
+      }
+    }
     const updated = updateFixedAssetRecord(id, body as Parameters<typeof updateFixedAssetRecord>[1], body.year ? Number(body.year) : undefined, body.period ? Number(body.period) : undefined);
     return updated ? c.json(updated) : c.json({ error: 'Activo fijo no encontrado.' }, 404);
   } catch (err) {
@@ -129,7 +146,7 @@ fiscalRoutes.post('/fixed-assets/:id/baja', async (c) => {
     const id = c.req.param('id');
     const row = db.query('SELECT company_id FROM fixed_assets WHERE id = ?').get(id) as { company_id?: string } | null;
     if (!row?.company_id) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const body = (await c.req.json()) as Record<string, unknown>;
     const rawIvaNum = body.ivaRatePct !== undefined ? Number(body.ivaRatePct) : 16;
@@ -152,7 +169,7 @@ fiscalRoutes.delete('/fixed-assets/:id', (c) => {
     const id = c.req.param('id');
     const row = db.query('SELECT company_id FROM fixed_assets WHERE id = ?').get(id) as { company_id?: string } | null;
     if (!row?.company_id) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     return deleteFixedAssetRecord(id) ? c.json({ deleted: true }) : c.json({ error: 'Activo fijo no encontrado.' }, 404);
   } catch (err) {
@@ -163,7 +180,7 @@ fiscalRoutes.delete('/fixed-assets/:id', (c) => {
 fiscalRoutes.post('/fixed-assets/depreciation-poliza', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const { err, company } = resolveBodyCompany(c, body);
+    const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
     if (err || !company) return err!;
     const rawYear = body.year ?? body.ejercicio ?? c.req.query('year');
     const rawPeriod = body.period ?? body.periodo ?? c.req.query('period');
@@ -185,7 +202,7 @@ fiscalRoutes.get('/fiscal-workpaper', (c) => {
 fiscalRoutes.post('/fiscal-workpaper/provision-poliza', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const { err, company } = resolveBodyCompany(c, body);
+    const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
     if (err || !company) return err!;
     const { year, period } = resolveYearAndPeriod(body.year !== undefined ? String(body.year) : body.ejercicio !== undefined ? String(body.ejercicio) : undefined, body.period !== undefined ? String(body.period) : body.periodo !== undefined ? String(body.periodo) : undefined, company);
     return c.json(generateTaxProvisionPoliza(company.id, year, period), 201);
@@ -197,7 +214,7 @@ fiscalRoutes.post('/fiscal-workpaper/provision-poliza', async (c) => {
 fiscalRoutes.post('/fiscal-workpaper/exchange-poliza', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const { err, company } = resolveBodyCompany(c, body);
+    const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
     if (err || !company) return err!;
     const { year, period } = resolveYearAndPeriod(body.year !== undefined ? String(body.year) : body.ejercicio !== undefined ? String(body.ejercicio) : undefined, body.period !== undefined ? String(body.period) : body.periodo !== undefined ? String(body.periodo) : undefined, company);
     return c.json(generateExchangeFluctuationPoliza(company.id, year, period), 201);

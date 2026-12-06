@@ -3,7 +3,7 @@ import { seedAccountsForCompanyOnDb } from '../seed-data';
 import { assertPeriodOpen } from './period-locks.repo';
 import {
   assertAccountingInvariant,
-  fromCents,
+  normalizeAccountInitialBalance,
   toCents,
   validateAccountHierarchy
 } from '../../shared/accounting-engine';
@@ -104,7 +104,7 @@ export function createAccountRecord(input: {
     input.isAffectable ? 1 : 0,
     input.satGroupCode,
     currency,
-    fromCents(toCents(input.initialBalance))
+    normalizeAccountInitialBalance(input.initialBalance, input.type)
   );
 
   return { id, code: input.code, name: input.name };
@@ -160,7 +160,7 @@ export function updateAccountRecord(
         input.nature,
         input.type,
         resolvedCurrency,
-        fromCents(toCents(input.initialBalance)),
+        normalizeAccountInitialBalance(input.initialBalance, input.type),
         id
       );
     if (res.changes === 0) return false;

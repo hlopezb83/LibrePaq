@@ -207,17 +207,34 @@ function resolveUsdMonetaryTargets(
     (a) => a.isAffectable && a.currency === 'USD' && (a.type === 'ACTIVO' || a.type === 'PASIVO') && !NON_MONETARY_PREFIXES.some((p) => a.code.startsWith(p))
   );
   const exactTargets: Array<{ account: Account; diffCents: number }> = [];
+  const exactAccountIds = new Set<string>();
   let hasAnyMe = false;
+  let exactDiffSumCents = 0;
   for (const a of usdMonetaryAll) {
     const signedMeCents = resolveAccountSignedMeCents(a, options);
     if (signedMeCents === null) continue;
     hasAnyMe = true;
+    exactAccountIds.add(a.id);
     const rawBal = typeof a.finalBalance === 'number' ? a.finalBalance : a.initialBalance;
     const signedBookMxnCents = (a.nature === 'ACREEDORA' ? -1 : 1) * toCents(rawBal);
     const accDiff = Math.round(signedMeCents * tcDof) - signedBookMxnCents;
-    if (accDiff !== 0) exactTargets.push({ account: a, diffCents: accDiff });
+    if (accDiff !== 0) { exactTargets.push({ account: a, diffCents: accDiff }); exactDiffSumCents += accDiff; }
   }
-  if (hasAnyMe) return { targets: exactTargets, usedExactMe: true };
+  const remainingDiffCents = diffCents - exactDiffSumCents;
+  if (hasAnyMe) {
+    const remainingNonMe = usdMonetaryAll
+      .filter((a) => !exactAccountIds.has(a.id) && !a.code.startsWith('102') && !a.satGroupCode?.startsWith('102'))
+      .map((a) => {
+        const rawBal = typeof a.finalBalance === 'number' ? a.finalBalance : a.initialBalance;
+        const balCents = toCents(rawBal);
+        return { account: a, absCents: Math.abs(balCents), signedCents: (a.nature === 'ACREEDORA' ? -1 : 1) * balCents };
+      })
+      .filter((item) => item.absCents > 0);
+    if (remainingNonMe.length > 0 && Math.abs(remainingDiffCents) >= 1) {
+      return { targets: [...exactTargets, ...allocateBySignedWeights(remainingNonMe, remainingDiffCents)], usedExactMe: true };
+    }
+    return { targets: exactTargets, usedExactMe: true };
+  }
 
   // Fallback sin movimientos ME: nunca prorratear CFDIs PPD sobre cuentas bancarias 102 USD ni invertir signos de pasivo.
   const prorationPool = usdMonetaryAll

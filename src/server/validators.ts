@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { assertAccountingInvariant } from '../shared/accounting-engine';
+import {
+  assertAccountingInvariant,
+  normalizeAccountInitialBalance
+} from '../shared/accounting-engine';
 import { getTodayLocalIso } from '../shared/date-utils';
 import { isValidRfcCalendarDate } from '../shared/engine/rfc-validator';
 import type {
@@ -39,28 +42,38 @@ export const PeriodPayloadSchema = z.object({
   currentPeriod: z.number().int().min(1).max(13)
 });
 
-export const AccountCreatePayloadSchema = z.object({
-  companyId: z.string().trim().default('comp_tnn_01'),
-  code: z.string().trim().min(1),
-  name: z.string().trim().min(1),
-  parentCode: z.string().trim().nullable().optional(),
-  type: z.enum(['ACTIVO', 'PASIVO', 'CAPITAL', 'INGRESOS', 'COSTOS', 'GASTOS', 'ORDEN']).default('GASTOS'),
-  nature: z.enum(['DEUDORA', 'ACREEDORA']).default('DEUDORA'),
-  level: z.number().int().min(1).max(5).default(3),
-  isAffectable: z.boolean().optional(),
-  satGroupCode: z.string().trim().default('601.84'),
-  currency: z.enum(['MXN', 'USD']).default('MXN'),
-  initialBalance: z.number().default(0)
-});
+export const AccountCreatePayloadSchema = z
+  .object({
+    companyId: z.string().trim().default('comp_tnn_01'),
+    code: z.string().trim().min(1),
+    name: z.string().trim().min(1),
+    parentCode: z.string().trim().nullable().optional(),
+    type: z.enum(['ACTIVO', 'PASIVO', 'CAPITAL', 'INGRESOS', 'COSTOS', 'GASTOS', 'ORDEN']).default('GASTOS'),
+    nature: z.enum(['DEUDORA', 'ACREEDORA']).default('DEUDORA'),
+    level: z.number().int().min(1).max(5).default(3),
+    isAffectable: z.boolean().optional(),
+    satGroupCode: z.string().trim().default('601.84'),
+    currency: z.enum(['MXN', 'USD']).default('MXN'),
+    initialBalance: z.number().finite().default(0)
+  })
+  .transform((d) => ({
+    ...d,
+    initialBalance: normalizeAccountInitialBalance(d.initialBalance, d.type)
+  }));
 
-export const AccountUpdatePayloadSchema = z.object({
-  name: z.string().trim().min(1),
-  satGroupCode: z.string().trim().default('601.84'),
-  nature: z.enum(['DEUDORA', 'ACREEDORA']).default('DEUDORA'),
-  type: z.enum(['ACTIVO', 'PASIVO', 'CAPITAL', 'INGRESOS', 'COSTOS', 'GASTOS', 'ORDEN']).default('GASTOS'),
-  currency: z.enum(['MXN', 'USD']).optional(),
-  initialBalance: z.number().default(0)
-});
+export const AccountUpdatePayloadSchema = z
+  .object({
+    name: z.string().trim().min(1),
+    satGroupCode: z.string().trim().default('601.84'),
+    nature: z.enum(['DEUDORA', 'ACREEDORA']).default('DEUDORA'),
+    type: z.enum(['ACTIVO', 'PASIVO', 'CAPITAL', 'INGRESOS', 'COSTOS', 'GASTOS', 'ORDEN']).default('GASTOS'),
+    currency: z.enum(['MXN', 'USD']).optional(),
+    initialBalance: z.number().finite().default(0)
+  })
+  .transform((d) => ({
+    ...d,
+    initialBalance: normalizeAccountInitialBalance(d.initialBalance, d.type)
+  }));
 
 export const PolizaMovementSchema = z.object({
   accountId: z.string().trim(),

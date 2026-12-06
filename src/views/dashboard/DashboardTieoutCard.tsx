@@ -177,8 +177,15 @@ export function DashboardTieoutCard({ company, mesActualNombre }: DashboardTieou
       }
       subtitle={
         <>
-          Cruce automático en pesos ($): <strong>SAT ADD</strong> (PUE+REP neto NC) vs{' '}
-          <strong>Contabilidad</strong> (401/501/601/208/118/102) vs <strong>DIOT</strong>.
+          Cruce automático en pesos ($):{' '}
+          <strong>
+            SAT ADD (
+            {(company.regimenFiscal || '601').slice(0, 3) !== '626' && (company.rfc || '').trim().length !== 13
+              ? 'Devengado I/E · Flujo IVA'
+              : 'Flujo PUE+REP neto NC'}
+            )
+          </strong>{' '}
+          vs <strong>Contabilidad</strong> (401/501/601/208/118/102) vs <strong>DIOT</strong>.
         </>
       }
       actions={
@@ -253,7 +260,7 @@ export function DashboardTieoutCard({ company, mesActualNombre }: DashboardTieou
         </AlertBanner>
       )}
 
-      {expanded && <DashboardTieoutDetail tieout={tieout} hasTieoutActivity={hasTieoutActivity} />}
+      {expanded && <DashboardTieoutDetail tieout={tieout} hasTieoutActivity={hasTieoutActivity} company={company} />}
     </SectionCard>
   );
 }

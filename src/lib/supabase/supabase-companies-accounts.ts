@@ -1,6 +1,6 @@
 import { getRequiredSupabase, supabase } from '../supabase';
-import { assertAccountingInvariant, toCents, validateAccountHierarchy } from '../../shared/accounting-engine';
-import type { AccountWithBalance, Company } from '../../shared/types';
+import { assertAccountingInvariant, normalizeAccountInitialBalance, toCents, validateAccountHierarchy } from '../../shared/accounting-engine';
+import type { AccountType, AccountWithBalance, Company } from '../../shared/types';
 import {
   assertAccountHasNoBankLinesInSupabase,
   assertAccountHasNoMovementsInSupabase,
@@ -130,6 +130,16 @@ export const supabaseCompaniesAndAccounts = {
     currentPeriod: number
   ): Promise<Company> {
     if (!supabase) throw new Error('Supabase no disponible');
+    assertAccountingInvariant(
+      Number.isInteger(currentYear) && currentYear >= 2000 && currentYear <= 2100,
+      'INVALID_FISCAL_YEAR',
+      'El ejercicio fiscal debe estar entre 2000 y 2100.'
+    );
+    assertAccountingInvariant(
+      Number.isInteger(currentPeriod) && currentPeriod >= 1 && currentPeriod <= 13,
+      'INVALID_FISCAL_PERIOD',
+      'El periodo fiscal debe estar entre 1 y 13.'
+    );
     const { data, error } = await supabase
       .from('companies')
       .update({
@@ -189,7 +199,7 @@ export const supabaseCompaniesAndAccounts = {
       `Ya existe una cuenta con el código ${cleanCode}.`
     );
 
-    const initialBalanceNum = Number(payload.initialBalance || 0);
+    const initialBalanceNum = normalizeAccountInitialBalance(Number(payload.initialBalance || 0), payload.type as AccountType);
     if (toCents(initialBalanceNum) !== 0) {
       await assertNoLockedPeriodsInSupabase(
         payload.companyId,
@@ -270,11 +280,15 @@ export const supabaseCompaniesAndAccounts = {
       }
     }
     const cleanName = payload.name.trim();
+    const normalizedInitBalance = normalizeAccountInitialBalance(
+      Number(payload.initialBalance || 0),
+      payload.type as AccountType
+    );
     const { error } = await supabase.from('accounts').update({
       name: cleanName, sat_group_code: payload.satGroupCode.trim(),
       nature: payload.nature, type: payload.type,
       ...(payload.currency !== undefined ? { currency: payload.currency } : {}),
-      initial_balance: Number(payload.initialBalance || 0)
+      initial_balance: normalizedInitBalance
     }).eq('id', accountId);
     if (error) throw new Error(error.message);
     const nameChanged = ex ? String(ex.name ?? '').trim() !== cleanName : true;

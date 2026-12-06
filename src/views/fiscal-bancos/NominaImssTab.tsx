@@ -106,6 +106,7 @@ export function NominaImssTab({
     companyId: activeCompanyId,
     year: effectiveYear,
     period: effectivePeriod,
+    defaultBase: summary.totalPercepciones,
     isLocked,
     onNotify: notify
   });
@@ -122,6 +123,12 @@ export function NominaImssTab({
     provision: SuaAndIsnProvisionResult | null;
     provisionError: string | null;
   }>(() => {
+    if (!isIsnRateValid) {
+      return {
+        provision: null,
+        provisionError: 'La tasa ISN debe estar entre 0% y 10%.'
+      };
+    }
     if (accounts.length === 0) return { provision: null, provisionError: null };
     try {
       const result = computeSuaAndIsnProvision(
@@ -141,7 +148,7 @@ export function NominaImssTab({
     } catch (err) {
       return { provision: null, provisionError: err instanceof Error ? err.message : 'Error de cálculo.' };
     }
-  }, [accounts, effectiveYear, effectivePeriod, stateCode, isnRateInput, resolvedBase, imssInput, rcvInput, infonavitInput]);
+  }, [accounts, effectiveYear, effectivePeriod, stateCode, isnRateInput, isIsnRateValid, resolvedBase, imssInput, rcvInput, infonavitInput]);
 
   const polizaDate = getLastDateForPeriod(effectiveYear, effectivePeriod);
 

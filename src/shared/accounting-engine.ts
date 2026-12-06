@@ -9,6 +9,8 @@ export {
   toCents,
   fromCents,
   sumCents,
+  NEGATIVE_INITIAL_BALANCE_ALLOWED_TYPES,
+  normalizeAccountInitialBalance,
   validateDoubleEntryMovements,
   validateAccountHierarchy
 } from './engine/invariants-and-math';

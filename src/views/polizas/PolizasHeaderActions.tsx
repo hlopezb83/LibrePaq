@@ -188,7 +188,13 @@ export function PolizasHeaderActions({
           }}
           onConfirm={() => {
             if (isCloseYearPending || isCloseYearBlocked) return;
-            void closeYearLock.runLocked(() => onCloseYear());
+            void closeYearLock.runLocked(async () => {
+              try {
+                await onCloseYear();
+              } finally {
+                setConfirmCloseYear(false);
+              }
+            });
           }}
         />
       )}

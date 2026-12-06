@@ -1,4 +1,4 @@
-import type { Account } from '../types';
+import type { Account, AccountType } from '../types';
 import { SAFETY_BOUNDS } from '../sat-constants';
 
 export class AccountingInvariantError extends Error {
@@ -45,6 +45,29 @@ export function sumCents(values: readonly number[]): number {
     total += toCents(values[i]);
   }
   return total;
+}
+
+export const NEGATIVE_INITIAL_BALANCE_ALLOWED_TYPES: ReadonlySet<AccountType> = new Set([
+  'CAPITAL',
+  'INGRESOS',
+  'COSTOS',
+  'GASTOS'
+]);
+
+/** Redondea a centavos y valida saldo inicial negativo solo para Capital/Resultados. */
+export function normalizeAccountInitialBalance(value: number, accountType: AccountType): number {
+  assertAccountingInvariant(
+    Number.isFinite(value),
+    'INVALID_INITIAL_BALANCE',
+    'El saldo inicial debe ser un número finito.'
+  );
+  const rounded = fromCents(toCents(value));
+  assertAccountingInvariant(
+    rounded >= 0 || NEGATIVE_INITIAL_BALANCE_ALLOWED_TYPES.has(accountType),
+    'NEGATIVE_INITIAL_BALANCE_FORBIDDEN',
+    `El rubro ${accountType} no permite saldo inicial negativo; solo Capital o Resultados pueden tener saldo inicial negativo.`
+  );
+  return rounded;
 }
 
 export function validateDoubleEntryMovements(

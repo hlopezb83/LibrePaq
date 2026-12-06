@@ -3,26 +3,35 @@ import { ArrowRight, CheckCircle2, Scale } from 'lucide-react';
 import { AlertBanner, getButtonClasses } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { ThreeWayTieoutResult } from '../../shared/engine/three-way-tieout.engine';
+import type { Company } from '../../shared/types';
 
 interface DashboardTieoutDetailProps {
   tieout: ThreeWayTieoutResult;
   hasTieoutActivity: boolean;
+  company?: Pick<Company, 'regimenFiscal' | 'rfc'>;
 }
 
-export function DashboardTieoutDetail({ tieout, hasTieoutActivity }: DashboardTieoutDetailProps) {
+export function DashboardTieoutDetail({ tieout, hasTieoutActivity, company }: DashboardTieoutDetailProps) {
+  const isPmAccrual = company
+    ? (company.regimenFiscal || '601').slice(0, 3) !== '626' && (company.rfc || '').trim().length !== 13
+    : false;
   return (
     <div id="dashboard-tieout-detail" className="border-t border-slate-200 bg-slate-50/70 p-4 space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
         <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-1.5 min-w-0">
           <div className="font-bold text-slate-900 border-b border-slate-100 pb-1.5">
-            1. SAT ADD (Flujo PUE + REP)
+            {isPmAccrual ? '1. SAT ADD (Devengado I/E · Flujo IVA)' : '1. SAT ADD (Flujo PUE + REP)'}
           </div>
           <div className="flex justify-between gap-2 min-w-0">
-            <span className="text-slate-600 truncate">Ingresos cobrados netos:</span>
+            <span className="text-slate-600 truncate">
+              {isPmAccrual ? 'Ingresos devengados netos:' : 'Ingresos cobrados netos:'}
+            </span>
             <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.satAdd.ingresosNetos)}</span>
           </div>
           <div className="flex justify-between gap-2 min-w-0">
-            <span className="text-slate-600 truncate">Gastos pagados netos:</span>
+            <span className="text-slate-600 truncate">
+              {isPmAccrual ? 'Gastos devengados netos:' : 'Gastos pagados netos:'}
+            </span>
             <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.satAdd.gastosNetos)}</span>
           </div>
           <div className="flex justify-between gap-2 min-w-0">

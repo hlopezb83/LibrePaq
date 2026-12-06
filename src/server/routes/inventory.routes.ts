@@ -27,7 +27,7 @@ inventoryRoutes.get('/companies/:companyId/inventory-cost', (c) => {
 inventoryRoutes.post('/companies/:companyId/inventory-cost', async (c) => {
   try {
     const companyId = c.req.param('companyId');
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const { userId } = resolveRequestActor(c);

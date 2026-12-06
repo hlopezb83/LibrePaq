@@ -77,6 +77,13 @@ export async function executeSupabaseFixedAssetUpdate(
           ? 'TOTALMENTE_DEPRECIADO'
           : 'ACTIVO';
 
+  if (payload.inpcAdquisicion !== undefined && (!Number.isFinite(payload.inpcAdquisicion) || payload.inpcAdquisicion <= 0)) {
+    throw new Error('El INPC de adquisición debe ser mayor a cero.');
+  }
+  if (payload.inpcMedioPeriodo !== undefined && (!Number.isFinite(payload.inpcMedioPeriodo) || payload.inpcMedioPeriodo <= 0)) {
+    throw new Error('El INPC medio del periodo debe ser mayor a cero.');
+  }
+
   const { error } = await sb
     .from('fixed_assets')
     .update({

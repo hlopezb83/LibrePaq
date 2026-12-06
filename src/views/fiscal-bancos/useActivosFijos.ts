@@ -217,14 +217,22 @@ export function useActivosFijos({
       assertWritable();
       const cleanMoi = sanitizeFinitePositive(parseDecimalDraft(assetMoi), 0);
       if (cleanMoi <= 0) throw new Error('El MOI debe ser un importe numérico mayor a cero.');
+      const cleanInpcAdq = parseDecimalDraft(assetInpcAdq, 4);
+      if (!Number.isFinite(cleanInpcAdq) || cleanInpcAdq <= 0) {
+        throw new Error('El INPC de adquisición debe ser mayor a cero.');
+      }
+      const cleanInpcUso = parseDecimalDraft(assetInpcUso, 4);
+      if (!Number.isFinite(cleanInpcUso) || cleanInpcUso <= 0) {
+        throw new Error('El INPC medio del periodo debe ser mayor a cero.');
+      }
       const { cuentaActivoCode, cuentaDepAcumCode, cuentaGastoDepCode } =
         resolveFixedAssetDefaultAccounts(assetCat, affectableAccounts);
       return (apiClient.createFixedAsset as (p: Record<string, unknown>) => ReturnType<typeof apiClient.createFixedAsset>)({
         companyId, codigo: assetCode, nombre: assetName, categoria: assetCat, fechaAdquisicion: assetDate,
         montoOriginalInversion: cleanMoi, tasaAnualPct: Math.min(100, sanitizeFinitePositive(parseDecimalDraft(assetRate, 4), 0)),
         mesesDepreciadosPrevios: Math.floor(sanitizeFinitePositive(parseDecimalDraft(mesesDepreciadosPrevios, 0), 0)),
-        inpcAdquisicion: sanitizeFinitePositive(parseDecimalDraft(assetInpcAdq, 4), 0),
-        inpcMedioPeriodo: sanitizeFinitePositive(parseDecimalDraft(assetInpcUso, 4), 0),
+        inpcAdquisicion: cleanInpcAdq,
+        inpcMedioPeriodo: cleanInpcUso,
         cuentaActivoCode, cuentaDepAcumCode, cuentaGastoDepCode,
         vehicleCapType: assetCat === 'TRANSPORTE_25' ? vehicleCapType : null
       });
@@ -243,14 +251,22 @@ export function useActivosFijos({
       if (!editingAssetId) throw new Error('No hay activo seleccionado para editar.');
       const cleanMoi = sanitizeFinitePositive(parseDecimalDraft(assetMoi), 0);
       if (cleanMoi <= 0) throw new Error('El MOI debe ser un importe numérico mayor a cero.');
+      const cleanInpcAdq = parseDecimalDraft(assetInpcAdq, 4);
+      if (!Number.isFinite(cleanInpcAdq) || cleanInpcAdq <= 0) {
+        throw new Error('El INPC de adquisición debe ser mayor a cero.');
+      }
+      const cleanInpcUso = parseDecimalDraft(assetInpcUso, 4);
+      if (!Number.isFinite(cleanInpcUso) || cleanInpcUso <= 0) {
+        throw new Error('El INPC medio del periodo debe ser mayor a cero.');
+      }
       return (apiClient.updateFixedAsset as (id: string, p: Record<string, unknown>, y?: number, m?: number) => ReturnType<typeof apiClient.updateFixedAsset>)(
         editingAssetId,
         {
           codigo: assetCode, nombre: assetName, categoria: assetCat, fechaAdquisicion: assetDate,
           montoOriginalInversion: cleanMoi, tasaAnualPct: Math.min(100, sanitizeFinitePositive(parseDecimalDraft(assetRate, 4), 0)),
           mesesDepreciadosPrevios: Math.floor(sanitizeFinitePositive(parseDecimalDraft(mesesDepreciadosPrevios, 0), 0)),
-          inpcAdquisicion: sanitizeFinitePositive(parseDecimalDraft(assetInpcAdq, 4), 0),
-          inpcMedioPeriodo: sanitizeFinitePositive(parseDecimalDraft(assetInpcUso, 4), 0),
+          inpcAdquisicion: cleanInpcAdq,
+          inpcMedioPeriodo: cleanInpcUso,
           estatus: assetStatus, vehicleCapType: assetCat === 'TRANSPORTE_25' ? vehicleCapType : null
         },
         year, activePeriod

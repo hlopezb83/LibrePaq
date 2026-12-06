@@ -7,6 +7,7 @@ import { detectBankCsvMapping, mapBankCsvRows, parseRawBankCsv } from '../../sha
 import { decodeBankCsvBytes } from '../../shared/csv-bank-parser';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { fromCents, toCents } from '../../shared/accounting-engine';
 import type { AccountWithBalance } from '../../shared/types';
 
 /**
@@ -283,6 +284,11 @@ export function useBancosTabState(params: {
 
   const handleAddBankLineSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanMonto = fromCents(toCents(bMonto));
+    if (!Number.isFinite(cleanMonto) || cleanMonto <= 0) {
+      toast.error('Captura un importe bancario mayor a $0.00.');
+      return;
+    }
     if (isWriteLocked || addBankLineMutation.isPending || !addLineLock.tryAcquire()) return;
     addBankLineMutation.mutate({
       companyId: activeCompanyId,
@@ -292,8 +298,8 @@ export function useBancosTabState(params: {
           fecha: bFecha,
           referencia: bRef,
           descripcion: bDesc,
-          cargoBanco: bTipo === 'CARGO' ? bMonto : 0,
-          abonoBanco: bTipo === 'ABONO' ? bMonto : 0
+          cargoBanco: bTipo === 'CARGO' ? cleanMonto : 0,
+          abonoBanco: bTipo === 'ABONO' ? cleanMonto : 0
         }
       ]
     });

@@ -69,7 +69,7 @@ function AddCfdiFullView() {
     scopedCfdis, emitidosCount, recibidosCount
   } = manager;
 
-  useAddCfdiKeyboardShortcuts({ fileInputRef, isReadOnlyClient, setIsSimulatorOpen });
+  useAddCfdiKeyboardShortcuts({ fileInputRef, isReadOnlyClient: isReadOnlyClient || isPeriodLocked, setIsSimulatorOpen });
 
   useEffect(() => { setDismissedCancelledIds(new Set()); setIsBatchPreviewOpen(false); }, [activeCompanyId]);
 

@@ -110,8 +110,8 @@ export function AjustesEquipoMemberRow({
       disabled={!canManageTeam || isRevoked || isChangingRole}
       value={m.role}
       onChange={(e) => onChangeRole(m.id, e.target.value as DespachoRole)}
-      containerClassName="w-full sm:w-auto max-w-full"
-      className="font-medium text-slate-800"
+      containerClassName="w-full sm:w-auto sm:min-w-[235px] max-w-full"
+      className="font-medium text-slate-800 pr-8"
     >
       {DESPACHO_ROLES.map((r) => (
         <option key={r} value={r}>

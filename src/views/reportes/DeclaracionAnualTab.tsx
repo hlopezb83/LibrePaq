@@ -56,6 +56,12 @@ export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: Dec
     enabled: Boolean(targetCompanyId)
   });
 
+  const { data: yearEndAccounts = [] } = useQuery({
+    queryKey: ['accounts', targetCompanyId, targetYear, dia17Period],
+    queryFn: () => apiClient.getAccounts(targetCompanyId, targetYear, dia17Period),
+    enabled: Boolean(targetCompanyId)
+  });
+
   const saveMutation = useMutation({
     mutationFn: ({ companyId: cid, payload }: { companyId: string; year: number; payload: SaveAnnualTaxInputsPayload }) => {
       if (isReadOnly) throw new Error('Modo solo lectura: no es posible modificar los parámetros anuales.');
@@ -125,15 +131,32 @@ export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: Dec
     dia17PagosPreviosCents,
     toCents(determination.pagosProvisionalesEfectuados)
   );
+  const detectedCapital301Cents = isPersonaFisica
+    ? 0
+    : yearEndAccounts
+        .filter(
+          (a) =>
+            a.isAffectable &&
+            (a.code.startsWith('301') || (a.satGroupCode ?? '').startsWith('301'))
+        )
+        .reduce(
+          (sum, a) => sum + Math.max(0, toCents(a.periodCredits) - toCents(a.periodCharges)),
+          0
+        );
 
   const handleExportXlsx = async () => {
     if (isExporting) return;
     setIsExporting(true);
     try {
-      const losses = await queryClient.ensureQueryData<FiscalLossCarryforward[]>({
-        queryKey: ['annual-tax-losses', targetCompanyId],
-        queryFn: () => annualTaxClient.listFiscalLosses(targetCompanyId)
-      });
+      let losses: FiscalLossCarryforward[] = [];
+      try {
+        losses = await queryClient.ensureQueryData<FiscalLossCarryforward[]>({
+          queryKey: ['annual-tax-losses', targetCompanyId],
+          queryFn: () => annualTaxClient.listFiscalLosses(targetCompanyId)
+        });
+      } catch {
+        losses = [];
+      }
       await exportDeclaracionAnualXlsx(data, losses);
       toast.success(`Declaración Anual ${data.ejercicio} exportada a Excel (.XLSX)`);
     } catch (err: unknown) {
@@ -202,6 +225,7 @@ export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: Dec
         onSave={(payload) => saveMutation.mutate({ companyId: targetCompanyId, year: targetYear, payload })}
         onDirtyChange={onDirtyChange}
         provisionalSync={provisionalSync}
+        suggestedCucaAportacionesCents={detectedCapital301Cents}
         onSyncDia17Provisional={() => {
           const syncedVal = fromCents(provisionalSync.suggestedCents);
           queryClient.setQueryData<AnnualTaxSummaryResponse>(

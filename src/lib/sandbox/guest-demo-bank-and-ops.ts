@@ -86,6 +86,11 @@ export function buildGuestDemoBankAndOps(deps: {
       mesesDepreciadosPrevios?: number; inpcAdquisicion?: number; inpcMedioPeriodo?: number;
       cuentaActivoCode?: string; cuentaDepAcumCode?: string; cuentaGastoDepCode?: string;
     }) {
+      const inpcAdq = payload.inpcAdquisicion ?? 132.54;
+      const inpcMedio = payload.inpcMedioPeriodo ?? 136.82;
+      if (!Number.isFinite(inpcAdq) || inpcAdq <= 0 || !Number.isFinite(inpcMedio) || inpcMedio <= 0) {
+        throw new Error('El INPC de adquisición y el INPC medio del periodo deben ser mayores a cero.');
+      }
       const s = getGuestDemoState();
       s.fixedAssets.push({
         id: `fa_${crypto.randomUUID().slice(0, 10)}`,

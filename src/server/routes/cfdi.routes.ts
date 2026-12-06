@@ -39,7 +39,7 @@ cfdiRoutes.post('/cfdis/upload', async (c) => {
     const body = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, body);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const company = getAuthorizedCompanyForRoute(c, cid.companyId);
     if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
@@ -67,7 +67,7 @@ cfdiRoutes.post('/cfdis/batch-upload', async (c) => {
     const body = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, body);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const company = getAuthorizedCompanyForRoute(c, cid.companyId);
     if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
@@ -147,7 +147,7 @@ cfdiRoutes.post('/cfdis/:id/auto-poliza', async (c) => {
       .query('SELECT company_id FROM cfdi_documents WHERE id = ?')
       .get(cfdiId) as { company_id?: string } | null;
     if (!row?.company_id) return c.json({ error: 'CFDI no encontrado en el ADD.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -168,7 +168,7 @@ cfdiRoutes.delete('/cfdis/:id', (c) => {
       .query('SELECT company_id FROM cfdi_documents WHERE id = ?')
       .get(cfdiId) as { company_id?: string } | null;
     if (!row?.company_id) return c.json({ error: 'CFDI no encontrado en el ADD.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const res = deleteCfdiRecord(cfdiId);
@@ -210,7 +210,7 @@ cfdiRoutes.post('/cfdis/:id/verify-sat', async (c) => {
       .query('SELECT company_id FROM cfdi_documents WHERE id = ?')
       .get(cfdiId) as { company_id?: string } | null;
     if (!row?.company_id) return c.json({ error: 'CFDI no encontrado en el ADD.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const res = await verifyCfdiStatusViaSatSoap(cfdiId);
@@ -246,7 +246,7 @@ cfdiRoutes.post('/cfdis/unlink-reversed', async (c) => {
     const body = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, body);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const cfdiIds = Array.isArray(body.cfdiIds)

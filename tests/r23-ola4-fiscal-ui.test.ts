@@ -109,7 +109,7 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
     expect(bancosStateSrc).toContain('handleCsvFile');
 
     const invSrc = readSrc('src/views/fiscal-bancos/InventarioCostoTab.tsx');
-    expect(invSrc).toContain('disabled={isLocked || !polizaPlan || exceedsAvailable || confirmPoliza}');
+    expect(invSrc).toContain('disabled={isLocked || !polizaPlan || exceedsAvailable || confirmPoliza || Boolean(data.polizaId)}');
     expect(invSrc).not.toMatch(/type=["']number["']/);
 
     const concilSrc = readSrc('src/views/fiscal-bancos/ConciliacionBancosTab.tsx');

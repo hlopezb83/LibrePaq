@@ -178,7 +178,7 @@ export function ConciliacionToolbar({
           disabled={bankAccounts.length === 0}
           onChange={(e) => setSelectedBankId(e.target.value)}
           containerClassName="w-full min-w-0 sm:min-w-[240px] sm:flex-1"
-          className="font-mono font-semibold"
+          className="font-mono font-semibold pr-9"
         >
           {bankAccounts.length === 0 ? (
             <option value="">Sin cuentas bancarias 102-* configuradas en el catálogo</option>

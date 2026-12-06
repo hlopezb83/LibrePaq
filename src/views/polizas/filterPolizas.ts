@@ -91,8 +91,9 @@ export function filterPolizas(
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       const fullFolio = `${p.tipo} #${p.folio}`.toLowerCase();
+      const shortFolio = `${p.tipo.slice(0, 3)}-${p.folio}`.toLowerCase();
       const matchConcept = p.concepto.toLowerCase().includes(q);
-      const matchFolio = fullFolio.includes(q) || String(p.folio).includes(q);
+      const matchFolio = fullFolio.includes(q) || shortFolio.includes(q) || String(p.folio).includes(q);
       const matchUuid =
         (p.cfdiUuid ? p.cfdiUuid.toLowerCase().includes(q) : false) ||
         Boolean(p.cfdiUuids?.some((u) => u.toLowerCase().includes(q)));

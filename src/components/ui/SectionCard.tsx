@@ -58,7 +58,7 @@ export function SectionCard({
     >
       {hasHeader && (
         <div className={`flex flex-wrap items-start sm:items-center justify-between gap-3 ${headerClassName}`.trim()}>
-          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+          <div className="flex items-start sm:items-center gap-3 min-w-[min(240px,100%)] flex-1">
             {icon && (
               <div
                 className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${ICON_TONE_CLASSES[iconTone]}`}

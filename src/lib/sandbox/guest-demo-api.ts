@@ -1,4 +1,4 @@
-import { fromCents, toCents, validateAccountHierarchy } from '../../shared/accounting-engine';
+import { fromCents, normalizeAccountInitialBalance, toCents, validateAccountHierarchy } from '../../shared/accounting-engine';
 import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas } from '../../shared/engine/dashboard.engine';
 import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
 import {
@@ -112,7 +112,8 @@ export const guestDemoApi = {
     const s = getGuestDemoState();
     const companyAccounts = s.accounts.filter((a) => a.companyId === payload.companyId);
     validateAccountHierarchy(companyAccounts, payload.parentCode, payload.code);
-    const acc: Account = { ...payload, id: `acc_${crypto.randomUUID().slice(0, 10)}` };
+    const initialBalance = normalizeAccountInitialBalance(Number(payload.initialBalance || 0), payload.type);
+    const acc: Account = { ...payload, initialBalance, id: `acc_${crypto.randomUUID().slice(0, 10)}` };
     s.accounts.push(acc);
     return acc;
   },
@@ -121,7 +122,12 @@ export const guestDemoApi = {
     const s = getGuestDemoState();
     const acc = s.accounts.find((a) => a.id === accountId);
     if (!acc) throw new Error('Cuenta no encontrada');
-    Object.assign(acc, payload);
+    const nextType = payload.type ?? acc.type;
+    const nextBalance =
+      payload.initialBalance !== undefined || payload.type !== undefined
+        ? normalizeAccountInitialBalance(Number(payload.initialBalance ?? acc.initialBalance ?? 0), nextType)
+        : acc.initialBalance;
+    Object.assign(acc, payload, { initialBalance: nextBalance });
     return { ...acc };
   },
 

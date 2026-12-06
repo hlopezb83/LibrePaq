@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Lock, RefreshCw, RotateCcw, Save } from 'lucide-react';
+import { Lock, RotateCcw, Save } from 'lucide-react';
 import { AlertBanner, Button, Input, SectionCard, StatusBadge } from '../../components/ui';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
-import { formatCurrency } from '../../lib/formatters';
 import { fromCents } from '../../shared/accounting-engine';
 import type { Dia17SyncComparison } from '../../shared/engine/dia17-annual-sync';
 import type { AnnualTaxInputs, AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
+import { DeclaracionAnualSyncBanners } from './DeclaracionAnualSyncBanners';
 
 interface DeclaracionAnualInputsCardProps {
   inputs: AnnualTaxInputs;
@@ -16,6 +16,7 @@ interface DeclaracionAnualInputsCardProps {
   onSave: (payload: SaveAnnualTaxInputsPayload) => void;
   onDirtyChange?: (dirty: boolean) => void;
   provisionalSync?: Dia17SyncComparison;
+  suggestedCucaAportacionesCents?: number;
   onSyncDia17Provisional?: () => void;
 }
 
@@ -88,6 +89,7 @@ export function DeclaracionAnualInputsCard({
   onSave,
   onDirtyChange,
   provisionalSync,
+  suggestedCucaAportacionesCents = 0,
   onSyncDia17Provisional
 }: DeclaracionAnualInputsCardProps) {
   const submitLock = useSubmitLock();
@@ -222,27 +224,21 @@ export function DeclaracionAnualInputsCard({
         </div>
       </div>
 
-      {provisionalSync?.hasDiscrepancy && (
-        <AlertBanner tone="warning" title="Diferencia en Pagos Provisionales vs. Cédula Día 17">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>
-              Día 17 acumula <strong className="font-mono">{formatCurrency(fromCents(provisionalSync.suggestedCents))}</strong>{' '}
-              en pagos provisionales (diferencia de <strong className="font-mono">{formatCurrency(fromCents(provisionalSync.deltaCents))}</strong>).
-            </span>
-            {!isReadOnly && onSyncDia17Provisional && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onSyncDia17Provisional}
-                leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
-              >
-                Sincronizar desde Día 17
-              </Button>
-            )}
-          </div>
-        </AlertBanner>
-      )}
+      <DeclaracionAnualSyncBanners
+        ejercicio={inputs.ejercicio}
+        isPersonaFisica={isPersonaFisica}
+        isReadOnly={isReadOnly}
+        provisionalSync={provisionalSync}
+        onSyncDia17Provisional={onSyncDia17Provisional}
+        showCucaSuggestion={inputs.aportacionesCapital === 0 && parseDraftNumber(drafts.aportacionesCapital) === 0}
+        suggestedCucaAportacionesCents={suggestedCucaAportacionesCents}
+        onApplyCucaSuggestion={() =>
+          setDrafts((prev) => ({
+            ...prev,
+            aportacionesCapital: fromCents(suggestedCucaAportacionesCents).toFixed(2)
+          }))
+        }
+      />
 
       {isReadOnly && (
         <AlertBanner tone="warning" icon={<Lock className="w-4 h-4" aria-hidden="true" />}>

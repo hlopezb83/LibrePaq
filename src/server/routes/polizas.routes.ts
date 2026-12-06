@@ -178,7 +178,7 @@ polizasRoutes.post('/polizas/close-year', async (c) => {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, body);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR', blockDemoWrite: true });
     if (denied) return denied;
     const switchToPeriod13 =
       body.switchToPeriod13 !== undefined ? Boolean(body.switchToPeriod13) : true;
@@ -207,11 +207,7 @@ polizasRoutes.post('/polizas/reclassify-account', async (c) => {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, body);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, {
-      requireWrite: true,
-      minRole: 'CONTADOR',
-      blockDemoWrite: true
-    });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR', blockDemoWrite: true });
     if (denied) return denied;
 
     const result = reclassifyAccountMovements({
@@ -242,7 +238,7 @@ polizasRoutes.post('/poliza-templates', async (c) => {
     const raw = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, raw);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     return c.json(createPolizaTemplateRepo({
       companyId: cid.companyId, name: String(raw.name ?? ''), tipo: (String(raw.tipo ?? 'DIARIO') as PolizaType),
@@ -259,7 +255,7 @@ polizasRoutes.put('/poliza-templates/:id', async (c) => {
     const raw = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, raw);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const updated = updatePolizaTemplateRepo(c.req.param('id'), cid.companyId, {
       name: String(raw.name ?? ''), tipo: (String(raw.tipo ?? 'DIARIO') as PolizaType),
@@ -275,7 +271,7 @@ polizasRoutes.put('/poliza-templates/:id', async (c) => {
 polizasRoutes.delete('/poliza-templates/:id', (c) => {
   const q = readQueryCompanyId(c);
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId, { requireWrite: true });
+  const denied = assertRouteCompanyAccess(c, q.companyId, { requireWrite: true, minRole: 'CONTADOR' });
   if (denied) return denied;
   const deleted = deletePolizaTemplateRepo(c.req.param('id'), q.companyId);
   return c.json({ deleted });
@@ -294,7 +290,7 @@ polizasRoutes.post('/business-segments', async (c) => {
     const raw = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, raw);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     return c.json(createBusinessSegmentRepo({
       companyId: cid.companyId, code: String(raw.code ?? ''), name: String(raw.name ?? ''),
@@ -311,7 +307,7 @@ polizasRoutes.put('/business-segments/:id', async (c) => {
     const raw = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, raw);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const updated = updateBusinessSegmentRepo(c.req.param('id'), cid.companyId, {
       code: String(raw.code ?? ''), name: String(raw.name ?? ''),
@@ -327,7 +323,7 @@ polizasRoutes.put('/business-segments/:id', async (c) => {
 polizasRoutes.delete('/business-segments/:id', (c) => {
   const q = readQueryCompanyId(c);
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId, { requireWrite: true });
+  const denied = assertRouteCompanyAccess(c, q.companyId, { requireWrite: true, minRole: 'CONTADOR' });
   if (denied) return denied;
   const deleted = deleteBusinessSegmentRepo(c.req.param('id'), q.companyId);
   return c.json({ deleted });

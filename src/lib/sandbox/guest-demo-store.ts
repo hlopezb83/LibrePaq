@@ -15,6 +15,7 @@ import { buildSampleCfdiXmlsForCompany } from '../sandbox-demo-seeder';
 import type {
   Account,
   BankStatementLine,
+  BusinessSegment,
   CfdiDocument,
   Company,
   CustomInpcEntry,
@@ -44,6 +45,7 @@ export interface GuestDemoState {
   customInpcEntries: CustomInpcEntry[];
   taxParameters: TaxParametersRecord[];
   accountingRules: AccountingRuleRecord[];
+  businessSegments: BusinessSegment[];
   annualSnapshots: AnnualTaxInputs[];
   inventoryPeriods: InventoryPeriodRecord[];
 }
@@ -242,6 +244,7 @@ function createInitialGuestDemoState(): GuestDemoState {
     customInpcEntries: [],
     taxParameters: [],
     accountingRules: [],
+    businessSegments: [],
     annualSnapshots: [],
     inventoryPeriods: []
   };

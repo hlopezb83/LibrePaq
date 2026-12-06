@@ -97,7 +97,7 @@ satRoutes.post('/sat/soap-download', async (c) => {
     const body = (await c.req.json()) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, body);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const tipoSolicitud =
@@ -166,7 +166,7 @@ satRoutes.post('/sat/verify-pending', async (c) => {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
     const cid = readBodyCompanyId(c, body);
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const requests = getSatDownloadRequests(cid.companyId);

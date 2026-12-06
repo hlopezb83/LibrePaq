@@ -267,7 +267,7 @@ export function AjustesView() {
             restoreInputRef={s.restoreInputRef}
             csvCatalogInputRef={s.csvCatalogInputRef}
             canRestoreBackup={s.canDeleteOrRestore}
-            canImportCsv={s.canWriteAccounts}
+            canImportCsv={s.canEditFiscalConfig}
           />
         )}
 

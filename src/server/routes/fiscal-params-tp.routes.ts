@@ -94,7 +94,7 @@ fiscalParamsTpRoutes.delete('/third-parties/:id', (c) => {
     const id = c.req.param('id');
     const row = db.query('SELECT company_id FROM third_parties WHERE id = ?').get(id) as { company_id?: string } | null;
     if (!row?.company_id) return c.json({ error: 'Tercero no encontrado.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     return deleteThirdPartyRecord(row.company_id, id) ? c.json({ deleted: true }) : c.json({ error: 'Tercero no encontrado.' }, 404);
   } catch (err) {

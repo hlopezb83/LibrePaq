@@ -134,6 +134,16 @@ export function useDraftPolizaMovements(
   const addIva16Line = useCallback((baseIndex: number) => {
     const baseRow = movements[baseIndex];
     if (!baseRow) return;
+    const isIvaAccountCode = (code?: string | null) =>
+      /^(118|119|208|209)/.test((code || '').trim());
+    const baseAcc = accounts.find((a) => a.id === baseRow.accountId);
+    if (isIvaAccountCode(baseAcc?.code)) {
+      toast.info(
+        'Partida de IVA existente',
+        'La fila seleccionada ya corresponde a una cuenta de IVA; selecciona la partida base de ingreso o gasto.'
+      );
+      return;
+    }
     const baseCents = baseRow.cargo > 0 ? toCents(baseRow.cargo) : toCents(baseRow.abono);
     if (baseCents <= 0) {
       toast.info(
@@ -143,6 +153,24 @@ export function useDraftPolizaMovements(
       return;
     }
     const ivaCents = Math.round(baseCents * 0.16);
+    const sameSideIsCargo = baseRow.cargo > 0;
+    const hasExistingIva = movements.some((m, idx) => {
+      if (idx === baseIndex) return false;
+      const mAcc = accounts.find((a) => a.id === m.accountId);
+      if (!isIvaAccountCode(mAcc?.code)) return false;
+      const mCents = sameSideIsCargo ? toCents(m.cargo) : toCents(m.abono);
+      const sameRef =
+        Boolean(baseRow.referencia.trim()) &&
+        m.referencia.trim().toUpperCase() === baseRow.referencia.trim().toUpperCase();
+      return sameRef || mCents === ivaCents;
+    });
+    if (hasExistingIva) {
+      toast.info(
+        'IVA 16% ya desglosado',
+        'Esta operación ya cuenta con una partida de IVA registrada y no se duplicará.'
+      );
+      return;
+    }
     const ivaAcc = tryResolveAccount(
       baseRow.cargo > 0 ? 'IVA_ACREDITABLE_PAGADO' : 'IVA_TRASLADADO_COBRADO'
     );

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { Button, EmptyState, InlineConfirm, SectionCard } from '../components/ui';
 import { toFriendlyErrorMessage } from '../lib/friendly-error';
+import type { FinancialStatementsResponse } from '../shared/types';
 import { MESES_SAT } from '../shared/sat-constants';
 import { useUIModal } from '../context/UIModalContext';
 import { useCompany } from '../context/CompanyContext';
@@ -101,6 +102,20 @@ function ReportesFullView() {
       setActiveTab(nextTab);
     },
     [safeActiveTab, isAnualDirty, setActiveTab]
+  );
+
+  const handleResultadosExportContextChange = useCallback(
+    (ctx: {
+      data?: FinancialStatementsResponse | null;
+      prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null;
+      segmentLabel?: string | null;
+      viewMode?: '7COL' | '12COL';
+      selectedSegmentId?: string;
+    }) => {
+      setResultadosViewMode(ctx.viewMode ?? '7COL');
+      setResultadosExportContext(ctx);
+    },
+    [setResultadosExportContext]
   );
 
   const deliverableTabForActive =
@@ -213,10 +228,7 @@ function ReportesFullView() {
             mesNombre={mesNombre}
             incomeStatement={data.incomeStatement}
             onSelectAccount={openLedger}
-            onExportContextChange={(ctx) => {
-              setResultadosViewMode(ctx.viewMode ?? '7COL');
-              setResultadosExportContext(ctx);
-            }}
+            onExportContextChange={handleResultadosExportContextChange}
           />
         </div>
       )}

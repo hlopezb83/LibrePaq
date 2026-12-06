@@ -69,6 +69,15 @@ export function resolveValidBankAccountNumber(raw: string | null | undefined): s
   return /^\d{6,20}$/.test(clean) ? clean : '';
 }
 
+const MEX_RFC_REGEX = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
+
+/** Detecta si un RFC tiene formato fiscal mexicano (excluyendo genéricos XAXX/XEXX). */
+export function isDomesticMexicanRfc(rfc: string | null | undefined): boolean {
+  const clean = (rfc ?? '').trim().toUpperCase();
+  if (!clean || clean === 'XAXX010101000' || clean === 'XEXX010101000') return false;
+  return MEX_RFC_REGEX.test(clean);
+}
+
 /** Detecta comprobantes nacionales sin CFDI (`GASTO_SIN_CFDI`) para evitar emitir `<PLZ:CompExt>` / `<RepAux:ComprExt>`. */
 export function isGastoSinCfdiComprobante(rawUuid: string, rawRfc: string): boolean {
   const upperUuid = rawUuid.trim().toUpperCase();

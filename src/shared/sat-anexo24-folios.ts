@@ -6,6 +6,7 @@ import {
 } from './sat-anexo24-auxiliaries';
 import {
   createUniqueSatPolizaIdResolver,
+  isDomesticMexicanRfc,
   isForeignCurrency,
   isGastoSinCfdiComprobante,
   normalizeMetPago,
@@ -100,6 +101,16 @@ export function buildAuxiliarFoliosXml(
           `    <RepAux:ComprNal UUID_CFDI="${truncXml(upperUuid, 36)}" MontoTotal="${monto}" RFC="${truncXml(thirdPartyRfc, 13)}"${metPagoAttr}${fxAttrs}/>`
         );
       } else if (!isGastoSinCfdiComprobante(upperUuid, rawRfc)) {
+        if (
+          (isDomesticMexicanRfc(thirdPartyRfc) || isDomesticMexicanRfc(rawRfc)) &&
+          !cfdiInfo?.idFiscal?.trim() &&
+          !upperUuid.startsWith('EXT-')
+        ) {
+          warnings.push(
+            `Póliza ${polId}: UUID "${rawUuid}" no tiene formato CFDI válido para RFC nacional ${thirdPartyRfc}; omitido de ComprNal/ComprExt.`
+          );
+          return;
+        }
         const taxId = resolveForeignTaxId({
           rawRfc,
           thirdPartyRfc,

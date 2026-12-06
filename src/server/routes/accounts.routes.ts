@@ -66,7 +66,7 @@ accountsRoutes.post('/accounts', async (c) => {
     const nonStr = rejectNonStringBodyCompanyId(c, raw);
     if (nonStr) return nonStr;
     const payload = validateAccountCreatePayload(raw);
-    const denied = assertRouteCompanyAccess(c, payload.companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, payload.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const created = createAccountRecord(payload);
     return c.json(created, 201);
@@ -86,7 +86,7 @@ accountsRoutes.put('/accounts/:id', async (c) => {
       .query('SELECT company_id FROM accounts WHERE id = ?')
       .get(id) as { company_id?: string } | null;
     if (!row?.company_id) return c.json({ error: 'Cuenta no encontrada.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const payload = validateAccountUpdatePayload(raw);

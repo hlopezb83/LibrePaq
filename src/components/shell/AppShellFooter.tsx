@@ -21,7 +21,25 @@ export function AppShellFooter({
   const hasAccounts = accounts.length > 0;
   const isTrialBalanced = useMemo(() => {
     const affectable = accounts.filter((a) => a.isAffectable);
-    return sumCents(affectable.map((a) => a.periodCharges)) === sumCents(affectable.map((a) => a.periodCredits));
+    const cargosCents = sumCents(affectable.map((a) => a.periodCharges));
+    const abonosCents = sumCents(affectable.map((a) => a.periodCredits));
+    if (cargosCents !== abonosCents) return false;
+
+    const initDeudorCents = sumCents(
+      affectable.filter((a) => a.nature === 'DEUDORA').map((a) => a.initialBalanceComputed)
+    );
+    const initAcreedorCents = sumCents(
+      affectable.filter((a) => a.nature === 'ACREEDORA').map((a) => a.initialBalanceComputed)
+    );
+    if (initDeudorCents !== initAcreedorCents) return false;
+
+    const finalDeudorCents = sumCents(
+      affectable.filter((a) => a.nature === 'DEUDORA').map((a) => a.finalBalance)
+    );
+    const finalAcreedorCents = sumCents(
+      affectable.filter((a) => a.nature === 'ACREEDORA').map((a) => a.finalBalance)
+    );
+    return finalDeudorCents === finalAcreedorCents;
   }, [accounts]);
 
   return (

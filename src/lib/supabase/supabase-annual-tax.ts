@@ -12,7 +12,7 @@ import {
 } from '../../shared/engine/annual-tax.engine';
 import type { JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
 import { computeNet113RetainedIsrCents } from '../../shared/engine/fiscal-trial-balance-retentions.helper';
-import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
+import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type {
   AnnualTaxInputs,
   AnnualTaxSummaryResponse,
@@ -134,12 +134,18 @@ export const supabaseAnnualTax = {
     if (!supabase) throw new Error('Supabase no disponible');
     await assertSupabaseFiscalLossPeriodsOpen(companyId, payload.ejercicio);
     const sb = getRequiredSupabase();
-    const original = fromCents(Math.max(0, toCents(payload.originalAmount)));
-    const applied = fromCents(Math.max(0, toCents(payload.appliedAmount)));
-    const remaining =
-      payload.remainingAmount !== undefined
-        ? fromCents(Math.max(0, toCents(payload.remainingAmount)))
-        : fromCents(Math.max(0, toCents(original - applied)));
+    const originalCents = toCents(payload.originalAmount);
+    const appliedCents = toCents(payload.appliedAmount);
+    assertAccountingInvariant(originalCents >= 0 && appliedCents >= 0, 'INVALID_FISCAL_LOSS_AMOUNT', 'Los montos de pérdida fiscal no pueden ser negativos.');
+    const original = fromCents(originalCents);
+    const applied = fromCents(appliedCents);
+    const remainingCents = payload.remainingAmount !== undefined ? toCents(payload.remainingAmount) : Math.max(0, originalCents - appliedCents);
+    assertAccountingInvariant(
+      remainingCents >= 0 && remainingCents <= originalCents,
+      'INVALID_FISCAL_LOSS_REMAINING',
+      'El remanente por amortizar debe estar entre 0 y el monto original de la pérdida.'
+    );
+    const remaining = fromCents(remainingCents);
     const row = {
       id: payload.id || `flc_${companyId}_${payload.lossYear}`,
       company_id: companyId,
