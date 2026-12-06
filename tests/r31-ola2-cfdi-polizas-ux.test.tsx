@@ -91,7 +91,7 @@ describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
   it('2. [UX-AL-04/05 + UX-ME-05/07/09] Bóveda CFDI: error sanitizado, empty state por periodo, xl:sticky, Razón Social min-w-0, focus-visible y ZIP guard', () => {
     const addView = readSrc('src/views/AddCfdiView.tsx');
     const columns = readSrc('src/views/cfdi/useCfdiColumns.tsx');
-    const manager = readSrc('src/views/cfdi/useAddCfdiManager.ts');
+    const manager = readSrc('src/views/cfdi/useCfdiUploadAndExport.ts');
 
     expect(addView).toContain("toFriendlyErrorMessage(error, 'Error de conexión con el servidor contable.')");
     expect(addView).toContain('totalPeriodCfdisCount={scopedCfdis.length}');

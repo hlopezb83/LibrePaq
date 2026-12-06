@@ -499,7 +499,7 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
       'src/views/polizas/AsambleaTraspasoModal.tsx',
       'src/views/polizas/PolizasHeaderActions.tsx',
       'src/views/cfdi/useAddCfdiMutations.ts',
-      'src/views/dashboard/useDashboardManager.ts',
+      'src/views/dashboard/useDashboardDerivedAndMutations.ts',
       'src/views/fiscal-bancos/useConciliacionTabActions.ts',
       'src/views/catalogo/AccountEditorModal.tsx'
     ];
@@ -509,7 +509,7 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
       expect(src).toContain('.runLocked(');
     }
 
-    const dashSrc = readRepo('src/views/dashboard/useDashboardManager.ts');
+    const dashSrc = readRepo('src/views/dashboard/useDashboardDerivedAndMutations.ts');
     expect(dashSrc).toContain('failedCount');
     expect(dashSrc).toContain('res.errors');
     expect(dashSrc).toContain('res.count === 0 && failedCount > 0');
@@ -561,7 +561,7 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
       'src/views/polizas/AsambleaTraspasoModal.tsx',
       'src/views/polizas/PolizasHeaderActions.tsx',
       'src/views/cfdi/useAddCfdiMutations.ts',
-      'src/views/dashboard/useDashboardManager.ts',
+      'src/views/dashboard/useDashboardDerivedAndMutations.ts',
       'src/views/fiscal-bancos/useConciliacionTabActions.ts',
       'src/views/catalogo/AccountEditorModal.tsx',
       'src/components/AppShell.tsx',

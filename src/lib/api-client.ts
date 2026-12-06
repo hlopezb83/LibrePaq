@@ -8,7 +8,7 @@ import { fiscalLocalOpsApi } from './api/fiscal-local-ops.api';
 import { isCloudBackendActive } from './supabase';
 import { supabaseCloudApi } from './supabase/supabase-client-facade';
 import { isGuestDemoMode } from './sandbox/guest-demo-mode';
-import { guestDemoApi } from './sandbox/guest-demo-api';
+import { loadGuestDemoApi } from './sandbox/guest-demo-proxy';
 import {
   getReadOnlyWriteErrorMessage,
   isReadOnlyBlockedMethod,
@@ -129,21 +129,21 @@ const hasOwn = (obj: object, key: string): boolean => Object.prototype.hasOwnPro
 export const apiClient: typeof rawApiClient = new Proxy(rawApiClient, {
   get(target, prop, receiver) {
     if (typeof prop === 'string' && isGuestDemoMode()) {
-      const demoFn = Reflect.get(guestDemoApi, prop, guestDemoApi);
-      if (typeof demoFn === 'function') {
-        return (...args: unknown[]) => {
+      const targetVal = Reflect.get(target, prop, receiver);
+      if (typeof targetVal === 'function') {
+        return async (...args: unknown[]) => {
           if (isReadOnlyWriteBlocked() && isReadOnlyBlockedMethod(prop)) {
             return Promise.reject(new Error(getReadOnlyWriteErrorMessage()));
           }
-          return (demoFn as (...fnArgs: unknown[]) => unknown).apply(guestDemoApi, args);
-        };
-      }
-      const targetVal = Reflect.get(target, prop, receiver);
-      if (typeof targetVal === 'function') {
-        return (..._args: unknown[]) =>
-          Promise.reject(
+          const { guestDemoApi } = await loadGuestDemoApi();
+          const demoFn = Reflect.get(guestDemoApi, prop, guestDemoApi);
+          if (typeof demoFn === 'function') {
+            return (demoFn as (...fnArgs: unknown[]) => unknown).apply(guestDemoApi, args);
+          }
+          return Promise.reject(
             new Error(`DEMO_SANDBOX_UNSUPPORTED: La operación "${prop}" requiere una cuenta registrada.`)
           );
+        };
       }
       return undefined;
     }

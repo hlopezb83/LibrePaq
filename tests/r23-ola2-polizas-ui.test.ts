@@ -108,7 +108,7 @@ describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Conta
     expect(modalSrc).toContain('handleRequestPrimaryCfdi');
     expect(modalSrc).toContain('PolizaEditorConfirmBanners');
 
-    const managerSrc = readSrc('src/views/polizas/usePolizasManager.ts');
+    const managerSrc = readSrc('src/views/polizas/usePolizasManager.ts') + '\n' + readSrc('src/views/polizas/usePolizaEditorActions.ts');
     expect(managerSrc).toContain('usePolizasContextSync');
     expect(managerSrc).toContain('pendingCfdiOverwriteUuid');
     expect(managerSrc).toContain('!options?.confirmed && isDraftDirtyRef.current');
@@ -144,7 +144,7 @@ describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Conta
       })
     ).toBe(11);
 
-    const managerSrc = readSrc('src/views/polizas/usePolizasManager.ts');
+    const managerSrc = readSrc('src/views/polizas/usePolizasManager.ts') + '\n' + readSrc('src/views/polizas/usePolizaEditorActions.ts');
     expect(managerSrc).toContain('isPolizaPeriodLockedForScope');
     expect(managerSrc).toContain('isEditorPeriodLocked');
 

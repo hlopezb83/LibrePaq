@@ -3,7 +3,7 @@ import { annualTaxApi } from './api/annual-tax.api';
 import { fetchWithTimeout, getAuthHeaders, handleResponse } from './api/api-helpers';
 import { isCloudBackendActive } from './supabase';
 import { supabaseAnnualTax } from './supabase/supabase-annual-tax';
-import { withGuestDemoClient } from './sandbox/guest-demo-api';
+import { withGuestDemoClient } from './sandbox/guest-demo-proxy';
 import { createReadOnlyGuardedClient } from './support-impersonation';
 
 const shouldUseSupabase = isCloudBackendActive();

@@ -1,7 +1,7 @@
 import { bankN1Api } from './api/bank-n1.api';
 import { isCloudBackendActive } from './supabase';
 import { supabaseBankN1 } from './supabase/supabase-bank-n1';
-import { withGuestDemoClient } from './sandbox/guest-demo-api';
+import { withGuestDemoClient } from './sandbox/guest-demo-proxy';
 import { isGuestDemoMode } from './sandbox/guest-demo-mode';
 import { createReadOnlyGuardedClient } from './support-impersonation';
 

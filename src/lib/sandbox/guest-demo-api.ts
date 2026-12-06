@@ -17,7 +17,6 @@ import type {
   FinancialStatementsResponse
 } from '../../shared/types';
 import { getGuestDemoState } from './guest-demo-store';
-import { isGuestDemoMode } from './guest-demo-mode';
 import { guestDemoExtras } from './guest-demo-extras';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
 import { createGuestDemoCompany } from './guest-demo-company';
@@ -275,24 +274,4 @@ export const guestDemoApi = {
   }
 };
 
-export function withGuestDemoClient<T extends object>(client: T): T {
-  return new Proxy(client, {
-    get(target, prop, receiver) {
-      if (typeof prop === 'string' && isGuestDemoMode()) {
-        const demoFn = Reflect.get(guestDemoApi, prop, guestDemoApi);
-        if (typeof demoFn === 'function') {
-          return (...args: unknown[]) => (demoFn as (...a: unknown[]) => unknown).apply(guestDemoApi, args);
-        }
-        const targetVal = Reflect.get(target, prop, receiver);
-        if (typeof targetVal === 'function') {
-          return (..._args: unknown[]) =>
-            Promise.reject(
-              new Error(`DEMO_SANDBOX_UNSUPPORTED: La operación "${prop}" no está disponible en modo Demo.`)
-            );
-        }
-        return undefined;
-      }
-      return Reflect.get(target, prop, receiver);
-    }
-  });
-}
+export { withGuestDemoClient } from './guest-demo-proxy';

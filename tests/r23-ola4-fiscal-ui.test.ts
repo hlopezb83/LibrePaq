@@ -103,7 +103,7 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
 
   test('4. [UI-05/06/08] Toolbar XLSX sin Object.defineProperty, Inventario sin doble clic ni type=number, y Conciliación N:M accesible', () => {
     const toolbarSrc = readSrc('src/views/fiscal-bancos/ConciliacionToolbar.tsx');
-    const bancosStateSrc = readSrc('src/views/fiscal-bancos/useBancosTabState.ts');
+    const bancosStateSrc = readSrc('src/views/fiscal-bancos/useBancosCsvAndManualForm.ts');
     expect(toolbarSrc).not.toContain('Object.defineProperty');
     expect(toolbarSrc).toContain('isParsingXlsx');
     expect(bancosStateSrc).toContain('handleCsvFile');

@@ -1,7 +1,7 @@
 import { inventoryApi } from './api/inventory.api';
 import { isCloudBackendActive } from './supabase';
 import { supabaseInventory } from './supabase/supabase-inventory';
-import { withGuestDemoClient } from './sandbox/guest-demo-api';
+import { withGuestDemoClient } from './sandbox/guest-demo-proxy';
 import { createReadOnlyGuardedClient } from './support-impersonation';
 
 const shouldUseSupabase = isCloudBackendActive();
