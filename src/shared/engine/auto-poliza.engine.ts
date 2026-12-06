@@ -63,10 +63,20 @@ export function buildAutoPolizaPlan(
     'CFDI_TRASLADO',
     'Los CFDI de Traslado (Tipo T / Carta Porte) tienen importe cero y no generan asiento contable.'
   );
+  const headerMoneda = (cfdi.moneda || 'MXN').trim().toUpperCase();
+  const hasInvalidForeignTc =
+    headerMoneda !== 'MXN' &&
+    headerMoneda !== 'XXX' &&
+    (!Number.isFinite(Number(cfdi.tipoCambio)) || Number(cfdi.tipoCambio) <= 0);
   assertAccountingInvariant(
-    cfdi.tipoCambioInvalido !== true,
+    cfdi.tipoCambioInvalido !== true && !hasInvalidForeignTc,
     'INVALID_EXCHANGE_RATE',
     `El CFDI ${cfdi.uuid} tiene un tipo de cambio o equivalencia cambiaria inválida (${cfdi.moneda} / TC: ${cfdi.tipoCambio}).`
+  );
+  assertAccountingInvariant(
+    cfdi.tipoComprobante === 'P' || toCents(cfdi.descuento) <= toCents(cfdi.subtotal),
+    'INVALID_CFDI_DISCOUNT',
+    `El descuento del CFDI ${cfdi.uuid} (${cfdi.descuento}) no puede exceder el subtotal (${cfdi.subtotal}).`
   );
   assertAccountingInvariant(
     accounts.length > 0,

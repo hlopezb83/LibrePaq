@@ -131,6 +131,9 @@ export function parseCfdiXmlString(
   let subtotal = parseFloat(getAttr(comprobante, 'SubTotal') || '0') || 0;
   let descuento = parseFloat(getAttr(comprobante, 'Descuento') || '0') || 0;
   let total = parseFloat(getAttr(comprobante, 'Total') || '0') || 0;
+  if (tipoComprobante !== 'P' && Math.round(descuento * 100) > Math.round(subtotal * 100)) {
+    throw new Error(`INVALID_CFDI_DISCOUNT: El Descuento (${descuento}) no puede exceder el SubTotal (${subtotal}).`);
+  }
   let ivaTrasladado = 0;
   let isrRetenido = 0;
   let ivaRetenido = 0;

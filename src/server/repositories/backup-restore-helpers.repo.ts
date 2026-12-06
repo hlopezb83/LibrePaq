@@ -1,20 +1,13 @@
 import { db } from '../connection';
 import { ensureRonda11TablesAndMigrations } from '../db-ddl-ronda11';
-import { assertAccountingInvariant, fromCents, toCents } from '../../shared/accounting-engine';
+import { assertAccountingInvariant, fromCents, normalizeAccountInitialBalance, toCents, validateDoubleEntryMovements } from '../../shared/accounting-engine';
 import type { Account, CfdiDocument, CompanyBackupBundle, Poliza } from '../../shared/types';
 
 export interface SqliteExtendedBackupBundle extends CompanyBackupBundle {
   polizaPedimentos?: Array<Record<string, unknown>>;
   payrollPeriodSettings?: Array<{
-    companyId: string;
-    ejercicio: number;
-    periodo: number;
-    stateCode: string;
-    isnRate: number;
-    imssPatronal: number;
-    rcv: number;
-    infonavit: number;
-    updatedAt?: string;
+    companyId: string; ejercicio: number; periodo: number; stateCode: string;
+    isnRate: number; imssPatronal: number; rcv: number; infonavit: number; updatedAt?: string;
   }>;
   polizaCfdis?: Array<{
     id: string;
@@ -153,7 +146,7 @@ export function restoreSqliteAccounts(companyId: string, accounts: Account[]): v
       a.isAffectable ? 1 : 0,
       a.satGroupCode || a.code.slice(0, 3),
       a.currency === 'USD' ? 'USD' : 'MXN',
-      fromCents(toCents(Number(a.initialBalance || 0)))
+      normalizeAccountInitialBalance(Number(a.initialBalance || 0), a.type)
     );
   }
 }
@@ -200,32 +193,17 @@ export function restoreSqlitePolizas(companyId: string, polizas: Poliza[]): void
       p.approvedAt ?? null,
       p.createdAt || new Date().toISOString()
     );
-    if (Array.isArray(p.movements)) {
+    if (Array.isArray(p.movements) && p.movements.length > 0) {
+      validateDoubleEntryMovements(p.movements);
       for (const m of p.movements) {
         assertNoCrossTenantMovementId(m.id, companyId);
         insertMov.run(
-          m.id,
-          p.id,
-          m.accountId,
-          m.accountCode || '',
-          m.accountName || '',
-          m.referencia || '',
-          m.concepto || '',
-          m.cargo || 0,
-          m.abono || 0,
-          m.cfdiUuid || null,
-          m.cargoMe ?? null,
-          m.abonoMe ?? null,
-          m.tipoCambio ?? null,
-          m.paymentMethodSat ?? null,
-          m.bankCodeOri ?? null,
-          m.accountOri ?? null,
-          m.bankCodeDest ?? null,
-          m.accountDest ?? null,
-          m.beneficiaryName ?? null,
-          m.beneficiaryRfc ?? null,
-          m.chequeNum ?? null,
-          m.businessSegmentId ?? null
+          m.id, p.id, m.accountId, m.accountCode || '', m.accountName || '',
+          m.referencia || '', m.concepto || '', fromCents(toCents(m.cargo || 0)), fromCents(toCents(m.abono || 0)),
+          m.cfdiUuid || null, m.cargoMe ?? null, m.abonoMe ?? null, m.tipoCambio ?? null,
+          m.paymentMethodSat ?? null, m.bankCodeOri ?? null, m.accountOri ?? null,
+          m.bankCodeDest ?? null, m.accountDest ?? null, m.beneficiaryName ?? null,
+          m.beneficiaryRfc ?? null, m.chequeNum ?? null, m.businessSegmentId ?? null
         );
       }
     }

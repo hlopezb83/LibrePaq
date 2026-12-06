@@ -1,6 +1,6 @@
 import { getTodayLocalIso } from './date-utils';
 import { clampDeductiblePct } from './engine/auto-poliza-deductible';
-import { fromCents, toCents } from './engine/invariants-and-math';
+import { AccountingInvariantError, fromCents, toCents } from './engine/invariants-and-math';
 import type { CfdiTaxBreakdown } from './types';
 
 export type ForeignNoCfdiMode = 'EXTRANJERO' | 'GASTO_SIN_CFDI';
@@ -96,8 +96,14 @@ export function normalizeForeignNoCfdiRecord(
   const direction: 'EMITIDO' | 'RECIBIDO' = payload.direction === 'EMITIDO' ? 'EMITIDO' : 'RECIBIDO';
   const fecha = String(payload.fecha || '').slice(0, 10) || fallbackDate || getTodayLocalIso();
   const moneda = String(payload.moneda || (mode === 'EXTRANJERO' ? 'USD' : 'MXN')).trim().toUpperCase() || 'MXN';
-  const rawTc = Number(payload.tipoCambio ?? 1);
-  const tipoCambio = moneda === 'MXN' ? 1 : Number.isFinite(rawTc) && rawTc > 0 ? Number(rawTc.toFixed(4)) : 1;
+  const rawTc = payload.tipoCambio !== undefined ? Number(payload.tipoCambio) : (moneda === 'MXN' ? 1 : Number.NaN);
+  if (moneda !== 'MXN' && (!Number.isFinite(rawTc) || rawTc <= 0)) {
+    throw new AccountingInvariantError(
+      'INVALID_EXCHANGE_RATE',
+      `El tipo de cambio para moneda extranjera (${moneda}) debe ser mayor a cero.`
+    );
+  }
+  const tipoCambio = moneda === 'MXN' ? 1 : Number(rawTc.toFixed(4));
 
   const subtotal = fromCents(Math.max(0, toCents(Number(payload.subtotal || 0))));
   const ivaTrasladado = fromCents(Math.max(0, toCents(Number(payload.ivaTrasladado ?? 0))));
