@@ -162,7 +162,7 @@ export function KeyboardShortcutsModal({
               containerClassName="flex-1"
               aria-label="Filtrar atajos de teclado por acción, tecla o módulo"
               clearLabel="Limpiar filtro de atajos"
-              placeholder="Filtrar atajos (ej. 'iva', 'empresa', 'poliza', 'f4', 'cuadrar')..."
+              placeholder="Filtrar atajos (ej. 'iva', 'empresa', 'poliza', 'f4', 'cuadrar')…"
             />
             <span
               aria-live="polite"
@@ -223,7 +223,7 @@ export function KeyboardShortcutsModal({
           {filteredShortcuts.map((item) => (
             <div
               key={item.id}
-              className="p-3 sm:p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 bg-white hover:bg-blue-50/20 transition-all flex flex-col justify-between gap-2 shadow-2xs group"
+              className="p-3 sm:p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 bg-white hover:bg-blue-50/20 transition-colors flex flex-col justify-between gap-2 shadow-2xs group"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">

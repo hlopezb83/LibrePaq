@@ -27,7 +27,7 @@ export function WizardFooterNav({
           <Button
             variant="secondary"
             disabled={isPending}
-            title={isPending ? 'Creando empresa, espera un momento...' : undefined}
+            title={isPending ? 'Creando empresa, espera un momento…' : undefined}
             leftIcon={<ChevronLeft className="w-4 h-4" aria-hidden="true" />}
             onClick={onPrevStep}
           >
@@ -71,7 +71,7 @@ export function WizardFooterNav({
             leftIcon={<Zap className="w-3.5 h-3.5 fill-current" aria-hidden="true" />}
             onClick={onQuickCreate}
           >
-            {isPending ? 'Creando...' : 'Crear Empresa Rápido'}
+            {isPending ? 'Creando…' : 'Crear Empresa Rápido'}
           </Button>
         ) : step < 5 ? (
           <Button
@@ -90,7 +90,7 @@ export function WizardFooterNav({
             leftIcon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
             onClick={onSubmitWizard}
           >
-            {isPending ? 'Creando Empresa...' : '¡Crear Empresa y Comenzar!'}
+            {isPending ? 'Creando Empresa…' : '¡Crear Empresa y Comenzar!'}
           </Button>
         )}
       </div>

@@ -45,7 +45,7 @@ export function PadronProveedoresTable({
       caption="Padrón fiscal de proveedores, clientes y verificación 69-B SAT"
       stickyHeader
       maxHeightClassName="max-h-[420px]"
-      className="focus:outline-none focus:ring-2 focus:ring-blue-600 rounded-xl"
+      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xl"
     >
       <thead className="sticky top-0 z-10">
           <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
@@ -84,7 +84,7 @@ export function PadronProveedoresTable({
               const tpCheck = validateRfcModulo11(tp.rfc);
               const isEditing = editingRfc === tp.rfc;
               return (
-                <tr key={tp.id} className={isEditing ? 'bg-blue-50/70' : 'hover:bg-blue-50/30'}>
+                <tr key={tp.id} className={`erp-virtual-row ${isEditing ? 'bg-blue-50/70' : 'hover:bg-blue-50/30'}`}>
                   <th scope="row" className="py-2.5 px-3 font-normal text-left">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <CopyableChip value={tp.rfc} ariaLabel={`Copiar RFC ${tp.rfc}`} />

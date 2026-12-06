@@ -142,7 +142,7 @@ describe('Ronda 31 — Ola 1: Design System, AppShell y Onboarding', () => {
 
     expect(modalSrc).toContain('onCompanyCreated: (cid, comp) => handleWrappedCompanyCreated(cid, comp)');
     expect(modalSrc).toContain('if (confirmDiscard) {\n      setConfirmDiscard(false);\n      return;\n    }');
-    expect(modalSrc).toContain('focus:ring-2 focus:ring-blue-600 focus:outline-none');
+    expect(modalSrc).toContain('focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none');
   });
 
   it('[UX-ME-06 + UX-BA-01 + UX-BA-04 + UX-BA-05] Primitivos UI y router cumplen accesibilidad y estados de carga', () => {

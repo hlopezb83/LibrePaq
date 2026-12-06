@@ -143,7 +143,7 @@ export function DashboardTrendSection({
                       >
                         <div
                           style={{ height: `${ingHeight}px` }}
-                          className={`w-1.5 sm:w-2.5 rounded-t-xs transition-all ${
+                          className={`w-1.5 sm:w-2.5 rounded-t-xs transition-colors duration-150 ${
                             isCurrent
                               ? 'bg-blue-700'
                               : 'bg-blue-600/80 group-hover:bg-blue-700'
@@ -151,7 +151,7 @@ export function DashboardTrendSection({
                         />
                         <div
                           style={{ height: `${egrHeight}px` }}
-                          className={`w-1.5 sm:w-2.5 rounded-t-xs transition-all ${
+                          className={`w-1.5 sm:w-2.5 rounded-t-xs transition-colors duration-150 ${
                             isCurrent
                               ? 'bg-slate-700'
                               : 'bg-slate-500 group-hover:bg-slate-700'

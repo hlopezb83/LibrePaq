@@ -79,7 +79,7 @@ export function SatFielDropzone({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`relative p-4 sm:p-5 rounded-2xl border-2 border-dashed transition-all space-y-3 ${
+      className={`relative p-4 sm:p-5 rounded-2xl border-2 border-dashed transition-colors duration-200 space-y-3 ${
         isReadOnlyClient
           ? 'border-slate-200 bg-slate-100/70 opacity-75'
           : isDragging

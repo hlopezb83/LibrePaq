@@ -9,7 +9,6 @@ import {
   FlaskConical,
   HardDrive,
   ShieldCheck,
-  Sparkles,
   Zap
 } from 'lucide-react';
 import { Button, TabBar, getButtonClasses } from '../../components/ui';
@@ -43,14 +42,10 @@ export function LandingHeroSection({
 
   return (
     <section className="relative overflow-hidden pt-4 pb-10 sm:pt-6 sm:pb-14 lg:pt-8 lg:pb-20 bg-gradient-to-b from-white via-slate-50/50 to-white">
-      {/* Sutiles luces de ambiente */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-gradient-to-tr from-blue-500/5 via-cyan-500/5 to-emerald-500/5 blur-3xl pointer-events-none rounded-full" />
-      <div className="absolute top-10 right-10 w-96 h-96 bg-blue-100/40 blur-3xl pointer-events-none rounded-full" />
-
       <div className="relative max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 text-center">
         {/* Banner de Promoción y Reemplazo de CONTPAQi */}
         <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3 sm:px-4 py-1 rounded-2xl sm:rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] sm:text-xs font-semibold mb-3 sm:mb-4 shadow-xs max-w-full">
-          <span aria-hidden="true" className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+          <span aria-hidden="true" className="flex h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
           <span className="font-mono uppercase font-bold tracking-wider text-emerald-700 shrink-0 inline-flex items-center gap-1">
             <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Promoción de Lanzamiento $0 MXN</span>
@@ -88,7 +83,7 @@ export function LandingHeroSection({
               )}
             >
               <span>Ir a Mi Despacho</span>
-              <ArrowRight className="w-4 sm:w-5 h-4 sm:h-5 group-hover:translate-x-1 transition-transform shrink-0" aria-hidden="true" />
+              <ArrowRight className="w-4 sm:w-5 h-4 sm:h-5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1 transition-transform shrink-0" aria-hidden="true" />
             </Link>
           ) : (
             <>
@@ -96,8 +91,7 @@ export function LandingHeroSection({
                 variant="primary"
                 size="lg"
                 onClick={onOpenAuth}
-                leftIcon={<Sparkles className="w-4 sm:w-5 h-4 sm:h-5 text-yellow-300 group-hover:rotate-12 transition-transform shrink-0" aria-hidden="true" />}
-                rightIcon={<ArrowRight className="w-4 sm:w-5 h-4 sm:h-5 group-hover:translate-x-1 transition-transform shrink-0" aria-hidden="true" />}
+                rightIcon={<ArrowRight className="w-4 sm:w-5 h-4 sm:h-5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1 transition-transform shrink-0" aria-hidden="true" />}
                 className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 font-extrabold text-sm sm:text-base shadow-xl shadow-blue-600/25 gap-2.5 group"
               >
                 <span>Crear Mi Cuenta Sin Costo</span>
@@ -107,13 +101,13 @@ export function LandingHeroSection({
                 variant="secondary"
                 size="lg"
                 loading={isOpeningDemo}
-                title={isOpeningDemo ? 'Preparando entorno demo en vivo...' : undefined}
+                title={isOpeningDemo ? 'Preparando entorno demo en vivo…' : undefined}
                 onClick={onOpenDemo}
                 leftIcon={<FlaskConical className="w-4 sm:w-5 h-4 sm:h-5 text-amber-600 shrink-0" aria-hidden="true" />}
                 className="w-full sm:w-auto px-5 sm:px-7 py-3 sm:py-3.5 text-slate-900 border-2 border-slate-300 hover:border-blue-600 font-bold text-sm sm:text-base shadow-xs"
               >
                 <span>
-                  {isOpeningDemo ? 'Abriendo Demo en Vivo...' : 'Explorar Demo en Vivo (Sin Registro)'}
+                  {isOpeningDemo ? 'Abriendo Demo en Vivo…' : 'Explorar Demo en Vivo (Sin Registro)'}
                 </span>
               </Button>
             </>
@@ -182,13 +176,10 @@ export function LandingHeroSection({
       {/* Maqueta Interactiva del Sistema (Mockup en Light Frame) */}
       <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 mt-8 sm:mt-12">
         <div className="relative rounded-2xl bg-white border border-slate-300/80 shadow-2xl shadow-slate-300/50 overflow-hidden">
-          {/* Barra superior de ventana estilo macOS / Windows */}
+          {/* Barra superior de vista previa del sistema */}
           <div className="bg-slate-100/90 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-              <div aria-hidden="true" className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-rose-400 shrink-0" />
-              <div aria-hidden="true" className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-amber-400 shrink-0" />
-              <div aria-hidden="true" className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-400 shrink-0" />
-              <span className="ml-1.5 sm:ml-2 text-[11px] sm:text-xs font-mono text-slate-700 font-semibold flex items-center gap-1.5 min-w-0">
+              <span className="text-[11px] sm:text-xs font-mono text-slate-700 font-semibold flex items-center gap-1.5 min-w-0">
                 <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                 <span className="truncate">
                   LibrePaq Pro {new Date().getFullYear()} — Grupo Industrial del Norte S.A. de C.V. (GIN940315SAT)

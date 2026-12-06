@@ -100,7 +100,7 @@ export function AccountPickerDropdown({
                     height: `${virtualRow.size}px`,
                     transform: `translateY(${virtualRow.start}px)`
                   }}
-                  className={`px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer transition ${
+                  className={`px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer ${
                     isHighlighted
                       ? 'bg-blue-700 text-white'
                       : isSelected

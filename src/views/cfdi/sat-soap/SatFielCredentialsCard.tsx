@@ -264,7 +264,10 @@ export function SatFielCredentialsCard({
           <div className="relative">
             <Input
               id="fiel-passphrase"
+              name="fielPassphrase"
               type={showPassword ? 'text' : 'password'}
+              autoComplete="off"
+              spellCheck={false}
               required
               disabled={isReadOnlyClient}
               value={passphrase}

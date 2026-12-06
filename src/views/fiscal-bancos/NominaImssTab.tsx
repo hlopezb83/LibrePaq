@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Building2, Calculator, CheckCircle2, RefreshCw, Save, Sparkles } from 'lucide-react';
+import { AlertCircle, Building2, Calculator, CheckCircle2, FileCheck2, RefreshCw, Save } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, LoadingState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
@@ -259,7 +259,7 @@ export function NominaImssTab({
               onClick={() => provision && isIsnRateValid && setConfirmPoliza(true)}
               title={polizaButtonTitle}
               className="max-w-full min-w-0"
-              leftIcon={<Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />}
+              leftIcon={<FileCheck2 className="w-4 h-4 shrink-0" aria-hidden="true" />}
             >
               {createPolizaMutation.isPending ? 'Registrando Póliza...' : 'Registrar Póliza de Provisión SUA + ISN'}
             </Button>

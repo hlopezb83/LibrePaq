@@ -82,7 +82,7 @@ export function LandingFaqSection() {
             return (
               <div
                 key={idx}
-                className="rounded-xl border border-slate-200 bg-white overflow-hidden transition-all shadow-xs"
+                className="rounded-xl border border-slate-200 bg-white overflow-hidden transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] shadow-xs"
               >
                 <h3>
                   <button

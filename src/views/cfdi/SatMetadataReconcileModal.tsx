@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   AlertTriangle, CheckCircle2, FileSearch, FileSpreadsheet, FileWarning, Trash2, Upload
 } from 'lucide-react';
 import {
-  AlertBanner, Button, CopyableChip, EmptyState, KpiCard, ModalShell, SegmentedControl,
-  StatusBadge, TableShell, type BadgeTone
+  AlertBanner, Button, EmptyState, KpiCard, ModalShell, SegmentedControl,
+  StatusBadge, TableShell
 } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { downloadBlobFile, formatCurrency } from '../../lib/formatters';
@@ -13,6 +14,7 @@ import {
   type SatMetadataInvalidLine, type SatMetadataRow, type SatReconciliationStatus
 } from '../../shared/sat-metadata-parser';
 import type { CfdiDocument, Company } from '../../shared/types';
+import { SatMetadataFindingRow } from './SatMetadataFindingRow';
 
 export interface SatMetadataReconcileModalProps {
   dialogRef?: React.RefObject<HTMLDialogElement | null>;
@@ -23,14 +25,7 @@ export interface SatMetadataReconcileModalProps {
 }
 
 type CategoryFilter = 'ALL' | SatReconciliationStatus;
-
-const STATUS_BADGE_MAP: Record<SatReconciliationStatus | 'CANCELLED_ABSENT_IN_VAULT', { label: string; tone: BadgeTone }> = {
-  MISSING_IN_VAULT: { label: 'Faltante en Bóveda', tone: 'amber' },
-  CANCELLED_IN_SAT_LIVE_IN_VAULT: { label: 'Cancelado SAT / Vigente Bóveda', tone: 'red' },
-  CANCELLED_ABSENT_IN_VAULT: { label: 'Cancelado SAT (Ausente Bóveda)', tone: 'slate' },
-  AMOUNT_MISMATCH: { label: 'Diferencia de Monto', tone: 'orange' },
-  MATCHED: { label: 'Cuadrado', tone: 'emerald' }
-};
+const VIRTUALIZE_THRESHOLD = 50;
 
 function readTxtFileWithFileReader(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -47,6 +42,7 @@ export function SatMetadataReconcileModal({
   const internalDialogRef = useRef<HTMLDialogElement | null>(null);
   const resolvedDialogRef = dialogRef ?? internalDialogRef;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
   const toast = useToast();
 
   const [loadedFiles, setLoadedFiles] = useState<string[]>([]);
@@ -68,6 +64,20 @@ export function SatMetadataReconcileModal({
     if (!result) return [];
     return categoryFilter === 'ALL' ? result.findings : result.findings.filter((f) => f.status === categoryFilter);
   }, [result, categoryFilter]);
+
+  const shouldVirtualize = visibleFindings.length > VIRTUALIZE_THRESHOLD;
+  const rowVirtualizer = useVirtualizer({
+    count: shouldVirtualize ? visibleFindings.length : 0,
+    getScrollElement: () => tableScrollRef.current,
+    estimateSize: () => 56,
+    overscan: 10
+  });
+  const virtualRows = shouldVirtualize ? rowVirtualizer.getVirtualItems() : [];
+  const totalVirtualHeight = shouldVirtualize ? rowVirtualizer.getTotalSize() : 0;
+  const paddingTop = virtualRows.length > 0 ? (virtualRows[0]?.start ?? 0) : 0;
+  const paddingBottom = virtualRows.length > 0
+    ? totalVirtualHeight - (virtualRows[virtualRows.length - 1]?.end ?? 0)
+    : 0;
 
   const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files ? Array.from(e.target.files) : [];
@@ -188,31 +198,31 @@ export function SatMetadataReconcileModal({
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
             <KpiCard
               label="Total Metadata" value={summary.totalMetadata} tone="blue" iconTone="blue"
-              icon={<FileSearch className="w-4 h-4" />} active={categoryFilter === 'ALL'}
+              icon={<FileSearch className="w-4 h-4" aria-hidden="true" />} active={categoryFilter === 'ALL'}
               onClick={() => setCategoryFilter('ALL')} hint={formatCurrency(summary.totalMontoSat)}
             />
             <KpiCard
               label="Faltantes en Bóveda" value={summary.missingInVault}
               tone={summary.missingInVault > 0 ? 'amber' : 'default'} iconTone="amber"
-              icon={<FileWarning className="w-4 h-4" />} active={categoryFilter === 'MISSING_IN_VAULT'}
+              icon={<FileWarning className="w-4 h-4" aria-hidden="true" />} active={categoryFilter === 'MISSING_IN_VAULT'}
               onClick={() => setCategoryFilter('MISSING_IN_VAULT')} hint={formatCurrency(summary.totalMontoMissing)}
             />
             <KpiCard
               label="Cancelados en SAT con Vigencia Local" value={summary.cancelledInSatLiveInVault}
               tone={summary.cancelledInSatLiveInVault > 0 ? 'red' : 'default'} iconTone="red"
-              icon={<AlertTriangle className="w-4 h-4" />} active={categoryFilter === 'CANCELLED_IN_SAT_LIVE_IN_VAULT'}
+              icon={<AlertTriangle className="w-4 h-4" aria-hidden="true" />} active={categoryFilter === 'CANCELLED_IN_SAT_LIVE_IN_VAULT'}
               onClick={() => setCategoryFilter('CANCELLED_IN_SAT_LIVE_IN_VAULT')}
               hint={summary.cancelledWithPoliza > 0 ? `${summary.cancelledWithPoliza} con póliza` : 'Sin póliza'}
             />
             <KpiCard
               label="Diferencias de Monto" value={summary.amountMismatch}
               tone={summary.amountMismatch > 0 ? 'amber' : 'default'} iconTone="amber"
-              icon={<AlertTriangle className="w-4 h-4" />} active={categoryFilter === 'AMOUNT_MISMATCH'}
+              icon={<AlertTriangle className="w-4 h-4" aria-hidden="true" />} active={categoryFilter === 'AMOUNT_MISMATCH'}
               onClick={() => setCategoryFilter('AMOUNT_MISMATCH')}
             />
             <KpiCard
               label="Cuadrados" value={summary.matched} tone="emerald" iconTone="emerald"
-              icon={<CheckCircle2 className="w-4 h-4" />} active={categoryFilter === 'MATCHED'}
+              icon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />} active={categoryFilter === 'MATCHED'}
               onClick={() => setCategoryFilter('MATCHED')}
             />
           </div>
@@ -230,6 +240,7 @@ export function SatMetadataReconcileModal({
 
           <TableShell
             caption="Resultados de conciliación Metadata SAT contra Bóveda ADD"
+            scrollContainerRef={tableScrollRef}
             stickyHeader maxHeightClassName="max-h-[45vh]" isEmpty={visibleFindings.length === 0}
             emptyTitle="Sin comprobantes en esta categoría" emptyDescription="Selecciona otro filtro o carga archivos .txt adicionales."
           >
@@ -245,42 +256,22 @@ export function SatMetadataReconcileModal({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
-              {visibleFindings.map((f) => {
-                const badge = STATUS_BADGE_MAP[f.status];
-                return (
-                  <tr key={f.uuid} className="hover:bg-slate-50/80">
-                    <td className="py-2 px-3 align-top"><StatusBadge tone={badge.tone}>{badge.label}</StatusBadge></td>
-                    <td className="py-2 px-3 align-top">
-                      <CopyableChip value={f.uuid} label={`${f.uuid.slice(0, 8)}…${f.uuid.slice(-4)}`} title={f.uuid} ariaLabel={`Copiar UUID ${f.uuid}`} />
-                    </td>
-                    <td className="py-2 px-3 align-top max-w-[240px]">
-                      <div className="font-mono text-[11px] font-semibold text-slate-800">{f.rfcEmisor || '—'}</div>
-                      <div className="truncate text-slate-600">{f.nombreEmisor || '—'}</div>
-                      <div className="font-mono text-[11px] text-slate-600">Rec: {f.rfcReceptor || '—'}</div>
-                    </td>
-                    <td className="py-2 px-3 align-top whitespace-nowrap font-mono text-slate-700">
-                      <div>{f.fechaEmision.slice(0, 10) || '—'}</div>
-                      <div className="text-[11px] text-slate-600">Efecto {f.efectoComprobante} · SAT: {f.estatusSat}</div>
-                    </td>
-                    <td className="py-2 px-3 align-top text-right font-mono tabular-nums font-semibold text-slate-900">{formatCurrency(f.montoSat)}</td>
-                    <td className="py-2 px-3 align-top text-right font-mono tabular-nums">
-                      {f.totalVault !== null ? (
-                        <div>
-                          <span className="text-slate-900">{formatCurrency(f.totalVault)}</span>
-                          {f.status === 'AMOUNT_MISMATCH' && <div className="text-[11px] text-orange-700 font-semibold">Dif: {formatCurrency(f.amountDiff)}</div>}
-                        </div>
-                      ) : <span className="text-slate-600">Ausente</span>}
-                    </td>
-                    <td className="py-2 px-3 align-top">
-                      {f.hasPoliza ? (
-                        <StatusBadge tone={f.status === 'CANCELLED_IN_SAT_LIVE_IN_VAULT' ? 'red' : 'blue'}>
-                          Con Póliza{f.polizaFolio ? ` (${f.polizaFolio})` : ''}
-                        </StatusBadge>
-                      ) : <span className="text-slate-600">Sin póliza</span>}
-                    </td>
-                  </tr>
-                );
-              })}
+              {shouldVirtualize && virtualRows.length > 0 ? (
+                <>
+                  {paddingTop > 0 && (
+                    <tr aria-hidden="true"><td colSpan={7} style={{ height: `${paddingTop}px`, padding: 0, border: 0 }} /></tr>
+                  )}
+                  {virtualRows.map((vRow) => {
+                    const f = visibleFindings[vRow.index];
+                    return f ? <SatMetadataFindingRow key={f.uuid} finding={f} /> : null;
+                  })}
+                  {paddingBottom > 0 && (
+                    <tr aria-hidden="true"><td colSpan={7} style={{ height: `${paddingBottom}px`, padding: 0, border: 0 }} /></tr>
+                  )}
+                </>
+              ) : (
+                visibleFindings.map((f) => <SatMetadataFindingRow key={f.uuid} finding={f} />)
+              )}
             </tbody>
           </TableShell>
         </>

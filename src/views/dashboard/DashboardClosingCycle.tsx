@@ -117,13 +117,13 @@ export function DashboardClosingCycle({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold">
+              <div className="pt-2 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
                 <StatusBadge
                   tone={check.done ? 'emerald' : isUnstarted ? 'slate' : 'amber'}
                 >
                   {check.done ? 'Completado' : isUnstarted ? 'Por iniciar' : 'Pendiente revisión'}
                 </StatusBadge>
-                <span className="text-blue-700 group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5 shrink-0">
+                <span className="text-blue-700 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5 shrink-0">
                   <span>Ir al paso</span>
                   <ArrowRight className="w-3 h-3" aria-hidden="true" />
                 </span>

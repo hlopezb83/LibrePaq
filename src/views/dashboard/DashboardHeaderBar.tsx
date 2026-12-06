@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import {
+  BarChart3,
   Clock,
   Eye,
   FileCode2,
@@ -8,8 +9,7 @@ import {
   Lock,
   Printer,
   ReceiptText,
-  ShieldAlert,
-  Sparkles
+  ShieldAlert
 } from 'lucide-react';
 import { Button, PageHeader, StatusBadge, getButtonClasses } from '../../components/ui';
 import { MESES_SAT } from '../../shared/sat-constants';
@@ -54,7 +54,7 @@ export function DashboardHeaderBar({
       iconTone="blue"
       eyebrow={
         <>
-          <StatusBadge tone="blue" icon={<Sparkles className="w-3 h-3" aria-hidden="true" />}>
+          <StatusBadge tone="blue" icon={<BarChart3 className="w-3 h-3" aria-hidden="true" />}>
             {isReadOnlyClient ? 'Portal Ejecutivo' : 'Tablero Fiscal'} • {mesActualNombre} {company.currentYear}
           </StatusBadge>
           {isReadOnlyClient ? (

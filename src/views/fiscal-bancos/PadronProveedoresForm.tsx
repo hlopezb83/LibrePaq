@@ -141,8 +141,11 @@ export function PadronProveedoresForm({
         >
           <Input
             id="tp-rfc"
+            name="rfc"
             size="sm"
             type="text"
+            autoComplete="off"
+            spellCheck={false}
             required
             disabled={isReadOnly}
             minLength={12}

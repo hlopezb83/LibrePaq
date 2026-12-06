@@ -62,7 +62,7 @@ export function DeclaracionAnualDypCard({ summary }: DeclaracionAnualDypCardProp
               <p className={`text-sm ${row.highlight ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
                 {row.label}
               </p>
-              <p className="text-[11px] font-mono tabular-nums text-slate-500">
+              <p className="text-[11px] font-mono tabular-nums text-slate-600">
                 Papel exacto: {formatCurrency(row.exactValue)}
               </p>
             </div>

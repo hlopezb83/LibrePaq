@@ -28,8 +28,8 @@ export function LandingFeaturesSection() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {/* Card 1 */}
-          <div id="mod-polizas" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/50 hover:shadow-lg transition-all group shadow-xs">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 mb-5 group-hover:scale-110 transition-transform">
+          <div id="mod-polizas" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/50 hover:shadow-lg transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] group shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 mb-5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105 transition-transform duration-150 ease-[var(--ease-out)]">
               <Scale className="w-6 h-6" aria-hidden="true" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 mb-2">Pólizas y Balanza Siempre Cuadradas</h3>
@@ -40,8 +40,8 @@ export function LandingFeaturesSection() {
           </div>
 
           {/* Card 2 */}
-          <div id="mod-boveda" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/50 hover:shadow-lg transition-all group shadow-xs">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mb-5 group-hover:scale-110 transition-transform">
+          <div id="mod-boveda" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/50 hover:shadow-lg transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] group shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mb-5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105 transition-transform duration-150 ease-[var(--ease-out)]">
               <FileCode2 className="w-6 h-6" aria-hidden="true" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 mb-2">Bóveda CFDI 4.0 & ADD en la Nube</h3>
@@ -52,8 +52,8 @@ export function LandingFeaturesSection() {
           </div>
 
           {/* Card 3 */}
-          <div id="mod-catalogo" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-cyan-500/50 hover:shadow-lg transition-all group shadow-xs">
-            <div className="w-12 h-12 rounded-xl bg-cyan-50 border border-cyan-200 flex items-center justify-center text-cyan-600 mb-5 group-hover:scale-110 transition-transform">
+          <div id="mod-catalogo" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-cyan-500/50 hover:shadow-lg transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] group shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-cyan-50 border border-cyan-200 flex items-center justify-center text-cyan-600 mb-5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105 transition-transform duration-150 ease-[var(--ease-out)]">
               <FolderTree className="w-6 h-6" aria-hidden="true" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 mb-2">Catálogo SAT Anexo 24</h3>
@@ -64,8 +64,8 @@ export function LandingFeaturesSection() {
           </div>
 
           {/* Card 4 */}
-          <div id="mod-bancos" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/50 hover:shadow-lg transition-all group shadow-xs">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 mb-5 group-hover:scale-110 transition-transform">
+          <div id="mod-bancos" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/50 hover:shadow-lg transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] group shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 mb-5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105 transition-transform duration-150 ease-[var(--ease-out)]">
               <Landmark className="w-6 h-6" aria-hidden="true" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 mb-2">Conciliación Bancaria & DIOT</h3>
@@ -76,8 +76,8 @@ export function LandingFeaturesSection() {
           </div>
 
           {/* Card 5 */}
-          <div id="mod-activos" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-amber-500/50 hover:shadow-lg transition-all group shadow-xs">
-            <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 mb-5 group-hover:scale-110 transition-transform">
+          <div id="mod-activos" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-amber-500/50 hover:shadow-lg transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] group shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 mb-5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105 transition-transform duration-150 ease-[var(--ease-out)]">
               <Calculator className="w-6 h-6" aria-hidden="true" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 mb-2">Activos Fijos e INPC Fiscal</h3>
@@ -88,8 +88,8 @@ export function LandingFeaturesSection() {
           </div>
 
           {/* Card 6 */}
-          <div id="mod-cierre" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-purple-500/50 hover:shadow-lg transition-all group shadow-xs">
-            <div className="w-12 h-12 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600 mb-5 group-hover:scale-110 transition-transform">
+          <div id="mod-cierre" className="scroll-mt-24 p-7 rounded-2xl bg-white border border-slate-200/90 hover:border-purple-500/50 hover:shadow-lg transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] group shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600 mb-5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105 transition-transform duration-150 ease-[var(--ease-out)]">
               <Lock className="w-6 h-6" aria-hidden="true" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 mb-2">Candados y Cierre P13 (M13)</h3>

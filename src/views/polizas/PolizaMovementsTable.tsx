@@ -92,7 +92,7 @@ export function PolizaMovementsTable({
   );
 
   return (
-    <div className="border border-slate-300 rounded-xl overflow-hidden shadow-2xs w-full min-w-0 max-w-full">
+    <div className="border border-slate-300 rounded-xl overflow-x-clip shadow-2xs w-full min-w-0 max-w-full">
       <div className="bg-slate-50 px-3 sm:px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-slate-800">
@@ -146,6 +146,7 @@ export function PolizaMovementsTable({
 
       <TableShell
         caption="Partidas del asiento contable en captura"
+        stickyHeader
         className="w-full min-w-0 max-w-full"
       >
         <thead>

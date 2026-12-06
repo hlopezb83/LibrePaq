@@ -28,7 +28,7 @@ function AccountPickerComboboxBase({
   onChange,
   onAdvance,
   onInputRef,
-  placeholder = 'Buscar por código o nombre...',
+  placeholder = 'Buscar por código o nombre…',
   ariaLabel = 'Cuenta contable',
   autoFocus = false
 }: AccountPickerComboboxProps) {

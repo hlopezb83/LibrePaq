@@ -144,31 +144,29 @@ export function DeclaracionAnual605View() {
         {summary.deductionRows.length === 0 ? (
           <p className="text-xs text-slate-600">No hay facturas con Uso CFDI D01–D10 en {ejercicio}.</p>
         ) : (
-          <TableShell caption="Deducciones personales Art. 151 LISR">
-            <table className="w-full text-xs">
-              <thead className="bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="text-left px-3 py-2">Uso CFDI</th>
-                  <th className="text-right px-3 py-2">Facturado</th>
-                  <th className="text-right px-3 py-2">Notas Créd.</th>
-                  <th className="text-right px-3 py-2">Efectivo (No ded.)</th>
-                  <th className="text-right px-3 py-2">Aplicado</th>
-                  <th className="text-left px-3 py-2">Estatus</th>
+          <TableShell caption="Deducciones personales Art. 151 LISR" tableClassName="text-xs">
+            <thead className="bg-slate-50 text-slate-600">
+              <tr>
+                <th className="text-left px-3 py-2">Uso CFDI</th>
+                <th className="text-right px-3 py-2">Facturado</th>
+                <th className="text-right px-3 py-2">Notas Créd.</th>
+                <th className="text-right px-3 py-2">Efectivo (No ded.)</th>
+                <th className="text-right px-3 py-2">Aplicado</th>
+                <th className="text-left px-3 py-2">Estatus</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {summary.deductionRows.map((d) => (
+                <tr key={d.code}>
+                  <td className="px-3 py-2 font-medium">{d.code} — {d.label}</td>
+                  <td className="px-3 py-2 text-right font-mono">{formatCurrency(d.grossAmount)}</td>
+                  <td className="px-3 py-2 text-right font-mono text-amber-700">{formatCurrency(d.creditNotesAmount)}</td>
+                  <td className="px-3 py-2 text-right font-mono text-rose-700">{formatCurrency(d.rejectedCashAmount)}</td>
+                  <td className="px-3 py-2 text-right font-mono font-bold text-emerald-800">{formatCurrency(d.appliedAmount)}</td>
+                  <td className="px-3 py-2 text-slate-600">{d.capNote || 'Deducible'}</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {summary.deductionRows.map((d) => (
-                  <tr key={d.code}>
-                    <td className="px-3 py-2 font-medium">{d.code} — {d.label}</td>
-                    <td className="px-3 py-2 text-right font-mono">{formatCurrency(d.grossAmount)}</td>
-                    <td className="px-3 py-2 text-right font-mono text-amber-700">{formatCurrency(d.creditNotesAmount)}</td>
-                    <td className="px-3 py-2 text-right font-mono text-rose-700">{formatCurrency(d.rejectedCashAmount)}</td>
-                    <td className="px-3 py-2 text-right font-mono font-bold text-emerald-800">{formatCurrency(d.appliedAmount)}</td>
-                    <td className="px-3 py-2 text-slate-600">{d.capNote || 'Deducible'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              ))}
+            </tbody>
           </TableShell>
         )}
       </SectionCard>

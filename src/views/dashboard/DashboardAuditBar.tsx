@@ -175,7 +175,7 @@ export function DashboardAuditBar({
                   : `Contabilizar lote (${pendingCfdis.length})`}
               </Button>
             ) : (
-              <span className="text-[10px] font-mono text-slate-600">
+              <span className="text-[11px] font-mono text-slate-600">
                 Atajo: <Kbd>Alt+2</Kbd>
               </span>
             )
@@ -226,7 +226,7 @@ export function DashboardAuditBar({
             )
           }
           footerLeft={
-            <span className="text-[10px] font-mono text-slate-600">
+            <span className="text-[11px] font-mono text-slate-600">
               Atajo: <Kbd>Alt+5</Kbd>
             </span>
           }
@@ -280,7 +280,7 @@ export function DashboardAuditBar({
             )
           }
           footerLeft={
-            <span className="text-[10px] font-mono text-slate-600">
+            <span className="text-[11px] font-mono text-slate-600">
               Atajo: <Kbd>Alt+6</Kbd>
             </span>
           }

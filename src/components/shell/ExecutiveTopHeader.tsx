@@ -57,7 +57,7 @@ export function ExecutiveTopHeader({ user, onSignOut, isSigningOut = false }: Ex
                 {roleMeta.badgeLabel}
               </StatusBadge>
             </div>
-            <p className="hidden md:block text-[10px] text-slate-600 truncate">
+            <p className="hidden md:block text-[11px] text-slate-600 truncate">
               Gobernanza global, clientes y monitoreo de producción librepaq.com
             </p>
           </div>
@@ -87,7 +87,7 @@ export function ExecutiveTopHeader({ user, onSignOut, isSigningOut = false }: Ex
               <p className="text-xs font-bold text-slate-900 leading-tight truncate max-w-[180px]">
                 {user?.user_metadata?.full_name || 'Administrador'}
               </p>
-              <p className="text-[10px] text-slate-600 font-mono min-w-0 max-w-[180px] truncate">
+              <p className="text-[11px] text-slate-600 font-mono min-w-0 max-w-[180px] truncate">
                 {user?.email || 'admin@librepaq.com'}
               </p>
             </div>
@@ -97,7 +97,7 @@ export function ExecutiveTopHeader({ user, onSignOut, isSigningOut = false }: Ex
               variant="ghost"
               loading={isSigningOut}
               onClick={onSignOut}
-              title={isSigningOut ? 'Cerrando sesión...' : 'Cerrar Sesión de Administrador'}
+              title={isSigningOut ? 'Cerrando sesión…' : 'Cerrar Sesión de Administrador'}
               ariaLabel={isSigningOut ? 'Cerrando sesión de administrador' : 'Cerrar Sesión de Administrador'}
               icon={<LogOut className="w-4 h-4" aria-hidden="true" />}
               className="hover:text-red-700! hover:bg-red-50! border border-transparent hover:border-red-200 ml-1"

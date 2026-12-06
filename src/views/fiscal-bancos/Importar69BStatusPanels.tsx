@@ -48,7 +48,10 @@ export function Importar69BStatusPanels({
               aria-label="Progreso de sincronización del padrón 69-B"
               className="w-full h-2 rounded-full bg-blue-100 overflow-hidden"
             >
-              <div className="h-full bg-blue-700 transition-all duration-200" style={{ width: `${syncPct}%` }} />
+              <div
+                className="h-full bg-blue-700 w-full origin-left transition-transform duration-200 ease-[var(--ease-out)]"
+                style={{ transform: `scaleX(${Math.min(1, Math.max(0, syncPct / 100))})` }}
+              />
             </div>
           </div>
         </AlertBanner>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, BookOpen, Building, FileSpreadsheet, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertCircle, BookOpen, Building, Calculator, FileSpreadsheet, RefreshCw } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, KpiCard, LoadingState, SectionCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
@@ -197,7 +197,7 @@ export function ActivosFijosTab({
                           : 'Generar póliza mensual de depreciación contable'
                   }
                   onClick={() => setConfirmDepPoliza(true)}
-                  leftIcon={<Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                  leftIcon={<Calculator className="w-4 h-4 shrink-0" aria-hidden="true" />}
                   className="max-w-full min-w-0"
                 >
                   {fa.genDepPolizaMutation.isPending

@@ -167,7 +167,8 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
     const stmtTable = readSrc('src/views/fiscal-bancos/BankStatementTable.tsx');
     expect(stmtTable).toContain('<Checkbox');
     expect(stmtTable).toContain('checked={isSelected}');
-    expect(stmtTable).toContain('autoFocus');
+    expect(stmtTable).toContain('<InlineConfirm');
+    expect(stmtTable).not.toContain('autoFocus');
   });
 
   it('Todos los archivos editados en Ola 5 respetan <= 350 líneas y cero ": any"', () => {

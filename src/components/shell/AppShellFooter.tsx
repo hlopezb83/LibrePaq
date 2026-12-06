@@ -43,7 +43,7 @@ export function AppShellFooter({
   }, [accounts]);
 
   return (
-    <footer className="dark-surface lg:sticky lg:bottom-0 z-20 bg-[#0A1120] text-slate-300 border-t border-[#1E293B] px-3 sm:px-4 py-1.5 lg:py-1 text-[11px] no-print">
+    <footer className="dark-surface lg:sticky lg:bottom-0 z-20 bg-[#0A1120] text-slate-300 border-t border-[#1E293B] px-3 sm:px-4 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:py-1 text-[11px] no-print">
       <div className="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         {/* Indicadores de Entorno Fiscal y Régimen SAT */}
         <div className="flex items-center gap-2 min-w-0">
@@ -75,7 +75,7 @@ export function AppShellFooter({
             rel="noopener noreferrer"
             aria-label="Abrir Manual de Usuario en PDF (abre en nueva pestaña)"
             title="Abrir o descargar el Manual de Usuario de LibrePaq Pro (PDF)"
-            className="dark-focus-ring inline-flex items-center gap-1 min-h-[24px] px-2 py-1 rounded-md bg-[#111C35] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 font-mono text-[11px] transition cursor-pointer"
+            className="erp-touch-target dark-focus-ring inline-flex items-center gap-1 min-h-[24px] px-2 py-1 rounded-md bg-[#111C35] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 font-mono text-[11px] transition-colors cursor-pointer"
           >
             <BookOpen className="w-3 h-3 text-emerald-400" aria-hidden="true" />
             <span className="hidden sm:inline">Manual PDF</span>
@@ -86,7 +86,7 @@ export function AppShellFooter({
             onClick={onOpenShortcuts}
             aria-label="Abrir guía de atajos de teclado (F1)"
             title="Abrir Centro Unificado de Atajos de Teclado (F1 o ?)"
-            className="dark-focus-ring inline-flex items-center gap-1 min-h-[24px] px-2 py-1 rounded-md bg-[#111C35] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 font-mono text-[11px] transition cursor-pointer"
+            className="erp-touch-target dark-focus-ring inline-flex items-center gap-1 min-h-[24px] px-2 py-1 rounded-md bg-[#111C35] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 font-mono text-[11px] transition-colors cursor-pointer"
           >
             <Keyboard className="w-3 h-3 text-blue-400" aria-hidden="true" />
             <span className="hidden sm:inline">Atajos</span>

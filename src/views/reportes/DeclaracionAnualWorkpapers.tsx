@@ -33,7 +33,7 @@ export function DeclaracionAnualPfBaseCard({
       className="p-4!"
       bodyClassName="mt-3! space-y-3"
     >
-      <TableShell caption="Integración de base gravable anual Persona Física" tableClassName="text-xs">
+      <TableShell caption="Integración de base gravable anual Persona Física" stickyHeader tableClassName="text-xs">
         <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
           <tr>
             <th scope="col" className="text-left py-1.5 px-2 font-bold">Concepto Fiscal</th>
@@ -153,7 +153,7 @@ export function DeclaracionAnualConciliationCards({
         className="p-4!"
         bodyClassName="mt-3!"
       >
-        <TableShell caption={`Conciliación fiscal del ejercicio ${ejercicio}`} tableClassName="text-xs">
+        <TableShell caption={`Conciliación fiscal del ejercicio ${ejercicio}`} stickyHeader tableClassName="text-xs">
           <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
             <tr>
               <th scope="col" className="text-left py-1.5 px-2 font-bold">Concepto</th>
@@ -186,7 +186,7 @@ export function DeclaracionAnualConciliationCards({
         className="p-4!"
         bodyClassName="mt-3! space-y-3"
       >
-        <TableShell caption="Cálculo del Ajuste Anual por Inflación Artículos 44 al 46 LISR" tableClassName="text-xs">
+        <TableShell caption="Cálculo del Ajuste Anual por Inflación Artículos 44 al 46 LISR" stickyHeader tableClassName="text-xs">
           <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
             <tr>
               <th scope="col" className="text-left py-1.5 px-2 font-bold">Concepto</th>

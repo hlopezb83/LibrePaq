@@ -163,7 +163,7 @@ export function CompanyOnboardingWizardModal({
       }
     >
       {confirmDiscard && (
-        <div ref={confirmDiscardRef} tabIndex={-1} className="focus:ring-2 focus:ring-blue-600 focus:outline-none rounded-xl">
+        <div ref={confirmDiscardRef} tabIndex={-1} className="focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none rounded-xl">
           <AlertBanner
             tone="warning"
             action={
@@ -185,7 +185,7 @@ export function CompanyOnboardingWizardModal({
       )}
 
       {errorMessage && (
-        <div ref={errorAlertRef} tabIndex={-1} className="focus:ring-2 focus:ring-blue-600 focus:outline-none rounded-xl">
+        <div ref={errorAlertRef} tabIndex={-1} className="focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none rounded-xl">
           <AlertBanner tone="danger">
             <span className="font-semibold">{errorMessage}</span>
           </AlertBanner>

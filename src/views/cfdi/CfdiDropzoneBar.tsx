@@ -305,8 +305,8 @@ export function CfdiDropzoneBar({
             className="w-full bg-blue-200/80 rounded-full h-2 overflow-hidden mt-2"
           >
             <div
-              className="bg-blue-700 h-2 rounded-full transition-all duration-150 ease-out"
-              style={{ width: `${Math.max(4, uploadPct)}%` }}
+              className="bg-blue-700 h-2 rounded-full w-full origin-left transition-transform duration-200 ease-[var(--ease-out)]"
+              style={{ transform: `scaleX(${Math.min(1, Math.max(0.04, uploadPct / 100))})` }}
             />
           </div>
         </AlertBanner>
@@ -322,7 +322,7 @@ export function CfdiDropzoneBar({
         >
           <span>Por favor mantén esta pestaña abierta.</span>
           <div role="progressbar" aria-label="Progreso de contabilización en lote" aria-valuenow={batchPct} aria-valuemin={0} aria-valuemax={100} className="w-full bg-emerald-200/80 rounded-full h-2.5 overflow-hidden mt-2">
-            <div className="bg-emerald-700 h-2.5 rounded-full transition-all duration-150 ease-out" style={{ width: `${Math.max(3, batchPct)}%` }} />
+            <div className="bg-emerald-700 h-2.5 rounded-full w-full origin-left transition-transform duration-200 ease-[var(--ease-out)]" style={{ transform: `scaleX(${Math.min(1, Math.max(0.03, batchPct / 100))})` }} />
           </div>
         </AlertBanner>
       )}

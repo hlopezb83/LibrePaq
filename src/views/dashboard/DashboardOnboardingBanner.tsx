@@ -56,7 +56,7 @@ export function DashboardOnboardingBanner({
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
 
   return (
-    <SectionCard bodyClassName="mt-0!" className="transition-all duration-300">
+    <SectionCard bodyClassName="mt-0!">
       {/* Cabecera Principal de Bienvenida */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-200">
         <div className="space-y-1.5 min-w-0">
@@ -141,8 +141,8 @@ export function DashboardOnboardingBanner({
         className="w-full bg-slate-200 h-1.5 rounded-full mt-3 overflow-hidden"
       >
         <div
-          className="bg-blue-700 h-full rounded-full transition-all duration-500 ease-out"
-          style={{ width: `${progressPercent}%` }}
+          className="bg-blue-700 h-full w-full rounded-full origin-left transition-transform duration-200 ease-[var(--ease-out)]"
+          style={{ transform: `scaleX(${progressPercent / 100})` }}
         />
       </div>
 

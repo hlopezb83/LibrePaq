@@ -69,13 +69,13 @@ export function SegmentedControl<T extends string>({
             disabled={option.disabled}
             title={option.title}
             onClick={() => onChange(option.id)}
-            className={`inline-flex items-center justify-center font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeClass} ${buttonTone}`.trim()}
+            className={`inline-flex items-center justify-center font-semibold whitespace-nowrap transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] disabled:active:scale-100 touch-manipulation cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeClass} ${buttonTone}`.trim()}
           >
             {option.icon}
             <span>{option.label}</span>
             {option.count !== undefined && (
               <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono tabular-nums leading-none ${
+                className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold font-mono tabular-nums leading-none ${
                   isActive
                     ? isDark
                       ? 'bg-blue-700 text-white'

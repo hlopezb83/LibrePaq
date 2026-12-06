@@ -76,7 +76,7 @@ export function AppShellTopHeader({
   const lockTitle = !canTogglePeriodLock
     ? 'Solo un Contador o Socio puede bloquear o reabrir periodos fiscales'
     : isTogglingLock
-    ? 'Actualizando candado de periodo...'
+    ? 'Actualizando candado de periodo…'
     : isPeriodLocked
     ? 'Periodo bloqueado contra cambios. Clic para reabrir periodo.'
     : 'Periodo abierto para captura. Clic para bloquear tras presentar declaración mensual.';
@@ -96,13 +96,13 @@ export function AppShellTopHeader({
             >
               <div
                 aria-hidden="true"
-                className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg ${currentTheme.bg} ${currentTheme.text} font-mono font-bold text-[10px] flex items-center justify-center shrink-0 shadow-2xs border ${currentTheme.border}`}
+                className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg ${currentTheme.bg} ${currentTheme.text} font-mono font-bold text-[11px] flex items-center justify-center shrink-0 shadow-2xs border ${currentTheme.border}`}
               >
                 {companyInitials}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1 min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 truncate">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">
                     {wsPrefixMatch ? (
                       <>
                         <span className="hidden sm:inline">{wsPrefixMatch[1]}</span>
@@ -117,14 +117,14 @@ export function AppShellTopHeader({
                   <span className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-800 transition leading-tight">
                     {activeCompany.name}
                   </span>
-                  <span className="font-mono text-[10px] font-bold text-slate-800 bg-white px-1.5 py-0.5 rounded border border-slate-300/90 shadow-2xs shrink-0 inline-flex items-center gap-0.5">
-                    <span className="hidden @[840px]:inline text-[10px] font-semibold text-slate-600 uppercase">RFC</span>
+                  <span className="font-mono text-[11px] font-bold text-slate-800 bg-white px-1.5 py-0.5 rounded border border-slate-300/90 shadow-2xs shrink-0 inline-flex items-center gap-0.5">
+                    <span className="hidden @[840px]:inline text-[11px] font-semibold text-slate-600 uppercase">RFC</span>
                     <span>{activeCompany.rfc}</span>
                   </span>
                 </div>
               </div>
               <div className="flex items-center gap-1 pl-1.5 border-l border-slate-200 text-slate-500 group-hover:text-blue-700 shrink-0">
-                <span className="hidden @[840px]:inline text-[10px] font-bold text-slate-600 group-hover:text-blue-700">
+                <span className="hidden @[840px]:inline text-[11px] font-bold text-slate-600 group-hover:text-blue-700">
                   Cambiar
                 </span>
                 <Kbd className="hidden @[1280px]:inline">Ctrl+E</Kbd>
@@ -138,7 +138,7 @@ export function AppShellTopHeader({
                   <Briefcase className="w-3.5 h-3.5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 max-w-[180px] sm:max-w-[240px]">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-blue-700 leading-tight">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-blue-700 leading-tight">
                     Despacho Activo
                   </span>
                   <span className="block text-xs font-bold text-slate-900 truncate leading-tight">
@@ -262,12 +262,12 @@ export function AppShellTopHeader({
                   size="sm"
                   loading={isSigningOut}
                   onClick={onSignOut}
-                  title={isSigningOut ? 'Cerrando sesión...' : 'Cerrar sesión'}
+                  title={isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
                   aria-label={isSigningOut ? 'Cerrando sesión' : 'Cerrar sesión'}
                   leftIcon={<LogOut className="w-3.5 h-3.5" aria-hidden="true" />}
                   className="px-1.5! @[420px]:px-2! py-1! rounded-xl! hover:bg-red-50! hover:border-red-300! hover:text-red-700!"
                 >
-                  <span className="hidden @[920px]:inline">{isSigningOut ? 'Saliendo...' : 'Salir'}</span>
+                  <span className="hidden @[920px]:inline">{isSigningOut ? 'Saliendo…' : 'Salir'}</span>
                 </Button>
               </>
             ) : (

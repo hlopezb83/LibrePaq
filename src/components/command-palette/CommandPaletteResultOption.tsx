@@ -27,7 +27,7 @@ export function CommandPaletteResultOption({
       tabIndex={-1}
       onClick={onSelect}
       onMouseEnter={onHover}
-      className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer select-none ${
+      className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left cursor-pointer select-none ${
         isSelected
           ? 'bg-blue-700 text-white shadow-xs font-medium'
           : 'hover:bg-slate-800/80 text-slate-100'

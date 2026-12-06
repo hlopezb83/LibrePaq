@@ -162,11 +162,9 @@ export function LandingRoiCalculator({ onOpenAuth }: LandingRoiCalculatorProps) 
 
           {/* Tarjeta de Ahorro Destacado en Navy Focal Contrast */}
           <div className="lg:col-span-5 bg-gradient-to-br from-[#0B254E] via-[#0E336B] to-[#081C3C] text-white rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden shadow-xl">
-            <div className="absolute top-0 right-0 -mr-10 -mt-10 w-44 h-44 bg-cyan-500/10 blur-2xl rounded-full pointer-events-none" />
-
             <div aria-live="polite" aria-atomic="true">
               <span className="inline-block px-3.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                ¡AHORRO DEL {savingsPercent}%!
+                Ahorro del {savingsPercent}% en licenciamiento
               </span>
 
               <p className="mt-4 text-xs font-medium uppercase tracking-wider text-slate-300">

@@ -57,7 +57,7 @@ export function BankBookMovementsTable({
           {visibleMovements.length} de {reconData.bookMovements.length} partidas
         </span>
       }
-      className="p-0! overflow-hidden"
+      className="p-0! overflow-x-clip"
       headerClassName="p-4 border-b border-slate-200"
       bodyClassName="mt-0!"
     >
@@ -65,7 +65,7 @@ export function BankBookMovementsTable({
         caption="Movimientos contables en libros de la cuenta bancaria"
         stickyHeader
         maxHeightClassName="max-h-[380px]"
-        className="focus:outline-none focus:ring-2 focus:ring-blue-600"
+        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
       >
         <thead className="sticky top-0 z-10">
             <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
@@ -130,10 +130,17 @@ export function BankBookMovementsTable({
                 return (
                   <tr
                     key={bm.movementId}
+                    tabIndex={canSelect ? 0 : undefined}
                     onClick={() => {
                       if (canSelect && toggleMov) toggleMov(bm.movementId);
                     }}
-                    className={
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && canSelect && toggleMov && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        toggleMov(bm.movementId);
+                      }
+                    }}
+                    className={`erp-virtual-row focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 ${
                       isSelected
                         ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-500 cursor-pointer'
                         : isCandidateMatch
@@ -141,7 +148,7 @@ export function BankBookMovementsTable({
                           : canSelect
                             ? 'hover:bg-blue-50/40 cursor-pointer'
                             : 'hover:bg-blue-50/30'
-                    }
+                    }`}
                   >
                     {toggleMov && (
                       <td className="py-2.5 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>

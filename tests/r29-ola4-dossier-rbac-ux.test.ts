@@ -688,8 +688,10 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     expect(readRepo('src/views/cfdi/useAddCfdiViewActions.ts')).toContain("e.key === 'F3'");
 
     const satReconSrc = readRepo('src/views/cfdi/SatMetadataReconcileModal.tsx');
-    expect(satReconSrc).toContain('CANCELLED_ABSENT_IN_VAULT');
+    const satRowSrc = readRepo('src/views/cfdi/SatMetadataFindingRow.tsx');
+    expect(satRowSrc).toContain('CANCELLED_ABSENT_IN_VAULT');
     expect(satReconSrc).not.toContain('text-[10px]');
+    expect(satRowSrc).not.toContain('text-[10px]');
     expect(readRepo('src/views/cfdi/sat-soap/SatSoapFielPanel.tsx')).not.toContain('text-[10px]');
 
     const nifDocSrc = readRepo('src/components/deliverables/DeliverableNifSummaryDoc.tsx');

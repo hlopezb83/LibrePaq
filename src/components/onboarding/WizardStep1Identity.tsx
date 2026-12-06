@@ -213,9 +213,11 @@ export function WizardStep1Identity({
         >
           <Input
             id="wizard-comp-rfc"
+            name="rfc"
             type="text"
             required
             spellCheck={false}
+            autoComplete="off"
             maxLength={13}
             aria-invalid={showRfcError}
             aria-describedby={showRfcError ? 'wizard-rfc-error' : undefined}
@@ -245,9 +247,11 @@ export function WizardStep1Identity({
         >
           <Input
             id="wizard-comp-cp"
+            name="codigoPostal"
             type="text"
             inputMode="numeric"
-            autoComplete="postal-code"
+            spellCheck={false}
+            autoComplete="off"
             maxLength={5}
             required
             aria-invalid={showCpError}

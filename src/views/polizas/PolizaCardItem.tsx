@@ -111,7 +111,7 @@ function PolizaCardItemBase({
   return (
     <SectionCard
       as="div"
-      className={`p-0! overflow-hidden transition avoid-page-break ${
+      className={`p-0! overflow-x-clip transition avoid-page-break ${
         isExactMatch ? 'border-blue-500! ring-2 ring-blue-500/30' : ''
       }`}
     >

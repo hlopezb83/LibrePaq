@@ -103,7 +103,7 @@ export function DiotSuppliersTable({
             description="No se registraron operaciones pagadas y contabilizadas con proveedores en este periodo."
           />
         }
-        className="max-h-[440px] overflow-y-auto focus:outline-none focus:ring-2 focus:ring-blue-600"
+        className="max-h-[440px] overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
       >
         <thead className="sticky top-0 z-10">
           <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
@@ -126,9 +126,9 @@ export function DiotSuppliersTable({
               <tr
                 key={rowKey}
                 aria-label={`Proveedor ${r.nombre}, RFC ${r.rfc}, actos pagados ${formatCurrency(fromCents(actosPagadosCents))}`}
-                className={
+                className={`erp-virtual-row ${
                   r.isEfos ? 'bg-red-50/70 hover:bg-red-50 transition' : 'hover:bg-blue-50/30 transition'
-                }
+                }`}
               >
                 <td className="py-2.5 px-2.5 whitespace-nowrap">
                   <div className="flex items-center gap-1.5">

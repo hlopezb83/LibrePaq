@@ -158,8 +158,8 @@ export function ResicoCashBasisBanner({ workpaper }: ResicoCashBasisBannerProps)
                 className="w-full h-3 rounded-full bg-slate-200 overflow-hidden"
               >
                 <div
-                  className={`h-full transition-all duration-300 ${alertStyle.bar}`}
-                  style={{ width: `${clampedPct}%` }}
+                  className={`h-full w-full origin-left transition-transform duration-200 ease-[var(--ease-out)] ${alertStyle.bar}`}
+                  style={{ transform: `scaleX(${Math.min(1, Math.max(0, clampedPct / 100))})` }}
                 />
               </div>
             </div>

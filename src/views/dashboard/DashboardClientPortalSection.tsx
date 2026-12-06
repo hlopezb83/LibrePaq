@@ -128,9 +128,9 @@ export function DashboardClientPortalSection({
             title="Abrir Cartera de Cuentas por Cobrar (PPD)"
             className="min-w-0 space-y-1 p-1.5 sm:pr-3 block hover:bg-slate-50 rounded-lg transition"
           >
-            <span className="text-[10px] uppercase font-bold text-slate-600 block">Cuentas por Cobrar (Clientes)</span>
+            <span className="text-xs uppercase font-bold text-slate-600 block">Cuentas por Cobrar (Clientes)</span>
             <div className="font-mono font-bold text-sm tabular-nums text-slate-900">{formatCurrency(kpis.cuentasPorCobrar)}</div>
-            <span className="text-[10px] text-blue-700 font-medium inline-flex items-center gap-0.5">
+            <span className="text-xs text-blue-700 font-medium inline-flex items-center gap-0.5">
               <span>Ver Cartera CxC</span>
               <ArrowRight className="w-2.5 h-2.5" aria-hidden="true" />
             </span>
@@ -141,9 +141,9 @@ export function DashboardClientPortalSection({
             title="Abrir Cartera de Cuentas por Pagar (PPD)"
             className="min-w-0 space-y-1 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0 p-1.5 sm:px-3 block hover:bg-slate-50 rounded-lg transition"
           >
-            <span className="text-[10px] uppercase font-bold text-slate-600 block">Cuentas por Pagar (Proveedores)</span>
+            <span className="text-xs uppercase font-bold text-slate-600 block">Cuentas por Pagar (Proveedores)</span>
             <div className="font-mono font-bold text-sm tabular-nums text-slate-900">{formatCurrency(kpis.cuentasPorPagar)}</div>
-            <span className="text-[10px] text-blue-700 font-medium inline-flex items-center gap-0.5">
+            <span className="text-xs text-blue-700 font-medium inline-flex items-center gap-0.5">
               <span>Ver Cartera CxP</span>
               <ArrowRight className="w-2.5 h-2.5" aria-hidden="true" />
             </span>
@@ -154,14 +154,14 @@ export function DashboardClientPortalSection({
             title="Abrir Cédula de Impuestos Día 17 (Solo Lectura)"
             className="min-w-0 space-y-1 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0 p-1.5 sm:pl-3 block hover:bg-slate-50 rounded-lg transition"
           >
-            <span className="text-[10px] uppercase font-bold text-slate-600 block">IVA Neto del Mes (SAT)</span>
+            <span className="text-xs uppercase font-bold text-slate-600 block">IVA Neto del Mes (SAT)</span>
             <div className={`flex flex-wrap items-baseline gap-1 font-bold text-sm ${kpis.ivaPorPagarNeto > 0 ? 'text-amber-800' : kpis.ivaPorPagarNeto < 0 ? 'text-emerald-800' : 'text-slate-700'}`}>
               <span className="font-mono tabular-nums">{formatCurrency(Math.abs(kpis.ivaPorPagarNeto))}</span>
               <span className="text-xs font-semibold">
                 {kpis.ivaPorPagarNeto > 0 ? '(A Cargo)' : kpis.ivaPorPagarNeto < 0 ? '(A Favor)' : '(En ceros)'}
               </span>
             </div>
-            <span className="text-[10px] text-blue-700 font-medium inline-flex items-center gap-0.5">
+            <span className="text-xs text-blue-700 font-medium inline-flex items-center gap-0.5">
               <span>Ver Cédula Día 17</span>
               <ArrowRight className="w-2.5 h-2.5" aria-hidden="true" />
             </span>

@@ -103,6 +103,9 @@ export function PolizaMultiCfdiBar({
               <Input
                 size="sm"
                 type="text"
+                name="manualUuid"
+                autoComplete="off"
+                spellCheck={false}
                 value={manualUuidInput}
                 onChange={(e) => setManualUuidInput(e.target.value.toUpperCase())}
                 onKeyDown={(e) => {
@@ -111,7 +114,7 @@ export function PolizaMultiCfdiBar({
                     handleLinkManualUuid();
                   }
                 }}
-                placeholder="UUID SAT o folio EXT-/NOCFDI-..."
+                placeholder="UUID SAT o folio EXT-/NOCFDI-…"
                 aria-label="Pegar UUID CFDI manual"
                 aria-invalid={isManualUuidInvalid}
                 aria-describedby={isManualUuidInvalid ? 'manual-uuid-error' : undefined}

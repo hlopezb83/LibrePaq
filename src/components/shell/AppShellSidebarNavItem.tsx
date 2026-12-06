@@ -52,7 +52,7 @@ export function AppShellSidebarNavItem({
     sidebarCollapsed
       ? 'lg:flex-col lg:justify-center px-2 py-2 lg:text-center gap-3 lg:gap-0'
       : 'gap-3 px-3 py-2'
-  } rounded-xl text-xs sm:text-sm transition-all cursor-pointer ${
+  } rounded-xl text-xs sm:text-sm transition-colors cursor-pointer ${
     isActive
       ? isOwner
         ? 'bg-amber-500 text-slate-950 font-bold shadow-sm border border-amber-400'
@@ -85,7 +85,7 @@ export function AppShellSidebarNavItem({
             <Lock className="w-3 h-3 text-slate-300 shrink-0" aria-hidden="true" />
           ) : (
             <span
-              className={`text-[10px] font-mono ${
+              className={`text-[11px] font-mono ${
                 isActive
                   ? isOwner
                     ? 'text-slate-950 font-bold'
@@ -98,7 +98,7 @@ export function AppShellSidebarNavItem({
           )}
         </div>
         <div
-          className={`text-[10px] truncate ${
+          className={`text-[11px] truncate ${
             isActive
               ? isOwner
                 ? 'text-slate-900'
@@ -111,7 +111,7 @@ export function AppShellSidebarNavItem({
       </div>
       {sidebarCollapsed && (
         <span
-          className={`hidden lg:flex items-center justify-center text-[10px] font-mono font-semibold mt-0.5 ${
+          className={`hidden lg:flex items-center justify-center text-[11px] font-mono font-semibold mt-0.5 ${
             isActive
               ? isOwner
                 ? 'text-slate-950 font-bold'

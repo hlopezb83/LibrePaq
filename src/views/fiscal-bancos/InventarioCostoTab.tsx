@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AlertCircle, Boxes, CheckCircle2, RefreshCw, RotateCcw, Save, Sparkles } from 'lucide-react';
+import { AlertCircle, Boxes, Calculator, CheckCircle2, RefreshCw, RotateCcw, Save } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, FormField, Input, KpiCard, LoadingState, SectionCard, Select, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
@@ -300,7 +300,7 @@ export function InventarioCostoTab({
             title={data.polizaId ? 'Ya existe una póliza de costo de ventas vinculada en este periodo' : polizaTitle}
             onClick={handlePolizaClick}
             className="max-w-full min-w-0"
-            leftIcon={<Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+            leftIcon={<Calculator className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
           >
             {createPolizaMutation.isPending
               ? 'Registrando...'

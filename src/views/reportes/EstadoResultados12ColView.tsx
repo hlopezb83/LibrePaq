@@ -202,7 +202,7 @@ export function EstadoResultados12ColView({
       <TableShell
         caption={`Estado de Resultados 12 Columnas Ene–Dic ${ejercicio} de ${company.name}`}
         stickyHeader
-        tableClassName="min-w-[1320px] border border-slate-200 rounded-xl overflow-hidden"
+        tableClassName="min-w-[1320px] border border-slate-200 rounded-xl"
       >
         <thead>
           <tr className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">

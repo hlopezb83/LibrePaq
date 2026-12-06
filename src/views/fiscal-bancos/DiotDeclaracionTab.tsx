@@ -171,7 +171,7 @@ export function DiotDeclaracionTab({
         />
       </div>
 
-      <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
+      <SectionCard as="div" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
         <div className="p-5 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">

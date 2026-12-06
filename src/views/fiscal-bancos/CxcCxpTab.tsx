@@ -229,7 +229,7 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod, isReadO
       <CxcCxpAmarreCard mode={mode} carteraTotal={totalInsoluto} trialBalance={trialBalance} isLoading={loadingReports || (needsAsOfPolizaAlignment && loadingAsOfPolizas)} />
 
       <div id="cxc-cxp-panel" role="tabpanel" aria-labelledby={`cxc-cxp-mode-${mode}`}>
-        <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
+        <SectionCard as="div" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
         {items.length > 0 && (
           <div className="p-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
             <div className="flex-1 min-w-[220px] max-w-md">

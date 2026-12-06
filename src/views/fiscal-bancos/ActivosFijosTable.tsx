@@ -55,7 +55,7 @@ export function ActivosFijosTable({
           description="Captura un activo fijo en el formulario superior para calcular su depreciación contable y deducción fiscal actualizada."
         />
       }
-      className="focus:outline-none focus:ring-2 focus:ring-blue-600 rounded-xl"
+      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xl"
     >
       <thead className="sticky top-0 z-10">
         <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">

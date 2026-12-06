@@ -38,7 +38,7 @@ export function WizardHeader({ step, onGoToStep }: WizardStepProgressProps) {
             className={`flex-1 py-1 group ${isCompleted ? 'cursor-pointer' : 'cursor-default'}`}
           >
             <span
-              className={`block h-1.5 w-full rounded-full transition-all duration-300 ${
+              className={`block h-1.5 w-full rounded-full transition-colors duration-200 ${
                 isCompleted
                   ? 'bg-emerald-500 group-hover:bg-emerald-600'
                   : isCurrent

@@ -1,4 +1,4 @@
-import { Check, Download, HardDrive, Sparkles, Zap } from 'lucide-react';
+import { Check, CheckCircle2, Download, HardDrive, Zap } from 'lucide-react';
 import { Button, SectionCard, StatusBadge } from '../../components/ui';
 
 interface LandingPricingSectionProps {
@@ -12,7 +12,7 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
           <StatusBadge
             tone="emerald"
-            icon={<Sparkles className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />}
+            icon={<CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />}
             className="px-3.5 py-1.5 text-xs font-mono font-bold shadow-xs"
           >
             PROMOCIÓN DE LANZAMIENTO: TODOS LOS PLANES $0 MXN

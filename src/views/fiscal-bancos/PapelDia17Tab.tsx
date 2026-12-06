@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Calculator, Check, CheckCircle2, Copy, FileText, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertCircle, Calculator, Check, CheckCircle2, Copy, FileCheck2, FileText, Loader2, RefreshCw } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, InlineConfirm, LoadingState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
@@ -209,7 +209,7 @@ export function PapelDia17Tab({
                   setConfirmProvision(true);
                 }}
                 className="max-w-full min-w-0"
-                leftIcon={genTaxProvisionMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
+                leftIcon={genTaxProvisionMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <FileCheck2 className="w-4 h-4" aria-hidden="true" />}
               >
                 {genTaxProvisionMutation.isPending ? 'Contabilizando Provisión...' : existingProvisionPoliza ? `Provisión del Mes ya Generada (#${existingProvisionPoliza.folio})` : 'Generar Póliza de Provisión ISR + IVA'}
               </Button>

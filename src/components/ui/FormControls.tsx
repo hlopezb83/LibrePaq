@@ -5,8 +5,8 @@ import { ChevronDown, X } from 'lucide-react';
 const LABEL_TEXT_CLASS = 'block text-xs font-semibold text-slate-700';
 export const LABEL_CLASS = `${LABEL_TEXT_CLASS} mb-1`;
 
-const FOCUS_CONTRACT = 'focus:border-blue-600 focus:ring-2 focus:ring-blue-600/25';
-const DARK_FOCUS_CONTRACT = 'dark-focus-ring focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/25';
+const FOCUS_CONTRACT = 'focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/25';
+const DARK_FOCUS_CONTRACT = 'dark-focus-ring focus-visible:border-cyan-400 focus-visible:ring-2 focus-visible:ring-cyan-400/25';
 
 export type ControlSurface = 'light' | 'dark';
 
@@ -90,7 +90,7 @@ export function FormField({
       )}
       {children}
       {error && (
-        <p id={resolvedErrorId} role="alert" className={`mt-1 text-[11px] font-medium ${errorTone}`}>
+        <p id={resolvedErrorId} role="alert" className={`mt-1 text-xs font-medium ${errorTone}`}>
           {error}
         </p>
       )}

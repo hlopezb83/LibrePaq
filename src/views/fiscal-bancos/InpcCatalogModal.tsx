@@ -248,7 +248,7 @@ export function InpcCatalogModal({
           caption={tab === 'INPC' ? 'Tabla histórica mensual de INPC INEGI' : 'Tabla histórica de Tipo de Cambio DOF Banxico'}
           stickyHeader
           maxHeightClassName="max-h-[45vh]"
-          className="border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+          className="border border-slate-200 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           tableClassName="text-center"
         >
           <thead>

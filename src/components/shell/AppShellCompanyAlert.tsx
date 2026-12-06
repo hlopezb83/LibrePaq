@@ -30,7 +30,7 @@ export function AppShellCompanyAlert({
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={() => setIsPaused(false)}
-      className="mb-3 px-3.5 py-2.5 rounded-2xl bg-white border border-blue-300 text-slate-900 shadow-2xs flex items-center justify-between gap-2.5 animate-in fade-in slide-in-from-top duration-300 no-print"
+      className="erp-alert-enter mb-3 px-3.5 py-2.5 rounded-2xl bg-white border border-blue-300 text-slate-900 shadow-2xs flex items-center justify-between gap-2.5 no-print"
     >
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <div

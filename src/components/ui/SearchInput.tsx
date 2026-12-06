@@ -91,7 +91,7 @@ export function SearchInput({
             onChange('');
             inputRef.current?.focus();
           }}
-          className={`min-w-[28px]! min-h-[28px]! w-7! h-7! absolute top-1/2 -translate-y-1/2 ${
+          className={`erp-touch-target min-w-[28px]! min-h-[28px]! w-7! h-7! absolute top-1/2 -translate-y-1/2 ${
             isSm ? 'right-1' : 'right-1.5'
           }`}
           icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}

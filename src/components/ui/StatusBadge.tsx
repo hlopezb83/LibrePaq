@@ -62,7 +62,7 @@ export function StatusBadge({
 }: StatusBadgeProps) {
   const shapeClass =
     shape === 'tag'
-      ? 'rounded-md px-1.5 py-0.5 text-[10px] font-bold font-mono leading-tight'
+      ? 'rounded-md px-1.5 py-0.5 text-[11px] font-bold font-mono leading-tight'
       : 'rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums';
 
   return (

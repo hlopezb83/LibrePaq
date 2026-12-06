@@ -62,9 +62,9 @@ export function TopLoadingBar() {
       aria-valuemax={100}
     >
       <div
-        className="h-full bg-gradient-to-r from-blue-600 via-cyan-400 to-indigo-600 shadow-[0_0_10px_rgba(56,189,248,0.8)] transition-all duration-200 ease-out"
+        className="h-full w-full origin-left bg-gradient-to-r from-blue-600 via-cyan-400 to-indigo-600 shadow-[0_0_10px_rgba(56,189,248,0.8)] transition-[transform,opacity] duration-200 ease-[var(--ease-out)]"
         style={{
-          width: `${progress}%`,
+          transform: `scaleX(${progress / 100})`,
           opacity: progress === 100 ? 0 : 1
         }}
       />

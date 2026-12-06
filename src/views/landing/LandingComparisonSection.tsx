@@ -1,4 +1,4 @@
-import { Check, Sparkles, X } from 'lucide-react';
+import { Check, CheckCircle2, X } from 'lucide-react';
 import { StatusBadge } from '../../components/ui';
 
 export function LandingComparisonSection() {
@@ -8,7 +8,6 @@ export function LandingComparisonSection() {
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
           <StatusBadge
             tone="blue"
-            icon={<Sparkles className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />}
             className="px-3 py-1 text-xs font-mono font-bold uppercase tracking-wider mb-3"
           >
             Comparativa Frente a Frente
@@ -47,7 +46,7 @@ export function LandingComparisonSection() {
                 </th>
                 <th scope="col" className="py-4 px-3 sm:px-6 font-bold text-emerald-800 w-1/3 bg-emerald-50/70 border-l border-emerald-200">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" />
                     <span>LibrePaq Pro (En la Nube)</span>
                   </div>
                 </th>

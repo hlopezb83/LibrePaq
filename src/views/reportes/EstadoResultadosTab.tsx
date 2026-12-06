@@ -265,10 +265,7 @@ export function EstadoResultadosTab({
         </div>
       ) : (
       <div className="space-y-4">
-        <TableShell
-          caption={`Estado de Resultados Integral NIF B-3 de ${company.name} — ${periodLabel}`}
-          tableClassName="min-w-[700px] border border-slate-200 rounded-xl overflow-hidden"
-        >
+        <TableShell stickyHeader caption={`Estado de Resultados Integral NIF B-3 de ${company.name} — ${periodLabel}`} tableClassName="min-w-[700px] border border-slate-200 rounded-xl">
           <thead>
             <tr className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
               <th scope="col" className="py-2 px-3 text-left">Rubro Contable / Concepto</th>

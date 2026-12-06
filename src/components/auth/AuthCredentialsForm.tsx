@@ -178,7 +178,7 @@ export function AuthCredentialsForm({
         className="w-full"
       >
         {loading
-          ? 'Procesando...'
+          ? 'Procesando…'
           : mode === 'signin'
           ? 'Ingresar a Mi Despacho'
           : mode === 'signup'

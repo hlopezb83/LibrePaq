@@ -624,14 +624,19 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
 
     // A11y WCAG AA: text-slate-600 en "Ausente" y "Sin póliza"
     const modalSrc = readFileSync(resolve(process.cwd(), 'src/views/cfdi/SatMetadataReconcileModal.tsx'), 'utf8');
+    const rowSrc = readFileSync(resolve(process.cwd(), 'src/views/cfdi/SatMetadataFindingRow.tsx'), 'utf8');
     const parserSrc = readFileSync(resolve(process.cwd(), 'src/shared/sat-metadata-parser.ts'), 'utf8');
-    expect(modalSrc).toContain('<span className="text-slate-600">Ausente</span>');
-    expect(modalSrc).toContain('<span className="text-slate-600">Sin póliza</span>');
+    expect(rowSrc).toContain('<span className="text-slate-600">Ausente</span>');
+    expect(rowSrc).toContain('<span className="text-slate-600">Sin póliza</span>');
     expect(modalSrc).not.toContain('text-slate-400');
+    expect(rowSrc).not.toContain('text-slate-400');
     expect(modalSrc.split('\n').length).toBeLessThanOrEqual(350);
+    expect(rowSrc.split('\n').length).toBeLessThanOrEqual(350);
     expect(parserSrc.split('\n').length).toBeLessThanOrEqual(350);
     expect(modalSrc).not.toMatch(/:\s*any\b/);
     expect(modalSrc).not.toMatch(/\bas\s+any\b/);
+    expect(rowSrc).not.toMatch(/:\s*any\b/);
+    expect(rowSrc).not.toMatch(/\bas\s+any\b/);
 
     // Smoke SSR render
     const html = renderToStaticMarkup(

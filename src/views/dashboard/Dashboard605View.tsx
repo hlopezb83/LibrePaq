@@ -143,37 +143,35 @@ export function Dashboard605View() {
             Aún no hay recibos de nómina descargados para {ejercicio}. Ve a Mis Comprobantes SAT para descargarlos.
           </p>
         ) : (
-          <TableShell caption="Ingresos y retenciones por patrón">
-            <table className="w-full text-xs">
-              <thead className="bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="text-left px-3 py-2 font-semibold">Patrón</th>
-                  <th className="text-right px-3 py-2 font-semibold">Recibos</th>
-                  <th className="text-right px-3 py-2 font-semibold">Gravado</th>
-                  <th className="text-right px-3 py-2 font-semibold">Exento</th>
-                  <th className="text-right px-3 py-2 font-semibold">ISR Retenido</th>
+          <TableShell caption="Ingresos y retenciones por patrón" tableClassName="text-xs">
+            <thead className="bg-slate-50 text-slate-600">
+              <tr>
+                <th className="text-left px-3 py-2 font-semibold">Patrón</th>
+                <th className="text-right px-3 py-2 font-semibold">Recibos</th>
+                <th className="text-right px-3 py-2 font-semibold">Gravado</th>
+                <th className="text-right px-3 py-2 font-semibold">Exento</th>
+                <th className="text-right px-3 py-2 font-semibold">ISR Retenido</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {summary.employers.map((emp) => (
+                <tr key={emp.rfc} className="hover:bg-slate-50/70">
+                  <td className="px-3 py-2.5">
+                    <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                      <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                      <span className="truncate max-w-xs">{emp.nombre}</span>
+                    </div>
+                    <div className="font-mono text-[11px] text-slate-600">{emp.rfc}</div>
+                  </td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums">{emp.recibosCount}</td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums">{formatCurrency(emp.gravado)}</td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums">{formatCurrency(emp.exento)}</td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900">
+                    {formatCurrency(emp.isrRetenido)}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {summary.employers.map((emp) => (
-                  <tr key={emp.rfc} className="hover:bg-slate-50/70">
-                    <td className="px-3 py-2.5">
-                      <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-                        <span className="truncate max-w-xs">{emp.nombre}</span>
-                      </div>
-                      <div className="font-mono text-[11px] text-slate-500">{emp.rfc}</div>
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">{emp.recibosCount}</td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">{formatCurrency(emp.gravado)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">{formatCurrency(emp.exento)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900">
-                      {formatCurrency(emp.isrRetenido)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              ))}
+            </tbody>
           </TableShell>
         )}
       </SectionCard>

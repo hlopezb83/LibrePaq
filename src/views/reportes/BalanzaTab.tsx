@@ -198,7 +198,7 @@ export function BalanzaTab({
   };
 
   return (
-    <SectionCard as="div" className="p-0! overflow-hidden">
+    <SectionCard as="div" className="p-0! overflow-x-clip">
       <ReportSegmentFilterBar
         id="balanza-segment-filter"
         segments={segments}

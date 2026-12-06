@@ -117,8 +117,11 @@ export function ActivosFijosForm({
       <FormField label="Código" htmlFor="asset-code" required>
         <Input
           id="asset-code"
+          name="assetCode"
           size="sm"
           type="text"
+          autoComplete="off"
+          spellCheck={false}
           required
           disabled={isWriteLocked}
           value={assetCode}

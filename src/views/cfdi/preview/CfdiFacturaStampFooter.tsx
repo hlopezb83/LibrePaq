@@ -195,7 +195,7 @@ export function CfdiFacturaStampFooter({ cfdi, preview }: CfdiFacturaStampFooter
           className="w-28 h-28 print:w-32 print:h-32 bg-white border border-slate-300 rounded-xl flex items-center justify-center shrink-0 p-1 hover:border-blue-500 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
         >
           {qrSvgSrc ? (
-            <img src={qrSvgSrc} alt="Código QR de verificación SAT" className="w-full h-full object-contain" />
+            <img src={qrSvgSrc} alt="Código QR de verificación SAT" width={112} height={112} className="w-full h-full object-contain" />
           ) : (
             <QrCode className="w-12 h-12 text-slate-700" aria-hidden="true" />
           )}

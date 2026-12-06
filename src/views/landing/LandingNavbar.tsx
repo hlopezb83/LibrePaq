@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, LogOut, Sparkles } from 'lucide-react';
+import { ArrowRight, LogOut } from 'lucide-react';
 import { LibrePaqLogo } from '../../components/LibrePaqLogo';
 import { Button, StatusBadge, getButtonClasses } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
@@ -27,7 +27,7 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
   };
 
   return (
-    <header className="relative lg:sticky lg:top-0 z-40 w-full backdrop-blur-md bg-white/95 border-b border-slate-200/80 shadow-xs transition-all">
+    <header className="relative lg:sticky lg:top-0 z-40 w-full backdrop-blur-md bg-white/95 border-b border-slate-200/80 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 ease-[var(--ease-out)]">
       <div className="max-w-7xl mx-auto px-2 min-[420px]:px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2">
         <div className="flex items-center gap-4 xl:gap-6 min-w-0">
           <Link
@@ -107,7 +107,7 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
               >
                 <span className="hidden sm:inline">Ir a Mi Despacho</span>
                 <span className="sm:hidden">Mi Despacho</span>
-                <ArrowRight className="w-3.5 sm:w-4 h-3.5 sm:h-4 group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
+                <ArrowRight className="w-3.5 sm:w-4 h-3.5 sm:h-4 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
               </Link>
               <Button
                 variant="secondary"
@@ -138,8 +138,7 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
                 variant="primary"
                 size="md"
                 onClick={onOpenAuth}
-                leftIcon={<Sparkles className="w-3.5 h-3.5 text-yellow-300 shrink-0" aria-hidden="true" />}
-                rightIcon={<ArrowRight className="hidden min-[380px]:block w-3.5 sm:w-4 h-3.5 sm:h-4 group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />}
+                rightIcon={<ArrowRight className="hidden min-[380px]:block w-3.5 sm:w-4 h-3.5 sm:h-4 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />}
                 className="min-h-[40px] px-2.5 min-[420px]:px-3 sm:px-4 py-1.5 sm:py-2 font-bold text-xs sm:text-sm shadow-md shadow-blue-600/20 group whitespace-nowrap"
               >
                 <span className="hidden sm:inline">Crear Cuenta ($0 Gratis)</span>

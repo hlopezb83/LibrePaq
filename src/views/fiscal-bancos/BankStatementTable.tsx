@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, Landmark, Lock, Plus, Sparkles, Trash2, Unlink, UploadCloud } from 'lucide-react';
+import { CheckCircle2, FileCheck2, Landmark, Lock, Plus, Trash2, Unlink, UploadCloud } from 'lucide-react';
 import { Button, Checkbox, ClearFiltersButton, EmptyState, IconButton, InlineConfirm, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
@@ -82,14 +82,14 @@ export function BankStatementTable({
           {visibleLines.length} de {reconData.statementLines.length} movimientos
         </span>
       }
-      className="p-0! overflow-hidden"
+      className="p-0! overflow-x-clip"
       headerClassName="p-4 border-b border-slate-200"
       bodyClassName="mt-0!"
     >
       <TableShell
         caption="Movimientos del estado de cuenta bancario"
         stickyHeader
-        className="max-h-[380px] overflow-y-auto focus:outline-none focus:ring-2 focus:ring-blue-600"
+        className="max-h-[380px] overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
       >
         <thead className="sticky top-0 z-10">
             <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
@@ -151,7 +151,7 @@ export function BankStatementTable({
                             size="sm"
                             variant="secondary"
                             onClick={onOpenPdfImport}
-                            leftIcon={<Sparkles className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
+                            leftIcon={<FileCheck2 className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
                           >
                             Importar PDF Bancario
                           </Button>
@@ -179,10 +179,17 @@ export function BankStatementTable({
                 return (
                   <tr
                     key={line.id}
+                    tabIndex={canSelect ? 0 : undefined}
                     onClick={() => {
                       if (canSelect && toggleLine) toggleLine(line.id);
                     }}
-                    className={
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && canSelect && toggleLine && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        toggleLine(line.id);
+                      }
+                    }}
+                    className={`erp-virtual-row focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 ${
                       isSelected
                         ? 'bg-blue-100/80 ring-1 ring-inset ring-blue-400 cursor-pointer'
                         : line.matchedMovementId
@@ -190,7 +197,7 @@ export function BankStatementTable({
                           : canSelect
                             ? 'bg-amber-50/40 hover:bg-amber-50/70 cursor-pointer'
                             : 'bg-amber-50/40'
-                    }
+                    }`}
                   >
                     {toggleLine && (
                       <td className="py-2.5 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
@@ -255,25 +262,23 @@ export function BankStatementTable({
                             leftIcon={
                               isLocked
                                 ? <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                                : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                                : <FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
                             }
                           >
-                            {isCreatePolizaPending && isRowMutating ? 'Creando...' : 'Crear Póliza'}
+                            {isCreatePolizaPending && isRowMutating ? 'Creando…' : 'Crear Póliza'}
                           </Button>
                           {onDeleteBankLine && (
                             confirmDeleteId === line.id ? (
-                              <div tabIndex={-1} autoFocus className="inline-block rounded-xl focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:outline-offset-2">
-                                <InlineConfirm
-                                  ariaLabel={`Confirmar eliminación de ${line.referencia}`}
-                                  busy={isDeletePending || isLocked}
-                                  confirmLabel="Confirmar"
-                                  cancelLabel="Cancelar"
-                                  onCancel={() => setConfirmDeleteId(null)}
-                                  onConfirm={() => {
-                                    onDeleteBankLine(line.id, { onSettled: () => setConfirmDeleteId(null) });
-                                  }}
-                                />
-                              </div>
+                              <InlineConfirm
+                                ariaLabel={`Confirmar eliminación de ${line.referencia}`}
+                                busy={isDeletePending || isLocked}
+                                confirmLabel="Confirmar"
+                                cancelLabel="Cancelar"
+                                onCancel={() => setConfirmDeleteId(null)}
+                                onConfirm={() => {
+                                  onDeleteBankLine(line.id, { onSettled: () => setConfirmDeleteId(null) });
+                                }}
+                              />
                             ) : (
                               <IconButton
                                 size="sm"
@@ -289,18 +294,16 @@ export function BankStatementTable({
                           )}
                         </div>
                       ) : confirmUnmatchId === line.id ? (
-                        <div tabIndex={-1} autoFocus className="inline-block rounded-xl focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:outline-offset-2">
-                          <InlineConfirm
-                            ariaLabel={`Confirmar desconciliación de ${line.referencia}`}
-                            busy={isUnmatchPending || isLocked}
-                            confirmLabel="Confirmar"
-                            cancelLabel="Cancelar"
-                            onCancel={() => setConfirmUnmatchId(null)}
-                            onConfirm={() => {
-                              onUnmatchBankLine(line.id, { onSettled: () => setConfirmUnmatchId(null) });
-                            }}
-                          />
-                        </div>
+                        <InlineConfirm
+                          ariaLabel={`Confirmar desconciliación de ${line.referencia}`}
+                          busy={isUnmatchPending || isLocked}
+                          confirmLabel="Confirmar"
+                          cancelLabel="Cancelar"
+                          onCancel={() => setConfirmUnmatchId(null)}
+                          onConfirm={() => {
+                            onUnmatchBankLine(line.id, { onSettled: () => setConfirmUnmatchId(null) });
+                          }}
+                        />
                       ) : (
                         <Button
                           size="sm"

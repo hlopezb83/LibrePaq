@@ -53,7 +53,7 @@ export function DashboardAuditCard({
 
   return (
     <div
-      className={`p-4 rounded-xl border flex flex-col justify-between transition-all ${styles.container}`}
+      className={`p-4 rounded-xl border flex flex-col justify-between transition-colors duration-150 ${styles.container}`}
     >
       <div>
         <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">

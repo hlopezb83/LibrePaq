@@ -64,7 +64,7 @@ export function PapelDia17DypDrawer({
   }, [isOpen]);
 
   return (
-    <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
+    <SectionCard as="div" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
       <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-50 border-b border-slate-200">
         <button
           ref={toggleBtnRef}
@@ -113,7 +113,7 @@ export function PapelDia17DypDrawer({
               const items = casillas.filter((c) => c.section === section);
               if (items.length === 0) return null;
               return (
-                <div key={section} className="border border-slate-200 rounded-xl overflow-hidden">
+                <div key={section} className="border border-slate-200 rounded-xl overflow-x-clip">
                   <div className="px-3 py-1.5 bg-slate-100/80 border-b border-slate-200 flex items-center gap-2">
                     <StatusBadge
                       tone={SECTION_TONES[section]}

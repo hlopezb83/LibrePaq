@@ -6,7 +6,7 @@ export type IconButtonSize = 'sm' | 'md' | 'lg';
 export type IconButtonSurface = 'light' | 'dark';
 
 const SIZE_CLASSES: Record<IconButtonSize, string> = {
-  sm: 'min-h-[32px] min-w-[32px] w-8 h-8 rounded-lg',
+  sm: 'erp-touch-target min-h-[32px] min-w-[32px] w-8 h-8 rounded-lg',
   md: 'min-h-[36px] min-w-[36px] w-9 h-9 rounded-xl',
   lg: 'min-h-[44px] min-w-[44px] w-11 h-11 rounded-xl'
 };
@@ -70,7 +70,7 @@ export function IconButton({
       aria-label={ariaLabel}
       disabled={Boolean(disabled || loading)}
       aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0 ${SIZE_CLASSES[size]} ${variantClass} ${className}`.trim()}
+      className={`inline-flex items-center justify-center transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] disabled:active:scale-100 touch-manipulation cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0 ${SIZE_CLASSES[size]} ${variantClass} ${className}`.trim()}
       {...rest}
       title={rest.title ?? ariaLabel}
     >
