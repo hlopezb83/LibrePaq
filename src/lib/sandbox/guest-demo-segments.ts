@@ -1,5 +1,38 @@
-import type { BusinessSegment } from '../../shared/types';
+import { buildRelatedCfdiOverridesFromRows, type RelatedCfdiDbRowLike } from '../../shared/engine/auto-poliza-related';
+import type { AutoPolizaOverrides } from '../../shared/engine/auto-poliza-types';
+import type { BusinessSegment, CfdiDocument } from '../../shared/types';
 import { getGuestDemoState } from './guest-demo-store';
+
+function toRelatedRowLike(c: CfdiDocument): RelatedCfdiDbRowLike {
+  return {
+    uuid: c.uuid, status_sat: c.statusSat, moneda: c.moneda, tipo_cambio: c.tipoCambio,
+    metodo_pago: c.metodoPago, subtotal: c.subtotal, descuento: c.descuento,
+    iva_trasladado: c.ivaTrasladado, isr_retenido: c.isrRetenido, iva_retenido: c.ivaRetenido,
+    total: c.total, concepto_principal: c.conceptoPrincipal, clave_prod_serv: c.claveProdServ,
+    emisor_nombre: c.emisorNombre, uso_cfdi: c.usoCfdi, deductible_pct: c.deductiblePct ?? null,
+    xml_raw: c.xmlRaw ?? null, tipo_comprobante: c.tipoComprobante,
+    uuid_relacionado: c.uuidRelacionado, related_docs: c.relatedDocs ?? null
+  };
+}
+
+export function buildDemoRelatedCfdiOverrides(
+  cfdi: CfdiDocument,
+  allCfdis: readonly CfdiDocument[]
+): Partial<AutoPolizaOverrides> {
+  if (cfdi.tipoComprobante !== 'P' && cfdi.tipoComprobante !== 'E') return {};
+  const relUuids = new Set(
+    [...(cfdi.relatedDocs?.map((d) => d.idDocumento) ?? []), ...(cfdi.uuidRelacionado ? cfdi.uuidRelacionado.split(/[\s,;]+/) : [])]
+      .map((u) => u.trim().toUpperCase())
+      .filter(Boolean)
+  );
+  if (relUuids.size === 0) return {};
+  const companyCfdis = allCfdis.filter((c) => c.companyId === cfdi.companyId);
+  const relRows = companyCfdis.filter((c) => relUuids.has(c.uuid.trim().toUpperCase())).map(toRelatedRowLike);
+  const appliedRows = companyCfdis
+    .filter((c) => (c.tipoComprobante === 'P' || c.tipoComprobante === 'E') && c.statusSat !== 'CANCELADO' && c.uuid.trim().toUpperCase() !== cfdi.uuid.trim().toUpperCase())
+    .map(toRelatedRowLike);
+  return buildRelatedCfdiOverridesFromRows(relRows, cfdi.tipoComprobante, relUuids.size, appliedRows);
+}
 
 export function listDemoBusinessSegments(companyId: string): BusinessSegment[] {
   return getGuestDemoState()

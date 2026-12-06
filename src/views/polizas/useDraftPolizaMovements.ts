@@ -144,16 +144,24 @@ export function useDraftPolizaMovements(
       );
       return;
     }
-    const baseCents = baseRow.cargo > 0 ? toCents(baseRow.cargo) : toCents(baseRow.abono);
-    if (baseCents <= 0) {
+    const rowCents = baseRow.cargo > 0 ? toCents(baseRow.cargo) : toCents(baseRow.abono);
+    if (rowCents <= 0) {
       toast.info(
         'Ingresa un importe base primero',
         'Captura un Cargo o Abono mayor a $0.00 en la partida para desglosar el IVA 16% (F4).'
       );
       return;
     }
-    const ivaCents = Math.round(baseCents * 0.16);
     const sameSideIsCargo = baseRow.cargo > 0;
+    const baseCents = sumCents(
+      movements
+        .filter((m) => {
+          const mAcc = accounts.find((a) => a.id === m.accountId);
+          return !isIvaAccountCode(mAcc?.code);
+        })
+        .map((m) => (sameSideIsCargo ? m.cargo : m.abono))
+    );
+    const ivaCents = Math.round(baseCents * 0.16);
     const hasExistingIva = movements.some((m, idx) => {
       if (idx === baseIndex) return false;
       const mAcc = accounts.find((a) => a.id === m.accountId);

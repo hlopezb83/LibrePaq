@@ -181,18 +181,40 @@ export function buildAutoPolizaPlan(
   const finalCargoCents = sumCents(built.movements.map((m) => m.cargo));
   const finalAbonoCents = sumCents(built.movements.map((m) => m.abono));
   const segmentId = overrides?.businessSegmentId?.trim() || null;
-  const cfdiMoneda = (cfdi.moneda || 'MXN').trim().toUpperCase();
+  const rawCfdiMoneda = (cfdi.moneda || 'MXN').trim().toUpperCase();
+  const drMoneda = (cfdi.relatedDocs?.[0]?.monedaDr || '').trim().toUpperCase();
   const cfdiTc = Number(cfdi.tipoCambio || 0);
+  const relatedTcValues = Object.values(overrides?.relatedOriginalTipoCambioByUuid ?? {}).filter(
+    (v) => Number.isFinite(v) && v > 0
+  );
+  const fallbackHistTc =
+    overrides?.relatedOriginalTipoCambio && overrides.relatedOriginalTipoCambio > 0
+      ? overrides.relatedOriginalTipoCambio
+      : relatedTcValues.length > 0
+        ? relatedTcValues[0]!
+        : 0;
+  const isRepOrNc = cfdi.tipoComprobante === 'P' || cfdi.tipoComprobante === 'E';
   const accById = new Map(accounts.map((a) => [a.id, a]));
   const movements = built.movements.map((m) => {
     const acc = accById.get(m.accountId);
     const accCur = (acc?.currency || 'MXN').trim().toUpperCase();
     const isUsdTarget = accCur !== 'MXN' || /^(?:102|105|201)-02(?:-|$)/.test(m.accountCode);
-    const hasMe = cfdiMoneda !== 'MXN' && cfdiTc > 0 && isUsdTarget && (accCur === 'MXN' || accCur === cfdiMoneda);
-    const tcFixed = hasMe ? Number(cfdiTc.toFixed(6)) : null;
+    const effectiveMoneda =
+      rawCfdiMoneda === 'XXX'
+        ? (drMoneda && drMoneda !== 'XXX' ? drMoneda : accCur !== 'MXN' ? accCur : 'MXN')
+        : rawCfdiMoneda;
+    const isCounterpartyLine = isRepOrNc && /^(?:105|201)(?:-|$)/.test(m.accountCode);
+    const lineTc = isCounterpartyLine && fallbackHistTc > 0 ? fallbackHistTc : cfdiTc;
+    const hasMe =
+      effectiveMoneda !== 'MXN' &&
+      lineTc > 0 &&
+      isUsdTarget &&
+      (accCur === 'MXN' || accCur === effectiveMoneda);
+    const tcFixed = hasMe ? Number(lineTc.toFixed(6)) : null;
+    const hasExplicitMe = m.cargoMe !== undefined || m.abonoMe !== undefined;
     return {
       ...m,
-      ...(hasMe && tcFixed
+      ...(hasMe && tcFixed && !hasExplicitMe
         ? {
             cargoMe: m.cargo > 0 ? fromCents(Math.round(toCents(m.cargo) / tcFixed)) : 0,
             abonoMe: m.abono > 0 ? fromCents(Math.round(toCents(m.abono) / tcFixed)) : 0,

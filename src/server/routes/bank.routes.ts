@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { readBodyCompanyId, readQueryCompanyId, rejectNonStringBodyCompanyId } from '../auth-actor';
+import { readBodyCompanyId, readQueryCompanyId, rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor';
+import { getEffectiveCompanyRoleRepo } from '../repositories/workspace-members.repo';
 import {
   addBankStatementLinesTransaction,
   autoMatchBankLinesTransaction,
@@ -96,13 +97,18 @@ bankRoutes.post('/bank-reconciliation/:lineId/create-poliza', async (c) => {
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
     if (denied) return denied;
 
+    const actor = resolveRequestActor(c);
+    const actorRole = getEffectiveCompanyRoleRepo(row.company_id, actor.userId, actor.userEmail).role;
     const counterLines = Array.isArray(body.counterLines)
       ? (body.counterLines as BankCounterLineInput[])
       : undefined;
     const res = createPolizaFromBankLineTransaction(lineId, {
       counterAccountCode: body.counterAccountCode ? String(body.counterAccountCode) : undefined,
       desglosarIva: body.desglosarIva !== undefined ? Boolean(body.desglosarIva) : true,
-      counterLines
+      counterLines,
+      actorRole: actorRole ?? undefined,
+      userId: actor.userId,
+      userEmail: actor.userEmail
     });
 
     if (res.status === 'NOT_FOUND') {

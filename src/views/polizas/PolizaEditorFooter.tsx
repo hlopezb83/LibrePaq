@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertCircle, BookmarkPlus, CheckCircle2, Info, Lock, Scale, X } from 'lucide-react';
 import { Button, IconButton, InlineConfirm, Input, Kbd, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
@@ -42,6 +42,10 @@ export function PolizaEditorFooter({
 }: PolizaEditorFooterProps) {
   const [namingTemplate, setNamingTemplate] = useState(false);
   const [templateName, setTemplateName] = useState('');
+  useEffect(() => {
+    setNamingTemplate(false);
+    setTemplateName('');
+  }, [editingPolizaId]);
   const isEmpty = totalCargos === 0 && totalAbonos === 0;
   const isRealDiscrepancy = !isBalanced && !isEmpty;
 

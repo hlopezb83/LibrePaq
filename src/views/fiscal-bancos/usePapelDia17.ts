@@ -104,6 +104,7 @@ export function usePapelDia17({
   const unpostedPaidCfdisCount = companyCfdis.filter((c) => {
     if (c.statusSat === 'CANCELADO' || c.tipoComprobante === 'T' || c.polizaId) return false;
     if (c.metodoPago === 'PPD' && c.tipoComprobante !== 'P') return false;
+    if (c.tipoComprobante !== 'P' && toCents(c.total) <= 0) return false;
     const effDate = (c.tipoComprobante === 'P' || c.tipoComprobante === 'N') && c.fechaPago ? c.fechaPago : c.fecha;
     const cal = parseCalendarDate(effDate, year, period);
     return cal.year === year && cal.month === period;

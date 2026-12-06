@@ -16,7 +16,14 @@ import { assertPeriodOpen } from './period-locks.repo';
 
 export function createPolizaFromBankLineTransaction(
   lineId: string,
-  options?: { counterAccountCode?: string; desglosarIva?: boolean; counterLines?: ReadonlyArray<BankCounterLineInput> }
+  options?: {
+    counterAccountCode?: string;
+    desglosarIva?: boolean;
+    counterLines?: ReadonlyArray<BankCounterLineInput>;
+    actorRole?: string;
+    userId?: string | null;
+    userEmail?: string | null;
+  }
 ): {
   status: 'OK' | 'NOT_FOUND' | 'ALREADY_MATCHED';
   createdPolizaId?: string;
@@ -28,7 +35,7 @@ export function createPolizaFromBankLineTransaction(
   if (!bLine) return { status: 'NOT_FOUND' };
   if (bLine.matched_movement_id) return { status: 'ALREADY_MATCHED' };
 
-  const company = getCompanyById(bLine.company_id);
+  const company = getCompanyById(bLine.company_id, options?.userId, options?.userEmail);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
   const accounts = getAccounts(company.id);
@@ -84,6 +91,9 @@ export function createPolizaFromBankLineTransaction(
       'MANUAL',
       now
     );
+    if (options?.actorRole === 'AUXILIAR') {
+      db.prepare('UPDATE polizas SET review_status = ? WHERE id = ?').run('BORRADOR', polizaId);
+    }
 
     plan.movements.forEach((mov, idx) => {
       const movId = mov.isBankMovement ? bankMovId : `${polizaId}_m${idx + 1}`;

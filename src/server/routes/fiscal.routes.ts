@@ -65,7 +65,12 @@ fiscalRoutes.post('/period-locks', async (c) => {
     const body = (await c.req.json()) as Record<string, unknown>;
     const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
     if (err || !company) return err!;
-    return c.json(setPeriodLock(company.id, Number(body.ejercicio ?? company.currentYear), Number(body.periodo ?? company.currentPeriod), Boolean(body.isLocked), String(body.notes ?? '')));
+    const ejercicio = Number(body.ejercicio ?? company.currentYear);
+    const periodo = Number(body.periodo ?? company.currentPeriod);
+    if (!Number.isInteger(ejercicio) || ejercicio < 2000 || ejercicio > 2100 || !Number.isInteger(periodo) || periodo < 1 || periodo > 13) {
+      return c.json({ error: 'Ejercicio (2000–2100) o periodo (1–13) inválido.' }, 400);
+    }
+    return c.json(setPeriodLock(company.id, ejercicio, periodo, Boolean(body.isLocked), String(body.notes ?? '')));
   } catch (err) {
     return routeErr(c, err);
   }
@@ -93,14 +98,22 @@ fiscalRoutes.post('/fixed-assets', async (c) => {
     if (!Number.isFinite(inpcAdquisicion) || inpcAdquisicion <= 0 || !Number.isFinite(inpcMedioPeriodo) || inpcMedioPeriodo <= 0) {
       return c.json({ error: 'El INPC de adquisición y el INPC medio del periodo deben ser mayores a cero.' }, 400);
     }
+    const montoOriginalInversion = Number(body.montoOriginalInversion ?? 50000);
+    const tasaAnualPct = Number(body.tasaAnualPct ?? 30);
+    if (!Number.isFinite(montoOriginalInversion) || montoOriginalInversion <= 0) {
+      return c.json({ error: 'El monto original de inversión debe ser mayor a cero.' }, 400);
+    }
+    if (!Number.isFinite(tasaAnualPct) || tasaAnualPct <= 0 || tasaAnualPct > 100) {
+      return c.json({ error: 'La tasa anual de depreciación debe estar entre 0.01% y 100%.' }, 400);
+    }
     const catRaw = String(body.categoria ?? 'COMPUTO_30').toUpperCase();
     const categoria = (['COMPUTO_30', 'TRANSPORTE_25', 'MOBILIARIO_10', 'MAQUINARIA_10', 'EDIFICIOS_5'].includes(catRaw) ? catRaw : 'COMPUTO_30') as FixedAssetCategory;
     return c.json(createFixedAssetRecord(company.id, {
       codigo, nombre, categoria,
       fechaAdquisicion: String(body.fechaAdquisicion ?? '2026-01-15'),
       cfdiUuid: body.cfdiUuid ? String(body.cfdiUuid) : null,
-      montoOriginalInversion: Number(body.montoOriginalInversion ?? 50000),
-      tasaAnualPct: Number(body.tasaAnualPct ?? 30),
+      montoOriginalInversion,
+      tasaAnualPct,
       mesesDepreciadosPrevios: Number(body.mesesDepreciadosPrevios ?? 0),
       inpcAdquisicion,
       inpcMedioPeriodo,
@@ -149,11 +162,15 @@ fiscalRoutes.post('/fixed-assets/:id/baja', async (c) => {
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const body = (await c.req.json()) as Record<string, unknown>;
+    const precioVenta = body.precioVenta !== undefined ? Number(body.precioVenta) : 0;
+    if (!Number.isFinite(precioVenta) || precioVenta < 0) {
+      return c.json({ error: 'El precio de venta de la baja debe ser un número mayor o igual a cero.' }, 400);
+    }
     const rawIvaNum = body.ivaRatePct !== undefined ? Number(body.ivaRatePct) : 16;
     const ivaRatePct = (String(body.ivaRatePct ?? '').trim().toUpperCase() === 'EXENTO' ? 'EXENTO' : rawIvaNum === 8 ? 8 : rawIvaNum === 0 ? 0 : 16) as 16 | 8 | 0 | 'EXENTO';
     const res = retireFixedAssetRecord(id, {
       fechaBaja: String(body.fechaBaja ?? ''),
-      precioVenta: Number(body.precioVenta ?? 0),
+      precioVenta,
       generatePoliza: body.generatePoliza !== false,
       cuentaCobroCode: body.cuentaCobroCode ? String(body.cuentaCobroCode) : undefined,
       ivaRatePct

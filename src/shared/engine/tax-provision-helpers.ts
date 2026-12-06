@@ -160,19 +160,14 @@ type UsdAccountWithMe = Account & Partial<AccountWithBalance> & { saldoMe?: numb
 function resolveAccountSignedMeCents(acc: UsdAccountWithMe, options?: BuildExchangeFluctuationOptions): number | null {
   const mapVal = options?.meBalancesByAccountId instanceof Map
     ? options.meBalancesByAccountId.get(acc.id)
-    : options?.meBalancesByAccountId
-      ? (options.meBalancesByAccountId as Record<string, number>)[acc.id]
-      : undefined;
-  const direct = typeof mapVal === 'number' ? mapVal : typeof acc.finalBalanceMe === 'number' ? acc.finalBalanceMe : typeof acc.saldoMe === 'number' ? acc.saldoMe : undefined;
-  if (typeof direct === 'number' && Number.isFinite(direct)) {
-    return (acc.nature === 'ACREEDORA' ? -1 : 1) * toCents(direct);
-  }
+    : options?.meBalancesByAccountId ? (options.meBalancesByAccountId as Record<string, number>)[acc.id] : undefined;
+  const direct = typeof mapVal === 'number' ? mapVal : typeof acc.finalBalanceMe === 'number' ? acc.finalBalanceMe : acc.saldoMe;
+  if (typeof direct === 'number' && Number.isFinite(direct)) return (acc.nature === 'ACREEDORA' ? -1 : 1) * toCents(direct);
   if (options?.movements) {
     let hasMe = false;
     let netSigned = 0;
     for (const m of options.movements) {
-      if (m.accountId !== acc.id) continue;
-      if (m.cargoMe != null || m.abonoMe != null) {
+      if (m.accountId === acc.id && (m.cargoMe != null || m.abonoMe != null)) {
         hasMe = true;
         netSigned += toCents(Number(m.cargoMe ?? 0)) - toCents(Number(m.abonoMe ?? 0));
       }
@@ -209,7 +204,7 @@ function resolveUsdMonetaryTargets(
   const exactTargets: Array<{ account: Account; diffCents: number }> = [];
   const exactAccountIds = new Set<string>();
   let hasAnyMe = false;
-  let exactDiffSumCents = 0;
+  let exactNonBankDiffSumCents = 0;
   for (const a of usdMonetaryAll) {
     const signedMeCents = resolveAccountSignedMeCents(a, options);
     if (signedMeCents === null) continue;
@@ -218,9 +213,13 @@ function resolveUsdMonetaryTargets(
     const rawBal = typeof a.finalBalance === 'number' ? a.finalBalance : a.initialBalance;
     const signedBookMxnCents = (a.nature === 'ACREEDORA' ? -1 : 1) * toCents(rawBal);
     const accDiff = Math.round(signedMeCents * tcDof) - signedBookMxnCents;
-    if (accDiff !== 0) { exactTargets.push({ account: a, diffCents: accDiff }); exactDiffSumCents += accDiff; }
+    const isBank102 = a.code.startsWith('102') || Boolean(a.satGroupCode?.startsWith('102'));
+    if (accDiff !== 0) {
+      exactTargets.push({ account: a, diffCents: accDiff });
+      if (!isBank102) exactNonBankDiffSumCents += accDiff;
+    }
   }
-  const remainingDiffCents = diffCents - exactDiffSumCents;
+  const remainingDiffCents = diffCents - exactNonBankDiffSumCents;
   if (hasAnyMe) {
     const remainingNonMe = usdMonetaryAll
       .filter((a) => !exactAccountIds.has(a.id) && !a.code.startsWith('102') && !a.satGroupCode?.startsWith('102'))
@@ -288,10 +287,11 @@ function appendFxLinePair(
 export function buildExchangeFluctuationMovements(
   wp: FiscalWorkpaperResponse, accounts: readonly Account[], options?: BuildExchangeFluctuationOptions
 ): { movements: AutoPolizaMovementDraft[]; concept: string } {
+  const tcDof = wp.fluctuacionCambiaria.tipoCambioDofCierre;
+  assertAccountingInvariant(Number.isFinite(tcDof) && tcDof > 0, 'INVALID_TC_DOF', 'El Tipo de Cambio DOF de cierre debe ser mayor a cero.');
   const diffCents = toCents(wp.fluctuacionCambiaria.diferenciaCambiariaMxn);
   const { targets, usedExactMe } = resolveUsdMonetaryTargets(
-    accounts, diffCents, wp.fluctuacionCambiaria.tipoCambioPromedioRegistro,
-    wp.fluctuacionCambiaria.tipoCambioDofCierre, options
+    accounts, diffCents, wp.fluctuacionCambiaria.tipoCambioPromedioRegistro, tcDof, options
   );
   assertAccountingInvariant(
     usedExactMe ? targets.length > 0 : Math.abs(diffCents) > 0,

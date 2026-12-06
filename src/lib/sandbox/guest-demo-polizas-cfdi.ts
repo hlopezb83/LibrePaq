@@ -14,6 +14,7 @@ import type {
   PolizaType
 } from '../../shared/types';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
+import { buildDemoRelatedCfdiOverrides } from './guest-demo-segments';
 
 export const guestDemoPolizasCfdi = {
   async getPolizas(companyId: string, year?: number, period?: number | 'ALL'): Promise<Poliza[]> {
@@ -292,7 +293,8 @@ export const guestDemoPolizasCfdi = {
       .filter((pol) => pol.companyId === comp.id)
       .flatMap((pol) => pol.movements.map((m) => ({ account_id: m.accountId, cargo: m.cargo, abono: m.abono, polizas: { company_id: pol.companyId, ejercicio: pol.ejercicio, periodo: pol.periodo } })));
     const rep = computeFinancialStatementsData(comp, accs, movs, comp.currentYear, comp.currentPeriod);
-    const plan = buildAutoPolizaPlan(cfdi, rep.trialBalance, options);
+    const derivedRelated = buildDemoRelatedCfdiOverrides(cfdi, s.cfdis);
+    const plan = buildAutoPolizaPlan(cfdi, rep.trialBalance, { ...derivedRelated, ...options });
     const { year, month } = parseCalendarDate(cfdi.fecha);
     const segId = options?.businessSegmentId ?? null;
     const pol = await this.createPoliza({

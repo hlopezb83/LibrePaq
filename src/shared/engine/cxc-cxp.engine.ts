@@ -98,30 +98,38 @@ export function computeCxcCxpAging(params: {
     } else if (doc.uuidRelacionado) {
       const fechaPago = parseCalendarDate(doc.fechaPago || doc.fecha).isoDate;
       if (fechaPago > asOfDate) continue;
-      const targetUuid = doc.uuidRelacionado.trim().toUpperCase();
-      if (cancelledInvoiceUuids.has(targetUuid)) continue;
-      const targetDoc = ppdByUuid.get(targetUuid);
+      const targetUuids = doc.uuidRelacionado
+        .split(/[\s,;]+/)
+        .map((u) => u.trim().toUpperCase())
+        .filter((u) => u.length > 0 && !cancelledInvoiceUuids.has(u));
+      if (targetUuids.length === 0) continue;
       const docCur = (doc.moneda || 'MXN').toUpperCase();
       const docRate = resolveCurrencyRate(doc);
-      const paidMxn = doc.total * docRate;
-      const paidMxnCents = toCents(paidMxn);
-      appliedMxnCentsByUuid.set(targetUuid, (appliedMxnCentsByUuid.get(targetUuid) ?? 0) + paidMxnCents);
-      const invCur = (targetDoc?.moneda || 'MXN').toUpperCase();
-      const paidOrig =
-        invCur !== 'MXN'
-          ? docCur === invCur
-            ? doc.total
-            : paidMxn / (targetDoc ? resolveCurrencyRate(targetDoc) : 1)
-          : undefined;
-      pushParcialidad(targetUuid, {
-        paymentUuid: doc.uuid,
-        fechaPago,
-        numParcialidad: 1,
-        impPagadoMxn: fromCents(paidMxnCents),
-        impPagadoOrig: paidOrig !== undefined ? fromCents(toCents(paidOrig)) : undefined,
-        paymentTc: docRate,
-        paymentCurrency: docCur
-      });
+      const totalPaidMxnCents = toCents(doc.total * docRate);
+      const shareCents = Math.floor(totalPaidMxnCents / targetUuids.length);
+      let remCents = totalPaidMxnCents - shareCents * targetUuids.length;
+      for (const targetUuid of targetUuids) {
+        const paidMxnCents = shareCents + (remCents > 0 ? 1 : 0);
+        if (remCents > 0) remCents -= 1;
+        const targetDoc = ppdByUuid.get(targetUuid);
+        appliedMxnCentsByUuid.set(targetUuid, (appliedMxnCentsByUuid.get(targetUuid) ?? 0) + paidMxnCents);
+        const invCur = (targetDoc?.moneda || 'MXN').toUpperCase();
+        const paidOrig =
+          invCur !== 'MXN'
+            ? docCur === invCur
+              ? fromCents(Math.round(paidMxnCents / docRate))
+              : fromCents(Math.round(paidMxnCents / (targetDoc ? resolveCurrencyRate(targetDoc) : 1)))
+            : undefined;
+        pushParcialidad(targetUuid, {
+          paymentUuid: doc.uuid,
+          fechaPago,
+          numParcialidad: 1,
+          impPagadoMxn: fromCents(paidMxnCents),
+          impPagadoOrig: paidOrig,
+          paymentTc: docRate,
+          paymentCurrency: docCur
+        });
+      }
     }
   }
 

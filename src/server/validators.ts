@@ -86,7 +86,7 @@ export const PolizaMovementSchema = z.object({
 
 export const PolizaPayloadSchema = z.object({
   companyId: z.string().trim().default('comp_tnn_01'),
-  tipo: z.enum(['INGRESO', 'EGRESO', 'DIARIO']).default('DIARIO'),
+  tipo: z.enum(['INGRESO', 'EGRESO', 'DIARIO', 'ORDEN']).default('DIARIO'),
   fecha: z.string().default(() => getTodayLocalIso()),
   periodo: z.number().int().min(1).max(13).nullable().optional(),
   concepto: z.string().trim().min(1),

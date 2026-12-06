@@ -41,7 +41,7 @@ fiscalParamsTpRoutes.get('/third-parties', (c) => {
 fiscalParamsTpRoutes.post('/third-parties', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const { err, company } = resolveBodyCompany(c, body);
+    const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
     if (err || !company) return err!;
     const rfc = String(body.rfc ?? '').trim().toUpperCase();
     const nombre = String(body.nombre ?? '').trim();

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookmarkCheck, Plus } from 'lucide-react';
 import { AlertBanner, Button, FormField, InlineConfirm, Input, ModalShell, SegmentedControl, Select } from '../../components/ui';
+import { useOptionalCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
@@ -24,8 +25,10 @@ interface PolizaTemplatesModalProps {
 }
 
 export function PolizaTemplatesModal({
-  isOpen, onClose, companyId, isWriteBlocked, templates, affectableAccounts, businessSegments, onApplyTemplate
+  isOpen, onClose, companyId, isWriteBlocked: isWriteBlockedProp, templates, affectableAccounts, businessSegments, onApplyTemplate
 }: PolizaTemplatesModalProps) {
+  const companyCtx = useOptionalCompany();
+  const isWriteBlocked = isWriteBlockedProp || (companyCtx ? !companyCtx.canManageFiscalConfig : false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const queryClient = useQueryClient();
   const toast = useToast();

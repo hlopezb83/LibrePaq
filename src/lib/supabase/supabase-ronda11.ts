@@ -13,6 +13,7 @@ import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
 import { createReadOnlyGuardedClient } from '../support-impersonation';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { createDemoBusinessSegment, deleteDemoBusinessSegment, listDemoBusinessSegments, updateDemoBusinessSegment } from '../sandbox/guest-demo-segments';
+import { createDemoPolizaTemplate, deleteDemoPolizaTemplate, listDemoPolizaTemplates, updateDemoPolizaTemplate } from '../sandbox/guest-demo-templates';
 import {
   deleteBusinessSegmentInCloud,
   resolveClientDespachoNameWithClient
@@ -24,12 +25,6 @@ function useCloudRonda11(): boolean {
     isSupabaseConfigured &&
     (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'))
   );
-}
-
-function assertNotGuestDemo(op: string): void {
-  if (isGuestDemoMode()) {
-    throw new Error(`DEMO_SANDBOX_UNSUPPORTED: "${op}" requiere una cuenta registrada.`);
-  }
 }
 
 function mapSupabaseTemplate(row: Record<string, unknown>): PolizaTemplate {
@@ -78,7 +73,8 @@ export async function resolveClientDespachoName(company: {
 
 const rawRonda11Client = {
   async listPolizaTemplates(companyId: string): Promise<PolizaTemplate[]> {
-    if (!companyId || isGuestDemoMode()) return [];
+    if (!companyId) return [];
+    if (isGuestDemoMode()) return listDemoPolizaTemplates(companyId);
     if (useCloudRonda11() && supabase) {
       const { data, error } = await supabase
         .from('poliza_templates')
@@ -93,14 +89,8 @@ const rawRonda11Client = {
     return handleResponse<PolizaTemplate[]>(res);
   },
 
-  async createPolizaTemplate(payload: {
-    companyId: string;
-    name: string;
-    tipo: PolizaType;
-    conceptoDefault: string;
-    movementsJson: PolizaTemplateMovement[];
-  }): Promise<PolizaTemplate> {
-    assertNotGuestDemo('createPolizaTemplate');
+  async createPolizaTemplate(payload: { companyId: string; name: string; tipo: PolizaType; conceptoDefault: string; movementsJson: PolizaTemplateMovement[] }): Promise<PolizaTemplate> {
+    if (isGuestDemoMode()) return createDemoPolizaTemplate(payload);
     if (useCloudRonda11() && supabase) {
       const id = `ptpl_${crypto.randomUUID().slice(0, 10)}`;
       const now = new Date().toISOString();
@@ -130,17 +120,8 @@ const rawRonda11Client = {
     return handleResponse<PolizaTemplate>(res);
   },
 
-  async updatePolizaTemplate(
-    id: string,
-    payload: {
-      companyId: string;
-      name: string;
-      tipo: PolizaType;
-      conceptoDefault: string;
-      movementsJson: PolizaTemplateMovement[];
-    }
-  ): Promise<PolizaTemplate> {
-    assertNotGuestDemo('updatePolizaTemplate');
+  async updatePolizaTemplate(id: string, payload: { companyId: string; name: string; tipo: PolizaType; conceptoDefault: string; movementsJson: PolizaTemplateMovement[] }): Promise<PolizaTemplate> {
+    if (isGuestDemoMode()) return updateDemoPolizaTemplate(id, payload);
     if (useCloudRonda11() && supabase) {
       const { data, error } = await supabase
         .from('poliza_templates')
@@ -167,7 +148,7 @@ const rawRonda11Client = {
   },
 
   async deletePolizaTemplate(id: string, companyId: string): Promise<{ deleted: boolean }> {
-    assertNotGuestDemo('deletePolizaTemplate');
+    if (isGuestDemoMode()) return deleteDemoPolizaTemplate(id, companyId);
     if (useCloudRonda11() && supabase) {
       const { error } = await supabase
         .from('poliza_templates')

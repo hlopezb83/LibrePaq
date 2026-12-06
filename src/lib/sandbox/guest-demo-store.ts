@@ -22,6 +22,7 @@ import type {
   FixedAssetRecord,
   PeriodLock,
   Poliza,
+  PolizaTemplate,
   TaxParametersRecord,
   ThirdPartyRecord
 } from '../../shared/types';
@@ -46,6 +47,7 @@ export interface GuestDemoState {
   taxParameters: TaxParametersRecord[];
   accountingRules: AccountingRuleRecord[];
   businessSegments: BusinessSegment[];
+  polizaTemplates: PolizaTemplate[];
   annualSnapshots: AnnualTaxInputs[];
   inventoryPeriods: InventoryPeriodRecord[];
 }
@@ -245,6 +247,7 @@ function createInitialGuestDemoState(): GuestDemoState {
     taxParameters: [],
     accountingRules: [],
     businessSegments: [],
+    polizaTemplates: [],
     annualSnapshots: [],
     inventoryPeriods: []
   };

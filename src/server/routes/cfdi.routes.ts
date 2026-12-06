@@ -127,7 +127,7 @@ cfdiRoutes.post('/cfdis/batch-auto-poliza', async (c) => {
         .query(`SELECT DISTINCT company_id FROM cfdi_documents WHERE id IN (${placeholders})`)
         .all(...cfdiIds) as Array<{ company_id: string }>;
       for (const row of companyRows) {
-        const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+        const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
         if (denied) return denied;
       }
     }
@@ -224,7 +224,7 @@ cfdiRoutes.post('/cfdis/:id/verify-sat', async (c) => {
 cfdiRoutes.post('/companies/:companyId/cfdis/verify-sat-batch', async (c) => {
   try {
     const companyId = c.req.param('companyId');
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const { userId } = resolveRequestActor(c);
     const body = (await c.req.json().catch(() => ({}))) as { cfdiIds?: unknown };

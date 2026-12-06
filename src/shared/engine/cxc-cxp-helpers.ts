@@ -117,10 +117,14 @@ export function allocateCreditNoteEntries(
 ): void {
   const docCur = (doc.moneda || 'MXN').toUpperCase();
   const docRate = resolveCurrencyRate(doc);
-  const rawDocs = doc.relatedDocs && doc.relatedDocs.length > 0
+  const rawDocs: CfdiRelatedDoc[] = doc.relatedDocs && doc.relatedDocs.length > 0
     ? doc.relatedDocs
     : doc.uuidRelacionado
-      ? [{ idDocumento: doc.uuidRelacionado, numParcialidad: 0, impSaldoAnt: 0, impPagado: 0, impSaldoInsoluto: 0 }]
+      ? doc.uuidRelacionado
+          .split(/[\s,;]+/)
+          .map((u) => u.trim().toUpperCase())
+          .filter(Boolean)
+          .map((u): CfdiRelatedDoc => ({ idDocumento: u, numParcialidad: 0, impSaldoAnt: 0, impPagado: 0, impSaldoInsoluto: 0 }))
       : [];
   if (rawDocs.length === 0) return;
 

@@ -155,13 +155,15 @@ export function appendBlankDraftMovement(
   fallbackConcepto: string
 ): DraftMovement[] {
   const last = prev[prev.length - 1];
+  const lastConcept = (last?.concepto || '').trim();
+  const inheritedConcept = /^IVA\s+16%\s+de\s+/i.test(lastConcept) ? fallbackConcepto : lastConcept || fallbackConcepto;
   return [
     ...prev,
     {
       _rowId: crypto.randomUUID(),
       accountId: affectableAccounts[0]?.id || '',
       referencia: last?.referencia || 'REF',
-      concepto: last?.concepto || fallbackConcepto,
+      concepto: inheritedConcept,
       cargo: 0,
       abono: 0
     }
