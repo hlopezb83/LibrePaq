@@ -206,6 +206,7 @@ describe('Ronda 18 Ola 3: Cloud Atomicity, RPC Wiring, Segments & Bank N:M Parit
       counterpartyName: 'AWS Inc',
       conceptoPrincipal: 'Cloud hosting',
       moneda: 'USD',
+      tipoCambio: 20,
       subtotal: 120,
       fecha: '2026-10-15'
     };

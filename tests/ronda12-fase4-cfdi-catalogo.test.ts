@@ -559,6 +559,7 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
         mode: 'EXTRANJERO',
         counterpartyName: 'Closed Vendor',
         conceptoPrincipal: 'Servicio',
+        tipoCambio: 20,
         subtotal: 100,
         fecha: '2026-05-15'
       })

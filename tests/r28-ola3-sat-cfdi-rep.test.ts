@@ -459,6 +459,7 @@ describe('Ronda 28 Ola 3 — SAT Ops, XML Parsers, Cron Worker, Foreign CFDI y R
       counterpartyName: 'AWS Inc',
       conceptoPrincipal: 'Cloud hosting',
       moneda: 'USD',
+      tipoCambio: 20,
       subtotal: 120,
       fecha: '2026-10-15'
     };
