@@ -299,7 +299,10 @@ function unmatchBankLineGroupInTx(companyId: string, lineId: string): void {
   db.prepare(`UPDATE bank_statement_lines SET matched_movement_id = NULL WHERE company_id = ? AND id IN (${ph(allLineIds.length)})`).run(companyId, ...allLineIds);
 }
 
-export function unmatchBankLineTransaction(lineId: string): {
+export function unmatchBankLineTransaction(
+  lineId: string,
+  actor?: { userId?: string | null; userEmail?: string | null }
+): {
   found: boolean;
   reconciliation?: BankReconciliationResponse | null;
 } {
@@ -312,7 +315,7 @@ export function unmatchBankLineTransaction(lineId: string): {
   db.transaction(() => {
     unmatchBankLineGroupInTx(companyId, lineId);
   })();
-  const company = getCompanyById(companyId);
+  const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
   if (!company) return { found: true, reconciliation: null };
   // P2-07: la conciliación se recalcula en el periodo de la línea (paridad con Supabase), no en el actual de la empresa.
   return {

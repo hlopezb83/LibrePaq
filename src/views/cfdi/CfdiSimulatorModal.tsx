@@ -309,7 +309,9 @@ export function CfdiSimulatorModal({
             </span>
             <span className="block text-xs font-mono font-semibold text-slate-800 tabular-nums mt-0.5">
               {isForeign && moneda !== 'MXN'
-                ? `${totalOrig.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda} · TC ${effectiveTc.toFixed(4)}`
+                ? (!Number.isFinite(Number(tipoCambio)) || Number(tipoCambio) <= 0
+                    ? 'Tipo de cambio requerido (> 0)'
+                    : `${totalOrig.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda} · TC ${effectiveTc.toFixed(4)}`)
                 : DEDUCTIBLE_LABELS[deductiblePct] ?? `${deductiblePct}% deducible`}
             </span>
           </div>
@@ -318,7 +320,9 @@ export function CfdiSimulatorModal({
               {isForeign && moneda !== 'MXN' ? 'Equivalente MXN' : 'Total MXN'}
             </span>
             <strong className="block text-sm font-mono font-bold text-blue-800 tabular-nums mt-0.5">
-              {formatCurrency(totalMxn)}
+              {isForeign && moneda !== 'MXN' && (!Number.isFinite(Number(tipoCambio)) || Number(tipoCambio) <= 0)
+                ? formatCurrency(0)
+                : formatCurrency(totalMxn)}
             </strong>
           </div>
         </div>

@@ -140,7 +140,7 @@ export function AjustesView() {
             onConfigureFicha={() => setActiveTab('empresa')}
             onOpenEfirma={() => setActiveTab('efirma')}
             canDeleteCompany={s.canDeleteOrRestore}
-            canCreateCompany={!s.isReadOnlySupportMode && !s.isReadOnlyClient && s.effectiveCompanyRole !== 'CLIENTE_LECTURA'}
+            canCreateCompany={!s.isReadOnlySupportMode && !s.isReadOnlyClient && (!s.effectiveCompanyRole || s.effectiveCompanyRole === 'SOCIO' || s.effectiveCompanyRole === 'OWNER')}
             canViewDespachoMonitor={
               !s.isReadOnlyClient &&
               (s.effectiveCompanyRole === 'OWNER' ||

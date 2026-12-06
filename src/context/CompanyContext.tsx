@@ -50,6 +50,7 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
   const provisionedUserRef = useRef<string | null>(null);
   const acceptedInvitesUserRef = useRef<string | null>(null);
   const inFlightInvitesUserRef = useRef<string | null>(null);
+  const [invitesSettled, setInvitesSettled] = useState(false);
 
   const [workspaceNameOverride, setWorkspaceNameOverride] = useState<string | null>(null);
   const [viewedPeriods, setViewedPeriods] = useState<ViewedPeriodsMap>(() => loadStoredViewedPeriods(userScope));
@@ -101,10 +102,14 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
   }, [user, isOwner, isSupportImpersonation, hasAdminAccess, defaultWorkspaceName]);
 
   useEffect(() => {
-    if (!user) { acceptedInvitesUserRef.current = null; inFlightInvitesUserRef.current = null; return; }
-    if (isOwner || isSupportImpersonation || hasAdminAccess || checkIsSuperAdmin(user)) return;
-    if (user.user_metadata?.is_guest || acceptedInvitesUserRef.current === user.id || inFlightInvitesUserRef.current === user.id) return;
+    if (!user) { acceptedInvitesUserRef.current = null; inFlightInvitesUserRef.current = null; setInvitesSettled(false); return; }
+    if (isOwner || isSupportImpersonation || hasAdminAccess || checkIsSuperAdmin(user) || user.user_metadata?.is_guest || acceptedInvitesUserRef.current === user.id) {
+      setInvitesSettled(true);
+      return;
+    }
+    if (inFlightInvitesUserRef.current === user.id) return;
     const targetUserId = user.id;
+    setInvitesSettled(false);
     inFlightInvitesUserRef.current = targetUserId;
     void workspaceRbacClient
       .acceptPendingInvites()
@@ -119,7 +124,8 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {
         if (inFlightInvitesUserRef.current === targetUserId) inFlightInvitesUserRef.current = null;
         acceptedInvitesUserRef.current = null;
-      });
+      })
+      .finally(() => setInvitesSettled(true));
   }, [user, isOwner, isSupportImpersonation, hasAdminAccess, queryClient, userScope]);
 
   const renameWorkspace = useCallback(
@@ -144,7 +150,7 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
   const { data: companies = [], isLoading, isError } = useQuery({
     queryKey: ['companies', userScope],
     queryFn: apiClient.getCompanies,
-    enabled: Boolean(user) && !authLoading && !hasAdminAccess && !checkIsSuperAdmin(user)
+    enabled: Boolean(user) && !authLoading && !hasAdminAccess && !checkIsSuperAdmin(user) && invitesSettled
   });
 
   const supportCompany: Company | null = useMemo(
@@ -290,9 +296,7 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
   });
 
   const { mutate: mutatePeriod, isPending: isUpdatingPeriod } = periodMutation;
-
-  const updatePeriod = useCallback(
-    (year: number, period: number) => {
+  const updatePeriod = useCallback((year: number, period: number) => {
       if (!resolvedActiveCompanyId) return;
       setViewedPeriods((prev) => {
         const next = { ...prev, [resolvedActiveCompanyId]: { year, period } };

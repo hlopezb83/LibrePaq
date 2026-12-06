@@ -42,8 +42,14 @@ export {
   generateMonthlyDepreciationPoliza
 } from './fixed-assets.repo';
 
-export function getDiotReport(companyId: string, ejercicio: number, periodo: number): DiotReportResponse {
-  const company = getCompanyById(companyId);
+export function getDiotReport(
+  companyId: string,
+  ejercicio: number,
+  periodo: number,
+  userId?: string | null,
+  userEmail?: string | null
+): DiotReportResponse {
+  const company = getCompanyById(companyId, userId, userEmail);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
   const cfdis = getCfdiDocuments(company.id);
   const trialBalance = computeTrialBalance(company.id, ejercicio, periodo);
@@ -112,12 +118,14 @@ function resolveTaxParamsFromMap(
   companyId: string,
   ejercicio: number,
   periodo: number,
-  byPeriod: ReadonlyMap<number, TaxParametersRecord>
+  byPeriod: ReadonlyMap<number, TaxParametersRecord>,
+  userId?: string | null,
+  userEmail?: string | null
 ): TaxParametersRecord {
   const fallback0 = byPeriod.get(0) ?? mapTaxParamRow(companyId, ejercicio, 0, null);
   if (periodo <= 1) return resolveDynamicTaxParametersSync({ periodo, byPeriod, fallback0, hasActivity: false, computeMonthWp: () => { throw new Error('unused'); } });
   const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo - 1));
-  const company = getCompanyById(companyId);
+  const company = getCompanyById(companyId, userId, userEmail);
   const cfdis = company ? getCfdiDocuments(company.id) : [];
   const hasPols = Boolean(company && db.query('SELECT 1 as found FROM polizas WHERE company_id = ? AND ejercicio = ? AND periodo >= 1 AND periodo <= ? LIMIT 1').get(company.id, ejercicio, cutoff));
   const hasActivity = Boolean(company && (cfdis.length > 0 || hasPols));
@@ -156,16 +164,20 @@ function resolveTaxParamsFromMap(
 export function getTaxParameters(
   companyId: string,
   ejercicio: number,
-  periodo = 0
+  periodo = 0,
+  userId?: string | null,
+  userEmail?: string | null
 ): TaxParametersRecord {
   const byPeriod = loadTaxParamMap(companyId, ejercicio, periodo);
-  return resolveTaxParamsFromMap(companyId, ejercicio, periodo, byPeriod);
+  return resolveTaxParamsFromMap(companyId, ejercicio, periodo, byPeriod, userId, userEmail);
 }
 
 export function saveTaxParameters(
   companyId: string,
   ejercicio: number,
-  input: Partial<Omit<TaxParametersRecord, 'companyId' | 'ejercicio'>>
+  input: Partial<Omit<TaxParametersRecord, 'companyId' | 'ejercicio'>>,
+  userId?: string | null,
+  userEmail?: string | null
 ): TaxParametersRecord {
   const periodo = input.periodo ?? 0;
   if (periodo > 0) {
@@ -178,7 +190,7 @@ export function saveTaxParameters(
   const byPeriod = loadTaxParamMap(companyId, ejercicio, periodo);
   const withoutTarget = new Map(byPeriod);
   if (periodo > 1) withoutTarget.delete(periodo);
-  const autoCarried = resolveTaxParamsFromMap(companyId, ejercicio, periodo, withoutTarget);
+  const autoCarried = resolveTaxParamsFromMap(companyId, ejercicio, periodo, withoutTarget, userId, userEmail);
   const next = buildPersistableTaxParams({
     companyId,
     ejercicio,
@@ -195,15 +207,21 @@ export function saveTaxParameters(
       'UPDATE tax_parameters SET override_perdidas_fiscales = ? WHERE company_id = ? AND ejercicio = ? AND periodo = ?'
     ).run(next.overridePerdidasFiscales ? 1 : 0, next.companyId, next.ejercicio, periodo);
   }
-  return getTaxParameters(companyId, ejercicio, periodo);
+  return getTaxParameters(companyId, ejercicio, periodo, userId, userEmail);
 }
 
-export function getFiscalWorkpaperReport(companyId: string, ejercicio: number, periodo: number): FiscalWorkpaperResponse {
-  const company = getCompanyById(companyId);
+export function getFiscalWorkpaperReport(
+  companyId: string,
+  ejercicio: number,
+  periodo: number,
+  userId?: string | null,
+  userEmail?: string | null
+): FiscalWorkpaperResponse {
+  const company = getCompanyById(companyId, userId, userEmail);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
   const customInpcEntries = listCustomInpcEntriesSqlite(company.id);
-  const rawParameters = getTaxParameters(company.id, ejercicio, periodo);
+  const rawParameters = getTaxParameters(company.id, ejercicio, periodo, userId, userEmail);
   const parameters = applyInpcFiscalLossesIfUnset(
     rawParameters, getFiscalLossesForWorkpaper(company.id), ejercicio, periodo, customInpcEntries
   );
@@ -230,9 +248,10 @@ export function getFiscalWorkpaperReport(companyId: string, ejercicio: number, p
 export function getCxcCxpAgingRepo(
   companyId: string,
   asOfIso?: string,
-  userId?: string | null
+  userId?: string | null,
+  userEmail?: string | null
 ): CxcCxpAgingResponse {
-  const company = getCompanyById(companyId, userId);
+  const company = getCompanyById(companyId, userId, userEmail);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
   const cfdis = getCfdiDocuments(company.id);
   return computeCxcCxpAging({ companyId: company.id, cfdis, asOfIso });
@@ -241,9 +260,10 @@ export function getCxcCxpAgingRepo(
 export async function verifyCfdisSatBatchRepo(
   companyId: string,
   cfdiIds: string[],
-  userId?: string | null
+  userId?: string | null,
+  userEmail?: string | null
 ): Promise<SatBatchVerifyResult> {
-  const company = getCompanyById(companyId, userId);
+  const company = getCompanyById(companyId, userId, userEmail);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
   const uniqueIds = Array.from(

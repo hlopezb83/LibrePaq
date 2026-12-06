@@ -4,7 +4,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { CloudDownload, CheckCircle2, Loader2, SearchX, UploadCloud } from 'lucide-react';
 import { Button, EmptyState, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
-import { sortCfdis, type CfdiSortDir, type CfdiSortField } from './cfdiDisplayHelpers';
+import { formatSerieFolio, sortCfdis, type CfdiSortDir, type CfdiSortField } from './cfdiDisplayHelpers';
 import type { CfdiTabFilter } from './filterCfdis';
 import {
   cfdiTableFeatures,
@@ -197,12 +197,10 @@ export function CfdiTable(props: CfdiTableProps) {
                 const colId = header.column.id;
                 const isActions = colId === 'actions';
                 const ariaSort =
-                  colId === 'fecha' || colId === 'total'
-                    ? sortField === colId
-                      ? sortDir === 'asc'
-                        ? 'ascending'
-                        : 'descending'
-                      : 'none'
+                  (colId === 'fecha' || colId === 'total') && sortField === colId
+                    ? sortDir === 'asc'
+                      ? 'ascending'
+                      : 'descending'
                     : undefined;
                 return (
                   <th
@@ -246,18 +244,22 @@ export function CfdiTable(props: CfdiTableProps) {
                 const isSelected = props.selectedCfdiIds.has(doc.id);
                 const isCancelled = doc.statusSat === 'CANCELADO';
                 const stickyBg = isSelected ? 'bg-blue-50' : isCancelled ? 'bg-slate-50' : 'bg-white';
+                const folioLabel = formatSerieFolio(doc.serie, doc.folio);
+                const terceroLabel = doc.direction === 'EMITIDO' ? doc.receptorNombre : doc.emisorNombre;
                 return (
                   <tr
                     key={row.id}
                     ref={rowVirtualizer.measureElement}
                     data-index={virtualRow.index}
                     tabIndex={0}
+                    aria-selected={isSelected}
+                    aria-label={`CFDI ${folioLabel}, ${terceroLabel}, ${doc.statusSat}, ${isSelected ? 'seleccionado' : 'sin seleccionar'}. Espacio para seleccionar, Enter para ver XML`}
                     onKeyDown={(e) => {
                       if (e.target !== e.currentTarget) return;
                       if (e.key === ' ') { e.preventDefault(); props.toggleSelectOne(doc.id, e.shiftKey); }
                       else if (e.key === 'Enter') { e.preventDefault(); props.onOpenXmlViewer(doc); }
                     }}
-                    className={`transition focus-visible:outline-2 focus-visible:outline-blue-700 ${
+                    className={`transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700 ${
                       isSelected ? 'bg-blue-50/70 hover:bg-blue-50' : isCancelled ? 'bg-slate-50 text-slate-600 hover:bg-slate-100/80' : 'hover:bg-slate-50/70'
                     }`}
                   >

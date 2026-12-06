@@ -169,7 +169,8 @@ export function batchUploadCfdiXmlStrings(
 
 export function batchGenerateAutoPolizasFromCfdiIds(
   cfdiIdsRaw: readonly string[],
-  overrides?: AutoPolizaOverrides
+  overrides?: AutoPolizaOverrides,
+  actor?: { userId?: string | null; userEmail?: string | null }
 ): {
   createdPolizas: Poliza[];
   count: number;
@@ -197,7 +198,7 @@ export function batchGenerateAutoPolizasFromCfdiIds(
             continue;
           }
           try {
-            createdPolizas.push(generateAutoPolizaFromCfdiId(id, overrides));
+            createdPolizas.push(generateAutoPolizaFromCfdiId(id, overrides, actor));
           } catch (err) {
             errors.push({ cfdiId: id, error: err instanceof Error ? err.message : String(err) });
           }
@@ -227,7 +228,7 @@ export function batchGenerateAutoPolizasFromCfdiIds(
       continue;
     }
     try {
-      const company = getCompanyById(cfdi.companyId);
+      const company = getCompanyById(cfdi.companyId, actor?.userId, actor?.userEmail);
       assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
       const rfc = getCfdiCounterpartyRfc(cfdi);
       const thirdParty = resolveLocalThirdPartyForCfdi(company.id, cfdi);

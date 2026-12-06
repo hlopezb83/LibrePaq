@@ -77,24 +77,24 @@ export function AddCfdi605View() {
         }
       >
         {isLoading ? (
-          <p className="text-xs text-slate-600">Cargando comprobantes...</p>
+          <p role="status" aria-live="polite" className="text-xs text-slate-600">Cargando comprobantes...</p>
         ) : visibleCfdis.length === 0 ? (
-          <div className="py-6 text-center text-xs text-slate-600 flex flex-col items-center gap-2">
-            <CloudDownload className="w-6 h-6 text-slate-400" aria-hidden="true" />
+          <div role="status" aria-live="polite" className="py-6 text-center text-xs text-slate-600 flex flex-col items-center gap-2">
+            <CloudDownload className="w-6 h-6 text-slate-600" aria-hidden="true" />
             <span>No hay comprobantes en esta categoría para {ejercicio}.</span>
           </div>
         ) : (
           <TableShell caption="Comprobantes SAT Régimen 605">
             <table className="w-full text-xs">
-              <thead className="bg-slate-50 text-slate-600">
+              <thead className="bg-slate-50 text-slate-700">
                 <tr>
-                  <th className="text-left px-3 py-2">Fecha</th>
-                  <th className="text-left px-3 py-2">Emisor / Patrón</th>
-                  <th className="text-left px-3 py-2">Tipo · Uso</th>
-                  <th className="text-left px-3 py-2">Forma Pago</th>
-                  <th className="text-right px-3 py-2">Total</th>
-                  <th className="text-right px-3 py-2">ISR Ret.</th>
-                  <th className="text-left px-3 py-2">Estatus</th>
+                  <th scope="col" className="text-left px-3 py-2">Fecha</th>
+                  <th scope="col" className="text-left px-3 py-2">Emisor / Patrón</th>
+                  <th scope="col" className="text-left px-3 py-2">Tipo · Uso</th>
+                  <th scope="col" className="text-left px-3 py-2">Forma Pago</th>
+                  <th scope="col" className="text-right px-3 py-2">Total</th>
+                  <th scope="col" className="text-right px-3 py-2">ISR Ret.</th>
+                  <th scope="col" className="text-left px-3 py-2">Estatus</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -106,7 +106,7 @@ export function AddCfdi605View() {
                       <td className="px-3 py-2 font-mono whitespace-nowrap">{formatShortDate(c.fecha)}</td>
                       <td className="px-3 py-2">
                         <div className="font-medium text-slate-900 truncate max-w-xs">{c.emisorNombre}</div>
-                        <div className="font-mono text-[11px] text-slate-500">{c.emisorRfc}</div>
+                        <div className="font-mono text-[11px] text-slate-600">{c.emisorRfc}</div>
                       </td>
                       <td className="px-3 py-2 font-mono">{c.tipoComprobante} · {c.usoCfdi || '—'}</td>
                       <td className="px-3 py-2 font-mono">

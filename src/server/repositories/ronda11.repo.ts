@@ -225,9 +225,10 @@ export function getSegmentFinancialStatementsRepo(
   companyId: string,
   ejercicio: number,
   periodo: number,
-  segmentId: string
+  segmentId: string,
+  actor?: { userId?: string | null; userEmail?: string | null }
 ): FinancialStatementsResponse | null {
-  const company = getCompanyById(companyId);
+  const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
   if (!company) return null;
   const accRows = db
     .query('SELECT * FROM accounts WHERE company_id = ? ORDER BY code ASC')

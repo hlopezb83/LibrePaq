@@ -15,9 +15,9 @@ import {
 } from '../../shared/sat-anexo24';
 import type { Poliza } from '../../shared/types';
 import { getThirdPartiesByCompany } from '../repositories/third-parties.repo';
-import { readQueryCompanyId } from '../auth-actor';
+import { readQueryCompanyId, resolveRequestActor } from '../auth-actor';
 import { buildSatAnexo24Xml, resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 
 export const reportsRoutes = new Hono();
 
@@ -201,17 +201,23 @@ reportsRoutes.get('/sat-xml', (c) => {
 });
 
 reportsRoutes.get('/diot', (c) => {
-  const q = readQueryCompanyId(c);
-  if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return denied;
-  const company = getAuthorizedCompanyForRoute(c, q.companyId);
-  if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+  try {
+    const q = readQueryCompanyId(c);
+    if (!q.ok) return q.response;
+    const denied = assertRouteCompanyAccess(c, q.companyId);
+    if (denied) return denied;
+    const company = getAuthorizedCompanyForRoute(c, q.companyId);
+    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
-  const { year, period } = resolveYearAndPeriod(
-    c.req.query('year'),
-    c.req.query('period'),
-    company
-  );
-  return c.json(getDiotReport(company.id, year, period));
+    const { userId, userEmail } = resolveRequestActor(c);
+    const { year, period } = resolveYearAndPeriod(
+      c.req.query('year'),
+      c.req.query('period'),
+      company
+    );
+    return c.json(getDiotReport(company.id, year, period, userId, userEmail));
+  } catch (err: unknown) {
+    const { message, status } = errorStatus(err);
+    return c.json({ error: message }, status);
+  }
 });

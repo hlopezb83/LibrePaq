@@ -15,10 +15,13 @@ export const PARTNER_PORTAL_ALLOWED_PATHS = new Set(['/', '/reportes', '/fiscal-
 export function filterNavItemsForRole(
   items: CommandPaletteNavItem[],
   isReadOnlyClient: boolean,
-  isOwner = false
+  isOwner = false,
+  effectiveCompanyRole?: DespachoRole | 'OWNER' | null
 ): CommandPaletteNavItem[] {
-  if (isOwner || !isReadOnlyClient) return items;
-  return items
+  const canSeeDespacho = isOwner || !effectiveCompanyRole || effectiveCompanyRole === 'SOCIO' || effectiveCompanyRole === 'OWNER';
+  const baseItems = canSeeDespacho ? items : items.filter((item) => item.to !== '/despacho');
+  if (isOwner || !isReadOnlyClient) return baseItems;
+  return baseItems
     .filter((item) => PARTNER_PORTAL_ALLOWED_PATHS.has(item.to))
     .map((item) =>
       item.to === '/fiscal-bancos'
@@ -56,7 +59,7 @@ export function AppShellSidebar({
   onEmptyModuleClick,
   user,
   isReadOnlyClient = false,
-  effectiveCompanyRole: _effectiveCompanyRole = null
+  effectiveCompanyRole = null
 }: AppShellSidebarProps) {
   const { hasAdminAccess } = useAuth();
   const supportSession = useSupportSession();
@@ -68,7 +71,7 @@ export function AppShellSidebar({
   });
   const activeAdminTab = typeof routerSearch.tab === 'string' ? routerSearch.tab : undefined;
   const isOwner = (hasAdminAccess || checkIsSuperAdmin(user ?? null)) && !supportSession;
-  const visibleNavItems = filterNavItemsForRole(navItems, isReadOnlyClient, isOwner);
+  const visibleNavItems = filterNavItemsForRole(navItems, isReadOnlyClient, isOwner, effectiveCompanyRole);
   const cmdPalettePlaceholder = isOwner ? 'Ir a sección o acción...' : 'Buscar cuenta o módulo...';
   const cmdPaletteAriaLabel = isOwner
     ? 'Ir a sección o acción (Ctrl+K)'
@@ -299,7 +302,7 @@ export function AppShellSidebar({
               {!isOwner && isReadOnlyClient ? (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-900/70 text-sky-200 border border-sky-700/70 text-[10px] font-semibold normal-case tracking-normal">
                   <Eye className="w-3 h-3 shrink-0" aria-hidden="true" />
-                  Portal Ejecutivo del Socio (Solo Lectura)
+                  Portal de Cliente (Solo Lectura)
                 </span>
               ) : (
                 <>

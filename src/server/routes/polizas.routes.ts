@@ -21,6 +21,7 @@ import {
   listBusinessSegmentsRepo, listPolizaTemplatesRepo, updateBusinessSegmentRepo, updatePolizaTemplateRepo
 } from '../repositories/ronda11.repo';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { tryRecordCompanyAuditLog } from './audit-log-helper';
 
 function extractFxMovementFields(raw: unknown) {
   if (!raw || typeof raw !== 'object') return {};
@@ -99,6 +100,7 @@ polizasRoutes.post('/polizas', async (c) => {
       ejercicio: resolved.ejercicio,
       periodo: resolved.periodo
     });
+    tryRecordCompanyAuditLog(c, payload.companyId, 'CREATE_POLIZA', 'poliza', created.id, { tipo: created.tipo, folio: created.folio });
     return c.json(created, 201);
   } catch (err) {
     const { message, status } = errorStatus(err);
@@ -112,9 +114,7 @@ polizasRoutes.put('/polizas/:id', async (c) => {
     const raw = (await c.req.json()) as Record<string, unknown>;
     const nonStr = rejectNonStringBodyCompanyId(c, raw);
     if (nonStr) return nonStr;
-    const row = db
-      .query('SELECT company_id FROM polizas WHERE id = ?')
-      .get(polizaId) as { company_id?: string } | null;
+    const row = db.query('SELECT company_id FROM polizas WHERE id = ?').get(polizaId) as { company_id?: string } | null;
     if (!row?.company_id) return c.json({ error: 'Póliza no encontrada' }, 404);
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
     if (denied) return denied;
@@ -135,6 +135,7 @@ polizasRoutes.put('/polizas/:id', async (c) => {
     const { role } = resolveActorInfo(c, row.company_id);
     const updated = updatePolizaTransaction(polizaId, { ...payload, actorRole: role, movements: enrichedMovements });
     if (!updated) return c.json({ error: 'Póliza no encontrada' }, 404);
+    tryRecordCompanyAuditLog(c, row.company_id, 'UPDATE_POLIZA', 'poliza', polizaId, { tipo: payload.tipo });
     return c.json({ updated: true });
   } catch (err) {
     const { message, status } = errorStatus(err);
@@ -145,14 +146,13 @@ polizasRoutes.put('/polizas/:id', async (c) => {
 polizasRoutes.delete('/polizas/:id', (c) => {
   try {
     const id = c.req.param('id');
-    const row = db
-      .query('SELECT company_id FROM polizas WHERE id = ?')
-      .get(id) as { company_id?: string } | null;
+    const row = db.query('SELECT company_id FROM polizas WHERE id = ?').get(id) as { company_id?: string } | null;
     if (!row?.company_id) return c.json({ error: 'Póliza no encontrada' }, 404);
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
     if (denied) return denied;
     const { role } = resolveActorInfo(c, row.company_id);
     deletePolizaTransaction(id, { actorRole: role });
+    tryRecordCompanyAuditLog(c, row.company_id, 'DELETE_POLIZA', 'poliza', id);
     return c.json({ deleted: true });
   } catch (err) {
     const { message, status } = errorStatus(err);
@@ -169,7 +169,9 @@ polizasRoutes.patch('/polizas/:id/review-status', async (c) => {
     if (denied) return denied;
     const body = (await c.req.json()) as { reviewStatus?: PolizaReviewStatus };
     const { role, label } = resolveActorInfo(c, row.company_id);
-    return c.json(transitionPolizaReviewStatus({ companyId: row.company_id, polizaId: id, targetStatus: body.reviewStatus as PolizaReviewStatus, actorRole: role, actorLabel: label }));
+    const res = transitionPolizaReviewStatus({ companyId: row.company_id, polizaId: id, targetStatus: body.reviewStatus as PolizaReviewStatus, actorRole: role, actorLabel: label });
+    tryRecordCompanyAuditLog(c, row.company_id, 'POLIZA_REVIEW_STATUS', 'poliza', id, { reviewStatus: body.reviewStatus });
+    return c.json(res);
   } catch (err) { const { message, status } = errorStatus(err); return c.json({ error: message }, status); }
 });
 
@@ -339,7 +341,7 @@ polizasRoutes.get('/reports/by-segment', (c) => {
   const segmentId = String(c.req.query('segmentId') || '').trim();
   if (!segmentId) return c.json({ error: 'segmentId requerido' }, 400);
   const { year, period } = resolveYearAndPeriod(c.req.query('year'), c.req.query('period'), company);
-  const data = getSegmentFinancialStatementsRepo(company.id, year, period, segmentId);
+  const data = getSegmentFinancialStatementsRepo(company.id, year, period, segmentId, resolveRequestActor(c));
   if (!data) return c.json({ error: 'No se pudo calcular el reporte por segmento' }, 404);
   return c.json(data);
 });

@@ -88,6 +88,7 @@ export function ActivosFijosForm({
 
   return (
     <form
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
         if (!isSubmitDisabled) onSubmit();

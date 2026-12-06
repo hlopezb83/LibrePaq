@@ -137,7 +137,7 @@ bankRoutes.post('/bank-reconciliation/:lineId/unmatch', (c) => {
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
     if (denied) return denied;
 
-    const res = unmatchBankLineTransaction(lineId);
+    const res = unmatchBankLineTransaction(lineId, resolveRequestActor(c));
     if (!res.found) return c.json({ error: 'Línea bancaria no encontrada' }, 404);
     return c.json({
       unmatched: true,

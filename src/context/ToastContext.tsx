@@ -206,9 +206,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const toasterElement = (
     <Toaster
-      position="top-right"
-      offset={{ top: 76, right: 24 }}
-      mobileOffset={{ top: 60, right: 12, left: 12 }}
+      position="bottom-right"
+      offset={{ bottom: 24, right: 24 }}
+      mobileOffset={{ bottom: 16, right: 12, left: 12 }}
       gap={12}
       richColors
       closeButton

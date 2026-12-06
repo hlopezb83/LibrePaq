@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { readBodyCompanyId, readQueryCompanyId } from '../auth-actor';
+import { readBodyCompanyId, readQueryCompanyId, resolveRequestActor } from '../auth-actor';
 import { db, getTaxParameters, saveTaxParameters, syncThirdPartiesFromCfdis } from '../db';
 import { deleteThirdPartyRecord, upsertThirdPartyRecord as upsertTpDirect } from '../repositories/third-parties.repo';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
@@ -35,7 +35,7 @@ function routeErr(c: Context, err: unknown) {
 fiscalParamsTpRoutes.get('/third-parties', (c) => {
   const { err, company } = resolveQueryCompany(c);
   if (err || !company) return err!;
-  return c.json(syncThirdPartiesFromCfdis(company.id));
+  return c.json(syncThirdPartiesFromCfdis(company.id, resolveRequestActor(c)));
 });
 
 fiscalParamsTpRoutes.post('/third-parties', async (c) => {
@@ -110,7 +110,8 @@ fiscalParamsTpRoutes.get('/fiscal-workpaper/parameters', (c) => {
     const ejercicio = Number(c.req.query('year') ?? company.currentYear);
     const periodRaw = c.req.query('period');
     const periodo = periodRaw !== undefined ? Number(periodRaw) : 0;
-    return c.json(getTaxParameters(company.id, ejercicio, Number.isFinite(periodo) ? periodo : 0));
+    const { userId, userEmail } = resolveRequestActor(c);
+    return c.json(getTaxParameters(company.id, ejercicio, Number.isFinite(periodo) ? periodo : 0, userId, userEmail));
   } catch (err) {
     return routeErr(c, err);
   }
@@ -124,6 +125,7 @@ fiscalParamsTpRoutes.put('/fiscal-workpaper/parameters', async (c) => {
     const ejercicio = Number(body.ejercicio ?? body.year ?? company.currentYear);
     const rawPeriodo = body.periodo ?? body.period;
     const periodo = rawPeriodo !== undefined ? Number(rawPeriodo) : 0;
+    const { userId, userEmail } = resolveRequestActor(c);
     return c.json(saveTaxParameters(company.id, ejercicio, {
       periodo: Number.isFinite(periodo) ? periodo : 0,
       coeficienteUtilidad: body.coeficienteUtilidad !== undefined ? Number(body.coeficienteUtilidad) : undefined,
@@ -139,7 +141,7 @@ fiscalParamsTpRoutes.put('/fiscal-workpaper/parameters', async (c) => {
         body.ivaRetenidoEnteradoMesAnterior !== undefined ? Number(body.ivaRetenidoEnteradoMesAnterior) : undefined,
       overrideIvaRetenidoEnterado:
         body.overrideIvaRetenidoEnterado !== undefined ? Boolean(body.overrideIvaRetenidoEnterado) : undefined
-    }));
+    }, userId, userEmail));
   } catch (err) {
     return routeErr(c, err);
   }

@@ -177,7 +177,7 @@ export function PolizaMovementAmountCells({
 
   return (
     <>
-      <td className="p-2 w-36 text-right align-top">
+      <td className="p-2 w-40 min-w-[144px] text-right align-top">
         <Input
           ref={(el) => { cargoRefs.current[idx] = el; }}
           size="sm"
@@ -256,7 +256,7 @@ export function PolizaMovementAmountCells({
         )}
       </td>
 
-      <td className="p-2 w-36 text-right align-top">
+      <td className="p-2 w-40 min-w-[144px] text-right align-top">
         <Input
           ref={(el) => { abonoRefs.current[idx] = el; }}
           size="sm"

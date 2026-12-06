@@ -15,13 +15,13 @@ export interface DeliverableBrandingConfig {
 }
 
 export const DEFAULT_DELIVERABLE_CONFIG: DeliverableBrandingConfig = {
-  firmName: 'Despacho Contable y Fiscal Integral S.C.',
+  firmName: 'Despacho Contable y Fiscal',
   preparerName: 'Auxiliar Contable',
-  auditorName: 'C.P.C. María Elena Gómez Garza',
-  auditorCedula: 'Céd. Prof. 4829103',
-  legalRepName: 'Ing. Alejandro Garza Martínez',
+  auditorName: 'Contador Público Responsable',
+  auditorCedula: 'Céd. Prof. por configurar',
+  legalRepName: 'Representante Legal',
   legalRepTitle: 'Representante Legal',
-  issuanceCity: 'Monterrey, Nuevo León',
+  issuanceCity: 'Ciudad de México',
   logoDataUrl: '',
   accountantNotes: ''
 };
@@ -34,8 +34,12 @@ export function hasAnyDefaultSignature(
 ): boolean {
   return (
     cfg.firmName === DEFAULT_DELIVERABLE_CONFIG.firmName ||
+    cfg.firmName === 'Despacho Contable y Fiscal Integral S.C.' ||
+    cfg.auditorName === DEFAULT_DELIVERABLE_CONFIG.auditorName ||
     cfg.auditorName.includes('María Elena Gómez Garza') ||
+    cfg.auditorCedula === DEFAULT_DELIVERABLE_CONFIG.auditorCedula ||
     cfg.auditorCedula.includes('4829103') ||
+    cfg.legalRepName === DEFAULT_DELIVERABLE_CONFIG.legalRepName ||
     cfg.legalRepName.includes('Alejandro Garza Martínez')
   );
 }

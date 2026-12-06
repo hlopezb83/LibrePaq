@@ -184,7 +184,8 @@ export function deleteCfdiRecord(cfdiId: string): {
  */
 export function generateAutoPolizaFromCfdiId(
   cfdiId: string,
-  overrides?: AutoPolizaOverrides
+  overrides?: AutoPolizaOverrides,
+  actor?: { userId?: string | null; userEmail?: string | null }
 ): Poliza {
   const cfdi = getCfdiById(cfdiId);
   assertAccountingInvariant(cfdi !== null, 'CFDI_NOT_FOUND', 'CFDI no encontrado en el ADD.');
@@ -194,7 +195,7 @@ export function generateAutoPolizaFromCfdiId(
     'Este CFDI ya tiene una póliza contable asociada.'
   );
 
-  const company = getCompanyById(cfdi.companyId);
+  const company = getCompanyById(cfdi.companyId, actor?.userId, actor?.userEmail);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
   const accountingDate =

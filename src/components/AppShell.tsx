@@ -339,6 +339,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           hasOpenedCmd={hasOpenedCmd} hasOpenedWizard={hasOpenedWizard} hasOpenedSwitcher={hasOpenedSwitcher}
           hasOpenedShortcuts={hasOpenedShortcuts} hasOpenedAuth={hasOpenedAuth}
           isReadOnlyClient={isReadOnlyClient || isReadOnlySupportMode} isOwner={isOwner} isWorkspaceEmpty={isWorkspaceEmpty}
+          effectiveCompanyRole={effectiveCompanyRole}
         />
       </AppErrorBoundary>
     </div>

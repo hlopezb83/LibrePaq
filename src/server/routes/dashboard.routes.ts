@@ -7,7 +7,7 @@ import {
   getPolizas
 } from '../db';
 import { buildDashboardKpisFromTrialBalance } from '../../shared/engine/dashboard.engine';
-import { readQueryCompanyId } from '../auth-actor';
+import { readQueryCompanyId, resolveRequestActor } from '../auth-actor';
 import { resolveYearAndPeriod } from '../validators';
 import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute } from './route-helpers';
 import type { DashboardSummary } from '../../shared/types';
@@ -33,7 +33,8 @@ dashboardRoutes.get('/dashboard', (c) => {
   const cfdis = getCfdiDocuments(company.id);
   let fiscalWorkpaper = null;
   try {
-    fiscalWorkpaper = getFiscalWorkpaperReport(company.id, year, period);
+    const { userId, userEmail } = resolveRequestActor(c);
+    fiscalWorkpaper = getFiscalWorkpaperReport(company.id, year, period, userId, userEmail);
   } catch {
     fiscalWorkpaper = null;
   }

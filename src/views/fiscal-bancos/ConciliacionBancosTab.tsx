@@ -19,6 +19,7 @@ import { BankStatementTable } from './BankStatementTable';
 import { ConciliacionArithmeticCard } from './ConciliacionArithmeticCard';
 import { ConciliacionN1Panel } from './ConciliacionN1Panel';
 import { ConciliacionToolbar } from './ConciliacionToolbar';
+import { useConciliacionSearch } from './useConciliacionFilters';
 import { useConciliacionTabActions } from './useConciliacionTabActions';
 
 export interface ConciliacionBancosTabProps {
@@ -133,13 +134,13 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
   const selectedBooksSum = selectedLines.length > 0 ? fromCents(selectedBooksSignedCents) : fromCents(Math.abs(selectedBooksSignedCents));
   const highlightAmount = selectedLines.length > 0 && !hasMixedBankDirections ? fromCents(selectedLinesTotalCents) : null;
   const manualDiff = highlightAmount !== null ? Math.abs(fromCents(toCents(selectedBooksSum) - toCents(highlightAmount))) : 0;
+  const { searchQuery, setSearchQuery } = useConciliacionSearch(companyId, effectiveBankId, year, period);
 
   useEffect(() => {
     if (selectedLines.length === 0 && selectedBookMovs.length === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-      actions.clearLineIds();
-      actions.clearBookMovIds();
+      actions.clearLineIds(); actions.clearBookMovIds();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -154,6 +155,8 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
         onOpenLedger={onOpenLedger}
         showOnlyPending={showOnlyPending}
         onTogglePending={() => setShowOnlyPending((p) => !p)}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
         csvInputRef={csvInputRef}
         onCsvUpload={csvMapper.handleFileChange}
         onCsvFile={csvMapper.openFile}
@@ -289,6 +292,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
             isUnmatchPending={isUnmatchPending} onUnmatchBankLine={onUnmatchBankLine}
             onDeleteBankLine={(lineId, options) => actions.deleteBankLineMutation.mutate(lineId, options)}
             isDeletePending={actions.deleteBankLineMutation.isPending} showOnlyPending={showOnlyPending}
+            searchQuery={searchQuery} onClearSearch={() => setSearchQuery('')}
             selectedLineIds={selectedLineIdSet} onToggleLine={actions.toggleLineId}
             activeBankLineId={actions.customCreatePolizaMutation.isPending ? (actions.customCreatePolizaMutation.variables?.lineId ?? null) : activeBankLineId}
             onTriggerCsvImport={() => csvInputRef.current?.click()} onOpenPdfImport={() => setIsPdfModalOpen(true)}
@@ -296,6 +300,7 @@ export function ConciliacionBancosTab(props: ConciliacionBancosTabProps) {
           />
           <BankBookMovementsTable
             reconData={reconData} showOnlyPending={showOnlyPending} highlightAmount={highlightAmount}
+            searchQuery={searchQuery} onClearSearch={() => setSearchQuery('')}
             selectedBankDirection={selectedLines.length > 0 && !hasMixedBankDirections ? (isDepositLine ? 'DEPOSIT' : 'WITHDRAWAL') : null}
             isWriteLocked={isWriteLocked} selectedBookMovementIds={selectedBookIdSet} onToggleBookMovement={actions.toggleBookMovId}
           />

@@ -75,8 +75,8 @@ export function DossierEntregablesTab({
   return (
     <div className="space-y-4">
       <SectionCard as="div" className="p-5! sm:p-6!">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div className="space-y-1.5 flex-1 min-w-[260px]">
             <StatusBadge tone="blue" icon={<FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />}>
               Dossier Oficial de Entregables
             </StatusBadge>
@@ -91,7 +91,7 @@ export function DossierEntregablesTab({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="export"
               size="md"

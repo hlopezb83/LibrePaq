@@ -116,20 +116,12 @@ export function WizardStep1Identity({
     isRfcValid && rfcModulo11 && (rfcModulo11.isValidCheckDigit || rfcModulo11.expectedCheckDigit) ? (
       <div className="flex items-center gap-1.5 flex-wrap">
         {rfcModulo11.isValidCheckDigit ? (
-          <StatusBadge
-            tone="emerald"
-            shape="tag"
-            icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}
-          >
+          <StatusBadge tone="emerald" shape="tag" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>
             <span title={rfcModulo11.message}>Dígito SAT válido</span>
           </StatusBadge>
         ) : (
           <>
-            <StatusBadge
-              tone="amber"
-              shape="tag"
-              icon={<AlertCircle className="w-3 h-3" aria-hidden="true" />}
-            >
+            <StatusBadge tone="amber" shape="tag" icon={<AlertCircle className="w-3 h-3" aria-hidden="true" />}>
               <span title={rfcModulo11.message}>Dígito esperado: {rfcModulo11.expectedCheckDigit}</span>
             </StatusBadge>
             {rfcModulo11.expectedRfc && (
@@ -210,7 +202,6 @@ export function WizardStep1Identity({
           label={`RFC ${personType === 'MORAL' ? '(12 caracteres)' : '(13 caracteres)'}`}
           htmlFor="wizard-comp-rfc"
           required
-          labelExtra={rfcExtra}
           errorId="wizard-rfc-error"
           error={
             showRfcError
@@ -242,6 +233,7 @@ export function WizardStep1Identity({
                   : ''
             }`}
           />
+          {rfcExtra && <div className="mt-1.5">{rfcExtra}</div>}
         </FormField>
 
         <FormField
@@ -272,6 +264,7 @@ export function WizardStep1Identity({
             placeholder="Ej. 06600"
             className={`py-2.5 text-sm font-mono ${showCpError ? 'border-red-500 bg-red-50/20' : ''}`}
           />
+          {rfcExtra && <div className="mt-1.5">{rfcExtra}</div>}
         </FormField>
       </div>
 

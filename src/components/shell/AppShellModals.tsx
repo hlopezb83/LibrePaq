@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import type { Company, AccountWithBalance, Poliza } from '../../shared/types';
 import type { CommandPaletteNavItem } from '../command-palette/CommandPaletteModal';
+import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
 import type { ToastContextType } from '../../context/ToastContext';
 import { useUIModal } from '../../context/UIModalContext';
 import { MESES_SAT } from '../../shared/sat-constants';
@@ -66,6 +67,7 @@ interface AppShellModalsProps {
   isReadOnlyClient?: boolean;
   isOwner?: boolean;
   isWorkspaceEmpty?: boolean;
+  effectiveCompanyRole?: DespachoRole | 'OWNER' | null;
 }
 
 export function AppShellModals({
@@ -99,7 +101,8 @@ export function AppShellModals({
   hasOpenedAuth = false,
   isReadOnlyClient = false,
   isOwner = false,
-  isWorkspaceEmpty = false
+  isWorkspaceEmpty = false,
+  effectiveCompanyRole = null
 }: AppShellModalsProps) {
   const { isModalOpen, closeModal, deliverablesTab, openDeliverables } = useUIModal();
   const [hasOpenedDeliverables, setHasOpenedDeliverables] = useState(false);
@@ -159,6 +162,7 @@ export function AppShellModals({
           isReadOnlyClient={isReadOnlyClient}
           isOwner={isOwner}
           isWorkspaceEmpty={isWorkspaceEmpty}
+          effectiveCompanyRole={effectiveCompanyRole}
         />
       )}
 
@@ -194,6 +198,7 @@ export function AppShellModals({
           }}
           onOpenNewCompanyWizard={openNewCompanyModal}
           isReadOnlyClient={isReadOnlyClient}
+          effectiveCompanyRole={effectiveCompanyRole}
         />
       )}
 

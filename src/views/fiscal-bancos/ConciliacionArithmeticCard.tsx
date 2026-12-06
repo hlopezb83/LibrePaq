@@ -43,13 +43,21 @@ export function ConciliacionArithmeticCard({
 
         <div className="flex flex-wrap items-center gap-2">
           {isFullyReconciled ? (
-            <span title="Todas las partidas del estado de cuenta y libros contables están debidamente emparejadas">
+            <span
+              role="status"
+              aria-label="Conciliación Cuadrada: todas las partidas del estado de cuenta y libros contables están emparejadas"
+              title="Todas las partidas del estado de cuenta y libros contables están debidamente emparejadas"
+            >
               <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>
                 Conciliación Cuadrada (0 pendientes)
               </StatusBadge>
             </span>
           ) : (
-            <span title="Existen movimientos bancarios o partidas en tránsito pendientes de conciliar">
+            <span
+              role="status"
+              aria-label={`Pendientes de conciliar: ${reconData.summary.movimientosPendientesBanco} en banco y ${reconData.summary.movimientosPendientesLibros} en libros`}
+              title="Existen movimientos bancarios o partidas en tránsito pendientes de conciliar"
+            >
               <StatusBadge tone="amber" icon={<Clock className="w-3.5 h-3.5" aria-hidden="true" />}>
                 {reconData.summary.movimientosPendientesBanco} banco / {reconData.summary.movimientosPendientesLibros} libros pendientes
               </StatusBadge>
@@ -91,47 +99,53 @@ export function ConciliacionArithmeticCard({
 
       {proof && (
         <div className="pt-3 border-t border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <label
-              htmlFor="bank-statement-final-balance"
-              className="font-sans text-xs font-semibold text-slate-700 whitespace-nowrap"
-            >
-              Saldo Final Edo. Cuenta ($):
-            </label>
-            <Input
-              id="bank-statement-final-balance"
-              size="sm"
-              type="text"
-              inputMode="decimal"
-              placeholder="Captura saldo banco"
-              disabled={isLocked || !onBankBalanceDraftChange}
-              value={bankBalanceDraft}
-              onChange={(e) => {
-                const cleaned = e.target.value.replace(/[^0-9.-]/g, '');
-                onBankBalanceDraftChange?.(cleaned);
-              }}
-              className="max-w-[180px] font-mono tabular-nums text-right"
-            />
-            <span
-              aria-live="polite"
-              className={`text-[11px] font-sans ${
-                closureSaveStatus === 'error'
-                  ? 'text-red-700 font-semibold'
-                  : closureSaveStatus === 'saved'
-                    ? 'text-emerald-800 font-semibold'
-                    : 'text-slate-600'
-              }`}
-            >
-              {closureSaveStatus === 'saving'
-                ? 'Guardando...'
-                : closureSaveStatus === 'saved'
-                  ? 'Guardado'
-                  : closureSaveStatus === 'error'
-                    ? 'Error al guardar'
-                    : !hasCapturedBankBalance
-                      ? 'Captura el saldo real de tu estado de cuenta bancario'
-                      : ''}
-            </span>
+          <div className="flex flex-col gap-1 shrink-0 min-w-0">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+              <label
+                htmlFor="bank-statement-final-balance"
+                className="font-sans text-xs font-semibold text-slate-700 whitespace-nowrap"
+              >
+                Saldo Final Edo. Cuenta ($):
+              </label>
+              <Input
+                id="bank-statement-final-balance"
+                size="sm"
+                type="text"
+                inputMode="decimal"
+                placeholder="0.00"
+                aria-describedby={!hasCapturedBankBalance ? 'bank-balance-help' : undefined}
+                disabled={isLocked || !onBankBalanceDraftChange}
+                value={bankBalanceDraft}
+                onChange={(e) => {
+                  const cleaned = e.target.value.replace(/[^0-9.-]/g, '');
+                  onBankBalanceDraftChange?.(cleaned);
+                }}
+                className="w-36 font-mono tabular-nums text-right"
+              />
+              {closureSaveStatus !== 'idle' && (
+                <span
+                  aria-live="polite"
+                  className={`text-[11px] font-sans ${
+                    closureSaveStatus === 'error'
+                      ? 'text-red-700 font-semibold'
+                      : closureSaveStatus === 'saved'
+                        ? 'text-emerald-800 font-semibold'
+                        : 'text-slate-600'
+                  }`}
+                >
+                  {closureSaveStatus === 'saving'
+                    ? 'Guardando...'
+                    : closureSaveStatus === 'saved'
+                      ? 'Guardado'
+                      : 'Error al guardar'}
+                </span>
+              )}
+            </div>
+            {!hasCapturedBankBalance && (
+              <span id="bank-balance-help" className="text-[11px] text-slate-600 font-sans">
+                Captura el saldo final real de tu estado de cuenta bancario para validar el cuadre.
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums text-slate-700">

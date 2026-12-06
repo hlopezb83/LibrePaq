@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Building2, Search, X } from 'lucide-react';
 import type { AccountWithBalance, Company, Poliza } from '../../shared/types';
+import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
 import { useCommandPaletteItems, type FlattenedItem } from './useCommandPaletteItems';
 import type { CommandPaletteNavItem } from './commandPaletteTypes';
 import { CommandPaletteCompanyConfirm } from './CommandPaletteCompanyConfirm';
@@ -31,6 +32,7 @@ export interface CommandPaletteModalProps {
   isReadOnlyClient?: boolean;
   isOwner?: boolean;
   isWorkspaceEmpty?: boolean;
+  effectiveCompanyRole?: DespachoRole | 'OWNER' | null;
 }
 
 export function CommandPaletteModal({
@@ -54,7 +56,8 @@ export function CommandPaletteModal({
   onOpenDeliverables,
   isReadOnlyClient = false,
   isOwner = false,
-  isWorkspaceEmpty = false
+  isWorkspaceEmpty = false,
+  effectiveCompanyRole = null
 }: CommandPaletteModalProps) {
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [pendingSwitchCompany, setPendingSwitchCompany] = useState<Company | null>(null);
@@ -96,7 +99,8 @@ export function CommandPaletteModal({
     onOpenDeliverables,
     isReadOnlyClient,
     isOwner,
-    isWorkspaceEmpty
+    isWorkspaceEmpty,
+    effectiveCompanyRole
   });
 
   const groupedCategories = useMemo(() => {

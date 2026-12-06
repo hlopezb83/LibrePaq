@@ -1,5 +1,5 @@
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
-import { isSupabaseConfigured, supabase } from '../supabase';
+import { isCloudBackendActive, isSupabaseConfigured, supabase } from '../supabase';
 import { chunkArray } from '../../shared/array-utils';
 import { computeCxcCxpAging } from '../../shared/accounting-engine';
 import { merge69BCloudMatches, type Sat69BRecord } from '../../shared/sat-69b';
@@ -73,7 +73,7 @@ export async function checkRfcsAgainstCloud69B(
   rfcs: string[],
   companyId?: string
 ): Promise<{ checkedCount: number; matches: Cloud69BMatch[] }> {
-  if (!isSupabaseConfigured || !supabase || isGuestDemoMode()) {
+  if (!isCloudBackendActive() || !isSupabaseConfigured || !supabase || isGuestDemoMode()) {
     return { checkedCount: 0, matches: [] };
   }
   const { data: sessionData } = await supabase.auth.getSession();

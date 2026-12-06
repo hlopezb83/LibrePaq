@@ -26,6 +26,14 @@ if (supabase) {
 
 export const isSupabaseConfigured = Boolean(supabaseAnonKey && supabaseAnonKey.trim().length > 10);
 
+export function isCloudBackendActive(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    isSupabaseConfigured &&
+    (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'))
+  );
+}
+
 export function getRequiredSupabase() {
   if (!supabase) {
     throw new Error('Supabase no está configurado. Configure VITE_SUPABASE_ANON_KEY para operar en modo Cloud.');

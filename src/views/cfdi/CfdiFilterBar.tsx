@@ -4,6 +4,7 @@ import {
   Button,
   ClearFiltersButton,
   FormField,
+  Kbd,
   SearchInput,
   SegmentedControl,
   Select
@@ -112,6 +113,8 @@ export function CfdiFilterBar({
               size="md"
               aria-expanded={showMobileAdvanced}
               aria-controls="cfdi-advanced-filters"
+              aria-label={`Filtros avanzados${secondaryActiveCount > 0 ? `, ${secondaryActiveCount} activos` : ''}`}
+              title="Mostrar u ocultar filtros avanzados (Tipo SAT, Método de Pago, Estatus SAT y Forma de Pago)"
               onClick={() => setShowMobileAdvanced((v) => !v)}
               leftIcon={<Filter className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
             >
@@ -130,6 +133,7 @@ export function CfdiFilterBar({
             autoCapitalize="off"
             spellCheck={false}
             hintKey="/"
+            aria-keyshortcuts="/ F3"
             placeholder="Buscar RFC, emisor, concepto o UUID..."
             clearLabel="Limpiar búsqueda de comprobantes"
             containerClassName="w-full md:w-80 shrink-0"
@@ -208,14 +212,36 @@ export function CfdiFilterBar({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
-        <span role="status" aria-live="polite" className="text-[11px] font-mono text-slate-600">
-          Mostrando <strong className="text-slate-900 tabular-nums">{filteredCount}</strong> de{' '}
-          <span className="tabular-nums">{totalCfdisCount}</span> comprobantes
-        </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span role="status" aria-live="polite" className="text-[11px] font-mono text-slate-600">
+            Mostrando <strong className="text-slate-900 tabular-nums">{filteredCount}</strong> de{' '}
+            <span className="tabular-nums">{totalCfdisCount}</span> comprobantes
+          </span>
 
-        {activeFilterCount > 0 && onResetFilters && (
-          <ClearFiltersButton count={activeFilterCount} onClick={onResetFilters} />
-        )}
+          {activeFilterCount > 0 && onResetFilters && (
+            <ClearFiltersButton count={activeFilterCount} onClick={onResetFilters} />
+          )}
+        </div>
+
+        <div
+          aria-label="Atajos de teclado disponibles en la Bóveda ADD"
+          className="hidden md:inline-flex items-center gap-2 text-[11px] text-slate-600"
+        >
+          <span className="inline-flex items-center gap-1">
+            <Kbd>Espacio</Kbd>
+            <span>seleccionar</span>
+          </span>
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <span className="inline-flex items-center gap-1">
+            <Kbd>Enter</Kbd>
+            <span>ver XML</span>
+          </span>
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <span className="inline-flex items-center gap-1">
+            <Kbd>/</Kbd>
+            <span>buscar</span>
+          </span>
+        </div>
       </div>
     </div>
   );

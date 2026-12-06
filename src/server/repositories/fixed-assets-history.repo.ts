@@ -162,9 +162,10 @@ export function revertDepreciationForPolizaRepo(
 export function generateMonthlyDepreciationPoliza(
   companyId: string,
   ejercicio?: number,
-  periodo?: number
+  periodo?: number,
+  actor?: { userId?: string | null; userEmail?: string | null }
 ): Poliza {
-  const company = getCompanyById(companyId);
+  const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
   const effYear = ejercicio || company?.currentYear || 2026;
   const effPeriod = periodo || company?.currentPeriod || 10;
   assertPeriodOpen(companyId, effYear, effPeriod);

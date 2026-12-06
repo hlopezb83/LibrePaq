@@ -41,8 +41,11 @@ export function getThirdPartyByRfc(companyId: string, rfc: string): ThirdPartyRe
   return row ? mapThirdPartyFullRow(row) : null;
 }
 
-export function syncThirdPartiesFromCfdis(companyId: string): ThirdPartyRecord[] {
-  const company = getCompanyById(companyId);
+export function syncThirdPartiesFromCfdis(
+  companyId: string,
+  actor?: { userId?: string | null; userEmail?: string | null }
+): ThirdPartyRecord[] {
+  const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
   if (!company) return [];
 
   const cfdiRows = db

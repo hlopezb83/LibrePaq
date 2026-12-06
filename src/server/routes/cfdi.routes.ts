@@ -23,6 +23,7 @@ import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import { insertForeignNoCfdiRecord } from '../repositories/cfdi-batch.repo';
 import { unlinkReversedCancelledCfdisRepo } from '../repositories/cfdi-unlink.repo';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { tryRecordCompanyAuditLog } from './audit-log-helper';
 
 export const cfdiRoutes = new Hono();
 
@@ -47,6 +48,7 @@ cfdiRoutes.post('/cfdis/upload', async (c) => {
     if (typeof body.xmlRaw === 'string' && body.xmlRaw.trim().length > 0 && !body.isForeignNoCfdi) {
       const parsed = parseCfdiXmlString(body.xmlRaw, { requireStamp: true });
       const created = insertParsedCfdiRecord(company, parsed);
+      tryRecordCompanyAuditLog(c, company.id, 'UPLOAD_CFDI', 'cfdi', created.id, { uuid: created.uuid });
       return c.json(created, 201);
     }
 
@@ -55,6 +57,7 @@ cfdiRoutes.post('/cfdis/upload', async (c) => {
       companyId: cid.companyId,
       isForeignNoCfdi: true
     });
+    tryRecordCompanyAuditLog(c, company.id, 'UPLOAD_FOREIGN_CFDI', 'cfdi', created.id, { uuid: created.uuid });
     return c.json(created, 201);
   } catch (err) {
     const { message, status } = errorStatus(err, 409);
@@ -132,7 +135,12 @@ cfdiRoutes.post('/cfdis/batch-auto-poliza', async (c) => {
       }
     }
 
-    const result = batchGenerateAutoPolizasFromCfdiIds(cfdiIds, parseAutoPolizaOverrides(body));
+    const actor = resolveRequestActor(c);
+    const result = batchGenerateAutoPolizasFromCfdiIds(cfdiIds, parseAutoPolizaOverrides(body), actor);
+    const cidLogged = new Set(result.createdPolizas.map((p) => p.companyId));
+    for (const cid of cidLogged) {
+      tryRecordCompanyAuditLog(c, cid, 'BATCH_AUTO_POLIZA_CFDI', 'cfdi', null, { created: result.created });
+    }
     return c.json(result, 201);
   } catch (err) {
     const { message, status } = errorStatus(err);
@@ -153,7 +161,9 @@ cfdiRoutes.post('/cfdis/:id/auto-poliza', async (c) => {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
     const nonStr = rejectNonStringBodyCompanyId(c, body);
     if (nonStr) return nonStr;
-    const created = generateAutoPolizaFromCfdiId(cfdiId, parseAutoPolizaOverrides(body));
+    const actor = resolveRequestActor(c);
+    const created = generateAutoPolizaFromCfdiId(cfdiId, parseAutoPolizaOverrides(body), actor);
+    tryRecordCompanyAuditLog(c, row.company_id, 'AUTO_POLIZA_CFDI', 'poliza', created.id, { cfdiId });
     return c.json(created, 201);
   } catch (err) {
     const { message, status } = errorStatus(err);

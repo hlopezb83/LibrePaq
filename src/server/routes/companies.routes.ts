@@ -19,7 +19,7 @@ import {
 import { validateCompanyPayload, validatePeriodPayload } from '../validators';
 import { db } from '../connection';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
-import { ensureDespachoRbacTables } from '../repositories/workspace-members.repo';
+import { acceptPendingInvitesRepo, ensureDespachoRbacTables } from '../repositories/workspace-members.repo';
 import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
 import type { CompanyBackupBundle } from '../../shared/types';
 import type { Context } from 'hono';
@@ -71,6 +71,9 @@ companiesRoutes.use('/companies*', async (c, next) => {
 
 companiesRoutes.get('/companies', (c) => {
   const actor = resolveRequestActor(c);
+  if (actor.userId && actor.userEmail) {
+    try { acceptPendingInvitesRepo(actor.userId, actor.userEmail); } catch { /* ignore */ }
+  }
   return c.json(getCompanies(actor.userId, actor.userEmail, actor.userName));
 });
 

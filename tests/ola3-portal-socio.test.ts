@@ -53,7 +53,7 @@ describe('Ola 3 — Executive Partner Portal (CLIENTE_LECTURA)', () => {
 
     expect(appShellSrc).toContain('filterNavItemsForRole');
     expect(appShellSrc).toContain('navItems={navItems}');
-    expect(sidebarSrc).toContain('Portal Ejecutivo del Socio (Solo Lectura)');
+    expect(sidebarSrc).toContain('Portal de Cliente (Solo Lectura)');
     expect(sidebarSrc).toContain('visibleNavItems.map');
   });
 });

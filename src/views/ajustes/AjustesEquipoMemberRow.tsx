@@ -27,7 +27,8 @@ export function resolveActiveRoleLabel(role: DespachoRole | 'OWNER' | null): str
 }
 
 export function buildAccessInstructions(email: string, role: DespachoRole): string {
-  return `Hola, ya quedó autorizado tu acceso en LibrePaq Pro ERP (${DESPACHO_ROLE_LABELS[role]}).\nIngresa a https://librepaq.com e inicia sesión (o crea tu cuenta) usando exactamente este correo: ${email}`;
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://librepaq.com';
+  return `Hola, ya quedó autorizado tu acceso en LibrePaq Pro ERP (${DESPACHO_ROLE_LABELS[role]}).\nIngresa a ${origin} e inicia sesión (o crea tu cuenta) usando exactamente este correo: ${email}`;
 }
 
 export function AjustesEquipoRoleGuide() {

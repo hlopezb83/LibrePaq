@@ -111,9 +111,10 @@ export function createFixedAssetRecord(
     cuentaDepAcumCode?: string;
     cuentaGastoDepCode?: string;
     vehicleCapType?: VehicleCapType | null;
-  }
+  },
+  actor?: { userId?: string | null; userEmail?: string | null }
 ): FixedAssetsResponse {
-  const company = getCompanyById(companyId);
+  const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
   const effYear = company?.currentYear || 2026;
   const effPeriod = company?.currentPeriod || 10;
   assertPeriodOpen(companyId, effYear, effPeriod);
@@ -150,12 +151,13 @@ export function updateFixedAssetRecord(
   assetId: string,
   payload: UpdateFixedAssetInput,
   targetYear?: number,
-  targetPeriod?: number
+  targetPeriod?: number,
+  actor?: { userId?: string | null; userEmail?: string | null }
 ): FixedAssetsResponse | null {
   const row = db.query('SELECT * FROM fixed_assets WHERE id = ?').get(assetId) as FixedAssetDbRow | null;
   if (!row) return null;
 
-  const company = getCompanyById(row.company_id);
+  const company = getCompanyById(row.company_id, actor?.userId, actor?.userEmail);
   const effYear = targetYear || company?.currentYear || 2026;
   const effPeriod = targetPeriod || company?.currentPeriod || 10;
   assertPeriodOpen(row.company_id, effYear, effPeriod);
@@ -262,12 +264,15 @@ export function retireFixedAssetRecord(
   return { assets: getFixedAssetsResponse(asset.companyId, bajaDate.year, bajaDate.month), poliza: createdPoliza };
 }
 
-export function deleteFixedAssetRecord(assetId: string): boolean {
+export function deleteFixedAssetRecord(
+  assetId: string,
+  actor?: { userId?: string | null; userEmail?: string | null }
+): boolean {
   const row = db
     .query('SELECT company_id, fecha_adquisicion, fecha_baja, meses_depreciados_previos FROM fixed_assets WHERE id = ?')
     .get(assetId) as { company_id: string; fecha_adquisicion?: string; fecha_baja?: string | null; meses_depreciados_previos?: number } | null;
   if (!row) return false;
-  const company = getCompanyById(row.company_id);
+  const company = getCompanyById(row.company_id, actor?.userId, actor?.userEmail);
   assertPeriodOpen(row.company_id, company?.currentYear || 2026, company?.currentPeriod || 10);
   if (Number(row.meses_depreciados_previos ?? 0) === 0 && row.fecha_adquisicion) {
     const acq = parseCalendarDate(row.fecha_adquisicion);

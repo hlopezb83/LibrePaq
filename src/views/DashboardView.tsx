@@ -21,7 +21,7 @@ export function DashboardView() {
 }
 
 function DashboardFullView() {
-  const { isReadOnlyClient } = useCompany();
+  const { isReadOnlyClient, isRoleResolving } = useCompany();
   const {
     activeCompanyId,
     updatePeriod,
@@ -121,8 +121,8 @@ function DashboardFullView() {
         cfdisPendientesCount={kpis.cfdisPendientesContabilizar}
         efosAlertCount={efosSummary.efosCount}
         isPeriodLocked={isPeriodLocked}
-        isReadOnly={isReadOnly}
-        isReadOnlyClient={isReadOnlyClient}
+        isReadOnly={isReadOnly && !isRoleResolving}
+        isReadOnlyClient={isReadOnlyClient && !isRoleResolving}
         onOpenDeliverables={() => openDeliverables('DOSSIER')}
       />
 

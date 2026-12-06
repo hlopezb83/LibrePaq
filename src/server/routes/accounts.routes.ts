@@ -15,6 +15,7 @@ import {
   validateAccountUpdatePayload
 } from '../validators';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import type { AccountNature, AccountType } from '../../shared/types';
 
 export const accountsRoutes = new Hono();
@@ -69,6 +70,7 @@ accountsRoutes.post('/accounts', async (c) => {
     const denied = assertRouteCompanyAccess(c, payload.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const created = createAccountRecord(payload);
+    tryRecordCompanyAuditLog(c, payload.companyId, 'CREATE_ACCOUNT', 'account', created.id, { code: created.code, name: created.name });
     return c.json(created, 201);
   } catch (err) {
     const { message, status } = errorStatus(err);
@@ -92,6 +94,7 @@ accountsRoutes.put('/accounts/:id', async (c) => {
     const payload = validateAccountUpdatePayload(raw);
     const updated = updateAccountRecord(id, payload);
     if (!updated) return c.json({ error: 'Cuenta no encontrada.' }, 404);
+    tryRecordCompanyAuditLog(c, row.company_id, 'UPDATE_ACCOUNT', 'account', id);
     return c.json({ updated: true });
   } catch (err) {
     const { message, status } = errorStatus(err);

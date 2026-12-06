@@ -186,7 +186,7 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
               </AlertBanner>
             )}
 
-            <form onSubmit={handleInviteSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-200">
+            <form noValidate onSubmit={handleInviteSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-200">
               <FormField htmlFor="rbac-invite-email" label="Correo del colaborador o cliente" className="md:col-span-5">
                 <Input id="rbac-invite-email" type="email" required disabled={!canManageTeam || inviteMutation.isPending} value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="auxiliar@despacho.mx" />
               </FormField>
@@ -238,7 +238,7 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
             </form>
 
             <p className="text-[11px] text-slate-600">
-              Nota: LibrePaq Pro no envía correo automático al autorizar. Comparte el enlace <span className="font-mono font-semibold text-slate-800">https://librepaq.com</span> para que la persona active su acceso iniciando sesión con ese mismo correo.
+              Nota: LibrePaq Pro no envía correo automático al autorizar. Comparte el enlace <span className="font-mono font-semibold text-slate-800">{typeof window !== 'undefined' ? window.location.origin : 'https://librepaq.com'}</span> para que la persona active su acceso iniciando sesión con ese mismo correo.
             </p>
 
             {lastAuthorized && (
@@ -255,7 +255,7 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
                   </Button>
                 }
               >
-                <strong>Acceso autorizado para {lastAuthorized.email}</strong> ({DESPACHO_ROLE_LABELS[lastAuthorized.role]}). Pídele iniciar sesión con ese correo en <span className="font-mono font-semibold">https://librepaq.com</span>.
+                <strong>Acceso autorizado para {lastAuthorized.email}</strong> ({DESPACHO_ROLE_LABELS[lastAuthorized.role]}). Pídele iniciar sesión con ese correo en <span className="font-mono font-semibold">{typeof window !== 'undefined' ? window.location.origin : 'https://librepaq.com'}</span>.
               </AlertBanner>
             )}
           </>

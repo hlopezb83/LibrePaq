@@ -1,11 +1,15 @@
 import { CheckCircle2, ReceiptText } from 'lucide-react';
-import { Checkbox, EmptyState, SectionCard, StatusBadge, TableShell } from '../../components/ui';
+import { Checkbox, ClearFiltersButton, EmptyState, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
+import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { BankReconciliationResponse } from '../../shared/types';
+import { matchesConciliacionQuery } from './useConciliacionFilters';
 
 interface BankBookMovementsTableProps {
   reconData: BankReconciliationResponse;
   showOnlyPending?: boolean;
+  searchQuery?: string;
+  onClearSearch?: () => void;
   highlightAmount?: number | null;
   selectedBankDirection?: 'DEPOSIT' | 'WITHDRAWAL' | null;
   isWriteLocked?: boolean;
@@ -18,6 +22,8 @@ interface BankBookMovementsTableProps {
 export function BankBookMovementsTable({
   reconData,
   showOnlyPending = false,
+  searchQuery = '',
+  onClearSearch,
   highlightAmount = null,
   selectedBankDirection = null,
   isWriteLocked = false,
@@ -27,11 +33,19 @@ export function BankBookMovementsTable({
   onSelectBookMovement
 }: BankBookMovementsTableProps) {
   const toggleMov = onToggleBookMovement ?? onSelectBookMovement;
-  const visibleMovements = showOnlyPending
-    ? reconData.bookMovements.filter((bm) => !bm.isMatched)
-    : reconData.bookMovements;
-  const totalCargos = visibleMovements.reduce((acc, bm) => acc + bm.cargoContable, 0);
-  const totalAbonos = visibleMovements.reduce((acc, bm) => acc + bm.abonoContable, 0);
+  const hasSearch = searchQuery.trim().length > 0;
+  const visibleMovements = reconData.bookMovements.filter((bm) => {
+    if (showOnlyPending && bm.isMatched) return false;
+    return matchesConciliacionQuery(searchQuery, [
+      bm.polizaFolio,
+      bm.referencia,
+      bm.concepto,
+      bm.cargoContable,
+      bm.abonoContable
+    ]);
+  });
+  const totalCargos = fromCents(sumCents(visibleMovements.map((bm) => bm.cargoContable)));
+  const totalAbonos = fromCents(sumCents(visibleMovements.map((bm) => bm.abonoContable)));
 
   return (
     <SectionCard
@@ -77,14 +91,23 @@ export function BankBookMovementsTable({
                     icon={<ReceiptText className="w-6 h-6" aria-hidden="true" />}
                     tone="blue"
                     title={
-                      showOnlyPending && reconData.bookMovements.length > 0
-                        ? 'Sin partidas contables pendientes en libros'
-                        : 'No se encontraron pólizas en esta cuenta bancaria'
+                      hasSearch && reconData.bookMovements.length > 0
+                        ? `Sin movimientos en libros que coincidan con "${searchQuery.trim()}"`
+                        : showOnlyPending && reconData.bookMovements.length > 0
+                          ? 'Sin partidas contables pendientes en libros'
+                          : 'No se encontraron pólizas en esta cuenta bancaria'
                     }
                     description={
-                      showOnlyPending && reconData.bookMovements.length > 0
-                        ? 'Todas las partidas contables coinciden con movimientos bancarios.'
-                        : 'Las pólizas registradas con afectación a esta cuenta contable aparecerán aquí automáticamente.'
+                      hasSearch && reconData.bookMovements.length > 0
+                        ? 'Ajusta el texto o monto de búsqueda para ver otras pólizas del periodo.'
+                        : showOnlyPending && reconData.bookMovements.length > 0
+                          ? 'Todas las partidas contables coinciden con movimientos bancarios.'
+                          : 'Las pólizas registradas con afectación a esta cuenta contable aparecerán aquí automáticamente.'
+                    }
+                    actions={
+                      hasSearch && reconData.bookMovements.length > 0 && onClearSearch ? (
+                        <ClearFiltersButton onClick={onClearSearch} label="Limpiar búsqueda" />
+                      ) : undefined
                     }
                   />
                 </td>
@@ -140,6 +163,8 @@ export function BankBookMovementsTable({
                     )}
                     <td className="py-2.5 px-4 font-mono tabular-nums text-slate-600 w-[110px] whitespace-nowrap">
                       {formatShortDate(bm.fecha)}
+                      {isSelected && <span className="visually-hidden"> (Partida seleccionada para cruce)</span>}
+                      {!isSelected && isCandidateMatch && <span className="visually-hidden"> (Posible cruce con banco)</span>}
                     </td>
                     <td className="py-2.5 px-4 font-mono font-bold text-blue-800 w-[130px] whitespace-nowrap">
                       {bm.polizaFolio}

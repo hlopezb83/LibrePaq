@@ -132,12 +132,12 @@ export function useCfdiColumns({
         header: () => (
           <button
             type="button"
+            aria-description="Ordenable"
             onClick={() => onToggleSort?.('fecha')}
             className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-slate-700 hover:text-blue-800 cursor-pointer whitespace-nowrap rounded-sm focus-visible:outline-2 focus-visible:outline-blue-700"
             title="Ordenar por fecha"
           >
-            <span>Fecha / Folio</span>
-            {renderSortIcon('fecha')}
+            <span>Fecha / Folio</span> {renderSortIcon('fecha')}
           </button>
         ),
         cell: (info) => {
@@ -236,12 +236,12 @@ export function useCfdiColumns({
           <div className="flex justify-end">
             <button
               type="button"
+              aria-description="Ordenable"
               onClick={() => onToggleSort?.('total')}
               className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-slate-700 hover:text-blue-800 cursor-pointer whitespace-nowrap rounded-sm focus-visible:outline-2 focus-visible:outline-blue-700"
               title="Ordenar por Total Neto"
             >
-              <span>Total Neto</span>
-              {renderSortIcon('total')}
+              <span>Total Neto</span> {renderSortIcon('total')}
             </button>
           </div>
         ),

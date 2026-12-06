@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { resolveRequestActor } from '../auth-actor';
 import { extractBankStatementMovements, validateBankPdfRequest } from '../../../supabase/functions/extract-bank-statement/handler';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/accounting-engine';
 import type { BankN1ApplyItem, BankN1MatchProposal } from '../../shared/types/bank-n1.types';
@@ -33,7 +34,7 @@ bankN1Routes.get('/companies/:companyId/bank-reconciliation/n-to-1', (c) => {
   const maxGroupSize = c.req.query('maxGroupSize') ? Number(c.req.query('maxGroupSize')) : 5;
   const toleranceCents = c.req.query('toleranceCents') ? Number(c.req.query('toleranceCents')) : 5;
 
-  const res = proposeManyToOneMatchesRepo(company.id, accountId, year, period, maxGroupSize, toleranceCents);
+  const res = proposeManyToOneMatchesRepo(company.id, accountId, year, period, maxGroupSize, toleranceCents, resolveRequestActor(c));
   if (!res) return c.json({ error: 'Cuenta bancaria no encontrada' }, 404);
   return c.json(res);
 });
@@ -54,11 +55,12 @@ bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-1', async (c) 
       proposals?: Array<BankN1ApplyItem | BankN1MatchProposal>;
     };
     const accountId = body.accountId || `${company.id}_102-01-001`;
+    const actor = resolveRequestActor(c);
     const items = Array.isArray(body.proposals) && body.proposals.length > 0
       ? body.proposals
-      : proposeManyToOneMatchesRepo(company.id, accountId, body.year, body.period)?.proposals ?? [];
+      : proposeManyToOneMatchesRepo(company.id, accountId, body.year, body.period, 5, 5, actor)?.proposals ?? [];
 
-    const applied = applyManyToOneMatchesRepo(company.id, accountId, items, body.year, body.period);
+    const applied = applyManyToOneMatchesRepo(company.id, accountId, items, body.year, body.period, actor);
     if (!applied) return c.json({ error: 'Cuenta bancaria no encontrada' }, 404);
     return c.json(applied);
   } catch (err) {

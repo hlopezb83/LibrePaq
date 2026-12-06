@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { FileArchive, Loader2, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
-import { Button, InlineConfirm, Select, StatusBadge } from '../../components/ui';
+import { FileArchive, Loader2, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
+import { Button, InlineConfirm, Kbd, Select, StatusBadge } from '../../components/ui';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
 import type { BusinessSegment } from '../../shared/types';
 
@@ -228,7 +228,10 @@ export function CfdiBatchActionBar({
           variant="ghost"
           size="sm"
           disabled={isAnyBatchPending}
+          aria-label={`Deseleccionar ${selectedCfdiIds.size} comprobante${selectedCfdiIds.size === 1 ? '' : 's'} (Escape)`}
           title="Limpiar selección actual (Esc)"
+          leftIcon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
+          rightIcon={<Kbd className="hidden sm:inline-flex">Esc</Kbd>}
           onClick={() => {
             setConfirmDelete(false);
             onClearSelection();

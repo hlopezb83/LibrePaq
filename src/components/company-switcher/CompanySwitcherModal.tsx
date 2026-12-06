@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Building2, FolderLock, Plus, ShieldCheck } from 'lucide-react';
 import type { Company } from '../../shared/types';
+import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { getCompanyInitials, getCompanyTheme, type CompanyTheme } from './companyThemes';
 import { CompanySwitchConfirmView } from './CompanySwitchConfirmView';
@@ -26,6 +27,7 @@ interface CompanySwitcherModalProps {
   onSelectCompany: (company: Company) => void;
   onOpenNewCompanyWizard: () => void;
   isReadOnlyClient?: boolean;
+  effectiveCompanyRole?: DespachoRole | 'OWNER' | null;
 }
 
 export function CompanySwitcherModal({
@@ -36,8 +38,10 @@ export function CompanySwitcherModal({
   activeCompanyId,
   onSelectCompany,
   onOpenNewCompanyWizard,
-  isReadOnlyClient = false
+  isReadOnlyClient = false,
+  effectiveCompanyRole = null
 }: CompanySwitcherModalProps) {
+  const canCreateNewCompany = !isReadOnlyClient && (!effectiveCompanyRole || effectiveCompanyRole === 'SOCIO' || effectiveCompanyRole === 'OWNER');
   const [search, setSearch] = useState('');
   const [pendingTargetCompany, setPendingTargetCompany] = useState<Company | null>(null);
   const [hasAcknowledged, setHasAcknowledged] = useState(false);
@@ -113,11 +117,11 @@ export function CompanySwitcherModal({
       title="Conmutador de Empresa (Multi-RFC)"
       subtitle="Cierra la sesión contable en curso e inicia el espacio de trabajo de la entidad seleccionada."
       headerExtra={<Kbd size="sm" className="hidden sm:inline-flex">Ctrl+E</Kbd>}
-      footerJustify={isReadOnlyClient ? 'end' : 'between'}
+      footerJustify={!canCreateNewCompany ? 'end' : 'between'}
       footer={
         !pendingTargetCompany ? (
           <>
-            {!isReadOnlyClient && (
+            {canCreateNewCompany && (
               <Button
                 variant="secondary"
                 leftIcon={<Plus className="w-3.5 h-3.5" aria-hidden="true" />}

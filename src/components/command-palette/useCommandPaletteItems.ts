@@ -4,6 +4,8 @@ import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { AccountWithBalance, Company, Poliza } from '../../shared/types';
+import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
+import { filterNavItemsForRole } from '../shell/AppShellSidebar';
 import { getQuickActionItems } from './commandPaletteQuickActions';
 import { FlattenedItem, normalizeText, type CommandPaletteNavItem } from './commandPaletteTypes';
 export type { FlattenedItem, CommandPaletteNavItem };
@@ -26,6 +28,7 @@ export interface UseCommandPaletteItemsProps {
   isReadOnlyClient?: boolean;
   isOwner?: boolean;
   isWorkspaceEmpty?: boolean;
+  effectiveCompanyRole?: DespachoRole | 'OWNER' | null;
 }
 
 export function useCommandPaletteItems({
@@ -44,7 +47,8 @@ export function useCommandPaletteItems({
   onOpenDeliverables,
   isReadOnlyClient = false,
   isOwner = false,
-  isWorkspaceEmpty = false
+  isWorkspaceEmpty = false,
+  effectiveCompanyRole = null
 }: UseCommandPaletteItemsProps) {
   const quickActions = useMemo<FlattenedItem[]>(() => {
     return getQuickActionItems(
@@ -112,10 +116,11 @@ export function useCommandPaletteItems({
 
   const filteredNav = useMemo<FlattenedItem[]>(() => {
     if (isWorkspaceEmpty) return [];
+    const allowedNav = filterNavItemsForRole(navItems, isReadOnlyClient, isOwner, effectiveCompanyRole);
     const q = normalizeText(query);
     const matching = !q
-      ? navItems
-      : navItems.filter(
+      ? allowedNav
+      : allowedNav.filter(
           (n) =>
             normalizeText(n.label).includes(q) ||
             normalizeText(n.sublabel).includes(q) ||
@@ -132,7 +137,7 @@ export function useCommandPaletteItems({
       icon: item.icon,
       action: () => onSelectRoute(item.to)
     }));
-  }, [navItems, query, onSelectRoute, isWorkspaceEmpty]);
+  }, [navItems, query, onSelectRoute, isWorkspaceEmpty, isReadOnlyClient, isOwner, effectiveCompanyRole]);
 
   const filteredPeriods = useMemo<FlattenedItem[]>(() => {
     if (isOwner || isWorkspaceEmpty || !activeCompany) return [];
@@ -217,6 +222,7 @@ export function useCommandPaletteItems({
   }, [polizas, query, onSelectRoute, isReadOnlyClient, isOwner, isWorkspaceEmpty]);
 
   const filteredAccounts = useMemo<FlattenedItem[]>(() => {
+    if (isReadOnlyClient || isOwner || isWorkspaceEmpty) return [];
     const q = normalizeText(query);
     const source = !q ? accounts.filter((a) => a.isAffectable).slice(0, 6) : accounts;
 

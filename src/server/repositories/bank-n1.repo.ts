@@ -72,10 +72,11 @@ export function proposeManyToOneMatchesRepo(
   year?: number,
   period?: number,
   maxGroupSize = 5,
-  toleranceCents = 5
+  toleranceCents = 5,
+  actor?: { userId?: string | null; userEmail?: string | null }
 ): BankN1ProposeResponse | null {
   ensureBankN1MatchesTable(db);
-  const company = getCompanyById(companyId);
+  const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
   if (!company) return null;
 
   const effectiveYear = year || company.currentYear;
@@ -127,10 +128,11 @@ export function applyManyToOneMatchesRepo(
   accountId: string,
   items: ReadonlyArray<BankN1ApplyItem | BankN1MatchProposal>,
   year?: number,
-  period?: number
+  period?: number,
+  actor?: { userId?: string | null; userEmail?: string | null }
 ): BankN1ApplyResponse | null {
   ensureBankN1MatchesTable(db);
-  const company = getCompanyById(companyId);
+  const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
   if (!company) return null;
 
   const effectiveYear = year || company.currentYear;

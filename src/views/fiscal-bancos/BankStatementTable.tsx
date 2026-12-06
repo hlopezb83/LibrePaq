@@ -4,6 +4,7 @@ import { Button, Checkbox, ClearFiltersButton, EmptyState, IconButton, InlineCon
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { BankReconciliationResponse } from '../../shared/types';
+import { matchesConciliacionQuery } from './useConciliacionFilters';
 
 interface BankStatementTableProps {
   reconData: BankReconciliationResponse;
@@ -16,6 +17,8 @@ interface BankStatementTableProps {
   onDeleteBankLine?: (lineId: string, options?: { onSettled?: () => void }) => void;
   isDeletePending?: boolean;
   showOnlyPending?: boolean;
+  searchQuery?: string;
+  onClearSearch?: () => void;
   selectedLineId?: string | null;
   onSelectLine?: (lineId: string) => void;
   selectedLineIds?: ReadonlySet<string>;
@@ -38,6 +41,8 @@ export function BankStatementTable({
   onDeleteBankLine,
   isDeletePending = false,
   showOnlyPending = false,
+  searchQuery = '',
+  onClearSearch,
   selectedLineId = null,
   onSelectLine,
   selectedLineIds,
@@ -53,9 +58,17 @@ export function BankStatementTable({
   const toggleLine = onToggleLine ?? onSelectLine;
   const isLocked = isPeriodLocked || isReadOnlyClient;
   const lockReason = isReadOnlyClient ? 'Modo solo lectura' : 'Periodo bloqueado ante el SAT';
-  const visibleLines = showOnlyPending
-    ? reconData.statementLines.filter((l) => !l.matchedMovementId)
-    : reconData.statementLines;
+  const hasSearch = searchQuery.trim().length > 0;
+  const visibleLines = reconData.statementLines.filter((l) => {
+    if (showOnlyPending && l.matchedMovementId) return false;
+    return matchesConciliacionQuery(searchQuery, [
+      l.referencia,
+      l.descripcion,
+      l.matchedPolizaFolio,
+      l.cargoBanco,
+      l.abonoBanco
+    ]);
+  });
   const totalCargos = fromCents(sumCents(visibleLines.map((l) => l.cargoBanco)));
   const totalAbonos = fromCents(sumCents(visibleLines.map((l) => l.abonoBanco)));
 
@@ -102,21 +115,28 @@ export function BankStatementTable({
                     icon={<Landmark className="w-6 h-6" aria-hidden="true" />}
                     tone="blue"
                     title={
-                      showOnlyPending && reconData.statementLines.length > 0
-                        ? 'Sin partidas bancarias pendientes por conciliar'
-                        : 'No hay extractos bancarios registrados para esta cuenta'
+                      hasSearch && reconData.statementLines.length > 0
+                        ? `Sin movimientos bancarios que coincidan con "${searchQuery.trim()}"`
+                        : showOnlyPending && reconData.statementLines.length > 0
+                          ? 'Sin partidas bancarias pendientes por conciliar'
+                          : 'No hay extractos bancarios registrados para esta cuenta'
                     }
                     description={
-                      showOnlyPending && reconData.statementLines.length > 0
-                        ? 'Todos los movimientos del estado de cuenta ya están cruzados.'
-                        : 'Importa un CSV o registra un movimiento manual para iniciar la conciliación.'
+                      hasSearch && reconData.statementLines.length > 0
+                        ? 'Ajusta el texto o monto de búsqueda para ver otras partidas del estado de cuenta.'
+                        : showOnlyPending && reconData.statementLines.length > 0
+                          ? 'Todos los movimientos del estado de cuenta ya están cruzados.'
+                          : 'Importa un CSV o registra un movimiento manual para iniciar la conciliación.'
                     }
                     actions={
                       <>
-                        {showOnlyPending && reconData.statementLines.length > 0 && onClearPendingFilter && (
+                        {hasSearch && reconData.statementLines.length > 0 && onClearSearch && (
+                          <ClearFiltersButton onClick={onClearSearch} label="Limpiar búsqueda" />
+                        )}
+                        {!hasSearch && showOnlyPending && reconData.statementLines.length > 0 && onClearPendingFilter && (
                           <ClearFiltersButton onClick={onClearPendingFilter} label="Ver todos los movimientos" />
                         )}
-                        {!isLocked && !showOnlyPending && onTriggerCsvImport && (
+                        {!isLocked && !showOnlyPending && !hasSearch && onTriggerCsvImport && (
                           <Button
                             size="sm"
                             variant="secondary"
@@ -242,7 +262,7 @@ export function BankStatementTable({
                           </Button>
                           {onDeleteBankLine && (
                             confirmDeleteId === line.id ? (
-                              <div tabIndex={-1} autoFocus className="inline-block focus:outline-none">
+                              <div tabIndex={-1} autoFocus className="inline-block rounded-xl focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:outline-offset-2">
                                 <InlineConfirm
                                   ariaLabel={`Confirmar eliminación de ${line.referencia}`}
                                   busy={isDeletePending || isLocked}
@@ -269,7 +289,7 @@ export function BankStatementTable({
                           )}
                         </div>
                       ) : confirmUnmatchId === line.id ? (
-                        <div tabIndex={-1} autoFocus className="inline-block focus:outline-none">
+                        <div tabIndex={-1} autoFocus className="inline-block rounded-xl focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:outline-offset-2">
                           <InlineConfirm
                             ariaLabel={`Confirmar desconciliación de ${line.referencia}`}
                             busy={isUnmatchPending || isLocked}

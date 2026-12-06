@@ -23,6 +23,7 @@ import {
 import { resolveYearAndPeriod } from '../validators';
 import { fiscalParamsTpRoutes } from './fiscal-params-tp.routes';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import type { FixedAssetCategory, VehicleCapType } from '../../shared/types';
 import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
 
@@ -70,7 +71,9 @@ fiscalRoutes.post('/period-locks', async (c) => {
     if (!Number.isInteger(ejercicio) || ejercicio < 2000 || ejercicio > 2100 || !Number.isInteger(periodo) || periodo < 1 || periodo > 13) {
       return c.json({ error: 'Ejercicio (2000–2100) o periodo (1–13) inválido.' }, 400);
     }
-    return c.json(setPeriodLock(company.id, ejercicio, periodo, Boolean(body.isLocked), String(body.notes ?? '')));
+    const lockRes = setPeriodLock(company.id, ejercicio, periodo, Boolean(body.isLocked), String(body.notes ?? ''));
+    tryRecordCompanyAuditLog(c, company.id, Boolean(body.isLocked) ? 'LOCK_PERIOD' : 'UNLOCK_PERIOD', 'period_lock', `${ejercicio}-${periodo}`, { ejercicio, periodo, isLocked: Boolean(body.isLocked) });
+    return c.json(lockRes);
   } catch (err) {
     return routeErr(c, err);
   }
@@ -108,7 +111,7 @@ fiscalRoutes.post('/fixed-assets', async (c) => {
     }
     const catRaw = String(body.categoria ?? 'COMPUTO_30').toUpperCase();
     const categoria = (['COMPUTO_30', 'TRANSPORTE_25', 'MOBILIARIO_10', 'MAQUINARIA_10', 'EDIFICIOS_5'].includes(catRaw) ? catRaw : 'COMPUTO_30') as FixedAssetCategory;
-    return c.json(createFixedAssetRecord(company.id, {
+    const res = createFixedAssetRecord(company.id, {
       codigo, nombre, categoria,
       fechaAdquisicion: String(body.fechaAdquisicion ?? '2026-01-15'),
       cfdiUuid: body.cfdiUuid ? String(body.cfdiUuid) : null,
@@ -121,7 +124,9 @@ fiscalRoutes.post('/fixed-assets', async (c) => {
       cuentaDepAcumCode: body.cuentaDepAcumCode ? String(body.cuentaDepAcumCode) : '171-01-001',
       cuentaGastoDepCode: body.cuentaGastoDepCode ? String(body.cuentaGastoDepCode) : '601-01-006',
       vehicleCapType: body.vehicleCapType ? (String(body.vehicleCapType) as VehicleCapType) : null
-    } as Parameters<typeof createFixedAssetRecord>[1]), 201);
+    } as Parameters<typeof createFixedAssetRecord>[1], resolveRequestActor(c));
+    tryRecordCompanyAuditLog(c, company.id, 'CREATE_FIXED_ASSET', 'fixed_asset', codigo, { nombre, montoOriginalInversion });
+    return c.json(res, 201);
   } catch (err) {
     return routeErr(c, err);
   }
@@ -147,7 +152,7 @@ fiscalRoutes.put('/fixed-assets/:id', async (c) => {
         return c.json({ error: 'El INPC medio del periodo debe ser mayor a cero.' }, 400);
       }
     }
-    const updated = updateFixedAssetRecord(id, body as Parameters<typeof updateFixedAssetRecord>[1], body.year ? Number(body.year) : undefined, body.period ? Number(body.period) : undefined);
+    const updated = updateFixedAssetRecord(id, body as Parameters<typeof updateFixedAssetRecord>[1], body.year ? Number(body.year) : undefined, body.period ? Number(body.period) : undefined, resolveRequestActor(c));
     return updated ? c.json(updated) : c.json({ error: 'Activo fijo no encontrado.' }, 404);
   } catch (err) {
     return routeErr(c, err);
@@ -188,7 +193,7 @@ fiscalRoutes.delete('/fixed-assets/:id', (c) => {
     if (!row?.company_id) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
     const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
-    return deleteFixedAssetRecord(id) ? c.json({ deleted: true }) : c.json({ error: 'Activo fijo no encontrado.' }, 404);
+    return deleteFixedAssetRecord(id, resolveRequestActor(c)) ? c.json({ deleted: true }) : c.json({ error: 'Activo fijo no encontrado.' }, 404);
   } catch (err) {
     return routeErr(c, err);
   }
@@ -202,7 +207,9 @@ fiscalRoutes.post('/fixed-assets/depreciation-poliza', async (c) => {
     const rawYear = body.year ?? body.ejercicio ?? c.req.query('year');
     const rawPeriod = body.period ?? body.periodo ?? c.req.query('period');
     const { year, period } = resolveYearAndPeriod(rawYear !== undefined ? String(rawYear) : undefined, rawPeriod !== undefined ? String(rawPeriod) : undefined, company);
-    return c.json(generateMonthlyDepreciationPoliza(company.id, year, period), 201);
+    const poliza = generateMonthlyDepreciationPoliza(company.id, year, period, resolveRequestActor(c));
+    tryRecordCompanyAuditLog(c, company.id, 'DEPRECIATION_POLIZA', 'poliza', poliza.id, { year, period });
+    return c.json(poliza, 201);
   } catch (err) {
     return routeErr(c, err);
   }
@@ -210,10 +217,15 @@ fiscalRoutes.post('/fixed-assets/depreciation-poliza', async (c) => {
 
 // Fiscal Workpaper (Día 17)
 fiscalRoutes.get('/fiscal-workpaper', (c) => {
-  const { err, company } = resolveQueryCompany(c);
-  if (err || !company) return err!;
-  const { year, period } = resolveYearAndPeriod(c.req.query('year'), c.req.query('period'), company);
-  return c.json(getFiscalWorkpaperReport(company.id, year, period));
+  try {
+    const { err, company } = resolveQueryCompany(c);
+    if (err || !company) return err!;
+    const { userId, userEmail } = resolveRequestActor(c);
+    const { year, period } = resolveYearAndPeriod(c.req.query('year'), c.req.query('period'), company);
+    return c.json(getFiscalWorkpaperReport(company.id, year, period, userId, userEmail));
+  } catch (err) {
+    return routeErr(c, err);
+  }
 });
 
 fiscalRoutes.post('/fiscal-workpaper/provision-poliza', async (c) => {
@@ -246,8 +258,8 @@ fiscalRoutes.get('/companies/:companyId/cxc-cxp', (c) => {
     const companyId = c.req.param('companyId');
     const denied = assertRouteCompanyAccess(c, companyId);
     if (denied) return denied;
-    const { userId } = resolveRequestActor(c);
-    return c.json(getCxcCxpAgingRepo(companyId, c.req.query('asOf') || undefined, userId));
+    const { userId, userEmail } = resolveRequestActor(c);
+    return c.json(getCxcCxpAgingRepo(companyId, c.req.query('asOf') || undefined, userId, userEmail));
   } catch (err) {
     return routeErr(c, err);
   }
