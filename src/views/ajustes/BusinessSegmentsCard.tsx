@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layers, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, EmptyState, FormField, IconButton, InlineConfirm, Input, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
-import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
+import { ronda11Client } from '../../lib/clients/templates-segments.client';
 import type { BusinessSegment } from '../../shared/types';
 
 interface BusinessSegmentsCardProps {

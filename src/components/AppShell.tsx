@@ -9,6 +9,7 @@ import { getCompanyTheme } from './company-switcher/companyThemes';
 import { useAuth, checkIsSuperAdmin } from '../context/AuthContext';
 import { useUIModal, type UIModalId } from '../context/UIModalContext';
 import { useSupportSession } from '../lib/support-impersonation';
+import { readStorageItem, writeStorageItem } from '../lib/storage';
 import { AppShellSidebar, filterNavItemsForRole } from './shell/AppShellSidebar';
 import { AppShellTopHeader } from './shell/AppShellTopHeader';
 import { AppShellFooter } from './shell/AppShellFooter';
@@ -62,14 +63,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
-    try {
-      return (
-        (localStorage.getItem('librepaq_sidebar_collapsed') ??
-          localStorage.getItem('libre_contpaq_sidebar_collapsed')) === 'true'
-      );
-    } catch {
-      return false;
-    }
+    return (
+      (readStorageItem('librepaq_sidebar_collapsed') ??
+        readStorageItem('libre_contpaq_sidebar_collapsed')) === 'true'
+    );
   });
   const [cmdQuery, setCmdQuery] = useState('');
   const { globalLedgerAccountId, openLedger, closeLedger, openModal, closeModal, isModalOpen, closeAllModals } = useUIModal();
@@ -104,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const closeCompanySwitcherModal = useCallback(() => closeModal('COMPANY_SWITCHER'), [closeModal]);
 
   useEffect(() => { if (isModalOpen('COMPANY_WIZARD')) openNewCompanyModal(); }, [isModalOpen, openNewCompanyModal]);
-  useEffect(() => { try { localStorage.setItem('librepaq_sidebar_collapsed', String(sidebarCollapsed)); } catch {} }, [sidebarCollapsed]);
+  useEffect(() => { writeStorageItem('librepaq_sidebar_collapsed', String(sidebarCollapsed)); }, [sidebarCollapsed]);
   useEffect(() => { closeAllModals(); }, [currentPath, closeAllModals]);
 
   const isPublicPage = ['/landing', '/privacy', '/terms', '/reset-password'].includes(currentPath) || (!user && currentPath === '/');

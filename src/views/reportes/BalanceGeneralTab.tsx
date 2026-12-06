@@ -4,12 +4,12 @@ import { Scale } from 'lucide-react';
 import { AlertBanner, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
+import { ronda11Client } from '../../lib/clients/templates-segments.client';
 import {
   DEFAULT_DELIVERABLE_CONFIG,
   loadDeliverableBranding,
   type DeliverableBrandingConfig
-} from '../../lib/supabase/supabase-deliverables-branding';
+} from '../../lib/clients/deliverables-branding.client';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
 import { ReportSegmentFilterBar } from './ReportSegmentFilterBar';

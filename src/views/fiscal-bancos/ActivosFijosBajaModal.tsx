@@ -5,7 +5,7 @@ import { AlertBanner, Button, Checkbox, FormField, InlineConfirm, Input, ModalSh
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
-import { listCustomInpcEntries } from '../../lib/supabase/supabase-custom-inpc';
+import { listCustomInpcEntries } from '../../lib/clients/dof-inpc.client';
 import {
   computeFixedAssetDisposalSummary,
   type BajaIvaRatePct,

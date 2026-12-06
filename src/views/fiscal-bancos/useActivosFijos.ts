@@ -4,7 +4,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { parseDecimalDraft } from '../../lib/decimal-input';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { isSupabaseConfigured } from '../../lib/supabase';
+import { isSupabaseConfigured } from '../../lib/clients/cloud-session.client';
 import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
 import {
   evaluateResicoPmInvestmentCap,

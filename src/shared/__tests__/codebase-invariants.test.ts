@@ -109,4 +109,56 @@ describe('CI Architectural & Codebase Invariants', () => {
 
     expect(offendingFiles).toEqual([]);
   });
+
+  test('UI-Data Boundary: zero files in src/views or src/components import from src/lib/supabase', () => {
+    const uiFiles = allFiles.filter(
+      (f) =>
+        (f.includes(path.join('src', 'views')) || f.includes(path.join('src', 'components'))) &&
+        !f.includes('__tests__')
+    );
+    const offending: { file: string; importLine: string }[] = [];
+    for (const file of uiFiles) {
+      const lines = fs.readFileSync(file, 'utf8').split('\n');
+      for (const line of lines) {
+        if ((line.includes("from '") || line.includes('from "')) && line.includes('lib/supabase')) {
+          offending.push({ file: path.relative(process.cwd(), file), importLine: line.trim() });
+        }
+      }
+    }
+    expect(offending).toEqual([]);
+  });
+
+  test('Feature View Isolation: zero files in src/views/<A> import from sibling src/views/<B>', () => {
+    const viewsRoot = path.join(srcDir, 'views');
+    const viewFiles = allFiles.filter((f) => f.startsWith(viewsRoot + path.sep) && !f.includes('__tests__'));
+    const crossImports: { file: string; importLine: string }[] = [];
+    for (const file of viewFiles) {
+      const rel = path.relative(viewsRoot, file);
+      const featureDir = rel.split(path.sep)[0];
+      if (!rel.includes(path.sep)) continue;
+      const lines = fs.readFileSync(file, 'utf8').split('\n');
+      for (const line of lines) {
+        const match = line.match(/from\s+['"]\.\.\/([a-z0-9-]+)\//i);
+        if (match && match[1] && match[1] !== featureDir) {
+          crossImports.push({ file: path.relative(process.cwd(), file), importLine: line.trim() });
+        }
+      }
+    }
+    expect(crossImports).toEqual([]);
+  });
+
+  test('Server Route-Repository Layering: zero files in src/server/routes call db directly', () => {
+    const routesRoot = path.join(srcDir, 'server', 'routes');
+    const routeFiles = allFiles.filter((f) => f.startsWith(routesRoot + path.sep) && !f.includes('__tests__'));
+    const directDbUsages: { file: string; line: string }[] = [];
+    for (const file of routeFiles) {
+      const lines = fs.readFileSync(file, 'utf8').split('\n');
+      for (const line of lines) {
+        if (/\bdb\.(query|prepare|transaction|exec)\b/.test(line)) {
+          directDbUsages.push({ file: path.relative(process.cwd(), file), line: line.trim() });
+        }
+      }
+    }
+    expect(directDbUsages).toEqual([]);
+  });
 });

@@ -5,7 +5,6 @@ import {
   addBankStatementLinesTransaction,
   autoMatchBankLinesTransaction,
   createPolizaFromBankLineTransaction,
-  db,
   getBankReconciliation,
   unmatchBankLineTransaction
 } from '../db';
@@ -13,7 +12,7 @@ import {
   deleteBankStatementLineTransaction,
   manualMatchBankLineTransaction
 } from '../repositories/bank.repo';
-import { upsertBankClosureBalanceSqlite } from '../repositories/bank-reconciliation-helpers';
+import { getEntityCompanyIdRepo, upsertBankClosureBalanceRepo } from '../repositories/entity-ownership.repo';
 import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
 import { resolveYearAndPeriod } from '../validators';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
@@ -90,15 +89,13 @@ bankRoutes.post('/bank-reconciliation/:lineId/create-poliza', async (c) => {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
     const nonStr = rejectNonStringBodyCompanyId(c, body);
     if (nonStr) return nonStr;
-    const row = db
-      .query('SELECT company_id FROM bank_statement_lines WHERE id = ?')
-      .get(lineId) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Línea bancaria no encontrada' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const companyId = getEntityCompanyIdRepo('bank_statement_lines', lineId);
+    if (!companyId) return c.json({ error: 'Línea bancaria no encontrada' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
     if (denied) return denied;
 
     const actor = resolveRequestActor(c);
-    const actorRole = getEffectiveCompanyRoleRepo(row.company_id, actor.userId, actor.userEmail).role;
+    const actorRole = getEffectiveCompanyRoleRepo(companyId, actor.userId, actor.userEmail).role;
     const counterLines = Array.isArray(body.counterLines)
       ? (body.counterLines as BankCounterLineInput[])
       : undefined;
@@ -130,11 +127,9 @@ bankRoutes.post('/bank-reconciliation/:lineId/create-poliza', async (c) => {
 bankRoutes.post('/bank-reconciliation/:lineId/unmatch', (c) => {
   try {
     const lineId = c.req.param('lineId');
-    const row = db
-      .query('SELECT company_id FROM bank_statement_lines WHERE id = ?')
-      .get(lineId) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Línea bancaria no encontrada' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const companyId = getEntityCompanyIdRepo('bank_statement_lines', lineId);
+    if (!companyId) return c.json({ error: 'Línea bancaria no encontrada' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
     if (denied) return denied;
 
     const res = unmatchBankLineTransaction(lineId, resolveRequestActor(c));
@@ -155,11 +150,9 @@ bankRoutes.post('/bank-reconciliation/:lineId/manual-match', async (c) => {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
     const nonStr = rejectNonStringBodyCompanyId(c, body);
     if (nonStr) return nonStr;
-    const row = db
-      .query('SELECT company_id FROM bank_statement_lines WHERE id = ?')
-      .get(lineId) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Línea bancaria no encontrada' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const companyId = getEntityCompanyIdRepo('bank_statement_lines', lineId);
+    if (!companyId) return c.json({ error: 'Línea bancaria no encontrada' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
     if (denied) return denied;
 
     const movementId = String(body.movementId ?? '').trim();
@@ -175,11 +168,9 @@ bankRoutes.post('/bank-reconciliation/:lineId/manual-match', async (c) => {
 bankRoutes.delete('/bank-reconciliation/:lineId', (c) => {
   try {
     const lineId = c.req.param('lineId');
-    const row = db
-      .query('SELECT company_id FROM bank_statement_lines WHERE id = ?')
-      .get(lineId) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Línea bancaria no encontrada' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const companyId = getEntityCompanyIdRepo('bank_statement_lines', lineId);
+    if (!companyId) return c.json({ error: 'Línea bancaria no encontrada' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
     if (denied) return denied;
 
     const res = deleteBankStatementLineTransaction(lineId);
@@ -212,7 +203,7 @@ bankRoutes.put('/bank-reconciliation/closure-balance', async (c) => {
     if (saldo !== null && !Number.isFinite(saldo)) {
       return c.json({ error: 'Saldo bancario de cierre inválido.' }, 400);
     }
-    upsertBankClosureBalanceSqlite(db, company.id, accountId, year, period, saldo);
+    upsertBankClosureBalanceRepo(company.id, accountId, year, period, saldo);
     return c.json({ ok: true });
   } catch (err) {
     const errObj = errorStatus(err, 400);

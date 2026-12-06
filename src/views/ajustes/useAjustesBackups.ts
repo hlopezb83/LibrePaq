@@ -6,7 +6,7 @@ import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { downloadBlobFile } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { getTodayLocalIso } from '../../shared/date-utils';
-import { importCatalogoCsvFile } from '../catalogo/catalogoCsvIo';
+import { importCatalogoCsvFile } from '../../lib/services/catalogo-csv.service';
 import type { Company, CompanyBackupBundle } from '../../shared/types';
 
 export function useAjustesBackups(

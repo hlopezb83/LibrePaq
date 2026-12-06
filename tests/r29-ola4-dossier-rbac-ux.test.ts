@@ -588,7 +588,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
   });
 
   test('5. [AL-03, AL-14, H-05, H-06] Route guard espera isRoleResolving, GET /sat/requests exige AUXILIAR, INPC/apiClient/backup protegidos', async () => {
-    const ctxSrc = readRepo('src/context/CompanyContext.tsx');
+    const ctxSrc = readRepo('src/context/useCompanyEffectiveRole.ts');
     expect(ctxSrc).toContain('isRoleResolving: isRoleUnresolved');
     const routerSrc = readRepo('src/router.tsx');
     expect(routerSrc).toContain('if (isLoading || isRoleResolving) return;');

@@ -2,24 +2,17 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../lib/api-client';
+import { readStorageItem, writeStorageItem } from '../../lib/storage';
 import { AlertBanner } from '../ui';
 
 const DISMISSED_BROADCAST_STORAGE_KEY = 'librepaq_dismissed_broadcast_id';
 
 function readDismissedBroadcastId(): string | null {
-  try {
-    return window.localStorage.getItem(DISMISSED_BROADCAST_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  return readStorageItem(DISMISSED_BROADCAST_STORAGE_KEY);
 }
 
 function writeDismissedBroadcastId(broadcastId: string): void {
-  try {
-    window.localStorage.setItem(DISMISSED_BROADCAST_STORAGE_KEY, broadcastId);
-  } catch {
-    // Ignorar errores de cuota o almacenamiento restringido
-  }
+  writeStorageItem(DISMISSED_BROADCAST_STORAGE_KEY, broadcastId);
 }
 
 export function BroadcastBanner() {

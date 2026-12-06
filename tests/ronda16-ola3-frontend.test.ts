@@ -48,7 +48,7 @@ describe('Ronda 16 Ola 3 frontend — P1-24 / P2-14', () => {
   });
 
   test('useCatalogoReplaceGuard es fail-closed (carga/error)', () => {
-    const src = read('src/views/catalogo/useCatalogoReplaceGuard.ts');
+    const src = read('src/hooks/useCatalogoReplaceGuard.ts');
     expect(src).toContain('isCheckingEligibility');
     expect(src).toContain('hasEligibilityError');
     expect(src).toContain('canReplaceBaseCatalog: !hasPolizas && !isBlockedByUncertainty');

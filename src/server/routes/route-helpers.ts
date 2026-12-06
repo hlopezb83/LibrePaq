@@ -2,8 +2,8 @@ import type { Context } from 'hono';
 import { AccountingInvariantError } from '../../shared/accounting-engine';
 import { hasMinDespachoRole, type DespachoRole } from '../../shared/types/despacho-rbac.types';
 import { resolveRequestActor } from '../auth-actor';
-import { db } from '../connection';
 import { companyExistsById, getCompanyById } from '../db';
+import { getCompanyOwnerUserIdRepo } from '../repositories/entity-ownership.repo';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
 import {
   getEffectiveCompanyRoleRepo,
@@ -77,10 +77,8 @@ export function assertRouteCompanyAccess(
   }
 
   if (options?.blockDemoWrite) {
-    const row = db
-      .query('SELECT user_id FROM companies WHERE id = ?')
-      .get(companyId) as { user_id: string | null } | null;
-    if (row && (!row.user_id || row.user_id === 'demo')) {
+    const ownerUserId = getCompanyOwnerUserIdRepo(companyId);
+    if (!ownerUserId || ownerUserId === 'demo') {
       const isDemoSocio = Boolean(
         actor.userId && isWorkspaceSocioRepo('ws_demo', actor.userId, actor.userEmail)
       );

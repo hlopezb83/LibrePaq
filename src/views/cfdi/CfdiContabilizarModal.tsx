@@ -5,7 +5,7 @@ import { AccountPickerCombobox } from '../../components/account-picker/AccountPi
 import { AlertBanner, Button, Checkbox, FormField, ModalShell, Select } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
-import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
+import { ronda11Client } from '../../lib/clients/templates-segments.client';
 import type { Account, BusinessSegment, CfdiDocument } from '../../shared/types';
 import { formatSerieFolio } from './cfdiDisplayHelpers';
 import { detectCreditNoteOverApplied, filterCounterAccounts, resolveContabilizarLabels } from './cfdiContabilizarOptions';

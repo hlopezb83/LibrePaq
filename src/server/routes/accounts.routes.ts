@@ -4,11 +4,11 @@ import {
   batchImportAccountsCatalog,
   computeTrialBalance,
   createAccountRecord,
-  db,
   deleteAccountRecord,
   getAccountLedger,
   updateAccountRecord
 } from '../db';
+import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import {
   resolveYearAndPeriod,
   validateAccountCreatePayload,
@@ -84,17 +84,15 @@ accountsRoutes.put('/accounts/:id', async (c) => {
     const raw = (await c.req.json()) as Record<string, unknown>;
     const nonStr = rejectNonStringBodyCompanyId(c, raw);
     if (nonStr) return nonStr;
-    const row = db
-      .query('SELECT company_id FROM accounts WHERE id = ?')
-      .get(id) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Cuenta no encontrada.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
+    const companyId = getEntityCompanyIdRepo('accounts', id);
+    if (!companyId) return c.json({ error: 'Cuenta no encontrada.' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const payload = validateAccountUpdatePayload(raw);
     const updated = updateAccountRecord(id, payload);
     if (!updated) return c.json({ error: 'Cuenta no encontrada.' }, 404);
-    tryRecordCompanyAuditLog(c, row.company_id, 'UPDATE_ACCOUNT', 'account', id);
+    tryRecordCompanyAuditLog(c, companyId, 'UPDATE_ACCOUNT', 'account', id);
     return c.json({ updated: true });
   } catch (err) {
     const { message, status } = errorStatus(err);
@@ -104,11 +102,9 @@ accountsRoutes.put('/accounts/:id', async (c) => {
 
 accountsRoutes.delete('/accounts/:id', (c) => {
   const id = c.req.param('id');
-  const row = db
-    .query('SELECT company_id FROM accounts WHERE id = ?')
-    .get(id) as { company_id?: string } | null;
-  if (!row?.company_id) return c.json({ error: 'Cuenta no encontrada.' }, 404);
-  const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
+  const companyId = getEntityCompanyIdRepo('accounts', id);
+  if (!companyId) return c.json({ error: 'Cuenta no encontrada.' }, 404);
+  const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
   if (denied) return denied;
 
   try {

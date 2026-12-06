@@ -412,7 +412,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
   });
 
   test('6. [AL-16a & AL-16b] canManageFiscalConfig y restricciones RBAC para AUXILIAR', () => {
-    const ctxSrc = readRepo('src/context/CompanyContext.tsx');
+    const ctxSrc = readRepo('src/context/useCompanyEffectiveRole.ts');
     expect(ctxSrc).toContain('canManageFiscalConfig');
     expect(ctxSrc).toContain("['OWNER', 'SOCIO', 'CONTADOR'].includes(effectiveCompanyRole ?? '')");
 

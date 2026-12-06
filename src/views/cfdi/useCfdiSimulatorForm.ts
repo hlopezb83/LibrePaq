@@ -5,7 +5,7 @@ import {
   fetchDofUsdRateForDate,
   resolveDofMonthlyFallback,
   type DofRateLookupResult
-} from '../../lib/supabase/supabase-dof-rates';
+} from '../../lib/clients/dof-inpc.client';
 import type { ForeignNoCfdiMode, ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import {
   deriveReceiptPeriod,

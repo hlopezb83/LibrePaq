@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { readBodyCompanyId, readQueryCompanyId, resolveRequestActor } from '../auth-actor';
-import { db, getTaxParameters, saveTaxParameters, syncThirdPartiesFromCfdis } from '../db';
+import { getTaxParameters, saveTaxParameters, syncThirdPartiesFromCfdis } from '../db';
+import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { deleteThirdPartyRecord, upsertThirdPartyRecord as upsertTpDirect } from '../repositories/third-parties.repo';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 import type { Efos69BStatus } from '../../shared/types';
@@ -92,11 +93,11 @@ fiscalParamsTpRoutes.post('/third-parties', async (c) => {
 fiscalParamsTpRoutes.delete('/third-parties/:id', (c) => {
   try {
     const id = c.req.param('id');
-    const row = db.query('SELECT company_id FROM third_parties WHERE id = ?').get(id) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Tercero no encontrado.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
+    const companyId = getEntityCompanyIdRepo('third_parties', id);
+    if (!companyId) return c.json({ error: 'Tercero no encontrado.' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
-    return deleteThirdPartyRecord(row.company_id, id) ? c.json({ deleted: true }) : c.json({ error: 'Tercero no encontrado.' }, 404);
+    return deleteThirdPartyRecord(companyId, id) ? c.json({ deleted: true }) : c.json({ error: 'Tercero no encontrado.' }, 404);
   } catch (err) {
     return routeErr(c, err);
   }

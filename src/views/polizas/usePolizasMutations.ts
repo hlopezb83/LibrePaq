@@ -3,7 +3,7 @@ import { type MutateOptions, type UseMutationResult, useMutation, useQueryClient
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
-import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
+import { ronda11Client } from '../../lib/clients/templates-segments.client';
 import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { parseCalendarDate } from '../../shared/date-utils';

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { POLIZA_INVALIDATION_SCOPES } from '../polizas/usePolizasMutations';
+import { POLIZA_INVALIDATION_SCOPES } from '../../lib/poliza-invalidation-scopes';
 import { inventoryClient } from '../../lib/inventory-client';
 import {
   buildCostOfSalesPolizaPlan,

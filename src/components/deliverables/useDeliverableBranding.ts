@@ -8,7 +8,7 @@ import {
   readLocalDeliverableBranding,
   saveDeliverableBranding,
   type DeliverableBrandingConfig
-} from '../../lib/supabase/supabase-deliverables-branding';
+} from '../../lib/clients/deliverables-branding.client';
 import { MEXICO_TIMEZONE } from '../../shared/date-utils';
 import type { Company } from '../../shared/types';
 

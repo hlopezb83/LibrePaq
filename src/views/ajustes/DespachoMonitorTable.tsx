@@ -2,7 +2,7 @@ import { ArrowRight, CheckCircle2, FileCode2, KeyRound, Landmark, Lock, LockOpen
 import { Button, StatusBadge, TableShell } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatCurrency } from '../../lib/formatters';
-import type { DespachoClientHealthRow, FielTrafficLightStatus } from '../../lib/supabase/supabase-despacho-monitor';
+import type { DespachoClientHealthRow, FielTrafficLightStatus } from '../../lib/clients/despacho-monitor.client';
 
 export interface DespachoMonitorTableProps {
   rows: DespachoClientHealthRow[];

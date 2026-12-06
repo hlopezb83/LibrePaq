@@ -9,7 +9,7 @@ import { CopyableChip } from '../../components/ui/CopyableChip';
 import { useToast } from '../../context/ToastContext';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { ronda11Client } from '../../lib/supabase/supabase-ronda11';
+import { ronda11Client } from '../../lib/clients/templates-segments.client';
 import { toCents } from '../../shared/accounting-engine';
 import type { CancelledCfdiWithLivePoliza } from '../../shared/engine/three-way-tieout.helpers';
 import type { AccountWithBalance, Company } from '../../shared/types';

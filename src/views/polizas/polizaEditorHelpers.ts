@@ -1,25 +1,10 @@
-import type { AccountingQueryScope } from '../../lib/api-client';
+import { POLIZA_INVALIDATION_SCOPES } from '../../lib/poliza-invalidation-scopes';
 import { parseCalendarDate } from '../../shared/date-utils';
 import type { AccountWithBalance, PolizaType } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
 import type { PolizaPeriodScope } from './filterPolizas';
 
-export const POLIZA_INVALIDATION_SCOPES: ReadonlyArray<AccountingQueryScope> = [
-  'polizas',
-  'accounts',
-  'account-ledger',
-  'reports',
-  'dashboard',
-  'cfdis',
-  'bank-reconciliation',
-  'fiscal-workpaper',
-  'diot',
-  'sat-xml',
-  'auxiliares-diario',
-  'annual-tax',
-  'cxc-cxp',
-  'fixed-assets'
-];
+export { POLIZA_INVALIDATION_SCOPES };
 
 export function computeManualIvaControlSummary(
   movements: readonly DraftMovement[],

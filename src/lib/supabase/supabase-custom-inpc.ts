@@ -1,17 +1,13 @@
 import { getAuthHeaders, handleResponse } from '../api/api-helpers';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
-import { getRequiredSupabase, isSupabaseConfigured } from '../supabase';
+import { getRequiredSupabase, isCloudBackendActive } from '../supabase';
 import { createReadOnlyGuardedClient } from '../support-impersonation';
 import type { CustomInpcEntry } from '../../shared/types';
 
 const demoCustomInpcStore = new Map<string, CustomInpcEntry[]>();
 
 function shouldUseCloudInpc(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    isSupabaseConfigured &&
-    (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'))
-  );
+  return isCloudBackendActive();
 }
 
 const rawCustomInpcClient = {

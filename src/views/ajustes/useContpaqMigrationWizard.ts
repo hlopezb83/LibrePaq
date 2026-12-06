@@ -8,13 +8,13 @@ import {
   buildCatalogoImportPreview,
   confirmImportCatalogoRows,
   type CatalogoCsvImportPreview
-} from '../catalogo/catalogoCsvIo';
-import { useCatalogoReplaceEligibility } from '../catalogo/useCatalogoReplaceGuard';
-import { computeDashboardTrialBalanceSummary } from '../dashboard/dashboardHelpers';
-import { executePolizaImportBatch } from '../polizas/polizaImportFormats';
-import { POLIZA_INVALIDATION_SCOPES } from '../polizas/usePolizasMutations';
-import { buildPolizaImportPreview, type PolizaImportPreview } from '../polizas/polizaImportParser';
-import { usePolizaImportPeriodLocks } from '../polizas/usePolizasDataQueries';
+} from '../../lib/services/catalogo-csv.service';
+import { useCatalogoReplaceEligibility } from '../../hooks/useCatalogoReplaceGuard';
+import { computeDashboardTrialBalanceSummary } from '../../lib/services/dashboard.helpers';
+import { executePolizaImportBatch } from '../../lib/services/poliza-import-formats';
+import { POLIZA_INVALIDATION_SCOPES } from '../../lib/poliza-invalidation-scopes';
+import { buildPolizaImportPreview, type PolizaImportPreview } from '../../lib/services/poliza-import-parser';
+import { usePolizaImportPeriodLocks } from '../../hooks/usePolizaImportPeriodLocks';
 
 export type ContpaqWizardStep = 1 | 2 | 3;
 

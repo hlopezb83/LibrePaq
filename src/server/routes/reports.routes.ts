@@ -1,11 +1,11 @@
 import { Hono } from 'hono';
 import {
   computeTrialBalance,
-  db,
   getCfdiDocuments,
   getDiotReport,
   getPolizas
 } from '../db';
+import { enrichSqlitePolizaBankFieldsRepo } from '../repositories/entity-ownership.repo';
 import { buildFinancialStatementsFromTrialBalance } from '../../shared/engine/financial-reports.engine';
 import {
   isValidSatNumOrden,
@@ -13,60 +13,13 @@ import {
   type Anexo24CfdiMetadata,
   type SatAnexo24Options
 } from '../../shared/sat-anexo24';
-import type { Poliza } from '../../shared/types';
 import { getThirdPartiesByCompany } from '../repositories/third-parties.repo';
 import { readQueryCompanyId, resolveRequestActor } from '../auth-actor';
 import { buildSatAnexo24Xml, resolveYearAndPeriod } from '../validators';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 
 export const reportsRoutes = new Hono();
-
-function enrichSqlitePolizaBankFields(polizas: Poliza[]): Poliza[] {
-  if (polizas.length === 0) return polizas;
-  const polizaIds = polizas.map((p) => p.id);
-  const placeholders = polizaIds.map(() => '?').join(',');
-  type BankMovRow = {
-    id: string;
-    payment_method_sat?: string | null;
-    bank_code_ori?: string | null;
-    account_ori?: string | null;
-    bank_code_dest?: string | null;
-    account_dest?: string | null;
-    beneficiary_name?: string | null;
-    beneficiary_rfc?: string | null;
-    cheque_num?: string | null;
-  };
-  let rows: BankMovRow[] = [];
-  try {
-    rows = db
-      .query(
-        `SELECT id, payment_method_sat, bank_code_ori, account_ori, bank_code_dest, account_dest, beneficiary_name, beneficiary_rfc, cheque_num
-         FROM poliza_movements WHERE poliza_id IN (${placeholders})`
-      )
-      .all(...polizaIds) as BankMovRow[];
-  } catch {
-    return polizas;
-  }
-  const byId = new Map(rows.map((r) => [r.id, r]));
-  return polizas.map((p) => ({
-    ...p,
-    movements: p.movements.map((m) => {
-      const ex = byId.get(m.id);
-      if (!ex) return m;
-      return {
-        ...m,
-        paymentMethodSat: ex.payment_method_sat ?? m.paymentMethodSat,
-        bankCodeOri: ex.bank_code_ori ?? m.bankCodeOri,
-        accountOri: ex.account_ori ?? m.accountOri,
-        bankCodeDest: ex.bank_code_dest ?? m.bankCodeDest,
-        accountDest: ex.account_dest ?? m.accountDest,
-        beneficiaryName: ex.beneficiary_name ?? m.beneficiaryName,
-        beneficiaryRfc: ex.beneficiary_rfc ?? m.beneficiaryRfc,
-        chequeNum: ex.cheque_num ?? m.chequeNum
-      };
-    })
-  }));
-}
+const enrichSqlitePolizaBankFields = enrichSqlitePolizaBankFieldsRepo;
 
 reportsRoutes.get('/reports', (c) => {
   const q = readQueryCompanyId(c);

@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, supabase } from '../supabase';
+import { isCloudBackendActive, supabase } from '../supabase';
 import { fetchWithTimeout, handleResponse } from '../api/api-helpers';
 import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
 import type {
@@ -20,11 +20,7 @@ import {
 } from './supabase-ronda11-helpers';
 
 function useCloudRonda11(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    isSupabaseConfigured &&
-    (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'))
-  );
+  return isCloudBackendActive();
 }
 
 function mapSupabaseTemplate(row: Record<string, unknown>): PolizaTemplate {

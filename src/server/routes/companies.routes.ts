@@ -17,9 +17,9 @@ import {
   updateCompanyRecord
 } from '../db';
 import { validateCompanyPayload, validatePeriodPayload } from '../validators';
-import { db } from '../connection';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
-import { acceptPendingInvitesRepo, ensureDespachoRbacTables } from '../repositories/workspace-members.repo';
+import { hasReadOnlyClientOnlyMembershipRepo } from '../repositories/entity-ownership.repo';
+import { acceptPendingInvitesRepo } from '../repositories/workspace-members.repo';
 import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
 import type { CompanyBackupBundle } from '../../shared/types';
 import type { Context } from 'hono';
@@ -36,24 +36,11 @@ function assertCanCreateOrRestoreNewCompany(
       403
     );
   }
-  if (uid || cleanEmail) {
-    ensureDespachoRbacTables(db);
-    const ownsCompany = uid
-      ? Boolean(db.query('SELECT 1 FROM companies WHERE user_id = ? LIMIT 1').get(uid))
-      : false;
-    if (!ownsCompany) {
-      const memberships = db
-        .query(
-          "SELECT role FROM workspace_members WHERE status = 'ACTIVO' AND ((? <> '' AND user_id = ?) OR (user_id IS NULL AND ? <> '' AND lower(email) = ?))"
-        )
-        .all(uid, uid, cleanEmail, cleanEmail) as Array<{ role: string }>;
-      if (memberships.length > 0 && memberships.every((m) => m.role === 'CLIENTE_LECTURA')) {
-        return c.json(
-          { error: 'Tu rol CLIENTE_LECTURA es de solo lectura y no permite crear o restaurar empresas.' },
-          403
-        );
-      }
-    }
+  if (hasReadOnlyClientOnlyMembershipRepo(uid, cleanEmail)) {
+    return c.json(
+      { error: 'Tu rol CLIENTE_LECTURA es de solo lectura y no permite crear o restaurar empresas.' },
+      403
+    );
   }
   return null;
 }

@@ -6,7 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
-import { checkRfcsAgainstCloud69B } from '../../lib/supabase/supabase-cxc-sat';
+import { checkRfcsAgainstCloud69B } from '../../lib/clients/sat-69b.client';
 import { checkRfc69BStatus, getLoaded69BDatabase, getLoaded69BMeta } from '../../shared/sat-69b';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { validateDiotBatchLines } from '../../shared/engine/diot.engine';

@@ -2,7 +2,6 @@ import { Hono, type Context } from 'hono';
 import { readBodyCompanyId, readQueryCompanyId, resolveRequestActor } from '../auth-actor';
 import {
   createFixedAssetRecord,
-  db,
   deleteFixedAssetRecord,
   generateExchangeFluctuationPoliza,
   generateMonthlyDepreciationPoliza,
@@ -13,6 +12,7 @@ import {
   getPeriodLock,
   setPeriodLock
 } from '../db';
+import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import {
   deleteCustomInpcEntrySqlite,
   listCustomInpcEntriesSqlite,
@@ -135,9 +135,9 @@ fiscalRoutes.post('/fixed-assets', async (c) => {
 fiscalRoutes.put('/fixed-assets/:id', async (c) => {
   try {
     const id = c.req.param('id');
-    const row = db.query('SELECT company_id FROM fixed_assets WHERE id = ?').get(id) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
+    const companyId = getEntityCompanyIdRepo('fixed_assets', id);
+    if (!companyId) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const body = (await c.req.json()) as Record<string, unknown>;
     if (body.inpcAdquisicion !== undefined) {
@@ -162,9 +162,9 @@ fiscalRoutes.put('/fixed-assets/:id', async (c) => {
 fiscalRoutes.post('/fixed-assets/:id/baja', async (c) => {
   try {
     const id = c.req.param('id');
-    const row = db.query('SELECT company_id FROM fixed_assets WHERE id = ?').get(id) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
+    const companyId = getEntityCompanyIdRepo('fixed_assets', id);
+    if (!companyId) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     const body = (await c.req.json()) as Record<string, unknown>;
     const precioVenta = body.precioVenta !== undefined ? Number(body.precioVenta) : 0;
@@ -189,9 +189,9 @@ fiscalRoutes.post('/fixed-assets/:id/baja', async (c) => {
 fiscalRoutes.delete('/fixed-assets/:id', (c) => {
   try {
     const id = c.req.param('id');
-    const row = db.query('SELECT company_id FROM fixed_assets WHERE id = ?').get(id) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true, minRole: 'CONTADOR' });
+    const companyId = getEntityCompanyIdRepo('fixed_assets', id);
+    if (!companyId) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
     return deleteFixedAssetRecord(id, resolveRequestActor(c)) ? c.json({ deleted: true }) : c.json({ error: 'Activo fijo no encontrado.' }, 404);
   } catch (err) {

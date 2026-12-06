@@ -10,7 +10,7 @@ import {
   DEFAULT_DELIVERABLE_CONFIG,
   loadDeliverableBranding,
   type DeliverableBrandingConfig
-} from '../../lib/supabase/supabase-deliverables-branding';
+} from '../../lib/clients/deliverables-branding.client';
 import { computeExtendedFinancialStatements } from '../../shared/engine/extended-statements.engine';
 import type { AccountWithBalance, ClosingMovementsRecord, Company } from '../../shared/types';
 import { FlujosCapitalFlowPanel } from './FlujosCapitalFlowPanel';

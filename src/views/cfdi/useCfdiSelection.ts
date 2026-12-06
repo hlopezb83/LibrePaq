@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { isSupabaseConfigured, supabase } from '../../lib/supabase';
-import { checkRfcsAgainstCloud69B } from '../../lib/supabase/supabase-cxc-sat';
+import { hasCloudClient, isSupabaseConfigured } from '../../lib/clients/cloud-session.client';
+import { checkRfcsAgainstCloud69B } from '../../lib/clients/sat-69b.client';
 import type { CfdiDocument } from '../../shared/types';
 import { computeNextCfdiSelection } from './cfdiXmlUploadHelpers';
 
@@ -21,7 +21,7 @@ export function useCloud69BSync(activeCompanyId: string, cfdis: readonly CfdiDoc
   const checked69BKeyRef = useRef('');
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !activeCompanyId || cfdis.length === 0) return;
+    if (!isSupabaseConfigured || !hasCloudClient() || !activeCompanyId || cfdis.length === 0) return;
     const rfcs = Array.from(
       new Set(cfdis.flatMap((c) => [c.emisorRfc, c.receptorRfc]).filter(Boolean))
     ).sort();

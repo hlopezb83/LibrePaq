@@ -1,5 +1,5 @@
 import { FormField, Input, Select } from '../../components/ui';
-import type { DofRateLookupResult } from '../../lib/supabase/supabase-dof-rates';
+import type { DofRateLookupResult } from '../../lib/clients/dof-inpc.client';
 import type { ForeignNoCfdiMode } from '../../shared/cfdi-xml-foreign';
 import type { SimulatorFieldErrors } from './cfdiSimulatorHelpers';
 

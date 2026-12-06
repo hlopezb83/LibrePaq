@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { sanitizeDecimalInput } from '../../lib/decimal-input';
-import { isSupabaseConfigured, supabase } from '../../lib/supabase';
-import { isGuestDemoMode } from '../../lib/sandbox/guest-demo-mode';
+import { readStorageItem, writeStorageItem } from '../../lib/storage';
+import { canUseCloudBankClosure, deleteBankClosureBalanceCloud } from '../../lib/clients/bank-closure.client';
 import { useToast } from '../../context/ToastContext';
 import type { BankReconciliationResponse } from '../../shared/types';
 
@@ -61,21 +61,13 @@ export function useBankClosureBalance(params: {
     if (cloudVal !== undefined && cloudVal !== null && Number.isFinite(cloudVal)) {
       const strVal = String(cloudVal);
       setBankBalanceDraft(strVal);
-      try {
-        if (typeof window !== 'undefined') window.localStorage.setItem(balanceStorageKey, strVal);
-      } catch {
-        // ignore storage errors
-      }
+      writeStorageItem(balanceStorageKey, strVal);
       return;
     }
-    try {
-      const saved = typeof window !== 'undefined' ? window.localStorage.getItem(balanceStorageKey) : null;
-      if (saved !== null && saved.trim() !== '' && Number.isFinite(Number(saved))) {
-        setBankBalanceDraft(saved);
-        return;
-      }
-    } catch {
-      // ignore storage errors
+    const saved = readStorageItem(balanceStorageKey);
+    if (saved !== null && saved.trim() !== '' && Number.isFinite(Number(saved))) {
+      setBankBalanceDraft(saved);
+      return;
     }
     setBankBalanceDraft('');
   }, [balanceStorageKey, effectiveBankId, period, reconData, year]);
@@ -134,8 +126,7 @@ export function useBankClosureBalance(params: {
         return;
       }
       const canClearCloud =
-        typeof extClient.deleteBankClosureBalance === 'function' ||
-        (isSupabaseConfigured && Boolean(supabase) && !isGuestDemoMode());
+        typeof extClient.deleteBankClosureBalance === 'function' || canUseCloudBankClosure();
       if (!canClearCloud) {
         setClosureSaveStatus('idle');
         return;
@@ -145,17 +136,7 @@ export function useBankClosureBalance(params: {
         const clearPromise =
           typeof extClient.deleteBankClosureBalance === 'function'
             ? extClient.deleteBankClosureBalance(targetCompanyId, targetBankId, targetYear, targetPeriod)
-            : Promise.resolve(
-                supabase!
-                  .from('bank_reconciliation_closures')
-                  .delete()
-                  .eq('company_id', targetCompanyId)
-                  .eq('account_id', targetBankId)
-                  .eq('ejercicio', targetYear)
-                  .eq('periodo', targetPeriod)
-              ).then(({ error }) => {
-                if (error) throw new Error(error.message);
-              });
+            : deleteBankClosureBalanceCloud(targetCompanyId, targetBankId, targetYear, targetPeriod);
         void clearPromise
           .then(() => {
             updateClosureQueryCache(targetCompanyId, targetBankId, targetYear, targetPeriod, null);

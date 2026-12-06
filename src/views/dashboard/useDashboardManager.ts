@@ -10,7 +10,7 @@ import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { computeDashboardCashCoverage } from '../../shared/engine/dashboard.engine';
 import { MESES_SAT } from '../../shared/sat-constants';
-import { formatCfdiBatchError } from '../cfdi/cfdiDisplayHelpers';
+import { formatCfdiBatchError } from '../../lib/services/cfdi-display.helpers';
 import {
   aggregateBankReconciliations,
   computeDashboardTrialBalanceSummary,

@@ -410,7 +410,7 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
     expect(repSrc).toContain('setResultadosExportContext({})');
     expect(repSrc).toContain('[activeCompanyId]');
 
-    const revSrc = readRepo('src/views/cfdi/reverseCancelledCfdiPoliza.ts');
+    const revSrc = readRepo('src/lib/services/cfdi-reversal.service.ts');
     expect(revSrc).not.toContain('supabase.rpc');
     expect(revSrc).toContain('apiClient.unlinkReversedCancelledCfdis');
     expect(typeof localApiClient.unlinkReversedCancelledCfdis).toBe('function');

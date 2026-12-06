@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getPayrollPeriodSettings,
   savePayrollPeriodSettings
-} from '../../lib/supabase/supabase-payroll-settings';
+} from '../../lib/clients/payroll-settings.client';
 import { MEXICO_ISN_RATES } from '../../shared/engine/payroll-summary.engine';
 
 function parseNonNeg(val: string): number {

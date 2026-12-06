@@ -1,14 +1,11 @@
-import { isSupabaseConfigured } from './supabase';
+import { isCloudBackendActive } from './supabase';
 import { workspaceMembersApi } from './api/workspace-members.api';
 import { supabaseWorkspaceMembers } from './supabase/supabase-workspace-members';
 import { isGuestDemoMode } from './sandbox/guest-demo-mode';
 import { guestDemoRbac } from './sandbox/guest-demo-rbac';
 import { createReadOnlyGuardedClient } from './support-impersonation';
 
-const shouldUseSupabase =
-  typeof window !== 'undefined' &&
-  isSupabaseConfigured &&
-  (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'));
+const shouldUseSupabase = isCloudBackendActive();
 
 const rawClient = shouldUseSupabase ? supabaseWorkspaceMembers : workspaceMembersApi;
 

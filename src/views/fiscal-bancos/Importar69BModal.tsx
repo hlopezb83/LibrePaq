@@ -14,11 +14,11 @@ import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { upsert69BBatchToLocalServer } from '../../lib/api/sat-69b.api';
-import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import { hasActiveCloudSession, hasCloudClient, isSupabaseConfigured } from '../../lib/clients/cloud-session.client';
 import {
   checkRfcsAgainstCloud69B,
   upsert69BBatchToCloud
-} from '../../lib/supabase/supabase-cxc-sat';
+} from '../../lib/clients/sat-69b.client';
 import {
   decodeSat69BCsvBytes,
   getLoaded69BDatabase,
@@ -140,12 +140,11 @@ export function Importar69BModal({
     const array = Array.from(parseResult.records.values());
     let cloudSynced = false;
 
-    if (isSuperAdmin && isSupabaseConfigured && supabase) {
+    if (isSuperAdmin && isSupabaseConfigured && hasCloudClient()) {
       try {
         setParseError(null);
         setSyncProgress({ done: 0, total: array.length });
-        const { data: sessionData } = await supabase.auth.getSession();
-        if (sessionData?.session) {
+        if (await hasActiveCloudSession()) {
           await upsert69BBatchToCloud(array, {
             companyId: activeCompanyId || undefined,
             onProgress: (done, total) => setSyncProgress({ done, total })

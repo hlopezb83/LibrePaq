@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { KeyRound, Lock, ArrowLeft, Eye, EyeOff, Loader2, Mail } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { getAuthRecoveryClient } from '../lib/clients/cloud-session.client';
 import { translateAuthError } from '../components/auth/authErrorTranslator';
 import { LibrePaqLogo } from '../components/LibrePaqLogo';
 import { AlertBanner, Button, FormField, IconButton, Input, SectionCard } from '../components/ui';
@@ -23,7 +23,8 @@ export function ResetPasswordView() {
 
   useEffect(() => {
     let mounted = true;
-    if (!supabase) {
+    const authClient = getAuthRecoveryClient();
+    if (!authClient) {
       setCheckingSession(false);
       setHasSession(false);
       return;
@@ -35,7 +36,7 @@ export function ResetPasswordView() {
         window.location.hash.includes('access_token=') ||
         window.location.hash.includes('type=recovery'));
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+    const { data: { subscription } } = authClient.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
       if ((event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') && nextSession) {
         setHasSession(true);
@@ -47,15 +48,16 @@ export function ResetPasswordView() {
     });
 
     let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
-    void supabase.auth.getSession().then(({ data }) => {
+    void authClient.getSession().then(({ data }) => {
       if (!mounted) return;
       if (data.session) {
         setHasSession(true);
         setCheckingSession(false);
       } else if (hasAuthParams) {
         fallbackTimer = setTimeout(() => {
-          if (!mounted || !supabase) return;
-          void supabase.auth.getSession().then(({ data: retryData }) => {
+          const retryAuth = getAuthRecoveryClient();
+          if (!mounted || !retryAuth) return;
+          void retryAuth.getSession().then(({ data: retryData }) => {
             if (!mounted) return;
             setHasSession(Boolean(retryData.session));
             setCheckingSession(false);
@@ -77,11 +79,12 @@ export function ResetPasswordView() {
 
   const handleRequestNewLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase || !recoveryEmail.trim()) return;
+    const authClient = getAuthRecoveryClient();
+    if (!authClient || !recoveryEmail.trim()) return;
     setErrorMsg(null);
     setIsSubmitting(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(recoveryEmail.trim(), {
+      const { error } = await authClient.resetPasswordForEmail(recoveryEmail.trim(), {
         redirectTo: `${window.location.origin}/reset-password`
       });
       if (error) {
@@ -108,14 +111,15 @@ export function ResetPasswordView() {
       setErrorMsg('Las contraseñas no coinciden.');
       return;
     }
-    if (!supabase) {
+    const authClient = getAuthRecoveryClient();
+    if (!authClient) {
       setErrorMsg('El servicio de acceso en la nube no está disponible en este momento.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await authClient.updateUser({ password });
       if (error) {
         setErrorMsg(translateAuthError(error.message));
         return;

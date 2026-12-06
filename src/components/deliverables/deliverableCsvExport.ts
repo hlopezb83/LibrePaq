@@ -2,7 +2,7 @@ import { strToU8, zipSync } from 'fflate';
 import { downloadBlobFile } from '../../lib/formatters';
 import { buildConciliacionBancariaCsvRows } from '../../lib/excel-bancarios-cxc-sheets';
 import { sumCashAndBanks101To103 } from '../../lib/excel-deliverable-sheets';
-import type { DeliverableBrandingConfig } from '../../lib/supabase/supabase-deliverables-branding';
+import type { DeliverableBrandingConfig } from '../../lib/clients/deliverables-branding.client';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import {
   computeExecutiveFinancialRatios,

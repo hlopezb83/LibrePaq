@@ -1,15 +1,12 @@
 import type { FiscalLossCarryforward } from '../shared/types/ronda11.types';
 import { annualTaxApi } from './api/annual-tax.api';
 import { fetchWithTimeout, getAuthHeaders, handleResponse } from './api/api-helpers';
-import { isSupabaseConfigured } from './supabase';
+import { isCloudBackendActive } from './supabase';
 import { supabaseAnnualTax } from './supabase/supabase-annual-tax';
 import { withGuestDemoClient } from './sandbox/guest-demo-api';
 import { createReadOnlyGuardedClient } from './support-impersonation';
 
-const shouldUseSupabase =
-  typeof window !== 'undefined' &&
-  isSupabaseConfigured &&
-  (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'));
+const shouldUseSupabase = isCloudBackendActive();
 
 const rawAnnualTaxClient = {
   getAnnualTaxSummary: (companyId: string, ejercicio?: number) =>

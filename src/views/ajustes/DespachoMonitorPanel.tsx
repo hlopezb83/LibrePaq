@@ -14,7 +14,7 @@ import {
   fetchDespachoMonitorRows,
   type DespachoClientHealthRow,
   type FielTrafficLightStatus
-} from '../../lib/supabase/supabase-despacho-monitor';
+} from '../../lib/clients/despacho-monitor.client';
 import type { Company } from '../../shared/types';
 import { DespachoMonitorMobileList } from './DespachoMonitorMobileList';
 import { DespachoMonitorTable } from './DespachoMonitorTable';

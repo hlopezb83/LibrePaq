@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, supabase } from '../supabase';
+import { isCloudBackendActive, supabase } from '../supabase';
 import { apiClient } from '../api-client';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { toCents } from '../../shared/accounting-engine';
@@ -21,13 +21,7 @@ export {
 };
 
 function shouldUseCloudMonitor(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    isSupabaseConfigured &&
-    Boolean(supabase) &&
-    !isGuestDemoMode() &&
-    (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'))
-  );
+  return isCloudBackendActive() && Boolean(supabase) && !isGuestDemoMode();
 }
 
 async function fetchDespachoMonitorLocal(

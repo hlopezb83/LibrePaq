@@ -1,9 +1,10 @@
 import { Hono, type Context } from 'hono';
 import { readBodyCompanyId, readQueryCompanyId, rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor';
 import {
-  closeYearPolizaTransaction, createPolizaTransaction, db, deletePolizaTransaction,
+  closeYearPolizaTransaction, createPolizaTransaction, deletePolizaTransaction,
   getPolizas, reclassifyAccountMovements, updatePolizaTransaction
 } from '../db';
+import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { transitionPolizaReviewStatus } from '../repositories/polizas-review.repo';
 import { getEffectiveCompanyRoleRepo } from '../repositories/workspace-members.repo';
 import { resolveYearAndPeriod, validatePolizaPayload } from '../validators';
@@ -114,16 +115,16 @@ polizasRoutes.put('/polizas/:id', async (c) => {
     const raw = (await c.req.json()) as Record<string, unknown>;
     const nonStr = rejectNonStringBodyCompanyId(c, raw);
     if (nonStr) return nonStr;
-    const row = db.query('SELECT company_id FROM polizas WHERE id = ?').get(polizaId) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Póliza no encontrada' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const companyId = getEntityCompanyIdRepo('polizas', polizaId);
+    if (!companyId) return c.json({ error: 'Póliza no encontrada' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
     if (denied) return denied;
 
     const payload = validatePolizaPayload({
       ...raw,
-      companyId: raw.companyId ?? row.company_id
+      companyId: raw.companyId ?? companyId
     });
-    if (payload.companyId !== row.company_id) {
+    if (payload.companyId !== companyId) {
       return c.json({ error: 'No se permite reasignar una póliza a otra empresa' }, 403);
     }
     const rawMovs = Array.isArray(raw.movements) ? raw.movements : [];
@@ -132,10 +133,10 @@ polizasRoutes.put('/polizas/:id', async (c) => {
       ...extractRonda11MovementFields(rawMovs[idx]),
       ...extractFxMovementFields(rawMovs[idx])
     }));
-    const { role } = resolveActorInfo(c, row.company_id);
+    const { role } = resolveActorInfo(c, companyId);
     const updated = updatePolizaTransaction(polizaId, { ...payload, actorRole: role, movements: enrichedMovements });
     if (!updated) return c.json({ error: 'Póliza no encontrada' }, 404);
-    tryRecordCompanyAuditLog(c, row.company_id, 'UPDATE_POLIZA', 'poliza', polizaId, { tipo: payload.tipo });
+    tryRecordCompanyAuditLog(c, companyId, 'UPDATE_POLIZA', 'poliza', polizaId, { tipo: payload.tipo });
     return c.json({ updated: true });
   } catch (err) {
     const { message, status } = errorStatus(err);
@@ -146,13 +147,13 @@ polizasRoutes.put('/polizas/:id', async (c) => {
 polizasRoutes.delete('/polizas/:id', (c) => {
   try {
     const id = c.req.param('id');
-    const row = db.query('SELECT company_id FROM polizas WHERE id = ?').get(id) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Póliza no encontrada' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const companyId = getEntityCompanyIdRepo('polizas', id);
+    if (!companyId) return c.json({ error: 'Póliza no encontrada' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
     if (denied) return denied;
-    const { role } = resolveActorInfo(c, row.company_id);
+    const { role } = resolveActorInfo(c, companyId);
     deletePolizaTransaction(id, { actorRole: role });
-    tryRecordCompanyAuditLog(c, row.company_id, 'DELETE_POLIZA', 'poliza', id);
+    tryRecordCompanyAuditLog(c, companyId, 'DELETE_POLIZA', 'poliza', id);
     return c.json({ deleted: true });
   } catch (err) {
     const { message, status } = errorStatus(err);
@@ -163,14 +164,14 @@ polizasRoutes.delete('/polizas/:id', (c) => {
 polizasRoutes.patch('/polizas/:id/review-status', async (c) => {
   try {
     const id = c.req.param('id');
-    const row = db.query('SELECT company_id FROM polizas WHERE id = ?').get(id) as { company_id?: string } | null;
-    if (!row?.company_id) return c.json({ error: 'Póliza no encontrada' }, 404);
-    const denied = assertRouteCompanyAccess(c, row.company_id, { requireWrite: true });
+    const companyId = getEntityCompanyIdRepo('polizas', id);
+    if (!companyId) return c.json({ error: 'Póliza no encontrada' }, 404);
+    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
     if (denied) return denied;
     const body = (await c.req.json()) as { reviewStatus?: PolizaReviewStatus };
-    const { role, label } = resolveActorInfo(c, row.company_id);
-    const res = transitionPolizaReviewStatus({ companyId: row.company_id, polizaId: id, targetStatus: body.reviewStatus as PolizaReviewStatus, actorRole: role, actorLabel: label });
-    tryRecordCompanyAuditLog(c, row.company_id, 'POLIZA_REVIEW_STATUS', 'poliza', id, { reviewStatus: body.reviewStatus });
+    const { role, label } = resolveActorInfo(c, companyId);
+    const res = transitionPolizaReviewStatus({ companyId, polizaId: id, targetStatus: body.reviewStatus as PolizaReviewStatus, actorRole: role, actorLabel: label });
+    tryRecordCompanyAuditLog(c, companyId, 'POLIZA_REVIEW_STATUS', 'poliza', id, { reviewStatus: body.reviewStatus });
     return c.json(res);
   } catch (err) { const { message, status } = errorStatus(err); return c.json({ error: message }, status); }
 });

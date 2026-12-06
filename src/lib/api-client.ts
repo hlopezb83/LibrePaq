@@ -5,7 +5,7 @@ import { polizasAndCfdiApi } from './api/polizas-and-cfdi.api';
 import { fiscalAndBankApi } from './api/fiscal-and-bank.api';
 import { adminApi } from './api/admin.api';
 import { fiscalLocalOpsApi } from './api/fiscal-local-ops.api';
-import { isSupabaseConfigured } from './supabase';
+import { isCloudBackendActive } from './supabase';
 import { supabaseCloudApi } from './supabase/supabase-client-facade';
 import { isGuestDemoMode } from './sandbox/guest-demo-mode';
 import { guestDemoApi } from './sandbox/guest-demo-api';
@@ -107,10 +107,7 @@ export function invalidateAccountingQueries(
  * directamente a Supabase PostgreSQL Cloud. En entorno local offline o tests,
  * utiliza el servidor local de alta velocidad.
  */
-const shouldUseSupabase =
-  typeof window !== 'undefined' &&
-  isSupabaseConfigured &&
-  (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'));
+const shouldUseSupabase = isCloudBackendActive();
 
 export const localApiClient = {
   ...companiesAndAccountsApi,

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AlertCircle, RefreshCw, ShieldAlert, Users } from 'lucide-react';
 import { Button, ClearFiltersButton, EmptyState, LoadingState, SearchInput, SectionCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
-import { checkRfcsAgainstCloud69B } from '../../lib/supabase/supabase-cxc-sat';
+import { checkRfcsAgainstCloud69B } from '../../lib/clients/sat-69b.client';
 import { isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
 import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
 import type { AccountWithBalance } from '../../shared/types';

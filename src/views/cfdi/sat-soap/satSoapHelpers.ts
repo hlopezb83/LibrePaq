@@ -1,6 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, Sparkles } from 'lucide-react';
 import { apiClient } from '../../../lib/api-client';
-import { isSupabaseConfigured } from '../../../lib/supabase';
+import { isSupabaseConfigured } from '../../../lib/clients/cloud-session.client';
 import type { CfdiDocument, SatDownloadRequestRecord } from '../../../shared/types';
 
 export interface SatAmbosDownloadOutcome {
