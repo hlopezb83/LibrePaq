@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fromCents, toCents } from '../../shared/accounting-engine';
+import { normalizeAccountInitialBalance } from '../../shared/accounting-engine';
 import {
   inferAccountNatureFromCode,
   inferAccountTypeFromCode,
@@ -88,7 +88,7 @@ export function buildAtomicReplaceCatalogPayload(
         ? Boolean(r.isAffectable)
         : level >= 3;
     const parentCode = normalizeParentCode(code, r.parentCode);
-    const initialBalance = fromCents(toCents(Number(r.initialBalance ?? 0)));
+    const initialBalance = normalizeAccountInitialBalance(Number(r.initialBalance ?? 0), type);
 
     deduped.set(code, {
       id: r.id || `${companyId}_${code}`,

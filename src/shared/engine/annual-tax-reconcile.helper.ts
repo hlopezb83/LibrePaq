@@ -29,6 +29,7 @@ export function summarizeLedgerAndReconcile(params: {
   inflation: AnnualInflationResult;
   applyInflationAdjustment: boolean;
   applyPersonalDeductions: boolean;
+  isPfResico?: boolean;
   fixedAssetsFiscalDeduction: number;
   disposedAssetsNetBookValue?: number;
   ptuPagadaAnterior: number;
@@ -121,7 +122,8 @@ export function summarizeLedgerAndReconcile(params: {
   const ptuBaseOverrideCents = cashOv?.isPfResico
     ? Math.max(0, cashOv.ingresosCents - netCashDeductiblesCents - depFiscalCents)
     : undefined;
-  const utilidadFiscalCents = cashOv?.isPfResico
+  const isPfResico = Boolean(params.isPfResico ?? cashOv?.isPfResico);
+  const utilidadFiscalCents = isPfResico
     ? utilidadFiscalAntesPtuCents
     : utilidadFiscalAntesPtuCents - ptuPagadaCents;
   const hasPerYearLosses = Boolean(params.lossCarryforwards && params.lossCarryforwards.length > 0);
@@ -129,17 +131,17 @@ export function summarizeLedgerAndReconcile(params: {
     ? computeArt57LossCarryforwards(
         params.lossCarryforwards!,
         params.ejercicio,
-        !cashOv?.isPfResico ? utilidadFiscalCents : 0,
+        !isPfResico ? utilidadFiscalCents : 0,
         params.customInpcEntries
       )
     : null;
   const effectivePerdidasPendCents = art57 ? art57.pendientesNominalCents : perdidasPendCents;
   const perdidasActCents = art57 ? art57.actualizadasCents : Math.round(perdidasPendCents * params.factorActualizacionPerdidas);
   const perdidasAplicadasCents = art57
-    ? !cashOv?.isPfResico && utilidadFiscalCents > 0
+    ? !isPfResico && utilidadFiscalCents > 0
       ? art57.aplicadasCents
       : 0
-    : !cashOv?.isPfResico && utilidadFiscalCents > 0
+    : !isPfResico && utilidadFiscalCents > 0
       ? Math.min(utilidadFiscalCents, perdidasActCents)
       : 0;
   const ingresosForCapCents = Math.max(0, cashOv ? cashOv.ingresosCents : ingresosContablesCents);

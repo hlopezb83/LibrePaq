@@ -9,6 +9,7 @@ import {
   parseContpaqiTxtGroups,
   parseDelimitedLine,
   parsePolizaImportPeriodo,
+  parseStrictImportAmount,
   parseXlsxToRows,
   type RawImportGroup
 } from './polizaImportFormats';
@@ -168,8 +169,8 @@ function parseTabularGroups(tableRows: string[][], globalErrors: string[]): RawI
     }
     lastGroupKey = key;
 
-    const cargo = Number(String(cols[iCargo] || '0').replace(/[^0-9.-]/g, '')) || 0;
-    const abono = Number(String(cols[iAbono] || '0').replace(/[^0-9.-]/g, '')) || 0;
+    const cargo = parseStrictImportAmount(cols[iCargo]);
+    const abono = parseStrictImportAmount(cols[iAbono]);
     grp.rows.push({
       code: cols[iCuenta] || '',
       ref: iRef >= 0 ? (cols[iRef] || '') : '',
@@ -246,6 +247,7 @@ export function buildPolizaImportPreview(params: {
       lockedPeriods.has(`${resolvedPeriod.ejercicio}:${resolvedPeriod.periodo}`);
 
     let hasAccountError = false;
+    let hasInvalidAmount = false;
     let hasNegativeAmount = false;
     let hasSimultaneousSide = false;
 
@@ -256,11 +258,14 @@ export function buildPolizaImportPreview(params: {
         hasAccountError = true;
         rowErrors.push(`Cuenta "${r.code}" no existe o no es afectable`);
       }
-      if (r.cargo < 0 || r.abono < 0) {
+      if (!Number.isFinite(r.cargo) || !Number.isFinite(r.abono)) {
+        hasInvalidAmount = true;
+        rowErrors.push('Importe numérico inválido');
+      } else if (r.cargo < 0 || r.abono < 0) {
         hasNegativeAmount = true;
         rowErrors.push('Importe negativo no permitido (>= 0)');
       }
-      if (toCents(r.cargo) > 0 && toCents(r.abono) > 0) {
+      if (Number.isFinite(r.cargo) && Number.isFinite(r.abono) && toCents(r.cargo) > 0 && toCents(r.abono) > 0) {
         hasSimultaneousSide = true;
         rowErrors.push('No puede tener Cargo y Abono simultáneos');
       }
@@ -270,8 +275,8 @@ export function buildPolizaImportPreview(params: {
         accountName: acc?.name || 'Cuenta no encontrada / no afectable',
         referencia: r.ref,
         concepto: r.concepto,
-        cargo: fromCents(toCents(r.cargo)),
-        abono: fromCents(toCents(r.abono)),
+        cargo: Number.isFinite(r.cargo) ? fromCents(toCents(r.cargo)) : 0,
+        abono: Number.isFinite(r.abono) ? fromCents(toCents(r.abono)) : 0,
         cfdiUuid: r.uuid,
         error: rowErrors.length > 0 ? rowErrors.join('; ') : undefined
       };
@@ -287,6 +292,7 @@ export function buildPolizaImportPreview(params: {
       errors.push(`Periodo ${resolvedPeriod.ejercicio}-P${String(resolvedPeriod.periodo).padStart(2, '0')} bloqueado`);
     }
     if (movements.length < 2) errors.push('Mínimo 2 partidas por póliza (partida doble)');
+    if (hasInvalidAmount) errors.push('Contiene importes numéricos inválidos');
     if (hasNegativeAmount) errors.push('Contiene montos negativos (< 0)');
     if (hasSimultaneousSide) errors.push('Partida con Cargo y Abono simultáneos');
     if (!isBalanced) errors.push('No cumple partida doble (Debe ≠ Haber o en $0.00)');

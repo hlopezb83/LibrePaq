@@ -138,12 +138,18 @@ export function upsertFiscalLossRepo(
   assertPeriodOpen(company.id, targetYear, 13);
   const lossYear = Math.round(Number(payload.lossYear));
   assertAccountingInvariant(Number.isFinite(lossYear) && lossYear >= 1990 && lossYear <= 2100, 'INVALID_LOSS_YEAR', 'Año de origen de pérdida inválido.');
-  const orig = fromCents(Math.max(0, toCents(payload.originalAmount)));
-  const app = fromCents(Math.max(0, toCents(payload.appliedAmount)));
-  const rem =
-    payload.remainingAmount !== undefined
-      ? fromCents(Math.max(0, toCents(payload.remainingAmount)))
-      : fromCents(Math.max(0, toCents(orig - app)));
+  const origCents = toCents(payload.originalAmount);
+  const appCents = toCents(payload.appliedAmount);
+  assertAccountingInvariant(origCents >= 0 && appCents >= 0, 'INVALID_FISCAL_LOSS_AMOUNT', 'Los montos de pérdida fiscal no pueden ser negativos.');
+  const orig = fromCents(origCents);
+  const app = fromCents(appCents);
+  const remCents = payload.remainingAmount !== undefined ? toCents(payload.remainingAmount) : Math.max(0, origCents - appCents);
+  assertAccountingInvariant(
+    remCents >= 0 && remCents <= origCents,
+    'INVALID_FISCAL_LOSS_REMAINING',
+    'El remanente por amortizar debe estar entre 0 y el monto original de la pérdida.'
+  );
+  const rem = fromCents(remCents);
   const id = payload.id || `flc_${companyId}_${lossYear}`;
   const now = new Date().toISOString();
 

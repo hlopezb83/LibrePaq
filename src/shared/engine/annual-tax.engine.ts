@@ -118,6 +118,7 @@ export function computeAnnualTaxSummary(params: ComputeAnnualTaxParams): AnnualT
       inflation,
       applyInflationAdjustment,
       applyPersonalDeductions: tipoRegimenAnual === 'PF_ART152',
+      isPfResico: tipoRegimenAnual === 'PF_RESICO',
       fixedAssetsFiscalDeduction,
       disposedAssetsNetBookValue: params.disposedAssetsNetBookValue ?? 0,
       ptuPagadaAnterior: resolvedInputs.ptuPagadaAnterior,

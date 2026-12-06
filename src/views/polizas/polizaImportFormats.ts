@@ -6,6 +6,17 @@ import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { Account, PolizaType } from '../../shared/types';
 import type { ParsedPolizaImportItem } from './polizaImportParser';
 
+export function parseStrictImportAmount(raw: unknown): number {
+  const s = String(raw ?? '').trim();
+  if (!s) return 0;
+  const isParenNeg = /^\(([^()]+)\)$/.test(s);
+  const inner = isParenNeg ? s.slice(1, -1).trim() : s;
+  const cleaned = inner.replace(/[\s$,]/g, '');
+  if (!/^-?\d+(?:\.\d+)?$/.test(cleaned)) return Number.NaN;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? (isParenNeg ? -Math.abs(num) : num) : Number.NaN;
+}
+
 export async function executePolizaImportBatch(params: {
   companyId: string;
   polizas: readonly ParsedPolizaImportItem[];
@@ -278,7 +289,7 @@ export function parseContpaqiTxtGroups(lines: string[]): RawImportGroup[] {
       const code = (parts[1] || '').trim();
       const ref = (parts[2] || '').trim();
       const tipoMov = (parts[3] || '0').trim();
-      const amount = Number(String(parts[4] || '0').replace(/[^0-9.-]/g, '')) || 0;
+      const amount = parseStrictImportAmount(parts[4]);
       const movConcepto = (parts[5] || current.concepto).trim();
       const isAbono = tipoMov === '1' || tipoMov.toUpperCase() === 'A' || tipoMov.toUpperCase() === 'ABONO';
       current.rows.push({

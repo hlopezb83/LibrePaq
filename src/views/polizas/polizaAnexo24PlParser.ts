@@ -1,6 +1,6 @@
 import { XMLParser } from 'fast-xml-parser';
 import type { PolizaType } from '../../shared/types';
-import { normalizePolizaImportDate, type RawImportGroup } from './polizaImportFormats';
+import { normalizePolizaImportDate, parseStrictImportAmount, type RawImportGroup } from './polizaImportFormats';
 
 function asArray<T>(val: T | T[] | undefined): T[] {
   if (!val) return [];
@@ -80,8 +80,8 @@ export function parseAnexo24PolizasXmlGroups(
         code,
         ref: numUnIdenPol,
         concepto: String(tx['@_Concepto'] ?? '').trim() || concepto,
-        cargo: Number(tx['@_Debe'] ?? 0) || 0,
-        abono: Number(tx['@_Haber'] ?? 0) || 0,
+        cargo: parseStrictImportAmount(tx['@_Debe']),
+        abono: parseStrictImportAmount(tx['@_Haber']),
         uuid: txUuids[0] ?? null
       };
     });

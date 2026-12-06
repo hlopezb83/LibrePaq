@@ -1,5 +1,5 @@
 import type { PostgrestResponse, SupabaseClient } from '@supabase/supabase-js';
-import { fromCents, toCents } from '../../shared/accounting-engine';
+import { normalizeAccountInitialBalance, toCents } from '../../shared/accounting-engine';
 import {
   inferAccountNatureFromCode,
   inferAccountTypeFromCode,
@@ -123,7 +123,7 @@ export async function batchImportAccountsWithClient(
     const rawSat = r.satGroupCode?.trim() || undefined;
     const dType: AccountType = (r.type as AccountType) || inferAccountTypeFromCode(code, undefined, rawSat);
     const nature: AccountNature = inferAccountNatureFromCode(dType, r.nature, code, rawSat);
-    const initialBalance = fromCents(toCents(Number(r.initialBalance || 0)));
+    const initialBalance = normalizeAccountInitialBalance(Number(r.initialBalance || 0), dType);
     const inferredLevel = code.includes('-')
       ? Math.max(
           1,

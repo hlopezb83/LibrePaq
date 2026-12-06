@@ -1,5 +1,5 @@
 import { db } from '../connection';
-import { assertAccountingInvariant, fromCents, toCents } from '../../shared/accounting-engine';
+import { assertAccountingInvariant, fromCents, normalizeAccountInitialBalance, toCents } from '../../shared/accounting-engine';
 import {
   inferAccountNatureFromCode,
   inferAccountTypeFromCode,
@@ -86,7 +86,8 @@ export function batchImportAccountsCatalogHelper(
           ? r.level
           : inferredLevel;
       const satGroupCode = rawSat || code.slice(0, 3);
-      const nextBalCents = toCents(r.initialBalance ?? 0);
+      const normalizedInitBal = normalizeAccountInitialBalance(Number(r.initialBalance ?? 0), inferredType);
+      const nextBalCents = toCents(normalizedInitBal);
 
       const prev = existingByCode.get(code);
       const currency: 'MXN' | 'USD' = r.currency === 'USD' ? 'USD' : r.currency === 'MXN' ? 'MXN' : (prev?.currency ?? 'MXN');
@@ -248,7 +249,7 @@ export function replaceCompanyCatalogAtomic(
       code, name: r.name.trim(), parentCode: normalizeParentCode(code, r.parentCode),
       type, nature, level, isAffectable, satGroupCode: rawSat || code.slice(0, 3),
       currency: r.currency === 'USD' ? 'USD' : 'MXN',
-      initialBalance: fromCents(toCents(r.initialBalance ?? 0))
+      initialBalance: normalizeAccountInitialBalance(Number(r.initialBalance ?? 0), type)
     });
   }
 
