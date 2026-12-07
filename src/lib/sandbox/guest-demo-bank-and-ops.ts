@@ -252,6 +252,7 @@ export function buildGuestDemoBankAndOps(deps: {
     setBroadcastMessage: () => undefined,
     updateUserProfileWorkspace: async () => undefined,
     saveFielCredentials: async () => demoUnsupported('saveFielCredentials'),
+    updateFielAutoSync: async () => demoUnsupported('updateFielAutoSync'),
     generateTestFiel: async () => demoUnsupported('generateTestFiel'),
     executeSatSoapDownload: async () => demoUnsupported('executeSatSoapDownload'),
     verifyPendingSatRequests: async () => demoUnsupported('verifyPendingSatRequests'),

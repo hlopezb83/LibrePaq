@@ -2,6 +2,7 @@ import { parseSatCertificate } from '../../shared/sat-certificate-parser';
 import type {
   CfdiDocument,
   FielCredentialStatus,
+  SatAutoSyncFrequency,
   SatDownloadRequestRecord
 } from '../../shared/types';
 import { supabase } from '../supabase';
@@ -43,7 +44,7 @@ export const supabaseFielAndSoap = {
       try {
         const { data, error } = await supabase
           .from('fiel_credentials')
-          .select('company_id, rfc_titular, nombre_titular, numero_serie, valid_from, valid_to, sha1_fingerprint, cer_base64, updated_at')
+          .select('company_id, rfc_titular, nombre_titular, numero_serie, valid_from, valid_to, sha1_fingerprint, cer_base64, updated_at, has_private_key, auto_sync_enabled, auto_sync_frequency, last_auto_sync_end_date, last_auto_sync_at, next_auto_sync_at, auto_sync_consecutive_errors, auto_sync_paused_reason')
           .eq('company_id', companyId)
           .maybeSingle();
 
@@ -52,7 +53,7 @@ export const supabaseFielAndSoap = {
           const s: FielCredentialStatus = {
             companyId: data.company_id,
             hasCredentials: true,
-            hasPrivateKey: true,
+            hasPrivateKey: data.has_private_key ?? true,
             rfcTitular: data.rfc_titular,
             nombreTitular: data.nombre_titular,
             numeroSerieCertificado: data.numero_serie,
@@ -61,7 +62,14 @@ export const supabaseFielAndSoap = {
             isExpired: new Date(validTo).getTime() < Date.now(),
             sha1Fingerprint: data.sha1_fingerprint,
             certificateBase64: data.cer_base64,
-            updatedAt: data.updated_at
+            updatedAt: data.updated_at,
+            autoSyncEnabled: Boolean(data.auto_sync_enabled),
+            autoSyncFrequency: (data.auto_sync_frequency as SatAutoSyncFrequency) || 'WEEKLY',
+            lastAutoSyncEndDate: data.last_auto_sync_end_date ?? null,
+            lastAutoSyncAt: data.last_auto_sync_at ?? null,
+            nextAutoSyncAt: data.next_auto_sync_at ?? null,
+            autoSyncConsecutiveErrors: Number(data.auto_sync_consecutive_errors) || 0,
+            autoSyncPausedReason: data.auto_sync_paused_reason ?? null
           };
           fielStatusCache.set(companyId, s);
           return s;
@@ -167,6 +175,53 @@ export const supabaseFielAndSoap = {
     fielStatusCache.set(payload.companyId, status);
 
     return status;
+  },
+
+  async updateFielAutoSync(payload: {
+    companyId: string;
+    enabled: boolean;
+    frequency: SatAutoSyncFrequency;
+  }): Promise<Partial<FielCredentialStatus>> {
+    if (!supabase) throw new Error('Configuración automática disponible solo en modo Cloud.');
+    const { data, error } = await supabase.functions.invoke<{
+      ok: boolean;
+      error?: string;
+      autoSyncEnabled?: boolean;
+      autoSyncFrequency?: SatAutoSyncFrequency;
+      lastAutoSyncEndDate?: string | null;
+      lastAutoSyncAt?: string | null;
+      nextAutoSyncAt?: string | null;
+      autoSyncConsecutiveErrors?: number;
+      autoSyncPausedReason?: string | null;
+    }>('sat-soap-sync', {
+      body: {
+        action: 'update-auto-sync',
+        companyId: payload.companyId,
+        autoSyncEnabled: payload.enabled,
+        autoSyncFrequency: payload.frequency
+      }
+    });
+    if (error) {
+      let msg = error.message;
+      try {
+        const json = await (error as { context?: Response }).context?.json();
+        if (json?.error) msg = json.error;
+      } catch {
+        /* ignore */
+      }
+      throw new Error(msg);
+    }
+    if (!data?.ok) throw new Error(data?.error || 'No se pudo actualizar la descarga automática.');
+    fielStatusCache.delete(payload.companyId);
+    return {
+      autoSyncEnabled: data.autoSyncEnabled,
+      autoSyncFrequency: data.autoSyncFrequency,
+      lastAutoSyncEndDate: data.lastAutoSyncEndDate,
+      lastAutoSyncAt: data.lastAutoSyncAt,
+      nextAutoSyncAt: data.nextAutoSyncAt,
+      autoSyncConsecutiveErrors: data.autoSyncConsecutiveErrors,
+      autoSyncPausedReason: data.autoSyncPausedReason
+    };
   },
 
   async generateTestFiel(

@@ -109,6 +109,15 @@ export const fiscalAndBankApi = {
       body: JSON.stringify(payload)
     }).then((r) => handleResponse<FielCredentialStatus>(r)),
 
+  updateFielAutoSync: async (payload: {
+    companyId: string;
+    enabled: boolean;
+    frequency: 'WEEKLY' | 'BIWEEKLY' | 'DAILY';
+  }): Promise<Partial<FielCredentialStatus>> => ({
+    autoSyncEnabled: payload.enabled,
+    autoSyncFrequency: payload.frequency
+  }),
+
   generateTestFiel: (companyId: string, passphrase: string) =>
     fetchWithTimeout('/api/sat/fiel/generate-test', {
       method: 'POST',

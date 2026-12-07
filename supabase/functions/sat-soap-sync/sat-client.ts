@@ -9,9 +9,11 @@ import {
 export type SupabaseClient = JsSupabaseClient<any>;
 
 export interface SatRequestPayload {
-  action?: 'store-fiel' | 'solicita-descarga' | 'verifica-descarga' | 'cron-sweep';
+  action?: 'store-fiel' | 'solicita-descarga' | 'verifica-descarga' | 'cron-sweep' | 'cron-enqueue-auto-sync' | 'update-auto-sync';
   companyId: string;
   maxCompanies?: number;
+  autoSyncEnabled?: boolean;
+  autoSyncFrequency?: 'WEEKLY' | 'BIWEEKLY' | 'DAILY';
   passphrase?: string;
   cerBase64?: string;
   keyBase64?: string;

@@ -786,19 +786,6 @@ export async function handleVerificaDescarga(
             sync_locked_until: null
           })
           .eq('id', reqItem.id);
-
-      if ((nuevoEstado === 'TERMINADA' || nuevoEstado === 'PARCIAL') && accumulatedCfdis > 0) {
-        await notifySatDownloadCompleted(supabase as unknown as MinimalSupabaseAdmin, {
-          requestId: reqItem.id,
-          companyId: payload.companyId,
-          tipoSolicitud: reqItem.tipo_solicitud,
-          fechaInicial: reqItem.fecha_inicial,
-          fechaFinal: reqItem.fecha_final,
-          estadoSolicitud: nuevoEstado,
-          cfdisDescargados: accumulatedCfdis,
-          mensajeSat: nuevoMensaje
-        });
-      }
         continue;
       }
       let verText = await verRes.text();
@@ -883,19 +870,6 @@ export async function handleVerificaDescarga(
                     .from('sat_download_requests')
                     .update({ completed_package_ids: Array.from(completedPackages) })
                     .eq('id', reqItem.id);
-
-      if ((nuevoEstado === 'TERMINADA' || nuevoEstado === 'PARCIAL') && accumulatedCfdis > 0) {
-        await notifySatDownloadCompleted(supabase as unknown as MinimalSupabaseAdmin, {
-          requestId: reqItem.id,
-          companyId: payload.companyId,
-          tipoSolicitud: reqItem.tipo_solicitud,
-          fechaInicial: reqItem.fecha_inicial,
-          fechaFinal: reqItem.fecha_final,
-          estadoSolicitud: nuevoEstado,
-          cfdisDescargados: accumulatedCfdis,
-          mensajeSat: nuevoMensaje
-        });
-      }
                 }
               }
             } catch (paqErr) {
@@ -1030,19 +1004,6 @@ export async function handleVerificaDescarga(
         .from('sat_download_requests')
         .update({ sync_locked_until: null })
         .eq('id', reqItem.id);
-
-      if ((nuevoEstado === 'TERMINADA' || nuevoEstado === 'PARCIAL') && accumulatedCfdis > 0) {
-        await notifySatDownloadCompleted(supabase as unknown as MinimalSupabaseAdmin, {
-          requestId: reqItem.id,
-          companyId: payload.companyId,
-          tipoSolicitud: reqItem.tipo_solicitud,
-          fechaInicial: reqItem.fecha_inicial,
-          fechaFinal: reqItem.fecha_final,
-          estadoSolicitud: nuevoEstado,
-          cfdisDescargados: accumulatedCfdis,
-          mensajeSat: nuevoMensaje
-        });
-      }
     }
   }
 

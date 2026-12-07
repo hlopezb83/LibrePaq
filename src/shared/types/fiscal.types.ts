@@ -91,38 +91,6 @@ export interface ReconciliationFormulaData {
   saldoConciliadoEstimado: number;
 }
 
-export interface FielCredentialStatus {
-  companyId: string;
-  hasCredentials: boolean;
-  hasPrivateKey?: boolean;
-  rfcTitular: string | null;
-  nombreTitular: string | null;
-  numeroSerieCertificado: string | null;
-  validFrom: string | null;
-  validTo: string | null;
-  isExpired: boolean;
-  sha1Fingerprint: string | null;
-  certificateBase64: string | null;
-  updatedAt: string | null;
-}
-
-export interface SatDownloadRequestRecord {
-  id: string;
-  companyId: string;
-  idSolicitudSat: string;
-  tipoSolicitud: 'EMITIDOS' | 'RECIBIDOS';
-  fechaInicial: string;
-  fechaFinal: string;
-  estadoSolicitud: 'ACEPTADA' | 'EN_PROCESO' | 'TERMINADA' | 'PARCIAL' | 'ERROR_LIMITE' | 'ERROR';
-  codigoEstadoSat: string;
-  mensajeSat: string;
-  idPaqueteSat: string | null;
-  cfdisDescargados: number;
-  modoEjecucion: 'SAT_LIVE' | 'SANDBOX_CRYPTO';
-  soapRequestXml: string;
-  soapResponseXml: string;
-  createdAt: string;
-}
 
 export interface SatCfdiStatusCheckResult {
   uuid: string;
@@ -347,3 +315,4 @@ export interface FiscalWorkpaperResponse {
 
 export * from './cxc-sat.types';
 export * from './ronda11.types';
+export * from './sat-fiel.types';

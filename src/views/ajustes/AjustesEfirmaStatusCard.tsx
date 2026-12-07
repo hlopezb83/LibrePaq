@@ -3,6 +3,7 @@ import { AlertBanner, Button, SectionCard } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatShortDate } from '../../lib/formatters';
 import type { Company, FielCredentialStatus } from '../../shared/types';
+import { AjustesEfirmaAutoSyncCard } from './AjustesEfirmaAutoSyncCard';
 
 export interface AjustesEfirmaStatusCardProps {
   activeCompany: Company;
@@ -169,6 +170,15 @@ export function AjustesEfirmaStatusCard({
           </div>
         )}
       </SectionCard>
+
+      {fielStatus?.hasCredentials && fielStatus.hasPrivateKey && !fielStatus.isExpired && (
+        <AjustesEfirmaAutoSyncCard
+          companyId={activeCompany.id}
+          fielStatus={fielStatus}
+          isDemoCompany={activeCompany.name.startsWith('[DEMO]') || activeCompany.rfc === 'CEJ2106158A0'}
+          isReadOnly={isReadOnly}
+        />
+      )}
     </div>
   );
 }

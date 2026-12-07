@@ -18,6 +18,10 @@ import {
   handleStoreFiel,
   handleVerificaDescarga
 } from './handlers.ts';
+import {
+  handleCronEnqueueAutoSync,
+  handleUpdateAutoSync
+} from './auto-sync-scheduler.ts';
 
 function isValidCronSecret(provided: string, expected: string): boolean {
   if (!provided || !expected) return false;
@@ -63,9 +67,15 @@ Deno.serve(async (req: Request) => {
       } catch {
         // Default cron-sweep payload
       }
-      if (cronPayload.action && cronPayload.action !== 'cron-sweep') {
+      if (cronPayload.action && cronPayload.action !== 'cron-sweep' && cronPayload.action !== 'cron-enqueue-auto-sync') {
         telemetry.logComplete(400, { action: cronPayload.action });
         return jsonResponse({ ok: false, error: 'Acción no permitida con x-sat-cron-secret' }, 400, headers);
+      }
+      if (cronPayload.action === 'cron-enqueue-auto-sync') {
+        action = 'cron-enqueue-auto-sync';
+        const res = await handleCronEnqueueAutoSync(supabase, Number(cronPayload.maxCompanies) || 10, headers);
+        telemetry.logComplete(res.status, { action });
+        return res;
       }
       action = 'cron-sweep';
       const res = await handleCronSweep(supabase, Number(cronPayload.maxCompanies) || 5, headers);
@@ -93,12 +103,17 @@ Deno.serve(async (req: Request) => {
     }
 
     action = payload.action || 'solicita-descarga';
-    if (action !== 'store-fiel' && action !== 'solicita-descarga' && action !== 'verifica-descarga') {
+    if (
+      action !== 'store-fiel' &&
+      action !== 'solicita-descarga' &&
+      action !== 'verifica-descarga' &&
+      action !== 'update-auto-sync'
+    ) {
       telemetry.logComplete(400, { action });
       return jsonResponse({ ok: false, error: `Acción '${String(action)}' no reconocida` }, 400, headers);
     }
 
-    const minRole = action === 'store-fiel' ? 'CONTADOR' : 'AUXILIAR';
+    const minRole = action === 'store-fiel' || action === 'update-auto-sync' ? 'CONTADOR' : 'AUXILIAR';
     const access = await authorizeCompanyRole(supabase, auth, payload.companyId, minRole);
     if (!access.ok) {
       telemetry.logComplete(access.status, { action });
@@ -108,9 +123,11 @@ Deno.serve(async (req: Request) => {
     const res =
       action === 'store-fiel'
         ? await handleStoreFiel(supabase, payload, headers)
-        : action === 'solicita-descarga'
-          ? await handleSolicitaDescarga(supabase, payload, headers)
-          : await handleVerificaDescarga(supabase, payload, headers);
+        : action === 'update-auto-sync'
+          ? await handleUpdateAutoSync(supabase, payload, headers)
+          : action === 'solicita-descarga'
+            ? await handleSolicitaDescarga(supabase, payload, headers)
+            : await handleVerificaDescarga(supabase, payload, headers);
     telemetry.logComplete(res.status, { action });
     return res;
   } catch (err: unknown) {
