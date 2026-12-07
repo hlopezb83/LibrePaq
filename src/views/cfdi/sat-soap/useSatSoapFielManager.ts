@@ -108,29 +108,27 @@ export function useSatSoapFielManager({
         .filter((r) => r.estadoSolicitud === 'ACEPTADA' || r.estadoSolicitud === 'EN_PROCESO')
         .map((r) => r.id)
     );
+    let shouldRefresh = false;
     for (const prevId of prevPendingIdsRef.current) {
       if (!pendingSet.has(prevId)) {
         const done = satRequests.find((r) => r.id === prevId && r.estadoSolicitud === 'TERMINADA');
         if (done) {
-          toast.success(
-            '¡Descarga SAT Completada!',
-            `${done.cfdisDescargados || 0} comprobantes integrados a tu Bóveda ADD.`
-          );
+          shouldRefresh = true;
+          toast.success('¡Descarga SAT Completada!', `${done.cfdisDescargados || 0} comprobantes integrados a tu Bóveda ADD.`);
           continue;
         }
         const partial = satRequests.find(
           (r) => r.id === prevId && (r.estadoSolicitud === 'PARCIAL' || r.estadoSolicitud === 'ERROR_LIMITE')
         );
         if (partial) {
-          toast.warning(
-            'Descarga SAT Parcial',
-            partial.mensajeSat || `Se integraron ${partial.cfdisDescargados || 0} comprobante(s) antes de alcanzar el límite del SAT.`
-          );
+          shouldRefresh = true;
+          toast.warning('Descarga SAT Parcial', partial.mensajeSat || `Se integraron ${partial.cfdisDescargados || 0} comprobante(s) antes de alcanzar el límite del SAT.`);
         }
       }
     }
+    if (shouldRefresh) invalidateAccountingQueries(queryClient, ['cfdis', 'third-parties', 'dashboard', 'fiscal-workpaper'], companyId);
     prevPendingIdsRef.current = pendingSet;
-  }, [satRequests, toast]);
+  }, [satRequests, toast, queryClient, companyId]);
 
   const assertWritable = () => {
     if (isReadOnlyClient) throw new Error('Acceso de solo lectura: acción bloqueada.');

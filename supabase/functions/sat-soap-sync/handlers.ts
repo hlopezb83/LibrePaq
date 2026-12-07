@@ -12,6 +12,7 @@ import {
 } from './crypto-helpers.ts';
 import { parseCfdiFull, type ParsedCfdiFull } from './cfdi-full-parser.ts';
 import { applyIngestGuards } from './ingest-guards.ts';
+import { notifySatDownloadCompleted, type MinimalSupabaseAdmin } from '../_shared/sat-email-notifier.ts';
 import {
   getSatAuthToken,
   jsonResponse,
@@ -688,6 +689,9 @@ export async function handleVerificaDescarga(
     cfdis_descargados: number | null;
     retry_count?: number | null;
     completed_package_ids?: string[] | null;
+    tipo_solicitud?: string | null;
+    fecha_inicial?: string | null;
+    fecha_final?: string | null;
     backoff_minutes?: number | null;
   }> = [];
   const { data: claimedReqs, error: claimErr } = await supabase.rpc('claim_sat_download_requests_atomic', {
@@ -711,7 +715,7 @@ export async function handleVerificaDescarga(
     }
     const { data: reqs } = await supabase
       .from('sat_download_requests')
-      .select('id, id_solicitud_sat, cfdis_descargados, retry_count, completed_package_ids, backoff_minutes')
+      .select('id, id_solicitud_sat, tipo_solicitud, fecha_inicial, fecha_final, cfdis_descargados, retry_count, completed_package_ids, backoff_minutes')
       .eq('company_id', payload.companyId)
       .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
       .order('created_at', { ascending: false })
@@ -782,6 +786,19 @@ export async function handleVerificaDescarga(
             sync_locked_until: null
           })
           .eq('id', reqItem.id);
+
+      if ((nuevoEstado === 'TERMINADA' || nuevoEstado === 'PARCIAL') && accumulatedCfdis > 0) {
+        await notifySatDownloadCompleted(supabase as unknown as MinimalSupabaseAdmin, {
+          requestId: reqItem.id,
+          companyId: payload.companyId,
+          tipoSolicitud: reqItem.tipo_solicitud,
+          fechaInicial: reqItem.fecha_inicial,
+          fechaFinal: reqItem.fecha_final,
+          estadoSolicitud: nuevoEstado,
+          cfdisDescargados: accumulatedCfdis,
+          mensajeSat: nuevoMensaje
+        });
+      }
         continue;
       }
       let verText = await verRes.text();
@@ -866,6 +883,19 @@ export async function handleVerificaDescarga(
                     .from('sat_download_requests')
                     .update({ completed_package_ids: Array.from(completedPackages) })
                     .eq('id', reqItem.id);
+
+      if ((nuevoEstado === 'TERMINADA' || nuevoEstado === 'PARCIAL') && accumulatedCfdis > 0) {
+        await notifySatDownloadCompleted(supabase as unknown as MinimalSupabaseAdmin, {
+          requestId: reqItem.id,
+          companyId: payload.companyId,
+          tipoSolicitud: reqItem.tipo_solicitud,
+          fechaInicial: reqItem.fecha_inicial,
+          fechaFinal: reqItem.fecha_final,
+          estadoSolicitud: nuevoEstado,
+          cfdisDescargados: accumulatedCfdis,
+          mensajeSat: nuevoMensaje
+        });
+      }
                 }
               }
             } catch (paqErr) {
@@ -969,6 +999,19 @@ export async function handleVerificaDescarga(
         })
         .eq('id', reqItem.id);
 
+      if ((nuevoEstado === 'TERMINADA' || nuevoEstado === 'PARCIAL') && accumulatedCfdis > 0) {
+        await notifySatDownloadCompleted(supabase as unknown as MinimalSupabaseAdmin, {
+          requestId: reqItem.id,
+          companyId: payload.companyId,
+          tipoSolicitud: reqItem.tipo_solicitud,
+          fechaInicial: reqItem.fecha_inicial,
+          fechaFinal: reqItem.fecha_final,
+          estadoSolicitud: nuevoEstado,
+          cfdisDescargados: accumulatedCfdis,
+          mensajeSat: nuevoMensaje
+        });
+      }
+
       results.push({
         id: reqItem.id,
         idSolicitudSat: reqItem.id_solicitud_sat,
@@ -987,6 +1030,19 @@ export async function handleVerificaDescarga(
         .from('sat_download_requests')
         .update({ sync_locked_until: null })
         .eq('id', reqItem.id);
+
+      if ((nuevoEstado === 'TERMINADA' || nuevoEstado === 'PARCIAL') && accumulatedCfdis > 0) {
+        await notifySatDownloadCompleted(supabase as unknown as MinimalSupabaseAdmin, {
+          requestId: reqItem.id,
+          companyId: payload.companyId,
+          tipoSolicitud: reqItem.tipo_solicitud,
+          fechaInicial: reqItem.fecha_inicial,
+          fechaFinal: reqItem.fecha_final,
+          estadoSolicitud: nuevoEstado,
+          cfdisDescargados: accumulatedCfdis,
+          mensajeSat: nuevoMensaje
+        });
+      }
     }
   }
 

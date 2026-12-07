@@ -13,6 +13,7 @@ import {
   computeSatRetryState
 } from '../supabase/functions/sat-soap-sync/crypto-helpers';
 import { applyIngestGuards } from '../supabase/functions/sat-soap-sync/ingest-guards';
+import { notifySatDownloadCompleted, type MinimalSupabaseAdmin } from '../supabase/functions/_shared/sat-email-notifier';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 
 export { decryptPrivateKeyIfNeeded };
@@ -773,6 +774,14 @@ export async function runSatCronWorker(deps?: SatCronWorkerDeps): Promise<SatCro
           });
           }
           if (!hadInsertError && !hadDownloadError && (numCfdis === 0 || parsedList.length > 0)) verified++;
+          if ((truncatedAtLimit || guarded.skippedLocked > 0 || guarded.skippedQuota > 0 || (!hadInsertError && !hadDownloadError && (numCfdis === 0 || parsedList.length > 0))) && accumulatedCfdis > 0) {
+            await notifySatDownloadCompleted(supabase as unknown as MinimalSupabaseAdmin, {
+              requestId: req.id,
+              companyId,
+              estadoSolicitud: truncatedAtLimit || guarded.skippedLocked > 0 || guarded.skippedQuota > 0 ? 'PARCIAL' : 'TERMINADA',
+              cfdisDescargados: accumulatedCfdis
+            });
+          }
         }
       } catch (err: unknown) {
         fail('request_failed');
