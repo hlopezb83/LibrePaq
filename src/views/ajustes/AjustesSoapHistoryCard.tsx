@@ -40,6 +40,7 @@ export function AjustesSoapHistoryCard({
       </h3>
       <TableShell
         caption={`Historial de descargas masivas del SAT con e.firma para ${companyRfc}`}
+        stickyHeader
         isEmpty={!soapRequests || soapRequests.length === 0}
         emptyState={
           <EmptyState

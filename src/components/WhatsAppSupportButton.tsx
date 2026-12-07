@@ -184,7 +184,7 @@ export function WhatsAppSupportButton({
           <div>
             <p className="text-sm font-bold text-slate-900 leading-tight">Asesor LibrePaq</p>
             <p className="text-xs text-emerald-700 font-medium flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block animate-pulse" aria-hidden="true" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block" aria-hidden="true" />
               En línea · Respuesta rápida
             </p>
           </div>
@@ -207,7 +207,7 @@ export function WhatsAppSupportButton({
         <p>
           Escríbenos directamente a WhatsApp y un especialista fiscal te apoyará paso a paso.
         </p>
-        <span className="block text-[10px] text-slate-500 text-right mt-1.5">Ahora</span>
+        <span className="block text-[11px] text-slate-600 text-right mt-1.5">Ahora</span>
       </div>
 
       <a
@@ -267,7 +267,7 @@ export function WhatsAppSupportButton({
   return (
     <aside
       aria-label="Soporte y contacto por WhatsApp"
-      className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 lg:bottom-6 lg:right-6 z-50 no-print"
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:right-[max(1rem,env(safe-area-inset-right))] lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))] lg:right-[max(1.5rem,env(safe-area-inset-right))] z-50 no-print"
     >
       {popoverPanel}
 

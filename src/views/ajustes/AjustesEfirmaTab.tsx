@@ -273,7 +273,7 @@ export function AjustesEfirmaTab({
                       aria-pressed={showFielPass}
                       aria-label={showFielPass ? 'Ocultar contraseña de clave privada' : 'Mostrar contraseña de clave privada'}
                       onClick={() => setShowFielPass(!showFielPass)}
-                      className="px-2 py-1 rounded text-[11px] text-slate-600 hover:text-slate-900 font-semibold cursor-pointer"
+                      className="erp-touch-target px-2 py-1 rounded text-[11px] text-slate-600 hover:text-slate-900 font-semibold cursor-pointer transition-[color,transform] duration-150 active:scale-[0.97] touch-manipulation"
                     >
                       {showFielPass ? 'Ocultar' : 'Mostrar'}
                     </button>

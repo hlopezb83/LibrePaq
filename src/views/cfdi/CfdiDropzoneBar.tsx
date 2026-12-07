@@ -4,7 +4,7 @@ import {
   ChevronUp,
   CloudDownload,
   FileCode2,
-  Lock,
+  Loader2, Lock,
   Sparkles,
   UploadCloud
 } from 'lucide-react';
@@ -178,7 +178,7 @@ export function CfdiDropzoneBar({
                     disabled={isBatchContabilizarPending || isWriteBlocked}
                     onClick={() => setConfirmBatchPoliza(true)}
                     title={isPeriodLocked ? 'Periodo bloqueado ante el SAT' : 'Contabilizar comprobantes pendientes en lote'}
-                    leftIcon={isWriteBlocked ? <Lock className="w-3.5 h-3.5" aria-hidden="true" /> : <Sparkles className={`w-3.5 h-3.5 ${isBatchContabilizarPending ? 'animate-spin' : ''}`} aria-hidden="true" />}
+                    leftIcon={isWriteBlocked ? <Lock className="w-3.5 h-3.5" aria-hidden="true" /> : isBatchContabilizarPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
                   >
                     {isBatchContabilizarPending
                       ? batchProgress
@@ -316,7 +316,7 @@ export function CfdiDropzoneBar({
         <AlertBanner
           tone="success"
           liveMode="status"
-          icon={<Sparkles className="w-4 h-4 animate-spin" aria-hidden="true" />}
+          icon={<Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
           title="Contabilizando comprobantes en lote..."
           action={<StatusBadge tone="emerald" shape="tag">{batchProgress.current} de {Math.max(1, batchProgress.total)} pólizas ({batchPct}%)</StatusBadge>}
         >

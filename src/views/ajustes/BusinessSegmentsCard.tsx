@@ -85,7 +85,7 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
       subtitle="Clasifica partidas de pólizas por sucursal, proyecto o departamento y filtra el Estado de Resultados."
       icon={<Layers className="w-4 h-4" aria-hidden="true" />}
       actions={<StatusBadge tone="slate">{segments.length} segmentos</StatusBadge>}
-      className="p-0! overflow-hidden"
+      className="p-0! overflow-x-clip"
       headerClassName="p-5 border-b border-slate-200 bg-slate-50/70"
       bodyClassName="p-5 space-y-4 mt-0!"
     >
@@ -94,8 +94,11 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
             <FormField htmlFor="seg-code" label="Código" required className="sm:col-span-3">
               <Input
                 id="seg-code"
+                name="segmentCode"
                 size="sm"
                 required
+                autoComplete="off"
+                spellCheck={false}
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 placeholder="Ej. SUC-MTY"
@@ -166,6 +169,7 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
         ) : (
           <TableShell
             caption="Segmentos de negocio y centros de costos"
+            stickyHeader
             className="rounded-xl border border-slate-200"
             tableClassName="text-xs"
           >

@@ -171,7 +171,7 @@ export function CatalogoCuentasView() {
         onResetFilters={resetFilters}
       />
 
-      <SectionCard className="p-0! overflow-hidden" bodyClassName="mt-0!">
+      <SectionCard className="p-0! overflow-x-clip" bodyClassName="mt-0!">
         <CatalogoKeyboardShortcutsBar
           selectedAccount={selectedAccount}
           isWriteBlocked={isWriteBlocked}

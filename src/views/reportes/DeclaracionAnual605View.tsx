@@ -144,7 +144,7 @@ export function DeclaracionAnual605View() {
         {summary.deductionRows.length === 0 ? (
           <p className="text-xs text-slate-600">No hay facturas con Uso CFDI D01–D10 en {ejercicio}.</p>
         ) : (
-          <TableShell caption="Deducciones personales Art. 151 LISR" tableClassName="text-xs">
+          <TableShell caption="Deducciones personales Art. 151 LISR" stickyHeader tableClassName="text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
                 <th className="text-left px-3 py-2">Uso CFDI</th>

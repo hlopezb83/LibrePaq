@@ -56,6 +56,8 @@ export function SearchInput({
       <input
         ref={inputRef}
         type="search"
+        autoComplete="off"
+        spellCheck={false}
         value={value}
         placeholder={placeholder}
         aria-label={resolvedInputAriaLabel}

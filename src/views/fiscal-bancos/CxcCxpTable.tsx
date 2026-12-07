@@ -70,7 +70,7 @@ export function CxcCxpTable({
 
             return (
               <Fragment key={row.cfdiId}>
-                <tr className="hover:bg-slate-50/80 transition">
+                <tr className="erp-virtual-row hover:bg-slate-50/80 transition">
                   <td className="py-2.5 px-3 align-top">
                     <IconButton
                       size="sm"

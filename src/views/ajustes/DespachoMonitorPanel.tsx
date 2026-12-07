@@ -116,7 +116,7 @@ export function DespachoMonitorPanel({
   };
 
   return (
-    <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
+    <SectionCard as="div" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
       <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
         <div>
           <h3 className="text-sm sm:text-base font-bold text-slate-900">

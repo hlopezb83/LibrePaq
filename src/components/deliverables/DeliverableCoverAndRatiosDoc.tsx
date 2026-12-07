@@ -79,7 +79,7 @@ export function DeliverableCoverAndRatiosDoc({
       <div className="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
           {logoDataUrl && (
-            <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-14 w-auto object-contain rounded shrink-0" />
+            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={180} height={56} className="max-h-14 w-auto object-contain rounded shrink-0" />
           )}
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>

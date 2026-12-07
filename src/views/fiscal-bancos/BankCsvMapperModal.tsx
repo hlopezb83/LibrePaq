@@ -276,6 +276,7 @@ export function BankCsvMapperModal({
 
         <TableShell
           caption="Vista previa de los primeros 5 movimientos mapeados"
+          stickyHeader
           isEmpty={previewRows.length === 0}
           emptyTitle="Sin filas para previsualizar"
           emptyDescription="Selecciona las columnas correctas para previsualizar los movimientos."

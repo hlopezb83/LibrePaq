@@ -39,7 +39,7 @@ export function SatRequestsHistoryCard({ satRequests }: SatRequestsHistoryCardPr
   return (
     <SectionCard
       as="div"
-      className="p-0! rounded-xl! overflow-hidden bg-slate-50/60! border-slate-200!"
+      className="p-0! rounded-xl! overflow-x-clip bg-slate-50/60! border-slate-200!"
       bodyClassName="mt-0!"
     >
       <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-100/80 transition">

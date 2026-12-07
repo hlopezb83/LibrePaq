@@ -286,7 +286,7 @@ export function DeclaracionAnualInputsCard({
                   const parsed = parseDraftNumber(drafts[field.key], maxDec);
                   setDrafts((prev) => ({ ...prev, [field.key]: String(parsed) }));
                 }}
-                className={`bg-slate-50/50 focus:bg-white font-mono tabular-nums text-right ${
+                className={`bg-slate-50/50 focus-visible:bg-white font-mono tabular-nums text-right ${
                   isInpcInvalid ? 'border-red-500' : ''
                 }`}
               />

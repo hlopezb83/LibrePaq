@@ -270,6 +270,7 @@ export function AjustesBitacoraCard({
 
           <TableShell
             caption="Registro de movimientos contables y administrativos de la empresa"
+            stickyHeader
             className="hidden sm:block rounded-xl border border-slate-200"
             tableClassName="text-xs"
           >
@@ -285,7 +286,7 @@ export function AjustesBitacoraCard({
                 {filteredLogs.map((log) => {
                   const metaSummary = formatMetadataSummary(log.metadata);
                   return (
-                    <tr key={log.id} className="align-top">
+                    <tr key={log.id} className="align-top erp-virtual-row">
                       <td className="py-2 px-3 whitespace-nowrap text-slate-600">
                         {formatAuditDate(log.createdAt)}
                       </td>

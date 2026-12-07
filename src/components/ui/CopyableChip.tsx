@@ -61,7 +61,7 @@ export function CopyableChip({
       onClick={handleClick}
       aria-label={ariaLabel ?? `Copiar ${value}`}
       title={title ?? (isCopied ? copiedLabel : `Copiar ${value}`)}
-      className={`inline-flex items-center font-mono border transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] disabled:active:scale-100 touch-manipulation cursor-pointer ${sizeClass} ${toneClass} ${className}`.trim()}
+      className={`erp-touch-target inline-flex items-center font-mono border transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] disabled:active:scale-100 touch-manipulation cursor-pointer ${sizeClass} ${toneClass} ${className}`.trim()}
     >
       <span className="truncate">{label ?? value}</span>
       {isCopied ? (

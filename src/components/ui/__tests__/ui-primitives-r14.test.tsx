@@ -195,7 +195,11 @@ describe('Ronda 14 — Ola 1: Hotfixes P0 y Endurecimiento de Primitivos UI', ()
     const searchHtml = renderToStaticMarkup(
       <SearchInput value="iva" onChange={() => {}} placeholder="Buscar concepto..." />
     );
-    expect(searchHtml).toContain('<input type="search" placeholder="Buscar concepto..." aria-label="Buscar concepto..."');
+    expect(searchHtml).toContain('<input type="search"');
+    expect(searchHtml).toContain('placeholder="Buscar concepto..."');
+    expect(searchHtml).toContain('aria-label="Buscar concepto..."');
+    expect(searchHtml).toContain('autoComplete="off"');
+    expect(searchHtml).toContain('spellCheck="false"');
   });
 
   it('DropdownMenu incluye fallback beforetoggle y Bóveda CFDI corrige contraste en filas canceladas', () => {

@@ -139,6 +139,7 @@ export function AuthCredentialsForm({
             type={showPassword ? 'text' : 'password'}
             surface="dark"
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+            spellCheck={false}
             enterKeyHint="done"
             required
             minLength={6}

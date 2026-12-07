@@ -154,11 +154,11 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
         aria-label="Secciones de la página"
         className="lg:hidden border-t border-slate-100 bg-slate-50/80 px-2.5 py-1 flex flex-wrap items-center justify-center sm:justify-start gap-x-1.5 gap-y-0.5 text-[11px] font-semibold text-slate-700"
       >
-        <a href="#comparativa" className="hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">vs. CONTPAQi®</a>
-        <a href="#caracteristicas" className="hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Módulos</a>
-        <a href="#calculadora" className="hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Calculadora</a>
-        <a href="#precios" className="hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Planes ($0)</a>
-        <a href="#faq" className="hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Preguntas</a>
+        <a href="#comparativa" className="erp-touch-target hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">vs. CONTPAQi®</a>
+        <a href="#caracteristicas" className="erp-touch-target hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Módulos</a>
+        <a href="#calculadora" className="erp-touch-target hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Calculadora</a>
+        <a href="#precios" className="erp-touch-target hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Planes ($0)</a>
+        <a href="#faq" className="erp-touch-target hover:text-blue-700 whitespace-nowrap py-1.5 px-1.5 rounded-lg">Preguntas</a>
       </nav>
     </header>
   );

@@ -247,7 +247,7 @@ export function DeliverableConfigTab({
         )}
         {logoDataUrl && (
           <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 inline-flex items-center gap-3">
-            <img src={logoDataUrl} alt="Logotipo del despacho" className="max-h-12 w-auto object-contain rounded" />
+            <img src={logoDataUrl} alt="Logotipo del despacho" width={160} height={48} className="max-h-12 w-auto object-contain rounded" />
             <span className="text-[11px] text-slate-600">Vista previa del membrete</span>
           </div>
         )}

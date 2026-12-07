@@ -92,7 +92,10 @@ export function ConfirmDeleteCompanyModal({
           >
             <Input
               id="confirm-delete-rfc-input"
+              name="confirmDeleteRfc"
               type="text"
+              autoComplete="off"
+              spellCheck={false}
               autoFocus
               disabled={isDeleting}
               value={rfcInput}

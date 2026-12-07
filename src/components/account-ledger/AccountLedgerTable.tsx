@@ -22,7 +22,7 @@ function LedgerEntryRow({
   onGoToPoliza: (entry: Pick<AccountLedgerEntry, 'tipoPoliza' | 'folioPoliza' | 'periodo'>) => void;
 }) {
   return (
-    <tr className="hover:bg-blue-50/40">
+    <tr className="erp-virtual-row hover:bg-blue-50/40">
       <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 whitespace-nowrap print:whitespace-normal">
         {formatShortDate(entry.fecha)}
       </td>
@@ -54,7 +54,7 @@ function LedgerEntryRow({
               ariaLabel={`Copiar Folio Fiscal (UUID) ${entry.cfdiUuid}`}
               title={`Copiar UUID completo: ${entry.cfdiUuid}`}
               size="sm"
-              className="text-[10px] print:border-0 print:bg-transparent print:px-0"
+              className="text-[11px] print:border-0 print:bg-transparent print:px-0"
             />
           </div>
         )}
@@ -89,7 +89,7 @@ export function AccountLedgerTable({
   const filteredCredits = isFiltered ? fromCents(sumCents(filteredEntries.map((e) => e.abono))) : 0;
 
   return (
-    <SectionCard as="div" className="p-0! rounded-xl! overflow-hidden" bodyClassName="mt-0!">
+    <SectionCard as="div" className="p-0! rounded-xl! overflow-x-clip" bodyClassName="mt-0!">
       <TableShell
         caption={`Movimientos auxiliares de la cuenta ${data.account.code} ${data.account.name} en ${mesNombre} ${data.ejercicio}`}
         stickyHeader

@@ -33,7 +33,7 @@ export function AjustesDirectorioCompanyCard({
 
   return (
     <div
-      className={`rounded-2xl border p-5 flex flex-col justify-between transition-all ${
+      className={`rounded-2xl border p-5 flex flex-col justify-between transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] ${
         isCurrent
           ? 'bg-gradient-to-br from-emerald-50/50 via-white to-blue-50/40 border-emerald-300 ring-2 ring-emerald-500/30 shadow-xs'
           : 'bg-white border-slate-300/90 hover:border-slate-400 hover:shadow-xs'

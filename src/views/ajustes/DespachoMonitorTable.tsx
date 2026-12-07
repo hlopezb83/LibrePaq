@@ -24,6 +24,7 @@ export function DespachoMonitorTable({
   return (
     <TableShell
       caption="Estado fiscal y contable por RFC del despacho"
+      stickyHeader
       className="hidden md:block"
       tableClassName="text-xs"
     >
@@ -45,9 +46,16 @@ export function DespachoMonitorTable({
           return (
             <tr
               key={row.companyId}
+              tabIndex={0}
               aria-label={`${row.companyName}, RFC ${row.rfc}, periodo P${String(row.periodo).padStart(2, '0')}/${row.ejercicio}`}
               onClick={() => { if (!isActive) onSelectCompany(row.companyId, row.companyName, row.rfc); }}
-              className={`transition-colors ${isActive ? 'bg-blue-50/70' : 'hover:bg-slate-50 cursor-pointer'}`}
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  if (!isActive) onSelectCompany(row.companyId, row.companyName, row.rfc);
+                }
+              }}
+              className={`transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700 ${isActive ? 'bg-blue-50/70' : 'hover:bg-slate-50 cursor-pointer'}`}
             >
               <th scope="row" className="py-3 px-4 text-left font-normal">
                 <div className="font-bold text-slate-900 flex items-center gap-1.5 min-w-0">

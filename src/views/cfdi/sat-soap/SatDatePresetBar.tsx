@@ -85,7 +85,7 @@ export function SatDatePresetBar({
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs text-slate-700 font-semibold">
         <span>Atajos Fiscales Rápidos:</span>
-        <span className="text-[11px] text-slate-500 font-normal hidden sm:inline">
+        <span className="text-[11px] text-slate-600 font-normal hidden sm:inline">
           Selecciona un periodo contable en 1 clic
         </span>
       </div>

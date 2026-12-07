@@ -77,15 +77,14 @@ export function AddCfdi605View() {
         }
       >
         {isLoading ? (
-          <p role="status" aria-live="polite" className="text-xs text-slate-600">Cargando comprobantes...</p>
+          <p role="status" aria-live="polite" className="text-xs text-slate-600">Cargando comprobantes…</p>
         ) : visibleCfdis.length === 0 ? (
           <div role="status" aria-live="polite" className="py-6 text-center text-xs text-slate-600 flex flex-col items-center gap-2">
             <CloudDownload className="w-6 h-6 text-slate-600" aria-hidden="true" />
             <span>No hay comprobantes en esta categoría para {ejercicio}.</span>
           </div>
         ) : (
-          <TableShell caption="Comprobantes SAT Régimen 605">
-            <table className="w-full text-xs">
+          <TableShell caption="Comprobantes SAT Régimen 605" stickyHeader tableClassName="text-xs">
               <thead className="bg-slate-50 text-slate-700">
                 <tr>
                   <th scope="col" className="text-left px-3 py-2">Fecha</th>
@@ -136,7 +135,6 @@ export function AddCfdi605View() {
                   );
                 })}
               </tbody>
-            </table>
           </TableShell>
         )}
       </SectionCard>

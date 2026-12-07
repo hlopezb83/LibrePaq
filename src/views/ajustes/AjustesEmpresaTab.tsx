@@ -70,7 +70,7 @@ export function AjustesEmpresaTab({
       {/* Grid Equilibrado: Formulario Fiscal + Parámetros de Operación */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Columna 1: Formulario de Identidad Fiscal Oficial (CSF) */}
-        <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
+        <SectionCard as="div" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -149,8 +149,10 @@ export function AjustesEmpresaTab({
                 >
                   <Input
                     id="set-rfc"
+                    name="companyRfc"
                     type="text"
                     required
+                    autoComplete="off"
                     autoCorrect="off"
                     autoCapitalize="characters"
                     spellCheck={false}

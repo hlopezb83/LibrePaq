@@ -48,7 +48,7 @@ export function CommandPaletteResultOption({
             </span>
             {item.badge && (
               <span
-                className={`text-[9px] font-medium px-1.5 py-0.5 rounded border shrink-0 ${
+                className={`text-[11px] font-medium px-1.5 py-0.5 rounded border shrink-0 ${
                   isSelected
                     ? 'bg-white/20 text-white border-white/30'
                     : item.badgeClass || 'bg-slate-800 text-slate-200 border-slate-700'

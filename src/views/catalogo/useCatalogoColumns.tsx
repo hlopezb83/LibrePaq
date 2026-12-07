@@ -72,7 +72,7 @@ export function useCatalogoColumns({
                     className="shrink-0 flex items-center justify-end select-none pr-0.5"
                     aria-hidden="true"
                   >
-                    <span className="font-mono text-slate-500 font-bold text-xs whitespace-nowrap">
+                    <span className="font-mono text-slate-600 font-bold text-xs whitespace-nowrap">
                       {row.level === 2 ? '├─' : row.level === 3 ? '│ ├─' : '│ └─'}
                     </span>
                   </div>

@@ -257,10 +257,10 @@ export function AccountEditorModal({
           >
             <div className="flex items-center gap-1.5">
               <Input
-                id="acc-code" type="text" required aria-invalid={isDuplicateCode || isMaskInvalid}
+                id="acc-code" name="accountCode" type="text" required aria-invalid={isDuplicateCode || isMaskInvalid}
                 disabled={Boolean(editingAccountId)}
                 title={editingAccountId ? 'El código contable no puede modificarse después de crear la cuenta' : undefined}
-                autoCorrect="off" autoCapitalize="off" spellCheck={false}
+                autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
                 value={code} onChange={(e) => setCode(e.target.value)}
                 className={`font-mono text-sm ${isDuplicateCode || isMaskInvalid ? 'border-red-500! ring-1 ring-red-400' : ''}`}
               />

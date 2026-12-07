@@ -164,7 +164,7 @@ export function DashboardTieoutCard({ company, mesActualNombre }: DashboardTieou
 
   return (
     <SectionCard
-      className="overflow-hidden"
+      className="overflow-x-clip"
       icon={<Scale className="w-4 h-4" aria-hidden="true" />}
       iconTone="blue"
       title={`Amarre Integral 3-Vías (${mesActualNombre} ${ejercicio})`}

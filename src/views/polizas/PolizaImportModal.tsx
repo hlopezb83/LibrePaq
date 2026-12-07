@@ -282,6 +282,7 @@ export function PolizaImportModal({
       ) : (
         <TableShell
           caption="Vista previa de pólizas detectadas en el archivo a importar"
+          stickyHeader
           className="rounded-xl border border-slate-200"
           tableClassName="text-xs"
         >

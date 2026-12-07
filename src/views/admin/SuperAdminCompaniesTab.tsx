@@ -226,7 +226,7 @@ export function SuperAdminCompaniesTab({
               />
             ) : (
               sortedCompanies.map((c) => (
-                <tr key={c.id} aria-label={`${c.name} (${c.rfc})`} className="group hover:bg-slate-50 transition">
+                <tr key={c.id} aria-label={`${c.name} (${c.rfc})`} className="erp-virtual-row group hover:bg-slate-50 transition">
                   <th scope="row" className="py-2.5 px-2.5 max-w-[190px] text-left font-normal border-b border-slate-200 bg-white group-hover:bg-slate-50 lg:sticky lg:left-0 lg:border-r lg:border-slate-200 z-[1]">
                     <div className="inline-flex items-center gap-1">
                       <StatusBadge tone="blue" shape="tag" className="font-mono font-bold">{c.rfc}</StatusBadge>

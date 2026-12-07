@@ -188,7 +188,7 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
 
             <form noValidate onSubmit={handleInviteSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-200">
               <FormField htmlFor="rbac-invite-email" label="Correo del colaborador o cliente" className="md:col-span-5">
-                <Input id="rbac-invite-email" type="email" required disabled={!canManageTeam || inviteMutation.isPending} value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="auxiliar@despacho.mx" />
+                <Input id="rbac-invite-email" name="inviteEmail" type="email" autoComplete="email" spellCheck={false} required disabled={!canManageTeam || inviteMutation.isPending} value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="auxiliar@despacho.mx" />
               </FormField>
               <FormField htmlFor="rbac-invite-role" label="Rol asignado" className="md:col-span-4">
                 <Select id="rbac-invite-role" disabled={!canManageTeam || inviteMutation.isPending} value={inviteRole} onChange={(e) => setInviteRole(e.target.value as DespachoRole)}>
@@ -311,6 +311,7 @@ export function AjustesEquipoTab({ activeCompany, companies, toast }: AjustesEqu
             </ul>
             <TableShell
               caption="Miembros autorizados y permisos por empresa del despacho"
+              stickyHeader
               className="hidden md:block rounded-xl border border-slate-200"
               tableClassName="text-xs"
             >

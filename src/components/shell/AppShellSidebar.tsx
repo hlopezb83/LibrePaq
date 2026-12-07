@@ -148,7 +148,7 @@ export function AppShellSidebar({
       aria-label="Barra lateral de módulos"
       className={`dark-surface w-full ${
         sidebarCollapsed ? 'lg:w-20' : 'lg:w-72'
-      } lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto bg-[#0A1120] text-slate-100 flex flex-col border-b lg:border-b-0 lg:border-r border-[#1E293B] shrink-0 no-print transition-[width] duration-200 ease-[var(--ease-drawer)]`}
+      } lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto bg-[#0A1120] text-slate-100 flex flex-col border-b lg:border-b-0 lg:border-r border-[#1E293B] shrink-0 no-print`}
     >
       <div
         className={`px-3 py-2 lg:p-4 flex items-center ${
@@ -273,7 +273,7 @@ export function AppShellSidebar({
               onClick={onOpenCommandPalette}
               title={cmdPaletteTitle}
               aria-label={cmdPaletteTitle}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#111C35] hover:bg-slate-800/90 border border-[#1E293B] text-xs text-slate-200 disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer"
+              className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#111C35] hover:bg-slate-800/90 border border-[#1E293B] text-xs text-slate-200 disabled:opacity-45 disabled:cursor-not-allowed transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] disabled:active:scale-100 touch-manipulation cursor-pointer"
             >
               <span className="flex items-center gap-2">
                 <Search className="w-3.5 h-3.5 text-blue-400" aria-hidden="true" />

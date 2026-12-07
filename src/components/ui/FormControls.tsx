@@ -184,7 +184,7 @@ export function Select({
   const caretTone = surface === 'dark' ? 'text-slate-300' : 'text-slate-600';
   return (
     <div className={`relative min-w-0 max-w-full ${containerClassName}`.trim()}>
-      <select ref={ref} className={`${base} erp-select-control appearance-none min-w-0 max-w-full truncate pl-2.5 pr-9! cursor-pointer ${className}`.trim()} {...rest}>
+      <select ref={ref} className={`${base} erp-select-control appearance-none min-w-0 max-w-full truncate pl-2.5 pr-9! cursor-pointer ${surface === 'dark' ? '[color-scheme:dark]' : ''} ${className}`.trim()} {...rest}>
         {children}
       </select>
       <ChevronDown
@@ -213,7 +213,7 @@ export function ClearFiltersButton({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${className}`.trim()}
+      className={`erp-touch-target inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] touch-manipulation cursor-pointer whitespace-nowrap shrink-0 ${className}`.trim()}
     >
       <X className="w-3.5 h-3.5" aria-hidden="true" />
       <span>{count !== undefined && count > 0 ? `${label} (${count})` : label}</span>

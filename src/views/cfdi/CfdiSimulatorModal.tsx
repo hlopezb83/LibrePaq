@@ -178,6 +178,7 @@ export function CfdiSimulatorModal({
               value={numFactExt}
               onChange={(e) => setNumFactExt(e.target.value)}
               placeholder={isForeign ? 'Ej. INV-2026-1042' : 'Ej. VALE-001'}
+              autoComplete="off"
               autoCorrect="off"
               spellCheck={false}
               aria-invalid={fieldErrors.numFactExt ? 'true' : 'false'}
@@ -261,6 +262,7 @@ export function CfdiSimulatorModal({
               value={taxId}
               onChange={(e) => setTaxId(e.target.value.toUpperCase())}
               placeholder={isForeign ? 'Ej. US-91-2345678' : 'Opcional (RFC o folio)'}
+              autoComplete="off"
               autoCorrect="off"
               autoCapitalize="characters"
               spellCheck={false}
@@ -304,7 +306,7 @@ export function CfdiSimulatorModal({
 
         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
           <div>
-            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-600">
               {isForeign && moneda !== 'MXN' ? `Importe en ${moneda}` : 'Tratamiento Fiscal'}
             </span>
             <span className="block text-xs font-mono font-semibold text-slate-800 tabular-nums mt-0.5">
@@ -316,7 +318,7 @@ export function CfdiSimulatorModal({
             </span>
           </div>
           <div className="sm:text-right">
-            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-600">
               {isForeign && moneda !== 'MXN' ? 'Equivalente MXN' : 'Total MXN'}
             </span>
             <strong className="block text-sm font-mono font-bold text-blue-800 tabular-nums mt-0.5">

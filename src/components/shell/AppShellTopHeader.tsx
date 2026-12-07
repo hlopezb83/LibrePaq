@@ -82,7 +82,7 @@ export function AppShellTopHeader({
     : 'Periodo abierto para captura. Clic para bloquear tras presentar declaración mensual.';
 
   return (
-    <header className="@container bg-white/95 backdrop-blur-md border-b border-slate-300/80 px-2 sm:px-3.5 py-1.5 shadow-2xs no-print">
+    <header className="@container bg-white/95 backdrop-blur-md border-b border-slate-300/80 px-2 sm:px-3.5 pt-[max(0.375rem,env(safe-area-inset-top))] pb-1.5 shadow-2xs no-print">
       <div className="max-w-[1800px] mx-auto flex flex-wrap @[640px]:flex-nowrap items-center justify-between gap-1.5">
         {/* Despacho y Conmutador de Empresa Activa */}
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -92,7 +92,7 @@ export function AppShellTopHeader({
               onClick={onOpenCompanySwitcher}
               title={`Empresa cliente: ${activeCompany.name} (${activeCompany.rfc}) · Despacho: ${workspaceName || 'Mi Despacho'} (Atajo: Ctrl+E)`}
               aria-label={`Empresa cliente activa: ${activeCompany.name}, RFC: ${activeCompany.rfc}. Despacho: ${workspaceName || 'Mi Despacho'}. Presiona para cambiar de empresa (Ctrl+E)`}
-              className="w-full @[600px]:w-auto @[600px]:max-w-full flex items-center gap-2 bg-slate-50 hover:bg-white border border-slate-300/90 hover:border-blue-500 hover:shadow-xs rounded-xl px-2 py-1 transition group cursor-pointer text-left min-w-0"
+              className="w-full @[600px]:w-auto @[600px]:max-w-full flex items-center gap-2 bg-slate-50 hover:bg-white border border-slate-300/90 hover:border-blue-500 hover:shadow-xs rounded-xl px-2 py-1 transition-[background-color,border-color,box-shadow,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] touch-manipulation group cursor-pointer text-left min-w-0"
             >
               <div
                 aria-hidden="true"
@@ -114,7 +114,7 @@ export function AppShellTopHeader({
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
-                  <span className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-800 transition leading-tight">
+                  <span className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-800 transition-colors duration-150 leading-tight">
                     {activeCompany.name}
                   </span>
                   <span className="font-mono text-[11px] font-bold text-slate-800 bg-white px-1.5 py-0.5 rounded border border-slate-300/90 shadow-2xs shrink-0 inline-flex items-center gap-0.5">

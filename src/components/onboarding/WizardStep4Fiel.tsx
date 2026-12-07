@@ -131,8 +131,10 @@ export function WizardStep4Fiel({
           <FormField label="Contraseña de Clave Privada (.key)" htmlFor="wizard-fiel-pass" required>
             <Input
               id="wizard-fiel-pass"
+              name="fielPassword"
               type={showPassword ? 'text' : 'password'}
               autoComplete="off"
+              spellCheck={false}
               value={fielPassword}
               onChange={(e) => setFielPassword(e.target.value)}
               placeholder="••••••••••••"

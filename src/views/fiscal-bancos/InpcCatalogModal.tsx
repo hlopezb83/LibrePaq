@@ -308,7 +308,7 @@ export function InpcCatalogModal({
                               ? `Copiar INPC ${MONTHS[m - 1]} ${yr}: ${formatted}`
                               : `Copiar Tipo de Cambio ${MONTHS[m - 1]} ${yr}: ${formatted}`
                           }
-                          className={`px-1 py-0.5 rounded hover:bg-blue-100 hover:text-blue-900 cursor-pointer transition ${customVal !== undefined ? 'bg-amber-100 text-amber-950 font-bold' : ''}`}
+                          className={`erp-touch-target touch-manipulation px-1 py-0.5 rounded hover:bg-blue-100 hover:text-blue-900 cursor-pointer transition-colors duration-150 ${customVal !== undefined ? 'bg-amber-100 text-amber-950 font-bold' : ''}`}
                         >
                           {tab === 'DOF' ? `$${formatted}` : formatted}
                         </button>

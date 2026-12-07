@@ -82,7 +82,7 @@ export function LandingFaqSection() {
             return (
               <div
                 key={idx}
-                className="rounded-xl border border-slate-200 bg-white overflow-hidden transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] shadow-xs"
+                className="rounded-xl border border-slate-200 bg-white overflow-x-clip transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] shadow-xs"
               >
                 <h3>
                   <button
@@ -91,12 +91,12 @@ export function LandingFaqSection() {
                     aria-expanded={isOpen}
                     aria-controls={`faq-panel-${idx}`}
                     onClick={() => toggleFaq(idx)}
-                    className="w-full py-4 px-6 text-left flex items-center justify-between gap-4 font-semibold text-slate-900 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:-outline-offset-2 transition cursor-pointer"
+                    className="w-full py-4 px-6 text-left flex items-center justify-between gap-4 font-semibold text-slate-900 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:-outline-offset-2 transition-colors duration-150 touch-manipulation cursor-pointer"
                   >
                     <span className="text-base text-balance">{item.q}</span>
                     <ChevronDown
                       aria-hidden="true"
-                      className={`w-5 h-5 text-slate-600 shrink-0 transition-transform ${
+                      className={`w-5 h-5 text-slate-600 shrink-0 transition-transform duration-150 ease-[var(--ease-out)] ${
                         isOpen ? 'rotate-180 text-blue-700' : ''
                       }`}
                     />

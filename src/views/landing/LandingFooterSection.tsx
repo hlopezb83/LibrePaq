@@ -65,13 +65,13 @@ export function LandingFooterSection() {
           <div>
             <h2 className="font-bold text-white text-sm mb-3">Módulos Contables</h2>
             <ul className="space-y-2">
-              <li><a href="#mod-cierre" className="hover:text-white transition cursor-pointer">Candados y Cierre P13</a></li>
-              <li><a href="#mod-polizas" className="hover:text-white transition cursor-pointer">Pólizas y Movimientos</a></li>
-              <li><a href="#mod-catalogo" className="hover:text-white transition cursor-pointer">Catálogo de Cuentas SAT</a></li>
-              <li><a href="#mod-boveda" className="hover:text-white transition cursor-pointer">Bóveda CFDI 4.0 (ADD)</a></li>
-              <li><a href="#mod-bancos" className="hover:text-white transition cursor-pointer">DIOT y Bancos</a></li>
-              <li><a href="#mod-activos" className="hover:text-white transition cursor-pointer">Activos Fijos e INPC</a></li>
-              <li><a href="#mod-anual-605" className="hover:text-white transition cursor-pointer">Declaración Anual 605 (Extra)</a></li>
+              <li><a href="#mod-cierre" className="hover:text-white transition-colors cursor-pointer">Candados y Cierre P13</a></li>
+              <li><a href="#mod-polizas" className="hover:text-white transition-colors cursor-pointer">Pólizas y Movimientos</a></li>
+              <li><a href="#mod-catalogo" className="hover:text-white transition-colors cursor-pointer">Catálogo de Cuentas SAT</a></li>
+              <li><a href="#mod-boveda" className="hover:text-white transition-colors cursor-pointer">Bóveda CFDI 4.0 (ADD)</a></li>
+              <li><a href="#mod-bancos" className="hover:text-white transition-colors cursor-pointer">DIOT y Bancos</a></li>
+              <li><a href="#mod-activos" className="hover:text-white transition-colors cursor-pointer">Activos Fijos e INPC</a></li>
+              <li><a href="#mod-anual-605" className="hover:text-white transition-colors cursor-pointer">Declaración Anual 605 (Extra)</a></li>
             </ul>
           </div>
 
@@ -90,14 +90,14 @@ export function LandingFooterSection() {
           <div>
             <h2 className="font-bold text-white text-sm mb-3">Legal y Soporte</h2>
             <ul className="space-y-2">
-              <li><Link to="/privacy" className="hover:text-white transition">Aviso de Privacidad Integral (LFPDPPP)</Link></li>
-              <li><Link to="/terms" className="hover:text-white transition">Términos y Condiciones de Uso</Link></li>
+              <li><Link to="/privacy" className="hover:text-white transition-colors">Aviso de Privacidad Integral (LFPDPPP)</Link></li>
+              <li><Link to="/terms" className="hover:text-white transition-colors">Términos y Condiciones de Uso</Link></li>
               <li>
                 <a
                   href="/Manual_Usuario_LibrePaq_Pro.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-cyan-300 transition"
+                  className="hover:text-cyan-300 transition-colors"
                 >
                   Manual de Usuario (PDF)
                   <span className="sr-only"> (abre en nueva pestaña)</span>
@@ -105,12 +105,12 @@ export function LandingFooterSection() {
               </li>
               <li><span className="text-slate-300">Almacenamiento Cifrado y Respaldo 1-Clic</span></li>
               <li>
-                <a href="https://wa.me/528116362252" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition">
+                <a href="https://wa.me/528116362252" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">
                   Soporte WhatsApp: +52 81 1636 2252
                   <span className="sr-only"> (abre en nueva pestaña)</span>
                 </a>
               </li>
-              <li><a href="mailto:soporte@librepaq.com" className="hover:text-white transition">Contacto: soporte@librepaq.com</a></li>
+              <li><a href="mailto:soporte@librepaq.com" className="hover:text-white transition-colors">Contacto: soporte@librepaq.com</a></li>
             </ul>
           </div>
         </div>

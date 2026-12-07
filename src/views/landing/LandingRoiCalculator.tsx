@@ -33,7 +33,7 @@ export function LandingRoiCalculator({ onOpenAuth }: LandingRoiCalculatorProps) 
           </p>
         </div>
 
-        <div className="bg-slate-50 border border-slate-200 rounded-3xl p-4 sm:p-8 lg:p-10 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-8 lg:p-10 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
           {/* Controles deslizantes y Presets Rápidos */}
           <div className="lg:col-span-7 space-y-6 sm:space-y-8">
             {/* Presets rápidos para despachos en México */}
@@ -85,7 +85,10 @@ export function LandingRoiCalculator({ onOpenAuth }: LandingRoiCalculatorProps) 
               <div className="min-h-[44px] flex items-center">
                 <input
                   id="rfcs-slider"
+                  name="rfcs"
                   type="range"
+                  autoComplete="off"
+                  spellCheck={false}
                   min="1"
                   max="60"
                   value={numRfcs}
@@ -118,7 +121,10 @@ export function LandingRoiCalculator({ onOpenAuth }: LandingRoiCalculatorProps) 
               <div className="min-h-[44px] flex items-center">
                 <input
                   id="users-slider"
+                  name="users"
                   type="range"
+                  autoComplete="off"
+                  spellCheck={false}
                   min="1"
                   max="12"
                   value={numUsers}
@@ -161,7 +167,7 @@ export function LandingRoiCalculator({ onOpenAuth }: LandingRoiCalculatorProps) 
           </div>
 
           {/* Tarjeta de Ahorro Destacado en Navy Focal Contrast */}
-          <div className="lg:col-span-5 bg-gradient-to-br from-[#0B254E] via-[#0E336B] to-[#081C3C] text-white rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden shadow-xl">
+          <div className="dark-surface lg:col-span-5 bg-gradient-to-br from-[#0B254E] via-[#0E336B] to-[#081C3C] text-white rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden shadow-xl">
             <div aria-live="polite" aria-atomic="true">
               <span className="inline-block px-3.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 Ahorro del {savingsPercent}% en licenciamiento

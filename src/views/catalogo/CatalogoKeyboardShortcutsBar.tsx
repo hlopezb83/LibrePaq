@@ -66,7 +66,7 @@ export function CatalogoKeyboardShortcutsBar({
       {selectedAccount ? (
         <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full font-sans font-medium text-blue-900 bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-200 text-xs">
           <div role="status" aria-live="polite" className="flex items-center gap-1.5 min-w-0 max-w-full">
-            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse shrink-0" />
+            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
             <span className="truncate">
               Seleccionada: <strong className="font-mono">{selectedAccount.code}</strong> - {selectedAccount.name}
             </span>

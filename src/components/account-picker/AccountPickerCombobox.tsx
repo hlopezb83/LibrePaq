@@ -231,11 +231,14 @@ function AccountPickerComboboxBase({
     >
       <Input
         id={id}
+        name={id ?? 'account-picker'}
         ref={(el) => {
           inputRef.current = el;
           onInputRef?.(el);
         }}
         type="text"
+        autoComplete="off"
+        spellCheck={false}
         role="combobox"
         disabled={disabled}
         aria-expanded={effectiveOpen}
@@ -287,7 +290,7 @@ function AccountPickerComboboxBase({
             }}
             icon={
               <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ${effectiveOpen ? 'rotate-180 text-blue-700' : ''}`}
+                className={`w-3.5 h-3.5 ${effectiveOpen ? 'rotate-180 text-blue-700' : ''}`}
                 aria-hidden="true"
               />
             }

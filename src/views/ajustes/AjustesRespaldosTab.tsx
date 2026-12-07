@@ -299,8 +299,10 @@ export function AjustesRespaldosTab({
                   >
                     <Input
                       id="confirm-restore-rfc-input"
+                      name="confirmRestoreRfc"
                       size="sm"
                       type="text"
+                      autoComplete="off"
                       autoCorrect="off"
                       autoCapitalize="characters"
                       spellCheck={false}
@@ -308,7 +310,7 @@ export function AjustesRespaldosTab({
                       value={confirmRfcText}
                       onChange={(e) => setConfirmRfcText(e.target.value.toUpperCase())}
                       placeholder={pendingRestore.backupRfc}
-                      className="font-mono uppercase border-red-300 focus:border-red-600 focus:ring-red-600/20"
+                      className="font-mono uppercase border-red-300 focus-visible:border-red-600 focus-visible:ring-red-600/20"
                     />
                   </FormField>
                 </div>

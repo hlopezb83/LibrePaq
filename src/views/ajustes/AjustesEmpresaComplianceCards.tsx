@@ -33,7 +33,7 @@ export function AjustesEmpresaComplianceCards({
   return (
     <div className="space-y-5">
       {/* Tarjeta: Candado Fiscal de Periodo */}
-      <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
+      <SectionCard as="div" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
         <div className="p-5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
           <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
             <Lock className="w-4 h-4 text-blue-700" aria-hidden="true" />

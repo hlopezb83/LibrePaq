@@ -78,7 +78,7 @@ export function ActivosFijosTable({
             <tr
               key={asset.id}
               aria-label={`Activo fijo ${asset.codigo} ${asset.nombre}, MOI ${formatCurrency(asset.montoOriginalInversion)}, estatus ${badge.label}`}
-              className="hover:bg-blue-50/30"
+              className="erp-virtual-row hover:bg-blue-50/30"
             >
               <th scope="row" className="py-2 px-2.5 text-left font-normal">
                 <div className="flex items-center gap-1.5 max-w-[280px]">

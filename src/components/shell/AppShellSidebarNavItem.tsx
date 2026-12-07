@@ -52,7 +52,7 @@ export function AppShellSidebarNavItem({
     sidebarCollapsed
       ? 'lg:flex-col lg:justify-center px-2 py-2 lg:text-center gap-3 lg:gap-0'
       : 'gap-3 px-3 py-2'
-  } rounded-xl text-xs sm:text-sm transition-colors cursor-pointer ${
+  } rounded-xl text-xs sm:text-sm transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] touch-manipulation cursor-pointer ${
     isActive
       ? isOwner
         ? 'bg-amber-500 text-slate-950 font-bold shadow-sm border border-amber-400'

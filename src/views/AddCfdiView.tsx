@@ -206,7 +206,7 @@ function AddCfdiFullView() {
         filteredCount={filteredCfdis.length} onResetFilters={resetFilters}
       />
 
-      <SectionCard id="cfdi-table-wrapper" className="p-0! overflow-hidden" bodyClassName="mt-0!">
+      <SectionCard id="cfdi-table-wrapper" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
         {isError ? (
           <div role="alert">
             <EmptyState

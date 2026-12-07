@@ -112,10 +112,11 @@ export function ContpaqMigrationWizardModal({
             <button
               key={s.id}
               type="button"
+              aria-current={w.step === s.id ? 'step' : undefined}
               onClick={() => w.setStep(s.id)}
-              className={`px-3 py-2 rounded-xl border text-xs font-bold text-left transition ${
+              className={`px-3 py-2 rounded-xl border text-xs font-bold text-left transition-colors duration-150 active:scale-[0.97] touch-manipulation ${
                 w.step === s.id
-                  ? 'bg-purple-50 border-purple-400 text-purple-900'
+                  ? 'bg-blue-50 border-blue-400 text-blue-900'
                   : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
               }`}
             >
@@ -136,7 +137,7 @@ export function ContpaqMigrationWizardModal({
             </label>
             {w.catalogPreview?.fileFormat === 'ANEXO24_BN_XML' && (
               <div className="max-w-xs">
-                <Select size="sm" value={w.bnBalanceField} onChange={(e) => w.setBnBalanceField(e.target.value as 'SaldoIni' | 'SaldoFin')}>
+                <Select size="sm" aria-label="Campo de saldo de Balanza BN.xml" value={w.bnBalanceField} onChange={(e) => w.setBnBalanceField(e.target.value as 'SaldoIni' | 'SaldoFin')}>
                   <option value="SaldoIni">Importar SaldoIni de BN.xml</option>
                   <option value="SaldoFin">Importar SaldoFin de BN.xml</option>
                 </Select>

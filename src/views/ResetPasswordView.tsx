@@ -187,9 +187,11 @@ export function ResetPasswordView() {
                 <FormField label="Correo Electrónico Registrado" htmlFor="recovery-email" required>
                   <Input
                     id="recovery-email"
+                    name="email"
                     type="email"
                     required
                     autoComplete="email"
+                    spellCheck={false}
                     aria-invalid={Boolean(errorMsg)}
                     aria-describedby={errorMsg ? 'recovery-email-error' : undefined}
                     value={recoveryEmail}
@@ -243,10 +245,12 @@ export function ResetPasswordView() {
             <FormField label="Nueva Contraseña (mínimo 6 caracteres)" htmlFor="new-password" required>
               <Input
                 id="new-password"
+                name="newPassword"
                 type={showPassword ? 'text' : 'password'}
                 required
                 minLength={6}
                 autoComplete="new-password"
+                spellCheck={false}
                 aria-invalid={Boolean(errorMsg)}
                 aria-describedby={errorMsg ? 'reset-password-error' : undefined}
                 value={password}
@@ -274,10 +278,12 @@ export function ResetPasswordView() {
             <FormField label="Confirmar Nueva Contraseña" htmlFor="confirm-password" required>
               <Input
                 id="confirm-password"
+                name="confirmPassword"
                 type={showPassword ? 'text' : 'password'}
                 required
                 minLength={6}
                 autoComplete="new-password"
+                spellCheck={false}
                 aria-invalid={Boolean(errorMsg)}
                 aria-describedby={errorMsg ? 'reset-password-error' : undefined}
                 value={confirmPassword}

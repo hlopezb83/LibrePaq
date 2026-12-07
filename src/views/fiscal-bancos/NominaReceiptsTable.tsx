@@ -77,7 +77,7 @@ export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAma
                     <tr
                       key={r.cfdiId}
                       aria-label={`Recibo ${r.serieFolio} de ${r.nombre}, neto ${formatCurrency(r.netoPagado)}`}
-                      className="hover:bg-slate-50"
+                      className="erp-virtual-row hover:bg-slate-50"
                     >
                       <th scope="row" className="px-2.5 py-1.5 font-mono font-normal text-left">
                         <div className="font-semibold text-slate-900">{r.serieFolio}</div>

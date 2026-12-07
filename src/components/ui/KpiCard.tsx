@@ -49,9 +49,9 @@ export function KpiCard({
   onClick,
   className = ''
 }: KpiCardProps) {
-  const baseClass = `min-w-0 text-left rounded-2xl border shadow-2xs p-4 sm:p-5 transition ${SURFACE_TONES[tone]} ${
+  const baseClass = `min-w-0 text-left rounded-2xl border shadow-2xs p-4 sm:p-5 transition-[border-color,box-shadow,transform] duration-150 ease-[var(--ease-out)] ${SURFACE_TONES[tone]} ${
     active ? 'ring-2 ring-blue-600 border-blue-600' : ''
-  } ${onClick ? 'hover:border-blue-500 hover:shadow-sm cursor-pointer' : ''} ${className}`.trim();
+  } ${onClick ? 'hover:border-blue-500 hover:shadow-sm active:scale-[0.98] touch-manipulation cursor-pointer' : ''} ${className}`.trim();
 
   const inner = (
     <>

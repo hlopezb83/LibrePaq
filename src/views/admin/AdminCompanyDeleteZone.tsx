@@ -101,6 +101,7 @@ export function AdminCompanyDeleteZone({
           >
             <Input
               id="confirm-delete-rfc"
+              name="confirmDeleteRfc"
               type="text"
               size="sm"
               disabled={isDeleting}
@@ -108,6 +109,7 @@ export function AdminCompanyDeleteZone({
               onChange={(e) => setConfirmRfc(e.target.value)}
               placeholder={companyRfc}
               autoComplete="off"
+              spellCheck={false}
               className="font-mono"
             />
           </FormField>

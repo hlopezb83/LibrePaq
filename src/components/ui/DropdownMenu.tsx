@@ -247,7 +247,7 @@ export function DropdownMenu({
                 popoverRef.current?.hidePopover?.();
                 item.onSelect();
               }}
-              className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold text-left transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold text-left transition-[color,background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] disabled:active:scale-100 touch-manipulation cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                 item.tone === 'danger'
                   ? isDark
                     ? 'text-red-300 hover:bg-red-950/60'

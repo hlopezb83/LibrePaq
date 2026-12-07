@@ -21,7 +21,7 @@ export function DashboardRecentPolizasTable({
 
   return (
     <SectionCard
-      className="overflow-hidden"
+      className="overflow-x-clip"
       headerClassName="pb-4 border-b border-slate-200"
       bodyClassName="mt-0! -mx-4 -mb-4 sm:-mx-5 sm:-mb-5"
       title={`Pólizas Recientes del Periodo (${totalPolizasPeriodo})`}

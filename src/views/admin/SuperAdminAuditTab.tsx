@@ -236,7 +236,7 @@ export function SuperAdminAuditTab({
                 const metadataEntries = Object.entries(entry.metadata || {}).filter(([, v]) => v !== undefined && v !== null && v !== '');
                 return (
                   <Fragment key={entry.id}>
-                    <tr aria-label={`${badge.label} por ${entry.actorEmail}`} className="hover:bg-slate-50/80 transition">
+                    <tr aria-label={`${badge.label} por ${entry.actorEmail}`} className="erp-virtual-row hover:bg-slate-50/80 transition">
                       <td className="py-2 px-2 text-center border-b border-slate-200">
                         <IconButton
                           size="sm"

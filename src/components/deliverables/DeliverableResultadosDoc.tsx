@@ -157,7 +157,7 @@ export function DeliverableResultadosDoc({
       <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
           {logoDataUrl && (
-            <img src={logoDataUrl} alt={`Logo ${firmName}`} className="max-h-12 w-auto object-contain rounded shrink-0" />
+            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className="max-h-12 w-auto object-contain rounded shrink-0" />
           )}
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{firmName}</div>
@@ -183,7 +183,7 @@ export function DeliverableResultadosDoc({
       <div className="space-y-3.5 text-xs">
         <TableShell
           caption={`Detalle del Estado de Resultados Integral NIF B-3 de ${company.name} — ${periodLabel}`}
-          tableClassName="min-w-[680px] border border-slate-200 rounded-lg overflow-hidden"
+          tableClassName="min-w-[680px] border border-slate-200 rounded-lg"
         >
           <thead>
             <tr className="bg-slate-100 border-b border-slate-200 font-bold uppercase text-[11px] text-slate-800">

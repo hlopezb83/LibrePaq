@@ -172,7 +172,7 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
   const counterAccountId = validCounterAccounts.find((a) => a.code === counterAccountCode)?.id ?? '';
 
   return (
-    <SectionCard as="div" className="p-0! overflow-hidden" bodyClassName="mt-0!">
+    <SectionCard as="div" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
       <div className="p-5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center shrink-0">
@@ -197,7 +197,7 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
             </Select>
           </FormField>
           <FormField htmlFor="rule-rfc" label="RFC (Prioridad alta)" error={rfcError}>
-            <Input id="rule-rfc" type="text" maxLength={13} disabled={isReadOnly} aria-invalid={Boolean(rfcError)} value={matchRfc} onChange={(e) => setMatchRfc(e.target.value.toUpperCase())} placeholder="Ej. PRO180214A99" className="font-mono uppercase" />
+            <Input id="rule-rfc" name="matchRfc" type="text" maxLength={13} autoComplete="off" spellCheck={false} disabled={isReadOnly} aria-invalid={Boolean(rfcError)} value={matchRfc} onChange={(e) => setMatchRfc(e.target.value.toUpperCase())} placeholder="Ej. PRO180214A99" className="font-mono uppercase" />
           </FormField>
           <FormField htmlFor="rule-clave" label="ClaveProdServ SAT" error={claveError}>
             <Input id="rule-clave" type="text" maxLength={10} disabled={isReadOnly} aria-invalid={Boolean(claveError)} value={matchClaveProdServ} onChange={(e) => setMatchClaveProdServ(e.target.value.toUpperCase())} placeholder="Ej. 81112501" className="font-mono" />
