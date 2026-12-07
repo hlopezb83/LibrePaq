@@ -71,14 +71,15 @@ describe('Ronda 16 Ola 3 frontend — P1-24 / P2-14', () => {
 
     test('apiClient en demo: padrón guarda/elimina y INPC manual hace round-trip', async () => {
       const companyId = getGuestDemoState().companies[0]!.id;
+      const beforeCount = (await apiClient.getThirdParties(companyId)).length;
       const saved = await apiClient.saveThirdParty({
         companyId, rfc: 'xaxx010101000', nombre: 'Proveedor Demo', rol: 'PROVEEDOR',
         cuentaOperacionCode: '601-01-002', cuentaContrapartidaCode: '201-01-001',
         tipoTerceroDiot: '04', tipoOperacionDiot: '03', tasaIvaDefault: 16, estatus69B: 'LIMPIO'
       });
-      expect((await apiClient.getThirdParties(companyId)).length).toBe(1);
+      expect((await apiClient.getThirdParties(companyId)).length).toBe(beforeCount + 1);
       expect((await apiClient.deleteThirdParty(companyId, saved.id)).deleted).toBe(true);
-      expect((await apiClient.getThirdParties(companyId)).length).toBe(0);
+      expect((await apiClient.getThirdParties(companyId)).length).toBe(beforeCount);
 
       await apiClient.upsertCustomInpcEntry({ companyId, year: 2026, month: 3, inpcValue: 140.5 });
       expect((await apiClient.listCustomInpcEntries(companyId)).length).toBe(1);
@@ -89,16 +90,16 @@ describe('Ronda 16 Ola 3 frontend — P1-24 / P2-14', () => {
 
     test('demo: activo fijo se actualiza y se da de baja sin póliza', async () => {
       const companyId = getGuestDemoState().companies[0]!.id;
-      await apiClient.createFixedAsset({
+      const assetsRes = await apiClient.createFixedAsset({
         companyId, codigo: 'AF-T1', nombre: 'Laptop', categoria: 'COMPUTO_30',
         fechaAdquisicion: '2025-01-15', montoOriginalInversion: 12000, tasaAnualPct: 30
       });
-      const assetId = getGuestDemoState().fixedAssets[0]!.id;
-      await apiClient.updateFixedAsset(assetId, { nombre: 'Laptop Pro' });
-      expect(getGuestDemoState().fixedAssets[0]!.nombre).toBe('Laptop Pro');
-      const res = await apiClient.retireFixedAsset(assetId, { fechaBaja: '2026-02-01', precioVenta: 1000 });
+      const created = assetsRes.assets.find((a) => a.codigo === 'AF-T1')!;
+      await apiClient.updateFixedAsset(created.id, { nombre: 'Laptop Pro' });
+      expect(getGuestDemoState().fixedAssets.find((a) => a.id === created.id)?.nombre).toBe('Laptop Pro');
+      const res = await apiClient.retireFixedAsset(created.id, { fechaBaja: '2026-02-01', precioVenta: 1000 });
       expect(res.poliza).toBeNull();
-      expect(getGuestDemoState().fixedAssets[0]!.estatus).toBe('BAJA');
+      expect(getGuestDemoState().fixedAssets.find((a) => a.id === created.id)?.estatus).toBe('BAJA');
     });
   });
 });
