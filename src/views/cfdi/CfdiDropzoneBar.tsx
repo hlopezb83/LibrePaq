@@ -225,7 +225,7 @@ export function CfdiDropzoneBar({
                   <input
                     id="cfdi-dropzone-upload"
                     ref={fileInputRef}
-                    type="file"
+                    type="file" tabIndex={-1} aria-hidden="true"
                     disabled={isUploadingFiles || isWriteBlocked}
                     accept=".xml,text/xml,.zip,application/zip,application/x-zip-compressed"
                     multiple
@@ -242,7 +242,7 @@ export function CfdiDropzoneBar({
                       isPeriodLocked
                         ? 'Periodo bloqueado ante el SAT'
                         : isUploadingFiles
-                          ? 'Importando archivos XML...'
+                          ? 'Importando archivos XML…'
                           : 'Subir archivos XML o ZIP locales a la Bóveda ADD (Alt+U)'
                     }
                     leftIcon={

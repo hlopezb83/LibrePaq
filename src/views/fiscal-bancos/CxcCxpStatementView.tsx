@@ -63,7 +63,7 @@ export function CxcCxpStatementView({
             <Fragment key={partyKey}>
               <tr
                 aria-label={`${g.nombre}, RFC ${g.rfc}, saldo insoluto ${formatCurrency(g.saldoInsolutoMxn)}`}
-                className="hover:bg-slate-50/80"
+                className="erp-virtual-row hover:bg-slate-50/80"
               >
                 <td className="py-2.5 px-3">
                   <IconButton

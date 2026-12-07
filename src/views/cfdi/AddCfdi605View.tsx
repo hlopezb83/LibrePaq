@@ -101,7 +101,7 @@ export function AddCfdi605View() {
                   const isDed = /^D(0[1-9]|10)$/i.test((c.usoCfdi || '').trim());
                   const isCashDed = isDed && c.tipoComprobante === 'I' && (c.formaPago || '').trim() === '01';
                   return (
-                    <tr key={c.id} className="hover:bg-slate-50/70">
+                    <tr key={c.id} className="erp-virtual-row hover:bg-slate-50/70">
                       <td className="px-3 py-2 font-mono whitespace-nowrap">{formatShortDate(c.fecha)}</td>
                       <td className="px-3 py-2">
                         <div className="font-medium text-slate-900 truncate max-w-xs">{c.emisorNombre}</div>

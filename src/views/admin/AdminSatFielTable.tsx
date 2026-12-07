@@ -103,7 +103,7 @@ export function AdminSatFielTable({ expiringFiels, isLoading = false, isError = 
             const copyKey = `${fiel.companyId}-${fiel.numeroSerie}`;
             const isCopied = copiedSerie === copyKey;
             return (
-              <tr key={copyKey} className="hover:bg-slate-50/80">
+              <tr key={copyKey} className="erp-virtual-row hover:bg-slate-50/80">
                 <SatCompanyRfcCell companyName={fiel.companyName} companyRfc={fiel.companyRfc} onInspectCompanyRfc={onInspectCompanyRfc} />
                 <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 border-b border-slate-200">{fiel.rfcTitular}</td>
                 <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 border-b border-slate-200">

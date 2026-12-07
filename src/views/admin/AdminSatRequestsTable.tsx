@@ -58,7 +58,7 @@ export function AdminSatRequestsTable({ recentRequests, isLoading, onInspectComp
         </thead>
         <tbody className="text-slate-800">
           {(recentRequests ?? []).map((req) => (
-            <tr key={req.id} className="hover:bg-slate-50/80">
+            <tr key={req.id} className="erp-virtual-row hover:bg-slate-50/80">
               <SatCompanyRfcCell companyName={req.companyName} companyRfc={req.companyRfc} onInspectCompanyRfc={onInspectCompanyRfc} />
               <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 border-b border-slate-200">{req.tipoSolicitud}</td>
               <td className="py-2.5 px-3.5 border-b border-slate-200">

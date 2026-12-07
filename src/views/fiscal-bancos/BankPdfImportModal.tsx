@@ -295,7 +295,7 @@ export function BankPdfImportModal({
                   <tr
                     key={row._rowId}
                     aria-label={`Movimiento PDF fila ${idx + 1}: ${row.descripcion || row.referencia || 'sin descripción'}`}
-                    className={warn.any ? 'bg-amber-50/70 hover:bg-amber-50' : 'hover:bg-slate-50'}
+                    className={`erp-virtual-row ${warn.any ? 'bg-amber-50/70 hover:bg-amber-50' : 'hover:bg-slate-50'}`}
                   >
                     <td className="p-1.5">
                       <Input size="sm" type="date" value={row.fecha} onChange={(e) => updateRow(row._rowId, 'fecha', e.target.value)} aria-label={`Fecha fila ${idx + 1}`} title={warn.missingDate ? 'Falta fecha válida' : undefined} className={`font-mono ${warn.missingDate ? 'border-amber-500 ring-1 ring-amber-400' : ''}`} />

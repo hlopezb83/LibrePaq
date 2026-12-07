@@ -299,7 +299,7 @@ export function PolizaImportModal({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {preview.polizas.map((pol) => (
-              <tr key={pol.key} className={pol.canImport ? '' : 'bg-red-50/40'}>
+              <tr key={pol.key} className={`erp-virtual-row ${pol.canImport ? '' : 'bg-red-50/40'}`}>
                 <td className="py-2 px-3 font-mono tabular-nums whitespace-nowrap">{pol.fecha}</td>
                 <td className="py-2 px-3"><StatusBadge tone="slate" shape="tag">{pol.tipo}</StatusBadge></td>
                 <td title={pol.concepto} className="py-2 px-3 max-w-xs truncate">{pol.concepto}</td>

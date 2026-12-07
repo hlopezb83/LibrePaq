@@ -96,7 +96,7 @@ export function CfdiComplementoPagosPanel({
                               ariaLabel={`Copiar UUID relacionado ${d.idDocumento}`}
                             />
                             {(d.serie || d.folio) && (
-                              <span className="text-slate-500">({[d.serie, d.folio].filter(Boolean).join('-')})</span>
+                              <span className="text-slate-600">({[d.serie, d.folio].filter(Boolean).join('-')})</span>
                             )}
                             {saldoInsolutoInconsistente && (
                               <StatusBadge tone="amber">Saldo insoluto inconsistente</StatusBadge>
@@ -105,7 +105,7 @@ export function CfdiComplementoPagosPanel({
                               <StatusBadge tone="red">Equivalencia inválida</StatusBadge>
                             )}
                           </div>
-                          <div className="text-[10px] text-slate-600 mt-0.5">
+                          <div className="text-[11px] text-slate-600 mt-0.5">
                             Moneda del documento: <strong>{d.monedaDr}</strong> • Equivalencia: <strong>{d.equivalenciaDr}</strong>
                             {d.objetoImpDr && <> • Objeto de impuesto: <strong>{d.objetoImpDr}</strong></>}
                             {d.impuestosDr && d.impuestosDr.length > 0 && (

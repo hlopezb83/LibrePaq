@@ -69,7 +69,7 @@ export function TabBar<T extends string>({
               disabled={tab.disabled}
               title={tab.title}
               onClick={() => onSelect(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] disabled:active:scale-100 touch-manipulation cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`erp-touch-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] disabled:active:scale-100 touch-manipulation cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                 isActive
                   ? 'bg-blue-700 text-white! shadow-2xs'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900'

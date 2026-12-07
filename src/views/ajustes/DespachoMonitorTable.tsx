@@ -55,7 +55,7 @@ export function DespachoMonitorTable({
                   if (!isActive) onSelectCompany(row.companyId, row.companyName, row.rfc);
                 }
               }}
-              className={`transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700 ${isActive ? 'bg-blue-50/70' : 'hover:bg-slate-50 cursor-pointer'}`}
+              className={`erp-virtual-row transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700 ${isActive ? 'bg-blue-50/70' : 'hover:bg-slate-50 cursor-pointer'}`}
             >
               <th scope="row" className="py-3 px-4 text-left font-normal">
                 <div className="font-bold text-slate-900 flex items-center gap-1.5 min-w-0">

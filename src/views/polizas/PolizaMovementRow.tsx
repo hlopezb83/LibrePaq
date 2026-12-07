@@ -80,7 +80,7 @@ export const PolizaMovementRow = React.memo(function PolizaMovementRow({
           addIva16Line(idx);
         }
       }}
-      className="hover:bg-slate-50/70 transition"
+      className="erp-virtual-row hover:bg-slate-50/70 transition-colors"
     >
       <td className="p-2 min-w-[220px] xl:min-w-[250px]">
         <AccountPickerCombobox

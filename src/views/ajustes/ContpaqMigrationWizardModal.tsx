@@ -130,7 +130,7 @@ export function ContpaqMigrationWizardModal({
             <p className="text-xs text-slate-600">
               Carga tu catálogo exportado de CONTPAQi (<strong>.txt</strong>, <strong>.csv</strong>) o XML SAT Anexo 24 (<strong>CT.xml</strong> / <strong>BN.xml</strong>).
             </p>
-            <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-purple-200 bg-purple-50 text-xs font-bold text-purple-900 cursor-pointer hover:bg-purple-100">
+            <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-blue-200 bg-blue-50 text-xs font-bold text-blue-900 cursor-pointer hover:bg-blue-100 transition-colors duration-150 touch-manipulation">
               <Upload className="w-4 h-4" aria-hidden="true" />
               <span>{w.catalogSource ? w.catalogSource.fileName : 'Seleccionar Catálogo (.csv, .txt, .xml)'}</span>
               <input type="file" accept=".csv,.txt,.xml" onChange={(e) => void w.handleCatalogFile(e)} className="visually-hidden" />
