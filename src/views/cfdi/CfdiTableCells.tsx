@@ -66,7 +66,7 @@ export function CfdiTerceroCell({
   const isCancelled = row.statusSat === 'CANCELADO';
 
   return (
-    <div className="max-w-[260px] min-w-0">
+    <div className="max-w-[180px] 2xl:max-w-[240px] min-w-0">
       <div className="font-semibold text-slate-900 flex items-center gap-1.5 flex-wrap min-w-0 max-w-full">
         <span
           title={terceroNombre}

@@ -24,7 +24,7 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
         header: 'Cuenta',
         cell: (info) => {
           const row = info.row.original;
-          const pad = row.level === 1 ? 'font-bold' : row.level === 2 ? 'pl-3 font-semibold' : 'pl-6';
+          const pad = row.level === 1 ? 'font-bold' : row.level === 2 ? 'pl-2 font-semibold' : 'pl-4';
           return (
             <button
               type="button"
@@ -49,7 +49,7 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
               aria-label={`Ver auxiliar de cuenta ${row.code} — ${row.name}`}
               title={row.name}
               onClick={() => onSelectAccount(row.id)}
-              className={`text-left hover:text-blue-800 cursor-pointer truncate max-w-[260px] block ${
+              className={`text-left hover:text-blue-800 cursor-pointer truncate max-w-[180px] xl:max-w-[210px] block ${
                 row.level === 1
                   ? 'font-bold text-slate-900 uppercase'
                   : row.level === 2
@@ -90,7 +90,7 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
         )
       }),
       columnHelper.accessor('periodCharges', {
-        header: () => <div className="text-right whitespace-nowrap">Cargos (Debe)</div>,
+        header: () => <div className="text-right whitespace-nowrap" title="Cargos (Debe)">Cargos</div>,
         cell: (info) => (
           <div className="text-right font-mono tabular-nums whitespace-nowrap text-slate-900">
             {info.getValue() > 0 ? formatCurrency(info.getValue()) : '$0.00'}
@@ -98,7 +98,7 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
         )
       }),
       columnHelper.accessor('periodCredits', {
-        header: () => <div className="text-right whitespace-nowrap">Abonos (Haber)</div>,
+        header: () => <div className="text-right whitespace-nowrap" title="Abonos (Haber)">Abonos</div>,
         cell: (info) => (
           <div className="text-right font-mono tabular-nums whitespace-nowrap text-slate-900">
             {info.getValue() > 0 ? formatCurrency(info.getValue()) : '$0.00'}
@@ -133,7 +133,7 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
               title={`Abrir Libro Mayor de ${info.row.original.code}`}
               onClick={() => onSelectAccount(info.row.original.id)}
               leftIcon={<BookOpen className="w-3 h-3" aria-hidden="true" />}
-              className="bg-blue-50! text-blue-800! border-blue-200! hover:bg-blue-100! py-1! px-2! text-[11px]!"
+              className="bg-blue-50! text-blue-800! border-blue-200! hover:bg-blue-100! py-1! px-1.5! text-[11px]!"
             >
               Mayor
             </Button>

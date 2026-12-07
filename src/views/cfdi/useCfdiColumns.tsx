@@ -83,7 +83,7 @@ export function useCfdiColumns({
           const someSelected = filteredCfdis.some((c) => selectedCfdiIds.has(c.id));
           return (
             <div className="flex items-center justify-center">
-              <label className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg hover:bg-slate-100 cursor-pointer">
+              <label className="erp-touch-target inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-lg hover:bg-slate-100 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -106,7 +106,7 @@ export function useCfdiColumns({
           return (
             <div className="flex items-center justify-center">
               <label
-                className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="erp-touch-target inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-lg hover:bg-slate-100 cursor-pointer"
                 title="Clic para seleccionar (Shift+Clic para rango)"
               >
                 <input
@@ -171,12 +171,12 @@ export function useCfdiColumns({
         }
       }),
       columnHelper.accessor('direction', {
-        header: 'Tipo CFDI',
+        header: 'Tipo',
         cell: (info) => <CfdiTipoCell row={info.row.original} />
       }),
       columnHelper.display({
         id: 'tercero',
-        header: 'Tercero (Emisor / Receptor) y Concepto',
+        header: 'Tercero / Concepto',
         cell: (info) => (
           <CfdiTerceroCell
             row={info.row.original}
@@ -186,7 +186,7 @@ export function useCfdiColumns({
         )
       }),
       columnHelper.accessor('subtotal', {
-        header: () => <div className="text-right whitespace-nowrap">Base / Subtotal</div>,
+        header: () => <div className="text-right whitespace-nowrap">Base / Subt.</div>,
         cell: (info) => {
           const row = info.row.original;
           const isCancelled = row.statusSat === 'CANCELADO';
@@ -205,7 +205,7 @@ export function useCfdiColumns({
         }
       }),
       columnHelper.accessor('ivaTrasladado', {
-        header: () => <div className="text-right whitespace-nowrap">IVA Trasladado</div>,
+        header: () => <div className="text-right whitespace-nowrap">IVA</div>,
         cell: (info) => (
           <div className={`text-right font-mono whitespace-nowrap tabular-nums ${info.row.original.statusSat === 'CANCELADO' ? 'line-through decoration-slate-500 text-slate-600' : 'text-slate-800'}`}>
             {formatCurrency(info.getValue())}
@@ -214,7 +214,7 @@ export function useCfdiColumns({
       }),
       columnHelper.display({
         id: 'retenciones',
-        header: () => <div className="text-right whitespace-nowrap">Retenciones</div>,
+        header: () => <div className="text-right whitespace-nowrap">Retenc.</div>,
         cell: (info) => {
           const row = info.row.original;
           const totalRet = row.isrRetenido + row.ivaRetenido;
@@ -277,7 +277,7 @@ export function useCfdiColumns({
         }
       }),
       columnHelper.accessor('polizaId', {
-        header: 'Estado Contable',
+        header: 'Estado',
         cell: (info) => {
           const row = info.row.original;
           return (

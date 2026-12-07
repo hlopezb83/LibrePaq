@@ -164,16 +164,17 @@ export function AppShellSidebar({
               <LibrePaqLogo variant="horizontal" size="md" theme="dark" badge="PRO" />
             </div>
 
-            <IconButton
-              surface="dark"
-              size="sm"
-              variant="ghost"
-              onClick={() => setSidebarCollapsed(true)}
-              title="Colapsar menú lateral (Ctrl+B)"
-              ariaLabel="Colapsar menú lateral"
-              icon={<PanelLeftClose className="w-4 h-4" aria-hidden="true" />}
-              className="hidden lg:inline-flex"
-            />
+            <div className="hidden lg:inline-flex shrink-0">
+              <IconButton
+                surface="dark"
+                size="sm"
+                variant="ghost"
+                onClick={() => setSidebarCollapsed(true)}
+                title="Colapsar menú lateral (Ctrl+B)"
+                ariaLabel="Colapsar menú lateral"
+                icon={<PanelLeftClose className="w-4 h-4" aria-hidden="true" />}
+              />
+            </div>
           </div>
         ) : (
           <>

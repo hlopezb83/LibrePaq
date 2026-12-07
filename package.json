@@ -5,7 +5,7 @@
   "description": "LibrePaq Pro - Sistema Contable y Fiscal Inteligente en la Nube con Facturación Electrónica SAT Anexo 24",
   "type": "module",
   "scripts": {
-    "dev": "vite --port 3000",
+    "dev": "VITE_CONFIG_NATIVE_IGNORE_WARNING=true bun --bun vite --port 3000",
     "build": "VITE_CONFIG_NATIVE_IGNORE_WARNING=true bun --bun vite build",
     "preview": "VITE_CONFIG_NATIVE_IGNORE_WARNING=true bun --bun vite preview --port 3000",
     "start": "bun run server.ts",

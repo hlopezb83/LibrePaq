@@ -22,25 +22,31 @@ export function PolizaCardMovementsTable({
   );
   return (
     <>
+      <div className="sm:hidden px-3 py-1.5 bg-slate-50/80 border-b border-slate-200 text-[11px] font-medium text-slate-600 flex items-center justify-between gap-2 no-print">
+        <span className="font-mono tabular-nums">
+          {pol.movements.length} partida{pol.movements.length === 1 ? '' : 's'}
+        </span>
+        <span aria-hidden="true">Desliza horizontalmente para ver Cargo y Abono →</span>
+      </div>
       <TableShell caption={`Partidas de la póliza ${pol.tipo} #${pol.folio}`}>
         <thead>
           <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600 bg-slate-50/90">
-            <th scope="col" className="py-2 px-4 w-40 whitespace-nowrap">
-              Cuenta Contable (Ver Mayor)
+            <th scope="col" className="py-2 px-2.5 sm:px-3.5 w-32 sm:w-40 whitespace-nowrap">
+              Cuenta (Mayor)
             </th>
-            <th scope="col" className="py-2 px-4 w-56">
+            <th scope="col" className="py-2 px-2.5 sm:px-3.5 min-w-[140px] sm:w-52">
               Nombre de Cuenta
             </th>
-            <th scope="col" className="py-2 px-4 w-28 whitespace-nowrap">
-              Referencia
+            <th scope="col" className="py-2 px-2.5 sm:px-3.5 w-20 sm:w-28 whitespace-nowrap">
+              Ref.
             </th>
-            <th scope="col" className="py-2 px-4 min-w-[200px]">
+            <th scope="col" className="py-2 px-2.5 sm:px-3.5 min-w-[150px] sm:min-w-[200px]">
               Concepto del Movimiento
             </th>
-            <th scope="col" className="py-2 px-4 w-36 text-right whitespace-nowrap">
+            <th scope="col" className="py-2 px-2.5 sm:px-3.5 w-28 sm:w-32 text-right whitespace-nowrap">
               Cargo (Debe)
             </th>
-            <th scope="col" className="py-2 px-4 w-36 text-right whitespace-nowrap">
+            <th scope="col" className="py-2 px-2.5 sm:px-3.5 w-28 sm:w-32 text-right whitespace-nowrap">
               Abono (Haber)
             </th>
           </tr>
@@ -48,7 +54,7 @@ export function PolizaCardMovementsTable({
         <tbody className="divide-y divide-slate-100 text-xs">
           {pol.movements.map((mov) => (
             <tr key={mov.id} className="hover:bg-blue-50/30 transition">
-              <td className="py-2 px-4">
+              <td className="py-2 px-2.5 sm:px-3.5">
                 <button
                   type="button"
                   onClick={() => onOpenLedger(mov.accountId)}
@@ -65,11 +71,11 @@ export function PolizaCardMovementsTable({
                   </span>
                 </button>
               </td>
-              <td className="py-2 px-4 font-medium text-slate-800">{mov.accountName}</td>
-              <td className="py-2 px-4 font-mono tabular-nums text-slate-600 whitespace-nowrap">
+              <td className="py-2 px-2.5 sm:px-3.5 font-medium text-slate-800">{mov.accountName}</td>
+              <td className="py-2 px-2.5 sm:px-3.5 font-mono tabular-nums text-slate-600 whitespace-nowrap">
                 {mov.referencia}
               </td>
-              <td className="py-2 px-4 text-slate-600">
+              <td className="py-2 px-2.5 sm:px-3.5 text-slate-600">
                 <div>{mov.concepto}</div>
                 <div className="flex flex-wrap items-center gap-1 mt-0.5">
                   {mov.cfdiUuid && (
@@ -92,10 +98,10 @@ export function PolizaCardMovementsTable({
                   })()}
                 </div>
               </td>
-              <td className="py-2 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+              <td className="py-2 px-2.5 sm:px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
                 {mov.cargo > 0 ? formatCurrency(mov.cargo) : '—'}
               </td>
-              <td className="py-2 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+              <td className="py-2 px-2.5 sm:px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
                 {mov.abono > 0 ? formatCurrency(mov.abono) : '—'}
               </td>
             </tr>
@@ -103,13 +109,13 @@ export function PolizaCardMovementsTable({
         </tbody>
         <tfoot>
           <tr className="bg-slate-50 border-t border-slate-200 font-mono tabular-nums text-xs font-bold">
-            <td colSpan={4} className="py-2 px-4 text-right text-slate-700">
+            <td colSpan={4} className="py-2 px-2.5 sm:px-3.5 text-right text-slate-700">
               Sumas Iguales (Partida Doble):
             </td>
-            <td className="py-2 px-4 text-right text-slate-900 whitespace-nowrap">
+            <td className="py-2 px-2.5 sm:px-3.5 text-right text-slate-900 whitespace-nowrap">
               {formatCurrency(pol.totalCargos)}
             </td>
-            <td className="py-2 px-4 text-right text-slate-900 whitespace-nowrap">
+            <td className="py-2 px-2.5 sm:px-3.5 text-right text-slate-900 whitespace-nowrap">
               {formatCurrency(pol.totalAbonos)}
             </td>
           </tr>

@@ -91,7 +91,7 @@ describe('Ronda 19 Ola 3: CFDI Vault Table, Batch Actions & SAT SOAP Panel', () 
     const columns = read('src/views/cfdi/useCfdiColumns.tsx');
     const cells = read('src/views/cfdi/CfdiTableCells.tsx');
 
-    expect(columns).toContain('<label className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg hover:bg-slate-100 cursor-pointer">');
+    expect(columns).toContain('<label className="erp-touch-target inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-lg hover:bg-slate-100 cursor-pointer">');
     expect(columns).toContain('text-slate-500');
     expect(columns).not.toContain('ArrowUpDown className="w-3 h-3 text-slate-400"');
     expect(columns).toContain('row.descuento > 0');

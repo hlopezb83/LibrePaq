@@ -6,6 +6,7 @@ import type { Account, AccountWithBalance } from '../../shared/types';
 import { Kbd, StatusBadge } from '../ui';
 
 interface AccountPickerDropdownProps {
+  isOpen?: boolean;
   floatingRef: (node: HTMLElement | null) => void;
   floatingStyles: CSSProperties;
   listRef: RefObject<HTMLDivElement | null>;
@@ -20,6 +21,7 @@ interface AccountPickerDropdownProps {
 }
 
 export function AccountPickerDropdown({
+  isOpen = true,
   floatingRef,
   floatingStyles,
   listRef,
@@ -32,6 +34,8 @@ export function AccountPickerDropdown({
   rowVirtualizer,
   onSelect
 }: AccountPickerDropdownProps) {
+  if (!isOpen) return null;
+
   return (
     <div
       ref={floatingRef}

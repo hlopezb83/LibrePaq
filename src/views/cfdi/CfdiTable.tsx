@@ -207,7 +207,7 @@ export function CfdiTable(props: CfdiTableProps) {
                     key={header.id}
                     scope="col"
                     aria-sort={ariaSort}
-                    className={`py-2 px-2.5 ${
+                    className={`py-2 ${colId === 'select' ? 'px-1' : 'px-1.5 xl:px-2'} ${
                       isActions
                         ? 'xl:sticky xl:right-0 xl:z-20 bg-slate-50 xl:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]'
                         : ''
@@ -265,10 +265,11 @@ export function CfdiTable(props: CfdiTableProps) {
                   >
                     {row.getAllCells().map((cell) => {
                       const isActions = cell.column.id === 'actions';
+                      const isSelect = cell.column.id === 'select';
                       return (
                         <td
                           key={cell.id}
-                          className={`py-2 px-2.5 ${isActions ? `xl:sticky xl:right-0 xl:z-10 ${stickyBg} xl:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]` : ''}`}
+                          className={`py-2 ${isSelect ? 'px-1' : 'px-1.5 xl:px-2'} ${isActions ? `xl:sticky xl:right-0 xl:z-10 ${stickyBg} xl:shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)]` : ''}`}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </td>
@@ -288,21 +289,21 @@ export function CfdiTable(props: CfdiTableProps) {
             <tr className="border-t-2 border-slate-300 font-mono text-xs font-bold text-slate-900 shadow-xs">
               <td
                 colSpan={4}
-                className="py-2.5 px-2.5 font-sans text-right uppercase tracking-wider text-slate-700"
+                className="py-2.5 px-1.5 xl:px-2 font-sans text-right uppercase tracking-wider text-slate-700"
               >
                 <div>Totales Visibles ({filteredCfdis.length} CFDIs):</div>
                 <span className="block text-[10px] font-normal normal-case tracking-normal text-slate-600">
                   Vigente convertido a MXN (resta Notas de Crédito E; excluye Cancelados, Tipo P y T)
                 </span>
               </td>
-              <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
+              <td className="py-2.5 px-1.5 xl:px-2 text-right whitespace-nowrap tabular-nums">
                 {formatCurrency(filteredTotals.subtotal)}
               </td>
-              <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
+              <td className="py-2.5 px-1.5 xl:px-2 text-right whitespace-nowrap tabular-nums">
                 {formatCurrency(filteredTotals.iva)}
               </td>
               <td
-                className={`py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums ${
+                className={`py-2.5 px-1.5 xl:px-2 text-right whitespace-nowrap tabular-nums ${
                   filteredTotals.retenciones > 0 ? 'text-red-700' : 'text-slate-600'
                 }`}
               >
@@ -310,7 +311,7 @@ export function CfdiTable(props: CfdiTableProps) {
                   ? `-${formatCurrency(filteredTotals.retenciones)}`
                   : formatCurrency(0)}
               </td>
-              <td className="py-2.5 px-2.5 text-right text-blue-900 font-extrabold text-sm whitespace-nowrap tabular-nums">
+              <td className="py-2.5 px-1.5 xl:px-2 text-right text-blue-900 font-extrabold text-sm whitespace-nowrap tabular-nums">
                 {formatCurrency(filteredTotals.total)}
               </td>
               <td />

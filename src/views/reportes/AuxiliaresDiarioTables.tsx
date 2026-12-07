@@ -110,24 +110,24 @@ export function DiarioGeneralTable({
       data-index={virtualIndex}
       className="hover:bg-blue-50/30"
     >
-      <td className="py-2 px-3 font-mono tabular-nums whitespace-nowrap">{formatShortDate(row.fecha)}</td>
-      <td className="py-2 px-3 font-mono tabular-nums font-bold text-blue-900 whitespace-nowrap">{row.tipo} #{row.folio}</td>
-      <td className="py-2 px-3 font-mono whitespace-nowrap">
+      <td className="py-2 px-2.5 font-mono tabular-nums whitespace-nowrap">{formatShortDate(row.fecha)}</td>
+      <td className="py-2 px-2.5 font-mono tabular-nums font-bold text-blue-900 whitespace-nowrap">{row.tipo} #{row.folio}</td>
+      <td className="py-2 px-2.5 font-mono whitespace-nowrap">
         <button type="button" onClick={() => onSelectAccount(row.accountId)} className="text-blue-800 hover:underline font-bold cursor-pointer">
           {row.accountCode}
         </button>
       </td>
-      <td className="py-2 px-3 text-slate-800">{row.accountName}</td>
-      <td className="py-2 px-3 text-slate-600">{row.concepto}</td>
-      <td className="py-2 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+      <td className="py-2 px-2.5 text-slate-800 max-w-[180px] truncate" title={row.accountName}>{row.accountName}</td>
+      <td className="py-2 px-2.5 text-slate-600 max-w-[240px] truncate" title={row.concepto}>{row.concepto}</td>
+      <td className="py-2 px-2.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">
         <UuidCopyCell
           uuid={row.cfdiUuid}
           copiedUuid={copiedUuid}
           onCopy={(u) => void copy(u, u)}
         />
       </td>
-      <td className="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap">{row.cargo > 0 ? formatCurrency(row.cargo) : '—'}</td>
-      <td className="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap">{row.abono > 0 ? formatCurrency(row.abono) : '—'}</td>
+      <td className="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">{row.cargo > 0 ? formatCurrency(row.cargo) : '—'}</td>
+      <td className="py-2 pl-2.5 pr-5 text-right font-mono tabular-nums whitespace-nowrap">{row.abono > 0 ? formatCurrency(row.abono) : '—'}</td>
     </tr>
   );
 
@@ -141,18 +141,19 @@ export function DiarioGeneralTable({
         caption="Diario General de pólizas contables"
         stickyHeader
         maxHeightClassName="max-h-[min(560px,65dvh)]"
+        className="[scrollbar-gutter:stable]"
         tableClassName="text-xs"
       >
         <thead className="sticky top-0 z-20">
           <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase text-slate-600">
-            <th scope="col" className="py-2.5 px-3 whitespace-nowrap">Fecha</th>
-            <th scope="col" className="py-2.5 px-3 whitespace-nowrap">Póliza</th>
-            <th scope="col" className="py-2.5 px-3 whitespace-nowrap">Cuenta</th>
-            <th scope="col" className="py-2.5 px-3 whitespace-nowrap">Nombre</th>
-            <th scope="col" className="py-2.5 px-3">Concepto</th>
-            <th scope="col" className="py-2.5 px-3 whitespace-nowrap">UUID CFDI</th>
-            <th scope="col" className="py-2.5 px-3 text-right whitespace-nowrap">Cargo</th>
-            <th scope="col" className="py-2.5 px-3 text-right whitespace-nowrap">Abono</th>
+            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">Fecha</th>
+            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">Póliza</th>
+            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">Cuenta</th>
+            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">Nombre</th>
+            <th scope="col" className="py-2.5 px-2.5">Concepto</th>
+            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">UUID CFDI</th>
+            <th scope="col" className="py-2.5 px-2.5 text-right whitespace-nowrap">Cargo</th>
+            <th scope="col" className="py-2.5 pl-2.5 pr-5 text-right whitespace-nowrap">Abono</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200">
@@ -190,9 +191,9 @@ export function DiarioGeneralTable({
         </tbody>
         <tfoot className="sticky bottom-0 z-10 bg-[#0A1120] text-white font-mono font-bold tabular-nums shadow-2xl">
           <tr className="bg-[#0A1120] border-t-2 border-blue-500">
-            <td colSpan={6} className="py-2.5 px-3 text-right uppercase whitespace-nowrap">Sumas Iguales ({polizas.length} pólizas):</td>
-            <td className="py-2.5 px-3 text-right text-cyan-300 whitespace-nowrap">{formatCurrency(diarioTotals.cargos)}</td>
-            <td className="py-2.5 px-3 text-right text-cyan-300 whitespace-nowrap">{formatCurrency(diarioTotals.abonos)}</td>
+            <td colSpan={6} className="py-2.5 px-2.5 text-right uppercase whitespace-nowrap">Sumas Iguales ({polizas.length} pólizas):</td>
+            <td className="py-2.5 px-2.5 text-right text-cyan-300 whitespace-nowrap">{formatCurrency(diarioTotals.cargos)}</td>
+            <td className="py-2.5 pl-2.5 pr-5 text-right text-cyan-300 whitespace-nowrap">{formatCurrency(diarioTotals.abonos)}</td>
           </tr>
         </tfoot>
       </TableShell>
@@ -244,37 +245,38 @@ export function AuxiliaresAccountBlocks({
               <TableShell
                 caption={`Movimientos auxiliares de ${b.account.code} ${b.account.name}`}
                 stickyHeader
+                className="[scrollbar-gutter:stable]"
                 tableClassName="text-xs"
               >
                 <thead className="bg-slate-50">
                   <tr className="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
-                    <th scope="col" className="py-1.5 px-3">Fecha</th>
-                    <th scope="col" className="py-1.5 px-3">Póliza</th>
-                    <th scope="col" className="py-1.5 px-3">Referencia</th>
-                    <th scope="col" className="py-1.5 px-3">Concepto</th>
-                    <th scope="col" className="py-1.5 px-3">UUID CFDI</th>
-                    <th scope="col" className="py-1.5 px-3 text-right">Cargo</th>
-                    <th scope="col" className="py-1.5 px-3 text-right">Abono</th>
-                    <th scope="col" className="py-1.5 px-3 text-right">Saldo</th>
+                    <th scope="col" className="py-1.5 px-2.5">Fecha</th>
+                    <th scope="col" className="py-1.5 px-2.5">Póliza</th>
+                    <th scope="col" className="py-1.5 px-2.5">Referencia</th>
+                    <th scope="col" className="py-1.5 px-2.5">Concepto</th>
+                    <th scope="col" className="py-1.5 px-2.5">UUID CFDI</th>
+                    <th scope="col" className="py-1.5 px-2.5 text-right">Cargo</th>
+                    <th scope="col" className="py-1.5 px-2.5 text-right">Abono</th>
+                    <th scope="col" className="py-1.5 pl-2.5 pr-4 text-right">Saldo</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {b.entries.map((e) => (
                     <tr key={e.movementId} className="hover:bg-blue-50/30">
-                      <td className="py-1.5 px-3 font-mono tabular-nums whitespace-nowrap">{formatShortDate(e.fecha)}</td>
-                      <td className="py-1.5 px-3 font-mono tabular-nums font-semibold text-blue-900 whitespace-nowrap">{e.tipoPoliza} #{e.folioPoliza}</td>
-                      <td className="py-1.5 px-3 font-mono text-slate-600 whitespace-nowrap">{e.referencia}</td>
-                      <td className="py-1.5 px-3 text-slate-700">{e.concepto}</td>
-                      <td className="py-1.5 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                      <td className="py-1.5 px-2.5 font-mono tabular-nums whitespace-nowrap">{formatShortDate(e.fecha)}</td>
+                      <td className="py-1.5 px-2.5 font-mono tabular-nums font-semibold text-blue-900 whitespace-nowrap">{e.tipoPoliza} #{e.folioPoliza}</td>
+                      <td className="py-1.5 px-2.5 font-mono text-slate-600 whitespace-nowrap">{e.referencia}</td>
+                      <td className="py-1.5 px-2.5 text-slate-700">{e.concepto}</td>
+                      <td className="py-1.5 px-2.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">
                         <UuidCopyCell
                           uuid={e.cfdiUuid}
                           copiedUuid={copiedUuid}
                           onCopy={(u) => void copy(u, u)}
                         />
                       </td>
-                      <td className="py-1.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">{e.cargo > 0 ? formatCurrency(e.cargo) : '—'}</td>
-                      <td className="py-1.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">{e.abono > 0 ? formatCurrency(e.abono) : '—'}</td>
-                      <td className="py-1.5 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">{formatCurrency(e.runningBalance)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">{e.cargo > 0 ? formatCurrency(e.cargo) : '—'}</td>
+                      <td className="py-1.5 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">{e.abono > 0 ? formatCurrency(e.abono) : '—'}</td>
+                      <td className="py-1.5 pl-2.5 pr-4 text-right font-mono tabular-nums font-bold whitespace-nowrap">{formatCurrency(e.runningBalance)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -184,7 +184,12 @@ function AccountPickerComboboxBase({
         if (selected) handleSelect(selected);
       } else if (!effectiveOpen) {
         e.preventDefault();
-        onAdvance?.();
+        if (!value) {
+          setIsOpen(true);
+          setIsTyping(false);
+        } else {
+          onAdvance?.();
+        }
       }
     } else if (e.key === 'Tab') {
       if (
@@ -254,9 +259,15 @@ function AccountPickerComboboxBase({
         value={displayValue}
         title={displayValue}
         placeholder={placeholder}
+        onClick={() => {
+          if (disabled) return;
+          if (!isOpen) {
+            setIsOpen(true);
+            setIsTyping(false);
+          }
+        }}
         onFocus={(e) => {
           if (disabled) return;
-          setIsOpen(true);
           setIsTyping(false);
           if (value) {
             const matchIdx = accounts.findIndex((a) => a.id === value);

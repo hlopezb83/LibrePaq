@@ -152,6 +152,7 @@ export function PolizasFilterBar({
               onSelect={setFilterTipo}
               idPrefix="poliza-tipo-tab-"
               ariaLabel="Filtrar por tipo de póliza"
+              className="w-full md:w-auto after:hidden [&_.erp-tab-scroller]:flex-wrap [&_.erp-tab-scroller]:overflow-visible"
             />
 
             <div className="h-4 w-px bg-slate-300 mx-0.5 hidden sm:block" aria-hidden="true" />

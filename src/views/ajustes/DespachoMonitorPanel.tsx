@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
@@ -76,6 +76,8 @@ export function DespachoMonitorPanel({
   onOpenEfirma
 }: DespachoMonitorPanelProps) {
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isStandalonePage = pathname === '/despacho';
   const [statusFilter, setStatusFilter] = useState<TrafficFilter>('ALL');
   const companyIdsKey = companies.map((c) => `${c.id}:${c.currentYear}:${c.currentPeriod}`).join('|');
 
@@ -119,9 +121,15 @@ export function DespachoMonitorPanel({
     <SectionCard as="div" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
       <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
         <div>
-          <h3 className="text-sm sm:text-base font-bold text-slate-900">
-            Tablero Semáforo Multi-Cliente del Despacho
-          </h3>
+          {isStandalonePage ? (
+            <h1 className="text-base sm:text-lg font-bold text-slate-900">
+              Tablero Semáforo Multi-Cliente del Despacho
+            </h1>
+          ) : (
+            <h3 className="text-sm sm:text-base font-bold text-slate-900">
+              Tablero Semáforo Multi-Cliente del Despacho
+            </h3>
+          )}
           <p className="text-xs text-slate-600 mt-0.5">
             Cierre mensual, CFDIs del mes y por contabilizar, alertas EFOS 69-B, bancos, Día 17 (ISR, IVA y Retenciones) y vigencia e.firma por RFC.
           </p>

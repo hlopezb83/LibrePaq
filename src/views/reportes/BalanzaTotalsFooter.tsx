@@ -44,7 +44,7 @@ export function BalanzaTotalsFooter({
   return (
     <tfoot className="sticky bottom-0 z-10 shadow-2xl">
       <tr className="bg-[#0A1120] text-white font-mono text-xs font-bold tabular-nums border-t-2 border-blue-500">
-        <td colSpan={4} className="py-3 px-4 text-right uppercase tracking-wider whitespace-nowrap">
+        <td colSpan={4} className="py-2.5 px-2.5 text-right uppercase tracking-wider whitespace-nowrap">
           <div className="flex items-center justify-end gap-2 whitespace-nowrap">
             {isAllThreeBalanced ? (
               <StatusBadge tone="emerald" surface="dark" shape="tag" className="text-[11px]">
@@ -62,25 +62,25 @@ export function BalanzaTotalsFooter({
             </span>
           </div>
         </td>
-        <td className="py-3 px-4 text-right whitespace-nowrap">
+        <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
           <div className="text-emerald-300">D: {formatCurrency(filteredBalanzaTotals.initialDeudor)}</div>
           <div className="text-slate-300 text-[11px]">
             A: {formatCurrency(filteredBalanzaTotals.initialAcreedor)}
           </div>
         </td>
-        <td className="py-3 px-4 text-right text-cyan-300 text-[13px] whitespace-nowrap">
+        <td className="py-2.5 px-2.5 text-right text-cyan-300 text-xs whitespace-nowrap">
           {formatCurrency(filteredBalanzaTotals.cargos)}
         </td>
-        <td className="py-3 px-4 text-right text-cyan-300 text-[13px] whitespace-nowrap">
+        <td className="py-2.5 px-2.5 text-right text-cyan-300 text-xs whitespace-nowrap">
           {formatCurrency(filteredBalanzaTotals.abonos)}
         </td>
-        <td className="py-3 px-4 text-right whitespace-nowrap">
+        <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
           <div className="text-emerald-300">D: {formatCurrency(filteredBalanzaTotals.finalDeudor)}</div>
           <div className="text-slate-300 text-[11px]">
             A: {formatCurrency(filteredBalanzaTotals.finalAcreedor)}
           </div>
         </td>
-        <td className="no-print py-3 px-4 whitespace-nowrap" />
+        <td className="no-print py-2.5 px-2.5 whitespace-nowrap" />
       </tr>
     </tfoot>
   );

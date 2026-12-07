@@ -240,6 +240,7 @@ export function BalanzaTab({
         scrollContainerRef={parentRef}
         stickyHeader
         maxHeightClassName="max-h-[min(480px,55dvh)]"
+        className="[scrollbar-gutter:stable]"
         caption={`Balanza de comprobación de ${company.name} en ${mesNombre} ${ejercicio}`}
       >
         <thead className="sticky top-0 z-20">
@@ -253,7 +254,7 @@ export function BalanzaTab({
                     key={header.id}
                     scope="col"
                     aria-sort={isSortable ? (sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none') : undefined}
-                    className="py-3 px-4 whitespace-nowrap"
+                    className="py-2.5 px-2.5 whitespace-nowrap"
                   >
                     {isSortable ? (
                       <button
@@ -317,7 +318,7 @@ export function BalanzaTab({
                     className={lvl === 1 ? 'bg-slate-100' : lvl === 2 ? 'bg-slate-50/70' : 'hover:bg-blue-50/30'}
                   >
                     {row.getAllCells().map((cell) => (
-                      <td key={cell.id} className="py-2.5 px-4 whitespace-nowrap">
+                      <td key={cell.id} className="py-2 px-2.5 whitespace-nowrap">
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
                     ))}
