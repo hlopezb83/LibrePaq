@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import {
   buildSatDownloadReadyEmailHtml,
+  buildSatDownloadReadyEmailText,
   notifySatDownloadCompleted,
   type MinimalSupabaseAdmin
 } from '../supabase/functions/_shared/sat-email-notifier';
@@ -76,10 +77,11 @@ describe('SAT Email Notifier (Resend)', () => {
     else process.env.RESEND_API_KEY = prevKey;
   });
 
-  test('escapa HTML en nombre de empresa/mensaje y genera CTA a Bóveda ADD', () => {
+  test('escapa HTML, usa etiquetas humanas, preheader, singular/plural y fallback texto', () => {
     const html = buildSatDownloadReadyEmailHtml({
       companyName: 'A&B <Consultores>',
       companyRfc: 'ABC010101AA1',
+      tipoSolicitud: 'AMBOS',
       estadoSolicitud: 'TERMINADA',
       cfdisDescargados: 42,
       fechaInicial: '2026-11-01',
@@ -87,7 +89,22 @@ describe('SAT Email Notifier (Resend)', () => {
     });
     expect(html).toContain('A&amp;B &lt;Consultores&gt;');
     expect(html).toContain('https://librepaq.com/add');
-    expect(html).toContain('42');
+    expect(html).toContain('42 XMLs en tu Bóveda ADD');
+    expect(html).toContain('Emitidos y Recibidos');
+    expect(html).toContain('Completada');
+    expect(html).toContain('42 XMLs listos para ABC010101AA1');
+
+    const singularText = buildSatDownloadReadyEmailText({
+      companyName: 'Mi PyME',
+      companyRfc: 'CEJ2106158A0',
+      tipoSolicitud: 'RECIBIDOS',
+      estadoSolicitud: 'PARCIAL',
+      cfdisDescargados: 1
+    });
+    expect(singularText).toContain('1 XML integrados');
+    expect(singularText).toContain('Recibidos (Gastos)');
+    expect(singularText).toContain('Estado: Parcial');
+    expect(singularText).toContain('https://librepaq.com/add');
   });
 
   test('omite envío limpiamente cuando falta RESEND_API_KEY', async () => {
@@ -118,6 +135,7 @@ describe('SAT Email Notifier (Resend)', () => {
     process.env.RESEND_API_KEY = 're_test_123';
     let capturedAuth = '';
     let capturedTo: string[] = [];
+    let capturedText = '';
     const okMock = createMockSupabase({ claimHits: 1 });
     const resOk = await notifySatDownloadCompleted(
       okMock.supabase,
@@ -127,12 +145,14 @@ describe('SAT Email Notifier (Resend)', () => {
         capturedAuth = headers.Authorization ?? '';
         const body = JSON.parse(String(init?.body || '{}'));
         capturedTo = body.to;
+        capturedText = body.text;
         return new Response(JSON.stringify({ id: 'email_1' }), { status: 200 });
       }
     );
     expect(resOk).toEqual({ sent: true });
     expect(capturedAuth).toBe('Bearer re_test_123');
     expect(capturedTo).toEqual(['contador@despacho.mx']);
+    expect(capturedText).toContain('18 XMLs');
     expect(okMock.wasRolledBack()).toBe(false);
 
     const failMock = createMockSupabase({ claimHits: 1 });

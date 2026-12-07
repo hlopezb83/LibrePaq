@@ -69,7 +69,23 @@ function escapeHtml(text: string): string {
     .replaceAll("'", '&#39;');
 }
 
-export function buildSatDownloadReadyEmailHtml(params: {
+function formatXmlCountLabel(count: number): string {
+  return count === 1 ? '1 XML' : `${count} XMLs`;
+}
+
+function formatTipoLabel(tipo?: string | null): string {
+  const clean = (tipo || 'AMBOS').trim().toUpperCase();
+  if (clean === 'RECIBIDOS') return 'Recibidos (Gastos)';
+  if (clean === 'EMITIDOS') return 'Emitidos (Ingresos)';
+  if (clean === 'AMBOS') return 'Emitidos y Recibidos';
+  return clean;
+}
+
+function formatEstadoLabel(estado: 'TERMINADA' | 'PARCIAL'): string {
+  return estado === 'PARCIAL' ? 'Parcial' : 'Completada';
+}
+
+export interface EmailRenderParams {
   companyName: string;
   companyRfc: string;
   tipoSolicitud?: string | null;
@@ -79,29 +95,66 @@ export function buildSatDownloadReadyEmailHtml(params: {
   cfdisDescargados: number;
   mensajeSat?: string | null;
   appBaseUrl?: string;
-}): string {
+}
+
+export function buildSatDownloadReadyEmailText(params: EmailRenderParams): string {
+  const count = Math.max(0, Number(params.cfdisDescargados) || 0);
+  const xmlLabel = formatXmlCountLabel(count);
+  const tipo = formatTipoLabel(params.tipoSolicitud);
+  const estado = formatEstadoLabel(params.estadoSolicitud);
+  const periodo =
+    params.fechaInicial && params.fechaFinal ? `${params.fechaInicial} al ${params.fechaFinal}` : 'Periodo solicitado';
+  const appUrl = (params.appBaseUrl || 'https://librepaq.com').replace(/\/+$/, '');
+  const vaultUrl = `${appUrl}/add`;
+  const lines = [
+    params.estadoSolicitud === 'PARCIAL'
+      ? `Descarga SAT parcial: ${xmlLabel} integrados en tu Bóveda ADD`
+      : `¡Descarga SAT lista! ${xmlLabel} integrados en tu Bóveda ADD`,
+    '',
+    `Empresa: ${params.companyName || 'Tu Empresa'} (${params.companyRfc || 'Sin RFC'})`,
+    `Comprobantes integrados: ${count}`,
+    `Tipo de solicitud: ${tipo}`,
+    `Rango consultado: ${periodo}`,
+    `Estado: ${estado}`
+  ];
+  if (params.mensajeSat) lines.push('', params.mensajeSat);
+  lines.push('', `Ver XMLs en Bóveda ADD: ${vaultUrl}`);
+  return lines.join('\n');
+}
+
+export function buildSatDownloadReadyEmailHtml(params: EmailRenderParams): string {
   const companyName = escapeHtml(params.companyName || 'Tu Empresa');
   const companyRfc = escapeHtml(params.companyRfc || '');
-  const tipo = escapeHtml(params.tipoSolicitud || 'AMBOS');
+  const tipo = escapeHtml(formatTipoLabel(params.tipoSolicitud));
+  const estadoLabel = escapeHtml(formatEstadoLabel(params.estadoSolicitud));
   const periodo =
     params.fechaInicial && params.fechaFinal
       ? `${escapeHtml(params.fechaInicial)} al ${escapeHtml(params.fechaFinal)}`
       : 'Periodo solicitado';
   const count = Math.max(0, Number(params.cfdisDescargados) || 0);
+  const xmlLabel = formatXmlCountLabel(count);
   const isPartial = params.estadoSolicitud === 'PARCIAL';
   const headline = isPartial
-    ? `Descarga SAT parcial: ${count} XML(s) integrados`
-    : `¡Descarga SAT lista! ${count} XML(s) en tu Bóveda ADD`;
+    ? `Descarga SAT parcial: ${xmlLabel} integrados`
+    : `¡Descarga SAT lista! ${xmlLabel} en tu Bóveda ADD`;
+  const preheader = escapeHtml(
+    `${xmlLabel} listos para ${params.companyRfc || params.companyName || 'tu empresa'}. Ábrelos en tu Bóveda ADD.`
+  );
   const appUrl = (params.appBaseUrl || 'https://librepaq.com').replace(/\/+$/, '');
   const vaultUrl = `${appUrl}/add`;
-  const detailNote = params.mensajeSat ? `<p style="margin:12px 0 0;font-size:13px;color:#475569;">${escapeHtml(params.mensajeSat)}</p>` : '';
+  const detailNote = params.mensajeSat
+    ? `<p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:#475569;">${escapeHtml(params.mensajeSat)}</p>`
+    : '';
 
   return `<!DOCTYPE html>
 <html lang="es-MX"><body style="margin:0;padding:24px;background:#f3f5f8;font-family:Inter,system-ui,-apple-system,sans-serif;color:#0f172a;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${preheader}</div>
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;overflow:hidden;">
     <tr><td style="background:#0a1120;padding:18px 24px;color:#ffffff;">
-      <strong style="font-size:16px;letter-spacing:-0.01em;">LibrePaq <span style="color:#38bdf8;">Pro</span></strong>
-      <span style="float:right;font-size:12px;color:#cbd5e1;">Bóveda Digital SAT</span>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+        <td align="left" style="color:#ffffff;"><strong style="font-size:16px;letter-spacing:-0.01em;">LibrePaq <span style="color:#38bdf8;">Pro</span></strong></td>
+        <td align="right" style="font-size:12px;color:#cbd5e1;">Bóveda Digital SAT</td>
+      </tr></table>
     </td></tr>
     <tr><td style="padding:24px;">
       <h1 style="margin:0 0 8px;font-size:18px;line-height:1.3;color:#0f172a;">${headline}</h1>
@@ -112,7 +165,7 @@ export function buildSatDownloadReadyEmailHtml(params: {
         <tr><td><strong>Comprobantes integrados</strong></td><td align="right"><strong>${count}</strong></td></tr>
         <tr><td><strong>Tipo de solicitud</strong></td><td align="right">${tipo}</td></tr>
         <tr><td><strong>Rango consultado</strong></td><td align="right">${periodo}</td></tr>
-        <tr><td><strong>Estado</strong></td><td align="right">${escapeHtml(params.estadoSolicitud)}</td></tr>
+        <tr><td><strong>Estado</strong></td><td align="right">${estadoLabel}</td></tr>
       </table>
       ${detailNote}
       <div style="margin-top:22px;">
@@ -120,8 +173,11 @@ export function buildSatDownloadReadyEmailHtml(params: {
           Abrir Bóveda ADD
         </a>
       </div>
+      <p style="margin:14px 0 0;font-size:12px;line-height:1.4;color:#475569;word-break:break-all;">
+        Si el botón no abre, copia este enlace: <a href="${vaultUrl}" style="color:#1d4ed8;text-decoration:underline;">${vaultUrl}</a>
+      </p>
     </td></tr>
-    <tr><td style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:11px;color:#475569;">
+    <tr><td style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#475569;">
       Notificación automática de LibrePaq Pro • ${appUrl}
     </td></tr>
   </table>
@@ -181,12 +237,13 @@ export async function notifySatDownloadCompleted(
     const appBaseUrl = readEnv('APP_BASE_URL') || 'https://librepaq.com';
     const companyName = String(compRes.data?.name || 'Tu Empresa');
     const companyRfc = String(compRes.data?.rfc || '');
+    const xmlLabel = formatXmlCountLabel(Math.max(0, Number(params.cfdisDescargados) || 0));
     const subject =
       params.estadoSolicitud === 'PARCIAL'
-        ? `Descarga SAT parcial (${params.cfdisDescargados} XMLs) — ${companyRfc || companyName}`
-        : `¡Listos ${params.cfdisDescargados} XMLs del SAT! — ${companyRfc || companyName}`;
+        ? `Descarga SAT parcial (${xmlLabel}) — ${companyRfc || companyName}`
+        : `¡Listos ${xmlLabel} del SAT! — ${companyRfc || companyName}`;
 
-    const html = buildSatDownloadReadyEmailHtml({
+    const renderParams: EmailRenderParams = {
       companyName,
       companyRfc,
       tipoSolicitud: params.tipoSolicitud,
@@ -196,7 +253,7 @@ export async function notifySatDownloadCompleted(
       cfdisDescargados: params.cfdisDescargados,
       mensajeSat: params.mensajeSat,
       appBaseUrl
-    });
+    };
 
     const resp = await fetchImpl('https://api.resend.com/emails', {
       method: 'POST',
@@ -208,7 +265,8 @@ export async function notifySatDownloadCompleted(
         from: fromEmail,
         to: [toEmail],
         subject,
-        html
+        html: buildSatDownloadReadyEmailHtml(renderParams),
+        text: buildSatDownloadReadyEmailText(renderParams)
       }),
       signal: AbortSignal.timeout(6000)
     });
