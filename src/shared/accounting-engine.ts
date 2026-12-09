@@ -41,8 +41,21 @@ export {
 
 export {
   buildBankLinePolizaPlan,
-  buildYearCloseMovements
-} from './engine/bank-and-closing.engine';
+  type BankCounterLineInput,
+  type BankLinePolizaMovementDraft,
+  type BankLinePolizaPlan
+} from './engine/bank-poliza-plan.engine';
+
+export {
+  findBankReconciliationMatches,
+  findManyToOneBankMatches,
+  type BankMatchPair
+} from './engine/bank-reconciliation.engine';
+
+export {
+  buildYearCloseMovements,
+  type YearCloseMovementDraft
+} from './engine/year-close.engine';
 
 export {
   validateRfcModulo11,

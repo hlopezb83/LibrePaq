@@ -1,6 +1,6 @@
 import { db, type BankLineDbRow } from '../connection';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
-import { findBankReconciliationMatches } from '../../shared/engine/bank-and-closing.engine';
+import { findBankReconciliationMatches } from '../../shared/engine/bank-reconciliation.engine';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import { getDefaultDateForPeriod, parseCalendarDate } from '../../shared/date-utils';
 import type { BankReconciliationResponse, BankStatementLine, Company } from '../../shared/types';

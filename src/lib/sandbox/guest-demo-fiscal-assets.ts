@@ -13,7 +13,7 @@ import type {
   FixedAssetsResponse,
   Poliza
 } from '../../shared/types';
-import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
 import type { DeliverableBrandingConfig, DofRateLookupResult, PayrollPeriodSettingsRecord } from '../data-client.types';
 import { readLocalDeliverableBranding, writeLocalDeliverableBranding } from '../deliverable-branding';
 import { resolveDofMonthlyFallback } from '../dof-rates';
@@ -22,7 +22,7 @@ import {
   readLocalPayrollSettings,
   writeLocalPayrollSettings
 } from '../payroll-settings-storage';
-import { guestDemoExtras } from './guest-demo-extras';
+import { guestDemoFiscalOps } from './guest-demo-fiscal-ops';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
 
@@ -71,7 +71,7 @@ export const guestDemoFiscalAssets = {
     for (const [key, value] of Object.entries(payload)) {
       if (value !== undefined) Object.assign(asset, { [key]: value });
     }
-    return guestDemoExtras.getFixedAssets(asset.companyId);
+    return guestDemoFiscalOps.getFixedAssets(asset.companyId);
   },
 
   async retireFixedAsset(
@@ -90,7 +90,7 @@ export const guestDemoFiscalAssets = {
     asset.estatus = 'BAJA';
     asset.fechaBaja = payload.fechaBaja;
     asset.precioVenta = payload.precioVenta;
-    return { assets: await guestDemoExtras.getFixedAssets(asset.companyId), poliza: null };
+    return { assets: await guestDemoFiscalOps.getFixedAssets(asset.companyId), poliza: null };
   },
 
   async generateDepreciationPoliza(companyId: string, year?: number, period?: number): Promise<Poliza> {

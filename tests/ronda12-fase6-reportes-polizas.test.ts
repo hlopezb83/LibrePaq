@@ -22,7 +22,7 @@ import type { AccountWithBalance, Company, FinancialStatementsResponse, Poliza }
 import type { AnnualTaxSummaryResponse } from '../src/shared/types/annual-tax.types';
 import { buildEstadoResultadosSheetData } from '../src/lib/excel-deliverable-sheets';
 import { computeDossierBankReconSummary, buildTopCounterpartyAging } from '../src/lib/excel-bancarios-cxc-sheets';
-import { buildPolizaImportPreview } from '../src/views/polizas/polizaImportParser';
+import { buildPolizaImportPreview } from '../src/lib/services/poliza-import-parser';
 import { validatePolizaTemplateDraft } from '../src/views/polizas/polizaTemplateHelpers';
 import { buildAuxiliarAccountBlocks, formatAuxiliarDateRangeSuffix } from '../src/views/reportes/auxiliaresRangeBuilder';
 import { exportActiveReportCsv } from '../src/views/reportes/reportesCsvExport';

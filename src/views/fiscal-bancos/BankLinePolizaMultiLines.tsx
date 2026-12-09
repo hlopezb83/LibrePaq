@@ -4,7 +4,7 @@ import { Button, IconButton, Input, Select, TableShell } from '../../components/
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
-import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
+import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import type { AccountWithBalance } from '../../shared/types';
 
 export interface MultiCounterRow extends BankCounterLineInput {

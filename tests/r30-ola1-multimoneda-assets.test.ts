@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { db } from '../src/server/connection';
-import { ensureRonda11TablesAndMigrations } from '../src/server/db-ddl-ronda11';
+import { ensureSegmentsTemplatesTablesAndMigrations } from '../src/server/db-ddl-segments-templates';
 import { restoreSqlitePolizas } from '../src/server/repositories/backup-restore-helpers.repo';
 import { revertAssetLinksForDeletedPolizaTx } from '../src/server/repositories/polizas-asset-links.repo';
 import { generateExchangeFluctuationPoliza } from '../src/server/repositories/tax-provision.repo';
@@ -17,7 +17,7 @@ import {
 } from '../src/views/polizas/polizaDirtyCheck';
 import type { Poliza } from '../src/shared/types';
 
-ensureRonda11TablesAndMigrations(db);
+ensureSegmentsTemplatesTablesAndMigrations(db);
 
 const TEST_COMPANY_ID = `comp_r30_ola1_${Date.now()}`;
 

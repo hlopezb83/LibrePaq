@@ -13,7 +13,7 @@ import {
   manualMatchBankLineTransaction
 } from '../repositories/bank.repo';
 import { getEntityCompanyIdRepo, upsertBankClosureBalanceRepo } from '../repositories/entity-ownership.repo';
-import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
+import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import { resolveYearAndPeriod } from '../validators';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 

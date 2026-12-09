@@ -14,7 +14,7 @@ import { workspaceMembersRoutes } from '../src/server/routes/workspace-members.r
 import { BASE_ACCOUNTS_PASIVO_CAPITAL } from '../src/shared/catalogs/base-accounts-pasivo-capital.seed';
 import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import { analyzeAsambleaTraspaso } from '../src/shared/engine/asamblea-traspaso.engine';
-import { buildYearCloseMovements } from '../src/shared/engine/bank-and-closing.engine';
+import { buildYearCloseMovements } from '../src/shared/engine/year-close.engine';
 import { toCents, validateAccountHierarchy } from '../src/shared/engine/invariants-and-math';
 import { supabase } from '../src/lib/supabase';
 import { supabaseBank } from '../src/lib/supabase/supabase-bank';
@@ -421,7 +421,9 @@ describe('Ronda 25 Ola 3 — Asamblea LGSM, Cierre 305.02, Paridad Bancos/Póliz
   test('5. Todos los archivos src/ modificados cumplen <= 350 líneas y 0 : any en views/components', () => {
     const ownedSrcFiles = [
       'src/shared/catalogs/base-accounts-pasivo-capital.seed.ts',
-      'src/shared/engine/bank-and-closing.engine.ts',
+      'src/shared/engine/bank-reconciliation.engine.ts',
+      'src/shared/engine/year-close.engine.ts',
+      'src/shared/engine/bank-poliza-plan.engine.ts',
       'src/shared/engine/asamblea-traspaso.engine.ts',
       'src/views/polizas/AsambleaTraspasoModal.tsx',
       'src/lib/supabase/supabase-bank.ts',

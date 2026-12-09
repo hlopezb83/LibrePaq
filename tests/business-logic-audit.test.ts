@@ -9,10 +9,10 @@ import {
   computeFiscalWorkpaperFromTrialBalance,
   validateDoubleEntryMovements
 } from '../src/shared/accounting-engine';
-import { findBankReconciliationMatches } from '../src/shared/engine/bank-and-closing.engine';
+import { findBankReconciliationMatches } from '../src/shared/engine/bank-reconciliation.engine';
 import { computeDiotReportData } from '../src/shared/engine/diot.engine';
 import { calculateArt106PfIsr } from '../src/shared/engine/art106-tax.engine';
-import { isCfdiPendingForPoliza } from '../src/views/cfdi/filterCfdis';
+import { isCfdiPendingForPoliza } from '../src/lib/services/cfdi-filter';
 import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import type {
   AccountWithBalance,

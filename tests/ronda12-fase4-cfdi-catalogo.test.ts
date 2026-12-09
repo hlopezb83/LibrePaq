@@ -43,9 +43,9 @@ import { computeRepDocBreakdown } from '../src/shared/engine/auto-poliza-related
 import { rollUpTrialBalanceAccounts } from '../src/shared/engine/financial-reports-rollup';
 import { querySatCfdiStatusSoap } from '../src/shared/sat-cfdi-status';
 import type { Account, AccountWithBalance, CfdiDocument, Poliza } from '../src/shared/types';
-import { parseAnexo24XmlCatalogOrBalanza } from '../src/views/catalogo/catalogoAnexo24XmlParser';
-import { parseContpaqiTxtCatalog } from '../src/views/catalogo/catalogoMigrationParsers';
-import { reverseCancelledCfdiPolizas } from '../src/views/cfdi/reverseCancelledCfdiPoliza';
+import { parseAnexo24XmlCatalogOrBalanza } from '../src/lib/services/catalogo-anexo24-xml-parser';
+import { parseContpaqiTxtCatalog } from '../src/lib/services/catalogo-migration-parsers';
+import { reverseCancelledCfdiPolizas } from '../src/lib/services/cfdi-reversal.service';
 
 const createdCompanyIds: string[] = [];
 

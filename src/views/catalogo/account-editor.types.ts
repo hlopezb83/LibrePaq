@@ -1,7 +1,7 @@
 import type React from 'react';
 import { NEGATIVE_INITIAL_BALANCE_ALLOWED_TYPES } from '../../shared/accounting-engine';
 import type { AccountType, AccountWithBalance, Company } from '../../shared/types';
-import { isValidAccountMask } from './catalogoCsvIo';
+import { isValidAccountMask } from '../../lib/services/catalogo-csv.service';
 
 export interface AccountEditorDraftState {
   editingAccountId: string | null;

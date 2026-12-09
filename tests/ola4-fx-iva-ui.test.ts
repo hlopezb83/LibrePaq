@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { getMomVarianceColorClass } from '../src/components/deliverables/DeliverableResultadosDoc';
+import { getMomVarianceColorClass } from '../src/views/reportes/deliverables/DeliverableResultadosDoc';
 import { buildPreLockChecklistWarnings } from '../src/components/shell/PeriodLockConfirmDialog';
 import { buildExchangeFluctuationMovements } from '../src/shared/engine/tax-provision-helpers';
 import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';

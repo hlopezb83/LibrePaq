@@ -1,7 +1,6 @@
 import { Activity, AlertTriangle, CheckCircle2, Clock, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
-import { Button, EmptyState, KpiCard, LoadingState, SectionCard, StatusBadge, type KpiTone } from '../../components/ui';
+import { AdminErrorBanner, Button, EmptyState, KpiCard, LoadingState, SectionCard, StatusBadge, type KpiTone } from '../../components/ui';
 import type { AdminPlatformAlert, AdminSatHealthResponse, PlatformAlertStatus } from '../../shared/admin-types';
-import { AdminErrorBanner } from './AdminErrorBanner';
 import { AdminSatFielTable } from './AdminSatFielTable';
 import { AdminSatRequestsTable } from './AdminSatRequestsTable';
 import { formatAdminDateTime } from './adminFormatters';

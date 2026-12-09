@@ -5,7 +5,7 @@ import { readSearchParam } from '../../routerSearchSchemas';
 import { useCompany } from '../../context/CompanyContext';
 import { apiClient } from '../../lib/api-client';
 import { useToast } from '../../context/ToastContext';
-import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
+import type { DiotTipoOperacion } from '../../shared/types/fiscal-annual.types';
 import { PARTNER_ALLOWED_FISCAL_TABS, type FiscalBancosTabId } from './FiscalBancosTabBar';
 import { useBancosTabState } from './useBancosTabState';
 import { useDiotTabState } from './useDiotTabState';

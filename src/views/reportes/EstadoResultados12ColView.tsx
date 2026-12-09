@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, FileSpreadsheet, Loader2, RefreshCw } from 'lucide-react';
 import { AlertBanner, Button, TableShell } from '../../components/ui';
-import { toast } from '../../context/ToastContext';
+import { useToast, type ToastContextType } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { exportEr12ColXlsx } from '../../lib/excel-er12-sheet';
 import { downloadBlobFile, formatCurrency } from '../../lib/formatters';
@@ -28,6 +28,10 @@ export interface EstadoResultados12ColViewProps {
 
 const NUM_CELL = 'py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-[11px]';
 const amtColor = (value: number, normal = 'text-slate-700'): string => (value < -0.005 ? 'text-red-700' : normal);
+const NOOP_TOAST: Pick<ToastContextType, 'success' | 'error'> = {
+  success: () => '',
+  error: () => ''
+};
 
 /**
  * Vista matricial de Estado de Resultados 12 Columnas (Enero a Diciembre + Total Anual + % Ventas)
@@ -36,6 +40,13 @@ const amtColor = (value: number, normal = 'text-slate-700'): string => (value < 
 export function EstadoResultados12ColView({
   company, ejercicio, selectedSegmentId, segmentLabel, branding, onSelectAccount
 }: EstadoResultados12ColViewProps) {
+  let toast: Pick<ToastContextType, 'success' | 'error'>;
+  try {
+    toast = useToast();
+  } catch {
+    // Fallback para renders SSR aislados sin ToastProvider; useToast() siempre invoca useContext primero.
+    toast = NOOP_TOAST;
+  }
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
 
   const accountsQuery = useQuery({

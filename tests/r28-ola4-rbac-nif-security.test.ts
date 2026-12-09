@@ -5,9 +5,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { strFromU8, unzipSync } from 'fflate';
-import { DeliverableBalanceDoc } from '../src/components/deliverables/DeliverableBalanceDoc';
-import { DeliverableNifSummaryDoc } from '../src/components/deliverables/DeliverableNifSummaryDoc';
-import { exportAllDeliverablesCsv } from '../src/components/deliverables/deliverableCsvExport';
+import { DeliverableBalanceDoc } from '../src/views/reportes/deliverables/DeliverableBalanceDoc';
+import { DeliverableNifSummaryDoc } from '../src/views/reportes/deliverables/DeliverableNifSummaryDoc';
+import { exportAllDeliverablesCsv } from '../src/views/reportes/deliverables/deliverableCsvExport';
 import { AppShellTopHeader } from '../src/components/shell/AppShellTopHeader';
 import { WorkspaceEmptyView } from '../src/components/workspace/WorkspaceEmptyView';
 import { ToastProvider } from '../src/context/ToastContext';
@@ -382,7 +382,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     const p11 = await loadDeliverableBranding(COMPANY.id, { year: 2026, period: 11 });
     expect(p11.accountantNotes).toBe('Nota general fallback');
 
-    const hookSrc = readRepo('src/components/deliverables/useDeliverableBranding.ts');
+    const hookSrc = readRepo('src/views/reportes/deliverables/useDeliverableBranding.ts');
     expect(hookSrc).toContain('year?: number');
     expect(hookSrc).toContain('period?: number');
   });
@@ -564,14 +564,14 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
       'src/views/reportes/ReportesHeaderBar.tsx',
       'src/views/reportes/useReportesManager.ts',
       'src/shared/engine/extended-statements.engine.ts',
-      'src/components/deliverables/DeliverableNifSummaryDoc.tsx',
+      'src/views/reportes/deliverables/DeliverableNifSummaryDoc.tsx',
       'src/views/reportes/BalanceGeneralTab.tsx',
-      'src/components/deliverables/DeliverableBalanceDoc.tsx',
+      'src/views/reportes/deliverables/DeliverableBalanceDoc.tsx',
       'src/lib/excel-deliverable-sheets.ts',
-      'src/components/deliverables/deliverableCsvExport.ts',
+      'src/views/reportes/deliverables/deliverableCsvExport.ts',
       'src/views/reportes/reportesCsvExport.ts',
       'src/lib/supabase/supabase-deliverables-branding.ts',
-      'src/components/deliverables/useDeliverableBranding.ts',
+      'src/views/reportes/deliverables/useDeliverableBranding.ts',
       'src/server/routes/dashboard.routes.ts',
       'src/lib/supabase/supabase-reports-dashboard.ts',
       'src/views/polizas/PolizasHeaderActions.tsx',

@@ -6,12 +6,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '../src/context/ToastContext';
 import { strFromU8, unzipSync } from 'fflate';
-import { DeliverableBalanceDoc } from '../src/components/deliverables/DeliverableBalanceDoc';
-import { DeliverableBancosCxcDoc } from '../src/components/deliverables/DeliverableBancosCxcDoc';
-import { DeliverableConfigTab } from '../src/components/deliverables/DeliverableConfigTab';
-import { exportAllDeliverablesCsv } from '../src/components/deliverables/deliverableCsvExport';
-import { buildCambiosCapitalNifB4Csv, buildFlujosNifB2Csv } from '../src/components/deliverables/deliverableCsvNifHelpers';
-import { generateDeliverableSummaryText } from '../src/components/deliverables/deliverableSummaryText';
+import { DeliverableBalanceDoc } from '../src/views/reportes/deliverables/DeliverableBalanceDoc';
+import { DeliverableBancosCxcDoc } from '../src/views/reportes/deliverables/DeliverableBancosCxcDoc';
+import { DeliverableConfigTab } from '../src/views/reportes/deliverables/DeliverableConfigTab';
+import { exportAllDeliverablesCsv } from '../src/views/reportes/deliverables/deliverableCsvExport';
+import { buildCambiosCapitalNifB4Csv, buildFlujosNifB2Csv } from '../src/views/reportes/deliverables/deliverableCsvNifHelpers';
+import { generateDeliverableSummaryText } from '../src/views/reportes/deliverables/deliverableSummaryText';
 import { resolveAvailablePeriodYears } from '../src/components/shell/AppShellTopHeaderPeriod';
 import { apiClient } from '../src/lib/api-client';
 import { buildBalanceGeneralSheetData } from '../src/lib/excel-deliverable-sheets';
@@ -264,7 +264,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     );
     expect(configHtml).toContain('Notas Ejecutivas del Contador / Observaciones a Socios (Octubre 2026)');
 
-    expect(readRepo('src/components/deliverables/useExecutiveDeliverables.ts')).toContain(
+    expect(readRepo('src/views/reportes/deliverables/useExecutiveDeliverables.ts')).toContain(
       'useDeliverableBranding(company, isReadOnly, year, period)'
     );
     expect(readRepo('src/views/reportes/BalanceGeneralTab.tsx')).toContain(
@@ -328,16 +328,20 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     expect(portalSrc).not.toContain("tab: 'BALANZA'");
 
     const dossierClientHtml = renderToStaticMarkup(
-      createElement(DossierEntregablesTab, {
-        mesNombre: 'Octubre',
-        ejercicio: 2026,
-        periodo: 10,
-        totals: { finalDeudor: 1000 },
-        incomeStatement: { utilidadNeta: 200 },
-        balanceSheet: { totalActivo: 1000 },
-        isReadOnlyClient: true,
-        onOpenDeliverablesModal: () => {}
-      })
+      createElement(
+        ToastProvider,
+        null,
+        createElement(DossierEntregablesTab, {
+          mesNombre: 'Octubre',
+          ejercicio: 2026,
+          periodo: 10,
+          totals: { finalDeudor: 1000 },
+          incomeStatement: { utilidadNeta: 200 },
+          balanceSheet: { totalActivo: 1000 },
+          isReadOnlyClient: true,
+          onOpenDeliverablesModal: () => {}
+        })
+      )
     );
     expect(dossierClientHtml).not.toContain('Balanza de Comprobación');
     expect(dossierClientHtml).toContain('Estado de Resultados');
@@ -694,7 +698,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     expect(satRowSrc).not.toContain('text-[10px]');
     expect(readRepo('src/views/cfdi/sat-soap/SatSoapFielPanel.tsx')).not.toContain('text-[10px]');
 
-    const nifDocSrc = readRepo('src/components/deliverables/DeliverableNifSummaryDoc.tsx');
+    const nifDocSrc = readRepo('src/views/reportes/deliverables/DeliverableNifSummaryDoc.tsx');
     expect(nifDocSrc).not.toContain('text-[10px]');
     expect(nifDocSrc).not.toContain('text-slate-500');
 

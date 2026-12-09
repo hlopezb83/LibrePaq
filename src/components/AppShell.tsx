@@ -14,7 +14,7 @@ import { AppShellSidebar, filterNavItemsForRole } from './shell/AppShellSidebar'
 import { AppShellTopHeader } from './shell/AppShellTopHeader';
 import { AppShellFooter } from './shell/AppShellFooter';
 import { AppShellCompanyAlert } from './shell/AppShellCompanyAlert';
-import { usePersonal605Mode, usePersonal605RouteGuard } from '../lib/personal-605-mode';
+import { usePersonal605Mode, usePersonal605RouteGuard } from '../lib/regime-605-mode';
 import { APP_SHELL_NAV_ITEMS, PERSONAL_605_NAV_ITEMS, SUPERADMIN_NAV_ITEMS } from './shell/appShellNavItems';
 import { useAppShellKeyboard } from './shell/useAppShellKeyboard';
 import { AppShellModals } from './shell/AppShellModals';

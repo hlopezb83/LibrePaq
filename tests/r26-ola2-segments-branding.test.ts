@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '../src/context/ToastContext';
-import { DeliverableConfigTab } from '../src/components/deliverables/DeliverableConfigTab';
+import { DeliverableConfigTab } from '../src/views/reportes/deliverables/DeliverableConfigTab';
 import {
   DEFAULT_DELIVERABLE_CONFIG,
   saveDeliverableBranding
@@ -260,14 +260,14 @@ describe('Ronda 26 Ola 2: Segmentos en Balanza/Balance/Dossier y Membrete 1-Clic
   });
 
   it('useDeliverableBranding, useExecutiveDeliverables y ExecutiveDeliverablePackageModal conectan org branding y segmentos en Dossier', async () => {
-    const brandingSrc = readSrc('src/components/deliverables/useDeliverableBranding.ts');
+    const brandingSrc = readSrc('src/views/reportes/deliverables/useDeliverableBranding.ts');
     expect(brandingSrc).toContain('const canSaveAtOrgLevel = Boolean(company.organizationId) && !isReadOnly');
     expect(brandingSrc).toContain('isSavingOrgBranding');
     expect(brandingSrc).toContain('handleSaveOrgBranding');
     expect(brandingSrc).toContain('saveAtOrgLevel');
     expect(brandingSrc).toContain('Membrete aplicado a nivel Despacho y empresa actual');
 
-    const execSrc = readSrc('src/components/deliverables/useExecutiveDeliverables.ts');
+    const execSrc = readSrc('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
     expect(execSrc).toContain('apiClient.listBusinessSegments(company.id)');
     expect(execSrc).toContain('apiClient.getSegmentFinancialStatements');
     expect(execSrc).toContain('selectedSegmentId');
@@ -275,7 +275,7 @@ describe('Ronda 26 Ola 2: Segmentos en Balanza/Balance/Dossier y Membrete 1-Clic
     expect(execSrc).toContain('selectedSegmentLabel');
     expect(execSrc).toContain("setSelectedSegmentId('')");
 
-    const modalSrc = readSrc('src/components/deliverables/ExecutiveDeliverablePackageModal.tsx');
+    const modalSrc = readSrc('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
     expect(modalSrc).toContain('ReportSegmentFilterBar');
     expect(modalSrc).toContain('canSaveAtOrgLevel={d.canSaveAtOrgLevel}');
     expect(modalSrc).toContain('isSavingOrgBranding={d.isSavingOrgBranding}');
@@ -294,10 +294,10 @@ describe('Ronda 26 Ola 2: Segmentos en Balanza/Balance/Dossier y Membrete 1-Clic
       ['src/views/reportes/ReportSegmentFilterBar.tsx', 120],
       ['src/views/reportes/BalanzaTab.tsx', 348],
       ['src/views/reportes/BalanceGeneralTab.tsx', 348],
-      ['src/components/deliverables/useDeliverableBranding.ts', 240],
-      ['src/components/deliverables/DeliverableConfigTab.tsx', 320],
-      ['src/components/deliverables/useExecutiveDeliverables.ts', 345],
-      ['src/components/deliverables/ExecutiveDeliverablePackageModal.tsx', 350]
+      ['src/views/reportes/deliverables/useDeliverableBranding.ts', 240],
+      ['src/views/reportes/deliverables/DeliverableConfigTab.tsx', 320],
+      ['src/views/reportes/deliverables/useExecutiveDeliverables.ts', 345],
+      ['src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx', 350]
     ];
     for (const [rel, maxLines] of limits) {
       const content = readSrc(rel);

@@ -10,9 +10,9 @@ import {
 } from './supabase-backup-optional';
 import { clearPolizaPedimentos, restorePolizaPedimentos } from './supabase-backup-pedimentos';
 import {
-  clearRonda11BackupTables,
-  restoreRonda11BackupTables
-} from './supabase-backup-ronda11';
+  clearExtraBackupTables,
+  restoreExtraBackupTables
+} from './supabase-backup-extras';
 
 type UpsertRow = Record<string, unknown>;
 
@@ -38,7 +38,7 @@ export async function clearCompanyChildTables(
   if (lockErr) throw new Error(`[Clear period_locks] ${lockErr.message}`);
 
   await clearOptionalBackupTables(client, companyId);
-  await clearRonda11BackupTables(client, companyId);
+  await clearExtraBackupTables(client, companyId);
   await clearPolizaPedimentos(client, companyId);
   const tables = [
     'bank_statement_lines',
@@ -275,7 +275,7 @@ export async function restoreBackupChildTables(
   }
 
   await restoreOptionalBackupTables(client, companyId, bundle);
-  await restoreRonda11BackupTables(client, companyId, bundle);
+  await restoreExtraBackupTables(client, companyId, bundle);
 
   // Restaurar period_locks AL FINAL para no bloquear triggers de inserción en tablas hijas/opcionales
   if (Array.isArray(bundle.periodLocks) && bundle.periodLocks.length > 0) {

@@ -47,7 +47,7 @@ import type {
   Poliza,
   TaxParametersRecord
 } from '../src/shared/types';
-import type { FiscalLossCarryforward } from '../src/shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../src/shared/types/fiscal-annual.types';
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {

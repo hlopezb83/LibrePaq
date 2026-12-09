@@ -1,7 +1,7 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { clearFielStatusCache, purgeLegacyFielLocalStorage } from './supabase/supabase-fiel-soap';
-import { resolveClientDespachoName } from './supabase/supabase-ronda11';
+import { resolveClientDespachoName } from './supabase/supabase-segments-templates';
 
 export type CloudAuthUser = User;
 export type CloudAuthSession = Session;

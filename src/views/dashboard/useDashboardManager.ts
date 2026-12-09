@@ -8,7 +8,7 @@ import {
   aggregateBankReconciliations,
   computeDashboardTrialBalanceSummary,
   resolveLedgerAccountId
-} from './dashboardHelpers';
+} from '../../lib/services/dashboard.helpers';
 import { useDashboardDerivedAndMutations } from './useDashboardDerivedAndMutations';
 
 export function useDashboardManager() {

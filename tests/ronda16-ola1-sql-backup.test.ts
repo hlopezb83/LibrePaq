@@ -98,9 +98,9 @@ describe('Ronda 16 / Ola 1 — cliente TypeScript', () => {
   });
 
   it('deleteBusinessSegment usa delete_business_segment_atomic', () => {
-    const helpers = read('src/lib/supabase/supabase-ronda11-helpers.ts');
+    const helpers = read('src/lib/supabase/supabase-segments-templates-helpers.ts');
     expect(helpers).toContain("rpc('delete_business_segment_atomic'");
-    expect(read('src/lib/supabase/supabase-ronda11.ts')).toContain('deleteBusinessSegmentInCloud(id, companyId)');
+    expect(read('src/lib/supabase/supabase-segments-templates.ts')).toContain('deleteBusinessSegmentInCloud(id, companyId)');
   });
 
   it('backup Cloud y SQLite incluyen polizaPedimentos y created_at de CFDIs', () => {

@@ -19,8 +19,8 @@ import {
   type TabBarItem
 } from '../../components/ui';
 import { CfdiDropzoneSecondaryActions } from './CfdiDropzoneSecondaryActions';
-import { CFDI_BATCH_GROUPING_LABELS as GROUPING_LABELS } from './cfdiDisplayHelpers';
-import type { CfdiTabFilter } from './filterCfdis';
+import { CFDI_BATCH_GROUPING_LABELS as GROUPING_LABELS } from '../../lib/services/cfdi-display.helpers';
+import type { CfdiTabFilter } from '../../lib/services/cfdi-filter';
 import { SatSoapFielPanel } from './sat-soap/SatSoapFielPanel';
 import { getFirstDateForPeriod, getLastDateForPeriod } from '../../lib/formatters';
 import { isSandboxDemoCompany } from '../../lib/sandbox-demo-seeder';

@@ -6,7 +6,7 @@ import { endSupportSession, setClientReadOnlyMode } from '../src/lib/support-imp
 import { localApiClient } from '../src/lib/api-client';
 import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
 import { supabase } from '../src/lib/supabase';
-import { reverseCancelledCfdiPolizas } from '../src/views/cfdi/reverseCancelledCfdiPoliza';
+import { reverseCancelledCfdiPolizas } from '../src/lib/services/cfdi-reversal.service';
 import { POLIZA_INVALIDATION_SCOPES } from '../src/views/polizas/usePolizasMutations';
 import type { CfdiDocument, Poliza } from '../src/shared/types';
 
@@ -329,7 +329,7 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
   test('Todos los archivos src/ modificados cumplen <= 350 líneas y 0 : any', () => {
     const ownedSrcFiles = [
       'src/hooks/useSubmitLock.ts',
-      'src/views/cfdi/reverseCancelledCfdiPoliza.ts',
+      'src/lib/services/cfdi-reversal.service.ts',
       'src/views/AddCfdiView.tsx',
       'src/views/cfdi/useAddCfdiMutations.ts',
       'src/views/cfdi/useAddCfdiManager.ts',

@@ -28,7 +28,7 @@ import {
   getCfdiContabilizarDisabledReason,
   getCfdiTipoLabel,
   isCfdiNonContabilizable
-} from '../cfdiDisplayHelpers';
+} from '../../../lib/services/cfdi-display.helpers';
 import { CfdiFacturaTab } from './CfdiFacturaTab';
 import { CfdiPolizaTab } from './CfdiPolizaTab';
 import { CfdiXmlTab } from './CfdiXmlTab';

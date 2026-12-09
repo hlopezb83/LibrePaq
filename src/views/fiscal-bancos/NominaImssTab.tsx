@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Building2, Calculator, CheckCircle2, FileCheck2, RefreshCw, Save } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, LoadingState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useLockedMutation, useSubmitLock, wrapMutationWithLock } from '../../hooks/useSubmitLock';
 import { apiClient } from '../../lib/api-client';
 import { invalidatePolizaRelatedQueries } from '../../lib/poliza-invalidation-scopes';
 import { queryKeys } from '../../lib/query-keys';
@@ -51,7 +51,6 @@ export function NominaImssTab({
 
   const toast = useToast();
   const queryClient = useQueryClient();
-  const polizaLock = useSubmitLock();
   const settingsLock = useSubmitLock();
   const effectiveYear = currentYear ?? company?.currentYear ?? 2026;
   const effectivePeriod = currentPeriod ?? company?.currentPeriod ?? 10;
@@ -103,7 +102,7 @@ export function NominaImssTab({
     stateCode, handleStateChange, isnRateInput, setIsnRateInput,
     baseInput, setBaseInput, imssInput, setImssInput,
     rcvInput, setRcvInput, infonavitInput, setInfonavitInput,
-    isDirty, isIsnRateValid, saveSettingsSilently, saveSettingsMutation
+    isDirty, isIsnRateValid, saveSettingsSilently, saveSettingsMutation: rawSaveSettingsMutation
   } = useNominaPayrollSettings({
     companyId: activeCompanyId,
     year: effectiveYear,
@@ -112,6 +111,10 @@ export function NominaImssTab({
     isLocked,
     onNotify: notify
   });
+  const saveSettingsMutation = useMemo(
+    () => wrapMutationWithLock(rawSaveSettingsMutation, settingsLock),
+    [rawSaveSettingsMutation, settingsLock]
+  );
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -154,7 +157,7 @@ export function NominaImssTab({
 
   const polizaDate = getLastDateForPeriod(effectiveYear, effectivePeriod);
 
-  const createPolizaMutation = useMutation({
+  const createPolizaMutation = useLockedMutation({
     mutationFn: async ({ prov, targetCompanyId }: { prov: SuaAndIsnProvisionResult; targetCompanyId: string }) => {
       if (isLocked) throw new Error('Periodo bloqueado o modo solo lectura: no es posible generar pólizas.');
       await saveSettingsSilently();
@@ -178,14 +181,6 @@ export function NominaImssTab({
     },
     onError: (err: Error) => notify(toFriendlyErrorMessage(err, 'No se pudo registrar la póliza SUA + ISN.'), 'error')
   });
-
-  useEffect(() => {
-    if (!createPolizaMutation.isPending) polizaLock.release();
-  }, [createPolizaMutation.isPending, polizaLock]);
-
-  useEffect(() => {
-    if (!saveSettingsMutation.isPending) settingsLock.release();
-  }, [saveSettingsMutation.isPending, settingsLock]);
 
   if (isErrCfdis || isErrRep) {
     return (
@@ -246,7 +241,7 @@ export function NominaImssTab({
               loading={saveSettingsMutation.isPending}
               disabled={isLocked || !isIsnRateValid}
               onClick={() => {
-                if (isLocked || !isIsnRateValid || saveSettingsMutation.isPending || !settingsLock.tryAcquire()) return;
+                if (isLocked || !isIsnRateValid || saveSettingsMutation.isPending) return;
                 saveSettingsMutation.mutate();
               }}
               title={lockReason ?? (!isIsnRateValid ? 'La tasa ISN debe estar entre 0% y 10%' : 'Guardar estado, tasa ISN y cuotas SUA para este periodo')}
@@ -287,7 +282,7 @@ export function NominaImssTab({
                     loading={createPolizaMutation.isPending}
                     disabled={isLocked}
                     onClick={() => {
-                      if (isLocked || createPolizaMutation.isPending || !polizaLock.tryAcquire()) return;
+                      if (isLocked || createPolizaMutation.isPending) return;
                       createPolizaMutation.mutate({ prov: provision, targetCompanyId: activeCompanyId });
                     }}
                     title={lockReason ?? 'Confirmar y registrar póliza de diario'}

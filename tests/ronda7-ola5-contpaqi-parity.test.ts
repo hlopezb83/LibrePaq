@@ -20,11 +20,11 @@ import type {
   Company,
   Poliza
 } from '../src/shared/types';
-import { buildCatalogoImportPreview } from '../src/views/catalogo/catalogoCsvIo';
+import { buildCatalogoImportPreview } from '../src/lib/services/catalogo-csv.service';
 import {
   parseAnexo24XmlCatalogOrBalanza,
   parseContpaqiTxtCatalog
-} from '../src/views/catalogo/catalogoMigrationParsers';
+} from '../src/lib/services/catalogo-migration-parsers';
 import { filterPolizas } from '../src/views/polizas/filterPolizas';
 
 const TEST_COMPANY: Company = {

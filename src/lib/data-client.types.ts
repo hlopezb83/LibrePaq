@@ -4,7 +4,7 @@ import type {
   AdminPlatformMetrics, AdminSatHealthResponse, AdminUsersPageQuery, AdminUserStatusPayload,
   AdminUserSummary, PlatformAlertStatus, PlatformRole, WorkspaceQuota, WorkspaceQuotaPayload
 } from '../shared/admin-types';
-import type { BankCounterLineInput } from '../shared/engine/bank-and-closing.engine';
+import type { BankCounterLineInput } from '../shared/engine/bank-poliza-plan.engine';
 import type { BajaIvaRatePct } from '../shared/engine/fixed-assets.engine';
 import type { Sat69BRecord } from '../shared/sat-69b';
 import type { SatAnexo24Options, SatXmlType } from '../shared/sat-anexo24';
@@ -23,7 +23,7 @@ import type {
   BankN1ApplyItem, BankN1ApplyResponse, BankN1MatchProposal, BankN1ProposeResponse, ExtractBankPdfResponse
 } from '../shared/types/bank-n1.types';
 import type { InventoryPeriodRecord, SaveInventoryPeriodPayload } from '../shared/types/cost-of-sales.types';
-import type { FiscalLossCarryforward } from '../shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../shared/types/fiscal-annual.types';
 import type {
   AutoPolizaOptionsPayload, BankNmApplyItem, BatchImportAccountRowPayload, CloseYearPolizaOptions,
   Cloud69BMatch, CreateCompanyPayload, CreatePolizaPayload, DeliverableBrandingConfig,

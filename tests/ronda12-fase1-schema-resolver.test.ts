@@ -5,7 +5,7 @@ import {
   deleteCustomInpcEntry,
   upsertCustomInpcEntry
 } from '../src/lib/supabase/supabase-custom-inpc';
-import { ronda11Client } from '../src/lib/supabase/supabase-ronda11';
+import { segmentsTemplatesClient } from '../src/lib/supabase/supabase-segments-templates';
 import { getAccounts } from '../src/server/repositories/accounts.repo';
 import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
 import { setPeriodLock } from '../src/server/repositories/period-locks.repo';
@@ -15,7 +15,7 @@ import {
   createBusinessSegmentRepo,
   deleteBusinessSegmentRepo,
   listBusinessSegmentsRepo
-} from '../src/server/repositories/ronda11.repo';
+} from '../src/server/repositories/segments-templates.repo';
 import { BASE_ACCOUNTS_PASIVO_CAPITAL } from '../src/shared/catalogs/base-accounts-pasivo-capital.seed';
 import {
   resolveFiscalAccount,
@@ -190,11 +190,11 @@ describe('Ronda 12 Fase 1 — Seeds, Resolver, Period Lock y Read-Only Guards', 
     expect(polizasAfter[0]!.movements.every((m) => !m.businessSegmentId)).toBe(true);
   });
 
-  test('5. ronda11Client y customInpcClient bloquean mutaciones en SUPPORT_READONLY', () => {
+  test('5. segmentsTemplatesClient y customInpcClient bloquean mutaciones en SUPPORT_READONLY', () => {
     setClientReadOnlyMode(true);
     try {
       expect(() =>
-        ronda11Client.createPolizaTemplate({
+        segmentsTemplatesClient.createPolizaTemplate({
           companyId: 'comp_1',
           name: 'Tpl',
           tipo: 'DIARIO',
@@ -203,7 +203,7 @@ describe('Ronda 12 Fase 1 — Seeds, Resolver, Period Lock y Read-Only Guards', 
         })
       ).toThrow(/solo lectura/i);
       expect(() =>
-        ronda11Client.updatePolizaTemplate('tpl_1', {
+        segmentsTemplatesClient.updatePolizaTemplate('tpl_1', {
           companyId: 'comp_1',
           name: 'Tpl2',
           tipo: 'DIARIO',
@@ -211,18 +211,18 @@ describe('Ronda 12 Fase 1 — Seeds, Resolver, Period Lock y Read-Only Guards', 
           movementsJson: []
         })
       ).toThrow(/solo lectura/i);
-      expect(() => ronda11Client.deletePolizaTemplate('tpl_1', 'comp_1')).toThrow(/solo lectura/i);
+      expect(() => segmentsTemplatesClient.deletePolizaTemplate('tpl_1', 'comp_1')).toThrow(/solo lectura/i);
       expect(() =>
-        ronda11Client.createBusinessSegment({ companyId: 'comp_1', code: 'S1', name: 'Seg' })
+        segmentsTemplatesClient.createBusinessSegment({ companyId: 'comp_1', code: 'S1', name: 'Seg' })
       ).toThrow(/solo lectura/i);
       expect(() =>
-        ronda11Client.updateBusinessSegment('seg_1', {
+        segmentsTemplatesClient.updateBusinessSegment('seg_1', {
           companyId: 'comp_1',
           code: 'S1',
           name: 'Seg2'
         })
       ).toThrow(/solo lectura/i);
-      expect(() => ronda11Client.deleteBusinessSegment('seg_1', 'comp_1')).toThrow(/solo lectura/i);
+      expect(() => segmentsTemplatesClient.deleteBusinessSegment('seg_1', 'comp_1')).toThrow(/solo lectura/i);
 
       expect(() =>
         customInpcClient.upsertCustomInpcEntry({

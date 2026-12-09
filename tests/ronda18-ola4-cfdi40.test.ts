@@ -15,7 +15,7 @@ import {
   CFDI_FORMA_PAGO_FILTERS,
   CFDI_TIPO_FILTERS,
   filterCfdis
-} from '../src/views/cfdi/filterCfdis';
+} from '../src/lib/services/cfdi-filter';
 import type { CfdiDocument } from '../src/shared/types';
 
 function makeValidRfc(prefix12Or11: string): string {

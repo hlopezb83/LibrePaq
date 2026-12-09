@@ -7,8 +7,8 @@ import { getAccounts } from '../repositories/accounts.repo';
 import { batchImportAccountsCatalog, replaceCompanyCatalogAtomic } from '../repositories/accounts.repo';
 import { upsertFiscalLossRepo } from '../repositories/annual-tax.repo';
 import { computeAnnualTaxSummary } from '../../shared/engine/annual-tax.engine';
-import { buildPolizaImportPreview } from '../../views/polizas/polizaImportParser';
-import { parseStrictImportAmount } from '../../views/polizas/polizaImportFormats';
+import { buildPolizaImportPreview } from '../../lib/services/poliza-import-parser';
+import { parseStrictImportAmount } from '../../lib/services/poliza-import-formats';
 import type { AccountWithBalance, Company } from '../../shared/types';
 
 describe('Round 5 Audit Fixes: Cloud RLS, Catalog Option B, Losses, PF RESICO & Importers', () => {

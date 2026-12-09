@@ -1,5 +1,5 @@
 import type { CfdiDocument, ThirdPartyRecord } from '../types';
-import type { DiotTipoOperacion } from '../types/ronda11.types';
+import type { DiotTipoOperacion } from '../types/fiscal-annual.types';
 import { classifyReceivedCfdiArt5, type Art5IvaClassification } from './cash-basis-fiscal.engine';
 import {
   computePago20BasesWithoutBreakdown,

@@ -10,7 +10,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { computeArt57LossCarryforwards } from '../../shared/engine/annual-tax-balances.helper';
 import type { AnnualTaxRegimeType } from '../../shared/types/annual-tax.types';
-import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
 
 export { exportDeclaracionAnualXlsx } from './declaracionAnualExcelExport';
 

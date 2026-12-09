@@ -1,4 +1,4 @@
-import type { FiscalLossCarryforward } from '../shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../shared/types/fiscal-annual.types';
 import { annualTaxApi } from './api/annual-tax.api';
 import { fetchWithTimeout, getAuthHeaders, handleResponse } from './api/api-helpers';
 import { isCloudBackendActive } from './supabase';

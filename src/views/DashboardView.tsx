@@ -1,7 +1,7 @@
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Button, EmptyState } from '../components/ui';
 import { useCompany } from '../context/CompanyContext';
-import { usePersonal605Mode } from '../lib/personal-605-mode';
+import { usePersonal605Mode } from '../lib/regime-605-mode';
 import { Dashboard605View } from './dashboard/Dashboard605View';
 import { DashboardHeaderBar } from './dashboard/DashboardHeaderBar';
 import { DashboardClientPortalSection } from './dashboard/DashboardClientPortalSection';

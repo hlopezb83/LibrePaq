@@ -6,7 +6,7 @@ import {
   computeCfdiTotals,
   filterCfdis,
   isCfdiPendingForPoliza
-} from '../src/views/cfdi/filterCfdis';
+} from '../src/lib/services/cfdi-filter';
 import { computeNextCfdiSelection } from '../src/views/cfdi/cfdiXmlUploadHelpers';
 import {
   formatCfdiBatchError,
@@ -14,7 +14,7 @@ import {
   getCfdiContabilizarDisabledReason,
   isCfdiNonContabilizable,
   sortCfdis
-} from '../src/views/cfdi/cfdiDisplayHelpers';
+} from '../src/lib/services/cfdi-display.helpers';
 import {
   isInternalXmlPlaceholder,
   prettyPrintMinifiedXml

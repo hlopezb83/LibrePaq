@@ -18,7 +18,7 @@ import {
 import { computeAnnualTaxSummary } from '../src/shared/engine/annual-tax.engine';
 import { rollUpTrialBalanceAccounts } from '../src/shared/engine/financial-reports.engine';
 import { resolveDefaultAccountsForCfdi } from '../src/views/cfdi/cfdiXmlUploadHelpers';
-import { parseCatalogoCsvText } from '../src/views/catalogo/catalogoCsvIo';
+import { parseCatalogoCsvText } from '../src/lib/services/catalogo-csv.service';
 import { buildAuxiliarAccountBlocks } from '../src/views/reportes/auxiliaresDiarioExport';
 import type { AccountWithBalance, CfdiDocument, Company } from '../src/shared/types';
 import type { AccountingRuleRecord } from '../src/shared/types/accounting-rules.types';

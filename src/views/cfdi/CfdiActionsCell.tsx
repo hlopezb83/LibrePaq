@@ -15,7 +15,7 @@ import {
   formatSerieFolio,
   getCfdiContabilizarDisabledReason,
   isCfdiNonContabilizable
-} from './cfdiDisplayHelpers';
+} from '../../lib/services/cfdi-display.helpers';
 
 interface CfdiActionsCellProps {
   row: CfdiDocument;

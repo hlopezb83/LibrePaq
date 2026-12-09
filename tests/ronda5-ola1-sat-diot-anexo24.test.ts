@@ -6,7 +6,7 @@ import { buildSatAnexo24Xml } from '../src/shared/sat-anexo24';
 import { buildAnexo24SolicitudAttrs } from '../src/shared/sat-anexo24-auxiliaries';
 import { buildSatAnexo24Zip } from '../src/shared/sat-anexo24-zip';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
-import { computeCfdiTotals } from '../src/views/cfdi/filterCfdis';
+import { computeCfdiTotals } from '../src/lib/services/cfdi-filter';
 import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
 import { buildSatSolicitaDescargaSoapXml } from '../supabase/functions/sat-soap-sync/crypto-helpers';
 import { api } from '../src/server/api';

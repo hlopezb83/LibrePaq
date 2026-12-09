@@ -13,7 +13,7 @@ import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engi
 import type { CustomInpcEntry } from '../../shared/types';
 import type { AnnualTaxInputs, AnnualTaxSummaryResponse } from '../../shared/types/annual-tax.types';
 import type { Sueldos605ManualInputs } from '../../shared/engine/sueldos-605.types';
-import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
 import { getAccounts } from './accounts.repo';
 import { listAccountingRulesRepo } from './accounting-rules.repo';
 import { getCfdiDocuments } from './cfdi.repo';

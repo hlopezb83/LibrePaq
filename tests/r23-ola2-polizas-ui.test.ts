@@ -45,7 +45,7 @@ const OWNED_MODIFIED_FILES = [
   'src/views/polizas/PolizaTemplatesSavedList.tsx',
   'src/views/polizas/filterPolizas.ts',
   'src/views/polizas/polizaEditorHelpers.ts',
-  'src/views/polizas/polizaImportFormats.ts',
+  'src/lib/services/poliza-import-formats.ts',
   'src/views/polizas/polizaTemplateHelpers.ts',
   'src/views/polizas/usePolizasDataQueries.ts',
   'src/views/polizas/usePolizasManager.ts',

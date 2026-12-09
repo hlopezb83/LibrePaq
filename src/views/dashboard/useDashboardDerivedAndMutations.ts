@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useSubmitLock, wrapMutationWithLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { invalidatePolizaRelatedQueries, POLIZA_INVALIDATION_SCOPES } from '../../lib/poliza-invalidation-scopes';
 import { formatCurrency } from '../../lib/formatters';
@@ -17,17 +17,7 @@ import type {
   FiscalWorkpaperResponse,
   ThirdPartyRecord
 } from '../../shared/types';
-import { computeEfosDashboardSummary, type computeDashboardTrialBalanceSummary } from './dashboardHelpers';
-
-function withLockedMutate<TData, TError, TVars, TContext>(
-  mut: UseMutationResult<TData, TError, TVars, TContext>,
-  lock: ReturnType<typeof useSubmitLock>
-): UseMutationResult<TData, TError, TVars, TContext> {
-  const mutate: UseMutationResult<TData, TError, TVars, TContext>['mutate'] = (...args) => {
-    void lock.runLocked(() => mut.mutateAsync(...args).catch(() => undefined));
-  };
-  return { ...mut, mutate };
-}
+import { computeEfosDashboardSummary, type computeDashboardTrialBalanceSummary } from '../../lib/services/dashboard.helpers';
 
 export function useDashboardDerivedAndMutations(params: {
   companyId?: string;
@@ -164,8 +154,8 @@ export function useDashboardDerivedAndMutations(params: {
   }, [data, bankRec, trialBalanceSummary, thirdParties, fiscalWorkpaper, accounts]);
 
   return {
-    autoPolizaMutation: withLockedMutate(autoPolizaMutation, autoPolizaLock),
-    batchAutoPolizaMutation: withLockedMutate(batchAutoPolizaMutation, batchPolizaLock),
+    autoPolizaMutation: wrapMutationWithLock(autoPolizaMutation, autoPolizaLock),
+    batchAutoPolizaMutation: wrapMutationWithLock(batchAutoPolizaMutation, batchPolizaLock),
     derived
   };
 }

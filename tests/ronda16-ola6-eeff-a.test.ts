@@ -13,7 +13,7 @@ import {
 } from '../src/shared/engine/financial-reports-rollup';
 import { INTER_SEGMENT_BRIDGE_ACCOUNT_NAME } from '../src/shared/engine/financial-reports-segments';
 import type { AccountWithBalance, Company } from '../src/shared/types';
-import { parsePolizaImportPeriodo } from '../src/views/polizas/polizaImportFormats';
+import { parsePolizaImportPeriodo } from '../src/lib/services/poliza-import-formats';
 import {
   buildPedimentoDraftMovements,
   buildPedimentoMovementsForAccounts

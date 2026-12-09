@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { QueryClient } from '@tanstack/react-query';
 import { buildAutoPolizaPlan } from '../src/shared/engine/auto-poliza.engine';
 import type { Account, CfdiDocument, Poliza } from '../src/shared/types';
-import { reverseCancelledCfdiPolizas } from '../src/views/cfdi/reverseCancelledCfdiPoliza';
+import { reverseCancelledCfdiPolizas } from '../src/lib/services/cfdi-reversal.service';
 
 function makeAccount(code: string, name: string, type: Account['type']): Account {
   return {

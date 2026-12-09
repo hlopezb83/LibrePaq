@@ -12,7 +12,7 @@ import {
 } from '../../shared/engine/sueldos-605.types';
 import type { AnnualTaxInputs } from '../../shared/types/annual-tax.types';
 import type { CustomInpcEntry, FixedAssetCategory, FixedAssetRecord } from '../../shared/types/fiscal.types';
-import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
 import type { Account } from '../../shared/types/core.types';
 
 export function normalizeSueldos605Inputs(raw: unknown): Sueldos605ManualInputs | undefined {

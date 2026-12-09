@@ -18,7 +18,7 @@ import {
   type CfdiStatusSatFilter,
   type CfdiTabFilter,
   type CfdiTipoFilter
-} from './filterCfdis';
+} from '../../lib/services/cfdi-filter';
 
 const STATUS_SAT_FILTER_OPTIONS = CFDI_STATUS_SAT_FILTERS.map((sf) => ({
   value: sf.id,

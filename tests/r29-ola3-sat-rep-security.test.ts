@@ -17,7 +17,7 @@ import { computeRepDocBreakdown } from '../src/shared/engine/auto-poliza-related
 import { reconcileSatMetadataWithVault, type SatMetadataRow } from '../src/shared/sat-metadata-parser';
 import type { CfdiDocument, Poliza } from '../src/shared/types';
 import { extractXmlStringsFromFiles } from '../src/views/cfdi/cfdiXmlUploadHelpers';
-import { reverseCancelledCfdiPolizas } from '../src/views/cfdi/reverseCancelledCfdiPoliza';
+import { reverseCancelledCfdiPolizas } from '../src/lib/services/cfdi-reversal.service';
 import { encryptPrivateKeyIfConfigured } from '../supabase/functions/sat-soap-sync/crypto-helpers';
 import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
 import { handleVerificaDescarga } from '../supabase/functions/sat-soap-sync/handlers';
@@ -656,7 +656,7 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
   test('7. Invariantes de código: archivos src/ propios <= 350 líneas y 0 ": any" en UI', () => {
     const ownedSrcFiles = [
       'src/server/repositories/cfdi-unlink.repo.ts',
-      'src/views/cfdi/reverseCancelledCfdiPoliza.ts',
+      'src/lib/services/cfdi-reversal.service.ts',
       'src/shared/cfdi-xml-pago.ts',
       'src/shared/cfdi-xml-complements.ts',
       'src/shared/engine/auto-poliza-related.ts',

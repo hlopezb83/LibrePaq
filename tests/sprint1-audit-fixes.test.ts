@@ -7,9 +7,9 @@ import {
   upsertCustomInpcEntry
 } from '../src/lib/supabase/supabase-custom-inpc';
 import { upsert69BBatchToCloud } from '../src/lib/supabase/supabase-cxc-sat';
-import { resolveClientDespachoNameWithClient } from '../src/lib/supabase/supabase-ronda11-helpers';
+import { resolveClientDespachoNameWithClient } from '../src/lib/supabase/supabase-segments-templates-helpers';
 import type { AccountWithBalance, BankReconciliationResponse } from '../src/shared/types';
-import { aggregateBankReconciliations } from '../src/views/dashboard/dashboardHelpers';
+import { aggregateBankReconciliations } from '../src/lib/services/dashboard.helpers';
 
 function makeBankAccount(id: string, code: string, name: string): AccountWithBalance {
   return {

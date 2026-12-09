@@ -10,7 +10,7 @@ import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { computeAnnualProvisionalPaymentsSync } from '../../shared/engine/dia17-annual-sync';
 import type { AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
-import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
 import { DeclaracionAnualDypCard } from './DeclaracionAnualDypCard';
 import { DeclaracionAnualInputsCard } from './DeclaracionAnualInputsCard';
 import { DeclaracionAnualIsrCard, DeclaracionAnualKpiGrid } from './DeclaracionAnualIsrCard';

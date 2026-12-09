@@ -18,7 +18,7 @@ import type {
   DashboardTrialBalanceSummary
 } from '../../shared/types';
 import { DashboardAuditCard, type AuditCardTone } from './DashboardAuditCard';
-import type { EfosDashboardSummary } from './dashboardHelpers';
+import type { EfosDashboardSummary } from '../../lib/services/dashboard.helpers';
 
 export interface DashboardAuditBarProps {
   mesActualNombre: string;

@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Check, Copy, Landmark } from 'lucide-react';
 import { Button, CopyableChip, SectionCard, StatusBadge } from '../../components/ui';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency } from '../../lib/formatters';
 import {
   buildAnnualSatDypCasillas,
@@ -13,18 +14,10 @@ interface DeclaracionAnualDypCardProps {
 }
 
 export function DeclaracionAnualDypCard({ summary }: DeclaracionAnualDypCardProps) {
-  const [copiedAll, setCopiedAll] = useState(false);
+  const { isCopied: copiedAll, copy: copyAll } = useCopyToClipboard<'all'>(2000);
   const casillas = useMemo(() => buildAnnualSatDypCasillas(summary), [summary]);
 
-  const handleCopyAll = async () => {
-    try {
-      await navigator.clipboard.writeText(formatAnnualSatDypWorkpaperText(summary));
-      setCopiedAll(true);
-      setTimeout(() => setCopiedAll(false), 2000);
-    } catch {
-      setCopiedAll(false);
-    }
-  };
+  const handleCopyAll = () => copyAll(formatAnnualSatDypWorkpaperText(summary), 'all');
 
   return (
     <SectionCard

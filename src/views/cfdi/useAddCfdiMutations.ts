@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useSubmitLock, wrapMutationWithLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { invalidatePolizaRelatedQueries } from '../../lib/poliza-invalidation-scopes';
 import { formatCurrency } from '../../lib/formatters';
@@ -9,20 +9,10 @@ import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { queryKeys } from '../../lib/query-keys';
 import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
-import { formatCfdiBatchError, formatCfdiFriendlyError } from './cfdiDisplayHelpers';
+import { formatCfdiBatchError, formatCfdiFriendlyError } from '../../lib/services/cfdi-display.helpers';
 import { deleteCfdisInBatches } from './cfdiXmlUploadHelpers';
 import { sanitizeAllowEfos69B } from './cfdiContabilizarOptions';
 import type { CfdiDocument } from '../../shared/types';
-
-function lockMut<TData, TError, TVars, TContext>(
-  mut: UseMutationResult<TData, TError, TVars, TContext>,
-  lock: ReturnType<typeof useSubmitLock>
-): UseMutationResult<TData, TError, TVars, TContext> {
-  const mutate: UseMutationResult<TData, TError, TVars, TContext>['mutate'] = (...args) => {
-    void lock.runLocked(() => mut.mutateAsync(...args).catch(() => undefined));
-  };
-  return { ...mut, mutate };
-}
 
 export interface UseAddCfdiMutationsParams {
   activeCompanyId: string;
@@ -293,13 +283,13 @@ type UploadCfdiPayload = { companyId: string; xmlRaw: string } | ForeignNoCfdiPa
   });
 
   return {
-    uploadXmlMutation: lockMut(uploadXmlMutation, uploadSimLock),
-    autoPolizaMutation: lockMut(autoPolizaMutation, polizaLock),
-    deleteCfdiMutation: lockMut(deleteCfdiMutation, deleteLock),
-    batchContabilizarMutation: lockMut(batchContabilizarMutation, polizaLock),
-    batchDeleteMutation: lockMut(batchDeleteMutation, deleteLock),
-    verifySatMutation: lockMut(verifySatMutation, satLock),
-    verifySatBatchMutation: lockMut(verifySatBatchMutation, satLock),
+    uploadXmlMutation: wrapMutationWithLock(uploadXmlMutation, uploadSimLock),
+    autoPolizaMutation: wrapMutationWithLock(autoPolizaMutation, polizaLock),
+    deleteCfdiMutation: wrapMutationWithLock(deleteCfdiMutation, deleteLock),
+    batchContabilizarMutation: wrapMutationWithLock(batchContabilizarMutation, polizaLock),
+    batchDeleteMutation: wrapMutationWithLock(batchDeleteMutation, deleteLock),
+    verifySatMutation: wrapMutationWithLock(verifySatMutation, satLock),
+    verifySatBatchMutation: wrapMutationWithLock(verifySatBatchMutation, satLock),
     satBatchAlert,
     dismissSatBatchAlert: () => setSatBatchAlert(null),
     batchPartialAlert,

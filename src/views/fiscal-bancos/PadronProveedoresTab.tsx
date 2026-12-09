@@ -6,7 +6,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { apiClient } from '../../lib/api-client';
 import { queryKeys } from '../../lib/query-keys';
 import { isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
-import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
+import type { DiotTipoOperacion } from '../../shared/types/fiscal-annual.types';
 import type { AccountWithBalance } from '../../shared/types';
 import { Importar69BModal } from './Importar69BModal';
 import { PadronProveedoresForm } from './PadronProveedoresForm';

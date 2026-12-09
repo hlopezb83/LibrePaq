@@ -1,12 +1,9 @@
 import { useRef, useState } from 'react';
 import { Ban, Check, CheckCircle, Copy, Crown, Download, Gauge, Mail, Megaphone, UserCheck, X } from 'lucide-react';
-import { Button, ClearFiltersButton, IconButton, SectionCard, Select, StatusBadge, TableShell } from '../../components/ui';
+import { AdminPaginationBar, AdminSearchInput, AdminTableEmptyState, Button, ClearFiltersButton, IconButton, SectionCard, Select, StatusBadge, TableShell } from '../../components/ui';
 import type { AdminUserSummary, AdminUsersPageQuery, PlatformRole } from '../../shared/admin-types';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
-import { AdminPaginationBar } from './AdminPaginationBar';
-import { AdminSearchInput } from './AdminSearchInput';
-import { AdminTableEmptyState } from './AdminTableEmptyState';
 import { AdminUserRoleControl, AdminUserStatusControl } from './AdminUserRowActions';
 import { AdminUserQuotaModal, type AdminUserQuotaTarget } from './AdminUserQuotaModal';
 import { AdminUsersMobileList } from './AdminUsersMobileList';

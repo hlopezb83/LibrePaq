@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { CalendarClock, FileArchive, FileCheck2, FileSpreadsheet, Printer, Scale, TrendingUp } from 'lucide-react';
-import { toast } from 'sonner';
 import { Button, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { useOptionalCompany } from '../../context/CompanyContext';
+import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
@@ -10,8 +10,8 @@ import { formatBalanceCutoffLabel, calculateDia17Deadline } from '../../shared/d
 import {
   downloadDossierClosingZip,
   exportDossierExcelWorkbook
-} from '../../components/deliverables/deliverableDossierExport';
-import type { DeliverableTabId } from '../../components/deliverables/useExecutiveDeliverables';
+} from './deliverables/deliverableDossierExport';
+import type { DeliverableTabId } from './deliverables/useExecutiveDeliverables';
 
 interface DossierEntregablesTabProps {
   mesNombre: string;
@@ -35,6 +35,7 @@ export function DossierEntregablesTab({
   onOpenDeliverablesModal
 }: DossierEntregablesTabProps) {
   const companyCtx = useOptionalCompany();
+  const toast = useToast();
   const [busyAction, setBusyAction] = useState<'xlsx' | 'zip' | null>(null);
   const isReadOnly =
     isReadOnlyClientProp ?? Boolean(companyCtx?.isReadOnlyClient || companyCtx?.isReadOnlySupportMode);

@@ -1,8 +1,7 @@
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Building2, Download } from 'lucide-react';
-import { Button, SegmentedControl, Select } from '../../components/ui';
+import { AdminSearchInput, Button, SegmentedControl, Select } from '../../components/ui';
 import type { AdminCompaniesPageQuery } from '../../shared/admin-types';
 import type { CompanySort } from './adminCompaniesHelpers';
-import { AdminSearchInput } from './AdminSearchInput';
 
 interface AdminCompaniesFilterBarProps {
   total: number;

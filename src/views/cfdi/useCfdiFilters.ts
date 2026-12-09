@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CfdiDocument } from '../../shared/types';
-import { sortCfdis, type CfdiSortDir, type CfdiSortField } from './cfdiDisplayHelpers';
+import { sortCfdis, type CfdiSortDir, type CfdiSortField } from '../../lib/services/cfdi-display.helpers';
 import {
   computeCfdiTotals,
   filterCfdis,
@@ -11,7 +11,7 @@ import {
   type CfdiStatusSatFilter,
   type CfdiTabFilter,
   type CfdiTipoFilter
-} from './filterCfdis';
+} from '../../lib/services/cfdi-filter';
 
 /**
  * Estado y selectores memoizados para filtrado de comprobantes CFDI en la Bóveda ADD.

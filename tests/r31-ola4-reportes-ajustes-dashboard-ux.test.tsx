@@ -6,8 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
 import { ToastProvider } from '../src/context/ToastContext';
-import { DeliverableConfigTab } from '../src/components/deliverables/DeliverableConfigTab';
-import { DeliverableHeaderActions } from '../src/components/deliverables/DeliverableModalHeader';
+import { DeliverableConfigTab } from '../src/views/reportes/deliverables/DeliverableConfigTab';
+import { DeliverableHeaderActions } from '../src/views/reportes/deliverables/DeliverableModalHeader';
 import { AjustesEfirmaStatusCard } from '../src/views/ajustes/AjustesEfirmaStatusCard';
 import { AjustesEmpresaComplianceCards } from '../src/views/ajustes/AjustesEmpresaComplianceCards';
 import { AjustesFiscalTab } from '../src/views/ajustes/AjustesFiscalTab';
@@ -97,7 +97,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
       'src/views/reportes/Anexo24Tab.tsx',
       'src/views/reportes/AuxiliaresDiarioTab.tsx',
       'src/views/reportes/DeclaracionAnualLossesCard.tsx',
-      'src/components/deliverables/ExecutiveDeliverablePackageModal.tsx'
+      'src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx'
     ];
     for (const file of files) {
       const src = readSrc(file);
@@ -158,7 +158,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
     );
     expect(header12ColHtml).toContain('Vista 12 Col: exporta Excel (.CSV) para evitar recorte al imprimir');
 
-    const configSrc = readSrc('src/components/deliverables/DeliverableConfigTab.tsx');
+    const configSrc = readSrc('src/views/reportes/deliverables/DeliverableConfigTab.tsx');
     expect(configSrc).toContain('confirmApplyAll');
     expect(configSrc).toContain('¿Aplicar membrete a todo el Despacho?');
 

@@ -35,8 +35,8 @@ import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 import { parseSatCertificate } from '../src/shared/sat-certificate-parser';
 import { extractCompanyFromCsfText } from '../src/shared/sat-csf-extractor';
 import { sanitizeSpreadsheetText } from '../src/shared/date-utils';
-import { inferTypeFromCode } from '../src/views/catalogo/catalogoMigrationParsers';
-import { buildYearCloseMovements } from '../src/shared/engine/bank-and-closing.engine';
+import { inferTypeFromCode } from '../src/lib/services/catalogo-migration-parsers';
+import { buildYearCloseMovements } from '../src/shared/engine/year-close.engine';
 import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
 import { createMockCatalog } from '../src/shared/__tests__/test-helpers';
 import {

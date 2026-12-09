@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ToastProvider } from '../src/context/ToastContext';
 import { buildEr12ColSheetData } from '../src/lib/excel-er12-sheet';
 import type { DeliverableBrandingConfig } from '../src/lib/supabase/supabase-deliverables-branding';
 import {
@@ -264,14 +265,18 @@ describe('Ronda 26 - Ola 1: Estado de Resultados 12 Columnas (Ene-Dic)', () => {
 
     const er12Html = renderToStaticMarkup(
       createElement(
-        QueryClientProvider,
-        { client: queryClient },
-        createElement(EstadoResultados12ColView, {
-          company: COMPANY,
-          ejercicio: 2026,
-          branding: BRANDING,
-          onSelectAccount: () => {}
-        })
+        ToastProvider,
+        null,
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(EstadoResultados12ColView, {
+            company: COMPANY,
+            ejercicio: 2026,
+            branding: BRANDING,
+            onSelectAccount: () => {}
+          })
+        )
       )
     );
     expect(er12Html).toContain('sticky left-0');
@@ -293,17 +298,21 @@ describe('Ronda 26 - Ola 1: Estado de Resultados 12 Columnas (Ene-Dic)', () => {
     };
     const tabHtml = renderToStaticMarkup(
       createElement(
-        QueryClientProvider,
-        { client: queryClient },
-        createElement(EstadoResultadosTab, {
-          company: COMPANY,
-          ejercicio: 2026,
-          periodo: 12,
-          mesNombre: 'Diciembre',
-          incomeStatement: emptyIncome,
-          onSelectAccount: () => {},
-          branding: BRANDING
-        })
+        ToastProvider,
+        null,
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(EstadoResultadosTab, {
+            company: COMPANY,
+            ejercicio: 2026,
+            periodo: 12,
+            mesNombre: 'Diciembre',
+            incomeStatement: emptyIncome,
+            onSelectAccount: () => {},
+            branding: BRANDING
+          })
+        )
       )
     );
     expect(tabHtml).toContain('7 Col (Mes vs Ant.)');

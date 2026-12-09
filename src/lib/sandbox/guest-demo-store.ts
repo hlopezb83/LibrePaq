@@ -16,7 +16,7 @@ import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.t
 import type { AnnualTaxInputs } from '../../shared/types/annual-tax.types';
 import type { BankN1MatchRecord } from '../../shared/types/bank-n1.types';
 import type { InventoryPeriodRecord } from '../../shared/types/cost-of-sales.types';
-import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
 import { seedPf605DemoOrg } from './demo-seed-pf605';
 import { seedPymeDemoOrg } from './demo-seed-pyme';
 import { seedResicoDemoOrg } from './demo-seed-resico';

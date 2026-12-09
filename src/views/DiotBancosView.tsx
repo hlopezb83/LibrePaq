@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { InlineConfirm } from '../components/ui';
 import { useUIModal } from '../context/UIModalContext';
 import { VALID_DIOT_OPERACIONES } from '../shared/engine/diot-txt';
-import type { DiotTipoOperacion } from '../shared/types/ronda11.types';
+import type { DiotTipoOperacion } from '../shared/types/fiscal-annual.types';
 import {
   FiscalBancosTabBar,
   PARTNER_ALLOWED_FISCAL_TABS,

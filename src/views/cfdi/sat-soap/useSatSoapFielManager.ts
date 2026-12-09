@@ -1,22 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../../lib/friendly-error';
 import { useToast } from '../../../context/ToastContext';
-import { useSubmitLock } from '../../../hooks/useSubmitLock';
+import { useLockedMutation, useSubmitLock, wrapMutationWithLock } from '../../../hooks/useSubmitLock';
 import { getTodayLocalIso } from '../../../shared/date-utils';
 import { translateSatErrorCode } from './satErrorTranslator';
 import { executeSatSoapDownloadWithSummary, fileToBase64 } from './satSoapHelpers';
-
-function withVoidSubmitLock<TData, TError, TVars, TContext>(
-  mut: UseMutationResult<TData, TError, TVars, TContext>,
-  lock: ReturnType<typeof useSubmitLock>
-): UseMutationResult<TData, TError, TVars, TContext> {
-  const mutate: UseMutationResult<TData, TError, TVars, TContext>['mutate'] = (...args) => {
-    void lock.runLocked(() => mut.mutateAsync(...args).catch(() => undefined));
-  };
-  return { ...mut, mutate };
-}
 
 export interface UseSatSoapFielManagerParams {
   companyId: string;
@@ -44,7 +34,6 @@ export function useSatSoapFielManager({
   const toast = useToast();
   const queryClient = useQueryClient();
   const fielLock = useSubmitLock();
-  const soapLock = useSubmitLock();
   const verifyLock = useSubmitLock();
   const cerInputRef = useRef<HTMLInputElement>(null);
   const keyInputRef = useRef<HTMLInputElement>(null);
@@ -225,7 +214,7 @@ export function useSatSoapFielManager({
     }
   });
 
-  const soapDownloadMutation = useMutation({
+  const soapDownloadMutation = useLockedMutation({
     onMutate: () => ({ targetCompanyId: companyId }),
     mutationFn: async () => {
       const targetCompanyId = assertWritable();
@@ -328,6 +317,19 @@ export function useSatSoapFielManager({
     });
   };
 
+  const lockedVerifyPendingMutation = useMemo(
+    () => wrapMutationWithLock(verifyPendingMutation, verifyLock),
+    [verifyPendingMutation, verifyLock]
+  );
+  const lockedSaveFielMutation = useMemo(
+    () => wrapMutationWithLock(saveFielMutation, fielLock),
+    [saveFielMutation, fielLock]
+  );
+  const lockedGenerateTestFielMutation = useMemo(
+    () => wrapMutationWithLock(generateTestFielMutation, fielLock),
+    [generateTestFielMutation, fielLock]
+  );
+
   return {
     cerInputRef, keyInputRef, cerFileName, keyFileName, cerBase64, keyBase64,
     passphrase, setPassphrase, showChangeFiel, setShowChangeFiel,
@@ -336,10 +338,10 @@ export function useSatSoapFielManager({
     panelFeedback, setPanelFeedback, panelError, setPanelError,
     generatedTestFiles, fielStatus, hasCredentials: Boolean(fielStatus?.hasCredentials),
     satRequests,
-    verifyPendingMutation: withVoidSubmitLock(verifyPendingMutation, verifyLock),
-    saveFielMutation: withVoidSubmitLock(saveFielMutation, fielLock),
-    generateTestFielMutation: withVoidSubmitLock(generateTestFielMutation, fielLock),
-    soapDownloadMutation: withVoidSubmitLock(soapDownloadMutation, soapLock),
+    verifyPendingMutation: lockedVerifyPendingMutation,
+    saveFielMutation: lockedSaveFielMutation,
+    generateTestFielMutation: lockedGenerateTestFielMutation,
+    soapDownloadMutation,
     handleCerSelect, handleKeySelect, handleFilesDrop, handleVerifyPending
   };
 }

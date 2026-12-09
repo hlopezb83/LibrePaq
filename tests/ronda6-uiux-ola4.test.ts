@@ -5,8 +5,8 @@ import { extractThirdPartyDraft } from '../src/views/fiscal-bancos/usePadronProv
 import {
   DEFAULT_DELIVERABLE_CONFIG,
   hasAnyDefaultSignature
-} from '../src/components/deliverables/useExecutiveDeliverables';
-import { buildPapelFiscalCsvRows } from '../src/components/deliverables/deliverableCsvExport';
+} from '../src/views/reportes/deliverables/useExecutiveDeliverables';
+import { buildPapelFiscalCsvRows } from '../src/views/reportes/deliverables/deliverableCsvExport';
 import { isFiscalParamsDirty } from '../src/views/ajustes/useAjustesFiscalParams';
 import type { Company, FiscalWorkpaperResponse, ThirdPartyRecord } from '../src/shared/types';
 

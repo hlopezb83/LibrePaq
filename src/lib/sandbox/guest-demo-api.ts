@@ -22,7 +22,9 @@ import { installBrowserSat69BStorage } from '../sat-69b-storage';
 import { getGuestDemoState } from './guest-demo-store';
 
 installBrowserSat69BStorage();
-import { guestDemoExtras } from './guest-demo-extras';
+import { guestDemoAnnualInventory } from './guest-demo-annual-inventory';
+import { guestDemoBankReconciliation } from './guest-demo-bank-reconciliation';
+import { guestDemoFiscalOps } from './guest-demo-fiscal-ops';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
 import {
   createGuestDemoAccount,
@@ -87,14 +89,16 @@ async function getDemoReports(companyId: string, year?: number, period?: number)
 }
 
 const guestDemoBankAndOps = buildGuestDemoBankAndOps({
-  getBankReconciliation: guestDemoExtras.getBankReconciliation.bind(guestDemoExtras),
-  getFiscalWorkpaper: guestDemoExtras.getFiscalWorkpaper.bind(guestDemoExtras),
+  getBankReconciliation: guestDemoBankReconciliation.getBankReconciliation.bind(guestDemoBankReconciliation),
+  getFiscalWorkpaper: guestDemoFiscalOps.getFiscalWorkpaper.bind(guestDemoFiscalOps),
   getReports: getDemoReports,
-  getFixedAssets: guestDemoExtras.getFixedAssets.bind(guestDemoExtras)
+  getFixedAssets: guestDemoFiscalOps.getFixedAssets.bind(guestDemoFiscalOps)
 });
 
 const baseGuestDemoApi = {
-  ...guestDemoExtras,
+  ...guestDemoBankReconciliation,
+  ...guestDemoFiscalOps,
+  ...guestDemoAnnualInventory,
   ...guestDemoPolizasCfdi,
   ...guestDemoBankAndOps,
   ...guestDemoFiscalAssets,

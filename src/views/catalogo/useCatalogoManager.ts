@@ -13,14 +13,14 @@ import {
   confirmImportCatalogoRows,
   exportCatalogoCsv,
   type CatalogoCsvImportPreview
-} from './catalogoCsvIo';
+} from '../../lib/services/catalogo-csv.service';
 import { suggestNextCodeForParent } from './catalogoHierarchy';
 import {
   buildCreateCatalogoAccountPayload,
   buildUpdateCatalogoAccountPayload
 } from './catalogoAccountPayload';
 import { useCatalogoFilters } from './useCatalogoFilters';
-import { useCatalogoReplaceEligibility } from './useCatalogoReplaceGuard';
+import { useCatalogoReplaceEligibility } from '../../hooks/useCatalogoReplaceGuard';
 
 export function useCatalogoManager() {
   const { activeCompany, activeCompanyId, isReadOnlySupportMode, isReadOnlyClient: rawReadOnlyClient } = useCompany();

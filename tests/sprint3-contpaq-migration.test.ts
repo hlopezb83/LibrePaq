@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import type { AccountWithBalance } from '../src/shared/types';
-import { computeDashboardTrialBalanceSummary } from '../src/views/dashboard/dashboardHelpers';
-import { parseAnexo24PolizasXmlGroups } from '../src/views/polizas/polizaAnexo24PlParser';
-import { parseContpaqiTxtGroups } from '../src/views/polizas/polizaImportFormats';
-import { buildPolizaImportPreview } from '../src/views/polizas/polizaImportParser';
+import { computeDashboardTrialBalanceSummary } from '../src/lib/services/dashboard.helpers';
+import { parseAnexo24PolizasXmlGroups } from '../src/lib/services/poliza-anexo24-pl-parser';
+import { parseContpaqiTxtGroups } from '../src/lib/services/poliza-import-formats';
+import { buildPolizaImportPreview } from '../src/lib/services/poliza-import-parser';
 
 const sampleAccounts: AccountWithBalance[] = [
   {

@@ -6,7 +6,7 @@ import {
   buildCatalogoImportPreview,
   exportCatalogoCsv,
   parseCatalogoCsvWithReport
-} from '../src/views/catalogo/catalogoCsvIo';
+} from '../src/lib/services/catalogo-csv.service';
 import { filterSatGroupCodes } from '../src/views/catalogo/SatGroupCodePicker';
 import {
   filterPolizas,

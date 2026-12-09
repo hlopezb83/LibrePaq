@@ -12,12 +12,12 @@ import {
   type ExtendedBackupBundle
 } from './supabase-backup-optional';
 import {
-  enrichRonda11SupabaseCfdi,
-  enrichRonda11SupabaseFixedAsset,
-  enrichRonda11SupabasePoliza,
-  enrichRonda11SupabaseThirdParty,
-  exportRonda11BackupTables
-} from './supabase-backup-ronda11';
+  enrichBackupSupabaseCfdi,
+  enrichBackupSupabaseFixedAsset,
+  enrichBackupSupabasePoliza,
+  enrichBackupSupabaseThirdParty,
+  exportExtraBackupTables
+} from './supabase-backup-extras';
 import { exportPolizaPedimentos } from './supabase-backup-pedimentos';
 import {
   batchImportAccountsWithClient,
@@ -60,7 +60,7 @@ export const supabaseBackupRestore = {
     const [
       rawAccounts, rawCfdis, rawPolizas,
       rawThirdParties, rawFixedAssets,
-      rawPeriodLocks, rawTaxParams, rawBankLines, optionalTables, ronda11Tables
+      rawPeriodLocks, rawTaxParams, rawBankLines, optionalTables, extraTables
     ] = await Promise.all([
       fetchAllRows((from, to) => client.from('accounts').select('*').eq('company_id', companyId).order('id').range(from, to)),
       fetchAllRows((from, to) => client.from('cfdi_documents').select('*').eq('company_id', companyId).order('id').range(from, to)),
@@ -71,21 +71,21 @@ export const supabaseBackupRestore = {
       fetchAllRows((from, to) => client.from('tax_parameters').select('*').eq('company_id', companyId).order('ejercicio').order('periodo').range(from, to)),
       fetchAllRows((from, to) => client.from('bank_statement_lines').select('*').eq('company_id', companyId).order('id').range(from, to)),
       exportOptionalBackupTables(client, companyId),
-      exportRonda11BackupTables(client, companyId)
+      exportExtraBackupTables(client, companyId)
     ]);
 
     const accounts: Account[] = rawAccounts.map((r) => mapSupabaseAccount(r as Record<string, unknown>));
     const cfdis = (rawCfdis as Array<Record<string, unknown>>).map((r) =>
-      enrichRonda11SupabaseCfdi(mapSupabaseCfdi(r), r)
+      enrichBackupSupabaseCfdi(mapSupabaseCfdi(r), r)
     );
     const polizas: Poliza[] = (rawPolizas as Array<Record<string, unknown>>).map((r) =>
-      enrichRonda11SupabasePoliza(mapSupabasePoliza(r, r.poliza_movements), r.poliza_movements)
+      enrichBackupSupabasePoliza(mapSupabasePoliza(r, r.poliza_movements), r.poliza_movements)
     );
     const thirdParties = (rawThirdParties as Array<Record<string, unknown>>).map((r) =>
-      enrichRonda11SupabaseThirdParty(mapSupabaseThirdParty(r), r)
+      enrichBackupSupabaseThirdParty(mapSupabaseThirdParty(r), r)
     );
     const fixedAssets: FixedAssetRecord[] = (rawFixedAssets as Array<Record<string, unknown>>).map((r) =>
-      enrichRonda11SupabaseFixedAsset(mapSupabaseFixedAsset(r), r)
+      enrichBackupSupabaseFixedAsset(mapSupabaseFixedAsset(r), r)
     );
 
     const polizaPedimentos = await exportPolizaPedimentos(client, polizas.map((p) => p.id));
@@ -141,10 +141,10 @@ export const supabaseBackupRestore = {
       bankReconciliationClosures: optionalTables.bankReconciliationClosures,
       deliverableBranding: optionalTables.deliverableBranding,
       polizaPedimentos,
-      businessSegments: ronda11Tables.businessSegments,
-      polizaTemplates: ronda11Tables.polizaTemplates,
-      customInpcEntries: ronda11Tables.customInpcEntries,
-      fiscalLossCarryforwards: ronda11Tables.fiscalLossCarryforwards
+      businessSegments: extraTables.businessSegments,
+      polizaTemplates: extraTables.polizaTemplates,
+      customInpcEntries: extraTables.customInpcEntries,
+      fiscalLossCarryforwards: extraTables.fiscalLossCarryforwards
     };
   },
 

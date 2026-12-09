@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Loader2, TrendingUp } from 'lucide-react';
 import { AlertBanner, Button, SectionCard, SegmentedControl, Select, StatusBadge, TableShell } from '../../components/ui';
-import { toast } from '../../context/ToastContext';
+import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { DEFAULT_DELIVERABLE_CONFIG, type DeliverableBrandingConfig } from '../../lib/deliverable-branding';
-import { getMomVarianceColorClass } from '../../components/deliverables/DeliverableResultadosDoc';
+import { getMomVarianceColorClass } from './deliverables/DeliverableResultadosDoc';
 import { formatIncomePeriodLabel } from '../../shared/date-utils';
 import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
 import { EstadoResultados12ColView } from './EstadoResultados12ColView';
@@ -34,6 +34,7 @@ interface EstadoResultadosTabProps {
 export function EstadoResultadosTab({
   company, ejercicio, periodo, mesNombre, incomeStatement, onSelectAccount, branding, onExportContextChange
 }: EstadoResultadosTabProps) {
+  const toast = useToast();
   const effectivePeriod = periodo ?? company.currentPeriod ?? 10;
   const { data: loadedBranding } = useQuery({
     queryKey: ['deliverable-branding', company.id, company.organizationId ?? null, ejercicio, effectivePeriod],

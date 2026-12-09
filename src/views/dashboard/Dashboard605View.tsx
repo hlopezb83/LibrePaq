@@ -16,7 +16,7 @@ import { AlertBanner, KpiCard, PageHeader, SectionCard, StatusBadge, TableShell,
 import { useCompany } from '../../context/CompanyContext';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
-import { useSueldos605ManualInputs } from '../../lib/personal-605-mode';
+import { useSueldos605ManualInputs } from '../../lib/regime-605-mode';
 import { computeSueldos605AnnualSummary } from '../../shared/engine/sueldos-605.engine';
 
 export function Dashboard605View() {

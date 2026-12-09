@@ -3,7 +3,7 @@ import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.s
 import { buildAutoPolizaPlan } from '../src/shared/engine/auto-poliza.engine';
 import { buildAnnualMonthlyBalancesFromMovements, computeAnnualFixedAssetFiscalDeduction } from '../src/shared/engine/annual-tax-balances.helper';
 import { computeAnnualTaxSummary, type AnnualTaxMonthlyBalance } from '../src/shared/engine/annual-tax.engine';
-import { buildYearCloseMovements } from '../src/shared/engine/bank-and-closing.engine';
+import { buildYearCloseMovements } from '../src/shared/engine/year-close.engine';
 import { buildCostOfSalesPolizaPlan } from '../src/shared/engine/cost-of-sales.engine';
 import { computeExtendedFinancialStatements } from '../src/shared/engine/extended-statements.engine';
 import { computeFinancialStatementsData, rollUpTrialBalanceAccounts } from '../src/shared/engine/financial-reports.engine';

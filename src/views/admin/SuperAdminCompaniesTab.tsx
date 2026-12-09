@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Calendar, Check, Copy, Eye, KeyRound, X } from 'lucide-react';
-import { Button, ClearFiltersButton, IconButton, SectionCard, StatusBadge, TableShell } from '../../components/ui';
+import { AdminPaginationBar, AdminTableEmptyState, Button, ClearFiltersButton, IconButton, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import type {
   AdminCompaniesPageQuery,
   AdminCompanySummary,
@@ -11,9 +11,7 @@ import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { CompanyUserOwnerCell } from './CompanyUserOwnerCell';
 import { SuperAdminCompanyDrawer } from './SuperAdminCompanyDrawer';
-import { AdminPaginationBar } from './AdminPaginationBar';
 import { AdminCompaniesFilterBar } from './AdminCompaniesFilterBar';
-import { AdminTableEmptyState } from './AdminTableEmptyState';
 import { formatAdminDate } from './adminFormatters';
 import { exportCompaniesCsv } from './adminCsvExport';
 import { enrichAndSortCompanies, type CompanySort } from './adminCompaniesHelpers';

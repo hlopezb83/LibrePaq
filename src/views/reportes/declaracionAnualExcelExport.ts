@@ -1,7 +1,7 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
 import { sanitizeSpreadsheetText } from '../../shared/date-utils';
 import type { AnnualTaxSummaryResponse } from '../../shared/types/annual-tax.types';
-import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
 
 const sCell = (val: string, bold = false) => ({
   type: String as typeof String,

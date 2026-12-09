@@ -7,7 +7,6 @@ import { filterRegimenesByPersonType } from '../src/components/onboarding/Wizard
 import { DEFAULT_ACCOUNTING_SCOPES } from '../src/lib/api-client';
 import { setGuestDemoMode } from '../src/lib/sandbox/guest-demo-mode';
 import { guestDemoApi } from '../src/lib/sandbox/guest-demo-api';
-import { guestDemoExtras } from '../src/lib/sandbox/guest-demo-extras';
 import { getGuestDemoState, resetGuestDemoState } from '../src/lib/sandbox/guest-demo-store';
 import { workspaceRbacClient } from '../src/lib/workspace-rbac-client';
 import { mapSupabaseThirdParty } from '../src/lib/supabase/supabase-fiscal-assets-helpers';
@@ -92,7 +91,7 @@ describe('Ronda 5 Ola 4 — Onboarding RESICO, RFC M11, RBAC, Sandbox & UI/UX', 
     const demoComp = state.companies[0]!;
     const bankAcc = state.accounts.find((a) => a.companyId === demoComp.id && a.code === '102-01-001')!;
 
-    const recon = await guestDemoExtras.getBankReconciliation(
+    const recon = await guestDemoApi.getBankReconciliation(
       demoComp.id,
       bankAcc.id,
       demoComp.currentYear,
@@ -103,14 +102,14 @@ describe('Ronda 5 Ola 4 — Onboarding RESICO, RFC M11, RBAC, Sandbox & UI/UX', 
     expect(recon.summary.saldoFinalLibros).not.toBe(0);
     expect(recon.bookMovements.length).toBeGreaterThan(0);
 
-    const diot = await guestDemoExtras.getDiotReport(
+    const diot = await guestDemoApi.getDiotReport(
       demoComp.id,
       demoComp.currentYear,
       demoComp.currentPeriod
     );
     expect(diot.totals.ivaTrasladadoCobrado).toBeGreaterThan(0);
 
-    const savedInv = await guestDemoExtras.saveInventoryPeriod(demoComp.id, {
+    const savedInv = await guestDemoApi.saveInventoryPeriod(demoComp.id, {
       ejercicio: demoComp.currentYear,
       periodo: demoComp.currentPeriod,
       initialInventory: 10000,
@@ -119,7 +118,7 @@ describe('Ronda 5 Ola 4 — Onboarding RESICO, RFC M11, RBAC, Sandbox & UI/UX', 
     });
     expect(savedInv.costOfSales).toBe(23000);
 
-    const loadedInv = await guestDemoExtras.getInventoryPeriod(
+    const loadedInv = await guestDemoApi.getInventoryPeriod(
       demoComp.id,
       demoComp.currentYear,
       demoComp.currentPeriod
@@ -127,7 +126,7 @@ describe('Ronda 5 Ola 4 — Onboarding RESICO, RFC M11, RBAC, Sandbox & UI/UX', 
     expect(loadedInv.costOfSales).toBe(23000);
     expect(loadedInv.finalInventory).toBe(12000);
 
-    const n1Propose = await guestDemoExtras.proposeBankN1Matches(
+    const n1Propose = await guestDemoApi.proposeBankN1Matches(
       demoComp.id,
       bankAcc.id,
       demoComp.currentYear,
@@ -135,7 +134,7 @@ describe('Ronda 5 Ola 4 — Onboarding RESICO, RFC M11, RBAC, Sandbox & UI/UX', 
     );
     expect(Array.isArray(n1Propose.proposals)).toBe(true);
 
-    const n1Apply = await guestDemoExtras.applyBankN1Matches(
+    const n1Apply = await guestDemoApi.applyBankN1Matches(
       demoComp.id,
       bankAcc.id,
       [],

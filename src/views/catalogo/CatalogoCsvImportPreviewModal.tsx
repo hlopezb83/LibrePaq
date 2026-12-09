@@ -5,7 +5,7 @@ import { formatCurrency } from '../../lib/formatters';
 import {
   downloadCatalogoTemplateCsv,
   type CatalogoCsvImportPreview
-} from './catalogoCsvIo';
+} from '../../lib/services/catalogo-csv.service';
 
 const FORMAT_LABELS: Record<NonNullable<CatalogoCsvImportPreview['fileFormat']>, string> = {
   CSV: 'CSV / Excel',

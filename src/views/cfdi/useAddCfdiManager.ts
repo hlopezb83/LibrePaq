@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { CfdiDocument } from '../../shared/types';
@@ -36,7 +37,7 @@ export function useAddCfdiManager() {
   const [operationAccountCode, setOperationAccountCode] = useState<string>('');
   const [counterAccountCode, setCounterAccountCode] = useState<string>('');
   const [previewInvoiceCfdi, setPreviewInvoiceCfdi] = useState<CfdiDocument | null>(null);
-  const [copiedUuid, setCopiedUuid] = useState<string | null>(null);
+  const { copiedKey: copiedUuid, copy: copyUuid } = useCopyToClipboard<string>(1800);
   const [confirmDeleteCfdiId, setConfirmDeleteCfdiId] = useState<string | null>(null);
   const [batchGroupingMode, setBatchGroupingMode] = useState<BatchPolizaGroupingMode>('PER_CFDI');
   const [batchSegmentId, setBatchSegmentId] = useState<string>('');
@@ -139,9 +140,7 @@ export function useAddCfdiManager() {
   };
 
   const handleCopyUuid = (uuid: string) => {
-    navigator.clipboard?.writeText(uuid);
-    setCopiedUuid(uuid);
-    setTimeout(() => setCopiedUuid(null), 1800);
+    void copyUuid(uuid, uuid);
   };
 
   const previewMovements = useMemo(

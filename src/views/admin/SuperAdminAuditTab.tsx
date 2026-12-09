@@ -1,12 +1,8 @@
 import { Fragment, useCallback, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, ClipboardList, Copy, RefreshCw } from 'lucide-react';
-import { Button, IconButton, SectionCard, Select, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
+import { AdminErrorBanner, AdminPaginationBar, AdminSearchInput, AdminTableEmptyState, Button, IconButton, SectionCard, Select, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import type { AdminAuditLogEntry, AdminAuditLogsPageQuery } from '../../shared/admin-types';
-import { AdminErrorBanner } from './AdminErrorBanner';
-import { AdminPaginationBar } from './AdminPaginationBar';
-import { AdminSearchInput } from './AdminSearchInput';
-import { AdminTableEmptyState } from './AdminTableEmptyState';
 import { formatAdminDateTime } from './adminFormatters';
 import { AdminAuditMobileList } from './AdminAuditMobileList';
 

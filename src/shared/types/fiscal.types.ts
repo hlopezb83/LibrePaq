@@ -2,7 +2,7 @@ import type {
   AccountWithBalance,
   Company
 } from './core.types';
-import type { VehicleCapType } from './ronda11.types';
+import type { VehicleCapType } from './fiscal-annual.types';
 
 export interface DiotSupplierRow {
   rfc: string;
@@ -315,6 +315,8 @@ export interface FiscalWorkpaperResponse {
   retencionesDesglose?: RetencionDesgloseItem[];
 }
 
+export * from './backup.types';
 export * from './cxc-sat.types';
-export * from './ronda11.types';
+export * from './fiscal-annual.types';
 export * from './sat-fiel.types';
+export * from './segments-templates.types';

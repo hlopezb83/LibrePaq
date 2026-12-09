@@ -19,7 +19,7 @@ import {
   listBusinessSegmentsRepo,
   listPolizaTemplatesRepo,
   updatePolizaTemplateRepo
-} from '../src/server/repositories/ronda11.repo';
+} from '../src/server/repositories/segments-templates.repo';
 import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import { analyzeAsambleaTraspaso } from '../src/shared/engine/asamblea-traspaso.engine';
 import { buildDashboardKpisFromTrialBalance } from '../src/shared/engine/dashboard.engine';
@@ -31,7 +31,7 @@ import type {
   CxcCxpAgingResponse,
   Poliza
 } from '../src/shared/types';
-import { buildPolizaImportPreview } from '../src/views/polizas/polizaImportParser';
+import { buildPolizaImportPreview } from '../src/lib/services/poliza-import-parser';
 
 const COMPANY: Company = {
   id: 'comp_r11_test',

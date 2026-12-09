@@ -1,6 +1,6 @@
 import { Layers, UserCheck } from 'lucide-react';
 import { Button, SectionCard, StatusBadge } from '../../components/ui';
-import { usePersonal605Mode } from '../../lib/personal-605-mode';
+import { usePersonal605Mode } from '../../lib/regime-605-mode';
 import type { Company } from '../../shared/types';
 
 export function AjustesMode605Card({ company }: { company?: Company | null }) {

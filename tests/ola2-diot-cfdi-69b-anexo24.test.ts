@@ -15,7 +15,7 @@ import {
   save69BDatabase,
   type Sat69BRecord
 } from '../src/shared/sat-69b';
-import { computeCfdiTotals, filterCfdis } from '../src/views/cfdi/filterCfdis';
+import { computeCfdiTotals, filterCfdis } from '../src/lib/services/cfdi-filter';
 import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
 import type {
   AccountWithBalance,

@@ -1,6 +1,6 @@
 import type { ToastContextType } from '../../context/ToastContext';
 import type { BatchPartialAlertData } from './CfdiAlertsBanners';
-import { formatCfdiBatchError } from './cfdiDisplayHelpers';
+import { formatCfdiBatchError } from '../../lib/services/cfdi-display.helpers';
 import type { BatchUploadAccumulatedResult } from './cfdiXmlUploadHelpers';
 
 export function buildBatchXmlUploadFeedback(

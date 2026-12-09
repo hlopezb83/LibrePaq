@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DeliverableDia17Doc } from '../src/components/deliverables/DeliverableDia17Doc';
+import { DeliverableDia17Doc } from '../src/views/reportes/deliverables/DeliverableDia17Doc';
 import { buildDia17SheetData } from '../src/lib/excel-dia17-sheet';
 import { calculateArt106PfIsr, calculateArt152AnnualPfIsr } from '../src/shared/engine/art106-tax.engine';
 import { computeCashBasisFiscalSummary } from '../src/shared/engine/cash-basis-fiscal.engine';

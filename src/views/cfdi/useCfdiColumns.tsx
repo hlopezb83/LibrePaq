@@ -7,7 +7,7 @@ import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { CfdiDocument } from '../../shared/types';
 import { CfdiActionsCell } from './CfdiActionsCell';
 import { CfdiTerceroCell, CfdiTipoCell } from './CfdiTableCells';
-import { formatSerieFolio, type CfdiSortDir, type CfdiSortField } from './cfdiDisplayHelpers';
+import { formatSerieFolio, type CfdiSortDir, type CfdiSortField } from '../../lib/services/cfdi-display.helpers';
 
 export const cfdiTableFeatures = tableFeatures({});
 const columnHelper = createColumnHelper<typeof cfdiTableFeatures, CfdiDocument>();

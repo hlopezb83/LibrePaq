@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Check, Copy, Download, FileSpreadsheet, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
 import { Button, EmptyState, KpiCard, LoadingState, SectionCard, StatusBadge } from '../../components/ui';
@@ -25,8 +25,8 @@ export interface DiotDeclaracionTabProps {
   onRetryDiot?: () => void;
   onExportDiotCsv: () => void;
   onDownloadDiotTxt: () => void;
-  copiedBatch: boolean;
-  setCopiedBatch: (b: boolean) => void;
+  copiedBatch?: boolean;
+  setCopiedBatch?: (b: boolean) => void;
   onClassifySupplier?: (row: DiotSupplierRowWithEfos) => void;
 }
 
@@ -37,7 +37,7 @@ export function DiotDeclaracionTab({
   onRetryDiot,
   onExportDiotCsv,
   onDownloadDiotTxt,
-  copiedBatch,
+  copiedBatch = false,
   setCopiedBatch,
   onClassifySupplier
 }: DiotDeclaracionTabProps) {
@@ -46,7 +46,11 @@ export function DiotDeclaracionTab({
   const toast = useToast();
   const [is69BModalOpen, setIs69BModalOpen] = useState(false);
   const { copiedKey, copy: copyDiotText } = useCopyToClipboard<'diot'>(2000);
-  const isCopied = copiedBatch || copiedKey === 'diot';
+  const isCopied = copiedKey === 'diot' || copiedBatch;
+
+  useEffect(() => {
+    setCopiedBatch?.(copiedKey === 'diot');
+  }, [copiedKey, setCopiedBatch]);
 
   const diotCompanyId = diotData?.company.id ?? '';
   const currentRfcs = useMemo(
@@ -274,12 +278,7 @@ export function DiotDeclaracionTab({
               disabled={!hasRows || !diotData.batchTxtContent.trim()}
               title={!hasRows ? noRowsTitle : 'Copiar contenido del archivo batch .TXT al portapapeles'}
               onClick={() => {
-                void copyDiotText(diotData.batchTxtContent, 'diot').then((ok) => {
-                  if (ok) {
-                    setCopiedBatch(true);
-                    setTimeout(() => setCopiedBatch(false), 2000);
-                  }
-                });
+                void copyDiotText(diotData.batchTxtContent, 'diot');
               }}
               leftIcon={
                 isCopied

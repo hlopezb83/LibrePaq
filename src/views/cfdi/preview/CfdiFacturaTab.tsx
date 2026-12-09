@@ -8,7 +8,7 @@ import { validateCfdi40CrossChecks } from '../../../shared/catalogs/sat-cfdi40-v
 import { parseCfdiPreview } from '../../../shared/cfdi-preview-parser';
 import { checkRfc69BStatus } from '../../../shared/sat-69b';
 import type { CfdiDocument } from '../../../shared/types';
-import { formatSerieFolio } from '../cfdiDisplayHelpers';
+import { formatSerieFolio } from '../../../lib/services/cfdi-display.helpers';
 import {
   CfdiComplementoCartaPortePanel,
   CfdiComplementoNominaPanel,

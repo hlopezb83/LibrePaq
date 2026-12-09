@@ -2,11 +2,12 @@ import { describe, expect, it } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DeliverableCoverAndRatiosDoc } from '../src/components/deliverables/DeliverableCoverAndRatiosDoc';
+import { ToastProvider } from '../src/context/ToastContext';
+import { DeliverableCoverAndRatiosDoc } from '../src/views/reportes/deliverables/DeliverableCoverAndRatiosDoc';
 import {
   DeliverableBancosCxcDoc,
   computeCxcCxpBalanzaTieOut
-} from '../src/components/deliverables/DeliverableBancosCxcDoc';
+} from '../src/views/reportes/deliverables/DeliverableBancosCxcDoc';
 import { EstadoResultadosTab } from '../src/views/reportes/EstadoResultadosTab';
 import { BalanceGeneralTab } from '../src/views/reportes/BalanceGeneralTab';
 import type {
@@ -189,17 +190,21 @@ describe('Ola 3: Branding, Cover KPIs/SVG, CxC/CxP Tie-Out & Report Signatures',
 
     const erHtml = renderToStaticMarkup(
       createElement(
-        QueryClientProvider,
-        { client: qc },
-        createElement(EstadoResultadosTab, {
-          company: COMPANY,
-          ejercicio: 2026,
-          periodo: 10,
-          mesNombre: 'Octubre',
-          incomeStatement: REPORTS.incomeStatement,
-          onSelectAccount: () => {},
-          branding: customBranding
-        })
+        ToastProvider,
+        null,
+        createElement(
+          QueryClientProvider,
+          { client: qc },
+          createElement(EstadoResultadosTab, {
+            company: COMPANY,
+            ejercicio: 2026,
+            periodo: 10,
+            mesNombre: 'Octubre',
+            incomeStatement: REPORTS.incomeStatement,
+            onSelectAccount: () => {},
+            branding: customBranding
+          })
+        )
       )
     );
     expect(erHtml).toContain('L.C. Juan Pérez');

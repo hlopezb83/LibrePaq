@@ -6,7 +6,7 @@ import type { FinancialStatementsResponse } from '../shared/types';
 import { MESES_SAT } from '../shared/sat-constants';
 import { useUIModal } from '../context/UIModalContext';
 import { useCompany } from '../context/CompanyContext';
-import { usePersonal605Mode } from '../lib/personal-605-mode';
+import { usePersonal605Mode } from '../lib/regime-605-mode';
 import { DeclaracionAnual605View } from './reportes/DeclaracionAnual605View';
 import { PARTNER_ALLOWED_REPORT_TABS, ReportesHeaderBar, type ReportTabId } from './reportes/ReportesHeaderBar';
 import { BalanzaTab } from './reportes/BalanzaTab';

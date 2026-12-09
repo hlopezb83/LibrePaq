@@ -16,7 +16,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
-import { useSueldos605ManualInputs } from '../../lib/personal-605-mode';
+import { useSueldos605ManualInputs } from '../../lib/regime-605-mode';
 import {
   computeSueldos605AnnualSummary,
   TUITION_LEVEL_CAPS_MXN,

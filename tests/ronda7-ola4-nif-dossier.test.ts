@@ -495,7 +495,7 @@ describe('Ronda 7 — Ola 4: NIF B-6/B-3/B-2/B-4, Dossier PDF/Excel & Dashboard'
       'src/lib/excel-export.ts',
       'src/lib/excel-deliverable-sheets.ts',
       'src/lib/excel-extended-sheets.ts',
-      ...collectFiles(resolve(process.cwd(), 'src/components/deliverables')).map((f) =>
+      ...collectFiles(resolve(process.cwd(), 'src/views/reportes/deliverables')).map((f) =>
         f.replace(process.cwd() + '\\', '').replace(/\\/g, '/')
       ),
       ...collectFiles(resolve(process.cwd(), 'src/views/reportes')).map((f) =>

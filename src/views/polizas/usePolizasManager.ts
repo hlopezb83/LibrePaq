@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { getDefaultDateForPeriod } from '../../lib/formatters';
 import type { Poliza, PolizaType } from '../../shared/types';
 import { exportPolizasCsv } from './exportPolizasCsv';
@@ -20,21 +21,6 @@ import { usePolizasDataQueries } from './usePolizasDataQueries';
 import { usePolizasKeyboardShortcuts } from './usePolizasKeyboardShortcuts';
 import { usePolizasMutations } from './usePolizasMutations';
 import { usePolizasContextSync, usePolizasSearchFilters } from './usePolizasSearchFilters';
-
-function copyPolizaTextToClipboard(
-  pol: Poliza,
-  setCopiedPolizaId: React.Dispatch<React.SetStateAction<string | null>>,
-  toast: ReturnType<typeof useToast>
-) {
-  navigator.clipboard?.writeText(formatPolizaCopyText(pol)).then(
-    () => {
-      setCopiedPolizaId(pol.id);
-      toast.success('Asiento copiado al portapapeles');
-      setTimeout(() => setCopiedPolizaId((prev) => (prev === pol.id ? null : prev)), 2500);
-    },
-    () => toast.error('No se pudo copiar al portapapeles')
-  );
-}
 
 export function usePolizasManager() {
   const { activeCompany, activeCompanyId, isReadOnlySupportMode, isReadOnlyClient: rawReadOnlyClient, effectiveCompanyRole } = useCompany();
@@ -59,8 +45,15 @@ export function usePolizasManager() {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmReverseId, setConfirmReverseId] = useState<string | null>(null);
-  const [ledgerAccountId, setLedgerAccountId] = useState<string | null>(null);
-  const [copiedPolizaId, setCopiedPolizaId] = useState<string | null>(null);
+  const {
+    copiedKey: copiedPolizaId,
+    copy: copyPolizaText,
+    reset: resetCopiedPoliza
+  } = useCopyToClipboard<string>({
+    defaultDurationMs: 2500,
+    onSuccess: () => toast.success('Asiento copiado al portapapeles'),
+    onError: () => toast.error('No se pudo copiar al portapapeles')
+  });
   const [isPedimentoModalOpen, setIsPedimentoModalOpen] = useState(false);
   const [isTemplatesModalOpen, setIsTemplatesModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -115,7 +108,7 @@ export function usePolizasManager() {
       setIsEditorOpen(false); setEditingPolizaId(null); setEditingPolizaPeriodo(null);
       setTipo('DIARIO'); setFecha(defaultPeriodDate); setConcepto(''); setCfdiUuids([]);
       setPendingCfdiOverwriteUuid(null); setFormError(null); setConfirmDeleteId(null);
-      setConfirmReverseId(null); setLedgerAccountId(null); setCopiedPolizaId(null);
+      setConfirmReverseId(null); resetCopiedPoliza();
       setIsPedimentoModalOpen(false); setIsTemplatesModalOpen(false);
       setIsImportModalOpen(false); setIsAsambleaModalOpen(false); setExpandedIds({});
       if (companyChanged) resetDraftMovements();
@@ -194,7 +187,7 @@ export function usePolizasManager() {
     ...queries, isReadOnlyClient, effectiveCompanyRole, isWriteBlocked, isEditorPeriodLocked, dialogRef,
     filteredPolizas, filteredPolizasTotals, ...searchFilters, compactMode, setCompactMode,
     expandedIds, setExpandedIds, confirmDeleteId, setConfirmDeleteId, confirmReverseId, setConfirmReverseId,
-    ledgerAccountId, setLedgerAccountId, copiedPolizaId, isEditorOpen, setIsEditorOpen, editingPolizaId,
+    copiedPolizaId, isEditorOpen, setIsEditorOpen, editingPolizaId,
     editorSessionId, initialSnapshot, handleUseActivePeriodDate,
     tipo, setTipo, fecha, setFecha, concepto, setConcepto,
     cfdiUuid, cfdiUuids, pendingCfdiOverwriteUuid, setPendingCfdiOverwriteUuid, formError, setFormError,
@@ -203,7 +196,7 @@ export function usePolizasManager() {
     isPedimentoModalOpen, setIsPedimentoModalOpen, isTemplatesModalOpen, setIsTemplatesModalOpen,
     isImportModalOpen, setIsImportModalOpen, isAsambleaModalOpen, setIsAsambleaModalOpen,
     ...editorActions, handleSaveAsTemplate, isSavingTemplate: savePolizaTemplateMutation.isPending,
-    handleCopyPoliza: (pol: Poliza) => copyPolizaTextToClipboard(pol, setCopiedPolizaId, toast),
+    handleCopyPoliza: (pol: Poliza) => { void copyPolizaText(formatPolizaCopyText(pol), pol.id); },
     handleExportPolizasCsv, ...draft
   };
 }

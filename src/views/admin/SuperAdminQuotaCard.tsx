@@ -1,8 +1,7 @@
 import { useEffect, useId } from 'react';
 import { Gauge, Lock, RotateCcw, Save, Sparkles } from 'lucide-react';
-import { AlertBanner, Button, FormField, Input, Select, Textarea } from '../../components/ui';
+import { AdminErrorBanner, AlertBanner, Button, FormField, Input, Select, Textarea } from '../../components/ui';
 import type { WorkspacePlanTier } from '../../shared/admin-types';
-import { AdminErrorBanner } from './AdminErrorBanner';
 import {
   MAX_CFDIS_LIMIT,
   MAX_COMPANIES_LIMIT,

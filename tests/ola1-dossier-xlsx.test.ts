@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { unzipSync, strFromU8 } from 'fflate';
-import { exportAllDeliverablesCsv } from '../src/components/deliverables/deliverableCsvExport';
+import { exportAllDeliverablesCsv } from '../src/views/reportes/deliverables/deliverableCsvExport';
 import {
   buildBalanceGeneralSheetData,
   buildBalanzaSheetData,

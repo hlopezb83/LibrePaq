@@ -4,6 +4,7 @@ import { Button, IconButton, InlineConfirm, SectionCard, StatusBadge } from '../
 import type { BatchPolizaGroupingMode } from '../../../shared/engine/auto-poliza-types';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { useToast } from '../../../context/ToastContext';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 const GROUPING_LABELS: Record<BatchPolizaGroupingMode, string> = {
   PER_CFDI: '1 póliza por CFDI',
@@ -36,12 +37,12 @@ export function SatCelebrationSuccessCard({
   const toast = useToast();
   const [confirmAutoPoliza, setConfirmAutoPoliza] = useState(false);
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
+  const { copy: copyFolio } = useCopyToClipboard<'folio'>({
+    onSuccess: (folio) => toast.success('Folio SAT Copiado', folio)
+  });
 
   const handleCopyFolio = () => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(latestCompleted.idSolicitudSat);
-      toast.success('Folio SAT Copiado', latestCompleted.idSolicitudSat);
-    }
+    void copyFolio(latestCompleted.idSolicitudSat, 'folio');
   };
 
   const handleScrollToVault = () => {

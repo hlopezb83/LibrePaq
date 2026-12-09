@@ -14,11 +14,11 @@ import {
   type SqliteExtendedBackupBundle
 } from './backup-restore-optional.repo';
 import {
-  clearRonda11SqliteBackupTables,
-  enrichRonda11SqliteExport,
-  exportRonda11SqliteBackupTables,
-  restoreRonda11SqliteBackupTables
-} from './backup-restore-ronda11.repo';
+  clearExtraSqliteBackupTables,
+  enrichExtraSqliteExport,
+  exportExtraSqliteBackupTables,
+  restoreExtraSqliteBackupTables
+} from './backup-restore-extras.repo';
 import {
   assertNoCrossTenantRowId,
   ensureBackupSqliteColumns,
@@ -70,7 +70,7 @@ export function restoreCompanyBackupBundle(bundle: CompanyBackupBundle, actorUse
     );
 
     clearOptionalSqliteBackupTables(comp.id);
-    clearRonda11SqliteBackupTables(comp.id);
+    clearExtraSqliteBackupTables(comp.id);
     clearSqlitePolizaPedimentos(comp.id);
     db.prepare('DELETE FROM polizas WHERE company_id = ?').run(comp.id);
     db.prepare('DELETE FROM cfdi_documents WHERE company_id = ?').run(comp.id);
@@ -144,7 +144,7 @@ export function restoreCompanyBackupBundle(bundle: CompanyBackupBundle, actorUse
 
     restoreSqliteThirdPartiesAndBank(comp.id, bundle);
     restoreOptionalSqliteBackupTables(comp.id, bundle as SqliteExtendedBackupBundle);
-    restoreRonda11SqliteBackupTables(comp.id, bundle);
+    restoreExtraSqliteBackupTables(comp.id, bundle);
   });
 
   tx();
@@ -247,8 +247,8 @@ export function exportCompanyBackupBundle(
   }));
 
   const optionalTables = exportOptionalSqliteBackupTables(company.id);
-  const ronda11Tables = exportRonda11SqliteBackupTables(company.id);
-  const enriched = enrichRonda11SqliteExport(company.id, cfdis, polizas, thirdParties, fixedAssets);
+  const extraTables = exportExtraSqliteBackupTables(company.id);
+  const enriched = enrichExtraSqliteExport(company.id, cfdis, polizas, thirdParties, fixedAssets);
 
   return {
     version: '2.1',
@@ -264,6 +264,6 @@ export function exportCompanyBackupBundle(
     bankStatementLines,
     polizaPedimentos: exportSqlitePolizaPedimentos(company.id),
     ...optionalTables,
-    ...ronda11Tables
+    ...extraTables
   };
 }

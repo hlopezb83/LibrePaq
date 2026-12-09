@@ -17,7 +17,7 @@ import type {
   SaveAnnualTaxInputsPayload
 } from '../../shared/types/annual-tax.types';
 import type { CustomInpcEntry } from '../../shared/types/fiscal.types';
-import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
 import { mapSupabaseCfdi } from './supabase-cfdi-mappers';
 import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
 import { chunkArray, fetchAllRows } from './supabase-pagination';

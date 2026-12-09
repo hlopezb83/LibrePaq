@@ -39,8 +39,8 @@ import { mapSupabasePoliza } from '../src/lib/supabase/supabase-polizas-mappers'
 import { supabaseCompaniesAndAccounts } from '../src/lib/supabase/supabase-companies-accounts';
 import { supabaseReportsAndDashboard } from '../src/lib/supabase/supabase-reports-dashboard';
 import { PolizaMovementAmountCells } from '../src/views/polizas/PolizaMovementAmountCells';
-import { downloadCatalogoTemplateCsv, exportCatalogoCsv } from '../src/views/catalogo/catalogoCsvExport';
-import { parseCatalogoCsvWithReport } from '../src/views/catalogo/catalogoCsvIo';
+import { downloadCatalogoTemplateCsv, exportCatalogoCsv } from '../src/lib/services/catalogo-csv-export';
+import { parseCatalogoCsvWithReport } from '../src/lib/services/catalogo-csv.service';
 
 const ROOT = join(import.meta.dir, '..');
 const readText = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -671,8 +671,8 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
       'src/lib/supabase/supabase-bank-unmatch.ts',
       'src/server/repositories/accounting-rules.repo.ts',
       'src/views/catalogo/useCatalogoColumns.tsx',
-      'src/views/catalogo/catalogoCsvIo.ts',
-      'src/views/catalogo/catalogoCsvExport.ts',
+      'src/lib/services/catalogo-csv.service.ts',
+      'src/lib/services/catalogo-csv-export.ts',
       'src/views/fiscal-bancos/useInventarioCosto.ts'
     ];
     for (const file of ownedSrcFiles) {

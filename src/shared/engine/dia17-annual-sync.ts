@@ -1,4 +1,4 @@
-import type { FiscalLossCarryforward } from '../types/ronda11.types';
+import type { FiscalLossCarryforward } from '../types/fiscal-annual.types';
 import { toCents } from './invariants-and-math';
 
 export interface Dia17SyncComparison {

@@ -10,8 +10,8 @@ import { usePolizaImportPeriodLocks } from './usePolizasDataQueries';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { Account } from '../../shared/types';
-import { downloadPolizaImportTemplateCsv, executePolizaImportBatch } from './polizaImportFormats';
-import { buildPolizaImportPreview, type PolizaImportPreview } from './polizaImportParser';
+import { downloadPolizaImportTemplateCsv, executePolizaImportBatch } from '../../lib/services/poliza-import-formats';
+import { buildPolizaImportPreview, type PolizaImportPreview } from '../../lib/services/poliza-import-parser';
 
 interface PolizaImportModalProps {
   isOpen: boolean;

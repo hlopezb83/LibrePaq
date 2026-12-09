@@ -1,5 +1,5 @@
 import type { Account, AccountWithBalance, CustomInpcEntry } from '../types';
-import type { FiscalLossCarryforward } from '../types/ronda11.types';
+import type { FiscalLossCarryforward } from '../types/fiscal-annual.types';
 import { getInpcMedioPeriodo, getOfficialInpc } from '../sat-inpc-catalog';
 import { resolveFiscalAccount } from './auto-poliza.engine';
 import { computeAnnualFixedAssetFiscalDeduction } from './annual-tax-assets.helper';

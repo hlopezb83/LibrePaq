@@ -1,5 +1,5 @@
 import type { CustomInpcEntry, FiscalWorkpaperResponse, TaxParametersRecord } from '../types';
-import type { FiscalLossCarryforward } from '../types/ronda11.types';
+import type { FiscalLossCarryforward } from '../types/fiscal-annual.types';
 import { calculateInpcFactor, getLatestPublishedInpc, getOfficialInpc } from '../sat-inpc-catalog';
 import { advanceCarryforwardTaxParameters } from './fiscal.engine';
 import { fromCents, toCents } from './invariants-and-math';

@@ -1,12 +1,10 @@
 import { useMemo } from 'react';
 import { Download, Megaphone, TrendingUp } from 'lucide-react';
-import { Button, KpiCard, SectionCard, StatusBadge, TableShell, type BadgeTone, type KpiTone } from '../../components/ui';
+import { AdminErrorBanner, AdminTableEmptyState, Button, KpiCard, SectionCard, StatusBadge, TableShell, type BadgeTone, type KpiTone } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { downloadCsvFile } from '../../lib/formatters';
 import { getTodayLocalIso } from '../../shared/date-utils';
 import type { AdminCompanySummary, AdminUserSummary } from '../../shared/admin-types';
-import { AdminErrorBanner } from './AdminErrorBanner';
-import { AdminTableEmptyState } from './AdminTableEmptyState';
 
 interface SuperAdminAdsAttributionTableProps {
   users: AdminUserSummary[];

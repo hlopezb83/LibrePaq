@@ -1,7 +1,7 @@
 import { type RefObject, useMemo } from 'react';
-import { type MutateOptions, type UseMutationResult, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useSubmitLock, wrapMutationWithLock } from '../../hooks/useSubmitLock';
 import { apiClient } from '../../lib/api-client';
 import { invalidatePolizaRelatedQueries, POLIZA_INVALIDATION_SCOPES } from '../../lib/poliza-invalidation-scopes';
 import { queryKeys } from '../../lib/query-keys';
@@ -21,21 +21,6 @@ import {
 import { buildPedimentoMovementsForAccounts } from './pedimentoMovements';
 
 export { POLIZA_INVALIDATION_SCOPES };
-
-function lockMutation<TData, TError, TVariables, TContext>(
-  mutation: UseMutationResult<TData, TError, TVariables, TContext>,
-  lock: ReturnType<typeof useSubmitLock>
-) {
-  return {
-    ...mutation,
-    mutate: (variables: TVariables, options?: MutateOptions<TData, TError, TVariables, TContext>) => {
-      if (!lock.tryAcquire()) return;
-      mutation.mutate(variables, { ...options, onSettled: (...a) => { lock.release(); options?.onSettled?.(...a); } });
-    },
-    mutateAsync: (variables: TVariables, options?: MutateOptions<TData, TError, TVariables, TContext>) =>
-      lock.runLocked(() => mutation.mutateAsync(variables, options))
-  };
-}
 
 export interface UsePolizasMutationsParams {
   activeCompanyId: string;
@@ -195,7 +180,7 @@ export function usePolizasMutations({
   });
 
   const deletePolizaMutation = useMemo(
-    () => lockMutation(rawDeletePolizaMutation, deletePolizaLock),
+    () => wrapMutationWithLock(rawDeletePolizaMutation, deletePolizaLock),
     [rawDeletePolizaMutation, deletePolizaLock]
   );
 
@@ -256,7 +241,7 @@ export function usePolizasMutations({
     }
   });
 
-  const createPedimentoMutation = useMemo(() => lockMutation(rawCreatePedimentoMutation, pedimentoLock), [rawCreatePedimentoMutation, pedimentoLock]);
+  const createPedimentoMutation = useMemo(() => wrapMutationWithLock(rawCreatePedimentoMutation, pedimentoLock), [rawCreatePedimentoMutation, pedimentoLock]);
 
   const rawReversePolizaMutation = useMutation({
     mutationFn: (poliza: Poliza) => {
@@ -286,7 +271,7 @@ export function usePolizasMutations({
     }
   });
 
-  const reversePolizaMutation = useMemo(() => lockMutation(rawReversePolizaMutation, reversePolizaLock), [rawReversePolizaMutation, reversePolizaLock]);
+  const reversePolizaMutation = useMemo(() => wrapMutationWithLock(rawReversePolizaMutation, reversePolizaLock), [rawReversePolizaMutation, reversePolizaLock]);
 
   const savePolizaTemplateMutation = useMutation({
     mutationFn: (templateName: string) => {

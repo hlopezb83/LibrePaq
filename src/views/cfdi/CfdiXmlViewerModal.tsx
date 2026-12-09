@@ -3,7 +3,7 @@ import { Check, Code2, Copy, Download, Loader2 } from 'lucide-react';
 import { Button, ModalShell, SearchInput } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import type { CfdiDocument } from '../../shared/types';
-import { formatSerieFolio } from './cfdiDisplayHelpers';
+import { formatSerieFolio } from '../../lib/services/cfdi-display.helpers';
 import { isInternalXmlPlaceholder, prettyPrintMinifiedXml } from './preview/cfdiXmlHelpers';
 
 export interface CfdiXmlViewerModalProps {

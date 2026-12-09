@@ -13,6 +13,7 @@ import {
 import { Button, IconButton, SectionCard, StatusBadge } from '../../../components/ui';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { useToast } from '../../../context/ToastContext';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { translateSatErrorCode } from './satErrorTranslator';
 
 export interface SatRequestsHistoryCardProps {
@@ -24,16 +25,16 @@ export function SatRequestsHistoryCard({ satRequests }: SatRequestsHistoryCardPr
   const [showAll, setShowAll] = useState(false);
   const historyPanelId = useId();
   const toast = useToast();
+  const { copy: copyFolio } = useCopyToClipboard<string>({
+    onSuccess: (folio) => toast.success('Folio SAT Copiado', folio)
+  });
 
   if (satRequests.length === 0) return null;
 
   const visibleRequests = showAll ? satRequests : satRequests.slice(0, 10);
 
   const handleCopy = (folio: string) => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(folio);
-      toast.success('Folio SAT Copiado', folio);
-    }
+    void copyFolio(folio, folio);
   };
 
   return (

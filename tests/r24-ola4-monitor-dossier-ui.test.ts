@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { strFromU8, unzipSync } from 'fflate';
-import { exportAllDeliverablesCsv } from '../src/components/deliverables/deliverableCsvExport';
+import { exportAllDeliverablesCsv } from '../src/views/reportes/deliverables/deliverableCsvExport';
 import {
   resolveAvailablePeriodYears,
   resolveTopHeaderPeriodStep
@@ -260,8 +260,8 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
       (globalThis as { document?: unknown }).document = origDocument;
     }
 
-    const hookSrc = readSrc('src/components/deliverables/useExecutiveDeliverables.ts');
-    const modalSrc = readSrc('src/components/deliverables/ExecutiveDeliverablePackageModal.tsx');
+    const hookSrc = readSrc('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
+    const modalSrc = readSrc('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
     expect(hookSrc).toContain('isLoadingSecondary');
     expect(modalSrc).toContain('isDataReady={Boolean(d.reportsData) && !d.isLoadingSecondary}');
   });
@@ -407,10 +407,10 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     const ownedSrc = [
       'src/lib/supabase/supabase-despacho-monitor-cloud.ts',
       'src/lib/supabase/supabase-despacho-monitor-cloud.helper.ts',
-      'src/components/deliverables/useExecutiveDeliverables.ts',
-      'src/components/deliverables/ExecutiveDeliverablePackageModal.tsx',
-      'src/components/deliverables/deliverableCsvExport.ts',
-      'src/components/deliverables/deliverableCsvNifHelpers.ts',
+      'src/views/reportes/deliverables/useExecutiveDeliverables.ts',
+      'src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx',
+      'src/views/reportes/deliverables/deliverableCsvExport.ts',
+      'src/views/reportes/deliverables/deliverableCsvNifHelpers.ts',
       'src/views/fiscal-bancos/CxcCxpTab.tsx',
       'src/views/fiscal-bancos/CxcCxpExport.ts',
       'src/views/fiscal-bancos/CxcCxpStatementView.tsx',

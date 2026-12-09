@@ -30,7 +30,7 @@ const KeyboardShortcutsModal = lazy(() =>
   }))
 );
 const ExecutiveDeliverablePackageModal = lazy(() =>
-  import('../deliverables/ExecutiveDeliverablePackageModal').then((m) => ({
+  import('../../views/reportes/deliverables/ExecutiveDeliverablePackageModal').then((m) => ({
     default: m.ExecutiveDeliverablePackageModal
   }))
 );

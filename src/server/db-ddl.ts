@@ -319,14 +319,14 @@ export const CREATE_TABLES_DDL = `
 
 export type { SqliteDdlTarget } from './db-migrations';
 import { ensureOptionalColumnMigrations, type SqliteDdlTarget } from './db-migrations';
-import { ensureRonda11TablesAndMigrations } from './db-ddl-ronda11';
+import { ensureSegmentsTemplatesTablesAndMigrations } from './db-ddl-segments-templates';
 
 const migratedSchemaDbs = new WeakSet<SqliteDdlTarget>();
 
 export function ensureBaseTables(database: SqliteDdlTarget): void {
   database.exec(CREATE_TABLES_DDL);
   ensureOptionalColumnMigrations(database);
-  ensureRonda11TablesAndMigrations(database);
+  ensureSegmentsTemplatesTablesAndMigrations(database);
   migratedSchemaDbs.add(database);
 }
 

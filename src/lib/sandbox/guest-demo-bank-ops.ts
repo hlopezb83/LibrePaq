@@ -1,6 +1,7 @@
 import { buildBankLinePolizaPlan, fromCents, toCents } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
-import { type BankCounterLineInput, findBankReconciliationMatches } from '../../shared/engine/bank-and-closing.engine';
+import { findBankReconciliationMatches } from '../../shared/engine/bank-reconciliation.engine';
+import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import type { AccountWithBalance, BankReconciliationResponse } from '../../shared/types';
 import type { ImportBankPdfLineInput } from '../api/bank-n1.api';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';

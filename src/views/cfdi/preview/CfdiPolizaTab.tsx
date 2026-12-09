@@ -6,7 +6,7 @@ import { apiClient } from '../../../lib/api-client';
 import { formatCurrency } from '../../../lib/formatters';
 import { buildAutoPolizaPlan, fromCents, sumCents } from '../../../shared/accounting-engine';
 import type { CfdiDocument } from '../../../shared/types';
-import { getCfdiContabilizarDisabledReason, isCfdiNonContabilizable } from '../cfdiDisplayHelpers';
+import { getCfdiContabilizarDisabledReason, isCfdiNonContabilizable } from '../../../lib/services/cfdi-display.helpers';
 
 interface CfdiPolizaTabProps {
   cfdi: CfdiDocument;

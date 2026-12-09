@@ -6,7 +6,7 @@ import {
 import {
   buildBankLinePolizaPlan,
   type BankCounterLineInput
-} from '../../shared/engine/bank-and-closing.engine';
+} from '../../shared/engine/bank-poliza-plan.engine';
 import type { BankReconciliationResponse } from '../../shared/types';
 import { getAccounts } from './accounts.repo';
 import { getCompanyById } from './companies.repo';

@@ -18,7 +18,7 @@ import {
   resolveAllowEfos69B,
   resolveEfosLevel
 } from '../src/views/cfdi/cfdiContabilizarOptions';
-import { reverseCancelledCfdiPolizas } from '../src/views/cfdi/reverseCancelledCfdiPoliza';
+import { reverseCancelledCfdiPolizas } from '../src/lib/services/cfdi-reversal.service';
 import { buildSavePolizaPayload } from '../src/views/polizas/polizaEditorHelpers';
 
 const ROOT = join(import.meta.dir, '..');
@@ -414,7 +414,7 @@ describe('Ronda 24 Ola 3 — CFDI 4.0, REP 2.0, EFOS 69-B y Pólizas UI/API', ()
       'src/views/cfdi/cfdiContabilizarOptions.ts',
       'src/views/cfdi/CfdiEfosBanner.tsx',
       'src/views/cfdi/CfdiContabilizarModal.tsx',
-      'src/views/cfdi/reverseCancelledCfdiPoliza.ts',
+      'src/lib/services/cfdi-reversal.service.ts',
       'src/views/cfdi/useCfdiFilters.ts',
       'src/views/cfdi/useAddCfdiMutations.ts',
       'src/views/cfdi/CfdiDropzoneBar.tsx',

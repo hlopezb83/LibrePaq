@@ -18,9 +18,9 @@ function resolveActorInfo(c: Context, companyId: string) {
 }
 import {
   createBusinessSegmentRepo, createPolizaTemplateRepo, deleteBusinessSegmentRepo,
-  deletePolizaTemplateRepo, extractRonda11MovementFields, getSegmentFinancialStatementsRepo,
+  deletePolizaTemplateRepo, extractMovementExtraFields, getSegmentFinancialStatementsRepo,
   listBusinessSegmentsRepo, listPolizaTemplatesRepo, updateBusinessSegmentRepo, updatePolizaTemplateRepo
-} from '../repositories/ronda11.repo';
+} from '../repositories/segments-templates.repo';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 
@@ -88,7 +88,7 @@ polizasRoutes.post('/polizas', async (c) => {
     const rawMovs = Array.isArray(raw.movements) ? raw.movements : [];
     const enrichedMovements = payload.movements.map((m, idx) => ({
       ...m,
-      ...extractRonda11MovementFields(rawMovs[idx]),
+      ...extractMovementExtraFields(rawMovs[idx]),
       ...extractFxMovementFields(rawMovs[idx])
     }));
 
@@ -130,7 +130,7 @@ polizasRoutes.put('/polizas/:id', async (c) => {
     const rawMovs = Array.isArray(raw.movements) ? raw.movements : [];
     const enrichedMovements = payload.movements.map((m, idx) => ({
       ...m,
-      ...extractRonda11MovementFields(rawMovs[idx]),
+      ...extractMovementExtraFields(rawMovs[idx]),
       ...extractFxMovementFields(rawMovs[idx])
     }));
     const { role } = resolveActorInfo(c, companyId);

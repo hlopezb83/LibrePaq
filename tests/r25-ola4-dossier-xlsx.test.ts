@@ -4,11 +4,12 @@ import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ToastProvider } from '../src/context/ToastContext';
 import { strFromU8, unzipSync } from 'fflate';
-import { DeliverableCoverAndRatiosDoc } from '../src/components/deliverables/DeliverableCoverAndRatiosDoc';
-import { computeCxcCxpBalanzaTieOut } from '../src/components/deliverables/DeliverableBancosCxcDoc';
-import { exportAllDeliverablesCsv, buildPapelFiscalCsvRows } from '../src/components/deliverables/deliverableCsvExport';
-import { generateDeliverableSummaryText } from '../src/components/deliverables/deliverableSummaryText';
+import { DeliverableCoverAndRatiosDoc } from '../src/views/reportes/deliverables/DeliverableCoverAndRatiosDoc';
+import { computeCxcCxpBalanzaTieOut } from '../src/views/reportes/deliverables/DeliverableBancosCxcDoc';
+import { exportAllDeliverablesCsv, buildPapelFiscalCsvRows } from '../src/views/reportes/deliverables/deliverableCsvExport';
+import { generateDeliverableSummaryText } from '../src/views/reportes/deliverables/deliverableSummaryText';
 import { buildBalanzaSheetData } from '../src/lib/excel-deliverable-sheets';
 import { buildDia17SheetData } from '../src/lib/excel-dia17-sheet';
 import { buildDeliverablesSheets } from '../src/lib/excel-export';
@@ -28,7 +29,7 @@ import type {
   FiscalWorkpaperResponse,
   Poliza
 } from '../src/shared/types';
-import { computeDashboardTrialBalanceSummary, resolveLedgerAccountId } from '../src/views/dashboard/dashboardHelpers';
+import { computeDashboardTrialBalanceSummary, resolveLedgerAccountId } from '../src/lib/services/dashboard.helpers';
 import { computeCxcCxpAmarreSummary } from '../src/views/fiscal-bancos/CxcCxpAmarreCard';
 import { EstadoResultadosTab } from '../src/views/reportes/EstadoResultadosTab';
 import { printDiarioOrAuxiliarReport } from '../src/views/reportes/auxiliaresDiarioExport';
@@ -586,22 +587,26 @@ describe('Ronda 25 - Ola 4: Dossier PDF/XLSX/CSV/WhatsApp, Branding, Diario UUID
       (globalThis as { window?: unknown }).window = origWindow;
     }
 
-    // 5c. EstadoResultadosTab tiene toast.success en exportación CSV inline y renderiza sin ToastProvider
+    // 5c. EstadoResultadosTab tiene toast.success en exportación CSV inline vía useToast()
     const erTabSrc = readFileSync(resolve(process.cwd(), 'src/views/reportes/EstadoResultadosTab.tsx'), 'utf8');
     expect(erTabSrc).toContain('toast.success(msg)');
     const qc = new QueryClient();
     const erHtml = renderToStaticMarkup(
       createElement(
-        QueryClientProvider,
-        { client: qc },
-        createElement(EstadoResultadosTab, {
-          company: COMPANY,
-          ejercicio: 2026,
-          periodo: 10,
-          mesNombre: 'Octubre',
-          incomeStatement: makeFixture().reportsData.incomeStatement,
-          onSelectAccount: () => {}
-        })
+        ToastProvider,
+        null,
+        createElement(
+          QueryClientProvider,
+          { client: qc },
+          createElement(EstadoResultadosTab, {
+            company: COMPANY,
+            ejercicio: 2026,
+            periodo: 10,
+            mesNombre: 'Octubre',
+            incomeStatement: makeFixture().reportsData.incomeStatement,
+            onSelectAccount: () => {}
+          })
+        )
       )
     );
     expect(erHtml).toContain('Estado de Resultados Integral');
@@ -645,16 +650,16 @@ describe('Ronda 25 - Ola 4: Dossier PDF/XLSX/CSV/WhatsApp, Branding, Diario UUID
       'src/lib/excel-extended-sheets.ts',
       'src/lib/excel-bancarios-cxc-sheets.ts',
       'src/lib/excel-deliverable-sheets.ts',
-      'src/components/deliverables/DeliverableCoverAndRatiosDoc.tsx',
-      'src/components/deliverables/DeliverableBancosCxcDoc.tsx',
-      'src/components/deliverables/deliverableCsvExport.ts',
-      'src/components/deliverables/deliverableSummaryText.ts',
-      'src/components/deliverables/useExecutiveDeliverables.ts',
+      'src/views/reportes/deliverables/DeliverableCoverAndRatiosDoc.tsx',
+      'src/views/reportes/deliverables/DeliverableBancosCxcDoc.tsx',
+      'src/views/reportes/deliverables/deliverableCsvExport.ts',
+      'src/views/reportes/deliverables/deliverableSummaryText.ts',
+      'src/views/reportes/deliverables/useExecutiveDeliverables.ts',
       'src/lib/supabase/supabase-deliverables-branding.ts',
       'src/views/reportes/auxiliaresDiarioExport.ts',
       'src/views/reportes/EstadoResultadosTab.tsx',
       'src/views/dashboard/useDashboardManager.ts',
-      'src/views/dashboard/dashboardHelpers.ts'
+      'src/lib/services/dashboard.helpers.ts'
     ];
     for (const rel of ownedSrc) {
       const content = readFileSync(resolve(process.cwd(), rel), 'utf8');

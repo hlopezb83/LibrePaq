@@ -2,10 +2,10 @@ import { getRequiredSupabase, supabase } from '../supabase';
 import {
   buildBankLinePolizaPlan,
   type BankCounterLineInput
-} from '../../shared/engine/bank-and-closing.engine';
+} from '../../shared/engine/bank-poliza-plan.engine';
 import { fromCents, sumCents } from '../../shared/engine/invariants-and-math';
 import { parseCalendarDate } from '../../shared/date-utils';
-import { findBankReconciliationMatches } from '../../shared/engine/bank-and-closing.engine';
+import { findBankReconciliationMatches } from '../../shared/engine/bank-reconciliation.engine';
 import type { BankReconciliationResponse } from '../../shared/types';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { chunkArray, fetchAllRows } from './supabase-pagination';

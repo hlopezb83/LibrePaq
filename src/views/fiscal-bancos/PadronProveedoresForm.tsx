@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, Plus, Save } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
 import { AlertBanner, Button, FormField, Input, LABEL_CLASS, Select, StatusBadge } from '../../components/ui';
-import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
+import type { DiotTipoOperacion } from '../../shared/types/fiscal-annual.types';
 import type { AccountWithBalance, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 import { PadronExtranjeroSubpanel } from './PadronExtranjeroSubpanel';
 import { PadronFiscalFieldsRow, type PadronArt5Classification } from './PadronFiscalFieldsRow';

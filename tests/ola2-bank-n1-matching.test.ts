@@ -16,7 +16,7 @@ import {
   proposeManyToOneMatchesRepo
 } from '../src/server/repositories/bank-n1.repo';
 import { bankN1Routes } from '../src/server/routes/bank-n1.routes';
-import { findManyToOneBankMatches } from '../src/shared/engine/bank-and-closing.engine';
+import { findManyToOneBankMatches } from '../src/shared/engine/bank-reconciliation.engine';
 import type { BankReconciliationResponse, BankStatementLine } from '../src/shared/types';
 import {
   extractBankStatementMovements,

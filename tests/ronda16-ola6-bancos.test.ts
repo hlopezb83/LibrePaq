@@ -11,7 +11,7 @@ import { buildSqliteReconRows, type SqliteBookRow } from '../src/server/reposito
 import { parseBankStatementCsv } from '../src/shared/csv-bank-parser';
 import { buildHeaderColumnMap, netCargoAbono } from '../src/shared/csv-bank-columns';
 import { bankLineDedupKey, isOnOrBeforeCutoff } from '../src/shared/engine/bank-line-dedup';
-import { buildBankLinePolizaPlan } from '../src/shared/engine/bank-and-closing.engine';
+import { buildBankLinePolizaPlan } from '../src/shared/engine/bank-poliza-plan.engine';
 import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import { deduplicateBankLinesByOccurrence, buildBankReconciliationViewRows } from '../src/lib/supabase/supabase-bank-helpers';
 import { computeBankReconciliationProof } from '../src/views/fiscal-bancos/BankReconciliationExport';

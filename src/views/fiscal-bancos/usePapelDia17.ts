@@ -13,6 +13,9 @@ import {
 import { formatSatDypWorkpaperText } from '../../shared/engine/sat-dyp-formatter';
 import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 
+import { parseDraftNumber, sanitizeDecimalInput } from '../../shared/number-input';
+export { parseDraftNumber, sanitizeDecimalInput };
+
 interface UsePapelDia17Params {
   companyId: string;
   year: number;
@@ -30,21 +33,6 @@ export interface Dia17DraftParams {
   ivaRetEnteradoAnt: string;
   tcCierreUsd: string;
   ptuPagadaEjercicio: string;
-}
-
-export function sanitizeDecimalInput(raw: string): string {
-  const cleaned = raw.replace(/[^0-9.]/g, '');
-  const dotIdx = cleaned.indexOf('.');
-  if (dotIdx === -1) return cleaned;
-  return cleaned.slice(0, dotIdx + 1) + cleaned.slice(dotIdx + 1).replace(/\./g, '');
-}
-
-export function parseDraftNumber(raw: string, max?: number): number {
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed === '.') return 0;
-  const n = Number(trimmed);
-  if (!Number.isFinite(n) || n < 0) return 0;
-  return max !== undefined ? Math.min(n, max) : n;
 }
 
 const EMPTY_DRAFT_PARAMS: Dia17DraftParams = {

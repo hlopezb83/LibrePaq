@@ -22,7 +22,7 @@ import { saveThirdPartyWithClient } from '../src/lib/supabase/supabase-fiscal-as
 import { supabaseFiscalWorkpaper } from '../src/lib/supabase/supabase-fiscal-workpaper';
 import { mapSupabaseTaxParamRow } from '../src/lib/supabase/supabase-fiscal-workpaper-helpers';
 import { buildDia17SheetData } from '../src/lib/excel-dia17-sheet';
-import { DeliverableDia17Doc } from '../src/components/deliverables/DeliverableDia17Doc';
+import { DeliverableDia17Doc } from '../src/views/reportes/deliverables/DeliverableDia17Doc';
 import { BASE_ACCOUNTS_ACTIVO } from '../src/shared/catalogs/base-accounts-activo.seed';
 import { BASE_ACCOUNTS_PASIVO_CAPITAL } from '../src/shared/catalogs/base-accounts-pasivo-capital.seed';
 import { BASE_ACCOUNTS_RESULTADOS } from '../src/shared/catalogs/base-accounts-resultados.seed';

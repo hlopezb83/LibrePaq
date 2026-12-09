@@ -1,25 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
-import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { bankN1Client } from '../../lib/bank-n1-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useToast } from '../../context/ToastContext';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
-import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
+import { useSubmitLock, wrapMutationWithLock } from '../../hooks/useSubmitLock';
+import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import type { BankReconciliationResponse, BankStatementLine, ReconciliationFormulaData } from '../../shared/types';
 import type { BankN1MatchProposal } from '../../shared/types/bank-n1.types';
 import { exportBankReconciliationXlsx, printBankReconciliationPdf } from './BankReconciliationExport';
 import { useBankClosureBalance } from './useBankClosureBalance';
-
-function withLockedAction<TData, TError, TVars, TContext>(
-  mut: UseMutationResult<TData, TError, TVars, TContext>,
-  lock: ReturnType<typeof useSubmitLock>
-): UseMutationResult<TData, TError, TVars, TContext> {
-  const mutate: UseMutationResult<TData, TError, TVars, TContext>['mutate'] = (...args) => {
-    void lock.runLocked(() => mut.mutateAsync(...args).catch(() => undefined));
-  };
-  return { ...mut, mutate };
-}
 
 const RECON_INVALIDATION_SCOPES = [
   'bank-reconciliation',
@@ -282,9 +272,9 @@ export function useConciliacionTabActions(params: {
     selectedBookMovIds, toggleBookMovId, clearBookMovIds,
     polizaModalLine, setPolizaModalLine, n1Proposals, setN1Proposals,
     isSearchingN1, isApplyingN1, isExportingExcel, bankStatementBalance, bankBalanceDraft, hasCapturedBankBalance, closureSaveStatus, handleBankBalanceChange,
-    manualMatchMutation: withLockedAction(manualMatchMutation, matchLock),
-    deleteBankLineMutation: withLockedAction(deleteBankLineMutation, deleteLock),
-    customCreatePolizaMutation: withLockedAction(customCreatePolizaMutation, polizaLock),
+    manualMatchMutation: wrapMutationWithLock(manualMatchMutation, matchLock),
+    deleteBankLineMutation: wrapMutationWithLock(deleteBankLineMutation, deleteLock),
+    customCreatePolizaMutation: wrapMutationWithLock(customCreatePolizaMutation, polizaLock),
     handleProposeN1, handleApplyN1, handleExportExcel, handlePrintPdf
   };
 }

@@ -4,8 +4,8 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { CloudDownload, CheckCircle2, Loader2, SearchX, UploadCloud } from 'lucide-react';
 import { Button, EmptyState, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
-import { formatSerieFolio, sortCfdis, type CfdiSortDir, type CfdiSortField } from './cfdiDisplayHelpers';
-import type { CfdiTabFilter } from './filterCfdis';
+import { formatSerieFolio, sortCfdis, type CfdiSortDir, type CfdiSortField } from '../../lib/services/cfdi-display.helpers';
+import type { CfdiTabFilter } from '../../lib/services/cfdi-filter';
 import {
   cfdiTableFeatures,
   useCfdiColumns,

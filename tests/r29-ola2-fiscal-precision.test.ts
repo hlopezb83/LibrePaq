@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DeliverableDia17Doc } from '../src/components/deliverables/DeliverableDia17Doc';
+import { DeliverableDia17Doc } from '../src/views/reportes/deliverables/DeliverableDia17Doc';
 import { buildDia17SheetData } from '../src/lib/excel-dia17-sheet';
 import { BASE_ACCOUNTS_ACTIVO } from '../src/shared/catalogs/base-accounts-activo.seed';
 import { BASE_ACCOUNTS_PASIVO_CAPITAL } from '../src/shared/catalogs/base-accounts-pasivo-capital.seed';

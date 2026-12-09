@@ -150,7 +150,7 @@ describe('Ola 3 Worker 4 — UI, Modals, Router Zod, Context Boundary & Database
       'src/lib/supabase/supabase-inventory.ts',
       'src/lib/supabase/supabase-polizas-reclassify.ts',
       'src/lib/supabase/supabase-reports-dashboard.ts',
-      'src/lib/supabase/supabase-ronda11.ts'
+      'src/lib/supabase/supabase-segments-templates.ts'
     ];
     for (const file of typedSupabaseFiles) {
       expect(readSrc(file)).not.toContain('as unknown as');
@@ -247,7 +247,7 @@ describe('Ola 3 Worker 4 — UI, Modals, Router Zod, Context Boundary & Database
       'src/lib/supabase/supabase-polizas-cfdi-helpers.ts',
       'src/lib/supabase/supabase-polizas-reclassify.ts',
       'src/lib/supabase/supabase-reports-dashboard.ts',
-      'src/lib/supabase/supabase-ronda11.ts',
+      'src/lib/supabase/supabase-segments-templates.ts',
       'src/views/ajustes/useAjustesFiscalParams.ts',
       'src/views/PolizasView.tsx',
       'src/views/polizas/poliza-editor.types.ts',

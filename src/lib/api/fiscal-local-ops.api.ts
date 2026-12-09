@@ -1,7 +1,7 @@
 import type { BajaIvaRatePct } from '../../shared/engine/fixed-assets.engine';
 import type { Sat69BRecord } from '../../shared/sat-69b';
 import type { CustomInpcEntry, FixedAssetsResponse, Poliza } from '../../shared/types';
-import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
 import type { Cloud69BMatch } from '../data-client.types';
 import { fetchWithTimeout, getAuthHeaders, handleResponse } from './api-helpers';
 import { upsert69BBatchToLocalServer } from './sat-69b.api';

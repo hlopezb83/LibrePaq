@@ -5,14 +5,14 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient } from '@tanstack/react-query';
 import { unzipSync, strFromU8 } from 'fflate';
-import { DeliverableCoverAndRatiosDoc } from '../src/components/deliverables/DeliverableCoverAndRatiosDoc';
-import { DeliverableBalanzaDoc } from '../src/components/deliverables/DeliverableBalanzaDoc';
-import { DeliverableResultadosDoc } from '../src/components/deliverables/DeliverableResultadosDoc';
-import { DeliverableBalanceDoc } from '../src/components/deliverables/DeliverableBalanceDoc';
-import { DeliverableNifSummaryDoc } from '../src/components/deliverables/DeliverableNifSummaryDoc';
-import { DeliverableBancosCxcDoc } from '../src/components/deliverables/DeliverableBancosCxcDoc';
-import { DeliverableDia17Doc } from '../src/components/deliverables/DeliverableDia17Doc';
-import { exportAllDeliverablesCsv } from '../src/components/deliverables/deliverableCsvExport';
+import { DeliverableCoverAndRatiosDoc } from '../src/views/reportes/deliverables/DeliverableCoverAndRatiosDoc';
+import { DeliverableBalanzaDoc } from '../src/views/reportes/deliverables/DeliverableBalanzaDoc';
+import { DeliverableResultadosDoc } from '../src/views/reportes/deliverables/DeliverableResultadosDoc';
+import { DeliverableBalanceDoc } from '../src/views/reportes/deliverables/DeliverableBalanceDoc';
+import { DeliverableNifSummaryDoc } from '../src/views/reportes/deliverables/DeliverableNifSummaryDoc';
+import { DeliverableBancosCxcDoc } from '../src/views/reportes/deliverables/DeliverableBancosCxcDoc';
+import { DeliverableDia17Doc } from '../src/views/reportes/deliverables/DeliverableDia17Doc';
+import { exportAllDeliverablesCsv } from '../src/views/reportes/deliverables/deliverableCsvExport';
 import { localApiClient } from '../src/lib/api-client';
 import { buildDeliverablesSheets } from '../src/lib/excel-export';
 import { guestDemoApi } from '../src/lib/sandbox/guest-demo-api';
@@ -37,7 +37,7 @@ import type {
   FiscalWorkpaperResponse,
   Poliza
 } from '../src/shared/types';
-import { reverseCancelledCfdiPolizas } from '../src/views/cfdi/reverseCancelledCfdiPoliza';
+import { reverseCancelledCfdiPolizas } from '../src/lib/services/cfdi-reversal.service';
 
 const ROOT = resolve(import.meta.dir, '..');
 const readRepo = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf8');
@@ -506,7 +506,9 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
     for (const rel of lockTargets) {
       const src = readRepo(rel);
       expect(src).toContain('useSubmitLock');
-      expect(src).toContain('.runLocked(');
+      expect(
+        src.includes('.runLocked(') || src.includes('wrapMutationWithLock(') || src.includes('useLockedMutation(')
+      ).toBe(true);
     }
 
     const dashSrc = readRepo('src/views/dashboard/useDashboardDerivedAndMutations.ts');
@@ -537,16 +539,16 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
     const ownedSrcFiles = [
       'src/lib/supabase/supabase-deliverables-branding.ts',
       'src/shared/engine/extended-statements.engine.ts',
-      'src/components/deliverables/ExecutiveDeliverablePackageModal.tsx',
-      'src/components/deliverables/useExecutiveDeliverables.ts',
-      'src/components/deliverables/DeliverableCoverAndRatiosDoc.tsx',
-      'src/components/deliverables/DeliverableBalanzaDoc.tsx',
-      'src/components/deliverables/DeliverableResultadosDoc.tsx',
-      'src/components/deliverables/DeliverableBalanceDoc.tsx',
-      'src/components/deliverables/DeliverableNifSummaryDoc.tsx',
-      'src/components/deliverables/DeliverableBancosCxcDoc.tsx',
-      'src/components/deliverables/DeliverableDia17Doc.tsx',
-      'src/components/deliverables/deliverableCsvExport.ts',
+      'src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx',
+      'src/views/reportes/deliverables/useExecutiveDeliverables.ts',
+      'src/views/reportes/deliverables/DeliverableCoverAndRatiosDoc.tsx',
+      'src/views/reportes/deliverables/DeliverableBalanzaDoc.tsx',
+      'src/views/reportes/deliverables/DeliverableResultadosDoc.tsx',
+      'src/views/reportes/deliverables/DeliverableBalanceDoc.tsx',
+      'src/views/reportes/deliverables/DeliverableNifSummaryDoc.tsx',
+      'src/views/reportes/deliverables/DeliverableBancosCxcDoc.tsx',
+      'src/views/reportes/deliverables/DeliverableDia17Doc.tsx',
+      'src/views/reportes/deliverables/deliverableCsvExport.ts',
       'src/lib/excel-export.ts',
       'src/server/routes/admin.routes.ts',
       'src/views/reportes/useReportesManager.ts',
@@ -554,7 +556,7 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
       'src/lib/supabase/supabase-client-facade.ts',
       'src/lib/api/polizas-and-cfdi.api.ts',
       'src/lib/sandbox/guest-demo-api.ts',
-      'src/views/cfdi/reverseCancelledCfdiPoliza.ts',
+      'src/lib/services/cfdi-reversal.service.ts',
       'src/server/routes/cfdi.routes.ts',
       'src/lib/sentry-sanitizer.ts',
       'src/views/cfdi/sat-soap/useSatSoapFielManager.ts',

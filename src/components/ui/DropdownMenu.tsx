@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type React from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useFloatingPopoverPosition } from '../../hooks/useFloatingPopoverPosition';
 import { getButtonClasses, type ButtonSize, type ButtonSurface, type ButtonVariant } from './Button';
 
 export interface DropdownMenuItem {
@@ -29,7 +30,9 @@ export interface DropdownMenuProps {
 
 /**
  * Menú revelador ligero sobre la Popover API nativa (`popover="auto"` + `popoverTarget`).
- * Usa CSS Anchor Positioning con fallback `getBoundingClientRect()` en `beforetoggle` + re-medición en `requestAnimationFrame` para navegadores sin `position-area`.
+ * Usa CSS Anchor Positioning con fallback compartido (`useFloatingPopoverPosition`: `getBoundingClientRect()` en `beforetoggle`
+ * + re-medición en `requestAnimationFrame` + `window.addEventListener('scroll', positionPopover, true)` / `window.addEventListener('resize', positionPopover)`)
+ * para navegadores sin `position-area`.
  */
 export function DropdownMenu({
   triggerLabel = 'Opciones',
@@ -88,68 +91,16 @@ export function DropdownMenu({
     return () => popoverEl.removeEventListener('toggle', handleToggle);
   }, []);
 
-  useEffect(() => {
-    const popoverEl = popoverRef.current;
-    if (!popoverEl) return;
-
-    const supportsAnchor =
-      typeof CSS !== 'undefined' &&
-      typeof CSS.supports === 'function' &&
-      CSS.supports('position-area: block-end');
-    if (supportsAnchor) return;
-
-    const positionPopover = () => {
-      const triggerEl = triggerRef.current;
-      if (!triggerEl) return;
-
-      const rect = triggerEl.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const pad = 12;
-      const fallbackHeight = Math.min(320, Math.max(56, items.length * 36 + 12));
-      const estWidth = popoverEl.offsetWidth > 0 ? popoverEl.offsetWidth : 200;
-      const estHeight = popoverEl.offsetHeight > 0 ? popoverEl.offsetHeight : fallbackHeight;
-
-      const left = Math.max(pad, Math.min(rect.left, vw - estWidth - pad));
-      const fitsBelow = rect.bottom + 4 + estHeight <= vh - pad;
-      const top = fitsBelow
-        ? rect.bottom + 4
-        : Math.max(pad, rect.top - estHeight - 4);
-
-      popoverEl.style.position = 'fixed';
-      popoverEl.style.inset = 'auto';
-      popoverEl.style.margin = '0';
-      popoverEl.style.left = `${Math.round(left)}px`;
-      popoverEl.style.top = `${Math.round(top)}px`;
-    };
-
-    const handleBeforeToggle = (event: Event) => {
-      const toggleEvent = event as Event & { newState?: string };
-      if (toggleEvent.newState !== 'open') return;
-      positionPopover();
-      requestAnimationFrame(() => {
-        if (popoverEl.matches?.(':popover-open')) {
-          positionPopover();
-        }
-      });
-    };
-
-    popoverEl.addEventListener('beforetoggle', handleBeforeToggle);
-
-    if (isOpen) {
-      positionPopover();
-      window.addEventListener('scroll', positionPopover, true);
-      window.addEventListener('resize', positionPopover);
-    }
-
-    return () => {
-      popoverEl.removeEventListener('beforetoggle', handleBeforeToggle);
-      if (isOpen) {
-        window.removeEventListener('scroll', positionPopover, true);
-        window.removeEventListener('resize', positionPopover);
-      }
-    };
-  }, [items.length, isOpen]);
+  const fallbackHeight = Math.min(320, Math.max(56, items.length * 36 + 12));
+  useFloatingPopoverPosition({
+    triggerRef,
+    popoverRef,
+    isOpen,
+    placement: 'bottom-start',
+    offset: 4,
+    fallbackWidth: 200,
+    fallbackHeight
+  });
 
   const isDark = surface === 'dark';
 

@@ -9,7 +9,7 @@ import {
 } from '../src/shared/engine/payroll-summary-helpers';
 import { computeThreeWayTieout } from '../src/shared/engine/three-way-tieout.engine';
 import type { AccountWithBalance, CfdiDocument, Company, Poliza } from '../src/shared/types';
-import { CFDI_FORMA_PAGO_FILTERS } from '../src/views/cfdi/filterCfdis';
+import { CFDI_FORMA_PAGO_FILTERS } from '../src/lib/services/cfdi-filter';
 
 const ROOT = join(import.meta.dir, '..');
 

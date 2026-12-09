@@ -21,7 +21,7 @@ import { supabaseInventory } from './supabase-inventory';
 import { supabasePolizas } from './supabase-polizas';
 import { supabasePolizasReclassify } from './supabase-polizas-reclassify';
 import { supabaseReportsAndDashboard } from './supabase-reports-dashboard';
-import { ronda11Client } from './supabase-ronda11';
+import { segmentsTemplatesClient } from './supabase-segments-templates';
 
 const { getTaxParameters: getSupabaseTaxParameters, ...supabaseFiscalWorkpaperRest } = supabaseFiscalWorkpaper;
 
@@ -47,7 +47,7 @@ export const supabaseCloudApi = {
   ...supabaseAccountingRules,
   ...supabaseAnnualTax,
   ...supabaseInventory,
-  ...ronda11Client,
+  ...segmentsTemplatesClient,
   ...supabaseCloudExtras,
   getTaxParameters: (companyId: string, year?: number, period?: number) =>
     getSupabaseTaxParameters(companyId, year ?? new Date().getFullYear(), period)

@@ -21,7 +21,7 @@ import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-par
 import { handleVerificaDescarga } from '../supabase/functions/sat-soap-sync/handlers';
 import type { SupabaseClient as EdgeSupabaseClient } from '../supabase/functions/sat-soap-sync/sat-client';
 import { insertForeignNoCfdiWithClient } from '../src/lib/supabase/supabase-cfdi-mappers';
-import { reverseCancelledCfdiPolizas } from '../src/views/cfdi/reverseCancelledCfdiPoliza';
+import { reverseCancelledCfdiPolizas } from '../src/lib/services/cfdi-reversal.service';
 import type { Poliza } from '../src/shared/types';
 import { encryptPrivateKeyIfConfigured } from '../supabase/functions/sat-soap-sync/crypto-helpers';
 import { generateKeyPairSync } from 'node:crypto';

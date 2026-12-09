@@ -6,7 +6,7 @@ import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../../lib/
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import { VALID_DIOT_OPERACIONES } from '../../shared/engine/diot-txt';
 import { checkRfc69BStatus } from '../../shared/sat-69b';
-import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
+import type { DiotTipoOperacion } from '../../shared/types/fiscal-annual.types';
 import type { AccountWithBalance, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 import type { PadronArt5Classification } from './PadronFiscalFieldsRow';
 

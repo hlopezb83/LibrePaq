@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   hydrateSueldos605ManualInputs,
   persistSueldos605ManualInputs
-} from '../src/lib/personal-605-mode';
+} from '../src/lib/regime-605-mode';
 import { setGuestDemoMode } from '../src/lib/sandbox/guest-demo-mode';
 import { supabase } from '../src/lib/supabase';
 import { supabaseAnnualTax } from '../src/lib/supabase/supabase-annual-tax';

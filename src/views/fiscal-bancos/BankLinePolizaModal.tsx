@@ -3,7 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '../../components/ui';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
-import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
+import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance, BankStatementLine } from '../../shared/types';
 import { BankLinePolizaMultiLines, BankLineSinglePreviewTable, type MultiCounterRow } from './BankLinePolizaMultiLines';

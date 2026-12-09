@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { resolveKpisFromReports } from '../src/lib/excel-export';
-import { generateDeliverableSummaryText } from '../src/components/deliverables/deliverableSummaryText';
+import { generateDeliverableSummaryText } from '../src/views/reportes/deliverables/deliverableSummaryText';
 import { computeCxcCxpAmarreSummary } from '../src/views/fiscal-bancos/CxcCxpAmarreCard';
 import { db, initDatabase } from '../src/server/db';
 import { satRoutes } from '../src/server/routes/sat.routes';

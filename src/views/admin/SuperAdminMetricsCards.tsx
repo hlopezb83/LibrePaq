@@ -3,9 +3,8 @@ import {
   Users, Building2, ReceiptText, FileCode2, ShieldCheck, ExternalLink,
   Activity, FileKey2, AlertTriangle, UserPlus, ArrowRight
 } from 'lucide-react';
-import { KpiCard, SectionCard, StatusBadge, getButtonClasses, type BadgeTone, type KpiTone } from '../../components/ui';
+import { AdminErrorBanner, KpiCard, SectionCard, StatusBadge, getButtonClasses, type BadgeTone, type KpiTone } from '../../components/ui';
 import type { AdminPlatformMetrics } from '../../shared/admin-types';
-import { AdminErrorBanner } from './AdminErrorBanner';
 import { formatAdminTime } from './adminFormatters';
 
 type AdminNavTab = 'metrics' | 'users' | 'companies' | 'ads' | 'sat' | 'broadcast' | 'audit';

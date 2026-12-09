@@ -5,13 +5,13 @@ import type { CfdiDocument, ThirdPartyRecord } from '../src/shared/types';
 import {
   computeEfosDashboardSummary,
   resolveLedgerAccountId
-} from '../src/views/dashboard/dashboardHelpers';
+} from '../src/lib/services/dashboard.helpers';
 import {
   getSatDownloadDisabledReason,
   translateSatErrorCode
 } from '../src/views/cfdi/sat-soap/satErrorTranslator';
 import { buildSimulatedCfdiXml } from '../src/views/cfdi/simulateCfdiXml';
-import { computeCfdiTotals } from '../src/views/cfdi/filterCfdis';
+import { computeCfdiTotals } from '../src/lib/services/cfdi-filter';
 
 function makeBaseCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {

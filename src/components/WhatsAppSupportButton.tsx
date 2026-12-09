@@ -3,6 +3,7 @@ import type React from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { BookOpen, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useFloatingPopoverPosition } from '../hooks/useFloatingPopoverPosition';
 import { trackAnalyticsEvent } from '../lib/analytics';
 import { IconButton } from './ui';
 
@@ -70,66 +71,15 @@ export function WhatsAppSupportButton({
     return () => popoverEl.removeEventListener('toggle', handleToggle);
   }, []);
 
-  useEffect(() => {
-    const popoverEl = popoverRef.current;
-    if (!popoverEl) return;
-
-    const supportsAnchor =
-      typeof CSS !== 'undefined' &&
-      typeof CSS.supports === 'function' &&
-      CSS.supports('position-area: block-start');
-    if (supportsAnchor) return;
-
-    const positionPopover = () => {
-      const triggerEl = triggerBtnRef.current;
-      if (!triggerEl) return;
-
-      const rect = triggerEl.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const pad = 12;
-      const estWidth = popoverEl.offsetWidth > 0 ? popoverEl.offsetWidth : Math.min(320, vw - pad * 2);
-      const estHeight = popoverEl.offsetHeight > 0 ? popoverEl.offsetHeight : 320;
-
-      const left = Math.max(pad, Math.min(rect.right - estWidth, vw - estWidth - pad));
-      const fitsAbove = rect.top - 8 - estHeight >= pad;
-      const top = fitsAbove
-        ? rect.top - estHeight - 8
-        : Math.max(pad, Math.min(rect.bottom + 8, vh - estHeight - pad));
-
-      popoverEl.style.position = 'fixed';
-      popoverEl.style.inset = 'auto';
-      popoverEl.style.margin = '0';
-      popoverEl.style.left = `${Math.round(left)}px`;
-      popoverEl.style.top = `${Math.round(top)}px`;
-    };
-
-    const handleBeforeToggle = (event: Event) => {
-      const toggleEvent = event as Event & { newState?: string };
-      if (toggleEvent.newState !== 'open') return;
-      positionPopover();
-      requestAnimationFrame(() => {
-        if (popoverEl.matches?.(':popover-open')) {
-          positionPopover();
-        }
-      });
-    };
-
-    popoverEl.addEventListener('beforetoggle', handleBeforeToggle);
-    if (isOpen) {
-      positionPopover();
-      window.addEventListener('scroll', positionPopover, true);
-      window.addEventListener('resize', positionPopover);
-    }
-
-    return () => {
-      popoverEl.removeEventListener('beforetoggle', handleBeforeToggle);
-      if (isOpen) {
-        window.removeEventListener('scroll', positionPopover, true);
-        window.removeEventListener('resize', positionPopover);
-      }
-    };
-  }, [isOpen]);
+  useFloatingPopoverPosition({
+    triggerRef: triggerBtnRef,
+    popoverRef,
+    isOpen,
+    placement: 'top-end',
+    offset: 8,
+    fallbackWidth: (vw, pad) => Math.min(320, vw - pad * 2),
+    fallbackHeight: 320
+  });
 
   const isPublic = currentPath === '/landing' || currentPath === '/privacy' || currentPath === '/terms' || currentPath === '/reset-password' || (!user && currentPath === '/');
   const moduleName = MODULE_LABELS[currentPath] || 'LibrePaq Pro';

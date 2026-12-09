@@ -18,7 +18,7 @@ import {
   parseSignedAmount,
   validateAccountParentGraph
 } from '../src/shared/catalogs/account-classification';
-import { parseAnexo24XmlCatalogOrBalanza } from '../src/views/catalogo/catalogoAnexo24XmlParser';
+import { parseAnexo24XmlCatalogOrBalanza } from '../src/lib/services/catalogo-anexo24-xml-parser';
 
 const companyIds: string[] = [];
 

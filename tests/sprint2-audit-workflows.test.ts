@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { unzipSync, strFromU8 } from 'fflate';
-import { buildDossierClosingZipBytes } from '../src/components/deliverables/deliverableDossierExport';
+import { buildDossierClosingZipBytes } from '../src/views/reportes/deliverables/deliverableDossierExport';
 import {
   detectBankCsvMapping,
   mapBankCsvRows,
@@ -13,7 +13,7 @@ import {
 } from '../src/shared/engine/dia17-annual-sync';
 import { buildDepreciationPolizaPlan } from '../src/shared/engine/fixed-assets.engine';
 import type { Account, Company, FinancialStatementsResponse, FixedAssetRecord } from '../src/shared/types';
-import type { FiscalLossCarryforward } from '../src/shared/types/ronda11.types';
+import type { FiscalLossCarryforward } from '../src/shared/types/fiscal-annual.types';
 
 describe('Sprint 2 — Audit Workflows (Dossier ZIP, Bank CSV Mapper, Dia 17 <-> Annual Sync)', () => {
   test('buildDossierClosingZipBytes packages CSVs and Anexo 24 CT + BN XMLs', () => {

@@ -13,7 +13,7 @@ import {
   updatePolizaTransaction
 } from '../src/server/repositories/polizas.repo';
 import { closeYearPolizaTransaction } from '../src/server/repositories/polizas-closing.repo';
-import { parseCatalogoCsvText } from '../src/views/catalogo/catalogoCsvIo';
+import { parseCatalogoCsvText } from '../src/lib/services/catalogo-csv.service';
 import { suggestNextCodeForParent } from '../src/views/catalogo/catalogoHierarchy';
 import {
   buildFinancialStatementsFromTrialBalance,

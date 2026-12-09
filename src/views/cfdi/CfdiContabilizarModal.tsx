@@ -7,7 +7,7 @@ import { CopyableChip } from '../../components/ui/CopyableChip';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient } from '../../lib/api-client';
 import type { Account, BusinessSegment, CfdiDocument } from '../../shared/types';
-import { formatSerieFolio } from './cfdiDisplayHelpers';
+import { formatSerieFolio } from '../../lib/services/cfdi-display.helpers';
 import { detectCreditNoteOverApplied, filterCounterAccounts, resolveContabilizarLabels } from './cfdiContabilizarOptions';
 import { CfdiContabilizarSummaryStrip } from './CfdiContabilizarSummaryStrip';
 import { CfdiEfosBanner } from './CfdiEfosBanner';

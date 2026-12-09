@@ -19,9 +19,9 @@ import {
 import { computePayrollExtendedAmarre, getUmaDiaria } from '../src/shared/engine/payroll-summary.engine';
 import { buildSatAnexo24Xml } from '../src/shared/sat-anexo24';
 import type { Account, AccountWithBalance, CfdiDocument, Company, FixedAssetRecord, Poliza } from '../src/shared/types';
-import { parseAnexo24XmlCatalogOrBalanza } from '../src/views/catalogo/catalogoAnexo24XmlParser';
-import { parseCatalogoCsvWithReport } from '../src/views/catalogo/catalogoCsvIo';
-import { parseContpaqiTxtCatalog } from '../src/views/catalogo/catalogoMigrationParsers';
+import { parseAnexo24XmlCatalogOrBalanza } from '../src/lib/services/catalogo-anexo24-xml-parser';
+import { parseCatalogoCsvWithReport } from '../src/lib/services/catalogo-csv.service';
+import { parseContpaqiTxtCatalog } from '../src/lib/services/catalogo-migration-parsers';
 
 const createdCompanyIds: string[] = [];
 

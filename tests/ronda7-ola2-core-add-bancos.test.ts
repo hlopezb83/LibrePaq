@@ -23,7 +23,7 @@ import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.s
 import { SAT_GROUP_CODES } from '../src/shared/sat-group-codes-catalog';
 import { parseBankStatementCsv } from '../src/shared/csv-bank-parser';
 import { deduplicateBankLinesByOccurrence } from '../src/lib/supabase/supabase-bank-helpers';
-import { parseCatalogoCsvWithReport } from '../src/views/catalogo/catalogoCsvIo';
+import { parseCatalogoCsvWithReport } from '../src/lib/services/catalogo-csv.service';
 import type { Account, CfdiDocument } from '../src/shared/types';
 
 function makeSeedAccounts(companyId = 'c_r7'): Account[] {
