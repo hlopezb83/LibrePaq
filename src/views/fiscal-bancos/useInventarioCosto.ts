@@ -222,81 +222,18 @@ export function useInventarioCosto(params: {
         throw new Error('Periodo bloqueado o modo solo lectura: no es posible generar pólizas.');
       }
       if (!polizaPlan) throw new Error('No hay un borrador de póliza válido para registrar.');
-      const previousPolizaId = data?.polizaId ?? null;
-      const existingPeriodPoliza = previousPolizaId
-        ? periodPolizas.find(
-            (p) => p.id === previousPolizaId && p.ejercicio === targetYear && p.periodo === targetPeriod
-          )
-        : undefined;
-
-      // Actualizar en sitio si la póliza previa pertenece al periodo; fallback a crear si no existe
-      let poliza: { id: string; folio: number } | null = null;
-      if (previousPolizaId && existingPeriodPoliza) {
-        const updatePayload = buildCostOfSalesPolizaPayload({
-          polizaPlan,
-          targetYear,
-          targetPeriod,
-          previousPolizaId
-        });
-        try {
-          const upd = await apiClient.updatePoliza(previousPolizaId, {
-            tipo: updatePayload.tipo,
-            fecha: updatePayload.fecha,
-            periodo: targetPeriod,
-            concepto: updatePayload.concepto,
-            movements: updatePayload.movements
-          });
-          if (upd.updated) {
-            poliza = { id: previousPolizaId, folio: existingPeriodPoliza.folio };
-          }
-        } catch (updErr) {
-          const msg = updErr instanceof Error ? updErr.message.toLowerCase() : '';
-          if (!msg.includes('no encontrad') && !msg.includes('not found') && !msg.includes('404')) {
-            throw updErr;
-          }
-        }
-      }
-
-      if (!poliza) {
-        poliza = await apiClient.createPoliza(
-          buildCostOfSalesPolizaPayload({
-            polizaPlan,
-            targetYear,
-            targetPeriod,
-            previousPolizaId: null
-          })
-        );
-      }
-
-      try {
-        await inventoryClient.saveInventoryPeriod(targetCompanyId, buildSavePayload(poliza.id));
-      } catch (saveErr) {
-        if (!previousPolizaId || poliza.id !== previousPolizaId) {
-          await apiClient.deletePoliza(poliza.id).catch(() => {});
-        } else if (existingPeriodPoliza) {
-          await apiClient.updatePoliza(previousPolizaId, {
-            tipo: existingPeriodPoliza.tipo, fecha: existingPeriodPoliza.fecha, periodo: existingPeriodPoliza.periodo,
-            concepto: existingPeriodPoliza.concepto, cfdiUuid: existingPeriodPoliza.cfdiUuid ?? null,
-            movements: existingPeriodPoliza.movements.map((m) => ({
-              accountId: m.accountId, referencia: m.referencia, concepto: m.concepto,
-              cargo: m.cargo, abono: m.abono, cfdiUuid: m.cfdiUuid ?? null, businessSegmentId: m.businessSegmentId ?? null
-            }))
-          }).catch(() => {});
-        }
-        throw saveErr;
-      }
-
-      if (previousPolizaId && previousPolizaId !== poliza.id) {
-        try {
-          await apiClient.deletePoliza(previousPolizaId);
-        } catch (delErr) {
-          const msg = delErr instanceof Error ? delErr.message.toLowerCase() : '';
-          if (!msg.includes('no encontrad') && !msg.includes('not found')) {
-            throw delErr;
-          }
-        }
-      }
-      return { poliza, targetCompanyId, targetYear, targetPeriod };
+      const polizaPayload = buildCostOfSalesPolizaPayload({
+        polizaPlan,
+        targetYear,
+        targetPeriod,
+        previousPolizaId: null
+      });
+      const res = await inventoryClient.saveInventoryPeriodWithPoliza(targetCompanyId, {
+        inventory: buildSavePayload(),
+        poliza: polizaPayload,
+        previousPolizaId: data?.polizaId ?? null
+      });
+      return { poliza: res.poliza, targetCompanyId, targetYear, targetPeriod };
     },
     onSuccess: ({ poliza, targetCompanyId: cid, targetYear: y, targetPeriod: p }) => {
       setIsDirty(false);

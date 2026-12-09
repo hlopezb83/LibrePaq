@@ -241,10 +241,12 @@ export const guestDemoExtras = {
       cucaInicial: 0, aportacionesCapital: 0, reduccionesCapital: 0,
       cufinInicial: 0, dividendosPagados: 0, ptuPagadaAnterior: 0, noDeduciblesManual: 0
     };
+    const syncedProv = inputs.pagosProvisionalesEfectuados;
     return computeAnnualTaxSummary({
       company: comp, ejercicio: y, trialBalance, monthlyBalancesByPeriod,
       fixedAssetsFiscalDeduction: computeAnnualFixedAssetFiscalDeduction(s.fixedAssets.filter((fa) => fa.companyId === comp.id), y),
-      paymentsProvisioned: 0, perdidasFiscalesPendientes: 0, isrRetenidoAcreditable: 0, inputs
+      paymentsProvisioned: syncedProv !== undefined ? Math.max(0, Number(syncedProv)) : 0,
+      perdidasFiscalesPendientes: 0, isrRetenidoAcreditable: 0, inputs
     });
   },
 

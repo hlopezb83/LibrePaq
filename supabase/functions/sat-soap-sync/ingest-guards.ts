@@ -19,25 +19,37 @@ export interface IngestGuardResult<T> {
 }
 
 const CDMX_UTC_OFFSET = '-06:00';
+const CDMX_DATE_FORMAT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Mexico_City',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
 
-/** Mes efectivo (ejercicio, periodo) tomando la fecha del CFDI tal como la emite el SAT (hora local CDMX). */
+/** Mes efectivo (ejercicio, periodo) tomando la fecha en America/Mexico_City igual que enforce_period_lock(). */
 export function effectivePeriodFromFecha(fecha?: string | null): { ejercicio: number; periodo: number } | null {
-  const m = String(fecha || '').match(/^(\d{4})-(\d{2})/);
-  if (!m) return null;
-  const ejercicio = Number(m[1]);
-  const periodo = Number(m[2]);
+  const raw = String(fecha || '').trim();
+  if (!raw) return null;
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return null;
+  const isUtcMidnight =
+    d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0;
+  const ymd = isUtcMidnight ? d.toISOString().slice(0, 10) : CDMX_DATE_FORMAT.format(d);
+  const ejercicio = Number(ymd.slice(0, 4));
+  const periodo = Number(ymd.slice(5, 7));
   if (!Number.isFinite(ejercicio) || periodo < 1 || periodo > 12) return null;
   return { ejercicio, periodo };
 }
 
-/** Mes efectivo del CFDI replicando enforce_period_lock(): P/N usan fecha_pago ?? fecha. */
+/** Mes efectivo del CFDI replicando enforce_period_lock(): P/N usan fecha_pago ?? fecha en CDMX. */
 export function resolveEffectivePeriod(candidate: IngestCandidate): { ejercicio: number; periodo: number } | null {
   const tipo = String(candidate.tipo_comprobante || '').trim().toUpperCase();
-  if (tipo === 'P' || tipo === 'N') {
-    const pago = String(candidate.fecha_pago || '').trim();
-    if (pago) {
-      const fromPago = effectivePeriodFromFecha(pago);
-      if (fromPago) return fromPago;
+  const pago = String(candidate.fecha_pago || '').trim();
+  if ((tipo === 'P' || tipo === 'N') && /^\d{4}-\d{2}-\d{2}/.test(pago)) {
+    const ejercicio = Number(pago.slice(0, 4));
+    const periodo = Number(pago.slice(5, 7));
+    if (Number.isFinite(ejercicio) && periodo >= 1 && periodo <= 12) {
+      return { ejercicio, periodo };
     }
   }
   return effectivePeriodFromFecha(candidate.fecha);

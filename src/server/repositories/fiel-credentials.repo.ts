@@ -21,6 +21,7 @@ function getFielAesKey(): Buffer {
 }
 
 export function encryptFielPrivateKeyPem(pem: string): string {
+  if (/^enc:v1:/i.test(pem)) return pem;
   const key = getFielAesKey();
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
@@ -30,15 +31,31 @@ export function encryptFielPrivateKeyPem(pem: string): string {
 }
 
 export function decryptFielPrivateKeyPem(stored: string): string {
-  if (!stored.startsWith(FIEL_ENC_PREFIX)) {
+  if (!stored || !/^enc:v1:/i.test(stored)) {
     return stored;
   }
-  const parts = stored.slice(FIEL_ENC_PREFIX.length).split(':');
-  if (parts.length !== 3) throw new Error('Formato inválido de llave privada FIEL cifrada.');
-  const [ivB64, tagB64, encB64] = parts as [string, string, string];
-  const decipher = crypto.createDecipheriv('aes-256-gcm', getFielAesKey(), Buffer.from(ivB64, 'base64'));
-  decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
-  return Buffer.concat([decipher.update(Buffer.from(encB64, 'base64')), decipher.final()]).toString('utf8');
+  const parts = stored.replace(/^enc:v1:/i, '').split(':');
+  const ivBuf = Buffer.from(parts[0] || '', 'base64');
+  let tagBuf: Buffer;
+  let encBuf: Buffer;
+  if (parts.length === 3) {
+    // 5-part format: enc:v1:<iv>:<tag>:<ct>
+    tagBuf = Buffer.from(parts[1] || '', 'base64');
+    encBuf = Buffer.from(parts[2] || '', 'base64');
+  } else if (parts.length === 2) {
+    // 4-part WebCrypto format: ENC:v1:<iv>:<ct||tag>
+    const combined = Buffer.from(parts[1] || '', 'base64');
+    if (combined.length < 16) {
+      throw new Error('Formato inválido de llave privada FIEL cifrada.');
+    }
+    encBuf = combined.subarray(0, combined.length - 16);
+    tagBuf = combined.subarray(combined.length - 16);
+  } else {
+    throw new Error('Formato inválido de llave privada FIEL cifrada.');
+  }
+  const decipher = crypto.createDecipheriv('aes-256-gcm', getFielAesKey(), ivBuf);
+  decipher.setAuthTag(tagBuf);
+  return Buffer.concat([decipher.update(encBuf), decipher.final()]).toString('utf8');
 }
 
 function findCompany(companyId: string): Company | null {

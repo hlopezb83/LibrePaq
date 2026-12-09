@@ -2,18 +2,23 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { initDatabase } from '../schema';
 import { createCompanyRecord, deleteCompanyRecord } from '../repositories/companies.repo';
 import {
+  decryptFielPrivateKeyPem,
+  encryptFielPrivateKeyPem,
   generateAndInstallTestFielForCompany,
   getFielCredentialStatus,
   saveFielCredentialsForCompany
 } from '../repositories/fiel-credentials.repo';
 import { getSatDownloadRequests } from '../repositories/sat-soap-download.service';
 import { generateTestFielCredentials } from '../sat-soap';
+import { encryptPrivateKeyIfConfigured } from '../../../supabase/functions/sat-soap-sync/crypto-helpers';
 import { db } from '../connection';
 
 describe('repositories — SAT e.firma & Sincronización Web Service', () => {
   let testCompanyId = '';
+  const prevAllowTest = process.env.ALLOW_SAT_TEST_FIEL;
 
   beforeAll(() => {
+    process.env.ALLOW_SAT_TEST_FIEL = 'true';
     initDatabase();
     const created = createCompanyRecord({
       name: 'SAT FIEL HOLDING SA DE CV',
@@ -27,6 +32,8 @@ describe('repositories — SAT e.firma & Sincronización Web Service', () => {
   });
 
   afterAll(() => {
+    if (prevAllowTest === undefined) delete process.env.ALLOW_SAT_TEST_FIEL;
+    else process.env.ALLOW_SAT_TEST_FIEL = prevAllowTest;
     if (testCompanyId) {
       deleteCompanyRecord(testCompanyId);
     }
@@ -79,5 +86,25 @@ describe('repositories — SAT e.firma & Sincronización Web Service', () => {
     const status = getFielCredentialStatus(testCompanyId);
     expect(status.hasCredentials).toBe(false);
     expect(status.rfcTitular).toBeNull();
+  });
+
+  test('decryptFielPrivateKeyPem supports case-insensitive enc:v1: for 5-part and 4-part Edge payloads', async () => {
+    const prevKey = process.env.FIEL_ENCRYPTION_KEY;
+    process.env.FIEL_ENCRYPTION_KEY = 'fiel-repo-test-secret';
+    try {
+      const pem = '-----BEGIN PRIVATE KEY-----\nTEST_PEM_BODY\n-----END PRIVATE KEY-----';
+      const fivePart = encryptFielPrivateKeyPem(pem);
+      expect(fivePart.startsWith('enc:v1:')).toBe(true);
+      expect(decryptFielPrivateKeyPem(fivePart)).toBe(pem);
+      expect(decryptFielPrivateKeyPem(fivePart.replace(/^enc:v1:/, 'ENC:v1:'))).toBe(pem);
+
+      const fourPart = await encryptPrivateKeyIfConfigured(pem);
+      expect(fourPart.startsWith('ENC:v1:')).toBe(true);
+      expect(decryptFielPrivateKeyPem(fourPart)).toBe(pem);
+      expect(decryptFielPrivateKeyPem(fourPart.replace(/^ENC:v1:/, 'enc:v1:'))).toBe(pem);
+    } finally {
+      if (prevKey === undefined) delete process.env.FIEL_ENCRYPTION_KEY;
+      else process.env.FIEL_ENCRYPTION_KEY = prevKey;
+    }
   });
 });

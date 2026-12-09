@@ -1,4 +1,4 @@
-import { getRequiredSupabase, supabase } from '../supabase';
+import { getRequiredSupabase, isCiMockRpcFallbackError, supabase } from '../supabase';
 import { assertAccountingInvariant, normalizeAccountInitialBalance, toCents, validateAccountHierarchy } from '../../shared/accounting-engine';
 import type { AccountType, AccountWithBalance, Company } from '../../shared/types';
 import {
@@ -8,8 +8,7 @@ import {
 } from './supabase-accounts-guards';
 import {
   deleteCompanyFallbackInSupabase,
-  propagateOpenAccountNameToMovements,
-  resolveActiveOrganizationId
+  propagateOpenAccountNameToMovements
 } from './supabase-accounts-helpers';
 import {
   checkCatalogReplaceEligibilityInSupabase,
@@ -18,7 +17,10 @@ import {
 } from './supabase-catalog-replace';
 import { mapSupabaseCompany, mapSupabaseAccount } from './supabase-mappers';
 import { fetchAllRows } from './supabase-pagination';
-import { seedCompanyDefaultsInSupabase } from './supabase-company-seeder';
+import {
+  createCompanyWithSeedInSupabase,
+  type CreateCompanyPayloadInput
+} from './supabase-company-seeder';
 import { supabaseReportsAndDashboard } from './supabase-reports-dashboard';
 
 export { mapSupabaseCompany, mapSupabaseAccount };
@@ -49,49 +51,9 @@ export const supabaseCompaniesAndAccounts = {
     return (data || []).map(mapSupabaseCompany);
   },
 
-  async createCompany(payload: {
-    name: string; rfc: string; regimenFiscal: string; codigoPostal: string;
-    currentYear?: number; currentPeriod?: number;
-    catalogPreset?: 'SAT_STANDARD' | 'RESICO_SIMPLIFIED' | 'CUSTOM';
-    replaceBaseCatalog?: boolean;
-    initialBankName?: string; initialBankAccount?: string; initialBankBalance?: number;
-    createOpeningEntry?: boolean; fielCerBase64?: string; fielKeyBase64?: string;
-    fielPassword?: string; organizationId?: string | null;
-  }): Promise<Company> {
+  async createCompany(payload: CreateCompanyPayloadInput): Promise<Company> {
     if (!supabase) throw new Error('Supabase no está configurado');
-
-    const cleanRfc = payload.rfc.trim().toUpperCase().replace(/[^A-Z0-9&Ñ]/g, '');
-    const companyId = `comp_${cleanRfc.toLowerCase()}_${Date.now().toString(36)}`;
-    const currentYear = payload.currentYear ?? 2026;
-    const currentPeriod = payload.currentPeriod ?? 10;
-    const { data: authData } = await supabase.auth.getUser();
-    const userId = authData?.user?.id || null;
-    const organizationId = await resolveActiveOrganizationId(
-      supabase, userId, payload.organizationId, authData?.user?.user_metadata?.workspace_id
-    );
-
-    const { data, error } = await supabase
-      .from('companies')
-      .insert({
-        id: companyId, name: payload.name.trim(), rfc: cleanRfc,
-        regimen_fiscal: payload.regimenFiscal.trim(), codigo_postal: payload.codigoPostal.trim(),
-        mask_format: 'XXX-XX-XXX', current_year: currentYear, current_period: currentPeriod,
-        created_at: new Date().toISOString(), user_id: userId, organization_id: organizationId
-      })
-      .select().single();
-
-    if (error) throw new Error(`Error al registrar empresa en la nube: ${error.message}`);
-
-    await seedCompanyDefaultsInSupabase(supabase, {
-      companyId, cleanRfc, name: payload.name, currentYear, currentPeriod,
-      catalogPreset: payload.catalogPreset, replaceBaseCatalog: payload.replaceBaseCatalog,
-      initialBankName: payload.initialBankName,
-      initialBankAccount: payload.initialBankAccount, initialBankBalance: payload.initialBankBalance,
-      createOpeningEntry: payload.createOpeningEntry, fielCerBase64: payload.fielCerBase64,
-      fielKeyBase64: payload.fielKeyBase64, fielPassword: payload.fielPassword
-    });
-
-    return mapSupabaseCompany(data);
+    return createCompanyWithSeedInSupabase(supabase, payload);
   },
 
   async updateCompany(
@@ -119,6 +81,10 @@ export const supabaseCompaniesAndAccounts = {
 
     const { error: rpcError } = await supabase.rpc('delete_company_cascade', { company_id_param: companyId });
     if (!rpcError) return { deleted: true };
+
+    if (!isCiMockRpcFallbackError(rpcError)) {
+      throw new Error(rpcError.message || 'Error al eliminar empresa en Supabase.');
+    }
 
     await deleteCompanyFallbackInSupabase(supabase, companyId);
     return { deleted: true };

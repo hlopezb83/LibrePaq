@@ -460,8 +460,10 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
 
   test('4. [CR-05 + AL-14] InventarioCosto usa updatePoliza con fallback, close-year respeta año/current_year y 4 jobs emiten systemJobKey', async () => {
     const invSrc = readText('src/views/fiscal-bancos/useInventarioCosto.ts');
-    expect(invSrc).toContain('apiClient.updatePoliza(previousPolizaId');
-    expect(invSrc).toContain('apiClient.createPoliza(');
+    expect(invSrc).toContain('inventoryClient.saveInventoryPeriodWithPoliza(');
+    expect(invSrc).toContain('previousPolizaId: data?.polizaId ?? null');
+    const supaInvSrc = readText('src/lib/supabase/supabase-inventory.ts');
+    expect(supaInvSrc).toContain('save_inventory_period_with_poliza_atomic');
 
     const company = createCompanyRecord({
       name: 'Empresa Jobs y Cierre SA',

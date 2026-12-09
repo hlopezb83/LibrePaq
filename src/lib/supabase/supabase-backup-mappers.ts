@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isCiMockSupabaseMode } from '../supabase';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import type { CompanyBackupBundle } from '../../shared/types';
 import { chunkArray } from './supabase-pagination';
@@ -29,6 +30,9 @@ export async function clearCompanyChildTables(
   client: SupabaseClient,
   companyId: string
 ): Promise<void> {
+  if (!isCiMockSupabaseMode()) {
+    throw new Error('clearCompanyChildTables solo está permitido en modo de prueba ci-mock.');
+  }
   // Eliminar period_locks PRIMERO para evitar disparos de PERIOD_LOCKED en triggers al limpiar tablas hijas
   const { error: lockErr } = await client.from('period_locks').delete().eq('company_id', companyId);
   if (lockErr) throw new Error(`[Clear period_locks] ${lockErr.message}`);

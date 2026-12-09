@@ -2,11 +2,15 @@ import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import { jsonResponse } from '../_shared/admin-edge-auth.ts';
 import {
   SITUACION_69B_PRECEDENCE,
+  extractXmlTagValue,
+  normalizeSat69BSituacion,
   normalizeTotalLiteral,
+  normalizeValidacionEfos,
   periodKey,
-  rank69BSituacion,
+  pickMostConclusive69B,
   resolveCfdiEffectivePeriod,
-  resolveSatTotalLiteral
+  resolveSatTotalLiteral,
+  type CanonicalSat69BSituacion
 } from './verify-helpers.ts';
 
 export type SatVerifyAction = 'VERIFY_BATCH' | 'CHECK_69B' | 'UPSERT_69B_BATCH';
@@ -97,16 +101,6 @@ export function buildConsultaCfdiSoapEnvelope(item: {
     </tem:Consulta>
   </soapenv:Body>
 </soapenv:Envelope>`;
-}
-
-function extractXmlTagValue(xml: string, tagName: string): string | null {
-  const nilPattern = new RegExp(`<(?:\\w+:)?${tagName}\\b[^>]*\\bi:nil=["']true["'][^>]*\\/?>`, 'i');
-  if (nilPattern.test(xml)) return null;
-  const match = xml.match(
-    new RegExp(`<(?:\\w+:)?${tagName}\\b[^>]*>([\\s\\S]*?)<\\/(?:\\w+:)?${tagName}>`, 'i')
-  );
-  const val = match?.[1]?.trim();
-  return val || null;
 }
 
 interface ExistingCfdiRow {
@@ -245,7 +239,7 @@ async function verifySingleCfdiItem(params: {
   const estatusCancelacion = extractXmlTagValue(xmlText, 'EstatusCancelacion');
   const codigoEstatus = extractXmlTagValue(xmlText, 'CodigoEstatus');
   const esCancelable = extractXmlTagValue(xmlText, 'EsCancelable');
-  const validacionEfos = extractXmlTagValue(xmlText, 'ValidacionEFOS');
+  const rawValidacionEfos = extractXmlTagValue(xmlText, 'ValidacionEFOS');
 
   const isVigente = Boolean(estadoRaw && /^vigente$/i.test(estadoRaw));
   const isCancelado = Boolean(estadoRaw && /^cancelado$/i.test(estadoRaw));
@@ -256,12 +250,14 @@ async function verifySingleCfdiItem(params: {
       estatusCancelacion,
       codigoEstatus,
       esCancelable,
-      validacionEfos,
+      validacionEfos: rawValidacionEfos ? normalizeValidacionEfos(rawValidacionEfos) : null,
       error: estadoRaw
         ? `SAT respondió estado no concluyente ('${estadoRaw}'). Estado local conservado sin cambios.`
         : 'Respuesta SOAP del SAT sin etiqueta <a:Estado> válida. Estado local conservado sin cambios.'
     });
   }
+
+  const validacionEfos = normalizeValidacionEfos(rawValidacionEfos);
 
   const newStatusSat: 'VIGENTE' | 'CANCELADO' = isCancelado ? 'CANCELADO' : 'VIGENTE';
   const polizaId = existing.poliza_id ?? null;
@@ -614,18 +610,23 @@ export async function handleCheck69B(
   const rfcsByThirdPartyStatus = new Map<ThirdParty69BStatus, string[]>();
   const seenMatchRfcs = new Set<string>();
 
-  const bestRowByRfc = new Map<string, Record<string, unknown>>();
+  const bestByRfc = new Map<
+    string,
+    { situacion: CanonicalSat69BSituacion; publicacionDof: string | null; row: Record<string, unknown> }
+  >();
   for (const row of efosRows) {
     const rfc = normalizeRfc(String(row.rfc ?? ''));
     if (!rfc) continue;
-    const prev = bestRowByRfc.get(rfc);
-    const rank = rank69BSituacion(row.situacion ?? row.estatus ?? row.status);
-    if (!prev || rank > rank69BSituacion(prev.situacion ?? prev.estatus ?? prev.status)) {
-      bestRowByRfc.set(rfc, row);
-    }
+    const prev = bestByRfc.get(rfc);
+    const situacion = normalizeSat69BSituacion(row.situacion ?? row.estatus ?? row.status) ?? 'PRESUNTO';
+    const publicacionDof = (row.fecha_publicacion ?? row.publicacion_dof ?? row.fecha_publicacion_dof ?? null) as
+      | string
+      | null;
+    const winner = pickMostConclusive69B(prev, { situacion, publicacionDof, row });
+    bestByRfc.set(rfc, winner);
   }
 
-  for (const row of bestRowByRfc.values()) {
+  for (const { row } of bestByRfc.values()) {
     const rfc = normalizeRfc(String(row.rfc ?? ''));
     if (!rfc || seenMatchRfcs.has(rfc)) continue;
     seenMatchRfcs.add(rfc);
@@ -714,41 +715,72 @@ export async function handleUpsert69BBatch(
   }
 
   const nowIso = new Date().toISOString();
-  const deduped = new Map<
-    string,
-    { rfc: string; nombre: string; situacion: Sat69BSituacion; fecha_publicacion: string | null; updated_at: string }
-  >();
+  interface Deduped69BEntry {
+    rfc: string;
+    nombre: string;
+    situacion: Sat69BSituacion;
+    canonicalSituacion: CanonicalSat69BSituacion;
+    publicacionDof: string | null;
+    fecha_publicacion: string | null;
+    updated_at: string;
+  }
+  const deduped = new Map<string, Deduped69BEntry>();
 
   for (const raw of payload.records) {
     const rfc = normalizeRfc(raw?.rfc || '');
     if (!RFC_69B_REGEX.test(rfc)) continue;
     const parsed = parseValidEfosSituacion(raw?.situacion);
-    if (!parsed) continue;
+    const canonicalSituacion = normalizeSat69BSituacion(raw?.situacion);
+    if (!parsed || !canonicalSituacion) continue;
+    const rawFechaPub = raw?.fechaPublicacion ?? raw?.publicacionDof ?? null;
+    const fechaPub = rawFechaPub ? String(rawFechaPub).trim().slice(0, 60) : null;
     const prev = deduped.get(rfc);
-    if (prev && SITUACION_69B_PRECEDENCE[prev.situacion] > SITUACION_69B_PRECEDENCE[parsed.situacion]) {
-      continue;
-    }
-    const fechaPub = raw?.fechaPublicacion ?? raw?.publicacionDof ?? null;
+    const candidate: Omit<Deduped69BEntry, 'situacion'> & {
+      situacion: CanonicalSat69BSituacion;
+      dbSituacion: Sat69BSituacion;
+    } = {
+      rfc,
+      nombre: String(raw?.nombre || '').trim().slice(0, 300),
+      situacion: canonicalSituacion,
+      dbSituacion: parsed.situacion,
+      canonicalSituacion,
+      publicacionDof: fechaPub,
+      fecha_publicacion: fechaPub,
+      updated_at: nowIso
+    };
+    const prevItem = prev
+      ? { ...prev, situacion: prev.canonicalSituacion, dbSituacion: prev.situacion }
+      : undefined;
+    const winner = pickMostConclusive69B(prevItem, candidate);
     deduped.set(rfc, {
       rfc,
-      nombre: String(raw?.nombre || '').trim().slice(0, 300) || prev?.nombre || '',
-      situacion: parsed.situacion,
-      fecha_publicacion: fechaPub ? String(fechaPub).trim().slice(0, 60) : (prev?.fecha_publicacion ?? null),
+      nombre: winner.nombre || prev?.nombre || '',
+      situacion: winner.dbSituacion,
+      canonicalSituacion: winner.canonicalSituacion,
+      publicacionDof: winner.publicacionDof ?? prev?.publicacionDof ?? null,
+      fecha_publicacion: winner.fecha_publicacion ?? prev?.fecha_publicacion ?? null,
       updated_at: nowIso
     });
   }
 
-  let rows = Array.from(deduped.values());
+  let rows = Array.from(deduped.values()).map((entry) => ({
+    rfc: entry.rfc,
+    nombre: entry.nombre,
+    situacion: entry.situacion,
+    fecha_publicacion: entry.fecha_publicacion,
+    updated_at: entry.updated_at,
+    _canonicalSituacion: entry.canonicalSituacion
+  }));
 
-  // Un estatus viejo/menos conclusivo no puede pisar uno ya guardado (p. ej. PRESUNTO sobre DESVIRTUADO).
+  // Un estatus viejo/menos conclusivo no puede pisar uno más reciente o conclusivo (precedencia por fecha DOF).
   let skippedConclusiveCount = 0;
   if (rows.length > 0) {
-    const existingRank = new Map<string, number>();
+    const existingByRfc = new Map<string, { situacion: CanonicalSat69BSituacion; publicacionDof: string | null }>();
     for (let i = 0; i < rows.length; i += 200) {
       const rfcChunk = rows.slice(i, i + 200).map((r) => r.rfc);
       const { data: existingRows, error: exErr } = await supabase
         .from('sat_efos_69b')
-        .select('rfc, situacion')
+        .select('rfc, situacion, fecha_publicacion')
         .in('rfc', rfcChunk);
       if (exErr) {
         return jsonResponse(
@@ -757,16 +789,33 @@ export async function handleUpsert69BBatch(
           headers
         );
       }
-      for (const ex of (existingRows || []) as Array<{ rfc: string; situacion: string | null }>) {
-        existingRank.set(normalizeRfc(ex.rfc), rank69BSituacion(ex.situacion));
+      for (const ex of (existingRows || []) as Array<{
+        rfc: string;
+        situacion: string | null;
+        fecha_publicacion?: string | null;
+      }>) {
+        const canonical = normalizeSat69BSituacion(ex.situacion);
+        if (canonical) {
+          existingByRfc.set(normalizeRfc(ex.rfc), {
+            situacion: canonical,
+            publicacionDof: ex.fecha_publicacion ?? null
+          });
+        }
       }
     }
-    const kept = rows.filter((r) => (existingRank.get(r.rfc) ?? 0) <= rank69BSituacion(r.situacion));
+    const kept = rows.filter((r) => {
+      const existing = existingByRfc.get(r.rfc);
+      if (!existing) return true;
+      const incoming = { situacion: r._canonicalSituacion, publicacionDof: r.fecha_publicacion };
+      const winner = pickMostConclusive69B(existing, incoming, { tie: 'next' });
+      return winner === incoming;
+    });
     skippedConclusiveCount = rows.length - kept.length;
     rows = kept;
   }
+  const dbRows = rows.map(({ _canonicalSituacion: _drop, ...dbRow }) => dbRow);
 
-  if (rows.length === 0) {
+  if (dbRows.length === 0) {
     return jsonResponse(
       { ok: true, action: 'UPSERT_69B_BATCH', upsertedCount: 0, skippedConclusiveCount },
       200,
@@ -774,8 +823,8 @@ export async function handleUpsert69BBatch(
     );
   }
 
-  for (let i = 0; i < rows.length; i += 500) {
-    const chunk = rows.slice(i, i + 500);
+  for (let i = 0; i < dbRows.length; i += 500) {
+    const chunk = dbRows.slice(i, i + 500);
     const { error } = await supabase.from('sat_efos_69b').upsert(chunk, { onConflict: 'rfc' });
     if (error) {
       return jsonResponse(
@@ -790,7 +839,7 @@ export async function handleUpsert69BBatch(
     {
       ok: true,
       action: 'UPSERT_69B_BATCH',
-      upsertedCount: rows.length,
+      upsertedCount: dbRows.length,
       skippedConclusiveCount
     },
     200,

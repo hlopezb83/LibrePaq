@@ -116,4 +116,33 @@ describe('ronda16 ola2 cfdi-full-parser', () => {
     expect(p.taxBreakdown?.baseExento).toBe(100);
     expect(p.taxBreakdown?.base16).toBe(0);
   });
+
+  test('paridad con cfdi-xml: INVALID_CFDI_DISCOUNT, fallbacks claveProdServ/RFC y Nómina otrosPagosNomina', () => {
+    const badDiscountXml = cfdi(
+      'TipoDeComprobante="I" SubTotal="100.00" Descuento="120.00" Total="0.00"',
+      '<cfdi:Conceptos><cfdi:Concepto ClaveProdServ="80101500" Cantidad="1" Descripcion="Desc" ValorUnitario="100" Importe="100"/></cfdi:Conceptos>'
+    );
+    expect(() => parseCfdiFull(badDiscountXml)).toThrow(/INVALID_CFDI_DISCOUNT/);
+
+    const fallbackXml = `<?xml version="1.0"?><cfdi:Comprobante ${NS} Version="4.0" Fecha="2026-03-10T10:00:00" TipoDeComprobante="I" SubTotal="100" Total="100">
+<cfdi:Emisor Nombre="Emisor"/><cfdi:Receptor Nombre="Receptor"/>
+<cfdi:Conceptos><cfdi:Concepto Cantidad="1" Descripcion="Sin clave" ValorUnitario="100" Importe="100"/></cfdi:Conceptos>
+<cfdi:Complemento><tfd:TimbreFiscalDigital UUID="${UUID}"/></cfdi:Complemento></cfdi:Comprobante>`;
+    const pf = parseCfdiFull(fallbackXml)!;
+    expect(pf.emisorRfc).toBe('XAXX010101000');
+    expect(pf.receptorRfc).toBe('XAXX010101000');
+    expect(pf.claveProdServ).toBe('80101500');
+
+    const nominaOtrosXml = cfdi(
+      'TipoDeComprobante="N" SubTotal="1000" Total="900"',
+      `<cfdi:Conceptos><cfdi:Concepto ClaveProdServ="84111505" Cantidad="1" Descripcion="Nom" ValorUnitario="1000" Importe="1000"/></cfdi:Conceptos>
+<cfdi:Complemento>
+<nomina12:Nomina FechaPago="2026-03-15" TotalPercepciones="1000" TotalOtrosPagos="250" TotalDeducciones="100"><nomina12:Deducciones TotalImpuestosRetenidos="100"/></nomina12:Nomina>
+</cfdi:Complemento>`
+    );
+    const pn = parseCfdiFull(nominaOtrosXml)!;
+    expect(pn.otrosPagosNomina).toBe(250);
+    expect(pn.subtotal).toBe(1250);
+    expect(pn.total).toBe(1150);
+  });
 });

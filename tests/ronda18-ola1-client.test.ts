@@ -154,7 +154,26 @@ describe('Ronda 18 Ola 1: Client Security & Deliverable Branding [ME-06]', () =>
 
       Object.defineProperty(supabase, 'functions', {
         value: {
-          invoke: async () => ({ data: null, error: null })
+          invoke: async () => ({
+            data: {
+              ok: true,
+              fielStatus: {
+                companyId: 'comp-fiel-1',
+                hasCredentials: true,
+                hasPrivateKey: true,
+                rfcTitular: 'XAXX010101000',
+                nombreTitular: 'Contribuyente Oficial',
+                numeroSerieCertificado: '00001000000000000000',
+                validFrom: '2025-01-01T00:00:00.000Z',
+                validTo: '2029-01-01T00:00:00.000Z',
+                isExpired: false,
+                sha1Fingerprint: 'ABCDEF',
+                certificateBase64: null,
+                updatedAt: '2026-01-01T00:00:00.000Z'
+              }
+            },
+            error: null
+          })
         },
         configurable: true
       });

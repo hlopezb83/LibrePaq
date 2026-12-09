@@ -9,7 +9,7 @@ import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { computeAnnualProvisionalPaymentsSync } from '../../shared/engine/dia17-annual-sync';
-import type { AnnualTaxRegimeType, AnnualTaxSummaryResponse, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
+import type { AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
 import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
 import { DeclaracionAnualDypCard } from './DeclaracionAnualDypCard';
 import { DeclaracionAnualInputsCard } from './DeclaracionAnualInputsCard';
@@ -63,13 +63,21 @@ export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: Dec
   });
 
   const saveMutation = useMutation({
-    mutationFn: ({ companyId: cid, payload }: { companyId: string; year: number; payload: SaveAnnualTaxInputsPayload }) => {
+    mutationFn: ({
+      companyId: cid,
+      payload
+    }: {
+      companyId: string;
+      year: number;
+      payload: SaveAnnualTaxInputsPayload;
+      successMessage?: string;
+    }) => {
       if (isReadOnly) throw new Error('Modo solo lectura: no es posible modificar los parámetros anuales.');
       return annualTaxClient.saveAnnualTaxInputs(cid, payload);
     },
     onSuccess: (updated, variables) => {
       queryClient.setQueryData(['annual-tax', variables.companyId, variables.year], updated);
-      toast.success('Parámetros anuales guardados y cálculo actualizado');
+      toast.success(variables.successMessage || 'Parámetros anuales guardados y cálculo actualizado');
     },
     onError: (err: unknown) => {
       toast.error(toFriendlyErrorMessage(err, 'No se pudieron guardar los parámetros anuales'));
@@ -227,28 +235,17 @@ export function DeclaracionAnualTab({ companyId, ejercicio, onDirtyChange }: Dec
         provisionalSync={provisionalSync}
         suggestedCucaAportacionesCents={detectedCapital301Cents}
         onSyncDia17Provisional={() => {
+          if (isReadOnly || saveMutation.isPending) return;
           const syncedVal = fromCents(provisionalSync.suggestedCents);
-          queryClient.setQueryData<AnnualTaxSummaryResponse>(
-            ['annual-tax', targetCompanyId, targetYear],
-            (prev) => {
-              if (!prev) return prev;
-              const netCents =
-                toCents(prev.determination.isrAnualCausado) -
-                provisionalSync.suggestedCents -
-                toCents(prev.determination.isrRetenidoAcreditable);
-              return {
-                ...prev,
-                determination: {
-                  ...prev.determination,
-                  pagosProvisionalesEfectuados: syncedVal,
-                  isrAnualCargoFavor: fromCents(netCents),
-                  isrACargo: netCents > 0 ? fromCents(netCents) : 0,
-                  isrAFavor: netCents < 0 ? fromCents(Math.abs(netCents)) : 0
-                }
-              };
-            }
-          );
-          toast.success('Pagos provisionales sincronizados desde Día 17');
+          saveMutation.mutate({
+            companyId: targetCompanyId,
+            year: targetYear,
+            payload: {
+              ...inputs,
+              pagosProvisionalesEfectuados: syncedVal
+            },
+            successMessage: 'Pagos provisionales sincronizados desde Día 17 y guardados'
+          });
         }}
       />
     </div>

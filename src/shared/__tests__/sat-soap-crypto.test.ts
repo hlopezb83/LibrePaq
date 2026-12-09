@@ -1,12 +1,51 @@
-import { describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
+  SAT_TEST_FIEL_RFC,
   buildSatAutenticaSoapXml,
   buildSatSolicitaDescargaSoapXml,
+  decodeSatSerialNumber,
   generateTestFielCredentials,
   parseAndValidateFielCredentials
 } from '../../server/sat-soap';
 
 describe('SAT SOAP Web Service v1.5 — e.firma (.cer & .key) & XML-DSig Cryptography', () => {
+  const prevAllowTest = process.env.ALLOW_SAT_TEST_FIEL;
+  beforeAll(() => {
+    process.env.ALLOW_SAT_TEST_FIEL = 'true';
+  });
+  afterAll(() => {
+    if (prevAllowTest === undefined) delete process.env.ALLOW_SAT_TEST_FIEL;
+    else process.env.ALLOW_SAT_TEST_FIEL = prevAllowTest;
+  });
+
+  test('decodes SAT 20-digit hex serial and restricts JSON test wrapper outside sandbox', () => {
+    expect(decodeSatSerialNumber('3030303031303030303030373132303033363534')).toBe('00001000000712003654');
+    delete process.env.ALLOW_SAT_TEST_FIEL;
+    try {
+      const nonDemo = generateTestFielCredentials('SLO2204159A1', 'EMPRESA REAL', 'FielSecreta2026');
+      expect(() =>
+        parseAndValidateFielCredentials({
+          cerBase64: nonDemo.cerBase64,
+          keyBase64: nonDemo.keyBase64,
+          passphrase: 'FielSecreta2026',
+          fallbackRfc: 'SLO2204159A1',
+          fallbackNombre: 'EMPRESA REAL'
+        })
+      ).toThrow(/sandbox|demo|pruebas/i);
+
+      const demoCreds = generateTestFielCredentials(SAT_TEST_FIEL_RFC, 'DEMO', 'FielSecreta2026');
+      const demoParsed = parseAndValidateFielCredentials({
+        cerBase64: demoCreds.cerBase64,
+        keyBase64: demoCreds.keyBase64,
+        passphrase: 'FielSecreta2026',
+        fallbackRfc: SAT_TEST_FIEL_RFC,
+        fallbackNombre: 'DEMO'
+      });
+      expect(demoParsed.rfcTitular).toBe(SAT_TEST_FIEL_RFC);
+    } finally {
+      process.env.ALLOW_SAT_TEST_FIEL = 'true';
+    }
+  });
   test('generates real RSA-2048 X.509 .cer + encrypted PKCS#8 .key, validates mathematical match and signs SOAP envelopes', () => {
     const creds = generateTestFielCredentials(
       'SLO2204159A1',

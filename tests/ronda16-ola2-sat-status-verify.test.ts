@@ -2,16 +2,29 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   buildConsultaCfdiSoapEnvelope,
+  handleCheck69B,
   handleUpsert69BBatch,
   handleVerifyBatch,
   type VerifyBatchPayload
 } from '../supabase/functions/sat-status-verify/handlers';
 import {
   extractComprobanteAttr,
+  extractXmlTagValue,
+  normalizeValidacionEfos,
   rank69BSituacion,
   resolveCfdiEffectivePeriod,
   resolveSatTotalLiteral
 } from '../supabase/functions/sat-status-verify/verify-helpers';
+import {
+  extractSoapTagValue,
+  normalizeValidacionEfos as clientNormalizeValidacionEfos,
+  querySatCfdiStatusSoap
+} from '../src/shared/sat-cfdi-status';
+import {
+  pickMostConclusive69B as srcPickMostConclusive69B,
+  type Sat69BPrecedenceItem
+} from '../src/shared/sat-69b-precedence';
+import { pickMostConclusive69B as edgePickMostConclusive69B } from '../supabase/functions/_shared/sat-69b-precedence';
 import { dedupe69BRecordsByPrecedence } from '../src/lib/supabase/supabase-cxc-sat';
 import type { Sat69BRecord } from '../src/shared/sat-69b';
 
@@ -243,5 +256,93 @@ describe('Ronda 16 Ola 2 — sat-status-verify', () => {
     const out = await runVerify(client, { companyId: 'comp-A', items: [{ cfdiId: 'cfdi-1' }] });
     expect(db.updates).toHaveLength(1);
     expect(out.results[0]?.updated).toBe(true);
+  });
+
+  test('9. Precedencia Art. 69-B por fecha DOF: DESVIRTUADO reciente prevalece sobre DEFINITIVO anterior en dedupe, CHECK_69B y UPSERT_69B_BATCH', async () => {
+    // Paridad exacta entre src/shared/sat-69b-precedence.ts y supabase/functions/_shared/sat-69b-precedence.ts
+    const oldDef: Sat69BPrecedenceItem = { situacion: 'DEFINITIVO', publicacionDof: '2023-01-15' };
+    const newerDesv: Sat69BPrecedenceItem = { situacion: 'DESVIRTUADO', publicacionDof: '2025-06-20' };
+    const newestPresunto: Sat69BPrecedenceItem = { situacion: 'PRESUNTO', publicacionDof: '2026-01-01' };
+    expect(srcPickMostConclusive69B(oldDef, newerDesv)).toEqual(newerDesv);
+    expect(edgePickMostConclusive69B(oldDef, newerDesv)).toEqual(newerDesv);
+    expect(edgePickMostConclusive69B(newerDesv, oldDef)).toEqual(newerDesv);
+    expect(edgePickMostConclusive69B(newerDesv, newestPresunto)).toEqual(newerDesv);
+
+    // dedupe69BRecordsByPrecedence en cliente
+    const deduped = dedupe69BRecordsByPrecedence([
+      { rfc: 'DEF010101AAA', nombre: 'Old Def', situacion: 'DEFINITIVO', status: 'DEFINITIVO_EFOS', publicacionDof: '2023-01-15' },
+      { rfc: 'DEF010101AAA', nombre: 'Newer Desv', situacion: 'DESVIRTUADO', status: 'DESVIRTUADO', publicacionDof: '2025-06-20' }
+    ]);
+    expect(deduped).toHaveLength(1);
+    expect(deduped[0]?.situacion).toBe('DESVIRTUADO');
+
+    // CHECK_69B conserva el más reciente por DOF
+    const { client: checkClient } = makeFakeSupabase({
+      sat_efos_69b: [
+        { rfc: 'DEF010101AAA', nombre: 'Old Def', situacion: 'DEFINITIVO', fecha_publicacion: '2023-01-15' },
+        { rfc: 'DEF010101AAA', nombre: 'Newer Desv', situacion: 'DESVIRTUADO', fecha_publicacion: '2025-06-20' }
+      ]
+    });
+    const checkRes = await handleCheck69B(checkClient, { action: 'CHECK_69B', rfcs: ['DEF010101AAA'] }, {});
+    const checkBody = (await checkRes.json()) as { matches: Array<{ situacion: string }> };
+    expect(checkBody.matches[0]?.situacion).toBe('DESVIRTUADO');
+
+    // UPSERT_69B_BATCH actualiza DEFINITIVO antiguo si entra DESVIRTUADO más reciente, pero no al revés
+    const { client: upsertClient, db: upsertDb } = makeFakeSupabase({
+      sat_efos_69b: [
+        { rfc: 'DEF010101AAA', situacion: 'DEFINITIVO', fecha_publicacion: '2023-01-15' },
+        { rfc: 'DES020202BBB', situacion: 'DESVIRTUADO', fecha_publicacion: '2025-06-20' }
+      ]
+    });
+    const upsertRes = await handleUpsert69BBatch(
+      upsertClient,
+      {
+        action: 'UPSERT_69B_BATCH',
+        records: [
+          { rfc: 'DEF010101AAA', situacion: 'DESVIRTUADO', fechaPublicacion: '2025-06-20' },
+          { rfc: 'DES020202BBB', situacion: 'DEFINITIVO', fechaPublicacion: '2023-01-15' }
+        ]
+      },
+      {}
+    );
+    const upsertBody = (await upsertRes.json()) as { upsertedCount: number; skippedConclusiveCount: number };
+    expect(upsertBody.upsertedCount).toBe(1);
+    expect(upsertBody.skippedConclusiveCount).toBe(1);
+    const saved = upsertDb.upserts.flatMap((u) => u.rows);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.rfc).toBe('DEF010101AAA');
+    expect(saved[0]?.situacion).toBe('DESVIRTUADO');
+  });
+
+  test('10. Normalización validacion_efos y manejo i:nil="true" consistente entre Edge y sat-cfdi-status', async () => {
+    const soapWithNil = `<s:Envelope><s:Body><ConsultaResponse><ConsultaResult>
+      <a:CodigoEstatus>S - Comprobante obtenido satisfactoriamente.</a:CodigoEstatus>
+      <a:EsCancelable>Cancelable sin aceptación</a:EsCancelable>
+      <a:Estado>Vigente</a:Estado>
+      <a:EstatusCancelacion i:nil="true"/>
+      <a:ValidacionEFOS>100</a:ValidacionEFOS>
+    </ConsultaResult></ConsultaResponse></s:Body></s:Envelope>`;
+
+    expect(extractXmlTagValue(soapWithNil, 'EstatusCancelacion')).toBeNull();
+    expect(extractSoapTagValue(soapWithNil, 'EstatusCancelacion')).toBeNull();
+    expect(normalizeValidacionEfos('100')).toBe('100_PRESUNTO_O_DEFINITIVO_69B');
+    expect(clientNormalizeValidacionEfos('100')).toBe('100_PRESUNTO_O_DEFINITIVO_69B');
+    expect(normalizeValidacionEfos('200')).toBe('200_LIMPIO');
+    expect(clientNormalizeValidacionEfos(null)).toBe('200_LIMPIO');
+
+    mockSat(soapWithNil);
+    const { client } = makeFakeSupabase({ cfdi_documents: [cfdiRow({})], period_locks: [] });
+    const edgeOut = await runVerify(client, { companyId: 'comp-A', items: [{ cfdiId: 'cfdi-1' }] });
+    expect(edgeOut.results[0]?.estatusCancelacion).toBeNull();
+    expect(edgeOut.results[0]?.validacionEfos).toBe('100_PRESUNTO_O_DEFINITIVO_69B');
+
+    const clientOut = await querySatCfdiStatusSoap({
+      emisorRfc: 'EMI010101AAA',
+      receptorRfc: 'REC020202BBB',
+      total: 1160.5,
+      uuid: 'aaaaaaaa-0000-4000-8000-000000000001'
+    });
+    expect(clientOut.estatusCancelacion).toBe('Ninguno');
+    expect(clientOut.validacionEfos).toBe('100_PRESUNTO_O_DEFINITIVO_69B');
   });
 });

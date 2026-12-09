@@ -6,9 +6,9 @@ import {
   buildSatSolicitaDescargaSoapXml,
   buildSatVerificaDescargaSoapXml,
   buildSatDescargaPaqueteSoapXml,
-  parseAndDecryptFiel,
-  parseCfdiQuick
+  parseAndDecryptFiel
 } from '../supabase/functions/sat-soap-sync/crypto-helpers';
+import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
 import { generateTestFielCredentials } from '../src/server/sat-soap';
 
 describe('SAT SOAP Edge Function Crypto Helpers', () => {
@@ -93,7 +93,7 @@ describe('SAT SOAP Edge Function Crypto Helpers', () => {
     expect(descSoap.soapXml).toContain('PeticionDescargaMasivaTercerosEntrada');
   });
 
-  test('parseCfdiQuick extracts root TotalImpuestosTrasladados in CFDI 4.0 with concept impuestos', () => {
+  test('parseCfdiFull extracts root TotalImpuestosTrasladados in CFDI 4.0 with concept impuestos', () => {
     const xml = `<?xml version="1.0" encoding="utf-8"?>
 <cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-15T12:00:00" TipoDeComprobante="I" SubTotal="1000.00" Total="1160.00" Moneda="MXN" FormaPago="03" MetodoPago="PUE">
   <cfdi:Emisor Rfc="AAA010101AAA" Nombre="EMISOR PRUEBA"/>
@@ -117,7 +117,7 @@ describe('SAT SOAP Edge Function Crypto Helpers', () => {
   </cfdi:Complemento>
 </cfdi:Comprobante>`;
 
-    const parsed = parseCfdiQuick(xml);
+    const parsed = parseCfdiFull(xml);
     expect(parsed).not.toBeNull();
     expect(parsed?.uuid).toBe('4A90918C-51E1-46B1-82DE-8C3729864E8C');
     expect(parsed?.subtotal).toBe(1000);
@@ -125,7 +125,7 @@ describe('SAT SOAP Edge Function Crypto Helpers', () => {
     expect(parsed?.total).toBe(1160);
   });
 
-  test('parseCfdiQuick parses Pagos 2.0 Monto and payment attributes', () => {
+  test('parseCfdiFull parses Pagos 2.0 Monto and payment attributes', () => {
     const xml = `<?xml version="1.0" encoding="utf-8"?>
 <cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-20T10:00:00" TipoDeComprobante="P" SubTotal="0" Total="0" Moneda="XXX">
   <cfdi:Emisor Rfc="AAA010101AAA" Nombre="EMISOR PAGOS"/>
@@ -142,11 +142,12 @@ describe('SAT SOAP Edge Function Crypto Helpers', () => {
   </cfdi:Complemento>
 </cfdi:Comprobante>`;
 
-    const parsed = parseCfdiQuick(xml);
+    const parsed = parseCfdiFull(xml);
     expect(parsed).not.toBeNull();
     expect(parsed?.tipoComprobante).toBe('P');
     expect(parsed?.uuid).toBe('99887766-5544-3322-1100-AABBCCDDEEFF');
-    expect(parsed?.subtotal).toBe(29000);
+    expect(parsed?.subtotal).toBe(25000);
+    expect(parsed?.ivaTrasladado).toBe(4000);
     expect(parsed?.total).toBe(29000);
     expect(parsed?.formaPago).toBe('03');
     expect(parsed?.moneda).toBe('MXN');

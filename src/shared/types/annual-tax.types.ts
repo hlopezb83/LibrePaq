@@ -1,4 +1,5 @@
 import type { Company } from './core.types';
+import type { Sueldos605ManualInputs } from '../engine/sueldos-605.types';
 
 export interface AnnualTaxInputs {
   companyId: string;
@@ -13,6 +14,8 @@ export interface AnnualTaxInputs {
   ptuPagadaAnterior: number;
   noDeduciblesManual: number;
   deduccionesPersonales?: number;
+  pagosProvisionalesEfectuados?: number;
+  sueldos605Inputs?: Sueldos605ManualInputs | null;
   updatedAt?: string;
 }
 

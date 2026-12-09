@@ -12,6 +12,7 @@ import { computeNet113RetainedIsrCents } from '../../shared/engine/fiscal-trial-
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { CustomInpcEntry } from '../../shared/types';
 import type { AnnualTaxInputs, AnnualTaxSummaryResponse } from '../../shared/types/annual-tax.types';
+import type { Sueldos605ManualInputs } from '../../shared/engine/sueldos-605.types';
 import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
 import { getAccounts } from './accounts.repo';
 import { listAccountingRulesRepo } from './accounting-rules.repo';
@@ -28,70 +29,48 @@ interface AnnualSnapshotDbRow {
   cuca_inicial: number; aportaciones_capital: number; reducciones_capital: number;
   cufin_inicial: number; dividendos_pagados: number;
   ptu_pagada_anterior: number; no_deducibles_manual: number;
-  deducciones_personales?: number; updated_at: string;
+  deducciones_personales?: number; sueldos_605_inputs?: string | null; updated_at: string;
 }
 
 const ANNUAL_AND_INVENTORY_DDL = `
   CREATE TABLE IF NOT EXISTS annual_tax_snapshots (
-    id TEXT PRIMARY KEY,
-    company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-    ejercicio INTEGER NOT NULL,
-    inpc_cierre_anterior REAL NOT NULL DEFAULT 137.949,
-    inpc_cierre_actual REAL NOT NULL DEFAULT 143.042,
-    cuca_inicial REAL NOT NULL DEFAULT 0,
-    aportaciones_capital REAL NOT NULL DEFAULT 0,
-    reducciones_capital REAL NOT NULL DEFAULT 0,
-    cufin_inicial REAL NOT NULL DEFAULT 0,
-    dividendos_pagados REAL NOT NULL DEFAULT 0,
-    ptu_pagada_anterior REAL NOT NULL DEFAULT 0,
-    no_deducibles_manual REAL NOT NULL DEFAULT 0,
-    deducciones_personales REAL NOT NULL DEFAULT 0,
-    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(company_id, ejercicio)
+    id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, ejercicio INTEGER NOT NULL,
+    inpc_cierre_anterior REAL NOT NULL DEFAULT 137.949, inpc_cierre_actual REAL NOT NULL DEFAULT 143.042,
+    cuca_inicial REAL NOT NULL DEFAULT 0, aportaciones_capital REAL NOT NULL DEFAULT 0, reducciones_capital REAL NOT NULL DEFAULT 0,
+    cufin_inicial REAL NOT NULL DEFAULT 0, dividendos_pagados REAL NOT NULL DEFAULT 0,
+    ptu_pagada_anterior REAL NOT NULL DEFAULT 0, no_deducibles_manual REAL NOT NULL DEFAULT 0,
+    deducciones_personales REAL NOT NULL DEFAULT 0, sueldos_605_inputs TEXT DEFAULT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(company_id, ejercicio)
   );
   CREATE INDEX IF NOT EXISTS idx_annual_tax_snapshots_company ON annual_tax_snapshots(company_id);
-
   CREATE TABLE IF NOT EXISTS inventory_periods (
-    id TEXT PRIMARY KEY,
-    company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-    ejercicio INTEGER NOT NULL,
-    periodo INTEGER NOT NULL,
-    initial_inventory REAL NOT NULL DEFAULT 0,
-    purchases_override REAL,
-    final_inventory REAL NOT NULL DEFAULT 0,
-    method TEXT NOT NULL DEFAULT 'ANALITICO' CHECK (method IN ('ANALITICO','PERPETUO')),
-    poliza_id TEXT,
-    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(company_id, ejercicio, periodo)
+    id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, ejercicio INTEGER NOT NULL, periodo INTEGER NOT NULL,
+    initial_inventory REAL NOT NULL DEFAULT 0, purchases_override REAL, final_inventory REAL NOT NULL DEFAULT 0,
+    method TEXT NOT NULL DEFAULT 'ANALITICO' CHECK (method IN ('ANALITICO','PERPETUO')), poliza_id TEXT,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(company_id, ejercicio, periodo)
   );
   CREATE INDEX IF NOT EXISTS idx_inventory_periods_company ON inventory_periods(company_id, ejercicio);
-
   CREATE TABLE IF NOT EXISTS fiscal_loss_carryforwards (
-    id TEXT PRIMARY KEY,
-    company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-    loss_year INTEGER NOT NULL,
-    original_amount REAL NOT NULL DEFAULT 0,
-    applied_amount REAL NOT NULL DEFAULT 0,
-    remaining_amount REAL NOT NULL DEFAULT 0,
-    inpc_first_update_month INTEGER,
-    inpc_last_applied REAL,
-    notes TEXT NOT NULL DEFAULT '',
-    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(company_id, loss_year)
+    id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, loss_year INTEGER NOT NULL,
+    original_amount REAL NOT NULL DEFAULT 0, applied_amount REAL NOT NULL DEFAULT 0, remaining_amount REAL NOT NULL DEFAULT 0,
+    inpc_first_update_month INTEGER, inpc_last_applied REAL, notes TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(company_id, loss_year)
   );
   CREATE INDEX IF NOT EXISTS idx_fiscal_loss_carryforwards_company ON fiscal_loss_carryforwards(company_id, loss_year);
 `;
 
 export function ensureAnnualAndInventoryTables(database: SqliteDdlTarget = db): void {
   database.exec(ANNUAL_AND_INVENTORY_DDL);
-  try {
-    database.exec('ALTER TABLE annual_tax_snapshots ADD COLUMN deducciones_personales REAL NOT NULL DEFAULT 0');
-  } catch {
-    // Column already exists
+  for (const colDef of ['deducciones_personales REAL NOT NULL DEFAULT 0', 'sueldos_605_inputs TEXT DEFAULT NULL']) {
+    try { database.exec(`ALTER TABLE annual_tax_snapshots ADD COLUMN ${colDef}`); } catch { /* exists */ }
   }
 }
 
 function mapSnapshotRow(row: AnnualSnapshotDbRow): AnnualTaxInputs {
+  let sueldos605Inputs: Sueldos605ManualInputs | undefined;
+  if (row.sueldos_605_inputs) {
+    try { sueldos605Inputs = JSON.parse(row.sueldos_605_inputs) as Sueldos605ManualInputs; } catch { /* ignore */ }
+  }
   return {
     companyId: row.company_id, ejercicio: Number(row.ejercicio),
     inpcCierreAnterior: Number(row.inpc_cierre_anterior), inpcCierreActual: Number(row.inpc_cierre_actual),
@@ -99,7 +78,9 @@ function mapSnapshotRow(row: AnnualSnapshotDbRow): AnnualTaxInputs {
     reduccionesCapital: Number(row.reducciones_capital ?? 0), cufinInicial: Number(row.cufin_inicial ?? 0),
     dividendosPagados: Number(row.dividendos_pagados ?? 0), ptuPagadaAnterior: Number(row.ptu_pagada_anterior ?? 0),
     noDeduciblesManual: Number(row.no_deducibles_manual ?? 0),
-    deduccionesPersonales: Number(row.deducciones_personales ?? 0), updatedAt: row.updated_at
+    deduccionesPersonales: Number(row.deducciones_personales ?? 0),
+    ...(sueldos605Inputs ? { sueldos605Inputs } : {}),
+    updatedAt: row.updated_at
   };
 }
 
@@ -235,27 +216,36 @@ export function saveAnnualTaxInputsRepo(
     noDeduciblesManual: fromCents(toCents(cleanNum(input.noDeduciblesManual, current.noDeduciblesManual))),
     deduccionesPersonales: fromCents(toCents(cleanNum(input.deduccionesPersonales, current.deduccionesPersonales ?? 0)))
   };
+  const next605Json =
+    input.sueldos605Inputs !== undefined
+      ? (input.sueldos605Inputs ? JSON.stringify(input.sueldos605Inputs) : null)
+      : (current.sueldos605Inputs ? JSON.stringify(current.sueldos605Inputs) : null);
   const now = new Date().toISOString();
   const id = `ats_${companyId}_${ejercicio}`;
   db.prepare(`
     INSERT INTO annual_tax_snapshots (
       id, company_id, ejercicio, inpc_cierre_anterior, inpc_cierre_actual,
       cuca_inicial, aportaciones_capital, reducciones_capital,
-      cufin_inicial, dividendos_pagados, ptu_pagada_anterior, no_deducibles_manual, deducciones_personales, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      cufin_inicial, dividendos_pagados, ptu_pagada_anterior, no_deducibles_manual, deducciones_personales, sueldos_605_inputs, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(company_id, ejercicio) DO UPDATE SET
       inpc_cierre_anterior = excluded.inpc_cierre_anterior, inpc_cierre_actual = excluded.inpc_cierre_actual,
       cuca_inicial = excluded.cuca_inicial, aportaciones_capital = excluded.aportaciones_capital,
       reducciones_capital = excluded.reducciones_capital, cufin_inicial = excluded.cufin_inicial,
       dividendos_pagados = excluded.dividendos_pagados, ptu_pagada_anterior = excluded.ptu_pagada_anterior,
       no_deducibles_manual = excluded.no_deducibles_manual, deducciones_personales = excluded.deducciones_personales,
-      updated_at = excluded.updated_at
+      sueldos_605_inputs = excluded.sueldos_605_inputs, updated_at = excluded.updated_at
   `).run(
     id, companyId, ejercicio, next.inpcCierreAnterior, next.inpcCierreActual,
     next.cucaInicial, next.aportacionesCapital, next.reduccionesCapital,
     next.cufinInicial, next.dividendosPagados, next.ptuPagadaAnterior,
-    next.noDeduciblesManual, next.deduccionesPersonales ?? 0, now
+    next.noDeduciblesManual, next.deduccionesPersonales ?? 0, next605Json, now
   );
+  if (input.pagosProvisionalesEfectuados !== undefined) {
+    const baseP = getTaxParameters(companyId, ejercicio);
+    db.prepare(`INSERT INTO tax_parameters (company_id, ejercicio, periodo, coeficiente_utilidad, perdidas_fiscales_pendientes, pagos_provisionales_anteriores, saldo_favor_iva_anterior, tipo_cambio_dof_cierre, ptu_pagada_ejercicio, override_pagos_anteriores, override_saldo_favor_iva) VALUES (?, ?, 13, ?, ?, ?, ?, ?, ?, 1, 0) ON CONFLICT(company_id, ejercicio, periodo) DO UPDATE SET pagos_provisionales_anteriores = excluded.pagos_provisionales_anteriores, override_pagos_anteriores = 1`)
+      .run(companyId, ejercicio, baseP.coeficienteUtilidad, baseP.perdidasFiscalesPendientes, fromCents(Math.max(0, toCents(input.pagosProvisionalesEfectuados))), baseP.saldoFavorIvaAnterior, baseP.tipoCambioDofCierre, baseP.ptuPagadaEjercicio ?? 0);
+  }
   return getAnnualTaxInputsRepo(companyId, ejercicio);
 }
 
@@ -301,13 +291,16 @@ export function getAnnualTaxSummaryRepo(
   );
   const disposedAssetsNetBookValue = computeDisposedAssetsBookValueOffset(assets, targetYear, xmlDeductedUuids);
   const taxRows = db
-    .query('SELECT periodo, pagos_provisionales_anteriores, perdidas_fiscales_pendientes FROM tax_parameters WHERE company_id = ? AND ejercicio = ? ORDER BY periodo DESC')
-    .all(company.id, targetYear) as Array<{ periodo: number; pagos_provisionales_anteriores: number; perdidas_fiscales_pendientes: number }>;
+    .query('SELECT periodo, pagos_provisionales_anteriores, perdidas_fiscales_pendientes, override_pagos_anteriores FROM tax_parameters WHERE company_id = ? AND ejercicio = ? ORDER BY periodo DESC')
+    .all(company.id, targetYear) as Array<{ periodo: number; pagos_provisionales_anteriores: number; perdidas_fiscales_pendientes: number; override_pagos_anteriores?: number | boolean | null }>;
   const taxParams = getTaxParameters(company.id, targetYear);
-  const paymentsProvisioned = computeAnnualProvisionalPayments({
-    accounts, movs: joinedMovs, ejercicio: targetYear,
-    taxParameterRows: taxRows.map((r) => ({ periodo: Number(r.periodo ?? 0), pagosProvisionalesAnteriores: Number(r.pagos_provisionales_anteriores ?? 0) }))
-  });
+  const p13Override = taxRows.find((r) => Number(r.periodo) === 13 && Boolean(r.override_pagos_anteriores));
+  const paymentsProvisioned = p13Override
+    ? fromCents(Math.max(0, toCents(Number(p13Override.pagos_provisionales_anteriores ?? 0))))
+    : computeAnnualProvisionalPayments({
+        accounts, movs: joinedMovs, ejercicio: targetYear,
+        taxParameterRows: taxRows.map((r) => ({ periodo: Number(r.periodo ?? 0), pagosProvisionalesAnteriores: Number(r.pagos_provisionales_anteriores ?? 0) }))
+      });
   const inputs = getAnnualTaxInputsRepo(company.id, targetYear, customInpcEntries);
   const rules = listAccountingRulesRepo(company.id);
   const thirdParties = getThirdPartiesByCompany(company.id);

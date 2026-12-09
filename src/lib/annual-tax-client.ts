@@ -6,11 +6,9 @@ import { supabaseAnnualTax } from './supabase/supabase-annual-tax';
 import { withGuestDemoClient } from './sandbox/guest-demo-proxy';
 import { createReadOnlyGuardedClient } from './support-impersonation';
 
-const shouldUseSupabase = isCloudBackendActive();
-
 const rawAnnualTaxClient = {
   getAnnualTaxSummary: (companyId: string, ejercicio?: number) =>
-    shouldUseSupabase
+    isCloudBackendActive()
       ? supabaseAnnualTax.getAnnualTaxSummary(companyId, ejercicio)
       : annualTaxApi.getAnnualTaxSummary(companyId, ejercicio),
 
@@ -18,12 +16,12 @@ const rawAnnualTaxClient = {
     companyId: string,
     payload: Parameters<typeof annualTaxApi.saveAnnualTaxInputs>[1]
   ) =>
-    shouldUseSupabase
+    isCloudBackendActive()
       ? supabaseAnnualTax.saveAnnualTaxInputs(companyId, payload)
       : annualTaxApi.saveAnnualTaxInputs(companyId, payload),
 
   listFiscalLosses: (companyId: string): Promise<FiscalLossCarryforward[]> =>
-    shouldUseSupabase
+    isCloudBackendActive()
       ? supabaseAnnualTax.listFiscalLosses(companyId)
       : fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses`, {
           headers: getAuthHeaders()
@@ -33,7 +31,7 @@ const rawAnnualTaxClient = {
     companyId: string,
     payload: Omit<FiscalLossCarryforward, 'id' | 'companyId' | 'updatedAt'> & { id?: string; ejercicio?: number }
   ): Promise<FiscalLossCarryforward[]> =>
-    shouldUseSupabase
+    isCloudBackendActive()
       ? supabaseAnnualTax.upsertFiscalLoss(companyId, payload)
       : fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses`, {
           method: 'POST',
@@ -46,7 +44,7 @@ const rawAnnualTaxClient = {
     lossId: string,
     ejercicio?: number
   ): Promise<FiscalLossCarryforward[]> => {
-    if (shouldUseSupabase) return supabaseAnnualTax.deleteFiscalLoss(companyId, lossId, ejercicio);
+    if (isCloudBackendActive()) return supabaseAnnualTax.deleteFiscalLoss(companyId, lossId, ejercicio);
     const q = ejercicio ? `?year=${encodeURIComponent(String(ejercicio))}` : '';
     return fetchWithTimeout(
       `/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses/${encodeURIComponent(lossId)}${q}`,

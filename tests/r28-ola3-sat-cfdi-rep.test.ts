@@ -18,7 +18,8 @@ import { AccountingInvariantError } from '../src/shared/accounting-engine';
 import { validateCfdi40CrossChecks } from '../src/shared/catalogs/sat-cfdi40-validation';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
-import { buildCronCfdiDocumentRow, runSatCronWorker } from '../scripts/sat-cron-worker';
+import { handleVerificaDescarga } from '../supabase/functions/sat-soap-sync/handlers';
+import type { SupabaseClient as EdgeSupabaseClient } from '../supabase/functions/sat-soap-sync/sat-client';
 import { insertForeignNoCfdiWithClient } from '../src/lib/supabase/supabase-cfdi-mappers';
 import { reverseCancelledCfdiPolizas } from '../src/views/cfdi/reverseCancelledCfdiPoliza';
 import type { Poliza } from '../src/shared/types';
@@ -28,11 +29,14 @@ import { generateKeyPairSync } from 'node:crypto';
 const createdCompanyIds: string[] = [];
 const realFetch = globalThis.fetch;
 const origFielKey = process.env.FIEL_ENCRYPTION_KEY;
+const origAllowTestFiel = process.env.ALLOW_SAT_TEST_FIEL;
 
 afterEach(() => {
   globalThis.fetch = realFetch;
   if (origFielKey === undefined) delete process.env.FIEL_ENCRYPTION_KEY;
   else process.env.FIEL_ENCRYPTION_KEY = origFielKey;
+  if (origAllowTestFiel === undefined) delete process.env.ALLOW_SAT_TEST_FIEL;
+  else process.env.ALLOW_SAT_TEST_FIEL = origAllowTestFiel;
   while (createdCompanyIds.length > 0) {
     const cid = createdCompanyIds.pop();
     if (cid) deleteCompanyRecord(cid);
@@ -49,6 +53,7 @@ describe('Ronda 28 Ola 3 — SAT Ops, XML Parsers, Cron Worker, Foreign CFDI y R
     expect(serviceSrc).not.toContain('http://DescargaMasivaTerceros.sat.gob.mx/IAutenticacion/Autentica');
 
     process.env.FIEL_ENCRYPTION_KEY = 'r28-cr06-test-key';
+    process.env.ALLOW_SAT_TEST_FIEL = 'true';
     const localComp = createCompanyRecord({
       name: 'Comercializadora Local R28 SA',
       rfc: 'CLR280101AA1',
@@ -268,17 +273,11 @@ describe('Ronda 28 Ola 3 — SAT Ops, XML Parsers, Cron Worker, Foreign CFDI y R
     expect(pStdFull.taxBreakdown?.baseExento).toBe(500);
   });
 
-  test('5. [AL-10] sat-cron-worker: NumeroCFDIs=0 sin IdsPaquetes marca TERMINADA sin descargar; requireStamp=true; ZIP > 5000 entradas marca PARCIAL', async () => {
-    // 5a) buildCronCfdiDocumentRow exige TimbreFiscalDigital ({ requireStamp: true })
+  test('5. [AL-10] sat-soap-sync: NumeroCFDIs=0 marca TERMINADA sin descargar; parseCfdiFull exige TimbreFiscalDigital; ZIP > 2500 XML marca PARCIAL', async () => {
+    // 5a) parseCfdiFull exige TimbreFiscalDigital (devuelve null sin timbre); parseCfdiXmlString lanza CFDI_NOT_STAMPED
     const unstampedXml = `<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-15T12:00:00" TipoDeComprobante="I" SubTotal="100" Total="116"><cfdi:Emisor Rfc="AAA010101AAA"/><cfdi:Receptor Rfc="BBB010101BBB"/></cfdi:Comprobante>`;
-    expect(() =>
-      buildCronCfdiDocumentRow({
-        companyId: 'cmp-1',
-        companyRfc: 'AAA010101AAA',
-        receptorFallbackName: 'Receptor',
-        xmlRaw: unstampedXml
-      })
-    ).toThrow(/CFDI_NOT_STAMPED/);
+    expect(parseCfdiFull(unstampedXml)).toBeNull();
+    expect(() => parseCfdiXmlString(unstampedXml, { requireStamp: true })).toThrow(/CFDI_NOT_STAMPED/);
 
     process.env.FIEL_ENCRYPTION_KEY = 'r28-cron-al10-key';
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -346,64 +345,60 @@ describe('Ronda 28 Ola 3 — SAT Ops, XML Parsers, Cron Worker, Foreign CFDI y R
           }
           return { data: null, error: { code: 'PGRST202', message: 'not found' } };
         }
-      } as unknown as SupabaseClient;
+      } as unknown as EdgeSupabaseClient;
       return { client, updates };
     };
 
-    // 5b) NumeroCFDIs="0" sin <IdsPaquetes> -> TERMINADA inmediato sin llamar DescargaMasivaService
+    // 5b) NumeroCFDIs="0" -> TERMINADA inmediato sin llamar DescargaMasivaService
     const dbZero = makeMockDb([
       { id: 'req-zero', company_id: 'cmp-r28', id_solicitud_sat: 'SOL-ZERO-01', estado_solicitud: 'ACEPTADA', cfdis_descargados: 0 }
     ]);
     let descargaCalls = 0;
-    await runSatCronWorker({
-      supabase: dbZero.client,
-      fetchFn: (async (url: unknown) => {
-        const u = String(url);
-        if (u.includes('Autenticacion.svc')) return new Response('<s:Envelope><AutenticaResult>T</AutenticaResult></s:Envelope>', { status: 200 });
-        if (u.includes('VerificaSolicitudDescargaService.svc')) {
-          return new Response('<s:Envelope><VerificaSolicitudDescargaResult EstadoSolicitud="3" CodEstatus="5000" NumeroCFDIs="0"/></s:Envelope>', { status: 200 });
-        }
-        if (u.includes('DescargaMasivaService.svc')) {
-          descargaCalls++;
-          return new Response('', { status: 500 });
-        }
-        return new Response('', { status: 404 });
-      }) as unknown as typeof fetch
-    });
+    globalThis.fetch = (async (url: unknown) => {
+      const u = String(url);
+      if (u.includes('Autenticacion.svc')) return new Response('<s:Envelope><AutenticaResult>T</AutenticaResult></s:Envelope>', { status: 200 });
+      if (u.includes('VerificaSolicitudDescargaService.svc')) {
+        return new Response('<s:Envelope><VerificaSolicitudDescargaResult EstadoSolicitud="3" CodEstatus="5000" NumeroCFDIs="0"/></s:Envelope>', { status: 200 });
+      }
+      if (u.includes('DescargaMasivaService.svc')) {
+        descargaCalls++;
+        return new Response('', { status: 500 });
+      }
+      return new Response('', { status: 404 });
+    }) as unknown as typeof fetch;
+    await handleVerificaDescarga(dbZero.client, { action: 'verifica-descarga', companyId: 'cmp-r28' }, {});
     expect(descargaCalls).toBe(0);
     const zeroUpd = dbZero.updates.find((u) => u.table === 'sat_download_requests');
     expect(zeroUpd?.values.estado_solicitud).toBe('TERMINADA');
     expect(zeroUpd?.values.cfdis_descargados).toBe(0);
     expect(zeroUpd?.values.sync_locked_until).toBeNull();
 
-    // 5c) ZIP con > 5000 entradas -> truncatedAtLimit marca PARCIAL
+    // 5c) ZIP con > 2500 entradas XML -> truncatedAtLimit marca PARCIAL
     const zipFiles: Record<string, Uint8Array> = {};
     const validXmlBytes = new TextEncoder().encode(
       `<?xml version="1.0" encoding="utf-8"?><cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Fecha="2026-10-15T12:00:00" TipoDeComprobante="I" SubTotal="100" Total="116" Moneda="MXN"><cfdi:Emisor Rfc="OPE280101AA1" Nombre="Emisor"/><cfdi:Receptor Rfc="CLI010101AA1" Nombre="Cliente"/><cfdi:Conceptos><cfdi:Concepto ClaveProdServ="01010101" Cantidad="1" ClaveUnidad="ACT" Descripcion="Serv" ValorUnitario="100" Importe="100"/></cfdi:Conceptos><cfdi:Complemento><tfd:TimbreFiscalDigital UUID="CFDI-TRUNC-1" FechaTimbrado="2026-10-15T12:01:00"/></cfdi:Complemento></cfdi:Comprobante>`
     );
     zipFiles['0001.xml'] = validXmlBytes;
     const emptyBytes = new Uint8Array(0);
-    for (let i = 2; i <= 5002; i++) {
-      zipFiles[`pad_${i}.txt`] = emptyBytes;
+    for (let i = 2; i <= 2505; i++) {
+      zipFiles[`pad_${i}.xml`] = emptyBytes;
     }
     const bigZipB64 = Buffer.from(fflate.zipSync(zipFiles, { level: 0 })).toString('base64');
     const dbTrunc = makeMockDb([
       { id: 'req-trunc', company_id: 'cmp-r28', id_solicitud_sat: 'SOL-TRUNC-01', estado_solicitud: 'ACEPTADA', cfdis_descargados: 0 }
     ]);
-    await runSatCronWorker({
-      supabase: dbTrunc.client,
-      fetchFn: (async (url: unknown) => {
-        const u = String(url);
-        if (u.includes('Autenticacion.svc')) return new Response('<s:Envelope><AutenticaResult>T</AutenticaResult></s:Envelope>', { status: 200 });
-        if (u.includes('VerificaSolicitudDescargaService.svc')) {
-          return new Response('<s:Envelope><VerificaSolicitudDescargaResult EstadoSolicitud="3" CodEstatus="5000" NumeroCFDIs="5002"><IdsPaquetes>PAQ-TRUNC</IdsPaquetes></VerificaSolicitudDescargaResult></s:Envelope>', { status: 200 });
-        }
-        if (u.includes('DescargaMasivaService.svc')) {
-          return new Response(`<s:Envelope><Paquete>${bigZipB64}</Paquete></s:Envelope>`, { status: 200 });
-        }
-        return new Response('', { status: 404 });
-      }) as unknown as typeof fetch
-    });
+    globalThis.fetch = (async (url: unknown) => {
+      const u = String(url);
+      if (u.includes('Autenticacion.svc')) return new Response('<s:Envelope><AutenticaResult>T</AutenticaResult></s:Envelope>', { status: 200 });
+      if (u.includes('VerificaSolicitudDescargaService.svc')) {
+        return new Response('<s:Envelope><VerificaSolicitudDescargaResult EstadoSolicitud="3" CodEstatus="5000" NumeroCFDIs="2505"><IdsPaquetes>PAQ-TRUNC</IdsPaquetes></VerificaSolicitudDescargaResult></s:Envelope>', { status: 200 });
+      }
+      if (u.includes('DescargaMasivaService.svc')) {
+        return new Response(`<s:Envelope><Paquete>${bigZipB64}</Paquete></s:Envelope>`, { status: 200 });
+      }
+      return new Response('', { status: 404 });
+    }) as unknown as typeof fetch;
+    await handleVerificaDescarga(dbTrunc.client, { action: 'verifica-descarga', companyId: 'cmp-r28' }, {});
     const truncUpd = dbTrunc.updates.find((u) => u.table === 'sat_download_requests' && u.values.estado_solicitud);
     expect(truncUpd?.values.estado_solicitud).toBe('PARCIAL');
     expect(truncUpd?.values.sync_locked_until).toBeNull();

@@ -8,6 +8,7 @@ interface DeclaracionAnualSyncBannersProps {
   ejercicio: number;
   isPersonaFisica: boolean;
   isReadOnly: boolean;
+  isSyncing?: boolean;
   provisionalSync?: Dia17SyncComparison;
   onSyncDia17Provisional?: () => void;
   showCucaSuggestion: boolean;
@@ -19,6 +20,7 @@ export function DeclaracionAnualSyncBanners({
   ejercicio,
   isPersonaFisica,
   isReadOnly,
+  isSyncing = false,
   provisionalSync,
   onSyncDia17Provisional,
   showCucaSuggestion,
@@ -39,10 +41,12 @@ export function DeclaracionAnualSyncBanners({
                 type="button"
                 variant="secondary"
                 size="sm"
+                loading={isSyncing}
+                disabled={isSyncing || isReadOnly}
                 onClick={onSyncDia17Provisional}
                 leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
               >
-                Sincronizar desde Día 17
+                {isSyncing ? 'Sincronizando...' : 'Sincronizar desde Día 17'}
               </Button>
             )}
           </div>

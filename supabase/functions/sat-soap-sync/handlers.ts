@@ -1,5 +1,18 @@
 import { Buffer } from 'node:buffer';
-import * as fflate from 'npm:fflate@0.8.3';
+interface FflateUnzipModule {
+  unzipSync: (
+    data: Uint8Array,
+    opts?: { filter?: (file: { name: string; originalSize: number }) => boolean }
+  ) => Record<string, Uint8Array>;
+}
+let fflateMod: FflateUnzipModule;
+try {
+  // @ts-ignore: Bun/Node resolves 'fflate'; Deno resolves 'npm:fflate@0.8.3'
+  fflateMod = await import('fflate');
+} catch {
+  // @ts-ignore: Deno resolves 'npm:fflate@0.8.3'; tsc ignores npm: specifier
+  fflateMod = await import('npm:fflate@0.8.3');
+}
 import {
   parseAndDecryptFiel,
   encryptPrivateKeyIfConfigured,
@@ -527,7 +540,7 @@ async function ingestSatPackage(params: {
   let xmlEntryCount = 0;
   let totalUncompressedBytes = 0;
   let truncatedAtLimit = false;
-  const unzipped = fflate.unzipSync(new Uint8Array(zipBuf), {
+  const unzipped = fflateMod.unzipSync(new Uint8Array(zipBuf), {
     filter(file) {
       if (!file.name.toLowerCase().endsWith('.xml')) return false;
       xmlEntryCount += 1;
@@ -550,8 +563,12 @@ async function ingestSatPackage(params: {
   for (const fName of fileNames) {
     if (!fName.toLowerCase().endsWith('.xml')) continue;
     const xmlRaw = new TextDecoder('utf-8').decode(unzipped[fName]);
-    const parsed = parseCfdiFull(xmlRaw);
-    if (parsed?.uuid) parsedList.push({ parsed, xmlRaw });
+    try {
+      const parsed = parseCfdiFull(xmlRaw);
+      if (parsed?.uuid) parsedList.push({ parsed, xmlRaw });
+    } catch (parseErr) {
+      console.warn('[SAT XML parse skipped]', parseErr instanceof Error ? parseErr.message : parseErr);
+    }
   }
   if (parsedList.length === 0) {
     return { insertedCount: 0, skippedDuplicates: 0, totalParsed: 0, hadInsertErrors: false, truncatedAtLimit, downloadedZip };
@@ -596,7 +613,7 @@ async function ingestSatPackage(params: {
       receptor_rfc: p.receptorRfc,
       receptor_nombre: p.receptorNombre || companyRfc,
       concepto_principal: p.conceptoPrincipal || 'Operación comercial',
-      clave_prod_serv: p.claveProdServ || '01010101',
+      clave_prod_serv: p.claveProdServ || '80101500',
       moneda: p.moneda || 'MXN',
       tipo_cambio: p.tipoCambio || 1,
       tipo_cambio_invalido: Boolean(p.tipoCambioInvalido),
@@ -863,7 +880,7 @@ export async function handleVerificaDescarga(
               if (pkgRes.truncatedAtLimit) truncatedAtLimitAny = true;
               skippedLockedTotal += pkgRes.skippedLocked ?? 0;
               skippedQuotaTotal += pkgRes.skippedQuota ?? 0;
-              if (!pkgRes.hadInsertErrors && (pkgRes.downloadedZip || pkgRes.totalParsed > 0)) {
+              if (!pkgRes.hadInsertErrors && pkgRes.totalParsed > 0) {
                 completedPackages.add(idPaq);
                 if (idsPaquetes.length > 1) {
                   await supabase
@@ -906,14 +923,14 @@ export async function handleVerificaDescarga(
             nuevoEstado = 'TERMINADA';
             retryUpdate = { retry_count: 0, next_retry_at: null, last_error: null };
             nuevoMensaje = `SAT 5000: ${totalIngested} comprobantes descargados e integrados exitosamente a la Bóveda ADD.`;
-          } else if (skippedDuplicatesTotal > 0 || completedPackages.size === idsPaquetes.length) {
-            nuevoEstado = 'TERMINADA';
-            retryUpdate = { retry_count: 0, next_retry_at: null, last_error: null };
-            nuevoMensaje = `SAT 5000: Paquete procesado; los ${skippedDuplicatesTotal} comprobantes ya existían en la Bóveda ADD.`;
           } else if (downloadedAnyNonEmptyZip && totalParsedAll === 0) {
             nuevoEstado = 'ERROR';
             retryUpdate = { retry_count: 0, next_retry_at: null, last_error: 'ZIP sin XMLs válidos' };
             nuevoMensaje = `SAT ${codigoEstadoSol}: Se descargó el archivo ZIP del SAT (${numCfdis} comprobantes reportados), pero no contenía CFDIs XML válidos o legibles (0 comprobantes extraídos).`;
+          } else if (skippedDuplicatesTotal > 0 || completedPackages.size === idsPaquetes.length) {
+            nuevoEstado = 'TERMINADA';
+            retryUpdate = { retry_count: 0, next_retry_at: null, last_error: null };
+            nuevoMensaje = `SAT 5000: Paquete procesado; los ${skippedDuplicatesTotal} comprobantes ya existían en la Bóveda ADD.`;
           } else {
             const retryState = computeSatRetryState({
               currentRetryCount: Number(reqItem.retry_count) || 0,

@@ -17,6 +17,7 @@ import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { fetchSupabaseCustomInpcEntries, mapSupabaseFixedAsset } from './supabase-fiscal-assets-helpers';
 import { fetchSupabaseDepreciationHistoryMap, isMissingDepEntriesTable } from './supabase-fiscal-assets-history';
+import { tryFixedAssetBajaAtomicRpc } from './supabase-fiscal-assets-rpc';
 
 export { fetchSupabaseDepreciationHistoryMap };
 
@@ -130,12 +131,15 @@ export async function executeSupabaseFixedAssetBaja(
   await assertSupabasePeriodOpen(asset.companyId, bajaDate.year, bajaDate.month);
 
   let createdPoliza: Poliza | null = null;
+  let plan: ReturnType<typeof buildFixedAssetDisposalPolizaPlan> | null = null;
+  let bajaAccounts: Awaited<ReturnType<typeof supabaseCompaniesAndAccounts.getAccounts>> | undefined;
   if (payload.generatePoliza !== false) {
     const [accounts, customInpcEntries] = await Promise.all([
       supabaseCompaniesAndAccounts.getAccounts(asset.companyId, bajaDate.year, bajaDate.month),
       fetchSupabaseCustomInpcEntries(asset.companyId)
     ]);
-    const plan = buildFixedAssetDisposalPolizaPlan({
+    bajaAccounts = accounts;
+    plan = buildFixedAssetDisposalPolizaPlan({
       asset,
       accounts,
       fechaBaja: payload.fechaBaja,
@@ -144,40 +148,55 @@ export async function executeSupabaseFixedAssetBaja(
       customInpcEntries,
       ivaRatePct: payload.ivaRatePct ?? 16
     });
-    createdPoliza = await supabasePolizas.createPoliza({
-      companyId: asset.companyId,
-      tipo: plan.polizaType,
-      fecha: payload.fechaBaja,
-      ejercicio: bajaDate.year,
-      periodo: bajaDate.month,
-      concepto: plan.polizaConcept,
-      cfdiUuid: null,
-      movements: plan.movements
-    });
   }
 
-  try {
-    const { data: updatedRows, error } = await sb
-      .from('fixed_assets')
-      .update({
-        estatus: 'BAJA',
-        fecha_baja: payload.fechaBaja,
-        precio_venta: Math.max(0, payload.precioVenta),
-        baja_poliza_id: createdPoliza?.id ?? null
-      })
-      .eq('id', assetId)
-      .eq('company_id', asset.companyId)
-      .neq('estatus', 'BAJA')
-      .select('id');
-    if (error) throw new Error(error.message);
-    if (!updatedRows || updatedRows.length === 0) {
-      throw new Error('No se pudo actualizar el activo fijo a estatus BAJA (posible baja concurrente).');
+  const rpcBaja = await tryFixedAssetBajaAtomicRpc({
+    companyId: asset.companyId,
+    assetId,
+    fechaBaja: payload.fechaBaja,
+    precioVenta: payload.precioVenta,
+    accounts: bajaAccounts,
+    plan
+  });
+  if (rpcBaja.used) {
+    createdPoliza = rpcBaja.poliza;
+  } else {
+    if (plan) {
+      createdPoliza = await supabasePolizas.createPoliza({
+        companyId: asset.companyId,
+        tipo: plan.polizaType,
+        fecha: payload.fechaBaja,
+        ejercicio: bajaDate.year,
+        periodo: bajaDate.month,
+        concepto: plan.polizaConcept,
+        cfdiUuid: null,
+        movements: plan.movements
+      });
     }
-  } catch (err) {
-    if (createdPoliza) {
-      await supabasePolizas.deletePoliza(createdPoliza.id).catch(() => {});
+
+    try {
+      const { data: updatedRows, error } = await sb
+        .from('fixed_assets')
+        .update({
+          estatus: 'BAJA',
+          fecha_baja: payload.fechaBaja,
+          precio_venta: Math.max(0, payload.precioVenta),
+          baja_poliza_id: createdPoliza?.id ?? null
+        })
+        .eq('id', assetId)
+        .eq('company_id', asset.companyId)
+        .neq('estatus', 'BAJA')
+        .select('id');
+      if (error) throw new Error(error.message);
+      if (!updatedRows || updatedRows.length === 0) {
+        throw new Error('No se pudo actualizar el activo fijo a estatus BAJA (posible baja concurrente).');
+      }
+    } catch (err) {
+      if (createdPoliza) {
+        await supabasePolizas.deletePoliza(createdPoliza.id).catch(() => {});
+      }
+      throw err;
     }
-    throw err;
   }
 
   logCompanyAuditEvent({

@@ -18,7 +18,7 @@ async function writeAudit(
   ctx: AdminActorContext,
   entry: { auditAction: string; targetType: string; targetId?: string | null; metadata?: Record<string, unknown> }
 ): Promise<void> {
-  await supabase.from('admin_audit_logs').insert({
+  const { error } = await supabase.from('admin_audit_logs').insert({
     id: `audit_${crypto.randomUUID().slice(0, 12)}`,
     actor_user_id: ctx.userId,
     actor_email: ctx.email,
@@ -28,6 +28,10 @@ async function writeAudit(
     metadata: { actorRole: ctx.role, ...(entry.metadata ?? {}) },
     created_at: new Date().toISOString()
   });
+  if (error) {
+    console.error('[admin-ops] Error registrando admin_audit_logs:', error.message);
+    throw new Error(`No se pudo registrar la auditoría administrativa: ${error.message}`);
+  }
 }
 
 async function handleSetUserStatus(

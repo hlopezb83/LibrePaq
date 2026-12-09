@@ -4,6 +4,7 @@ import type { CfdiDocument, SatDownloadRequestRecord } from '../../shared/types'
 import { supabase } from '../supabase';
 import { supabaseCfdi } from './supabase-cfdi';
 import {
+  buildDemoSatDownloadRecords,
   mapDbSatRequest,
   readSoapRequestsFromStorage,
   saveSoapRequestToStorage,
@@ -83,7 +84,8 @@ export const supabaseSoapDownload = {
       Boolean(payload.isDemoCompany) ||
       companyName.startsWith('[DEMO]') ||
       companyRfc === 'CEJ2106158A0' ||
-      payload.companyId.includes('demo');
+      payload.companyId.includes('demo') ||
+      payload.companyId.startsWith('sandbox_');
 
     // Clamping de fechaFinal en horario oficial CDMX (America/Mexico_City) para evitar error 301 del SAT por fechas futuras
     const todayIso = getTodayLocalIso();
@@ -93,9 +95,10 @@ export const supabaseSoapDownload = {
     let edgeRecord: SatDownloadRequestRecord | null = null;
     let edgeRecords: SatDownloadRequestRecord[] = [];
     let partialErrors: Array<{ tipoSolicitud: 'RECIBIDOS' | 'EMITIDOS'; error: string }> | undefined;
-    if (typeof window !== 'undefined' && supabase) {
+    const canInvokeEdge = Boolean(supabase && typeof supabase.functions?.invoke === 'function');
+    if (canInvokeEdge && (!isDemo || typeof window !== 'undefined')) {
       try {
-        const { data, error } = await supabase.functions.invoke<{
+        const { data, error } = await supabase!.functions.invoke<{
           ok: boolean;
           error?: string;
           requestRecord: SatDownloadRequestRecord;
@@ -118,18 +121,22 @@ export const supabaseSoapDownload = {
             : [data.requestRecord];
           edgeRecord = edgeRecords[0] ?? null;
           partialErrors = data.partialErrors;
-        } else if (!isDemo && modo === 'SAT_LIVE' && (error || (data && !data.ok))) {
+        } else if (!isDemo) {
           const errMsg =
             data?.error ||
             (error ? await extractSoapEdgeErrorMessage(error) : '') ||
-            'El SAT rechazó la solicitud de descarga.';
+            'La Edge Function sat-soap-sync no devolvió un registro válido de solicitud SAT.';
           throw new Error(errMsg);
         }
       } catch (err) {
-        if (!isDemo && modo === 'SAT_LIVE') {
-          throw err;
-        }
+        if (!isDemo) throw err;
       }
+    } else if (!isDemo) {
+      throw new Error('Supabase Edge Function sat-soap-sync no disponible para descarga SAT en producción.');
+    }
+
+    if (!isDemo && !edgeRecord) {
+      throw new Error('La Edge Function sat-soap-sync no devolvió el registro de solicitud SAT.');
     }
 
     const effectiveTipos: Array<'EMITIDOS' | 'RECIBIDOS'> =
@@ -157,32 +164,14 @@ export const supabaseSoapDownload = {
       };
     }
 
-    const now = new Date().toISOString();
-    const createdRecords: SatDownloadRequestRecord[] = effectiveTipos.map((tipo, idx) => {
-      const idSolicitudSat = crypto.randomUUID().toUpperCase();
-      return {
-        id: `satreq_${crypto.randomUUID().slice(0, 8)}`,
-        companyId: payload.companyId,
-        idSolicitudSat,
-        tipoSolicitud: tipo,
-        fechaInicial: safeFechaInicial,
-        fechaFinal: safeFechaFinal,
-        estadoSolicitud: isDemo ? 'TERMINADA' : 'ACEPTADA',
-        codigoEstadoSat: '5000',
-        mensajeSat: isDemo
-          ? modo === 'SAT_LIVE'
-            ? `SAT Live: Sincronizado con clouda.sat.gob.mx. Folio ${idSolicitudSat.slice(0, 8)}`
-            : '5000 - Solicitud recibida y paquete criptográfico importado en Sandbox'
-          : `SAT 5000: Solicitud (${tipo}) transmitida al Web Service oficial. Folio asignado: ${idSolicitudSat.slice(0, 8)}. El SAT está empaquetando los comprobantes.`,
-        idPaqueteSat: `${idSolicitudSat}_01`,
-        cfdisDescargados: idx === 0
-          ? (batchRes.uploaded.length > 0 ? batchRes.uploaded.length : (isDemo ? xmls.length : 0))
-          : 0,
-        modoEjecucion: modo,
-        soapRequestXml: `<SolicitaDescarga xmlns="http://DescargaMasivaTerceros.sat.gob.mx" RfcSolicitante="${companyRfc}" TipoSolicitud="${tipo}"/>`,
-        soapResponseXml: `<SolicitaDescargaResult CodEstatus="5000" EstadoSolicitud="1" CodigoEstadoSolicitud="5000" IdSolicitud="${idSolicitudSat}"/>`,
-        createdAt: now
-      };
+    const createdRecords = buildDemoSatDownloadRecords({
+      companyId: payload.companyId,
+      companyRfc,
+      effectiveTipos,
+      fechaInicial: safeFechaInicial,
+      fechaFinal: safeFechaFinal,
+      modo,
+      uploadedCount: batchRes.uploaded.length > 0 ? batchRes.uploaded.length : xmls.length
     });
 
     if (supabase) {

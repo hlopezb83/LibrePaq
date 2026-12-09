@@ -1,4 +1,12 @@
 /** Helpers puros de sat-status-verify: Total literal de xml_raw, mes efectivo CDMX y precedencia 69-B conclusiva. */
+export {
+  isConclusive69B,
+  normalizeSat69BSituacion,
+  parse69BDateMs,
+  pickMostConclusive69B,
+  type Sat69BPrecedenceItem,
+  type Sat69BSituacion as CanonicalSat69BSituacion
+} from '../_shared/sat-69b-precedence.ts';
 
 export type Sat69BSituacionKey = 'PRESUNTO' | 'DEFINITIVO' | 'DESVIRTUADO' | 'SENTENCIA_FAVORABLE';
 
@@ -91,4 +99,35 @@ export function resolveCfdiEffectivePeriod(row: {
 
 export function periodKey(ejercicio: number, periodo: number): string {
   return `${ejercicio}-${periodo}`;
+}
+
+/** Extrae el valor de un nodo XML SOAP tratando `i:nil="true"` / `xsi:nil="true"` y tags vacíos como `null`. */
+export function extractXmlTagValue(xml: string, tagName: string): string | null {
+  const openPattern = new RegExp(`<(?:\\w+:)?${tagName}\\b([^>]*)\\/?>`, 'i');
+  const openMatch = xml.match(openPattern);
+  if (!openMatch) return null;
+  if (/\b(?:\w+:)?nil\s*=\s*["']true["']/i.test(openMatch[1] || '')) return null;
+  if (/\/\s*>$/.test(openMatch[0])) return null;
+  const match = xml.match(
+    new RegExp(`<(?:\\w+:)?${tagName}\\b[^>]*>([\\s\\S]*?)<\\/(?:\\w+:)?${tagName}>`, 'i')
+  );
+  const val = match?.[1]?.trim();
+  return val || null;
+}
+
+/** Normaliza ValidacionEFOS del SAT al código canónico compartido con el cliente. */
+export function normalizeValidacionEfos(
+  raw: string | null | undefined
+): '100_PRESUNTO_O_DEFINITIVO_69B' | '200_LIMPIO' {
+  const upper = String(raw ?? '').trim().toUpperCase();
+  if (
+    upper === '100' ||
+    upper.startsWith('100_') ||
+    upper.startsWith('100 -') ||
+    upper.includes('PRESUNTO') ||
+    upper.includes('DEFINITIV')
+  ) {
+    return '100_PRESUNTO_O_DEFINITIVO_69B';
+  }
+  return '200_LIMPIO';
 }

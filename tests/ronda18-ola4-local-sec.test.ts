@@ -218,7 +218,9 @@ describe('Ronda 18 / Ola 4 — Local Hono/SQLite Security & Parity', () => {
 
   it('3. CR-13 FIEL SQLite: cifra private_key_pem con AES-256-GCM, valida RFC titular y restringe generate-test', async () => {
     const prevFielKey = process.env.FIEL_ENCRYPTION_KEY;
+    const prevAllowTest = process.env.ALLOW_SAT_TEST_FIEL;
     process.env.FIEL_ENCRYPTION_KEY = `secret-fiel-key-${SUFFIX}`;
+    process.env.ALLOW_SAT_TEST_FIEL = 'true';
     try {
       const genMatch = generateTestFielCredentials(COMP_RFC, 'Empresa R18', 'Pass1234');
       saveFielCredentialsForCompany(COMP_ID, {
@@ -244,6 +246,8 @@ describe('Ronda 18 / Ola 4 — Local Hono/SQLite Security & Parity', () => {
     } finally {
       if (prevFielKey === undefined) delete process.env.FIEL_ENCRYPTION_KEY;
       else process.env.FIEL_ENCRYPTION_KEY = prevFielKey;
+      if (prevAllowTest === undefined) delete process.env.ALLOW_SAT_TEST_FIEL;
+      else process.env.ALLOW_SAT_TEST_FIEL = prevAllowTest;
     }
 
     // Empresa no-demo rechazada con 403

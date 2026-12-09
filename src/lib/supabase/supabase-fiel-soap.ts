@@ -37,6 +37,23 @@ export function clearFielStatusCache(): void {
 
 purgeLegacyFielLocalStorage();
 
+async function isDemoFielCompany(companyId: string): Promise<boolean> {
+  if (companyId.includes('demo') || companyId.startsWith('sandbox_')) return true;
+  if (!supabase) return false;
+  try {
+    const { data: comp } = await supabase
+      .from('companies')
+      .select('rfc, name')
+      .eq('id', companyId)
+      .maybeSingle();
+    return Boolean(
+      comp && (String(comp.name || '').startsWith('[DEMO]') || String(comp.rfc || '').toUpperCase() === 'CEJ2106158A0')
+    );
+  } catch {
+    return false;
+  }
+}
+
 export const supabaseFielAndSoap = {
   async getFielStatus(companyId: string): Promise<FielCredentialStatus> {
     purgeLegacyFielLocalStorage();
@@ -106,7 +123,9 @@ export const supabaseFielAndSoap = {
     passphrase: string;
   }): Promise<FielCredentialStatus> {
     purgeLegacyFielLocalStorage();
-    if (supabase) {
+    const isDemo = await isDemoFielCompany(payload.companyId);
+
+    if (supabase && typeof supabase.functions?.invoke === 'function') {
       const { data: edgeData, error: edgeError } = await supabase.functions.invoke<{
         ok: boolean;
         message?: string;
@@ -140,6 +159,14 @@ export const supabaseFielAndSoap = {
         fielStatusCache.set(payload.companyId, s);
         return s;
       }
+
+      if (!isDemo) {
+        throw new Error(
+          edgeData?.error || 'La Edge Function sat-soap-sync no devolvió el estatus de la e.firma (FIEL).'
+        );
+      }
+    } else if (!isDemo) {
+      throw new Error('Supabase Edge Function sat-soap-sync no disponible para almacenar credenciales FIEL.');
     }
 
     let rfcTitular = 'XAXX010101000';
@@ -231,23 +258,7 @@ export const supabaseFielAndSoap = {
     status: FielCredentialStatus;
     generatedFiles: { cerBase64: string; keyBase64: string; passphrase: string };
   }> {
-    let isAllowedDemo = false;
-    if (supabase) {
-      try {
-        const { data: comp } = await supabase
-          .from('companies')
-          .select('rfc, name')
-          .eq('id', companyId)
-          .maybeSingle();
-        if (comp && (comp.name.startsWith('[DEMO]') || comp.rfc === 'CEJ2106158A0' || companyId.includes('demo'))) {
-          isAllowedDemo = true;
-        }
-      } catch {
-        isAllowedDemo = false;
-      }
-    } else {
-      isAllowedDemo = companyId.includes('demo') || companyId.startsWith('sandbox_');
-    }
+    const isAllowedDemo = await isDemoFielCompany(companyId);
 
     if (!isAllowedDemo) {
       throw new Error(

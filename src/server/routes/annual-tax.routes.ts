@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import type { Sueldos605ManualInputs } from '../../shared/engine/sueldos-605.types';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import { resolveRequestActor } from '../auth-actor';
 import {
@@ -65,7 +66,11 @@ annualTaxRoutes.post('/companies/:companyId/annual-tax', async (c) => {
       noDeduciblesManual:
         body.noDeduciblesManual !== undefined ? Number(body.noDeduciblesManual) : undefined,
       deduccionesPersonales:
-        body.deduccionesPersonales !== undefined ? Number(body.deduccionesPersonales) : undefined
+        body.deduccionesPersonales !== undefined ? Number(body.deduccionesPersonales) : undefined,
+      pagosProvisionalesEfectuados:
+        body.pagosProvisionalesEfectuados !== undefined ? Number(body.pagosProvisionalesEfectuados) : undefined,
+      sueldos605Inputs:
+        body.sueldos605Inputs !== undefined ? (body.sueldos605Inputs as Sueldos605ManualInputs | null) : undefined
     }, userId);
 
     return c.json(getAnnualTaxSummaryRepo(companyId, ejercicio, userId));

@@ -451,7 +451,10 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
       expect(histMap.mesesAlCorteByAssetId.get('a_last')).toBe(1);
       expect(histMap.depreciatedAssetIdsInPeriod.has('a_last')).toBe(true);
 
-      const rpcSpy = spyOn(supabase, 'rpc').mockResolvedValue({ data: { deleted: true }, error: null } as never);
+      const rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async (fn: string) => {
+        if (fn === 'delete_poliza_atomic') return { data: { deleted: true }, error: null };
+        return { data: null, error: { message: 'TypeError: getaddrinfo ENOTFOUND ci-mock.supabase.co' } };
+      }) as never);
       await supabasePolizas.deletePoliza('p_x');
       expect(deletedEntriesTable).toBe(false);
 

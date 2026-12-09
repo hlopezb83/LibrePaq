@@ -22,6 +22,7 @@ import {
   revertSupabaseDepreciationForPoliza,
   type UpdateFixedAssetPayload
 } from './supabase-fiscal-assets-dep';
+import { tryDepreciationPolizaAtomicRpc } from './supabase-fiscal-assets-rpc';
 import type {
   FixedAssetCategory,
   FixedAssetRecord,
@@ -293,31 +294,29 @@ export const supabaseFiscalAndAssets = {
     const customInpcEntries = await fetchSupabaseCustomInpcEntries(companyId);
     const plan = buildDepreciationPolizaPlan(faResponse.assets, accounts, periodLabel, periodCtx, customInpcEntries);
     const fecha = getDefaultDateForPeriod(ejercicio, periodo);
+    const includedCodes = extractDepreciatedAssetCodes([
+      { concepto: plan.polizaConcept, movements: plan.movements }
+    ]);
+
+    if (supabase) {
+      const rpcDep = await tryDepreciationPolizaAtomicRpc({
+        companyId, ejercicio, periodo, fecha, plan, accounts,
+        assets: faResponse.assets, includedCodes, periodCtx, customInpcEntries
+      });
+      if (rpcDep.used && rpcDep.poliza) return rpcDep.poliza;
+    }
 
     const poliza = await supabasePolizas.createPoliza({
-      companyId,
-      tipo: plan.polizaType,
-      fecha,
-      ejercicio,
-      periodo,
-      concepto: plan.polizaConcept,
-      cfdiUuid: null,
+      companyId, tipo: plan.polizaType, fecha, ejercicio, periodo,
+      concepto: plan.polizaConcept, cfdiUuid: null,
       systemJobKey: `DEPRECIATION:${ejercicio}-${String(periodo).padStart(2, '0')}`,
       movements: plan.movements
     });
 
     if (supabase) {
-      const includedCodes = extractDepreciatedAssetCodes([
-        { concepto: plan.polizaConcept, movements: plan.movements }
-      ]);
       try {
         await applySupabaseAssetPostDepreciationUpdates(
-          companyId,
-          faResponse.assets,
-          includedCodes,
-          periodCtx,
-          poliza.id,
-          customInpcEntries
+          companyId, faResponse.assets, includedCodes, periodCtx, poliza.id, customInpcEntries
         );
       } catch (err) {
         await supabasePolizas.deletePoliza(poliza.id, { skipAssetRevert: true }).catch(() => {});

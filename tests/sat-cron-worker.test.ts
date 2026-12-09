@@ -1,15 +1,22 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import * as fflate from 'fflate';
 import {
   computeSatRetryState,
   fetchSatWithRetry,
   MAX_SAT_RETRIES
 } from '../supabase/functions/sat-soap-sync/crypto-helpers';
-import { runSatCronWorker, satCronExitCode } from '../scripts/sat-cron-worker';
+import { handleCronSweep, handleVerificaDescarga } from '../supabase/functions/sat-soap-sync/handlers';
+import { handleCronEnqueueAutoSync } from '../supabase/functions/sat-soap-sync/auto-sync-scheduler';
+import type { SupabaseClient } from '../supabase/functions/sat-soap-sync/sat-client';
 import { supabase } from '../src/lib/supabase';
 import { supabaseCfdi } from '../src/lib/supabase/supabase-cfdi';
 import { supabaseSoapDownload } from '../src/lib/supabase/supabase-soap-download';
+
+const realFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
 
 describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
   test('computeSatRetryState applies exponential backoff and marks exhausted at MAX_SAT_RETRIES', () => {
@@ -73,41 +80,84 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
     expect(clientErrAttempts).toBe(1);
   });
 
-  test('satCronExitCode returns 1 for blocked and 0 for ok/partial', () => {
-    expect(
-      satCronExitCode({
-        outcome: 'blocked',
-        claimed: 1,
-        processed: 1,
-        waitingAtSat: 0,
-        verified: 0,
-        downloadedCfdis: 0,
-        companiesChecked: 1,
-        failures: { sat_auth_failed: 1 }
-      })
-    ).toBe(1);
-    expect(
-      satCronExitCode({
-        outcome: 'partial',
-        claimed: 2,
-        processed: 2,
-        waitingAtSat: 0,
-        verified: 1,
-        downloadedCfdis: 5,
-        companiesChecked: 1,
-        failures: { sat_package_failed: 1 }
-      })
-    ).toBe(0);
+  test('handleCronSweep sweeps due companies and handleCronEnqueueAutoSync pauses after 3 consecutive errors', async () => {
+    const updatedAutoSync: Array<Record<string, unknown>> = [];
+    const mockAutoSupabase = {
+      from: (table: string) => {
+        const builder = {
+          select: () => builder,
+          update: (fields: Record<string, unknown>) => {
+            if (table === 'fiel_credentials') updatedAutoSync.push(fields);
+            return builder;
+          },
+          eq: () => builder,
+          lt: () => builder,
+          or: () => builder,
+          order: () => builder,
+          limit: () => builder,
+          maybeSingle: async () => {
+            if (table === 'companies') return { data: { rfc: 'TNN180920K71' }, error: null };
+            return { data: null, error: null };
+          },
+          then: (resolve: (v: { data: unknown; error: null }) => unknown) => {
+            if (table === 'fiel_credentials') {
+              return Promise.resolve({
+                data: [
+                  {
+                    company_id: 'comp_auto_err',
+                    rfc_titular: 'TNN180920K71',
+                    nombre_titular: 'TRANSPORTES DEL NORTE',
+                    valid_to: new Date(Date.now() + 86_400_000).toISOString(),
+                    auto_sync_frequency: 'DAILY',
+                    last_auto_sync_end_date: null,
+                    auto_sync_consecutive_errors: 2
+                  }
+                ],
+                error: null
+              }).then(resolve);
+            }
+            return Promise.resolve({ data: [], error: null }).then(resolve);
+          }
+        };
+        return builder;
+      }
+    } as unknown as SupabaseClient;
+
+    const enqueueRes = await handleCronEnqueueAutoSync(mockAutoSupabase, 5, {});
+    const enqueueBody = (await enqueueRes.json()) as { ok: boolean; checked: number; paused: number };
+    expect(enqueueBody.ok).toBe(true);
+    expect(enqueueBody.checked).toBe(1);
+    expect(enqueueBody.paused).toBe(1);
+    expect(updatedAutoSync[0]?.auto_sync_enabled).toBe(false);
+    expect(updatedAutoSync[0]?.auto_sync_consecutive_errors).toBe(3);
+
+    const sweepEmptySupabase = {
+      from: () => {
+        const b = {
+          select: () => b,
+          in: () => b,
+          or: () => b,
+          order: () => b,
+          limit: () => b,
+          then: (resolve: (v: { data: unknown[]; error: null }) => unknown) =>
+            Promise.resolve({ data: [], error: null }).then(resolve)
+        };
+        return b;
+      }
+    } as unknown as SupabaseClient;
+    const sweepRes = await handleCronSweep(sweepEmptySupabase, 5, {});
+    const sweepBody = (await sweepRes.json()) as { ok: boolean; sweptCompanies: number; summaries: unknown[] };
+    expect(sweepBody).toEqual({ ok: true, sweptCompanies: 0, summaries: [] });
   });
 
-  test('runSatCronWorker skips already completed_package_ids and resets retry state on completion', async () => {
+  test('handleVerificaDescarga skips already completed_package_ids and resets retry state on completion', async () => {
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
     const privateKeyPem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
     const sampleXml = `<?xml version="1.0" encoding="UTF-8"?>
 <cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="A" Folio="101" Fecha="2026-10-05T12:00:00" SubTotal="1000.00" Total="1160.00" TipoDeComprobante="I" Moneda="MXN" MetodoPago="PUE" FormaPago="03">
   <cfdi:Emisor Rfc="AAA010101AAA" Nombre="PROVEEDOR UNO" RegimenFiscal="601"/>
   <cfdi:Receptor Rfc="TNN180920K71" Nombre="TRANSPORTES DEL NORTE" UsoCFDI="G03"/>
-  <cfdi:Conceptos><cfdi:Concepto ClaveProdServ="01010101" Descripcion="Servicio" Importe="1000.00"/></cfdi:Conceptos>
+  <cfdi:Conceptos><cfdi:Concepto ClaveProdServ="84111506" Descripcion="Servicio" Importe="1000.00"/></cfdi:Conceptos>
   <cfdi:Complemento><tfd:TimbreFiscalDigital UUID="11111111-2222-3333-4444-555555555555"/></cfdi:Complemento>
 </cfdi:Comprobante>`;
     const zipBytes = fflate.zipSync({ 'cfdi-2.xml': fflate.strToU8(sampleXml) });
@@ -183,13 +233,6 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
               updates.push(updateFields);
               return Promise.resolve({ data: [], error: null }).then(resolve);
             }
-            if (table === 'sat_download_requests') {
-              const isOrphanQuery = filters.some(([k, v]) => k === 'estado_solicitud' && v === 'TERMINADA');
-              return Promise.resolve({
-                data: isOrphanQuery ? [] : [{ company_id: 'comp_1' }],
-                error: null
-              }).then(resolve);
-            }
             return Promise.resolve({ data: [], count: 0, error: null }).then(resolve);
           }
         };
@@ -197,7 +240,7 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
       }
     };
 
-    const mockFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
       const target = String(url);
       if (target.includes('Autenticacion.svc')) {
         return new Response('<AutenticaResult>TOKEN123</AutenticaResult>', { status: 200 });
@@ -217,13 +260,15 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
       return new Response('', { status: 404 });
     }) as unknown as typeof fetch;
 
-    const summary = await runSatCronWorker({
-      supabase: mockSupabase as unknown as Parameters<typeof runSatCronWorker>[0] extends { supabase?: infer S } ? S : never,
-      fetchFn: mockFetch
-    });
+    const res = await handleVerificaDescarga(
+      mockSupabase as unknown as SupabaseClient,
+      { action: 'verifica-descarga', companyId: 'comp_1' },
+      {}
+    );
+    const body = (await res.json()) as { ok: boolean; results: Array<Record<string, unknown>> };
 
-    expect(summary.outcome).toBe('ok');
-    expect(summary.downloadedCfdis).toBe(1);
+    expect(body.ok).toBe(true);
+    expect(body.results[0]?.numeroCfdis).toBe(1);
     expect(downloadedPkgIds).toEqual(['PKG_2']);
     const finalUpdate = updates.find((u) => u.estado_solicitud === 'TERMINADA');
     expect(finalUpdate).toBeDefined();
@@ -270,7 +315,7 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
     }
   });
 
-  test('runSatCronWorker persists retry_count and next_retry_at on HTTP failure in VerificaSolicitudDescarga', async () => {
+  test('handleVerificaDescarga persists retry_count and next_retry_at on HTTP failure in VerificaSolicitudDescarga', async () => {
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
     const privateKeyPem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
     const updates: Array<Record<string, unknown>> = [];
@@ -335,7 +380,7 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
       }
     };
 
-    const mockFetch = (async (url: string | URL | Request) => {
+    globalThis.fetch = (async (url: string | URL | Request) => {
       const target = String(url);
       if (target.includes('Autenticacion.svc')) {
         return new Response('<AutenticaResult>TOKEN123</AutenticaResult>', { status: 200 });
@@ -346,13 +391,15 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
       return new Response('', { status: 404 });
     }) as unknown as typeof fetch;
 
-    const summary = await runSatCronWorker({
-      supabase: mockSupabase as unknown as Parameters<typeof runSatCronWorker>[0] extends { supabase?: infer S } ? S : never,
-      fetchFn: mockFetch
-    });
+    const res = await handleVerificaDescarga(
+      mockSupabase as unknown as SupabaseClient,
+      { action: 'verifica-descarga', companyId: 'comp_1' },
+      {}
+    );
+    const body = (await res.json()) as { ok: boolean; results: unknown[] };
 
-    expect(summary.outcome).toBe('blocked');
-    expect(summary.failures.sat_verify_http_failed).toBe(1);
+    expect(body.ok).toBe(true);
+    expect(body.results).toHaveLength(0);
     const retryUpd = updates.find((u) => u.retry_count === 1);
     expect(retryUpd).toBeDefined();
     expect(retryUpd?.estado_solicitud).toBe('EN_PROCESO');

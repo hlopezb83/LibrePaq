@@ -28,7 +28,7 @@ export function DeclaracionAnual605View() {
   const { activeCompany, activeCompanyId } = useCompany();
   const toast = useToast();
   const ejercicio = activeCompany?.currentYear ?? new Date().getFullYear();
-  const { inputs, updateInputs } = useSueldos605ManualInputs(activeCompanyId, ejercicio);
+  const { inputs, updateInputs, isSaving } = useSueldos605ManualInputs(activeCompanyId, ejercicio);
 
   const [hipotecarios, setHipotecarios] = useState(String(inputs.interesesHipotecariosD05 || 0));
   const [intBancarios, setIntBancarios] = useState(String(inputs.interesesBancarios614 || 0));
@@ -53,14 +53,18 @@ export function DeclaracionAnual605View() {
     [cfdis, ejercicio, inputs]
   );
 
-  const handleSaveManual = () => {
-    updateInputs({
-      interesesHipotecariosD05: Math.max(0, Number.parseFloat(hipotecarios) || 0),
-      interesesBancarios614: Math.max(0, Number.parseFloat(intBancarios) || 0),
-      isrRetenidoBancos614: Math.max(0, Number.parseFloat(isrBancos) || 0),
-      nivelColegiaturaD10: nivelD10
-    });
-    toast.success('Datos guardados', `Papel de trabajo ${ejercicio} recalculado.`);
+  const handleSaveManual = async () => {
+    try {
+      await updateInputs({
+        interesesHipotecariosD05: Math.max(0, Number.parseFloat(hipotecarios) || 0),
+        interesesBancarios614: Math.max(0, Number.parseFloat(intBancarios) || 0),
+        isrRetenidoBancos614: Math.max(0, Number.parseFloat(isrBancos) || 0),
+        nivelColegiaturaD10: nivelD10
+      });
+      toast.success('Datos guardados', `Papel de trabajo ${ejercicio} recalculado.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudieron guardar los datos.');
+    }
   };
 
   return (
@@ -134,8 +138,15 @@ export function DeclaracionAnual605View() {
           </FormField>
         </div>
         <div className="mt-3 flex justify-end">
-          <Button variant="secondary" size="sm" onClick={handleSaveManual} leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}>
-            Guardar y recalcular
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={isSaving}
+            disabled={isSaving}
+            onClick={() => void handleSaveManual()}
+            leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
+          >
+            {isSaving ? 'Guardando...' : 'Guardar y recalcular'}
           </Button>
         </div>
       </SectionCard>

@@ -1,8 +1,7 @@
 import { getRequiredSupabase, supabase } from '../supabase';
 import {
   buildAnnualMonthlyBalancesFromMovements,
-  computeAnnualFixedAssetFiscalDeduction,
-  computeAnnualProvisionalPayments
+  computeAnnualFixedAssetFiscalDeduction
 } from '../../shared/engine/annual-tax-balances.helper';
 import { computeDisposedAssetsBookValueOffset, resolveAnnualXmlDeductedUuids } from '../../shared/engine/annual-tax-assets.helper';
 import { isBankIsrRetentionAccount, isPendingCollection113Account } from '../../shared/engine/annual-tax-inflation.helper';
@@ -14,11 +13,10 @@ import type { JoinedPolizaMovementInput } from '../../shared/engine/financial-re
 import { computeNet113RetainedIsrCents } from '../../shared/engine/fiscal-trial-balance-retentions.helper';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type {
-  AnnualTaxInputs,
   AnnualTaxSummaryResponse,
   SaveAnnualTaxInputsPayload
 } from '../../shared/types/annual-tax.types';
-import type { CustomInpcEntry, FixedAssetCategory, FixedAssetRecord } from '../../shared/types/fiscal.types';
+import type { CustomInpcEntry } from '../../shared/types/fiscal.types';
 import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
 import { mapSupabaseCfdi } from './supabase-cfdi-mappers';
 import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
@@ -27,87 +25,14 @@ import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
 import { assertSupabaseFiscalLossPeriodsOpen } from './supabase-annual-tax-losses-guard';
 import { assertSupabasePeriodOpen } from './supabase-polizas-locks';
-
-function mapSnapshot(
-  row: Record<string, unknown> | null,
-  companyId: string,
-  ejercicio: number,
-  customInpcEntries?: ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>
-): AnnualTaxInputs {
-  const defaults = resolveAnnualInpcPair(ejercicio, undefined, undefined, customInpcEntries);
-  if (!row) {
-    return {
-      companyId,
-      ejercicio,
-      inpcCierreAnterior: defaults.inpcCierreAnterior,
-      inpcCierreActual: defaults.inpcCierreActual,
-      cucaInicial: 0,
-      aportacionesCapital: 0,
-      reduccionesCapital: 0,
-      cufinInicial: 0,
-      dividendosPagados: 0,
-      ptuPagadaAnterior: 0,
-      noDeduciblesManual: 0,
-      deduccionesPersonales: 0
-    };
-  }
-  return {
-    companyId: String(row.company_id ?? companyId),
-    ejercicio: Number(row.ejercicio ?? ejercicio),
-    inpcCierreAnterior: Number(row.inpc_cierre_anterior ?? defaults.inpcCierreAnterior),
-    inpcCierreActual: Number(row.inpc_cierre_actual ?? defaults.inpcCierreActual),
-    cucaInicial: Number(row.cuca_inicial ?? 0),
-    aportacionesCapital: Number(row.aportaciones_capital ?? 0),
-    reduccionesCapital: Number(row.reducciones_capital ?? 0),
-    cufinInicial: Number(row.cufin_inicial ?? 0),
-    dividendosPagados: Number(row.dividendos_pagados ?? 0),
-    ptuPagadaAnterior: Number(row.ptu_pagada_anterior ?? 0),
-    noDeduciblesManual: Number(row.no_deducibles_manual ?? 0),
-    deduccionesPersonales: Number(row.deducciones_personales ?? 0),
-    updatedAt: row.updated_at ? String(row.updated_at) : undefined
-  };
-}
-
-function mapAsset(row: Record<string, unknown>): FixedAssetRecord {
-  return {
-    id: String(row.id),
-    companyId: String(row.company_id),
-    codigo: String(row.codigo ?? ''),
-    nombre: String(row.nombre ?? ''),
-    categoria: (row.categoria as FixedAssetCategory) || 'MOBILIARIO_10',
-    fechaAdquisicion: String(row.fecha_adquisicion ?? ''),
-    cfdiUuid: row.cfdi_uuid ? String(row.cfdi_uuid) : null,
-    montoOriginalInversion: Number(row.monto_original_inversion ?? 0),
-    tasaAnualPct: Number(row.tasaAnualPct ?? row.tasa_anual_pct ?? 10),
-    mesesDepreciadosPrevios: Number(row.meses_depreciados_previos ?? 0),
-    inpcAdquisicion: Number(row.inpc_adquisicion ?? 138),
-    inpcMedioPeriodo: Number(row.inpc_medio_periodo ?? 138),
-    cuentaActivoCode: String(row.cuenta_activo_code ?? '156-01-001'),
-    cuentaDepAcumCode: String(row.cuenta_dep_acum_code ?? '171-01-001'),
-    cuentaGastoDepCode: String(row.cuenta_gasto_dep_code ?? '601-01-006'),
-    estatus: (row.estatus as FixedAssetRecord['estatus']) || 'ACTIVO',
-    fechaBaja: row.fecha_baja ? String(row.fecha_baja) : null,
-    precioVenta: row.precio_venta !== null && row.precio_venta !== undefined ? Number(row.precio_venta) : null,
-    bajaPolizaId: row.baja_poliza_id ? String(row.baja_poliza_id) : null,
-    vehicleCapType: row.vehicle_cap_type ? String(row.vehicle_cap_type) : null,
-    createdAt: String(row.created_at ?? '')
-  };
-}
-
-function mapFiscalLoss(row: Record<string, unknown>): FiscalLossCarryforward {
-  return {
-    id: String(row.id),
-    companyId: String(row.company_id),
-    lossYear: Number(row.loss_year),
-    originalAmount: Number(row.original_amount ?? 0),
-    appliedAmount: Number(row.applied_amount ?? 0),
-    remainingAmount: Number(row.remaining_amount ?? 0),
-    inpcFirstUpdateMonth: row.inpc_first_update_month !== null && row.inpc_first_update_month !== undefined ? Number(row.inpc_first_update_month) : null,
-    inpcLastApplied: row.inpc_last_applied !== null && row.inpc_last_applied !== undefined ? Number(row.inpc_last_applied) : null,
-    notes: String(row.notes ?? ''),
-    updatedAt: row.updated_at ? String(row.updated_at) : undefined
-  };
-}
+import {
+  mapAnnualAssetRow,
+  mapAnnualFiscalLossRow,
+  mapAnnualSnapshotRow,
+  normalizeSueldos605Inputs,
+  persistAnnualProvisionalOverrideInSupabase,
+  resolveAnnualPaymentsProvisioned
+} from './supabase-annual-tax-helpers';
 
 const CFDI_ANNUAL_PROJECTION =
   'id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs';
@@ -124,7 +49,7 @@ export const supabaseAnnualTax = {
       if (/fiscal_loss_carryforwards/i.test(error.message)) return [];
       throw new Error(error.message);
     }
-    return ((data ?? []) as Array<Record<string, unknown>>).map(mapFiscalLoss);
+    return ((data ?? []) as Array<Record<string, unknown>>).map(mapAnnualFiscalLossRow);
   },
 
   async upsertFiscalLoss(
@@ -254,24 +179,21 @@ export const supabaseAnnualTax = {
       targetYear
     );
     const cfdis = rawCfdiRows.map((r) => mapSupabaseCfdi(r));
-    const assets = rawAssets.map((a) => mapAsset(a as Record<string, unknown>));
+    const assets = rawAssets.map((a) => mapAnnualAssetRow(a as Record<string, unknown>));
     const isResicoPm = (company.regimenFiscal || '601').slice(0, 3) === '626' && company.rfc.trim().length !== 13;
     const xmlDeductedUuids = resolveAnnualXmlDeductedUuids(company, cfdis, targetYear);
     const fixedAssetsFiscalDeduction = computeAnnualFixedAssetFiscalDeduction(
       assets, targetYear, customInpcEntries, xmlDeductedUuids, isResicoPm
     );
     const disposedAssetsNetBookValue = computeDisposedAssetsBookValueOffset(assets, targetYear, xmlDeductedUuids);
-    const inputs = mapSnapshot((snapRes.data as Record<string, unknown> | null) ?? null, company.id, targetYear, customInpcEntries);
+    const inputs = mapAnnualSnapshotRow((snapRes.data as Record<string, unknown> | null) ?? null, company.id, targetYear, customInpcEntries);
     const taxRows = (taxRes.data ?? []) as Array<Record<string, unknown>>;
     const taxRow = taxRows[0] ?? null;
-    const paymentsProvisioned = computeAnnualProvisionalPayments({
+    const paymentsProvisioned = resolveAnnualPaymentsProvisioned({
       accounts,
       movs: joinedMovs,
       ejercicio: targetYear,
-      taxParameterRows: taxRows.map((r) => ({
-        periodo: Number(r.periodo ?? 0),
-        pagosProvisionalesAnteriores: Number(r.pagos_provisionales_anteriores ?? 0)
-      }))
+      taxRows
     });
     const isrFavorIds = new Set(accounts.filter((a) => !isBankIsrRetentionAccount(a) && !isPendingCollection113Account(a) && (a.code === '113-02-001' || a.satGroupCode === '113.02')).map((a) => a.id));
     const bankIsrIds = new Set(accounts.filter((a) => isBankIsrRetentionAccount(a)).map((a) => a.id));
@@ -330,15 +252,34 @@ export const supabaseAnnualTax = {
       no_deducibles_manual: clean(payload.noDeduciblesManual),
       updated_at: new Date().toISOString()
     };
-    const withPersonal =
+    const withPersonal: Record<string, unknown> =
       payload.deduccionesPersonales !== undefined
         ? { ...baseRow, deducciones_personales: clean(payload.deduccionesPersonales) }
-        : baseRow;
+        : { ...baseRow };
+    if (payload.sueldos605Inputs !== undefined) {
+      withPersonal.sueldos_605_inputs = payload.sueldos605Inputs
+        ? (normalizeSueldos605Inputs(payload.sueldos605Inputs) ?? null)
+        : null;
+    }
     let { error } = await sb.from('annual_tax_snapshots').upsert(withPersonal, { onConflict: 'company_id,ejercicio' });
+    if (error && /sueldos_605_inputs/i.test(error.message)) {
+      const { sueldos_605_inputs: _omit, ...without605 } = withPersonal;
+      ({ error } = await sb.from('annual_tax_snapshots').upsert(without605, { onConflict: 'company_id,ejercicio' }));
+    }
     if (error && /deducciones_personales/i.test(error.message)) {
       ({ error } = await sb.from('annual_tax_snapshots').upsert(baseRow, { onConflict: 'company_id,ejercicio' }));
     }
     if (error) throw new Error(error.message);
+
+    if (payload.pagosProvisionalesEfectuados !== undefined) {
+      await persistAnnualProvisionalOverrideInSupabase(
+        sb,
+        companyId,
+        payload.ejercicio,
+        payload.pagosProvisionalesEfectuados
+      );
+    }
+
     return this.getAnnualTaxSummary(companyId, payload.ejercicio);
   }
 };

@@ -20,7 +20,10 @@ interface DeclaracionAnualInputsCardProps {
   onSyncDia17Provisional?: () => void;
 }
 
-type InputFieldKey = keyof Omit<AnnualTaxInputs, 'companyId' | 'ejercicio' | 'updatedAt'>;
+type InputFieldKey = keyof Omit<
+  AnnualTaxInputs,
+  'companyId' | 'ejercicio' | 'updatedAt' | 'pagosProvisionalesEfectuados' | 'sueldos605Inputs'
+>;
 
 interface InputFieldConfig {
   key: InputFieldKey;
@@ -228,6 +231,7 @@ export function DeclaracionAnualInputsCard({
         ejercicio={inputs.ejercicio}
         isPersonaFisica={isPersonaFisica}
         isReadOnly={isReadOnly}
+        isSyncing={isSaving}
         provisionalSync={provisionalSync}
         onSyncDia17Provisional={onSyncDia17Provisional}
         showCucaSuggestion={inputs.aportacionesCapital === 0 && parseDraftNumber(drafts.aportacionesCapital) === 0}

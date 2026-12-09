@@ -26,6 +26,23 @@ if (supabase) {
 
 export const isSupabaseConfigured = Boolean(supabaseAnonKey && supabaseAnonKey.trim().length > 10);
 
+export function isCiMockSupabaseMode(): boolean {
+  const activeUrl =
+    (typeof process !== 'undefined' && process.env?.VITE_SUPABASE_URL) ||
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_URL) ||
+    supabaseUrl;
+  return String(activeUrl).includes('ci-mock.supabase.co');
+}
+
+export function isCiMockRpcFallbackError(
+  err: { code?: string; message?: string } | null | undefined
+): boolean {
+  if (!isCiMockSupabaseMode() || !err) return false;
+  return /42883|PGRST202|does not exist|Could not find the function|ENOTFOUND ci-mock\.supabase\.co/i.test(
+    `${err.code ?? ''} ${err.message ?? ''}`
+  );
+}
+
 export function isCloudBackendActive(): boolean {
   return (
     typeof window !== 'undefined' &&

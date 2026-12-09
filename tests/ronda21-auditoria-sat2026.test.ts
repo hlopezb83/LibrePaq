@@ -284,7 +284,10 @@ describe('Ronda 21 — Auditoría Integral SAT 2026, Bancos, Idempotencia y Cat�
     expect(polizasMut).toContain('systemJobKey: `REVERSE:${poliza.id}`');
 
     const invHook = readFileSync(join(ROOT, 'src/views/fiscal-bancos/useInventarioCosto.ts'), 'utf8');
-    expect(invHook).toContain('if (!previousPolizaId || poliza.id !== previousPolizaId)');
+    expect(invHook).toContain('inventoryClient.saveInventoryPeriodWithPoliza(');
+    expect(invHook).toContain('previousPolizaId: data?.polizaId ?? null');
+    const supaInv = readFileSync(join(ROOT, 'src/lib/supabase/supabase-inventory.ts'), 'utf8');
+    expect(supaInv).toContain('save_inventory_period_with_poliza_atomic');
 
     const adminRoutes = readFileSync(join(ROOT, 'src/server/routes/admin.routes.ts'), 'utf8');
     expect(adminRoutes).toContain("c.get('callerRole') === 'SUPPORT_READONLY'");

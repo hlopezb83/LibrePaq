@@ -1,4 +1,4 @@
-import { supabase } from '../supabase';
+import { isCiMockSupabaseMode, supabase } from '../supabase';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { logCompanyAuditEvent } from './audit-logger';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
@@ -185,9 +185,10 @@ export const supabaseBackupRestore = {
         rpcErr.code === 'PGRST202' ||
         rpcErr.code === '42883' ||
         msg.toLowerCase().includes('could not find the function') ||
-        msg.toLowerCase().includes('does not exist');
-      if (!isMissingRpc) {
-        throw new Error(msg);
+        msg.toLowerCase().includes('does not exist') ||
+        /ENOTFOUND ci-mock\.supabase\.co/i.test(msg);
+      if (!isCiMockSupabaseMode() || !isMissingRpc) {
+        throw new Error(msg || 'Error al restaurar respaldo en Supabase.');
       }
 
       const { error: compErr } = await client.from('companies').upsert({

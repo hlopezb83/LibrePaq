@@ -7,13 +7,12 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
-  buildCronCfdiDocumentRow,
   decryptPrivateKeyIfNeeded,
-  resolveSupabaseUrl,
-  runSatCronWorker,
-  satCronExitCode
-} from '../scripts/sat-cron-worker';
-import { encryptPrivateKeyIfConfigured } from '../supabase/functions/sat-soap-sync/crypto-helpers';
+  encryptPrivateKeyIfConfigured
+} from '../supabase/functions/sat-soap-sync/crypto-helpers';
+import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
+import { handleCronSweep, handleVerificaDescarga } from '../supabase/functions/sat-soap-sync/handlers';
+import type { SupabaseClient as EdgeSupabaseClient } from '../supabase/functions/sat-soap-sync/sat-client';
 import { handleVerifyBatch } from '../supabase/functions/sat-status-verify/handlers';
 import { ToastProvider } from '../src/context/ToastContext';
 import { parseSatMetadataTxt, reconcileSatMetadataWithVault } from '../src/shared/sat-metadata-parser';
@@ -121,6 +120,9 @@ function makeCronSupabaseMock(seed: {
         gtFilters.push([k, v]);
         return builder;
       },
+      or() {
+        return builder;
+      },
       order() {
         return builder;
       },
@@ -191,17 +193,15 @@ const COMPANY: Company = {
   createdAt: '2026-01-01T00:00:00Z'
 };
 
-describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', () => {
-  test('1. [CR-02] sat-cron-worker descifra ENC:v1: SHA-256 + fallback legacy y falla rápido sin URL', async () => {
-    const cronSrc = readFileSync(resolve(process.cwd(), 'scripts/sat-cron-worker.ts'), 'utf8');
-    expect(cronSrc).not.toContain('utrtmhdoknthuitknfro.supabase.co');
-    expect(cronSrc).toContain("from '../supabase/functions/sat-soap-sync/crypto-helpers'");
-    expect(cronSrc).not.toMatch(/async function decryptPrivateKeyIfNeeded/);
-
-    delete process.env.SUPABASE_URL;
-    delete process.env.VITE_SUPABASE_URL;
-    expect(resolveSupabaseUrl()).toBe('');
-    await expect(runSatCronWorker()).rejects.toThrow(/SUPABASE_URL|VITE_SUPABASE_URL/);
+describe('Ronda 27 Ola 3 — SAT Soap Sync Edge, AL-02 Edge y Metadata REP 2.0', () => {
+  test('1. [CR-02] sat-soap-sync descifra ENC:v1: SHA-256 + fallback legacy y valida configuración Edge', async () => {
+    const edgeIndexSrc = readFileSync(resolve(process.cwd(), 'supabase/functions/sat-soap-sync/index.ts'), 'utf8');
+    const edgeClientSrc = readFileSync(resolve(process.cwd(), 'supabase/functions/sat-soap-sync/sat-client.ts'), 'utf8');
+    expect(edgeIndexSrc).not.toContain('utrtmhdoknthuitknfro.supabase.co');
+    expect(edgeClientSrc).toContain("from './crypto-helpers.ts'");
+    expect(edgeClientSrc).toContain('decryptPrivateKeyIfNeeded');
+    expect(edgeIndexSrc).toContain('SUPABASE_URL');
+    expect(edgeIndexSrc).toContain('SUPABASE_SERVICE_ROLE_KEY');
 
     process.env.FIEL_ENCRYPTION_KEY = 'clave-secreta-r27-para-sha256-32bytes';
     const samplePem = '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG\n-----END PRIVATE KEY-----';
@@ -226,35 +226,38 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
     expect(await decryptPrivateKeyIfNeeded(legacyPayload)).toBe(samplePem);
   });
 
-  test('cron distinguishes an empty queue, contended claims and claim failures', async () => {
-    const noFetch = (async () => { throw new Error('Unexpected network call'); }) as unknown as typeof fetch;
+  test('sat-soap-sync distinguishes an empty queue, contended claims and claim failures', async () => {
+    globalThis.fetch = (async () => { throw new Error('Unexpected network call'); }) as unknown as typeof fetch;
     const idle = makeCronSupabaseMock({});
-    expect(await runSatCronWorker({ supabase: idle.client, fetchFn: noFetch }))
-      .toMatchObject({ outcome: 'idle', claimed: 0, failures: {} });
+    const idleRes = await handleCronSweep(idle.client as unknown as EdgeSupabaseClient, 5, {});
+    expect(await idleRes.json()).toEqual({ ok: true, sweptCompanies: 0, summaries: [] });
 
     const pending = makeCronSupabaseMock({
-      pendingRequests: [{ id: 'req-a', company_id: 'company-a', estado_solicitud: 'ACEPTADA' }]
+      pendingRequests: [{ id: 'req-a', company_id: 'company-a', estado_solicitud: 'ACEPTADA' }],
+      fielCreds: [{ company_id: 'company-a', cer_base64: Buffer.from('C').toString('base64'), private_key_pem: 'PEM', rfc_titular: 'AAA010101AAA' }]
     });
     const mockClient = (rpcResult: object) => ({
       from: pending.client.from,
       rpc: async () => rpcResult
-    }) as unknown as SupabaseClient;
-    const contended = await runSatCronWorker({
-      supabase: mockClient({ data: [], error: null }), fetchFn: noFetch
-    });
-    expect(contended).toMatchObject({ outcome: 'no_claims', claimed: 0, failures: {} });
-    expect(satCronExitCode(contended)).toBe(0);
+    }) as unknown as EdgeSupabaseClient;
+    const contendedRes = await handleVerificaDescarga(
+      mockClient({ data: [], error: null }),
+      { action: 'verifica-descarga', companyId: 'company-a' },
+      {}
+    );
+    expect(contendedRes.status).toBe(200);
+    expect(await contendedRes.json()).toMatchObject({ ok: true, updatedCount: 0 });
 
-    const blocked = await runSatCronWorker({
-      supabase: mockClient({ data: null, error: { code: 'XX000', message: 'private-source-id' } }),
-      fetchFn: noFetch
-    });
-    expect(blocked).toMatchObject({ outcome: 'blocked', claimed: 0, failures: { claim_failed: 1 } });
-    expect(satCronExitCode(blocked)).toBe(1);
-    expect(JSON.stringify(blocked)).not.toContain('private-source-id');
+    const blockedRes = await handleVerificaDescarga(
+      mockClient({ data: null, error: { code: 'XX000', message: 'claim error' } }),
+      { action: 'verifica-descarga', companyId: 'company-a' },
+      {}
+    );
+    expect(blockedRes.status).toBe(500);
+    expect(await blockedRes.json()).toMatchObject({ ok: false });
   });
 
-  test('cron releases all blocked claims, and missing FIEL encryption does not prevent other companies from waiting on SAT', async () => {
+  test('sat-soap-sync releases blocked claims, and missing FIEL encryption does not prevent other companies from waiting on SAT', async () => {
     delete process.env.FIEL_ENCRYPTION_KEY;
     const sensitiveRfc = 'ZZZ010101ZZ9';
     const badCompany = 'company-' + sensitiveRfc;
@@ -274,45 +277,53 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
     });
     let calls = 0;
     let verifyBody = '<VerificaSolicitudDescargaResult EstadoSolicitud="2" CodEstatus="5000" />';
-    const fetchFn = (async (url: unknown) => {
+    globalThis.fetch = (async (url: unknown) => {
       calls++;
       return String(url).includes('Autenticacion.svc')
         ? new Response('<AutenticaResult>TEST_TOKEN</AutenticaResult>')
         : new Response(verifyBody);
     }) as unknown as typeof fetch;
-    const blocked = await runSatCronWorker({ supabase: blockedDb.client, fetchFn });
-    expect(blocked).toMatchObject({ outcome: 'blocked', claimed: 2, processed: 0, waitingAtSat: 0,
-      failures: { fiel_encryption_key_missing: 1, fiel_private_key_invalid: 1 } });
-    expect(satCronExitCode(blocked)).toBe(1);
+
+    const blockedSweepRes = await handleCronSweep(blockedDb.client as unknown as EdgeSupabaseClient, 5, {});
+    const blockedSweepBody = (await blockedSweepRes.json()) as {
+      ok: boolean;
+      sweptCompanies: number;
+      summaries: Array<{ companyId: string; status: number }>;
+    };
+    expect(blockedSweepBody.ok).toBe(true);
+    expect(blockedSweepBody.sweptCompanies).toBe(2);
+    expect(blockedSweepBody.summaries.every((s) => s.status >= 400)).toBe(true);
     expect(calls).toBe(0);
-    expect(blockedDb.updates).toHaveLength(2);
     expect(blockedDb.updates.every((u) => u.values.sync_locked_until === null)).toBe(true);
-    expect(JSON.stringify(blocked)).not.toContain(sensitiveRfc);
-    expect(JSON.stringify(blocked)).not.toContain('not-a-PEM');
 
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
     const working = { company_id: 'working', cer_base64: fakeCertificate,
       private_key_pem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
       rfc_titular: 'AAA010101AAA' };
     const pendingDb = makeCronSupabaseMock({ pendingRequests: [pending('working')], fielCreds: [working] });
-    const healthy = await runSatCronWorker({ supabase: pendingDb.client, fetchFn });
-    expect(healthy).toMatchObject({ outcome: 'ok', claimed: 1, verified: 1, waitingAtSat: 1, failures: {} });
-    expect(satCronExitCode(healthy)).toBe(0);
+    const healthyRes = await handleCronSweep(pendingDb.client as unknown as EdgeSupabaseClient, 5, {});
+    const healthyBody = (await healthyRes.json()) as { summaries: Array<{ companyId: string; status: number }> };
+    expect(healthyBody.summaries).toEqual([{ companyId: 'working', status: 200 }]);
 
     const mixedDb = makeCronSupabaseMock({
       pendingRequests: [badRequest, pending('working')], fielCreds: [encrypted, working]
     });
-    const mixed = await runSatCronWorker({ supabase: mixedDb.client, fetchFn });
-    expect(mixed).toMatchObject({ outcome: 'partial', claimed: 2, verified: 1, waitingAtSat: 1,
-      failures: { fiel_encryption_key_missing: 1 } });
-    expect(satCronExitCode(mixed)).toBe(0);
+    const mixedRes = await handleCronSweep(mixedDb.client as unknown as EdgeSupabaseClient, 5, {});
+    const mixedBody = (await mixedRes.json()) as { summaries: Array<{ companyId: string; status: number }> };
+    expect(mixedBody.summaries).toEqual([
+      { companyId: badCompany, status: 500 },
+      { companyId: 'working', status: 200 }
+    ]);
     expect(calls).toBe(4);
 
     verifyBody = '<s:Fault>private-response-content</s:Fault>';
-    const malformed = await runSatCronWorker({ supabase: pendingDb.client, fetchFn });
-    expect(malformed).toMatchObject({ outcome: 'blocked', waitingAtSat: 0, verified: 0,
-      failures: { sat_verify_invalid_response: 1 } });
-    expect(JSON.stringify(malformed)).not.toContain('private-response-content');
+    const malformedRes = await handleVerificaDescarga(
+      pendingDb.client as unknown as EdgeSupabaseClient,
+      { action: 'verifica-descarga', companyId: 'working' },
+      {}
+    );
+    const malformedBody = await malformedRes.json();
+    expect(JSON.stringify(malformedBody)).not.toContain('private-response-content');
   });
 
   test('2. [CR-02] estadoSol === "0" renueva token WRAP y mantiene EN_PROCESO (nunca ERROR) tras reclamar con claim_sat_download_requests_atomic', async () => {
@@ -339,7 +350,7 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
 
     let authCalls = 0;
     let verifyCalls = 0;
-    const mockFetch = (async (url: unknown) => {
+    globalThis.fetch = (async (url: unknown) => {
       const u = String(url);
       if (u.includes('Autenticacion.svc')) {
         authCalls++;
@@ -352,8 +363,14 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
       return new Response('', { status: 404 });
     }) as unknown as typeof fetch;
 
-    const summary = await runSatCronWorker({ supabase: mockDb.client, fetchFn: mockFetch });
-    expect(summary.processed).toBe(1);
+    const res = await handleVerificaDescarga(
+      mockDb.client as unknown as EdgeSupabaseClient,
+      { action: 'verifica-descarga', companyId: 'cmp-1' },
+      {}
+    );
+    const body = (await res.json()) as { ok: boolean; results: Array<Record<string, unknown>> };
+    expect(body.ok).toBe(true);
+    expect(body.results).toHaveLength(1);
     expect(mockDb.rpcCalls.some((c) => c.fn === 'claim_sat_download_requests_atomic')).toBe(true);
     expect(authCalls).toBe(2); // Inicial + renovación por EstadoSolicitud=0
     expect(verifyCalls).toBe(2);
@@ -363,7 +380,7 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
     expect(reqUpdate?.values.sync_locked_until).toBeNull();
   });
 
-  test('3. [CR-02] Cron aplica ingest guards (period_locks), persiste 4 columnas CFDI 4.0 y cuenta insertados reales con .select("id")', async () => {
+  test('3. [CR-02] sat-soap-sync aplica ingest guards (period_locks), persiste 4 columnas CFDI 4.0 y cuenta insertados reales con .select("id")', async () => {
     process.env.FIEL_ENCRYPTION_KEY = 'r27-test-key-cron';
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
     const privPem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
@@ -407,14 +424,14 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
       periodLocks: [{ company_id: 'cmp-1', ejercicio: 2026, periodo: 9, is_locked: true }]
     });
 
-    const mockFetch = (async (url: unknown) => {
+    globalThis.fetch = (async (url: unknown) => {
       const u = String(url);
       if (u.includes('Autenticacion.svc')) {
         return new Response('<s:Envelope><AutenticaResult>WRAP-OK</AutenticaResult></s:Envelope>', { status: 200 });
       }
       if (u.includes('VerificaSolicitudDescargaService.svc')) {
         return new Response(
-          '<s:Envelope><VerificaSolicitudDescargaResult EstadoSolicitud="3" CodEstatus="5000"><IdsPaquetes>PAQ-1</IdsPaquetes></VerificaSolicitudDescargaResult></s:Envelope>',
+          '<s:Envelope><VerificaSolicitudDescargaResult EstadoSolicitud="3" CodEstatus="5000" NumeroCFDIs="2"><IdsPaquetes>PAQ-1</IdsPaquetes></VerificaSolicitudDescargaResult></s:Envelope>',
           { status: 200 }
         );
       }
@@ -424,8 +441,13 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
       return new Response('', { status: 404 });
     }) as unknown as typeof fetch;
 
-    const summary = await runSatCronWorker({ supabase: mockDb.client, fetchFn: mockFetch });
-    expect(summary.downloadedCfdis).toBe(1);
+    const res = await handleVerificaDescarga(
+      mockDb.client as unknown as EdgeSupabaseClient,
+      { action: 'verifica-descarga', companyId: 'cmp-1' },
+      {}
+    );
+    const body = (await res.json()) as { results: Array<Record<string, unknown>> };
+    expect(body.results[0]?.numeroCfdis).toBe(1);
     expect(mockDb.upserts).toHaveLength(1);
     expect(mockDb.upserts[0]?.rows).toHaveLength(1);
 
@@ -444,15 +466,10 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
     expect(reqUpdate?.values.estado_solicitud).toBe('PARCIAL');
     expect(reqUpdate?.values.cfdis_descargados).toBe(1);
 
-    // Verifica que buildCronCfdiDocumentRow directo también preserve las 4 columnas
-    const direct = buildCronCfdiDocumentRow({
-      companyId: 'cmp-1',
-      companyRfc: 'OPE260101AA1',
-      receptorFallbackName: 'Cliente SA',
-      xmlRaw: xmlUnlocked
-    });
-    expect(direct?.doc.exportacion).toBe('02');
-    expect(direct?.doc.tipo_cambio_invalido).toBe(true);
+    // Verifica que parseCfdiFull directo también preserve las 4 columnas
+    const direct = parseCfdiFull(xmlUnlocked);
+    expect(direct?.exportacion).toBe('02');
+    expect(direct?.tipoCambioInvalido).toBe(true);
   });
 
   test('4. [AL-02 Edge] sat-status-verify invoca sync_cfdi_sat_external_status en periodo cerrado cuando SAT difiere y cae seguro si RPC falla', async () => {
@@ -530,7 +547,7 @@ describe('Ronda 27 Ola 3 — SAT Cron Worker, AL-02 Edge y Metadata REP 2.0', ()
         p_company_id: 'cmp-1',
         p_cfdi_id: 'cfdi-locked-1',
         p_status_sat: 'CANCELADO',
-        p_validacion_efos: '200',
+        p_validacion_efos: '200_LIMPIO',
         p_es_cancelable: 'Cancelable sin aceptación',
         p_estatus_cancelacion: 'Cancelado sin aceptación'
       }

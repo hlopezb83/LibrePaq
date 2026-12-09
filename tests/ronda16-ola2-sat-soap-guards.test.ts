@@ -8,8 +8,11 @@ import {
 import {
   applyIngestGuards,
   effectivePeriodFromFecha,
-  cdmxMonthStartIso
+  cdmxMonthStartIso,
+  resolveEffectivePeriod
 } from '../supabase/functions/sat-soap-sync/ingest-guards';
+import { dispatchAdminOpsAction } from '../supabase/functions/admin-ops/handlers';
+import { extractCsfWithGemini } from '../src/shared/gemini-csf-extractor';
 import { generateTestFielCredentials } from '../src/server/sat-soap';
 import { resolveRequestActor } from '../src/server/auth-actor';
 
@@ -138,5 +141,83 @@ describe('P2-02 auth-actor exige Bearer con SUPABASE_JWT_SECRET', () => {
     await app.request('/x', { headers: { 'X-User-Id': 'attacker' } });
     expect(actor!.userId).toBeNull();
     expect(actor!.authError).toMatch(/Bearer/i);
+  });
+
+  test('resolveEffectivePeriod usa America/Mexico_City y fecha_pago en P/N igual que sat-status-verify', () => {
+    expect(resolveEffectivePeriod({ fecha: '2026-04-01T02:00:00Z', tipo_comprobante: 'I' })).toEqual({
+      ejercicio: 2026,
+      periodo: 3
+    });
+    expect(resolveEffectivePeriod({ fecha: '2026-04-01T00:00:00Z', tipo_comprobante: 'I' })).toEqual({
+      ejercicio: 2026,
+      periodo: 4
+    });
+    expect(
+      resolveEffectivePeriod({ fecha: '2026-01-10T12:00:00Z', fecha_pago: '2026-02-05', tipo_comprobante: 'P' })
+    ).toEqual({ ejercicio: 2026, periodo: 2 });
+  });
+
+  test('admin-ops writeAudit falla si admin_audit_logs.insert devuelve error y gemini-csf-extractor usa x-goog-api-key', async () => {
+    const mockAdminSb = {
+      from: () => ({
+        insert: async () => ({ error: { message: 'audit table down' } })
+      })
+    } as never;
+    await expect(
+      dispatchAdminOpsAction(
+        'RECORD_AUDIT',
+        mockAdminSb,
+        { userId: 'u1', email: 'admin@test.mx', role: 'SUPERADMIN' },
+        { action: 'RECORD_AUDIT', auditAction: 'TEST_OP', targetType: 'platform' },
+        {}
+      )
+    ).rejects.toThrow(/auditoría administrativa/i);
+
+    const prevFetch = globalThis.fetch;
+    const prevKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = 'gem-secret-key-test';
+    const seenRequests: Array<{ url: string; headers: Record<string, string> }> = [];
+    globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+      seenRequests.push({
+        url: String(url),
+        headers: (init?.headers ?? {}) as Record<string, string>
+      });
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      rfc: 'SLO2204159A1',
+                      name: 'SOLUCIONES LOGISTICAS',
+                      personType: 'MORAL',
+                      codigoPostal: '64000',
+                      regimenFiscal: '601'
+                    })
+                  }
+                ]
+              }
+            }
+          ]
+        }),
+        { status: 200 }
+      );
+    }) as unknown as typeof fetch;
+
+    try {
+      const csf = await extractCsfWithGemini(new Uint8Array([1, 2, 3]), 'application/pdf');
+      expect(csf?.rfc).toBe('SLO2204159A1');
+      const geminiReqs = seenRequests.filter((r) => r.url.includes('generativelanguage.googleapis.com'));
+      expect(geminiReqs).toHaveLength(1);
+      expect(geminiReqs[0]?.url).toContain('/models/gemini-2.5-flash:generateContent');
+      expect(geminiReqs[0]?.url).not.toContain('key=');
+      expect(geminiReqs[0]?.headers['x-goog-api-key']).toBe('gem-secret-key-test');
+    } finally {
+      globalThis.fetch = prevFetch;
+      if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevKey;
+    }
   });
 });

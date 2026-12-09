@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isCiMockSupabaseMode } from '../supabase';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
 import { isMissingTableError } from './supabase-backup-optional';
 
@@ -111,11 +112,14 @@ export async function propagateOpenAccountNameToMovements(
   }
 }
 
-/** Fallback cliente secuencial para eliminar una empresa cuando la RPC en cascada no está disponible. */
+/** Fallback cliente secuencial para eliminar una empresa únicamente en modo de prueba ci-mock. */
 export async function deleteCompanyFallbackInSupabase(
   client: SupabaseClient,
   companyId: string
 ): Promise<void> {
+  if (!isCiMockSupabaseMode()) {
+    throw new Error('deleteCompanyFallbackInSupabase solo está permitido en modo de prueba ci-mock.');
+  }
   const { error: lockDelErr } = await client.from('period_locks').delete().eq('company_id', companyId);
   if (lockDelErr && !isMissingTableError(lockDelErr)) {
     throw new Error(`[Delete period_locks] ${lockDelErr.message}`);

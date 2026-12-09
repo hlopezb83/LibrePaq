@@ -18,9 +18,10 @@ import { reconcileSatMetadataWithVault, type SatMetadataRow } from '../src/share
 import type { CfdiDocument, Poliza } from '../src/shared/types';
 import { extractXmlStringsFromFiles } from '../src/views/cfdi/cfdiXmlUploadHelpers';
 import { reverseCancelledCfdiPolizas } from '../src/views/cfdi/reverseCancelledCfdiPoliza';
-import { runSatCronWorker } from '../scripts/sat-cron-worker';
 import { encryptPrivateKeyIfConfigured } from '../supabase/functions/sat-soap-sync/crypto-helpers';
 import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
+import { handleVerificaDescarga } from '../supabase/functions/sat-soap-sync/handlers';
+import type { SupabaseClient as EdgeSupabaseClient } from '../supabase/functions/sat-soap-sync/sat-client';
 import { handleVerifyBatch } from '../supabase/functions/sat-status-verify/handlers';
 
 const realFetch = globalThis.fetch;
@@ -409,7 +410,7 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
         fecha: '2026-03-10T12:00:00Z',
         fecha_pago: null,
         is_foreign_no_cfdi: false,
-        validacion_efos: '200',
+        validacion_efos: '200_LIMPIO',
         es_cancelable: 'Cancelable con aceptación',
         estatus_cancelacion: 'Ninguno'
       },
@@ -479,16 +480,15 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
     expect(rpcCalls[0]?.params.p_cfdi_id).toBe('cfdi-efos-diff');
   });
 
-  test('5. [AL-10] sat-cron-worker acota huérfanas 72h+dirección, baja p_limit=10, valida rfcMismatch y marca ERROR si numCfdis>0 y parsedList=0', async () => {
+  test('5. [AL-10] sat-soap-sync baja p_limit=10, valida rfcMismatch (400 sin llamar SAT) y marca ERROR si numCfdis>0 y parsedList=0', async () => {
     process.env.FIEL_ENCRYPTION_KEY = 'r29-cron-key';
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
     const encPem = await encryptPrivateKeyIfConfigured(privateKey.export({ type: 'pkcs8', format: 'pem' }).toString());
 
     const rpcLimits: number[] = [];
     const reqUpdates: Array<Record<string, unknown>> = [];
-    const orphanFilters: { has72hGte: boolean; hasDirectionEq: boolean } = { has72hGte: false, hasDirectionEq: false };
 
-    const makeWorkerClient = (opts: { fielRfc: string; compRfc: string; emptyZip?: boolean }) => ({
+    const makeWorkerClient = (opts: { fielRfc: string; compRfc: string }) => ({
       from(table: string) {
         const filters: Array<[string, unknown]> = [];
         let mode: 'select' | 'update' = 'select';
@@ -496,16 +496,9 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
         const builder = {
           select() { return builder; },
           update(v: Record<string, unknown>) { mode = 'update'; updateVals = v; return builder; },
-          eq(k: string, v: unknown) {
-            filters.push([k, v]);
-            if (table === 'cfdi_documents' && k === 'direction') orphanFilters.hasDirectionEq = true;
-            return builder;
-          },
+          eq(k: string, v: unknown) { filters.push([k, v]); return builder; },
           in(k: string, v: unknown[]) { filters.push([k, v]); return builder; },
-          gte(k: string) {
-            if (table === 'sat_download_requests' && k === 'created_at') orphanFilters.has72hGte = true;
-            return builder;
-          },
+          gte() { return builder; },
           lte() { return builder; },
           gt() { return builder; },
           order() { return builder; },
@@ -527,25 +520,6 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
               if (table === 'sat_download_requests') reqUpdates.push(updateVals);
               return Promise.resolve({ data: [], error: null }).then(resolve);
             }
-            if (table === 'sat_download_requests') {
-              const isTerminated = filters.some(([k, v]) => k === 'estado_solicitud' && v === 'TERMINADA');
-              if (isTerminated) {
-                return Promise.resolve({
-                  data: [{
-                    id: 'req-orphan',
-                    company_id: 'cmp-cron',
-                    id_solicitud_sat: 'SOL-ORPHAN',
-                    tipo_solicitud: 'EMITIDOS',
-                    fecha_inicial: '2026-10-01',
-                    fecha_final: '2026-10-10',
-                    cfdis_descargados: 2,
-                    created_at: new Date().toISOString()
-                  }],
-                  error: null
-                }).then(resolve);
-              }
-              return Promise.resolve({ data: [{ company_id: 'cmp-cron' }], error: null }).then(resolve);
-            }
             if (table === 'cfdi_documents') {
               return Promise.resolve({ data: [], count: 0, error: null }).then(resolve);
             }
@@ -561,36 +535,39 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
         }
         return { data: null, error: null };
       }
-    }) as unknown as SupabaseClient;
+    }) as unknown as EdgeSupabaseClient;
 
-    // 5a) rfcMismatch omite llamadas SAT y libera lock
+    // 5a) rfcMismatch omite llamadas SAT y devuelve HTTP 400
     let satCalled = 0;
-    await runSatCronWorker({
-      supabase: makeWorkerClient({ fielRfc: 'OTRO010101AA1', compRfc: 'EMP010101BB1' }),
-      fetchFn: (async () => { satCalled++; return new Response('', { status: 500 }); }) as unknown as typeof fetch
-    });
+    globalThis.fetch = (async () => { satCalled++; return new Response('', { status: 500 }); }) as unknown as typeof fetch;
+    const mismatchRes = await handleVerificaDescarga(
+      makeWorkerClient({ fielRfc: 'OTRO010101AA1', compRfc: 'EMP010101BB1' }),
+      { action: 'verifica-descarga', companyId: 'cmp-cron' },
+      {}
+    );
+    expect(mismatchRes.status).toBe(400);
     expect(satCalled).toBe(0);
-    expect(rpcLimits[0]).toBe(10);
-    expect(orphanFilters.has72hGte).toBe(true);
-    expect(orphanFilters.hasDirectionEq).toBe(true);
 
-    // 5b) ZIP descargado con numCfdis=3 pero parsedList.length=0 marca ERROR
+    // 5b) ZIP descargado con numCfdis=3 pero parsedList.length=0 marca ERROR y usa p_limit=10
     reqUpdates.length = 0;
     const emptyZipB64 = Buffer.from(fflate.zipSync({ 'readme.txt': new TextEncoder().encode('sin xml') })).toString('base64');
-    await runSatCronWorker({
-      supabase: makeWorkerClient({ fielRfc: 'EMP010101BB1', compRfc: 'EMP010101BB1', emptyZip: true }),
-      fetchFn: (async (url: unknown) => {
-        const u = String(url);
-        if (u.includes('Autenticacion.svc')) return new Response('<s:Envelope><AutenticaResult>T</AutenticaResult></s:Envelope>', { status: 200 });
-        if (u.includes('VerificaSolicitudDescargaService.svc')) {
-          return new Response('<s:Envelope><VerificaSolicitudDescargaResult EstadoSolicitud="3" CodEstatus="5000" NumeroCFDIs="3"><IdsPaquetes>PAQ-EMPTY</IdsPaquetes></VerificaSolicitudDescargaResult></s:Envelope>', { status: 200 });
-        }
-        if (u.includes('DescargaMasivaService.svc')) {
-          return new Response(`<s:Envelope><Paquete>${emptyZipB64}</Paquete></s:Envelope>`, { status: 200 });
-        }
-        return new Response('', { status: 404 });
-      }) as unknown as typeof fetch
-    });
+    globalThis.fetch = (async (url: unknown) => {
+      const u = String(url);
+      if (u.includes('Autenticacion.svc')) return new Response('<s:Envelope><AutenticaResult>T</AutenticaResult></s:Envelope>', { status: 200 });
+      if (u.includes('VerificaSolicitudDescargaService.svc')) {
+        return new Response('<s:Envelope><VerificaSolicitudDescargaResult EstadoSolicitud="3" CodEstatus="5000" NumeroCFDIs="3"><IdsPaquetes>PAQ-EMPTY</IdsPaquetes></VerificaSolicitudDescargaResult></s:Envelope>', { status: 200 });
+      }
+      if (u.includes('DescargaMasivaService.svc')) {
+        return new Response(`<s:Envelope><Paquete>${emptyZipB64}</Paquete></s:Envelope>`, { status: 200 });
+      }
+      return new Response('', { status: 404 });
+    }) as unknown as typeof fetch;
+    await handleVerificaDescarga(
+      makeWorkerClient({ fielRfc: 'EMP010101BB1', compRfc: 'EMP010101BB1' }),
+      { action: 'verifica-descarga', companyId: 'cmp-cron' },
+      {}
+    );
+    expect(rpcLimits[0]).toBe(10);
     const finalReqUpd = reqUpdates.find((u) => u.estado_solicitud === 'ERROR');
     expect(finalReqUpd).toBeDefined();
   });

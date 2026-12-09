@@ -64,6 +64,7 @@ function buildResolvedInputs(companyId: string, ejercicio: number, inflation: An
     ptuPagadaAnterior: clean(inputs.ptuPagadaAnterior),
     noDeduciblesManual: clean(inputs.noDeduciblesManual),
     deduccionesPersonales: clean(inputs.deduccionesPersonales),
+    ...(inputs.sueldos605Inputs !== undefined ? { sueldos605Inputs: inputs.sueldos605Inputs } : {}),
     updatedAt: inputs.updatedAt
   };
 }

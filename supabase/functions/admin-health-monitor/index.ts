@@ -73,7 +73,7 @@ Deno.serve(async (req: Request) => {
 
     if (actorUser) {
       try {
-        await supabase.from('admin_audit_logs').insert({
+        const { error: auditErr } = await supabase.from('admin_audit_logs').insert({
           id: `audit_${crypto.randomUUID().slice(0, 12)}`,
           actor_user_id: actorUser.id,
           actor_email: actorUser.email,
@@ -83,14 +83,25 @@ Deno.serve(async (req: Request) => {
           metadata: { actorRole: actorUser.role, scannedAtIso, alertsCreated, openAlertsCount },
           created_at: new Date().toISOString()
         });
-      } catch {
-        // Auditoría best-effort: no bloquea la respuesta del monitor
+        if (auditErr) {
+          await telemetry.captureException(new Error(`admin_audit_logs insert failed: ${auditErr.message}`), {
+            status: 500,
+            action: 'RUN_HEALTH_SCAN',
+            code: 'AUDIT_LOG_FAILED'
+          });
+        }
+      } catch (auditEx: unknown) {
+        await telemetry.captureException(auditEx, {
+          status: 500,
+          action: 'RUN_HEALTH_SCAN',
+          code: 'AUDIT_LOG_FAILED'
+        });
       }
     }
 
     const webhookUrl = (Deno.env.get('ADMIN_ALERT_WEBHOOK_URL') || '').trim();
     if (webhookUrl && openAlertsCount > 0) {
-      const { data: criticalAlerts } = await supabase
+      const { data: criticalAlerts, error: alertsErr } = await supabase
         .from('platform_alerts')
         .select('id, code, severity, category, title, message, target_type, target_id, detected_at')
         .eq('status', 'open')
@@ -98,11 +109,19 @@ Deno.serve(async (req: Request) => {
         .order('detected_at', { ascending: false })
         .limit(20);
 
+      if (alertsErr) {
+        await telemetry.captureException(new Error(`platform_alerts query failed: ${alertsErr.message}`), {
+          status: 500,
+          action: 'RUN_HEALTH_SCAN',
+          code: 'ALERT_QUERY_FAILED'
+        });
+      }
+
       if (criticalAlerts && criticalAlerts.length > 0) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 3000);
         try {
-          await fetch(webhookUrl, {
+          const webhookRes = await fetch(webhookUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -115,8 +134,19 @@ Deno.serve(async (req: Request) => {
             }),
             signal: controller.signal
           });
-        } catch {
-          // Webhook best-effort: no bloquea la respuesta del monitor
+          if (!webhookRes.ok) {
+            await telemetry.captureException(new Error(`Alert webhook responded HTTP ${webhookRes.status}`), {
+              status: webhookRes.status,
+              action: 'RUN_HEALTH_SCAN',
+              code: 'ALERT_WEBHOOK_FAILED'
+            });
+          }
+        } catch (webhookErr: unknown) {
+          await telemetry.captureException(webhookErr, {
+            status: 502,
+            action: 'RUN_HEALTH_SCAN',
+            code: 'ALERT_WEBHOOK_FAILED'
+          });
         } finally {
           clearTimeout(timeoutId);
         }

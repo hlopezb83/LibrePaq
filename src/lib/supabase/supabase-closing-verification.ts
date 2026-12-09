@@ -1,9 +1,10 @@
-import { supabase } from '../supabase';
+import { isCiMockRpcFallbackError, supabase } from '../supabase';
 import { buildYearCloseMovements } from '../../shared/accounting-engine';
 import type { SatCfdiStatusCheckResult } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
 import { supabaseReportsAndDashboard } from './supabase-reports-dashboard';
 import { supabasePolizas, assertSupabasePeriodOpen } from './supabase-polizas';
+import { buildPolizaMovementInsertRows, resolveAccountsMap } from './supabase-polizas-mappers';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 
 interface SatVerifySingleEdgeItem {
@@ -53,6 +54,52 @@ export const supabaseClosingAndVerification = {
       'finalBalance'
     );
 
+    const concepto = `Póliza de Cierre Anual del Ejercicio ${ejercicio} (Cancelación de Cuentas de Resultados)`;
+    const polizaId = `pol_${crypto.randomUUID().slice(0, 12)}`;
+    const systemJobKey = `CIERRE_ANUAL:${ejercicio}`;
+    const fecha = `${ejercicio}-12-31`;
+
+    if (typeof supabase.rpc === 'function') {
+      const accMap = await resolveAccountsMap(companyId);
+      const movRows = buildPolizaMovementInsertRows(polizaId, movements, accMap, concepto, null);
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('close_year_poliza_atomic', {
+        p_company_id: companyId,
+        p_ejercicio: ejercicio,
+        p_poliza: {
+          id: polizaId,
+          tipo: 'DIARIO',
+          fecha,
+          concepto,
+          cfdiUuid: null,
+          origin: 'CIERRE_ANUAL',
+          systemJobKey,
+          ejercicio,
+          periodo: 13
+        },
+        p_movements: movRows,
+        p_switch_to_period_13: switchToPeriod13
+      });
+      if (!rpcErr && rpcData) {
+        const resObj = rpcData as { polizaId?: string };
+        const finalPolizaId = resObj.polizaId || polizaId;
+        logCompanyAuditEvent({
+          companyId,
+          action: 'YEAR_CLOSE',
+          entityType: 'poliza',
+          entityId: finalPolizaId,
+          metadata: { ejercicio, utilidadTraspasada }
+        });
+        return {
+          closed: true,
+          polizaId: finalPolizaId,
+          utilidadTraspasada
+        };
+      }
+      if (rpcErr && !isCiMockRpcFallbackError(rpcErr)) {
+        throw new Error(rpcErr.message);
+      }
+    }
+
     const { data: oldPols, error: oldPolsErr } = await supabase
       .from('polizas')
       .select('id')
@@ -70,11 +117,11 @@ export const supabaseClosingAndVerification = {
     const createdPol = await supabasePolizas.createPoliza({
       companyId,
       tipo: 'DIARIO',
-      fecha: `${ejercicio}-12-31`,
-      concepto: `Póliza de Cierre Anual del Ejercicio ${ejercicio} (Cancelación de Cuentas de Resultados)`,
+      fecha,
+      concepto,
       cfdiUuid: null,
       origin: 'CIERRE_ANUAL',
-      systemJobKey: `CIERRE_ANUAL:${ejercicio}`,
+      systemJobKey,
       ejercicio,
       periodo: 13,
       movements

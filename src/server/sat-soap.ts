@@ -29,6 +29,25 @@ interface EmbeddedTestCerEnvelope {
   publicKeyDerBase64: string;
 }
 
+/** RFC de la e.firma de prueba/demo (envoltorio JSON LIBRE_CONTPAQ_SAT_FIEL_CER_V1). */
+export const SAT_TEST_FIEL_RFC = 'CEJ2106158A0';
+
+function isTestFielAllowed(): boolean {
+  return (process.env.ALLOW_SAT_TEST_FIEL || '').trim().toLowerCase() === 'true';
+}
+
+export function decodeSatSerialNumber(serial: string): string {
+  if (serial.length === 40 && /^3[0-9]/.test(serial)) {
+    try {
+      const decoded = Buffer.from(serial, 'hex').toString('ascii');
+      if (/^\d{20}$/.test(decoded)) return decoded;
+    } catch {
+      // fallback
+    }
+  }
+  return serial;
+}
+
 function normalizeBase64Input(input: string): Buffer {
   const trimmed = input
     .trim()
@@ -167,8 +186,12 @@ export function parseAndValidateFielCredentials(params: {
   try {
     const asJson = JSON.parse(cerBuffer.toString('utf8')) as Partial<EmbeddedTestCerEnvelope>;
     if (asJson && asJson.kind === 'LIBRE_CONTPAQ_SAT_FIEL_CER_V1' && asJson.publicKeyDerBase64) {
-      rfcTitular = (asJson.rfc || fallbackRfc).toUpperCase();
-      nombreTitular = asJson.nombre || fallbackNombre;
+      const wrapperRfc = String(asJson.rfc || '').trim().toUpperCase();
+      if (wrapperRfc !== SAT_TEST_FIEL_RFC && !isTestFielAllowed()) {
+        throw new Error('El archivo .cer de prueba solo se permite en entornos de pruebas (sandbox/demo).');
+      }
+      rfcTitular = wrapperRfc || rfcTitular;
+      nombreTitular = asJson.nombre || nombreTitular;
       numeroSerieCertificado = asJson.serialNumber || '30001000000500003416';
       validFrom = asJson.validFrom || validFrom;
       validTo = asJson.validTo || validTo;
@@ -178,7 +201,10 @@ export function parseAndValidateFielCredentials(params: {
         type: 'spki'
       });
     }
-  } catch {
+  } catch (wrapperErr) {
+    if (wrapperErr instanceof Error && wrapperErr.message.includes('solo se permite en entornos de pruebas')) {
+      throw wrapperErr;
+    }
     // No es JSON de prueba
   }
 
@@ -187,7 +213,7 @@ export function parseAndValidateFielCredentials(params: {
       const x509 = new X509Certificate(cerBuffer);
       rfcTitular = extractRfcFromX509Subject(x509.subject, fallbackRfc);
       nombreTitular = extractNameFromX509Subject(x509.subject, fallbackNombre);
-      numeroSerieCertificado = x509.serialNumber || numeroSerieCertificado;
+      numeroSerieCertificado = decodeSatSerialNumber(x509.serialNumber || numeroSerieCertificado);
       validFrom = new Date(x509.validFrom).toISOString();
       validTo = new Date(x509.validTo).toISOString();
       publicKeyForCheck = x509.publicKey;

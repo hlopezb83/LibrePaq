@@ -55,6 +55,7 @@ export interface ParsedCfdiFull {
   usoCfdi: string;
   uuidRelacionado: string | null;
   uuidsRelacionados?: string[];
+  otrosPagosNomina?: number;
   taxBreakdown: CfdiTaxBreakdown | null;
   relatedDocs: CfdiRelatedDoc[] | null;
   exportacion?: '01' | '02' | '03' | '04';
@@ -490,7 +491,7 @@ function parsePago20(comprobante: XmlElementNode, fallbackUuidRel: string | null
   };
 }
 
-function parseNomina12(comprobante: XmlElementNode, baseSubtotal: number, baseDescuento: number, baseTotal: number) {
+function parseNomina12(comprobante: XmlElementNode, baseSubtotal: number, baseDescuento: number) {
   const nominas = findAll(comprobante, 'Nomina');
   const firstFechaPago = nominas.map((n) => attr(n, 'FechaPago')).find((f) => f !== '') ?? '';
   const fechaPago = firstFechaPago ? firstFechaPago.slice(0, 10) : null;
@@ -524,10 +525,16 @@ function parseNomina12(comprobante: XmlElementNode, baseSubtotal: number, baseDe
       : totalDeducciones > 0
         ? round2(Math.max(0, totalDeducciones - isrRetenido))
         : round2(baseDescuento);
-  const total =
-    baseTotal > 0 && rawTotalPercep === '' ? round2(baseTotal) : round2(subtotal - isrRetenido - descuento);
+  const total = round2(subtotal - isrRetenido - descuento);
 
-  return { fechaPago, subtotal, isrRetenido, descuento, total };
+  return {
+    fechaPago,
+    subtotal,
+    isrRetenido,
+    descuento,
+    total,
+    otrosPagosNomina: round2(totalOtrosPagos)
+  };
 }
 
 function parseStandardImpuestosAndBreakdown(comprobante: XmlElementNode, netSubtotal: number) {
@@ -719,9 +726,13 @@ export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
   let subtotal = numAttr(comprobante, 'SubTotal');
   let descuento = numAttr(comprobante, 'Descuento');
   let total = numAttr(comprobante, 'Total');
+  if (tipoComprobante !== 'P' && Math.round(descuento * 100) > Math.round(subtotal * 100)) {
+    throw new Error(`INVALID_CFDI_DISCOUNT: El Descuento (${descuento}) no puede exceder el SubTotal (${subtotal}).`);
+  }
   let ivaTrasladado = 0;
   let isrRetenido = 0;
   let ivaRetenido = 0;
+  let otrosPagosNomina: number | undefined;
   let rawMetodo = (attr(comprobante, 'MetodoPago') || 'PUE').toUpperCase();
   let formaPago = attr(comprobante, 'FormaPago') || '03';
   const rawMoneda = attr(comprobante, 'Moneda').toUpperCase();
@@ -784,12 +795,13 @@ export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
     relatedDocs = p20.relatedDocs;
     rawMetodo = 'PUE';
   } else if (tipoComprobante === 'N') {
-    const nom = parseNomina12(comprobante, subtotal, descuento, total);
+    const nom = parseNomina12(comprobante, subtotal, descuento);
     fechaPago = nom.fechaPago;
     subtotal = nom.subtotal;
     isrRetenido = nom.isrRetenido;
     descuento = nom.descuento;
     total = nom.total;
+    otrosPagosNomina = nom.otrosPagosNomina;
     rawMetodo = 'PUE';
     formaPago = '99';
   } else if (tipoComprobante === 'T') {
@@ -852,18 +864,18 @@ export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
     tipoComprobante,
     serie: attr(comprobante, 'Serie'),
     folio: attr(comprobante, 'Folio'),
-    emisorRfc: attr(emisor, 'Rfc').toUpperCase(),
-    emisorNombre: attr(emisor, 'Nombre') || 'EMISOR SAT',
-    receptorRfc: attr(receptor, 'Rfc').toUpperCase(),
-    receptorNombre: attr(receptor, 'Nombre') || 'RECEPTOR SAT',
+    emisorRfc: attr(emisor, 'Rfc').toUpperCase() || 'XAXX010101000',
+    emisorNombre: attr(emisor, 'Nombre') || 'Emisor CFDI',
+    receptorRfc: attr(receptor, 'Rfc').toUpperCase() || 'XAXX010101000',
+    receptorNombre: attr(receptor, 'Nombre') || 'Receptor CFDI',
     conceptoPrincipal:
       descriptions.join(' + ') ||
       (tipoComprobante === 'P'
         ? 'Complemento de Recepción de Pagos 2.0'
         : tipoComprobante === 'T'
           ? 'CFDI de Traslado / Carta Porte'
-          : 'Operación comercial'),
-    claveProdServ: attr(firstConcepto, 'ClaveProdServ') || '01010101',
+          : 'Operación comercial amparada por CFDI 4.0'),
+    claveProdServ: attr(firstConcepto, 'ClaveProdServ') || '80101500',
     moneda,
     tipoCambio,
     ...(tipoCambioInvalido ? { tipoCambioInvalido: true } : {}),
@@ -880,6 +892,7 @@ export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
       (tipoComprobante === 'P' ? 'CP01' : tipoComprobante === 'T' ? 'S01' : 'G03'),
     uuidRelacionado,
     ...(uuidsRelacionados.length > 0 ? { uuidsRelacionados } : {}),
+    ...(otrosPagosNomina !== undefined ? { otrosPagosNomina } : {}),
     taxBreakdown,
     relatedDocs,
     exportacion,
