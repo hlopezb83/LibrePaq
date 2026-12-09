@@ -1,16 +1,35 @@
 import { lazy, Suspense } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { GUEST_DEMO_KEY, useAuth } from '../context/AuthContext';
 import { LibrePaqLogo } from '../components/LibrePaqLogo';
+import { LandingPageView } from './LandingPageView';
 
-const LandingPageView = lazy(() =>
-  import('./LandingPageView').then((m) => ({ default: m.LandingPageView }))
-);
 const DashboardView = lazy(() =>
   import('./DashboardView').then((m) => ({ default: m.DashboardView }))
 );
 
+function hasPotentialAuthSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (localStorage.getItem(GUEST_DEMO_KEY) === 'true') return true;
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && /^sb-.*-auth-token$/.test(key) && Boolean(localStorage.getItem(key))) {
+        return true;
+      }
+    }
+    const authParams = `${window.location.search}${window.location.hash}`;
+    if (/(?:^|[?&#])(code|access_token|refresh_token)=|(?:^|[?&#])type=recovery(?:&|$)/i.test(authParams)) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 export function IndexView() {
   const { user, loading } = useAuth();
+  const shouldWaitForSession = loading && hasPotentialAuthSession();
 
   const splashScreen = (
     <main className="min-h-dvh bg-[#051124] flex flex-col items-center justify-center px-4 text-center">
@@ -47,17 +66,13 @@ export function IndexView() {
     </div>
   );
 
-  if (loading) {
+  if (shouldWaitForSession) {
     return splashScreen;
   }
 
-  // Si el usuario no ha iniciado sesión, mostramos la Landing Page comercial
+  // Si el usuario no ha iniciado sesión, mostramos la Landing Page comercial de inmediato
   if (!user) {
-    return (
-      <Suspense fallback={splashScreen}>
-        <LandingPageView />
-      </Suspense>
-    );
+    return <LandingPageView />;
   }
 
   // Si el usuario ya inició sesión, entra directamente al Tablero Contable

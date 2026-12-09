@@ -98,13 +98,13 @@ export function LandingHeroSection({
               </Button>
 
               <Button
-                variant="secondary"
-                size="lg"
+                variant="ghost"
+                size="md"
                 loading={isOpeningDemo}
                 title={isOpeningDemo ? 'Preparando entorno demo en vivo…' : undefined}
                 onClick={onOpenDemo}
-                leftIcon={<FlaskConical className="w-4 sm:w-5 h-4 sm:h-5 text-amber-600 shrink-0" aria-hidden="true" />}
-                className="w-full sm:w-auto px-5 sm:px-7 py-3 sm:py-3.5 text-slate-900 border-2 border-slate-300 hover:border-blue-600 font-bold text-sm sm:text-base shadow-xs"
+                leftIcon={<FlaskConical className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />}
+                className="w-full sm:w-auto px-4 py-2.5 text-slate-600 hover:text-blue-700 font-semibold text-sm"
               >
                 <span>
                   {isOpeningDemo ? 'Abriendo Demo en Vivo…' : 'Explorar Demo en Vivo (Sin Registro)'}

@@ -61,7 +61,7 @@ export function AjustesView() {
     activeTab === 'respaldos';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 min-w-0 max-w-full">
       <PageHeader
         icon={<Sliders className="w-5 h-5" aria-hidden="true" />}
         iconTone="blue"
@@ -109,6 +109,7 @@ export function AjustesView() {
         role="tabpanel"
         id={`ajustes-panel-${activeTab}`}
         aria-labelledby={`ajustes-tab-${activeTab}`}
+        className="min-w-0 max-w-full"
       >
         {needsActiveCompany && companiesLoading && (
           <LoadingState title="Cargando información de la empresa seleccionada..." />

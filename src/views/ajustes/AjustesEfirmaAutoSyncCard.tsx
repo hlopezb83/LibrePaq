@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, MailCheck } from 'lucide-react';
+import { CalendarClock, Loader2, MailCheck } from 'lucide-react';
 import { AlertBanner, Checkbox, FormField, SectionCard, Select } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
@@ -52,10 +52,18 @@ export function AjustesEfirmaAutoSyncCard({
 
   return (
     <SectionCard as="div" bodyClassName="space-y-3">
-      <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-        <CalendarClock className="w-4 h-4 text-blue-700" aria-hidden="true" />
-        Descarga Automática SAT
-      </h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <CalendarClock className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
+          <span>Descarga Automática SAT</span>
+        </h3>
+        {mutation.isPending && (
+          <span role="status" aria-live="polite" className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700">
+            <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+            <span>Guardando...</span>
+          </span>
+        )}
+      </div>
 
       {fielStatus.autoSyncPausedReason && (
         <AlertBanner tone="warning" title="Programación pausada automáticamente">
@@ -67,6 +75,15 @@ export function AjustesEfirmaAutoSyncCard({
         id="efirma-auto-sync-toggle"
         checked={enabled}
         disabled={isReadOnly || !canConfigure || mutation.isPending}
+        title={
+          isReadOnly
+            ? 'Modo solo lectura: no puedes modificar la programación SAT'
+            : isDemoCompany
+              ? 'Disponible en empresas reales registradas con e.firma vigente'
+              : mutation.isPending
+                ? 'Guardando programación SAT...'
+                : undefined
+        }
         onChange={(checked) => mutation.mutate({ enabled: checked, frequency })}
         label="Descargar CFDIs automáticamente con mi e.firma"
         description={
@@ -83,6 +100,7 @@ export function AjustesEfirmaAutoSyncCard({
               id="efirma-auto-sync-freq"
               size="sm"
               disabled={isReadOnly || mutation.isPending}
+              title={isReadOnly ? 'Modo solo lectura' : mutation.isPending ? 'Guardando frecuencia...' : undefined}
               value={frequency}
               onChange={(e) =>
                 mutation.mutate({ enabled: true, frequency: e.target.value as SatAutoSyncFrequency })
@@ -98,13 +116,13 @@ export function AjustesEfirmaAutoSyncCard({
             {fielStatus.lastAutoSyncEndDate && (
               <div>
                 <span className="font-semibold text-slate-700">Último corte cubierto:</span>{' '}
-                <span className="font-mono">{formatShortDate(fielStatus.lastAutoSyncEndDate)}</span>
+                <span className="font-mono tabular-nums">{formatShortDate(fielStatus.lastAutoSyncEndDate)}</span>
               </div>
             )}
             {fielStatus.nextAutoSyncAt && (
               <div>
                 <span className="font-semibold text-slate-700">Próxima descarga:</span>{' '}
-                <span className="font-mono">{formatShortDate(fielStatus.nextAutoSyncAt.slice(0, 10))}</span>
+                <span className="font-mono tabular-nums">{formatShortDate(fielStatus.nextAutoSyncAt.slice(0, 10))}</span>
               </div>
             )}
             <p className="flex items-start gap-1.5 text-slate-600 pt-0.5">

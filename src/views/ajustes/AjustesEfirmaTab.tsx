@@ -1,12 +1,6 @@
 import { useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  FileCode2,
-  KeyRound,
-  Save,
-  Upload,
-  X
-} from 'lucide-react';
+import { FileCode2, KeyRound, Save, Upload, X } from 'lucide-react';
 import { AlertBanner, Button, FormField, IconButton, Input, SectionCard } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import type { Company, FielCredentialStatus } from '../../shared/types';
@@ -111,6 +105,50 @@ export function AjustesEfirmaTab({
   const handleInvalidExt = (expectedExt: '.cer' | '.key', fileName: string) => {
     toast.warning(`Archivo inválido (${fileName}). Arrastra o selecciona un archivo con extensión ${expectedExt}.`);
   };
+  const dropzoneFields = [
+    {
+      ext: '.cer' as const,
+      id: 'efirma-cer-input',
+      name: 'cerFile',
+      hintId: 'efirma-cer-hint',
+      label: 'Certificado Público SAT (.cer) *',
+      file: cerFile,
+      onSelect: setCerFile,
+      inputRef: cerInputRef,
+      iconClass: cerFile ? 'text-emerald-600' : 'text-slate-600',
+      Icon: FileCode2,
+      fileNameLabel: cerFile ? cerFile.name : fielStatus?.hasCredentials ? 'Archivo .cer registrado (clic o arrastra)' : 'Seleccionar o arrastrar .cer',
+      hintText: cerFile
+        ? 'Certificado SAT listo para subir'
+        : hasIncompletePair && keyFile
+          ? 'Falta seleccionar el certificado .cer'
+          : fielStatus?.hasCredentials
+            ? `Serie ${fielStatus.numeroSerieCertificado || 'SAT'}`
+            : 'Certificado público emitido por el SAT',
+      onClear: () => { setCerFile(null); if (cerInputRef.current) { cerInputRef.current.value = ''; cerInputRef.current.focus(); } }
+    },
+    {
+      ext: '.key' as const,
+      id: 'efirma-key-input',
+      name: 'keyFile',
+      hintId: 'efirma-key-hint',
+      label: 'Clave Privada (.key) *',
+      file: keyFile,
+      onSelect: setKeyFile,
+      inputRef: keyInputRef,
+      iconClass: keyFile || fielStatus?.hasCredentials ? 'text-emerald-600' : 'text-slate-600',
+      Icon: KeyRound,
+      fileNameLabel: keyFile ? keyFile.name : fielStatus?.hasCredentials ? 'Archivo .key registrado (clic o arrastra)' : 'Seleccionar o arrastrar .key',
+      hintText: keyFile
+        ? 'Llave privada lista para subir'
+        : hasIncompletePair && cerFile
+          ? 'Falta seleccionar la clave privada .key'
+          : fielStatus?.hasCredentials
+            ? (fielStatus.hasPrivateKey ? 'Llave privada descifrada y autorizada' : 'Llave registrada · requiere contraseña')
+            : 'Llave privada cifrada del contribuyente',
+      onClear: () => { setKeyFile(null); if (keyInputRef.current) { keyInputRef.current.value = ''; keyInputRef.current.focus(); } }
+    }
+  ];
 
   return (
     <section className="space-y-5">
@@ -153,103 +191,54 @@ export function AjustesEfirmaTab({
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="relative">
-                <label
-                  htmlFor="efirma-cer-input"
-                  title={isReadOnly ? 'Modo solo lectura: no puedes cargar archivos .cer' : 'Haz clic o arrastra tu archivo .cer'}
-                  {...makeFielDropHandlers('.cer', Boolean(isReadOnly), setCerFile, handleInvalidExt, setDragTarget)}
-                  className={getDropzoneClass(Boolean(isReadOnly), Boolean(cerFile), dragTarget === '.cer')}
-                >
-                  <span className="text-xs font-bold text-slate-700 block mb-1">Certificado Público SAT (.cer) *</span>
-                  <input
-                    ref={cerInputRef}
-                    id="efirma-cer-input"
-                    name="cerFile"
-                    type="file"
-                    accept=".cer"
-                    disabled={isReadOnly}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0] || null;
-                      if (f && !f.name.toLowerCase().endsWith('.cer')) {
-                        handleInvalidExt('.cer', f.name);
-                        e.target.value = '';
-                        return;
-                      }
-                      setCerFile(f);
-                    }}
-                    className="sr-only"
-                  />
-                  <FileCode2 className={`w-5 h-5 ${cerFile ? 'text-emerald-600' : 'text-slate-600'}`} aria-hidden="true" />
-                  <span className="text-xs font-bold truncate max-w-full">
-                    {cerFile ? cerFile.name : fielStatus?.hasCredentials ? 'Archivo .cer registrado (clic o arrastra)' : 'Seleccionar o arrastrar .cer'}
-                  </span>
-                  <span className="text-[11px] text-slate-600">
-                    {cerFile ? 'Certificado SAT listo para subir' : fielStatus?.hasCredentials ? `Serie ${fielStatus.numeroSerieCertificado || 'SAT'}` : 'Certificado público emitido por el SAT'}
-                  </span>
-                </label>
-                {cerFile && !isReadOnly && (
-                  <IconButton
-                    size="sm"
-                    variant="ghost"
-                    ariaLabel="Quitar archivo .cer seleccionado"
-                    title="Quitar archivo .cer seleccionado"
-                    onClick={() => { setCerFile(null); if (cerInputRef.current) cerInputRef.current.value = ''; }}
-                    className="absolute top-2 right-2 text-slate-600 hover:text-red-700 hover:bg-red-50"
-                    icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
-                  />
-                )}
-              </div>
-
-              <div className="relative">
-                <label
-                  htmlFor="efirma-key-input"
-                  title={isReadOnly ? 'Modo solo lectura: no puedes cargar archivos .key' : 'Haz clic o arrastra tu archivo .key'}
-                  {...makeFielDropHandlers('.key', Boolean(isReadOnly), setKeyFile, handleInvalidExt, setDragTarget)}
-                  className={getDropzoneClass(Boolean(isReadOnly), Boolean(keyFile), dragTarget === '.key')}
-                >
-                  <span className="text-xs font-bold text-slate-700 block mb-1">Clave Privada (.key) *</span>
-                  <input
-                    ref={keyInputRef}
-                    id="efirma-key-input"
-                    name="keyFile"
-                    type="file"
-                    accept=".key"
-                    disabled={isReadOnly}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0] || null;
-                      if (f && !f.name.toLowerCase().endsWith('.key')) {
-                        handleInvalidExt('.key', f.name);
-                        e.target.value = '';
-                        return;
-                      }
-                      setKeyFile(f);
-                    }}
-                    className="sr-only"
-                  />
-                  <KeyRound className={`w-5 h-5 ${keyFile || fielStatus?.hasCredentials ? 'text-emerald-600' : 'text-slate-600'}`} aria-hidden="true" />
-                  <span className="text-xs font-bold truncate max-w-full">
-                    {keyFile ? keyFile.name : fielStatus?.hasCredentials ? 'Archivo .key registrado (clic o arrastra)' : 'Seleccionar o arrastrar .key'}
-                  </span>
-                  <span className="text-[11px] text-slate-600">
-                    {keyFile
-                      ? 'Llave privada lista para subir'
-                      : fielStatus?.hasCredentials
-                        ? (fielStatus.hasPrivateKey ? 'Llave privada descifrada y autorizada' : 'Llave registrada · requiere contraseña')
-                        : 'Llave privada cifrada del contribuyente'}
-                  </span>
-                </label>
-                {keyFile && !isReadOnly && (
-                  <IconButton
-                    size="sm"
-                    variant="ghost"
-                    ariaLabel="Quitar archivo .key seleccionado"
-                    title="Quitar archivo .key seleccionado"
-                    onClick={() => { setKeyFile(null); if (keyInputRef.current) keyInputRef.current.value = ''; }}
-                    className="absolute top-2 right-2 text-slate-600 hover:text-red-700 hover:bg-red-50"
-                    icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
-                  />
-                )}
-              </div>
+              {dropzoneFields.map((dz) => {
+                const FieldIcon = dz.Icon;
+                return (
+                  <div key={dz.ext} className="relative">
+                    <label
+                      htmlFor={dz.id}
+                      title={isReadOnly ? `Modo solo lectura: no puedes cargar archivos ${dz.ext}` : `Haz clic o arrastra tu archivo ${dz.ext}`}
+                      {...makeFielDropHandlers(dz.ext, Boolean(isReadOnly), dz.onSelect, handleInvalidExt, setDragTarget)}
+                      className={getDropzoneClass(Boolean(isReadOnly), Boolean(dz.file), dragTarget === dz.ext)}
+                    >
+                      <span className="text-xs font-bold text-slate-700 block mb-1">{dz.label}</span>
+                      <input
+                        ref={dz.inputRef}
+                        id={dz.id}
+                        name={dz.name}
+                        type="file"
+                        accept={dz.ext}
+                        aria-describedby={dz.hintId}
+                        disabled={isReadOnly}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0] || null;
+                          if (f && !f.name.toLowerCase().endsWith(dz.ext)) {
+                            handleInvalidExt(dz.ext, f.name);
+                            e.target.value = '';
+                            return;
+                          }
+                          dz.onSelect(f);
+                        }}
+                        className="sr-only"
+                      />
+                      <FieldIcon className={`w-5 h-5 ${dz.iconClass}`} aria-hidden="true" />
+                      <span className="text-xs font-bold truncate max-w-full">{dz.fileNameLabel}</span>
+                      <span id={dz.hintId} className="text-[11px] text-slate-600">{dz.hintText}</span>
+                    </label>
+                    {dz.file && !isReadOnly && (
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        ariaLabel={`Quitar archivo ${dz.ext} seleccionado`}
+                        title={`Quitar archivo ${dz.ext} seleccionado`}
+                        onClick={dz.onClear}
+                        className="absolute top-2 right-2 text-slate-600 hover:text-red-700 hover:bg-red-50"
+                        icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
+                      />
+                    )}
+                  </div>
+                );
+              })}
 
               <FormField htmlFor="efirma-fiel-pass" label="Contraseña de la Clave Privada" required className="sm:col-span-2">
                 <Input
@@ -284,7 +273,11 @@ export function AjustesEfirmaTab({
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
               <div id="efirma-pass-status" role="status" aria-live="polite" className="min-w-0">
-                {fielStatus?.hasCredentials && !fielStatus?.hasPrivateKey ? (
+                {hasIncompletePair ? (
+                  <span className="text-[11px] text-amber-800 font-semibold">
+                    Selecciona ambos archivos (.cer y .key) para actualizar tu e.firma
+                  </span>
+                ) : fielStatus?.hasCredentials && !fielStatus?.hasPrivateKey ? (
                   <span className="text-xs text-blue-700 font-medium">
                     Tus archivos ya están cargados. Ingresa tu contraseña para autorizar la descarga del SAT.
                   </span>

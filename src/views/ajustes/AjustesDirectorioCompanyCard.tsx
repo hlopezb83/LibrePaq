@@ -91,7 +91,7 @@ export function AjustesDirectorioCompanyCard({
         </div>
       </div>
 
-      <div className="mt-5 pt-3 border-t border-slate-200/80 flex items-center justify-between gap-2">
+      <div className="mt-5 pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
           {isCurrent ? (
             <Button
@@ -132,6 +132,7 @@ export function AjustesDirectorioCompanyCard({
               size="sm"
               variant="ghost"
               aria-haspopup="dialog"
+              title="Abrir opciones para dar de baja esta empresa"
               onClick={() => setConfirmDeleteCompany(!confirmDeleteCompany)}
               className="text-[11px] text-slate-600 hover:text-red-700 underline"
             >

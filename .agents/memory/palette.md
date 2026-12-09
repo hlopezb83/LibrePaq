@@ -57,3 +57,7 @@
 ## 2026-11-27 - Colisión `hidden` + `inline-flex` en `<Kbd>` sobre `350x680` *(Resuelto)*
 **Aprendizaje:** `Kbd.tsx` anteponía `inline-flex` en su `className` base; en Tailwind v4, pasar `className="hidden sm:inline-flex"` directamente a `<Kbd>` dejaba visible la insignia en móviles `350x680` porque `inline-flex` prevalecía sobre `hidden`, truncando el texto del CTA primario (`+ Captura... Alt+N`).
 **Resolución:** Corregido en `src/components/ui/Kbd.tsx` (`const displayClass = /\bhidden\b/.test(className) ? '' : 'inline-flex';`), por lo que `<Kbd className="hidden sm:inline-flex">` ya oculta correctamente la insignia en móvil sin necesidad de envolverlo en `<span>`.
+
+## 2026-12-08 - `sr-only` vs `.visually-hidden` en `<input type="file">` dentro de `<label>`
+**Aprendizaje:** En `src/styles.css`, `.visually-hidden:where(:not(:focus-within, :active))` vuelve visible al elemento al recibir foco (pensado para *skip-links*). En `AjustesEfirmaTab.tsx`, el test de regresión `[UI-A05]` exige `className="sr-only"` (y prohíbe `visually-hidden`) para evitar que el `<input type="file">` nativo ("Seleccionar archivo") aparezca visualmente dentro de la tarjeta al navegar con `Tab`, apoyándose en `focus-within:outline-2` sobre el `<label>` contenedor.
+**Acción:** Mantener `sr-only` en `AjustesEfirmaTab.tsx` y enlazar siempre `aria-describedby` + recuperación de foco (`inputRef.current.focus()`) al limpiar el archivo seleccionado.

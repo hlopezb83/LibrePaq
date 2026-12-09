@@ -149,11 +149,11 @@ export function AjustesFiscalTab({
             }}
             className="space-y-4"
           >
-          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 pb-3">
-            <div>
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 border-b border-slate-200 pb-3">
+            <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Coins className="w-4 h-4 text-emerald-700" aria-hidden="true" />
-                Cálculo de Pagos Provisionales (LISR Art. 14 / RESICO)
+                <Coins className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                <span>Cálculo de Pagos Provisionales (LISR Art. 14 / RESICO)</span>
               </h2>
               <p className="text-xs text-slate-600">
                 Parámetros base utilizados para la Cédula Fiscal y determinación de impuestos a pagar el Día 17.
@@ -229,8 +229,21 @@ export function AjustesFiscalTab({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-200">
-            <div className="flex items-center gap-2" role="status" aria-live="polite">
+            <div className="flex items-center gap-2 flex-wrap" role="status" aria-live="polite">
               {isFiscalDirty && <StatusBadge tone="amber">Cambios sin guardar</StatusBadge>}
+              {isCoefInvalid ? (
+                <span className="text-xs font-medium text-red-700">
+                  Corrige el Coeficiente de Utilidad antes de guardar
+                </span>
+              ) : isFiscalDirty ? (
+                <span className="text-[11px] text-slate-600 font-medium">
+                  Pendientes de aplicar en la cédula
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-600 font-medium">
+                  Parámetros fiscales al día
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-2 ml-auto">
               {isFiscalDirty && !isReadOnly && (
@@ -304,6 +317,12 @@ export function AjustesFiscalTab({
                 </span>
               </div>
             </div>
+
+            {isErrorFiscalWp && (
+              <p role="status" className="text-[11px] text-red-700 font-medium">
+                No disponible: ocurrió un error al consultar la cédula del periodo.
+              </p>
+            )}
 
             <div className="pt-2">
               <Link
