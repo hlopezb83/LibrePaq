@@ -5,7 +5,7 @@ import {
   type Sat69BParseResult,
   type Sat69BRecord
 } from './sat-69b-parser';
-import { normalizeSat69BSituacion, pickMostConclusive69B } from './sat-69b-precedence';
+import { normalizeSat69BSituacion, pickMostConclusive69B, type Sat69BSituacion } from './sat-69b-precedence';
 
 export {
   decodeSat69BCsvBytes,
@@ -258,4 +258,17 @@ export function checkRfc69BStatus(rfc: string): {
     status: found.status,
     record: found
   };
+}
+
+/** Deduplica por RFC conservando la resolución más conclusiva (por fecha DOF y estatus 69-B). */
+export function dedupe69BRecordsByPrecedence(records: Sat69BRecord[]): Sat69BRecord[] {
+  const best = new Map<string, { situacion: Sat69BSituacion; publicacionDof: string | null; rec: Sat69BRecord }>();
+  for (const r of records) {
+    const key = String(r.rfc || '').trim().toUpperCase();
+    if (!key) continue;
+    const situacion = normalizeSat69BSituacion(r.situacion) ?? 'PRESUNTO';
+    const candidate = { situacion, publicacionDof: r.publicacionDof ?? null, rec: r };
+    best.set(key, pickMostConclusive69B(best.get(key), candidate));
+  }
+  return Array.from(best.values()).map((entry) => entry.rec);
 }

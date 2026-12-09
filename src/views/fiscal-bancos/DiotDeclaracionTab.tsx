@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Check, Copy, Download, FileSpreadsheet, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
 import { Button, EmptyState, KpiCard, LoadingState, SectionCard, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
+import { queryKeys } from '../../lib/query-keys';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
-import { checkRfcsAgainstCloud69B } from '../../lib/clients/sat-69b.client';
 import { checkRfc69BStatus, getLoaded69BDatabase, getLoaded69BMeta } from '../../shared/sat-69b';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { validateDiotBatchLines } from '../../shared/engine/diot.engine';
@@ -42,29 +44,29 @@ export function DiotDeclaracionTab({
   const isReadOnly = isReadOnlyClient || isReadOnlySupportMode;
   const toast = useToast();
   const [is69BModalOpen, setIs69BModalOpen] = useState(false);
-  const [cloudSyncTick, setCloudSyncTick] = useState(0);
-  const [cloudVerifiedKey, setCloudVerifiedKey] = useState<string | null>(null);
-  const checkedCloudKeyRef = useRef<string>('');
   const { copiedKey, copy: copyDiotText } = useCopyToClipboard<'diot'>(2000);
   const isCopied = copiedBatch || copiedKey === 'diot';
 
-  useEffect(() => {
-    const companyId = diotData?.company.id;
-    const rows = diotData?.rows ?? [];
-    if (!companyId || rows.length === 0) return;
-    const rfcs = Array.from(new Set(rows.map((r) => r.rfc.trim().toUpperCase()).filter((r) => r.length >= 12)));
-    const key = `${companyId}::${rfcs.join(',')}`;
-    if (rfcs.length === 0 || checkedCloudKeyRef.current === key) return;
-    checkedCloudKeyRef.current = key;
-    void checkRfcsAgainstCloud69B(rfcs, companyId)
-      .then((res) => {
-        if (res.matches.length > 0 || res.checkedCount > 0) {
-          setCloudVerifiedKey(key);
-          setCloudSyncTick((t) => t + 1);
-        }
-      })
-      .catch(() => undefined);
-  }, [diotData?.company.id, diotData?.rows]);
+  const diotCompanyId = diotData?.company.id ?? '';
+  const currentRfcs = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          (diotData?.rows ?? [])
+            .map((r) => r.rfc.trim().toUpperCase())
+            .filter((r) => r.length >= 12)
+        )
+      ).sort(),
+    [diotData?.rows]
+  );
+  const rfcsKey = currentRfcs.join(',');
+  const { data: cloud69BRes } = useQuery({
+    queryKey: queryKeys.cloud69bCheck(diotCompanyId, rfcsKey),
+    queryFn: () => apiClient.checkRfcsAgainstCloud69B(currentRfcs, diotCompanyId),
+    enabled: Boolean(diotCompanyId && currentRfcs.length > 0),
+    staleTime: 5 * 60_000,
+    retry: false
+  });
 
   if (isErrorDiot) {
     return (
@@ -96,11 +98,9 @@ export function DiotDeclaracionTab({
   const mesName = MESES_SAT.find((m) => m.periodo === diotData.periodo)?.nombre || `Mes ${diotData.periodo}`;
   const meta69B = getLoaded69BMeta();
   const db69BCount = Math.max(getLoaded69BDatabase().size, meta69B?.totalCount ?? 0);
-  const currentRfcs = Array.from(
-    new Set(diotData.rows.map((r) => r.rfc.trim().toUpperCase()).filter((r) => r.length >= 12))
-  );
-  const currentSupplierKey = `${diotData.company.id}::${currentRfcs.join(',')}`;
-  const isCloud69BVerified = currentRfcs.length > 0 && cloudVerifiedKey === currentSupplierKey;
+  const isCloud69BVerified =
+    currentRfcs.length > 0 &&
+    Boolean(cloud69BRes && (cloud69BRes.matches.length > 0 || cloud69BRes.checkedCount > 0));
   const isSampleOnly69B = db69BCount <= 4 && !isCloud69BVerified;
   const isTruncatedLocal69B = Boolean(meta69B?.isTruncated && !meta69B.cloudSynced && !isCloud69BVerified);
 
@@ -108,7 +108,6 @@ export function DiotDeclaracionTab({
     const efosCheck = checkRfc69BStatus(r.rfc);
     return { ...r, isEfos: efosCheck.isEfos, efosStatus: efosCheck.status };
   });
-  void cloudSyncTick;
   const efosCount = rowsWithEfos.filter((r) => r.isEfos).length;
   const hasRows = diotData.rows.length > 0;
   const backendWarnings =

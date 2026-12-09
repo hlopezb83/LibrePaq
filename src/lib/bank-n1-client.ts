@@ -2,7 +2,6 @@ import { bankN1Api } from './api/bank-n1.api';
 import { isCloudBackendActive } from './supabase';
 import { supabaseBankN1 } from './supabase/supabase-bank-n1';
 import { withGuestDemoClient } from './sandbox/guest-demo-proxy';
-import { isGuestDemoMode } from './sandbox/guest-demo-mode';
 import { createReadOnlyGuardedClient } from './support-impersonation';
 
 const shouldUseSupabase = isCloudBackendActive();
@@ -12,20 +11,6 @@ const rawClient = shouldUseSupabase ? supabaseBankN1 : bankN1Api;
 const WRITE_METHODS = new Set(['applyBankN1Matches', 'applyBankNmMatches', 'importBankPdfLines']);
 
 export const bankN1Client: typeof rawClient = createReadOnlyGuardedClient(
-  withGuestDemoClient(
-    new Proxy(rawClient, {
-    get(target, prop, receiver) {
-      if (typeof prop === 'string' && isGuestDemoMode()) {
-        const val = Reflect.get(target, prop, receiver);
-        if (typeof val === 'function') {
-          return () =>
-            Promise.reject(
-              new Error(`DEMO_SANDBOX_UNSUPPORTED: "${prop}" no disponible en modo Demo interactivo.`)
-            );
-        }
-        return undefined;
-      }
-      return Reflect.get(target, prop, receiver);
-    }
-  })
-), WRITE_METHODS);
+  withGuestDemoClient(rawClient),
+  WRITE_METHODS
+);

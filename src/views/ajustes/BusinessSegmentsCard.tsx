@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layers, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, EmptyState, FormField, IconButton, InlineConfirm, Input, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
-import { ronda11Client } from '../../lib/clients/templates-segments.client';
+import { apiClient } from '../../lib/api-client';
 import type { BusinessSegment } from '../../shared/types';
 
 interface BusinessSegmentsCardProps {
@@ -22,7 +22,7 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
 
   const { data: segments = [], isLoading, isError, error } = useQuery({
     queryKey: ['business-segments', companyId],
-    queryFn: () => ronda11Client.listBusinessSegments(companyId),
+    queryFn: () => apiClient.listBusinessSegments(companyId),
     enabled: Boolean(companyId)
   });
 
@@ -41,9 +41,9 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
   const saveMutation = useMutation({
     mutationFn: () => {
       if (editingId) {
-        return ronda11Client.updateBusinessSegment(editingId, { companyId, code, name, isActive });
+        return apiClient.updateBusinessSegment(editingId, { companyId, code, name, isActive });
       }
-      return ronda11Client.createBusinessSegment({ companyId, code, name, isActive });
+      return apiClient.createBusinessSegment({ companyId, code, name, isActive });
     },
     onSuccess: (saved) => {
       toast.success(`Segmento ${saved.code} ${editingId ? 'actualizado' : 'creado'}`);
@@ -54,7 +54,7 @@ export function BusinessSegmentsCard({ companyId, isReadOnly = false }: Business
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => ronda11Client.deleteBusinessSegment(id, companyId),
+    mutationFn: (id: string) => apiClient.deleteBusinessSegment(id, companyId),
     onSuccess: () => {
       toast.success('Segmento de negocio eliminado');
       setConfirmDeleteId(null);

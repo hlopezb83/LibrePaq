@@ -160,10 +160,12 @@ export function buildGuestDemoBankOps(
     },
 
     async saveBankClosureBalance(companyId: string, accountId: string, ejercicio: number, periodo: number, saldoBancoCierre: number) {
+      assertDemoPeriodOpen(companyId, ejercicio, periodo);
       getGuestDemoState().bankClosures[`${companyId}:${accountId}:${ejercicio}:${periodo}`] = saldoBancoCierre;
     },
 
     async deleteBankClosureBalance(companyId: string, accountId: string, ejercicio: number, periodo: number) {
+      assertDemoPeriodOpen(companyId, ejercicio, periodo);
       delete getGuestDemoState().bankClosures[`${companyId}:${accountId}:${ejercicio}:${periodo}`];
     }
   };

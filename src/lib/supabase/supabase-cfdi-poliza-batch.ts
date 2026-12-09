@@ -13,6 +13,10 @@ import {
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
 import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
 import {
+  buildRelatedCfdiOverridesFromRows,
+  type RelatedCfdiDbRowLike
+} from '../../shared/engine/auto-poliza-related';
+import {
   assertRelatedCfdiAllowedForPoliza,
   type RelatedCfdiGuardOverrides
 } from '../../shared/engine/auto-poliza-related-guard';
@@ -56,6 +60,66 @@ async function fetchSat69BSituacionByRfcs(
     } catch {
       // ignore if table absent in mocks
     }
+  }
+  return result;
+}
+
+async function prefetchRelatedCfdiOverridesMap(
+  client: SupabaseClient | null,
+  cfdis: Iterable<CfdiDocument>
+): Promise<Map<string, Awaited<ReturnType<typeof fetchRelatedCfdiOverrides>>>> {
+  const result = new Map<string, Awaited<ReturnType<typeof fetchRelatedCfdiOverrides>>>();
+  if (!client) return result;
+  const targetCfdis = Array.from(cfdis).filter((c) => c.tipoComprobante === 'P' || c.tipoComprobante === 'E');
+  if (targetCfdis.length === 0) return result;
+
+  const uuidsByCompany = new Map<string, Set<string>>();
+  const relUuidsByCfdiId = new Map<string, string[]>();
+  for (const cfdi of targetCfdis) {
+    const relUuids = Array.from(
+      new Set(
+        [...(cfdi.relatedDocs?.map((d) => d.idDocumento) ?? []), ...(cfdi.uuidRelacionado ? [cfdi.uuidRelacionado] : [])]
+          .map((u) => u.trim())
+          .filter(Boolean)
+      )
+    );
+    relUuidsByCfdiId.set(cfdi.id, relUuids);
+    if (relUuids.length === 0) continue;
+    const set = uuidsByCompany.get(cfdi.companyId) ?? new Set<string>();
+    for (const u of relUuids) set.add(u);
+    uuidsByCompany.set(cfdi.companyId, set);
+  }
+
+  const rowByCompanyUuid = new Map<string, RelatedCfdiDbRowLike>();
+  for (const [companyId, uuidSet] of uuidsByCompany.entries()) {
+    const lookupKeys = Array.from(new Set(Array.from(uuidSet).flatMap((u) => [u, u.toUpperCase(), u.toLowerCase()])));
+    for (const chunk of chunkArray(lookupKeys, 150)) {
+      const { data: relRows } = await client
+        .from('cfdi_documents')
+        .select(
+          'uuid, status_sat, moneda, tipo_cambio, metodo_pago, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, concepto_principal, clave_prod_serv, emisor_nombre, uso_cfdi, deductible_pct, xml_raw'
+        )
+        .eq('company_id', companyId)
+        .in('uuid', chunk);
+      for (const row of (relRows ?? []) as RelatedCfdiDbRowLike[]) {
+        const key = row.uuid ? `${companyId}:${String(row.uuid).trim().toUpperCase()}` : '';
+        if (key) rowByCompanyUuid.set(key, row);
+      }
+    }
+  }
+
+  for (const cfdi of targetCfdis) {
+    const relUuids = relUuidsByCfdiId.get(cfdi.id) ?? [];
+    if (relUuids.length === 0) {
+      result.set(cfdi.id, {});
+      continue;
+    }
+    const matchedRows: RelatedCfdiDbRowLike[] = [];
+    for (const u of relUuids) {
+      const found = rowByCompanyUuid.get(`${cfdi.companyId}:${u.toUpperCase()}`);
+      if (found) matchedRows.push(found);
+    }
+    result.set(cfdi.id, buildRelatedCfdiOverridesFromRows(matchedRows, cfdi.tipoComprobante, relUuids.length));
   }
   return result;
 }
@@ -107,7 +171,15 @@ export async function runBatchAutoPolizaWithClient(
     .map((c) => getCfdiCounterpartyRfc(c))
     .filter(Boolean);
   // 69-B: siempre se consulta el padrón (DEFINITIVO bloquea incluso con allowEfos69B).
-  const sat69bMap = await fetchSat69BSituacionByRfcs(client, allRfcs);
+  const [sat69bMap, relatedCfdiOverrides] = await Promise.all([
+    fetchSat69BSituacionByRfcs(client, allRfcs),
+    prefetchRelatedCfdiOverridesMap(client, cfdiById.values())
+  ]);
+  for (const ctx of contextByCompanyId.values()) {
+    ctx.prefetchedCfdisById = cfdiById;
+    ctx.sat69bByRfc = sat69bMap;
+    ctx.relatedCfdiOverrides = relatedCfdiOverrides;
+  }
   const efosOptions = { allowEfos69B: options?.allowEfos69B === true };
 
   if (groupingMode === 'PER_CFDI') {
@@ -157,7 +229,9 @@ export async function runBatchAutoPolizaWithClient(
       const efos = checkCfdi69BBlock(cfdi, tp?.estatus69B, sat69bMap.get(rfc), efosOptions);
       if (efos.isBlocked) throw new Error(efos.reason);
       const accounts = batchCtx?.accounts ?? [];
-      const relatedOverrides = await fetchRelatedCfdiOverrides(client, cfdi);
+      const relatedOverrides = relatedCfdiOverrides.has(cfdi.id)
+        ? relatedCfdiOverrides.get(cfdi.id)!
+        : await fetchRelatedCfdiOverrides(client, cfdi);
       assertRelatedCfdiAllowedForPoliza(
         cfdi,
         relatedOverrides as RelatedCfdiGuardOverrides,

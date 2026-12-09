@@ -7,7 +7,7 @@ import { apiClient } from '../../lib/api-client';
 import { exportEr12ColXlsx } from '../../lib/excel-er12-sheet';
 import { downloadBlobFile, formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import type { DeliverableBrandingConfig } from '../../lib/clients/deliverables-branding.client';
+import type { DeliverableBrandingConfig } from '../../lib/deliverable-branding';
 import {
   buildIncomeStatement12ColCsv,
   computeMonthlyIncomeStatement12Col,

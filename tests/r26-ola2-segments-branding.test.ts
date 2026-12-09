@@ -172,8 +172,8 @@ describe('Ronda 26 Ola 2: Segmentos en Balanza/Balance/Dossier y Membrete 1-Clic
     const balanzaSrc = readSrc('src/views/reportes/BalanzaTab.tsx');
     const balanceSrc = readSrc('src/views/reportes/BalanceGeneralTab.tsx');
     for (const src of [balanzaSrc, balanceSrc]) {
-      expect(src).toContain('ronda11Client.listBusinessSegments(company.id)');
-      expect(src).toContain('ronda11Client.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId)');
+      expect(src).toContain('apiClient.listBusinessSegments(company.id)');
+      expect(src).toContain('apiClient.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId)');
       expect(src).toContain("setSelectedSegmentId('')");
       expect(src).toContain('enabled: Boolean(company.id && selectedSegmentId)');
       expect(src).toContain('ReportSegmentFilterBar');
@@ -268,8 +268,8 @@ describe('Ronda 26 Ola 2: Segmentos en Balanza/Balance/Dossier y Membrete 1-Clic
     expect(brandingSrc).toContain('Membrete aplicado a nivel Despacho y empresa actual');
 
     const execSrc = readSrc('src/components/deliverables/useExecutiveDeliverables.ts');
-    expect(execSrc).toContain('ronda11Client.listBusinessSegments(company.id)');
-    expect(execSrc).toContain('ronda11Client.getSegmentFinancialStatements');
+    expect(execSrc).toContain('apiClient.listBusinessSegments(company.id)');
+    expect(execSrc).toContain('apiClient.getSegmentFinancialStatements');
     expect(execSrc).toContain('selectedSegmentId');
     expect(execSrc).toContain('setSelectedSegmentId');
     expect(execSrc).toContain('selectedSegmentLabel');

@@ -14,11 +14,7 @@ import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { upsert69BBatchToLocalServer } from '../../lib/api/sat-69b.api';
-import { hasActiveCloudSession, hasCloudClient, isSupabaseConfigured } from '../../lib/clients/cloud-session.client';
-import {
-  checkRfcsAgainstCloud69B,
-  upsert69BBatchToCloud
-} from '../../lib/clients/sat-69b.client';
+import { hasActiveCloudSession, hasCloudClient, isSupabaseConfigured } from '../../lib/cloud-session';
 import {
   decodeSat69BCsvBytes,
   getLoaded69BDatabase,
@@ -145,7 +141,7 @@ export function Importar69BModal({
         setParseError(null);
         setSyncProgress({ done: 0, total: array.length });
         if (await hasActiveCloudSession()) {
-          await upsert69BBatchToCloud(array, {
+          await apiClient.upsert69BBatchToCloud(array, {
             companyId: activeCompanyId || undefined,
             onProgress: (done, total) => setSyncProgress({ done, total })
           });
@@ -155,7 +151,7 @@ export function Importar69BModal({
             try {
               const cfdis = await apiClient.getCfdis(activeCompanyId, { includeXml: false });
               const rfcs = cfdis.flatMap((c) => [c.emisorRfc, c.receptorRfc]);
-              await checkRfcsAgainstCloud69B(rfcs, activeCompanyId);
+              await apiClient.checkRfcsAgainstCloud69B(rfcs, activeCompanyId);
             } catch {
               // No bloquear el cierre si falla el re-cruce automático de CFDIs
             }

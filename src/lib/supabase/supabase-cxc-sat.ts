@@ -2,14 +2,13 @@ import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { isCloudBackendActive, isSupabaseConfigured, supabase } from '../supabase';
 import { chunkArray } from '../../shared/array-utils';
 import { computeCxcCxpAging } from '../../shared/accounting-engine';
-import { merge69BCloudMatches, type Sat69BRecord } from '../../shared/sat-69b';
-import {
-  normalizeSat69BSituacion,
-  pickMostConclusive69B,
-  type Sat69BSituacion
-} from '../../shared/sat-69b-precedence';
-import type { CxcCxpAgingResponse, Efos69BStatus, SatBatchVerifyResult } from '../../shared/types';
+import { dedupe69BRecordsByPrecedence, merge69BCloudMatches, type Sat69BRecord } from '../../shared/sat-69b';
+import type { CxcCxpAgingResponse } from '../../shared/types';
+import type { Cloud69BMatch, SatBatchVerifyResultWithErrors } from '../data-client.types';
 import { supabaseCfdi } from './supabase-cfdi';
+
+export { dedupe69BRecordsByPrecedence };
+export type { Cloud69BMatch, SatBatchVerifyResultWithErrors };
 
 interface SatVerifyEdgeItemResult {
   cfdiId: string;
@@ -25,26 +24,10 @@ interface SatVerifyEdgeItemResult {
   error?: string;
 }
 
-export interface SatBatchVerifyResultWithErrors extends SatBatchVerifyResult {
-  /** CFDIs en periodo bloqueado cuyo `status_sat` no se modificó. */
-  periodLockedCount?: number;
-  failedCount: number;
-  errors: Array<{ cfdiId: string; uuid: string; error: string }>;
-}
-
 interface SatVerifyEdgeResponse {
   ok: boolean;
   error?: string;
   results?: SatVerifyEdgeItemResult[];
-}
-
-export interface Cloud69BMatch {
-  rfc: string;
-  nombre: string | null;
-  situacion: string;
-  estatus69b: Efos69BStatus;
-  fechaOficio: string | null;
-  publicacionDof: string | null;
 }
 
 interface Check69BEdgeResponse {
@@ -112,24 +95,6 @@ export async function checkRfcsAgainstCloud69B(
 
   merge69BCloudMatches(allMatches);
   return { checkedCount: normalized.length, matches: allMatches };
-}
-
-/** Deduplica por RFC conservando la resolución más conclusiva (por fecha DOF y estatus 69-B). */
-export function dedupe69BRecordsByPrecedence(records: Sat69BRecord[]): Sat69BRecord[] {
-  const best = new Map<string, { situacion: Sat69BSituacion; publicacionDof: string | null; rec: Sat69BRecord }>();
-  for (const r of records) {
-    const key = String(r.rfc || '').trim().toUpperCase();
-    if (!key) continue;
-    const situacion = normalizeSat69BSituacion(r.situacion) ?? 'PRESUNTO';
-    const candidate = {
-      situacion,
-      publicacionDof: r.publicacionDof ?? null,
-      rec: r
-    };
-    const prev = best.get(key);
-    best.set(key, pickMostConclusive69B(prev, candidate));
-  }
-  return Array.from(best.values()).map((entry) => entry.rec);
 }
 
 /** Sube el padrón completo 69-B en lotes de ~1,000 RFCs a `public.sat_efos_69b`. */

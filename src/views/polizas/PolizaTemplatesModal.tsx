@@ -5,7 +5,7 @@ import { AlertBanner, Button, FormField, InlineConfirm, Input, ModalShell, Segme
 import { useOptionalCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { ronda11Client } from '../../lib/clients/templates-segments.client';
+import { apiClient } from '../../lib/api-client';
 import type { Account, BusinessSegment, PolizaTemplate, PolizaType } from '../../shared/types';
 import {
   createBlankTemplateDraftRow,
@@ -34,7 +34,7 @@ export function PolizaTemplatesModal({
   const toast = useToast();
   const { data: fetchedSegments = [] } = useQuery({
     queryKey: ['business-segments', companyId],
-    queryFn: () => ronda11Client.listBusinessSegments(companyId),
+    queryFn: () => apiClient.listBusinessSegments(companyId),
     enabled: isOpen && Boolean(companyId) && businessSegments === undefined
   });
   const activeSegments = useMemo(
@@ -92,11 +92,11 @@ export function PolizaTemplatesModal({
     mutationFn: () => {
       const cleanRows = stripTemplateDraftIds(rows);
       if (editingId) {
-        return ronda11Client.updatePolizaTemplate(editingId, {
+        return apiClient.updatePolizaTemplate(editingId, {
           companyId, name, tipo, conceptoDefault, movementsJson: cleanRows
         });
       }
-      return ronda11Client.createPolizaTemplate({
+      return apiClient.createPolizaTemplate({
         companyId, name, tipo, conceptoDefault, movementsJson: cleanRows
       });
     },
@@ -110,7 +110,7 @@ export function PolizaTemplatesModal({
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => ronda11Client.deletePolizaTemplate(id, companyId),
+    mutationFn: (id: string) => apiClient.deletePolizaTemplate(id, companyId),
     onSuccess: () => {
       toast.success('Pre-póliza eliminada');
       if (editingId) resetForm();

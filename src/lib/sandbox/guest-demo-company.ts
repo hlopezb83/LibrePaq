@@ -1,21 +1,17 @@
-import { fromCents, toCents } from '../../shared/accounting-engine';
+import { fromCents, normalizeAccountInitialBalance, toCents, validateAccountHierarchy } from '../../shared/accounting-engine';
 import { getSeedAccountsForPreset } from '../../shared/catalogs/base-accounts.seed';
-import type { Account, Company } from '../../shared/types';
+import {
+  inferAccountNatureFromCode,
+  inferAccountTypeFromCode,
+  normalizeParentCode,
+  validateAccountParentGraph
+} from '../../shared/catalogs/account-classification';
+import { SAFETY_BOUNDS } from '../../shared/sat-constants';
+import type { Account, AccountNature, AccountType, Company, CompanyBackupBundle } from '../../shared/types';
+import type { BatchImportAccountRowPayload, CreateCompanyPayload } from '../data-client.types';
 import { getGuestDemoState } from './guest-demo-store';
 
-export async function createGuestDemoCompany(payload: {
-  name: string;
-  rfc: string;
-  regimenFiscal: string;
-  codigoPostal: string;
-  currentYear?: number;
-  currentPeriod?: number;
-  catalogPreset?: 'SAT_STANDARD' | 'RESICO_SIMPLIFIED' | 'CUSTOM';
-  initialBankName?: string;
-  initialBankAccount?: string;
-  initialBankBalance?: number;
-  createOpeningEntry?: boolean;
-}): Promise<Company> {
+export async function createGuestDemoCompany(payload: CreateCompanyPayload): Promise<Company> {
   const s = getGuestDemoState();
   const id = `comp_demo_${crypto.randomUUID().slice(0, 8)}`;
   const now = new Date();
@@ -112,4 +108,138 @@ export async function createGuestDemoCompany(payload: {
     }
   }
   return company;
+}
+
+export async function replaceGuestDemoCatalog(
+  companyId: string,
+  rows: BatchImportAccountRowPayload[]
+): Promise<{ importedCount: number; updatedCount: number }> {
+  const s = getGuestDemoState();
+  const hasLocked = s.periodLocks.some((l) => l.companyId === companyId && l.isLocked);
+  if (hasLocked) {
+    throw new Error('Existe al menos un periodo contable bloqueado ante el SAT. Ábrelo primero para reemplazar el catálogo.');
+  }
+  if (s.polizas.some((p) => p.companyId === companyId) || s.bankLines.some((b) => b.companyId === companyId)) {
+    throw new Error('No es posible reemplazar el catálogo: la empresa ya tiene pólizas o líneas bancarias.');
+  }
+  const parentSet = new Set<string>();
+  for (const r of rows) {
+    const p = normalizeParentCode(r?.code?.trim() ?? '', r?.parentCode);
+    if (p) parentSet.add(p);
+  }
+  const nextAccounts: Account[] = [];
+  for (const r of rows.slice(0, SAFETY_BOUNDS.MAX_CSV_ROWS)) {
+    if (!r?.code || !r?.name) continue;
+    const code = r.code.trim();
+    const rawSat = r.satGroupCode?.trim() || undefined;
+    const type: AccountType = (r.type as AccountType) || inferAccountTypeFromCode(code, undefined, rawSat);
+    const nature: AccountNature = inferAccountNatureFromCode(type, r.nature, code, rawSat);
+    const level = r.level ?? 3;
+    nextAccounts.push({
+      id: r.id || `${companyId}_${code}`,
+      companyId,
+      code,
+      name: r.name.trim(),
+      parentCode: normalizeParentCode(code, r.parentCode),
+      type,
+      nature,
+      level,
+      isAffectable: parentSet.has(code) ? false : (r.isAffectable ?? level >= 3),
+      satGroupCode: rawSat || code.slice(0, 3),
+      currency: r.currency === 'USD' ? 'USD' : 'MXN',
+      initialBalance: normalizeAccountInitialBalance(Number(r.initialBalance ?? 0), type)
+    });
+  }
+  const issues = validateAccountParentGraph(nextAccounts, { requireKnownParent: true });
+  if (issues.length > 0) {
+    throw new Error(`Jerarquía de cuentas inválida: ${issues.map((x) => x.message).join(' ')}`);
+  }
+  s.accounts = [...s.accounts.filter((a) => a.companyId !== companyId), ...nextAccounts];
+  return { importedCount: nextAccounts.length, updatedCount: 0 };
+}
+
+export async function exportGuestDemoCompanyBackup(companyId: string): Promise<CompanyBackupBundle> {
+  const s = getGuestDemoState();
+  const company = (companyId ? s.companies.find((c) => c.id === companyId) : s.companies[0]) ?? s.companies[0];
+  if (!company) throw new Error('Empresa demo no encontrada');
+  return {
+    version: '2.0',
+    exportedAt: new Date().toISOString(),
+    company,
+    accounts: s.accounts.filter((a) => a.companyId === company.id),
+    cfdis: s.cfdis.filter((c) => c.companyId === company.id),
+    polizas: s.polizas.filter((p) => p.companyId === company.id),
+    thirdParties: s.thirdParties.filter((t) => t.companyId === company.id),
+    fixedAssets: s.fixedAssets.filter((f) => f.companyId === company.id),
+    periodLocks: s.periodLocks.filter((l) => l.companyId === company.id),
+    taxParameters: s.taxParameters.filter((t) => t.companyId === company.id),
+    bankStatementLines: s.bankLines.filter((b) => b.companyId === company.id),
+    accountingRules: s.accountingRules.filter((r) => r.companyId === company.id),
+    annualTaxSnapshots: s.annualSnapshots.filter((sn) => sn.companyId === company.id),
+    inventoryPeriods: s.inventoryPeriods.filter((ip) => ip.companyId === company.id),
+    bankStatementMatches: s.bankMatches.filter((bm) => bm.companyId === company.id)
+  };
+}
+
+export async function createGuestDemoAccount(payload: {
+  companyId: string;
+  code: string;
+  name: string;
+  parentCode: string | null;
+  type: AccountType | string;
+  nature: AccountNature | string;
+  level: number;
+  isAffectable: boolean;
+  satGroupCode: string;
+  currency?: 'MXN' | 'USD';
+  initialBalance: number;
+}): Promise<Account> {
+  const s = getGuestDemoState();
+  const companyAccounts = s.accounts.filter((a) => a.companyId === payload.companyId);
+  validateAccountHierarchy(companyAccounts, payload.parentCode, payload.code);
+  const resolvedType = payload.type as AccountType;
+  const resolvedNature = payload.nature as AccountNature;
+  const initialBalance = normalizeAccountInitialBalance(Number(payload.initialBalance || 0), resolvedType);
+  const acc: Account = {
+    ...payload,
+    type: resolvedType,
+    nature: resolvedNature,
+    currency: payload.currency ?? 'MXN',
+    initialBalance,
+    id: `acc_${crypto.randomUUID().slice(0, 10)}`
+  };
+  s.accounts.push(acc);
+  return acc;
+}
+
+export async function updateGuestDemoAccount(
+  accountId: string,
+  payload: {
+    name?: string;
+    satGroupCode?: string;
+    type?: AccountType | string;
+    nature?: AccountNature | string;
+    currency?: 'MXN' | 'USD';
+    initialBalance?: number;
+  }
+): Promise<Account & { updated: boolean }> {
+  const s = getGuestDemoState();
+  const acc = s.accounts.find((a) => a.id === accountId);
+  if (!acc) throw new Error('Cuenta no encontrada');
+  const nextType = (payload.type as AccountType | undefined) ?? acc.type;
+  const nextNature = (payload.nature as AccountNature | undefined) ?? acc.nature;
+  const nextBalance =
+    payload.initialBalance !== undefined || payload.type !== undefined
+      ? normalizeAccountInitialBalance(Number(payload.initialBalance ?? acc.initialBalance ?? 0), nextType)
+      : acc.initialBalance;
+  Object.assign(acc, payload, { type: nextType, nature: nextNature, initialBalance: nextBalance });
+  return { ...acc, updated: true };
+}
+
+export async function deleteGuestDemoAccount(accountId: string): Promise<{ deleted: boolean; hasMovements?: boolean }> {
+  const s = getGuestDemoState();
+  const used = s.polizas.some((p) => p.movements.some((m) => m.accountId === accountId));
+  if (used) return { deleted: false, hasMovements: true };
+  s.accounts = s.accounts.filter((a) => a.id !== accountId);
+  return { deleted: true };
 }

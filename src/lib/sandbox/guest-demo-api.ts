@@ -1,4 +1,4 @@
-import { fromCents, normalizeAccountInitialBalance, toCents, validateAccountHierarchy } from '../../shared/accounting-engine';
+import { fromCents, toCents } from '../../shared/accounting-engine';
 import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas } from '../../shared/engine/dashboard.engine';
 import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
 import {
@@ -8,7 +8,6 @@ import {
   type SatXmlType
 } from '../../shared/sat-anexo24';
 import type {
-  Account,
   AccountLedgerEntry,
   AccountLedgerResponse,
   AccountWithBalance,
@@ -16,12 +15,34 @@ import type {
   DashboardSummary,
   FinancialStatementsResponse
 } from '../../shared/types';
+import type { LibrePaqDataClient } from '../data-client.types';
+import { buildDespachoMonitorRowsFromSource } from '../despacho-monitor-light';
 import { getGuestDemoState } from './guest-demo-store';
 import { guestDemoExtras } from './guest-demo-extras';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
-import { createGuestDemoCompany } from './guest-demo-company';
+import {
+  createGuestDemoAccount,
+  createGuestDemoCompany,
+  deleteGuestDemoAccount,
+  exportGuestDemoCompanyBackup,
+  replaceGuestDemoCatalog,
+  updateGuestDemoAccount
+} from './guest-demo-company';
 import { buildGuestDemoBankAndOps } from './guest-demo-bank-and-ops';
 import { guestDemoFiscalAssets } from './guest-demo-fiscal-assets';
+import {
+  createDemoBusinessSegment,
+  deleteDemoBusinessSegment,
+  getDemoSegmentFinancialStatements,
+  listDemoBusinessSegments,
+  updateDemoBusinessSegment
+} from './guest-demo-segments';
+import {
+  createDemoPolizaTemplate,
+  deleteDemoPolizaTemplate,
+  listDemoPolizaTemplates,
+  updateDemoPolizaTemplate
+} from './guest-demo-templates';
 
 function getCompanyOrFirst(companyId: string): Company {
   const s = getGuestDemoState();
@@ -68,7 +89,7 @@ const guestDemoBankAndOps = buildGuestDemoBankAndOps({
   getFixedAssets: guestDemoExtras.getFixedAssets.bind(guestDemoExtras)
 });
 
-export const guestDemoApi = {
+const baseGuestDemoApi = {
   ...guestDemoExtras,
   ...guestDemoPolizasCfdi,
   ...guestDemoBankAndOps,
@@ -79,6 +100,7 @@ export const guestDemoApi = {
   },
 
   createCompany: createGuestDemoCompany,
+  replaceCompanyCatalog: replaceGuestDemoCatalog,
 
   async updateCompany(companyId: string, payload: Partial<Company>): Promise<Company> {
     const c = getCompanyOrFirst(companyId);
@@ -102,41 +124,45 @@ export const guestDemoApi = {
 
   getReports: getDemoReports,
 
+  async getSegmentFinancialStatements(
+    companyId: string,
+    year: number,
+    period: number,
+    segmentId: string
+  ): Promise<FinancialStatementsResponse> {
+    return getDemoSegmentFinancialStatements(companyId, year, period, segmentId);
+  },
+
+  listPolizaTemplates: async (companyId: string) => listDemoPolizaTemplates(companyId),
+  createPolizaTemplate: async (payload: Parameters<typeof createDemoPolizaTemplate>[0]) =>
+    createDemoPolizaTemplate(payload),
+  updatePolizaTemplate: async (id: string, payload: Parameters<typeof updateDemoPolizaTemplate>[1]) =>
+    updateDemoPolizaTemplate(id, payload),
+  deletePolizaTemplate: async (id: string, companyId: string) => deleteDemoPolizaTemplate(id, companyId),
+  listBusinessSegments: async (companyId: string) => listDemoBusinessSegments(companyId),
+  createBusinessSegment: async (payload: Parameters<typeof createDemoBusinessSegment>[0]) =>
+    createDemoBusinessSegment(payload),
+  updateBusinessSegment: async (id: string, payload: Parameters<typeof updateDemoBusinessSegment>[1]) =>
+    updateDemoBusinessSegment(id, payload),
+  deleteBusinessSegment: async (id: string, companyId: string) => deleteDemoBusinessSegment(id, companyId),
+
+  async fetchCloudCfdiXmlBatch(
+    ids: readonly string[]
+  ): Promise<Array<{ id: string; xml_raw?: string | null }>> {
+    const idSet = new Set(ids);
+    return getGuestDemoState()
+      .cfdis.filter((c) => idSet.has(c.id))
+      .map((c) => ({ id: c.id, xml_raw: c.xmlRaw ?? null }));
+  },
+
   async getAccounts(companyId: string, year?: number, period?: number): Promise<AccountWithBalance[]> {
     const rep = await getDemoReports(companyId, year, period);
     return rep.trialBalance;
   },
 
-  async createAccount(payload: Omit<Account, 'id'>): Promise<Account> {
-    const s = getGuestDemoState();
-    const companyAccounts = s.accounts.filter((a) => a.companyId === payload.companyId);
-    validateAccountHierarchy(companyAccounts, payload.parentCode, payload.code);
-    const initialBalance = normalizeAccountInitialBalance(Number(payload.initialBalance || 0), payload.type);
-    const acc: Account = { ...payload, initialBalance, id: `acc_${crypto.randomUUID().slice(0, 10)}` };
-    s.accounts.push(acc);
-    return acc;
-  },
-
-  async updateAccount(accountId: string, payload: Partial<Account>): Promise<Account> {
-    const s = getGuestDemoState();
-    const acc = s.accounts.find((a) => a.id === accountId);
-    if (!acc) throw new Error('Cuenta no encontrada');
-    const nextType = payload.type ?? acc.type;
-    const nextBalance =
-      payload.initialBalance !== undefined || payload.type !== undefined
-        ? normalizeAccountInitialBalance(Number(payload.initialBalance ?? acc.initialBalance ?? 0), nextType)
-        : acc.initialBalance;
-    Object.assign(acc, payload, { initialBalance: nextBalance });
-    return { ...acc };
-  },
-
-  async deleteAccount(accountId: string): Promise<{ deleted: boolean; hasMovements?: boolean }> {
-    const s = getGuestDemoState();
-    const used = s.polizas.some((p) => p.movements.some((m) => m.accountId === accountId));
-    if (used) return { deleted: false, hasMovements: true };
-    s.accounts = s.accounts.filter((a) => a.id !== accountId);
-    return { deleted: true };
-  },
+  createAccount: createGuestDemoAccount,
+  updateAccount: updateGuestDemoAccount,
+  deleteAccount: deleteGuestDemoAccount,
 
   async getDashboard(companyId: string, year?: number, period?: number): Promise<DashboardSummary> {
     const s = getGuestDemoState();
@@ -237,7 +263,7 @@ export const guestDemoApi = {
 
   async getSatXml(
     companyId: string,
-    type: SatXmlType | string,
+    type: SatXmlType,
     year?: number,
     period?: number,
     options?: Omit<SatAnexo24Options, 'cfdiLookup'>
@@ -273,5 +299,14 @@ export const guestDemoApi = {
     });
   }
 };
+
+export const guestDemoApi = {
+  ...baseGuestDemoApi,
+  exportCompanyBackup: exportGuestDemoCompanyBackup,
+  fetchDespachoMonitorRows: (companies: readonly Company[]) =>
+    companies.length === 0
+      ? Promise.resolve([])
+      : buildDespachoMonitorRowsFromSource(companies, baseGuestDemoApi)
+} satisfies LibrePaqDataClient;
 
 export { withGuestDemoClient } from './guest-demo-proxy';

@@ -6,8 +6,7 @@ import { toast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { ronda11Client } from '../../lib/clients/templates-segments.client';
-import { DEFAULT_DELIVERABLE_CONFIG, loadDeliverableBranding, type DeliverableBrandingConfig } from '../../lib/clients/deliverables-branding.client';
+import { DEFAULT_DELIVERABLE_CONFIG, type DeliverableBrandingConfig } from '../../lib/deliverable-branding';
 import { getMomVarianceColorClass } from '../../components/deliverables/DeliverableResultadosDoc';
 import { formatIncomePeriodLabel } from '../../shared/date-utils';
 import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
@@ -38,7 +37,7 @@ export function EstadoResultadosTab({
   const effectivePeriod = periodo ?? company.currentPeriod ?? 10;
   const { data: loadedBranding } = useQuery({
     queryKey: ['deliverable-branding', company.id, company.organizationId ?? null, ejercicio, effectivePeriod],
-    queryFn: () => loadDeliverableBranding(company.id, { organizationId: company.organizationId, year: ejercicio, period: effectivePeriod }),
+    queryFn: () => apiClient.loadDeliverableBranding(company.id, { organizationId: company.organizationId, year: ejercicio, period: effectivePeriod }),
     enabled: Boolean(company.id) && !branding
   });
   const sig = { ...DEFAULT_DELIVERABLE_CONFIG, ...(loadedBranding ?? {}), ...(branding ?? {}) };
@@ -54,7 +53,7 @@ export function EstadoResultadosTab({
 
   const { data: segments = [] } = useQuery({
     queryKey: ['business-segments', company.id],
-    queryFn: () => ronda11Client.listBusinessSegments(company.id),
+    queryFn: () => apiClient.listBusinessSegments(company.id),
     enabled: Boolean(company.id)
   });
 
@@ -65,7 +64,7 @@ export function EstadoResultadosTab({
     error: segmentError
   } = useQuery({
     queryKey: ['reports', company.id, ejercicio, effectivePeriod, selectedSegmentId],
-    queryFn: () => ronda11Client.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId),
+    queryFn: () => apiClient.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId),
     enabled: Boolean(company.id && selectedSegmentId)
   });
 
@@ -73,7 +72,7 @@ export function EstadoResultadosTab({
     queryKey: ['reports', company.id, prevTarget.year, prevTarget.period, selectedSegmentId],
     queryFn: () =>
       selectedSegmentId
-        ? ronda11Client.getSegmentFinancialStatements(company.id, prevTarget.year, prevTarget.period, selectedSegmentId)
+        ? apiClient.getSegmentFinancialStatements(company.id, prevTarget.year, prevTarget.period, selectedSegmentId)
         : apiClient.getReports(company.id, prevTarget.year, prevTarget.period),
     enabled: Boolean(company.id && prevTarget.year > 2000)
   });

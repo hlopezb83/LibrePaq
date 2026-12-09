@@ -5,7 +5,9 @@ import { AlertBanner, Button, EmptyState, LoadingState, SectionCard, StatusBadge
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
-import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { apiClient } from '../../lib/api-client';
+import { invalidatePolizaRelatedQueries } from '../../lib/poliza-invalidation-scopes';
+import { queryKeys } from '../../lib/query-keys';
 import { formatCurrency, formatShortDate, getLastDateForPeriod } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { computePayrollExtendedAmarre, computeSuaAndIsnProvision, MEXICO_ISN_RATES } from '../../shared/engine/payroll-summary.engine';
@@ -61,19 +63,19 @@ export function NominaImssTab({
   };
 
   const { data: cfdis = [], isLoading: loadingCfdis, isError: isErrCfdis, refetch: refetchCfdis } = useQuery({
-    queryKey: ['cfdis', activeCompanyId],
+    queryKey: queryKeys.cfdis(activeCompanyId),
     queryFn: () => apiClient.getCfdis(activeCompanyId),
     enabled: Boolean(activeCompanyId)
   });
 
   const { data: reports, isLoading: loadingRep, isError: isErrRep, refetch: refetchRep } = useQuery({
-    queryKey: ['reports', activeCompanyId, effectiveYear, effectivePeriod],
+    queryKey: queryKeys.reports(activeCompanyId, effectiveYear, effectivePeriod),
     queryFn: () => apiClient.getReports(activeCompanyId, effectiveYear, effectivePeriod),
     enabled: Boolean(activeCompanyId)
   });
 
   const { data: periodPolizas = [] } = useQuery({
-    queryKey: ['polizas', activeCompanyId, effectiveYear, effectivePeriod],
+    queryKey: queryKeys.polizas(activeCompanyId, effectiveYear, effectivePeriod),
     queryFn: () => apiClient.getPolizas(activeCompanyId, effectiveYear, effectivePeriod),
     enabled: Boolean(activeCompanyId)
   });
@@ -171,7 +173,7 @@ export function NominaImssTab({
     },
     onSuccess: (poliza, variables) => {
       setConfirmPoliza(false);
-      invalidateAccountingQueries(queryClient, ['polizas', 'accounts', 'account-ledger', 'reports', 'dashboard'], variables.targetCompanyId);
+      invalidatePolizaRelatedQueries(queryClient, variables.targetCompanyId);
       notify(`Póliza de Provisión SUA + ISN (#${poliza.folio}) registrada y cuadrada.`);
     },
     onError: (err: Error) => notify(toFriendlyErrorMessage(err, 'No se pudo registrar la póliza SUA + ISN.'), 'error')

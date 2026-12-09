@@ -1,11 +1,11 @@
 import { parseSatCertificate } from '../../shared/sat-certificate-parser';
 import type {
-  CfdiDocument,
   FielCredentialStatus,
   SatAutoSyncFrequency,
   SatDownloadRequestRecord
 } from '../../shared/types';
 import { supabase } from '../supabase';
+import type { ExecuteSatSoapDownloadPayload, ExecuteSatSoapDownloadResult } from '../data-client.types';
 import { supabaseSoapDownload } from './supabase-soap-download';
 
 const LEGACY_STORAGE_FIEL_PREFIX = 'librepaq_fiel_credentials_';
@@ -296,17 +296,7 @@ export const supabaseFielAndSoap = {
     return supabaseSoapDownload.getSatDownloadRequests(companyId);
   },
 
-  executeSatSoapDownload(payload: {
-    companyId: string;
-    tipoSolicitud: 'EMITIDOS' | 'RECIBIDOS';
-    fechaInicial: string;
-    fechaFinal: string;
-    modoEjecucion?: 'SAT_LIVE' | 'SANDBOX_CRYPTO';
-    isDemoCompany?: boolean;
-  }): Promise<{
-    requestRecord: SatDownloadRequestRecord;
-    downloadedCfdis: CfdiDocument[];
-  }> {
+  executeSatSoapDownload(payload: ExecuteSatSoapDownloadPayload): Promise<ExecuteSatSoapDownloadResult> {
     return supabaseSoapDownload.executeSatSoapDownload(payload);
   },
 

@@ -1,5 +1,6 @@
 import { getRequiredSupabase, supabase } from '../supabase';
 import { fromCents, toCents } from '../../shared/accounting-engine';
+import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
 import type {
   AccountLedgerEntry,
   AccountLedgerResponse,
@@ -7,9 +8,9 @@ import type {
   PolizaType
 } from '../../shared/types';
 import { buildLedgerAccountFilter, collectLedgerDescendants } from '../../shared/engine/ledger-descendants';
-import { mapSupabaseCompany, supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
+import { mapSupabaseAccount, mapSupabaseCompany, supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
-import { supabaseReportsAndDashboard } from './supabase-reports-dashboard';
+import { fetchCompanyMovementSummary } from './supabase-reports-dashboard';
 
 export const supabaseAccountLedger = {
   async getAccountLedger(
@@ -43,13 +44,30 @@ export const supabaseAccountLedger = {
     const effectiveTo = Math.max(rawFrom, rawTo);
     const isRange = effectiveTo !== periodo;
 
-    // Obtener balanza calculada para saldos iniciales (inicio de periodFrom) y finales (cierre de periodTo)
-    const [reportsStart, reportsEnd] = await Promise.all([
-      supabaseReportsAndDashboard.getReports(company.id, ejercicio, periodo),
-      isRange
-        ? supabaseReportsAndDashboard.getReports(company.id, ejercicio, effectiveTo)
-        : Promise.resolve(null)
+    const [rawAccounts, movSummary] = await Promise.all([
+      fetchAllRows(async (from, to) =>
+        getRequiredSupabase()
+          .from('accounts')
+          .select('*')
+          .eq('company_id', company.id)
+          .order('code', { ascending: true })
+          .range(from, to)
+      ),
+      fetchCompanyMovementSummary(company.id, ejercicio)
     ]);
+
+    const catalogAccounts = rawAccounts.map(mapSupabaseAccount);
+    const reportsStart = computeFinancialStatementsData(
+      company,
+      catalogAccounts,
+      movSummary,
+      ejercicio,
+      periodo
+    );
+    const reportsEnd = isRange
+      ? computeFinancialStatementsData(company, catalogAccounts, movSummary, ejercicio, effectiveTo)
+      : null;
+
     const targetAcc = reportsStart.trialBalance.find(
       (a) => a.id === accountId || a.code === accountId || a.id.endsWith(`_${accountId}`)
     );
@@ -58,7 +76,6 @@ export const supabaseAccountLedger = {
       reportsEnd?.trialBalance.find((a) => a.id === targetAcc.id || a.code === targetAcc.code) ??
       targetAcc;
 
-    // Recolectar ids y códigos de subcuentas afectables (paridad con el repo SQLite)
     const { ids: descendantIds } = collectLedgerDescendants(
       reportsStart.trialBalance,
       targetAcc
@@ -79,10 +96,8 @@ export const supabaseAccountLedger = {
       };
     }
 
-    // Consultar movimientos en Supabase paginados y por lotes para evitar el límite de 1,000 filas
     const movementsData: Array<Record<string, unknown>> = [];
     for (const idChunk of chunkArray(idsArray, 100)) {
-      // Prioriza account_id (estable ante renombres de código); el código cubre movimientos legados.
       const codeChunk = idChunk
         .map((id) => ledgerAccountCodeById.get(id))
         .filter((c): c is string => Boolean(c));
@@ -140,7 +155,6 @@ export const supabaseAccountLedger = {
 
     const rows = (movementsData || []) as unknown as SupabasePolizaMovementRow[];
 
-    // Ordenar cronológicamente poniendo periodo antes de fecha (evita intercalar P13 con P12), luego folio y movement ID
     rows.sort((a, b) => {
       const perA = Number(a.polizas?.periodo || 0);
       const perB = Number(b.polizas?.periodo || 0);

@@ -1,4 +1,5 @@
 import { isCiMockRpcFallbackError, supabase } from '../supabase';
+import { resolveCloseYearPolizaArgs, type CloseYearPolizaOptions } from '../close-year-args';
 import { buildYearCloseMovements } from '../../shared/accounting-engine';
 import type { SatCfdiStatusCheckResult } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
@@ -30,7 +31,7 @@ interface SatVerifySingleEdgeResponse {
 export const supabaseClosingAndVerification = {
   async closeYearPoliza(
     companyId: string,
-    switchToPeriod13OrYear: boolean | number = true,
+    optionsOrYear?: number | boolean | CloseYearPolizaOptions,
     explicitYear?: number
   ): Promise<{ closed: boolean; polizaId: string; utilidadTraspasada: number }> {
     if (!supabase) throw new Error('Supabase no disponible');
@@ -39,8 +40,10 @@ export const supabaseClosingAndVerification = {
     const company = companies.find((c) => c.id === companyId);
     if (!company) throw new Error(`Empresa no encontrada: ${companyId}`);
 
-    const switchToPeriod13 = typeof switchToPeriod13OrYear === 'boolean' ? switchToPeriod13OrYear : true;
-    const requestedYear = typeof switchToPeriod13OrYear === 'number' ? switchToPeriod13OrYear : explicitYear;
+    const { ejercicio: requestedYear, switchToPeriod13 } = resolveCloseYearPolizaArgs(
+      optionsOrYear,
+      explicitYear
+    );
     const ejercicio = requestedYear || company.currentYear || 2026;
     await assertSupabasePeriodOpen(companyId, ejercicio, 13);
 

@@ -6,11 +6,11 @@ import { useToast } from '../../context/ToastContext';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import { exportExtendedStatementsXlsx } from '../../lib/excel-export';
 import { formatCurrency } from '../../lib/formatters';
+import { apiClient } from '../../lib/api-client';
 import {
   DEFAULT_DELIVERABLE_CONFIG,
-  loadDeliverableBranding,
   type DeliverableBrandingConfig
-} from '../../lib/clients/deliverables-branding.client';
+} from '../../lib/deliverable-branding';
 import { computeExtendedFinancialStatements } from '../../shared/engine/extended-statements.engine';
 import type { AccountWithBalance, ClosingMovementsRecord, Company } from '../../shared/types';
 import { FlujosCapitalFlowPanel } from './FlujosCapitalFlowPanel';
@@ -48,7 +48,7 @@ export function FlujosCapitalTab({
   const effectivePeriodo = periodo ?? company.currentPeriod ?? 12;
   const { data: loadedBranding } = useQuery({
     queryKey: ['deliverable-branding', company.id, company.organizationId ?? null, ejercicio, effectivePeriodo],
-    queryFn: () => loadDeliverableBranding(company.id, { organizationId: company.organizationId, year: ejercicio, period: effectivePeriodo }),
+    queryFn: () => apiClient.loadDeliverableBranding(company.id, { organizationId: company.organizationId, year: ejercicio, period: effectivePeriodo }),
     enabled: Boolean(company.id) && !branding
   });
   const sig = { ...DEFAULT_DELIVERABLE_CONFIG, ...(loadedBranding ?? {}), ...(branding ?? {}) };

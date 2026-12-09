@@ -2,8 +2,9 @@ import { type RefObject, useMemo } from 'react';
 import { type MutateOptions, type UseMutationResult, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
-import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
-import { ronda11Client } from '../../lib/clients/templates-segments.client';
+import { apiClient } from '../../lib/api-client';
+import { invalidatePolizaRelatedQueries, POLIZA_INVALIDATION_SCOPES } from '../../lib/poliza-invalidation-scopes';
+import { queryKeys } from '../../lib/query-keys';
 import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { parseCalendarDate } from '../../shared/date-utils';
@@ -15,7 +16,6 @@ import {
   buildPolizaTemplateMovementsPayload,
   buildSavePolizaPayload,
   isPolizaPeriodLockedForScope,
-  POLIZA_INVALIDATION_SCOPES,
   resolveDraftTargetPeriod
 } from './polizaEditorHelpers';
 import { buildPedimentoMovementsForAccounts } from './pedimentoMovements';
@@ -138,7 +138,10 @@ export function usePolizasMutations({
     },
     onSuccess: (saved) => {
       setConfirmReverseId?.(null);
-      invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES);
+      invalidatePolizaRelatedQueries(
+        queryClient,
+        'companyId' in saved ? saved.companyId : activeCompanyId
+      );
       onSaveSuccess?.();
       dialogRef?.current?.close();
       if ('tipo' in saved) {
@@ -179,7 +182,7 @@ export function usePolizasMutations({
       return apiClient.deletePoliza(id);
     },
     onSuccess: () => {
-      invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES);
+      invalidatePolizaRelatedQueries(queryClient, activeCompanyId);
       setConfirmDeleteId(null);
       toast.success('Póliza Eliminada', 'El asiento y sus movimientos fueron revertidos.');
     },
@@ -206,14 +209,11 @@ export function usePolizasMutations({
         );
       }
       if (!currentYear) throw new Error('Año no definido');
-      const closeYearFn = apiClient.closeYearPoliza as (
-        companyId: string,
-        ejercicio?: number
-      ) => Promise<{ closed: boolean; polizaId: string; utilidadTraspasada: number }>;
-      return closeYearFn(activeCompanyId, currentYear);
+      return apiClient.closeYearPoliza(activeCompanyId, currentYear);
     },
     onSuccess: (res) => {
-      invalidateAccountingQueries(queryClient, ['companies', ...POLIZA_INVALIDATION_SCOPES]);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.companies() });
+      invalidatePolizaRelatedQueries(queryClient, activeCompanyId);
       toast.success(
         `Cierre Anual ${currentYear} Registrado`,
         `Se generó la póliza de cierre en Periodo 13 con utilidad/pérdida de ${formatCurrency(res.utilidadTraspasada)}.`
@@ -247,7 +247,7 @@ export function usePolizasMutations({
       });
     },
     onSuccess: () => {
-      invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES);
+      invalidatePolizaRelatedQueries(queryClient, activeCompanyId);
       onPedimentoSuccess?.();
       toast.success('Pedimento Registrado', 'La póliza de importación aduanal se generó y cuadró con éxito.');
     },
@@ -275,7 +275,10 @@ export function usePolizasMutations({
     },
     onSuccess: (saved) => {
       setConfirmReverseId?.(null);
-      invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES);
+      invalidatePolizaRelatedQueries(
+        queryClient,
+        'companyId' in saved ? saved.companyId : activeCompanyId
+      );
       toast.success(`Póliza Inversa ${saved.tipo} #${saved.folio} Generada`, `Reversión balanceada por ${formatCurrency(saved.totalCargos)}.`);
     },
     onError: (err: unknown) => {
@@ -292,7 +295,7 @@ export function usePolizasMutations({
       if (cleanRows.length < 2) {
         throw new Error('Captura al menos 2 partidas con cuenta e importe antes de guardar plantilla.');
       }
-      return ronda11Client.createPolizaTemplate({
+      return apiClient.createPolizaTemplate({
         companyId: activeCompanyId,
         name: templateName.trim(),
         tipo,
@@ -301,7 +304,7 @@ export function usePolizasMutations({
       });
     },
     onSuccess: (tpl) => {
-      queryClient.invalidateQueries({ queryKey: ['poliza-templates', activeCompanyId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.polizaTemplates(activeCompanyId) });
       toast.success(`Plantilla "${tpl.name}" guardada`, 'Disponible en 1 clic desde el editor o Pre-pólizas.');
     },
     onError: (err: unknown) => {
@@ -316,7 +319,7 @@ export function usePolizasMutations({
     mutationFn: ({ polizaId, reviewStatus }: { polizaId: string; reviewStatus: 'BORRADOR' | 'REVISADA' | 'APROBADA' }) =>
       apiClient.transitionPolizaReviewStatus(activeCompanyId, polizaId, reviewStatus),
     onSuccess: (_res, vars) => {
-      invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES);
+      invalidatePolizaRelatedQueries(queryClient, activeCompanyId);
       const label = vars.reviewStatus === 'APROBADA' ? 'Aprobada' : vars.reviewStatus === 'REVISADA' ? 'Enviada a revisión' : 'Devuelta a borrador';
       toast.success(`Póliza ${label}`, 'El estatus de revisión se actualizó correctamente.');
     },

@@ -1,10 +1,9 @@
-import { getAuthHeaders, handleResponse } from '../api/api-helpers';
+import { fiscalLocalOpsApi } from '../api/fiscal-local-ops.api';
+import { guestDemoFiscalAssets } from '../sandbox/guest-demo-fiscal-assets';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { getRequiredSupabase, isCloudBackendActive } from '../supabase';
 import { createReadOnlyGuardedClient } from '../support-impersonation';
 import type { CustomInpcEntry } from '../../shared/types';
-
-const demoCustomInpcStore = new Map<string, CustomInpcEntry[]>();
 
 function shouldUseCloudInpc(): boolean {
   return isCloudBackendActive();
@@ -14,7 +13,7 @@ const rawCustomInpcClient = {
   async listCustomInpcEntries(companyId: string): Promise<CustomInpcEntry[]> {
     if (!companyId) return [];
     if (isGuestDemoMode()) {
-      return [...(demoCustomInpcStore.get(companyId) ?? [])];
+      return guestDemoFiscalAssets.listCustomInpcEntries(companyId);
     }
     if (shouldUseCloudInpc()) {
       const { data, error } = await getRequiredSupabase()
@@ -33,10 +32,7 @@ const rawCustomInpcClient = {
         updatedAt: r.updated_at ? String(r.updated_at) : undefined
       }));
     }
-    const res = await fetch(`/api/custom-inpc?companyId=${encodeURIComponent(companyId)}`, {
-      headers: getAuthHeaders()
-    });
-    return handleResponse<CustomInpcEntry[]>(res);
+    return fiscalLocalOpsApi.listCustomInpcEntries(companyId);
   },
 
   async upsertCustomInpcEntry(payload: {
@@ -47,19 +43,7 @@ const rawCustomInpcClient = {
     source?: string;
   }): Promise<CustomInpcEntry> {
     if (isGuestDemoMode()) {
-      const entry: CustomInpcEntry = {
-        companyId: payload.companyId,
-        year: payload.year,
-        month: payload.month,
-        inpcValue: payload.inpcValue,
-        source: payload.source ?? 'MANUAL',
-        updatedAt: new Date().toISOString()
-      };
-      const prev = demoCustomInpcStore.get(payload.companyId) ?? [];
-      const next = prev.filter((e) => !(e.year === payload.year && e.month === payload.month));
-      next.push(entry);
-      demoCustomInpcStore.set(payload.companyId, next);
-      return entry;
+      return guestDemoFiscalAssets.upsertCustomInpcEntry(payload);
     }
     if (!Number.isFinite(payload.inpcValue) || payload.inpcValue <= 0) {
       throw new Error('El valor INPC debe ser mayor a cero.');
@@ -91,12 +75,7 @@ const rawCustomInpcClient = {
         updatedAt: String(data.updated_at ?? now)
       };
     }
-    const res = await fetch('/api/custom-inpc', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(payload)
-    });
-    return handleResponse<CustomInpcEntry>(res);
+    return fiscalLocalOpsApi.upsertCustomInpcEntry(payload);
   },
 
   async deleteCustomInpcEntry(
@@ -105,12 +84,7 @@ const rawCustomInpcClient = {
     month: number
   ): Promise<void> {
     if (isGuestDemoMode()) {
-      const prev = demoCustomInpcStore.get(companyId) ?? [];
-      demoCustomInpcStore.set(
-        companyId,
-        prev.filter((e) => !(e.year === year && e.month === month))
-      );
-      return;
+      return guestDemoFiscalAssets.deleteCustomInpcEntry(companyId, year, month);
     }
     if (shouldUseCloudInpc()) {
       const { error } = await getRequiredSupabase()
@@ -122,11 +96,7 @@ const rawCustomInpcClient = {
       if (error) throw new Error(error.message);
       return;
     }
-    const res = await fetch(
-      `/api/custom-inpc?companyId=${encodeURIComponent(companyId)}&year=${year}&month=${month}`,
-      { method: 'DELETE', headers: getAuthHeaders() }
-    );
-    await handleResponse<{ deleted: boolean }>(res);
+    return fiscalLocalOpsApi.deleteCustomInpcEntry(companyId, year, month);
   }
 };
 

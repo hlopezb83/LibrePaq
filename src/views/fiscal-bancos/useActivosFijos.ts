@@ -4,7 +4,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { parseDecimalDraft } from '../../lib/decimal-input';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { isSupabaseConfigured } from '../../lib/clients/cloud-session.client';
+import { isSupabaseConfigured } from '../../lib/cloud-session';
 import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
 import {
   evaluateResicoPmInvestmentCap,
@@ -227,7 +227,7 @@ export function useActivosFijos({
       }
       const { cuentaActivoCode, cuentaDepAcumCode, cuentaGastoDepCode } =
         resolveFixedAssetDefaultAccounts(assetCat, affectableAccounts);
-      return (apiClient.createFixedAsset as (p: Record<string, unknown>) => ReturnType<typeof apiClient.createFixedAsset>)({
+      return apiClient.createFixedAsset({
         companyId, codigo: assetCode, nombre: assetName, categoria: assetCat, fechaAdquisicion: assetDate,
         montoOriginalInversion: cleanMoi, tasaAnualPct: Math.min(100, sanitizeFinitePositive(parseDecimalDraft(assetRate, 4), 0)),
         mesesDepreciadosPrevios: Math.floor(sanitizeFinitePositive(parseDecimalDraft(mesesDepreciadosPrevios, 0), 0)),
@@ -259,7 +259,7 @@ export function useActivosFijos({
       if (!Number.isFinite(cleanInpcUso) || cleanInpcUso <= 0) {
         throw new Error('El INPC medio del periodo debe ser mayor a cero.');
       }
-      return (apiClient.updateFixedAsset as (id: string, p: Record<string, unknown>, y?: number, m?: number) => ReturnType<typeof apiClient.updateFixedAsset>)(
+      return apiClient.updateFixedAsset(
         editingAssetId,
         {
           codigo: assetCode, nombre: assetName, categoria: assetCat, fechaAdquisicion: assetDate,

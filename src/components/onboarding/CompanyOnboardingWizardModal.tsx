@@ -39,19 +39,12 @@ export function CompanyOnboardingWizardModal({
       replaceBaseCatalogRef.current &&
       !createOpeningEntryRef.current;
     if (shouldClearBase) {
-      const replaceFn = (
-        apiClient as typeof apiClient & {
-          replaceCompanyCatalog?: (cid: string, rows: unknown[]) => Promise<unknown>;
-        }
-      ).replaceCompanyCatalog;
-      if (typeof replaceFn === 'function') {
-        try {
-          await replaceFn(companyId, []);
-        } catch {
-          toast.warning(
-            'Empresa creada, pero no se pudo limpiar el catálogo base automáticamente. Puedes ajustarlo en Catálogo de Cuentas.'
-          );
-        }
+      try {
+        await apiClient.replaceCompanyCatalog(companyId, []);
+      } catch {
+        toast.warning(
+          'Empresa creada, pero no se pudo limpiar el catálogo base automáticamente. Puedes ajustarlo en Catálogo de Cuentas.'
+        );
       }
     }
     setReplaceBaseCatalog(false);

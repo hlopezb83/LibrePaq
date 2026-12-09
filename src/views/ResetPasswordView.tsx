@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { KeyRound, Lock, ArrowLeft, Eye, EyeOff, Loader2, Mail } from 'lucide-react';
-import { getAuthRecoveryClient } from '../lib/clients/cloud-session.client';
+import { getAuthRecoveryClient } from '../lib/cloud-session';
 import { translateAuthError } from '../components/auth/authErrorTranslator';
 import { LibrePaqLogo } from '../components/LibrePaqLogo';
 import { AlertBanner, Button, FormField, IconButton, Input, SectionCard } from '../components/ui';

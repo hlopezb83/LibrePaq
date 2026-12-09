@@ -1,21 +1,19 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { handleResponse, buildPeriodQuery, getAuthHeaders, setApiAuthUser } from './api/api-helpers';
-import { companiesAndAccountsApi } from './api/companies-and-accounts.api';
-import { polizasAndCfdiApi } from './api/polizas-and-cfdi.api';
-import { fiscalAndBankApi } from './api/fiscal-and-bank.api';
-import { adminApi } from './api/admin.api';
-import { fiscalLocalOpsApi } from './api/fiscal-local-ops.api';
-import { isCloudBackendActive } from './supabase';
-import { supabaseCloudApi } from './supabase/supabase-client-facade';
+import { buildPeriodQuery, getAuthHeaders, handleResponse, setApiAuthUser } from './api/api-helpers';
+import { localApiClient } from './api/local-client-facade';
+import type { LibrePaqDataClient } from './data-client.types';
 import { isGuestDemoMode } from './sandbox/guest-demo-mode';
 import { loadGuestDemoApi } from './sandbox/guest-demo-proxy';
+import { isCloudBackendActive } from './supabase';
+import { supabaseCloudApi } from './supabase/supabase-client-facade';
 import {
   getReadOnlyWriteErrorMessage,
   isReadOnlyBlockedMethod,
   isReadOnlyWriteBlocked
 } from './support-impersonation';
 
-export { handleResponse, buildPeriodQuery, getAuthHeaders, setApiAuthUser };
+export { buildPeriodQuery, getAuthHeaders, handleResponse, localApiClient, setApiAuthUser };
+export type { LibrePaqDataClient } from './data-client.types';
 
 export type AccountingQueryScope =
   | 'companies'
@@ -102,35 +100,25 @@ export function invalidateAccountingQueries(
   }
 }
 
-/**
- * En producción (librepaq.com) o cuando se active la nube, enruta las consultas
- * directamente a Supabase PostgreSQL Cloud. En entorno local offline o tests,
- * utiliza el servidor local de alta velocidad.
- */
 const shouldUseSupabase = isCloudBackendActive();
 
-export const localApiClient = {
-  ...companiesAndAccountsApi,
-  ...polizasAndCfdiApi,
-  ...fiscalAndBankApi,
-  ...fiscalLocalOpsApi,
-  ...adminApi
-};
-
-const rawApiClient = shouldUseSupabase
-  ? {
-      ...localApiClient,
-      ...supabaseCloudApi
-    }
-  : localApiClient;
+const rawApiClient: LibrePaqDataClient = shouldUseSupabase ? supabaseCloudApi : localApiClient;
 
 const hasOwn = (obj: object, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key);
 
-export const apiClient: typeof rawApiClient = new Proxy(rawApiClient, {
+const SYNC_DEMO_METHODS = new Set(['getBroadcastMessage', 'setBroadcastMessage']);
+
+export const apiClient: LibrePaqDataClient = new Proxy(rawApiClient, {
   get(target, prop, receiver) {
     if (typeof prop === 'string' && isGuestDemoMode()) {
+      if (prop === 'getBroadcastMessage') return () => null;
+      if (prop === 'setBroadcastMessage') {
+        return () => {
+          if (isReadOnlyWriteBlocked()) throw new Error(getReadOnlyWriteErrorMessage());
+        };
+      }
       const targetVal = Reflect.get(target, prop, receiver);
-      if (typeof targetVal === 'function') {
+      if (typeof targetVal === 'function' && !SYNC_DEMO_METHODS.has(prop)) {
         return async (...args: unknown[]) => {
           if (isReadOnlyWriteBlocked() && isReadOnlyBlockedMethod(prop)) {
             return Promise.reject(new Error(getReadOnlyWriteErrorMessage()));

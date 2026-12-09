@@ -2,12 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../lib/api-client';
 import type { AccountWithBalance } from '../shared/types';
 
-type CatalogEligibilityClient = typeof apiClient & {
-  checkCatalogReplaceEligibility?: (
-    companyId: string
-  ) => Promise<{ canReplace: boolean; hasPolizas: boolean; hasBankLines: boolean }>;
-};
-
 /**
  * Verifica si una empresa puede reemplazar su catálogo base:
  * exige cero pólizas en TODOS los ejercicios y cero líneas en `bank_statement_lines`.
@@ -42,23 +36,7 @@ export function useCatalogoReplaceEligibility(params: {
     isError: eligibilityError
   } = useQuery({
     queryKey: ['catalog-replace-eligibility', activeCompanyId, currentYearPolizas.length],
-    queryFn: async () => {
-      const client = apiClient as CatalogEligibilityClient;
-      if (typeof client.checkCatalogReplaceEligibility === 'function') {
-        return client.checkCatalogReplaceEligibility(activeCompanyId);
-      }
-      if (typeof client.exportCompanyBackup === 'function') {
-        const backup = await client.exportCompanyBackup(activeCompanyId);
-        const hasPolizas = (backup.polizas?.length ?? 0) > 0;
-        const hasBankLines = (backup.bankStatementLines?.length ?? 0) > 0;
-        return {
-          canReplace: !hasPolizas && !hasBankLines,
-          hasPolizas,
-          hasBankLines
-        };
-      }
-      return { canReplace: !hasCurrentYearActivity, hasPolizas: hasCurrentYearActivity, hasBankLines: false };
-    },
+    queryFn: () => apiClient.checkCatalogReplaceEligibility(activeCompanyId),
     enabled: Boolean(activeCompanyId) && !hasCurrentYearActivity
   });
 

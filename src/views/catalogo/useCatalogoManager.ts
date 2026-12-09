@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
-import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { apiClient } from '../../lib/api-client';
+import { invalidatePolizaRelatedQueries } from '../../lib/poliza-invalidation-scopes';
+import { queryKeys } from '../../lib/query-keys';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type { AccountType, AccountWithBalance } from '../../shared/types';
@@ -64,7 +66,7 @@ export function useCatalogoManager() {
   }, [activeCompanyId]);
 
   const { data: accounts = [], isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['accounts', activeCompanyId, currentYear, currentPeriod],
+    queryKey: queryKeys.accounts(activeCompanyId, currentYear, currentPeriod),
     queryFn: () => apiClient.getAccounts(activeCompanyId, currentYear, currentPeriod),
     enabled: Boolean(activeCompanyId)
   });
@@ -76,13 +78,13 @@ export function useCatalogoManager() {
   });
 
   const { data: periodLock } = useQuery({
-    queryKey: ['period-lock', activeCompanyId, currentYear, currentPeriod],
+    queryKey: queryKeys.periodLock(activeCompanyId, currentYear, currentPeriod),
     queryFn: () => apiClient.getPeriodLock(activeCompanyId, currentYear, currentPeriod),
     enabled: Boolean(activeCompanyId && currentYear && currentPeriod)
   });
 
   const { data: janPeriodLock } = useQuery({
-    queryKey: ['period-lock', activeCompanyId, currentYear, 1],
+    queryKey: queryKeys.periodLock(activeCompanyId, currentYear, 1),
     queryFn: () => apiClient.getPeriodLock(activeCompanyId, currentYear, 1),
     enabled: Boolean(activeCompanyId && currentYear && currentPeriod !== 1)
   });
@@ -197,7 +199,7 @@ export function useCatalogoManager() {
       return apiClient.createAccount(buildCreateCatalogoAccountPayload(input));
     },
     onSuccess: () => {
-      invalidateAccountingQueries(queryClient, ['accounts', 'reports', 'dashboard']);
+      invalidatePolizaRelatedQueries(queryClient, activeCompanyId);
       closeEditorModal();
       toast.success(
         editingAccountId
@@ -242,7 +244,7 @@ export function useCatalogoManager() {
         toast.error('Error al eliminar cuenta', 'No fue posible eliminar la cuenta contable.');
         return;
       }
-      invalidateAccountingQueries(queryClient, ['accounts', 'reports', 'dashboard']);
+      invalidatePolizaRelatedQueries(queryClient, activeCompanyId);
       toast.success('Cuenta contable eliminada correctamente');
     },
     onError: (err: unknown) => {

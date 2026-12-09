@@ -5,7 +5,7 @@ import { AccountPickerCombobox } from '../../components/account-picker/AccountPi
 import { AlertBanner, Button, Checkbox, FormField, ModalShell, Select } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
-import { ronda11Client } from '../../lib/clients/templates-segments.client';
+import { apiClient } from '../../lib/api-client';
 import type { Account, BusinessSegment, CfdiDocument } from '../../shared/types';
 import { formatSerieFolio } from './cfdiDisplayHelpers';
 import { detectCreditNoteOverApplied, filterCounterAccounts, resolveContabilizarLabels } from './cfdiContabilizarOptions';
@@ -81,7 +81,7 @@ export function CfdiContabilizarModal({
   const isRelDoc = selectedCfdi?.tipoComprobante === 'E' || selectedCfdi?.tipoComprobante === 'P';
   const { data: fetchedSegments = [] } = useQuery({
     queryKey: ['business-segments', selectedCfdi?.companyId],
-    queryFn: () => ronda11Client.listBusinessSegments(selectedCfdi!.companyId),
+    queryFn: () => apiClient.listBusinessSegments(selectedCfdi!.companyId),
     enabled: Boolean(selectedCfdi?.companyId) && businessSegments === undefined
   });
   const activeSegments = useMemo(() => (businessSegments ?? fetchedSegments).filter((s) => s.isActive !== false), [businessSegments, fetchedSegments]);

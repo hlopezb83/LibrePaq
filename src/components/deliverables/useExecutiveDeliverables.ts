@@ -3,12 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
-import { ronda11Client } from '../../lib/clients/templates-segments.client';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { calculateDia17Deadline, getLastDateForPeriod } from '../../shared/date-utils';
 import { computeExtendedFinancialStatements } from '../../shared/engine/extended-statements.engine';
 import { computeExecutiveFinancialRatios } from '../../shared/engine/financial-ratios.engine';
-import type { DeliverableBrandingConfig } from '../../lib/clients/deliverables-branding.client';
+import type { DeliverableBrandingConfig } from '../../lib/deliverable-branding';
 import type { Company } from '../../shared/types';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { exportDeliverablesXlsx } from '../../lib/excel-export';
@@ -71,7 +70,7 @@ export function useExecutiveDeliverables({
 
   const { data: segments = [] } = useQuery({
     queryKey: ['business-segments', company.id],
-    queryFn: () => ronda11Client.listBusinessSegments(company.id),
+    queryFn: () => apiClient.listBusinessSegments(company.id),
     enabled: isOpen && Boolean(company.id)
   });
 
@@ -88,7 +87,7 @@ export function useExecutiveDeliverables({
     queryKey: ['reports', company.id, year, period, ...(selectedSegmentId ? [selectedSegmentId] : [])],
     queryFn: () =>
       selectedSegmentId
-        ? ronda11Client.getSegmentFinancialStatements(company.id, year, period, selectedSegmentId)
+        ? apiClient.getSegmentFinancialStatements(company.id, year, period, selectedSegmentId)
         : apiClient.getReports(company.id, year, period),
     enabled: isOpen
   });
@@ -102,7 +101,7 @@ export function useExecutiveDeliverables({
     queryKey: ['reports', company.id, prevMonthTarget.year, prevMonthTarget.period, ...(selectedSegmentId ? [selectedSegmentId] : [])],
     queryFn: () =>
       selectedSegmentId
-        ? ronda11Client.getSegmentFinancialStatements(company.id, prevMonthTarget.year, prevMonthTarget.period, selectedSegmentId)
+        ? apiClient.getSegmentFinancialStatements(company.id, prevMonthTarget.year, prevMonthTarget.period, selectedSegmentId)
         : apiClient.getReports(company.id, prevMonthTarget.year, prevMonthTarget.period),
     enabled: isOpen && prevMonthTarget.year > 2000
   });
@@ -111,7 +110,7 @@ export function useExecutiveDeliverables({
     queryKey: ['reports', company.id, year - 1, 13, ...(selectedSegmentId ? [selectedSegmentId] : [])],
     queryFn: () =>
       selectedSegmentId
-        ? ronda11Client.getSegmentFinancialStatements(company.id, year - 1, 13, selectedSegmentId)
+        ? apiClient.getSegmentFinancialStatements(company.id, year - 1, 13, selectedSegmentId)
         : apiClient.getReports(company.id, year - 1, 13),
     enabled: isOpen && year > 2000
   });

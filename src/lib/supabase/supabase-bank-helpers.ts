@@ -2,6 +2,34 @@ import { getRequiredSupabase } from '../supabase';
 import type { BankReconciliationResponse, BankStatementLine, Poliza } from '../../shared/types';
 import { fetchAllRows } from './supabase-pagination';
 import { bankLineDedupKey, isOnOrBeforeCutoff } from '../../shared/engine/bank-line-dedup';
+import { mapSupabasePoliza } from './supabase-polizas-mappers';
+
+export async function fetchPolizasUpToCutoffForBank(
+  companyId: string,
+  currentYear: number,
+  currentPeriod: number
+): Promise<Poliza[]> {
+  const data = await fetchAllRows(async (from, to) =>
+    getRequiredSupabase()
+      .from('polizas')
+      .select(
+        'id, company_id, tipo, folio, fecha, ejercicio, periodo, concepto, origin, created_at, poliza_movements(id, poliza_id, account_id, account_code, account_name, referencia, concepto, cargo, abono)'
+      )
+      .eq('company_id', companyId)
+      .lte('ejercicio', currentYear)
+      .or(`ejercicio.lt.${currentYear},and(ejercicio.eq.${currentYear},periodo.lte.${currentPeriod})`)
+      .order('ejercicio', { ascending: false })
+      .order('periodo', { ascending: false })
+      .order('fecha', { ascending: false })
+      .order('folio', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to)
+  );
+  return data.map((row) => {
+    const rec = row as Record<string, unknown>;
+    return mapSupabasePoliza(rec, rec.poliza_movements);
+  });
+}
 
 export function mapBankStatementLine(
   l: Record<string, unknown>,

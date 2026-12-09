@@ -70,13 +70,6 @@ export function exportCatalogoCsv(
   );
 }
 
-type ReplaceCatalogClient = typeof apiClient & {
-  replaceCompanyCatalog?: (
-    companyId: string,
-    rows: ParsedCatalogoCsvRow[]
-  ) => Promise<{ importedCount: number; updatedCount: number }>;
-};
-
 export async function confirmImportCatalogoRows(
   parsedRows: ParsedCatalogoCsvRow[],
   companyId: string,
@@ -93,29 +86,9 @@ export async function confirmImportCatalogoRows(
   }
 
   let res: { importedCount: number; updatedCount: number };
-  const replaceClient = apiClient as ReplaceCatalogClient;
-  if (opts?.replaceBaseCatalog && typeof replaceClient.replaceCompanyCatalog === 'function') {
-    res = await replaceClient.replaceCompanyCatalog(companyId, parsedRows);
+  if (opts?.replaceBaseCatalog) {
+    res = await apiClient.replaceCompanyCatalog(companyId, parsedRows);
   } else {
-    if (opts?.replaceBaseCatalog && opts.existingAccounts && opts.existingAccounts.length > 0) {
-      const sortedDesc = [...opts.existingAccounts].sort((a, b) => b.level - a.level);
-      const levels = Array.from(new Set(sortedDesc.map((a) => a.level))).sort((a, b) => b - a);
-      for (const lvl of levels) {
-        const wave = sortedDesc.filter((a) => a.level === lvl);
-        for (const acc of wave) {
-          if (Math.abs(acc.initialBalance || 0) >= 0.01) {
-            await apiClient.updateAccount(acc.id, {
-              name: acc.name,
-              satGroupCode: acc.satGroupCode,
-              type: acc.type,
-              nature: acc.nature,
-              initialBalance: 0
-            });
-          }
-          await apiClient.deleteAccount(acc.id);
-        }
-      }
-    }
     res = await apiClient.batchImportAccounts(companyId, parsedRows);
   }
 

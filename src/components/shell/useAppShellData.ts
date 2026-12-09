@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
+import { queryKeys } from '../../lib/query-keys';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
@@ -31,26 +32,30 @@ export function useAppShellData({
   const effectivePeriod = activePeriod ?? fallback.period;
 
   const { data: accounts = [] } = useQuery({
-    queryKey: ['accounts', activeCompanyId, activeYear, activePeriod],
+    queryKey: queryKeys.accounts(activeCompanyId, activeYear, activePeriod),
     queryFn: () => apiClient.getAccounts(activeCompanyId, activeYear, activePeriod),
     enabled: Boolean(activeCompanyId && !isPublicPage)
   });
 
   const { data: polizas = [] } = useQuery({
-    queryKey: ['polizas', activeCompanyId, activeYear, activePeriod],
+    queryKey: queryKeys.polizas(activeCompanyId, activeYear, activePeriod),
     queryFn: () => apiClient.getPolizas(activeCompanyId, activeYear, activePeriod),
     enabled: Boolean(activeCompanyId && !isPublicPage && hasOpenedCmd)
   });
 
   const { data: periodLock } = useQuery({
-    queryKey: ['period-lock', activeCompanyId, activeYear, activePeriod],
+    queryKey: queryKeys.periodLock(activeCompanyId, activeYear, activePeriod),
     queryFn: () => apiClient.getPeriodLock(activeCompanyId, effectiveYear, effectivePeriod),
     enabled: Boolean(activeCompanyId && activeYear && activePeriod && !isPublicPage)
   });
 
   const { data: cfdis = [] } = useQuery({
-    queryKey: ['cfdis', activeCompanyId],
-    queryFn: () => apiClient.getCfdis(activeCompanyId),
+    queryKey: queryKeys.cfdis(activeCompanyId, effectiveYear, effectivePeriod),
+    queryFn: () =>
+      apiClient.getCfdis(activeCompanyId, {
+        ejercicio: effectiveYear,
+        periodo: effectivePeriod
+      }),
     enabled: Boolean(activeCompanyId && !isPublicPage)
   });
 
@@ -70,11 +75,15 @@ export function useAppShellData({
   }).length;
 
   const primaryBankAccountId =
-    accounts.find((a) => a.isAffectable && a.code.startsWith('102'))?.id ??
-    (activeCompanyId ? `${activeCompanyId}_102-01-001` : '');
+    accounts.find((a) => a.isAffectable && a.code.startsWith('102'))?.id ?? '';
 
   const { data: bankRecon } = useQuery({
-    queryKey: ['bank-reconciliation', activeCompanyId, primaryBankAccountId, activeYear, activePeriod],
+    queryKey: queryKeys.bankReconciliation(
+      activeCompanyId,
+      primaryBankAccountId,
+      activeYear,
+      activePeriod
+    ),
     queryFn: () =>
       apiClient.getBankReconciliation(
         activeCompanyId,
@@ -99,8 +108,8 @@ export function useAppShellData({
         isLocked: nextLocked
       }),
     onSuccess: (_, nextLocked) => {
-      queryClient.invalidateQueries({
-        queryKey: ['period-lock', activeCompanyId, activeYear, activePeriod]
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.periodLocksRoot(activeCompanyId)
       });
       const targetPeriod = activePeriod ?? 1;
       const mesNombre = MESES_SAT.find((m) => m.periodo === targetPeriod)?.nombre ?? '';

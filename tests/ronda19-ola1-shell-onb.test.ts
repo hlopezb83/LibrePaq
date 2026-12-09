@@ -180,7 +180,7 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
     it('CompanyOnboardingWizardModal muestra toast.warning si replaceFn falla y useCompanyOnboardingWizard usa toFriendlyErrorMessage', () => {
       const modalSrc = readSrc('src/components/onboarding/CompanyOnboardingWizardModal.tsx');
       expect(modalSrc).toContain('toast.warning(');
-      expect(modalSrc).toContain('await replaceFn(companyId, [])');
+      expect(modalSrc).toContain('await apiClient.replaceCompanyCatalog(companyId, [])');
 
       const hookSrc = readSrc('src/components/onboarding/useCompanyOnboardingWizard.ts');
       expect(hookSrc).toContain('toFriendlyErrorMessage');

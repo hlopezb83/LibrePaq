@@ -2,20 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookMarked, Plus, RefreshCw, X } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
-import {
-  AlertBanner,
-  Button,
-  EmptyState,
-  FormField,
-  Input,
-  SectionCard,
-  Select,
-  StatusBadge
-} from '../../components/ui';
+import { AlertBanner, Button, EmptyState, FormField, Input, SectionCard, Select, StatusBadge } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { accountingRulesClient } from '../../lib/accounting-rules-client';
 import { apiClient } from '../../lib/api-client';
+import { queryKeys } from '../../lib/query-keys';
 import type { AccountingRuleDirection, AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
 import { AccountingRuleRow } from './AccountingRuleRow';
 
@@ -24,7 +16,10 @@ export interface AccountingRulesCardProps {
 }
 
 export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
-  const { isReadOnlySupportMode, isReadOnlyClient } = useCompany();
+  const { activeCompany, isReadOnlySupportMode, isReadOnlyClient } = useCompany();
+  const [rulesYear, rulesPeriod] = companyId === activeCompany?.id
+    ? [activeCompany?.currentYear, activeCompany?.currentPeriod]
+    : [undefined, undefined];
   const isReadOnly = isReadOnlySupportMode || isReadOnlyClient;
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -39,13 +34,13 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
   const [confirmDeleteRuleId, setConfirmDeleteRuleId] = useState<string | null>(null);
 
   const { data: rules = [], isLoading, isError, error, refetch } = useQuery<AccountingRuleRecord[]>({
-    queryKey: ['accounting-rules', companyId],
+    queryKey: queryKeys.accountingRules(companyId),
     queryFn: () => accountingRulesClient.listAccountingRules(companyId),
     enabled: Boolean(companyId)
   });
   const { data: accounts = [] } = useQuery({
-    queryKey: ['accounts', companyId],
-    queryFn: () => apiClient.getAccounts(companyId),
+    queryKey: queryKeys.accounts(companyId, rulesYear, rulesPeriod),
+    queryFn: () => apiClient.getAccounts(companyId, rulesYear, rulesPeriod),
     enabled: Boolean(companyId)
   });
   const affectableAccounts = accounts.filter((a) => a.isAffectable);
@@ -100,7 +95,7 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
       });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['accounting-rules', companyId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accountingRules(companyId) });
       setMatchRfc('');
       setMatchClaveProdServ('');
       setMatchUsoCfdi('');
@@ -120,7 +115,7 @@ export function AccountingRulesCard({ companyId }: AccountingRulesCardProps) {
     },
     onSuccess: () => {
       setConfirmDeleteRuleId(null);
-      void queryClient.invalidateQueries({ queryKey: ['accounting-rules', companyId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accountingRules(companyId) });
       toast.info('Regla contable eliminada.');
     },
     onError: (err: Error) => toast.error(err.message)

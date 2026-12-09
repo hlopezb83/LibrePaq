@@ -9,7 +9,7 @@ import { CopyableChip } from '../../components/ui/CopyableChip';
 import { useToast } from '../../context/ToastContext';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { ronda11Client } from '../../lib/clients/templates-segments.client';
+import { apiClient } from '../../lib/api-client';
 import { toCents } from '../../shared/accounting-engine';
 import type { CancelledCfdiWithLivePoliza } from '../../shared/engine/three-way-tieout.helpers';
 import type { AccountWithBalance, Company } from '../../shared/types';
@@ -63,7 +63,7 @@ export function BalanzaTab({
 
   const { data: segments = [] } = useQuery({
     queryKey: ['business-segments', company.id],
-    queryFn: () => ronda11Client.listBusinessSegments(company.id),
+    queryFn: () => apiClient.listBusinessSegments(company.id),
     enabled: Boolean(company.id)
   });
 
@@ -74,7 +74,7 @@ export function BalanzaTab({
     error: segmentError
   } = useQuery({
     queryKey: ['reports', company.id, ejercicio, effectivePeriod, selectedSegmentId],
-    queryFn: () => ronda11Client.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId),
+    queryFn: () => apiClient.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId),
     enabled: Boolean(company.id && selectedSegmentId)
   });
 

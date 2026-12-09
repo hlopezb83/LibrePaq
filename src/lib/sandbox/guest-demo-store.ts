@@ -16,6 +16,7 @@ import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.t
 import type { AnnualTaxInputs } from '../../shared/types/annual-tax.types';
 import type { BankN1MatchRecord } from '../../shared/types/bank-n1.types';
 import type { InventoryPeriodRecord } from '../../shared/types/cost-of-sales.types';
+import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
 import { seedPf605DemoOrg } from './demo-seed-pf605';
 import { seedPymeDemoOrg } from './demo-seed-pyme';
 import { seedResicoDemoOrg } from './demo-seed-resico';
@@ -39,6 +40,7 @@ export interface GuestDemoState {
   polizaTemplates: PolizaTemplate[];
   annualSnapshots: AnnualTaxInputs[];
   inventoryPeriods: InventoryPeriodRecord[];
+  fiscalLosses: FiscalLossCarryforward[];
 }
 
 function createInitialGuestDemoState(): GuestDemoState {
@@ -70,7 +72,8 @@ function createInitialGuestDemoState(): GuestDemoState {
     businessSegments: bundles.flatMap((b) => b.businessSegments),
     polizaTemplates: bundles.flatMap((b) => b.polizaTemplates),
     annualSnapshots: [],
-    inventoryPeriods: []
+    inventoryPeriods: [],
+    fiscalLosses: []
   };
 }
 

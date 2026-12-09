@@ -25,7 +25,6 @@ import type { AccountingRuleDirection, AccountingRuleRecord, UpsertAccountingRul
 import type { InventoryPeriodRecord } from '../../shared/types/cost-of-sales.types';
 import type {
   BankReconciliationResponse,
-  CompanyBackupBundle,
   PeriodLock,
   TaxParametersRecord,
   ThirdPartyRecord
@@ -68,19 +67,32 @@ export const guestDemoExtras = {
     return null;
   },
 
-  async getTaxParameters(companyId: string, ejercicio: number, periodo = 0): Promise<TaxParametersRecord> {
+  async getTaxParameters(companyId: string, ejercicio?: number, periodo = 0): Promise<TaxParametersRecord> {
     const s = getGuestDemoState();
-    const row = s.taxParameters.find((t) => t.companyId === companyId && t.ejercicio === ejercicio && (t.periodo ?? 0) === periodo)
-      ?? s.taxParameters.find((t) => t.companyId === companyId && t.ejercicio === ejercicio && (t.periodo ?? 0) === 0);
-    return row ?? { companyId, ejercicio, periodo, coeficienteUtilidad: 0, perdidasFiscalesPendientes: 0, pagosProvisionalesAnteriores: 0, saldoFavorIvaAnterior: 0, tipoCambioDofCierre: 0 };
+    const y = ejercicio || getComp(companyId).currentYear;
+    const row = s.taxParameters.find((t) => t.companyId === companyId && t.ejercicio === y && (t.periodo ?? 0) === periodo)
+      ?? s.taxParameters.find((t) => t.companyId === companyId && t.ejercicio === y && (t.periodo ?? 0) === 0);
+    return row ?? { companyId, ejercicio: y, periodo, coeficienteUtilidad: 0, perdidasFiscalesPendientes: 0, pagosProvisionalesAnteriores: 0, saldoFavorIvaAnterior: 0, tipoCambioDofCierre: 0 };
   },
 
-  async saveTaxParameters(payload: TaxParametersRecord): Promise<TaxParametersRecord> {
+  async saveTaxParameters(
+    payload: Partial<TaxParametersRecord> & { companyId: string; ejercicio: number }
+  ): Promise<TaxParametersRecord> {
     const s = getGuestDemoState();
     const p = payload.periodo ?? 0;
     if (p > 0) assertDemoPeriodOpen(payload.companyId, payload.ejercicio, p);
-    s.taxParameters = s.taxParameters.filter((t) => !(t.companyId === payload.companyId && t.ejercicio === payload.ejercicio && (t.periodo ?? 0) === p));
-    const saved = { ...payload, periodo: p };
+    s.taxParameters = s.taxParameters.filter(
+      (t) => !(t.companyId === payload.companyId && t.ejercicio === payload.ejercicio && (t.periodo ?? 0) === p)
+    );
+    const saved: TaxParametersRecord = {
+      coeficienteUtilidad: 0,
+      perdidasFiscalesPendientes: 0,
+      pagosProvisionalesAnteriores: 0,
+      saldoFavorIvaAnterior: 0,
+      tipoCambioDofCierre: 0,
+      ...payload,
+      periodo: p
+    };
     s.taxParameters.push(saved);
     return saved;
   },
@@ -127,6 +139,25 @@ export const guestDemoExtras = {
     const p = period || 1;
     return s.periodLocks.find((l) => l.companyId === companyId && l.ejercicio === y && l.periodo === p)
       ?? { companyId, ejercicio: y, periodo: p, isLocked: false, lockedAt: null, notes: '' };
+  },
+
+  async getPeriodLocksByYear(companyId: string, ejercicio: number): Promise<PeriodLock[]> {
+    const locks = getGuestDemoState().periodLocks.filter(
+      (l) => l.companyId === companyId && l.ejercicio === ejercicio
+    );
+    return Array.from({ length: 13 }, (_, idx) => {
+      const p = idx + 1;
+      return (
+        locks.find((l) => l.periodo === p) ?? {
+          companyId,
+          ejercicio,
+          periodo: p,
+          isLocked: false,
+          lockedAt: null,
+          notes: ''
+        }
+      );
+    });
   },
 
   async setPeriodLock(payload: { companyId: string; ejercicio: number; periodo: number; isLocked: boolean; notes?: string }): Promise<PeriodLock> {
@@ -189,14 +220,6 @@ export const guestDemoExtras = {
         totalValorNetoEnLibros: fromCents(assets.reduce((s, a) => s + toCents(a.valorNetoEnLibros), 0))
       }
     };
-  },
-
-  async getFielStatus(companyId: string) {
-    return { companyId, hasCredentials: false, credential: null };
-  },
-
-  async getSatDownloadRequests() {
-    return [];
   },
 
   async listAccountingRules(companyId: string): Promise<AccountingRuleRecord[]> {
@@ -320,25 +343,5 @@ export const guestDemoExtras = {
     const applied = applyDemoBankN1Matches(companyId, recon, items);
     const updatedRecon = await this.getBankReconciliation(companyId, accountId, year, period);
     return { ...applied, reconciliation: updatedRecon };
-  },
-
-  async exportCompanyBackup(companyId: string): Promise<CompanyBackupBundle> {
-    const s = getGuestDemoState();
-    const company = getComp(companyId);
-    return {
-      version: '2.0', exportedAt: new Date().toISOString(), company,
-      accounts: s.accounts.filter((a) => a.companyId === company.id),
-      cfdis: s.cfdis.filter((c) => c.companyId === company.id),
-      polizas: s.polizas.filter((p) => p.companyId === company.id),
-      thirdParties: s.thirdParties.filter((t) => t.companyId === company.id),
-      fixedAssets: s.fixedAssets.filter((f) => f.companyId === company.id),
-      periodLocks: s.periodLocks.filter((l) => l.companyId === company.id),
-      taxParameters: s.taxParameters.filter((t) => t.companyId === company.id),
-      bankStatementLines: s.bankLines.filter((b) => b.companyId === company.id),
-      accountingRules: s.accountingRules.filter((r) => r.companyId === company.id),
-      annualTaxSnapshots: s.annualSnapshots.filter((sn) => sn.companyId === company.id),
-      inventoryPeriods: s.inventoryPeriods.filter((ip) => ip.companyId === company.id),
-      bankStatementMatches: s.bankMatches.filter((bm) => bm.companyId === company.id)
-    };
   }
 };

@@ -68,6 +68,9 @@ export interface AutoPolizaBatchContext {
   >;
   thirdPartiesByRfc?: Map<string, ThirdPartyBatchEntry[]>;
   periodLocks?: Map<string, boolean>;
+  prefetchedCfdisById?: Map<string, CfdiDocument>;
+  sat69bByRfc?: Map<string, string | null>;
+  relatedCfdiOverrides?: Map<string, Awaited<ReturnType<typeof fetchRelatedCfdiOverrides>>>;
 }
 
 export function resolveBatchContextThirdParty(
@@ -144,14 +147,17 @@ export async function runAutoPolizaFromCfdiWithClient(
   options?: AutoPolizaClientOptions,
   batchContext?: AutoPolizaBatchContext
 ): Promise<Poliza> {
-  const { data: cfdiRow, error: cfdiErr } = await client
-    .from('cfdi_documents')
-    .select('*')
-    .eq('id', cfdiId)
-    .single();
+  let cfdi = batchContext?.prefetchedCfdisById?.get(cfdiId);
+  if (!cfdi) {
+    const { data: cfdiRow, error: cfdiErr } = await client
+      .from('cfdi_documents')
+      .select('*')
+      .eq('id', cfdiId)
+      .single();
 
-  if (cfdiErr || !cfdiRow) throw new Error('CFDI no encontrado en el ADD');
-  const cfdi = mapSupabaseCfdi(cfdiRow);
+    if (cfdiErr || !cfdiRow) throw new Error('CFDI no encontrado en el ADD');
+    cfdi = mapSupabaseCfdi(cfdiRow);
+  }
   if (cfdi.polizaId) throw new Error('Este CFDI ya tiene una póliza contable asociada');
   if (cfdi.tipoComprobante === 'T') {
     throw new Error('Los comprobantes de Traslado (T) no generan póliza contable');
@@ -166,6 +172,7 @@ export async function runAutoPolizaFromCfdiWithClient(
   const counterpartRfc = (cfdi.direction === 'EMITIDO' ? cfdi.receptorRfc : cfdi.emisorRfc).trim().toUpperCase();
   const hasPreloadedTp =
     batchContext?.thirdParties !== undefined || batchContext?.thirdPartiesByRfc !== undefined;
+  const hasPreloaded69B = batchContext?.sat69bByRfc !== undefined;
 
   const [tpFetched, db69BSit, rules, accounts] = await Promise.all([
     hasPreloadedTp
@@ -173,7 +180,9 @@ export async function runAutoPolizaFromCfdiWithClient(
       : fetchThirdPartyForCfdiWithClient(client, cfdi),
     cfdi.direction === 'EMITIDO'
       ? Promise.resolve(null)
-      : fetchSat69BSituacionByRfcWithClient(client, counterpartRfc),
+      : hasPreloaded69B
+        ? Promise.resolve(batchContext.sat69bByRfc?.get(counterpartRfc) ?? null)
+        : fetchSat69BSituacionByRfcWithClient(client, counterpartRfc),
     batchContext?.rules !== undefined
       ? Promise.resolve(batchContext.rules)
       : supabaseAccountingRules.listAccountingRules(cfdi.companyId, client),
@@ -190,7 +199,9 @@ export async function runAutoPolizaFromCfdiWithClient(
     throw new Error(efos.reason);
   }
 
-  const relatedOverrides = await fetchRelatedCfdiOverrides(client, cfdi);
+  const relatedOverrides = batchContext?.relatedCfdiOverrides?.has(cfdi.id)
+    ? batchContext.relatedCfdiOverrides.get(cfdi.id)!
+    : await fetchRelatedCfdiOverrides(client, cfdi);
   assertRelatedCfdiAllowedForPoliza(
     cfdi,
     relatedOverrides as RelatedCfdiGuardOverrides,

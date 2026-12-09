@@ -3,25 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { sanitizeDecimalInput } from '../../lib/decimal-input';
 import { readStorageItem, writeStorageItem } from '../../lib/storage';
-import { canUseCloudBankClosure, deleteBankClosureBalanceCloud } from '../../lib/clients/bank-closure.client';
 import { useToast } from '../../context/ToastContext';
 import type { BankReconciliationResponse } from '../../shared/types';
-
-export interface ExtendedBankClosureClient {
-  saveBankClosureBalance?: (
-    companyId: string,
-    accountId: string,
-    ejercicio: number,
-    periodo: number,
-    saldoBancoCierre: number
-  ) => Promise<void>;
-  deleteBankClosureBalance?: (
-    companyId: string,
-    accountId: string,
-    ejercicio: number,
-    periodo: number
-  ) => Promise<void>;
-}
 
 export function useBankClosureBalance(params: {
   companyId: string;
@@ -117,7 +100,6 @@ export function useBankClosureBalance(params: {
       // ignore storage errors
     }
 
-    const extClient = apiClient as unknown as ExtendedBankClosureClient;
     const numVal = Number.parseFloat(raw);
     if (raw.trim() === '') {
       updateClosureQueryCache(targetCompanyId, targetBankId, targetYear, targetPeriod, null);
@@ -125,19 +107,10 @@ export function useBankClosureBalance(params: {
         setClosureSaveStatus('idle');
         return;
       }
-      const canClearCloud =
-        typeof extClient.deleteBankClosureBalance === 'function' || canUseCloudBankClosure();
-      if (!canClearCloud) {
-        setClosureSaveStatus('idle');
-        return;
-      }
       setClosureSaveStatus('saving');
       saveClosureTimerRef.current = setTimeout(() => {
-        const clearPromise =
-          typeof extClient.deleteBankClosureBalance === 'function'
-            ? extClient.deleteBankClosureBalance(targetCompanyId, targetBankId, targetYear, targetPeriod)
-            : deleteBankClosureBalanceCloud(targetCompanyId, targetBankId, targetYear, targetPeriod);
-        void clearPromise
+        void apiClient
+          .deleteBankClosureBalance(targetCompanyId, targetBankId, targetYear, targetPeriod)
           .then(() => {
             updateClosureQueryCache(targetCompanyId, targetBankId, targetYear, targetPeriod, null);
             void queryClient.invalidateQueries({ queryKey: ['bank-reconciliation', targetCompanyId] });
@@ -159,18 +132,11 @@ export function useBankClosureBalance(params: {
     }
 
     updateClosureQueryCache(targetCompanyId, targetBankId, targetYear, targetPeriod, numVal);
-    const saveFn = extClient.saveBankClosureBalance;
-    if (
-      !isWriteLocked &&
-      typeof saveFn === 'function' &&
-      targetCompanyId &&
-      targetBankId &&
-      targetYear &&
-      targetPeriod
-    ) {
+    if (!isWriteLocked && targetCompanyId && targetBankId && targetYear && targetPeriod) {
       setClosureSaveStatus('saving');
       saveClosureTimerRef.current = setTimeout(() => {
-        void saveFn(targetCompanyId, targetBankId, targetYear, targetPeriod, numVal)
+        void apiClient
+          .saveBankClosureBalance(targetCompanyId, targetBankId, targetYear, targetPeriod, numVal)
           .then(() => {
             updateClosureQueryCache(targetCompanyId, targetBankId, targetYear, targetPeriod, numVal);
             void queryClient.invalidateQueries({ queryKey: ['bank-reconciliation', targetCompanyId] });

@@ -1,11 +1,20 @@
+import { chunkArray } from '../../shared/array-utils';
+import { parseCalendarDate } from '../../shared/date-utils';
 import type { SatAnexo24Options, SatXmlType } from '../../shared/sat-anexo24';
 import type {
   CfdiDocument,
   FinancialStatementsResponse,
   Poliza,
-  PolizaType,
   SatCfdiStatusCheckResult
 } from '../../shared/types';
+import { resolveCloseYearPolizaArgs, type CloseYearPolizaOptions } from '../close-year-args';
+import type {
+  AutoPolizaOptionsPayload,
+  CreatePolizaPayload,
+  GetCfdisOptions,
+  UpdatePolizaPayload,
+  UploadCfdiPayload
+} from '../data-client.types';
 import { buildPeriodQuery, fetchWithTimeout, handleResponse } from './api-helpers';
 
 /** `allowEfos69B` solo viaja como `true` (confirmación explícita); nunca se envía `false`/indefinido. */
@@ -23,69 +32,21 @@ export const polizasAndCfdiApi = {
     return fetchWithTimeout(`/api/polizas?${qs}`).then((r) => handleResponse<Poliza[]>(r));
   },
 
-  createPoliza: (payload: {
-    companyId: string;
-    tipo: PolizaType;
-    fecha: string;
-    periodo?: number;
-    concepto: string;
-    cfdiUuid?: string | null;
-    cfdiUuids?: string[];
-    origin?: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
-    reversedPolizaId?: string | null;
-    systemJobKey?: string | null;
-    movements: Array<{
-      accountId: string;
-      referencia?: string;
-      concepto?: string;
-      cargo: number;
-      abono: number;
-      cargoMe?: number | null;
-      abonoMe?: number | null;
-      tipoCambio?: number | null;
-      cfdiUuid?: string | null;
-      businessSegmentId?: string | null;
-    }>;
-  }) =>
+  createPoliza: (payload: CreatePolizaPayload) =>
     fetchWithTimeout('/api/polizas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     }).then((r) => handleResponse<Poliza>(r)),
 
-  updatePoliza: (
-    polizaId: string,
-    payload: {
-      tipo: PolizaType;
-      fecha: string;
-      periodo?: number | null;
-      concepto: string;
-      cfdiUuid?: string | null;
-      cfdiUuids?: string[];
-      origin?: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
-      reversedPolizaId?: string | null;
-      systemJobKey?: string | null;
-      movements: Array<{
-        accountId: string;
-        referencia?: string;
-        concepto?: string;
-        cargo: number;
-        abono: number;
-        cargoMe?: number | null;
-        abonoMe?: number | null;
-        tipoCambio?: number | null;
-        cfdiUuid?: string | null;
-        businessSegmentId?: string | null;
-      }>;
-    }
-  ) =>
+  updatePoliza: (polizaId: string, payload: UpdatePolizaPayload) =>
     fetchWithTimeout(`/api/polizas/${encodeURIComponent(polizaId)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     }).then((r) => handleResponse<{ updated: boolean }>(r)),
 
-  deletePoliza: (polizaId: string) =>
+  deletePoliza: (polizaId: string, _opts?: { skipAssetRevert?: boolean; actorRole?: string | null }) =>
     fetchWithTimeout(`/api/polizas/${encodeURIComponent(polizaId)}`, {
       method: 'DELETE'
     }).then((r) => handleResponse<{ deleted: boolean }>(r)),
@@ -97,14 +58,28 @@ export const polizasAndCfdiApi = {
       body: JSON.stringify({ reviewStatus })
     }).then((r) => handleResponse<{ id: string; companyId: string; reviewStatus: string }>(r)),
 
-  closeYearPoliza: (companyId: string, ejercicio?: number) =>
-    fetchWithTimeout('/api/polizas/close-year', {
+  closeYearPoliza: (
+    companyId: string,
+    optionsOrYear?: number | boolean | CloseYearPolizaOptions,
+    explicitYear?: number
+  ) => {
+    const { ejercicio, switchToPeriod13, hasExplicitSwitch } = resolveCloseYearPolizaArgs(
+      optionsOrYear,
+      explicitYear
+    );
+    const body = {
+      companyId,
+      ...(ejercicio !== undefined ? { ejercicio } : {}),
+      ...(hasExplicitSwitch ? { switchToPeriod13 } : {})
+    };
+    return fetchWithTimeout('/api/polizas/close-year', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(ejercicio !== undefined ? { companyId, ejercicio } : { companyId })
+      body: JSON.stringify(body)
     }).then((r) =>
       handleResponse<{ closed: boolean; polizaId: string; utilidadTraspasada: number }>(r)
-    ),
+    );
+  },
 
   reclassifyAccountMovements: (payload: {
     companyId: string;
@@ -122,26 +97,24 @@ export const polizasAndCfdiApi = {
       handleResponse<{ updatedMovementsCount: number; affectedPolizasCount: number }>(r)
     ),
 
-  getCfdis: (companyId: string) =>
-    fetchWithTimeout(`/api/cfdis?companyId=${encodeURIComponent(companyId)}`).then((r) =>
+  getCfdis: async (companyId: string, opts?: GetCfdisOptions): Promise<CfdiDocument[]> => {
+    const list = await fetchWithTimeout(`/api/cfdis?companyId=${encodeURIComponent(companyId)}`).then((r) =>
       handleResponse<CfdiDocument[]>(r)
-    ),
+    );
+    if (!opts?.ejercicio && !opts?.periodo) return list;
+    return list.filter((c) => {
+      const effectiveDate =
+        (c.tipoComprobante === 'P' || c.tipoComprobante === 'N') && c.fechaPago
+          ? c.fechaPago
+          : c.fecha;
+      const parsed = parseCalendarDate(effectiveDate);
+      if (opts.ejercicio && parsed.year !== opts.ejercicio) return false;
+      if (opts.periodo && parsed.month !== opts.periodo) return false;
+      return true;
+    });
+  },
 
-  uploadCfdi: (payload: {
-    companyId: string;
-    xmlRaw?: string;
-    tipoComprobante?: 'I' | 'E' | 'P' | 'N';
-    direction?: 'EMITIDO' | 'RECIBIDO';
-    counterpartyRfc?: string;
-    counterpartyName?: string;
-    conceptoPrincipal?: string;
-    subtotal?: number;
-    isrRetenido?: number;
-    ivaRetenido?: number;
-    metodoPago?: 'PUE' | 'PPD';
-    uuidRelacionado?: string | null;
-    fecha?: string;
-  }) =>
+  uploadCfdi: (payload: UploadCfdiPayload) =>
     fetchWithTimeout('/api/cfdis/upload', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -157,17 +130,7 @@ export const polizasAndCfdiApi = {
       handleResponse<{ uploaded: CfdiDocument[]; skippedDuplicates: number }>(r)
     ),
 
-  autoPolizaFromCfdi: (
-    cfdiId: string,
-    options?: {
-      operationAccountCode?: string;
-      counterAccountCode?: string;
-      deductiblePct?: number;
-      /** Solo con confirmación explícita del usuario (CFDI RECIBIDO con EFOS 69-B Presunto). */
-      allowEfos69B?: boolean;
-      businessSegmentId?: string | null;
-    }
-  ) =>
+  autoPolizaFromCfdi: (cfdiId: string, options?: AutoPolizaOptionsPayload) =>
     fetchWithTimeout(`/api/cfdis/${encodeURIComponent(cfdiId)}/auto-poliza`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -176,20 +139,21 @@ export const polizasAndCfdiApi = {
 
   batchAutoPolizaFromCfdis: (
     cfdiIds: string[],
-    options?: {
-      operationAccountCode?: string;
-      counterAccountCode?: string;
-      deductiblePct?: number;
-      allowEfos69B?: boolean;
-      businessSegmentId?: string | null;
-    },
+    options?: AutoPolizaOptionsPayload,
     _onProgress?: (current: number, total: number) => void
   ) =>
     fetchWithTimeout('/api/cfdis/batch-auto-poliza', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cfdiIds, ...stripFalseEfosFlag(options || {}) })
-    }).then((r) => handleResponse<{ createdPolizas: Poliza[]; count: number }>(r)),
+    }).then((r) =>
+      handleResponse<{
+        createdPolizas: Poliza[];
+        count: number;
+        failedCount?: number;
+        errors?: Array<{ cfdiId: string; uuid?: string; error: string }>;
+      }>(r)
+    ),
 
   deleteCfdi: (cfdiId: string) =>
     fetchWithTimeout(`/api/cfdis/${encodeURIComponent(cfdiId)}`, {
@@ -201,7 +165,27 @@ export const polizasAndCfdiApi = {
       handleResponse<{ xmlRaw: string }>(r).then((res) => res.xmlRaw)
     ),
 
-  getReports: (companyId: string, year?: number, period?: number) =>
+  async fetchCloudCfdiXmlBatch(
+    ids: readonly string[]
+  ): Promise<Array<{ id: string; xml_raw?: string | null }>> {
+    const out: Array<{ id: string; xml_raw?: string | null }> = [];
+    for (const batch of chunkArray([...ids], 8)) {
+      const items = await Promise.all(
+        batch.map(async (id) => {
+          try {
+            const xml = await this.getCfdiXml(id);
+            return { id, xml_raw: xml || null };
+          } catch {
+            return { id, xml_raw: null };
+          }
+        })
+      );
+      out.push(...items);
+    }
+    return out;
+  },
+
+  getReports: (companyId: string, year?: number, period?: number, _options?: { ignoreCierreAnual?: boolean }) =>
     fetchWithTimeout(`/api/reports?${buildPeriodQuery(companyId, year, period)}`).then((r) =>
       handleResponse<FinancialStatementsResponse>(r)
     ),

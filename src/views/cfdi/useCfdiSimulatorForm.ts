@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { getDefaultDateForPeriod } from '../../lib/formatters';
-import {
-  fetchDofUsdRateForDate,
-  resolveDofMonthlyFallback,
-  type DofRateLookupResult
-} from '../../lib/clients/dof-inpc.client';
+import { apiClient } from '../../lib/api-client';
+import { resolveDofMonthlyFallback, type DofRateLookupResult } from '../../lib/dof-rates';
 import type { ForeignNoCfdiMode, ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import {
   deriveReceiptPeriod,
@@ -132,7 +129,7 @@ export function useCfdiSimulatorForm({
       return;
     }
     let cancelled = false;
-    void fetchDofUsdRateForDate(fecha).then((res) => {
+    void apiClient.fetchDofUsdRateForDate(fecha).then((res) => {
       if (cancelled) return;
       setDofRateInfo(res);
       if (!userEditedTcRef.current) {

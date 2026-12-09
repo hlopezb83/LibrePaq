@@ -2,7 +2,7 @@ import { supabase, getRequiredSupabase } from '../supabase';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
 import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import { parseCalendarDate, getTodayLocalIso } from '../../shared/date-utils';
-import { isCfdiBelongingToCompany } from '../../shared/xml-utils';
+import { isCfdiBelongingToCompany, extractCfdiFechaPago } from '../../shared/xml-utils';
 import type { CfdiDocument, Poliza } from '../../shared/types';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
@@ -38,32 +38,57 @@ export function resolveCfdiEffectivePeriod(parsed: {
   return { ejercicio: p.year, periodo: p.month };
 }
 
+export type GetCfdisOptions = { ejercicio?: number; periodo?: number; includeXml?: boolean };
+
+function buildCfdiPeriodOrFilter(opts?: GetCfdisOptions): string | null {
+  if (opts?.ejercicio === undefined) return null;
+  const y = opts.ejercicio;
+  const p = opts.periodo !== undefined && opts.periodo >= 1 && opts.periodo <= 12 ? opts.periodo : null;
+  const startIso = new Date(Date.UTC(y, p ? p - 1 : 0, 1) - 86_400_000).toISOString();
+  const endIso = new Date(Date.UTC(p ? y : y + 1, p ? p : 0, 1) + 86_400_000).toISOString();
+  const pagoPrefix = p ? `${y}-${String(p).padStart(2, '0')}%` : `${y}-%`;
+  return `and(fecha.gte.${startIso},fecha.lte.${endIso}),fecha_pago.like.${pagoPrefix}`;
+}
+
+function matchesCfdiPeriodOpts(row: Record<string, unknown>, opts?: GetCfdisOptions): boolean {
+  if (opts?.ejercicio === undefined) return true;
+  const fechaPago =
+    (typeof row.fecha_pago === 'string' && row.fecha_pago
+      ? row.fecha_pago
+      : extractCfdiFechaPago(row.xml_raw, row.tipo_comprobante)) ?? null;
+  const eff = resolveCfdiEffectivePeriod({
+    tipoComprobante: String(row.tipo_comprobante || ''),
+    fechaPago,
+    fecha: typeof row.fecha === 'string' ? row.fecha : String(row.fecha ?? '')
+  });
+  if (!eff || eff.ejercicio !== opts.ejercicio) return false;
+  if (opts.periodo !== undefined && opts.periodo >= 1 && opts.periodo <= 12) {
+    return eff.periodo === opts.periodo;
+  }
+  return true;
+}
+
 export const supabaseCfdi = {
-  async getCfdis(companyId: string, opts?: { includeXml?: boolean }): Promise<CfdiDocument[]> {
+  async getCfdis(companyId: string, opts?: GetCfdisOptions): Promise<CfdiDocument[]> {
     if (!supabase) return [];
     try {
       const projection = opts?.includeXml
         ? '*'
         : 'id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, validacion_efos, es_cancelable, estatus_cancelacion, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs, exportacion, informacion_global, carta_porte, tipo_cambio_invalido';
+      const periodFilter = buildCfdiPeriodOrFilter(opts);
 
       const data = await fetchAllRows(async (from, to) => {
-        return getRequiredSupabase()
+        let query = getRequiredSupabase()
           .from('cfdi_documents')
           .select(projection)
-          .eq('company_id', companyId)
-          .order('fecha', { ascending: false })
-          .order('id', { ascending: true })
-          .range(from, to);
+          .eq('company_id', companyId);
+        if (periodFilter) query = query.or(periodFilter);
+        return query.order('fecha', { ascending: false }).order('id', { ascending: true }).range(from, to);
       });
       const rows = data as unknown as Array<Record<string, unknown>>;
       if (opts?.includeXml !== false) {
         const idsToHydrate = rows
-          .filter(
-            (r) =>
-              !r.xml_raw &&
-              r.id &&
-              (r.tipo_comprobante === 'N' || (r.tipo_comprobante === 'P' && !r.fecha_pago))
-          )
+          .filter((r) => !r.xml_raw && r.id && (r.tipo_comprobante === 'N' || (r.tipo_comprobante === 'P' && !r.fecha_pago)))
           .map((r) => String(r.id));
         if (idsToHydrate.length > 0) {
           const xmlById = new Map<string, string>();
@@ -82,8 +107,9 @@ export const supabaseCfdi = {
           }
         }
       }
-      const polizaLookup = await fetchCfdiPolizaLookup(rows);
-      return rows.map((r) => mapSupabaseCfdi(r, polizaLookup));
+      const filteredRows = opts?.ejercicio !== undefined ? rows.filter((r) => matchesCfdiPeriodOpts(r, opts)) : rows;
+      const polizaLookup = await fetchCfdiPolizaLookup(filteredRows);
+      return filteredRows.map((r) => mapSupabaseCfdi(r, polizaLookup));
     } catch (error) {
       console.error('[Supabase] Error al consultar CFDIs:', error);
       throw error instanceof Error ? error : new Error(String(error));
@@ -169,41 +195,27 @@ export const supabaseCfdi = {
     const { data, error } = await supabase
       .from('cfdi_documents')
       .insert({
-        id,
-        company_id: payload.companyId,
-        uuid,
-        fecha: parsed?.fecha || payload.fecha || getTodayLocalIso(),
-        fecha_pago: parsed?.fechaPago ?? null,
-        tipo_comprobante: parsed?.tipoComprobante || payload.tipoComprobante || 'I',
-        direction,
-        serie: parsed?.serie || '',
-        folio: parsed?.folio || '',
+        id, company_id: payload.companyId, uuid,
+        fecha: parsed?.fecha || payload.fecha || getTodayLocalIso(), fecha_pago: parsed?.fechaPago ?? null,
+        tipo_comprobante: parsed?.tipoComprobante || payload.tipoComprobante || 'I', direction,
+        serie: parsed?.serie || '', folio: parsed?.folio || '',
         emisor_rfc: parsed?.emisorRfc || (direction === 'EMITIDO' ? companyRfc || 'XAXX010101000' : payload.counterpartyRfc || 'XAXX010101000'),
         emisor_nombre: parsed?.emisorNombre || 'Empresa Emisora',
         receptor_rfc: parsed?.receptorRfc || (direction === 'RECIBIDO' ? companyRfc || 'XAXX010101000' : payload.counterpartyRfc || 'XAXX010101000'),
         receptor_nombre: parsed?.receptorNombre || payload.counterpartyName || 'Cliente General',
         concepto_principal: parsed?.conceptoPrincipal || payload.conceptoPrincipal || 'Factura general',
-        clave_prod_serv: parsed?.claveProdServ || '01010101',
-        moneda: parsed?.moneda || 'MXN',
-        tipo_cambio: parsed?.tipoCambio || 1,
-        subtotal: parsed?.subtotal ?? simSub,
-        descuento: parsed?.descuento || 0,
-        iva_trasladado: parsed?.ivaTrasladado ?? simIva,
+        clave_prod_serv: parsed?.claveProdServ || '01010101', moneda: parsed?.moneda || 'MXN',
+        tipo_cambio: parsed?.tipoCambio || 1, subtotal: parsed?.subtotal ?? simSub,
+        descuento: parsed?.descuento || 0, iva_trasladado: parsed?.ivaTrasladado ?? simIva,
         isr_retenido: parsed?.isrRetenido ?? (payload.isrRetenido || 0),
         iva_retenido: parsed?.ivaRetenido ?? (payload.ivaRetenido || 0),
-        total: parsed?.total ?? simTotal,
-        metodo_pago: parsed?.metodoPago || payload.metodoPago || 'PUE',
-        forma_pago: parsed?.formaPago || '03',
-        uso_cfdi: parsed?.usoCfdi || 'G03',
+        total: parsed?.total ?? simTotal, metodo_pago: parsed?.metodoPago || payload.metodoPago || 'PUE',
+        forma_pago: parsed?.formaPago || '03', uso_cfdi: parsed?.usoCfdi || 'G03',
         uuid_relacionado: parsed?.uuidRelacionado || payload.uuidRelacionado || null,
-        status_sat: 'VIGENTE',
-        tax_breakdown: parsed?.taxBreakdown ?? null,
-        related_docs: parsed?.relatedDocs ?? null,
-        exportacion: parsed?.exportacion ?? null,
-        informacion_global: parsed?.informacionGlobal ?? null,
-        carta_porte: parsed?.cartaPorte ?? null,
-        tipo_cambio_invalido: Boolean(parsed?.tipoCambioInvalido),
-        xml_raw: xmlString
+        status_sat: 'VIGENTE', tax_breakdown: parsed?.taxBreakdown ?? null,
+        related_docs: parsed?.relatedDocs ?? null, exportacion: parsed?.exportacion ?? null,
+        informacion_global: parsed?.informacionGlobal ?? null, carta_porte: parsed?.cartaPorte ?? null,
+        tipo_cambio_invalido: Boolean(parsed?.tipoCambioInvalido), xml_raw: xmlString
       })
       .select()
       .single();
@@ -222,11 +234,7 @@ export const supabaseCfdi = {
     let rejectedForeign = 0;
     const rejectedErrors: string[] = [];
 
-    const { data: comp } = await supabase
-      .from('companies')
-      .select('rfc')
-      .eq('id', companyId)
-      .maybeSingle();
+    const { data: comp } = await supabase.from('companies').select('rfc').eq('id', companyId).maybeSingle();
     const companyRfc = (comp?.rfc || '').toUpperCase();
 
     const parsedItems: { parsed: ReturnType<typeof parseCfdiXmlString>; xmlRaw: string }[] = [];
@@ -252,20 +260,12 @@ export const supabaseCfdi = {
     const existingSet = new Set<string>();
     for (const uuidChunk of chunkArray(uuids, 150)) {
       const { data: existingRows, error: exErr } = await supabase
-        .from('cfdi_documents')
-        .select('uuid')
-        .eq('company_id', companyId)
-        .in('uuid', uuidChunk);
+        .from('cfdi_documents').select('uuid').eq('company_id', companyId).in('uuid', uuidChunk);
       if (exErr) throw new Error(exErr.message);
-      for (const r of (existingRows || []) as Array<{ uuid: string }>) {
-        existingSet.add(r.uuid);
-      }
+      for (const r of (existingRows || []) as Array<{ uuid: string }>) existingSet.add(r.uuid);
     }
     const { data: lockRows, error: lockErr } = await supabase
-      .from('period_locks')
-      .select('ejercicio, periodo')
-      .eq('company_id', companyId)
-      .eq('is_locked', true);
+      .from('period_locks').select('ejercicio, periodo').eq('company_id', companyId).eq('is_locked', true);
     if (lockErr) throw new Error(lockErr.message);
     const lockedPeriods = new Set<string>(
       ((lockRows || []) as Array<{ ejercicio: number; periodo: number }>).map((r) => `${Number(r.ejercicio)}-${Number(r.periodo)}`)

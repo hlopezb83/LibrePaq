@@ -1,6 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, Sparkles } from 'lucide-react';
 import { apiClient } from '../../../lib/api-client';
-import { isSupabaseConfigured } from '../../../lib/clients/cloud-session.client';
+import { isSupabaseConfigured } from '../../../lib/cloud-session';
 import type { CfdiDocument, SatDownloadRequestRecord } from '../../../shared/types';
 
 export interface SatAmbosDownloadOutcome {
@@ -46,13 +46,7 @@ export async function executeSatSoapDownloadWithSummary(params: {
 }): Promise<SatAmbosDownloadOutcome> {
   const isLocal = params.isLocal ?? detectIsLocalEnvironment();
   const runDownload =
-    params.executeDownload ??
-    ((payload) =>
-      (
-        apiClient.executeSatSoapDownload as unknown as (
-          p: typeof payload
-        ) => Promise<ExecuteSatSoapDownloadResponse>
-      )(payload));
+    params.executeDownload ?? ((payload) => apiClient.executeSatSoapDownload(payload));
 
   const exec = (tipo: 'RECIBIDOS' | 'EMITIDOS' | 'AMBOS') =>
     runDownload({

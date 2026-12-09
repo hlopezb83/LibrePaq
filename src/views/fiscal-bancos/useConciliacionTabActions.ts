@@ -21,15 +21,6 @@ function withLockedAction<TData, TError, TVars, TContext>(
   return { ...mut, mutate };
 }
 
-interface ExtendedBankApiClient {
-  manualMatchBankLine?: (lineId: string, movementId: string) => Promise<unknown>;
-  deleteBankStatementLine?: (lineId: string) => Promise<unknown>;
-  createPolizaFromBankLine: (
-    lineId: string,
-    options?: { counterAccountCode?: string; desglosarIva?: boolean; counterLines?: ReadonlyArray<BankCounterLineInput> }
-  ) => Promise<unknown>;
-}
-
 const RECON_INVALIDATION_SCOPES = [
   'bank-reconciliation',
   'dashboard',
@@ -158,11 +149,10 @@ export function useConciliacionTabActions(params: {
         }
         return res;
       }
-      const fn = (apiClient as unknown as ExtendedBankApiClient).manualMatchBankLine;
-      if (typeof fn !== 'function' || !movementIds[0]) {
+      if (!movementIds[0]) {
         throw new Error('El emparejamiento manual no está disponible.');
       }
-      return fn(singleLineId, movementIds[0]);
+      return apiClient.manualMatchBankLine(singleLineId, movementIds[0]);
     },
     onSuccess: (_data, vars) => {
       const lineCount = vars.lineIds?.length ?? (vars.lineId ? 1 : selectedLineIds.length);
@@ -183,11 +173,7 @@ export function useConciliacionTabActions(params: {
   const deleteBankLineMutation = useMutation({
     mutationFn: (lineId: string) => {
       if (isWriteLocked) throw new Error('Periodo bloqueado o modo solo lectura.');
-      const fn = (apiClient as unknown as ExtendedBankApiClient).deleteBankStatementLine;
-      if (typeof fn !== 'function') {
-        throw new Error('Eliminar líneas bancarias no está disponible.');
-      }
-      return fn(lineId);
+      return apiClient.deleteBankStatementLine(lineId);
     },
     onSuccess: () => {
       setSelectedLineIds([]);
@@ -206,8 +192,7 @@ export function useConciliacionTabActions(params: {
       options: { counterAccountCode: string; desglosarIva: boolean; counterLines?: ReadonlyArray<BankCounterLineInput> };
     }) => {
       if (isWriteLocked) throw new Error('Periodo bloqueado o modo solo lectura.');
-      const client = apiClient as unknown as ExtendedBankApiClient;
-      return client.createPolizaFromBankLine(lineId, options);
+      return apiClient.createPolizaFromBankLine(lineId, options);
     },
     onSuccess: () => {
       setPolizaModalLine(null);

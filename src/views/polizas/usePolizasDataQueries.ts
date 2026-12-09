@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
-import { ronda11Client } from '../../lib/clients/templates-segments.client';
+import { queryKeys } from '../../lib/query-keys';
 import { isCfdiPendingForPoliza } from '../../lib/services/cfdi-filter';
 import { usePolizaImportPeriodLocks } from '../../hooks/usePolizaImportPeriodLocks';
 import type { PolizaPeriodScope } from './filterPolizas';
@@ -22,7 +22,7 @@ export function usePolizasDataQueries(
     periodScope === 'CURRENT' ? effectivePeriod : 'ALL';
 
   const { data: rawPolizas = [], isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['polizas', activeCompanyId, effectiveYear, queryPeriodParam],
+    queryKey: queryKeys.polizas(activeCompanyId, effectiveYear, queryPeriodParam),
     queryFn: () => apiClient.getPolizas(activeCompanyId, effectiveYear, queryPeriodParam),
     enabled: Boolean(activeCompanyId && currentYear && currentPeriod)
   });
@@ -38,49 +38,44 @@ export function usePolizasDataQueries(
   }, [rawPolizas, periodScope, periodFrom, periodTo, effectivePeriod]);
 
   const { data: accounts = [], isLoading: isLoadingAccounts } = useQuery({
-    queryKey: ['accounts', activeCompanyId, currentYear, currentPeriod],
+    queryKey: queryKeys.accounts(activeCompanyId, currentYear, currentPeriod),
     queryFn: () => apiClient.getAccounts(activeCompanyId, effectiveYear, effectivePeriod),
     enabled: Boolean(activeCompanyId && currentYear && currentPeriod)
   });
 
   const { data: cfdis = [] } = useQuery({
-    queryKey: ['cfdis', activeCompanyId],
+    queryKey: queryKeys.cfdis(activeCompanyId),
     queryFn: () => apiClient.getCfdis(activeCompanyId),
     enabled: Boolean(activeCompanyId)
   });
 
   const { data: periodLock, isLoading: isLoadingPeriodLock } = useQuery({
-    queryKey: ['period-lock', activeCompanyId, currentYear, currentPeriod],
+    queryKey: queryKeys.periodLock(activeCompanyId, currentYear, currentPeriod),
     queryFn: () => apiClient.getPeriodLock(activeCompanyId, effectiveYear, effectivePeriod),
     enabled: Boolean(activeCompanyId && currentYear && currentPeriod)
   });
 
   const { data: period13Lock } = useQuery({
-    queryKey: ['period-lock', activeCompanyId, currentYear, 13],
+    queryKey: queryKeys.periodLock(activeCompanyId, currentYear, 13),
     queryFn: () => apiClient.getPeriodLock(activeCompanyId, effectiveYear, 13),
     enabled: Boolean(activeCompanyId && currentYear)
   });
 
   const { data: businessSegments = [] } = useQuery({
-    queryKey: ['business-segments', activeCompanyId],
-    queryFn: () => ronda11Client.listBusinessSegments(activeCompanyId),
+    queryKey: queryKeys.businessSegments(activeCompanyId),
+    queryFn: () => apiClient.listBusinessSegments(activeCompanyId),
     enabled: Boolean(activeCompanyId)
   });
 
   const { data: polizaTemplates = [] } = useQuery({
-    queryKey: ['poliza-templates', activeCompanyId],
-    queryFn: () => ronda11Client.listPolizaTemplates(activeCompanyId),
+    queryKey: queryKeys.polizaTemplates(activeCompanyId),
+    queryFn: () => apiClient.listPolizaTemplates(activeCompanyId),
     enabled: Boolean(activeCompanyId)
   });
 
   const { data: allPeriodLocks = [] } = useQuery({
-    queryKey: ['period-locks-all', activeCompanyId, effectiveYear],
-    queryFn: () =>
-      Promise.all(
-        Array.from({ length: 13 }, (_, idx) =>
-          apiClient.getPeriodLock(activeCompanyId, effectiveYear, idx + 1).catch(() => null)
-        )
-      ),
+    queryKey: queryKeys.periodLocksByYear(activeCompanyId, effectiveYear),
+    queryFn: () => apiClient.getPeriodLocksByYear(activeCompanyId, effectiveYear),
     enabled: Boolean(activeCompanyId && currentYear && periodScope !== 'CURRENT')
   });
 

@@ -1,6 +1,7 @@
 import { buildRelatedCfdiOverridesFromRows, type RelatedCfdiDbRowLike } from '../../shared/engine/auto-poliza-related';
 import type { AutoPolizaOverrides } from '../../shared/engine/auto-poliza-types';
-import type { BusinessSegment, CfdiDocument } from '../../shared/types';
+import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
+import type { AccountWithBalance, BusinessSegment, CfdiDocument, FinancialStatementsResponse } from '../../shared/types';
 import { getGuestDemoState } from './guest-demo-store';
 
 function toRelatedRowLike(c: CfdiDocument): RelatedCfdiDbRowLike {
@@ -90,4 +91,38 @@ export function deleteDemoBusinessSegment(id: string, companyId: string): { dele
   const before = s.businessSegments.length;
   s.businessSegments = s.businessSegments.filter((item) => !(item.id === id && item.companyId === companyId));
   return { deleted: s.businessSegments.length < before };
+}
+
+export function getDemoSegmentFinancialStatements(
+  companyId: string,
+  year: number,
+  period: number,
+  segmentId: string
+): FinancialStatementsResponse {
+  const s = getGuestDemoState();
+  const company = (companyId ? s.companies.find((c) => c.id === companyId) : s.companies[0]) ?? s.companies[0];
+  if (!company) throw new Error(`Empresa demo no encontrada: ${companyId}`);
+  const accounts: AccountWithBalance[] = s.accounts
+    .filter((a) => a.companyId === company.id)
+    .map((a) => ({
+      ...a,
+      initialBalanceComputed: a.initialBalance,
+      periodCharges: 0,
+      periodCredits: 0,
+      finalBalance: a.initialBalance
+    }));
+  const movs: JoinedPolizaMovementInput[] = s.polizas
+    .filter((p) => p.companyId === company.id && p.ejercicio <= year)
+    .flatMap((p) =>
+      p.movements
+        .filter((m) => (m.businessSegmentId ?? null) === segmentId)
+        .map((m) => ({
+          account_id: m.accountId,
+          cargo: m.cargo,
+          abono: m.abono,
+          business_segment_id: m.businessSegmentId ?? null,
+          polizas: { company_id: p.companyId, ejercicio: p.ejercicio, periodo: p.periodo, origin: p.origin }
+        }))
+    );
+  return computeFinancialStatementsData(company, accounts, movs, year, period, { businessSegmentId: segmentId });
 }

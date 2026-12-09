@@ -1,26 +1,29 @@
-import { supabase } from '../supabase';
-import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
+import type { LibrePaqDataClient } from '../data-client.types';
 import { supabaseAccountLedger } from './supabase-account-ledger';
-import { supabasePolizas } from './supabase-polizas';
-import { supabasePolizasReclassify } from './supabase-polizas-reclassify';
-import { supabaseCfdi } from './supabase-cfdi';
-import { supabaseReportsAndDashboard } from './supabase-reports-dashboard';
-import { supabaseDiot } from './supabase-diot';
-import { supabaseBank } from './supabase-bank';
-import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
-import { supabaseFiscalWorkpaper } from './supabase-fiscal-workpaper';
-import { supabaseCxcSat } from './supabase-cxc-sat';
-import { supabaseFielAndSoap } from './supabase-fiel-soap';
+import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { supabaseAdminApi } from './supabase-admin';
 import { supabaseAdminEnterpriseApi } from './supabase-admin-enterprise';
 import { supabaseAdminOpsApi } from './supabase-admin-ops';
+import { supabaseAnnualTax } from './supabase-annual-tax';
 import { supabaseBackupRestore } from './supabase-backup-restore';
+import { supabaseBank } from './supabase-bank';
+import { supabaseBankN1 } from './supabase-bank-n1';
+import { supabaseCfdi } from './supabase-cfdi';
 import { supabaseClosingAndVerification } from './supabase-closing-verification';
-import {
-  deleteCustomInpcEntry,
-  listCustomInpcEntries,
-  upsertCustomInpcEntry
-} from './supabase-custom-inpc';
+import { supabaseCloudExtras } from './supabase-cloud-extras';
+import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
+import { supabaseCxcSat } from './supabase-cxc-sat';
+import { supabaseDiot } from './supabase-diot';
+import { supabaseFielAndSoap } from './supabase-fiel-soap';
+import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
+import { supabaseFiscalWorkpaper } from './supabase-fiscal-workpaper';
+import { supabaseInventory } from './supabase-inventory';
+import { supabasePolizas } from './supabase-polizas';
+import { supabasePolizasReclassify } from './supabase-polizas-reclassify';
+import { supabaseReportsAndDashboard } from './supabase-reports-dashboard';
+import { ronda11Client } from './supabase-ronda11';
+
+const { getTaxParameters: getSupabaseTaxParameters, ...supabaseFiscalWorkpaperRest } = supabaseFiscalWorkpaper;
 
 export const supabaseCloudApi = {
   ...supabaseCompaniesAndAccounts,
@@ -31,8 +34,9 @@ export const supabaseCloudApi = {
   ...supabaseReportsAndDashboard,
   ...supabaseDiot,
   ...supabaseBank,
+  ...supabaseBankN1,
   ...supabaseFiscalAndAssets,
-  ...supabaseFiscalWorkpaper,
+  ...supabaseFiscalWorkpaperRest,
   ...supabaseCxcSat,
   ...supabaseFielAndSoap,
   ...supabaseAdminApi,
@@ -40,26 +44,13 @@ export const supabaseCloudApi = {
   ...supabaseAdminOpsApi,
   ...supabaseBackupRestore,
   ...supabaseClosingAndVerification,
-  listCustomInpcEntries,
-  upsertCustomInpcEntry,
-  deleteCustomInpcEntry,
-  async unlinkReversedCancelledCfdis(
-    companyId: string,
-    cfdiIds: string[],
-    reversePolizaId?: string
-  ): Promise<{ unlinkedCount: number }> {
-    if (!supabase) throw new Error('Supabase no disponible');
-    const { data, error } = await supabase.rpc('unlink_reversed_cancelled_cfdis_atomic', {
-      p_company_id: companyId,
-      p_cfdi_ids: cfdiIds,
-      p_reverse_poliza_id: reversePolizaId ?? ''
-    });
-    if (error) throw new Error(error.message);
-    const parsed = data as { unlinkedCount?: number; unlinked_count?: number } | null;
-    return {
-      unlinkedCount: Number(parsed?.unlinkedCount ?? parsed?.unlinked_count ?? cfdiIds.length)
-    };
-  }
-};
+  ...supabaseAccountingRules,
+  ...supabaseAnnualTax,
+  ...supabaseInventory,
+  ...ronda11Client,
+  ...supabaseCloudExtras,
+  getTaxParameters: (companyId: string, year?: number, period?: number) =>
+    getSupabaseTaxParameters(companyId, year ?? new Date().getFullYear(), period)
+} satisfies LibrePaqDataClient;
 
 export default supabaseCloudApi;

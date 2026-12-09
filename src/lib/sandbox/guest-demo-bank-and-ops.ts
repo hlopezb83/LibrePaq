@@ -20,9 +20,14 @@ import type {
   FixedAssetCategory,
   FixedAssetsResponse,
   Poliza,
-  ThirdPartyRecord
+  ThirdPartyRecord,
+  VehicleCapType
 } from '../../shared/types';
+import { resolveCloseYearPolizaArgs, type CloseYearPolizaOptions } from '../close-year-args';
+import type { BankNmApplyItem, UploadCfdiPayload } from '../data-client.types';
+import { guestDemoAdminStubs } from './guest-demo-admin-stubs';
 import { buildGuestDemoBankOps } from './guest-demo-bank-ops';
+import { applyDemoBankNmMatches } from './guest-demo-n1';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
 
@@ -56,7 +61,50 @@ export function buildGuestDemoBankAndOps(deps: {
       return { deleted: true };
     },
 
-    async uploadCfdi(payload: { companyId: string; xmlRaw?: string }): Promise<CfdiDocument> {
+    async uploadCfdi(payload: UploadCfdiPayload): Promise<CfdiDocument> {
+      if ('isForeignNoCfdi' in payload && payload.isForeignNoCfdi) {
+        const s = getGuestDemoState();
+        const fecha = payload.fecha || new Date().toISOString().slice(0, 10);
+        const ivaTrasladado = payload.ivaTrasladado ?? 0;
+        const uuid = `EXT-${fecha.replace(/-/g, '')}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+        const doc: CfdiDocument = {
+          id: `cfdi_${crypto.randomUUID().slice(0, 10)}`,
+          companyId: payload.companyId,
+          uuid,
+          fecha,
+          fechaPago: null,
+          tipoComprobante: 'I',
+          direction: 'RECIBIDO',
+          serie: 'EXT',
+          folio: payload.numFactExt || 'S/N',
+          emisorRfc: payload.taxId || payload.counterpartyRfc || 'XEXX010101000',
+          emisorNombre: payload.counterpartyName,
+          receptorRfc: 'XAXX010101000',
+          receptorNombre: 'Empresa Demo',
+          conceptoPrincipal: payload.conceptoPrincipal,
+          claveProdServ: '80101500',
+          moneda: payload.moneda || 'MXN',
+          tipoCambio: payload.tipoCambio ?? 1,
+          subtotal: payload.subtotal,
+          descuento: 0,
+          ivaTrasladado,
+          isrRetenido: 0,
+          ivaRetenido: 0,
+          total: fromCents(toCents(payload.subtotal) + toCents(ivaTrasladado)),
+          metodoPago: payload.metodoPago ?? 'PUE',
+          formaPago: '03',
+          usoCfdi: 'G03',
+          uuidRelacionado: null,
+          statusSat: 'VIGENTE',
+          polizaId: null,
+          polizaFolio: null,
+          xmlRaw: '',
+          deductiblePct: payload.deductiblePct,
+          isForeignNoCfdi: true
+        };
+        s.cfdis.unshift(doc);
+        return doc;
+      }
       if (payload.xmlRaw) {
         const res = await guestDemoPolizasCfdi.batchUploadCfdiXmls(payload.companyId, [payload.xmlRaw]);
         if (res.uploaded[0]) return res.uploaded[0];
@@ -85,6 +133,7 @@ export function buildGuestDemoBankAndOps(deps: {
       fechaAdquisicion: string; cfdiUuid?: string | null; montoOriginalInversion: number; tasaAnualPct: number;
       mesesDepreciadosPrevios?: number; inpcAdquisicion?: number; inpcMedioPeriodo?: number;
       cuentaActivoCode?: string; cuentaDepAcumCode?: string; cuentaGastoDepCode?: string;
+      vehicleCapType?: VehicleCapType | null;
     }) {
       const inpcAdq = payload.inpcAdquisicion ?? 132.54;
       const inpcMedio = payload.inpcMedioPeriodo ?? 136.82;
@@ -108,6 +157,7 @@ export function buildGuestDemoBankAndOps(deps: {
         cuentaActivoCode: payload.cuentaActivoCode || '156-01-001',
         cuentaDepAcumCode: payload.cuentaDepAcumCode || '171-01-001',
         cuentaGastoDepCode: payload.cuentaGastoDepCode || '601-01-006',
+        vehicleCapType: payload.vehicleCapType ?? null,
         estatus: 'ACTIVO',
         createdAt: new Date().toISOString()
       });
@@ -173,12 +223,23 @@ export function buildGuestDemoBankAndOps(deps: {
       });
     },
 
-    async closeYearPoliza(companyId: string, switchToPeriod13 = true) {
+    async closeYearPoliza(
+      companyId: string,
+      optionsOrYear?: number | boolean | CloseYearPolizaOptions,
+      explicitYear?: number
+    ) {
       const s = getGuestDemoState();
       const comp = s.companies.find((c) => c.id === companyId) ?? s.companies[0];
       if (!comp) throw new Error('Empresa demo no encontrada');
-      const ejercicio = comp.currentYear;
+      const { ejercicio: requestedYear, switchToPeriod13 } = resolveCloseYearPolizaArgs(
+        optionsOrYear,
+        explicitYear
+      );
+      const ejercicio = requestedYear || comp.currentYear;
       assertDemoPeriodOpen(comp.id, ejercicio, 13);
+      s.polizas = s.polizas.filter(
+        (p) => !(p.companyId === comp.id && p.ejercicio === ejercicio && p.periodo === 13 && p.origin === 'CIERRE_ANUAL')
+      );
       const rep = await deps.getReports(comp.id, ejercicio, 13);
       const { movements, utilidadTraspasada } = buildYearCloseMovements(rep.trialBalance, ejercicio, 'finalBalance');
       const pol = await guestDemoPolizasCfdi.createPoliza({
@@ -187,11 +248,28 @@ export function buildGuestDemoBankAndOps(deps: {
         fecha: `${ejercicio}-12-31`,
         ejercicio,
         periodo: 13,
+        origin: 'CIERRE_ANUAL',
         concepto: `Póliza de Cierre Anual del Ejercicio ${ejercicio}`,
         movements
       });
-      if (switchToPeriod13) comp.currentPeriod = 13;
+      if (switchToPeriod13) {
+        comp.currentYear = ejercicio;
+        comp.currentPeriod = 13;
+      }
       return { closed: true, polizaId: pol.id, utilidadTraspasada };
+    },
+
+    async applyBankNmMatches(
+      companyId: string,
+      accountId: string,
+      items: ReadonlyArray<BankNmApplyItem>,
+      year?: number,
+      period?: number
+    ) {
+      const recon = await deps.getBankReconciliation(companyId, accountId, year, period);
+      const applied = applyDemoBankNmMatches(companyId, recon, items);
+      const updatedRecon = await deps.getBankReconciliation(companyId, accountId, year, period);
+      return { ...applied, reconciliation: updatedRecon };
     },
 
     async batchImportAccounts(
@@ -248,9 +326,7 @@ export function buildGuestDemoBankAndOps(deps: {
       return comp;
     },
 
-    getBroadcastMessage: () => null,
-    setBroadcastMessage: () => undefined,
-    updateUserProfileWorkspace: async () => undefined,
+    ...guestDemoAdminStubs,
     saveFielCredentials: async () => demoUnsupported('saveFielCredentials'),
     updateFielAutoSync: async () => demoUnsupported('updateFielAutoSync'),
     generateTestFiel: async () => demoUnsupported('generateTestFiel'),

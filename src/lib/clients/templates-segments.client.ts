@@ -1,4 +1,5 @@
+/** @deprecated Usar `apiClient` directamente. */
 export {
-  ronda11Client,
-  ronda11Client as templatesSegmentsClient
-} from '../supabase/supabase-ronda11';
+  apiClient as ronda11Client,
+  apiClient as templatesSegmentsClient
+} from '../api-client';

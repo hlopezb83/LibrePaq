@@ -5,6 +5,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { queryKeys } from '../../lib/query-keys';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import { useAjustesBackups } from './useAjustesBackups';
@@ -142,7 +143,7 @@ export function useAjustesState() {
     },
     onSuccess: (updated) => {
       toast.success(`Datos de ${updated.name} guardados correctamente`);
-      invalidateAccountingQueries(queryClient, ['companies']);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.companies() });
     },
     onError: (err: Error) => {
       toast.error(toFriendlyErrorMessage(err, 'No se pudo actualizar la empresa.'));
@@ -156,8 +157,8 @@ export function useAjustesState() {
   const rawDeleteCompanyMutation = useMutation({
     mutationFn: (companyId: string) => apiClient.deleteCompany(companyId),
     onSuccess: (_data, deletedCompanyId) => {
-      queryClient.invalidateQueries({ queryKey: ['companies'] });
-      invalidateAccountingQueries(queryClient);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.companies() });
+      invalidateAccountingQueries(queryClient, deletedCompanyId);
       const remaining = companies.filter((c) => c.id !== deletedCompanyId);
       if (deletedCompanyId === activeCompanyId && remaining[0]) {
         setActiveCompanyId(remaining[0].id);
@@ -191,12 +192,11 @@ export function useAjustesState() {
 
   // Candado Fiscal
   const { data: periodLock } = useQuery({
-    queryKey: [
-      'period-lock',
+    queryKey: queryKeys.periodLock(
       activeCompanyId,
       activeCompany?.currentYear,
       activeCompany?.currentPeriod
-    ],
+    ),
     queryFn: () =>
       activeCompany
         ? apiClient.getPeriodLock(
@@ -227,7 +227,9 @@ export function useAjustesState() {
             ? `Periodo P${String(result.periodo).padStart(2, '0')}/${result.ejercicio} BLOQUEADO contra cambios`
             : `Periodo P${String(result.periodo).padStart(2, '0')}/${result.ejercicio} ABIERTO para captura contable`
         );
-        void queryClient.invalidateQueries({ queryKey: ['period-lock'] });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.periodLocksRoot(result.companyId || activeCompanyId)
+        });
       }
     },
     onError: (err: Error) => {

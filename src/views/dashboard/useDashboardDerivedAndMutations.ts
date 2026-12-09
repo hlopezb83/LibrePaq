@@ -3,6 +3,7 @@ import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/r
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { invalidatePolizaRelatedQueries, POLIZA_INVALIDATION_SCOPES } from '../../lib/poliza-invalidation-scopes';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { formatCfdiBatchError } from '../../lib/services/cfdi-display.helpers';
@@ -29,6 +30,7 @@ function withLockedMutate<TData, TError, TVars, TContext>(
 }
 
 export function useDashboardDerivedAndMutations(params: {
+  companyId?: string;
   data: DashboardSummary | undefined;
   bankRec: BankReconciliationResponse | undefined;
   trialBalanceSummary: ReturnType<typeof computeDashboardTrialBalanceSummary>;
@@ -39,6 +41,7 @@ export function useDashboardDerivedAndMutations(params: {
   isPeriodLocked: boolean;
 }) {
   const { data, bankRec, trialBalanceSummary, thirdParties, fiscalWorkpaper, accounts, isReadOnly, isPeriodLocked } = params;
+  const companyId = params.companyId ?? data?.company.id ?? accounts[0]?.companyId ?? '';
   const queryClient = useQueryClient();
   const toast = useToast();
   const autoPolizaLock = useSubmitLock();
@@ -51,7 +54,12 @@ export function useDashboardDerivedAndMutations(params: {
       return apiClient.autoPolizaFromCfdi(cfdiId);
     },
     onSuccess: (poliza) => {
-      invalidateAccountingQueries(queryClient, ['cfdis', 'polizas', 'accounts', 'account-ledger', 'reports', 'dashboard']);
+      const targetCompanyId = poliza.companyId || companyId;
+      if (targetCompanyId) {
+        invalidatePolizaRelatedQueries(queryClient, targetCompanyId);
+      } else {
+        invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES);
+      }
       toast.success(`Póliza ${poliza.tipo} #${poliza.folio} generada y cuadrada por ${formatCurrency(poliza.totalCargos)}`);
     },
     onError: (err: Error) => {
@@ -63,14 +71,14 @@ export function useDashboardDerivedAndMutations(params: {
     mutationFn: async (cfdiIds: string[]) => {
       if (isReadOnly) throw new Error('Modo solo lectura: no tienes permisos para generar pólizas.');
       if (isPeriodLocked) throw new Error('El periodo contable actual está cerrado con candado fiscal.');
-      return (await apiClient.batchAutoPolizaFromCfdis(cfdiIds)) as {
-        count: number;
-        failedCount?: number;
-        errors?: Array<{ cfdiId: string; uuid?: string; error: string }>;
-      };
+      return apiClient.batchAutoPolizaFromCfdis(cfdiIds);
     },
     onSuccess: (res) => {
-      invalidateAccountingQueries(queryClient, ['cfdis', 'polizas', 'accounts', 'account-ledger', 'reports', 'dashboard']);
+      if (companyId) {
+        invalidatePolizaRelatedQueries(queryClient, companyId);
+      } else {
+        invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES);
+      }
       const errors = res.errors ?? [];
       const failedCount = res.failedCount ?? errors.length;
       const firstErr = errors[0]?.error ? formatCfdiBatchError(errors[0].error) : '';

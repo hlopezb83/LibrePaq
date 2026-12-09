@@ -2,7 +2,7 @@ import { strToU8, zipSync } from 'fflate';
 import { apiClient } from '../../lib/api-client';
 import { downloadBlobFile } from '../../lib/formatters';
 import { isGuestDemoMode } from '../../lib/sandbox/guest-demo-mode';
-import { fetchCloudCfdiXmlBatch, isCloudBackendActive } from '../../lib/clients/cloud-session.client';
+import { isCloudBackendActive } from '../../lib/cloud-session';
 import { chunkArray } from '../../shared/array-utils';
 import type { CfdiDocument } from '../../shared/types';
 
@@ -33,7 +33,7 @@ export async function exportCfdisZip(
       const missingById = new Map(missing.map((c) => [c.id, c]));
       for (const idChunk of chunkArray(missing.map((c) => c.id), 100)) {
         try {
-          const rows = await fetchCloudCfdiXmlBatch(idChunk);
+          const rows = await apiClient.fetchCloudCfdiXmlBatch(idChunk);
           for (const row of rows) {
             const cfdi = missingById.get(String(row.id));
             if (cfdi && row.xml_raw && row.xml_raw.trim().length > 0) {

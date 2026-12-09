@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { hasCloudClient, isSupabaseConfigured } from '../../lib/clients/cloud-session.client';
-import { checkRfcsAgainstCloud69B } from '../../lib/clients/sat-69b.client';
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '../../lib/api-client';
+import { queryKeys } from '../../lib/query-keys';
 import type { CfdiDocument } from '../../shared/types';
 import { computeNextCfdiSelection } from './cfdiXmlUploadHelpers';
 
@@ -17,25 +18,22 @@ export function useBeforeUnloadGuard(active: boolean) {
 }
 
 export function useCloud69BSync(activeCompanyId: string, cfdis: readonly CfdiDocument[]) {
-  const [, setCloud69BRev] = useState(0);
-  const checked69BKeyRef = useRef('');
+  const rfcs = useMemo(
+    () =>
+      Array.from(
+        new Set(cfdis.flatMap((c) => [c.emisorRfc, c.receptorRfc]).filter(Boolean))
+      ).sort(),
+    [cfdis]
+  );
+  const rfcsKey = rfcs.join(',');
 
-  useEffect(() => {
-    if (!isSupabaseConfigured || !hasCloudClient() || !activeCompanyId || cfdis.length === 0) return;
-    const rfcs = Array.from(
-      new Set(cfdis.flatMap((c) => [c.emisorRfc, c.receptorRfc]).filter(Boolean))
-    ).sort();
-    const key = `${activeCompanyId}:${rfcs.join(',')}`;
-    if (rfcs.length === 0 || checked69BKeyRef.current === key) return;
-    checked69BKeyRef.current = key;
-    void checkRfcsAgainstCloud69B(rfcs, activeCompanyId)
-      .then((res) => {
-        if (res.matches.length > 0) setCloud69BRev((v) => v + 1);
-      })
-      .catch(() => {
-        // Silencioso en caso de sesión offline o sin permisos
-      });
-  }, [activeCompanyId, cfdis]);
+  return useQuery({
+    queryKey: queryKeys.cloud69bCheck(activeCompanyId, rfcsKey),
+    queryFn: () => apiClient.checkRfcsAgainstCloud69B(rfcs, activeCompanyId),
+    enabled: Boolean(activeCompanyId && rfcs.length > 0),
+    staleTime: 5 * 60_000,
+    retry: false
+  });
 }
 
 /**

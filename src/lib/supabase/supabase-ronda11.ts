@@ -12,7 +12,7 @@ import { fetchAllRows } from './supabase-pagination';
 import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
 import { createReadOnlyGuardedClient } from '../support-impersonation';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
-import { createDemoBusinessSegment, deleteDemoBusinessSegment, listDemoBusinessSegments, updateDemoBusinessSegment } from '../sandbox/guest-demo-segments';
+import { createDemoBusinessSegment, deleteDemoBusinessSegment, getDemoSegmentFinancialStatements, listDemoBusinessSegments, updateDemoBusinessSegment } from '../sandbox/guest-demo-segments';
 import { createDemoPolizaTemplate, deleteDemoPolizaTemplate, listDemoPolizaTemplates, updateDemoPolizaTemplate } from '../sandbox/guest-demo-templates';
 import {
   deleteBusinessSegmentInCloud,
@@ -263,7 +263,7 @@ const rawRonda11Client = {
     segmentId: string
   ): Promise<FinancialStatementsResponse> {
     if (isGuestDemoMode()) {
-      return computeFinancialStatementsData({ id: companyId, name: 'Demo', rfc: 'XAXX010101000', regimenFiscal: '601', codigoPostal: '64000', maskFormat: 'XXX-XX-XXX', currentYear: year, currentPeriod: period, createdAt: '' }, [], [], year, period, { businessSegmentId: segmentId });
+      return getDemoSegmentFinancialStatements(companyId, year, period, segmentId);
     }
     if (useCloudRonda11() && supabase) {
       const { data: cRow } = await supabase.from('companies').select('*').eq('id', companyId).maybeSingle();

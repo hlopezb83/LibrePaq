@@ -10,9 +10,14 @@ import { computeFinancialStatementsData } from '../../shared/engine/financial-re
 import type {
   AccountWithBalance,
   CfdiDocument,
-  Poliza,
-  PolizaType
+  Poliza
 } from '../../shared/types';
+import type {
+  AutoPolizaOptionsPayload,
+  CreatePolizaPayload,
+  GetCfdisOptions,
+  UpdatePolizaPayload
+} from '../data-client.types';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
 import { buildDemoRelatedCfdiOverrides } from './guest-demo-segments';
 
@@ -77,29 +82,17 @@ export const guestDemoPolizasCfdi = {
     return { updatedMovementsCount, affectedPolizasCount: affectedPolizas.size };
   },
 
-  async createPoliza(payload: {
-    companyId: string;
-    tipo: PolizaType;
-    fecha: string;
-    concepto: string;
-    cfdiUuid?: string | null;
-    cfdiUuids?: string[];
-    origin?: 'MANUAL' | 'ADD_AUTO';
-    reviewStatus?: 'BORRADOR' | 'REVISADA' | 'APROBADA';
-    ejercicio?: number;
-    periodo?: number;
-    movements: Array<{ accountId: string; accountCode?: string; accountName?: string; referencia?: string; concepto?: string; cargo: number; abono: number; cfdiUuid?: string | null; businessSegmentId?: string | null }>;
-  }): Promise<Poliza> {
+  async createPoliza(payload: CreatePolizaPayload): Promise<Poliza> {
     const s = getGuestDemoState();
-    const resolved = resolvePolizaYearPeriod(payload.fecha, payload.periodo);
-    const year = payload.ejercicio || resolved.ejercicio;
+    const resolved = resolvePolizaYearPeriod(payload.fecha, payload.periodo, payload.ejercicio);
+    const year = resolved.ejercicio;
     const period = resolved.periodo;
     assertDemoPeriodOpen(payload.companyId, year, period);
 
     const accMap = new Map(s.accounts.filter((a) => a.companyId === payload.companyId).map((a) => [a.id, a]));
     validateDoubleEntryMovements(payload.movements, accMap);
     const folio = s.polizas.filter((p) => p.companyId === payload.companyId && p.tipo === payload.tipo && p.ejercicio === year && p.periodo === period).length + 1;
-    const polId = `pol_${crypto.randomUUID().slice(0, 10)}`;
+    const polId = payload.id || `pol_${crypto.randomUUID().slice(0, 10)}`;
     const totC = fromCents(payload.movements.reduce((acc, m) => acc + toCents(m.cargo), 0));
     const totA = fromCents(payload.movements.reduce((acc, m) => acc + toCents(m.abono), 0));
     const pol: Poliza = {
@@ -114,6 +107,8 @@ export const guestDemoPolizasCfdi = {
       cfdiUuid: payload.cfdiUuid || null,
       cfdiUuids: payload.cfdiUuids,
       origin: payload.origin || 'MANUAL',
+      reversedPolizaId: payload.reversedPolizaId ?? null,
+      systemJobKey: payload.systemJobKey ?? null,
       totalCargos: totC,
       totalAbonos: totA,
       isBalanced: toCents(totC) === toCents(totA),
@@ -128,7 +123,7 @@ export const guestDemoPolizasCfdi = {
     return pol;
   },
 
-  async updatePoliza(polizaId: string, payload: Partial<Poliza> & { periodo?: number | null; actorRole?: string | null }): Promise<{ updated: boolean }> {
+  async updatePoliza(polizaId: string, payload: Partial<UpdatePolizaPayload>): Promise<{ updated: boolean }> {
     const s = getGuestDemoState();
     const pol = s.polizas.find((p) => p.id === polizaId);
     if (!pol) throw new Error('Póliza no encontrada');
@@ -162,7 +157,7 @@ export const guestDemoPolizasCfdi = {
     const nextMovements = rawMovements.map((m, i) => {
       const acc = accMap.get(m.accountId);
       return {
-        id: 'id' in m && m.id ? m.id : `mov_${pol.id}_${i + 1}`,
+        id: 'id' in m && typeof m.id === 'string' && m.id ? m.id : `mov_${pol.id}_${i + 1}`,
         polizaId: pol.id,
         accountId: m.accountId,
         accountCode: m.accountCode || acc?.code || '',
@@ -242,8 +237,19 @@ export const guestDemoPolizasCfdi = {
     return { id: pol.id, companyId: pol.companyId, reviewStatus };
   },
 
-  async getCfdis(companyId: string): Promise<CfdiDocument[]> {
-    return getGuestDemoState().cfdis.filter((c) => c.companyId === companyId);
+  async getCfdis(companyId: string, opts?: GetCfdisOptions): Promise<CfdiDocument[]> {
+    const list = getGuestDemoState().cfdis.filter((c) => c.companyId === companyId);
+    if (!opts?.ejercicio && !opts?.periodo) return list;
+    return list.filter((c) => {
+      const effectiveDate =
+        (c.tipoComprobante === 'P' || c.tipoComprobante === 'N') && c.fechaPago
+          ? c.fechaPago
+          : c.fecha;
+      const parsed = parseCalendarDate(effectiveDate);
+      if (opts.ejercicio && parsed.year !== opts.ejercicio) return false;
+      if (opts.periodo && parsed.month !== opts.periodo) return false;
+      return true;
+    });
   },
 
   async batchUploadCfdiXmls(companyId: string, xmlStrings: string[]) {
@@ -275,7 +281,7 @@ export const guestDemoPolizasCfdi = {
 
   async autoPolizaFromCfdi(
     cfdiId: string,
-    options?: { operationAccountCode?: string; counterAccountCode?: string; deductiblePct?: number; allowEfos69B?: boolean; businessSegmentId?: string | null }
+    options?: AutoPolizaOptionsPayload
   ): Promise<Poliza> {
     const s = getGuestDemoState();
     const cfdi = s.cfdis.find((c) => c.id === cfdiId);
@@ -309,13 +315,8 @@ export const guestDemoPolizasCfdi = {
 
   async batchAutoPolizaFromCfdis(
     cfdiIds: string[],
-    options?: {
-      operationAccountCode?: string;
-      counterAccountCode?: string;
-      deductiblePct?: number;
-      allowEfos69B?: boolean;
-      businessSegmentId?: string | null;
-    }
+    options?: AutoPolizaOptionsPayload,
+    onProgress?: (current: number, total: number) => void
   ): Promise<{
     createdPolizas: Poliza[];
     count: number;
@@ -324,18 +325,15 @@ export const guestDemoPolizasCfdi = {
   }> {
     const createdPolizas: Poliza[] = [];
     const errors: Array<{ cfdiId: string; error: string }> = [];
-    for (const id of cfdiIds) {
+    for (let i = 0; i < cfdiIds.length; i += 1) {
+      const id = cfdiIds[i]!;
       try {
         createdPolizas.push(await this.autoPolizaFromCfdi(id, options));
       } catch (err) {
         errors.push({ cfdiId: id, error: err instanceof Error ? err.message : String(err) });
       }
+      onProgress?.(i + 1, cfdiIds.length);
     }
-    return {
-      createdPolizas,
-      count: createdPolizas.length,
-      failedCount: errors.length,
-      errors
-    };
+    return { createdPolizas, count: createdPolizas.length, failedCount: errors.length, errors };
   }
 };

@@ -1,7 +1,7 @@
 import { ArrowRight, CheckCircle2, FileCode2, KeyRound, Landmark, Lock, LockOpen } from 'lucide-react';
 import { Button, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
-import type { DespachoClientHealthRow, FielTrafficLightStatus } from '../../lib/clients/despacho-monitor.client';
+import type { DespachoClientHealthRow, FielTrafficLightStatus } from '../../lib/despacho-monitor.types';
 
 export interface DespachoMonitorMobileListProps {
   rows: DespachoClientHealthRow[];

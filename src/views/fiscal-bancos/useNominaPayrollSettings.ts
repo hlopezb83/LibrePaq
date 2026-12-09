@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  getPayrollPeriodSettings,
-  savePayrollPeriodSettings
-} from '../../lib/clients/payroll-settings.client';
+import { apiClient } from '../../lib/api-client';
 import { MEXICO_ISN_RATES } from '../../shared/engine/payroll-summary.engine';
 
 function parseNonNeg(val: string): number {
@@ -34,7 +31,7 @@ export function useNominaPayrollSettings(params: {
 
   const { data: savedSettings } = useQuery({
     queryKey: ['payroll-settings', companyId, year, period],
-    queryFn: () => getPayrollPeriodSettings(companyId, year, period),
+    queryFn: () => apiClient.getPayrollPeriodSettings(companyId, year, period),
     enabled: Boolean(companyId)
   });
 
@@ -110,7 +107,7 @@ export function useNominaPayrollSettings(params: {
   const saveSettingsSilently = async () => {
     if (isLocked) throw new Error('Periodo bloqueado o modo solo lectura.');
     if (!isIsnRateValid) throw new Error('La tasa ISN debe estar entre 0% y 10%.');
-    const saved = await savePayrollPeriodSettings(buildPayload());
+    const saved = await apiClient.savePayrollPeriodSettings(buildPayload());
     queryClient.setQueryData(['payroll-settings', companyId, year, period], saved);
     return saved;
   };

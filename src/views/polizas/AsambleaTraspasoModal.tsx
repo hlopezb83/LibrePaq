@@ -4,7 +4,9 @@ import { AlertTriangle, ArrowRightLeft, CheckCircle2, Loader2, RefreshCw } from 
 import { AlertBanner, Button, Checkbox, EmptyState, ModalShell, Select, StatusBadge, TableShell } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
-import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { apiClient } from '../../lib/api-client';
+import { invalidatePolizaRelatedQueries } from '../../lib/poliza-invalidation-scopes';
+import { queryKeys } from '../../lib/query-keys';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { analyzeAsambleaTraspaso } from '../../shared/engine/asamblea-traspaso.engine';
@@ -55,13 +57,13 @@ export function AsambleaTraspasoModal({
   }, [isOpen, currentPeriod, companyId]);
 
   const { data: selectedPeriodLock } = useQuery({
-    queryKey: ['period-lock', companyId, currentYear, selectedPeriod],
+    queryKey: queryKeys.periodLock(companyId, currentYear, selectedPeriod),
     queryFn: () => apiClient.getPeriodLock(companyId, currentYear, selectedPeriod),
     enabled: isOpen && Boolean(companyId) && selectedPeriod !== currentPeriod
   });
 
   const { data: yearPolizas = [], isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['polizas', companyId, currentYear, 'ALL', 'asamblea'],
+    queryKey: queryKeys.polizas(companyId, currentYear, 'ALL'),
     queryFn: () => apiClient.getPolizas(companyId, currentYear, 'ALL'),
     enabled: isOpen && Boolean(companyId)
   });
@@ -88,7 +90,7 @@ export function AsambleaTraspasoModal({
       });
     },
     onSuccess: (saved) => {
-      invalidateAccountingQueries(queryClient, ['polizas', 'accounts', 'reports', 'dashboard']);
+      invalidatePolizaRelatedQueries(queryClient, companyId);
       toast.success(`Traspaso de Asamblea ${saved.tipo} #${saved.folio} generado`);
       onClose();
     },

@@ -1,6 +1,5 @@
 import type {
   BankReconciliationResponse,
-  CfdiDocument,
   CxcCxpAgingResponse,
   DiotReportResponse,
   Efos69BStatus,
@@ -13,8 +12,11 @@ import type {
   SatBatchVerifyResult,
   SatDownloadRequestRecord,
   TaxParametersRecord,
-  ThirdPartyRecord
+  ThirdPartyRecord,
+  VehicleCapType
 } from '../../shared/types';
+import type { BankCounterLineInput } from '../../shared/engine/bank-and-closing.engine';
+import type { ExecuteSatSoapDownloadPayload, ExecuteSatSoapDownloadResult } from '../data-client.types';
 import { buildPeriodQuery, fetchWithTimeout, handleResponse } from './api-helpers';
 import { fiscalAndBankExtraApi } from './fiscal-and-bank-extra.api';
 
@@ -75,6 +77,7 @@ export const fiscalAndBankApi = {
     options?: {
       counterAccountCode?: string;
       desglosarIva?: boolean;
+      counterLines?: ReadonlyArray<BankCounterLineInput>;
     }
   ) =>
     fetchWithTimeout(`/api/bank-reconciliation/${encodeURIComponent(lineId)}/create-poliza`, {
@@ -135,23 +138,12 @@ export const fiscalAndBankApi = {
       handleResponse<SatDownloadRequestRecord[]>(r)
     ),
 
-  executeSatSoapDownload: (payload: {
-    companyId: string;
-    tipoSolicitud: 'EMITIDOS' | 'RECIBIDOS';
-    fechaInicial: string;
-    fechaFinal: string;
-    modoEjecucion?: 'SAT_LIVE' | 'SANDBOX_CRYPTO';
-  }) =>
+  executeSatSoapDownload: (payload: ExecuteSatSoapDownloadPayload) =>
     fetchWithTimeout('/api/sat/soap-download', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
-    }).then((r) =>
-      handleResponse<{
-        requestRecord: SatDownloadRequestRecord;
-        downloadedCfdis: CfdiDocument[];
-      }>(r)
-    ),
+    }).then((r) => handleResponse<ExecuteSatSoapDownloadResult>(r)),
 
   verifyPendingSatRequests: (companyId: string) =>
     fetchWithTimeout('/api/sat/verify-pending', {
@@ -238,6 +230,7 @@ export const fiscalAndBankApi = {
     cuentaActivoCode?: string;
     cuentaDepAcumCode?: string;
     cuentaGastoDepCode?: string;
+    vehicleCapType?: VehicleCapType | null;
   }) =>
     fetchWithTimeout('/api/fixed-assets', {
       method: 'POST',

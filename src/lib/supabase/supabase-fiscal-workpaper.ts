@@ -6,26 +6,22 @@ import {
   fromCents,
   toCents
 } from '../../shared/accounting-engine';
+import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
 import { applyInpcFiscalLossesIfUnset, buildPersistableTaxParams } from '../../shared/engine/fiscal-params-carryforward.helper';
 import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 import { getDefaultDateForPeriod } from '../formatters';
 import type { FiscalWorkpaperResponse, Poliza, TaxParametersRecord } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
-import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
-import { supabaseCfdi } from './supabase-cfdi';
-import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
-import { fetchSupabaseCustomInpcEntries } from './supabase-fiscal-assets-helpers';
 import { fetchAllRows } from './supabase-pagination';
 import { getRequiredSupabase } from '../supabase';
 import {
-  fetchSupabaseFiscalLosses,
-  fetchYtd113IsrCharges,
-  fetchYtdBank113IsrCharges,
-  fetchYtdSuaIsnPaidCharges,
+  computeYtdRetentionsFromContext,
   loadSupabaseTaxParamMap,
   mapSupabaseTaxParamRow,
-  resolveSupabaseTaxParams
+  prefetchWorkpaperYearContext,
+  resolveSupabaseTaxParams,
+  resolveSupabaseTaxParamsWithContext
 } from './supabase-fiscal-workpaper-helpers';
 import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
 
@@ -128,41 +124,39 @@ export const supabaseFiscalWorkpaper = {
 
     const ejercicio = year || company.currentYear || 2026;
     const periodo = period || company.currentPeriod || 10;
-
-    const [rawParameters, trialBalance, cfdis, thirdParties, rules, periodPolizas, fixedAssetsRes, customInpcEntries, losses] = await Promise.all([
-      this.getTaxParameters(company.id, ejercicio, periodo),
-      supabaseCompaniesAndAccounts.getAccounts(company.id, ejercicio, periodo),
-      supabaseCfdi.getCfdis(company.id),
-      supabaseFiscalAndAssets.getThirdParties(company.id),
-      supabaseAccountingRules.listAccountingRules(company.id),
-      supabasePolizas.getPolizas(company.id, ejercicio, periodo),
-      supabaseFiscalAndAssets.getFixedAssets(company.id, ejercicio, periodo),
-      fetchSupabaseCustomInpcEntries(company.id),
-      fetchSupabaseFiscalLosses(company.id)
-    ]);
-
-    const parameters = applyInpcFiscalLossesIfUnset(rawParameters, losses, ejercicio, periodo, customInpcEntries);
     const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
-    const [ytdIsrRetenidoCharges, ytdBankIsrRetenidoCharges, ytdSuaIsnPaidCharges] = await Promise.all([
-      fetchYtd113IsrCharges(company.id, ejercicio, cutoffPeriod, trialBalance),
-      fetchYtdBank113IsrCharges(company.id, ejercicio, cutoffPeriod, trialBalance),
-      fetchYtdSuaIsnPaidCharges(company.id, ejercicio, cutoffPeriod, trialBalance)
+
+    const [byPeriod, ctx] = await Promise.all([
+      loadSupabaseTaxParamMap(company.id, ejercicio, periodo),
+      prefetchWorkpaperYearContext(company, ejercicio, cutoffPeriod)
     ]);
+
+    const rawParameters = await resolveSupabaseTaxParamsWithContext(
+      company.id, ejercicio, periodo, byPeriod, ctx
+    );
+    const parameters = applyInpcFiscalLossesIfUnset(
+      rawParameters, ctx.losses, ejercicio, periodo, ctx.customInpcEntries
+    );
+    const trialBalance = computeFinancialStatementsData(
+      ctx.company, ctx.catalogAccounts, ctx.movementSummary, ejercicio, periodo
+    ).trialBalance;
+    const periodPolizas = ctx.yearPolizas.filter((p) => p.periodo === periodo);
+    const ytd = computeYtdRetentionsFromContext(ctx, cutoffPeriod);
 
     return computeFiscalWorkpaperFromTrialBalance({
-      company,
+      company: ctx.company,
       ejercicio,
       periodo,
       parameters,
       trialBalance,
-      cfdis,
-      rules,
-      thirdParties,
-      fixedAssets: fixedAssetsRes.assets,
-      customInpcEntries,
-      ytdIsrRetenidoCharges,
-      ytdBankIsrRetenidoCharges,
-      ytdSuaIsnPaidCharges,
+      cfdis: ctx.cfdis,
+      rules: ctx.rules,
+      thirdParties: ctx.thirdParties,
+      fixedAssets: ctx.fixedAssets,
+      customInpcEntries: ctx.customInpcEntries,
+      ytdIsrRetenidoCharges: ytd.ytdIsrRetenidoCharges,
+      ytdBankIsrRetenidoCharges: ytd.ytdBankIsrRetenidoCharges,
+      ytdSuaIsnPaidCharges: ytd.ytdSuaIsnPaidCharges,
       periodPolizas
     });
   },

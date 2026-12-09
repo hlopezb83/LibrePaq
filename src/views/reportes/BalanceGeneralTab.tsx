@@ -4,12 +4,11 @@ import { Scale } from 'lucide-react';
 import { AlertBanner, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { ronda11Client } from '../../lib/clients/templates-segments.client';
+import { apiClient } from '../../lib/api-client';
 import {
   DEFAULT_DELIVERABLE_CONFIG,
-  loadDeliverableBranding,
   type DeliverableBrandingConfig
-} from '../../lib/clients/deliverables-branding.client';
+} from '../../lib/deliverable-branding';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
 import { ReportSegmentFilterBar } from './ReportSegmentFilterBar';
@@ -40,12 +39,12 @@ export function BalanceGeneralTab({
 
   const { data: loadedBranding } = useQuery({
     queryKey: ['deliverable-branding', company.id, company.organizationId ?? null, ejercicio, effectivePeriod],
-    queryFn: () => loadDeliverableBranding(company.id, { organizationId: company.organizationId, year: ejercicio, period: effectivePeriod }),
+    queryFn: () => apiClient.loadDeliverableBranding(company.id, { organizationId: company.organizationId, year: ejercicio, period: effectivePeriod }),
     enabled: Boolean(company.id) && !branding
   });
   const { data: segments = [] } = useQuery({
     queryKey: ['business-segments', company.id],
-    queryFn: () => ronda11Client.listBusinessSegments(company.id),
+    queryFn: () => apiClient.listBusinessSegments(company.id),
     enabled: Boolean(company.id)
   });
   const {
@@ -55,7 +54,7 @@ export function BalanceGeneralTab({
     error: segmentError
   } = useQuery({
     queryKey: ['reports', company.id, ejercicio, effectivePeriod, selectedSegmentId],
-    queryFn: () => ronda11Client.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId),
+    queryFn: () => apiClient.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId),
     enabled: Boolean(company.id && selectedSegmentId)
   });
 

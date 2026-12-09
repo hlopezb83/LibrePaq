@@ -10,11 +10,11 @@ import {
   ShieldAlert
 } from 'lucide-react';
 import { AlertBanner, Button, ClearFiltersButton, EmptyState, SectionCard, StatusBadge } from '../../components/ui';
-import {
-  fetchDespachoMonitorRows,
-  type DespachoClientHealthRow,
-  type FielTrafficLightStatus
-} from '../../lib/clients/despacho-monitor.client';
+import { apiClient } from '../../lib/api-client';
+import type {
+  DespachoClientHealthRow,
+  FielTrafficLightStatus
+} from '../../lib/despacho-monitor.types';
 import type { Company } from '../../shared/types';
 import { DespachoMonitorMobileList } from './DespachoMonitorMobileList';
 import { DespachoMonitorTable } from './DespachoMonitorTable';
@@ -83,7 +83,7 @@ export function DespachoMonitorPanel({
 
   const { data: rows = [], isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['despacho-monitor', companyIdsKey],
-    queryFn: () => fetchDespachoMonitorRows(companies),
+    queryFn: () => apiClient.fetchDespachoMonitorRows(companies),
     enabled: companies.length > 0,
     staleTime: 30_000
   });

@@ -4,7 +4,6 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { ronda11Client } from '../../lib/clients/templates-segments.client';
 import type { CfdiDocument } from '../../shared/types';
 import {
   buildContabilizarPreviewMovements,
@@ -84,7 +83,7 @@ export function useAddCfdiManager() {
   });
   const { data: businessSegments = [] } = useQuery({
     queryKey: ['business-segments', activeCompanyId],
-    queryFn: () => ronda11Client.listBusinessSegments(activeCompanyId),
+    queryFn: () => apiClient.listBusinessSegments(activeCompanyId),
     enabled: Boolean(activeCompanyId)
   });
 

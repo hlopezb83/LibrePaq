@@ -2,15 +2,17 @@ import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
-import { apiClient, invalidateAccountingQueries, type AccountingQueryScope } from '../../lib/api-client';
+import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { invalidatePolizaRelatedQueries } from '../../lib/poliza-invalidation-scopes';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
+import { queryKeys } from '../../lib/query-keys';
 import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
 import { formatCfdiBatchError, formatCfdiFriendlyError } from './cfdiDisplayHelpers';
 import { deleteCfdisInBatches } from './cfdiXmlUploadHelpers';
 import { sanitizeAllowEfos69B } from './cfdiContabilizarOptions';
-import type { CfdiDocument, Poliza, SatBatchVerifyResult } from '../../shared/types';
+import type { CfdiDocument } from '../../shared/types';
 
 function lockMut<TData, TError, TVars, TContext>(
   mut: UseMutationResult<TData, TError, TVars, TContext>,
@@ -21,15 +23,6 @@ function lockMut<TData, TError, TVars, TContext>(
   };
   return { ...mut, mutate };
 }
-
-const POLIZA_SCOPES: ReadonlyArray<AccountingQueryScope> = [
-  'cfdis', 'polizas', 'accounts', 'account-ledger', 'reports',
-  'dashboard', 'bank-reconciliation', 'fiscal-workpaper', 'diot', 'sat-xml'
-];
-
-type SatBatchApiClient = typeof apiClient & {
-  verifyCfdisSatBatch?: (companyId: string, cfdiIds: string[]) => Promise<SatBatchVerifyResult>;
-};
 
 export interface UseAddCfdiMutationsParams {
   activeCompanyId: string;
@@ -65,16 +58,6 @@ export function useAddCfdiMutations({
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
 
 type UploadCfdiPayload = { companyId: string; xmlRaw: string } | ForeignNoCfdiPayload;
-type BatchAutoPolizaFn = (
-  cfdiIds: string[],
-  options?: { groupingMode?: BatchPolizaGroupingMode; allowEfos69B?: boolean; businessSegmentId?: string },
-  onProgress?: (current: number, total: number) => void
-) => Promise<{
-  createdPolizas: Poliza[];
-  count: number;
-  failedCount?: number;
-  errors?: Array<{ cfdiId: string; uuid?: string; error: string }>;
-}>;
 
   const assertWriteAllowed = (roMsg: string, lockMsg: string) => {
     if (isWriteBlocked) throw new Error(isReadOnlyClient ? roMsg : lockMsg);
@@ -83,10 +66,14 @@ type BatchAutoPolizaFn = (
   const uploadXmlMutation = useMutation({
     mutationFn: (params: UploadCfdiPayload) => {
       if (isReadOnlyClient) throw new Error('Acceso de solo lectura: no es posible importar comprobantes CFDI.');
-      return (apiClient.uploadCfdi as (p: UploadCfdiPayload) => Promise<CfdiDocument>)(params);
+      return apiClient.uploadCfdi(params);
     },
     onSuccess: (created) => {
-      invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard', 'fiscal-workpaper', 'diot', 'third-parties']);
+      invalidateAccountingQueries(
+        queryClient,
+        ['cfdis', 'dashboard', 'fiscal-workpaper', 'diot', 'third-parties'],
+        created.companyId || activeCompanyId
+      );
       const tag = created.isForeignNoCfdi
         ? `Comprobante ${created.serie}-${created.folio} (${created.moneda} · Sin CFDI)`
         : `CFDI ${created.serie}-${created.folio} (${created.tipoComprobante} • ${created.uuid.slice(0, 8)}...)`;
@@ -115,7 +102,7 @@ type BatchAutoPolizaFn = (
       return apiClient.autoPolizaFromCfdi(params.cfdiId, autoOptions);
     },
     onSuccess: (poliza) => {
-      invalidateAccountingQueries(queryClient, POLIZA_SCOPES);
+      invalidatePolizaRelatedQueries(queryClient, poliza.companyId || activeCompanyId);
       onAutoPolizaSuccess?.();
       toast.success(`¡Póliza ${poliza.tipo} #${poliza.folio} generada por ${formatCurrency(poliza.totalCargos)}!`);
     },
@@ -123,15 +110,17 @@ type BatchAutoPolizaFn = (
   });
 
   const deleteCfdiMutation = useMutation({
-    mutationFn: (cfdiId: string) => {
+    mutationFn: async (cfdiId: string) => {
       assertWriteAllowed(
         'Acceso de solo lectura: no es posible eliminar comprobantes.',
         'No es posible eliminar comprobantes en un periodo contable bloqueado ante el SAT.'
       );
-      return apiClient.deleteCfdi(cfdiId);
+      const targetCompanyId = activeCompanyId;
+      await apiClient.deleteCfdi(cfdiId);
+      return { targetCompanyId };
     },
-    onSuccess: () => {
-      invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard', 'fiscal-workpaper', 'diot']);
+    onSuccess: ({ targetCompanyId }) => {
+      invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard', 'fiscal-workpaper', 'diot'], targetCompanyId);
       setConfirmDeleteCfdiId(null);
       toast.success('Comprobante CFDI eliminado de la Bóveda ADD correctamente.');
     },
@@ -155,7 +144,7 @@ type BatchAutoPolizaFn = (
       const businessSegmentId = Array.isArray(input) ? undefined : input.businessSegmentId;
       setBatchProgress({ current: 0, total: ids.length });
       try {
-        const res = await (apiClient.batchAutoPolizaFromCfdis as unknown as BatchAutoPolizaFn)(
+        const res = await apiClient.batchAutoPolizaFromCfdis(
           ids,
           {
             groupingMode,
@@ -170,7 +159,7 @@ type BatchAutoPolizaFn = (
       }
     },
     onSuccess: (res) => {
-      invalidateAccountingQueries(queryClient, POLIZA_SCOPES);
+      invalidatePolizaRelatedQueries(queryClient, res.targetCompanyId);
       if (latestCompanyIdRef.current !== res.targetCompanyId) return;
       setSelectedCfdiIds(new Set());
       const errors = res.errors ?? [];
@@ -228,7 +217,7 @@ type BatchAutoPolizaFn = (
       return { ...res, targetCompanyId };
     },
     onSuccess: ({ deletedCount, failures, targetCompanyId }) => {
-      invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard', 'fiscal-workpaper', 'diot']);
+      invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard', 'fiscal-workpaper', 'diot'], targetCompanyId);
       if (latestCompanyIdRef.current !== targetCompanyId) return;
       setSelectedCfdiIds(new Set());
       if (failures.length > 0) {
@@ -248,12 +237,14 @@ type BatchAutoPolizaFn = (
   });
 
   const verifySatMutation = useMutation({
-    mutationFn: (cfdiId: string) => {
+    mutationFn: async (cfdiId: string) => {
       if (isReadOnlyClient) throw new Error('Acceso de solo lectura: validación SAT deshabilitada.');
-      return apiClient.verifyCfdiSatStatus(cfdiId);
+      const targetCompanyId = activeCompanyId;
+      const res = await apiClient.verifyCfdiSatStatus(cfdiId);
+      return { res, targetCompanyId };
     },
-    onSuccess: (res) => {
-      invalidateAccountingQueries(queryClient, ['cfdis']);
+    onSuccess: ({ res, targetCompanyId }) => {
+      invalidateAccountingQueries(queryClient, ['cfdis'], targetCompanyId);
       toast.info(`Estatus SAT (${res.uuid.slice(0, 8)}...): ${res.estadoSat} • Lista 69-B: ${res.validacionEfos}`);
     },
     onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo consultar el estatus ante el SAT.'))
@@ -271,18 +262,17 @@ type BatchAutoPolizaFn = (
     mutationFn: async (cfdiIds: string[]) => {
       if (isReadOnlyClient) throw new Error('Acceso de solo lectura: validación SAT en lote deshabilitada.');
       const targetCompanyId = activeCompanyId;
-      const client = apiClient as SatBatchApiClient;
-      if (typeof client.verifyCfdisSatBatch !== 'function') {
+      if (typeof apiClient.verifyCfdisSatBatch !== 'function') {
         throw new Error('El servicio de validación SAT en lote aún no está disponible.');
       }
-      return { result: await client.verifyCfdisSatBatch(targetCompanyId, cfdiIds), targetCompanyId };
+      return { result: await apiClient.verifyCfdisSatBatch(targetCompanyId, cfdiIds), targetCompanyId };
     },
     onSuccess: ({ result: res, targetCompanyId }) => {
-      void queryClient.invalidateQueries({ queryKey: ['cfdis', targetCompanyId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cfdis(targetCompanyId) });
       void queryClient.invalidateQueries({ queryKey: ['dashboard', targetCompanyId] });
       if (latestCompanyIdRef.current !== targetCompanyId) return;
-      const failedCount = (res as { failedCount?: number }).failedCount ?? 0;
-      const errs = (res as { errors?: Array<{ error: string }> }).errors ?? [];
+      const failedCount = res.failedCount ?? 0;
+      const errs = res.errors ?? [];
       if (res.cancelledWithPolizaCount > 0) {
         const alerts = res.items.filter((i) => i.cancelledWithPoliza).map((i) => ({ cfdiId: i.cfdiId, uuid: i.uuid }));
         setSatBatchAlert({ cancelledWithPolizaCount: res.cancelledWithPolizaCount, checkedCount: res.checkedCount, alerts });

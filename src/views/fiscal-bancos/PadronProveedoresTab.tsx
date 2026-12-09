@@ -1,8 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, RefreshCw, ShieldAlert, Users } from 'lucide-react';
 import { Button, ClearFiltersButton, EmptyState, LoadingState, SearchInput, SectionCard } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
-import { checkRfcsAgainstCloud69B } from '../../lib/clients/sat-69b.client';
+import { apiClient } from '../../lib/api-client';
+import { queryKeys } from '../../lib/query-keys';
 import { isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
 import type { DiotTipoOperacion } from '../../shared/types/ronda11.types';
 import type { AccountWithBalance } from '../../shared/types';
@@ -106,19 +108,28 @@ export function PadronProveedoresTab({
     return () => onDirtyChange?.(false);
   }, [isFormDirty, onDirtyChange]);
 
-  const checkedCloudKeyRef = useRef<string>('');
-  useEffect(() => {
-    if (isReadOnly || isReadOnlyWriteBlocked() || !companyId || thirdParties.length === 0) return;
-    const rfcs = thirdParties.map((tp) => tp.rfc).filter((r) => r.length >= 12);
-    const key = `${companyId}::${rfcs.join(',')}`;
-    if (rfcs.length === 0 || checkedCloudKeyRef.current === key) return;
-    checkedCloudKeyRef.current = key;
-    void checkRfcsAgainstCloud69B(rfcs, companyId)
-      .then((res) => {
-        if (res.matches.length > 0) void refetchTp();
-      })
-      .catch(() => undefined);
-  }, [isReadOnly, companyId, thirdParties, refetchTp]);
+  const queryClient = useQueryClient();
+  const cloud69bRfcs = useMemo(
+    () =>
+      Array.from(
+        new Set(thirdParties.map((tp) => tp.rfc.trim().toUpperCase()).filter((r) => r.length >= 12))
+      ).sort(),
+    [thirdParties]
+  );
+  const cloud69bRfcsKey = cloud69bRfcs.join(',');
+  useQuery({
+    queryKey: queryKeys.cloud69bCheck(companyId, cloud69bRfcsKey),
+    queryFn: async () => {
+      const res = await apiClient.checkRfcsAgainstCloud69B(cloud69bRfcs, companyId);
+      if (res.matches.length > 0) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.thirdParties(companyId) });
+      }
+      return res;
+    },
+    enabled: Boolean(!isReadOnly && !isReadOnlyWriteBlocked() && companyId && cloud69bRfcs.length > 0),
+    staleTime: 5 * 60_000,
+    retry: false
+  });
 
   useEffect(() => {
     if (!initialRfcToClassify) return;

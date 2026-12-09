@@ -4,7 +4,9 @@ import { ArrowRightLeft } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
-import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { apiClient } from '../../lib/api-client';
+import { invalidatePolizaRelatedQueries } from '../../lib/poliza-invalidation-scopes';
+import { queryKeys } from '../../lib/query-keys';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { AccountWithBalance } from '../../shared/types';
@@ -42,8 +44,8 @@ export function ReclassifyAccountModal({
   );
 
   const { data: allPeriodLocks = [] } = useQuery({
-    queryKey: ['period-locks-reclassify', companyId, currentYear],
-    queryFn: () => Promise.all(Array.from({ length: 13 }, (_, idx) => apiClient.getPeriodLock(companyId, currentYear, idx + 1).catch(() => null))),
+    queryKey: queryKeys.periodLocksByYear(companyId, currentYear),
+    queryFn: () => apiClient.getPeriodLocksByYear(companyId, currentYear),
     enabled: isOpen && Boolean(companyId && currentYear)
   });
 
@@ -151,9 +153,7 @@ export function ReclassifyAccountModal({
       });
     },
     onSuccess: (res) => {
-      invalidateAccountingQueries(queryClient, [
-        'accounts', 'polizas', 'account-ledger', 'reports', 'dashboard', 'fiscal-workpaper', 'diot', 'sat-xml'
-      ]);
+      invalidatePolizaRelatedQueries(queryClient, companyId);
       if (res.updatedMovementsCount === 0) {
         toast.info('Sin movimientos por reclasificar', 'No se encontraron partidas en la cuenta origen dentro del rango seleccionado.');
       } else {

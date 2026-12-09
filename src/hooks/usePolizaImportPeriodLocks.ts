@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import { apiClient } from '../lib/api-client';
+import { queryKeys } from '../lib/query-keys';
 
 export function usePolizaImportPeriodLocks(params: {
   isOpen: boolean;
@@ -8,26 +9,25 @@ export function usePolizaImportPeriodLocks(params: {
   yearsToCheck: readonly number[];
 }) {
   const { isOpen, companyId, yearsToCheck } = params;
-  const { data: lockChecks = [], isFetching: isCheckingLocks } = useQuery({
-    queryKey: ['period-locks-import', companyId, yearsToCheck.join(',')],
-    queryFn: () =>
-      Promise.all(
-        yearsToCheck.flatMap((year) =>
-          Array.from({ length: 13 }, (_, idx) =>
-            apiClient.getPeriodLock(companyId, year, idx + 1).catch(() => null)
-          )
-        )
-      ),
-    enabled: isOpen && Boolean(companyId)
+  const queries = useQueries({
+    queries: yearsToCheck.map((year) => ({
+      queryKey: queryKeys.periodLocksByYear(companyId, year),
+      queryFn: () => apiClient.getPeriodLocksByYear(companyId, year),
+      enabled: isOpen && Boolean(companyId)
+    }))
   });
+
+  const isCheckingLocks = queries.some((q) => q.isFetching);
 
   const lockedPeriods = useMemo(() => {
     const set = new Set<string>();
-    for (const row of lockChecks) {
-      if (row?.isLocked) set.add(`${row.ejercicio}:${row.periodo}`);
+    for (const q of queries) {
+      for (const row of q.data ?? []) {
+        if (row?.isLocked) set.add(`${row.ejercicio}:${row.periodo}`);
+      }
     }
     return set;
-  }, [lockChecks]);
+  }, [queries]);
 
   return { lockedPeriods, isCheckingLocks };
 }

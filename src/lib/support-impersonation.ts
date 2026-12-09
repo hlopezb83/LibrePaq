@@ -8,7 +8,9 @@ const ALLOWED_EXACT_METHODS = new Set<string>([
   'runAdminHealthScan',
   'updateAdminPlatformAlertStatus',
   'getActiveBroadcast',
-  'getBroadcastMessage'
+  'getBroadcastMessage',
+  'loadDeliverableBranding',
+  'proposeBankN1Matches'
 ]);
 
 const ALLOWED_READ_PREFIXES = ['get', 'list', 'fetch', 'query', 'export', 'download', 'check'] as const;

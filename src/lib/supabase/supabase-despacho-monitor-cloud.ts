@@ -4,87 +4,24 @@ import { computeFiscalWorkpaper } from '../../shared/engine/fiscal.engine';
 import type { Company, TaxParametersRecord } from '../../shared/types';
 import { fetchAllRows } from './supabase-pagination';
 import {
+  computeFielTrafficLight,
+  computeOverallClientTrafficLight,
+  type DespachoClientHealthRow,
+  type FielTrafficLightStatus,
+  type MonitorOverallStatus
+} from '../despacho-monitor-light';
+import {
   accumulateCompanyCfdisForMonitor,
   fetchRpcMonitorSummaryByPeriod
 } from './supabase-despacho-monitor-cloud.helper';
 
-export type FielTrafficLightStatus = 'VIGENTE' | 'POR_VENCER' | 'VENCIDA' | 'SIN_FIEL';
-export type MonitorOverallStatus = 'VERDE' | 'AMARILLO' | 'ROJO';
-
-export interface DespachoClientHealthRow {
-  companyId: string;
-  companyName: string;
-  rfc: string;
-  regimenFiscal: string;
-  ejercicio: number;
-  periodo: number;
-  periodLockStatus: 'ABIERTO' | 'BLOQUEADO_SAT';
-  pendingCfdisCount: number;
-  monthCfdisCount?: number;
-  efosAlertsCount?: number;
-  pendingBankLinesCount: number;
-  hasSavedTaxParams: boolean;
-  ivaNetoAPagar: number;
-  isrNetoAPagar: number;
-  isrRetenidoPorPagar?: number;
-  ivaRetenidoPorPagar?: number;
-  dia17Ready: boolean;
-  fielStatus: FielTrafficLightStatus;
-  fielValidTo: string | null;
-  fielDaysRemaining: number | null;
-  overallTrafficLight: MonitorOverallStatus;
-}
-
-export function computeFielTrafficLight(
-  validTo: string | null | undefined,
-  hasCredentials: boolean,
-  nowMs: number = Date.now()
-): { status: FielTrafficLightStatus; daysRemaining: number | null } {
-  if (!hasCredentials || !validTo) {
-    return { status: 'SIN_FIEL', daysRemaining: null };
-  }
-  const expiresMs = Date.parse(validTo);
-  if (!Number.isFinite(expiresMs)) {
-    return { status: 'SIN_FIEL', daysRemaining: null };
-  }
-  const diffDays = Math.ceil((expiresMs - nowMs) / 86_400_000);
-  if (diffDays <= 0) {
-    return { status: 'VENCIDA', daysRemaining: diffDays };
-  }
-  if (diffDays <= 30) {
-    return { status: 'POR_VENCER', daysRemaining: diffDays };
-  }
-  return { status: 'VIGENTE', daysRemaining: diffDays };
-}
-
-export function computeOverallClientTrafficLight(params: {
-  fielStatus: FielTrafficLightStatus;
-  pendingCfdisCount: number;
-  monthCfdisCount?: number;
-  efosAlertsCount?: number;
-  pendingBankLinesCount: number;
-  periodLockStatus: 'ABIERTO' | 'BLOQUEADO_SAT';
-  dia17Ready: boolean;
-}): MonitorOverallStatus {
-  if (
-    (params.efosAlertsCount ?? 0) > 0 ||
-    params.fielStatus === 'VENCIDA' ||
-    (params.pendingCfdisCount > 0 && params.periodLockStatus === 'BLOQUEADO_SAT')
-  ) {
-    return 'ROJO';
-  }
-  if (
-    params.pendingCfdisCount > 0 ||
-    params.pendingBankLinesCount > 0 ||
-    !params.dia17Ready ||
-    (params.monthCfdisCount !== undefined && params.monthCfdisCount === 0) ||
-    params.fielStatus === 'POR_VENCER' ||
-    params.fielStatus === 'SIN_FIEL'
-  ) {
-    return 'AMARILLO';
-  }
-  return 'VERDE';
-}
+export {
+  computeFielTrafficLight,
+  computeOverallClientTrafficLight,
+  type DespachoClientHealthRow,
+  type FielTrafficLightStatus,
+  type MonitorOverallStatus
+};
 
 function resolveMonitorTaxParams(
   taxMap: Map<string, TaxParametersRecord>,

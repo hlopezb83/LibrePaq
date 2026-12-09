@@ -16,6 +16,7 @@ import {
   deduplicateBankLinesByOccurrence,
   fetchActiveN1MatchedMap,
   fetchBankClosureBalance,
+  fetchPolizasUpToCutoffForBank,
   mapBankStatementLine,
   upsertBankClosureBalance
 } from './supabase-bank-helpers';
@@ -73,7 +74,7 @@ export const supabaseBank = {
     const allLineIds = new Set(allMappedLines.filter((l) => Boolean(l.matchedMovementId)).map((l) => l.id));
     const [n1Map, allPolizas, saldoBancoCierre] = await Promise.all([
       fetchActiveN1MatchedMap(companyId, allLineIds),
-      supabasePolizas.getPolizas(companyId),
+      fetchPolizasUpToCutoffForBank(companyId, currentYear, currentPeriod),
       fetchBankClosureBalance(companyId, effectiveAcc.id, currentYear, currentPeriod).catch(() => null)
     ]);
 
@@ -132,15 +133,23 @@ export const supabaseBank = {
       await assertSupabasePeriodOpen(payload.companyId, Number(yStr) || 2026, Number(pStr) || 10);
     }
 
-    const existingLines = await fetchAllRows(async (from, to) =>
-      getRequiredSupabase()
-        .from('bank_statement_lines')
-        .select('id, fecha, referencia, descripcion, cargo_banco, abono_banco')
-        .eq('company_id', payload.companyId)
-        .eq('account_id', payload.accountId)
-        .order('id', { ascending: true })
-        .range(from, to)
-    );
+    const periodFilter = Array.from(periodPairs)
+      .map((pair) => {
+        const [yStr, pStr] = pair.split(':');
+        return `and(ejercicio.eq.${Number(yStr) || 2026},periodo.eq.${Number(pStr) || 10})`;
+      })
+      .join(',');
+    const existingLines = periodPairs.size === 0
+      ? []
+      : await fetchAllRows(async (from, to) => {
+          let q = getRequiredSupabase()
+            .from('bank_statement_lines')
+            .select('id, fecha, referencia, descripcion, cargo_banco, abono_banco')
+            .eq('company_id', payload.companyId)
+            .eq('account_id', payload.accountId);
+          if (periodPairs.size <= 24 && periodFilter) q = q.or(periodFilter);
+          return q.order('id', { ascending: true }).range(from, to);
+        });
 
     const dedupedLines = deduplicateBankLinesByOccurrence(payload.lines, existingLines);
     const toInsert = dedupedLines.map((l) => {
@@ -242,8 +251,7 @@ export const supabaseBank = {
   },
 
   async manualMatchBankLine(
-    lineId: string,
-    movementId: string
+    lineId: string, movementId: string
   ): Promise<{ matched: boolean; reconciliation: BankReconciliationResponse }> {
     if (!supabase) throw new Error('Supabase no disponible');
     const { companyId, accountId, lineYear, linePeriod } = await executeManualBankMatch(lineId, movementId);
@@ -331,11 +339,7 @@ export const supabaseBank = {
   },
 
   async saveBankClosureBalance(
-    companyId: string,
-    accountId: string,
-    ejercicio: number,
-    periodo: number,
-    saldoBancoCierre: number
+    companyId: string, accountId: string, ejercicio: number, periodo: number, saldoBancoCierre: number
   ): Promise<void> {
     if (!supabase) return;
     await assertSupabasePeriodOpen(companyId, ejercicio, periodo);

@@ -25,10 +25,6 @@ export interface CxcCxpTabProps {
   isReadOnlyClient?: boolean;
 }
 
-type CxcCxpApiClient = typeof apiClient & {
-  getCxcCxpAging?: (companyId: string, asOfIso?: string) => Promise<CxcCxpAgingResponse>;
-};
-
 export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod, isReadOnlyClient: isReadOnlyClientProp = false }: CxcCxpTabProps) {
   const navigate = useNavigate();
   const toast = useToast();
@@ -67,13 +63,7 @@ export function CxcCxpTab({ activeCompanyId, currentYear, currentPeriod, isReadO
 
   const { data, isLoading, isError, error, refetch } = useQuery<CxcCxpAgingResponse>({
     queryKey: ['cxc-cxp', activeCompanyId, asOfIso ?? 'today'],
-    queryFn: () => {
-      const client = apiClient as CxcCxpApiClient;
-      if (typeof client.getCxcCxpAging !== 'function') {
-        throw new Error('El servicio de antigüedad de saldos CxC / CxP no está disponible temporalmente.');
-      }
-      return client.getCxcCxpAging(activeCompanyId, asOfIso);
-    },
+    queryFn: () => apiClient.getCxcCxpAging(activeCompanyId, asOfIso),
     enabled: Boolean(activeCompanyId)
   });
 

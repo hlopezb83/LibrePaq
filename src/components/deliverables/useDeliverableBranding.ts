@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
+import { apiClient } from '../../lib/api-client';
 import {
   DEFAULT_DELIVERABLE_CONFIG,
   hasAnyDefaultSignature,
-  loadDeliverableBranding,
   readLocalDeliverableBranding,
-  saveDeliverableBranding,
   type DeliverableBrandingConfig
-} from '../../lib/clients/deliverables-branding.client';
+} from '../../lib/deliverable-branding';
 import { MEXICO_TIMEZONE } from '../../shared/date-utils';
 import type { Company } from '../../shared/types';
 
@@ -61,7 +60,7 @@ export function useDeliverableBranding(
     lastPersistedJsonRef.current = JSON.stringify(local);
     setCfg(local);
 
-    void loadDeliverableBranding(company.id, {
+    void apiClient.loadDeliverableBranding(company.id, {
       organizationId: company.organizationId ?? null,
       year: effectiveYear,
       period: effectivePeriod
@@ -90,7 +89,7 @@ export function useDeliverableBranding(
     if (serialized === lastPersistedJsonRef.current) return;
     autoSaveTimerRef.current = setTimeout(() => {
       autoSaveTimerRef.current = null;
-      void saveDeliverableBranding(company.id, cfg, {
+      void apiClient.saveDeliverableBranding(company.id, cfg, {
         isReadOnly,
         organizationId: company.organizationId ?? null,
         year: effectiveYear,
@@ -121,7 +120,7 @@ export function useDeliverableBranding(
       clearTimeout(autoSaveTimerRef.current);
       autoSaveTimerRef.current = null;
     }
-    void saveDeliverableBranding(company.id, currentCfg, {
+    void apiClient.saveDeliverableBranding(company.id, currentCfg, {
       isReadOnly,
       organizationId: company.organizationId ?? null,
       year: effectiveYear,
@@ -146,7 +145,7 @@ export function useDeliverableBranding(
     const setLoading = saveAtOrgLevel ? setIsSavingOrgBranding : setIsSavingBranding;
     try {
       setLoading(true);
-      const { savedToCloud } = await saveDeliverableBranding(company.id, cfg, {
+      const { savedToCloud } = await apiClient.saveDeliverableBranding(company.id, cfg, {
         isReadOnly,
         organizationId: company.organizationId ?? null,
         saveAtOrgLevel,

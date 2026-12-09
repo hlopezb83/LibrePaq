@@ -2,8 +2,10 @@ import { getDefaultDateForPeriod } from '../../shared/date-utils';
 import {
   buildDepreciationPolizaPlan,
   computeAssetPostDepreciationUpdate,
-  hasExistingDepreciationPoliza
+  hasExistingDepreciationPoliza,
+  type BajaIvaRatePct
 } from '../../shared/engine/fixed-assets.engine';
+import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type {
   CustomInpcEntry,
@@ -11,6 +13,15 @@ import type {
   FixedAssetsResponse,
   Poliza
 } from '../../shared/types';
+import type { FiscalLossCarryforward } from '../../shared/types/ronda11.types';
+import type { DeliverableBrandingConfig, DofRateLookupResult, PayrollPeriodSettingsRecord } from '../data-client.types';
+import { readLocalDeliverableBranding, writeLocalDeliverableBranding } from '../deliverable-branding';
+import { resolveDofMonthlyFallback } from '../dof-rates';
+import {
+  normalizePayrollSettingsRecord,
+  readLocalPayrollSettings,
+  writeLocalPayrollSettings
+} from '../payroll-settings-storage';
 import { guestDemoExtras } from './guest-demo-extras';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
@@ -65,7 +76,13 @@ export const guestDemoFiscalAssets = {
 
   async retireFixedAsset(
     assetId: string,
-    payload: { fechaBaja: string; precioVenta: number; generatePoliza?: boolean }
+    payload: {
+      fechaBaja: string;
+      precioVenta: number;
+      generatePoliza?: boolean;
+      cuentaCobroCode?: string;
+      ivaRatePct?: BajaIvaRatePct;
+    }
   ): Promise<{ assets: FixedAssetsResponse; poliza: Poliza | null }> {
     if (payload.generatePoliza) demoUnsupported('retireFixedAsset(generatePoliza)');
     const asset = requireAsset(assetId);
@@ -157,5 +174,103 @@ export const guestDemoFiscalAssets = {
     const hasPolizas = s.polizas.some((p) => p.companyId === companyId);
     const hasBankLines = s.bankLines.some((l) => l.companyId === companyId);
     return { canReplace: !hasPolizas && !hasBankLines, hasPolizas, hasBankLines };
+  },
+
+  async listFiscalLosses(companyId: string): Promise<FiscalLossCarryforward[]> {
+    return getGuestDemoState()
+      .fiscalLosses.filter((l) => l.companyId === companyId)
+      .sort((a, b) => a.lossYear - b.lossYear);
+  },
+
+  async upsertFiscalLoss(
+    companyId: string,
+    payload: Omit<FiscalLossCarryforward, 'id' | 'companyId' | 'updatedAt'> & {
+      id?: string;
+      ejercicio?: number;
+    }
+  ): Promise<FiscalLossCarryforward[]> {
+    const comp = resolveCompany(companyId);
+    assertDemoPeriodOpen(companyId, payload.ejercicio ?? comp.currentYear, 12);
+    const origCents = toCents(payload.originalAmount);
+    const appCents = toCents(payload.appliedAmount);
+    if (origCents < 0 || appCents < 0) {
+      throw new Error('Los montos de pérdida fiscal no pueden ser negativos.');
+    }
+    const remCents =
+      payload.remainingAmount !== undefined
+        ? toCents(payload.remainingAmount)
+        : Math.max(0, origCents - appCents);
+    const s = getGuestDemoState();
+    const id = payload.id || `flc_${companyId}_${payload.lossYear}`;
+    const next: FiscalLossCarryforward = {
+      id,
+      companyId,
+      lossYear: Math.round(payload.lossYear),
+      originalAmount: fromCents(origCents),
+      appliedAmount: fromCents(appCents),
+      remainingAmount: fromCents(remCents),
+      inpcFirstUpdateMonth: payload.inpcFirstUpdateMonth ?? null,
+      inpcLastApplied: payload.inpcLastApplied ?? null,
+      notes: payload.notes ?? '',
+      updatedAt: new Date().toISOString()
+    };
+    s.fiscalLosses = [...s.fiscalLosses.filter((l) => l.id !== id), next];
+    return this.listFiscalLosses(companyId);
+  },
+
+  async deleteFiscalLoss(
+    companyId: string,
+    lossId: string,
+    ejercicio?: number
+  ): Promise<FiscalLossCarryforward[]> {
+    const comp = resolveCompany(companyId);
+    assertDemoPeriodOpen(companyId, ejercicio ?? comp.currentYear, 12);
+    const s = getGuestDemoState();
+    s.fiscalLosses = s.fiscalLosses.filter((l) => !(l.companyId === companyId && l.id === lossId));
+    return this.listFiscalLosses(companyId);
+  },
+
+  async getPayrollPeriodSettings(
+    companyId: string,
+    ejercicio: number,
+    periodo: number
+  ): Promise<PayrollPeriodSettingsRecord> {
+    return readLocalPayrollSettings(companyId, ejercicio, periodo);
+  },
+
+  async savePayrollPeriodSettings(
+    payload: PayrollPeriodSettingsRecord
+  ): Promise<PayrollPeriodSettingsRecord> {
+    const normalized = normalizePayrollSettingsRecord(payload);
+    assertDemoPeriodOpen(normalized.companyId, normalized.ejercicio, normalized.periodo);
+    writeLocalPayrollSettings(normalized);
+    return normalized;
+  },
+
+  async loadDeliverableBranding(
+    companyId: string,
+    options?: { organizationId?: string | null; year?: number; period?: number }
+  ): Promise<DeliverableBrandingConfig> {
+    return readLocalDeliverableBranding(companyId, options);
+  },
+
+  async saveDeliverableBranding(
+    companyId: string,
+    config: DeliverableBrandingConfig,
+    options?: {
+      isReadOnly?: boolean;
+      organizationId?: string | null;
+      saveAtOrgLevel?: boolean;
+      year?: number;
+      period?: number;
+    }
+  ): Promise<{ savedToCloud: boolean }> {
+    if (!companyId || options?.isReadOnly) return { savedToCloud: false };
+    writeLocalDeliverableBranding(companyId, config, options);
+    return { savedToCloud: false };
+  },
+
+  async fetchDofUsdRateForDate(isoDate: string): Promise<DofRateLookupResult> {
+    return resolveDofMonthlyFallback(isoDate);
   }
 };

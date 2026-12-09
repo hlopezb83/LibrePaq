@@ -1,4 +1,4 @@
-import { getRequiredSupabase, supabase } from '../supabase';
+import { getRequiredSupabase, isCiMockSupabaseMode, supabase } from '../supabase';
 import type { Poliza, PolizaType } from '../../shared/types';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
 import { validateDoubleEntryMovements } from '../../shared/accounting-engine';
@@ -78,6 +78,32 @@ async function assertDependentBankLocksOpen(companyId: string, polizaId: string,
   }
 }
 
+async function loadUpdatePolizaSnapshots(
+  compId: string,
+  polizaId: string,
+  existingPol: { tipo: unknown; folio: unknown; cfdi_uuid: unknown },
+  payloadTipo: PolizaType,
+  newYear: number,
+  newPeriod: number,
+  periodOrTypeChanged: boolean
+) {
+  const initialFolio = periodOrTypeChanged
+    ? await resolveNextSupabasePolizaFolio(compId, payloadTipo, newYear, newPeriod)
+    : Number(existingPol.folio);
+  const oldMovs = (await fetchAllRows(async (from, to) =>
+    getRequiredSupabase().from('poliza_movements').select('*').eq('poliza_id', polizaId).order('id', { ascending: true }).range(from, to)
+  )) as Array<Record<string, unknown>>;
+  const prevLinksMap = await fetchPolizaCfdisMap([polizaId]);
+  const prevUuids = collectPolizaCfdiUuids(
+    existingPol.cfdi_uuid ? String(existingPol.cfdi_uuid) : null,
+    prevLinksMap.get(polizaId),
+    oldMovs.map((m) => ({ cfdiUuid: m.cfdi_uuid ? String(m.cfdi_uuid) : null }))
+  );
+  const oldMovIds = oldMovs.map((m) => String(m.id));
+  await assertDependentBankLocksOpen(compId, polizaId, oldMovIds);
+  return { initialFolio, oldMovs, prevUuids, oldMovIds };
+}
+
 export const supabasePolizas = {
   async getPolizas(companyId: string, year?: number, period?: number | 'ALL'): Promise<Poliza[]> {
     if (!supabase) return [];
@@ -105,19 +131,10 @@ export const supabasePolizas = {
   },
 
   async createPoliza(payload: {
-    id?: string;
-    companyId: string;
-    tipo: PolizaType;
-    fecha: string;
-    concepto: string;
-    cfdiUuid?: string | null;
-    cfdiUuids?: string[];
-    origin?: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
-    ejercicio?: number;
-    periodo?: number;
-    reversedPolizaId?: string | null;
-    systemJobKey?: string | null;
-    reviewStatus?: 'BORRADOR' | 'REVISADA' | 'APROBADA';
+    id?: string; companyId: string; tipo: PolizaType; fecha: string; concepto: string;
+    cfdiUuid?: string | null; cfdiUuids?: string[]; origin?: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
+    ejercicio?: number; periodo?: number; reversedPolizaId?: string | null;
+    systemJobKey?: string | null; reviewStatus?: 'BORRADOR' | 'REVISADA' | 'APROBADA';
     movements: PolizaMovementInput[];
   }): Promise<Poliza> {
     if (!supabase) throw new Error('Supabase no disponible');
@@ -138,11 +155,7 @@ export const supabasePolizas = {
     const polizaId = payload.id || `pol_${crypto.randomUUID().slice(0, 12)}`;
     const now = new Date().toISOString();
     const movementsToInsert = buildPolizaMovementInsertRows(
-      polizaId,
-      payload.movements,
-      accMap,
-      payload.concepto,
-      primaryUuid
+      polizaId, payload.movements, accMap, payload.concepto, primaryUuid
     );
 
     const rpcRes = await callUpsertPolizaAtomicRpc(payload.companyId, {
@@ -207,7 +220,8 @@ export const supabasePolizas = {
     const origYear = Number(existingPol.ejercicio);
     const origPeriod = Number(existingPol.periodo);
 
-    await assertSupabasePeriodOpen(compId, origYear, origPeriod);
+    const mockMode = isCiMockSupabaseMode();
+    if (mockMode) await assertSupabasePeriodOpen(compId, origYear, origPeriod);
 
     const accMap = await resolveAccountsMap(compId);
     validateDoubleEntryMovements(payload.movements, accMap);
@@ -222,60 +236,37 @@ export const supabasePolizas = {
     const newYear = resolved.ejercicio;
     const newPeriod = resolved.periodo;
 
-    if (newYear !== origYear || newPeriod !== origPeriod) {
+    if (mockMode && (newYear !== origYear || newPeriod !== origPeriod)) {
       await assertSupabasePeriodOpen(compId, newYear, newPeriod);
     }
 
     const periodOrTypeChanged =
       payload.tipo !== existingPol.tipo || newYear !== origYear || newPeriod !== origPeriod;
-    const initialFolio = periodOrTypeChanged
-      ? await resolveNextSupabasePolizaFolio(compId, payload.tipo, newYear, newPeriod)
-      : Number(existingPol.folio);
-
-    const oldMovs = (await fetchAllRows(async (from, to) =>
-      getRequiredSupabase()
-        .from('poliza_movements')
-        .select('*')
-        .eq('poliza_id', polizaId)
-        .order('id', { ascending: true })
-        .range(from, to)
-    )) as Array<Record<string, unknown>>;
-    const prevLinksMap = await fetchPolizaCfdisMap([polizaId]);
-    const prevUuids = collectPolizaCfdiUuids(
-      existingPol.cfdi_uuid ? String(existingPol.cfdi_uuid) : null,
-      prevLinksMap.get(polizaId),
-      oldMovs.map((m) => ({
-        cfdiUuid: m.cfdi_uuid ? String(m.cfdi_uuid) : null
-      }))
-    );
-    const nextUuids = collectPolizaCfdiUuids(
-      payload.cfdiUuid,
-      payload.cfdiUuids,
-      payload.movements
-    );
+    const nextUuids = collectPolizaCfdiUuids(payload.cfdiUuid, payload.cfdiUuids, payload.movements);
     const primaryNextUuid = payload.cfdiUuid?.trim().toUpperCase() || nextUuids[0] || null;
-
-    const oldMovIds = oldMovs.map((m) => String(m.id));
-    await assertDependentBankLocksOpen(compId, polizaId, oldMovIds);
-
     const movementsToInsert = buildPolizaMovementInsertRows(
-      polizaId,
-      payload.movements,
-      accMap,
-      payload.concepto,
-      primaryNextUuid
+      polizaId, payload.movements, accMap, payload.concepto, primaryNextUuid
     );
+
+    let snap: Awaited<ReturnType<typeof loadUpdatePolizaSnapshots>> | null = mockMode
+      ? await loadUpdatePolizaSnapshots(compId, polizaId, existingPol, payload.tipo, newYear, newPeriod, periodOrTypeChanged)
+      : null;
 
     const rpcRes = await callUpsertPolizaAtomicRpc(compId, {
       id: polizaId, tipo: payload.tipo, folio: periodOrTypeChanged ? null : Number(existingPol.folio),
       fecha: payload.fecha, ejercicio: newYear, periodo: newPeriod, concepto: payload.concepto.trim(), cfdiUuid: primaryNextUuid
     }, movementsToInsert, nextUuids);
-    let nextFolio = rpcRes.folio ?? initialFolio;
+    let nextFolio = rpcRes.folio ?? snap?.initialFolio ?? Number(existingPol.folio);
 
     if (!rpcRes.used) {
-      await clearSupabaseBankMatchesForPoliza(compId, polizaId, oldMovIds);
+      if (!snap) {
+        await assertSupabasePeriodOpen(compId, origYear, origPeriod);
+        if (newYear !== origYear || newPeriod !== origPeriod) await assertSupabasePeriodOpen(compId, newYear, newPeriod);
+        snap = await loadUpdatePolizaSnapshots(compId, polizaId, existingPol, payload.tipo, newYear, newPeriod, periodOrTypeChanged);
+      }
+      await clearSupabaseBankMatchesForPoliza(compId, polizaId, snap.oldMovIds);
       nextFolio = await updatePolizaHeaderWithFolioRetry({
-        polizaId, tipo: payload.tipo, initialFolio, concepto: payload.concepto.trim(),
+        polizaId, tipo: payload.tipo, initialFolio: snap.initialFolio, concepto: payload.concepto.trim(),
         fecha: payload.fecha, year: newYear, period: newPeriod, primaryUuid: primaryNextUuid,
         allowFolioRetry: periodOrTypeChanged,
         resolveNextFolio: () => resolveNextSupabasePolizaFolio(compId, payload.tipo, newYear, newPeriod)
@@ -290,13 +281,13 @@ export const supabasePolizas = {
           const { error: insErr } = await supabase.from('poliza_movements').insert(chunk);
           if (insErr) {
             await supabase.from('poliza_movements').delete().eq('poliza_id', polizaId);
-            for (const oldChunk of chunkArray(oldMovs, 200)) await supabase.from('poliza_movements').insert(oldChunk);
+            for (const oldChunk of chunkArray(snap.oldMovs, 200)) await supabase.from('poliza_movements').insert(oldChunk);
             await restorePolizaHeaderRow(polizaId, existingPol);
             throw new Error(`Error al insertar nuevos movimientos: ${insErr.message}. Se restauró la póliza previa.`);
           }
         }
       }
-      await syncUpdatedPolizaCfdiLink(compId, polizaId, prevUuids, nextUuids);
+      await syncUpdatedPolizaCfdiLink(compId, polizaId, snap.prevUuids, nextUuids);
     }
 
     logCompanyAuditEvent({
@@ -317,7 +308,8 @@ export const supabasePolizas = {
     if (!existingPol) throw new Error('Póliza no encontrada.');
 
     const compId = String(existingPol.company_id);
-    const assetSnapshot = opts.skipAssetRevert ? null : await snapshotPolizaForAssetRevert(compId, polizaId);
+    const mockMode = isCiMockSupabaseMode();
+    let assetSnapshot = !opts.skipAssetRevert && mockMode ? await snapshotPolizaForAssetRevert(compId, polizaId) : null;
     let deletedByRpc = false;
     if (typeof supabase.rpc === 'function') {
       const { error: rpcErr } = await supabase.rpc('delete_poliza_atomic', { p_company_id: compId, p_poliza_id: polizaId });
@@ -325,6 +317,7 @@ export const supabasePolizas = {
       else if (!isMissingPolizaRpc(rpcErr)) throw new Error(rpcErr.message);
     }
     if (!deletedByRpc) {
+      if (!opts.skipAssetRevert && !assetSnapshot) assetSnapshot = await snapshotPolizaForAssetRevert(compId, polizaId);
       await assertSupabasePeriodOpen(compId, Number(existingPol.ejercicio), Number(existingPol.periodo));
       const { data: preMovs } = await supabase.from('poliza_movements').select('id').eq('poliza_id', polizaId);
       await assertDependentBankLocksOpen(compId, polizaId, (preMovs || []).map((m: { id: string }) => m.id));

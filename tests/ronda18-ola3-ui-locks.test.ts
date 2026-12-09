@@ -311,7 +311,7 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
     expect(facturaTabSrc).toContain('/en proceso/i');
 
     const polMutSrc = readFileSync('src/views/polizas/usePolizasMutations.ts', 'utf8');
-    expect(polMutSrc).toContain('closeYearFn(activeCompanyId, currentYear)');
+    expect(polMutSrc).toContain('apiClient.closeYearPoliza(activeCompanyId, currentYear)');
     expect(POLIZA_INVALIDATION_SCOPES).toContain('polizas');
     expect(POLIZA_INVALIDATION_SCOPES).toContain('fixed-assets');
 

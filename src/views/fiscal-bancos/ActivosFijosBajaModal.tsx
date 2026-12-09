@@ -5,7 +5,7 @@ import { AlertBanner, Button, Checkbox, FormField, InlineConfirm, Input, ModalSh
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
-import { listCustomInpcEntries } from '../../lib/clients/dof-inpc.client';
+import { apiClient } from '../../lib/api-client';
 import {
   computeFixedAssetDisposalSummary,
   type BajaIvaRatePct,
@@ -53,7 +53,7 @@ export function ActivosFijosBajaModal({
 
   const { data: fetchedCustomInpc = [] } = useQuery({
     queryKey: ['custom-inpc', asset?.companyId],
-    queryFn: () => listCustomInpcEntries(asset!.companyId),
+    queryFn: () => apiClient.listCustomInpcEntries(asset!.companyId),
     enabled: Boolean(asset?.companyId) && customInpcEntriesProp === undefined
   });
   const effectiveCustomInpc = customInpcEntriesProp ?? fetchedCustomInpc;

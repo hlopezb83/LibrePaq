@@ -5,10 +5,11 @@ import { AccountPickerCombobox } from '../../components/account-picker/AccountPi
 import { AlertBanner, Button, Checkbox, ClearFiltersButton, EmptyState, FormField, Input, SectionCard, Select, TabBar, type TabBarItem } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
+import { queryKeys } from '../../lib/query-keys';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
 import { MESES_SAT } from '../../shared/sat-constants';
-import type { AccountWithBalance, Company, Poliza } from '../../shared/types';
+import type { AccountWithBalance, Company } from '../../shared/types';
 import {
   buildAuxiliarAccountBlocks,
   exportAuxiliaresRangeXlsx,
@@ -77,31 +78,33 @@ export function AuxiliaresDiarioTab({
   const effectiveFrom = Math.min(periodFrom, periodTo);
   const effectiveTo = Math.max(periodFrom, periodTo);
 
-  const { data: rangeData, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['auxiliares-diario', company.id, ejercicio, effectiveFrom, effectiveTo],
-    queryFn: async () => {
-      const periods: number[] = [];
-      for (let p = effectiveFrom; p <= effectiveTo; p += 1) periods.push(p);
-      const [startReport, ...polizaLists] = await Promise.all([
-        apiClient.getReports(company.id, ejercicio, effectiveFrom),
-        ...periods.map((p) => apiClient.getPolizas(company.id, ejercicio, p))
-      ]);
-      const polizas: Poliza[] = polizaLists
-        .flat()
-        .sort(
-          (a, b) =>
-            a.periodo - b.periodo ||
-            a.fecha.localeCompare(b.fecha) ||
-            a.folio - b.folio ||
-            a.id.localeCompare(b.id)
-        );
-      return { startAccounts: startReport.trialBalance, polizas };
-    },
+  const reportsQuery = useQuery({
+    queryKey: queryKeys.reports(company.id, ejercicio, effectiveFrom),
+    queryFn: () => apiClient.getReports(company.id, ejercicio, effectiveFrom),
     enabled: Boolean(company.id)
   });
+  const polizasQuery = useQuery({
+    queryKey: queryKeys.polizas(company.id, ejercicio, 'ALL'),
+    queryFn: () => apiClient.getPolizas(company.id, ejercicio, 'ALL'),
+    enabled: Boolean(company.id)
+  });
+  const isLoading = reportsQuery.isLoading || polizasQuery.isLoading;
+  const isError = reportsQuery.isError || polizasQuery.isError;
+  const error = reportsQuery.error ?? polizasQuery.error;
+  const refetch = () => Promise.all([reportsQuery.refetch(), polizasQuery.refetch()]);
 
   const isDateRangeInvalid = Boolean(dateFrom && dateTo && dateFrom > dateTo);
-  const rawPolizas = rangeData?.polizas ?? [];
+  const rawPolizas = useMemo(() => {
+    return (polizasQuery.data ?? [])
+      .filter((p) => p.periodo >= effectiveFrom && p.periodo <= effectiveTo)
+      .sort(
+        (a, b) =>
+          a.periodo - b.periodo ||
+          a.fecha.localeCompare(b.fecha) ||
+          a.folio - b.folio ||
+          a.id.localeCompare(b.id)
+      );
+  }, [polizasQuery.data, effectiveFrom, effectiveTo]);
   const polizas = useMemo(() => {
     if (isDateRangeInvalid) return [];
     if (!dateFrom && !dateTo) return rawPolizas;
@@ -112,7 +115,7 @@ export function AuxiliaresDiarioTab({
       return true;
     });
   }, [rawPolizas, dateFrom, dateTo, isDateRangeInvalid]);
-  const startAccounts = rangeData?.startAccounts ?? trialBalance;
+  const startAccounts = reportsQuery.data?.trialBalance ?? trialBalance;
 
   const diarioTotals = useMemo(
     () => ({
