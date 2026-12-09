@@ -8,7 +8,7 @@ import { downloadCsvFile } from '../../lib/formatters';
 import { exportAccountLedgerXlsx } from '../../lib/excel-export';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { MESES_SAT } from '../../shared/sat-constants';
-import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
+import { computeProgressiveLedgerEntries } from '../../shared/engine/ledger-balance.engine';
 import type { AccountLedgerEntry } from '../../shared/types';
 
 export function buildLedgerPeriodSuffix(effectiveFrom: number, effectiveTo: number): string {
@@ -97,21 +97,11 @@ export function useAccountLedger(
 
   const data = useMemo(() => {
     if (!rawData) return undefined;
-    const sorted = [...rawData.entries].sort((a, b) => {
-      const perCmp = Number(a.periodo ?? 0) - Number(b.periodo ?? 0);
-      if (perCmp !== 0) return perCmp;
-      const dateCmp = String(a.fecha).localeCompare(String(b.fecha));
-      if (dateCmp !== 0) return dateCmp;
-      const folioCmp = Number(a.folioPoliza) - Number(b.folioPoliza);
-      return folioCmp !== 0 ? folioCmp : String(a.movementId).localeCompare(String(b.movementId));
-    });
-    let runningCents = toCents(rawData.initialBalance);
-    const isDeudora = rawData.account.nature === 'DEUDORA';
-    const entries = sorted.map((e) => {
-      const c = toCents(e.cargo);
-      const a = toCents(e.abono);
-      runningCents += isDeudora ? c - a : a - c;
-      return { ...e, runningBalance: fromCents(runningCents) };
+    const { entries } = computeProgressiveLedgerEntries({
+      initialBalance: rawData.initialBalance,
+      nature: rawData.account.nature,
+      entries: rawData.entries,
+      sortChronologically: true
     });
     return { ...rawData, entries };
   }, [rawData]);

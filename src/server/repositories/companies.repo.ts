@@ -219,8 +219,12 @@ export function deleteCompanyRecord(
   userEmail?: string | null
 ): boolean {
   if (!canMutateCompanyRecord(id, userId, userEmail, true)) return false;
-  const result = db.prepare('DELETE FROM companies WHERE id = ?').run(id);
-  return result.changes > 0;
+  return db.transaction(() => {
+    // Delete polizas first so poliza_movements.account_id ON DELETE RESTRICT does not block cascading accounts delete
+    db.prepare('DELETE FROM polizas WHERE company_id = ?').run(id);
+    const result = db.prepare('DELETE FROM companies WHERE id = ?').run(id);
+    return result.changes > 0;
+  })();
 }
 
 export function updateCompanyPeriodRecord(

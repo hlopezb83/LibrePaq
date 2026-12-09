@@ -1,9 +1,31 @@
 import type { SatCfdiStatusCheckResult } from './types';
 
-/**
- * Construye el sobre SOAP público del SAT (ConsultaCFDIService.svc)
- * para verificar vigencia y estatus 69-B (EFOS) de un comprobante CFDI 4.0.
- */
+export const SAT_CONSULTA_CFDI_URL =
+  'https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc';
+export const SAT_CONSULTA_CFDI_SOAP_ACTION =
+  'http://tempuri.org/IConsultaCFDIService/Consulta';
+
+export type SatSoapFetchImpl = (url: string, init: RequestInit) => Promise<Response>;
+
+let registeredSatSoapFetch: SatSoapFetchImpl | null = null;
+
+export function setSatCfdiSoapFetch(fetcher: SatSoapFetchImpl | null): void {
+  registeredSatSoapFetch = fetcher;
+}
+
+export interface SatCfdiStatusQueryParams {
+  rfcEmisor?: string;
+  emisorRfc?: string;
+  rfcReceptor?: string;
+  receptorRfc?: string;
+  total: number | string;
+  uuid: string;
+  tipoComprobante?: string | null;
+  xmlRaw?: string | null;
+  currentStatus?: 'VIGENTE' | 'CANCELADO';
+  isForeignNoCfdi?: boolean;
+}
+
 function sanitizeCdataContent(str: string): string {
   return String(str).replace(/]]>/g, ']]]]><![CDATA[>');
 }
@@ -93,24 +115,10 @@ export function buildSatConsultaCfdiSoapXml(params: {
 </soapenv:Envelope>`;
 }
 
-/**
- * Consulta en tiempo real el estatus del CFDI ante el SAT (WebService Oficial).
- * Funciona de forma isomórfica en Node, Bun y Navegadores.
- */
-export async function querySatCfdiStatusSoap(params: {
-  rfcEmisor?: string;
-  emisorRfc?: string;
-  rfcReceptor?: string;
-  receptorRfc?: string;
-  total: number | string;
-  uuid: string;
-  tipoComprobante?: string | null;
-  xmlRaw?: string | null;
-  currentStatus?: 'VIGENTE' | 'CANCELADO';
-  isForeignNoCfdi?: boolean;
-}): Promise<SatCfdiStatusCheckResult> {
-  const soapEnvelopeXml = buildSatConsultaCfdiSoapXml(params);
-
+export function resolveSatCfdiPrecheckResult(
+  params: SatCfdiStatusQueryParams,
+  soapEnvelopeXml: string
+): SatCfdiStatusCheckResult | null {
   const isNoCfdi =
     Boolean(params.isForeignNoCfdi) ||
     /^(?:EXT|NOCFDI)-/i.test(String(params.uuid || '').trim());
@@ -141,68 +149,52 @@ export async function querySatCfdiStatusSoap(params: {
       modoConsulta: 'SANDBOX_CRYPTO'
     };
   }
+  return null;
+}
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3200);
-    let response: Response;
-    try {
-      response = await fetch(
-        'https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'text/xml;charset=UTF-8',
-            SOAPAction: 'http://tempuri.org/IConsultaCFDIService/Consulta'
-          },
-          body: soapEnvelopeXml,
-          signal: controller.signal
-        }
-      );
-    } finally {
-      clearTimeout(timer);
-    }
+export function parseSatCfdiSoapResponseXml(
+  params: Pick<SatCfdiStatusQueryParams, 'uuid' | 'currentStatus'>,
+  soapEnvelopeXml: string,
+  xmlText: string
+): SatCfdiStatusCheckResult | null {
+  const estadoRaw = extractSoapTagValue(xmlText, 'Estado');
+  if (!estadoRaw) return null;
+  const codigoRaw = extractSoapTagValue(xmlText, 'CodigoEstatus');
+  const cancelableRaw = extractSoapTagValue(xmlText, 'EsCancelable');
+  const estatusCancelRaw = extractSoapTagValue(xmlText, 'EstatusCancelacion');
+  const efosRaw = extractSoapTagValue(xmlText, 'ValidacionEFOS');
 
-    if (response.ok) {
-      const xmlText = await response.text();
-      const estadoRaw = extractSoapTagValue(xmlText, 'Estado');
-      const codigoRaw = extractSoapTagValue(xmlText, 'CodigoEstatus');
-      const cancelableRaw = extractSoapTagValue(xmlText, 'EsCancelable');
-      const estatusCancelRaw = extractSoapTagValue(xmlText, 'EstatusCancelacion');
-      const efosRaw = extractSoapTagValue(xmlText, 'ValidacionEFOS');
-
-      if (estadoRaw) {
-        if (estadoRaw.toLowerCase().includes('no encontrado')) {
-          return {
-            uuid: params.uuid,
-            codigoEstatus:
-              codigoRaw || 'N - 602: Comprobante no encontrado ante el SAT.',
-            estadoSat: params.currentStatus || 'VIGENTE',
-            esCancelable: 'No Encontrado en SAT',
-            estatusCancelacion: 'No Encontrado',
-            validacionEfos: 'NO_VERIFICADO_TIMEOUT_SAT',
-            soapEnvelopeXml,
-            modoConsulta: 'SAT_LIVE'
-          };
-        }
-        const estadoUpper = estadoRaw.toUpperCase();
-        return {
-          uuid: params.uuid,
-          codigoEstatus: codigoRaw || 'S - Comprobante obtenido satisfactoriamente.',
-          estadoSat: estadoUpper.includes('CANCELADO') ? 'CANCELADO' : 'VIGENTE',
-          esCancelable: cancelableRaw || 'Cancelable con aceptación',
-          estatusCancelacion: estatusCancelRaw || 'Ninguno',
-          validacionEfos: normalizeValidacionEfos(efosRaw),
-          soapEnvelopeXml,
-          modoConsulta: 'SAT_LIVE'
-        };
-      }
-    }
-  } catch (err) {
-    console.warn('[SAT SOAP] Falla en consulta en vivo:', err);
+  if (estadoRaw.toLowerCase().includes('no encontrado')) {
+    return {
+      uuid: params.uuid,
+      codigoEstatus:
+        codigoRaw || 'N - 602: Comprobante no encontrado ante el SAT.',
+      estadoSat: params.currentStatus || 'VIGENTE',
+      esCancelable: 'No Encontrado en SAT',
+      estatusCancelacion: 'No Encontrado',
+      validacionEfos: 'NO_VERIFICADO_TIMEOUT_SAT',
+      soapEnvelopeXml,
+      modoConsulta: 'SAT_LIVE'
+    };
   }
 
-  // RFC genérico de prueba (CFDI público en general) o ambiente de tests automatizados
+  const estadoUpper = estadoRaw.toUpperCase();
+  return {
+    uuid: params.uuid,
+    codigoEstatus: codigoRaw || 'S - Comprobante obtenido satisfactoriamente.',
+    estadoSat: estadoUpper.includes('CANCELADO') ? 'CANCELADO' : 'VIGENTE',
+    esCancelable: cancelableRaw || 'Cancelable con aceptación',
+    estatusCancelacion: estatusCancelRaw || 'Ninguno',
+    validacionEfos: normalizeValidacionEfos(efosRaw),
+    soapEnvelopeXml,
+    modoConsulta: 'SAT_LIVE'
+  };
+}
+
+export function buildSatCfdiOfflineFallbackResult(
+  params: SatCfdiStatusQueryParams,
+  soapEnvelopeXml: string
+): SatCfdiStatusCheckResult {
   const isGenericTestRfc =
     params.emisorRfc === 'XAXX010101000' ||
     params.rfcEmisor === 'XAXX010101000' ||
@@ -231,4 +223,56 @@ export async function querySatCfdiStatusSoap(params: {
     soapEnvelopeXml,
     modoConsulta: 'OFFLINE_UNVERIFIED'
   };
+}
+
+/**
+ * Consulta en tiempo real el estatus del CFDI ante el SAT usando un transporte HTTP inyectado
+ * (por ejemplo desde `src/lib/sat-cfdi-status-client.ts`) o mock de prueba.
+ */
+export async function querySatCfdiStatusSoap(
+  params: SatCfdiStatusQueryParams,
+  options?: { fetchImpl?: SatSoapFetchImpl }
+): Promise<SatCfdiStatusCheckResult> {
+  const soapEnvelopeXml = buildSatConsultaCfdiSoapXml(params);
+  const precheck = resolveSatCfdiPrecheckResult(params, soapEnvelopeXml);
+  if (precheck) return precheck;
+
+  const isTestEnv = typeof process !== 'undefined' && process.env?.NODE_ENV === 'test';
+  const activeFetch =
+    options?.fetchImpl ??
+    registeredSatSoapFetch ??
+    (isTestEnv && typeof globalThis !== 'undefined' && typeof globalThis.fetch === 'function'
+      ? globalThis.fetch
+      : null);
+
+  if (activeFetch) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3200);
+      let response: Response;
+      try {
+        response = await activeFetch(SAT_CONSULTA_CFDI_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/xml;charset=UTF-8',
+            SOAPAction: SAT_CONSULTA_CFDI_SOAP_ACTION
+          },
+          body: soapEnvelopeXml,
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+
+      if (response.ok) {
+        const xmlText = await response.text();
+        const parsed = parseSatCfdiSoapResponseXml(params, soapEnvelopeXml, xmlText);
+        if (parsed) return parsed;
+      }
+    } catch (err) {
+      console.warn('[SAT SOAP] Falla en consulta en vivo:', err);
+    }
+  }
+
+  return buildSatCfdiOfflineFallbackResult(params, soapEnvelopeXml);
 }

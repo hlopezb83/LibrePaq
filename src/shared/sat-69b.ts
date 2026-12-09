@@ -58,9 +58,6 @@ export const INITIAL_EFOS_DATABASE: Sat69BRecord[] = [
   }
 ];
 
-const STORAGE_KEY = 'librepaq_sat_69b_records_v1';
-const META_STORAGE_KEY = 'librepaq_sat_69b_meta_v1';
-
 export interface Sat69BMeta {
   totalCount: number;
   cachedCount?: number;
@@ -69,21 +66,36 @@ export interface Sat69BMeta {
   updatedAt: string;
 }
 
+export interface Sat69BStorageAdapter {
+  loadRecords: () => Sat69BRecord[] | null;
+  loadMeta: () => Sat69BMeta | null;
+  saveRecords: (records: Sat69BRecord[], meta: Sat69BMeta) => Sat69BMeta | void;
+}
+
 export function normalizeRfc69BKey(rfc: string): string {
   return String(rfc || '').trim().toUpperCase().replace(/[^A-Z0-9&Ñ]/g, '');
 }
 
 let cached69bDb: Map<string, Sat69BRecord> | null = null;
+let inMemory69bMeta: Sat69BMeta | null = null;
 let hasReal69bListLoaded = false;
+let storageAdapter: Sat69BStorageAdapter | null = null;
 
-export function reset69BDatabaseCache(): void {
+export function setSat69BStorageAdapter(adapter: Sat69BStorageAdapter | null): void {
+  storageAdapter = adapter;
   cached69bDb = null;
   hasReal69bListLoaded = false;
 }
 
+export function reset69BDatabaseCache(): void {
+  cached69bDb = null;
+  inMemory69bMeta = null;
+  hasReal69bListLoaded = false;
+}
+
 /**
- * Carga el registro de EFOS desde localStorage, usando la base inicial de muestra
- * únicamente mientras no exista un padrón SAT real cargado.
+ * Carga el registro de EFOS desde el adaptador de almacenamiento configurado (si existe),
+ * usando la base inicial de muestra únicamente mientras no exista un padrón SAT real cargado.
  */
 export function getLoaded69BDatabase(): Map<string, Sat69BRecord> {
   if (cached69bDb) return cached69bDb;
@@ -91,27 +103,21 @@ export function getLoaded69BDatabase(): Map<string, Sat69BRecord> {
   const db = new Map<string, Sat69BRecord>();
   let loadedFromStorage = false;
 
-  if (typeof window !== 'undefined' && window.localStorage) {
+  if (storageAdapter) {
     try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed: Sat69BRecord[] = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          loadedFromStorage = true;
-          hasReal69bListLoaded = true;
-          for (const item of parsed) {
-            const key = normalizeRfc69BKey(item?.rfc || '');
-            if (key) db.set(key, { ...item, rfc: key });
-          }
+      const parsed = storageAdapter.loadRecords();
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        loadedFromStorage = true;
+        hasReal69bListLoaded = true;
+        for (const item of parsed) {
+          const key = normalizeRfc69BKey(item?.rfc || '');
+          if (key) db.set(key, { ...item, rfc: key });
         }
       }
       if (!loadedFromStorage) {
-        const metaRaw = window.localStorage.getItem(META_STORAGE_KEY);
-        if (metaRaw) {
-          const meta = JSON.parse(metaRaw) as Sat69BMeta;
-          if (meta && meta.totalCount > 0) {
-            hasReal69bListLoaded = true;
-          }
+        const meta = storageAdapter.loadMeta();
+        if (meta && meta.totalCount > 0) {
+          hasReal69bListLoaded = true;
         }
       }
     } catch {
@@ -131,8 +137,8 @@ export function getLoaded69BDatabase(): Map<string, Sat69BRecord> {
 }
 
 /**
- * Guarda registros importados del SAT en memoria completa y en caché rápida localStorage
- * (sin truncar el padrón enviado a la nube).
+ * Guarda registros importados del SAT en memoria completa y, si hay adaptador configurado,
+ * los persiste externamente mediante el adaptador inyectado.
  */
 export function save69BDatabase(
   records: Sat69BRecord[],
@@ -146,43 +152,28 @@ export function save69BDatabase(
   cached69bDb = map;
   hasReal69bListLoaded = true;
 
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  const now = new Date().toISOString();
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(map.values())));
+  if (storageAdapter) {
     const meta: Sat69BMeta = {
       totalCount: map.size,
       cachedCount: map.size,
       isTruncated: false,
       cloudSynced: Boolean(opts?.cloudSynced),
-      updatedAt: now
+      updatedAt: new Date().toISOString()
     };
-    window.localStorage.setItem(META_STORAGE_KEY, JSON.stringify(meta));
-  } catch (err) {
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-      const truncatedMeta: Sat69BMeta = {
-        totalCount: map.size,
-        cachedCount: 0,
-        isTruncated: true,
-        cloudSynced: Boolean(opts?.cloudSynced),
-        updatedAt: now
-      };
-      window.localStorage.setItem(META_STORAGE_KEY, JSON.stringify(truncatedMeta));
-    } catch {
-      // Ignorar si meta tampoco cabe
-    }
-    console.warn('[SAT 69-B] Cuota de almacenamiento local excedida; padrón completo preservado en memoria:', err);
+    inMemory69bMeta = meta;
+    const persistedMeta = storageAdapter.saveRecords(Array.from(map.values()), meta);
+    if (persistedMeta) inMemory69bMeta = persistedMeta;
+  } else {
+    inMemory69bMeta = null;
   }
 }
 
 export function getLoaded69BMeta(): Sat69BMeta | null {
-  if (typeof window === 'undefined' || !window.localStorage) return null;
+  if (!storageAdapter) return null;
   try {
-    const raw = window.localStorage.getItem(META_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Sat69BMeta) : null;
+    return storageAdapter.loadMeta() ?? inMemory69bMeta;
   } catch {
-    return null;
+    return inMemory69bMeta;
   }
 }
 
@@ -230,7 +221,6 @@ export function merge69BCloudMatches(
       ...(m.fechaOficio ? { fechaOficio: m.fechaOficio } : {}),
       ...(m.publicacionDof ? { publicacionDof: m.publicacionDof } : {})
     };
-    // P0-7: un PRESUNTO tardío de la nube no pisa un estatus conclusivo local (y viceversa).
     const prev = db.get(cleanRfc);
     const winner = pickMostConclusive69B(prev, incoming, { tie: 'next' });
     db.set(cleanRfc, winner.nombre || !prev?.nombre ? winner : { ...winner, nombre: prev.nombre });

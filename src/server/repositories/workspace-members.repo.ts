@@ -1,5 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import { db } from '../connection';
+import { ensureDatabaseSchemaOnce } from '../db-ddl';
 import { resolveCallerPlatformRoleRepo } from './admin-enterprise.helpers';
 import {
   canRoleWrite, DESPACHO_ROLE_RANK, DESPACHO_ROLES,
@@ -8,7 +9,7 @@ import {
   type RecordCompanyAuditPayload, type WorkspaceMemberRecord
 } from '../../shared/types/despacho-rbac.types';
 import {
-  DESPACHO_RBAC_DDL, mapAccessRow, mapAuditRow, mapMemberRow,
+  mapAccessRow, mapAuditRow, mapMemberRow,
   type AccessDbRow, type AuditDbRow, type MemberDbRow
 } from './workspace-members.helpers';
 
@@ -29,16 +30,9 @@ export function guardSocioSelfChange(
   return 'Un SOCIO no puede restringir su propio acceso a empresas específicas';
 }
 
-/** Crea de forma idempotente las tablas y los índices RBAC de despacho en SQLite. */
+/** Asegura una sola vez por instancia SQLite que el esquema RBAC de despacho esté migrado. */
 export function ensureDespachoRbacTables(targetDb: Database = db): void {
-  targetDb.exec(DESPACHO_RBAC_DDL);
-  const cols = targetDb.query('PRAGMA table_info(workspace_members)').all() as Array<{ name: string }>;
-  if (cols.length > 0 && !cols.some((c) => c.name === 'access_scope')) {
-    targetDb.exec("ALTER TABLE workspace_members ADD COLUMN access_scope TEXT NOT NULL DEFAULT 'ALL_COMPANIES';");
-  }
-  targetDb.exec(
-    "UPDATE workspace_members SET access_scope = 'RESTRICTED' WHERE access_scope != 'RESTRICTED' AND (role = 'CLIENTE_LECTURA' OR EXISTS (SELECT 1 FROM company_member_access cma WHERE cma.member_id = workspace_members.id));"
-  );
+  ensureDatabaseSchemaOnce(targetDb);
 }
 
 function assertCompaniesBelongToWorkspaceRepo(workspaceId: string, companyIds: string[]): void {

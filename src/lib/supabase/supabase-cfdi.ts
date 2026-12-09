@@ -72,20 +72,20 @@ export const supabaseCfdi = {
   async getCfdis(companyId: string, opts?: GetCfdisOptions): Promise<CfdiDocument[]> {
     if (!supabase) return [];
     try {
-      const projection = opts?.includeXml
-        ? '*'
-        : 'id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, validacion_efos, es_cancelable, estatus_cancelacion, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs, exportacion, informacion_global, carta_porte, tipo_cambio_invalido';
       const periodFilter = buildCfdiPeriodOrFilter(opts);
-
-      const data = await fetchAllRows(async (from, to) => {
-        let query = getRequiredSupabase()
-          .from('cfdi_documents')
-          .select(projection)
-          .eq('company_id', companyId);
-        if (periodFilter) query = query.or(periodFilter);
-        return query.order('fecha', { ascending: false }).order('id', { ascending: true }).range(from, to);
-      });
-      const rows = data as unknown as Array<Record<string, unknown>>;
+      const client = getRequiredSupabase();
+      const rawRows: Array<Record<string, unknown>> = opts?.includeXml
+        ? await fetchAllRows(async (from, to) => {
+            let q = client.from('cfdi_documents').select('*').eq('company_id', companyId);
+            if (periodFilter) q = q.or(periodFilter);
+            return q.order('fecha', { ascending: false }).order('id', { ascending: true }).range(from, to);
+          })
+        : await fetchAllRows(async (from, to) => {
+            let q = client.from('cfdi_documents').select('id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, validacion_efos, es_cancelable, estatus_cancelacion, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs, exportacion, informacion_global, carta_porte, tipo_cambio_invalido').eq('company_id', companyId);
+            if (periodFilter) q = q.or(periodFilter);
+            return q.order('fecha', { ascending: false }).order('id', { ascending: true }).range(from, to);
+          });
+      const rows: Array<Record<string, unknown>> = rawRows.map((r) => ({ ...r }));
       if (opts?.includeXml !== false) {
         const idsToHydrate = rows
           .filter((r) => !r.xml_raw && r.id && (r.tipo_comprobante === 'N' || (r.tipo_comprobante === 'P' && !r.fecha_pago)))
@@ -93,11 +93,8 @@ export const supabaseCfdi = {
         if (idsToHydrate.length > 0) {
           const xmlById = new Map<string, string>();
           for (const idChunk of chunkArray(idsToHydrate, 100)) {
-            const { data: xmlRows } = await getRequiredSupabase()
-              .from('cfdi_documents')
-              .select('id, xml_raw')
-              .in('id', idChunk);
-            for (const xr of (xmlRows || []) as Array<{ id: string; xml_raw?: string | null }>) {
+            const { data: xmlRows } = await client.from('cfdi_documents').select('id, xml_raw').in('id', idChunk);
+            for (const xr of xmlRows || []) {
               if (xr.xml_raw) xmlById.set(String(xr.id), xr.xml_raw);
             }
           }

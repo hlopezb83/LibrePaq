@@ -5,7 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { AccountWithBalance } from '../../shared/types';
-import { parseBankXlsxRows, parseBankXlsxToCsv } from './bankXlsxParser';
+import { parseBankXlsxRows, parseBankXlsxToCsv } from '../../shared/xlsx-bank-parser';
 
 export { parseBankXlsxRows, parseBankXlsxToCsv };
 

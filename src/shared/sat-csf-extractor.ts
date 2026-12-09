@@ -212,11 +212,17 @@ function extractTextFromPdfStream(streamContent: string): string {
   return chunks.length > 0 ? chunks.join('\n') : streamContent;
 }
 
+export type CsfGeminiExtractorFn = (
+  fileBytes: ArrayBuffer | Uint8Array,
+  mimeType?: string
+) => Promise<ExtractedCsfCompany | null>;
+
 /**
  * Extrae datos fiscales desde un archivo binario de Constancia SAT (PDF o texto).
  */
 export async function extractCompanyFromCsfFile(
-  fileBytes: ArrayBuffer | Uint8Array
+  fileBytes: ArrayBuffer | Uint8Array,
+  geminiExtractor: CsfGeminiExtractorFn = extractCsfWithGemini
 ): Promise<ExtractedCsfCompany | null> {
   const uint8 = fileBytes instanceof Uint8Array ? fileBytes : new Uint8Array(fileBytes);
   const rawString = new TextDecoder('latin1').decode(uint8);
@@ -255,7 +261,7 @@ export async function extractCompanyFromCsfFile(
   if (local && local.rfc) return local;
 
   // Fallback con Gemini Vision para PDFs escaneados, imágenes o texto vectorizado
-  return extractCsfWithGemini(uint8, 'application/pdf');
+  return geminiExtractor(uint8, 'application/pdf');
 }
 
 export interface UploadedCompanyParseResult {
@@ -268,15 +274,19 @@ export interface UploadedCompanyParseResult {
  * Procesa un archivo subido (Factura XML CFDI 4.0 o Constancia SAT en PDF / Imagen / Texto)
  * para autocompletar la empresa en el asistente de alta.
  */
-export async function parseUploadedCompanyFile(file: File): Promise<UploadedCompanyParseResult> {
+export async function parseUploadedCompanyFile(
+  file: File,
+  options?: { geminiExtractor?: CsfGeminiExtractorFn }
+): Promise<UploadedCompanyParseResult> {
   const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
   const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(file.name);
+  const geminiExtractor = options?.geminiExtractor ?? extractCsfWithGemini;
 
   if (isPdf || isImage) {
     const buffer = await file.arrayBuffer();
     const csf = isPdf
-      ? await extractCompanyFromCsfFile(buffer)
-      : await extractCsfWithGemini(buffer, file.type || 'image/jpeg');
+      ? await extractCompanyFromCsfFile(buffer, geminiExtractor)
+      : await geminiExtractor(buffer, file.type || 'image/jpeg');
 
     if (csf && csf.rfc) {
       const cand = convertCsfToCandidate(csf);

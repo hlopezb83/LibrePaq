@@ -1,4 +1,5 @@
 import type { PolizaType } from '../../shared/types';
+import type { PolizasRow } from '../database.types';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
 
@@ -91,7 +92,7 @@ export async function updatePolizaHeaderWithFolioRetry(params: {
 
 export async function restorePolizaHeaderRow(
   polizaId: string,
-  existingPol: Record<string, unknown>
+  existingPol: Pick<PolizasRow, 'tipo' | 'folio' | 'concepto' | 'fecha' | 'ejercicio' | 'periodo' | 'cfdi_uuid'>
 ): Promise<void> {
   if (!supabase) return;
   await supabase

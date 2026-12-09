@@ -45,16 +45,15 @@ const isMissingSummaryRpc = (err: { code?: string; message?: string } | null | u
   );
 
 async function fetchRpcPaginated<T>(
-  fnName: string,
-  params: Record<string, unknown>
+  runPage: () => PromiseLike<{ data: T[] | null; error: { code?: string; message?: string } | null }> & {
+    range?: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { code?: string; message?: string } | null }>;
+  }
 ): Promise<{ data: T[] | null; error: { code?: string; message?: string } | null }> {
   const sb = getRequiredSupabase();
   if (typeof sb.rpc !== 'function') {
     return { data: null, error: { code: 'PGRST202', message: 'rpc not available' } };
   }
-  type RpcResult = { data: T[] | null; error: { code?: string; message?: string } | null };
-  type RpcBuilder = Promise<RpcResult> & { range?: (from: number, to: number) => Promise<RpcResult> };
-  const initial = sb.rpc(fnName, params) as unknown as RpcBuilder;
+  const initial = runPage();
   if (typeof initial?.range !== 'function') {
     return initial;
   }
@@ -66,9 +65,8 @@ async function fetchRpcPaginated<T>(
   rows.push(...firstItems);
   let offset = pageSize;
   while (firstItems.length === pageSize) {
-    const nextBuilder = sb.rpc(fnName, params) as unknown as {
-      range: (from: number, to: number) => Promise<RpcResult>;
-    };
+    const nextBuilder = runPage();
+    if (typeof nextBuilder?.range !== 'function') break;
     const nextPage = await nextBuilder.range(offset, offset + pageSize - 1);
     if (nextPage.error) return { data: null, error: nextPage.error };
     const page = Array.isArray(nextPage.data) ? nextPage.data : [];
@@ -87,9 +85,11 @@ export async function fetchCompanyMovementSummary(
   companyId: string,
   maxEjercicio: number
 ): Promise<JoinedPolizaMovementInput[]> {
-  const { data: rpcRows, error: rpcErr } = await fetchRpcPaginated<MovementSummaryRpcRow>(
-    'get_company_movement_summary_rpc',
-    { p_company_id: companyId, p_max_ejercicio: maxEjercicio }
+  const { data: rpcRows, error: rpcErr } = await fetchRpcPaginated<MovementSummaryRpcRow>(() =>
+    getRequiredSupabase().rpc('get_company_movement_summary_rpc', {
+      p_company_id: companyId,
+      p_max_ejercicio: maxEjercicio
+    })
   );
   if (!rpcErr && Array.isArray(rpcRows)) {
     return rpcRows.map((r) => ({
@@ -108,7 +108,7 @@ export async function fetchCompanyMovementSummary(
     throw new Error(rpcErr.message || 'Error al consultar resumen de movimientos.');
   }
 
-  const rawMovs = await fetchAllRows(async (from, to) =>
+  return fetchAllRows(async (from, to) =>
     getRequiredSupabase()
       .from('poliza_movements')
       .select('account_id, cargo, abono, polizas!inner(company_id, ejercicio, periodo, origin)')
@@ -117,16 +117,17 @@ export async function fetchCompanyMovementSummary(
       .order('id', { ascending: true })
       .range(from, to)
   );
-  return rawMovs as unknown as JoinedPolizaMovementInput[];
 }
 
 async function fetchMonthlyTrendPolizas(
   companyId: string,
   ejercicio: number
 ): Promise<DashboardTrendPolizaInput[]> {
-  const { data: rpcRows, error: rpcErr } = await fetchRpcPaginated<MonthlyTrendRpcRow>(
-    'get_company_monthly_trend_rpc',
-    { p_company_id: companyId, p_ejercicio: ejercicio }
+  const { data: rpcRows, error: rpcErr } = await fetchRpcPaginated<MonthlyTrendRpcRow>(() =>
+    getRequiredSupabase().rpc('get_company_monthly_trend_rpc', {
+      p_company_id: companyId,
+      p_ejercicio: ejercicio
+    })
   );
   if (!rpcErr && Array.isArray(rpcRows)) {
     const byPeriod = new Map<number, DashboardTrendPolizaInput['poliza_movements']>();
@@ -151,7 +152,7 @@ async function fetchMonthlyTrendPolizas(
     throw new Error(rpcErr.message || 'Error al consultar tendencia mensual.');
   }
 
-  const rawMovs = await fetchAllRows(async (from, to) =>
+  const tMovs = await fetchAllRows(async (from, to) =>
     getRequiredSupabase()
       .from('poliza_movements')
       .select('cargo, abono, polizas!inner(company_id, ejercicio, periodo), accounts!inner(type, code, sat_group_code)')
@@ -163,15 +164,6 @@ async function fetchMonthlyTrendPolizas(
       .order('id', { ascending: true })
       .range(from, to)
   );
-  const tMovs = rawMovs as unknown as Array<{
-    cargo: number | null;
-    abono: number | null;
-    polizas: { periodo: number } | { periodo: number }[] | null;
-    accounts:
-      | { type?: string; code?: string | null; sat_group_code?: string | null }
-      | { type?: string; code?: string | null; sat_group_code?: string | null }[]
-      | null;
-  }>;
   const byPeriod = new Map<number, DashboardTrendPolizaInput['poliza_movements']>();
   for (const mov of tMovs) {
     const pol = Array.isArray(mov.polizas) ? mov.polizas[0] : mov.polizas;

@@ -1,6 +1,7 @@
-import { fromCents, toCents } from '../../shared/accounting-engine';
 import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas } from '../../shared/engine/dashboard.engine';
 import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
+import { computeProgressiveLedgerEntries } from '../../shared/engine/ledger-balance.engine';
+import { collectLedgerDescendants } from '../../shared/engine/ledger-descendants';
 import {
   buildSatAnexo24Xml,
   type Anexo24CfdiMetadata,
@@ -17,7 +18,10 @@ import type {
 } from '../../shared/types';
 import type { LibrePaqDataClient } from '../data-client.types';
 import { buildDespachoMonitorRowsFromSource } from '../despacho-monitor-light';
+import { installBrowserSat69BStorage } from '../sat-69b-storage';
 import { getGuestDemoState } from './guest-demo-store';
+
+installBrowserSat69BStorage();
 import { guestDemoExtras } from './guest-demo-extras';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
 import {
@@ -204,41 +208,63 @@ const baseGuestDemoApi = {
     period?: number,
     periodTo?: number
   ): Promise<AccountLedgerResponse | null> {
-    const rep = await getDemoReports(companyId, year, period);
-    const acc = rep.trialBalance.find((a) => a.id === accountId || a.code === accountId);
-    if (!acc) return null;
-    const pFrom = rep.periodo;
-    const pTo = periodTo && periodTo >= pFrom ? periodTo : pFrom;
-    const pols = (await guestDemoPolizasCfdi.getPolizas(rep.company.id, rep.ejercicio, 'ALL'))
-      .filter((p) => p.periodo >= pFrom && p.periodo <= pTo)
-      .sort((a, b) => a.periodo - b.periodo || a.fecha.localeCompare(b.fecha) || a.folio - b.folio);
+    const company = getCompanyOrFirst(companyId);
+    const rawFrom = period || company.currentPeriod;
+    const rawTo = periodTo !== undefined ? periodTo : rawFrom;
+    const pFrom = Math.min(rawFrom, rawTo);
+    const pTo = Math.max(rawFrom, rawTo);
+    const isRange = pTo !== pFrom;
 
-    let running = toCents(acc.initialBalanceComputed);
-    let totalChargesCents = 0;
-    let totalCreditsCents = 0;
-    const entries: AccountLedgerEntry[] = [];
-    for (const p of pols) {
-      for (const m of p.movements) {
-        if (m.accountId !== acc.id && m.accountCode !== acc.code) continue;
-        const cC = toCents(m.cargo);
-        const aC = toCents(m.abono);
-        totalChargesCents += cC;
-        totalCreditsCents += aC;
-        running += acc.nature === 'DEUDORA' ? cC - aC : aC - cC;
-        entries.push({
+    const rep = await getDemoReports(companyId, year, pFrom);
+    const repEnd = isRange ? await getDemoReports(companyId, year, pTo) : rep;
+    const acc = rep.trialBalance.find(
+      (a) => a.id === accountId || a.code === accountId || a.id.endsWith(`_${accountId}`)
+    );
+    if (!acc) return null;
+    const accEnd = repEnd.trialBalance.find((a) => a.id === acc.id || a.code === acc.code) ?? acc;
+
+    const { ids: descendantIds, codes: descendantCodes } = collectLedgerDescendants(rep.trialBalance, acc);
+    if (descendantIds.size === 0) {
+      return {
+        account: acc,
+        ejercicio: rep.ejercicio,
+        periodo: pFrom,
+        initialBalance: acc.initialBalanceComputed,
+        totalCharges: 0,
+        totalCredits: 0,
+        finalBalance: accEnd.finalBalance,
+        entries: []
+      };
+    }
+
+    const pols = (await guestDemoPolizasCfdi.getPolizas(rep.company.id, rep.ejercicio, 'ALL'))
+      .filter((p) => p.periodo >= pFrom && p.periodo <= pTo);
+    const rawEntries: AccountLedgerEntry[] = pols.flatMap((p) =>
+      p.movements
+        .filter((m) => descendantIds.has(m.accountId) || descendantCodes.has(m.accountCode))
+        .map((m) => ({
           movementId: m.id, polizaId: p.id, fecha: p.fecha, periodo: p.periodo,
           tipoPoliza: p.tipo, folioPoliza: p.folio, accountCode: m.accountCode, accountName: m.accountName,
           referencia: m.referencia, concepto: m.concepto, cfdiUuid: m.cfdiUuid,
-          cargo: m.cargo, abono: m.abono, runningBalance: fromCents(running)
-        });
-      }
-    }
-    return {
-      account: acc, ejercicio: rep.ejercicio, periodo: pFrom,
+          cargo: m.cargo, abono: m.abono, runningBalance: 0
+        }))
+    );
+
+    const { entries, totalCharges, totalCredits } = computeProgressiveLedgerEntries({
       initialBalance: acc.initialBalanceComputed,
-      totalCharges: fromCents(totalChargesCents),
-      totalCredits: fromCents(totalCreditsCents),
-      finalBalance: fromCents(running),
+      nature: acc.nature,
+      entries: rawEntries,
+      sortChronologically: true
+    });
+
+    return {
+      account: acc,
+      ejercicio: rep.ejercicio,
+      periodo: pFrom,
+      initialBalance: acc.initialBalanceComputed,
+      totalCharges: isRange ? totalCharges : acc.periodCharges,
+      totalCredits: isRange ? totalCredits : acc.periodCredits,
+      finalBalance: accEnd.finalBalance,
       entries
     };
   },

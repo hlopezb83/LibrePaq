@@ -106,12 +106,7 @@ export function DashboardRecentPolizasTable({
                     <td className="py-3 px-4 whitespace-nowrap">
                       <Link
                         to="/polizas"
-                        search={
-                          { search: `${pol.tipo} #${pol.folio}` } as unknown as Record<
-                            string,
-                            string
-                          >
-                        }
+                        search={{ search: `${pol.tipo} #${pol.folio}` }}
                         title={`Consultar póliza ${pol.tipo} #${pol.folio} en Pólizas Contables`}
                         className="inline-flex rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                       >
@@ -164,12 +159,7 @@ export function DashboardRecentPolizasTable({
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <Link
                         to="/polizas"
-                        search={
-                          { search: `${pol.tipo} #${pol.folio}` } as unknown as Record<
-                            string,
-                            string
-                          >
-                        }
+                        search={{ search: `${pol.tipo} #${pol.folio}` }}
                         aria-label={`Ver asiento de póliza ${pol.tipo} folio ${pol.folio}`}
                         title="Abrir asiento contable completo"
                         className={getButtonClasses('secondary', 'sm')}

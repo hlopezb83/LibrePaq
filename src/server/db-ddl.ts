@@ -95,7 +95,7 @@ export const CREATE_TABLES_DDL = `
   CREATE TABLE IF NOT EXISTS poliza_movements (
     id TEXT PRIMARY KEY,
     poliza_id TEXT NOT NULL REFERENCES polizas(id) ON DELETE CASCADE,
-    account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
     account_code TEXT NOT NULL,
     account_name TEXT NOT NULL,
     referencia TEXT NOT NULL DEFAULT '',
@@ -120,7 +120,7 @@ export const CREATE_TABLES_DDL = `
   CREATE TABLE IF NOT EXISTS bank_statement_lines (
     id TEXT PRIMARY KEY,
     company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-    account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
     fecha TEXT NOT NULL,
     ejercicio INTEGER NOT NULL,
     periodo INTEGER NOT NULL,
@@ -287,35 +287,17 @@ export const CREATE_TABLES_DDL = `
   CREATE INDEX IF NOT EXISTS idx_accounts_company_parent ON accounts(company_id, parent_code);
 
   CREATE TABLE IF NOT EXISTS platform_broadcasts (
-    id TEXT PRIMARY KEY,
-    title TEXT NOT NULL,
-    message TEXT NOT NULL,
-    type TEXT NOT NULL DEFAULT 'info',
-    active INTEGER NOT NULL DEFAULT 1,
-    starts_at TEXT,
-    expires_at TEXT,
-    created_by TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    id TEXT PRIMARY KEY, title TEXT NOT NULL, message TEXT NOT NULL, type TEXT NOT NULL DEFAULT 'info',
+    active INTEGER NOT NULL DEFAULT 1, starts_at TEXT, expires_at TEXT, created_by TEXT,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL
   );
-
   CREATE TABLE IF NOT EXISTS admin_audit_logs (
-    id TEXT PRIMARY KEY,
-    actor_user_id TEXT,
-    actor_email TEXT NOT NULL,
-    action TEXT NOT NULL,
-    target_type TEXT NOT NULL,
-    target_id TEXT,
-    metadata_json TEXT NOT NULL DEFAULT '{}',
-    created_at TEXT NOT NULL
+    id TEXT PRIMARY KEY, actor_user_id TEXT, actor_email TEXT NOT NULL, action TEXT NOT NULL,
+    target_type TEXT NOT NULL, target_id TEXT, metadata_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL
   );
-
   CREATE TABLE IF NOT EXISTS admin_user_overrides (
-    user_id TEXT PRIMARY KEY,
-    status TEXT NOT NULL DEFAULT 'ACTIVO',
-    platform_role TEXT,
-    updated_at TEXT NOT NULL,
-    updated_by TEXT
+    user_id TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'ACTIVO', platform_role TEXT,
+    updated_at TEXT NOT NULL, updated_by TEXT
   );
 
   CREATE TABLE IF NOT EXISTS workspace_quotas (
@@ -339,8 +321,17 @@ export type { SqliteDdlTarget } from './db-migrations';
 import { ensureOptionalColumnMigrations, type SqliteDdlTarget } from './db-migrations';
 import { ensureRonda11TablesAndMigrations } from './db-ddl-ronda11';
 
+const migratedSchemaDbs = new WeakSet<SqliteDdlTarget>();
+
 export function ensureBaseTables(database: SqliteDdlTarget): void {
   database.exec(CREATE_TABLES_DDL);
   ensureOptionalColumnMigrations(database);
   ensureRonda11TablesAndMigrations(database);
+  migratedSchemaDbs.add(database);
+}
+
+/** Runs base + extended DDL & column migrations at most once per SQLite Database instance. */
+export function ensureDatabaseSchemaOnce(database: SqliteDdlTarget): void {
+  if (migratedSchemaDbs.has(database)) return;
+  ensureBaseTables(database);
 }

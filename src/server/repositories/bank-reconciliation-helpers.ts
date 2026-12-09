@@ -1,5 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import type { BankLineDbRow } from '../connection';
+import { ensureDatabaseSchemaOnce } from '../db-ddl';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/accounting-engine';
 import { bankLineDedupKey, isOnOrBeforeCutoff, isSyntheticBankRef } from '../../shared/engine/bank-line-dedup';
 import type { BankReconciliationResponse, BankStatementLine } from '../../shared/types';
@@ -201,18 +202,7 @@ export function executeManualBankMatchSqlite(
 }
 
 export function ensureBankClosuresTable(database: Database): void {
-  database.exec(`
-    CREATE TABLE IF NOT EXISTS bank_reconciliation_closures (
-      id TEXT PRIMARY KEY,
-      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-      account_id TEXT NOT NULL,
-      ejercicio INTEGER NOT NULL,
-      periodo INTEGER NOT NULL,
-      saldo_banco_cierre REAL,
-      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-      UNIQUE(company_id, account_id, ejercicio, periodo)
-    );
-  `);
+  ensureDatabaseSchemaOnce(database);
 }
 
 export function getBankClosureBalanceSqlite(

@@ -262,7 +262,8 @@ describe('Ronda 23 — Ola 1: Sistema de Diseño, Top Layer, Shell, Modales y Ro
     const routerSrc = readProjectFile('src/router.tsx');
     expect(routerSrc).toContain('defaultNotFoundComponent: NotFoundRouteFallback');
     expect(routerSrc).toContain('Página no encontrada (404)');
-    expect(routerSrc).toContain("() => import('./views/ajustes/DespachoMonitorPanel')");
     expect(routerSrc).toContain('withOperationalRouteGuard(DespachoMonitorRoutePage)');
+    const despachoPageSrc = readProjectFile('src/views/despacho/DespachoMonitorRoutePage.tsx');
+    expect(despachoPageSrc).toContain("() => import('../ajustes/DespachoMonitorPanel')");
   });
 });

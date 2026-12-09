@@ -1,8 +1,8 @@
-import type { Sat69BRecord } from '../../shared/sat-69b';
+import { dedupe69BRecordsByPrecedence, type Sat69BRecord } from '../sat-69b-storage';
 import { apiClient } from '../api-client';
 import type { Cloud69BMatch, SatBatchVerifyResultWithErrors } from '../data-client.types';
 
-export { dedupe69BRecordsByPrecedence } from '../../shared/sat-69b';
+export { dedupe69BRecordsByPrecedence };
 export type { Cloud69BMatch, SatBatchVerifyResultWithErrors };
 
 /** @deprecated Usar `apiClient.checkRfcsAgainstCloud69B` directamente. */

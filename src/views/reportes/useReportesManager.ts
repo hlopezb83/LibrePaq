@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { readSearchParam } from '../../routerSearchSchemas';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { annualTaxClient } from '../../lib/annual-tax-client';
@@ -45,13 +46,13 @@ export function useReportesManager() {
   const currentYear = activeCompany?.currentYear;
   const currentPeriod = activeCompany?.currentPeriod;
 
-  const urlTab: unknown = useRouterState({
-    select: (s) => (s.location.search as Record<string, unknown>)?.tab
+  const urlTab = useRouterState({
+    select: (s) => readSearchParam(s.location.search, 'tab')
   });
-  const urlDossier: unknown = useRouterState({
-    select: (s) => (s.location.search as Record<string, unknown>)?.dossier
+  const urlDossier = useRouterState({
+    select: (s) => readSearchParam(s.location.search, 'dossier')
   });
-  const isDossierRequested = urlDossier === true || urlDossier === 'true';
+  const isDossierRequested = urlDossier === 'true';
 
   const [activeTab, setActiveTabState] = useState<ReportTabId>(() => {
     if (isDossierRequested) return 'ENTREGABLES';
@@ -120,7 +121,7 @@ export function useReportesManager() {
       setActiveTabState(safeTab);
       void navigate({
         to: '/reportes',
-        search: ((prev: Record<string, unknown>) => ({ ...prev, tab: safeTab, dossier: undefined })) as unknown as Record<string, string>,
+        search: (prev) => ({ ...prev, tab: safeTab, dossier: undefined }),
         replace: true
       });
     },
@@ -130,11 +131,7 @@ export function useReportesManager() {
   const consumeDossierParam = useCallback(() => {
     void navigate({
       to: '/reportes',
-      search: ((prev: Record<string, unknown>) => {
-        const next: Record<string, unknown> = { ...prev, tab: 'ENTREGABLES' };
-        delete next.dossier;
-        return next;
-      }) as unknown as Record<string, string>,
+      search: (prev) => ({ ...prev, tab: 'ENTREGABLES', dossier: undefined }),
       replace: true
     });
   }, [navigate]);

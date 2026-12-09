@@ -19,6 +19,7 @@ interface UIModalContextValue {
   openCompanySwitcher: () => void;
   openShortcuts: () => void;
   openAuth: () => void;
+  openCommandPalette: () => void;
   deliverablesTab: DeliverableTabId;
   openDeliverables: (tab?: DeliverableTabId) => void;
   globalLedgerAccountId: string | null;
@@ -71,6 +72,7 @@ export function UIModalProvider({ children }: { children: React.ReactNode }) {
   const openCompanySwitcher = useCallback(() => openModal('COMPANY_SWITCHER'), [openModal]);
   const openShortcuts = useCallback(() => openModal('SHORTCUTS'), [openModal]);
   const openAuth = useCallback(() => openModal('AUTH'), [openModal]);
+  const openCommandPalette = useCallback(() => openModal('COMMAND_PALETTE'), [openModal]);
   const openDeliverables = useCallback((tab: DeliverableTabId = 'DOSSIER') => {
     setDeliverablesTab(tab);
     openModal('DELIVERABLES');
@@ -87,6 +89,7 @@ export function UIModalProvider({ children }: { children: React.ReactNode }) {
     openCompanySwitcher,
     openShortcuts,
     openAuth,
+    openCommandPalette,
     deliverablesTab,
     openDeliverables,
     globalLedgerAccountId,
@@ -101,6 +104,7 @@ export function UIModalProvider({ children }: { children: React.ReactNode }) {
     openCompanySwitcher,
     openShortcuts,
     openAuth,
+    openCommandPalette,
     deliverablesTab,
     openDeliverables,
     globalLedgerAccountId,

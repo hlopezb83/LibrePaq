@@ -1,8 +1,14 @@
 import { getRequiredSupabase } from '../supabase';
-import type { BankReconciliationResponse, BankStatementLine, Poliza } from '../../shared/types';
+import type { BankStatementLine, Poliza } from '../../shared/types';
+import {
+  buildBankReconciliationViewRows,
+  deduplicateBankLinesByOccurrence,
+  type IncomingBankCsvLine
+} from '../../shared/engine/bank-reconciliation-validation.engine';
 import { fetchAllRows } from './supabase-pagination';
-import { bankLineDedupKey, isOnOrBeforeCutoff } from '../../shared/engine/bank-line-dedup';
 import { mapSupabasePoliza } from './supabase-polizas-mappers';
+
+export { buildBankReconciliationViewRows, deduplicateBankLinesByOccurrence, type IncomingBankCsvLine };
 
 export async function fetchPolizasUpToCutoffForBank(
   companyId: string,
@@ -126,59 +132,6 @@ export async function assertMovementNotAlreadyMatched(
   }
 }
 
-export interface IncomingBankCsvLine {
-  fecha: string;
-  referencia: string;
-  descripcion: string;
-  cargoBanco: number;
-  abonoBanco: number;
-}
-
-/**
- * Deduplica movimientos bancarios por conteo de ocurrencias sobre `(fecha, referencia, descripcion, cargo, abono)`
- * (P0-21: paridad con SQLite; la referencia real forma parte de la llave y las sintéticas se normalizan),
- * preservando cargos/abonos repetidos legítimos en el mismo día (ej. dos comisiones o retiros idénticos).
- */
-export function deduplicateBankLinesByOccurrence<T extends IncomingBankCsvLine>(
-  incoming: readonly T[],
-  existing: ReadonlyArray<{
-    fecha?: unknown;
-    referencia?: unknown;
-    descripcion?: unknown;
-    cargo_banco?: unknown;
-    abono_banco?: unknown;
-  }>
-): T[] {
-  const existingCounts = new Map<string, number>();
-  for (const row of existing) {
-    const key = bankLineDedupKey({
-      fecha: String(row.fecha || ''),
-      referencia: row.referencia == null ? null : String(row.referencia),
-      descripcion: row.descripcion == null ? null : String(row.descripcion),
-      cargoBanco: Number(row.cargo_banco || 0),
-      abonoBanco: Number(row.abono_banco || 0)
-    });
-    existingCounts.set(key, (existingCounts.get(key) ?? 0) + 1);
-  }
-  const result: T[] = [];
-  for (const line of incoming) {
-    const key = bankLineDedupKey({
-      fecha: line.fecha,
-      referencia: line.referencia,
-      descripcion: line.descripcion,
-      cargoBanco: line.cargoBanco,
-      abonoBanco: line.abonoBanco
-    });
-    const remaining = existingCounts.get(key) ?? 0;
-    if (remaining > 0) {
-      existingCounts.set(key, remaining - 1);
-    } else {
-      result.push(line);
-    }
-  }
-  return result;
-}
-
 export async function fetchBankClosureBalance(
   companyId: string,
   accountId: string,
@@ -220,88 +173,4 @@ export async function upsertBankClosureBalance(
       { onConflict: 'company_id,account_id,ejercicio,periodo' }
     );
   if (error) throw new Error(error.message);
-}
-
-export function buildBankReconciliationViewRows(params: {
-  allMappedLines: BankStatementLine[];
-  allPolizas: Poliza[];
-  n1MatchedIds: ReadonlySet<string>;
-  n1MovsByLineId?: ReadonlyMap<string, string[]>;
-  accountId: string;
-  accountCode: string;
-  currentYear: number;
-  currentPeriod: number;
-}): {
-  statementLines: BankStatementLine[];
-  bookMovements: BankReconciliationResponse['bookMovements'];
-} {
-  const { allPolizas, n1MatchedIds, n1MovsByLineId, accountId, accountCode, currentYear, currentPeriod } = params;
-  // P1-07: corte histórico `<= (ejercicio, periodo)`; nunca solo igualdad de periodo.
-  const allMappedLines = params.allMappedLines.filter((l) =>
-    isOnOrBeforeCutoff(l.ejercicio, l.periodo, currentYear, currentPeriod)
-  );
-  const isCurrent = (y: number, p: number) => y === currentYear && p === currentPeriod;
-
-  const matchedMovementIds = new Set<string>([
-    ...(allMappedLines.map((l) => l.matchedMovementId).filter(Boolean) as string[]),
-    ...n1MatchedIds
-  ]);
-
-  const polizasUpToPeriod = allPolizas.filter((p) =>
-    isOnOrBeforeCutoff(p.ejercicio, p.periodo, currentYear, currentPeriod)
-  );
-  const currentPeriodMovIds = new Set<string>();
-  const movementFolioMap = new Map<string, string>();
-  for (const p of polizasUpToPeriod) {
-    const pFolio = `${p.tipo} #${p.folio}`;
-    const inCurrent = isCurrent(p.ejercicio, p.periodo);
-    for (const m of p.movements) {
-      movementFolioMap.set(m.id, pFolio);
-      if (inCurrent) currentPeriodMovIds.add(m.id);
-    }
-  }
-
-  const statementLines = allMappedLines.filter(
-    (l) =>
-      isCurrent(l.ejercicio, l.periodo) ||
-      !l.matchedMovementId ||
-      currentPeriodMovIds.has(l.matchedMovementId) ||
-      (n1MovsByLineId?.get(l.id) ?? []).some((mid) => currentPeriodMovIds.has(mid))
-  );
-  const matchedInCurrentLineMovIds = new Set<string>();
-  for (const l of statementLines) {
-    if (!isCurrent(l.ejercicio, l.periodo) || !l.matchedMovementId) continue;
-    matchedInCurrentLineMovIds.add(l.matchedMovementId);
-    for (const mid of n1MovsByLineId?.get(l.id) ?? []) matchedInCurrentLineMovIds.add(mid);
-  }
-
-  const bookMovements: BankReconciliationResponse['bookMovements'] = [];
-  for (const p of polizasUpToPeriod) {
-    const pFolio = `${p.tipo} #${p.folio}`;
-    const inCurrent = isCurrent(p.ejercicio, p.periodo);
-    for (const m of p.movements) {
-      if (m.accountId !== accountId && m.accountCode !== accountCode) continue;
-      const isMatched = matchedMovementIds.has(m.id);
-      if (!inCurrent && isMatched && !matchedInCurrentLineMovIds.has(m.id)) continue;
-      bookMovements.push({
-        movementId: m.id,
-        polizaId: p.id,
-        polizaFolio: pFolio,
-        fecha: p.fecha,
-        referencia: m.referencia || '',
-        concepto: m.concepto || p.concepto,
-        cargoContable: Number(m.cargo || 0),
-        abonoContable: Number(m.abono || 0),
-        isMatched
-      });
-    }
-  }
-
-  for (const line of statementLines) {
-    if (line.matchedMovementId && !line.matchedPolizaFolio) {
-      line.matchedPolizaFolio = movementFolioMap.get(line.matchedMovementId) ?? null;
-    }
-  }
-
-  return { statementLines, bookMovements };
 }

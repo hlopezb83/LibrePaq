@@ -1,4 +1,5 @@
 import { db } from '../connection';
+import { ensureDatabaseSchemaOnce } from '../db-ddl';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { assertPeriodOpen } from './period-locks.repo';
 
@@ -18,16 +19,6 @@ interface RevPolizaRow {
   system_job_key: string | null;
 }
 
-function ensurePolizasReversedPolizaColumn(): void {
-  const cols = db.query('PRAGMA table_info(polizas)').all() as Array<{ name: string }>;
-  if (!cols.some((c) => c.name === 'reversed_poliza_id')) {
-    db.exec('ALTER TABLE polizas ADD COLUMN reversed_poliza_id TEXT NULL;');
-  }
-  if (!cols.some((c) => c.name === 'system_job_key')) {
-    db.exec('ALTER TABLE polizas ADD COLUMN system_job_key TEXT NULL;');
-  }
-}
-
 /**
  * Desvincula en transacción SQLite los CFDIs cancelados cuya póliza ya fue revertida.
  */
@@ -43,7 +34,7 @@ export function unlinkReversedCancelledCfdisRepo(
     return { unlinkedCount: 0, cfdiIds: [] };
   }
 
-  ensurePolizasReversedPolizaColumn();
+  ensureDatabaseSchemaOnce(db);
 
   let unlinkedCount = 0;
   const tx = db.transaction(() => {

@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { apiClient, invalidateAccountingQueries } from '../lib/api-client';
+import { readSearchParam } from '../routerSearchSchemas';
 import { useAuth, checkIsSuperAdmin } from './AuthContext';
 import { useSupportSession } from '../lib/support-impersonation';
 import { loadStoredViewedPeriods, saveStoredViewedPeriods, type ViewedPeriodsMap } from './companyPeriodStorage';
@@ -37,6 +39,12 @@ const CompanyContext = createContext<CompanyContextValue | null>(null);
 
 export function CompanyProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const hasCompanyQueryParam = useRouterState({
+    select: (s) =>
+      readSearchParam(s.location.search, 'companyId') !== undefined ||
+      readSearchParam(s.location.search, 'company') !== undefined
+  });
   const { user, loading: authLoading, hasAdminAccess, canUseSupportImpersonation } = useAuth();
   const supportSession = useSupportSession();
   const isSupportImpersonation = Boolean(
@@ -142,16 +150,15 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
       }
       setActiveCompanyIdState(id);
       localStorage.setItem(storageKey, id);
-      if (typeof window !== 'undefined' && window.location.search) {
-        const url = new URL(window.location.href);
-        if (url.searchParams.has('companyId') || url.searchParams.has('company')) {
-          url.searchParams.set('companyId', id);
-          url.searchParams.delete('company');
-          window.history.replaceState({}, '', url.toString());
-        }
+      if (hasCompanyQueryParam) {
+        void navigate({
+          to: '.',
+          search: (prev) => ({ ...prev, companyId: id }),
+          replace: true
+        });
       }
     },
-    [queryClient, userScope, storageKey]
+    [queryClient, userScope, storageKey, hasCompanyQueryParam, navigate]
   );
 
   const baseActiveCompany = supportCompany ?? companies.find((c) => c.id === activeCompanyId) ?? companies[0] ?? null;

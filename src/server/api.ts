@@ -5,7 +5,7 @@
 
 import { Hono } from 'hono';
 import { isUserSuspended, resolveRequestActorAsync } from './auth-actor';
-import { companyExistsById, db, initDatabase } from './db';
+import { companyExistsById, db, ensureDatabaseInitialized } from './db';
 import { resolveCallerPlatformRoleRepo } from './repositories/admin-enterprise.helpers';
 import { getEffectiveCompanyRoleRepo } from './repositories/workspace-members.repo';
 import { companiesRoutes } from './routes/companies.routes';
@@ -24,8 +24,7 @@ import { bankN1Routes } from './routes/bank-n1.routes';
 import { annualTaxRoutes } from './routes/annual-tax.routes';
 import { inventoryRoutes } from './routes/inventory.routes';
 
-// NASA Power of 10 - Regla 6: Inicialización de esquema e integridad referencial
-initDatabase();
+const MAX_MIDDLEWARE_JSON_PEEK_BYTES = 256 * 1024;
 
 export const api = new Hono().basePath('/api');
 
@@ -39,6 +38,7 @@ const ENTITY_TABLE_PREFIXES: Array<[RegExp, string, Set<string>?]> = [
 
 // Aislamiento Multi-Tenant en rutas de dominio: verifica JWT, membresía RBAC y permisos de escritura
 api.use('*', async (c, next) => {
+  ensureDatabaseInitialized();
   const path = c.req.path;
   if (path.startsWith('/api/admin')) {
     return next();
@@ -94,16 +94,21 @@ api.use('*', async (c, next) => {
     targetCompanyId = c.req.query('companyId') || c.req.query('company_id') || '';
   }
 
-  if (c.req.method === 'POST' || c.req.method === 'PUT' || c.req.method === 'PATCH') {
+  if (
+    !targetCompanyId &&
+    (c.req.method === 'POST' || c.req.method === 'PUT' || c.req.method === 'PATCH')
+  ) {
     const ct = c.req.header('content-type') || '';
-    if (ct.includes('application/json')) {
+    const contentLength = Number(c.req.header('content-length') || 0);
+    const withinPeekLimit = !Number.isFinite(contentLength) || contentLength <= MAX_MIDDLEWARE_JSON_PEEK_BYTES;
+    if (ct.includes('application/json') && withinPeekLimit) {
       try {
         const body = (await c.req.raw.clone().json()) as { companyId?: unknown };
         if (body && typeof body === 'object' && !Array.isArray(body)) {
           if (body.companyId !== undefined && typeof body.companyId !== 'string') {
             return c.json({ error: 'companyId debe ser una cadena de texto válida.' }, 400);
           }
-          if (!targetCompanyId && typeof body.companyId === 'string') {
+          if (typeof body.companyId === 'string') {
             targetCompanyId = body.companyId.trim();
           }
         }

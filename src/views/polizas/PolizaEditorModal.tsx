@@ -4,7 +4,13 @@ import { ModalShell } from '../../components/ui';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import type { PolizaTemplate } from '../../shared/types';
-import type { DraftMovement, PolizaEditorModalProps } from './poliza-editor.types';
+import type {
+  DraftMovement,
+  PolizaEditorActions,
+  PolizaEditorContext,
+  PolizaEditorDraftState,
+  PolizaEditorModalProps
+} from './poliza-editor.types';
 import { appendBlankDraftMovement, createPolizaSnapshot, isPolizaSnapshotDirty } from './polizaDirtyCheck';
 import { computeManualIvaControlSummary, countMovementsMissingAccount } from './polizaEditorHelpers';
 import { PolizaEditorConfirmBanners, type PendingEditorTemplate } from './PolizaEditorConfirmBanners';
@@ -16,58 +22,38 @@ import {
   PolizaShortcutsPopover
 } from './PolizaEditorTitleBar';
 import { PolizaMovementsTable } from './PolizaMovementsTable';
-export type { DraftMovement, PolizaEditorModalProps };
+export type {
+  DraftMovement,
+  PolizaEditorActions,
+  PolizaEditorContext,
+  PolizaEditorDraftState,
+  PolizaEditorModalProps
+};
 export { computeManualIvaControlSummary };
 
 export function PolizaEditorModal({
   dialogRef,
   isOpen,
-  onClose,
-  editingPolizaId,
-  activeCompany,
-  currentYear,
-  currentPeriod,
-  isPeriodLocked,
-  predictedNextFolio,
-  tipo,
-  setTipo,
-  fecha,
-  setFecha,
-  concepto,
-  setConcepto,
-  cfdiUuid,
-  cfdiUuids,
-  pendingCfdis,
-  allCfdis,
-  handleSelectCfdiForForm,
-  handleAddCfdiUuid,
-  handleRemoveCfdiUuid,
-  formError,
-  setFormError,
-  movements,
-  setMovements,
-  accounts,
-  affectableAccounts,
-  businessSegments = [],
-  polizaTemplates = [],
-  applyQuickTemplate,
-  applySavedTemplate,
-  onSaveAsTemplate,
-  isSavingTemplate = false,
-  addIva16Line,
-  autoBalanceDifference,
-  applyBalanceToRow,
-  totalCargos,
-  totalAbonos,
-  difference,
-  isBalanced,
-  isDateDifferentPeriod,
-  onUseActivePeriodDate,
-  editorSessionId = 0,
-  initialSnapshot = null,
-  isPendingSave,
-  onSave
+  draftState,
+  context,
+  actions
 }: PolizaEditorModalProps) {
+  const {
+    editingPolizaId, tipo, fecha, concepto, cfdiUuid, cfdiUuids, formError, movements,
+    totalCargos, totalAbonos, difference, isBalanced, isDateDifferentPeriod,
+    editorSessionId = 0, initialSnapshot = null
+  } = draftState;
+  const {
+    activeCompany, currentYear, currentPeriod, isPeriodLocked, predictedNextFolio,
+    pendingCfdis, allCfdis, accounts, affectableAccounts,
+    businessSegments = [], polizaTemplates = [], isSavingTemplate = false, isPendingSave
+  } = context;
+  const {
+    onClose, setTipo, setFecha, setConcepto,
+    handleSelectCfdiForForm, handleAddCfdiUuid, handleRemoveCfdiUuid,
+    setFormError, setMovements, applyQuickTemplate, applySavedTemplate, onSaveAsTemplate,
+    addIva16Line, autoBalanceDifference, applyBalanceToRow, onUseActivePeriodDate, onSave
+  } = actions;
   const conceptoInputRef = useRef<HTMLInputElement>(null);
   const submitButtonRef = useRef<HTMLButtonElement>(null);
   const accountRefs = useRef<(HTMLInputElement | null)[]>([]);

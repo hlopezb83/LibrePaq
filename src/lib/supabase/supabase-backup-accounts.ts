@@ -1,4 +1,4 @@
-import type { PostgrestResponse, SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeAccountInitialBalance, toCents } from '../../shared/accounting-engine';
 import {
   inferAccountNatureFromCode,
@@ -94,14 +94,9 @@ export async function batchImportAccountsWithClient(
         .from('poliza_movements')
         .select('account_id')
         .in('account_id', idChunk);
-      const paged = q as unknown as {
-        order?: (col: string, opts: { ascending: boolean }) => {
-          range: (f: number, t: number) => PromiseLike<PostgrestResponse<Record<string, unknown>>>;
-        };
-      };
-      return typeof paged.order === 'function'
-        ? paged.order('id', { ascending: true }).range(from, to)
-        : (q as unknown as PromiseLike<PostgrestResponse<Record<string, unknown>>>);
+      return typeof q.order === 'function'
+        ? q.order('id', { ascending: true }).range(from, to)
+        : q;
     });
     for (const m of movRows as Array<{ account_id?: string }>) {
       if (m.account_id) accountsWithMovements.add(String(m.account_id));

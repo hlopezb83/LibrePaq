@@ -35,7 +35,7 @@ import {
 } from './supabase-annual-tax-helpers';
 
 const CFDI_ANNUAL_PROJECTION =
-  'id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs';
+  'id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs' as const;
 
 export const supabaseAnnualTax = {
   async listFiscalLosses(companyId: string): Promise<FiscalLossCarryforward[]> {
@@ -135,7 +135,12 @@ export const supabaseAnnualTax = {
         sb.from('fixed_assets').select('*').eq('company_id', company.id).order('fecha_adquisicion', { ascending: true }).order('id', { ascending: true }).range(from, to)
       ),
       fetchAllRows(async (from, to) =>
-        sb.from('cfdi_documents').select(CFDI_ANNUAL_PROJECTION).eq('company_id', company.id).order('fecha', { ascending: false }).order('id', { ascending: true }).range(from, to)
+        sb
+          .from('cfdi_documents')
+          .select(CFDI_ANNUAL_PROJECTION)
+          .eq('company_id', company.id)
+          .order('fecha', { ascending: false }).order('id', { ascending: true })
+          .range(from, to)
       ),
       supabaseAccountingRules.listAccountingRules(company.id),
       this.listFiscalLosses(company.id),
@@ -143,36 +148,35 @@ export const supabaseAnnualTax = {
       sb.from('custom_inpc_entries').select('year, month, inpc_value').eq('company_id', company.id)
     ]);
 
-    const rawCfdiRows = rawCfdis as unknown as Array<Record<string, unknown>>;
-    const nominaIds = rawCfdiRows
-      .filter((r) => r.tipo_comprobante === 'N' && !r.xml_raw && r.id)
+    const nominaIds = rawCfdis
+      .filter((r) => r.tipo_comprobante === 'N' && r.id)
       .map((r) => String(r.id));
+    const xmlById = new Map<string, string>();
     if (nominaIds.length > 0) {
-      const xmlById = new Map<string, string>();
       for (const idChunk of chunkArray(nominaIds, 100)) {
         const { data: xmlRows } = await sb.from('cfdi_documents').select('id, xml_raw').in('id', idChunk);
-        for (const xr of (xmlRows || []) as Array<{ id: string; xml_raw?: string | null }>) {
+        for (const xr of xmlRows || []) {
           if (xr.xml_raw) xmlById.set(String(xr.id), xr.xml_raw);
         }
       }
-      for (const r of rawCfdiRows) {
-        const hydratedXml = xmlById.get(String(r.id));
-        if (hydratedXml) r.xml_raw = hydratedXml;
-      }
     }
+    const rawCfdiRows: Array<Record<string, unknown>> = rawCfdis.map((r) => ({
+      ...r,
+      xml_raw: xmlById.get(String(r.id)) ?? ''
+    }));
 
     const customInpcEntries: Array<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>> = (
       (customInpcRes.error ? [] : customInpcRes.data) ?? []
-    ).map((r: Record<string, unknown>) => ({
+    ).map((r) => ({
       year: Number(r.year),
       month: Number(r.month),
       inpcValue: Number(r.inpc_value)
     }));
 
-    const accounts = rawAccounts.map((r) => mapSupabaseAccount(r as Record<string, unknown>));
-    const joinedMovs = [...movs, ...nextJanMovs] as unknown as Array<
+    const accounts = rawAccounts.map((r) => mapSupabaseAccount(r));
+    const joinedMovs: Array<
       JoinedPolizaMovementInput & { poliza_id?: string | null; referencia?: string | null; concepto?: string | null }
-    >;
+    > = [...movs, ...nextJanMovs];
     const { trialBalance, monthlyBalancesByPeriod } = buildAnnualMonthlyBalancesFromMovements(
       accounts,
       joinedMovs,

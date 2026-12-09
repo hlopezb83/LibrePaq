@@ -3,15 +3,11 @@ import type { PlatformRole } from './admin-types';
 export const DEFAULT_SUPERADMIN_EMAILS = ['hlopezb@gmail.com'] as const;
 
 /**
- * Resuelve la lista canonica de correos SuperAdmin desde entorno cliente/servidor.
+ * Resuelve la lista canónica de correos SuperAdmin de forma pura usando `envOverride`
+ * (inyectado desde `src/lib/` en el cliente) o variables de entorno de servidor.
  */
-export function getSuperAdminEmails(): string[] {
-  const envClient =
-    typeof import.meta !== 'undefined' &&
-    import.meta.env &&
-    typeof import.meta.env.VITE_SUPERADMIN_EMAILS === 'string'
-      ? import.meta.env.VITE_SUPERADMIN_EMAILS
-      : '';
+export function getSuperAdminEmails(envOverride?: string): string[] {
+  const envClient = typeof envOverride === 'string' && envOverride.trim() ? envOverride : '';
   const envServer =
     typeof process !== 'undefined' && process.env
       ? process.env.SUPERADMIN_EMAILS || process.env.VITE_SUPERADMIN_EMAILS || ''
@@ -25,17 +21,18 @@ export function getSuperAdminEmails(): string[] {
   return parsed.length > 0 ? parsed : [...DEFAULT_SUPERADMIN_EMAILS];
 }
 
-export function isSuperAdminEmail(email?: string | null): boolean {
+export function isSuperAdminEmail(email?: string | null, envOverride?: string): boolean {
   if (!email) return false;
-  return getSuperAdminEmails().includes(email.trim().toLowerCase());
+  return getSuperAdminEmails(envOverride).includes(email.trim().toLowerCase());
 }
 
 export function normalizePlatformRole(
   rawRole?: string | null,
   isSuperAdminFlag?: boolean | null,
-  email?: string | null
+  email?: string | null,
+  envOverride?: string
 ): PlatformRole {
-  if (isSuperAdminEmail(email)) return 'SUPERADMIN';
+  if (isSuperAdminEmail(email, envOverride)) return 'SUPERADMIN';
   const upper = String(rawRole || '').trim().toUpperCase();
   if (upper === 'SUPERADMIN' || upper === 'SUPPORT_READONLY' || upper === 'BILLING_OPS' || upper === 'NONE') {
     return upper;

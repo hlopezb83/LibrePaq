@@ -14,10 +14,11 @@ import {
   upsertThirdPartyRecord
 } from '../repositories/third-parties.repo';
 import { AccountingInvariantError } from '../../shared/accounting-engine';
+import type { Company } from '../../shared/types';
 
 describe('repositories — CFDI 4.0 Bóveda ADD & Terceros / EFOS 69-B', () => {
   let testCompanyId = '';
-  let companyRef: any = null;
+  let companyRef!: Company;
 
   beforeAll(() => {
     initDatabase();

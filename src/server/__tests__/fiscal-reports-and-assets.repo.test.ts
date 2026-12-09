@@ -16,10 +16,11 @@ import {
 import { getAccountLedger } from '../repositories/account-ledger.repo';
 import { insertParsedCfdiRecord } from '../repositories/cfdi.repo';
 import { createPolizaTransaction } from '../repositories/polizas.repo';
+import type { Company } from '../../shared/types';
 
 describe('repositories — Activos Fijos, Papel Día 17 e Informátiva DIOT SAT', () => {
   let testCompanyId = '';
-  let companyRef: any = null;
+  let companyRef!: Company;
 
   beforeAll(() => {
     initDatabase();

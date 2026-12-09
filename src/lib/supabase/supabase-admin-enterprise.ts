@@ -6,7 +6,7 @@ import type {
   WorkspacePlanTier, WorkspaceQuota, WorkspaceQuotaPayload
 } from '../../shared/admin-types';
 import { createDefaultWorkspaceQuota } from '../../shared/admin-constants';
-import { isSuperAdminEmail, normalizePlatformRole } from '../../shared/superadmin';
+import { isSuperAdminEmail, normalizePlatformRole } from '../superadmin-env';
 import { supabaseAdminApi } from './supabase-admin';
 import { supabaseAdminOpsApi } from './supabase-admin-ops';
 import { callPaginatedRpc, invokeAdminEdge, paginateSlice } from './supabase-edge-helper';

@@ -383,7 +383,7 @@ describe('Ronda 25 Ola 2 — CFDI 4.0, REP 2.0, Descarga SAT SOAP y Paridad SQLi
   });
 
   it('4c. sat-soap-sync limita 5 MB / 1000 conceptos y cuenta inserciones reales con .select(id)', () => {
-    const handlersSrc = readRepo('supabase/functions/sat-soap-sync/handlers.ts');
+    const handlersSrc = readRepo('supabase/functions/sat-soap-sync/package-ingest.ts');
     expect(handlersSrc).toContain('MAX_SINGLE_FILE_UNCOMPRESSED_BYTES = 5 * 1024 * 1024');
     expect(handlersSrc).toContain(".upsert(batch, { onConflict: 'company_id,uuid', ignoreDuplicates: true })");
     expect(handlersSrc).toContain(".select('id')");

@@ -1,12 +1,63 @@
 import type { SupabaseClient as JsSupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import { jsonResponse } from '../_shared/admin-edge-auth.ts';
+import {
+  extractSoapFault,
+  extractSoapTagText,
+  findFirstXmlNode,
+  getXmlAttr,
+  parseSoapXmlDocument
+} from '../_shared/soap-xml-parser.ts';
 import {
   buildSatAutenticaSoapXml,
   decryptPrivateKeyIfNeeded,
   FielDecryptionError
 } from './crypto-helpers.ts';
 
+export { jsonResponse };
+
 // deno-lint-ignore no-explicit-any
 export type SupabaseClient = JsSupabaseClient<any>;
+
+export interface SatRequestRecordDto {
+  id: string;
+  companyId: string;
+  idSolicitudSat: string;
+  tipoSolicitud: 'RECIBIDOS' | 'EMITIDOS';
+  fechaInicial: string;
+  fechaFinal: string;
+  estadoSolicitud: 'ACEPTADA';
+  codigoEstadoSat: string;
+  mensajeSat: string;
+  idPaqueteSat: string;
+  cfdisDescargados: number;
+  modoEjecucion: 'SAT_LIVE' | 'SANDBOX_CRYPTO';
+  soapRequestXml: string;
+  soapResponseXml: string;
+  createdAt: string;
+}
+
+export function parseSatSolicitaXmlResponse(xmlText: string): {
+  idSolicitud: string | null;
+  codEstatus: string | null;
+  mensaje: string | null;
+  fault: { code: string | null; message: string | null } | null;
+} {
+  const doc = parseSoapXmlDocument(xmlText);
+  const fault = extractSoapFault(doc);
+  if (fault) {
+    return { idSolicitud: null, codEstatus: null, mensaje: null, fault: { code: fault.code, message: fault.message } };
+  }
+  const resultNode =
+    findFirstXmlNode(doc, 'SolicitaDescargaEmitidosResult') ??
+    findFirstXmlNode(doc, 'SolicitaDescargaRecibidosResult') ??
+    findFirstXmlNode(doc, 'SolicitaDescargaResult');
+  return {
+    idSolicitud: getXmlAttr(resultNode, 'IdSolicitud'),
+    codEstatus: getXmlAttr(resultNode, 'CodEstatus'),
+    mensaje: getXmlAttr(resultNode, 'Mensaje'),
+    fault: null
+  };
+}
 
 export interface SatRequestPayload {
   action?: 'store-fiel' | 'solicita-descarga' | 'verifica-descarga' | 'cron-sweep' | 'cron-enqueue-auto-sync' | 'update-auto-sync';
@@ -24,14 +75,6 @@ export interface SatRequestPayload {
   fechaFinal?: string;
   modoEjecucion?: 'SAT_LIVE' | 'SANDBOX_CRYPTO';
   idSolicitudSat?: string;
-}
-
-export function jsonResponse(
-  body: Record<string, unknown>,
-  status: number,
-  headers: Record<string, string>
-): Response {
-  return new Response(JSON.stringify(body), { status, headers });
 }
 
 export async function getSatAuthToken(cerBase64: string, privateKeyPem: string): Promise<string> {
@@ -58,12 +101,18 @@ export async function getSatAuthToken(cerBase64: string, privateKeyPem: string):
   }
 
   const text = await res.text();
-  const tokenMatch = text.match(/<AutenticaResult>(.*?)<\/AutenticaResult>/i);
-  if (!tokenMatch || !tokenMatch[1]) {
+  const doc = parseSoapXmlDocument(text);
+  const fault = extractSoapFault(doc);
+  if (fault) {
+    const codeSuffix = fault.code ? ` (${fault.code})` : '';
+    throw new Error(`Falla SOAP del SAT al autenticar${codeSuffix}.`);
+  }
+  const token = extractSoapTagText(doc, 'AutenticaResult');
+  if (!token) {
     throw new Error('El SAT no devolvió un token de sesión válido.');
   }
 
-  return tokenMatch[1];
+  return token;
 }
 
 export async function resolveCompanyFielCredentials(

@@ -1,8 +1,13 @@
 import { getRequiredSupabase } from '../supabase';
-import { fromCents, toCents } from '../../shared/accounting-engine';
+import {
+  checkBankMovementSignCompatibility,
+  validateBankLineAmounts as validateSupabaseBankLineAmounts
+} from '../../shared/engine/bank-reconciliation-validation.engine';
 import { fetchAllRows } from './supabase-pagination';
 import { assertMovementNotAlreadyMatched } from './supabase-bank-helpers';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
+
+export { checkBankMovementSignCompatibility, validateSupabaseBankLineAmounts };
 
 export interface VerifiedBankBookMovement {
   id: string;
@@ -84,41 +89,6 @@ export async function fetchVerifiedMovementsForCompany(
   return result;
 }
 
-export function checkBankMovementSignCompatibility(params: {
-  cargoBanco: number;
-  abonoBanco: number;
-  cargoContable: number;
-  abonoContable: number;
-}): {
-  compatible: boolean;
-  direction: 'DEPOSIT' | 'WITHDRAWAL' | null;
-  bankAmountCents: number;
-  bookAmountCents: number;
-} {
-  const bankCargoCents = toCents(params.cargoBanco);
-  const bankAbonoCents = toCents(params.abonoBanco);
-  const bookCargoCents = toCents(params.cargoContable);
-  const bookAbonoCents = toCents(params.abonoContable);
-
-  if (bankAbonoCents > 0 && bankCargoCents === 0) {
-    return {
-      compatible: bookCargoCents > 0 && bookAbonoCents === 0,
-      direction: 'DEPOSIT',
-      bankAmountCents: bankAbonoCents,
-      bookAmountCents: bookCargoCents
-    };
-  }
-  if (bankCargoCents > 0 && bankAbonoCents === 0) {
-    return {
-      compatible: bookAbonoCents > 0 && bookCargoCents === 0,
-      direction: 'WITHDRAWAL',
-      bankAmountCents: bankCargoCents,
-      bookAmountCents: bookAbonoCents
-    };
-  }
-  return { compatible: false, direction: null, bankAmountCents: 0, bookAmountCents: 0 };
-}
-
 export async function executeManualBankMatch(
   lineId: string,
   movementId: string
@@ -171,24 +141,4 @@ export async function executeManualBankMatch(
   if (updErr) throw new Error(updErr.message);
 
   return { companyId, accountId, lineYear, linePeriod };
-}
-
-export function validateSupabaseBankLineAmounts(
-  rawCargo: unknown,
-  rawAbono: unknown
-): { cargo: number; abono: number } {
-  const c = Number(rawCargo ?? 0);
-  const a = Number(rawAbono ?? 0);
-  if (!Number.isFinite(c) || !Number.isFinite(a) || c < 0 || a < 0) {
-    throw new Error('Los importes bancarios de cargo y abono deben ser mayores o iguales a cero.');
-  }
-  const cargoCents = toCents(c);
-  const abonoCents = toCents(a);
-  if (cargoCents === 0 && abonoCents === 0) {
-    throw new Error('Cada movimiento bancario debe tener un importe mayor a cero.');
-  }
-  if (cargoCents > 0 && abonoCents > 0) {
-    throw new Error('Un movimiento bancario no puede tener cargo y abono simultáneos.');
-  }
-  return { cargo: fromCents(cargoCents), abono: fromCents(abonoCents) };
 }

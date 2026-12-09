@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { User } from '@supabase/supabase-js';
 import { setClientReadOnlyMode } from '../lib/support-impersonation';
 import { workspaceRbacClient } from '../lib/workspace-rbac-client';
-import { resolveClientDespachoName } from '../lib/supabase/supabase-ronda11';
+import { resolveCloudClientDespachoName } from '../lib/cloud-auth';
 import type { Company } from '../shared/types';
 import type { DespachoRole } from '../shared/types/despacho-rbac.types';
 import { checkIsSuperAdmin } from './AuthContext';
@@ -75,7 +75,7 @@ export function useCompanyEffectiveRole(params: {
   const { data: clientDespachoName } = useQuery({
     queryKey: ['client-despacho-name', resolvedActiveCompanyId, baseActiveCompany?.organizationId],
     queryFn: () =>
-      resolveClientDespachoName({ id: resolvedActiveCompanyId, organizationId: baseActiveCompany?.organizationId }),
+      resolveCloudClientDespachoName({ id: resolvedActiveCompanyId, organizationId: baseActiveCompany?.organizationId }),
     enabled: Boolean(resolvedActiveCompanyId && isExternalCompanyMember),
     staleTime: 300_000
   });

@@ -66,7 +66,7 @@ export function DashboardHeaderBar({
           ) : (
             <Link
               to="/fiscal-bancos"
-              search={{ tab: 'DIA17' } as unknown as Record<string, string>}
+              search={{ tab: 'DIA17' }}
               title={satDeadlineTitle}
               className="inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
@@ -78,7 +78,7 @@ export function DashboardHeaderBar({
           {!isReadOnlyClient && efosAlertCount > 0 && (
             <Link
               to="/fiscal-bancos"
-              search={{ tab: 'PADRON_RFC' } as unknown as Record<string, string>}
+              search={{ tab: 'PADRON_RFC' }}
               title="Revisar proveedores o terceros señalados en la lista del Art. 69-B CFF"
               className="inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
@@ -135,7 +135,7 @@ export function DashboardHeaderBar({
             ) : (
               <Link
                 to="/reportes"
-                search={{ dossier: 'true' } as unknown as Record<string, string>}
+                search={{ dossier: 'true' }}
                 className={getButtonClasses('primary', 'md')}
               >
                 <Printer className="w-3.5 h-3.5" aria-hidden="true" />
@@ -151,7 +151,7 @@ export function DashboardHeaderBar({
             </Link>
             <Link
               to="/polizas"
-              search={isCaptureDisabled ? undefined : ({ nueva: 'true' } as unknown as Record<string, string>)}
+              search={isCaptureDisabled ? undefined : { nueva: 'true' }}
               title={
                 isReadOnly
                   ? 'Modo solo lectura: consultar pólizas del periodo'

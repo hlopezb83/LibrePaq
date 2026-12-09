@@ -11,8 +11,8 @@ import type {
 } from '../../shared/types/bank-n1.types';
 import type { ImportBankPdfLineInput } from '../api/bank-n1.api';
 import { supabaseBank } from './supabase-bank';
+import { validateBankNmMatchGroup } from '../../shared/engine/bank-reconciliation-validation.engine';
 import {
-  checkBankMovementSignCompatibility,
   fetchAllMatchedMovementIdsAcrossPeriods,
   fetchVerifiedMovementsForCompany
 } from './supabase-bank-validation';
@@ -50,61 +50,7 @@ export interface BankNmApplyItem {
   movementIds: string[];
 }
 
-export function validateBankNmMatchGroup(params: {
-  lines: ReadonlyArray<{ id: string; accountId: string; cargoBanco: number; abonoBanco: number; matchedMovementId?: string | null; ejercicio: number; periodo: number }>;
-  movements: ReadonlyArray<{ movementId: string; polizaId: string; accountId: string; cargo: number; abono: number; isMatched?: boolean }>;
-  accountId: string;
-  toleranceCents?: number;
-}): { ok: boolean; direction?: 'DEPOSIT' | 'WITHDRAWAL'; totalBankCents: number; totalMovCents: number; reason?: string } {
-  const { lines, movements, accountId, toleranceCents = 5 } = params;
-  if (lines.length === 0 || movements.length === 0 || (lines.length < 2 && movements.length < 2)) {
-    return { ok: false, totalBankCents: 0, totalMovCents: 0, reason: 'Se requieren al menos 2 líneas o 2 movimientos.' };
-  }
-  let direction: 'DEPOSIT' | 'WITHDRAWAL' | undefined;
-  let totalBankCents = 0;
-  for (const line of lines) {
-    if (line.accountId !== accountId || line.matchedMovementId) {
-      return { ok: false, totalBankCents: 0, totalMovCents: 0, reason: 'Línea bancaria inválida o ya conciliada.' };
-    }
-    const sign = checkBankMovementSignCompatibility({
-      cargoBanco: line.cargoBanco,
-      abonoBanco: line.abonoBanco,
-      cargoContable: line.abonoBanco > 0 ? 1 : 0,
-      abonoContable: line.cargoBanco > 0 ? 1 : 0
-    });
-    if (!sign.direction || sign.bankAmountCents <= 0) {
-      return { ok: false, totalBankCents: 0, totalMovCents: 0, reason: 'Importe bancario inválido.' };
-    }
-    if (direction && direction !== sign.direction) {
-      return { ok: false, totalBankCents: 0, totalMovCents: 0, reason: 'Las líneas bancarias deben tener el mismo sentido (solo cargos o solo abonos).' };
-    }
-    direction = sign.direction;
-    totalBankCents += sign.bankAmountCents;
-  }
-
-  let totalMovCents = 0;
-  const refLine = lines[0]!;
-  for (const mov of movements) {
-    if (mov.accountId !== accountId || mov.isMatched) {
-      return { ok: false, direction, totalBankCents, totalMovCents: 0, reason: 'Movimiento contable inválido o ya conciliado.' };
-    }
-    const signCheck = checkBankMovementSignCompatibility({
-      cargoBanco: refLine.cargoBanco,
-      abonoBanco: refLine.abonoBanco,
-      cargoContable: mov.cargo,
-      abonoContable: mov.abono
-    });
-    if (!signCheck.compatible || signCheck.bookAmountCents <= 0) {
-      return { ok: false, direction, totalBankCents, totalMovCents: 0, reason: 'Signo contable incompatible con la línea bancaria.' };
-    }
-    totalMovCents += signCheck.bookAmountCents;
-  }
-
-  if (Math.abs(totalMovCents - totalBankCents) > toleranceCents) {
-    return { ok: false, direction, totalBankCents, totalMovCents, reason: 'La diferencia excede la tolerancia de ±$0.05.' };
-  }
-  return { ok: true, direction, totalBankCents, totalMovCents };
-}
+export { validateBankNmMatchGroup };
 
 export const supabaseBankN1 = {
   async extractBankPdfStatement(

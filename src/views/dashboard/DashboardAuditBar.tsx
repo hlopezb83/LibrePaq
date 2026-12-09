@@ -94,7 +94,7 @@ export function DashboardAuditBar({
       actions={
         <Link
           to="/fiscal-bancos"
-          search={{ tab: 'PADRON_RFC' } as unknown as Record<string, string>}
+          search={{ tab: 'PADRON_RFC' }}
           title={
             efosCount > 0
               ? `Se detectaron ${efosCount} RFC(s) señalados en lista negra SAT Art. 69-B. Haz clic para auditar en Padrón RFC.`

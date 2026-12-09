@@ -1,4 +1,4 @@
-import { Suspense, useEffect, type ComponentType } from 'react';
+import { useEffect, type ComponentType } from 'react';
 import {
   createRootRoute,
   createRoute,
@@ -17,8 +17,20 @@ import { SentryContextSync } from './components/SentryContextSync';
 import { TopLoadingBar } from './components/shell/TopLoadingBar';
 import { Button, LoadingState, SectionCard } from './components/ui';
 import { IndexView } from './views/IndexView';
+import { DespachoMonitorRoutePage } from './views/despacho/DespachoMonitorRoutePage';
+import {
+  addSearchSchema,
+  adminSearchSchema,
+  ajustesSearchSchema,
+  cuentasSearchSchema,
+  fiscalBancosSearchSchema,
+  polizasSearchSchema,
+  reportesSearchSchema,
+  rootSearchSchema
+} from './routerSearchSchemas';
 
 const rootRoute = createRootRoute({
+  validateSearch: rootSearchSchema,
   component: () => (
     <AuthProvider>
       <CompanyProvider>
@@ -71,7 +83,7 @@ function withOperationalRouteGuard<P extends object>(Component: ComponentType<P>
 const addRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/add',
-  validateSearch: validateStringSearch,
+  validateSearch: addSearchSchema,
   component: withOperationalRouteGuard(
     lazyRouteComponent(
       () => import('./views/AddCfdiView'),
@@ -80,27 +92,10 @@ const addRoute = createRoute({
   )
 });
 
-export function validateStringSearch(search: Record<string, unknown>): Record<string, string> {
-  const res: Record<string, string> = {};
-  for (const [k, v] of Object.entries(search)) {
-    if (typeof v === 'string') {
-      const trimmed = v.trim();
-      const unquoted =
-        trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')
-          ? trimmed.slice(1, -1)
-          : v;
-      res[k] = unquoted;
-    } else if (typeof v === 'number' || typeof v === 'boolean') {
-      res[k] = String(v);
-    }
-  }
-  return res;
-}
-
 const polizasRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/polizas',
-  validateSearch: validateStringSearch,
+  validateSearch: polizasSearchSchema,
   component: withOperationalRouteGuard(
     lazyRouteComponent(
       () => import('./views/PolizasView'),
@@ -112,7 +107,7 @@ const polizasRoute = createRoute({
 const cuentasRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/cuentas',
-  validateSearch: validateStringSearch,
+  validateSearch: cuentasSearchSchema,
   component: withOperationalRouteGuard(
     lazyRouteComponent(
       () => import('./views/CatalogoCuentasView'),
@@ -124,7 +119,7 @@ const cuentasRoute = createRoute({
 const fiscalBancosRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/fiscal-bancos',
-  validateSearch: validateStringSearch,
+  validateSearch: fiscalBancosSearchSchema,
   component: lazyRouteComponent(
     () => import('./views/DiotBancosView'),
     'DiotBancosView'
@@ -134,7 +129,7 @@ const fiscalBancosRoute = createRoute({
 const reportesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reportes',
-  validateSearch: validateStringSearch,
+  validateSearch: reportesSearchSchema,
   component: lazyRouteComponent(
     () => import('./views/ReportesView'),
     'ReportesView'
@@ -144,7 +139,7 @@ const reportesRoute = createRoute({
 const ajustesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/ajustes',
-  validateSearch: validateStringSearch,
+  validateSearch: ajustesSearchSchema,
   component: withOperationalRouteGuard(
     lazyRouteComponent(
       () => import('./views/AjustesView'),
@@ -183,50 +178,12 @@ const termsRoute = createRoute({
 const adminRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin',
-  validateSearch: validateStringSearch,
+  validateSearch: adminSearchSchema,
   component: lazyRouteComponent(
     () => import('./views/SuperAdminView'),
     'SuperAdminView'
   )
 });
-
-const LazyDespachoMonitorPanel = lazyRouteComponent(
-  () => import('./views/ajustes/DespachoMonitorPanel'),
-  'DespachoMonitorPanel'
-);
-
-function DespachoMonitorRoutePage() {
-  const { companies, activeCompanyId, setActiveCompanyId, canManageFiscalConfig, isLoading, isRoleResolving } = useCompany();
-  const navigate = useNavigate();
-  useEffect(() => {
-    if (isLoading || isRoleResolving) return;
-    if (!canManageFiscalConfig) {
-      void navigate({ to: '/', replace: true });
-    }
-  }, [isLoading, isRoleResolving, canManageFiscalConfig, navigate]);
-  if (isLoading || isRoleResolving) {
-    return (
-      <div className="p-4 max-w-md mx-auto">
-        <LoadingState title="Verificando permisos…" bodyClassName="py-5 sm:py-6" />
-      </div>
-    );
-  }
-  if (!canManageFiscalConfig) {
-    return null;
-  }
-  return (
-    <div className="space-y-4">
-      <Suspense fallback={null}>
-        <LazyDespachoMonitorPanel
-          companies={companies}
-          activeCompanyId={activeCompanyId}
-          onSelectCompany={(companyId) => setActiveCompanyId(companyId)}
-          onOpenEfirma={() => void navigate({ to: '/ajustes' })}
-        />
-      </Suspense>
-    </div>
-  );
-}
 
 const despachoRoute = createRoute({
   getParentRoute: () => rootRoute,

@@ -1,6 +1,6 @@
 import { isCloudBackendActive, supabase } from '../supabase';
 import { fetchWithTimeout, handleResponse } from '../api/api-helpers';
-import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
+import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
 import type {
   BusinessSegment,
   FinancialStatementsResponse,
@@ -292,7 +292,7 @@ const rawRonda11Client = {
       return computeFinancialStatementsData(
         company,
         rawAccounts.map(mapSupabaseAccount),
-        movs as unknown as JoinedPolizaMovementInput[],
+        movs,
         year,
         period,
         { businessSegmentId: segmentId }

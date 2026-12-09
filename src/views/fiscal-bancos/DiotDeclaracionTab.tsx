@@ -8,8 +8,9 @@ import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { queryKeys } from '../../lib/query-keys';
-import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
-import { checkRfc69BStatus, getLoaded69BDatabase, getLoaded69BMeta } from '../../shared/sat-69b';
+import { fromCents } from '../../shared/engine/invariants-and-math';
+import { summarizeDiotPaidBasesCents } from '../../shared/engine/diot-txt';
+import { checkRfc69BStatus, getLoaded69BDatabase, getLoaded69BMeta } from '../../lib/sat-69b-storage';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { validateDiotBatchLines } from '../../shared/engine/diot.engine';
 import type { DiotReportResponse } from '../../shared/types';
@@ -122,21 +123,10 @@ export function DiotDeclaracionTab({
   });
   const noRowsTitle = 'No hay operaciones pagadas con terceros en este periodo para exportar';
   const totalRetenciones = diotData.totals.isrRetenido + diotData.totals.ivaRetenido;
-  const totalBasePagadaCents =
-    diotData.rows.length > 0
-      ? diotData.rows.reduce((acc, r) => {
-          const cols = r.batchLine ? r.batchLine.split('|') : [];
-          const impTang = Number(cols[13] || 0);
-          const impIntang = Number(cols[15] || 0);
-          return (
-            acc +
-            toCents(r.actosPagados16) +
-            toCents(r.actosPagados8 ?? 0) +
-            toCents(impTang) +
-            toCents(impIntang)
-          );
-        }, 0)
-      : toCents(diotData.totals.actosPagados16);
+  const { totalBasePagadaCents } = summarizeDiotPaidBasesCents(
+    diotData.rows,
+    diotData.totals.actosPagados16
+  );
 
   return (
     <div className="space-y-5">

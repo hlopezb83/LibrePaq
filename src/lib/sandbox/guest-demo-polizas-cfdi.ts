@@ -1,25 +1,24 @@
 import {
-  buildAutoPolizaPlan,
   fromCents,
   toCents,
   validateDoubleEntryMovements
 } from '../../shared/accounting-engine';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
 import { parseCalendarDate, resolvePolizaYearPeriod } from '../../shared/date-utils';
-import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
-import type {
-  AccountWithBalance,
-  CfdiDocument,
-  Poliza
-} from '../../shared/types';
+import type { CfdiDocument, Poliza } from '../../shared/types';
 import type {
   AutoPolizaOptionsPayload,
   CreatePolizaPayload,
   GetCfdisOptions,
   UpdatePolizaPayload
 } from '../data-client.types';
+import {
+  linkDemoCfdisToPoliza,
+  normalizeDemoBatchGroupingMode,
+  prepareDemoCfdiAutoPoliza,
+  runDemoConcentratedBatchAutoPoliza
+} from './guest-demo-polizas-batch.helper';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
-import { buildDemoRelatedCfdiOverrides } from './guest-demo-segments';
 
 export const guestDemoPolizasCfdi = {
   async getPolizas(companyId: string, year?: number, period?: number | 'ALL'): Promise<Poliza[]> {
@@ -286,35 +285,25 @@ export const guestDemoPolizasCfdi = {
     const s = getGuestDemoState();
     const cfdi = s.cfdis.find((c) => c.id === cfdiId);
     if (!cfdi) throw new Error('CFDI no encontrado');
-    if (cfdi.polizaId) throw new Error('Este CFDI ya está contabilizado');
-    if (cfdi.validacionEfos === 'EFOS_DEFINITIVO' || (cfdi.validacionEfos === 'EFOS_PRESUNTO' && !options?.allowEfos69B)) {
-      throw new Error(`EFOS 69-B: Comprobante bloqueado (${cfdi.validacionEfos}).`);
-    }
-    const comp = s.companies.find((c) => c.id === cfdi.companyId) ?? s.companies[0];
-    if (!comp) throw new Error('Empresa demo no encontrada');
-    const accs: AccountWithBalance[] = s.accounts
-      .filter((a) => a.companyId === comp.id)
-      .map((a) => ({ ...a, initialBalanceComputed: a.initialBalance, periodCharges: 0, periodCredits: 0, finalBalance: a.initialBalance }));
-    const movs = s.polizas
-      .filter((pol) => pol.companyId === comp.id)
-      .flatMap((pol) => pol.movements.map((m) => ({ account_id: m.accountId, cargo: m.cargo, abono: m.abono, polizas: { company_id: pol.companyId, ejercicio: pol.ejercicio, periodo: pol.periodo } })));
-    const rep = computeFinancialStatementsData(comp, accs, movs, comp.currentYear, comp.currentPeriod);
-    const derivedRelated = buildDemoRelatedCfdiOverrides(cfdi, s.cfdis);
-    const plan = buildAutoPolizaPlan(cfdi, rep.trialBalance, { ...derivedRelated, ...options });
-    const { year, month } = parseCalendarDate(cfdi.fecha);
+    const prepared = prepareDemoCfdiAutoPoliza(s, cfdi, options);
     const segId = options?.businessSegmentId ?? null;
     const pol = await this.createPoliza({
-      companyId: cfdi.companyId, tipo: plan.polizaType, fecha: cfdi.fecha, ejercicio: year, periodo: month,
-      concepto: plan.polizaConcept, cfdiUuid: cfdi.uuid, origin: 'ADD_AUTO',
-      movements: plan.movements.map((m) => ({ ...m, ...(segId ? { businessSegmentId: segId } : {}) }))
+      companyId: cfdi.companyId,
+      tipo: prepared.plan.polizaType,
+      fecha: prepared.accountingDate,
+      ejercicio: prepared.year,
+      periodo: prepared.period,
+      concepto: prepared.plan.polizaConcept,
+      cfdiUuid: cfdi.uuid,
+      origin: 'ADD_AUTO',
+      movements: prepared.plan.movements.map((m) => ({ ...m, ...(segId ? { businessSegmentId: segId } : {}) }))
     });
-    cfdi.polizaId = pol.id;
-    cfdi.polizaFolio = `${pol.tipo.slice(0, 3)}-${pol.folio}`;
+    linkDemoCfdisToPoliza(s, [cfdi.id], pol);
     return pol;
   },
 
   async batchAutoPolizaFromCfdis(
-    cfdiIds: string[],
+    cfdiIdsRaw: string[],
     options?: AutoPolizaOptionsPayload,
     onProgress?: (current: number, total: number) => void
   ): Promise<{
@@ -323,17 +312,31 @@ export const guestDemoPolizasCfdi = {
     failedCount: number;
     errors: Array<{ cfdiId: string; error: string }>;
   }> {
+    const cfdiIds = Array.from(new Set(cfdiIdsRaw.filter(Boolean)));
+    const groupingMode = normalizeDemoBatchGroupingMode(options?.groupingMode);
     const createdPolizas: Poliza[] = [];
     const errors: Array<{ cfdiId: string; error: string }> = [];
-    for (let i = 0; i < cfdiIds.length; i += 1) {
-      const id = cfdiIds[i]!;
-      try {
-        createdPolizas.push(await this.autoPolizaFromCfdi(id, options));
-      } catch (err) {
-        errors.push({ cfdiId: id, error: err instanceof Error ? err.message : String(err) });
+
+    if (groupingMode === 'PER_CFDI') {
+      for (let i = 0; i < cfdiIds.length; i += 1) {
+        const id = cfdiIds[i]!;
+        try {
+          createdPolizas.push(await this.autoPolizaFromCfdi(id, options));
+        } catch (err) {
+          errors.push({ cfdiId: id, error: err instanceof Error ? err.message : String(err) });
+        }
+        onProgress?.(i + 1, cfdiIds.length);
       }
-      onProgress?.(i + 1, cfdiIds.length);
+      return { createdPolizas, count: createdPolizas.length, failedCount: errors.length, errors };
     }
-    return { createdPolizas, count: createdPolizas.length, failedCount: errors.length, errors };
+
+    return runDemoConcentratedBatchAutoPoliza({
+      s: getGuestDemoState(),
+      cfdiIds,
+      groupingMode,
+      options,
+      createPoliza: (payload) => this.createPoliza(payload),
+      onProgress
+    });
   }
 };

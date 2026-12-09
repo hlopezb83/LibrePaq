@@ -241,6 +241,8 @@ export function deleteAdminCompanyRepo(
   if (!existing) return { deleted: false, companyId };
 
   return db.transaction(() => {
+    // Delete polizas first so poliza_movements.account_id ON DELETE RESTRICT does not block cascading accounts delete
+    db.prepare('DELETE FROM polizas WHERE company_id = ?').run(companyId);
     const res = db.prepare('DELETE FROM companies WHERE id = ?').run(companyId);
     if (res.changes > 0) {
       db.prepare(

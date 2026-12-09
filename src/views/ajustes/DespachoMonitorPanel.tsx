@@ -111,7 +111,7 @@ export function DespachoMonitorPanel({
     if (target === 'ADD') {
       void navigate({ to: '/add' });
     } else if (target === 'DIA17') {
-      void navigate({ to: '/fiscal-bancos', search: { tab: 'DIA17' } as unknown as Record<string, string> });
+      void navigate({ to: '/fiscal-bancos', search: { tab: 'DIA17' } });
     } else {
       onOpenEfirma?.();
     }

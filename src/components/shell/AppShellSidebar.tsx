@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useRouterState } from '@tanstack/react-router';
+import { readSearchParam } from '../../routerSearchSchemas';
 import { ChevronRight, Eye, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import { LibrePaqLogo, LibrePaqIcon } from '../LibrePaqLogo';
 import type { CommandPaletteNavItem } from '../command-palette/CommandPaletteModal';
@@ -66,10 +67,9 @@ export function AppShellSidebar({
   const mobileMenuBtnRef = useRef<HTMLButtonElement>(null);
   const drawerCloseBtnRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
-  const routerSearch = useRouterState({
-    select: (s) => (s.location.search as Record<string, unknown>) || {}
+  const activeAdminTab = useRouterState({
+    select: (s) => readSearchParam(s.location.search, 'tab')
   });
-  const activeAdminTab = typeof routerSearch.tab === 'string' ? routerSearch.tab : undefined;
   const isOwner = (hasAdminAccess || checkIsSuperAdmin(user ?? null)) && !supportSession;
   const visibleNavItems = filterNavItemsForRole(navItems, isReadOnlyClient, isOwner, effectiveCompanyRole);
   const cmdPalettePlaceholder = isOwner ? 'Ir a sección o acción…' : 'Buscar cuenta o módulo…';

@@ -13,6 +13,8 @@ export interface DiotSupplierRow {
   actosPagados8?: number;
   actosPagados0?: number;
   actosExentos?: number;
+  importacionesTangibles16?: number;
+  importacionesIntangibles16?: number;
   iepsPagado?: number;
   ivaAcreditable16: number;
   ivaRetenido: number;

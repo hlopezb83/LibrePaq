@@ -5,6 +5,11 @@ import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { calculateDia17Deadline, getLastDateForPeriod } from '../../shared/date-utils';
+import {
+  computeIsrSaldoNoAplicado,
+  formatDeliverableVerticalPct,
+  resolveDeliverablePrevMonthTarget
+} from '../../shared/engine/deliverables-summary.helper';
 import { computeExtendedFinancialStatements } from '../../shared/engine/extended-statements.engine';
 import { computeExecutiveFinancialRatios } from '../../shared/engine/financial-ratios.engine';
 import type { DeliverableBrandingConfig } from '../../lib/deliverable-branding';
@@ -93,7 +98,7 @@ export function useExecutiveDeliverables({
   });
 
   const prevMonthTarget = useMemo(
-    () => (period === 1 ? { year: year - 1, period: 12 } : { year, period: Math.min(period - 1, 12) }),
+    () => resolveDeliverablePrevMonthTarget(year, period),
     [year, period]
   );
 
@@ -177,16 +182,12 @@ export function useExecutiveDeliverables({
     [period]
   );
 
-  const formatVerticalPct = (amount: number, base: number) =>
-    !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
+  const formatVerticalPct = formatDeliverableVerticalPct;
 
-  const isrSaldoNoAplicado = useMemo(() => {
-    if (!fiscalData?.isrProvisional) return 0;
-    const { esResico, isrCausado, pagosProvisionalesPrevios, isrRetenidoPeriodo } = fiscalData.isrProvisional;
-    const isResicoPf = Boolean(esResico) && company.rfc.trim().length === 13;
-    const ded = (isResicoPf ? 0 : pagosProvisionalesPrevios) + isrRetenidoPeriodo;
-    return ded > isrCausado ? ded - isrCausado : 0;
-  }, [company.rfc, fiscalData]);
+  const isrSaldoNoAplicado = useMemo(
+    () => computeIsrSaldoNoAplicado(fiscalData, company.rfc),
+    [company.rfc, fiscalData]
+  );
 
   const fechaVencimientoDia17 = useMemo(
     () => calculateDia17Deadline(year, period).formattedSpanish,

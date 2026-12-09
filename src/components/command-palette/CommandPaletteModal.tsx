@@ -68,6 +68,12 @@ export function CommandPaletteModal({
     if (!isOpen) setPendingSwitchCompany(null);
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || pendingSwitchCompany) return;
+    const rafId = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(rafId);
+  }, [isOpen, pendingSwitchCompany, inputRef]);
+
   const closePalette = () => {
     setPendingSwitchCompany(null);
     onClose();
@@ -206,6 +212,7 @@ export function CommandPaletteModal({
             <Input
               ref={inputRef}
               id="cmd-palette-input"
+              autoFocus
               surface="dark"
               type="text"
               role="combobox"

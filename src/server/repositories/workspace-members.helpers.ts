@@ -39,50 +39,6 @@ export interface AuditDbRow {
   created_at: string;
 }
 
-export const DESPACHO_RBAC_DDL = `
-  CREATE TABLE IF NOT EXISTS workspace_members (
-    id TEXT PRIMARY KEY,
-    workspace_id TEXT NOT NULL,
-    user_id TEXT,
-    email TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('SOCIO','CONTADOR','AUXILIAR','CLIENTE_LECTURA')),
-    access_scope TEXT NOT NULL DEFAULT 'ALL_COMPANIES' CHECK (access_scope IN ('ALL_COMPANIES','RESTRICTED')),
-    status TEXT NOT NULL DEFAULT 'INVITADO' CHECK (status IN ('ACTIVO','INVITADO','REVOCADO')),
-    invited_by TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  );
-  CREATE UNIQUE INDEX IF NOT EXISTS uq_workspace_members_ws_email
-    ON workspace_members (workspace_id, lower(email));
-  CREATE INDEX IF NOT EXISTS idx_workspace_members_user_id
-    ON workspace_members (user_id);
-
-  CREATE TABLE IF NOT EXISTS company_member_access (
-    id TEXT PRIMARY KEY,
-    company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-    member_id TEXT NOT NULL REFERENCES workspace_members(id) ON DELETE CASCADE,
-    user_id TEXT,
-    role_override TEXT CHECK (role_override IN ('SOCIO','CONTADOR','AUXILIAR','CLIENTE_LECTURA')),
-    created_at TEXT NOT NULL
-  );
-  CREATE UNIQUE INDEX IF NOT EXISTS uq_company_member_access_comp_member
-    ON company_member_access (company_id, member_id);
-
-  CREATE TABLE IF NOT EXISTS company_audit_logs (
-    id TEXT PRIMARY KEY,
-    company_id TEXT NOT NULL,
-    actor_user_id TEXT,
-    actor_email TEXT NOT NULL,
-    action TEXT NOT NULL,
-    entity_type TEXT NOT NULL,
-    entity_id TEXT,
-    metadata_json TEXT NOT NULL DEFAULT '{}',
-    created_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS idx_company_audit_logs_comp_created
-    ON company_audit_logs (company_id, created_at DESC);
-`;
-
 export function mapAccessRow(row: AccessDbRow): CompanyMemberAccessRecord {
   return {
     id: row.id,

@@ -3,6 +3,7 @@ import {
   extractCompanyCandidatesFromCfdiXml,
   type CfdiCompanyCandidate
 } from '../../shared/cfdi-company-extractor';
+import { extractCsfWithGemini } from '../../lib/gemini-csf-client';
 import {
   convertCsfToCandidate,
   extractCompanyFromCsfText,
@@ -42,7 +43,9 @@ export function useOnboardingAutofill({
       toast.info('Analizando Constancia de Situación Fiscal (CSF)...');
     }
     try {
-      const { primary, candidates, source } = await parseUploadedCompanyFile(file);
+      const { primary, candidates, source } = await parseUploadedCompanyFile(file, {
+        geminiExtractor: extractCsfWithGemini
+      });
       if (!primary) {
         toast.warning(
           source === 'CSF'

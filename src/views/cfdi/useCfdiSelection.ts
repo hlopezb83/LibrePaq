@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { queryKeys } from '../../lib/query-keys';
+import { installBrowserSat69BStorage } from '../../lib/sat-69b-storage';
 import type { CfdiDocument } from '../../shared/types';
 import { computeNextCfdiSelection } from './cfdiXmlUploadHelpers';
 
@@ -18,6 +19,7 @@ export function useBeforeUnloadGuard(active: boolean) {
 }
 
 export function useCloud69BSync(activeCompanyId: string, cfdis: readonly CfdiDocument[]) {
+  installBrowserSat69BStorage();
   const rfcs = useMemo(
     () =>
       Array.from(

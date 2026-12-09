@@ -79,9 +79,10 @@ describe('Ronda 16 Ola 2 — RBAC edge (workspace-invites, extract-*)', () => {
     expect(escapeLikePattern('a_b%c\\d@x.mx')).toBe('a\\_b\\%c\\\\d@x.mx');
     expect(normalizeCompanyIds([' c1 ', 'c1', '', 5, 'c2'])).toEqual(['c1', 'c2']);
     expect(normalizeCompanyIds('c1')).toEqual([]);
-    const idx = read('supabase/functions/workspace-invites/index.ts');
-    expect(idx).toContain(".ilike('email', escapeLikePattern(ctx.email))");
-    expect(idx).toContain(".ilike('email', escapeLikePattern(email))");
+    const auditSrc = read('supabase/functions/workspace-invites/audit-handlers.ts');
+    const handlersSrc = read('supabase/functions/workspace-invites/handlers.ts');
+    expect(auditSrc).toContain(".ilike('email', escapeLikePattern(ctx.email))");
+    expect(handlersSrc).toContain(".ilike('email', escapeLikePattern(email))");
   });
 
   test('4. SOCIO no puede auto-revocarse, auto-degradarse ni auto-restringirse', () => {

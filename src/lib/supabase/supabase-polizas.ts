@@ -90,9 +90,9 @@ async function loadUpdatePolizaSnapshots(
   const initialFolio = periodOrTypeChanged
     ? await resolveNextSupabasePolizaFolio(compId, payloadTipo, newYear, newPeriod)
     : Number(existingPol.folio);
-  const oldMovs = (await fetchAllRows(async (from, to) =>
+  const oldMovs = await fetchAllRows(async (from, to) =>
     getRequiredSupabase().from('poliza_movements').select('*').eq('poliza_id', polizaId).order('id', { ascending: true }).range(from, to)
-  )) as Array<Record<string, unknown>>;
+  );
   const prevLinksMap = await fetchPolizaCfdisMap([polizaId]);
   const prevUuids = collectPolizaCfdiUuids(
     existingPol.cfdi_uuid ? String(existingPol.cfdi_uuid) : null,

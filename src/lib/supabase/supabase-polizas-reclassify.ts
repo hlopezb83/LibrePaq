@@ -116,10 +116,7 @@ export const supabasePolizasReclassify = {
         .order('id', { ascending: true })
         .range(from, to)
     );
-    const movRows = rawMovRows.filter((row) => {
-      const pol = row.polizas as unknown as { origin?: string | null } | null;
-      return pol?.origin !== 'CIERRE_ANUAL';
-    });
+    const movRows = rawMovRows.filter((row) => row.polizas?.origin !== 'CIERRE_ANUAL');
 
     const { data: lockRows, error: lockErr } = await supabase
       .from('period_locks')

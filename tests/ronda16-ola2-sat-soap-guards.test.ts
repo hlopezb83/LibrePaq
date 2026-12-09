@@ -70,10 +70,10 @@ describe('P0-02 e.firma: RFC y envoltorio de prueba', () => {
   });
 
   test('handlers/sat-client validan RFC contra companies', () => {
-    const handlers = readFileSync('supabase/functions/sat-soap-sync/handlers.ts', 'utf8');
-    expect(handlers).toContain(".from('companies')");
-    expect(handlers).toContain('fielData.rfcTitular || \'\').trim().toUpperCase() !== companyRfc');
-    expect(handlers).not.toContain('fallbackRfc: payload.companyRfc');
+    const fielStore = readFileSync('supabase/functions/sat-soap-sync/fiel-store.ts', 'utf8');
+    expect(fielStore).toContain(".from('companies')");
+    expect(fielStore).toContain("fielData.rfcTitular || '').trim().toUpperCase() !== companyRfc");
+    expect(fielStore).not.toContain('fallbackRfc: payload.companyRfc');
     const client = readFileSync('supabase/functions/sat-soap-sync/sat-client.ts', 'utf8');
     expect(client).toContain('rfcMismatch');
   });
@@ -118,8 +118,8 @@ describe('P0-03 guardas de ingesta (period_locks + workspace_quotas)', () => {
   });
 
   test('ingestSatPackage usa applyIngestGuards antes del upsert', () => {
-    const handlers = readFileSync('supabase/functions/sat-soap-sync/handlers.ts', 'utf8');
-    expect(handlers.indexOf('applyIngestGuards(supabase')).toBeLessThan(handlers.indexOf(".upsert(batch"));
+    const ingestSrc = readFileSync('supabase/functions/sat-soap-sync/package-ingest.ts', 'utf8');
+    expect(ingestSrc.indexOf('applyIngestGuards(supabase')).toBeLessThan(ingestSrc.indexOf(".upsert(batch"));
   });
 });
 

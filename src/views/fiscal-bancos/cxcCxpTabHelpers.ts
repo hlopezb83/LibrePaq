@@ -1,5 +1,4 @@
-import { parseCalendarDate } from '../../shared/date-utils';
-import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
+import { rollbackPostCutoffAccountBalances } from '../../shared/engine/ledger-balance.engine';
 import type { AccountWithBalance, CxcCxpAgingBucket, Poliza } from '../../shared/types';
 import type { BucketMeta } from './CxcCxpTable';
 
@@ -23,34 +22,5 @@ export function alignTrialBalanceToAsOfDate(
   polizas: readonly Poliza[],
   asOfIso: string
 ): AccountWithBalance[] {
-  const cutoff = parseCalendarDate(asOfIso).isoDate;
-  const futurePolizas = polizas.filter((p) => parseCalendarDate(p.fecha).isoDate > cutoff);
-  if (futurePolizas.length === 0) return [...trialBalance];
-
-  const deltaByAccId = new Map<string, { cargoCents: number; abonoCents: number }>();
-  for (const pol of futurePolizas) {
-    for (const mov of pol.movements) {
-      if (!mov.accountCode.startsWith('105') && !mov.accountCode.startsWith('201')) continue;
-      const cur = deltaByAccId.get(mov.accountId) ?? { cargoCents: 0, abonoCents: 0 };
-      cur.cargoCents += toCents(mov.cargo);
-      cur.abonoCents += toCents(mov.abono);
-      deltaByAccId.set(mov.accountId, cur);
-    }
-  }
-  if (deltaByAccId.size === 0) return [...trialBalance];
-
-  return trialBalance.map((acc) => {
-    const delta = deltaByAccId.get(acc.id);
-    if (!delta) return acc;
-    const netDeltaCents =
-      acc.nature === 'DEUDORA'
-        ? delta.cargoCents - delta.abonoCents
-        : delta.abonoCents - delta.cargoCents;
-    return {
-      ...acc,
-      periodCharges: fromCents(Math.max(0, toCents(acc.periodCharges) - delta.cargoCents)),
-      periodCredits: fromCents(Math.max(0, toCents(acc.periodCredits) - delta.abonoCents)),
-      finalBalance: fromCents(toCents(acc.finalBalance) - netDeltaCents)
-    };
-  });
+  return rollbackPostCutoffAccountBalances(trialBalance, polizas, asOfIso, ['105', '201']);
 }

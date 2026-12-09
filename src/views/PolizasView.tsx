@@ -12,6 +12,7 @@ import { PolizasFilterBar } from './polizas/PolizasFilterBar';
 import { PolizasLoadingSkeleton } from './polizas/PolizasLoadingSkeleton';
 import { PolizaCardItem } from './polizas/PolizaCardItem';
 import { PolizaEditorModal } from './polizas/PolizaEditorModal';
+import { buildPolizaEditorGroups } from './polizas/poliza-editor.types';
 import { PolizaImportModal } from './polizas/PolizaImportModal';
 import { PolizaTemplatesModal } from './polizas/PolizaTemplatesModal';
 import { printPolizasFormalPdf } from './polizas/polizaPrintDocument';
@@ -272,51 +273,12 @@ export function PolizasView() {
       <PolizaEditorModal
         dialogRef={m.dialogRef}
         isOpen={m.isEditorOpen}
-        onClose={() => m.setIsEditorOpen(false)}
-        editingPolizaId={m.editingPolizaId}
-        activeCompany={m.activeCompany}
-        currentYear={m.currentYear}
-        currentPeriod={m.currentPeriod}
-        isPeriodLocked={m.isEditorPeriodLocked}
-        predictedNextFolio={m.predictedNextFolio}
-        tipo={m.tipo}
-        setTipo={m.setTipo}
-        fecha={m.fecha}
-        setFecha={m.setFecha}
-        concepto={m.concepto}
-        setConcepto={m.setConcepto}
-        cfdiUuid={m.cfdiUuid}
-        cfdiUuids={m.cfdiUuids}
-        pendingCfdis={m.pendingCfdis}
-        allCfdis={m.cfdis}
-        handleSelectCfdiForForm={m.handleSelectCfdiForForm}
-        handleAddCfdiUuid={m.handleAddCfdiUuid}
-        handleRemoveCfdiUuid={m.handleRemoveCfdiUuid}
-        formError={m.formError}
-        setFormError={m.setFormError}
-        movements={m.movements}
-        setMovements={m.setMovements}
-        accounts={m.accounts}
-        affectableAccounts={m.affectableAccounts}
-        businessSegments={m.businessSegments}
-        polizaTemplates={m.polizaTemplates}
-        applyQuickTemplate={m.applyQuickTemplate}
-        applySavedTemplate={m.applySavedTemplate}
-        onSaveAsTemplate={m.handleSaveAsTemplate}
-        isSavingTemplate={m.isSavingTemplate}
-        addIva16Line={m.addIva16Line}
-        autoBalanceDifference={m.autoBalanceDifference}
-        applyBalanceToRow={m.applyBalanceToRow}
-        totalCargos={m.totalCargos}
-        totalAbonos={m.totalAbonos}
-        difference={m.difference}
-        isBalanced={m.isBalanced}
-        isDateDifferentPeriod={m.isDateDifferentPeriod}
-        onUseActivePeriodDate={m.handleUseActivePeriodDate}
-        editorSessionId={m.editorSessionId}
-        initialSnapshot={m.initialSnapshot}
-        isPendingSave={m.savePolizaMutation.isPending}
-        onSave={() => m.savePolizaMutation.mutateAsync().catch(() => undefined)}
+        {...buildPolizaEditorGroups({
+          ...m,
+          isPendingSave: m.savePolizaMutation.isPending,
+          onClose: () => m.setIsEditorOpen(false),
+          onSave: () => m.savePolizaMutation.mutateAsync().catch(() => undefined)
+        })}
       />
 
       <PedimentoEditorModal

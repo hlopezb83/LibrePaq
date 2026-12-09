@@ -108,7 +108,7 @@ export function DashboardTieoutDetail({ tieout, hasTieoutActivity, company }: Da
                     to={cause.targetRoute}
                     search={
                       cause.targetRoute === '/fiscal-bancos'
-                        ? ({ tab: 'DIOT' } as unknown as Record<string, string>)
+                        ? { tab: 'DIOT' }
                         : undefined
                     }
                     className={getButtonClasses('secondary', 'sm')}

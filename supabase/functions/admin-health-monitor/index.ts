@@ -9,6 +9,7 @@ import {
   type PlatformRole,
   authenticateAdminRequest,
   corsHeaders,
+  isValidCronSecret,
   jsonResponse
 } from '../_shared/admin-edge-auth.ts';
 import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
@@ -44,7 +45,7 @@ Deno.serve(async (req: Request) => {
   try {
     const cronSecretEnv = (Deno.env.get('CRON_SECRET') || '').trim();
     const cronHeader = (req.headers.get('x-cron-secret') || '').trim();
-    const isValidCron = Boolean(cronSecretEnv && cronHeader && cronHeader === cronSecretEnv);
+    const isValidCron = isValidCronSecret(cronHeader, cronSecretEnv);
     let actorUser: { id: string; email: string; role: PlatformRole } | null = null;
 
     if (!isValidCron) {

@@ -143,10 +143,10 @@ describe('Ronda 18 Ola 1 — Security Edge Functions (CR-01, ME-06)', () => {
   });
 
   test('3. [ME-06] workspace-invites INVITE_MEMBER usa assignCompanyAccess (assign_company_access_atomic)', () => {
-    const invitesSrc = readRepoFile('supabase/functions/workspace-invites/index.ts');
+    const invitesSrc = readRepoFile('supabase/functions/workspace-invites/handlers.ts');
     const inviteSection = invitesSrc.slice(
-      invitesSrc.indexOf("if (action === 'INVITE_MEMBER')"),
-      invitesSrc.indexOf("if (action === 'UPDATE_MEMBER_ROLE')")
+      invitesSrc.indexOf('async function handleInviteMember('),
+      invitesSrc.indexOf('async function handleUpdateMemberRole(')
     );
     expect(inviteSection).toContain('assignCompanyAccess(supabase,');
     expect(inviteSection).not.toContain(".from('company_member_access').delete()");

@@ -3,6 +3,22 @@ export interface SqliteDdlTarget {
   query?: (sql: string) => { all: () => unknown[] };
 }
 
+export function addMissingColumnsIfTableExists(
+  database: SqliteDdlTarget,
+  table: string,
+  defs: ReadonlyArray<readonly [string, string]>
+): void {
+  if (!database.query) return;
+  const cols = database.query(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (cols.length === 0) return;
+  const existing = new Set(cols.map((c) => c.name));
+  for (const [col, definition] of defs) {
+    if (!existing.has(col)) {
+      database.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${definition};`);
+    }
+  }
+}
+
 export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void {
   if (!database.query) return;
 
@@ -35,21 +51,15 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
     `);
   }
 
-  const taxColsAfter = database.query('PRAGMA table_info(tax_parameters)').all() as Array<{ name: string }>;
-  if (taxColsAfter.length > 0) {
-    if (!taxColsAfter.some((c) => c.name === 'ptu_pagada_ejercicio')) {
-      database.exec('ALTER TABLE tax_parameters ADD COLUMN ptu_pagada_ejercicio REAL NOT NULL DEFAULT 0;');
-    }
-    if (!taxColsAfter.some((c) => c.name === 'iva_retenido_enterado_mes_anterior')) {
-      database.exec('ALTER TABLE tax_parameters ADD COLUMN iva_retenido_enterado_mes_anterior REAL NOT NULL DEFAULT 0;');
-    }
-    if (!taxColsAfter.some((c) => c.name === 'override_iva_retenido_enterado')) {
-      database.exec('ALTER TABLE tax_parameters ADD COLUMN override_iva_retenido_enterado INTEGER NOT NULL DEFAULT 0;');
-    }
-    if (!taxColsAfter.some((c) => c.name === 'override_perdidas_fiscales')) {
-      database.exec('ALTER TABLE tax_parameters ADD COLUMN override_perdidas_fiscales INTEGER NOT NULL DEFAULT 0;');
-    }
-  }
+  addMissingColumnsIfTableExists(database, 'companies', [['user_id', 'TEXT']]);
+  addMissingColumnsIfTableExists(database, 'tax_parameters', [
+    ['ptu_pagada_ejercicio', 'REAL NOT NULL DEFAULT 0'],
+    ['iva_retenido_enterado_mes_anterior', 'REAL NOT NULL DEFAULT 0'],
+    ['override_iva_retenido_enterado', 'INTEGER NOT NULL DEFAULT 0'],
+    ['override_perdidas_fiscales', 'INTEGER NOT NULL DEFAULT 0'],
+    ['override_pagos_anteriores', 'INTEGER NOT NULL DEFAULT 0'],
+    ['override_saldo_favor_iva', 'INTEGER NOT NULL DEFAULT 0']
+  ]);
 
   database.exec(`
     CREATE TABLE IF NOT EXISTS fixed_asset_depreciation_entries (
@@ -69,45 +79,37 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
       ON fixed_asset_depreciation_entries(company_id, ejercicio, periodo);
   `);
 
-  const tpCols = database.query('PRAGMA table_info(third_parties)').all() as Array<{ name: string }>;
-  if (tpCols.length > 0) {
-    if (!tpCols.some((c) => c.name === 'id_fiscal')) {
-      database.exec('ALTER TABLE third_parties ADD COLUMN id_fiscal TEXT;');
-    }
-    if (!tpCols.some((c) => c.name === 'pais')) {
-      database.exec('ALTER TABLE third_parties ADD COLUMN pais TEXT;');
-    }
-    if (!tpCols.some((c) => c.name === 'jurisdiccion_fiscal')) {
-      database.exec('ALTER TABLE third_parties ADD COLUMN jurisdiccion_fiscal TEXT;');
-    }
-    if (!tpCols.some((c) => c.name === 'art5_iva_classification')) {
-      database.exec('ALTER TABLE third_parties ADD COLUMN art5_iva_classification TEXT;');
-    }
-  }
-
-  const overrideCols = database.query('PRAGMA table_info(admin_user_overrides)').all() as Array<{ name: string }>;
-  if (overrideCols.length > 0 && !overrideCols.some((c) => c.name === 'platform_role')) {
-    database.exec('ALTER TABLE admin_user_overrides ADD COLUMN platform_role TEXT;');
-  }
-
-  const cfdiCols = database.query('PRAGMA table_info(cfdi_documents)').all() as Array<{ name: string }>;
-  if (cfdiCols.length > 0) {
-    if (!cfdiCols.some((c) => c.name === 'fecha_pago')) {
-      database.exec('ALTER TABLE cfdi_documents ADD COLUMN fecha_pago TEXT;');
-    }
-    if (!cfdiCols.some((c) => c.name === 'art5_iva_classification')) {
-      database.exec('ALTER TABLE cfdi_documents ADD COLUMN art5_iva_classification TEXT;');
-    }
-  }
+  addMissingColumnsIfTableExists(database, 'third_parties', [
+    ['id_fiscal', 'TEXT'],
+    ['pais', 'TEXT'],
+    ['jurisdiccion_fiscal', 'TEXT'],
+    ['art5_iva_classification', 'TEXT']
+  ]);
+  addMissingColumnsIfTableExists(database, 'admin_user_overrides', [['platform_role', 'TEXT']]);
+  addMissingColumnsIfTableExists(database, 'cfdi_documents', [
+    ['uuid_relacionado', 'TEXT'],
+    ['tax_breakdown', 'TEXT'],
+    ['related_docs', 'TEXT'],
+    ['fecha_pago', 'TEXT'],
+    ['art5_iva_classification', 'TEXT'],
+    ['exportacion', 'TEXT'],
+    ['informacion_global', 'TEXT'],
+    ['carta_porte', 'TEXT'],
+    ['tipo_cambio_invalido', 'INTEGER DEFAULT 0'],
+    ['created_at', 'TEXT']
+  ]);
 
   const polizaCols = database.query('PRAGMA table_info(polizas)').all() as Array<{ name: string }>;
   if (polizaCols.length > 0) {
-    if (!polizaCols.some((c) => c.name === 'reversed_poliza_id')) {
-      database.exec('ALTER TABLE polizas ADD COLUMN reversed_poliza_id TEXT;');
-    }
-    if (!polizaCols.some((c) => c.name === 'system_job_key')) {
-      database.exec('ALTER TABLE polizas ADD COLUMN system_job_key TEXT;');
-    }
+    addMissingColumnsIfTableExists(database, 'polizas', [
+      ['reversed_poliza_id', 'TEXT'],
+      ['system_job_key', 'TEXT'],
+      ['review_status', "TEXT NOT NULL DEFAULT 'APROBADA'"],
+      ['reviewed_by', 'TEXT'],
+      ['reviewed_at', 'TEXT'],
+      ['approved_by', 'TEXT'],
+      ['approved_at', 'TEXT']
+    ]);
     database.exec(`
       CREATE UNIQUE INDEX IF NOT EXISTS uq_polizas_reversed_poliza
         ON polizas(company_id, reversed_poliza_id)
@@ -127,18 +129,11 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
     }
   }
 
-  const movCols = database.query('PRAGMA table_info(poliza_movements)').all() as Array<{ name: string }>;
-  if (movCols.length > 0) {
-    if (!movCols.some((c) => c.name === 'cargo_me')) {
-      database.exec('ALTER TABLE poliza_movements ADD COLUMN cargo_me REAL;');
-    }
-    if (!movCols.some((c) => c.name === 'abono_me')) {
-      database.exec('ALTER TABLE poliza_movements ADD COLUMN abono_me REAL;');
-    }
-    if (!movCols.some((c) => c.name === 'tipo_cambio')) {
-      database.exec('ALTER TABLE poliza_movements ADD COLUMN tipo_cambio REAL;');
-    }
-  }
+  addMissingColumnsIfTableExists(database, 'poliza_movements', [
+    ['cargo_me', 'REAL'],
+    ['abono_me', 'REAL'],
+    ['tipo_cambio', 'REAL']
+  ]);
 
   const profileTables = database
     .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user_profiles'")

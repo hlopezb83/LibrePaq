@@ -7,6 +7,7 @@ import {
 } from '../repositories/backup-restore.repo';
 import { getPolizas } from '../repositories/polizas.repo';
 import { AccountingInvariantError } from '../../shared/accounting-engine';
+import type { CompanyBackupBundle } from '../../shared/types';
 
 describe('repositories — Respaldos y Restauración de Empresas (Backup/Restore)', () => {
   let testCompanyId = '';
@@ -131,7 +132,7 @@ describe('repositories — Respaldos y Restauración de Empresas (Backup/Restore
   });
 
   test('restoreCompanyBackupBundle throws if bundle is missing company or rfc', () => {
-    expect(() => restoreCompanyBackupBundle({} as any)).toThrow(
+    expect(() => restoreCompanyBackupBundle({} as unknown as CompanyBackupBundle)).toThrow(
       AccountingInvariantError
     );
   });

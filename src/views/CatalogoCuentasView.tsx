@@ -235,39 +235,45 @@ export function CatalogoCuentasView() {
       <AccountEditorModal
         dialogRef={dialogRef}
         isOpen={isEditorOpen}
-        editingAccountId={editingAccountId}
-        editingIsAffectable={editingIsAffectable}
-        isAffectable={isAffectable}
-        setIsAffectable={setIsAffectable}
-        isJanLocked={isJanLocked}
-        isPeriodLocked={isPeriodLocked}
-        activeCompany={activeCompany}
-        currentYear={currentYear}
-        formError={formError}
-        parentCode={parentCode}
-        setParentCode={setParentCode}
-        parentAccounts={parentAccounts}
-        accounts={accounts}
-        code={code}
-        setCode={setCode}
-        name={name}
-        setName={setName}
-        satGroupCode={satGroupCode}
-        setSatGroupCode={setSatGroupCode}
-        type={type}
-        setType={setType}
-        nature={nature}
-        setNature={setNature}
-        setLevel={setLevel}
-        currency={currency}
-        setCurrency={setCurrency}
-        initialBalanceRaw={initialBalanceRaw}
-        setInitialBalanceRaw={setInitialBalanceRaw}
-        suggestNextCodeForParent={suggestNextCodeForParent}
-        onClose={closeEditorModal}
-        onSave={() => saveAccountMutation.mutateAsync().catch(() => undefined)}
-        isSaving={saveAccountMutation.isPending}
-        isWriteBlocked={isWriteBlocked}
+        draftState={{
+          editingAccountId,
+          editingIsAffectable,
+          isAffectable,
+          formError,
+          parentCode,
+          code,
+          name,
+          satGroupCode,
+          type,
+          nature,
+          currency,
+          initialBalanceRaw
+        }}
+        context={{
+          isJanLocked,
+          isPeriodLocked,
+          activeCompany,
+          currentYear,
+          parentAccounts,
+          accounts,
+          isSaving: saveAccountMutation.isPending,
+          isWriteBlocked
+        }}
+        actions={{
+          setIsAffectable,
+          setParentCode,
+          setCode,
+          setName,
+          setSatGroupCode,
+          setType,
+          setNature,
+          setLevel,
+          setCurrency,
+          setInitialBalanceRaw,
+          suggestNextCodeForParent,
+          onClose: closeEditorModal,
+          onSave: () => saveAccountMutation.mutateAsync().catch(() => undefined)
+        }}
       />
 
       <CatalogoCsvImportPreviewModal

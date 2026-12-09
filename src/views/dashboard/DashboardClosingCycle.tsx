@@ -81,7 +81,7 @@ export function DashboardClosingCycle({
             <Link
               key={check.id}
               to={parsedTarget.to}
-              search={parsedTarget.search as unknown as Record<string, string>}
+              search={parsedTarget.search}
               className={`p-3 rounded-xl border transition flex flex-col justify-between gap-2.5 group min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
                 check.done
                   ? 'bg-emerald-50/50 border-emerald-200 hover:border-emerald-400 hover:shadow-xs'

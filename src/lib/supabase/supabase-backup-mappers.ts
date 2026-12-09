@@ -226,7 +226,7 @@ export async function restoreBackupChildTables(
 
   if (Array.isArray(bundle.thirdParties) && bundle.thirdParties.length > 0) {
     const tpToUpsert = bundle.thirdParties.map((tp) => {
-      const ext = tp as unknown as Record<string, unknown>;
+      const ext: typeof tp & { estatus69b?: string } = tp;
       const estatus = (tp.estatus69B || ext.estatus69b || 'LIMPIO') as string;
       const deductiblePct = Math.max(0, Math.min(100, Math.round(Number(ext.deductiblePct ?? 100))));
       const cleanPais = tp.pais?.trim().toUpperCase() || null;

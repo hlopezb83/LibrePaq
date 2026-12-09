@@ -6,32 +6,18 @@
  * Deploy: bunx supabase functions deploy extract-bank-statement --no-verify-jwt
  */
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { authenticateActiveUser, authorizeCompanyRole } from '../_shared/admin-edge-auth.ts';
+import {
+  authenticateActiveUser,
+  authorizeCompanyRole,
+  corsHeaders,
+  jsonResponse
+} from '../_shared/admin-edge-auth.ts';
 import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
 import {
   extractBankStatementMovements,
   validateBankPdfRequest,
   type BankPdfFailureCode
 } from './handler.ts';
-
-const ALLOWED_ORIGINS = new Set([
-  'https://librepaq.com',
-  'https://www.librepaq.com',
-  'https://librepaq-44516.web.app',
-  'https://librepaq-44516.firebaseapp.com',
-  'http://localhost:3000',
-  'http://localhost:5173'
-]);
-
-function corsHeaders(origin: string | null): Record<string, string> {
-  return {
-    'Access-Control-Allow-Origin':
-      origin && ALLOWED_ORIGINS.has(origin) ? origin : 'https://librepaq.com',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    Vary: 'Origin'
-  };
-}
 
 const STATUS_BY_CODE: Record<BankPdfFailureCode | 'UNAUTHORIZED' | 'FORBIDDEN', number> = {
   UNAUTHORIZED: 401,
@@ -52,10 +38,7 @@ Deno.serve(async (req: Request) => {
   const fail = (code: BankPdfFailureCode | 'UNAUTHORIZED' | 'FORBIDDEN', error?: string) => {
     const status = STATUS_BY_CODE[code];
     telemetry.logComplete(status, { code });
-    return new Response(JSON.stringify({ ok: false, code, ...(error ? { error } : {}) }), {
-      status,
-      headers
-    });
+    return jsonResponse({ ok: false, code, ...(error ? { error } : {}) }, status, headers);
   };
 
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
@@ -107,13 +90,10 @@ Deno.serve(async (req: Request) => {
     }
 
     telemetry.logComplete(200);
-    return new Response(JSON.stringify(result), { status: 200, headers });
+    return jsonResponse(result, 200, headers);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error interno en extract-bank-statement';
     await telemetry.captureException(err, { status: 500 });
-    return new Response(JSON.stringify({ ok: false, code: 'AI_UNAVAILABLE', error: message }), {
-      status: 500,
-      headers
-    });
+    return jsonResponse({ ok: false, code: 'AI_UNAVAILABLE', error: message }, 500, headers);
   }
 });

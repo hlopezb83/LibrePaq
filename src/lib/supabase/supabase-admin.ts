@@ -2,7 +2,7 @@ import { supabase } from '../supabase';
 import type { AdminPlatformMetrics, AdminCompanySummary, AdminUserSummary } from '../../shared/admin-types';
 import { isDemoCompanyRecord, isSatErrorCode } from '../../shared/admin-constants';
 import { adminApi } from '../api/admin.api';
-import { hasPlatformAdminAccess, isSuperAdminEmail, normalizePlatformRole } from '../../shared/superadmin';
+import { hasPlatformAdminAccess, isSuperAdminEmail, normalizePlatformRole } from '../superadmin-env';
 import { fetchAllRows } from './supabase-pagination';
 
 type Row = Record<string, unknown>;

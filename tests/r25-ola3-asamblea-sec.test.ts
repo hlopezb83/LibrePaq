@@ -409,11 +409,12 @@ describe('Ronda 25 Ola 3 — Asamblea LGSM, Cierre 305.02, Paridad Bancos/Póliz
     });
 
     test('4b. Edge Function workspace-invites exige email_confirmed_at en ACCEPT_PENDING_INVITES y filtra LIST_MEMBERS para no-SOCIO', () => {
-      const edgeSrc = readFileSync(join(ROOT, 'supabase/functions/workspace-invites/index.ts'), 'utf8');
-      expect(edgeSrc).toContain('Boolean(authData.user.email_confirmed_at)');
-      expect(edgeSrc).toContain('isPrivilegedViewer');
-      expect(edgeSrc).toContain('visibleMembers');
-      expect(edgeSrc).not.toContain('if (!(await isWorkspaceMember(supabase, wsId, ctx)))');
+      const auditSrc = readFileSync(join(ROOT, 'supabase/functions/workspace-invites/audit-handlers.ts'), 'utf8');
+      const handlersSrc = readFileSync(join(ROOT, 'supabase/functions/workspace-invites/handlers.ts'), 'utf8');
+      expect(auditSrc).toContain('Boolean(emailConfirmedAt)');
+      expect(handlersSrc).toContain('isPrivilegedViewer');
+      expect(handlersSrc).toContain('visibleMembers');
+      expect(handlersSrc).not.toContain('if (!(await isWorkspaceMember(supabase, wsId, ctx)))');
     });
   });
 

@@ -203,7 +203,7 @@ function ReportesFullView() {
       )}
 
       {/* PESTAÑA 1: BALANZA DE COMPROBACIÓN */}
-      {!isReadOnlyClient && activeTab === 'BALANZA' && (
+      {!isReadOnlyClient && safeActiveTab === 'BALANZA' && (
         <div role="tabpanel" id="report-panel-BALANZA" aria-labelledby="report-tab-BALANZA">
           <BalanzaTab
             trialBalance={data.trialBalance}
@@ -219,7 +219,7 @@ function ReportesFullView() {
       )}
 
       {/* PESTAÑA 2: ESTADO DE RESULTADOS CON ANÁLISIS VERTICAL (%) */}
-      {activeTab === 'RESULTADOS' && (
+      {safeActiveTab === 'RESULTADOS' && (
         <div role="tabpanel" id="report-panel-RESULTADOS" aria-labelledby="report-tab-RESULTADOS">
           <EstadoResultadosTab
             company={data.company}
@@ -234,7 +234,7 @@ function ReportesFullView() {
       )}
 
       {/* PESTAÑA 3: BALANCE GENERAL CON ANÁLISIS VERTICAL (%) */}
-      {activeTab === 'BALANCE' && (
+      {safeActiveTab === 'BALANCE' && (
         <div role="tabpanel" id="report-panel-BALANCE" aria-labelledby="report-tab-BALANCE">
           <BalanceGeneralTab
             company={data.company}
@@ -249,7 +249,7 @@ function ReportesFullView() {
       )}
 
       {/* PESTAÑA: AUXILIARES Y DIARIO GENERAL */}
-      {!isReadOnlyClient && activeTab === 'AUXILIARES' && (
+      {!isReadOnlyClient && safeActiveTab === 'AUXILIARES' && (
         <div role="tabpanel" id="report-panel-AUXILIARES" aria-labelledby="report-tab-AUXILIARES">
           <AuxiliaresDiarioTab
             company={data.company}
@@ -262,7 +262,7 @@ function ReportesFullView() {
       )}
 
       {/* PESTAÑA 4: FLUJOS DE EFECTIVO NIF B-2 & CAMBIOS EN EL CAPITAL NIF B-4 */}
-      {activeTab === 'FLUJOS_CAPITAL' && (
+      {safeActiveTab === 'FLUJOS_CAPITAL' && (
         <div role="tabpanel" id="report-panel-FLUJOS_CAPITAL" aria-labelledby="report-tab-FLUJOS_CAPITAL">
           <FlujosCapitalTab
             company={data.company}
@@ -295,7 +295,7 @@ function ReportesFullView() {
       )}
 
       {/* PESTAÑA 6: EXPORTADOR XML CONTABILIDAD ELECTRÓNICA SAT ANEXO 24 */}
-      {!isReadOnlyClient && activeTab === 'ANEXO24' && (
+      {!isReadOnlyClient && safeActiveTab === 'ANEXO24' && (
         <div role="tabpanel" id="report-panel-ANEXO24" aria-labelledby="report-tab-ANEXO24">
           <Anexo24Tab
             companyId={data.company.id}

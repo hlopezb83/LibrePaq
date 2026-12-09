@@ -141,7 +141,9 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
 
     expect(diotTab).toContain('pago definitivo (Art. 5-D LIVA)');
     expect(diotTab).not.toContain('pago provisional');
-    expect(diotTab).toContain('actosPagados8');
+    expect(diotTab).toContain('summarizeDiotPaidBasesCents');
+    const diotSummaryHelper = read('src/shared/engine/diot-summary.helper.ts');
+    expect(diotSummaryHelper).toContain('actosPagados8');
 
     expect(diotBanners).toContain('advertencias más');
 

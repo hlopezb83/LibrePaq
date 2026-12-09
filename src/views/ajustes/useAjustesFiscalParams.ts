@@ -27,7 +27,6 @@ export interface FiscalSavedParams {
 
 function createSharedPeriodDraftStore() {
   const draftStore = new Map<string, string>();
-  const setterStore = new Map<string, (v: string) => void>();
   const listeners = new Set<() => void>();
   const notify = () => {
     for (const l of listeners) l();
@@ -37,7 +36,6 @@ function createSharedPeriodDraftStore() {
     draftStore.get(getKey(companyId, year, period)) ?? String(fallback);
   const setDraft = (companyId: string, year: number, period: number, value: string) => {
     const key = getKey(companyId, year, period);
-    setterStore.get(key)?.(value);
     draftStore.set(key, value);
     notify();
   };
@@ -53,7 +51,7 @@ function createSharedPeriodDraftStore() {
     );
     return [value, (v: string) => setDraft(companyId, year, period, v)];
   };
-  return { draftStore, setterStore, notify, getKey, getDraft, setDraft, useDraft };
+  return { draftStore, notify, getKey, getDraft, setDraft, useDraft };
 }
 
 const ptuChannel = createSharedPeriodDraftStore();
@@ -147,8 +145,8 @@ export function useAjustesFiscalParams(
   const [perdidasAnt, setPerdidasAnt] = useState<string>('0');
   const [pagosAnt, setPagosAnt] = useState<string>('0');
   const [saldoIvaAnt, setSaldoIvaAnt] = useState<string>('0');
-  const [ptuPagada, setPtuPagada] = useState<string>('0');
-  const [ivaRetEnteradoAnt, setIvaRetEnteradoAnt] = useState<string>('0');
+  const [ptuPagada, setPtuPagada] = useSharedPtuDraft(activeCompanyId, currentYear, currentPeriod, 0);
+  const [ivaRetEnteradoAnt, setIvaRetEnteradoAnt] = useSharedIvaRetDraft(activeCompanyId, currentYear, currentPeriod, 0);
 
   const periodKey = getSharedPtuDraftKey(activeCompanyId, currentYear, currentPeriod);
   const syncSharedPtu = (val: string) => {
@@ -161,25 +159,14 @@ export function useAjustesFiscalParams(
   };
 
   React.useEffect(() => {
-    ptuChannel.setterStore.set(periodKey, setPtuPagada);
-    ivaRetChannel.setterStore.set(periodKey, setIvaRetEnteradoAnt);
-    return () => {
-      ptuChannel.setterStore.delete(periodKey);
-      ivaRetChannel.setterStore.delete(periodKey);
-    };
-  }, [periodKey]);
-
-  React.useEffect(() => {
     setCoefUtilidad('0.1845');
     setTcDof('0');
     setPerdidasAnt('0');
     setPagosAnt('0');
     setSaldoIvaAnt('0');
-    setPtuPagada('0');
-    setIvaRetEnteradoAnt('0');
-    syncSharedPtu('0');
-    syncSharedIvaRet('0');
-  }, [activeCompanyId]);
+    ptuChannel.setDraft(activeCompanyId, currentYear, currentPeriod, '0');
+    ivaRetChannel.setDraft(activeCompanyId, currentYear, currentPeriod, '0');
+  }, [activeCompanyId, currentYear, currentPeriod]);
 
   React.useEffect(() => {
     if (fiscalWp?.parameters) {
@@ -305,15 +292,9 @@ export function useAjustesFiscalParams(
     saldoIvaAnt,
     setSaldoIvaAnt,
     ptuPagada,
-    setPtuPagada: (v: string) => {
-      setPtuPagada(v);
-      syncSharedPtu(v);
-    },
+    setPtuPagada,
     ivaRetEnteradoAnt,
-    setIvaRetEnteradoAnt: (v: string) => {
-      setIvaRetEnteradoAnt(v);
-      syncSharedIvaRet(v);
-    },
+    setIvaRetEnteradoAnt,
     isFiscalDirty,
     canSaveFiscalParams,
     resetFiscalForm,

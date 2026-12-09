@@ -2,7 +2,7 @@ import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { isCloudBackendActive, isSupabaseConfigured, supabase } from '../supabase';
 import { chunkArray } from '../../shared/array-utils';
 import { computeCxcCxpAging } from '../../shared/accounting-engine';
-import { dedupe69BRecordsByPrecedence, merge69BCloudMatches, type Sat69BRecord } from '../../shared/sat-69b';
+import { dedupe69BRecordsByPrecedence, merge69BCloudMatches, type Sat69BRecord } from '../sat-69b-storage';
 import type { CxcCxpAgingResponse } from '../../shared/types';
 import type { Cloud69BMatch, SatBatchVerifyResultWithErrors } from '../data-client.types';
 import { supabaseCfdi } from './supabase-cfdi';

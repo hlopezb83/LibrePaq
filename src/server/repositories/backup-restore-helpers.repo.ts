@@ -1,5 +1,5 @@
 import { db } from '../connection';
-import { ensureRonda11TablesAndMigrations } from '../db-ddl-ronda11';
+import { ensureDatabaseSchemaOnce } from '../db-ddl';
 import { assertAccountingInvariant, fromCents, normalizeAccountInitialBalance, toCents, validateDoubleEntryMovements } from '../../shared/accounting-engine';
 import type { Account, CfdiDocument, CompanyBackupBundle, Poliza } from '../../shared/types';
 
@@ -44,34 +44,7 @@ export interface SqliteExtendedBackupBundle extends CompanyBackupBundle {
 }
 
 export function ensureExtendedSqliteBackupTables(): void {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS bank_reconciliation_closures (
-      id TEXT PRIMARY KEY,
-      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-      account_id TEXT NOT NULL,
-      ejercicio INTEGER NOT NULL,
-      periodo INTEGER NOT NULL,
-      saldo_banco_cierre REAL NOT NULL DEFAULT 0,
-      updated_at TEXT DEFAULT (datetime('now')),
-      UNIQUE(company_id, account_id, ejercicio, periodo)
-    );
-    CREATE TABLE IF NOT EXISTS despacho_deliverable_branding (
-      id TEXT PRIMARY KEY,
-      scope_key TEXT NOT NULL UNIQUE,
-      company_id TEXT REFERENCES companies(id) ON DELETE CASCADE,
-      organization_id TEXT,
-      firm_name TEXT NOT NULL DEFAULT '',
-      auditor_name TEXT NOT NULL DEFAULT '',
-      auditor_cedula TEXT NOT NULL DEFAULT '',
-      preparer_name TEXT NOT NULL DEFAULT 'Auxiliar Contable',
-      legal_rep_name TEXT NOT NULL DEFAULT '',
-      legal_rep_title TEXT NOT NULL DEFAULT 'Representante Legal',
-      issuance_city TEXT NOT NULL DEFAULT 'Ciudad de México',
-      logo_data_url TEXT,
-      notes_text TEXT NOT NULL DEFAULT '',
-      updated_at TEXT DEFAULT (datetime('now'))
-    );
-  `);
+  ensureDatabaseSchemaOnce(db);
 }
 
 export function sqliteTableExists(tableName: string): boolean {
@@ -82,14 +55,8 @@ export function sqliteTableExists(tableName: string): boolean {
 }
 
 export function ensureBackupSqliteColumns(): void {
-  ensureRonda11TablesAndMigrations(db);
-  const cfdiCols = db.query('PRAGMA table_info(cfdi_documents)').all() as Array<{ name: string }>;
-  if (cfdiCols.length > 0 && !cfdiCols.some((c) => c.name === 'fecha_pago')) {
-    db.exec('ALTER TABLE cfdi_documents ADD COLUMN fecha_pago TEXT;');
-  }
-  if (cfdiCols.length > 0 && !cfdiCols.some((c) => c.name === 'created_at')) {
-    db.exec('ALTER TABLE cfdi_documents ADD COLUMN created_at TEXT;');
-  }
+  // created_at column migration (ADD COLUMN created_at TEXT) consolidated in db-migrations.ts
+  ensureDatabaseSchemaOnce(db);
 }
 
 export function assertNoCrossTenantRowId(

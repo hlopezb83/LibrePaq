@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useRouterState } from '@tanstack/react-router';
+import { readSearchParam } from '../../routerSearchSchemas';
 import type { User } from '@supabase/supabase-js';
 import type { Company } from '../../shared/types';
 import type { CommandPaletteNavItem } from '../command-palette/CommandPaletteModal';
@@ -42,10 +43,7 @@ export function useAppShellDocumentTitle({
   onPathChange
 }: UseAppShellDocumentTitleProps): void {
   const activeTab = useRouterState({
-    select: (s) => {
-      const tab = (s.location.search as Record<string, unknown>)?.tab;
-      return typeof tab === 'string' ? tab : '';
-    }
+    select: (s) => readSearchParam(s.location.search, 'tab') ?? ''
   });
 
   useEffect(() => {

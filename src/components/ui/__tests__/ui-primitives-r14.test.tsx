@@ -49,9 +49,12 @@ describe('Ronda 14 — Ola 1: Hotfixes P0 y Endurecimiento de Primitivos UI', ()
 
   it('AppShellModals conecta isOpen real desde isModalOpen y CompanySwitcherModal usa deferClose', () => {
     const modalsSrc = readProjectFile('src/components/shell/AppShellModals.tsx');
-    expect(modalsSrc).toContain("isOpen={isModalOpen('COMPANY_WIZARD')}");
-    expect(modalsSrc).toContain("isOpen={isModalOpen('COMPANY_SWITCHER')}");
-    expect(modalsSrc).toContain("isOpen={isModalOpen('SHORTCUTS')}");
+    expect(modalsSrc).toContain("const isWizardOpen = isModalOpen('COMPANY_WIZARD')");
+    expect(modalsSrc).toContain("const isSwitcherOpen = isModalOpen('COMPANY_SWITCHER')");
+    expect(modalsSrc).toContain("const isShortcutsOpen = isModalOpen('SHORTCUTS')");
+    expect(modalsSrc).toContain('isOpen={isWizardOpen}');
+    expect(modalsSrc).toContain('isOpen={isSwitcherOpen}');
+    expect(modalsSrc).toContain('isOpen={isShortcutsOpen}');
     expect(modalsSrc).toContain("onClose={() => closeModal('COMPANY_SWITCHER')}");
     expect(modalsSrc).toContain("onClose={() => closeModal('SHORTCUTS')}");
 

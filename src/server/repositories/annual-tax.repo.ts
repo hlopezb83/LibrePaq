@@ -1,5 +1,5 @@
 import { db, mapFixedAssetRow, type FixedAssetDbRow } from '../connection';
-import type { SqliteDdlTarget } from '../db-ddl';
+import { ensureDatabaseSchemaOnce, type SqliteDdlTarget } from '../db-ddl';
 import {
   buildAnnualMonthlyBalancesFromMovements,
   computeAnnualFixedAssetFiscalDeduction,
@@ -32,38 +32,8 @@ interface AnnualSnapshotDbRow {
   deducciones_personales?: number; sueldos_605_inputs?: string | null; updated_at: string;
 }
 
-const ANNUAL_AND_INVENTORY_DDL = `
-  CREATE TABLE IF NOT EXISTS annual_tax_snapshots (
-    id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, ejercicio INTEGER NOT NULL,
-    inpc_cierre_anterior REAL NOT NULL DEFAULT 137.949, inpc_cierre_actual REAL NOT NULL DEFAULT 143.042,
-    cuca_inicial REAL NOT NULL DEFAULT 0, aportaciones_capital REAL NOT NULL DEFAULT 0, reducciones_capital REAL NOT NULL DEFAULT 0,
-    cufin_inicial REAL NOT NULL DEFAULT 0, dividendos_pagados REAL NOT NULL DEFAULT 0,
-    ptu_pagada_anterior REAL NOT NULL DEFAULT 0, no_deducibles_manual REAL NOT NULL DEFAULT 0,
-    deducciones_personales REAL NOT NULL DEFAULT 0, sueldos_605_inputs TEXT DEFAULT NULL,
-    updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(company_id, ejercicio)
-  );
-  CREATE INDEX IF NOT EXISTS idx_annual_tax_snapshots_company ON annual_tax_snapshots(company_id);
-  CREATE TABLE IF NOT EXISTS inventory_periods (
-    id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, ejercicio INTEGER NOT NULL, periodo INTEGER NOT NULL,
-    initial_inventory REAL NOT NULL DEFAULT 0, purchases_override REAL, final_inventory REAL NOT NULL DEFAULT 0,
-    method TEXT NOT NULL DEFAULT 'ANALITICO' CHECK (method IN ('ANALITICO','PERPETUO')), poliza_id TEXT,
-    updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(company_id, ejercicio, periodo)
-  );
-  CREATE INDEX IF NOT EXISTS idx_inventory_periods_company ON inventory_periods(company_id, ejercicio);
-  CREATE TABLE IF NOT EXISTS fiscal_loss_carryforwards (
-    id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, loss_year INTEGER NOT NULL,
-    original_amount REAL NOT NULL DEFAULT 0, applied_amount REAL NOT NULL DEFAULT 0, remaining_amount REAL NOT NULL DEFAULT 0,
-    inpc_first_update_month INTEGER, inpc_last_applied REAL, notes TEXT NOT NULL DEFAULT '',
-    updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(company_id, loss_year)
-  );
-  CREATE INDEX IF NOT EXISTS idx_fiscal_loss_carryforwards_company ON fiscal_loss_carryforwards(company_id, loss_year);
-`;
-
 export function ensureAnnualAndInventoryTables(database: SqliteDdlTarget = db): void {
-  database.exec(ANNUAL_AND_INVENTORY_DDL);
-  for (const colDef of ['deducciones_personales REAL NOT NULL DEFAULT 0', 'sueldos_605_inputs TEXT DEFAULT NULL']) {
-    try { database.exec(`ALTER TABLE annual_tax_snapshots ADD COLUMN ${colDef}`); } catch { /* exists */ }
-  }
+  ensureDatabaseSchemaOnce(database);
 }
 
 function mapSnapshotRow(row: AnnualSnapshotDbRow): AnnualTaxInputs {

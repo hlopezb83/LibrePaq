@@ -4,7 +4,7 @@ import type {
   AdminAuditLogEntry, AdminBroadcastMessage, AdminCompanyDetail, AdminSatHealthResponse, AdminUserStatusPayload
 } from '../../shared/admin-types';
 import { isDemoCompanyRecord, isSatErrorCode } from '../../shared/admin-constants';
-import { normalizePlatformRole } from '../../shared/superadmin';
+import { normalizePlatformRole } from '../superadmin-env';
 import { invokeAdminEdge } from './supabase-edge-helper';
 import { fetchAllRows } from './supabase-pagination';
 

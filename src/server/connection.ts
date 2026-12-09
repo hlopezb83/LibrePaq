@@ -33,15 +33,6 @@ db.exec('PRAGMA busy_timeout = 5000;');
 db.exec('PRAGMA foreign_keys = ON;');
 ensureBaseTables(db);
 
-for (const [tbl, defs] of [
-  ['cfdi_documents', [['exportacion', 'TEXT'], ['informacion_global', 'TEXT'], ['carta_porte', 'TEXT'], ['tipo_cambio_invalido', 'INTEGER DEFAULT 0']]],
-  ['tax_parameters', [['override_pagos_anteriores', 'INTEGER NOT NULL DEFAULT 0'], ['override_saldo_favor_iva', 'INTEGER NOT NULL DEFAULT 0']]],
-  ['polizas', [['review_status', "TEXT NOT NULL DEFAULT 'APROBADA'"], ['reviewed_by', 'TEXT'], ['reviewed_at', 'TEXT'], ['approved_by', 'TEXT'], ['approved_at', 'TEXT']]]
-] as const) {
-  const existing = new Set((db.query(`PRAGMA table_info(${tbl})`).all() as Array<{ name: string }>).map((c) => c.name));
-  for (const [col, def] of defs) if (!existing.has(col)) db.exec(`ALTER TABLE ${tbl} ADD COLUMN ${col} ${def};`);
-}
-
 export interface CompanyDbRow {
   id: string;
   name: string;
@@ -73,7 +64,7 @@ export interface AccountDbRow {
 export interface PolizaDbRow {
   id: string; company_id: string; tipo: PolizaType; folio: number; fecha: string;
   ejercicio: number; periodo: number; concepto: string; cfdi_uuid: string | null;
-  origin: 'MANUAL' | 'ADD_AUTO';
+  origin: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
   review_status?: 'BORRADOR' | 'REVISADA' | 'APROBADA';
   reviewed_by?: string | null; reviewed_at?: string | null;
   approved_by?: string | null; approved_at?: string | null;
@@ -98,7 +89,7 @@ export interface CfdiDbRow {
   company_id: string;
   uuid: string;
   fecha: string;
-  tipo_comprobante: 'I' | 'E' | 'P' | 'N';
+  tipo_comprobante: 'I' | 'E' | 'P' | 'N' | 'T';
   direction: 'EMITIDO' | 'RECIBIDO';
   serie: string;
   folio: string;

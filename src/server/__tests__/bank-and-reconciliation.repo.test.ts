@@ -9,10 +9,11 @@ import {
 } from '../repositories/bank.repo';
 import { createPolizaFromBankLineTransaction } from '../repositories/bank-poliza.repo';
 import { createPolizaTransaction } from '../repositories/polizas.repo';
+import type { Company } from '../../shared/types';
 
 describe('repositories — Conciliación Bancaria & Movimientos de Banco', () => {
   let testCompanyId = '';
-  let companyRef: any = null;
+  let companyRef!: Company;
   let bankAccountId = '';
 
   beforeAll(() => {

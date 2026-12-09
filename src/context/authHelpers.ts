@@ -1,5 +1,5 @@
 import type { User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { fetchCloudUserAccessRow, isCloudAuthClientAvailable } from '../lib/cloud-auth';
 import {
   getSuperAdminEmails,
   isSuperAdminEmail,
@@ -47,19 +47,13 @@ export function resolveFallbackPlatformRole(sessionUser: User): PlatformRole {
 export async function fetchUserAccessCheck(sessionUser: User): Promise<UserAccessCheck> {
   const fallbackRole = resolveFallbackPlatformRole(sessionUser);
   if (sessionUser.user_metadata?.is_guest) return { suspended: false, platformRole: 'NONE' };
-  if (!supabase || !isSupabaseConfigured || typeof supabase.from !== 'function') {
+  if (!isCloudAuthClientAvailable()) {
     return { suspended: false, platformRole: fallbackRole };
   }
 
   try {
-    const { data, error } = await supabase
-      .from('user_profiles')
-      .select('status, platform_role, is_superadmin')
-      .eq('id', sessionUser.id)
-      .maybeSingle();
-
-    if (error || !data) return { suspended: false, platformRole: fallbackRole };
-    const row = data as { status?: unknown; platform_role?: unknown; is_superadmin?: unknown };
+    const row = await fetchCloudUserAccessRow(sessionUser.id);
+    if (!row) return { suspended: false, platformRole: fallbackRole };
     const role = normalizePlatformRole(
       row.platform_role ? String(row.platform_role) : null,
       Boolean(row.is_superadmin) || sessionUser.app_metadata?.role === 'superadmin',

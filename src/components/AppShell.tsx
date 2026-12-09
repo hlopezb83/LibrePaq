@@ -7,7 +7,7 @@ import { useToast } from '../context/ToastContext';
 import type { Company } from '../shared/types';
 import { getCompanyTheme } from './company-switcher/companyThemes';
 import { useAuth, checkIsSuperAdmin } from '../context/AuthContext';
-import { useUIModal, type UIModalId } from '../context/UIModalContext';
+import { useUIModal } from '../context/UIModalContext';
 import { useSupportSession } from '../lib/support-impersonation';
 import { readStorageItem, writeStorageItem } from '../lib/storage';
 import { AppShellSidebar, filterNavItemsForRole } from './shell/AppShellSidebar';
@@ -53,12 +53,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const supportSession = useSupportSession();
   const toast = useToast();
 
-  const [hasOpenedCmd, setHasOpenedCmd] = useState(false);
-  const [hasOpenedWizard, setHasOpenedWizard] = useState(false);
-  const [hasOpenedSwitcher, setHasOpenedSwitcher] = useState(false);
-  const [hasOpenedShortcuts, setHasOpenedShortcuts] = useState(false);
-  const [hasOpenedAuth, setHasOpenedAuth] = useState(false);
-
   const [lastSwitchedCompany, setLastSwitchedCompany] = useState<Company | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -69,49 +63,58 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   });
   const [cmdQuery, setCmdQuery] = useState('');
-  const { globalLedgerAccountId, openLedger, closeLedger, openModal, closeModal, isModalOpen, closeAllModals } = useUIModal();
+  const {
+    globalLedgerAccountId,
+    openLedger,
+    closeLedger,
+    openCompanyWizard,
+    openCompanySwitcher,
+    openShortcuts,
+    openAuth,
+    openCommandPalette,
+    closeModal,
+    isModalOpen,
+    closeAllModals
+  } = useUIModal();
+  const isCommandPaletteOpen = isModalOpen('COMMAND_PALETTE');
 
   const currentTheme = useMemo(
     () => (activeCompany ? getCompanyTheme(activeCompany.rfc) : getCompanyTheme('')),
     [activeCompany]
   );
 
-  const openModalWithRef = useCallback((ref: React.RefObject<HTMLDialogElement | null>, hasOpened: boolean, setHasOpened: (v: boolean) => void, onOpened?: () => void, modalId?: UIModalId) => {
-    if (modalId && !isModalOpen(modalId)) openModal(modalId);
-    if (!hasOpened) setHasOpened(true);
-    if (!onOpened) return;
-    const focusSafe = (attempt = 0) => {
-      const el = ref.current;
-      if (el?.open) { onOpened(); }
-      else if (attempt < 80) setTimeout(() => focusSafe(attempt + 1), 50);
-    };
-    requestAnimationFrame(() => focusSafe(0));
-  }, [isModalOpen, openModal]);
-
-  const openCompanySwitcherModal = useCallback(() => openModalWithRef(switcherDialogRef, hasOpenedSwitcher, setHasOpenedSwitcher, () => switcherDialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus(), 'COMPANY_SWITCHER'), [openModalWithRef, hasOpenedSwitcher]);
-  const openShortcutsModal = useCallback(() => openModalWithRef(shortcutsDialogRef, hasOpenedShortcuts, setHasOpenedShortcuts, () => shortcutsDialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus(), 'SHORTCUTS'), [openModalWithRef, hasOpenedShortcuts]);
-  const openNewCompanyModal = useCallback(() => openModalWithRef(wizardDialogRef, hasOpenedWizard, setHasOpenedWizard, () => wizardDialogRef.current?.querySelector<HTMLInputElement>('#wizard-comp-name')?.focus(), 'COMPANY_WIZARD'), [openModalWithRef, hasOpenedWizard]);
-  const openAuthModal = useCallback(() => openModalWithRef(authDialogRef, hasOpenedAuth, setHasOpenedAuth, () => authDialogRef.current?.querySelector<HTMLInputElement>('#auth-fullname, #auth-email')?.focus(), 'AUTH'), [openModalWithRef, hasOpenedAuth]);
+  const openCompanySwitcherModal = useCallback(() => openCompanySwitcher(), [openCompanySwitcher]);
+  const openShortcutsModal = useCallback(() => openShortcuts(), [openShortcuts]);
+  const openNewCompanyModal = useCallback(() => openCompanyWizard(), [openCompanyWizard]);
+  const openAuthModal = useCallback(() => openAuth(), [openAuth]);
   const openCommandPaletteModal = useCallback(() => {
     setCmdQuery('');
-    openModalWithRef(cmdDialogRef, hasOpenedCmd, setHasOpenedCmd, () => cmdInputRef.current?.focus(), 'COMMAND_PALETTE');
-  }, [openModalWithRef, hasOpenedCmd]);
+    openCommandPalette();
+  }, [openCommandPalette]);
   const closeShortcutsModal = useCallback(() => closeModal('SHORTCUTS'), [closeModal]);
   const closeCommandPaletteModal = useCallback(() => closeModal('COMMAND_PALETTE'), [closeModal]);
   const closeCompanySwitcherModal = useCallback(() => closeModal('COMPANY_SWITCHER'), [closeModal]);
 
-  useEffect(() => { if (isModalOpen('COMPANY_WIZARD')) openNewCompanyModal(); }, [isModalOpen, openNewCompanyModal]);
   useEffect(() => { writeStorageItem('librepaq_sidebar_collapsed', String(sidebarCollapsed)); }, [sidebarCollapsed]);
   useEffect(() => { closeAllModals(); }, [currentPath, closeAllModals]);
 
   const isPublicPage = ['/landing', '/privacy', '/terms', '/reset-password'].includes(currentPath) || (!user && currentPath === '/');
   const { accounts, polizas, periodLock, pendingCfdisCount, unreconciledBankLinesCount, togglePeriodLockMutation, togglePeriodLock } = useAppShellData({
-    activeCompanyId, activeYear, activePeriod, isPublicPage, hasOpenedCmd, toast
+    activeCompanyId, activeYear, activePeriod, isPublicPage, hasOpenedCmd: isCommandPaletteOpen, toast
   });
   const hasPlatformRole = hasAdminAccess || checkIsSuperAdmin(user);
   const isOwner = hasPlatformRole && !isReadOnlySupportMode;
   const { isPersonal605Active } = usePersonal605Mode(activeCompany);
-  const navItems = useMemo(() => filterNavItemsForRole(isOwner ? SUPERADMIN_NAV_ITEMS : isPersonal605Active ? PERSONAL_605_NAV_ITEMS : APP_SHELL_NAV_ITEMS, isReadOnlyClient, isOwner), [isOwner, isReadOnlyClient, isPersonal605Active]);
+  const navItems = useMemo(
+    () =>
+      filterNavItemsForRole(
+        isOwner ? SUPERADMIN_NAV_ITEMS : isPersonal605Active ? PERSONAL_605_NAV_ITEMS : APP_SHELL_NAV_ITEMS,
+        isReadOnlyClient,
+        isOwner,
+        effectiveCompanyRole
+      ),
+    [isOwner, isReadOnlyClient, isPersonal605Active, effectiveCompanyRole]
+  );
   usePersonal605RouteGuard({ isPersonal605Active, isOwner, currentPath, onRedirect: () => void navigate({ to: '/', replace: true }) });
   const isWorkspaceEmpty = Boolean(user && !hasPlatformRole && !companiesLoading && companies.length === 0);
   const canTogglePeriodLock = !isReadOnlySupportMode && !isReadOnlyClient && (effectiveCompanyRole === 'OWNER' || effectiveCompanyRole === 'SOCIO' || effectiveCompanyRole === 'CONTADOR');
@@ -333,8 +336,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           wizardDialogRef={wizardDialogRef} switcherDialogRef={switcherDialogRef}
           shortcutsDialogRef={shortcutsDialogRef} authDialogRef={authDialogRef}
           setLastSwitchedCompany={setLastSwitchedCompany} toast={toast}
-          hasOpenedCmd={hasOpenedCmd} hasOpenedWizard={hasOpenedWizard} hasOpenedSwitcher={hasOpenedSwitcher}
-          hasOpenedShortcuts={hasOpenedShortcuts} hasOpenedAuth={hasOpenedAuth}
           isReadOnlyClient={isReadOnlyClient || isReadOnlySupportMode} isOwner={isOwner} isWorkspaceEmpty={isWorkspaceEmpty}
           effectiveCompanyRole={effectiveCompanyRole}
         />

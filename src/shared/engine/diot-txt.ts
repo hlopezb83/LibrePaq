@@ -12,11 +12,12 @@ import {
   writeNonCreditableCols
 } from './diot-non-creditable.helper';
 import { validateDiotBatchLines, type DiotBatchValidationWarning } from './diot-validation';
+import { summarizeDiotPaidBasesCents, type DiotPaidBasesSummaryCents } from './diot-summary.helper';
 import { roundArt20Cff } from './sat-dyp-formatter';
 
 export type DiotTipoTercero = '04' | '05' | '15';
-export type { DiotTipoOperacion, DiotInheritedPago, DiotBatchValidationWarning };
-export { computePago20BasesWithoutBreakdown, resolveDrPaidMxnForDiot, validateDiotBatchLines };
+export type { DiotTipoOperacion, DiotInheritedPago, DiotBatchValidationWarning, DiotPaidBasesSummaryCents };
+export { computePago20BasesWithoutBreakdown, resolveDrPaidMxnForDiot, validateDiotBatchLines, summarizeDiotPaidBasesCents };
 
 /** RFC genérico nacional que SAT exige en el Campo 3 para el tercero global (tipo 15, operación 87). */
 export const DIOT_GLOBAL_RFC = 'XAXX010101000';

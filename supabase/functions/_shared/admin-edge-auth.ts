@@ -1,4 +1,10 @@
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+export {
+  ALLOWED_ORIGINS,
+  corsHeaders,
+  isValidCronSecret,
+  jsonResponse
+} from './edge-cors.ts';
 
 export type PlatformRole = 'SUPERADMIN' | 'SUPPORT_READONLY' | 'BILLING_OPS' | 'NONE';
 export type DespachoRole = 'SOCIO' | 'CONTADOR' | 'AUXILIAR' | 'CLIENTE_LECTURA';
@@ -10,33 +16,6 @@ export const DESPACHO_ROLE_RANK: Record<DespachoRole, number> = {
   CONTADOR: 3,
   SOCIO: 4
 };
-
-export const ALLOWED_ORIGINS = new Set([
-  'https://librepaq.com',
-  'https://www.librepaq.com',
-  'https://librepaq-44516.web.app',
-  'https://librepaq-44516.firebaseapp.com',
-  'http://localhost:3000',
-  'http://localhost:5173'
-]);
-
-/** Construye los encabezados CORS restringidos a los orígenes permitidos. */
-export function corsHeaders(origin: string | null, extraAllowHeaders = ''): Record<string, string> {
-  const allowHeaders = extraAllowHeaders
-    ? `authorization, x-client-info, apikey, content-type, ${extraAllowHeaders}`
-    : 'authorization, x-client-info, apikey, content-type';
-  return {
-    'Access-Control-Allow-Origin': origin && ALLOWED_ORIGINS.has(origin) ? origin : 'https://librepaq.com',
-    'Access-Control-Allow-Headers': allowHeaders,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    Vary: 'Origin'
-  };
-}
-
-/** Serializa una respuesta JSON con código de estado y encabezados CORS. */
-export function jsonResponse(body: unknown, status: number, headers: Record<string, string>): Response {
-  return new Response(JSON.stringify(body), { status, headers });
-}
 
 /** Obtiene la lista de correos SuperAdmin desde `SUPERADMIN_EMAILS` con respaldo seguro. */
 export function getSuperAdminEmails(): string[] {

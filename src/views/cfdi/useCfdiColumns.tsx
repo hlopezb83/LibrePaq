@@ -294,7 +294,7 @@ export function useCfdiColumns({
                   onClick={() =>
                     navigate({
                       to: '/polizas',
-                      search: { search: row.polizaFolio || row.uuid.slice(0, 8) } as unknown as Record<string, string>
+                      search: { search: row.polizaFolio || row.uuid.slice(0, 8) }
                     })
                   }
                   title="Ir a Pólizas Contables para consultar el asiento"

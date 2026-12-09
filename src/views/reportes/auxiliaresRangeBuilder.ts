@@ -1,4 +1,5 @@
 import { fromCents, toCents } from '../../shared/accounting-engine';
+import { computeProgressiveLedgerEntries } from '../../shared/engine/ledger-balance.engine';
 import type { AccountWithBalance, Poliza } from '../../shared/types';
 
 export interface AuxiliarAccountBlock {
@@ -96,23 +97,17 @@ export function buildAuxiliarAccountBlocks(params: {
     if (onlyWithActivity && rawEntries.length === 0 && Math.abs(adjustedInitialBalance) < 0.01) {
       continue;
     }
-    let runningCents = adjustedInitCents;
-    let chgCents = 0;
-    let credCents = 0;
-    const entries = rawEntries.map((e) => {
-      const cCents = toCents(e.cargo);
-      const aCents = toCents(e.abono);
-      chgCents += cCents;
-      credCents += aCents;
-      runningCents += acc.nature === 'DEUDORA' ? cCents - aCents : aCents - cCents;
-      return { ...e, runningBalance: fromCents(runningCents) };
+    const { entries, totalCharges, totalCredits, finalBalance } = computeProgressiveLedgerEntries({
+      initialBalance: adjustedInitialBalance,
+      nature: acc.nature,
+      entries: rawEntries
     });
     blocks.push({
       account: acc,
       initialBalance: adjustedInitialBalance,
-      totalCharges: fromCents(chgCents),
-      totalCredits: fromCents(credCents),
-      finalBalance: fromCents(runningCents),
+      totalCharges,
+      totalCredits,
+      finalBalance,
       entries
     });
   }

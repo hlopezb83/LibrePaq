@@ -2,13 +2,12 @@
  * Supabase Edge Function: sat-soap-sync
  * Worker oficial para el Web Service de Descarga Masiva del SAT v1.5
  */
-import { timingSafeEqual } from 'node:crypto';
-import { Buffer } from 'node:buffer';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
   authenticateActiveUser,
   authorizeCompanyRole,
-  corsHeaders
+  corsHeaders,
+  isValidCronSecret
 } from '../_shared/admin-edge-auth.ts';
 import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
 import { jsonResponse, type SatRequestPayload } from './sat-client.ts';
@@ -22,14 +21,6 @@ import {
   handleCronEnqueueAutoSync,
   handleUpdateAutoSync
 } from './auto-sync-scheduler.ts';
-
-function isValidCronSecret(provided: string, expected: string): boolean {
-  if (!provided || !expected) return false;
-  const a = Buffer.from(provided, 'utf8');
-  const b = Buffer.from(expected, 'utf8');
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
-}
 
 Deno.serve(async (req: Request) => {
   const telemetry = createEdgeTelemetry('sat-soap-sync', req);

@@ -91,7 +91,7 @@ export const supabaseInventory = {
     const accounts = rawAccounts.map((r) => mapSupabaseAccount(r as Record<string, unknown>));
     const method: InventoryMethod = row?.method === 'PERPETUO' ? 'PERPETUO' : 'ANALITICO';
     const linkedPolizaId = row?.poliza_id ? String(row.poliza_id) : null;
-    const typedMovs = movs as unknown as CostPolizaMovementInput[];
+    const typedMovs: CostPolizaMovementInput[] = movs;
     const purchasesFromBalance =
       method === 'PERPETUO'
         ? computeInventoryInputsFromMovements(accounts, typedMovs, linkedPolizaId)

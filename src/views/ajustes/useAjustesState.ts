@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
+import { readSearchParam } from '../../routerSearchSchemas';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
@@ -55,7 +56,7 @@ export function useAjustesState() {
   const toast = useToast();
 
   const urlTab = useRouterState({
-    select: (s) => (s.location.search as Record<string, unknown>)?.tab
+    select: (s) => readSearchParam(s.location.search, 'tab')
   });
 
   const [activeTab, setActiveTab] = useState<AjustesTab>(() => {

@@ -81,7 +81,7 @@ export function DashboardKpisGrid({
 
         <Link
           to="/reportes"
-          search={{ tab: 'RESULTADOS' } as unknown as Record<string, string>}
+          search={{ tab: 'RESULTADOS' }}
           className="block min-w-0 rounded-2xl group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
         >
           <KpiCard
@@ -176,7 +176,7 @@ export function DashboardKpisGrid({
 
           <Link
             to="/fiscal-bancos"
-            search={{ tab: 'DIA17' } as unknown as Record<string, string>}
+            search={{ tab: 'DIA17' }}
             title="Abrir Cédula Fiscal Día 17 e impuestos mensuales ante el SAT"
             className="min-w-0 space-y-1 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0 p-1.5 sm:px-3 block hover:bg-slate-50 rounded-lg transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >

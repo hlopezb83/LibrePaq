@@ -22,7 +22,7 @@ import {
   parseSat69BCsv,
   save69BDatabase,
   type Sat69BParseResult
-} from '../../shared/sat-69b';
+} from '../../lib/sat-69b-storage';
 import { Importar69BStatusPanels } from './Importar69BStatusPanels';
 
 export interface Importar69BModalProps {

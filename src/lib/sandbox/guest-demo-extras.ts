@@ -11,7 +11,10 @@ import {
 } from '../../shared/engine/annual-tax-balances.helper';
 import { computeAnnualTaxSummary, resolveAnnualInpcPair } from '../../shared/engine/annual-tax.engine';
 import { applyDemoBankN1Matches, proposeDemoBankN1Matches } from './guest-demo-n1';
-import { computeCostOfSales } from '../../shared/engine/cost-of-sales.engine';
+import {
+  buildDemoBankReconciliationResponse,
+  buildDemoInventoryPeriodRecord
+} from './guest-demo-extras-helpers';
 import { computeDiotReportData } from '../../shared/engine/diot.engine';
 import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
 import type { AnnualTaxInputs } from '../../shared/types/annual-tax.types';
@@ -178,30 +181,7 @@ export const guestDemoExtras = {
     const resolvedBankAcc = trialBalance.find((a) => a.id === bankAcc.id) ?? {
       ...bankAcc, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0
     };
-    const lines = s.bankLines.filter((l) => l.companyId === comp.id && l.accountId === bankAcc.id && l.ejercicio === y && l.periodo === p);
-    const matchedIds = new Set(s.bankMatches.map((m) => m.movementId));
-    const bookMovements = s.polizas.filter((pol) => pol.companyId === comp.id && pol.ejercicio === y && pol.periodo === p)
-      .flatMap((pol) => pol.movements.filter((m) => m.accountId === bankAcc.id || m.accountCode === bankAcc.code).map((m) => ({
-        movementId: m.id, polizaId: pol.id, polizaFolio: `${pol.tipo.slice(0, 3)}-${pol.folio}`, fecha: pol.fecha,
-        referencia: m.referencia, concepto: m.concepto, cargoContable: m.cargo, abonoContable: m.abono,
-        isMatched: matchedIds.has(m.id) || lines.some((l) => l.matchedMovementId === m.id)
-      })));
-    const closureKey = `${comp.id}:${bankAcc.id}:${y}:${p}`;
-    const saldoBancoCierre = closureKey in s.bankClosures ? s.bankClosures[closureKey] : null;
-    return {
-      account: resolvedBankAcc,
-      ejercicio: y, periodo: p, statementLines: lines, bookMovements,
-      summary: {
-        saldoInicialLibros: resolvedBankAcc.initialBalanceComputed,
-        saldoFinalLibros: resolvedBankAcc.finalBalance,
-        totalDepositosBanco: fromCents(lines.reduce((acc, l) => acc + toCents(l.abonoBanco), 0)),
-        totalRetirosBanco: fromCents(lines.reduce((acc, l) => acc + toCents(l.cargoBanco), 0)),
-        movimientosConciliados: lines.filter((l) => l.matchedMovementId).length,
-        movimientosPendientesBanco: lines.filter((l) => !l.matchedMovementId).length,
-        movimientosPendientesLibros: bookMovements.filter((b) => !b.isMatched).length,
-        saldoBancoCierre
-      }
-    };
+    return buildDemoBankReconciliationResponse({ s, comp, y, p, resolvedBankAcc });
   },
 
   async getThirdParties(companyId: string): Promise<ThirdPartyRecord[]> {
@@ -281,22 +261,8 @@ export const guestDemoExtras = {
   },
 
   async getInventoryPeriod(companyId: string, ejercicio?: number, periodo?: number): Promise<InventoryPeriodRecord> {
-    const s = getGuestDemoState();
     const comp = getComp(companyId);
-    const y = ejercicio || comp.currentYear;
-    const p = periodo || comp.currentPeriod;
-    const found = s.inventoryPeriods.find((ip) => ip.companyId === comp.id && ip.ejercicio === y && ip.periodo === p);
-    const base = {
-      id: found?.id ?? `inv_${comp.id}_${y}_${p}`,
-      companyId: comp.id, ejercicio: y, periodo: p,
-      initialInventory: found?.initialInventory ?? 0,
-      purchasesOverride: found?.purchasesOverride ?? null,
-      finalInventory: found?.finalInventory ?? 0,
-      method: found?.method ?? ('ANALITICO' as const),
-      polizaId: found?.polizaId ?? null
-    };
-    const computed = computeCostOfSales({ initialInventory: base.initialInventory, purchasesPeriod: base.purchasesOverride ?? 0, finalInventory: base.finalInventory });
-    return { ...base, purchasesFromBalance: 0, effectivePurchases: computed.purchasesPeriod, costOfSales: computed.costOfSales, updatedAt: found?.updatedAt };
+    return buildDemoInventoryPeriodRecord(getGuestDemoState(), comp, ejercicio || comp.currentYear, periodo || comp.currentPeriod);
   },
 
   async saveInventoryPeriod(companyId: string, payload: Partial<InventoryPeriodRecord>): Promise<InventoryPeriodRecord> {
@@ -308,16 +274,17 @@ export const guestDemoExtras = {
     const initInv = Number(payload.initialInventory ?? 0);
     const finInv = Number(payload.finalInventory ?? 0);
     const ov = payload.purchasesOverride ?? null;
-    const computed = computeCostOfSales({ initialInventory: initInv, purchasesPeriod: ov ?? 0, finalInventory: finInv });
+    const existing = s.inventoryPeriods.find((ip) => ip.companyId === companyId && ip.ejercicio === y && ip.periodo === p);
     const rec: InventoryPeriodRecord = {
       id: `inv_${companyId}_${y}_${p}`, companyId, ejercicio: y, periodo: p,
       initialInventory: initInv, purchasesFromBalance: 0, purchasesOverride: ov,
-      effectivePurchases: computed.purchasesPeriod, finalInventory: finInv,
-      costOfSales: computed.costOfSales, method: payload.method || 'ANALITICO',
-      polizaId: payload.polizaId ?? null, updatedAt: new Date().toISOString()
+      effectivePurchases: ov ?? 0, finalInventory: finInv,
+      costOfSales: 0, method: payload.method || 'ANALITICO',
+      polizaId: payload.polizaId !== undefined ? payload.polizaId : (existing?.polizaId ?? null),
+      updatedAt: new Date().toISOString()
     };
     s.inventoryPeriods = [...s.inventoryPeriods.filter((ip) => !(ip.companyId === companyId && ip.ejercicio === y && ip.periodo === p)), rec];
-    return rec;
+    return this.getInventoryPeriod(companyId, y, p);
   },
 
   async proposeBankN1Matches(

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useAuth } from '../../context/AuthContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { trackAnalyticsEvent, trackDirectGoogleAdsSignupConversion } from '../../lib/analytics';
@@ -30,6 +31,8 @@ export interface AuthModalProps {
 export function AuthModal({ dialogRef, isOpen = false, initialMode = 'signup', onClose }: AuthModalProps) {
   const { user, isGuest, signInWithEmail, signUpWithEmail, signInWithGoogle, signOut, resetPassword } =
     useAuth();
+  const navigate = useNavigate();
+  const currentPath = useRouterState({ select: (s) => s.location.pathname });
   const hasActiveAccountSession = Boolean(user && !isGuest);
 
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>(initialMode);
@@ -110,7 +113,7 @@ export function AuthModal({ dialogRef, isOpen = false, initialMode = 'signup', o
             closeTimerRef.current = setTimeout(() => {
               closeTimerRef.current = null;
               handleClose();
-              if (window.location.pathname === '/landing') window.location.assign('/');
+              if (currentPath === '/landing') void navigate({ to: '/' });
             }, 350);
           }
         } else if (mode === 'signup') {
@@ -125,7 +128,7 @@ export function AuthModal({ dialogRef, isOpen = false, initialMode = 'signup', o
             closeTimerRef.current = setTimeout(() => {
               closeTimerRef.current = null;
               handleClose();
-              if (window.location.pathname === '/landing') window.location.assign('/');
+              if (currentPath === '/landing') void navigate({ to: '/' });
             }, 350);
           } else {
             trackAnalyticsEvent('sign_up_submitted', { method: 'email', auto_confirmed: false });
@@ -210,7 +213,7 @@ export function AuthModal({ dialogRef, isOpen = false, initialMode = 'signup', o
           loading={loading}
           onNavigateToDashboard={() => {
             handleClose();
-            if (window.location.pathname === '/landing') window.location.assign('/');
+            if (currentPath === '/landing') void navigate({ to: '/' });
           }}
           onSignOut={handleSignOut}
         />

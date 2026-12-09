@@ -1,4 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from './database.types';
 import { setCsfEdgeFunctionInvoker } from '../shared/gemini-csf-extractor';
 
 const supabaseUrl =
@@ -16,8 +17,10 @@ const supabaseAnonKey =
  * Si no se ha configurado VITE_SUPABASE_ANON_KEY, opera en modo de gracia
  * permitiendo la ejecución local con SQLite sin romper la aplicación.
  */
-export const supabase = supabaseAnonKey
-  ? createClient(supabaseUrl, supabaseAnonKey)
+export type TypedSupabaseClient = SupabaseClient<Database>;
+
+export const supabase: TypedSupabaseClient | null = supabaseAnonKey
+  ? createClient<Database>(supabaseUrl, supabaseAnonKey)
   : null;
 
 if (supabase) {
@@ -47,11 +50,12 @@ export function isCloudBackendActive(): boolean {
   return (
     typeof window !== 'undefined' &&
     isSupabaseConfigured &&
-    (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'))
+    ((window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') ||
+      window.location.search.includes('cloud=true'))
   );
 }
 
-export function getRequiredSupabase() {
+export function getRequiredSupabase(): TypedSupabaseClient {
   if (!supabase) {
     throw new Error('Supabase no está configurado. Configure VITE_SUPABASE_ANON_KEY para operar en modo Cloud.');
   }

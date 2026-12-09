@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { resolveRequestActor } from '../auth-actor';
-import { extractBankStatementMovements, validateBankPdfRequest } from '../../../supabase/functions/extract-bank-statement/handler';
+import { extractBankStatementMovements, validateBankPdfRequest } from '../../shared/gemini-bank-extractor';
 import type { BankN1ApplyItem, BankN1MatchProposal } from '../../shared/types/bank-n1.types';
 import { addBankStatementLinesTransaction } from '../repositories/bank.repo';
 import { applyManyToOneMatchesRepo, proposeManyToOneMatchesRepo } from '../repositories/bank-n1.repo';

@@ -1,0 +1,98 @@
+export type RpcDef<
+  Args extends Record<string, unknown> | never = Record<string, unknown>,
+  Returns = unknown
+> = {
+  Args: Args;
+  Returns: Returns;
+};
+
+export type DatabaseFunctions = {
+  admin_get_company_detail: RpcDef<{ p_company_id: string }, unknown>;
+  admin_get_platform_summary: RpcDef<Record<string, never>, unknown>;
+  admin_get_sat_health: RpcDef<Record<string, never>, unknown>;
+  admin_list_audit_logs_paginated: RpcDef<Record<string, unknown>, unknown>;
+  admin_list_companies_paginated: RpcDef<Record<string, unknown>, unknown>;
+  admin_list_users_paginated: RpcDef<Record<string, unknown>, unknown>;
+  admin_run_health_scan: RpcDef<Record<string, never>, unknown>;
+  apply_bank_nm_matches_atomic: RpcDef<{
+    p_company_id: string;
+    p_pairs: Array<Record<string, unknown>>;
+  }>;
+  apply_depreciation_poliza_atomic: RpcDef<Record<string, unknown>, Record<string, unknown> | null>;
+  apply_fixed_asset_baja_atomic: RpcDef<Record<string, unknown>, Record<string, unknown> | null>;
+  close_year_poliza_atomic: RpcDef<Record<string, unknown>, Record<string, unknown> | null>;
+  create_company_with_seed_atomic: RpcDef<Record<string, unknown>, Record<string, unknown> | null>;
+  delete_bank_statement_line_atomic: RpcDef<{ p_company_id: string; p_bank_line_id: string }>;
+  delete_business_segment_atomic: RpcDef<{ p_company_id: string; p_segment_id: string }>;
+  delete_company_cascade: RpcDef<{ company_id_param: string }>;
+  delete_poliza_atomic: RpcDef<{ p_company_id: string; p_poliza_id: string }>;
+  get_company_despacho_name: RpcDef<{ p_company_id: string }, string | null>;
+  get_company_monthly_trend_rpc: RpcDef<
+    { p_company_id: string; p_ejercicio: number },
+    Array<{
+      periodo: number;
+      account_type: string;
+      account_code: string | null;
+      sat_group_code: string | null;
+      cargo: number | string | null;
+      abono: number | string | null;
+    }>
+  >;
+  get_company_movement_summary_rpc: RpcDef<
+    { p_company_id: string; p_max_ejercicio: number },
+    Array<{
+      account_id: string;
+      ejercicio: number;
+      periodo: number;
+      origin: string | null;
+      cargo: number | string | null;
+      abono: number | string | null;
+    }>
+  >;
+  get_despacho_monitor_summary: RpcDef<
+    { p_ejercicio: number; p_periodo: number },
+    Array<Record<string, unknown>>
+  >;
+  get_period_locks_by_year_rpc: RpcDef<
+    { p_company_id: string; p_ejercicio: number },
+    Array<{
+      company_id: string;
+      ejercicio: number;
+      periodo: number;
+      is_locked: boolean;
+      locked_at: string | null;
+      notes: string | null;
+    }>
+  >;
+  reclassify_account_movements_atomic: RpcDef<{
+    p_company_id: string;
+    p_from_account_id: string;
+    p_to_account_id: string;
+    p_ejercicio: number;
+    p_period_from?: number;
+    p_period_to?: number;
+  }, Record<string, unknown> | null>;
+  replace_company_catalog_atomic: RpcDef<{
+    p_company_id: string;
+    p_accounts: Array<Record<string, unknown>>;
+  }>;
+  restore_company_backup_atomic: RpcDef<{ p_payload: unknown }>;
+  save_inventory_period_with_poliza_atomic: RpcDef<Record<string, unknown>, Record<string, unknown> | null>;
+  transition_poliza_review_status_atomic: RpcDef<{
+    p_company_id: string;
+    p_poliza_id: string;
+    p_target_status: string;
+  }, Record<string, unknown> | null>;
+  unlink_reversed_cancelled_cfdis_atomic: RpcDef<{
+    p_company_id: string;
+    p_cfdi_ids: string[];
+    p_reverse_poliza_id: string;
+  }>;
+  unmatch_bank_group_atomic: RpcDef<{ p_company_id: string; p_bank_line_id: string }>;
+  upsert_poliza_atomic: RpcDef<{
+    p_company_id: string;
+    p_poliza: Record<string, unknown>;
+    p_movements: unknown[];
+    p_cfdi_uuids: string[];
+  }, Record<string, unknown> | null>;
+};

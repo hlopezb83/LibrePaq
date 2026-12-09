@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { readSearchParam } from '../../routerSearchSchemas';
 import { useCompany } from '../../context/CompanyContext';
 import { apiClient } from '../../lib/api-client';
 import { useToast } from '../../context/ToastContext';
@@ -59,7 +60,7 @@ export function useDiotBancosManager() {
   } | null>(null);
 
   const urlTab = useRouterState({
-    select: (s) => (s.location.search as Record<string, unknown>)?.tab
+    select: (s) => readSearchParam(s.location.search, 'tab')
   });
 
   const [activeTabState, setActiveTabState] = useState<FiscalBancosTabId>(() => {
@@ -85,7 +86,7 @@ export function useDiotBancosManager() {
       setActiveTabState(safeTab);
       void navigate({
         to: '/fiscal-bancos',
-        search: ((prev: Record<string, unknown>) => ({ ...prev, tab: safeTab })) as unknown as Record<string, string>,
+        search: (prev) => ({ ...prev, tab: safeTab }),
         replace: true
       });
     },

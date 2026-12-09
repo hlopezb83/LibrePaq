@@ -1,44 +1,11 @@
 import { POLIZA_INVALIDATION_SCOPES } from '../../lib/poliza-invalidation-scopes';
 import { parseCalendarDate } from '../../shared/date-utils';
+import { computeManualIvaControlSummary } from '../../shared/engine/poliza-iva-summary.helper';
 import type { AccountWithBalance, PolizaType } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
 import type { PolizaPeriodScope } from './filterPolizas';
 
-export { POLIZA_INVALIDATION_SCOPES };
-
-export function computeManualIvaControlSummary(
-  movements: readonly DraftMovement[],
-  accounts: readonly { id: string; code: string; satGroupCode?: string | null; name: string }[]
-) {
-  const accById = new Map(accounts.map((a) => [a.id, a]));
-  let ivaAcreditable = 0;
-  let ivaTrasladado = 0;
-  let baseOperacion = 0;
-  for (const m of movements) {
-    const acc = accById.get(m.accountId);
-    if (!acc) continue;
-    const sat = (acc.satGroupCode ?? '').trim();
-    const cargo = Number(m.cargo) || 0;
-    const abono = Number(m.abono) || 0;
-    if (
-      acc.code.startsWith('118-01') ||
-      acc.code.startsWith('118-02') ||
-      sat.startsWith('118.01') ||
-      sat.startsWith('118.02')
-    ) {
-      ivaAcreditable += cargo - abono;
-    } else if (acc.code.startsWith('208-01') || sat.startsWith('208.01')) {
-      ivaTrasladado += abono - cargo;
-    } else if (/^(4|5|6)\d{2}/.test(acc.code)) {
-      baseOperacion += acc.code.startsWith('4') ? abono - cargo : cargo - abono;
-    }
-  }
-  return {
-    baseOperacion: Number(baseOperacion.toFixed(2)),
-    ivaAcreditable: Number(ivaAcreditable.toFixed(2)),
-    ivaTrasladado: Number(ivaTrasladado.toFixed(2))
-  };
-}
+export { POLIZA_INVALIDATION_SCOPES, computeManualIvaControlSummary };
 
 export function countMovementsMissingAccount(movements: readonly DraftMovement[]): number {
   return movements.filter((m) => !m.accountId && (m.cargo > 0 || m.abono > 0)).length;

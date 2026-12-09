@@ -25,7 +25,9 @@ export {
 
 export {
   initDatabase,
-  ensureExtendedFiscalSeedsForCompany
+  ensureDatabaseInitialized,
+  ensureExtendedFiscalSeedsForCompany,
+  seedDemoExtendedFiscalFixturesForCompany
 } from './schema';
 
 export {

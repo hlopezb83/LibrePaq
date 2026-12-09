@@ -7,6 +7,7 @@ import {
 } from '../../shared/accounting-engine';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
 import { getDefaultDateForPeriod } from '../../shared/date-utils';
+import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 import type {
   Account,
   AccountNature,
@@ -66,41 +67,21 @@ export function buildGuestDemoBankAndOps(deps: {
         const s = getGuestDemoState();
         const fecha = payload.fecha || new Date().toISOString().slice(0, 10);
         const ivaTrasladado = payload.ivaTrasladado ?? 0;
-        const uuid = `EXT-${fecha.replace(/-/g, '')}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
         const doc: CfdiDocument = {
           id: `cfdi_${crypto.randomUUID().slice(0, 10)}`,
           companyId: payload.companyId,
-          uuid,
-          fecha,
-          fechaPago: null,
-          tipoComprobante: 'I',
-          direction: 'RECIBIDO',
-          serie: 'EXT',
-          folio: payload.numFactExt || 'S/N',
-          emisorRfc: payload.taxId || payload.counterpartyRfc || 'XEXX010101000',
-          emisorNombre: payload.counterpartyName,
-          receptorRfc: 'XAXX010101000',
-          receptorNombre: 'Empresa Demo',
-          conceptoPrincipal: payload.conceptoPrincipal,
-          claveProdServ: '80101500',
-          moneda: payload.moneda || 'MXN',
-          tipoCambio: payload.tipoCambio ?? 1,
-          subtotal: payload.subtotal,
-          descuento: 0,
-          ivaTrasladado,
-          isrRetenido: 0,
-          ivaRetenido: 0,
+          uuid: `EXT-${fecha.replace(/-/g, '')}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+          fecha, fechaPago: null, tipoComprobante: 'I', direction: 'RECIBIDO',
+          serie: 'EXT', folio: payload.numFactExt || 'S/N',
+          emisorRfc: payload.taxId || payload.counterpartyRfc || 'XEXX010101000', emisorNombre: payload.counterpartyName,
+          receptorRfc: 'XAXX010101000', receptorNombre: 'Empresa Demo',
+          conceptoPrincipal: payload.conceptoPrincipal, claveProdServ: '80101500',
+          moneda: payload.moneda || 'MXN', tipoCambio: payload.tipoCambio ?? 1,
+          subtotal: payload.subtotal, descuento: 0, ivaTrasladado, isrRetenido: 0, ivaRetenido: 0,
           total: fromCents(toCents(payload.subtotal) + toCents(ivaTrasladado)),
-          metodoPago: payload.metodoPago ?? 'PUE',
-          formaPago: '03',
-          usoCfdi: 'G03',
-          uuidRelacionado: null,
-          statusSat: 'VIGENTE',
-          polizaId: null,
-          polizaFolio: null,
-          xmlRaw: '',
-          deductiblePct: payload.deductiblePct,
-          isForeignNoCfdi: true
+          metodoPago: payload.metodoPago ?? 'PUE', formaPago: '03', usoCfdi: 'G03',
+          uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, polizaFolio: null,
+          xmlRaw: '', deductiblePct: payload.deductiblePct, isForeignNoCfdi: true
         };
         s.cfdis.unshift(doc);
         return doc;
@@ -171,16 +152,35 @@ export function buildGuestDemoBankAndOps(deps: {
     },
 
     async generateTaxProvisionPoliza(companyId: string, year?: number, period?: number): Promise<Poliza> {
-      const wp = await deps.getFiscalWorkpaper(companyId, year, period);
-      const rep = await deps.getReports(companyId, wp.ejercicio, wp.periodo);
-      const movements = buildTaxProvisionMovements(wp, rep.trialBalance, wp.periodo, wp.ejercicio);
+      const s = getGuestDemoState();
+      const comp = s.companies.find((c) => c.id === companyId) ?? s.companies[0];
+      if (!comp) throw new Error('Empresa demo no encontrada');
+      const ejercicio = year || comp.currentYear;
+      const periodo = period || comp.currentPeriod;
+      assertDemoPeriodOpen(comp.id, ejercicio, periodo);
+
+      const existing = s.polizas.filter(
+        (p) => p.companyId === comp.id && p.ejercicio === ejercicio && p.periodo === periodo
+      );
+      if (existing.some((p) => isTaxProvisionPoliza(p, periodo))) {
+        throw new Error(
+          `Ya existe una póliza de provisión de impuestos ISR/IVA para ${ejercicio}-${String(periodo).padStart(2, '0')}. Elimínala antes de regenerar.`
+        );
+      }
+
+      const wp = await deps.getFiscalWorkpaper(comp.id, ejercicio, periodo);
+      const rep = await deps.getReports(comp.id, wp.ejercicio, wp.periodo);
+      const movements = buildTaxProvisionMovements(wp, rep.trialBalance, wp.periodo, wp.ejercicio, {
+        roundArt20Cff: true
+      });
       return guestDemoPolizasCfdi.createPoliza({
-        companyId,
+        companyId: comp.id,
         tipo: 'DIARIO',
         fecha: getDefaultDateForPeriod(wp.ejercicio, wp.periodo),
         ejercicio: wp.ejercicio,
         periodo: wp.periodo,
         concepto: `Póliza de Provisión de Impuestos Federales ISR e IVA (${wp.periodo}/${wp.ejercicio})`,
+        systemJobKey: `TAX_PROVISION:${wp.ejercicio}-${String(wp.periodo).padStart(2, '0')}`,
         movements
       });
     },

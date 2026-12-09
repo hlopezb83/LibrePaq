@@ -77,7 +77,7 @@ export function DashboardClientPortalSection({
 
         <Link
           to="/reportes"
-          search={{ tab: 'RESULTADOS' } as unknown as Record<string, string>}
+          search={{ tab: 'RESULTADOS' }}
           className="block min-w-0 rounded-2xl group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
         >
           <KpiCard
@@ -124,7 +124,7 @@ export function DashboardClientPortalSection({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-0 sm:divide-x divide-slate-200">
           <Link
             to="/fiscal-bancos"
-            search={{ tab: 'CXC_CXP' } as unknown as Record<string, string>}
+            search={{ tab: 'CXC_CXP' }}
             title="Abrir Cartera de Cuentas por Cobrar (PPD)"
             className="min-w-0 space-y-1 p-1.5 sm:pr-3 block hover:bg-slate-50 rounded-lg transition"
           >
@@ -137,7 +137,7 @@ export function DashboardClientPortalSection({
           </Link>
           <Link
             to="/fiscal-bancos"
-            search={{ tab: 'CXC_CXP' } as unknown as Record<string, string>}
+            search={{ tab: 'CXC_CXP' }}
             title="Abrir Cartera de Cuentas por Pagar (PPD)"
             className="min-w-0 space-y-1 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0 p-1.5 sm:px-3 block hover:bg-slate-50 rounded-lg transition"
           >
@@ -150,7 +150,7 @@ export function DashboardClientPortalSection({
           </Link>
           <Link
             to="/fiscal-bancos"
-            search={{ tab: 'PAPEL_DIA_17' } as unknown as Record<string, string>}
+            search={{ tab: 'PAPEL_DIA_17' }}
             title="Abrir Cédula de Impuestos Día 17 (Solo Lectura)"
             className="min-w-0 space-y-1 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0 p-1.5 sm:pl-3 block hover:bg-slate-50 rounded-lg transition"
           >
@@ -192,7 +192,7 @@ export function DashboardClientPortalSection({
               <Link
                 key={`${item.to}-${item.tab}`}
                 to={item.to}
-                search={{ tab: item.tab } as unknown as Record<string, string>}
+                search={{ tab: item.tab }}
                 className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-blue-400 hover:bg-blue-50/40 transition flex items-center justify-between gap-2"
               >
                 <div>

@@ -31,9 +31,14 @@ export async function invokeAdminEdge<T>(
   return { data: (data as T) ?? null, unavailable: false };
 }
 
+export type AdminPaginatedRpcName =
+  | 'admin_list_audit_logs_paginated'
+  | 'admin_list_companies_paginated'
+  | 'admin_list_users_paginated';
+
 /** Ejecuta un RPC paginado propagando errores de autorización y devolviendo null en fallback. */
 export async function callPaginatedRpc<T>(
-  fnName: string,
+  fnName: AdminPaginatedRpcName,
   params: Record<string, unknown>
 ): Promise<AdminPaginatedResponse<T> | null> {
   if (!supabase) return null;

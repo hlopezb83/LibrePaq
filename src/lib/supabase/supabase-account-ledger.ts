@@ -96,7 +96,29 @@ export const supabaseAccountLedger = {
       };
     }
 
-    const movementsData: Array<Record<string, unknown>> = [];
+    interface SupabasePolizaMovementRow {
+      id: string;
+      poliza_id: string;
+      account_id: string;
+      account_code: string;
+      account_name: string;
+      referencia: string | null;
+      concepto: string | null;
+      cfdi_uuid: string | null;
+      cargo: number | string;
+      abono: number | string;
+      polizas: {
+        id: string;
+        company_id: string;
+        ejercicio: number;
+        periodo: number;
+        tipo: string;
+        folio: number;
+        fecha: string;
+      } | null;
+    }
+
+    const rows: SupabasePolizaMovementRow[] = [];
     for (const idChunk of chunkArray(idsArray, 100)) {
       const codeChunk = idChunk
         .map((id) => ledgerAccountCodeById.get(id))
@@ -128,32 +150,8 @@ export const supabaseAccountLedger = {
           .order('id', { ascending: true })
           .range(from, to);
       });
-      movementsData.push(...chunkRows);
+      rows.push(...chunkRows);
     }
-
-    interface SupabasePolizaMovementRow {
-      id: string;
-      poliza_id: string;
-      account_id: string;
-      account_code: string;
-      account_name: string;
-      referencia: string | null;
-      concepto: string | null;
-      cfdi_uuid: string | null;
-      cargo: number | string;
-      abono: number | string;
-      polizas: {
-        id: string;
-        company_id: string;
-        ejercicio: number;
-        periodo: number;
-        tipo: string;
-        folio: number;
-        fecha: string;
-      } | null;
-    }
-
-    const rows = (movementsData || []) as unknown as SupabasePolizaMovementRow[];
 
     rows.sort((a, b) => {
       const perA = Number(a.polizas?.periodo || 0);

@@ -205,7 +205,7 @@ describe('Ronda 7 — Ola 1: Seguridad Multi-Tenant, RBAC Despacho, Edge Functio
     expect(satVerifySrc).toContain("if (auth.platformRole !== 'SUPERADMIN')");
     expect(satVerifySrc).not.toContain("se requiere rol SUPERADMIN o SOCIO");
 
-    const invitesSrc = readRepoFile('supabase/functions/workspace-invites/index.ts');
+    const invitesSrc = readRepoFile('supabase/functions/workspace-invites/handlers.ts');
     expect(invitesSrc).toContain("role === 'CLIENTE_LECTURA' && cids.length === 0");
     expect(invitesSrc).toContain("String(member.role || '').toUpperCase() === 'CLIENTE_LECTURA' && cids.length === 0");
 
@@ -294,11 +294,14 @@ describe('Ronda 7 — Ola 1: Seguridad Multi-Tenant, RBAC Despacho, Edge Functio
     delete process.env.FIEL_ENCRYPTION_KEY;
     await expect(decryptPrivateKeyIfNeeded(enc)).rejects.toThrow(/FIEL_ENCRYPTION_KEY/i);
 
-    const handlersSrc = readRepoFile('supabase/functions/sat-soap-sync/handlers.ts');
-    expect(handlersSrc).toContain("if (modoEjecucion === 'SAT_LIVE' && (!creds.privateKeyPem || !creds.cerBase64))");
-    expect(handlersSrc).toContain(".upsert(batch, { onConflict: 'company_id,uuid', ignoreDuplicates: true })");
-    expect(handlersSrc).toContain('codigo_estado_sat: codigoEstadoSol');
-    expect(handlersSrc).toContain("nuevoEstado = 'PARCIAL'");
+    const solicitaSrc = readRepoFile('supabase/functions/sat-soap-sync/solicita-service.ts');
+    const ingestSrc = readRepoFile('supabase/functions/sat-soap-sync/package-ingest.ts');
+    const verificaSrc = readRepoFile('supabase/functions/sat-soap-sync/verifica-service.ts');
+    const outcomeSrc = readRepoFile('supabase/functions/sat-soap-sync/verifica-outcome.ts');
+    expect(solicitaSrc).toContain("if (modoEjecucion === 'SAT_LIVE' && (!creds.privateKeyPem || !creds.cerBase64))");
+    expect(ingestSrc).toContain(".upsert(batch, { onConflict: 'company_id,uuid', ignoreDuplicates: true })");
+    expect(verificaSrc).toContain('codigo_estado_sat: codigoEstadoSol');
+    expect(outcomeSrc).toContain("nuevoEstado: 'PARCIAL'");
 
     const soapClientSrc = readRepoFile('src/lib/supabase/supabase-soap-download.ts');
     expect(soapClientSrc).toContain('Token de sesión inválido o expirado ante el SAT');

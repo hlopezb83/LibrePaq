@@ -490,8 +490,9 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     expect(respSrc).toContain('canManageFiscalConfig');
     const routerSrc = readRepo('src/router.tsx');
     expect(routerSrc).toContain('withOperationalRouteGuard(DespachoMonitorRoutePage)');
-    expect(routerSrc).toContain('canManageFiscalConfig');
-    expect(routerSrc).toContain("void navigate({ to: '/', replace: true })");
+    const despachoPageSrc = readRepo('src/views/despacho/DespachoMonitorRoutePage.tsx');
+    expect(despachoPageSrc).toContain('canManageFiscalConfig');
+    expect(despachoPageSrc).toContain("void navigate({ to: '/', replace: true })");
   });
 
   test('7. [AL-16c, AL-16d, AL-16e] Oculta CTAs creación en readOnly, sanitiza CURP/RFC Ñ/& y resetea useCatalogoFilters', () => {

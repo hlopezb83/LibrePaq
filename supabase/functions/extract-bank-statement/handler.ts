@@ -1,6 +1,6 @@
 /**
  * Lógica pura de extracción de estados de cuenta bancarios PDF con Gemini Flash
- * (sin APIs de Deno) para poder probarla directamente desde Bun y reutilizarla.
+ * (copia Deno-compatible sincronizada con `src/shared/gemini-bank-extractor.ts`).
  */
 
 export type BankPdfFailureCode =

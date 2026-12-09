@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { getCompanyInitials } from '../src/components/company-switcher/companyThemes';
 import { translateAuthError } from '../src/components/auth/authErrorTranslator';
 import { extractCompanyFromCsfText } from '../src/shared/sat-csf-extractor';
-import { validateStringSearch } from '../src/router';
+import { fiscalBancosSearchSchema, reportesSearchSchema } from '../src/routerSearchSchemas';
 import { parseNavTarget } from '../src/components/shell/parseNavTarget';
 import { getQuickActionItems } from '../src/components/command-palette/commandPaletteQuickActions';
 
@@ -43,15 +43,13 @@ describe('Ronda 6 — Ola 1 UI/UX, Accesibilidad y Utilidades', () => {
     expect(result?.codigoPostal).toBe('');
   });
 
-  it('validateStringSearch y parseNavTarget normalizan ?dossier sin comillas extra', () => {
-    expect(validateStringSearch({ tab: 'DOSSIER', dossier: '"true"' })).toEqual({
+  it('esquemas Zod de ruta y parseNavTarget normalizan ?dossier sin comillas extra', () => {
+    expect(reportesSearchSchema.parse({ tab: 'DOSSIER', dossier: '"true"' })).toEqual({
       tab: 'DOSSIER',
       dossier: 'true'
     });
-    expect(validateStringSearch({ tab: 'DIOT', dossier: true, page: 2 })).toEqual({
-      tab: 'DIOT',
-      dossier: 'true',
-      page: '2'
+    expect(fiscalBancosSearchSchema.parse({ tab: 'DIOT', ignored: 2 })).toEqual({
+      tab: 'DIOT'
     });
     expect(parseNavTarget('/reportes?tab=DOSSIER&dossier=%22true%22')).toEqual({
       to: '/reportes',

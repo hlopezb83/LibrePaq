@@ -5,10 +5,18 @@ import type { Company } from '../shared/types';
 import { getCompanies } from './repositories/companies.repo';
 import { syncThirdPartiesFromCfdis } from './repositories/third-parties.repo';
 
-export function ensureExtendedFiscalSeedsForCompany(company: Company): void {
-  syncThirdPartiesFromCfdis(company.id);
+export const DEMO_FIXTURE_COMPANY_IDS: ReadonlySet<string> = new Set([
+  'comp_tnn_01',
+  'comp_gac_02',
+  'comp_cve_03',
+  'comp_holding_master',
+  'comp_cib_02'
+]);
 
-  // Sembrar activos fijos iniciales si la empresa no tiene ninguno aún
+let databaseInitialized = false;
+
+/** Explicit fixture seeder for demo companies (never called automatically on user/test companies). */
+export function seedDemoExtendedFiscalFixturesForCompany(company: Company): void {
   const assetCount = db
     .query('SELECT COUNT(*) as c FROM fixed_assets WHERE company_id = ?')
     .get(company.id) as { c: number } | null;
@@ -57,7 +65,6 @@ export function ensureExtendedFiscalSeedsForCompany(company: Company): void {
     );
   }
 
-  // Sembrar parámetros fiscales del ejercicio si no existen
   db.prepare(`
     INSERT OR IGNORE INTO tax_parameters (
       company_id, ejercicio, coeficiente_utilidad, perdidas_fiscales_pendientes,
@@ -66,27 +73,21 @@ export function ensureExtendedFiscalSeedsForCompany(company: Company): void {
   `).run(company.id, company.currentYear);
 }
 
+export function ensureExtendedFiscalSeedsForCompany(company: Company): void {
+  syncThirdPartiesFromCfdis(company.id);
+
+  if (!DEMO_FIXTURE_COMPANY_IDS.has(company.id)) {
+    return;
+  }
+
+  seedDemoExtendedFiscalFixturesForCompany(company);
+}
+
 export function initDatabase(): void {
   ensureBaseTables(db);
-
-  const cfdiCols = db.query('PRAGMA table_info(cfdi_documents)').all() as Array<{ name: string }>;
-  const hasUuidRel = cfdiCols.some((col) => col.name === 'uuid_relacionado');
-  if (!hasUuidRel) {
-    db.exec('ALTER TABLE cfdi_documents ADD COLUMN uuid_relacionado TEXT;');
-  }
-  if (!cfdiCols.some((col) => col.name === 'tax_breakdown')) {
-    db.exec('ALTER TABLE cfdi_documents ADD COLUMN tax_breakdown TEXT;');
-  }
-  if (!cfdiCols.some((col) => col.name === 'related_docs')) {
-    db.exec('ALTER TABLE cfdi_documents ADD COLUMN related_docs TEXT;');
-  }
-
-  const compCols = db.query('PRAGMA table_info(companies)').all() as Array<{ name: string }>;
-  const hasUserId = compCols.some((col) => col.name === 'user_id');
-  if (!hasUserId) {
-    db.exec('ALTER TABLE companies ADD COLUMN user_id TEXT;');
-  }
-  db.exec("UPDATE companies SET user_id = 'demo' WHERE user_id IS NULL AND id IN ('comp_tnn_01', 'comp_gac_02', 'comp_cve_03', 'comp_holding_master', 'comp_cib_02');");
+  db.exec(
+    "UPDATE companies SET user_id = 'demo' WHERE user_id IS NULL AND id IN ('comp_tnn_01', 'comp_gac_02', 'comp_cve_03', 'comp_holding_master', 'comp_cib_02');"
+  );
 
   const countRow = db.query('SELECT COUNT(*) as count FROM companies').get() as {
     count: number;
@@ -96,12 +97,17 @@ export function initDatabase(): void {
   }
 
   const companies = getCompanies();
-  ensureProductionUpgradesOnDb(
-    db,
-    companies.map((c) => c.id)
-  );
+  const demoCompanyIds = companies.filter((c) => DEMO_FIXTURE_COMPANY_IDS.has(c.id)).map((c) => c.id);
+  ensureProductionUpgradesOnDb(db, demoCompanyIds);
 
   for (const comp of companies) {
     ensureExtendedFiscalSeedsForCompany(comp);
   }
+  databaseInitialized = true;
+}
+
+/** Idempotent initialization guard for server request entrypoints. */
+export function ensureDatabaseInitialized(): void {
+  if (databaseInitialized) return;
+  initDatabase();
 }

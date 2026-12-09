@@ -1,5 +1,5 @@
 import { db } from '../connection';
-import type { SqliteDdlTarget } from '../db-ddl';
+import { ensureDatabaseSchemaOnce, type SqliteDdlTarget } from '../db-ddl';
 import { assertAccountingInvariant } from '../../shared/engine/invariants-and-math';
 import type {
   AccountingRuleDirection,
@@ -24,36 +24,8 @@ interface AccountingRuleDbRow {
   updated_at: string;
 }
 
-const ACCOUNTING_RULES_DDL = `
-  CREATE TABLE IF NOT EXISTS accounting_rules (
-    id TEXT PRIMARY KEY,
-    company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-    name TEXT NOT NULL DEFAULT '',
-    match_rfc TEXT,
-    match_clave_prod_serv TEXT,
-    match_uso_cfdi TEXT,
-    direction TEXT NOT NULL DEFAULT 'RECIBIDO' CHECK (direction IN ('EMITIDO','RECIBIDO')),
-    operation_account_code TEXT NOT NULL,
-    counter_account_code TEXT,
-    deductible_pct REAL NOT NULL DEFAULT 100 CHECK (deductible_pct >= 0 AND deductible_pct <= 100),
-    priority INTEGER NOT NULL DEFAULT 10,
-    auto_learned INTEGER NOT NULL DEFAULT 0,
-    is_active INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE INDEX IF NOT EXISTS idx_accounting_rules_company_id
-    ON accounting_rules(company_id, priority ASC);
-`;
-
 export function ensureAccountingRulesTable(database: SqliteDdlTarget = db): void {
-  database.exec(ACCOUNTING_RULES_DDL);
-  if (database.query) {
-    const cols = database.query('PRAGMA table_info(accounting_rules)').all() as Array<{ name: string }>;
-    if (!cols.some((c) => c.name === 'is_active')) {
-      database.exec('ALTER TABLE accounting_rules ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1');
-    }
-  }
+  ensureDatabaseSchemaOnce(database);
 }
 
 /**

@@ -1,4 +1,10 @@
 /** Helpers puros de sat-status-verify: Total literal de xml_raw, mes efectivo CDMX y precedencia 69-B conclusiva. */
+import {
+  extractSoapFault,
+  extractSoapTagText,
+  parseSoapXmlDocument
+} from '../_shared/soap-xml-parser.ts';
+
 export {
   isConclusive69B,
   normalizeSat69BSituacion,
@@ -101,18 +107,42 @@ export function periodKey(ejercicio: number, periodo: number): string {
   return `${ejercicio}-${periodo}`;
 }
 
-/** Extrae el valor de un nodo XML SOAP tratando `i:nil="true"` / `xsi:nil="true"` y tags vacíos como `null`. */
+/** Extrae el valor de un nodo XML SOAP usando fast-xml-parser, tratando `i:nil="true"` y tags vacíos como `null`. */
 export function extractXmlTagValue(xml: string, tagName: string): string | null {
-  const openPattern = new RegExp(`<(?:\\w+:)?${tagName}\\b([^>]*)\\/?>`, 'i');
-  const openMatch = xml.match(openPattern);
-  if (!openMatch) return null;
-  if (/\b(?:\w+:)?nil\s*=\s*["']true["']/i.test(openMatch[1] || '')) return null;
-  if (/\/\s*>$/.test(openMatch[0])) return null;
-  const match = xml.match(
-    new RegExp(`<(?:\\w+:)?${tagName}\\b[^>]*>([\\s\\S]*?)<\\/(?:\\w+:)?${tagName}>`, 'i')
-  );
-  const val = match?.[1]?.trim();
-  return val || null;
+  const doc = parseSoapXmlDocument(xml);
+  return extractSoapTagText(doc, tagName);
+}
+
+export interface ParsedSatStatusSoap {
+  fault: { code: string | null; message: string | null } | null;
+  estado: string | null;
+  estatusCancelacion: string | null;
+  codigoEstatus: string | null;
+  esCancelable: string | null;
+  validacionEfosRaw: string | null;
+}
+
+export function parseSatStatusSoapResponse(xml: string): ParsedSatStatusSoap {
+  const doc = parseSoapXmlDocument(xml);
+  const fault = extractSoapFault(doc);
+  if (fault) {
+    return {
+      fault: { code: fault.code, message: fault.message },
+      estado: null,
+      estatusCancelacion: null,
+      codigoEstatus: null,
+      esCancelable: null,
+      validacionEfosRaw: null
+    };
+  }
+  return {
+    fault: null,
+    estado: extractSoapTagText(doc, 'Estado'),
+    estatusCancelacion: extractSoapTagText(doc, 'EstatusCancelacion'),
+    codigoEstatus: extractSoapTagText(doc, 'CodigoEstatus'),
+    esCancelable: extractSoapTagText(doc, 'EsCancelable'),
+    validacionEfosRaw: extractSoapTagText(doc, 'ValidacionEFOS')
+  };
 }
 
 /** Normaliza ValidacionEFOS del SAT al código canónico compartido con el cliente. */
@@ -130,4 +160,141 @@ export function normalizeValidacionEfos(
     return '100_PRESUNTO_O_DEFINITIVO_69B';
   }
   return '200_LIMPIO';
+}
+
+export interface VerifyBatchItemInput {
+  cfdiId: string;
+  /** @deprecated ignorado por el servidor */
+  uuid?: string;
+  /** @deprecated ignorado por el servidor */
+  emisorRfc?: string;
+  /** @deprecated ignorado por el servidor */
+  receptorRfc?: string;
+  /** @deprecated ignorado por el servidor */
+  total?: number;
+}
+
+export interface VerifyBatchPayload {
+  action?: 'VERIFY_BATCH';
+  companyId: string;
+  items: VerifyBatchItemInput[];
+}
+
+export interface ExistingCfdiRow {
+  id: string;
+  uuid: string;
+  status_sat: string | null;
+  poliza_id: string | null;
+  emisor_rfc: string | null;
+  receptor_rfc: string | null;
+  total: number | string | null;
+  xml_raw: string | null;
+  tipo_comprobante: string | null;
+  fecha: string | null;
+  fecha_pago: string | null;
+  is_foreign_no_cfdi?: boolean | number | null;
+  validacion_efos?: string | null;
+  es_cancelable?: string | null;
+  estatus_cancelacion?: string | null;
+}
+
+export interface VerifyBatchItemResult {
+  cfdiId: string;
+  uuid: string;
+  ok: boolean;
+  estado: 'Vigente' | 'Cancelado' | string | null;
+  statusSat: 'VIGENTE' | 'CANCELADO' | string | null;
+  previousStatusSat: string | null;
+  estatusCancelacion: string | null;
+  codigoEstatus: string | null;
+  esCancelable: string | null;
+  validacionEfos: string | null;
+  polizaId: string | null;
+  cancelledWithPoliza: boolean;
+  updated: boolean;
+  /** true si el mes efectivo del CFDI está cerrado: se consultó al SAT pero NO se mutó `status_sat`. */
+  periodLocked?: boolean;
+  error?: string;
+}
+
+export type VerifyBatchServiceResult =
+  | {
+      ok: true;
+      status: 200;
+      action: 'VERIFY_BATCH';
+      results: VerifyBatchItemResult[];
+      alerts: Array<{
+        type: 'CANCELLED_WITH_POLIZA';
+        cfdiId: string;
+        uuid: string;
+        polizaId: string | null;
+        estatusCancelacion: string | null;
+        message: string;
+      }>;
+      summary: {
+        total: number;
+        verified: number;
+        vigentes: number;
+        cancelados: number;
+        errors: number;
+        periodLocked: number;
+        cancelledWithPolizaCount: number;
+      };
+    }
+  | { ok: false; status: number; error: string };
+
+function sanitizeCdata(value: string): string {
+  return String(value ?? '').replace(/]]>/g, ']]]]><![CDATA[>');
+}
+
+/** Construye el sobre SOAP 1.1 para ConsultaCFDIService.svc escapando `&` dentro de CDATA. */
+export function buildConsultaCfdiSoapEnvelope(item: {
+  emisorRfc: string;
+  receptorRfc: string;
+  total: number | string;
+  uuid: string;
+}): string {
+  const re = sanitizeCdata(String(item.emisorRfc || '').trim().toUpperCase());
+  const rr = sanitizeCdata(String(item.receptorRfc || '').trim().toUpperCase());
+  const uuid = sanitizeCdata(String(item.uuid || '').trim().toUpperCase());
+  const totalNum = Number(item.total);
+  const tt =
+    typeof item.total === 'string' && /^\d+(\.\d+)?$/.test(item.total.trim())
+      ? normalizeTotalLiteral(item.total.trim())
+      : Number.isFinite(totalNum)
+        ? totalNum.toFixed(6)
+        : '0.000000';
+  const expresion = `?re=${re}&rr=${rr}&tt=${tt}&id=${uuid}`;
+
+  return `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tem="http://tempuri.org/">
+  <soapenv:Header/>
+  <soapenv:Body>
+    <tem:Consulta>
+      <tem:expresionImpresa><![CDATA[${expresion}]]></tem:expresionImpresa>
+    </tem:Consulta>
+  </soapenv:Body>
+</soapenv:Envelope>`;
+}
+
+export function failedVerifyResult(
+  cfdiId: string,
+  existing: ExistingCfdiRow | undefined,
+  extra: Partial<VerifyBatchItemResult>
+): VerifyBatchItemResult {
+  return {
+    cfdiId,
+    uuid: String(existing?.uuid || '').trim().toUpperCase(),
+    ok: false,
+    estado: null,
+    statusSat: existing?.status_sat ?? null,
+    previousStatusSat: existing?.status_sat ?? null,
+    estatusCancelacion: null,
+    codigoEstatus: null,
+    esCancelable: null,
+    validacionEfos: null,
+    polizaId: existing?.poliza_id ?? null,
+    cancelledWithPoliza: false,
+    updated: false,
+    ...extra
+  };
 }

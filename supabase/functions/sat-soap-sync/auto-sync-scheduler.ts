@@ -1,4 +1,4 @@
-import { handleSolicitaDescarga } from './handlers.ts';
+import { requestSatDownload } from './solicita-service.ts';
 import { jsonResponse, type SupabaseClient } from './sat-client.ts';
 import {
   computeNextAutoSyncAt,
@@ -69,11 +69,17 @@ export async function handleUpdateAutoSync(
   }, 200, headers);
 }
 
-export async function handleCronEnqueueAutoSync(
+export interface CronEnqueueAutoSyncResult {
+  checked: number;
+  enqueued: number;
+  skipped: number;
+  paused: number;
+}
+
+export async function runCronEnqueueAutoSync(
   supabase: SupabaseClient,
-  maxCompanies = 10,
-  headers: Record<string, string>
-): Promise<Response> {
+  maxCompanies = 10
+): Promise<{ ok: true; status: 200; data: CronEnqueueAutoSyncResult } | { ok: false; status: 500; error: string }> {
   const nowIso = new Date().toISOString();
   const todayMxIso = getTodayMexicoIso(nowIso);
   const limit = Math.min(25, Math.max(1, Number(maxCompanies) || 10));
@@ -88,7 +94,7 @@ export async function handleCronEnqueueAutoSync(
     .limit(limit);
 
   if (error) {
-    return jsonResponse({ ok: false, error: error.message || 'Error al consultar empresas programadas.' }, 500, headers);
+    return { ok: false, status: 500, error: error.message || 'Error al consultar empresas programadas.' };
   }
 
   const dueRows = ((rows || []) as FielDueRow[]).filter(
@@ -120,25 +126,20 @@ export async function handleCronEnqueueAutoSync(
     let lastErr = '';
     for (const tipoSolicitud of ['RECIBIDOS', 'EMITIDOS'] as const) {
       try {
-        const res = await handleSolicitaDescarga(
-          supabase,
-          {
-            action: 'solicita-descarga',
-            companyId: row.company_id,
-            companyRfc: row.rfc_titular || undefined,
-            companyName: row.nombre_titular || undefined,
-            tipoSolicitud,
-            fechaInicial: window.startDate,
-            fechaFinal: window.endDate,
-            modoEjecucion: 'SAT_LIVE'
-          },
-          headers
-        );
-        if (res.ok) {
+        const outcome = await requestSatDownload(supabase, {
+          action: 'solicita-descarga',
+          companyId: row.company_id,
+          companyRfc: row.rfc_titular || undefined,
+          companyName: row.nombre_titular || undefined,
+          tipoSolicitud,
+          fechaInicial: window.startDate,
+          fechaFinal: window.endDate,
+          modoEjecucion: 'SAT_LIVE'
+        });
+        if (outcome.ok) {
           okCount++;
         } else {
-          const body = (await res.json().catch(() => ({}))) as { error?: string };
-          lastErr = body.error || `HTTP ${res.status}`;
+          lastErr = outcome.error || `HTTP ${outcome.status}`;
         }
       } catch (e: unknown) {
         lastErr = e instanceof Error ? e.message : 'Error al solicitar descarga automática';
@@ -173,5 +174,15 @@ export async function handleCronEnqueueAutoSync(
     }
   }
 
-  return jsonResponse({ ok: true, checked: dueRows.length, enqueued, skipped, paused }, 200, headers);
+  return { ok: true, status: 200, data: { checked: dueRows.length, enqueued, skipped, paused } };
+}
+
+export async function handleCronEnqueueAutoSync(
+  supabase: SupabaseClient,
+  maxCompanies = 10,
+  headers: Record<string, string>
+): Promise<Response> {
+  const outcome = await runCronEnqueueAutoSync(supabase, maxCompanies);
+  if (!outcome.ok) return jsonResponse({ ok: false, error: outcome.error }, outcome.status, headers);
+  return jsonResponse({ ok: true, ...outcome.data }, 200, headers);
 }

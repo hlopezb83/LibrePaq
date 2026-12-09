@@ -3,7 +3,7 @@ import type { Company, AccountWithBalance, Poliza } from '../../shared/types';
 import type { CommandPaletteNavItem } from '../command-palette/CommandPaletteModal';
 import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
 import type { ToastContextType } from '../../context/ToastContext';
-import { useUIModal } from '../../context/UIModalContext';
+import { useUIModal, type UIModalId } from '../../context/UIModalContext';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { parseNavTarget } from './parseNavTarget';
 
@@ -59,11 +59,6 @@ interface AppShellModalsProps {
   authDialogRef: React.RefObject<HTMLDialogElement | null>;
   setLastSwitchedCompany: (comp: Company | null) => void;
   toast: ToastContextType;
-  hasOpenedCmd?: boolean;
-  hasOpenedWizard?: boolean;
-  hasOpenedSwitcher?: boolean;
-  hasOpenedShortcuts?: boolean;
-  hasOpenedAuth?: boolean;
   isReadOnlyClient?: boolean;
   isOwner?: boolean;
   isWorkspaceEmpty?: boolean;
@@ -94,25 +89,81 @@ export function AppShellModals({
   authDialogRef,
   setLastSwitchedCompany,
   toast,
-  hasOpenedCmd = false,
-  hasOpenedWizard = false,
-  hasOpenedSwitcher = false,
-  hasOpenedShortcuts = false,
-  hasOpenedAuth = false,
   isReadOnlyClient = false,
   isOwner = false,
   isWorkspaceEmpty = false,
   effectiveCompanyRole = null
 }: AppShellModalsProps) {
   const { isModalOpen, closeModal, deliverablesTab, openDeliverables } = useUIModal();
-  const [hasOpenedDeliverables, setHasOpenedDeliverables] = useState(false);
+  const [mountedModals, setMountedModals] = useState<Record<UIModalId, boolean>>({
+    COMPANY_WIZARD: false,
+    COMPANY_SWITCHER: false,
+    SHORTCUTS: false,
+    AUTH: false,
+    DELIVERABLES: false,
+    COMMAND_PALETTE: false
+  });
+  const isCommandPaletteOpen = isModalOpen('COMMAND_PALETTE');
+  const isWizardOpen = isModalOpen('COMPANY_WIZARD');
+  const isSwitcherOpen = isModalOpen('COMPANY_SWITCHER');
+  const isShortcutsOpen = isModalOpen('SHORTCUTS');
+  const isAuthOpen = isModalOpen('AUTH');
   const isDeliverablesOpen = isModalOpen('DELIVERABLES');
 
   useEffect(() => {
-    if (isDeliverablesOpen && !hasOpenedDeliverables) {
-      setHasOpenedDeliverables(true);
-    }
-  }, [isDeliverablesOpen, hasOpenedDeliverables]);
+    setMountedModals((prev) => {
+      if (
+        (prev.COMMAND_PALETTE || !isCommandPaletteOpen) &&
+        (prev.COMPANY_WIZARD || !isWizardOpen) &&
+        (prev.COMPANY_SWITCHER || !isSwitcherOpen) &&
+        (prev.SHORTCUTS || !isShortcutsOpen) &&
+        (prev.AUTH || !isAuthOpen) &&
+        (prev.DELIVERABLES || !isDeliverablesOpen)
+      ) {
+        return prev;
+      }
+      return {
+        COMMAND_PALETTE: prev.COMMAND_PALETTE || isCommandPaletteOpen,
+        COMPANY_WIZARD: prev.COMPANY_WIZARD || isWizardOpen,
+        COMPANY_SWITCHER: prev.COMPANY_SWITCHER || isSwitcherOpen,
+        SHORTCUTS: prev.SHORTCUTS || isShortcutsOpen,
+        AUTH: prev.AUTH || isAuthOpen,
+        DELIVERABLES: prev.DELIVERABLES || isDeliverablesOpen
+      };
+    });
+  }, [isCommandPaletteOpen, isWizardOpen, isSwitcherOpen, isShortcutsOpen, isAuthOpen, isDeliverablesOpen]);
+
+  useEffect(() => {
+    if (!isSwitcherOpen || !mountedModals.COMPANY_SWITCHER) return;
+    const rafId = requestAnimationFrame(() =>
+      switcherDialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus()
+    );
+    return () => cancelAnimationFrame(rafId);
+  }, [isSwitcherOpen, mountedModals.COMPANY_SWITCHER, switcherDialogRef]);
+
+  useEffect(() => {
+    if (!isShortcutsOpen || !mountedModals.SHORTCUTS) return;
+    const rafId = requestAnimationFrame(() =>
+      shortcutsDialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus()
+    );
+    return () => cancelAnimationFrame(rafId);
+  }, [isShortcutsOpen, mountedModals.SHORTCUTS, shortcutsDialogRef]);
+
+  useEffect(() => {
+    if (!isWizardOpen || !mountedModals.COMPANY_WIZARD) return;
+    const rafId = requestAnimationFrame(() =>
+      wizardDialogRef.current?.querySelector<HTMLInputElement>('#wizard-comp-name')?.focus()
+    );
+    return () => cancelAnimationFrame(rafId);
+  }, [isWizardOpen, mountedModals.COMPANY_WIZARD, wizardDialogRef]);
+
+  useEffect(() => {
+    if (!isAuthOpen || !mountedModals.AUTH) return;
+    const rafId = requestAnimationFrame(() =>
+      authDialogRef.current?.querySelector<HTMLInputElement>('#auth-fullname, #auth-email')?.focus()
+    );
+    return () => cancelAnimationFrame(rafId);
+  }, [isAuthOpen, mountedModals.AUTH, authDialogRef]);
 
   return (
     <Suspense fallback={null}>
@@ -126,11 +177,11 @@ export function AppShellModals({
       )}
 
       {/* Modal Nativo <dialog> Paleta de Comandos Rápidos (Ctrl+K) */}
-      {hasOpenedCmd && (
+      {(mountedModals.COMMAND_PALETTE || isCommandPaletteOpen) && (
         <CommandPaletteModal
           dialogRef={cmdDialogRef}
           inputRef={cmdInputRef}
-          isOpen={isModalOpen('COMMAND_PALETTE')}
+          isOpen={isCommandPaletteOpen}
           onClose={() => closeModal('COMMAND_PALETTE')}
           query={cmdQuery}
           onQueryChange={setCmdQuery}
@@ -167,10 +218,10 @@ export function AppShellModals({
       )}
 
       {/* Asistente Guiado de Onboarding para Nueva Empresa (Multi-paso) */}
-      {hasOpenedWizard && (
+      {(mountedModals.COMPANY_WIZARD || isWizardOpen) && (
         <CompanyOnboardingWizardModal
           dialogRef={wizardDialogRef}
-          isOpen={isModalOpen('COMPANY_WIZARD')}
+          isOpen={isWizardOpen}
           onClose={() => closeModal('COMPANY_WIZARD')}
           onCompanyCreated={(newId, createdComp) => {
             setLastSwitchedCompany(createdComp || null);
@@ -184,10 +235,10 @@ export function AppShellModals({
       )}
 
       {/* Modal Conmutador de Empresa Activa */}
-      {hasOpenedSwitcher && (
+      {(mountedModals.COMPANY_SWITCHER || isSwitcherOpen) && (
         <CompanySwitcherModal
           dialogRef={switcherDialogRef}
-          isOpen={isModalOpen('COMPANY_SWITCHER')}
+          isOpen={isSwitcherOpen}
           onClose={() => closeModal('COMPANY_SWITCHER')}
           companies={companies}
           activeCompanyId={activeCompanyId}
@@ -203,26 +254,26 @@ export function AppShellModals({
       )}
 
       {/* Centro Unificado de Atajos de Teclado (F1 / ?) */}
-      {hasOpenedShortcuts && (
+      {(mountedModals.SHORTCUTS || isShortcutsOpen) && (
         <KeyboardShortcutsModal
           dialogRef={shortcutsDialogRef}
-          isOpen={isModalOpen('SHORTCUTS')}
+          isOpen={isShortcutsOpen}
           onClose={() => closeModal('SHORTCUTS')}
           onNavigate={(to) => navigate(parseNavTarget(to))}
         />
       )}
 
       {/* Modal de Autenticación y Acceso a la Nube */}
-      {hasOpenedAuth && (
+      {(mountedModals.AUTH || isAuthOpen) && (
         <AuthModal
           dialogRef={authDialogRef}
-          isOpen={isModalOpen('AUTH')}
+          isOpen={isAuthOpen}
           onClose={() => closeModal('AUTH')}
         />
       )}
 
       {/* Modal Centralizado de Entregables Contables y Fiscales */}
-      {activeCompany && (hasOpenedDeliverables || isDeliverablesOpen) && (
+      {activeCompany && (mountedModals.DELIVERABLES || isDeliverablesOpen) && (
         <ExecutiveDeliverablePackageModal
           key={activeCompany.id}
           isOpen={isDeliverablesOpen}

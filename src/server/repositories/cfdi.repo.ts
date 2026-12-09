@@ -77,9 +77,10 @@ export function getCfdiById(cfdiId: string): CfdiDocument | null {
   return row ? mapCfdiRowWithExtras(row) : null;
 }
 
-let _insertCfdiStmt: ReturnType<typeof db.prepare> | null = null;
+type SqliteBindValue = string | number | null;
+let _insertCfdiStmt: { run: (...args: SqliteBindValue[]) => unknown } | null = null;
 const insertCfdiStmt = {
-  run: (...args: unknown[]) => {
+  run: (...args: SqliteBindValue[]) => {
     if (!_insertCfdiStmt) {
       _insertCfdiStmt = db.prepare(`
         INSERT INTO cfdi_documents (
@@ -92,7 +93,7 @@ const insertCfdiStmt = {
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'VIGENTE', NULL, ?, ?, ?, ?, ?, ?, ?)
       `);
     }
-    return (_insertCfdiStmt as any).run(...args);
+    return _insertCfdiStmt.run(...args);
   }
 };
 

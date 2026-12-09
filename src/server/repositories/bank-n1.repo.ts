@@ -1,5 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import { db } from '../connection';
+import { ensureDatabaseSchemaOnce } from '../db-ddl';
 import { fromCents } from '../../shared/accounting-engine';
 import { findManyToOneBankMatches } from '../../shared/engine/bank-n1-matcher';
 import type {
@@ -40,21 +41,7 @@ function mapMatchRow(r: BankN1MatchDbRow): BankN1MatchRecord {
 }
 
 export function ensureBankN1MatchesTable(database: Database = db): void {
-  database.exec(`
-    CREATE TABLE IF NOT EXISTS bank_statement_matches (
-      id TEXT PRIMARY KEY,
-      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-      bank_line_id TEXT NOT NULL REFERENCES bank_statement_lines(id) ON DELETE CASCADE,
-      movement_id TEXT NOT NULL,
-      poliza_id TEXT NOT NULL,
-      matched_amount REAL NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_bank_statement_matches_pair
-      ON bank_statement_matches(bank_line_id, movement_id);
-    CREATE INDEX IF NOT EXISTS idx_bank_statement_matches_company
-      ON bank_statement_matches(company_id, bank_line_id);
-  `);
+  ensureDatabaseSchemaOnce(database);
 }
 
 export function listBankN1MatchesRepo(companyId: string, bankLineId?: string): BankN1MatchRecord[] {

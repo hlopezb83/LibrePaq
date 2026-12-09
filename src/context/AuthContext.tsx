@@ -2,13 +2,23 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import type { User, Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast as sonnerToast } from 'sonner';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import {
+  clearCloudFielClientState,
+  getCloudAuthSession,
+  isCloudAuthClientAvailable,
+  isCloudAuthConfigured,
+  resetCloudPasswordForEmail,
+  signInCloudWithEmail,
+  signInCloudWithGoogle,
+  signOutCloudSession,
+  signUpCloudWithEmail,
+  subscribeCloudAuthStateChange
+} from '../lib/cloud-auth';
 import { setApiAuthUser } from '../lib/api/api-helpers';
 import { captureAdAttributionOnLanding, trackAnalyticsEvent } from '../lib/analytics';
 import { endSupportSession, setSupportActorAllowed } from '../lib/support-impersonation';
 import { resetGuestDemoState } from '../lib/sandbox/guest-demo-store';
 import { setGuestDemoMode } from '../lib/sandbox/guest-demo-mode';
-import { clearFielStatusCache, purgeLegacyFielLocalStorage } from '../lib/supabase/supabase-fiel-soap';
 import { hasPlatformAdminAccess } from '../shared/superadmin';
 import type { PlatformRole } from '../shared/admin-types';
 import {
@@ -80,7 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const enforceSuspension = useCallback(
-    async (client: NonNullable<typeof supabase>) => {
+    async () => {
       activeUserIdRef.current = null;
       setGuestDemoMode(false);
       try { localStorage.removeItem(GUEST_DEMO_KEY); } catch { /* Ignorar errores */ }
@@ -93,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setApiAuthUser(null);
       queryClient.clear();
-      try { await client.auth.signOut(); } catch { /* Ignorar error */ }
+      try { await signOutCloudSession(); } catch { /* Ignorar error */ }
       notifySuspendedAccount();
     },
     [queryClient]
@@ -101,7 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     captureAdAttributionOnLanding();
-    purgeLegacyFielLocalStorage();
+    clearCloudFielClientState();
     const isGuestActive = localStorage.getItem(GUEST_DEMO_KEY) === 'true';
 
     const activateGuestDemo = () => {
@@ -114,14 +124,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setApiAuthUser(GUEST_DEMO_USER);
     };
 
-    if (!supabase || !isSupabaseConfigured) {
+    if (!isCloudAuthClientAvailable()) {
       if (isGuestActive) activateGuestDemo();
       setPlatformRole('NONE');
       setLoading(false);
       return;
     }
 
-    const client = supabase;
     let isMounted = true;
 
     const commitSession = (activeSession: Session, role: PlatformRole) => {
@@ -151,7 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const access = await fetchUserAccessCheck(activeSession.user);
       if (!isMounted || seq !== authCheckSeqRef.current) return;
       if (access.suspended) {
-        await enforceSuspension(client);
+        await enforceSuspension();
         if (isMounted && seq === authCheckSeqRef.current) setLoading(false);
         return;
       }
@@ -164,9 +173,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     const initialSeq = ++authCheckSeqRef.current;
-    client.auth
-      .getSession()
-      .then(async ({ data: { session: initialSession } }) => {
+    getCloudAuthSession()
+      .then(async (initialSession) => {
         if (!isMounted || initialSeq !== authCheckSeqRef.current) return;
         if (initialSession?.user && !initialSession.user.user_metadata?.is_guest) {
           await applyAuthenticatedSession(initialSession, initialSeq);
@@ -186,7 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
       });
 
-    const { data: { subscription } } = client.auth.onAuthStateChange((event, nextSession) => {
+    const subscription = subscribeCloudAuthStateChange((event, nextSession) => {
       const seq = ++authCheckSeqRef.current;
       if (nextSession?.user && !nextSession.user.user_metadata?.is_guest) {
         const userChanged = nextSession.user.id !== activeUserIdRef.current;
@@ -245,28 +253,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [queryClient, clearSuspension]);
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
-    if (!supabase) return { error: new Error('Supabase no está configurado') };
     clearSuspension();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error };
+    return signInCloudWithEmail(email, password);
   }, [clearSuspension]);
 
   const signUpWithEmail = useCallback(async (email: string, password: string, fullName?: string) => {
-    if (!supabase) return { error: new Error('Supabase no está configurado') };
     clearSuspension();
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: `${window.location.origin}/`, data: { full_name: fullName || email.split('@')[0] } }
-    });
-    return { data, error };
+    return signUpCloudWithEmail(email, password, fullName);
   }, [clearSuspension]);
 
   const signInWithGoogle = useCallback(async () => {
-    if (!supabase) return { error: new Error('Supabase no está configurado') };
     clearSuspension();
-    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
-    return { error };
+    return signInCloudWithGoogle();
   }, [clearSuspension]);
 
   const signOut = useCallback(async () => {
@@ -281,8 +279,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSupportActorAllowed(null);
     endSupportSession();
     try {
-      purgeLegacyFielLocalStorage();
-      clearFielStatusCache();
+      clearCloudFielClientState();
       for (let i = localStorage.length - 1; i >= 0; i--) {
         const key = localStorage.key(i);
         if (key && key.startsWith('librepaq_') && key !== 'librepaq_theme') localStorage.removeItem(key);
@@ -298,26 +295,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setApiAuthUser(null);
     queryClient.clear();
 
-    if (supabase) {
-      try {
-        if (!wasGuestDemo) {
-          await supabase.auth.signOut();
-        } else {
-          const { data } = await supabase.auth.getSession();
-          if (data.session) await supabase.auth.signOut();
-        }
-      } catch {
-        /* Ignorar errores de red al cerrar sesión */
-      }
+    try {
+      await signOutCloudSession({ onlyIfSessionExists: wasGuestDemo });
+    } catch {
+      /* Ignorar errores de red al cerrar sesión */
     }
     return { error: null };
   }, [queryClient, clearSuspension]);
 
-  const resetPassword = useCallback(async (email: string) => {
-    if (!supabase) return { error: new Error('Supabase no está configurado') };
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
-    return { error };
-  }, []);
+  const resetPassword = useCallback((email: string) => resetCloudPasswordForEmail(email), []);
 
   const isSuperAdmin = useMemo(() => checkIsSuperAdmin(user) || platformRole === 'SUPERADMIN', [user, platformRole]);
   const hasAdminAccess = useMemo(() => isSuperAdmin || hasPlatformAdminAccess(platformRole), [isSuperAdmin, platformRole]);
@@ -329,7 +315,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({
-      user, session, loading, isConfigured: isSupabaseConfigured,
+      user, session, loading, isConfigured: isCloudAuthConfigured,
       isSuperAdmin, platformRole, hasAdminAccess, canUseSupportImpersonation, isGuest, isSuspended, suspendedMessage,
       startGuestDemo, signInWithEmail, signUpWithEmail, signInWithGoogle, signOut, resetPassword
     }),

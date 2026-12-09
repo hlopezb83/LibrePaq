@@ -4,7 +4,10 @@ import { localApiClient } from './api/local-client-facade';
 import type { LibrePaqDataClient } from './data-client.types';
 import { isGuestDemoMode } from './sandbox/guest-demo-mode';
 import { loadGuestDemoApi } from './sandbox/guest-demo-proxy';
+import { installBrowserSat69BStorage } from './sat-69b-storage';
 import { isCloudBackendActive } from './supabase';
+
+installBrowserSat69BStorage();
 import { supabaseCloudApi } from './supabase/supabase-client-facade';
 import {
   getReadOnlyWriteErrorMessage,

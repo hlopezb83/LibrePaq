@@ -21,10 +21,12 @@ describe('CI Architectural & Codebase Invariants', () => {
   const srcDir = path.resolve(process.cwd(), 'src');
   const allFiles = getAllSourceFiles(srcDir);
 
-  test('Strict NASA Power of 10: strictly zero files exceed 350 lines in src/', () => {
+  test('Strict NASA Power of 10: strictly zero files exceed 350 lines in src/ and supabase/functions/', () => {
     const offendingFiles: { file: string; lines: number }[] = [];
+    const edgeDir = path.resolve(process.cwd(), 'supabase', 'functions');
+    const edgeFiles = fs.existsSync(edgeDir) ? getAllSourceFiles(edgeDir) : [];
 
-    for (const file of allFiles) {
+    for (const file of [...allFiles, ...edgeFiles]) {
       const content = fs.readFileSync(file, 'utf8');
       const lineCount = content.split('\n').length;
       if (lineCount > 350) {
@@ -67,10 +69,11 @@ describe('CI Architectural & Codebase Invariants', () => {
     expect(illegalImports).toEqual([]);
   });
 
-  test('Strict Type Safety: zero ": any" types in production business views and components', () => {
+  test('Strict Type Safety: zero ": any" or "as any" types in production non-test src/ files', () => {
     const businessFiles = allFiles.filter(
       (f) =>
         !f.includes('__tests__') &&
+        !/\.test\.(ts|tsx)$/.test(f) &&
         !f.endsWith('.d.ts') &&
         !f.includes('vite-env') &&
         !f.includes('analytics.ts')
@@ -82,11 +85,13 @@ describe('CI Architectural & Codebase Invariants', () => {
       const content = fs.readFileSync(file, 'utf8');
       const lines = content.split('\n');
       for (const line of lines) {
-        // Match explicit `: any` not inside comments
-        if (/:\s*any\b/.test(line) && !line.trim().startsWith('//') && !line.trim().startsWith('*')) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('//') || trimmed.startsWith('*')) continue;
+        // Match explicit `: any` or `as any` not inside comments
+        if (/:\s*any\b/.test(line) || /\bas\s+any\b/.test(line)) {
           anyMatches.push({
             file: path.relative(process.cwd(), file),
-            line: line.trim()
+            line: trimmed
           });
         }
       }
@@ -118,6 +123,23 @@ describe('CI Architectural & Codebase Invariants', () => {
     );
     const offending: { file: string; importLine: string }[] = [];
     for (const file of uiFiles) {
+      const lines = fs.readFileSync(file, 'utf8').split('\n');
+      for (const line of lines) {
+        if ((line.includes("from '") || line.includes('from "')) && line.includes('lib/supabase')) {
+          offending.push({ file: path.relative(process.cwd(), file), importLine: line.trim() });
+        }
+      }
+    }
+    expect(offending).toEqual([]);
+  });
+
+  test('Context-Data Boundary: zero files in src/context import from src/lib/supabase', () => {
+    const contextRoot = path.join(srcDir, 'context');
+    const contextFiles = allFiles.filter(
+      (f) => f.startsWith(contextRoot + path.sep) && !f.includes('__tests__') && !/\.test\.(ts|tsx)$/.test(f)
+    );
+    const offending: { file: string; importLine: string }[] = [];
+    for (const file of contextFiles) {
       const lines = fs.readFileSync(file, 'utf8').split('\n');
       for (const line of lines) {
         if ((line.includes("from '") || line.includes('from "')) && line.includes('lib/supabase')) {

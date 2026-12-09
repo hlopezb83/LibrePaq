@@ -63,22 +63,106 @@ export type CsfEdgeFunctionInvoker = <T>(
   options?: { body: Record<string, unknown> }
 ) => Promise<{ data: T | null; error: unknown }>;
 
+export type GeminiCsfFetchImpl = (url: string, init: RequestInit) => Promise<Response>;
+
 let customEdgeInvoker: CsfEdgeFunctionInvoker | null = null;
+let registeredGeminiFetch: GeminiCsfFetchImpl | null = null;
 
 export function setCsfEdgeFunctionInvoker(invoker: CsfEdgeFunctionInvoker | null): void {
   customEdgeInvoker = invoker;
 }
 
+export function setGeminiCsfFetch(fetcher: GeminiCsfFetchImpl | null): void {
+  registeredGeminiFetch = fetcher;
+}
+
+export function normalizeCsfMimeType(mimeType: string): 'application/pdf' | 'image/png' | 'image/jpeg' {
+  return mimeType.includes('pdf')
+    ? 'application/pdf'
+    : mimeType.includes('png')
+      ? 'image/png'
+      : 'image/jpeg';
+}
+
+export function buildGeminiCsfRequestPayload(base64Data: string, normalizedMime: string) {
+  return {
+    contents: [
+      {
+        parts: [
+          {
+            inlineData: {
+              mimeType: normalizedMime,
+              data: base64Data
+            }
+          },
+          {
+            text: 'Extrae los datos fiscales de esta Constancia de Situación Fiscal (CSF) emitida por el SAT.'
+          }
+        ]
+      }
+    ],
+    systemInstruction: {
+      parts: [{ text: CSF_SYSTEM_INSTRUCTION }]
+    },
+    generationConfig: {
+      responseMimeType: 'application/json',
+      temperature: 0.1
+    }
+  };
+}
+
+export function parseGeminiCsfResponseText(rawJson: string): ExtractedCsfCompany | null {
+  try {
+    let cleanJson = rawJson;
+    const fencedMatch = rawJson.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    if (fencedMatch && fencedMatch[1]) {
+      cleanJson = fencedMatch[1].trim();
+    } else {
+      const braceMatch = rawJson.match(/\{[\s\S]*\}/);
+      if (braceMatch && braceMatch[0]) cleanJson = braceMatch[0].trim();
+    }
+    const parsed = JSON.parse(cleanJson) as {
+      rfc?: string;
+      name?: string;
+      personType?: 'MORAL' | 'FISICA';
+      codigoPostal?: string;
+      regimenFiscal?: string;
+      curp?: string;
+    };
+
+    if (!parsed.rfc) return null;
+
+    const rfc = String(parsed.rfc).toUpperCase().trim();
+    const personType: 'MORAL' | 'FISICA' = rfc.length === 12 ? 'MORAL' : 'FISICA';
+    const codigoPostal = String(parsed.codigoPostal || '00000').trim();
+    const regimenFiscal = normalizeSatRegimenFiscal(parsed.regimenFiscal, personType);
+    const rawName = String(parsed.name || `Contribuyente ${rfc}`).trim();
+    const name = personType === 'MORAL' ? sanitizeSatCompanyName(rawName) : rawName;
+
+    return {
+      rfc,
+      name,
+      personType,
+      codigoPostal,
+      regimenFiscal,
+      curp: parsed.curp ? String(parsed.curp).trim() : undefined
+    };
+  } catch (err) {
+    console.error('[Gemini CSF Parse Error]', err);
+    return null;
+  }
+}
+
 /**
- * Extrae datos fiscales desde una CSF en PDF o imagen utilizando la API multimodal de Gemini.
+ * Extrae datos fiscales desde una CSF en PDF o imagen utilizando Edge Function o transporte HTTP inyectado.
  */
 export async function extractCsfWithGemini(
   fileBytes: ArrayBuffer | Uint8Array,
-  mimeType: string = 'application/pdf'
+  mimeType: string = 'application/pdf',
+  options?: { fetchImpl?: GeminiCsfFetchImpl }
 ): Promise<ExtractedCsfCompany | null> {
   const base64Data = bufferToBase64(fileBytes);
-  const normalizedMime =
-    mimeType.includes('pdf') ? 'application/pdf' : mimeType.includes('png') ? 'image/png' : 'image/jpeg';
+  const normalizedMime = normalizeCsfMimeType(mimeType);
 
   // 1. Invocar Edge Function registrada (GEMINI_API_KEY protegida en servidor)
   if (customEdgeInvoker) {
@@ -115,44 +199,27 @@ export async function extractCsfWithGemini(
     }
   }
 
-  // 2. Entorno Node / Bun / Fallback directo con API Key si está configurada en entorno
+  // 2. Fallback directo con API Key usando fetch inyectado (o global en entorno de pruebas)
   const apiKey = getGeminiApiKey();
-  if (!apiKey) {
+  const isTestEnv = typeof process !== 'undefined' && process.env?.NODE_ENV === 'test';
+  const activeFetch =
+    options?.fetchImpl ??
+    registeredGeminiFetch ??
+    (isTestEnv && typeof globalThis !== 'undefined' && typeof globalThis.fetch === 'function'
+      ? globalThis.fetch
+      : null);
+  if (!apiKey || !activeFetch) {
     return null;
   }
 
-  const payload = {
-    contents: [
-      {
-        parts: [
-          {
-            inlineData: {
-              mimeType: normalizedMime,
-              data: base64Data
-            }
-          },
-          {
-            text: 'Extrae los datos fiscales de esta Constancia de Situación Fiscal (CSF) emitida por el SAT.'
-          }
-        ]
-      }
-    ],
-    systemInstruction: {
-      parts: [{ text: CSF_SYSTEM_INSTRUCTION }]
-    },
-    generationConfig: {
-      responseMimeType: 'application/json',
-      temperature: 0.1
-    }
-  };
-
+  const payload = buildGeminiCsfRequestPayload(base64Data, normalizedMime);
   const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
   let rawJson: string | undefined;
 
   for (const model of models) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     try {
-      const res = await fetch(url, {
+      const res = await activeFetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify(payload),
@@ -177,48 +244,5 @@ export async function extractCsfWithGemini(
     }
   }
 
-  if (!rawJson) return null;
-
-  try {
-    let cleanJson = rawJson;
-    const fencedMatch = rawJson.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
-    if (fencedMatch && fencedMatch[1]) {
-      cleanJson = fencedMatch[1].trim();
-    } else {
-      const braceMatch = rawJson.match(/\{[\s\S]*\}/);
-      if (braceMatch && braceMatch[0]) cleanJson = braceMatch[0].trim();
-    }
-    const parsed = JSON.parse(cleanJson) as {
-      rfc?: string;
-      name?: string;
-      personType?: 'MORAL' | 'FISICA';
-      codigoPostal?: string;
-      regimenFiscal?: string;
-      curp?: string;
-    };
-
-    if (!parsed.rfc) return null;
-
-    const rfc = String(parsed.rfc).toUpperCase().trim();
-    const personType: 'MORAL' | 'FISICA' = rfc.length === 12 ? 'MORAL' : 'FISICA';
-    const codigoPostal = String(parsed.codigoPostal || '00000').trim();
-
-    // Normalizar clave de régimen fiscal
-    const regimenFiscal = normalizeSatRegimenFiscal(parsed.regimenFiscal, personType);
-
-    const rawName = String(parsed.name || `Contribuyente ${rfc}`).trim();
-    const name = personType === 'MORAL' ? sanitizeSatCompanyName(rawName) : rawName;
-
-    return {
-      rfc,
-      name,
-      personType,
-      codigoPostal,
-      regimenFiscal,
-      curp: parsed.curp ? String(parsed.curp).trim() : undefined
-    };
-  } catch (err) {
-    console.error('[Gemini CSF Parse Error]', err);
-    return null;
-  }
+  return rawJson ? parseGeminiCsfResponseText(rawJson) : null;
 }
