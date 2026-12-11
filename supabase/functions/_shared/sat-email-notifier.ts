@@ -3,6 +3,8 @@
  * Compatible con Deno (Supabase Edge Functions) y Bun (GitHub Actions / scripts).
  */
 
+import { escapeEmailHtml, readRuntimeEnv, sendResendEmail } from './resend-mailer.ts';
+
 export interface SatDownloadNotifyParams {
   requestId: string;
   companyId: string;
@@ -49,25 +51,7 @@ export interface MinimalSupabaseAdmin {
   };
 }
 
-function readEnv(key: string): string {
-  const denoEnv = (globalThis as { Deno?: { env?: { get?: (k: string) => string | undefined } } }).Deno?.env;
-  if (denoEnv?.get) {
-    return (denoEnv.get(key) || '').trim();
-  }
-  if (typeof process !== 'undefined' && process.env) {
-    return (process.env[key] || '').trim();
-  }
-  return '';
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
+const escapeHtml = escapeEmailHtml;
 
 function formatXmlCountLabel(count: number): string {
   return count === 1 ? '1 XML' : `${count} XMLs`;
@@ -189,7 +173,7 @@ export async function notifySatDownloadCompleted(
   params: SatDownloadNotifyParams,
   fetchImpl: (input: string, init?: RequestInit) => Promise<Response> = fetch
 ): Promise<SatDownloadNotifyResult> {
-  const apiKey = readEnv('RESEND_API_KEY');
+  const apiKey = readRuntimeEnv('RESEND_API_KEY');
   if (!apiKey) return { sent: false, reason: 'missing_api_key' };
   if (params.cfdisDescargados <= 0) return { sent: false, reason: 'no_cfdis' };
 
@@ -233,8 +217,8 @@ export async function notifySatDownloadCompleted(
       return { sent: false, reason: 'missing_email' };
     }
 
-    const fromEmail = readEnv('RESEND_FROM_EMAIL') || 'LibrePaq Pro <notificaciones@librepaq.com>';
-    const appBaseUrl = readEnv('APP_BASE_URL') || 'https://librepaq.com';
+    const fromEmail = readRuntimeEnv('RESEND_FROM_EMAIL') || 'LibrePaq Pro <notificaciones@librepaq.com>';
+    const appBaseUrl = readRuntimeEnv('APP_BASE_URL') || 'https://librepaq.com';
     const companyName = String(compRes.data?.name || 'Tu Empresa');
     const companyRfc = String(compRes.data?.rfc || '');
     const xmlLabel = formatXmlCountLabel(Math.max(0, Number(params.cfdisDescargados) || 0));
@@ -255,25 +239,21 @@ export async function notifySatDownloadCompleted(
       appBaseUrl
     };
 
-    const resp = await fetchImpl('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
+    const sendRes = await sendResendEmail(
+      {
+        apiKey,
         from: fromEmail,
         to: [toEmail],
         subject,
         html: buildSatDownloadReadyEmailHtml(renderParams),
         text: buildSatDownloadReadyEmailText(renderParams)
-      }),
-      signal: AbortSignal.timeout(6000)
-    });
+      },
+      fetchImpl
+    );
 
-    if (!resp.ok) {
+    if (!sendRes.ok) {
       await rollbackClaim();
-      return { sent: false, reason: `resend_http_${resp.status}` };
+      return { sent: false, reason: sendRes.reason || 'resend_error' };
     }
 
     return { sent: true };

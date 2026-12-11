@@ -8,7 +8,8 @@ export type UIModalId =
   | 'SHORTCUTS'
   | 'AUTH'
   | 'DELIVERABLES'
-  | 'COMMAND_PALETTE';
+  | 'COMMAND_PALETTE'
+  | 'WHATSAPP_ONBOARDING';
 
 interface UIModalContextValue {
   openModal: (id: UIModalId) => void;
@@ -20,6 +21,7 @@ interface UIModalContextValue {
   openShortcuts: () => void;
   openAuth: () => void;
   openCommandPalette: () => void;
+  openWhatsAppOnboarding: () => void;
   deliverablesTab: DeliverableTabId;
   openDeliverables: (tab?: DeliverableTabId) => void;
   globalLedgerAccountId: string | null;
@@ -36,7 +38,8 @@ export function UIModalProvider({ children }: { children: React.ReactNode }) {
     SHORTCUTS: false,
     AUTH: false,
     DELIVERABLES: false,
-    COMMAND_PALETTE: false
+    COMMAND_PALETTE: false,
+    WHATSAPP_ONBOARDING: false
   });
 
   const [globalLedgerAccountId, setGlobalLedgerAccountId] = useState<string | null>(null);
@@ -57,7 +60,8 @@ export function UIModalProvider({ children }: { children: React.ReactNode }) {
       SHORTCUTS: false,
       AUTH: false,
       DELIVERABLES: false,
-      COMMAND_PALETTE: false
+      COMMAND_PALETTE: false,
+      WHATSAPP_ONBOARDING: false
     });
     setGlobalLedgerAccountId(null);
     setDeliverablesTab('DOSSIER');
@@ -73,6 +77,7 @@ export function UIModalProvider({ children }: { children: React.ReactNode }) {
   const openShortcuts = useCallback(() => openModal('SHORTCUTS'), [openModal]);
   const openAuth = useCallback(() => openModal('AUTH'), [openModal]);
   const openCommandPalette = useCallback(() => openModal('COMMAND_PALETTE'), [openModal]);
+  const openWhatsAppOnboarding = useCallback(() => openModal('WHATSAPP_ONBOARDING'), [openModal]);
   const openDeliverables = useCallback((tab: DeliverableTabId = 'DOSSIER') => {
     setDeliverablesTab(tab);
     openModal('DELIVERABLES');
@@ -90,6 +95,7 @@ export function UIModalProvider({ children }: { children: React.ReactNode }) {
     openShortcuts,
     openAuth,
     openCommandPalette,
+    openWhatsAppOnboarding,
     deliverablesTab,
     openDeliverables,
     globalLedgerAccountId,
@@ -105,6 +111,7 @@ export function UIModalProvider({ children }: { children: React.ReactNode }) {
     openShortcuts,
     openAuth,
     openCommandPalette,
+    openWhatsAppOnboarding,
     deliverablesTab,
     openDeliverables,
     globalLedgerAccountId,
@@ -113,6 +120,10 @@ export function UIModalProvider({ children }: { children: React.ReactNode }) {
   ]);
 
   return <UIModalContext.Provider value={value}>{children}</UIModalContext.Provider>;
+}
+
+export function useOptionalUIModal(): UIModalContextValue | null {
+  return useContext(UIModalContext);
 }
 
 export function useUIModal(): UIModalContextValue {

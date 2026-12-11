@@ -1263,6 +1263,64 @@ $function$;
 REVOKE ALL ON FUNCTION public.trigger_sat_auto_enqueue_cron() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.trigger_sat_auto_enqueue_cron() TO postgres, service_role;
 
+-- Source: 20261225000001_user_whatsapp_onboarding.sql
+CREATE OR REPLACE FUNCTION public.trigger_onboarding_followup_cron()
+RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'vault'
+AS $function$
+DECLARE
+  v_secret TEXT;
+  v_request_id BIGINT;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.user_profiles up
+    WHERE up.onboarding_followup_sent_at IS NULL
+      AND up.is_superadmin = false
+      AND upper(coalesce(up.status, 'ACTIVO')) = 'ACTIVO'
+      AND nullif(trim(coalesce(up.email, '')), '') IS NOT NULL
+      AND up.created_at <= now() - interval '2 hours'
+      AND up.created_at >= now() - interval '48 hours'
+      AND NOT EXISTS (
+        SELECT 1 FROM public.companies c WHERE c.user_id = up.id
+      )
+  ) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT ds.decrypted_secret
+  INTO v_secret
+  FROM vault.decrypted_secrets ds
+  WHERE ds.name = 'sat_cron_secret'
+  LIMIT 1;
+
+  IF v_secret IS NULL OR length(trim(v_secret)) = 0 THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT net.http_post(
+    url := 'https://utrtmhdoknthuitknfro.supabase.co/functions/v1/onboarding-followup',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-sat-cron-secret', v_secret
+    ),
+    body := jsonb_build_object(
+      'action', 'cron-onboarding-followup',
+      'maxUsers', 20
+    ),
+    timeout_milliseconds := 10000
+  )
+  INTO v_request_id;
+
+  RETURN v_request_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.trigger_onboarding_followup_cron() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.trigger_onboarding_followup_cron() TO postgres, service_role;
+
 -- Source: 20261201000001_ronda18_security_integrity_and_rpcs.sql + 20261209000001_ronda32_security_definer_search_path.sql
 CREATE OR REPLACE FUNCTION public.get_despacho_monitor_summary(
   p_ejercicio INTEGER,
@@ -2118,7 +2176,7 @@ $$;
 REVOKE ALL ON FUNCTION public.admin_list_companies_paginated(INT, INT, TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_list_companies_paginated(INT, INT, TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated, service_role;
 
--- Source: 20261123000004_superadmin_audit_wave2_fixes.sql
+-- Source: 20261123000004_superadmin_audit_wave2_fixes.sql + 20261225000001_user_whatsapp_onboarding.sql
 CREATE OR REPLACE FUNCTION public.admin_list_users_paginated(
   p_page INT DEFAULT 1,
   p_page_size INT DEFAULT 20,
@@ -2164,6 +2222,11 @@ BEGIN
       up.gclid,
       up.utm_campaign,
       up.utm_term,
+      up.whatsapp_phone,
+      coalesce(up.whatsapp_help_requested, false) AS whatsapp_help_requested,
+      coalesce(up.whatsapp_opt_in_sat_alerts, false) AS whatsapp_opt_in_sat_alerts,
+      up.whatsapp_captured_at,
+      up.onboarding_followup_sent_at,
       CASE
         WHEN lower(coalesce(up.email, '')) = 'hlopezb@gmail.com' THEN 'SUPERADMIN'
         WHEN up.platform_role IN ('SUPERADMIN', 'SUPPORT_READONLY', 'BILLING_OPS') THEN up.platform_role
@@ -2184,6 +2247,7 @@ BEGIN
       OR lower(b.full_name) LIKE '%' || v_search || '%' ESCAPE '\'
       OR lower(coalesce(b.workspace_name, '')) LIKE '%' || v_search || '%' ESCAPE '\'
       OR lower(coalesce(b.workspace_id, '')) LIKE '%' || v_search || '%' ESCAPE '\'
+      OR lower(coalesce(b.whatsapp_phone, '')) LIKE '%' || v_search || '%' ESCAPE '\'
     )
       AND (v_status = 'ALL' OR b.effective_status = v_status)
       AND (v_role = 'ALL' OR b.effective_role = v_role)
@@ -2210,6 +2274,11 @@ BEGIN
       up.gclid,
       up.utm_campaign,
       up.utm_term,
+      up.whatsapp_phone,
+      coalesce(up.whatsapp_help_requested, false) AS whatsapp_help_requested,
+      coalesce(up.whatsapp_opt_in_sat_alerts, false) AS whatsapp_opt_in_sat_alerts,
+      up.whatsapp_captured_at,
+      up.onboarding_followup_sent_at,
       CASE
         WHEN lower(coalesce(up.email, '')) = 'hlopezb@gmail.com' THEN 'SUPERADMIN'
         WHEN up.platform_role IN ('SUPERADMIN', 'SUPPORT_READONLY', 'BILLING_OPS') THEN up.platform_role
@@ -2230,6 +2299,7 @@ BEGIN
       OR lower(b.full_name) LIKE '%' || v_search || '%' ESCAPE '\'
       OR lower(coalesce(b.workspace_name, '')) LIKE '%' || v_search || '%' ESCAPE '\'
       OR lower(coalesce(b.workspace_id, '')) LIKE '%' || v_search || '%' ESCAPE '\'
+      OR lower(coalesce(b.whatsapp_phone, '')) LIKE '%' || v_search || '%' ESCAPE '\'
     )
       AND (v_status = 'ALL' OR b.effective_status = v_status)
       AND (v_role = 'ALL' OR b.effective_role = v_role)
@@ -2250,6 +2320,11 @@ BEGIN
         'gclid', u.gclid,
         'utmCampaign', u.utm_campaign,
         'utmTerm', u.utm_term,
+        'whatsappPhone', u.whatsapp_phone,
+        'whatsappHelpRequested', u.whatsapp_help_requested,
+        'whatsappOptInSatAlerts', u.whatsapp_opt_in_sat_alerts,
+        'whatsappCapturedAt', CASE WHEN u.whatsapp_captured_at IS NOT NULL THEN to_char(u.whatsapp_captured_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') ELSE NULL END,
+        'onboardingFollowupSentAt', CASE WHEN u.onboarding_followup_sent_at IS NOT NULL THEN to_char(u.onboarding_followup_sent_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') ELSE NULL END,
         'isSuperAdmin', (u.effective_role = 'SUPERADMIN'),
         'platformRole', u.effective_role,
         'createdAt', to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
@@ -2593,4 +2668,11 @@ SELECT cron.schedule(
   'librepaq-sat-auto-enqueue-daily',
   '0 11 * * *',
   $$SELECT public.trigger_sat_auto_enqueue_cron();$$
+);
+
+-- Source: 20261225000001_user_whatsapp_onboarding.sql
+SELECT cron.schedule(
+  'librepaq-onboarding-followup-30m',
+  '*/30 * * * *',
+  $$SELECT public.trigger_onboarding_followup_cron();$$
 );

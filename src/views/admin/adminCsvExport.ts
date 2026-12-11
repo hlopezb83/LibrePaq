@@ -1,5 +1,6 @@
 import { downloadCsvFile } from '../../lib/formatters';
 import { getTodayLocalIso } from '../../shared/date-utils';
+import { formatWhatsAppPhoneDisplay } from '../../shared/phone-utils';
 import type { AdminCompanySummary, AdminUserSummary } from '../../shared/admin-types';
 
 /**
@@ -11,6 +12,8 @@ export function exportUsersCsv(users: AdminUserSummary[]): void {
     'ID',
     'Nombre',
     'Correo',
+    'WhatsApp',
+    'Pidió Ayuda',
     'Proveedor',
     'Workspace',
     'Origen Adquisición',
@@ -27,6 +30,8 @@ export function exportUsersCsv(users: AdminUserSummary[]): void {
     u.id,
     u.fullName,
     u.email,
+    u.whatsappPhone ? formatWhatsAppPhoneDisplay(u.whatsappPhone) : '',
+    u.whatsappHelpRequested ? 'Sí' : 'No',
     u.provider,
     u.workspaceName || '',
     u.acquisitionSource || 'organic_or_direct',

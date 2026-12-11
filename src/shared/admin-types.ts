@@ -29,6 +29,11 @@ export interface AdminUserSummary {
   gclid?: string;
   utmCampaign?: string;
   utmTerm?: string;
+  whatsappPhone?: string | null;
+  whatsappHelpRequested?: boolean;
+  whatsappOptInSatAlerts?: boolean;
+  whatsappCapturedAt?: string | null;
+  onboardingFollowupSentAt?: string | null;
   isSuperAdmin: boolean;
   platformRole?: PlatformRole;
   createdAt: string;

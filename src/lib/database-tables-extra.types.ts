@@ -238,6 +238,12 @@ export type ExtraDatabaseTables = {
     gclid: string | null;
     utm_campaign: string | null;
     utm_term: string | null;
+    whatsapp_phone: string | null;
+    whatsapp_help_requested: boolean | null;
+    whatsapp_opt_in_sat_alerts: boolean | null;
+    whatsapp_captured_at: string | null;
+    whatsapp_prompt_dismissed_at: string | null;
+    onboarding_followup_sent_at: string | null;
     created_at: string | null;
     last_sign_in_at: string | null;
   }>;

@@ -7,7 +7,8 @@
 -- public.user_profiles
 -- Source: 20261223000001_ola1_rpc_security_and_schema_baseline.sql
 --         (+ 20261030000001_user_profiles_ads_attribution.sql,
---            20261123000002_superadmin_enterprise_phase5.sql)
+--            20261123000002_superadmin_enterprise_phase5.sql,
+--            20261225000001_user_whatsapp_onboarding.sql)
 -- ----------------------------------------------------------------------------
 CREATE TABLE public.user_profiles (
   id TEXT PRIMARY KEY,
@@ -23,14 +24,30 @@ CREATE TABLE public.user_profiles (
   gclid TEXT,
   utm_campaign TEXT,
   utm_term TEXT,
+  whatsapp_phone TEXT,
+  whatsapp_help_requested BOOLEAN NOT NULL DEFAULT false,
+  whatsapp_opt_in_sat_alerts BOOLEAN NOT NULL DEFAULT false,
+  whatsapp_captured_at TIMESTAMPTZ,
+  whatsapp_prompt_dismissed_at TIMESTAMPTZ,
+  onboarding_followup_sent_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now(),
   last_sign_in_at TIMESTAMPTZ,
   CONSTRAINT chk_user_profiles_platform_role
-    CHECK (platform_role IN ('SUPERADMIN', 'SUPPORT_READONLY', 'BILLING_OPS', 'NONE'))
+    CHECK (platform_role IN ('SUPERADMIN', 'SUPPORT_READONLY', 'BILLING_OPS', 'NONE')),
+  CONSTRAINT chk_user_profiles_whatsapp_phone_digits
+    CHECK (whatsapp_phone IS NULL OR whatsapp_phone ~ '^[0-9]{10,15}$')
 );
 
 CREATE INDEX idx_user_profiles_created_at_desc
   ON public.user_profiles (created_at DESC);
+
+CREATE INDEX idx_user_profiles_whatsapp_captured
+  ON public.user_profiles (created_at DESC)
+  WHERE whatsapp_phone IS NOT NULL;
+
+CREATE INDEX idx_user_profiles_onboarding_followup_due
+  ON public.user_profiles (created_at ASC)
+  WHERE onboarding_followup_sent_at IS NULL AND email IS NOT NULL;
 
 -- ----------------------------------------------------------------------------
 -- public.organizations

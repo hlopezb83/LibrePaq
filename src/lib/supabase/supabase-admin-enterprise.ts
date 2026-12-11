@@ -103,7 +103,8 @@ export const supabaseAdminEnterpriseApi = {
       .map((u) => ({ ...u, platformRole: normalizePlatformRole(u.platformRole, u.isSuperAdmin, u.email) }))
       .filter((u) => {
         const matchesSearch = !q || u.email.toLowerCase().includes(q) || u.fullName.toLowerCase().includes(q)
-          || (u.workspaceName || '').toLowerCase().includes(q) || (u.workspaceId || '').toLowerCase().includes(q);
+          || (u.workspaceName || '').toLowerCase().includes(q) || (u.workspaceId || '').toLowerCase().includes(q)
+          || (u.whatsappPhone || '').toLowerCase().includes(q);
         return matchesSearch && (status === 'ALL' || u.status === status) && (role === 'ALL' || u.platformRole === role);
       });
     return paginateSlice(filtered, page, pageSize);

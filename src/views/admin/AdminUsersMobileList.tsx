@@ -2,6 +2,7 @@ import { Ban, Check, CheckCircle, Copy, Crown, Gauge, Mail, Megaphone } from 'lu
 import { Button, EmptyState, IconButton, LoadingState, StatusBadge } from '../../components/ui';
 import type { AdminUserSummary, PlatformRole } from '../../shared/admin-types';
 import { AdminUserRoleControl, AdminUserStatusControl } from './AdminUserRowActions';
+import { AdminUserWhatsAppAction } from './AdminUserWhatsAppAction';
 import type { AdminUserQuotaTarget } from './AdminUserQuotaModal';
 import { formatAdminDate } from './adminFormatters';
 
@@ -80,6 +81,7 @@ export function AdminUsersMobileList({
                     icon={copiedEmail === u.id ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
                   />
                 </div>
+                <AdminUserWhatsAppAction user={u} copiedKey={copiedEmail} onCopyPhone={onCopyEmail} />
               </div>
               <StatusBadge
                 tone={isSuspended ? 'red' : 'emerald'}

@@ -410,6 +410,9 @@ verify_jwt = false
 [functions.extract-csf]
 verify_jwt = false
 
+[functions.onboarding-followup]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

@@ -1,11 +1,19 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import type { Company, AccountWithBalance, Poliza } from '../../shared/types';
+import { useAuth } from '../../context/AuthContext';
 import type { CommandPaletteNavItem } from '../command-palette/CommandPaletteModal';
 import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
 import type { ToastContextType } from '../../context/ToastContext';
 import { useUIModal, type UIModalId } from '../../context/UIModalContext';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { parseNavTarget } from './parseNavTarget';
+import { useWhatsAppOnboardingPrompt } from '../onboarding/useWhatsAppOnboardingPrompt';
+
+const WhatsAppOnboardingModal = lazy(() =>
+  import('../onboarding/WhatsAppOnboardingModal').then((m) => ({
+    default: m.WhatsAppOnboardingModal
+  }))
+);
 
 const CommandPaletteModal = lazy(() =>
   import('../command-palette/CommandPaletteModal').then((m) => ({ default: m.CommandPaletteModal }))
@@ -62,6 +70,7 @@ interface AppShellModalsProps {
   isReadOnlyClient?: boolean;
   isOwner?: boolean;
   isWorkspaceEmpty?: boolean;
+  companiesLoading?: boolean;
   effectiveCompanyRole?: DespachoRole | 'OWNER' | null;
 }
 
@@ -92,16 +101,20 @@ export function AppShellModals({
   isReadOnlyClient = false,
   isOwner = false,
   isWorkspaceEmpty = false,
+  companiesLoading = false,
   effectiveCompanyRole = null
 }: AppShellModalsProps) {
-  const { isModalOpen, closeModal, deliverablesTab, openDeliverables } = useUIModal();
+  const { user, isGuest, loading: authLoading } = useAuth();
+  const whatsAppDialogRef = React.useRef<HTMLDialogElement>(null);
+  const { isModalOpen, closeModal, deliverablesTab, openDeliverables, openWhatsAppOnboarding } = useUIModal();
   const [mountedModals, setMountedModals] = useState<Record<UIModalId, boolean>>({
     COMPANY_WIZARD: false,
     COMPANY_SWITCHER: false,
     SHORTCUTS: false,
     AUTH: false,
     DELIVERABLES: false,
-    COMMAND_PALETTE: false
+    COMMAND_PALETTE: false,
+    WHATSAPP_ONBOARDING: false
   });
   const isCommandPaletteOpen = isModalOpen('COMMAND_PALETTE');
   const isWizardOpen = isModalOpen('COMPANY_WIZARD');
@@ -109,6 +122,17 @@ export function AppShellModals({
   const isShortcutsOpen = isModalOpen('SHORTCUTS');
   const isAuthOpen = isModalOpen('AUTH');
   const isDeliverablesOpen = isModalOpen('DELIVERABLES');
+  const isWhatsAppOpen = isModalOpen('WHATSAPP_ONBOARDING');
+  const { initialWhatsAppPhone, markWhatsAppPhoneSaved } = useWhatsAppOnboardingPrompt({
+    userId: user?.id,
+    isGuest,
+    authLoading,
+    companiesLoading,
+    isOwner,
+    isReadOnlySupportMode: isReadOnlyClient,
+    isModalOpen,
+    openWhatsAppOnboarding
+  });
 
   useEffect(() => {
     setMountedModals((prev) => {
@@ -118,7 +142,8 @@ export function AppShellModals({
         (prev.COMPANY_SWITCHER || !isSwitcherOpen) &&
         (prev.SHORTCUTS || !isShortcutsOpen) &&
         (prev.AUTH || !isAuthOpen) &&
-        (prev.DELIVERABLES || !isDeliverablesOpen)
+        (prev.DELIVERABLES || !isDeliverablesOpen) &&
+        (prev.WHATSAPP_ONBOARDING || !isWhatsAppOpen)
       ) {
         return prev;
       }
@@ -128,10 +153,11 @@ export function AppShellModals({
         COMPANY_SWITCHER: prev.COMPANY_SWITCHER || isSwitcherOpen,
         SHORTCUTS: prev.SHORTCUTS || isShortcutsOpen,
         AUTH: prev.AUTH || isAuthOpen,
-        DELIVERABLES: prev.DELIVERABLES || isDeliverablesOpen
+        DELIVERABLES: prev.DELIVERABLES || isDeliverablesOpen,
+        WHATSAPP_ONBOARDING: prev.WHATSAPP_ONBOARDING || isWhatsAppOpen
       };
     });
-  }, [isCommandPaletteOpen, isWizardOpen, isSwitcherOpen, isShortcutsOpen, isAuthOpen, isDeliverablesOpen]);
+  }, [isCommandPaletteOpen, isWizardOpen, isSwitcherOpen, isShortcutsOpen, isAuthOpen, isDeliverablesOpen, isWhatsAppOpen]);
 
   useEffect(() => {
     if (!isSwitcherOpen || !mountedModals.COMPANY_SWITCHER) return;
@@ -282,6 +308,17 @@ export function AppShellModals({
           year={activeCompany.currentYear}
           period={activeCompany.currentPeriod}
           initialTab={deliverablesTab}
+        />
+      )}
+
+      {/* Modal Opcional de Captura WhatsApp Post-Signup */}
+      {(mountedModals.WHATSAPP_ONBOARDING || isWhatsAppOpen) && (
+        <WhatsAppOnboardingModal
+          dialogRef={whatsAppDialogRef}
+          isOpen={isWhatsAppOpen}
+          initialPhone={initialWhatsAppPhone}
+          onSaved={markWhatsAppPhoneSaved}
+          onClose={() => closeModal('WHATSAPP_ONBOARDING')}
         />
       )}
     </Suspense>

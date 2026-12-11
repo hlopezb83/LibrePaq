@@ -4,6 +4,7 @@ import { Button, ClearFiltersButton, EmptyState, SearchInput, SectionCard, Segme
 import { useUIModal } from '../../context/UIModalContext';
 import type { Company } from '../../shared/types';
 import { AjustesDirectorioCompanyCard } from './AjustesDirectorioCompanyCard';
+import { AjustesWhatsAppCard } from './AjustesWhatsAppCard';
 import { ConfirmDeleteCompanyModal } from './ConfirmDeleteCompanyModal';
 import { DespachoMonitorPanel } from './DespachoMonitorPanel';
 
@@ -228,6 +229,8 @@ export function AjustesDirectorioTab({
           ))}
         </div>
       )}
+
+      <AjustesWhatsAppCard />
 
       <ConfirmDeleteCompanyModal
         targetCompany={targetDeleteCompany}

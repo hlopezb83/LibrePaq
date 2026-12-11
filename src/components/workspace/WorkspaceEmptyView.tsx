@@ -3,13 +3,18 @@ import {
   Briefcase,
   Building2,
   Check,
+  ExternalLink,
   FlaskConical,
   Loader2,
+  MessageCircle,
   Pencil,
   Sparkles,
   Upload
 } from 'lucide-react';
 import type { Company } from '../../shared/types';
+import { useOptionalAuth } from '../../context/AuthContext';
+import { useOptionalUIModal } from '../../context/UIModalContext';
+import { buildInboundSupportWhatsAppUrl } from '../../shared/phone-utils';
 import { useOptionalCompany, type UserWorkspace } from '../../context/CompanyContext';
 import { AlertBanner, Button, Input, SectionCard, StatusBadge, getButtonClasses } from '../ui';
 import { useWorkspaceEmptyActions } from './useWorkspaceActions';
@@ -30,7 +35,17 @@ export function WorkspaceEmptyView({
   onCompanyRestored
 }: WorkspaceEmptyViewProps) {
   const companyCtx = useOptionalCompany();
+  const authCtx = useOptionalAuth();
+  const uiModalCtx = useOptionalUIModal();
+  const user = authCtx?.user ?? null;
+  const isGuest = Boolean(authCtx?.isGuest);
+  const openWhatsAppOnboarding = uiModalCtx?.openWhatsAppOnboarding;
   const isCreationBlocked = Boolean(isReadOnly || companyCtx?.isReadOnlyClient || companyCtx?.isReadOnlySupportMode);
+  const inboundWhatsAppUrl = buildInboundSupportWhatsAppUrl({
+    email: user?.email,
+    fullName: String(user?.user_metadata?.full_name || ''),
+    contextLabel: 'Despacho vacío (0 empresas)'
+  });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const renameBtnRef = useRef<HTMLButtonElement>(null);
   const wasEditingNameRef = useRef(false);
@@ -250,6 +265,45 @@ export function WorkspaceEmptyView({
           </div>
         </SectionCard>
       </div>
+      )}
+
+      {!isCreationBlocked && !isGuest && (
+        <SectionCard as="section" headingLevel="h2" className="bg-emerald-50/60 border-emerald-200/80">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <MessageCircle className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                ¿Te atoraste configurando tu primera empresa o migrando de CONTPAQi®?
+              </h3>
+              <p className="text-xs text-slate-600">
+                Déjanos tu WhatsApp o mándanos mensaje directo para ayudarte a importar tu catálogo y XMLs en 5 minutos.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {openWhatsAppOnboarding && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={openWhatsAppOnboarding}
+                  leftIcon={<MessageCircle className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />}
+                  className="border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-900"
+                >
+                  Registrar mi WhatsApp
+                </Button>
+              )}
+              <a
+                href={inboundWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={getButtonClasses('primary', 'sm', 'bg-emerald-700 hover:bg-emerald-800 border-emerald-700')}
+              >
+                <span>Escribir ahora</span>
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </SectionCard>
       )}
     </div>
   );

@@ -337,6 +337,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           shortcutsDialogRef={shortcutsDialogRef} authDialogRef={authDialogRef}
           setLastSwitchedCompany={setLastSwitchedCompany} toast={toast}
           isReadOnlyClient={isReadOnlyClient || isReadOnlySupportMode} isOwner={isOwner} isWorkspaceEmpty={isWorkspaceEmpty}
+          companiesLoading={companiesLoading}
           effectiveCompanyRole={effectiveCompanyRole}
         />
       </AppErrorBoundary>
