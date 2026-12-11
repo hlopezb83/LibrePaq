@@ -1,4 +1,6 @@
-import { Input, SegmentedControl, Select } from '../../components/ui';
+import { useRef } from 'react';
+import { X } from 'lucide-react';
+import { IconButton, Input, SegmentedControl, Select } from '../../components/ui';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { PolizaPeriodScope } from './filterPolizas';
 
@@ -31,6 +33,8 @@ export function PolizasAdvancedFilterRow({
 }: PolizasAdvancedFilterRowProps) {
   if (!setPeriodScope && !setMinAmount && !setMaxAmount) return null;
 
+  const minAmountInputRef = useRef<HTMLInputElement>(null);
+  const hasAmountFilter = minAmount.trim() !== '' || maxAmount.trim() !== '';
   const minNum = minAmount.trim() !== '' ? Number(minAmount) : null;
   const maxNum = maxAmount.trim() !== '' ? Number(maxAmount) : null;
   const isAmountRangeInvalid =
@@ -119,10 +123,12 @@ export function PolizasAdvancedFilterRow({
                 Monto mínimo en pesos
               </label>
               <Input
+                ref={minAmountInputRef}
                 id="polizas-min-amount"
                 size="sm"
                 aria-label="Monto mínimo"
                 aria-invalid={isAmountRangeInvalid}
+                aria-describedby={isAmountRangeInvalid ? 'polizas-amount-range-error' : undefined}
                 type="number"
                 inputMode="decimal"
                 min="0"
@@ -148,6 +154,7 @@ export function PolizasAdvancedFilterRow({
                 size="sm"
                 aria-label="Monto máximo"
                 aria-invalid={isAmountRangeInvalid}
+                aria-describedby={isAmountRangeInvalid ? 'polizas-amount-range-error' : undefined}
                 type="number"
                 inputMode="decimal"
                 min="0"
@@ -162,8 +169,23 @@ export function PolizasAdvancedFilterRow({
               />
             </>
           )}
+          {hasAmountFilter && (
+            <IconButton
+              size="sm"
+              variant="ghost"
+              ariaLabel="Limpiar rango de montos"
+              title="Limpiar montos mínimo y máximo"
+              onClick={() => {
+                setMinAmount?.('');
+                setMaxAmount?.('');
+                requestAnimationFrame(() => minAmountInputRef.current?.focus());
+              }}
+              className="min-h-[28px]! min-w-[28px]! w-7! h-7! text-slate-600 hover:text-slate-900"
+              icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
+            />
+          )}
           {isAmountRangeInvalid && (
-            <span role="alert" className="text-[11px] font-semibold text-red-700">
+            <span id="polizas-amount-range-error" role="alert" className="text-[11px] font-semibold text-red-700">
               El monto mínimo no puede ser mayor al máximo.
             </span>
           )}

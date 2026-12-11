@@ -55,11 +55,13 @@ export function PolizaMovementsTable({
   onLastRowSubmitFocus
 }: PolizaMovementsTableProps) {
   const [activeRowIdx, setActiveRowIdx] = React.useState(0);
+  const [liveAnnouncement, setLiveAnnouncement] = React.useState('');
   const prevLengthRef = React.useRef(movements.length);
 
   React.useEffect(() => {
     if (movements.length > prevLengthRef.current) {
       const targetIdx = movements.length - 1;
+      setLiveAnnouncement(`Partida ${movements.length} agregada. Total: ${movements.length} partidas.`);
       requestAnimationFrame(() => {
         const targetInput = accountRefs.current[targetIdx];
         targetInput?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -72,13 +74,16 @@ export function PolizaMovementsTable({
 
   const handleDeleteRow = React.useCallback(
     (idx: number) => {
+      setLiveAnnouncement(
+        `Partida ${idx + 1} eliminada. Quedan ${Math.max(0, movements.length - 1)} partidas.`
+      );
       setMovements((prev) => prev.filter((_, i) => i !== idx));
       const fallbackIdx = Math.max(0, idx - 1);
       requestAnimationFrame(() => {
         accountRefs.current[fallbackIdx]?.focus();
       });
     },
-    [setMovements, accountRefs]
+    [movements.length, setMovements, accountRefs]
   );
 
   const accountsById = React.useMemo(
@@ -107,11 +112,15 @@ export function PolizaMovementsTable({
             variant="export-outline"
             size="sm"
             disabled={isPeriodLocked}
+            aria-keyshortcuts="F4"
             onClick={() => addIva16Line(Math.min(activeRowIdx, movements.length - 1))}
             title="Calcula el 16% de IVA sobre la partida activa (atajo F4) y genera el asiento automáticamente"
             leftIcon={<Calculator className="w-3.5 h-3.5" aria-hidden="true" />}
           >
-            Desglosar IVA 16% (F4)
+            <span>Desglosar IVA 16%</span>
+            <Kbd className="hidden sm:inline-flex ml-1 border-emerald-300! bg-white! text-emerald-800! text-[11px]!">
+              F4
+            </Kbd>
           </Button>
 
           {Math.abs(difference) >= 0.01 && (
@@ -133,14 +142,22 @@ export function PolizaMovementsTable({
             variant="secondary"
             size="sm"
             disabled={isPeriodLocked}
+            aria-keyshortcuts="Insert"
+            title="Agregar nueva partida contable (Atajo: Insert)"
             className="bg-blue-50! text-blue-800! border-blue-200! hover:bg-blue-100!"
             leftIcon={<Plus className="w-3.5 h-3.5" aria-hidden="true" />}
             onClick={() =>
               setMovements((prev) => appendBlankDraftMovement(prev, affectableAccounts, concepto))
             }
           >
-            Agregar Partida
+            <span>Agregar Partida</span>
+            <Kbd tone="primary" className="hidden sm:inline-flex ml-1 text-[11px]!">
+              Insert
+            </Kbd>
           </Button>
+          <span className="visually-hidden" aria-live="polite" aria-atomic="true">
+            {liveAnnouncement}
+          </span>
         </div>
       </div>
 

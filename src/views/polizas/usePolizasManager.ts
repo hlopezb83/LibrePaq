@@ -166,9 +166,18 @@ export function usePolizasManager() {
   const isDateDifferentPeriod = useMemo(() => isPolizaDateInDifferentPeriod(fecha, currentYear, currentPeriod), [fecha, currentYear, currentPeriod]);
   const handleUseActivePeriodDate = useCallback(() => setFecha(defaultPeriodDate), [defaultPeriodDate]);
 
+  const handleToggleCompactMode = useCallback(() => {
+    setCompactMode((prev) => {
+      const next = !prev;
+      if (next) setExpandedIds({});
+      return next;
+    });
+  }, []);
+
   usePolizasKeyboardShortcuts({
     dialogRef, isNewRequested, isLoadingAccounts, isLoadingPeriodLock,
-    isWriteBlocked, accountsCount: accounts.length, openNewPolizaModal: editorActions.openNewPolizaModal
+    isWriteBlocked, accountsCount: accounts.length, openNewPolizaModal: editorActions.openNewPolizaModal,
+    onToggleCompactMode: handleToggleCompactMode
   });
 
   const editingPoliza = editingPolizaId ? polizas.find((p) => p.id === editingPolizaId) : null;

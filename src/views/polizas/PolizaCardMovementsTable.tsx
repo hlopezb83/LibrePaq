@@ -62,8 +62,8 @@ export function PolizaCardMovementsTable({
                   aria-label={`Abrir Libro Mayor de cuenta ${mov.accountCode}`}
                   className="group/acc inline-flex items-center gap-1.5 font-mono tabular-nums font-bold text-blue-800 hover:text-blue-950 transition cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                 >
-                  <span className="px-1.5 py-0.5 rounded-md bg-blue-50 group-hover/acc:bg-blue-100/80 border border-blue-200/70 group-hover/acc:border-blue-300 text-blue-900 underline decoration-dotted underline-offset-2 flex items-center gap-1 shadow-2xs">
-                    <BookOpen className="w-3 h-3 text-blue-600 group-hover/acc:text-blue-800" aria-hidden="true" />
+                  <span className="px-1.5 py-0.5 rounded-md bg-blue-50 group-hover/acc:bg-blue-100/80 border border-blue-200/70 group-hover/acc:border-blue-300 text-blue-900 underline decoration-dotted underline-offset-2 inline-flex items-center gap-1 shadow-2xs whitespace-nowrap">
+                    <BookOpen className="w-3 h-3 text-blue-600 group-hover/acc:text-blue-800 shrink-0" aria-hidden="true" />
                     <span>{mov.accountCode}</span>
                   </span>
                   <span className="hidden xl:inline text-[11px] text-slate-600 font-sans font-medium group-hover/acc:text-blue-700">

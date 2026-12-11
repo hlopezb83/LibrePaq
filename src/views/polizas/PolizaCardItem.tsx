@@ -156,8 +156,10 @@ function PolizaCardItemBase({
               type="button"
               onClick={() => onToggleExpand(pol.id)}
               aria-expanded={isExpanded}
+              aria-controls={`poliza-movements-${pol.id}`}
+              aria-label={`${isExpanded ? 'Ocultar' : 'Mostrar'} ${pol.movements.length} partida${pol.movements.length === 1 ? '' : 's'} de póliza ${pol.tipo} #${pol.folio}`}
               title={isExpanded ? 'Ocultar detalle de partidas' : 'Expandir para ver partidas'}
-              className="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="min-h-[28px] inline-flex items-center cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               <StatusBadge tone="slate" className="font-mono tabular-nums hover:bg-slate-200 transition-colors">
                 {pol.movements.length} partida{pol.movements.length === 1 ? '' : 's'}
@@ -278,11 +280,13 @@ function PolizaCardItemBase({
       </div>
 
       {isExpanded && (
-        <PolizaCardMovementsTable
-          pol={pol}
-          businessSegments={businessSegments}
-          onOpenLedger={onOpenLedger}
-        />
+        <div id={`poliza-movements-${pol.id}`}>
+          <PolizaCardMovementsTable
+            pol={pol}
+            businessSegments={businessSegments}
+            onOpenLedger={onOpenLedger}
+          />
+        </div>
       )}
     </SectionCard>
   );

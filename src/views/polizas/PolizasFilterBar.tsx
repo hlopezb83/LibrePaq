@@ -1,8 +1,10 @@
+import { useEffect, useRef, useState } from 'react';
 import { ListCollapse, ReceiptText, Sparkles } from 'lucide-react';
 import {
   AlertBanner,
   Button,
   ClearFiltersButton,
+  Kbd,
   PageHeader,
   SearchInput,
   SectionCard,
@@ -97,6 +99,20 @@ export function PolizasFilterBar({
   onCloseYear,
   isCloseYearPending
 }: PolizasFilterBarProps) {
+  const hasMountedCompactRef = useRef(false);
+  const [compactStatusMessage, setCompactStatusMessage] = useState('');
+  useEffect(() => {
+    if (!hasMountedCompactRef.current) {
+      hasMountedCompactRef.current = true;
+      return;
+    }
+    setCompactStatusMessage(
+      compactMode
+        ? 'Vista compacta activada: partidas contraídas.'
+        : 'Vista detallada activada: todas las partidas visibles.'
+    );
+  }, [compactMode]);
+
   const tipoTabs: TabBarItem<'ALL' | PolizaType>[] = [
     { id: 'ALL', label: 'Todas', count: polizas.length },
     { id: 'INGRESO', label: 'Ingresos', count: polizas.filter((p) => p.tipo === 'INGRESO').length },
@@ -174,16 +190,26 @@ export function PolizasFilterBar({
               size="sm"
               onClick={() => setCompactMode((prev) => !prev)}
               aria-pressed={compactMode}
+              aria-keyshortcuts="Alt+C"
               title={
                 compactMode
-                  ? 'Mostrar todas las partidas contables de cada póliza'
-                  : 'Ocultar el detalle de partidas para revisar más pólizas a la vez'
+                  ? 'Mostrar todas las partidas contables de cada póliza (Atajo: Alt+C)'
+                  : 'Ocultar el detalle de partidas para revisar más pólizas a la vez (Atajo: Alt+C)'
               }
               leftIcon={<ListCollapse className="w-3.5 h-3.5" aria-hidden="true" />}
               className={compactMode ? 'bg-slate-900! hover:bg-slate-800!' : ''}
             >
-              {compactMode ? 'Pólizas Contraídas' : 'Contraer Partidas'}
+              <span>{compactMode ? 'Pólizas Contraídas' : 'Contraer Partidas'}</span>
+              <Kbd
+                tone={compactMode ? 'dark' : 'light'}
+                className="hidden sm:inline-flex ml-1 text-[11px]!"
+              >
+                Alt+C
+              </Kbd>
             </Button>
+            <span className="visually-hidden" aria-live="polite" aria-atomic="true">
+              {compactStatusMessage}
+            </span>
 
             {hasAnyFilter && (
               <ClearFiltersButton

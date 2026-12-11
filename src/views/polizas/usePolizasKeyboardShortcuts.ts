@@ -8,6 +8,7 @@ interface UsePolizasKeyboardShortcutsParams {
   isWriteBlocked: boolean;
   accountsCount: number;
   openNewPolizaModal: () => void;
+  onToggleCompactMode?: () => void;
 }
 
 export function isEditableElementActive(): boolean {
@@ -28,7 +29,8 @@ export function usePolizasKeyboardShortcuts({
   isLoadingPeriodLock,
   isWriteBlocked,
   accountsCount,
-  openNewPolizaModal
+  openNewPolizaModal,
+  onToggleCompactMode
 }: UsePolizasKeyboardShortcutsParams) {
   const hasAutoOpenedNewRef = useRef(false);
 
@@ -78,6 +80,14 @@ export function usePolizasKeyboardShortcuts({
         return;
       }
 
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'c') {
+        if (onToggleCompactMode) {
+          e.preventDefault();
+          onToggleCompactMode();
+        }
+        return;
+      }
+
       if ((e.altKey && (e.key === 'n' || e.key === 'N')) || e.key === 'Insert') {
         if (isWriteBlocked) return;
         e.preventDefault();
@@ -86,5 +96,5 @@ export function usePolizasKeyboardShortcuts({
     }
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [dialogRef, isWriteBlocked, openNewPolizaModal]);
+  }, [dialogRef, isWriteBlocked, openNewPolizaModal, onToggleCompactMode]);
 }
