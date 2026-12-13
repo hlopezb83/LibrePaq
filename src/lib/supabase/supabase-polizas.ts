@@ -105,7 +105,7 @@ async function loadUpdatePolizaSnapshots(
 }
 
 export const supabasePolizas = {
-  async getPolizas(companyId: string, year?: number, period?: number | 'ALL'): Promise<Poliza[]> {
+  async getPolizas(companyId: string, year?: number, period?: number | 'ALL', polizaId?: string): Promise<Poliza[]> {
     if (!supabase) return [];
     const data = await fetchAllRows(async (from, to) => {
       let query = getRequiredSupabase()
@@ -113,6 +113,7 @@ export const supabasePolizas = {
         .select('*, poliza_movements(*)')
         .eq('company_id', companyId);
 
+      if (polizaId) query = query.eq('id', polizaId);
       if (year) query = query.eq('ejercicio', year);
       if (typeof period === 'number') query = query.eq('periodo', period);
 

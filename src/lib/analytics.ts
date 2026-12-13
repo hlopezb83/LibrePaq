@@ -185,8 +185,18 @@ export function trackDirectGoogleAdsSignupConversion(method = 'direct'): void {
  */
 export function trackFirstCompanyCreatedConversion(params: {
   isDemo: boolean;
+  workspace?: string;
   creationFlow: 'express' | 'wizard' | 'xml_autofill' | 'sandbox_demo';
 }): void {
+  if (params.isDemo || params.creationFlow === 'sandbox_demo') return;
+  const txId = params.workspace ? `company_${params.workspace}` : undefined;
+  if (txId && typeof window !== 'undefined' && typeof window.gtag === 'function') {
+    try {
+      const key = `librepaq_ads_sent_${txId}`;
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch { /* El identificador estable también permite deduplicar sin almacenamiento. */ }
+  }
   const attribution = getStoredAdAttribution();
   trackAnalyticsEvent('first_company_created', {
     is_demo: params.isDemo,
@@ -196,7 +206,7 @@ export function trackFirstCompanyCreatedConversion(params: {
   });
 
   const companyLabel = (import.meta.env.VITE_GOOGLE_ADS_COMPANY_LABEL as string | undefined) || '';
-  if (!params.isDemo && companyLabel) {
-    trackAdsConversion(companyLabel, 1, 'MXN');
+  if (companyLabel) {
+    trackAdsConversion(companyLabel, 1, 'MXN', txId);
   }
 }

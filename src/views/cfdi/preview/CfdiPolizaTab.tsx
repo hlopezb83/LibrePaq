@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { CheckCircle2, ExternalLink, Scale } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge, TableShell } from '../../../components/ui';
+import { linkedPolizaSearch } from '../../../lib/linked-poliza';
 import { apiClient } from '../../../lib/api-client';
 import { formatCurrency } from '../../../lib/formatters';
 import { buildAutoPolizaPlan, fromCents, sumCents } from '../../../shared/accounting-engine';
@@ -34,7 +35,8 @@ export function CfdiPolizaTab({
   const { data: savedPoliza = null, isLoading: isLoadingSavedPoliza } = useQuery({
     queryKey: ['poliza-preview', cfdi.companyId, cfdi.polizaId],
     queryFn: async () => {
-      const list = await apiClient.getPolizas(cfdi.companyId, undefined, 'ALL');
+      if (!cfdi.polizaId) return null;
+      const list = await apiClient.getPolizas(cfdi.companyId, undefined, 'ALL', cfdi.polizaId);
       return list.find((p) => p.id === cfdi.polizaId) ?? null;
     },
     enabled: Boolean(cfdi.companyId && cfdi.polizaId)
@@ -54,15 +56,12 @@ export function CfdiPolizaTab({
   const activeType = savedPoliza ? savedPoliza.tipo : autoPlan?.polizaType;
   const hasMovements = Boolean(savedPoliza || autoPlan);
   const showEstimatedNotice = Boolean(cfdi.polizaId && !isLoadingSavedPoliza && !savedPoliza);
-  const polizaSearchTerm = savedPoliza
-    ? `${savedPoliza.tipo} #${savedPoliza.folio}`
-    : cfdi.polizaFolio || cfdi.uuid.slice(0, 8);
-
   const handleOpenPolizaInBooks = () => {
+    if (!savedPoliza) return;
     onClose();
     void navigate({
       to: '/polizas',
-      search: { search: polizaSearchTerm } as Record<string, string>
+      search: linkedPolizaSearch(savedPoliza)
     });
   };
 
@@ -88,6 +87,8 @@ export function CfdiPolizaTab({
             <Button
               variant="secondary"
               size="sm"
+              disabled={!savedPoliza}
+              title={!savedPoliza ? 'Se requiere la póliza registrada para abrir Libros.' : undefined}
               onClick={handleOpenPolizaInBooks}
               rightIcon={<ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />}
             >

@@ -112,6 +112,7 @@ export const CREATE_TABLES_DDL = `
     beneficiary_rfc TEXT,
     cheque_num TEXT,
     business_segment_id TEXT,
+    line_position INTEGER,
     cargo_me REAL,
     abono_me REAL,
     tipo_cambio REAL

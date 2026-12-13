@@ -137,7 +137,7 @@ export function getPolizas(companyId: string, ejercicio?: number, periodo?: numb
   const polizaIds = polizaRows.map((p) => p.id);
   const placeholders = polizaIds.map(() => '?').join(',');
   const allMovRows = db
-    .query(`SELECT * FROM poliza_movements WHERE poliza_id IN (${placeholders}) ORDER BY id ASC`)
+    .query(`SELECT * FROM poliza_movements WHERE poliza_id IN (${placeholders}) ORDER BY poliza_id, line_position, rowid`)
     .all(...polizaIds) as PolizaMovementDbRow[];
 
   const linkMap = new Map<string, string[]>();
@@ -199,12 +199,13 @@ export function getPolizas(companyId: string, ejercicio?: number, periodo?: numb
   });
 }
 
-export function getPolizaById(polizaId: string): Poliza | null {
-  const p = db.query('SELECT * FROM polizas WHERE id = ?').get(polizaId) as PolizaDbRow | null;
+export function getPolizaById(polizaId: string, companyId?: string): Poliza | null {
+  const p = db.query('SELECT * FROM polizas WHERE id = ? AND (? IS NULL OR company_id = ?)')
+    .get(polizaId, companyId ?? null, companyId ?? null) as PolizaDbRow | null;
   if (!p) return null;
 
   const movRows = db
-    .query('SELECT * FROM poliza_movements WHERE poliza_id = ? ORDER BY id ASC')
+    .query('SELECT * FROM poliza_movements WHERE poliza_id = ? ORDER BY line_position, rowid')
     .all(polizaId) as PolizaMovementDbRow[];
 
   let linkUuids: string[] = [];

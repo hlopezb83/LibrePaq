@@ -24,6 +24,7 @@ export type AccountingQueryScope =
   | 'accounts'
   | 'account-ledger'
   | 'polizas'
+  | 'poliza-preview'
   | 'cfdis'
   | 'reports'
   | 'diot'
@@ -55,6 +56,7 @@ export const DEFAULT_ACCOUNTING_SCOPES: ReadonlyArray<AccountingQueryScope> = [
   'accounts',
   'account-ledger',
   'polizas',
+  'poliza-preview',
   'cfdis',
   'reports',
   'diot',

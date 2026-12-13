@@ -62,6 +62,18 @@ export function PolizaEditorModal({
   const cargoRefs = useRef<(HTMLInputElement | null)[]>([]);
   const abonoRefs = useRef<(HTMLInputElement | null)[]>([]);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const discardOrigin = useRef<HTMLElement | null>(null);
+  const cancelDiscard = useCallback(() => {
+    const origin = discardOrigin.current;
+    discardOrigin.current = null;
+    setConfirmDiscard(false);
+    requestAnimationFrame(() => {
+      const dialog = dialogRef.current;
+      if (!dialog?.open) return;
+      if (origin && dialog.contains(origin) && !origin.matches(':disabled')) origin.focus();
+      else conceptoInputRef.current?.focus();
+    });
+  }, [dialogRef]);
   const [pendingQuickTemplate, setPendingQuickTemplate] = useState<PendingEditorTemplate | null>(null);
   const [pendingCfdiUuid, setPendingCfdiUuid] = useState<string | null>(null);
   const submitLock = useSubmitLock();
@@ -130,6 +142,8 @@ export function PolizaEditorModal({
       return;
     }
     if (computeIsDirty()) {
+      const active = document.activeElement;
+      discardOrigin.current = active instanceof HTMLElement ? active : null;
       setConfirmDiscard(true);
       return;
     }
@@ -144,7 +158,7 @@ export function PolizaEditorModal({
       if (e.key === 'Escape' && confirmDiscard) {
         e.preventDefault();
         e.stopPropagation();
-        setConfirmDiscard(false);
+        cancelDiscard();
         return;
       }
       if (e.key === 'Insert' && !isPeriodLocked && !isPendingSave && !confirmDiscard) {
@@ -175,7 +189,7 @@ export function PolizaEditorModal({
     };
     dialog.addEventListener('keydown', handleKeyDown);
     return () => dialog.removeEventListener('keydown', handleKeyDown);
-  }, [dialogRef, confirmDiscard, isBalanced, movements.length, missingAccountCount, isPendingSave, isPeriodLocked, editingPolizaId, affectableAccounts, concepto, setMovements, handleRequestQuickTemplate]);
+  }, [dialogRef, confirmDiscard, cancelDiscard, isBalanced, movements.length, missingAccountCount, isPendingSave, isPeriodLocked, editingPolizaId, affectableAccounts, concepto, setMovements, handleRequestQuickTemplate]);
 
   return (
     <ModalShell
@@ -223,7 +237,7 @@ export function PolizaEditorModal({
           onSaveAsTemplate={onSaveAsTemplate}
           isSavingTemplate={isSavingTemplate}
           confirmDiscard={confirmDiscard}
-          onCancelDiscard={() => setConfirmDiscard(false)}
+          onCancelDiscard={cancelDiscard}
           onConfirmDiscard={() => {
             setConfirmDiscard(false);
             onClose();

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouterState } from '@tanstack/react-router';
+import { linkedPolizaTarget, matchLinkedPoliza } from '../../lib/linked-poliza';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
@@ -24,14 +25,11 @@ import { usePolizasContextSync, usePolizasSearchFilters } from './usePolizasSear
 
 export function usePolizasManager() {
   const { activeCompany, activeCompanyId, isReadOnlySupportMode, isReadOnlyClient: rawReadOnlyClient, effectiveCompanyRole } = useCompany();
-  const isReadOnlyClient = Boolean(isReadOnlySupportMode || rawReadOnlyClient);
   const routerState = useRouterState();
   const toast = useToast();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const currentYear = activeCompany?.currentYear;
   const currentPeriod = activeCompany?.currentPeriod;
-  const defaultPeriodDate = getDefaultDateForPeriod(currentYear, currentPeriod);
 
   const { urlSearchParam, isNewRequested, urlPeriodScope, urlPeriodo } = useMemo(
     () => parsePolizasUrlSearch(routerState.location.search),
@@ -40,6 +38,12 @@ export function usePolizasManager() {
 
   const searchFilters = usePolizasSearchFilters(urlSearchParam, currentPeriod, urlPeriodScope, urlPeriodo);
   const { filterTipo, originFilter, searchQuery, periodScope, periodFrom, periodTo, parsedMin, parsedMax } = searchFilters;
+  const linked = useMemo(() => linkedPolizaTarget(routerState.location.search, activeCompanyId, searchQuery),
+    [routerState.location.search, activeCompanyId, searchQuery]);
+  const currentYear = linked?.year ?? activeCompany?.currentYear;
+  const historical = Boolean(linked && linked.year !== activeCompany?.currentYear);
+  const isReadOnlyClient = Boolean(isReadOnlySupportMode || rawReadOnlyClient || historical);
+  const defaultPeriodDate = getDefaultDateForPeriod(currentYear, currentPeriod);
   const [formError, setFormError] = useState<string | null>(null);
   const [compactMode, setCompactMode] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
@@ -136,8 +140,9 @@ export function usePolizasManager() {
   });
 
   const filteredPolizas = useMemo(
-    () => filterPolizas(polizas, filterTipo, originFilter, searchQuery, { minAmount: parsedMin, maxAmount: parsedMax }),
-    [polizas, filterTipo, originFilter, searchQuery, parsedMin, parsedMax]
+    () => filterPolizas(linked ? polizas.filter(p => matchLinkedPoliza(p, linked)) : polizas,
+      filterTipo, originFilter, linked ? '' : searchQuery, { minAmount: parsedMin, maxAmount: parsedMax }),
+    [polizas, filterTipo, originFilter, searchQuery, parsedMin, parsedMax, linked]
   );
   const filteredPolizasTotals = useMemo(() => computePolizasTotals(filteredPolizas), [filteredPolizas]);
   const isAuxiliar = (effectiveCompanyRole || '').toUpperCase() === 'AUXILIAR';
@@ -192,7 +197,7 @@ export function usePolizasManager() {
     });
 
   return {
-    activeCompany, activeCompanyId, currentYear, currentPeriod,
+    activeCompany, activeCompanyId, currentYear, currentPeriod, linked, historical,
     ...queries, isReadOnlyClient, effectiveCompanyRole, isWriteBlocked, isEditorPeriodLocked, dialogRef,
     filteredPolizas, filteredPolizasTotals, ...searchFilters, compactMode, setCompactMode,
     expandedIds, setExpandedIds, confirmDeleteId, setConfirmDeleteId, confirmReverseId, setConfirmReverseId,

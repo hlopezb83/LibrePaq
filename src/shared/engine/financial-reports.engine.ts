@@ -147,13 +147,14 @@ export function computeFinancialStatementsData(
     { zeroResultInitialBalances: hasPriorYearMovements, zeroAllInitialBalances: Boolean(segmentFilter) }
   );
   registerClosingMovementsForTrialBalance(computedAccounts, closingMovementsMap);
-  return buildFinancialStatementsFromTrialBalance(
+  const report = buildFinancialStatementsFromTrialBalance(
     company,
     computedAccounts,
     ejercicio,
     periodo,
     closingMovementsMap.size > 0 ? { closingMovementsByAccountId: closingMovementsMap } : undefined
   );
+  return segmentFilter ? { ...report, businessSegmentId: segmentFilter } : report;
 }
 
 /**

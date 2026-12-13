@@ -4,6 +4,7 @@ import {
   closeYearPolizaTransaction, createPolizaTransaction, deletePolizaTransaction,
   getPolizas, reclassifyAccountMovements, updatePolizaTransaction
 } from '../db';
+import { getPolizaById } from '../repositories/polizas.repo';
 import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { transitionPolizaReviewStatus } from '../repositories/polizas-review.repo';
 import { getEffectiveCompanyRoleRepo } from '../repositories/workspace-members.repo';
@@ -44,7 +45,6 @@ function extractFxMovementFields(raw: unknown) {
 }
 
 export const polizasRoutes = new Hono();
-
 polizasRoutes.get('/polizas', (c) => {
   const q = readQueryCompanyId(c);
   if (!q.ok) return q.response;
@@ -52,21 +52,22 @@ polizasRoutes.get('/polizas', (c) => {
   if (denied) return denied;
   const company = getAuthorizedCompanyForRoute(c, q.companyId);
   if (!company) return c.json([]);
-
   const rawPeriod = c.req.query('period');
+  const exactId = c.req.query('polizaId');
+  if (exactId) {
+    const p = getPolizaById(exactId, company.id);
+    const matches = p && (!c.req.query('year') || p.ejercicio === Number(c.req.query('year'))) &&
+      (!rawPeriod || rawPeriod === 'ALL' || p.periodo === Number(rawPeriod));
+    return c.json(matches ? [p] : []);
+  }
   if (rawPeriod === 'ALL') {
     const { year } = resolveYearAndPeriod(c.req.query('year'), undefined, company);
     return c.json(getPolizas(company.id, year, undefined));
   }
 
-  const { year, period } = resolveYearAndPeriod(
-    c.req.query('year'),
-    rawPeriod,
-    company
-  );
+  const { year, period } = resolveYearAndPeriod(c.req.query('year'), rawPeriod, company);
   return c.json(getPolizas(company.id, year, period));
 });
-
 polizasRoutes.post('/polizas', async (c) => {
   try {
     const raw = (await c.req.json()) as Record<string, unknown>;

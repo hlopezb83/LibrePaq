@@ -1,3 +1,4 @@
+import { recordFirstCompany } from '../src/lib/company-conversion';
 import { describe, expect, test, beforeEach } from 'bun:test';
 import {
   captureAdAttributionOnLanding,
@@ -101,6 +102,32 @@ describe('Google Ads & Attribution Engine — Pre-Launch Smoke Suite', () => {
       trackWorkspaceSignupConversion('email', attribution);
       trackFirstCompanyCreatedConversion({ isDemo: false, creationFlow: 'wizard' });
     }).not.toThrow();
+  });
+
+  test('12 · El asistente excluye invitado, repeticiones y segundas empresas del mismo espacio', async () => {
+    const events: unknown[][] = [];
+    window.gtag = (...args) => { events.push(args); };
+    const company = { id: 'c1', name: 'Contable', rfc: 'TEST260101AA0', organizationId: 'ws1',
+      regimenFiscal: '601', codigoPostal: '64000', maskFormat: '', currentYear: 2026, currentPeriod: 10, createdAt: '' };
+    const next = { ...company, id: 'c2' };
+    const first = () => recordFirstCompany(company, 'express', 'u', async () => [company]);
+    localStorage.setItem('librepaq_guest_demo_active', 'true');
+    await first();
+    expect(events).toHaveLength(0);
+    localStorage.removeItem('librepaq_guest_demo_active');
+    await recordFirstCompany(next, 'wizard', 'u', async () => [company, next]);
+    expect(events).toHaveLength(0);
+    const previousLabel = process.env.VITE_GOOGLE_ADS_COMPANY_LABEL;
+    try {
+      process.env.VITE_GOOGLE_ADS_COMPANY_LABEL = 'test-company';
+      await first();
+      await first();
+      expect(events.map(e => e[1])).toEqual(['first_company_created', 'conversion']);
+      expect(events[1]?.[2]).toMatchObject({ transaction_id: 'company_ws1' });
+    } finally {
+      if (previousLabel === undefined) delete process.env.VITE_GOOGLE_ADS_COMPANY_LABEL;
+      else process.env.VITE_GOOGLE_ADS_COMPANY_LABEL = previousLabel;
+    }
   });
 
   test('5. Constants and Tag IDs match official Google accounts', () => {

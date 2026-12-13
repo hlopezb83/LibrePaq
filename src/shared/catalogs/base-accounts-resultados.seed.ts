@@ -61,7 +61,7 @@ export const BASE_ACCOUNTS_RESULTADOS: ReadonlyArray<SeedAccount> = [
   acc('PASIVO', 'ACREEDORA', '213-01-001', 'IVA Definitivo por Pagar del Periodo', '213-00-000', 3, true, '213.01'),
   acc('PASIVO', 'ACREEDORA', '213-01-002', 'ISR Provisional por Pagar del Periodo', '213-00-000', 3, true, '213.03'),
   acc('PASIVO', 'ACREEDORA', '213-01-004', 'ISN Estatal por Pagar', '213-00-000', 3, true, '213.04'),
-  acc('PASIVO', 'ACREEDORA', '213-01-009', 'Impuestos Locales / ISH por Pagar', '213-00-000', 3, true, '213.09'),
+  acc('PASIVO', 'ACREEDORA', '213-01-009', 'Impuestos Locales / ISH por Pagar', '213-00-000', 3, true, '213.07'),
   acc('GASTOS', 'DEUDORA', '701-01-001', 'Pérdida Cambiaria (Fluctuación Moneda Extranjera)', '601-00-000', 3, true, '701.01'),
   acc('INGRESOS', 'ACREEDORA', '702-01-001', 'Utilidad Cambiaria (Productos Financieros)', '401-00-000', 3, true, '702.01'),
   // PARTIDAS NO DEDUCIBLES / PROVISIÓN ISR

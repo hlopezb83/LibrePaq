@@ -1,3 +1,4 @@
+import { getCfdiAccountingDate } from '../../shared/engine/auto-poliza-batch';
 import { buildAutoPolizaPlan, fromCents, sumCents, toCents } from '../../shared/accounting-engine';
 import type { AccountWithBalance, CfdiDocument, Poliza, PolizaType } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
@@ -17,15 +18,11 @@ export function buildPlanDraftsFromCfdi(
   const cleanUuid = cfdi.uuid.trim().toUpperCase();
   return {
     tipo: plan.polizaType,
-    fecha: cfdi.fecha,
+    fecha: getCfdiAccountingDate(cfdi),
     concepto: plan.polizaConcept,
     movements: plan.movements.map((m) => ({
       _rowId: crypto.randomUUID(),
-      accountId: m.accountId,
-      referencia: m.referencia,
-      concepto: m.concepto,
-      cargo: m.cargo,
-      abono: m.abono,
+      ...m,
       cfdiUuid: cleanUuid
     }))
   };

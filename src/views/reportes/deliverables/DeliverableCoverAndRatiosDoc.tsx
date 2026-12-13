@@ -51,7 +51,7 @@ export function DeliverableCoverAndRatiosDoc({
     { label: er.utilidadNeta < 0 ? 'Pérdida Neta (Acum. Ejerc.)' : 'Utilidad Neta (Acum. Ejerc.)', val: formatCurrency(er.utilidadNeta), tone: er.utilidadNeta < 0 ? 'text-red-700' : 'text-emerald-800' },
     { label: 'Efectivo y Bancos (101–103)', val: formatCurrency(saldoEfectivoBancos), tone: 'text-emerald-800' },
     { label: 'Total Activo (NIF B-6)', val: formatCurrency(bs.totalActivo), tone: 'text-blue-900' },
-    { label: 'Obligación SAT Día 17', val: formatCurrency(fiscalData?.resumenLineaCapturaSat.totalEstimadoDia17 ?? 0), tone: 'text-amber-800' }
+    { label: 'Obligación SAT Día 17', val: fiscalData ? formatCurrency(fiscalData.resumenLineaCapturaSat.totalEstimadoDia17) : 'No disponible', tone: 'text-amber-800' }
   ];
 
   const chartItems = [

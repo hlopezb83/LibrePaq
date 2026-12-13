@@ -101,8 +101,11 @@ export function PolizaMovementAmountCells({
 
   const selectOnFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     const target = e.currentTarget;
+    const initial = target.value;
     target.select();
-    requestAnimationFrame(() => target.select());
+    requestAnimationFrame(() => {
+      if (document.activeElement === target && target.value === initial) target.select();
+    });
   };
 
   const updateAmount = (field: 'cargo' | 'abono', val: number) => {

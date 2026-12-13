@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
-import { invalidateAccountingQueries } from '../../lib/api-client';
+import { invalidateCfdiRelatedQueries } from '../../lib/cfdi-invalidation-scopes';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { CfdiDocument } from '../../shared/types';
 import type { BatchPartialAlertData } from './CfdiAlertsBanners';
@@ -77,7 +77,7 @@ export function useCfdiUploadAndExport(params: {
         });
         setUploadPartialAlert(buildBatchXmlUploadFeedback(res, boundedXmls.length, toast));
       } finally {
-        if (ranBatch) invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard']);
+        if (ranBatch) invalidateCfdiRelatedQueries(queryClient, activeCompanyId);
         setUploadBatchProgress(null);
         setIsUploadingFiles(false);
       }

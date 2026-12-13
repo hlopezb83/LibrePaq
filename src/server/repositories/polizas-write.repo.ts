@@ -52,12 +52,12 @@ export const insertMovementStmt = {
           id, poliza_id, account_id, account_code, account_name, referencia, concepto, cargo, abono, cfdi_uuid,
           payment_method_sat, bank_code_ori, account_ori, bank_code_dest, account_dest,
           beneficiary_name, beneficiary_rfc, cheque_num, business_segment_id,
-          cargo_me, abono_me, tipo_cambio
+          cargo_me, abono_me, tipo_cambio, line_position
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
     }
-    const padded = args.length >= 22 ? args.slice(0, 22) : [...args, ...Array(22 - args.length).fill(null)];
+    const padded = args.length >= 23 ? args.slice(0, 23) : [...args, ...Array(23 - args.length).fill(null)];
     return _insertMovementStmt.run(...padded);
   }
 };
@@ -116,7 +116,8 @@ function insertMovementRow(
   m: PolizaMovementWriteInput,
   fallbackRef: string,
   fallbackConcepto: string,
-  movUuid: string | null
+  movUuid: string | null,
+  position: number
 ): void {
   insertMovementStmt.run(
     movId, polizaId, acc.id, acc.code, acc.name,
@@ -125,7 +126,7 @@ function insertMovementRow(
     m.paymentMethodSat ?? null, m.bankCodeOri ?? null, m.accountOri ?? null,
     m.bankCodeDest ?? null, m.accountDest ?? null, m.beneficiaryName ?? null,
     m.beneficiaryRfc ?? null, m.chequeNum ?? null, m.businessSegmentId ?? null,
-    optFxAmount(m.cargoMe), optFxAmount(m.abonoMe), optFxRate(m.tipoCambio)
+    optFxAmount(m.cargoMe), optFxAmount(m.abonoMe), optFxRate(m.tipoCambio), position
   );
 }
 
@@ -177,7 +178,7 @@ export function createPolizaTransaction(input: {
       const acc = accById.get(m.accountId);
       assertAccountingInvariant(acc !== undefined, 'ACCOUNT_NOT_FOUND', `Cuenta contable inválida: ${m.accountId}`);
       const movUuid = m.cfdiUuid?.trim().toUpperCase() || primaryUuid || null;
-      insertMovementRow(`${polizaId}_m${idx + 1}`, polizaId, acc, m, `${input.tipo.slice(0, 1)}-${nextFolio}`, input.concepto, movUuid);
+      insertMovementRow(`${polizaId}_m${idx + 1}`, polizaId, acc, m, `${input.tipo.slice(0, 1)}-${nextFolio}`, input.concepto, movUuid, idx + 1);
     }
     syncPolizaCfdisTx(db, input.companyId, polizaId, [], allUuids);
   });
@@ -287,7 +288,7 @@ export function updatePolizaTransaction(
       const movUuid = m.cfdiUuid?.trim().toUpperCase() || cfdiUuid || null;
       insertMovementRow(
         `${polizaId}_m${idx + 1}_${Date.now().toString(36)}`, polizaId, acc, m,
-        `${tipo.slice(0, 1)}-${nextFolio}`, input.concepto, movUuid
+        `${tipo.slice(0, 1)}-${nextFolio}`, input.concepto, movUuid, idx + 1
       );
     }
   });

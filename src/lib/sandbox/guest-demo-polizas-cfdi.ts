@@ -13,21 +13,23 @@ import type {
   UpdatePolizaPayload
 } from '../data-client.types';
 import {
-  linkDemoCfdisToPoliza,
   normalizeDemoBatchGroupingMode,
   prepareDemoCfdiAutoPoliza,
   runDemoConcentratedBatchAutoPoliza
 } from './guest-demo-polizas-batch.helper';
+import { assertNewDemoOperation, nextDemoFolio, syncDemoPolizaLinks } from './guest-demo-poliza-links';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
 
 export const guestDemoPolizasCfdi = {
-  async getPolizas(companyId: string, year?: number, period?: number | 'ALL'): Promise<Poliza[]> {
-    return getGuestDemoState().polizas.filter(
+  async getPolizas(companyId: string, year?: number, period?: number | 'ALL', polizaId?: string): Promise<Poliza[]> {
+    // Las consultas conservan instantáneas. El almacén de la demo se modifica en memoria.
+    return structuredClone(getGuestDemoState().polizas.filter(
       (p) =>
         p.companyId === companyId &&
+        (!polizaId || p.id === polizaId) &&
         (!year || p.ejercicio === year) &&
         (typeof period !== 'number' || p.periodo === period)
-    );
+    ));
   },
 
   async reclassifyAccountMovements(payload: {
@@ -90,7 +92,8 @@ export const guestDemoPolizasCfdi = {
 
     const accMap = new Map(s.accounts.filter((a) => a.companyId === payload.companyId).map((a) => [a.id, a]));
     validateDoubleEntryMovements(payload.movements, accMap);
-    const folio = s.polizas.filter((p) => p.companyId === payload.companyId && p.tipo === payload.tipo && p.ejercicio === year && p.periodo === period).length + 1;
+    assertNewDemoOperation(s.polizas, payload);
+    const folio = nextDemoFolio(s.polizas, payload.companyId, payload.tipo, year, period);
     const polId = payload.id || `pol_${crypto.randomUUID().slice(0, 10)}`;
     const totC = fromCents(payload.movements.reduce((acc, m) => acc + toCents(m.cargo), 0));
     const totA = fromCents(payload.movements.reduce((acc, m) => acc + toCents(m.abono), 0));
@@ -115,10 +118,17 @@ export const guestDemoPolizasCfdi = {
       createdAt: new Date().toISOString(),
       movements: payload.movements.map((m, i) => {
         const acc = accMap.get(m.accountId);
-        return { id: `mov_${polId}_${i + 1}`, polizaId: polId, accountId: m.accountId, accountCode: m.accountCode || acc?.code || '', accountName: m.accountName || acc?.name || '', referencia: m.referencia || '', concepto: m.concepto || payload.concepto, cargo: Number(m.cargo || 0), abono: Number(m.abono || 0), cfdiUuid: m.cfdiUuid ?? payload.cfdiUuid ?? null, businessSegmentId: m.businessSegmentId ?? null };
+        return {
+          ...m, id: `mov_${polId}_${i + 1}`, polizaId: polId,
+          accountCode: m.accountCode || acc?.code || '', accountName: m.accountName || acc?.name || '',
+          referencia: m.referencia || '', concepto: m.concepto || payload.concepto,
+          cargo: Number(m.cargo || 0), abono: Number(m.abono || 0),
+          cfdiUuid: m.cfdiUuid ?? payload.cfdiUuid ?? null, businessSegmentId: m.businessSegmentId ?? null
+        };
       })
     };
     s.polizas.unshift(pol);
+    syncDemoPolizaLinks(s, pol);
     return pol;
   },
 
@@ -155,7 +165,11 @@ export const guestDemoPolizasCfdi = {
     const nextCfdiUuid = payload.cfdiUuid !== undefined ? (payload.cfdiUuid || null) : pol.cfdiUuid;
     const nextMovements = rawMovements.map((m, i) => {
       const acc = accMap.get(m.accountId);
+      const previous = 'id' in m ? pol.movements.find(row => row.id === m.id) : pol.movements[i];
       return {
+        ...m,
+        businessSegmentId: m.businessSegmentId === undefined && previous?.accountId === m.accountId
+          ? previous.businessSegmentId ?? null : m.businessSegmentId ?? null,
         id: 'id' in m && typeof m.id === 'string' && m.id ? m.id : `mov_${pol.id}_${i + 1}`,
         polizaId: pol.id,
         accountId: m.accountId,
@@ -171,39 +185,24 @@ export const guestDemoPolizasCfdi = {
 
     const totC = fromCents(nextMovements.reduce((acc, m) => acc + toCents(m.cargo), 0));
     const totA = fromCents(nextMovements.reduce((acc, m) => acc + toCents(m.abono), 0));
-    const linkedUuids = new Set<string>(
-      [
-        ...(payload.cfdiUuids ?? pol.cfdiUuids ?? []),
-        ...(nextCfdiUuid ? [nextCfdiUuid] : []),
-        ...nextMovements.map((m) => m.cfdiUuid || '').filter(Boolean)
-      ].map((u) => u.trim().toUpperCase())
-    );
-
+    if (nextTipo !== pol.tipo || nextYear !== pol.ejercicio || nextPeriod !== pol.periodo) {
+      pol.folio = nextDemoFolio(s.polizas, pol.companyId, nextTipo, nextYear, nextPeriod);
+    }
     pol.tipo = nextTipo;
     pol.fecha = resolved.isoDate;
     pol.ejercicio = nextYear;
     pol.periodo = nextPeriod;
     pol.concepto = nextConcepto;
     pol.cfdiUuid = nextCfdiUuid;
-    pol.cfdiUuids = Array.from(linkedUuids);
+    if (payload.cfdiUuids !== undefined || payload.cfdiUuid !== undefined) {
+      pol.cfdiUuids = payload.cfdiUuids ?? [];
+    }
     pol.movements = nextMovements;
     pol.totalCargos = totC;
     pol.totalAbonos = totA;
     pol.isBalanced = toCents(totC) === toCents(totA);
 
-    const nextFolioLabel = `${pol.tipo.slice(0, 3)}-${pol.folio}`;
-    for (const c of s.cfdis) {
-      if (c.companyId !== pol.companyId) continue;
-      const isLinked = linkedUuids.has(c.uuid.trim().toUpperCase());
-      if (c.polizaId === pol.id && !isLinked) {
-        c.polizaId = null;
-        c.polizaFolio = null;
-      } else if (isLinked) {
-        c.polizaId = pol.id;
-        c.polizaFolio = nextFolioLabel;
-      }
-    }
-
+    syncDemoPolizaLinks(s, pol);
     return { updated: true };
   },
 
@@ -217,12 +216,7 @@ export const guestDemoPolizasCfdi = {
       assertDemoPeriodOpen(target.companyId, target.ejercicio, target.periodo);
     }
     s.polizas = s.polizas.filter((p) => p.id !== polizaId);
-    s.cfdis.forEach((c) => {
-      if (c.polizaId === polizaId) {
-        c.polizaId = null;
-        c.polizaFolio = null;
-      }
-    });
+    if (target) syncDemoPolizaLinks(s, target, true);
     return { deleted: true };
   },
 
@@ -237,7 +231,7 @@ export const guestDemoPolizasCfdi = {
   },
 
   async getCfdis(companyId: string, opts?: GetCfdisOptions): Promise<CfdiDocument[]> {
-    const list = getGuestDemoState().cfdis.filter((c) => c.companyId === companyId);
+    const list = structuredClone(getGuestDemoState().cfdis.filter((c) => c.companyId === companyId));
     if (!opts?.ejercicio && !opts?.periodo) return list;
     return list.filter((c) => {
       const effectiveDate =
@@ -287,7 +281,7 @@ export const guestDemoPolizasCfdi = {
     if (!cfdi) throw new Error('CFDI no encontrado');
     const prepared = prepareDemoCfdiAutoPoliza(s, cfdi, options);
     const segId = options?.businessSegmentId ?? null;
-    const pol = await this.createPoliza({
+    return this.createPoliza({
       companyId: cfdi.companyId,
       tipo: prepared.plan.polizaType,
       fecha: prepared.accountingDate,
@@ -298,8 +292,6 @@ export const guestDemoPolizasCfdi = {
       origin: 'ADD_AUTO',
       movements: prepared.plan.movements.map((m) => ({ ...m, ...(segId ? { businessSegmentId: segId } : {}) }))
     });
-    linkDemoCfdisToPoliza(s, [cfdi.id], pol);
-    return pol;
   },
 
   async batchAutoPolizaFromCfdis(

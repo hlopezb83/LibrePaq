@@ -1,0 +1,173 @@
+// bun scripts/e2e-polizas.ts [dist]   (después de compilar la interfaz)
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
+import puppeteer, { type Page } from 'puppeteer-core';
+
+const dist = resolve(process.argv[2] || 'dist');
+const index = Bun.file(resolve(dist, 'index.html'));
+assert(await index.exists(), 'Primero compila la interfaz con bun run build');
+const executablePath = [
+  process.env.PUPPETEER_EXECUTABLE_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+].find(p => p && existsSync(p));
+assert(executablePath, 'Indica la ruta de Chrome en PUPPETEER_EXECUTABLE_PATH');
+const browser = await puppeteer.launch({ executablePath, headless: true });
+const server = Bun.serve({
+  hostname: '127.0.0.1', port: 0,
+  async fetch(req) {
+    const path = new URL(req.url).pathname;
+    if (path === '/polizas') return new Response(index);
+    const file = resolve(dist, '.' + path);
+    if (!file.startsWith(dist + sep) || !await Bun.file(file).exists()) return new Response(null, { status: 404 });
+    return new Response(Bun.file(file));
+  }
+});
+const errors: string[] = [];
+async function openBooks(width: number, height: number) {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(10000);
+  await page.setViewport({ width, height });
+  await page.setRequestInterception(true);
+  page.on('request', r => {
+    if (r.url().startsWith(server.url.origin + '/') || /^(data|blob):/.test(r.url())) void r.continue();
+    else void r.abort();
+  });
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.evaluateOnNewDocument(() => localStorage.setItem('librepaq_guest_demo_active', 'true'));
+  await page.goto(server.url.origin + '/polizas');
+  await page.waitForSelector('#polizas-search');
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  return page;
+}
+
+async function verifyLayout(page: Page) {
+  const add = 'button[title^="Capturar nueva"]';
+  await page.waitForSelector(add, { visible: true });
+  const label = await page.$eval(add, button => (button as HTMLElement).innerText);
+  assert.match(label, /nueva póliza/i);
+  assert(await page.$eval(add, button => button.scrollWidth <= button.clientWidth &&
+    Array.from(button.querySelectorAll('span')).every(el => el.scrollWidth <= el.clientWidth)));
+  await page.waitForSelector('button[aria-label^="Editar"]');
+  await page.click('button[aria-label^="Editar"]');
+  await page.waitForFunction(() => document.querySelector('dialog[open]')?.textContent?.includes('Dif:'));
+  const fits = await page.evaluate(() => {
+    const summary = Array.from(document.querySelectorAll('dialog[open] [role="status"]'))
+      .find(el => el.textContent?.includes('Dif:'));
+    if (!summary || document.documentElement.scrollWidth > innerWidth) return false;
+    return ['Cargos:', 'Abonos:', 'Dif:'].every(label => {
+      const el = Array.from(summary.querySelectorAll('span')).findLast(s => s.textContent?.includes(label));
+      if (!el || !el.offsetHeight) return false;
+      const bounds = el.getBoundingClientRect();
+      return el.scrollWidth <= el.clientWidth && bounds.left >= 0 && bounds.right <= innerWidth;
+    });
+  });
+  assert(fits, '19 · El resumen debe mostrar los tres importes completos');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('dialog[open]', { hidden: true });
+}
+
+async function verifyFocus(page: Page) {
+  await page.click('button[title^="Capturar nueva"]');
+  await page.waitForFunction(() => document.activeElement?.id === 'pol-concepto');
+  const field = 'input[aria-label="Referencia partida 1"]';
+  await page.click(field);
+  await page.keyboard.type('Prueba');
+  const value = await page.$eval(field, el => el.value);
+  for (const cancel of ['Escape', 'Seguir editando']) {
+    await page.keyboard.press('Escape');
+    const confirm = 'dialog[open] [role="alertdialog"]';
+    await page.waitForSelector(confirm, { visible: true });
+    if (cancel === 'Escape') await page.keyboard.press('Escape');
+    else await page.$eval(confirm, el => Array.from(el.querySelectorAll('button'))
+      .find(b => b.innerText === 'Seguir editando')!.click());
+    await page.waitForSelector(confirm, { hidden: true });
+    await page.waitForFunction(selector => document.activeElement === document.querySelector(selector), {}, field);
+    assert.equal(await page.$eval(field, el => el.value), value, '20 · Conservar la captura al volver al campo');
+  }
+}
+
+async function verifyIva(page: Page) {
+  const cargo = (n: number) => `input[aria-label="Cargo partida ${n}"]`;
+  for (const [n, amount] of [[2, 200], [1, 100]] as const) {
+    await page.focus(cargo(n));
+    await page.waitForFunction(sel => document.activeElement === document.querySelector(sel), {}, cargo(n));
+    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => done())));
+    await page.keyboard.down('Control');
+    await page.keyboard.press('a');
+    await page.keyboard.up('Control');
+    await page.keyboard.type(String(amount));
+    assert.equal(await page.$eval(cargo(n), el => Number((el as HTMLInputElement).value)), amount);
+  }
+  for (const [n, expected] of [[1, 16], [2, 32]] as const) {
+    await page.focus(cargo(n));
+    await page.waitForFunction(sel => document.activeElement === document.querySelector(sel), {}, cargo(n));
+    await page.keyboard.press('F4');
+    await page.waitForFunction(idx => document.activeElement?.getAttribute('aria-label') ===
+      'Cuenta contable partida ' + idx, {}, n + 2);
+    assert.equal(await page.$eval(cargo(n + 2), el => Number((el as HTMLInputElement).value)), expected);
+  }
+  console.log('04 · F4 calcula $16 y $32 por separado');
+}
+
+async function verifyPendingCfdi(page: Page) {
+  const add = 'button[title^="Capturar nueva"]';
+  const select = 'select[aria-label="Seleccionar CFDI para asociar a la póliza"]';
+  await page.waitForSelector(add, { visible: true });
+  await page.click(add);
+  await page.waitForSelector(select);
+  const uuid = await page.$eval(select, el => el.options[1]!.value);
+  await page.select(select, uuid);
+  await page.waitForFunction(() => document.querySelector<HTMLInputElement>('#pol-concepto')?.value);
+  await page.keyboard.down('Control');
+  await page.keyboard.press('Enter');
+  await page.keyboard.up('Control');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]') && document.body.innerText.includes('Registrada'));
+  await page.click(add);
+  await page.waitForSelector('dialog[open] #pol-concepto');
+  await page.waitForFunction((selector, value) => {
+    const el = document.querySelector<HTMLSelectElement>(selector);
+    return !el || !Array.from(el.options).some(o => o.value === value);
+  }, {}, select, uuid);
+  console.log('14 · El CFDI guardado desaparece del selector sin recargar');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('dialog[open]', { hidden: true });
+  await page.click('a[href="/add"]');
+  await page.waitForFunction(() => document.body.innerText.includes('ARR-312'));
+  await page.evaluate(() => {
+    const btn = Array.from(document.querySelectorAll<HTMLButtonElement>('button[title^="Ver Representación Impresa"]'))
+      .find(b => b.textContent?.includes('ARR-312'));
+    if (!btn) throw new Error('Falta el comprobante ARR-312 en la bóveda');
+    btn.click();
+  });
+  await page.waitForSelector('#cfdi-prev-tab-POLIZA');
+  await page.click('#cfdi-prev-tab-POLIZA');
+  await page.waitForFunction(() => Array.from(document.querySelectorAll<HTMLButtonElement>('dialog[open] button'))
+    .some(b => b.innerText.includes('Abrir póliza en Libros') && !b.disabled));
+  await page.evaluate(() => Array.from(document.querySelectorAll<HTMLButtonElement>('dialog[open] button'))
+    .find(b => b.innerText.includes('Abrir póliza en Libros'))!.click());
+  await page.waitForFunction(() => document.body.innerText.includes('Póliza vinculada al CFDI') &&
+    document.body.innerText.includes('ARR-312'));
+  assert(new URL(page.url()).searchParams.get('polizaId'));
+  console.log('11 · La liga del CFDI abre su póliza exacta en Libros');
+}
+
+try {
+  for (const [w, h] of [[350, 680], [691, 598], [1440, 900]] as const) {
+    const page = await openBooks(w, h);
+    await verifyLayout(page);
+    console.log('19 · Botón y totales visibles', w, h);
+    await verifyFocus(page);
+    console.log('20 · Foco restaurado al cancelar por teclado y por botón', w, h);
+    await verifyIva(page);
+    await page.close();
+  }
+  const pending = await openBooks(1440, 900);
+  await verifyPendingCfdi(pending);
+  await pending.close();
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+  server.stop(true);
+}

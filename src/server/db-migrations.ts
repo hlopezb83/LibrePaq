@@ -130,6 +130,7 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
   }
 
   addMissingColumnsIfTableExists(database, 'poliza_movements', [
+    ['line_position', 'INTEGER'],
     ['cargo_me', 'REAL'],
     ['abono_me', 'REAL'],
     ['tipo_cambio', 'REAL']

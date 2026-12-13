@@ -3,6 +3,8 @@ import { invalidateAccountingQueries, type AccountingQueryScope } from './api-cl
 
 export const POLIZA_INVALIDATION_SCOPES: ReadonlyArray<AccountingQueryScope> = [
   'polizas',
+  'poliza-preview',
+  'inventory-cost',
   'accounts',
   'account-ledger',
   'reports',

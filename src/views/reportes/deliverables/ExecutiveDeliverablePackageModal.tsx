@@ -4,7 +4,6 @@ import type { Company } from '../../../shared/types';
 import { formatBalanceCutoffLabel } from '../../../shared/date-utils';
 import { toFriendlyErrorMessage } from '../../../lib/friendly-error';
 import { AlertBanner, Button, Checkbox, EmptyState, ModalShell, SectionCard, StatusBadge } from '../../../components/ui';
-import { downloadDossierClosingZip } from './deliverableDossierExport';
 import { DeliverableConfigTab } from './DeliverableConfigTab';
 import { DeliverableCoverAndRatiosDoc } from './DeliverableCoverAndRatiosDoc';
 import { DeliverableBalanzaDoc } from './DeliverableBalanzaDoc';
@@ -92,7 +91,7 @@ export function ExecutiveDeliverablePackageModal({
       headerExtra={
         <DeliverableHeaderActions
           copiedSummary={d.copiedSummary}
-          isDataReady={Boolean(d.reportsData) && !d.isLoadingSecondary}
+          isDataReady={!d.exportBlocked}
           selectedDocsCount={d.selectedDocsCount}
           onCopySummary={d.handleCopyExecutiveSummary}
           onExportXlsx={d.handleExportAllXlsx}
@@ -258,8 +257,10 @@ export function ExecutiveDeliverablePackageModal({
 
         {d.activeTab === 'DOSSIER' && d.reportsData && (
           <div className="max-w-5xl mx-auto mb-3 flex flex-wrap items-center justify-end gap-2 no-print">
-            <Button variant="export" size="sm" loading={d.isExporting} onClick={d.handleExportAllXlsx} leftIcon={<FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />}>Descargar Libro Excel (.xlsx)</Button>
-            <Button variant="export-outline" size="sm" onClick={() => downloadDossierClosingZip({ company, year, period, reportsData: d.reportsData!, fiscalData: d.fiscalData })} leftIcon={<FileArchive className="w-3.5 h-3.5" aria-hidden="true" />}>Carpeta de Cierre (.zip)</Button>
+            <Button variant="export" size="sm" loading={d.isExporting} disabled={d.exportBlocked} onClick={d.handleExportAllXlsx} leftIcon={<FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />}>Descargar Libro Excel (.xlsx)</Button>
+            <Button variant="export-outline" size="sm" onClick={d.handleClosingZip}
+              disabled={Boolean(d.selectedSegmentId) || d.isErrorData || (d.includeDia17 && d.fiscalUnavailable)}
+              title={d.selectedSegmentId ? 'Selecciona toda la empresa para incluir Anexo 24.' : 'Descargar carpeta de cierre consolidada'} leftIcon={<FileArchive className="w-3.5 h-3.5" aria-hidden="true" />}>Carpeta de Cierre (.zip)</Button>
           </div>
         )}
         {d.activeTab === 'DOSSIER' && d.includeCoverRatios && d.reportsData && (
@@ -316,7 +317,7 @@ export function ExecutiveDeliverablePackageModal({
           />
         )}
 
-        {d.activeTab === 'DOSSIER' && d.includeDia17 && d.isErrorFiscal && !d.isErrorData && (
+        {d.activeTab === 'DOSSIER' && (d.includeDia17 || d.includeCoverRatios) && d.isErrorFiscal && !d.isErrorData && (
           <div className="max-w-5xl mx-auto mt-4 no-print">
             <AlertBanner
               tone="warning"

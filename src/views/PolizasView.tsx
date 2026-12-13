@@ -42,6 +42,12 @@ export function PolizasView() {
 
   return (
     <div className="space-y-4">
+      {m.linked && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
+          <span>Póliza vinculada al CFDI · P{m.linked.period}/{m.linked.year}{m.historical ? ' · Consulta histórica de solo lectura' : ''}</span>
+          <Button variant="secondary" size="sm" onClick={m.clearAllFilters}>Ver periodo activo</Button>
+        </div>
+      )}
       {/* Cabecera, Filtros y Acciones */}
       <PolizasFilterBar
         currentYear={m.currentYear}

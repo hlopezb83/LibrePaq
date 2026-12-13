@@ -49,7 +49,9 @@ export function DossierEntregablesTab({
     try {
       const [reportsData, fiscalData] = await Promise.all([
         apiClient.getReports(activeCompany.id, ejercicio, periodo),
-        apiClient.getFiscalWorkpaper(activeCompany.id, ejercicio, Math.min(periodo, 12)).catch(() => null)
+        apiClient.getFiscalWorkpaper(activeCompany.id, ejercicio, Math.min(periodo, 12)).catch((cause) => {
+          throw new Error('No se pudo cargar Día 17. Reintenta la descarga.', { cause });
+        })
       ]);
       if (mode === 'xlsx') {
         await exportDossierExcelWorkbook({
