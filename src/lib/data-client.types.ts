@@ -61,7 +61,7 @@ export interface LibrePaqDataClient {
   exportCompanyBackup: (companyId: string) => Promise<CompanyBackupBundle>;
   restoreCompanyBackup: (bundle: CompanyBackupBundle) => Promise<Company>;
 
-  getPolizas: (companyId: string, year?: number, period?: number | 'ALL') => Promise<Poliza[]>;
+  getPolizas: (companyId: string, year?: number, period?: number | 'ALL', polizaId?: string) => Promise<Poliza[]>;
   createPoliza: (payload: CreatePolizaPayload) => Promise<Poliza>;
   updatePoliza: (polizaId: string, payload: UpdatePolizaPayload) => Promise<{ updated: boolean }>;
   deletePoliza: (polizaId: string, opts?: { skipAssetRevert?: boolean; actorRole?: string | null }) => Promise<{ deleted: boolean }>;

@@ -16,6 +16,8 @@ import type { DeliverableBrandingConfig } from '../../../lib/deliverable-brandin
 import type { Company } from '../../../shared/types';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { exportDeliverablesXlsx } from '../../../lib/excel-export';
+import { downloadDossierClosingZip } from './deliverableDossierExport';
+import { toFriendlyErrorMessage } from '../../../lib/friendly-error';
 import { exportAllDeliverablesCsv } from './deliverableCsvExport';
 import { generateDeliverableSummaryText } from './deliverableSummaryText';
 import {
@@ -162,8 +164,8 @@ export function useExecutiveDeliverables({
     data: fiscalData, isLoading: isLoadingFiscal, isError: isErrorFiscal,
     error: fiscalError, refetch: refetchFiscal
   } = useQuery({
-    queryKey: ['fiscal-workpaper', company.id, year, period],
-    queryFn: () => apiClient.getFiscalWorkpaper(company.id, year, period),
+    queryKey: ['fiscal-workpaper', company.id, year, Math.min(period, 12)],
+    queryFn: () => apiClient.getFiscalWorkpaper(company.id, year, Math.min(period, 12)),
     enabled: isOpen
   });
 
@@ -211,10 +213,21 @@ export function useExecutiveDeliverables({
     accountantNotes: branding.accountantNotes
   };
 
+  const fiscalUnavailable = isErrorFiscal || !fiscalData;
+  const exportBlocked = !reportsData || isErrorReports || isLoadingSecondary ||
+    ((includeDia17 || includeCoverRatios) && fiscalUnavailable);
+  const handleClosingZip = () => {
+    if (!reportsData || selectedSegmentId || isErrorReports || (includeDia17 && fiscalUnavailable)) return;
+    try {
+      downloadDossierClosingZip({ company, year, period, reportsData, fiscalData, includeDia17 });
+    } catch (err) {
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la carpeta de cierre.'));
+    }
+  };
   const handlePrint = () => window.print();
 
   const handleExportAllCsv = () => {
-    if (!reportsData || isLoadingSecondary) return;
+    if (!reportsData || exportBlocked) return;
     const exported = exportAllDeliverablesCsv({
       reportsData,
       prevMonthIncomeStatement: prevMonthReportsData?.incomeStatement,
@@ -242,7 +255,7 @@ export function useExecutiveDeliverables({
   };
 
   const handleExportAllXlsx = async () => {
-    if (!reportsData || isExporting || isLoadingSecondary) return;
+    if (!reportsData || isExporting || exportBlocked) return;
     try {
       setIsExporting(true);
       const exported = await exportDeliverablesXlsx({
@@ -281,6 +294,10 @@ export function useExecutiveDeliverables({
 
   const handleCopyExecutiveSummary = async () => {
     if (!reportsData) return;
+    if (fiscalUnavailable) {
+      toast.warning('Reintenta la carga de Día 17 antes de copiar el resumen fiscal.');
+      return;
+    }
     const summary = generateDeliverableSummaryText({
       company, year, mesNombre,
       issuanceCity: branding.issuanceCity,
@@ -315,6 +332,6 @@ export function useExecutiveDeliverables({
     isLoadingFiscal, isErrorFiscal, fiscalError, refetchFiscal,
     mesNombre, formatVerticalPct,
     isrSaldoNoAplicado, fechaVencimientoDia17,
-    handlePrint, handleExportAllCsv, handleExportAllXlsx, handleCopyExecutiveSummary
+    handleClosingZip, exportBlocked, fiscalUnavailable, handlePrint, handleExportAllCsv, handleExportAllXlsx, handleCopyExecutiveSummary
   };
 }

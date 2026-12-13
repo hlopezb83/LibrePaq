@@ -207,8 +207,8 @@ export function buildResumenEjecutivoSheetData(params: {
     [resolvedKpis.utilidadNeta < 0 ? 'Pérdida Neta (Acum. Ejerc.)' : 'Utilidad Neta (Acum. Ejerc.)', 'Resultado Neto Contable (NIF B-3)', resolvedKpis.utilidadNeta, true],
     ['Efectivo y Bancos (101–103)', 'Disponibilidades al Cierre', resolvedKpis.saldoBancos, false],
     ['Total Activo (NIF B-6)', 'Situación Financiera', resolvedKpis.totalActivo, true],
-    ['Obligación SAT Día 17', 'Estimación Total Línea de Captura', resolvedKpis.obligacionDia17, true]
-  ] as const).map(([label, ref, val, bold]) => [xStr(label), xStr(ref), xNum(val, bold)]);
+    ['Obligación SAT Día 17', 'Estimación Total Línea de Captura', fiscalData || kpis?.obligacionDia17 != null ? resolvedKpis.obligacionDia17 : null, true]
+  ] as const).map(([label, ref, val, bold]) => [xStr(label), xStr(ref), val === null ? xStr('No disponible') : xNum(val, bold)]);
 
   const ratioRows: SheetData = ([
     ['Razón de Liquidez (Circulante)', 'Activo Circulante / Pasivo Corto Plazo', fmtRatioVal(r.razonCirculante, 'x'), 'Capacidad de pago inmediato'],
@@ -261,7 +261,7 @@ export function buildDeliverablesSheets(params: ExportDeliverablesXlsxParams): W
     reportsData, prevMonthIncomeStatement, fiscalData, company, year, period, formatVerticalPct,
     extendedStatements, bankReconciliations, agingData, mesNombre,
     hideZeroAccounts = false, includeCoverRatios = false, includeBalanza = true,
-    includeResultados = true, includeBalance = true, includeDia17 = true, includeNifAging = true,
+    includeResultados = true, includeBalance = true, includeDia17 = Boolean(fiscalData), includeNifAging = true,
     branding, kpis, ratios, selectedSegmentLabel
   } = params;
   if (!reportsData) return [];
@@ -297,7 +297,10 @@ export function buildDeliverablesSheets(params: ExportDeliverablesXlsxParams): W
       columns: [28, 16, 40, 20, 20].map((width) => ({ width }))
     });
   }
-  if (includeDia17) {
+  if (includeDia17 && !fiscalData) {
+    throw new Error('No se pudo cargar Día 17. Reintenta la descarga.');
+  }
+  if (includeDia17 && fiscalData) {
     sheets.push({
       sheet: 'Papel Dia 17',
       data: withSegmentBanner(buildDia17SheetData(fiscalData, company, year, period, mesLabel, branding), selectedSegmentLabel, true),

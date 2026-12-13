@@ -28,6 +28,8 @@ export const addSearchSchema = z.object({
 });
 
 export const polizasSearchSchema = z.object({
+  polizaId: optionalSearchString,
+  ejercicio: optionalSearchString,
   search: optionalSearchString,
   folio: optionalSearchString,
   scope: optionalSearchString,

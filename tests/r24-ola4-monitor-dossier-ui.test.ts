@@ -263,7 +263,9 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     const hookSrc = readSrc('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
     const modalSrc = readSrc('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
     expect(hookSrc).toContain('isLoadingSecondary');
-    expect(modalSrc).toContain('isDataReady={Boolean(d.reportsData) && !d.isLoadingSecondary}');
+    expect(hookSrc).toContain('exportBlocked = !reportsData || isErrorReports || isLoadingSecondary');
+    expect(hookSrc).toContain('(includeDia17 || includeCoverRatios) && fiscalUnavailable');
+    expect(modalSrc).toContain('isDataReady={!d.exportBlocked}');
   });
 
   test('3. [INT-13] Estado de cuenta individual omite Amarre Balanza global, CxcCxpStatementView usa partyKey y print.css incluye table tbody th', () => {

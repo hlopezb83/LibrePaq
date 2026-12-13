@@ -5,7 +5,7 @@ import { REGIMENES_FISCALES_SAT } from '../../shared/sat-constants';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import type { CfdiCompanyCandidate } from '../../shared/cfdi-company-extractor';
-import { trackFirstCompanyCreatedConversion } from '../../lib/analytics';
+import { recordFirstCompany } from '../../lib/company-conversion';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { parseDecimalDraft } from '../../lib/decimal-input';
@@ -212,7 +212,7 @@ export function useCompanyOnboardingWizard({
       });
       void queryClient.invalidateQueries({ queryKey: ['companies'] });
       invalidateAccountingQueries(queryClient);
-      trackFirstCompanyCreatedConversion({ isDemo: false, creationFlow: resolvedFlow });
+      void recordFirstCompany(created, resolvedFlow, userScope, () => apiClient.getCompanies());
 
       await onCompanyCreated(created.id, created);
       dialogRef.current?.close();

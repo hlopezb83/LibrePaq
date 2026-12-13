@@ -76,8 +76,10 @@ export function PolizaEditorFooter({
             >
               Póliza Cuadrada
             </StatusBadge>
-            <span className="text-[11px] text-slate-600 font-mono tabular-nums truncate">
-              Cargos: {formatCurrency(totalCargos)} • Abonos: {formatCurrency(totalAbonos)} • Dif: $0.00
+            <span className="flex min-w-0 flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-slate-600 font-mono tabular-nums">
+              <span className="whitespace-nowrap">Cargos: {formatCurrency(totalCargos)}</span>
+              <span className="whitespace-nowrap">Abonos: {formatCurrency(totalAbonos)}</span>
+              <span className="whitespace-nowrap">Dif: {formatCurrency(difference)}</span>
             </span>
           </>
         ) : isEmpty ? (

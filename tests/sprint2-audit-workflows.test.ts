@@ -87,6 +87,7 @@ describe('Sprint 2 — Audit Workflows (Dossier ZIP, Bank CSV Mapper, Dia 17 <->
       company,
       year: 2026,
       period: 10,
+      includeDia17: false,
       reportsData
     });
 

@@ -233,6 +233,7 @@ export interface DashboardTrialBalanceSummary {
 export type ClosingMovementsRecord = Record<string, { cargoCents: number; abonoCents: number }>;
 
 export interface FinancialStatementsResponse {
+  businessSegmentId?: string;
   company: Company;
   ejercicio: number;
   periodo: number;

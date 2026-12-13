@@ -24,12 +24,13 @@ function stripFalseEfosFlag<T extends { allowEfos69B?: boolean }>(options: T): T
 }
 
 export const polizasAndCfdiApi = {
-  getPolizas: (companyId: string, year?: number, period?: number | 'ALL') => {
+  getPolizas: (companyId: string, year?: number, period?: number | 'ALL', polizaId?: string) => {
     const qs =
       period === 'ALL'
         ? `${buildPeriodQuery(companyId, year, undefined)}&period=ALL`
         : buildPeriodQuery(companyId, year, period);
-    return fetchWithTimeout(`/api/polizas?${qs}`).then((r) => handleResponse<Poliza[]>(r));
+    const exact = polizaId ? `&polizaId=${encodeURIComponent(polizaId)}` : '';
+    return fetchWithTimeout(`/api/polizas?${qs}${exact}`).then((r) => handleResponse<Poliza[]>(r));
   },
 
   createPoliza: (payload: CreatePolizaPayload) =>

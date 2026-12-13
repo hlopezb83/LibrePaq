@@ -106,7 +106,6 @@ export const SAT_GROUP_CODES: SatGroupCodeItem[] = [
   { code: '213.03', name: 'ISR por pagar', type: 'PASIVO', nature: 'ACREEDORA' },
   { code: '213.04', name: 'Impuesto estatal sobre nóminas por pagar', type: 'PASIVO', nature: 'ACREEDORA' },
   { code: '213.07', name: 'Otros impuestos y derechos por pagar', type: 'PASIVO', nature: 'ACREEDORA' },
-  { code: '213.09', name: 'Otros impuestos locales / ISH por pagar', type: 'PASIVO', nature: 'ACREEDORA' },
   { code: '215', name: 'PTU por pagar', type: 'PASIVO', nature: 'ACREEDORA' },
   { code: '215.01', name: 'PTU por pagar del ejercicio', type: 'PASIVO', nature: 'ACREEDORA' },
   { code: '216', name: 'Impuestos retenidos', type: 'PASIVO', nature: 'ACREEDORA' },

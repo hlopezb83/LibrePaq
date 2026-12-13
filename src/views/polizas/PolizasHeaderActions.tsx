@@ -143,7 +143,8 @@ export function PolizasHeaderActions({
             )
           }
         >
-          <span className="truncate">Capturar Nueva Póliza</span>
+          <span className="sm:hidden">Nueva póliza</span>
+          <span className="hidden sm:inline">Capturar Nueva Póliza</span>
           {!isWriteBlocked && (
             <span className="hidden sm:inline-flex">
               <Kbd

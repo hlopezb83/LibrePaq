@@ -304,9 +304,11 @@ const baseGuestDemoApi = {
     const needsPolizas =
       type === 'polizas' || type === 'auxiliar_folios' || type === 'auxiliar_cuentas';
     const needsCfdiLookup = type === 'polizas' || type === 'auxiliar_folios';
-    const pols = needsPolizas
-      ? await guestDemoPolizasCfdi.getPolizas(rep.company.id, y, p)
+    const periods = p === 13 ? [12, 13] : [p];
+    const rows = needsPolizas
+      ? await Promise.all(periods.map(period => guestDemoPolizasCfdi.getPolizas(rep.company.id, y, period)))
       : [];
+    const pols = Array.from(new Map(rows.flat().map(pol => [pol.id, pol])).values());
     let cfdiLookup: Map<string, Anexo24CfdiMetadata> | undefined;
     if (needsCfdiLookup) {
       const cfdis = await guestDemoPolizasCfdi.getCfdis(rep.company.id);

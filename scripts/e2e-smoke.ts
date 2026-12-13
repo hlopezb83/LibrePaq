@@ -155,6 +155,13 @@ async function main(): Promise<void> {
     try {
       const page = await browser.newPage();
       await page.setViewport({ width: 1366, height: 860 });
+      // Mantener las altas y la analítica de la demo dentro de la vista previa local.
+      await page.setRequestInterception(true);
+      page.on('request', request => {
+        const url = request.url();
+        if (url.startsWith(BASE_URL + '/') || /^(data|blob):/.test(url)) void request.continue();
+        else void request.respond({ status: 204 });
+      });
 
       page.on('pageerror', (err) => {
         runtimeErrors.push(`pageerror: ${err instanceof Error ? err.message : String(err)}`);

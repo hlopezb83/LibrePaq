@@ -2,11 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock, wrapMutationWithLock } from '../../hooks/useSubmitLock';
-import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { apiClient } from '../../lib/api-client';
 import { invalidatePolizaRelatedQueries } from '../../lib/poliza-invalidation-scopes';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { queryKeys } from '../../lib/query-keys';
+import { invalidateCfdiRelatedQueries } from '../../lib/cfdi-invalidation-scopes';
 import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
 import { formatCfdiBatchError, formatCfdiFriendlyError } from '../../lib/services/cfdi-display.helpers';
@@ -59,11 +59,7 @@ type UploadCfdiPayload = { companyId: string; xmlRaw: string } | ForeignNoCfdiPa
       return apiClient.uploadCfdi(params);
     },
     onSuccess: (created) => {
-      invalidateAccountingQueries(
-        queryClient,
-        ['cfdis', 'dashboard', 'fiscal-workpaper', 'diot', 'third-parties'],
-        created.companyId || activeCompanyId
-      );
+      invalidateCfdiRelatedQueries(queryClient, created.companyId || activeCompanyId);
       const tag = created.isForeignNoCfdi
         ? `Comprobante ${created.serie}-${created.folio} (${created.moneda} · Sin CFDI)`
         : `CFDI ${created.serie}-${created.folio} (${created.tipoComprobante} • ${created.uuid.slice(0, 8)}...)`;
@@ -110,7 +106,7 @@ type UploadCfdiPayload = { companyId: string; xmlRaw: string } | ForeignNoCfdiPa
       return { targetCompanyId };
     },
     onSuccess: ({ targetCompanyId }) => {
-      invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard', 'fiscal-workpaper', 'diot'], targetCompanyId);
+      invalidateCfdiRelatedQueries(queryClient, targetCompanyId);
       setConfirmDeleteCfdiId(null);
       toast.success('Comprobante CFDI eliminado de la Bóveda ADD correctamente.');
     },
@@ -207,7 +203,7 @@ type UploadCfdiPayload = { companyId: string; xmlRaw: string } | ForeignNoCfdiPa
       return { ...res, targetCompanyId };
     },
     onSuccess: ({ deletedCount, failures, targetCompanyId }) => {
-      invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard', 'fiscal-workpaper', 'diot'], targetCompanyId);
+      invalidateCfdiRelatedQueries(queryClient, targetCompanyId);
       if (latestCompanyIdRef.current !== targetCompanyId) return;
       setSelectedCfdiIds(new Set());
       if (failures.length > 0) {
@@ -234,7 +230,7 @@ type UploadCfdiPayload = { companyId: string; xmlRaw: string } | ForeignNoCfdiPa
       return { res, targetCompanyId };
     },
     onSuccess: ({ res, targetCompanyId }) => {
-      invalidateAccountingQueries(queryClient, ['cfdis'], targetCompanyId);
+      invalidateCfdiRelatedQueries(queryClient, targetCompanyId);
       toast.info(`Estatus SAT (${res.uuid.slice(0, 8)}...): ${res.estadoSat} • Lista 69-B: ${res.validacionEfos}`);
     },
     onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo consultar el estatus ante el SAT.'))
@@ -258,8 +254,7 @@ type UploadCfdiPayload = { companyId: string; xmlRaw: string } | ForeignNoCfdiPa
       return { result: await apiClient.verifyCfdisSatBatch(targetCompanyId, cfdiIds), targetCompanyId };
     },
     onSuccess: ({ result: res, targetCompanyId }) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.cfdis(targetCompanyId) });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard', targetCompanyId] });
+      invalidateCfdiRelatedQueries(queryClient, targetCompanyId);
       if (latestCompanyIdRef.current !== targetCompanyId) return;
       const failedCount = res.failedCount ?? 0;
       const errs = res.errors ?? [];

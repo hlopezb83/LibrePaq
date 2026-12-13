@@ -11,6 +11,7 @@ import type { PolizaEditorSnapshot } from './polizaDirtyCheck';
 
 export interface DraftMovement {
   _rowId?: string;
+  _ivaBaseRowId?: string;
   accountId: string;
   referencia: string;
   concepto: string;

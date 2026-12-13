@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import { exportDeliverablesXlsx, type ExportDeliverablesXlsxParams } from '../../../lib/excel-export';
 import { downloadBlobFile } from '../../../lib/formatters';
+import { validateAnexo24XmlXsd } from '../../../shared/sat-anexo24-zip';
 import { buildSatAnexo24Xml } from '../../../shared/sat-anexo24';
 import type {
   Company,
@@ -16,6 +17,7 @@ export interface DossierClosingZipParams {
   period: number;
   reportsData: FinancialStatementsResponse;
   fiscalData?: FiscalWorkpaperResponse | null;
+  includeDia17?: boolean;
 }
 
 export interface DossierClosingZipResult {
@@ -45,8 +47,13 @@ export function buildDossierClosingZipBytes({
   year,
   period,
   reportsData,
-  fiscalData
+  fiscalData,
+  includeDia17 = true
 }: DossierClosingZipParams): DossierClosingZipResult {
+  if (reportsData.businessSegmentId) {
+    throw new Error('Selecciona toda la empresa para descargar la carpeta de cierre con Anexo 24.');
+  }
+  if (includeDia17 && !fiscalData) throw new Error('No se pudo cargar Día 17. Reintenta la descarga.');
   const safeRfc = company.rfc.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'SINRFC';
   const periodStr = String(period).padStart(2, '0');
   const fileName = `Dossier_Cierre_${safeRfc}_${year}_P${periodStr}.zip`;
@@ -76,6 +83,9 @@ export function buildDossierClosingZipBytes({
         ...er.ingresos.map((a) => ['Ingresos', a.code, a.name, a.finalBalance]),
         ...er.costos.map((a) => ['Costos', a.code, a.name, a.finalBalance]),
         ...er.gastos.map((a) => ['Gastos', a.code, a.name, a.finalBalance]),
+        ...(er.rifProductos ?? []).map((a) => ['Productos financieros', a.code, a.name, a.finalBalance]),
+        ...(er.rifGastos ?? []).map((a) => ['Gastos financieros', a.code, a.name, a.finalBalance]),
+        ...(er.isrEjercicio ?? []).map((a) => ['ISR del ejercicio', a.code, a.name, a.finalBalance]),
         ['Resumen', '', 'Utilidad / Pérdida Neta', er.utilidadNeta]
       ]
     )
@@ -96,7 +106,7 @@ export function buildDossierClosingZipBytes({
     )
   );
 
-  if (fiscalData) {
+  if (includeDia17 && fiscalData) {
     files['04_Papel_Dia_17.csv'] = strToU8(
       buildCsvContent(['Concepto Fiscal', 'Importe / Detalle'], buildPapelFiscalCsvRows(company, fiscalData))
     );
@@ -104,6 +114,11 @@ export function buildDossierClosingZipBytes({
 
   const ctRes = buildSatAnexo24Xml(company, year, period, 'catalogo', reportsData.trialBalance);
   const bnRes = buildSatAnexo24Xml(company, year, period, 'balanza', reportsData.trialBalance, [], { tipoEnvio: 'N' });
+  const errors = [
+    ...validateAnexo24XmlXsd('catalogo', ctRes.xml).errors,
+    ...validateAnexo24XmlXsd('balanza', bnRes.xml, { tipoEnvio: 'N' }).errors
+  ];
+  if (errors.length) throw new Error(`Anexo 24: ${errors.join(' ')}`);
   files[ctRes.filename] = strToU8(ctRes.xml);
   files[bnRes.filename] = strToU8(bnRes.xml);
 
