@@ -55,12 +55,32 @@ export function collectPolizaCfdiUuids(
   return Array.from(seen);
 }
 
+/** Ordena movimientos numéricamente por `line_position` o sufijo legado `_mN` / `_N`. */
+export function sortPolizaMovementRows<
+  T extends { id?: unknown; line_position?: unknown; linePosition?: unknown }
+>(rows: ReadonlyArray<T>): T[] {
+  const orderOf = (row: T, fallback: number): number => {
+    const raw = row.line_position ?? row.linePosition;
+    if (raw !== null && raw !== undefined && raw !== '' && Number.isFinite(Number(raw))) {
+      return Number(raw);
+    }
+    const match = typeof row.id === 'string' ? /(?:_m|_)(\d{1,6})$/.exec(row.id.trim()) : null;
+    return match ? Number(match[1]) : fallback + 1_000_000;
+  };
+  return rows
+    .map((row, origIdx) => ({ row, origIdx, order: orderOf(row, origIdx) }))
+    .sort((a, b) => a.order - b.order || a.origIdx - b.origIdx)
+    .map((entry) => entry.row);
+}
+
 export function mapSupabasePoliza(
   row: Record<string, unknown>,
   movementsRaw: unknown = [],
   cfdiLinksRaw?: unknown
 ): Poliza {
-  const movsList = Array.isArray(movementsRaw) ? (movementsRaw as Array<Record<string, unknown>>) : [];
+  const movsList = Array.isArray(movementsRaw)
+    ? sortPolizaMovementRows(movementsRaw as Array<Record<string, unknown>>)
+    : [];
   const opt = (v: unknown) => (v ? String(v) : null);
   const optNum = (v: unknown): number | null => {
     if (v === null || v === undefined || v === '') return null;
@@ -233,7 +253,8 @@ export function buildPolizaMovementInsertRows(
       beneficiary_name: m.beneficiaryName || null,
       beneficiary_rfc: m.beneficiaryRfc || null,
       cheque_num: m.chequeNum || null,
-      business_segment_id: m.businessSegmentId || null
+      business_segment_id: m.businessSegmentId || null,
+      line_position: idx + 1
     };
   });
 }

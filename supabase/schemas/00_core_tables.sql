@@ -240,7 +240,8 @@ CREATE UNIQUE INDEX uq_polizas_system_job
 --         (+ 20261124000007_ronda4_pyme_parity_and_integrity.sql,
 --            20261128000001_ronda11_sat_parity_and_contpaqi.sql,
 --            20261201000001_ronda18_security_integrity_and_rpcs.sql,
---            20261207000001_ronda29_hotfixes_rls_multimoneda.sql)
+--            20261207000001_ronda29_hotfixes_rls_multimoneda.sql,
+--            20261226000001_pr7_review_parity_fixes.sql)
 -- ----------------------------------------------------------------------------
 CREATE TABLE public.poliza_movements (
   id TEXT PRIMARY KEY,
@@ -265,6 +266,7 @@ CREATE TABLE public.poliza_movements (
   cargo_me NUMERIC(18, 2),
   abono_me NUMERIC(18, 2),
   tipo_cambio NUMERIC(12, 6),
+  line_position INTEGER,
   CONSTRAINT chk_poliza_movements_nonneg_xor
     CHECK (cargo >= 0 AND abono >= 0 AND NOT (cargo > 0 AND abono > 0)) NOT VALID
 );

@@ -113,7 +113,7 @@ export async function restoreBackupChildTables(
     }
 
     const movsToUpsert = bundle.polizas.flatMap((p) =>
-      (p.movements || []).map((m) => ({
+      (p.movements || []).map((m, idx) => ({
         id: m.id,
         poliza_id: p.id,
         account_id: m.accountId,
@@ -135,7 +135,8 @@ export async function restoreBackupChildTables(
         beneficiary_name: m.beneficiaryName ?? null,
         beneficiary_rfc: m.beneficiaryRfc ?? null,
         cheque_num: m.chequeNum ?? null,
-        business_segment_id: m.businessSegmentId ?? null
+        business_segment_id: m.businessSegmentId ?? null,
+        line_position: idx + 1
       }))
     );
     for (const chunk of chunkArray(movsToUpsert, 150)) {

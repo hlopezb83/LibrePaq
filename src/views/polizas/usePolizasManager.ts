@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouterState } from '@tanstack/react-router';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { linkedPolizaTarget, matchLinkedPoliza } from '../../lib/linked-poliza';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
@@ -11,8 +11,10 @@ import {
   computePolizasTotals,
   filterPolizas,
   formatPolizaCopyText,
+  hasPolizasUrlFilterParams,
   isPolizaDateInDifferentPeriod,
-  parsePolizasUrlSearch
+  parsePolizasUrlSearch,
+  stripPolizasUrlFilterParams
 } from './filterPolizas';
 import { createPolizaSnapshot, isPolizaSnapshotDirty, type PolizaEditorSnapshot } from './polizaDirtyCheck';
 import { isPolizaPeriodLockedForScope, resolveDraftTargetPeriod } from './polizaEditorHelpers';
@@ -25,6 +27,7 @@ import { usePolizasContextSync, usePolizasSearchFilters } from './usePolizasSear
 
 export function usePolizasManager() {
   const { activeCompany, activeCompanyId, isReadOnlySupportMode, isReadOnlyClient: rawReadOnlyClient, effectiveCompanyRole } = useCompany();
+  const navigate = useNavigate();
   const routerState = useRouterState();
   const toast = useToast();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -63,15 +66,46 @@ export function usePolizasManager() {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isAsambleaModalOpen, setIsAsambleaModalOpen] = useState(false);
 
-  const clearAllFiltersRef = useRef(searchFilters.clearAllFilters);
-  clearAllFiltersRef.current = searchFilters.clearAllFilters;
+  const urlSearchCompanyId = useMemo(() => {
+    const raw = (routerState.location.search as Record<string, unknown> | undefined)?.companyId;
+    return typeof raw === 'string' && raw.trim() ? raw.trim() : '';
+  }, [routerState.location.search]);
+
+  const clearPolizasUrlParams = useCallback(() => {
+    if (routerState.location.pathname !== '/polizas') return;
+    if (!hasPolizasUrlFilterParams(routerState.location.search)) return;
+    void navigate({
+      to: '/polizas',
+      search: (prev) => stripPolizasUrlFilterParams(prev as Record<string, unknown>),
+      replace: true
+    });
+  }, [navigate, routerState.location.pathname, routerState.location.search]);
+
+  const clearAllFilters = useCallback(() => {
+    searchFilters.clearAllFilters();
+    clearPolizasUrlParams();
+  }, [searchFilters, clearPolizasUrlParams]);
+
+  const clearStateFiltersRef = useRef(searchFilters.clearAllFilters);
+  clearStateFiltersRef.current = searchFilters.clearAllFilters;
+  const clearAllFiltersRef = useRef(clearAllFilters);
+  clearAllFiltersRef.current = clearAllFilters;
   const prevFilterCompanyIdRef = useRef(activeCompanyId);
+  const prevUrlCompanyIdRef = useRef(urlSearchCompanyId);
   useEffect(() => {
-    if (prevFilterCompanyIdRef.current !== activeCompanyId) {
+    const prevCompany = prevFilterCompanyIdRef.current;
+    const prevUrlCompany = prevUrlCompanyIdRef.current;
+    prevUrlCompanyIdRef.current = urlSearchCompanyId;
+    if (prevCompany !== activeCompanyId) {
       prevFilterCompanyIdRef.current = activeCompanyId;
-      clearAllFiltersRef.current();
+      // Si la URL ya traía la empresa destino al montar/sincronizar el enlace profundo, solo limpia estado local y preserva el deep-link.
+      if (prevUrlCompany && prevUrlCompany === activeCompanyId) {
+        clearStateFiltersRef.current();
+      } else {
+        clearAllFiltersRef.current();
+      }
     }
-  }, [activeCompanyId]);
+  }, [activeCompanyId, urlSearchCompanyId]);
 
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingPolizaId, setEditingPolizaId] = useState<string | null>(null);
@@ -199,7 +233,7 @@ export function usePolizasManager() {
   return {
     activeCompany, activeCompanyId, currentYear, currentPeriod, linked, historical,
     ...queries, isReadOnlyClient, effectiveCompanyRole, isWriteBlocked, isEditorPeriodLocked, dialogRef,
-    filteredPolizas, filteredPolizasTotals, ...searchFilters, compactMode, setCompactMode,
+    filteredPolizas, filteredPolizasTotals, ...searchFilters, clearAllFilters, compactMode, setCompactMode,
     expandedIds, setExpandedIds, confirmDeleteId, setConfirmDeleteId, confirmReverseId, setConfirmReverseId,
     copiedPolizaId, isEditorOpen, setIsEditorOpen, editingPolizaId,
     editorSessionId, initialSnapshot, handleUseActivePeriodDate,

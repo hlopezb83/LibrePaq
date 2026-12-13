@@ -165,3 +165,33 @@ export function parsePolizasUrlSearch(search: unknown): {
     return { urlSearchParam: '', isNewRequested: false, urlPeriodScope: null, urlPeriodo: null };
   }
 }
+
+const POLIZA_URL_FILTER_KEYS = [
+  'polizaId',
+  'ejercicio',
+  'search',
+  'folio',
+  'scope',
+  'periodo',
+  'nueva',
+  'action'
+] as const;
+
+/** Devuelve `true` si la URL de /polizas contiene parámetros de filtro o enlace directo. */
+export function hasPolizasUrlFilterParams(search: unknown): boolean {
+  if (!search || typeof search !== 'object') return false;
+  const rec = search as Record<string, unknown>;
+  return POLIZA_URL_FILTER_KEYS.some((key) => {
+    const val = rec[key];
+    return val !== undefined && val !== null && String(val).trim() !== '';
+  });
+}
+
+/** Conserva únicamente `companyId` (si existía) y limpia parámetros de póliza/filtro de la URL. */
+export function stripPolizasUrlFilterParams(
+  prev: Record<string, unknown> | undefined
+): { companyId?: string } {
+  const rawCompanyId = prev?.companyId;
+  const companyId = typeof rawCompanyId === 'string' && rawCompanyId.trim() ? rawCompanyId.trim() : undefined;
+  return companyId ? { companyId } : {};
+}

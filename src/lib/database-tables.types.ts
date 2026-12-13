@@ -135,6 +135,7 @@ export type PolizaMovementsRow = {
   cargo_me: number | null;
   abono_me: number | null;
   tipo_cambio: number | null;
+  line_position?: number | null;
 };
 
 export type CoreDatabaseTables = {

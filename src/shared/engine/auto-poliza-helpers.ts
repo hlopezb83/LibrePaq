@@ -104,7 +104,8 @@ export function resolveLocalTaxLiabilityAccount(accounts: readonly Account[]): A
   const preferred = accounts.find(
     (a) =>
       a.isAffectable &&
-      (a.satGroupCode === '213.09' ||
+      (a.satGroupCode === '213.07' ||
+        a.satGroupCode === '213.09' ||
         a.code === '213-01-003' ||
         a.code === '213-02-001' ||
         (a.code.startsWith('213-') && /local|estatal|ish|hospedaje/i.test(a.name)))

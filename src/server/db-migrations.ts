@@ -136,6 +136,13 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
     ['tipo_cambio', 'REAL']
   ]);
 
+  const accountTables = database
+    .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'accounts'")
+    .all() as Array<{ name: string }>;
+  if (accountTables.length > 0) {
+    database.exec("UPDATE accounts SET sat_group_code = '213.07' WHERE sat_group_code = '213.09';");
+  }
+
   const profileTables = database
     .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user_profiles'")
     .all() as Array<{ name: string }>;

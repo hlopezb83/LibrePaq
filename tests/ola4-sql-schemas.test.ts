@@ -120,7 +120,7 @@ describe('Ola 4 — Declarative SQL Schemas (supabase/schemas & config.toml)', (
 
   it('30_period_locks.sql, 40_poliza_rpcs.sql, and 50_backup_restore.sql match latest migrations exactly', () => {
     const mig30 = read('supabase/migrations/20261208000001_ronda30_rpc_rbac_and_locks.sql');
-    const mig19 = read('supabase/migrations/20261219000001_money_audit_r5_rls_and_checks.sql');
+    const migPr7 = read('supabase/migrations/20261226000001_pr7_review_parity_fixes.sql');
     const mig20 = read('supabase/migrations/20261220000001_money_audit_r6_rls_and_restore.sql');
 
     const schema30 = read('supabase/schemas/30_period_locks.sql');
@@ -132,7 +132,7 @@ describe('Ola 4 — Declarative SQL Schemas (supabase/schemas & config.toml)', (
     );
 
     expect(extractFunctionBlock(schema40, 'CREATE OR REPLACE FUNCTION public.upsert_poliza_atomic(')).toBe(
-      extractFunctionBlock(mig19, 'CREATE OR REPLACE FUNCTION public.upsert_poliza_atomic(')
+      extractFunctionBlock(migPr7, 'CREATE OR REPLACE FUNCTION public.upsert_poliza_atomic(')
     );
 
     expect(extractFunctionBlock(schema40, 'CREATE OR REPLACE FUNCTION public.apply_bank_nm_matches_atomic(')).toBe(

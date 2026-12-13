@@ -177,7 +177,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.cleanup_poliza_inventory_periods() FROM PUBLIC, anon;
 
--- Source: 20261219000001_money_audit_r5_rls_and_checks.sql
+-- Source: 20261226000001_pr7_review_parity_fixes.sql
 CREATE OR REPLACE FUNCTION public.upsert_poliza_atomic(
   p_company_id TEXT,
   p_poliza JSONB,
@@ -440,30 +440,31 @@ BEGIN
     referencia, concepto, cargo, abono, cfdi_uuid,
     payment_method_sat, bank_code_ori, account_ori, bank_code_dest,
     account_dest, beneficiary_name, beneficiary_rfc, cheque_num, business_segment_id,
-    cargo_me, abono_me, tipo_cambio
+    cargo_me, abono_me, tipo_cambio, line_position
   )
   SELECT
-    coalesce(nullif(trim(coalesce(m ->> 'id', '')), ''), 'mov_' || substr(replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 12)),
-    v_poliza_id, coalesce(m ->> 'accountId', m ->> 'account_id'),
-    coalesce(nullif(m ->> 'accountCode', ''), nullif(m ->> 'account_code', ''), a.code, ''),
-    coalesce(nullif(m ->> 'accountName', ''), nullif(m ->> 'account_name', ''), a.name, ''),
-    coalesce(m ->> 'referencia', ''), coalesce(nullif(m ->> 'concepto', ''), v_concepto),
-    round(coalesce((m ->> 'cargo')::numeric, 0), 2), round(coalesce((m ->> 'abono')::numeric, 0), 2),
-    nullif(upper(trim(coalesce(m ->> 'cfdiUuid', m ->> 'cfdi_uuid', ''))), ''),
-    nullif(trim(coalesce(m ->> 'paymentMethodSat', m ->> 'payment_method_sat', '')), ''),
-    nullif(trim(coalesce(m ->> 'bankCodeOri', m ->> 'bank_code_ori', '')), ''),
-    nullif(trim(coalesce(m ->> 'accountOri', m ->> 'account_ori', '')), ''),
-    nullif(trim(coalesce(m ->> 'bankCodeDest', m ->> 'bank_code_dest', '')), ''),
-    nullif(trim(coalesce(m ->> 'accountDest', m ->> 'account_dest', '')), ''),
-    nullif(trim(coalesce(m ->> 'beneficiaryName', m ->> 'beneficiary_name', '')), ''),
-    nullif(trim(coalesce(m ->> 'beneficiaryRfc', m ->> 'beneficiary_rfc', '')), ''),
-    nullif(trim(coalesce(m ->> 'chequeNum', m ->> 'cheque_num', '')), ''),
-    nullif(trim(coalesce(m ->> 'businessSegmentId', m ->> 'business_segment_id', '')), ''),
-    nullif(trim(coalesce(m ->> 'cargoMe', m ->> 'cargo_me', '')), '')::numeric,
-    nullif(trim(coalesce(m ->> 'abonoMe', m ->> 'abono_me', '')), '')::numeric,
-    nullif(trim(coalesce(m ->> 'tipoCambio', m ->> 'tipo_cambio', '')), '')::numeric
-  FROM pg_catalog.jsonb_array_elements(p_movements) AS m
-  LEFT JOIN public.accounts a ON a.id = coalesce(m ->> 'accountId', m ->> 'account_id') AND a.company_id = p_company_id;
+    coalesce(nullif(trim(coalesce(t.m ->> 'id', '')), ''), 'mov_' || substr(replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 12)),
+    v_poliza_id, coalesce(t.m ->> 'accountId', t.m ->> 'account_id'),
+    coalesce(nullif(t.m ->> 'accountCode', ''), nullif(t.m ->> 'account_code', ''), a.code, ''),
+    coalesce(nullif(t.m ->> 'accountName', ''), nullif(t.m ->> 'account_name', ''), a.name, ''),
+    coalesce(t.m ->> 'referencia', ''), coalesce(nullif(t.m ->> 'concepto', ''), v_concepto),
+    round(coalesce((t.m ->> 'cargo')::numeric, 0), 2), round(coalesce((t.m ->> 'abono')::numeric, 0), 2),
+    nullif(upper(trim(coalesce(t.m ->> 'cfdiUuid', t.m ->> 'cfdi_uuid', ''))), ''),
+    nullif(trim(coalesce(t.m ->> 'paymentMethodSat', t.m ->> 'payment_method_sat', '')), ''),
+    nullif(trim(coalesce(t.m ->> 'bankCodeOri', t.m ->> 'bank_code_ori', '')), ''),
+    nullif(trim(coalesce(t.m ->> 'accountOri', t.m ->> 'account_ori', '')), ''),
+    nullif(trim(coalesce(t.m ->> 'bankCodeDest', t.m ->> 'bank_code_dest', '')), ''),
+    nullif(trim(coalesce(t.m ->> 'accountDest', t.m ->> 'account_dest', '')), ''),
+    nullif(trim(coalesce(t.m ->> 'beneficiaryName', t.m ->> 'beneficiary_name', '')), ''),
+    nullif(trim(coalesce(t.m ->> 'beneficiaryRfc', t.m ->> 'beneficiary_rfc', '')), ''),
+    nullif(trim(coalesce(t.m ->> 'chequeNum', t.m ->> 'cheque_num', '')), ''),
+    nullif(trim(coalesce(t.m ->> 'businessSegmentId', t.m ->> 'business_segment_id', '')), ''),
+    nullif(trim(coalesce(t.m ->> 'cargoMe', t.m ->> 'cargo_me', '')), '')::numeric,
+    nullif(trim(coalesce(t.m ->> 'abonoMe', t.m ->> 'abono_me', '')), '')::numeric,
+    nullif(trim(coalesce(t.m ->> 'tipoCambio', t.m ->> 'tipo_cambio', '')), '')::numeric,
+    coalesce(nullif(trim(coalesce(t.m ->> 'linePosition', t.m ->> 'line_position', '')), '')::integer, t.ord::integer)
+  FROM pg_catalog.jsonb_array_elements(p_movements) WITH ORDINALITY AS t(m, ord)
+  LEFT JOIN public.accounts a ON a.id = coalesce(t.m ->> 'accountId', t.m ->> 'account_id') AND a.company_id = p_company_id;
 
   IF p_cfdi_ids IS NOT NULL AND coalesce(array_length(p_cfdi_ids, 1), 0) > 0 THEN
     WITH clean_ids AS (SELECT DISTINCT trim(x) AS id FROM unnest(p_cfdi_ids) AS x WHERE nullif(trim(x), '') IS NOT NULL),
