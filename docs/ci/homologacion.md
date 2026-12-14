@@ -4,7 +4,7 @@
 
 El check final se llama `CI`. Se ejecuta también en los PR contra `codex/puente-contable` durante la transición. Los PR de cambios coordinados llevan una línea independiente en su descripción, por ejemplo `Puente-PR: https://github.com/hlopezb83/LibrePaq/pull/8` en LibreCarga y el enlace recíproco en LibrePaq. Usar los números de la pareja real. Ambos PR deben estar abiertos y tener el mismo destino. Tras cambiar la otra rama, repetir también el CI del lado sin cambios.
 
-Para cada PR relevante se resuelve una vez el SHA de main del otro producto. Sólo en el arranque sobre la rama del puente se usa esa rama de destino. Se prueba además la pareja candidata si hay enlace. El check final vuelve a leer las revisiones y exige evidencia exacta. Antes de autorizar dos merges coordinados ejecutar desde cualquier árbol con GitHub CLI autenticado:
+Para cada PR relevante se resuelve una vez el SHA de main del otro producto. En el arranque sobre la rama del puente se usa esa rama de destino. Para incorporar los PR originales #648 y #8 a main, y en el push resultante, se consulta el historial de la primera migración del otro ERP. Si aún no existe, se usa su rama del puente. Los errores de consulta bloquean la ejecución. Se prueba además la pareja candidata si hay enlace. El check final vuelve a leer las revisiones y exige evidencia exacta. Antes de autorizar dos merges coordinados ejecutar desde cualquier árbol con GitHub CLI autenticado:
 
 ```sh
 node scripts/ci/puente-vigencia.mjs NUMERO_LC NUMERO_LP
@@ -37,7 +37,7 @@ La ejecución exhaustiva añade PostgreSQL limpio, cotejo de catálogos, navegad
 
 Colocar ambos repositorios como hermanos llamados LibreCarga y LibrePaq. Para el recorrido local seguir `scripts/puente/README.md` en LibreCarga, desde un entorno limpio y con las versiones del workflow. Definir PUENTE_CASES como ruta absoluta a un archivo nuevo antes de empezar. Usar sólo las empresas sintéticas y Docker local. Nunca recuperar un fallo con credenciales reales, datos de clientes o una migración sobre servicios compartidos.
 
-Para diagnóstico, abrir primero el trabajo que falló y revisar el nombre de la etapa. Una prueba funcional roja exige corrección y nueva ejecución. Ante un incidente de infraestructura conservar el intento original y repetir el trabajo completo. No cambiar la línea base para admitir una regresión. Los artefactos del laboratorio sólo contienen revisiones, identificadores y conteos.
+Para diagnóstico, abrir primero el trabajo que falló y revisar el nombre de la etapa. Una prueba funcional roja exige corrección y nueva ejecución. Los límites temporales del registro de imágenes admiten hasta cuatro reintentos con espera progresiva, sin cambiar de versión. Ante un incidente de infraestructura conservar el intento original y repetir el trabajo completo. No cambiar la línea base para admitir una regresión. Los artefactos del laboratorio sólo contienen revisiones, identificadores y conteos.
 
 Para revertir la homologación antes de su adopción, cerrar los PR en borrador. Después, revertir únicamente los commits de CI afectados mediante otro PR, conservando siempre el contexto CI previamente exigido y las migraciones históricas.
 

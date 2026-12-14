@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
-import { companion } from './puente-plan.mjs';
+import { companion, stableRevision } from './puente-plan.mjs';
 import { gate } from './puente-verify.mjs';
 const gh=(...args)=>execFileSync('gh',args,{encoding:'utf8',stdio:['ignore','pipe','inherit']});
 const repos=['jfcaicedoobando-arch/librecarga','hlopezb83/LibrePaq'];
@@ -24,8 +24,8 @@ for(const [i,repo] of repos.entries()){
   assert.equal(run?.conclusion,'success','CI pendiente o fallido en '+repo);
   assert.equal(run.head_sha,pr.head.sha);
   const stable={...pair,slot:'stable'};
-  const branch=pr.base.ref==='codex/puente-contable'?pr.base.ref:'main';
-  stable[i===0?'lp':'lc']=gh('api','repos/'+peer+'/commits/'+branch,'--jq','.sha').trim();
+  stable[i===0?'lp':'lc']=await stableRevision(i===0?'lc':'lp',pr,false,
+    async(name,path)=>JSON.parse(gh('api','repos/'+name+'/'+path)));
   const dir=mkdtempSync(join(tmpdir(),'puente-check-'));
   try{
     const plan=[stable,pair];

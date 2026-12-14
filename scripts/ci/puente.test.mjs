@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { companion, relevant, resolvePlan } from './puente-plan.mjs';
+import { companion, relevant, resolvePlan, stableRevision } from './puente-plan.mjs';
 import { gate, validate } from './puente-verify.mjs';
 const lc='1'.repeat(40),lp='2'.repeat(40),base='3'.repeat(40);
 const source='jfcaicedoobando-arch/librecarga',target='hlopezb83/LibrePaq';
@@ -54,4 +54,42 @@ test('No acepta informes de cobertura vacíos o por debajo del mínimo', async()
   const data='SF:src/model.ts\nDA:1,1\nDA:2,0\nend_of_record\n';
   assert.throws(()=>verify(data,[],51));
   assert.equal(verify(data,[],50),50);
+});
+
+test('Reintento limitado a descargas transitorias, jamás ante errores permanentes', async()=>{
+  const {pullImage}=await import('./pull-image.mjs');
+  const image='public.ecr.aws/supabase/storage-api:v1.98.8';
+  const busy={status:1,stderr:'toomanyrequests: Rate exceeded'};
+  const sleeps=[];
+  let count=0;
+  await pullImage(image,()=>++count===2?{status:0}:busy,async ms=>sleeps.push(ms));
+  assert.equal(count,2);
+  assert.equal(sleeps.length,1);
+  let tries=0;
+  await assert.rejects(pullImage(image,()=>{tries++;return busy},async()=>{}));
+  assert.equal(tries,5);
+  await assert.rejects(pullImage(image,()=>({status:1,stderr:'manifest unknown'}),async ms=>sleeps.push(ms)));
+  assert.equal(sleeps.length,1);
+  await assert.rejects(pullImage('otro:latest',()=>({status:0})));
+});
+
+test('La transición sólo usa la rama inicial mientras falte el puente en main', async()=>{
+  const bootstrap='codex/puente-contable';
+  const current=pr(source,lc,648,'');
+  current.head.ref=bootstrap;
+  let history=[];
+  const get=async(repo,path)=>{
+    assert.equal(repo,target);
+    if(path==='commits/main')return {sha:base};
+    if(path==='commits/'+bootstrap)return {sha:lp};
+    assert.ok(path.endsWith('20261227000001_librecarga.sql'));
+    return history;
+  };
+  assert.equal(await stableRevision('lc',current,false,get),lp);
+  assert.equal(await stableRevision('lc',undefined,true,get),lp);
+  assert.equal(await stableRevision('lc',{...current,number:1234},false,get),base);
+  history=[{sha:base}];
+  assert.equal(await stableRevision('lc',current,false,get),base);
+  history=null;
+  await assert.rejects(stableRevision('lc',current,false,get));
 });

@@ -286,7 +286,7 @@ jobs:
           test "$(git -C ../LibrePaq rev-parse HEAD)" = "$LP_SHA"
           bash scripts/ci/install.sh
           bun run e2e:install
-          node scripts/puente/ci-images.mjs both
+          node ../control/scripts/ci/pull-image.mjs
           node scripts/puente/local-loopback.mjs &
           proxy=$!
           trap 'kill "$proxy" 2>/dev/null || true' EXIT

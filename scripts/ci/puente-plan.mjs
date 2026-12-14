@@ -41,6 +41,21 @@ async function api(repo, path) {
   return response.json();
 }
 
+// Durante la primera incorporación un main aún puede carecer por completo del puente.
+// Sólo la pareja original y su push pueden usar la rama transitoria en ese caso.
+export async function stableRevision(local, pr, isPush, get = api) {
+  const peer = repos[local === 'lc' ? 'lp' : 'lc'];
+  if (pr?.base.ref === bootstrap) return sha((await get(peer, 'commits/' + bootstrap)).sha);
+  const main = sha((await get(peer, 'commits/main')).sha);
+  const first = pr?.head.ref === bootstrap && pr.number === (local === 'lc' ? 648 : 8);
+  if (!first && !isPush) return main;
+  const marker = local === 'lc' ? 'supabase/migrations/20261227000001_librecarga.sql'
+    : 'drizzle/migrations/0156_librepaq_integracion.sql';
+  const history = await get(peer, 'commits?sha=' + main + '&per_page=1&path=' + marker);
+  assert.ok(Array.isArray(history), 'Historial del puente inválido');
+  return history.length ? main : sha((await get(peer, 'commits/' + bootstrap)).sha);
+}
+
 export async function resolvePlan(repository, event, commit, get = api, detect = changed) {
   const local = Object.keys(repos).find(k => repos[k].toLowerCase() === repository.toLowerCase());
   assert.ok(local, 'Repositorio inesperado');
@@ -52,8 +67,8 @@ export async function resolvePlan(repository, event, commit, get = api, detect =
   if (pr?.head.ref === 'codex/ci-homologacion' && target === bootstrap && !linked) throw Error('Falta el PR vinculado.');
   if (!linked && !detect(pr?.base.sha || event.before, commit)) return [];
   const row = (slot, peer) => ({ slot, [local]: current, [other]: sha(peer) });
-  const stable = await get(repos[other], 'commits/' + target);
-  const rows = [row('stable', stable.sha)];
+  const stable = await stableRevision(local, pr, !pr && !!event.before, get);
+  const rows = [row('stable', stable)];
   if (linked) {
     const peer = await get(repos[other], 'pulls/' + linked);
     assert.equal(peer.state, 'open');

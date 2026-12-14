@@ -1,4 +1,5 @@
 // PostgreSQL desechable, sin puertos publicados, red ni credenciales de proyecto.
+import { pullImage } from "./pull-image.mjs";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -32,8 +33,10 @@ async function exercise(upgrade){
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", windowsHide: true }).trim();
 const endpoint = (process.env.DOCKER_HOST && !process.env.DOCKER_CONTEXT) || docker("context", "inspect", "--format", "{{.Endpoints.docker.Host}}");
 assert.match(endpoint, /^(unix:\/\/\/|npipe:\/\/\/\/\.\/pipe\/)/i, "Se necesita Docker local");
-const id = docker("run", "-d", "--network", "none", "--pull=missing", "-e", "POSTGRES_PASSWORD=ci-local-test-only",
-  "public.ecr.aws/supabase/postgres:17.12.0.002", "postgres", "-D", "/etc/postgresql",
+const image = "public.ecr.aws/supabase/postgres:17.12.0.002";
+if (spawnSync("docker", ["image", "inspect", image], { windowsHide: true }).status !== 0) await pullImage(image);
+const id = docker("run", "-d", "--network", "none", "--pull=never", "-e", "POSTGRES_PASSWORD=ci-local-test-only",
+  image, "postgres", "-D", "/etc/postgresql",
   "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "cron.launch_active_jobs=off");
 assert.match(id, /^[0-9a-f]{64}$/);
 function psql(input, file = false) {
