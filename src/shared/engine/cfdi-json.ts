@@ -1,4 +1,4 @@
-import type { CfdiRelatedDoc, CfdiTaxBreakdown } from '../types';
+import type { CfdiCartaPorte, CfdiInformacionGlobal, CfdiRelatedDoc, CfdiTaxBreakdown } from '../types';
 
 function parse(raw: unknown): unknown {
   if (typeof raw !== 'string') return raw;
@@ -39,4 +39,27 @@ export function readBreakdown(raw: unknown): CfdiTaxBreakdown | null {
   if (taxes == null) return null;
   if (!breakdown(taxes)) throw Error('Desglose fiscal inválido en el CFDI.');
   return taxes;
+}
+
+function globalInfo(value: unknown): value is CfdiInformacionGlobal {
+  return record(value) && ['periodicidad','meses','anio'].every(k => typeof value[k] === 'string');
+}
+export function readGlobal(raw: unknown): CfdiInformacionGlobal | null {
+  const info = parse(raw);
+  if (info == null) return null;
+  if (!globalInfo(info)) throw Error('Información global inválida en el CFDI.');
+  return info;
+}
+
+function waybill(value: unknown): value is CfdiCartaPorte {
+  return record(value) && ['version','idCcp','transpInternac'].every(k => typeof value[k] === 'string') &&
+    typeof value.idCcpValid === 'boolean' && numeric(value,['totalDistRec']) &&
+    ['hasUbicacionesOrigenDestino','hasMercancias','isComplete'].every(k =>
+      value[k] === undefined || typeof value[k] === 'boolean');
+}
+export function readWaybill(raw: unknown): CfdiCartaPorte | null {
+  const info = parse(raw);
+  if (info == null) return null;
+  if (!waybill(info)) throw Error('Carta Porte inválida en el CFDI.');
+  return info;
 }

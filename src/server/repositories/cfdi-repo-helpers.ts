@@ -3,20 +3,9 @@ import { getThirdPartiesByCompany, getThirdPartyByRfc } from './third-parties.re
 import { parseCalendarDate } from '../../shared/date-utils';
 import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
 import { normalizeRfc69BKey } from '../../shared/sat-69b';
-import type { CfdiCartaPorte, CfdiDocument, CfdiExportacion, CfdiInformacionGlobal, ThirdPartyRecord } from '../../shared/types';
+import type { CfdiDocument, CfdiExportacion, ThirdPartyRecord } from '../../shared/types';
 import type { AutoPolizaOverrides } from '../../shared/accounting-engine';
 import { assertPeriodOpen } from './period-locks.repo';
-
-function parseOptionalJson<T>(raw: unknown): T | null {
-  if (raw == null) return null;
-  if (typeof raw === 'object') return raw as T;
-  if (typeof raw !== 'string' || raw.trim().length === 0) return null;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
-}
 
 export type CfdiRowExtra = CfdiDbRow & {
   validacion_efos?: string | null;
@@ -49,8 +38,6 @@ export function mapCfdiRowWithExtras(r: CfdiRowExtra): CfdiDocument {
     ...(art5IvaClassification ? { art5IvaClassification } : {}),
     isForeignNoCfdi: Boolean(r.is_foreign_no_cfdi ?? false),
     ...(exp && ['01', '02', '03', '04'].includes(exp) ? { exportacion: exp as CfdiExportacion } : {}),
-    informacionGlobal: parseOptionalJson<CfdiInformacionGlobal>(r.informacion_global),
-    cartaPorte: parseOptionalJson<CfdiCartaPorte>(r.carta_porte),
     ...(r.tipo_cambio_invalido ? { tipoCambioInvalido: true } : {})
   } as CfdiDocument;
 }
@@ -165,4 +152,3 @@ export function assertLocalCfdi69BAllowed(
   );
   if (efos.isBlocked) throw new Error(efos.reason);
 }
-
