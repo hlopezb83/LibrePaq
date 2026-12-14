@@ -13,7 +13,7 @@ export function readView(path:string,...children:string[]){
       expect(contents).toContain("from './"+name+"'");
       expect(contents).toContain(fn+'(');
       const source=readFileSync(folder+file,'utf8');
-      expect(source).toContain('function '+fn+'(');
+      expect(source).toMatch(new RegExp('function '+fn+'(?:<[^>]+>)?\\('));
       contents+='\n'+source;
       continue;
     }

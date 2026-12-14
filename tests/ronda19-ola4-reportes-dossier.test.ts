@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readReportComponent } from './reportes-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -35,7 +36,7 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
   });
 
   test('[UI-C11] ReportesView passes companyId to Anexo24Tab and modal passes trialBalance to DeliverableBancosCxcDoc', () => {
-    const view = read('src/views/ReportesView.tsx');
+    const view = readView('src/views/ReportesView.tsx', 'EstadoDeReportes', 'InformesContables');
     const modal = readReportComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
 
     expect(view).toContain('<Anexo24Tab');
@@ -45,7 +46,7 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
   });
 
   test('[UI-A03] DeclaracionAnualTab mounts conditionally on ANUAL tab; branding handles errors, dirty state, flushPendingSave, and logo reset/onerror', () => {
-    const view = read('src/views/ReportesView.tsx');
+    const view = readView('src/views/ReportesView.tsx', 'EstadoDeReportes', 'InformesContables');
     const branding = readReportComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
     const configTab = readReportComponent('src/views/reportes/deliverables/DeliverableConfigTab.tsx');
     const modal = readReportComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');

@@ -23,8 +23,8 @@ const readSrc = (relPath: string) => readFileSync(resolve(process.cwd(), relPath
 
 describe('Ola 3 Worker 4 — UI, Modals, Router Zod, Context Boundary & Database Typing', () => {
   it('1. Unifica modales globales vía UIModalContext sin polling setTimeout ni filterNavItemsForRole desfasado', () => {
-    const appShellSrc = readSrc('src/components/AppShell.tsx');
-    const modalsSrc = readSrc('src/components/shell/AppShellModals.tsx');
+    const appShellSrc = readView('src/components/AppShell.tsx', 'MarcoAplicacion', 'EspacioDeTrabajo', 'useAccesosGlobales.ts#useAccesosGlobales');
+    const modalsSrc = readView('src/components/shell/AppShellModals.tsx', 'DialogosGlobales');
     const uiModalSrc = readSrc('src/context/UIModalContext.tsx');
 
     expect(uiModalSrc).toContain('openCommandPalette');
@@ -71,7 +71,7 @@ describe('Ola 3 Worker 4 — UI, Modals, Router Zod, Context Boundary & Database
     });
     expect(readSearchParam({ tab: '"BALANZA"' }, 'tab')).toBe('BALANZA');
 
-    const routerSrc = readSrc('src/router.tsx');
+    const routerSrc = readView('src/router.tsx', 'routerShell.tsx#withOperationalRouteGuard');
     expect(routerSrc).not.toContain('validateStringSearch');
     expect(routerSrc).toContain('validateSearch: addSearchSchema');
     expect(routerSrc).toContain('validateSearch: polizasSearchSchema');
@@ -84,7 +84,7 @@ describe('Ola 3 Worker 4 — UI, Modals, Router Zod, Context Boundary & Database
     const despachoRouteSrc = readSrc('src/views/despacho/DespachoMonitorRoutePage.tsx');
     expect(despachoRouteSrc).toContain("void navigate({ to: '/ajustes', search: { tab: 'efirma' } })");
 
-    const reportesViewSrc = readSrc('src/views/ReportesView.tsx');
+    const reportesViewSrc = readView('src/views/ReportesView.tsx', 'EstadoDeReportes', 'InformesContables');
     expect(reportesViewSrc).toContain("safeActiveTab === 'RESULTADOS'");
     expect(reportesViewSrc).toContain("safeActiveTab === 'BALANCE'");
     expect(reportesViewSrc).toContain("safeActiveTab === 'FLUJOS_CAPITAL'");

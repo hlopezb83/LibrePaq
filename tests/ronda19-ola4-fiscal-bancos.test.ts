@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readFiscalAction, readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -154,7 +155,7 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
     const nominaHook = read('src/views/fiscal-bancos/useNominaPayrollSettings.ts');
     const nominaTab = readFiscalPanel('NominaImssTab');
     const invTab = readFiscalPanel('InventarioCostoTab');
-    const view = read('src/views/DiotBancosView.tsx');
+    const view = readView('src/views/DiotBancosView.tsx', 'VistaFiscal', 'BancosYDeclaracion');
 
     expect(diotTab).toContain('pago definitivo (Art. 5-D LIVA)');
     expect(diotTab).not.toContain('pago provisional');

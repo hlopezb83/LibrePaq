@@ -523,7 +523,7 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
     const shellDataSrc = readRepo('src/components/shell/useAppShellData.ts');
     expect(shellDataSrc).toContain('toFriendlyErrorMessage(err');
 
-    const shellSrc = readRepo('src/components/AppShell.tsx');
+    const shellSrc = readView('src/components/AppShell.tsx', 'MarcoAplicacion', 'EspacioDeTrabajo', 'useAccesosGlobales.ts#useAccesosGlobales');
     const roMatches = shellSrc.match(/isReadOnlyClient=\{isReadOnlyClient \|\| isReadOnlySupportMode\}/g) ?? [];
     expect(roMatches.length).toBeGreaterThanOrEqual(2);
 

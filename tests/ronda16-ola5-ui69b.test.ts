@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -81,7 +82,7 @@ describe('Ronda16 Ola5 UI 69-B', () => {
     expect(modal).toContain('filterCounterAccounts');
     const efos = read('src/views/cfdi/useCfdiEfosState.ts');
     expect(efos).toContain('resolveAllowEfos69B');
-    const view = read('src/views/AddCfdiView.tsx');
+    const view = readView('src/views/AddCfdiView.tsx', 'VistaBoveda', 'DialogosDeComprobantes');
     expect(view).toContain('allowEfos69B: true');
     expect(view).toContain('direction: contabilizarCfdi.direction');
     expect(view).toContain('dropCounterAccount');

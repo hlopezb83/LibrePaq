@@ -76,7 +76,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
     expect(tabSrc).toContain('onDirtyChange?: (dirty: boolean) => void');
     expect(tabSrc).toContain('onDirtyChange={onDirtyChange}');
 
-    const viewSrc = readSrc('src/views/ReportesView.tsx');
+    const viewSrc = readView('src/views/ReportesView.tsx', 'EstadoDeReportes', 'InformesContables');
     expect(viewSrc).toContain('InlineConfirm');
     expect(viewSrc).toContain("safeActiveTab === 'ANUAL' && isAnualDirty");
     expect(viewSrc).toContain('onDirtyChange={setIsAnualDirty}');

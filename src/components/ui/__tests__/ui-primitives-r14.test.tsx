@@ -1,11 +1,11 @@
+import { readView } from '../../../../tests/vistas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
-  AlertBanner,
-  Button,
+  AlertBanner, Button,
   FormField,
   Input,
   KpiCard,
@@ -48,7 +48,7 @@ describe('Ronda 14 — Ola 1: Hotfixes P0 y Endurecimiento de Primitivos UI', ()
   });
 
   it('AppShellModals conecta isOpen real desde isModalOpen y CompanySwitcherModal usa deferClose', () => {
-    const modalsSrc = readProjectFile('src/components/shell/AppShellModals.tsx');
+    const modalsSrc = readView('src/components/shell/AppShellModals.tsx','DialogosGlobales');
     expect(modalsSrc).toContain("const isWizardOpen = isModalOpen('COMPANY_WIZARD')");
     expect(modalsSrc).toContain("const isSwitcherOpen = isModalOpen('COMPANY_SWITCHER')");
     expect(modalsSrc).toContain("const isShortcutsOpen = isModalOpen('SHORTCUTS')");
@@ -58,7 +58,7 @@ describe('Ronda 14 — Ola 1: Hotfixes P0 y Endurecimiento de Primitivos UI', ()
     expect(modalsSrc).toContain("onClose={() => closeModal('COMPANY_SWITCHER')}");
     expect(modalsSrc).toContain("onClose={() => closeModal('SHORTCUTS')}");
 
-    const switcherSrc = readProjectFile('src/components/company-switcher/CompanySwitcherModal.tsx');
+    const switcherSrc = readView('src/components/company-switcher/CompanySwitcherModal.tsx','CambioEmpresa');
     expect(switcherSrc).toContain('deferClose={Boolean(pendingTargetCompany)}');
     expect(switcherSrc).not.toContain('isOpen={true}');
   });

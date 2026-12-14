@@ -99,7 +99,7 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
     expect(normalizeDiotTipoOperacion('87', '15')).toBe('87');
     expect(normalizeDiotTipoOperacion('99', '04')).toBe('85');
 
-    const diotViewSrc = readSrc('src/views/DiotBancosView.tsx');
+    const diotViewSrc = readView('src/views/DiotBancosView.tsx', 'VistaFiscal', 'BancosYDeclaracion');
     const padronFormSrc = readSrc('src/views/fiscal-bancos/PadronProveedoresForm.tsx');
     expect(diotViewSrc).toContain('VALID_DIOT_OPERACIONES.has(row.tipoOperacion as DiotTipoOperacion)');
     expect(diotViewSrc).toContain('onDirtyChange={setIsActiveTabDirty}');

@@ -389,7 +389,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(getEffectiveSatDepRate('COMPUTO_30', true)).toBe(50);
     expect(getEffectiveSatDepRate('COMPUTO_30', false)).toBe(30);
 
-    const reportesSrc = readSrc('src/views/ReportesView.tsx');
+    const reportesSrc = readView('src/views/ReportesView.tsx', 'EstadoDeReportes', 'InformesContables');
     expect(reportesSrc).toContain("activeTab === 'ANUAL' && (");
     expect(reportesSrc).not.toContain("hidden={activeTab !== 'ANUAL'}");
 

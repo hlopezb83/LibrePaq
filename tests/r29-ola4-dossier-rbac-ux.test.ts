@@ -598,7 +598,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
   test('5. [AL-03, AL-14, H-05, H-06] Route guard espera isRoleResolving, GET /sat/requests exige AUXILIAR, INPC/apiClient/backup protegidos', async () => {
     const ctxSrc = readRepo('src/context/useCompanyEffectiveRole.ts');
     expect(ctxSrc).toContain('isRoleResolving: isRoleUnresolved');
-    const routerSrc = readRepo('src/router.tsx');
+    const routerSrc = readView('src/router.tsx', 'routerShell.tsx#withOperationalRouteGuard');
     expect(routerSrc).toContain('if (isLoading || isRoleResolving) return;');
     expect(readRepo('src/views/ajustes/useAjustesEfirma.ts')).toContain('!isReadOnlyClient');
 
@@ -680,7 +680,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     expect(resolveAvailablePeriodYears(2028, 2028)).toContain(2029);
     expect(readRepo('src/components/onboarding/WizardStep1Identity.tsx')).toContain('resolveAvailablePeriodYears(currentYear)');
 
-    const switcherSrc = readRepo('src/components/company-switcher/CompanySwitcherModal.tsx');
+    const switcherSrc = readView('src/components/company-switcher/CompanySwitcherModal.tsx', 'CambioEmpresa', 'EmpresasDisponibles');
     expect(switcherSrc).toContain('aria-activedescendant');
     expect(switcherSrc).toContain("e.key === 'ArrowDown'");
     expect(switcherSrc).toContain("e.key === 'ArrowUp'");

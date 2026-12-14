@@ -110,7 +110,7 @@ describe('Ronda 26 — Ola 3: Portal del Socio (CLIENTE_LECTURA) CxC/CxP y Cédu
     expect(portalSrc).toContain('Ver Cartera CxP');
     expect(portalSrc).toContain('Ver Cédula Día 17');
 
-    const routerSrc = readSrc('src/router.tsx');
+    const routerSrc = readView('src/router.tsx', 'routerShell.tsx#withOperationalRouteGuard');
     const fiscalBlock = routerSrc.slice(
       routerSrc.indexOf('const fiscalBancosRoute'),
       routerSrc.indexOf('const reportesRoute')
@@ -122,7 +122,7 @@ describe('Ronda 26 — Ola 3: Portal del Socio (CLIENTE_LECTURA) CxC/CxP y Cédu
     expect(managerSrc).toContain("activeTab === 'DIOT' && !isReadOnlyClient");
     expect(managerSrc).toContain('isPartnerPortal: isReadOnlyClient');
 
-    const viewSrc = readSrc('src/views/DiotBancosView.tsx');
+    const viewSrc = readView('src/views/DiotBancosView.tsx', 'VistaFiscal', 'BancosYDeclaracion');
     expect(viewSrc).toContain('isReadOnlyClient={isPartnerPortal}');
     expect(viewSrc).toContain("!isPartnerPortal && safeActiveTab === 'CONCILIACION'");
     expect(viewSrc).toContain("!isPartnerPortal && safeActiveTab === 'DIOT'");

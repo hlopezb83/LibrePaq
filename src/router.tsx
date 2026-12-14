@@ -1,53 +1,9 @@
-import { useEffect, type ComponentType } from 'react';
-import {
-  createRootRoute,
-  createRoute,
-  createRouter,
-  lazyRouteComponent,
-  Outlet,
-  useNavigate
-} from '@tanstack/react-router';
-import { CompanyProvider, useCompany } from './context/CompanyContext';
-import { ToastProvider } from './context/ToastContext';
-import { AuthProvider } from './context/AuthContext';
-import { UIModalProvider } from './context/UIModalContext';
-import { AppShell } from './components/AppShell';
+import { createRoute, createRouter, lazyRouteComponent } from '@tanstack/react-router';
 import { RootErrorFallback } from './components/RootErrorFallback';
-import { SentryContextSync } from './components/SentryContextSync';
-import { TopLoadingBar } from './components/shell/TopLoadingBar';
-import { Button, LoadingState, SectionCard } from './components/ui';
 import { IndexView } from './views/IndexView';
 import { DespachoMonitorRoutePage } from './views/despacho/DespachoMonitorRoutePage';
-import {
-  addSearchSchema,
-  adminSearchSchema,
-  ajustesSearchSchema,
-  cuentasSearchSchema,
-  fiscalBancosSearchSchema,
-  polizasSearchSchema,
-  reportesSearchSchema,
-  rootSearchSchema
-} from './routerSearchSchemas';
-
-const rootRoute = createRootRoute({
-  validateSearch: rootSearchSchema,
-  component: () => (
-    <AuthProvider>
-      <CompanyProvider>
-        <ToastProvider>
-          <UIModalProvider>
-            <SentryContextSync />
-            <TopLoadingBar />
-            <AppShell>
-              <Outlet />
-            </AppShell>
-          </UIModalProvider>
-        </ToastProvider>
-      </CompanyProvider>
-    </AuthProvider>
-  ),
-  errorComponent: RootErrorFallback
-});
+import { addSearchSchema, adminSearchSchema, ajustesSearchSchema, cuentasSearchSchema, fiscalBancosSearchSchema, polizasSearchSchema, reportesSearchSchema } from './routerSearchSchemas';
+import { rootRoute, withOperationalRouteGuard, NotFoundRouteFallback } from './routerShell';
 
 // H-22: Carga diferida (Code-Splitting) por ruta con lazyRouteComponent (IndexView síncrono para evitar salto extra en /)
 const indexRoute = createRoute({
@@ -55,30 +11,6 @@ const indexRoute = createRoute({
   path: '/',
   component: IndexView
 });
-
-function withOperationalRouteGuard<P extends object>(Component: ComponentType<P>) {
-  return function GuardedOperationalRoute(props: P) {
-    const { isReadOnlyClient, isLoading, isRoleResolving } = useCompany();
-    const navigate = useNavigate();
-    useEffect(() => {
-      if (isLoading || isRoleResolving) return;
-      if (isReadOnlyClient) {
-        void navigate({ to: '/reportes', replace: true });
-      }
-    }, [isLoading, isRoleResolving, isReadOnlyClient, navigate]);
-    if (isLoading || isRoleResolving) {
-      return (
-        <div className="p-4 max-w-md mx-auto">
-          <LoadingState title="Verificando permisos…" bodyClassName="py-5 sm:py-6" />
-        </div>
-      );
-    }
-    if (isReadOnlyClient) {
-      return null;
-    }
-    return <Component {...props} />;
-  };
-}
 
 const addRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -196,25 +128,6 @@ const despachoRoute = createRoute({
   path: '/despacho',
   component: withOperationalRouteGuard(DespachoMonitorRoutePage)
 });
-
-function NotFoundRouteFallback() {
-  const navigate = useNavigate();
-  return (
-    <div className="m-4 my-8 max-w-lg mx-auto">
-      <SectionCard as="div" className="text-center p-6" bodyClassName="space-y-4">
-        <h1 className="text-lg font-bold text-slate-900">Página no encontrada (404)</h1>
-        <p className="text-sm text-slate-600">
-          La ruta solicitada no existe o no está disponible en este módulo contable.
-        </p>
-        <div className="flex justify-center">
-          <Button variant="primary" onClick={() => void navigate({ to: '/' })}>
-            Volver al Tablero Fiscal
-          </Button>
-        </div>
-      </SectionCard>
-    </div>
-  );
-}
 
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,

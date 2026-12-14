@@ -37,7 +37,7 @@ describe('Ronda 19 Ola 4: Dashboard & Ajustes UX', () => {
   });
 
   test('[UI-A12 & UI-A03] AjustesView passes fiscal context, guards tab switch with InlineConfirm, and useAjustesFiscalParams blocks overwrite on error', () => {
-    const view = read('src/views/AjustesView.tsx');
+    const view = readView('src/views/AjustesView.tsx', 'ConfiguracionDespacho', 'OpcionesDeEmpresa');
     const hook = read('src/views/ajustes/useAjustesFiscalParams.ts');
 
     expect(view).toContain('regimenFiscal={activeCompany.regimenFiscal}');

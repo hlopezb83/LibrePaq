@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readPolizaComponent } from './polizas-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
@@ -298,7 +299,7 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
     expect(modalSrc).toContain("c.statusSat === 'CANCELADO' && c.metodoPago === 'PPD'");
     expect(modalSrc).toContain('cfdi-cancel-warn-confirm');
 
-    const addCfdiSrc = readFileSync('src/views/AddCfdiView.tsx', 'utf8');
+    const addCfdiSrc = readView('src/views/AddCfdiView.tsx','VistaBoveda','DialogosDeComprobantes');
     expect(addCfdiSrc).toContain('businessSegmentId: opts.businessSegmentId');
 
     const addMutSrc = readVaultComponent('useAddCfdiMutations');

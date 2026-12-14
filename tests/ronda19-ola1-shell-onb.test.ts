@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -24,7 +25,7 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
     });
 
     it('AppShell pasa closeModal callbacks a useAppShellKeyboard', () => {
-      const src = readSrc('src/components/AppShell.tsx');
+      const src = readView('src/components/AppShell.tsx', 'MarcoAplicacion', 'EspacioDeTrabajo', 'useAccesosGlobales.ts#useAccesosGlobales');
       expect(src).toContain("closeModal('SHORTCUTS')");
       expect(src).toContain("closeModal('COMMAND_PALETTE')");
       expect(src).toContain("closeModal('COMPANY_SWITCHER')");
@@ -50,7 +51,7 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
     });
 
     it('CompanySwitcherModal vuelve a la lista con Esc en confirmación y agrega title a textos truncados', () => {
-      const src = readSrc('src/components/company-switcher/CompanySwitcherModal.tsx');
+      const src = readView('src/components/company-switcher/CompanySwitcherModal.tsx', 'CambioEmpresa', 'EmpresasDisponibles');
       expect(src).toContain('const handleRequestClose = () =>');
       expect(src).toContain('if (pendingTargetCompany)');
       expect(src).toContain('setPendingTargetCompany(null)');
@@ -70,7 +71,7 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
     });
 
     it('AppShellTopHeader espera resolución de onTogglePeriodLock antes de cerrar y pasa conteos', () => {
-      const headerSrc = readSrc('src/components/shell/AppShellTopHeader.tsx');
+      const headerSrc = readView('src/components/shell/AppShellTopHeader.tsx', 'Cabecera', 'ControlesDespacho');
       expect(headerSrc).toContain('pendingCfdisCount={pendingCfdisCount}');
       expect(headerSrc).toContain('unreconciledBankLinesCount={unreconciledBankLinesCount}');
       expect(headerSrc).toContain('await onTogglePeriodLock(!isPeriodLocked)');
@@ -79,7 +80,7 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
       expect(awaitIdx).toBeGreaterThan(-1);
       expect(closeIdx).toBeGreaterThan(awaitIdx);
 
-      const shellSrc = readSrc('src/components/AppShell.tsx');
+      const shellSrc = readView('src/components/AppShell.tsx', 'MarcoAplicacion', 'EspacioDeTrabajo', 'useAccesosGlobales.ts#useAccesosGlobales');
       expect(shellSrc).toContain('pendingCfdisCount={pendingCfdisCount}');
       expect(shellSrc).toContain('unreconciledBankLinesCount={unreconciledBankLinesCount}');
       expect(shellSrc).toContain('await togglePeriodLock(next)');
@@ -91,7 +92,7 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
 
   describe('4. [UI-B01] AppShellSidebar atajo dinámico Alt+1..visibleNavItems.length', () => {
     it('AppShellSidebar renderiza Alt+1..${visibleNavItems.length} en lugar de Alt+1..7 fijo', () => {
-      const src = readSrc('src/components/shell/AppShellSidebar.tsx');
+      const src = readView('src/components/shell/AppShellSidebar.tsx', 'BarraLateral', 'NavegacionMovil');
       expect(src).toContain('Alt+1..${visibleNavItems.length}');
       expect(src).not.toContain('>Alt+1..7<');
     });

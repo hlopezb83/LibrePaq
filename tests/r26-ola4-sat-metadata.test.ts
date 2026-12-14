@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -258,7 +259,7 @@ describe('R26 Ola 4 — Conciliador de Metadata SAT (.txt) vs Bóveda ADD', () =
       expect(/:\s*any\b/.test(src)).toBe(false);
     }
 
-    const addCfdiSrc = readRepo('src/views/AddCfdiView.tsx');
+    const addCfdiSrc = readView('src/views/AddCfdiView.tsx', 'VistaBoveda', 'DialogosDeComprobantes');
     expect(addCfdiSrc).toContain('SatMetadataReconcileModal');
     expect(addCfdiSrc).toContain('onOpenSatMetadata');
   });

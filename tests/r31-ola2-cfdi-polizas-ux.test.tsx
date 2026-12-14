@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readPolizaComponent } from './polizas-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, it } from 'bun:test';
@@ -82,7 +83,7 @@ const SAMPLE_POLIZA: Poliza = {
 
 describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
   it('1. [UX-CR-01] AddCfdiView reenvía allowOverAppliedCredit y CfdiContabilizarModal usa texto contable claro', () => {
-    const addView = readSrc('src/views/AddCfdiView.tsx');
+    const addView = readView('src/views/AddCfdiView.tsx', 'VistaBoveda', 'DialogosDeComprobantes');
     const modal = readVaultComponent('CfdiContabilizarModal');
 
     expect(addView).toContain("...(opts?.allowOverAppliedCredit === true ? { allowOverAppliedCredit: true } : {})");
@@ -91,7 +92,7 @@ describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
   });
 
   it('2. [UX-AL-04/05 + UX-ME-05/07/09] Bóveda CFDI: error sanitizado, empty state por periodo, xl:sticky, Razón Social min-w-0, focus-visible y ZIP guard', () => {
-    const addView = readSrc('src/views/AddCfdiView.tsx');
+    const addView = readView('src/views/AddCfdiView.tsx', 'VistaBoveda', 'DialogosDeComprobantes');
     const columns = readVaultComponent('useCfdiColumns');
     const manager = readSrc('src/views/cfdi/useCfdiUploadAndExport.ts');
 

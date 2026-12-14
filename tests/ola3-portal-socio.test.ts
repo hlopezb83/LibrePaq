@@ -1,6 +1,5 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { APP_SHELL_NAV_ITEMS, SUPERADMIN_NAV_ITEMS } from '../src/components/shell/appShellNavItems';
 import {
   filterNavItemsForRole,
@@ -45,11 +44,8 @@ describe('Ola 3 — Executive Partner Portal (CLIENTE_LECTURA)', () => {
   });
 
   test('AppShell and AppShellSidebar wire Executive Partner Portal filtering and badge', () => {
-    const appShellSrc = readFileSync(join(process.cwd(), 'src/components/AppShell.tsx'), 'utf8');
-    const sidebarSrc = readFileSync(
-      join(process.cwd(), 'src/components/shell/AppShellSidebar.tsx'),
-      'utf8'
-    );
+    const appShellSrc = readView('src/components/AppShell.tsx','MarcoAplicacion','EspacioDeTrabajo');
+    const sidebarSrc = readView('src/components/shell/AppShellSidebar.tsx','BarraLateral','NavegacionMovil');
 
     expect(appShellSrc).toContain('filterNavItemsForRole');
     expect(appShellSrc).toContain('navItems={navItems}');

@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -174,7 +175,7 @@ describe('Ronda 23 Ola 3 — Bóveda ADD (CFDI 4.0, REP 2.0, SAT SOAP y Vista Pr
       '>\n<'
     );
 
-    const addView = readSrc('src/views/AddCfdiView.tsx');
+    const addView = readView('src/views/AddCfdiView.tsx', 'VistaBoveda', 'DialogosDeComprobantes');
     expect(addView).toContain('groupingMode: batchGroupingMode');
     expect(addView).toContain('onDownloadXml={(cfdi) => downloadCfdiXmlFile(cfdi, toast)}');
     expect(addView).not.toContain('void downloadCfdiXmlFile');

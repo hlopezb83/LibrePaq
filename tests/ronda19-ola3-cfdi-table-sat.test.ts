@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -44,7 +45,7 @@ describe('Ronda 19 Ola 3: CFDI Vault Table, Batch Actions & SAT SOAP Panel', () 
 
   test('[UI-A08] CfdiDropzoneBar, AddCfdiView, and SatCelebrationSuccessCard require InlineConfirm before bulk auto-poliza', () => {
     const dropzone = readVaultComponent('CfdiDropzoneBar');
-    const addView = read('src/views/AddCfdiView.tsx');
+    const addView = readView('src/views/AddCfdiView.tsx', 'VistaBoveda', 'DialogosDeComprobantes');
     const successCard = read('src/views/cfdi/sat-soap/SatCelebrationSuccessCard.tsx');
 
     expect(dropzone).toContain('InlineConfirm');
@@ -68,7 +69,7 @@ describe('Ronda 19 Ola 3: CFDI Vault Table, Batch Actions & SAT SOAP Panel', () 
   test('[UI-M02] CfdiActionsCell groups secondary actions in DropdownMenu and CfdiTable updates sticky, legend, and PENDING empty state', () => {
     const actionsCell = read('src/views/cfdi/CfdiActionsCell.tsx');
     const table = readVaultComponent('CfdiTable');
-    const addView = read('src/views/AddCfdiView.tsx');
+    const addView = readView('src/views/AddCfdiView.tsx', 'VistaBoveda', 'DialogosDeComprobantes');
 
     expect(actionsCell).toContain('DropdownMenu');
     expect(actionsCell).toContain('MoreVertical');

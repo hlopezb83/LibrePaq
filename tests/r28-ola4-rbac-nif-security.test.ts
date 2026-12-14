@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readReportComponent } from './reportes-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -119,7 +120,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     expect(mgrSrc).toContain("enabled: Boolean(activeCompanyId && activeTab === 'ANEXO24' && !isReadOnlyClient)");
     expect(mgrSrc).toContain('PARTNER_ALLOWED_REPORT_TABS');
 
-    const viewSrc = readRepo('src/views/ReportesView.tsx');
+    const viewSrc = readView('src/views/ReportesView.tsx', 'EstadoDeReportes', 'InformesContables');
     expect(viewSrc).toContain('PARTNER_ALLOWED_REPORT_TABS');
     expect(viewSrc).toContain('isReadOnlyClient={isReadOnlyClient}');
   });
@@ -491,7 +492,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     expect(polViewSrc).toContain('m.closeYearMutation.mutateAsync().catch(() => undefined)');
     const respSrc = readRepo('src/views/ajustes/AjustesRespaldosTab.tsx');
     expect(respSrc).toContain('canManageFiscalConfig');
-    const routerSrc = readRepo('src/router.tsx');
+    const routerSrc = readView('src/router.tsx', 'routerShell.tsx#withOperationalRouteGuard');
     expect(routerSrc).toContain('withOperationalRouteGuard(DespachoMonitorRoutePage)');
     const despachoPageSrc = readRepo('src/views/despacho/DespachoMonitorRoutePage.tsx');
     expect(despachoPageSrc).toContain('canManageFiscalConfig');
@@ -543,7 +544,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     expect(emptyRoHtml).not.toContain('Cargar Respaldo de Empresa');
     expect(emptyRoHtml).not.toContain('Renombrar');
 
-    const appShellSrc = readRepo('src/components/AppShell.tsx');
+    const appShellSrc = readView('src/components/AppShell.tsx', 'MarcoAplicacion', 'EspacioDeTrabajo', 'useAccesosGlobales.ts#useAccesosGlobales');
     expect(appShellSrc).toContain('!isReadOnlyClient && !isReadOnlySupportMode');
 
     const sanitized = sanitizeSentryString(
