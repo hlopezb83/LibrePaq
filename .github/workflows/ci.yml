@@ -305,7 +305,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$LC_SHA"
           test "$(git -C ../LibrePaq rev-parse HEAD)" = "$LP_SHA"
           bash scripts/ci/install.sh
-          bun run e2e:install
+          # ubuntu-24.04 incluye las bibliotecas del sistema. Evitar actualizar fuentes APT ajenas al navegador.
+          node node_modules/playwright/cli.js install chromium
+          node --input-type=module -e "import { chromium } from 'playwright'; const browser = await chromium.launch({ headless: true }); await browser.close()"
           node ../control/scripts/ci/pull-image.mjs
           node scripts/puente/local-loopback.mjs &
           proxy=$!
