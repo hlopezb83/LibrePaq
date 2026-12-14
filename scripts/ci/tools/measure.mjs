@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { ESLint } from 'eslint';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -40,7 +41,12 @@ if(process.argv.includes('--baseline')){
     if(old.status===0){
       const prior=JSON.parse(old.stdout);
       for(const [key,value] of Object.entries(allowed))assert.ok(value<=(prior[key]??0),'Deuda añadida '+key);
-    }else{assert.equal(process.env.BASE_SHA,'5ae4505b40c87fc0c9bbf19d0e8ebfc9b6301e65','Falta el inventario base');}
+    }else{
+      // La primera incorporación puede llegar a la rama del puente o directamente a main.
+      execFileSync('git',['cat-file','-e',process.env.BASE_SHA+'^{commit}']);
+      const digest=createHash('sha256').update(readFileSync(path,'utf8').replaceAll('\r','')).digest('hex');
+      assert.equal(digest,'7fec40221e1f0b97d8d1d7e51219ef5086e69b56533977dd2b9525388828bec6','Inventario inicial distinto');
+    }
   }
   const failures=Object.keys(sorted).filter(k=>sorted[k]>(allowed[k]??0));
   assert.deepEqual(failures,[],'Nuevos incumplimientos: '+failures.slice(0,25).join(', '));

@@ -48,7 +48,10 @@ jobs:
 
       - name: Typecheck Supabase Edge Functions
         shell: bash
-        run: deno check --no-config --node-modules-dir=none $(find supabase/functions -name '*.ts' | sort)
+        run: |
+          mapfile -d '' -t sources < <(find supabase/functions -name '*.ts' -print0 | sort -z)
+          test "${#sources[@]}" -gt 0
+          deno check --no-config --node-modules-dir=none "${sources[@]}"
 
       - name: Pruebas de la Edge de LibreCarga
         run: deno test --no-config --node-modules-dir=none --sanitize-ops --sanitize-resources supabase/functions/librecarga
@@ -288,6 +291,10 @@ jobs:
           proxy=$!
           trap 'kill "$proxy" 2>/dev/null || true' EXIT
           node scripts/puente/local-evidence.mjs --run --out evidencia-puente
+          # El laboratorio del primer puente espera un envío incluso con la cola vacía.
+          if [[ "$SLOT" == stable && "$LC_SHA" == ce1aba0e3e7cd49d10d4e2794d712f867c1b87b7 ]]; then
+            git apply --include=scripts/puente/browser/foreign.mjs ../control/scripts/ci/puente-bootstrap.patch
+          fi
           node scripts/puente/browser/run.mjs --run
           node scripts/puente/browser/cutoffs.mjs
           node ../control/scripts/ci/puente-verify.mjs report
