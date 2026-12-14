@@ -104,11 +104,11 @@ describe('Ronda 19 Ola 3: CFDI Vault Table, Batch Actions & SAT SOAP Panel', () 
   });
 
   test('[UI-A15 & UI-M05 & UI-M06] SAT SOAP & FIEL components validate date range, form submit, dragLeave relatedTarget, invalid files, and jargon', () => {
-    const downloadCard = read('src/views/cfdi/sat-soap/SatSoapDownloadCard.tsx');
-    const credsCard = read('src/views/cfdi/sat-soap/SatFielCredentialsCard.tsx');
-    const dropzone = read('src/views/cfdi/sat-soap/SatFielDropzone.tsx');
-    const manager = read('src/views/cfdi/sat-soap/useSatSoapFielManager.ts');
-    const panel = read('src/views/cfdi/sat-soap/SatSoapFielPanel.tsx');
+    const downloadCard = readVaultComponent('SatSoapDownloadCard');
+    const credsCard = readVaultComponent('SatFielCredentialsCard');
+    const dropzone = readVaultComponent('SatFielDropzone');
+    const manager = readVaultComponent('useSatSoapFielManager');
+    const panel = readVaultComponent('SatSoapFielPanel');
 
     expect(downloadCard).toContain(
       'const isDateRangeInvalid = !fechaInicial || !fechaFinal || fechaInicial > fechaFinal;'

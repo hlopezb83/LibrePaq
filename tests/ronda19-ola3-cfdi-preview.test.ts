@@ -32,14 +32,14 @@ describe('Ronda 19 Ola 3 — CFDI Preview, XML Viewer, Simulator & Contabilizar 
   });
 
   test('1. [UI-C04 & UI-A07] CfdiInvoicePreviewModal & CfdiPolizaTab: póliza real guardada, link a Libros, xmlError + Reintentar y loading en descarga', () => {
-    const previewModalSrc = readSrc('src/views/cfdi/preview/CfdiInvoicePreviewModal.tsx');
+    const previewModalSrc = readVaultComponent('CfdiInvoicePreviewModal');
     expect(previewModalSrc).toContain('xmlError');
     expect(previewModalSrc).toContain('setXmlError');
     expect(previewModalSrc).toContain('onRetryXml');
     expect(previewModalSrc).toContain('isDownloadingXml');
     expect(previewModalSrc).toContain('loading={isDownloadingXml}');
 
-    const polizaTabSrc = readSrc('src/views/cfdi/preview/CfdiPolizaTab.tsx');
+    const polizaTabSrc = readVaultComponent('CfdiPolizaTab');
     expect(polizaTabSrc).toContain("['poliza-preview', cfdi.companyId, cfdi.polizaId]");
     expect(polizaTabSrc).toContain('apiClient.getPolizas');
     expect(polizaTabSrc).toContain('savedPoliza.movements');
@@ -49,7 +49,7 @@ describe('Ronda 19 Ola 3 — CFDI Preview, XML Viewer, Simulator & Contabilizar 
   });
 
   test('2. [UI-M01 & UI-A07] CfdiXmlTab & CfdiXmlViewerModal: surface="dark", ariaLabel, AlertBanner danger + Reintentar y disabled sin XML', () => {
-    const xmlTabSrc = readSrc('src/views/cfdi/preview/CfdiXmlTab.tsx');
+    const xmlTabSrc = readVaultComponent('CfdiXmlTab');
     expect(xmlTabSrc).toContain('surface="dark"');
     expect(xmlTabSrc).toContain('ariaLabel="Buscar dentro del XML del CFDI"');
     expect(xmlTabSrc).toContain('tone="danger"');
@@ -64,7 +64,7 @@ describe('Ronda 19 Ola 3 — CFDI Preview, XML Viewer, Simulator & Contabilizar 
   });
 
   test('3. [UI-M05 & UI-M03] CfdiFacturaTab & CfdiComplementoPanels: español SAT claro y CopyableChip para RFC y UUIDs REP', () => {
-    const facturaTabSrc = readSrc('src/views/cfdi/preview/CfdiFacturaTab.tsx');
+    const facturaTabSrc = readVaultComponent('CfdiFacturaTab');
     expect(facturaTabSrc).toContain('CopyableChip');
     expect(facturaTabSrc).toContain('value={cfdi.emisorRfc}');
     expect(facturaTabSrc).toContain('value={cfdi.receptorRfc}');

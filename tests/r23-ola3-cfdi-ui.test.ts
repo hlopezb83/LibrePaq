@@ -189,7 +189,7 @@ describe('Ronda 23 Ola 3 — Bóveda ADD (CFDI 4.0, REP 2.0, SAT SOAP y Vista Pr
     const sim = readVaultComponent('CfdiSimulatorModal');
     expect(sim).toContain('resetForm();');
 
-    const downloadCard = readSrc('src/views/cfdi/sat-soap/SatSoapDownloadCard.tsx');
+    const downloadCard = readVaultComponent('SatSoapDownloadCard');
     expect(downloadCard).toContain("(!isDemoCompany || modoEjecucion === 'SAT_LIVE')");
 
     const pendingBanner = readSrc('src/views/cfdi/sat-soap/SatPendingStatusBanner.tsx');

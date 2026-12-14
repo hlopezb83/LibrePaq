@@ -307,7 +307,7 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
     expect(colsSrc).toContain('Cancelación en proceso');
     expect(colsSrc).toContain('/en proceso/i');
 
-    const facturaTabSrc = readFileSync('src/views/cfdi/preview/CfdiFacturaTab.tsx', 'utf8');
+    const facturaTabSrc = readVaultComponent('CfdiFacturaTab');
     expect(facturaTabSrc).toContain('Cancelación en proceso');
     expect(facturaTabSrc).toContain('/en proceso/i');
 
