@@ -1,91 +1,98 @@
 import { expect, test } from 'bun:test';
 import { supabaseAnnualTax } from '../src/lib/supabase/supabase-annual-tax';
 import { withLocalQueries } from './supabase-lecturas-locales';
+import type { SaveAnnualTaxInputsPayload } from '../src/shared/types/annual-tax.types';
 
+const rpc = 'save_annual_tax_inputs_atomic';
 const companyId = 'prueba-cierre';
 const inputs = {
   companyId, ejercicio: 2026, inpcCierreAnterior: 130, inpcCierreActual: 135, cucaInicial: 300,
   aportacionesCapital: 20, reduccionesCapital: 10, cufinInicial: 70, dividendosPagados: 0,
   ptuPagadaAnterior: 100, noDeduciblesManual: 0, pagosProvisionalesEfectuados: 1275.89,
 };
-const amounts = {
-  coeficiente_utilidad: 0.1584, perdidas_fiscales_pendientes: 1520.04,
-  saldo_favor_iva_anterior: 830.85, tipo_cambio_dof_cierre: 19.8437, ptu_pagada_ejercicio: 175.25,
+const expected = {
+  inpc_cierre_anterior: 130, inpc_cierre_actual: 135, cuca_inicial: 300,
+  aportaciones_capital: 20, reducciones_capital: 10, cufin_inicial: 70, dividendos_pagados: 0,
+  ptu_pagada_anterior: 100, no_deducibles_manual: 0,
 };
-const previous = { company_id: companyId, ejercicio: 2026, periodo: 12, ...amounts };
-const payment = { company_id: companyId, ejercicio: 2026, periodo: 13,
-  pagos_provisionales_anteriores: 1275.89, override_pagos_anteriores: true };
 
-async function save(previousRows: unknown, failAt?: 'invalid' | 'read' | 'annual_tax_snapshots' | 'tax_parameters', amount?: number) {
-  const writes: string[] = [];
-  const reads: URLSearchParams[] = [];
-  let params: unknown;
-  let snapshot: unknown;
-  const unavailable = () => Response.json({ message: 'Servicio temporalmente indisponible' }, { status: 403 });
+async function save(changes: Partial<SaveAnnualTaxInputsPayload> = {}, error?: string, failedRead?: string) {
+  const calls: string[] = [];
+  const writes: unknown[] = [];
+  const payload = { ...inputs, ...changes };
+  const amount = payload.pagosProvisionalesEfectuados;
   await withLocalQueries((url, init) => {
     const table = url.pathname.split('/').at(-1)!;
     if (init?.method === 'POST') {
-      writes.push(table);
-      if (failAt === table) return unavailable();
-      if (table === 'tax_parameters' && url.searchParams.get('on_conflict') === 'company_id,ejercicio,periodo') {
-        params = JSON.parse(String(init.body));
-      }
-      if (table === 'annual_tax_snapshots') snapshot = JSON.parse(String(init.body));
-      return new Response(null, { status: 201 });
+      calls.push(url.pathname);
+      writes.push(JSON.parse(String(init.body)));
+      if (error) return Response.json({ message: error }, { status: 400 });
+      return new Response(null, { status: 204 });
     }
+    if (table === 'period_locks') {
+      calls.push('lock ' + url.searchParams.get('periodo'));
+      return Response.json([]);
+    }
+    calls.push(table);
+    if (table === failedRead) return Response.json({ message: 'Lectura interrumpida' }, { status: 403 });
     if (table === 'companies') return Response.json([{ id: companyId, name: 'Laboratorio', rfc: 'AAA010101AAA',
       current_year: 2026, current_period: 12, regimen_fiscal: '601', codigo_postal: '01000' }]);
-    if (table === 'annual_tax_snapshots') return Response.json(snapshot ? [snapshot] : []);
-    if (table === 'tax_parameters') {
-      if (url.searchParams.has('limit')) {
-        reads.push(url.searchParams);
-        return failAt === 'read' ? unavailable() : Response.json(previousRows);
-      }
-      return Response.json(params ? [params] : []);
-    }
+    if (table === 'annual_tax_snapshots') return Response.json([{ company_id: companyId, ejercicio: 2026, ...expected }]);
+    if (table === 'tax_parameters') return Response.json([{ company_id: companyId, ejercicio: 2026, periodo: 13,
+      pagos_provisionales_anteriores: amount ?? 493.12, override_pagos_anteriores: true }]);
     return Response.json([]);
   }, async () => {
-    const result = supabaseAnnualTax.saveAnnualTaxInputs(companyId, {
-      ...inputs, pagosProvisionalesEfectuados: amount ?? inputs.pagosProvisionalesEfectuados,
-    });
-    if (failAt === 'invalid') await expect(result).rejects.toThrow();
-    else if (failAt) await expect(result).rejects.toThrow('indisponible');
+    const result = supabaseAnnualTax.saveAnnualTaxInputs(companyId, payload);
+    if (error) await expect(result).rejects.toThrow(error);
+    else if (failedRead) await expect(result).rejects.toThrow('Se guardaron los datos del cierre');
     else {
       const summary = await result;
-      expect(summary.determination.pagosProvisionalesEfectuados).toBe(amount ?? 1275.89);
+      expect(summary.determination.pagosProvisionalesEfectuados).toBe(amount ?? 493.12);
     }
   });
-  expect(reads).toHaveLength(1);
-  expect(Object.fromEntries(reads[0]!)).toMatchObject({
-    company_id: 'eq.' + companyId, ejercicio: 'eq.2026', periodo: 'in.(13,12,0)', order: 'periodo.desc', limit: '1',
-  });
-  return { writes, params };
+  const beforeRead = ['lock eq.12', 'lock eq.13', '/rest/v1/rpc/' + rpc];
+  expect(calls.slice(0, 3)).toEqual(beforeRead);
+  if (error) expect(calls).toEqual(beforeRead);
+  else expect(calls.slice(3)).toContain('tax_parameters');
+  expect(writes).toHaveLength(1);
+  return writes[0];
 }
 
-test('La lectura fallida o incompleta detiene el cierre antes de escribir saldos y parámetros', async () => {
-  expect((await save(null, 'read')).writes).toEqual([]);
-  for (const invalid of [null, {}, [previous, previous], [{ ...previous, periodo: 1 }],
-    [{ ...previous, company_id: 'otra' }], [{ ...previous, coeficiente_utilidad: undefined }],
-    [{ ...previous, ejercicio: 2025 }], [{ ...previous, tipo_cambio_dof_cierre: 'NaN' }]]) {
-    expect((await save(invalid, 'invalid')).writes).toEqual([]);
-  }
+test('En una sola RPC se guardan el cierre y el pago, sin leer parámetros obsoletos en el navegador', async () => {
+  expect(await save()).toEqual({
+    p_company_id: companyId, p_ejercicio: 2026, p_snapshot: expected, p_pagos_provisionales: 1275.89,
+  });
 });
 
-test('El primer cierre hereda los importes de diciembre o crea los valores iniciales tras consulta vacía', async () => {
-  const result = await save([{ ...previous, tipo_cambio_dof_cierre: '19.8437' }]);
-  expect(result.writes).toEqual(['annual_tax_snapshots', 'tax_parameters']);
-  expect(result.params).toEqual({ ...payment, ...amounts });
-  expect((await save([{ ...previous, periodo: 0 }])).params).toEqual({ ...payment, ...amounts });
-  expect((await save([])).params).toEqual({ ...payment, coeficiente_utilidad: 0, perdidas_fiscales_pendientes: 0,
-    saldo_favor_iva_anterior: 0, tipo_cambio_dof_cierre: 0, ptu_pagada_ejercicio: 0 });
+test('Omitir el pago conserva el importe guardado y un cero explícito lo cambia', async () => {
+  expect(await save({ pagosProvisionalesEfectuados: undefined })).toMatchObject({ p_pagos_provisionales: null });
+  expect(await save({ pagosProvisionalesEfectuados: 0 })).toMatchObject({ p_pagos_provisionales: 0 });
 });
 
-test('En un cierre ya capturado solo se cambian pagos, incluido un cero explícito', async () => {
-  expect((await save([{ ...previous, periodo: 13 }], undefined, 0)).params)
-    .toEqual({ ...payment, pagos_provisionales_anteriores: 0 });
+test('El cierre distingue campos opcionales omitidos de la limpieza explícita de sueldos 605', async () => {
+  expect(await save({ deduccionesPersonales: 123.455, sueldos605Inputs: null })).toMatchObject({
+    p_snapshot: { ...expected, deducciones_personales: 123.46, sueldos_605_inputs: null },
+  });
 });
 
-test('Un fallo al guardar el resumen o los parámetros se comunica y detiene las siguientes operaciones', async () => {
-  expect((await save([], 'annual_tax_snapshots')).writes).toEqual(['annual_tax_snapshots']);
-  expect((await save([], 'tax_parameters')).writes).toEqual(['annual_tax_snapshots', 'tax_parameters']);
+test('Los datos de otra empresa o montos no finitos nunca se envían al servidor', async () => {
+  const writes: string[] = [];
+  await withLocalQueries((url, init) => {
+    if (init?.method !== 'GET') writes.push(url.pathname);
+    return Response.json([]);
+  }, async () => {
+    for (const change of [{ companyId: 'ajena' }, { pagosProvisionalesEfectuados: Number.NaN },
+      { cucaInicial: Number.POSITIVE_INFINITY }, { deduccionesPersonales: Number.NEGATIVE_INFINITY }]) {
+      await expect(supabaseAnnualTax.saveAnnualTaxInputs(companyId, { ...inputs, ...change })).rejects.toThrow();
+    }
+  });
+  expect(writes).toEqual([]);
+});
+
+test('El error de la transacción llega a la pantalla sin reintentos parciales ni lectura del resumen', async () => {
+  for (const message of ['No se pudieron guardar los pagos', 'PERIOD_LOCKED', 'RPC inexistente']) await save({}, message);
+});
+
+test('Si falla la consulta tras la confirmación, el mensaje reconoce el guardado y evita mostrar ceros', async () => {
+  for (const table of ['annual_tax_snapshots', 'tax_parameters']) await save({}, undefined, table);
 });

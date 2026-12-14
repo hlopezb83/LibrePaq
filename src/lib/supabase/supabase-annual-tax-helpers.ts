@@ -1,5 +1,3 @@
-import { readDbAmount, readRows } from './validated-rows';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   computeAnnualProvisionalPayments,
   type AnnualJoinedPolizaMovementInput
@@ -141,45 +139,4 @@ export function resolveAnnualPaymentsProvisioned(params: {
       pagosProvisionalesAnteriores: Number(r.pagos_provisionales_anteriores ?? 0)
     }))
   });
-}
-
-export async function prepareAnnualProvisionalOverride(
-  sb: SupabaseClient,
-  companyId: string,
-  ejercicio: number,
-  pagosProvisionalesEfectuados: number
-) {
-  const { data, error } = await sb
-    .from('tax_parameters')
-    .select('*')
-    .eq('company_id', companyId)
-    .eq('ejercicio', ejercicio)
-    .in('periodo', [13, 12, 0])
-    .order('periodo', { ascending: false })
-    .limit(1);
-  if (error) throw new Error(`No se pudieron consultar los parámetros del cierre. ${error.message}`);
-
-  const rows = readRows(data, companyId);
-  const ref = rows[0];
-  if (rows.length > 1 || (ref && (ref.company_id !== companyId || ref.ejercicio !== ejercicio ||
-    (ref.periodo !== 13 && ref.periodo !== 12 && ref.periodo !== 0)))) {
-    throw new Error('Los parámetros no corresponden al cierre de esta empresa y ejercicio.');
-  }
-  const payment = {
-    company_id: companyId,
-    ejercicio,
-    periodo: 13,
-    pagos_provisionales_anteriores: fromCents(Math.max(0, toCents(pagosProvisionalesEfectuados))),
-    override_pagos_anteriores: true
-  };
-  // Si ya existe el periodo 13, no reenviar campos que otro usuario pudo modificar.
-  if (ref?.periodo === 13) return payment;
-  return {
-    ...payment,
-    coeficiente_utilidad: ref ? readDbAmount(ref.coeficiente_utilidad) : 0,
-    perdidas_fiscales_pendientes: ref ? readDbAmount(ref.perdidas_fiscales_pendientes) : 0,
-    saldo_favor_iva_anterior: ref ? readDbAmount(ref.saldo_favor_iva_anterior) : 0,
-    tipo_cambio_dof_cierre: ref ? readDbAmount(ref.tipo_cambio_dof_cierre) : 0,
-    ptu_pagada_ejercicio: readDbAmount(ref?.ptu_pagada_ejercicio ?? 0)
-  };
 }

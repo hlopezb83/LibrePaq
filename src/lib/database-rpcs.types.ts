@@ -1,3 +1,5 @@
+import type { Sueldos605ManualInputs } from '../shared/engine/sueldos-605.types';
+
 export type RpcDef<
   Args extends Record<string, unknown> | never = Record<string, unknown>,
   Returns = unknown
@@ -77,6 +79,24 @@ export type DatabaseFunctions = {
     p_accounts: Array<Record<string, unknown>>;
   }>;
   restore_company_backup_atomic: RpcDef<{ p_payload: unknown }>;
+  save_annual_tax_inputs_atomic: RpcDef<{
+    p_company_id: string;
+    p_ejercicio: number;
+    p_snapshot: {
+      inpc_cierre_anterior: number;
+      inpc_cierre_actual: number;
+      cuca_inicial: number;
+      aportaciones_capital: number;
+      reducciones_capital: number;
+      cufin_inicial: number;
+      dividendos_pagados: number;
+      ptu_pagada_anterior: number;
+      no_deducibles_manual: number;
+      deducciones_personales?: number;
+      sueldos_605_inputs?: Sueldos605ManualInputs | null;
+    };
+    p_pagos_provisionales: number | null;
+  }, undefined>;
   save_inventory_period_with_poliza_atomic: RpcDef<Record<string, unknown>, Record<string, unknown> | null>;
   transition_poliza_review_status_atomic: RpcDef<{
     p_company_id: string;

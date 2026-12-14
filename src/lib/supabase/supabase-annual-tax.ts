@@ -7,7 +7,7 @@ import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.ty
 import { mapSupabaseCompany } from './supabase-mappers';
 import { assertSupabaseFiscalLossPeriodsOpen } from './supabase-annual-tax-losses-guard';
 import { assertSupabasePeriodOpen } from './supabase-polizas-locks';
-import { mapAnnualFiscalLossRow, normalizeSueldos605Inputs, prepareAnnualProvisionalOverride } from './supabase-annual-tax-helpers';
+import { mapAnnualFiscalLossRow, normalizeSueldos605Inputs } from './supabase-annual-tax-helpers';
 import { loadAnnualInputs } from './supabase-annual-inputs';
 import { summarizeAnnualInputs } from './supabase-annual-summary';
 
@@ -93,24 +93,22 @@ export const supabaseAnnualTax = {
     const { data: cRow } = await sb.from('companies').select('*').eq('id', companyId).maybeSingle();
     if (!cRow) throw new Error(`Empresa no encontrada: ${companyId}`);
     const company = mapSupabaseCompany(cRow as Record<string, unknown>);
-    const targetYear = ejercicio && ejercicio > 2000 ? ejercicio : company.currentYear;
+    const targetYear = ejercicio && ejercicio >= 2000 ? ejercicio : company.currentYear;
 
     const annual = await loadAnnualInputs(sb, company, targetYear, id => this.listFiscalLosses(id));
+    if (annual.snapRes.error || annual.taxRes.error) throw Error('No se pudieron consultar los datos del cierre fiscal.');
     return summarizeAnnualInputs(company, targetYear, annual);
   },
 
   async saveAnnualTaxInputs(companyId: string, payload: SaveAnnualTaxInputsPayload): Promise<AnnualTaxSummaryResponse> {
     if (!supabase) throw new Error('Supabase no disponible');
+    if (!companyId.trim() || payload.companyId !== companyId) throw Error('El cierre no corresponde a la empresa.');
     await assertSupabasePeriodOpen(companyId, payload.ejercicio, 12);
     await assertSupabasePeriodOpen(companyId, payload.ejercicio, 13);
     const sb = getRequiredSupabase();
-    const clean = (v: number) => fromCents(Math.max(0, toCents(v)));
-    const id = `ats_${companyId}_${payload.ejercicio}`;
+    const clean = (v: number) => fromCents(Math.max(0, toCents(readDbAmount(v))));
     const defaults = resolveAnnualInpcPair(payload.ejercicio);
-    const baseRow = {
-      id,
-      company_id: companyId,
-      ejercicio: payload.ejercicio,
+    const snapshot = {
       inpc_cierre_anterior: Number(payload.inpcCierreAnterior) > 0 ? Number(payload.inpcCierreAnterior) : defaults.inpcCierreAnterior,
       inpc_cierre_actual: Number(payload.inpcCierreActual) > 0 ? Number(payload.inpcCierreActual) : defaults.inpcCierreActual,
       cuca_inicial: clean(payload.cucaInicial),
@@ -120,36 +118,22 @@ export const supabaseAnnualTax = {
       dividendos_pagados: clean(payload.dividendosPagados),
       ptu_pagada_anterior: clean(payload.ptuPagadaAnterior),
       no_deducibles_manual: clean(payload.noDeduciblesManual),
-      updated_at: new Date().toISOString()
+      ...(payload.deduccionesPersonales !== undefined && { deducciones_personales: clean(payload.deduccionesPersonales) }),
+      ...(payload.sueldos605Inputs !== undefined && {
+        sueldos_605_inputs: normalizeSueldos605Inputs(payload.sueldos605Inputs) ?? null
+      })
     };
-    const withPersonal: Record<string, unknown> =
-      payload.deduccionesPersonales !== undefined
-        ? { ...baseRow, deducciones_personales: clean(payload.deduccionesPersonales) }
-        : { ...baseRow };
-    if (payload.sueldos605Inputs !== undefined) {
-      withPersonal.sueldos_605_inputs = payload.sueldos605Inputs
-        ? (normalizeSueldos605Inputs(payload.sueldos605Inputs) ?? null)
-        : null;
-    }
-    const payment = payload.pagosProvisionalesEfectuados === undefined ? null :
-      await prepareAnnualProvisionalOverride(sb, companyId, payload.ejercicio, payload.pagosProvisionalesEfectuados);
-    let { error } = await sb.from('annual_tax_snapshots').upsert(withPersonal, { onConflict: 'company_id,ejercicio' });
-    if (error && /sueldos_605_inputs/i.test(error.message)) {
-      const { sueldos_605_inputs: _omit, ...without605 } = withPersonal;
-      ({ error } = await sb.from('annual_tax_snapshots').upsert(without605, { onConflict: 'company_id,ejercicio' }));
-    }
-    if (error && /deducciones_personales/i.test(error.message)) {
-      ({ error } = await sb.from('annual_tax_snapshots').upsert(baseRow, { onConflict: 'company_id,ejercicio' }));
-    }
+    const { error } = await sb.rpc('save_annual_tax_inputs_atomic', {
+      p_company_id: companyId,
+      p_ejercicio: payload.ejercicio,
+      p_snapshot: snapshot,
+      p_pagos_provisionales: payload.pagosProvisionalesEfectuados === undefined ? null : clean(payload.pagosProvisionalesEfectuados)
+    });
     if (error) throw new Error(error.message);
-
-    if (payment) {
-      const { error: paymentError } = await sb.from('tax_parameters').upsert(payment, {
-        onConflict: 'company_id,ejercicio,periodo'
-      });
-      if (paymentError) throw new Error(paymentError.message);
+    try {
+      return await this.getAnnualTaxSummary(companyId, payload.ejercicio);
+    } catch (cause) {
+      throw new Error('Se guardaron los datos del cierre. Vuelve a cargar el resumen antes de editarlo.', { cause });
     }
-
-    return this.getAnnualTaxSummary(companyId, payload.ejercicio);
   }
 };
