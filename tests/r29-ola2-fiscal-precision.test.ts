@@ -1,3 +1,4 @@
+import { readAjustesComponent } from './ajustes-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
@@ -430,7 +431,7 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
     expect(getSharedIvaRetDraft('comp_r29_o2', 2026, 4, 0)).toBe('750');
     expect(getSharedIvaRetDraft('comp_other', 2026, 4, 0)).toBe('0');
 
-    const ajustesSrc = readText('src/views/ajustes/AjustesFiscalTab.tsx');
+    const ajustesSrc = readAjustesComponent('src/views/ajustes/AjustesFiscalTab.tsx');
     expect(ajustesSrc).toContain('p-iva-ret-enterado');
     expect(ajustesSrc).toContain('IVA Retenido Enterado M-1 (Art. 5-IV LIVA)');
     expect(ajustesSrc).toContain('useSharedIvaRetDraft(');

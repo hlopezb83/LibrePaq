@@ -1,3 +1,4 @@
+import { readAjustesComponent } from './ajustes-codigo';
 import { readReportComponent } from './reportes-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -253,7 +254,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
     expect(html).toContain('Cambios sin guardar');
     expect(html).toContain('tabular-nums text-right');
 
-    const fiscalSrc = readSrc('src/views/ajustes/AjustesFiscalTab.tsx');
+    const fiscalSrc = readAjustesComponent('src/views/ajustes/AjustesFiscalTab.tsx');
     expect(fiscalSrc).not.toContain('normalizeDecimalDraft(coefUtilidad, 1)');
     expect(fiscalSrc).toContain('!canSave || isCoefInvalid');
   });
@@ -277,7 +278,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
     expect(efirmaStatusHtml).toContain('Reintentar');
     expect(efirmaStatusHtml).toContain('Cargar e.firma de prueba (Solo Demo)');
 
-    const efirmaTabSrc = readSrc('src/views/ajustes/AjustesEfirmaTab.tsx');
+    const efirmaTabSrc = readAjustesComponent('src/views/ajustes/AjustesEfirmaTab.tsx');
     expect(efirmaTabSrc).toContain('cerInputRef.current.value');
     expect(efirmaTabSrc).toContain('keyInputRef.current.value');
     expect(efirmaTabSrc).toContain('hasIncompletePair');
