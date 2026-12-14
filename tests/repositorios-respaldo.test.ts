@@ -1,4 +1,7 @@
 import { expect, test } from 'bun:test';
+import { getSqliteDepreciationHistoryMap, type DepreciationHistoryLookup }
+  from '../src/server/repositories/fixed-assets-history.repo';
+import { getInventoryPeriodRepo } from '../src/server/repositories/inventory.repo';
 import { account, withBooks } from './repositorios-escenarios';
 import { exportCompanyBackupBundle, restoreCompanyBackupBundle } from '../src/server/repositories/backup-restore.repo';
 import { createBusinessSegmentRepo, createPolizaTemplateRepo, updateBusinessSegmentRepo }
@@ -67,7 +70,15 @@ test('Edición y reversión de depreciación actualizan sólo el activo correspo
     const poliza = generateMonthlyDepreciationPoliza(company.id, 2026, 10);
     expect(poliza.movements.reduce((sum, m) => sum + Math.round(100 * m.cargo), 0)).toBe(30000);
     expect(getFixedAssetsResponse(company.id).assets[0]?.mesesDepreciadosPrevios).toBe(1);
+    const history = (): DepreciationHistoryLookup => getSqliteDepreciationHistoryMap(company.id, [asset], 2026, 10);
+    expect(history().depreciatedAssetIdsInPeriod.has(asset.id)).toBe(true);
     revertDepreciationForPolizaRepo(company.id, poliza);
+    expect(history().depreciatedAssetIdsInPeriod.has(asset.id)).toBe(false);
     expect(getFixedAssetsResponse(company.id).assets[0]?.mesesDepreciadosPrevios).toBe(0);
+  });
+});
+test('El inventario usa el periodo de la empresa cuando no hay un periodo de consulta', () => {
+  withBooks(company => {
+    expect(getInventoryPeriodRepo(company.id)).toMatchObject({ ejercicio: 2026, periodo: 10 });
   });
 });

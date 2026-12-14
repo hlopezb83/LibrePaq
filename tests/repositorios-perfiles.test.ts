@@ -1,7 +1,12 @@
 import { expect, test } from 'bun:test';
 import { db } from '../src/server/connection';
-import { resolveCallerPlatformRoleRepo } from '../src/server/repositories/admin-enterprise.helpers';
-import { adminUserExistsRepo, setAdminUserStatusRepo } from '../src/server/repositories/admin-ops.repo';
+import { resolveCallerPlatformRoleRepo, collectHealthCandidates, type AlertCandidate } from '../src/server/repositories/admin-enterprise.helpers';
+import { withBooks } from './repositorios-escenarios';
+import { getAdminSatHealthRepo } from '../src/server/repositories/admin.repo';
+import { hasOnlyReadOnlyMembershipsRepo, inviteWorkspaceMemberRepo, acceptPendingInvitesRepo }
+  from '../src/server/repositories/workspace-members.repo';
+import { adminUserExistsRepo, setAdminUserStatusRepo, saveBroadcastRepo, getActiveBroadcastRepo,
+  recordAdminAuditLogRepo, type SaveBroadcastInput, type RecordAuditLogInput } from '../src/server/repositories/admin-ops.repo';
 
 test('Usuarios de plataforma conservan el rol de soporte y solo un perfil permitido se puede suspender', () => {
   db.exec('SAVEPOINT perfiles_prueba');
@@ -25,4 +30,56 @@ test('Usuarios de plataforma conservan el rol de soporte y solo un perfil permit
     db.exec('ROLLBACK TO perfiles_prueba');
     db.exec('RELEASE perfiles_prueba');
   }
+});
+test('Un permiso de consulta sólo tiene efecto al aceptar la invitación, sin heredar otro despacho', () => {
+  db.exec('SAVEPOINT membresias_prueba');
+  try {
+    const id = 'lector-' + crypto.randomUUID();
+    const email = id + '@example.invalid';
+    withBooks(company => {
+      inviteWorkspaceMemberRepo({ workspaceId: 'ws_demo', email, role: 'CLIENTE_LECTURA', companyIds: [company.id] });
+      expect(hasOnlyReadOnlyMembershipsRepo(id, email)).toBe(false);
+      expect(acceptPendingInvitesRepo(id, email).acceptedCount).toBe(1);
+      expect(hasOnlyReadOnlyMembershipsRepo(id, email)).toBe(true);
+      inviteWorkspaceMemberRepo({ workspaceId: 'contable-' + id, email, role: 'CONTADOR' });
+      expect(acceptPendingInvitesRepo(id, email).acceptedCount).toBe(1);
+      expect(hasOnlyReadOnlyMembershipsRepo(id, email)).toBe(false);
+    });
+  } finally {
+    db.exec('ROLLBACK TO membresias_prueba');
+    db.exec('RELEASE membresias_prueba');
+  }
+});
+
+test('El aviso interno y su acuse conservan título, destinatario y autor en SQLite', () => {
+  db.exec('SAVEPOINT aviso_prueba');
+  try {
+    const notice: SaveBroadcastInput = { title: ' Laboratorio ', message: ' Sólo datos de prueba ', type: 'info' };
+    const actorEmail = 'equipo@example.invalid';
+    const item = saveBroadcastRepo(notice, actorEmail);
+    expect(getActiveBroadcastRepo()).toMatchObject({ id: item.id, title: 'Laboratorio', message: 'Sólo datos de prueba' });
+    const entry: RecordAuditLogInput = { actorEmail, targetId: item.id, action: 'READ_BROADCAST', targetType: 'broadcast' };
+    expect(recordAdminAuditLogRepo(entry)).toMatchObject(entry);
+  } finally {
+    db.exec('ROLLBACK TO aviso_prueba');
+    db.exec('RELEASE aviso_prueba');
+  }
+});
+
+test('El panel y las alertas de vigencia concuerdan sin exponer los archivos del certificado', () => {
+  withBooks(company => {
+    const now = Date.now();
+    const expiration = new Date(now + 7 * 86400000).toISOString();
+    db.prepare(`INSERT INTO fiel_credentials (
+      company_id,rfc_titular,nombre_titular,numero_serie,valid_from,valid_to,
+      sha1_fingerprint,cer_base64,key_base64,private_key_pem,updated_at
+    ) VALUES (?,?,?,?,?,?,'','','','',?)`).run(
+      company.id, company.rfc, company.name, '123', '2025-01-01', expiration, new Date(now).toISOString());
+    const upcoming: AlertCandidate[] = collectHealthCandidates(now);
+    const alert = upcoming.find(row => row.category === 'fiel_expiry' && row.targetId === company.id);
+    const detail = getAdminSatHealthRepo().expiringFiels.find(item => item.companyId === company.id);
+    expect(alert?.metadata.daysRemaining).toBe(7);
+    expect(detail).toMatchObject({ daysRemaining: 7, rfcTitular: company.rfc });
+    expect(detail).not.toHaveProperty('private_key_pem');
+  });
 });
