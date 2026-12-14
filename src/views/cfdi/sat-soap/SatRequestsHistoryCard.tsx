@@ -6,10 +6,16 @@ import { HistorialSatContenido } from './HistorialSatContenido';
 
 export interface SatRequestsHistoryCardProps {
   satRequests: SatDownloadRequestRecord[];
+  isRegimen605?: boolean;
+  defaultOpen?: boolean;
 }
 
-export function useHistorialSat({ satRequests }: SatRequestsHistoryCardProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function useHistorialSat({
+  satRequests,
+  isRegimen605 = false,
+  defaultOpen = false
+}: SatRequestsHistoryCardProps) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [showAll, setShowAll] = useState(false);
   const historyPanelId = useId();
   const toast = useToast();
@@ -27,7 +33,7 @@ export function useHistorialSat({ satRequests }: SatRequestsHistoryCardProps) {
 
   return {
     satRequests, isOpen, setIsOpen, showAll, setShowAll, historyPanelId, visibleRequests,
-    handleCopy
+    handleCopy, isRegimen605
   };
 }
 
