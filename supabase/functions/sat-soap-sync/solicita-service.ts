@@ -128,10 +128,14 @@ async function executeSingleSatSolicitaDescarga(params: {
       }
       if (parsed.codEstatus) liveStatus = parsed.codEstatus;
       const satMsg = parsed.mensaje || '';
+      const isEmpty5004 = liveStatus === '5004';
 
       if (parsed.idSolicitud && liveStatus === '5000') {
         idSolicitudSat = parsed.idSolicitud.toUpperCase();
         mensajeSat = `SAT 5000: Solicitud (${tipoSat}) aceptada por los servidores del SAT. Folio oficial: ${idSolicitudSat.slice(0, 8)}. El SAT está preparando el paquete.`;
+      } else if (isEmpty5004) {
+        if (parsed.idSolicitud) idSolicitudSat = parsed.idSolicitud.toUpperCase();
+        mensajeSat = 'SAT 5004: El SAT confirmó 0 comprobantes en el rango solicitado.';
       } else {
         const errDetail = satMsg || `Código ${liveStatus}`;
         return {
@@ -154,6 +158,7 @@ async function executeSingleSatSolicitaDescarga(params: {
   }
 
   const now = new Date().toISOString();
+  const initialStatus = liveStatus === '5004' ? 'TERMINADA' : 'ACEPTADA';
   const requestRecord: SatRequestRecordDto = {
     id: `satreq_${crypto.randomUUID().slice(0, 8)}`,
     companyId,
@@ -161,14 +166,14 @@ async function executeSingleSatSolicitaDescarga(params: {
     tipoSolicitud: tipoSat,
     fechaInicial,
     fechaFinal,
-    estadoSolicitud: 'ACEPTADA',
+    estadoSolicitud: initialStatus,
     codigoEstadoSat: liveStatus,
     mensajeSat,
     idPaqueteSat: `${idSolicitudSat}_01`,
     cfdisDescargados: 0,
     modoEjecucion,
     soapRequestXml: `<SolicitaDescarga xmlns="http://DescargaMasivaTerceros.sat.gob.mx" RfcSolicitante="${escapeXmlAttr(companyRfc)}" TipoSolicitud="${escapeXmlAttr(tipoSat)}"/>`,
-    soapResponseXml: `<SolicitaDescargaResult CodEstatus="${escapeXmlAttr(liveStatus)}" EstadoSolicitud="1" IdSolicitud="${escapeXmlAttr(idSolicitudSat)}"/>`,
+    soapResponseXml: `<SolicitaDescargaResult CodEstatus="${escapeXmlAttr(liveStatus)}" EstadoSolicitud="${initialStatus === 'TERMINADA' ? '3' : '1'}" IdSolicitud="${escapeXmlAttr(idSolicitudSat)}"/>`,
     createdAt: now
   };
 
@@ -188,7 +193,7 @@ async function executeSingleSatSolicitaDescarga(params: {
     soap_request_xml: requestRecord.soapRequestXml,
     soap_response_xml: requestRecord.soapResponseXml,
     backoff_minutes: 2,
-    next_retry_at: new Date(Date.now() + 2 * 60_000).toISOString(),
+    next_retry_at: initialStatus === 'TERMINADA' ? null : new Date(Date.now() + 2 * 60_000).toISOString(),
     created_at: requestRecord.createdAt
   });
 

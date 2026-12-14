@@ -15,6 +15,7 @@ import {
 import {
   parseSatVerificaXmlResponse,
   resolvePackageOutcomeState,
+  resolveTerminalSatStatusOutcome,
   type CronSweepServiceResult,
   type PendingSatRequestRow,
   type RetryUpdateState,
@@ -246,11 +247,15 @@ export async function verifySatDownloads(
         nuevoEstado = retryState.exhausted ? 'ERROR' : 'EN_PROCESO';
         nuevoMensaje = `SAT ${codigoEstadoSol}: Token de sesión expirado ante el SAT (EstadoSolicitud 0). Vuelve a verificar para reintentar sin perder tu solicitud.`;
       } else if (['4', '5', '6'].includes(estadoSol) || codEstatus === '5004' || codigoEstadoSol === '5004') {
-        nuevoEstado = 'ERROR';
-        retryUpdate = { retry_count: 0, next_retry_at: null, last_error: satMsg || `SAT ${codigoEstadoSol || estadoSol}` };
-        nuevoMensaje = satMsg
-          ? `SAT ${codigoEstadoSol}: ${satMsg}`
-          : `SAT: Solicitud no encontrada, rechazada o vencida en servidores del SAT (Código ${codigoEstadoSol || estadoSol}).`;
+        const terminal = resolveTerminalSatStatusOutcome({
+          estadoSol,
+          codEstatus,
+          codigoEstadoSol,
+          satMsg
+        });
+        nuevoEstado = terminal.nuevoEstado;
+        retryUpdate = terminal.retryUpdate;
+        nuevoMensaje = terminal.nuevoMensaje;
       }
 
       const backoffSteps = [2, 5, 10, 20, 30];
