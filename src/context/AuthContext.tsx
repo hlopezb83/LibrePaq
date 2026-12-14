@@ -156,7 +156,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const applyAuthenticatedSession = async (activeSession: Session, seq: number) => {
       const fallbackRole = resolveFallbackPlatformRole(activeSession.user);
-      commitSession(activeSession, fallbackRole);
+      // Supabase re-emite SIGNED_IN al volver a la pestaña. El rol de la misma
+      // cuenta permanece estable hasta conocer el resultado de esta revisión.
+      const refreshing = activeUserIdRef.current === activeSession.user.id;
+      if (!refreshing) commitSession(activeSession, fallbackRole);
       const access = await fetchUserAccessCheck(activeSession.user);
       if (!isMounted || seq !== authCheckSeqRef.current) return;
       if (access.suspended) {
@@ -164,11 +167,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (isMounted && seq === authCheckSeqRef.current) setLoading(false);
         return;
       }
-      if (access.platformRole !== fallbackRole) {
-        setPlatformRole(access.platformRole);
-        const canImpersonate = checkIsSuperAdmin(activeSession.user) || access.platformRole === 'SUPERADMIN' || access.platformRole === 'SUPPORT_READONLY';
-        setSupportActorAllowed(canImpersonate);
-        if (!canImpersonate) endSupportSession();
+      if (refreshing || access.platformRole !== fallbackRole) {
+        commitSession(activeSession, access.platformRole);
       }
     };
 
