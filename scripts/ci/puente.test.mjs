@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { companion, relevant, resolvePlan, stableRevision } from './puente-plan.mjs';
-import { gate, validate } from './puente-verify.mjs';
+import { gate, latestSuccessfulRun, validate } from './puente-verify.mjs';
 const lc='1'.repeat(40),lp='2'.repeat(40),base='3'.repeat(40);
 const source='jfcaicedoobando-arch/librecarga',target='hlopezb83/LibrePaq';
 const link=(repo,num)=>'Puente-PR: https://github.com/'+repo+'/pull/'+num;
@@ -117,6 +117,29 @@ test('Cada oleada compara la base real y la pareja recíproca, sin aceptar otra 
     local.body='';
     await assert.rejects(run);
   }
+});
+
+test('La vigencia exige el último CI del PR y del commit incluso con eventos en el mismo segundo', () => {
+  const request = pr(target, lp, 13, link(source, 653));
+  const current = {
+    id: 41, run_number: 153, run_attempt: 1, head_sha: lp, pull_requests: [{number:13}],
+    created_at: '2026-12-14T12:23:38Z', status: 'completed', conclusion: 'success',
+  };
+  const old = {...current, id: 40, run_number: 152, conclusion: 'cancelled'};
+  const other = {...current, id: 42, run_number: 154, pull_requests: [{number:12}]};
+  for (const order of [[old,current],[current,old]]) {
+    assert.equal(latestSuccessfulRun([other,...order],request,target).id,41);
+  }
+  for (const change of [
+    {run_number:154,conclusion:'failure'},
+    {run_number:154,conclusion:'cancelled'},
+    {run_number:154,status:'queued',conclusion:null},
+    {run_attempt:2,status:'in_progress',conclusion:null},
+    {run_number:undefined},
+  ]) {
+    assert.throws(()=>latestSuccessfulRun([current,{...current,...change}],request,target));
+  }
+  assert.throws(()=>latestSuccessfulRun([other,{...current,head_sha:lc}],request,target));
 });
 
 test('LibrePaq detecta el puente en main tras la migración 0156 de crédito', async()=>{
