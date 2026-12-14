@@ -1,3 +1,6 @@
+export { type AdminSatRequestSummary, type AdminFielExpirySummary, type AdminSatHealthResponse } from './admin-sat.types';
+export { type PlatformAlertSeverity, type PlatformAlertCategory, type PlatformAlertStatus, type AdminPlatformAlert } from './admin-alerts.types';
+
 export interface AdminPlatformMetrics {
   totalUsers: number;
   newUsers7d: number;
@@ -76,40 +79,6 @@ export interface AdminBroadcastMessage {
   createdBy?: string | null;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface AdminSatRequestSummary {
-  id: string;
-  companyId: string;
-  companyName: string;
-  companyRfc: string;
-  tipoSolicitud: string;
-  estadoSolicitud: string;
-  codigoEstadoSat: string;
-  mensajeSat: string;
-  cfdisDescargados: number;
-  createdAt: string;
-}
-
-export interface AdminFielExpirySummary {
-  companyId: string;
-  companyName: string;
-  companyRfc: string;
-  rfcTitular: string;
-  numeroSerie: string;
-  validTo: string;
-  daysRemaining: number;
-}
-
-export interface AdminSatHealthResponse {
-  totalRequests7d: number;
-  completedRequests7d: number;
-  pendingRequests7d: number;
-  failedRequests7d: number;
-  errorCodeBreakdown: Array<{ code: string; count: number }>;
-  recentRequests: AdminSatRequestSummary[];
-  expiringFiels: AdminFielExpirySummary[];
-  checkedAtIso: string;
 }
 
 export interface AdminCompanyDetail {
@@ -195,26 +164,6 @@ export interface AdminAuditLogsPageQuery {
   search?: string;
   action?: string;
   targetType?: string;
-}
-
-export type PlatformAlertSeverity = 'info' | 'warning' | 'critical';
-export type PlatformAlertCategory = 'fiel_expiry' | 'sat_error_spike' | 'quota_limit' | 'system';
-export type PlatformAlertStatus = 'open' | 'acknowledged' | 'resolved';
-
-export interface AdminPlatformAlert {
-  id: string;
-  code: string;
-  severity: PlatformAlertSeverity;
-  category: PlatformAlertCategory;
-  title: string;
-  message: string;
-  targetType: string;
-  targetId: string | null;
-  status: PlatformAlertStatus;
-  metadata: Record<string, unknown>;
-  detectedAt: string;
-  resolvedAt: string | null;
-  resolvedBy: string | null;
 }
 
 export interface SupportImpersonationSession {

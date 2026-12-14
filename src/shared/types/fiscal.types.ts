@@ -1,8 +1,6 @@
-import type {
-  AccountWithBalance,
-  Company
-} from './core.types';
-import type { VehicleCapType } from './fiscal-annual.types';
+import type { AccountWithBalance, Company } from './core.types';
+export { type TaxParametersRecord, type RetencionDesgloseItem, type IsrProvisionalSummary, type IvaDefinitivoSummary, type FiscalWorkpaperResponse } from './workpaper.types';
+export { type FixedAssetCategory, type FixedAssetRecord, type FixedAsset, type FixedAssetWithCalculation, type FixedAssetsResponse } from './period-assets.types';
 
 export interface DiotSupplierRow {
   rfc: string;
@@ -93,7 +91,6 @@ export interface ReconciliationFormulaData {
   saldoConciliadoEstimado: number;
 }
 
-
 export interface SatCfdiStatusCheckResult {
   uuid: string;
   codigoEstatus: string;
@@ -137,186 +134,12 @@ export interface ThirdPartyRecord {
   updatedAt: string;
 }
 
-export type FixedAssetCategory =
-  | 'COMPUTO_30'
-  | 'TRANSPORTE_25'
-  | 'MOBILIARIO_10'
-  | 'MAQUINARIA_10'
-  | 'EDIFICIOS_5';
-
-export interface FixedAssetRecord {
-  id: string;
-  companyId: string;
-  codigo: string;
-  nombre: string;
-  categoria: FixedAssetCategory;
-  fechaAdquisicion: string;
-  cfdiUuid: string | null;
-  montoOriginalInversion: number;
-  tasaAnualPct: number;
-  mesesDepreciadosPrevios: number;
-  inpcAdquisicion: number;
-  inpcMedioPeriodo: number;
-  cuentaActivoCode: string;
-  cuentaDepAcumCode: string;
-  cuentaGastoDepCode: string;
-  estatus: 'ACTIVO' | 'BAJA' | 'TOTALMENTE_DEPRECIADO';
-  fechaBaja?: string | null;
-  precioVenta?: number | null;
-  bajaPolizaId?: string | null;
-  vehicleCapType?: VehicleCapType | null;
-  createdAt: string;
-}
-
-export type FixedAsset = FixedAssetRecord;
-
-export interface FixedAssetWithCalculation extends FixedAssetRecord {
-  depreciacionMensualContable: number;
-  depreciacionAcumuladaTotal: number;
-  valorNetoEnLibros: number;
-  factorActualizacionInpc: number;
-  depreciacionMensualFiscalActualizada: number;
-}
-
-export interface FixedAssetsResponse {
-  assets: FixedAssetWithCalculation[];
-  totals: {
-    totalMoi: number;
-    totalDepreciacionMensualContable: number;
-    totalDepreciacionMensualFiscal: number;
-    totalDepreciacionAcumulada: number;
-    totalValorNetoEnLibros: number;
-  };
-}
-
-export interface TaxParametersRecord {
-  companyId: string;
-  ejercicio: number;
-  periodo?: number;
-  coeficienteUtilidad: number;
-  perdidasFiscalesPendientes: number;
-  pagosProvisionalesAnteriores: number;
-  saldoFavorIvaAnterior: number;
-  tipoCambioDofCierre: number;
-  ptuPagadaEjercicio?: number;
-  mesPagoPtu?: number;
-  overridePagosAnteriores?: boolean;
-  overrideSaldoFavorIva?: boolean;
-  overridePerdidasFiscales?: boolean;
-  ivaRetenidoEnteradoMesAnterior?: number;
-  overrideIvaRetenidoEnterado?: boolean;
-}
-
-export interface RetencionDesgloseItem {
-  code: string;
-  satGroupCode: string;
-  name: string;
-  tipo: 'ISR' | 'IVA';
-  amount: number;
-}
-
-export interface IsrProvisionalSummary {
-  regimenClave: string;
-  esResico: boolean;
-  ingresosPeriodo: number;
-  ingresosAcumuladosEjercicio: number;
-  deduccionesAutorizadasPeriodo: number;
-  deduccionesAcumuladasEjercicio?: number;
-  coeficienteUtilidadAplicado: number;
-  ptuPagadaAplicada?: number;
-  utilidadFiscalEstimada: number;
-  perdidasFiscalesAplicadas: number;
-  baseGravableIsr: number;
-  tasaIsrPct: number;
-  isrCausado: number;
-  pagosProvisionalesPrevios: number;
-  isrRetenidoPeriodo: number;
-  isrRetenidoMesActual?: number;
-  isrRetenidoBancos?: number;
-  isrNetoAPagar: number;
-}
-
-export interface IvaDefinitivoSummary {
-  actosGravadosCobrado16: number;
-  ivaTrasladadoCobrado: number;
-  ivaAcreditablePagado: number;
-  ivaRetenidoPorPagar: number;
-  ivaRetenidoAcreditable?: number;
-  ivaRetenidoEnteradoMesAnterior?: number;
-  ivaRetenidoEnteradoNoAcreditable?: number;
-  saldoFavorIvaAcreditable: number;
-  saldoFavorIvaAnteriorDisponible?: number;
-  saldoFavorIvaAplicado?: number;
-  saldoFavorIvaMes?: number;
-  ivaNetoAPagar: number;
-  saldoFavorIvaRemanente: number;
-}
-
-export interface FiscalWorkpaperResponse {
-  company: Company;
-  ejercicio: number;
-  periodo: number;
-  parameters: TaxParametersRecord;
-  isrProvisional: IsrProvisionalSummary;
-  ivaDefinitivo: IvaDefinitivoSummary;
-  fluctuacionCambiaria: {
-    cfdisUsdCount: number;
-    saldoMonedaExtranjeraUsd: number;
-    tipoCambioPromedioRegistro: number;
-    tipoCambioDofCierre: number;
-    valuacionLibrosMxn: number;
-    valuacionCierreDofMxn: number;
-    diferenciaCambiariaMxn: number;
-    tipoDiferencia: 'UTILIDAD_CAMBIARIA' | 'PERDIDA_CAMBIARIA' | 'SIN_CAMBIO';
-  };
-  resumenLineaCapturaSat: {
-    isrProvisionalAPagar: number;
-    ivaDefinitivoAPagar: number;
-    retencionesIsrPorEnterar: number;
-    retencionesIvaPorEnterar: number;
-    totalEstimadoDia17: number;
-  };
-  cashBasisSummary?: {
-    isCashBasisRegime: boolean;
-    baseContableDevengada: number;
-    ingresosCobradosFlujo: number;
-    deduccionesPagadasFlujo: number;
-    retencionResico125: number;
-    pueIngresos: number;
-    repIngresos: number;
-    creditNotesRestados: number;
-    isrRetenidoFavorAcumulado?: number;
-  };
-  resicoThresholdAlert?: {
-    applies: boolean;
-    thresholdMxn: number;
-    accumulatedRevenueMxn: number;
-    utilizationPct: number;
-    status: 'OK' | 'WARNING_80' | 'CRITICAL_95' | 'EXCEEDED';
-    label: string;
-  };
-  ivaBreakdown?: {
-    base16: number;
-    base8: number;
-    base0: number;
-    baseExento: number;
-    baseNoObjeto?: number;
-    iepsAcreditable: number;
-    prorationFactor: number;
-    ivaAcreditableSinProrrateo: number;
-    ivaAcreditableProrrateado: number;
-  };
-  art5IvaBreakdown?: {
-    ivaAcreditableIntacto: number;
-    ivaAcreditableMixtoSinProrrateo: number;
-    ivaAcreditableMixtoProrrateado: number;
-    ivaExentoNoAcreditable: number;
-  };
-  retencionesDesglose?: RetencionDesgloseItem[];
-}
-
 export * from './backup.types';
+
 export * from './cxc-sat.types';
+
 export * from './fiscal-annual.types';
+
 export * from './sat-fiel.types';
+
 export * from './segments-templates.types';
