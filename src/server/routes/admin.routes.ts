@@ -1,39 +1,15 @@
-import { Hono, type Context } from 'hono';
-import {
-  canDeletePlatformTenants, canManageBillingAndQuotas, canManagePlatformRoles,
-  canPublishPlatformBroadcast, hasPlatformAdminAccess
-} from '../../shared/superadmin';
+import { Hono } from 'hono';
+import { canDeletePlatformTenants, canManageBillingAndQuotas, canPublishPlatformBroadcast, hasPlatformAdminAccess } from '../../shared/superadmin';
 import type { PlatformRole } from '../../shared/admin-types';
-import {
-  getAdminCompaniesRepo, getAdminCompanyDetailRepo, getAdminMetricsRepo,
-  getAdminSatHealthRepo, getAdminUsersRepo
-} from '../repositories/admin.repo';
-import {
-  adminUserExistsRepo, clearBroadcastRepo, deleteAdminCompanyRepo, getActiveBroadcastRepo,
-  getAdminAuditLogsRepo, recordAdminAuditLogRepo, saveBroadcastRepo, setAdminUserStatusRepo
-} from '../repositories/admin-ops.repo';
-import {
-  getAdminAuditLogsPaginatedRepo, getAdminCompaniesPaginatedRepo, getAdminPlatformAlertsRepo,
-  getAdminUsersPaginatedRepo, getWorkspaceQuotaRepo, runAdminHealthScanRepo,
-  setAdminUserRoleRepo, updateAdminPlatformAlertStatusRepo, upsertWorkspaceQuotaRepo
-} from '../repositories/admin-enterprise.repo';
+import { getAdminCompaniesRepo, getAdminCompanyDetailRepo, getAdminMetricsRepo, getAdminSatHealthRepo, getAdminUsersRepo } from '../repositories/admin.repo';
+import { adminUserExistsRepo, clearBroadcastRepo, deleteAdminCompanyRepo, getActiveBroadcastRepo, getAdminAuditLogsRepo, recordAdminAuditLogRepo, saveBroadcastRepo, setAdminUserStatusRepo } from '../repositories/admin-ops.repo';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
 import { isUserSuspended, resolveRequestActorAsync } from '../auth-actor';
-import {
-  type AdminEnv, alertQuerySchema, alertStatusSchema, auditLogSchema, auditLogsPageQuerySchema,
-  broadcastSchema, companiesPageQuerySchema, getActorContext, parseJsonBody, parseQuery,
-  userRoleSchema, usersPageQuerySchema, userStatusSchema, workspaceQuotaSchema
-} from './admin.schemas';
+import { type AdminEnv, auditLogSchema, broadcastSchema, getActorContext, parseJsonBody, userStatusSchema } from './admin.schemas';
+import { registrarAdministracionDespachos } from './admin-enterprise.routes';
+import { denyIfForbidden } from './admin-permissions';
 
 export const adminRoutes = new Hono<AdminEnv>();
-
-function denyIfForbidden(c: Context<AdminEnv>, allow: (role: PlatformRole) => boolean, action: string) {
-  const role = c.get('callerRole') ?? 'NONE';
-  if (!allow(role)) {
-    return c.json({ error: `FORBIDDEN: Tu rol (${role}) no tiene permiso para ejecutar ${action}` }, 403);
-  }
-  return null;
-}
 
 // Exento del guard SuperAdmin para que BroadcastBanner pueda consultarlo para cualquier usuario
 adminRoutes.get('/admin/broadcast/active', (c) => c.json(getActiveBroadcastRepo()));
@@ -138,71 +114,4 @@ adminRoutes.post('/admin/audit-logs', async (c) => {
   return c.json(entry, 201);
 });
 
-adminRoutes.get('/admin/companies/paginated', (c) => {
-  const parsed = parseQuery(c, companiesPageQuerySchema);
-  return 'error' in parsed ? c.json({ error: parsed.error }, 400) : c.json(getAdminCompaniesPaginatedRepo(parsed.data));
-});
-
-adminRoutes.get('/admin/users/paginated', (c) => {
-  const parsed = parseQuery(c, usersPageQuerySchema);
-  return 'error' in parsed ? c.json({ error: parsed.error }, 400) : c.json(getAdminUsersPaginatedRepo(parsed.data));
-});
-
-adminRoutes.get('/admin/audit-logs/paginated', (c) => {
-  const parsed = parseQuery(c, auditLogsPageQuerySchema);
-  return 'error' in parsed ? c.json({ error: parsed.error }, 400) : c.json(getAdminAuditLogsPaginatedRepo(parsed.data));
-});
-
-adminRoutes.patch('/admin/users/:id/role', async (c) => {
-  const denied = denyIfForbidden(c, canManagePlatformRoles, 'SET_USER_ROLE');
-  if (denied) return denied;
-  const parsed = await parseJsonBody(c, userRoleSchema);
-  if ('error' in parsed) return c.json({ error: parsed.error }, 400);
-  const { actorEmail, actorUserId } = getActorContext(c);
-  try {
-    return c.json(setAdminUserRoleRepo(c.req.param('id'), parsed.data.platformRole, actorEmail, actorUserId));
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Error actualizando rol de usuario.';
-    const status = message.includes('SuperAdmin') ? 403 : message.includes('no encontrado') ? 404 : 400;
-    return c.json({ error: message }, status);
-  }
-});
-
-adminRoutes.get('/admin/workspaces/:workspaceId/quota', (c) => c.json(getWorkspaceQuotaRepo(c.req.param('workspaceId'))));
-
-adminRoutes.put('/admin/workspaces/:workspaceId/quota', async (c) => {
-  const denied = denyIfForbidden(c, canManageBillingAndQuotas, 'UPSERT_WORKSPACE_QUOTA');
-  if (denied) return denied;
-  const parsed = await parseJsonBody(c, workspaceQuotaSchema);
-  if ('error' in parsed) return c.json({ error: parsed.error }, 400);
-  const { actorEmail, actorUserId } = getActorContext(c);
-  return c.json(upsertWorkspaceQuotaRepo(c.req.param('workspaceId'), parsed.data, actorEmail, actorUserId));
-});
-
-adminRoutes.get('/admin/alerts', (c) => {
-  const parsed = parseQuery(c, alertQuerySchema);
-  return 'error' in parsed ? c.json({ error: parsed.error }, 400) : c.json(getAdminPlatformAlertsRepo(parsed.data.status));
-});
-
-adminRoutes.post('/admin/alerts/scan', (c) => {
-  if (c.get('callerRole') === 'SUPPORT_READONLY') {
-    return c.json({ error: 'FORBIDDEN: SUPPORT_READONLY no tiene permiso para ejecutar escaneos de alertas.' }, 403);
-  }
-  const { actorEmail, actorUserId } = getActorContext(c);
-  return c.json(runAdminHealthScanRepo(actorEmail, actorUserId));
-});
-
-adminRoutes.patch('/admin/alerts/:id/status', async (c) => {
-  if (c.get('callerRole') === 'SUPPORT_READONLY') {
-    return c.json({ error: 'FORBIDDEN: SUPPORT_READONLY no tiene permiso para modificar alertas.' }, 403);
-  }
-  const parsed = await parseJsonBody(c, alertStatusSchema);
-  if ('error' in parsed) return c.json({ error: parsed.error }, 400);
-  const { actorEmail, actorUserId } = getActorContext(c);
-  try {
-    return c.json(updateAdminPlatformAlertStatusRepo(c.req.param('id'), parsed.data.status, actorEmail, actorUserId));
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Error actualizando alerta.';
-    return c.json({ error: message }, message.includes('no encontrada') ? 404 : 400);
-  }
-});
+registrarAdministracionDespachos(adminRoutes);

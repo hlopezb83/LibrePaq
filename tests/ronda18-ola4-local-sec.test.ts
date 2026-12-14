@@ -399,7 +399,9 @@ describe('Ronda 18 / Ola 4 — Local Hono/SQLite Security & Parity', () => {
 
     // fiscal.routes.ts pasa ivaRatePct a retireFixedAssetRecord
     const fiscalSrc = readFileSync(join(import.meta.dir, '..', 'src/server/routes/fiscal.routes.ts'), 'utf8');
-    expect(fiscalSrc).toContain('ivaRatePct');
+    expect(fiscalSrc).toContain('registrarActivosFijos(fiscalRoutes)');
+    const assets = readFileSync(join(import.meta.dir, '..', 'src/server/routes/fixed-assets.routes.ts'), 'utf8');
+    expect(assets).toContain('ivaRatePct');
 
     // La fachada fiscal debe conservar tanto el control mensual como los 13 periodos del ajuste anual.
     const paramSrc = readFileSync(join(import.meta.dir, '..', 'src/lib/supabase/supabase-fiscal-parameters.ts'), 'utf8');

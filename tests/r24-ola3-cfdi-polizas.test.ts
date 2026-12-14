@@ -195,7 +195,8 @@ describe('Ronda 24 Ola 3 — CFDI 4.0, REP 2.0, EFOS 69-B y Pólizas UI/API', ()
   });
 
   it('2b. [INT-08] cfdi.routes propaga allowOverAppliedCredit y UI detecta/confirma NC excedida', async () => {
-    const routesSrc = read('src/server/routes/cfdi.routes.ts');
+    expect(read('src/server/routes/cfdi.routes.ts')).toContain('registrarPolizasCfdi(cfdiRoutes)');
+    const routesSrc = read('src/server/routes/cfdi-posting.routes.ts');
     expect(routesSrc).toContain('body.allowOverAppliedCredit === true');
     expect(cfdiRoutes).toBeDefined();
 
