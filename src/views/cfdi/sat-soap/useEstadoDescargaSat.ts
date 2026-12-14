@@ -96,7 +96,7 @@ export function useEstadoDescargaSat({
         const done = satRequests.find((r) => r.id === prevId && r.estadoSolicitud === 'TERMINADA');
         if (done) {
           shouldRefresh = true;
-          toast.success('¡Descarga SAT Completada!', `${done.cfdisDescargados || 0} comprobantes integrados a tu Bóveda ADD.`);
+          toast.success('¡Sincronización SAT Completada!', (done.cfdisDescargados || 0) > 0 ? `${done.cfdisDescargados} comprobantes integrados a tu Bóveda ADD.` : 'El SAT confirmó 0 comprobantes en el rango solicitado.');
           continue;
         }
         const partial = satRequests.find(
