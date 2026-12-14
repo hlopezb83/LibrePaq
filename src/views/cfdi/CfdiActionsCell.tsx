@@ -132,8 +132,8 @@ function CfdiActionsCellBase({
         variant="secondary"
         size="sm"
         onClick={() => onPreviewInvoice(row)}
-        title={hasOriginalPdf ? 'Abrir documento y descargar el PDF original' : 'Ver Representación Impresa CFDI 4.0'}
-        aria-label={hasOriginalPdf ? `Ver documento y PDF original ${folioLabel}` : `Ver factura impresa ${folioLabel}`}
+        title={hasOriginalPdf ? isReadOnlyClient ? 'Ver documento' : 'Abrir documento y descargar el PDF original' : 'Ver Representación Impresa CFDI 4.0'}
+        aria-label={hasOriginalPdf ? isReadOnlyClient ? `Ver documento ${folioLabel}` : `Ver documento y PDF original ${folioLabel}` : `Ver factura impresa ${folioLabel}`}
         leftIcon={<FileText className="w-3 h-3 text-blue-700" aria-hidden="true" />}
       >
         {hasOriginalPdf ? 'Documento' : 'Factura'}

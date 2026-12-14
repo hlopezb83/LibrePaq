@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useSupportSession } from '../../lib/support-impersonation';
+import { canMonitorIntegration } from '../../lib/librecarga/admin';
 import { useAuth } from '../../context/AuthContext';
 import type {
   AdminAuditLogsPageQuery,
@@ -14,16 +16,20 @@ export type { SuperAdminTab };
 
 export function useSuperAdminManager() {
   const { user, isSuperAdmin, platformRole, hasAdminAccess, loading: authLoading } = useAuth();
+  const support = useSupportSession();
+  const canMonitor = canMonitorIntegration(platformRole, !!support);
   const routerState = useRouterState();
   const navigate = useNavigate();
 
   const searchParams = new URLSearchParams((routerState?.location?.search || {}) as Record<string, string>);
   const searchTab = searchParams.get('tab');
+  const supportBlocked = !!support && searchTab === 'integrations';
   const searchQuery = searchParams.get('q') || '';
 
   const activeTab: SuperAdminTab =
     searchTab === 'users' ||
     searchTab === 'companies' ||
+    (searchTab === 'integrations' && canMonitor) ||
     searchTab === 'ads' ||
     searchTab === 'sat' ||
     searchTab === 'broadcast' ||
@@ -91,7 +97,7 @@ export function useSuperAdminManager() {
   };
 
   const queries = useSuperAdminQueries({
-    hasAdminAccess: Boolean(hasAdminAccess),
+    hasAdminAccess: Boolean(hasAdminAccess) && !supportBlocked,
     activeTab,
     companiesQuery,
     usersQuery,
@@ -108,6 +114,9 @@ export function useSuperAdminManager() {
     hasAdminAccess,
     authLoading,
     searchQuery,
+    canMonitor,
+    supportBlocked,
+    initialIntegration: searchParams.get('companyId') || undefined,
     activeTab,
     setActiveTab,
     ...queries,

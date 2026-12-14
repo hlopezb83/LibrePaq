@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import type {
   AdminAuditLogsPageQuery,
@@ -7,7 +7,7 @@ import type {
   PlatformAlertStatus
 } from '../../shared/admin-types';
 
-export type SuperAdminTab = 'metrics' | 'users' | 'companies' | 'ads' | 'sat' | 'broadcast' | 'audit';
+export type SuperAdminTab = 'metrics' | 'users' | 'companies' | 'integrations' | 'ads' | 'sat' | 'broadcast' | 'audit';
 
 export interface UseSuperAdminQueriesParams {
   hasAdminAccess: boolean;
@@ -26,6 +26,8 @@ export function useSuperAdminQueries({
   auditQuery,
   alertsStatusFilter
 }: UseSuperAdminQueriesParams) {
+  const client = useQueryClient();
+  const refreshingPanel = useIsFetching({ queryKey: ['admin-integrations'] }) > 0;
   const metricsQuery = useQuery({
     queryKey: ['admin-metrics'],
     queryFn: () => apiClient.getAdminMetrics(),
@@ -92,6 +94,7 @@ export function useSuperAdminQueries({
     (activeTab === 'audit' && auditPageQuery.isError);
 
   const isRefreshing =
+    refreshingPanel ||
     metricsQuery.isFetching ||
     usersPageQuery.isFetching ||
     companiesPageQuery.isFetching ||
@@ -107,6 +110,7 @@ export function useSuperAdminQueries({
 
   const refetchAll = async () => {
     const tasks: Array<Promise<unknown>> = [metricsQuery.refetch(), openAlertsCountQuery.refetch()];
+    if (activeTab === 'integrations') tasks.push(client.invalidateQueries({ queryKey: ['admin-integrations'] }));
     if (activeTab === 'users') tasks.push(usersPageQuery.refetch());
     if (activeTab === 'companies') tasks.push(companiesPageQuery.refetch(), usersQueryAll.refetch());
     if (activeTab === 'ads') {

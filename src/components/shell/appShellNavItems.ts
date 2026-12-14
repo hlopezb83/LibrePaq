@@ -14,6 +14,8 @@ import {
   Megaphone,
   Plug
 } from 'lucide-react';
+import type { PlatformRole } from '../../shared/admin-types';
+import { canMonitorIntegration } from '../../lib/librecarga/admin';
 import type { CommandPaletteNavItem } from '../command-palette/CommandPaletteModal';
 
 export const SUPERADMIN_NAV_ITEMS: CommandPaletteNavItem[] = [
@@ -67,6 +69,15 @@ export const SUPERADMIN_NAV_ITEMS: CommandPaletteNavItem[] = [
     shortcut: 'Alt+7'
   }
 ];
+
+const SUPERADMIN_WITH_INTEGRATIONS: CommandPaletteNavItem[] = [
+  ...SUPERADMIN_NAV_ITEMS,
+  { to: '/admin?tab=integrations', label: 'Integraciones', sublabel: 'Supervisión de LibreCarga', icon: Plug, shortcut: '' }
+];
+
+export function platformNavItems(role: PlatformRole, support: boolean) {
+  return canMonitorIntegration(role, support) ? SUPERADMIN_WITH_INTEGRATIONS : SUPERADMIN_NAV_ITEMS;
+}
 
 export const APP_SHELL_NAV_ITEMS: CommandPaletteNavItem[] = [
   {

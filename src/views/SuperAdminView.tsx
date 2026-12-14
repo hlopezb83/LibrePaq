@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
   Activity, Building2, ClipboardList, Crown, LayoutDashboard,
-  Loader2, Megaphone, RefreshCw, ShieldAlert, ShieldCheck, Target, Users
+  Loader2, Megaphone, Plug, RefreshCw, ShieldAlert, ShieldCheck, Target, Users
 } from 'lucide-react';
 import {
   AlertBanner,
@@ -22,6 +22,7 @@ import {
 import type { PlatformRole } from '../shared/admin-types';
 import { SuperAdminMetricsCards } from './admin/SuperAdminMetricsCards';
 import { SuperAdminUsersTab } from './admin/SuperAdminUsersTab';
+import { AdminIntegrations } from './admin/AdminIntegrations';
 import { SuperAdminCompaniesTab } from './admin/SuperAdminCompaniesTab';
 import { SuperAdminAdsTab } from './admin/SuperAdminAdsTab';
 import { SuperAdminSatHealthTab } from './admin/SuperAdminSatHealthTab';
@@ -43,6 +44,7 @@ export function SuperAdminView() {
     const searchIdByTab: Partial<Record<SuperAdminTab, string>> = {
       users: 'admin-users-search',
       companies: 'admin-companies-search',
+      integrations: 'admin-integrations-search',
       audit: 'admin-audit-search'
     };
     const targetId = searchIdByTab[m.activeTab];
@@ -79,6 +81,10 @@ export function SuperAdminView() {
     );
   }
 
+  if (m.supportBlocked) {
+    return <AlertBanner tone="warning">Sal del Modo Soporte para supervisar las integraciones.</AlertBanner>;
+  }
+
   if (!m.hasAdminAccess) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-6">
@@ -108,6 +114,9 @@ export function SuperAdminView() {
     { id: 'metrics', label: 'Métricas SaaS', icon: <LayoutDashboard className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
     { id: 'users', label: 'Usuarios', count: usersCount, icon: <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
     { id: 'companies', label: 'Empresas', count: companiesCount, icon: <Building2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
+    ...(m.canMonitor ? [{
+      id: 'integrations' as const, label: 'Integraciones', icon: <Plug className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+    }] : []),
     { id: 'ads', label: 'Google Ads', icon: <Target className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
     {
       id: 'sat',
@@ -179,6 +188,7 @@ export function SuperAdminView() {
             activeId={m.activeTab}
             onSelect={(id) => m.setActiveTab(id)}
             idPrefix="admin-tab-"
+            className="xl:[&_[role=tab]]:grow xl:[&_[role=tab]]:justify-center"
             panelId={`admin-panel-${m.activeTab}`}
             ariaLabel="Secciones de administración de plataforma"
           />
@@ -233,6 +243,10 @@ export function SuperAdminView() {
             canManageQuotas={canManageBillingAndQuotas(m.platformRole)}
             mutatingUserId={mutatingUserId}
           />
+        )}
+
+        {m.canMonitor && m.activeTab === 'integrations' && m.user && (
+          <AdminIntegrations key={m.user.id} actor={m.user.id} initialCompany={m.initialIntegration} />
         )}
 
         {m.activeTab === 'companies' && (

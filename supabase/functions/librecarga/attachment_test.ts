@@ -24,10 +24,8 @@ const subject = (): BridgeEvent => ({
     date: "2026-11-22",
   },
 });
-const request = (form: FormData) =>
-  new Request("https://local.invalid/v1/events", { method: "POST", body: form });
-const rejects = (status: number) => (error: unknown) =>
-  error instanceof AttachmentError && error.status === status;
+const request = (form: FormData) => new Request("https://local.invalid/v1/events", { method: "POST", body: form });
+const rejects = (status: number) => (error: unknown) => error instanceof AttachmentError && error.status === status;
 
 test("Multipart preserva incluso los octetos binarios y sólo acepta un evento con un original", async () => {
   const event = subject(), form = new FormData();
@@ -89,4 +87,20 @@ test("Una interrupción de Storage se reintenta y un conflicto no sustituye el P
   await assert.rejects(archivePdf(db, "a", event.org, event, sample), rejects(409));
   stored = sample;
   await archivePdf(db, "a", event.org, event, sample);
+});
+
+test("Una suspensión durante la lectura del PDF impide escribir en Storage", async () => {
+  const event = subject();
+  event.data.support = (await pdfSupport(sample))!;
+  const db = {
+    from() {
+      const query = { select: () => query, eq: () => query, maybeSingle: () => ({ data: null }) };
+      return query;
+    },
+    storage: { from: () => assert.fail("No se debe abrir el bucket") },
+  } as unknown as SupabaseClient;
+  await assert.rejects(
+    archivePdf(db, "a", event.org, event, sample, () => Promise.reject(new AttachmentError("LC_SUSPENDED", 409))),
+    rejects(409),
+  );
 });

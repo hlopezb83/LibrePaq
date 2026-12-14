@@ -1,3 +1,4 @@
+import type { AdminAction, AdminPanel, AdminResult } from './admin';
 import type { TableDef } from '../database-tables.types';
 import type { RpcDef } from '../database-rpcs.types';
 import type { Link, Mapping, Movement, Posting, Proposal, ReviewContext } from './types';
@@ -19,6 +20,9 @@ export type BridgeTables = {
   lc_proposals: TableDef<Proposal>;
 };
 export type BridgeFunctions = {
+  lc_support_session: RpcDef<{ p_action: 'start' | 'end' | 'status'; p_company?: string }, string | null>;
+  lc_admin_panel: RpcDef<{ p_query: string; p_state: string; p_page: number; p_company?: string }, AdminPanel>;
+  lc_admin_action: RpcDef<AdminAction, AdminResult>;
   lc_change_concept: RpcDef<
     { p_company: string; p_poliza: string; p_previous: string; p_concept: string },
     string

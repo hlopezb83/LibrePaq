@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../context/AuthContext';
 import { useCompany } from '../context/CompanyContext';
 import { canManageLibreCarga } from '../lib/librecarga/acceso';
 import { showBridge } from '../lib/librecarga/configuracion';
@@ -260,10 +261,11 @@ function Workspace({ company, manage }: { company: Company; manage: boolean }) {
   );
 }
 export function LibreCargaView() {
+  const { hasAdminAccess, loading } = useAuth();
   const { activeCompany, effectiveCompanyRole, isRoleResolving, isLoading, isReadOnlySupportMode, isReadOnlyClient } =
     useCompany();
-  if (isLoading || isRoleResolving) return <p className='p-5'>Verificando empresa y permisos…</p>;
-  if (!activeCompany || !showBridge(activeCompany, effectiveCompanyRole, isReadOnlySupportMode || isReadOnlyClient)) {
+  if (loading || isLoading || isRoleResolving) return <p className='p-5'>Verificando empresa y permisos…</p>;
+  if (hasAdminAccess || !activeCompany || !showBridge(activeCompany, effectiveCompanyRole, isReadOnlySupportMode || isReadOnlyClient)) {
     return <p role='status' className='p-5'>Esta integración no está disponible para la empresa seleccionada.</p>;
   }
   return <Workspace key={activeCompany.id} company={activeCompany} manage={canManageLibreCarga(effectiveCompanyRole)} />;

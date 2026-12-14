@@ -1,3 +1,4 @@
+import { useAuth } from '../context/AuthContext';
 import { useState } from 'react';
 import {
   Building2,
@@ -28,7 +29,8 @@ import { useAjustesState, type AjustesTab } from './ajustes/useAjustesState';
 export function AjustesView() {
   const s = useAjustesState();
   const { setActiveTab, activeCompany, companies, companiesLoading } = s;
-  const manageIntegrations = activeCompany && !companiesLoading && !s.isRoleResolving &&
+  const { hasAdminAccess, loading: authLoading } = useAuth();
+  const manageIntegrations = !hasAdminAccess && !authLoading && activeCompany && !companiesLoading && !s.isRoleResolving &&
     !s.isReadOnlyClient && !s.isReadOnlySupportMode && canManageLibreCarga(s.effectiveCompanyRole) &&
     bridgeAvailable(activeCompany);
   const activeTab = s.activeTab === 'integraciones' && !manageIntegrations ? 'directorio' : s.activeTab;

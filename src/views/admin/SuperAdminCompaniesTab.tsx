@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Calendar, Check, Copy, Eye, KeyRound, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Calendar, Check, Copy, Eye, X } from 'lucide-react';
 import { AdminPaginationBar, AdminTableEmptyState, Button, ClearFiltersButton, IconButton, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import type {
   AdminCompaniesPageQuery,
@@ -9,6 +9,7 @@ import type {
 } from '../../shared/admin-types';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { CompanyFielBadge } from './CompanyFielBadge';
 import { CompanyUserOwnerCell } from './CompanyUserOwnerCell';
 import { SuperAdminCompanyDrawer } from './SuperAdminCompanyDrawer';
 import { AdminCompaniesFilterBar } from './AdminCompaniesFilterBar';
@@ -74,8 +75,8 @@ export function SuperAdminCompaniesTab({
   const ownerFilter = query.ownerType || 'ALL';
   const fielFilter = query.fielFilter || 'ALL';
   const hasActiveFilters = Boolean(query.search || ownerFilter !== 'ALL' || fielFilter !== 'ALL');
-  const ownerLabel = ownerFilter === 'user' ? 'De Usuarios' : ownerFilter === 'superadmin' ? 'SuperAdmin' : 'Demo';
-  const fielLabel = fielFilter === 'WITH_FIEL' ? 'Con e.firma' : 'Sin e.firma';
+  const ownerLabel = ownerFilter === 'user' ? 'Usuario' : ownerFilter === 'superadmin' ? 'Superadmin' : 'Demo';
+  const fielLabel = fielFilter === 'WITH_FIEL' ? 'e.firma registrada' : 'e.firma sin registrar';
   const inspectingUserId = inspectingCompanyId ? companies.find((c) => c.id === inspectingCompanyId)?.userId : undefined;
   const workspaceHint = inspectingUserId ? usersById.get(inspectingUserId)?.workspaceId : undefined;
   const activitySortAria = sortBy === 'polizasCount' || sortBy === 'cfdisCount' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
@@ -95,7 +96,7 @@ export function SuperAdminCompaniesTab({
   };
 
   return (
-    <SectionCard as="div" bodyClassName="space-y-4">
+    <SectionCard as="div" bodyClassName="@container/directory space-y-4">
       <AdminCompaniesFilterBar
         total={total}
         query={query}
@@ -107,12 +108,13 @@ export function SuperAdminCompaniesTab({
         onQueryChange={onQueryChange}
         onExportCsv={() => {
           exportCompaniesCsv(sortedCompanies);
-          toast.success('CSV exportado', `Se exportaron ${sortedCompanies.length} empresas de la página actual.`);
+          const count = sortedCompanies.length;
+          toast.success('CSV exportado', count === 1 ? 'Se exportó 1 empresa.' : `Se exportaron ${count} empresas de la página actual.`);
         }}
       />
 
       {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px]" role="region" aria-label="Filtros activos">
+        <div className="flex flex-wrap items-center gap-2 text-[11px]" role="region" aria-label="Filtros activos">
           <span className="text-slate-600 font-semibold">Filtros:</span>
           {query.search && (
             <Button
@@ -121,9 +123,9 @@ export function SuperAdminCompaniesTab({
               onClick={() => onQueryChange({ ...query, page: 1, search: '' })}
               aria-label={`Quitar filtro de búsqueda ${query.search}`}
               rightIcon={<X className="w-3 h-3" aria-hidden="true" />}
-              className="rounded-full py-0.5 text-[11px] bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100"
+              className="max-w-full rounded-full py-0.5 text-[11px] bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100"
             >
-              <span>Búsqueda: &ldquo;{query.search}&rdquo;</span>
+              <span className="truncate">Búsqueda: &ldquo;{query.search}&rdquo;</span>
             </Button>
           )}
           {ownerFilter !== 'ALL' && (
@@ -143,15 +145,16 @@ export function SuperAdminCompaniesTab({
               size="sm"
               variant="secondary"
               onClick={() => onQueryChange({ ...query, page: 1, fielFilter: 'ALL' })}
-              aria-label={`Quitar filtro de e.firma ${fielLabel}`}
+              aria-label={`Quitar filtro de ${fielLabel}`}
               rightIcon={<X className="w-3 h-3" aria-hidden="true" />}
-              className="rounded-full py-0.5 text-[11px] bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+              className="rounded-full py-0.5 text-[11px] bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200"
             >
               <span>{fielLabel}</span>
             </Button>
           )}
           <ClearFiltersButton
-            label="Limpiar todo"
+            label="Limpiar filtros"
+            className="ml-auto"
             onClick={() => onQueryChange({ ...query, page: 1, search: '', ownerType: 'ALL', fielFilter: 'ALL' })}
           />
         </div>
@@ -170,16 +173,16 @@ export function SuperAdminCompaniesTab({
       <TableShell
         caption="Directorio global paginado de empresas fiscales"
         stickyHeader
-        tableClassName="border-separate border-spacing-0"
-        className="hidden md:block @container max-w-full max-h-[68vh]"
+        tableClassName="border-separate border-spacing-0 @max-[66rem]/directory:table-fixed @max-[66rem]/directory:[&_td]:px-1.5 @max-[66rem]/directory:[&_th]:px-1.5"
+        className="relative hidden @min-[56rem]/directory:block @container max-w-full max-h-[68vh]"
       >
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
             <tr>
-              <th scope="col" className="py-2.5 px-2.5 max-w-[190px] border-b border-slate-200 bg-slate-50 lg:sticky lg:left-0 lg:z-20 lg:border-r lg:border-slate-200">RFC / Empresa</th>
-              <th scope="col" className="py-2.5 px-2.5 max-w-[185px] border-b border-slate-200 bg-slate-50">Usuario Relacionado</th>
-              <th scope="col" className="py-2.5 px-2.5 max-w-[165px] border-b border-slate-200 bg-slate-50">Régimen / C.P.</th>
-              <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50">Periodo</th>
-              <th scope="col" aria-sort={activitySortAria} className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50">
+              <th scope="col" className="py-2.5 px-2.5 @max-[66rem]/directory:w-[17%] max-w-[190px] border-b border-slate-200 bg-slate-50 lg:sticky lg:left-0 lg:z-20 lg:border-r lg:border-slate-200">RFC / Empresa</th>
+              <th scope="col" className="py-2.5 px-2.5 @max-[66rem]/directory:w-[18%] max-w-[185px] border-b border-slate-200 bg-slate-50">Usuario</th>
+              <th scope="col" className="py-2.5 px-2.5 @max-[66rem]/directory:w-[13%] max-w-[165px] border-b border-slate-200 bg-slate-50">Régimen / C.P.</th>
+              <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50 @max-[66rem]/directory:w-[12%]">Periodo</th>
+              <th scope="col" aria-sort={activitySortAria} className="@max-[66rem]/directory:w-[18%] py-2.5 px-2.5 border-b border-slate-200 bg-slate-50">
                 <button
                   type="button"
                   onClick={() => toggleHeaderSort('cfdisCount')}
@@ -189,7 +192,7 @@ export function SuperAdminCompaniesTab({
                   {renderSortIcon(activitySortAria)}
                 </button>
               </th>
-              <th scope="col" aria-sort={createdSortAria} className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50">
+              <th scope="col" aria-sort={createdSortAria} className="@max-[66rem]/directory:w-[10%] py-2.5 px-2.5 border-b border-slate-200 bg-slate-50">
                 <button
                   type="button"
                   onClick={() => toggleHeaderSort('createdAt')}
@@ -259,10 +262,8 @@ export function SuperAdminCompaniesTab({
                   </td>
                   <td className="py-2.5 px-2.5 border-b border-slate-200 whitespace-nowrap">
                     <div className="flex flex-col items-start gap-1">
-                      <span className="text-[11px] font-semibold font-mono tabular-nums text-slate-800">{(c.polizasCount ?? 0).toLocaleString('es-MX')} pól. · {(c.cfdisCount ?? 0).toLocaleString('es-MX')} CFDI</span>
-                      <StatusBadge tone={c.hasFiel ? 'emerald' : 'slate'} icon={<KeyRound className="w-2.5 h-2.5" aria-hidden="true" />}>
-                        {c.hasFiel ? 'e.firma activa' : 'Sin e.firma'}
-                      </StatusBadge>
+                      <span className="text-[11px] font-semibold font-mono tabular-nums text-slate-800 whitespace-normal">{(c.polizasCount ?? 0).toLocaleString('es-MX')} pól. · {(c.cfdisCount ?? 0).toLocaleString('es-MX')} CFDI</span>
+                      <CompanyFielBadge company={c} />
                     </div>
                   </td>
                   <td className="py-2.5 px-2.5 text-slate-600 text-[11px] border-b border-slate-200 whitespace-nowrap">
@@ -274,7 +275,7 @@ export function SuperAdminCompaniesTab({
                       size="sm"
                       leftIcon={<Eye className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
                       onClick={(e) => openDrawer(c.id, e.currentTarget)}
-                      className="text-blue-700 border-blue-200 bg-blue-50 hover:bg-blue-100"
+                      className="text-blue-700 border-blue-200 bg-blue-50 hover:bg-blue-100 @max-[66rem]/directory:[&_svg]:hidden"
                     >
                       Inspeccionar<span className="visually-hidden"> {c.name}</span>
                     </Button>

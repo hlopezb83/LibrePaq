@@ -13,7 +13,7 @@ const files = (dir, pattern) => readdirSync(new URL(dir, root)).filter(name => p
 const migrations = files("supabase/migrations/", /\.sql$/);
 const tests = files("supabase/tests/", /^librecarga-[a-z0-9-]+\.sql$/);
 assert.ok(migrations.length && tests.length, "Faltan migraciones o pruebas SQL de LibreCarga");
-for (const name of ["apertura", "documento", "fechas", "fechas-efectivas", "recepcion", "recepcion-segura", "rep-lote"]) {
+for (const name of ["apertura", "documento", "fechas", "fechas-efectivas", "recepcion", "recepcion-segura", "rep-lote", "superadmin"]) {
   assert.ok(tests.includes("supabase/tests/librecarga-" + name + ".sql"), "Falta la prueba de " + name);
 }
 checkVersions(migrations);

@@ -6,6 +6,18 @@ export type EnrichedAdminCompany = AdminCompanySummary & {
   resolvedOwnerType: 'demo' | 'superadmin' | 'user';
 };
 
+/** Una e.firma registrada puede estar vencida o carecer de una fecha verificable. */
+export function companyFielStatus(
+  company: Pick<AdminCompanySummary, 'hasFiel' | 'fielValidTo'>,
+  now = Date.now()
+) {
+  if (!company.hasFiel) return { label: 'Sin registrar', tone: 'slate' } as const;
+  if (company.fielValidTo && Date.parse(company.fielValidTo) < now) {
+    return { label: 'Vencida', tone: 'red' } as const;
+  }
+  return { label: 'Registrada', tone: 'blue' } as const;
+}
+
 export function enrichAndSortCompanies(
   companies: AdminCompanySummary[],
   usersById: Map<string, AdminUserSummary>,

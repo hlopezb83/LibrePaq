@@ -15,7 +15,7 @@ import { AppShellTopHeader } from './shell/AppShellTopHeader';
 import { AppShellFooter } from './shell/AppShellFooter';
 import { AppShellCompanyAlert } from './shell/AppShellCompanyAlert';
 import { usePersonal605Mode, usePersonal605RouteGuard } from '../lib/regime-605-mode';
-import { companyNavItems, PERSONAL_605_NAV_ITEMS, SUPERADMIN_NAV_ITEMS } from './shell/appShellNavItems';
+import { platformNavItems, companyNavItems, PERSONAL_605_NAV_ITEMS } from './shell/appShellNavItems';
 import { showBridge } from '../lib/librecarga/configuracion';
 import { useAppShellKeyboard } from './shell/useAppShellKeyboard';
 import { AppShellModals } from './shell/AppShellModals';
@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const reopenDialogRef = useRef<HTMLDialogElement>(null);
   const [isReopenConfirmOpen, setIsReopenConfirmOpen] = useState(false);
 
-  const { user, loading: authLoading, hasAdminAccess, signOut } = useAuth();
+  const { user, loading: authLoading, hasAdminAccess, platformRole, signOut } = useAuth();
   const supportSession = useSupportSession();
   const toast = useToast();
 
@@ -107,14 +107,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isOwner = hasPlatformRole && !isReadOnlySupportMode;
   const { isPersonal605Active } = usePersonal605Mode(activeCompany);
   const showLibreCarga = showBridge(activeCompany, effectiveCompanyRole,
-    isReadOnlyClient || isReadOnlySupportMode || isRoleResolving || companiesLoading || authLoading
+    hasPlatformRole || isReadOnlyClient || isReadOnlySupportMode || isRoleResolving || companiesLoading || authLoading
   );
+  const adminNav = platformNavItems(platformRole, !!supportSession);
   const navItems = useMemo(
     () => filterNavItemsForRole(
-      isOwner ? SUPERADMIN_NAV_ITEMS : isPersonal605Active ? PERSONAL_605_NAV_ITEMS : companyNavItems(showLibreCarga),
+      isOwner ? adminNav : isPersonal605Active ? PERSONAL_605_NAV_ITEMS : companyNavItems(showLibreCarga),
       isReadOnlyClient, isOwner, effectiveCompanyRole
     ),
-    [isOwner, isReadOnlyClient, isPersonal605Active, effectiveCompanyRole, showLibreCarga]
+    [isOwner, isReadOnlyClient, isPersonal605Active, effectiveCompanyRole, showLibreCarga, adminNav]
   );
   usePersonal605RouteGuard({ isPersonal605Active, isOwner, currentPath, onRedirect: () => void navigate({ to: '/', replace: true }) });
   const isWorkspaceEmpty = Boolean(user && !hasPlatformRole && !companiesLoading && companies.length === 0);

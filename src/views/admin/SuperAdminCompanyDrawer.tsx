@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { canMonitorIntegration } from '../../lib/librecarga/admin';
+import { useSupportSession } from '../../lib/support-impersonation';
 import { useQuery } from '@tanstack/react-query';
 import {
   Building2, Calendar, Check, Copy, FileCode2, KeyRound, Landmark, Layers, Loader2, Lock, LockOpen, ReceiptText
@@ -11,6 +14,7 @@ import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { SuperAdminQuotaCard } from './SuperAdminQuotaCard';
 import { AdminCompanySupportBar } from './AdminCompanySupportBar';
 import { AdminCompanyDeleteZone } from './AdminCompanyDeleteZone';
+import { companyFielStatus } from './adminCompaniesHelpers';
 import { formatAdminDate } from './adminFormatters';
 
 interface SuperAdminCompanyDrawerProps {
@@ -30,20 +34,30 @@ export function SuperAdminCompanyDrawer({
   onDeleteCompany,
   isDeletingCompany = false
 }: SuperAdminCompanyDrawerProps) {
+  const navigate = useNavigate();
+  const support = useSupportSession();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { copiedKey, copy, reset: resetCopy } = useCopyToClipboard<'rfc' | 'fiel'>();
   const [quotaState, setQuotaState] = useState<{ isDirty: boolean; isSaving: boolean }>({ isDirty: false, isSaving: false });
   const [confirmDiscardQuota, setConfirmDiscardQuota] = useState(false);
+  const [enteringSupport, setEnteringSupport] = useState(false);
+  const busy = isDeletingCompany || quotaState.isSaving || enteringSupport;
+
+  const handleQuotaState = useCallback((next: { isDirty: boolean; isSaving: boolean }) => {
+    setQuotaState(next);
+    if (!next.isDirty || next.isSaving) setConfirmDiscardQuota(false);
+  }, []);
 
   useEffect(() => {
     resetCopy();
+    setEnteringSupport(false);
     setQuotaState({ isDirty: false, isSaving: false });
     setConfirmDiscardQuota(false);
   }, [companyId, resetCopy]);
 
   const handleSafeClose = () => {
-    if (isDeletingCompany || quotaState.isSaving) return;
-    if (quotaState.isDirty && !confirmDiscardQuota) {
+    if (busy) return;
+    if (quotaState.isDirty) {
       setConfirmDiscardQuota(true);
       return;
     }
@@ -58,9 +72,7 @@ export function SuperAdminCompanyDrawer({
   });
 
   const canUseSupportImpersonation = platformRole === 'SUPERADMIN' || platformRole === 'SUPPORT_READONLY';
-  const isFielExpired = Boolean(
-    detail?.hasFiel && detail?.fielValidTo && new Date(detail.fielValidTo).getTime() < Date.now()
-  );
+  const fiel = companyFielStatus(detail ?? {});
 
   const resolvedWsId =
     detail?.company.userWorkspaceId ||
@@ -81,7 +93,7 @@ export function SuperAdminCompanyDrawer({
       isOpen={Boolean(companyId)}
       onClose={handleSafeClose}
       deferClose={true}
-      busy={isDeletingCompany || quotaState.isSaving}
+      busy={busy}
       usePortal
       maxWidth="xl"
       dialogClassName="sm:mx-auto md:ml-auto md:mr-4 my-auto"
@@ -145,15 +157,15 @@ export function SuperAdminCompanyDrawer({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-3.5 rounded-xl border border-slate-200 space-y-2">
-              <h3 className="font-bold text-slate-800 flex items-center gap-1.5"><KeyRound className="w-4 h-4 text-blue-700" aria-hidden="true" /> Estatus e.firma (FIEL)</h3>
+              <h3 className="font-bold text-slate-800 flex items-center gap-1.5"><KeyRound className="w-4 h-4 text-blue-700" aria-hidden="true" /> Certificado de e.firma</h3>
               <div className="flex items-center justify-between">
-                <span className="text-slate-600">Certificado:</span>
-                <StatusBadge tone={isFielExpired ? 'red' : detail.hasFiel ? 'emerald' : 'slate'}>
-                  {isFielExpired ? 'Vencida' : detail.hasFiel ? 'Cargada' : 'Sin e.firma'}
+                <span className="text-slate-600">Estado</span>
+                <StatusBadge tone={fiel.tone}>
+                  {fiel.label}
                 </StatusBadge>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-600">Serie:</span>
+                <span className="text-slate-600 shrink-0">Serie</span>
                 <div className="flex items-center gap-1 min-w-0">
                   <span className="font-mono text-[11px] text-slate-900 truncate">{detail.fielNumeroSerie || 'N/D'}</span>
                   {detail.fielNumeroSerie && (
@@ -170,15 +182,13 @@ export function SuperAdminCompanyDrawer({
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-600">Vigencia:</span>
+                <span className="text-slate-600">Vencimiento</span>
                 {detail.hasFiel && detail.fielValidTo ? (
-                  <span className={`font-semibold ${isFielExpired ? 'text-red-700' : 'text-slate-900'}`}>
-                    {isFielExpired
-                      ? `Vencida (${formatAdminDate(detail.fielValidTo)})`
-                      : formatAdminDate(detail.fielValidTo)}
+                  <span className={`font-semibold ${fiel.tone === 'red' ? 'text-red-700' : 'text-slate-900'}`}>
+                    {formatAdminDate(detail.fielValidTo, 'Fecha no disponible')}
                   </span>
                 ) : (
-                  <span className="text-slate-600">Sin certificado vigente</span>
+                  <span className="text-slate-600">{detail.hasFiel ? 'Fecha no disponible' : 'No aplica'}</span>
                 )}
               </div>
             </div>
@@ -201,18 +211,18 @@ export function SuperAdminCompanyDrawer({
 
           {detail.company.ownerType !== 'demo' && resolvedWsId && (
             <SuperAdminQuotaCard
+              key={resolvedWsId}
+              locked={enteringSupport || isDeletingCompany}
               workspaceId={resolvedWsId}
               userId={detail.company.userId}
               canEdit={canManageBillingAndQuotas(platformRole)}
-              onStateChange={(next) => {
-                setQuotaState(next);
-                if (!next.isDirty) setConfirmDiscardQuota(false);
-              }}
+              onStateChange={handleQuotaState}
             />
           )}
 
-          {confirmDiscardQuota && (
+          {confirmDiscardQuota && quotaState.isDirty && (
             <InlineConfirm
+              busy={busy}
               tone="warning"
               message="Tienes cambios de cuota sin guardar. ¿Descartarlos y cerrar el expediente?"
               cancelLabel="Seguir editando"
@@ -226,17 +236,38 @@ export function SuperAdminCompanyDrawer({
             />
           )}
 
+          {companyId && detail.company.ownerType !== 'demo' && canMonitorIntegration(platformRole, !!support) && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm" variant="secondary"
+                disabled={busy || quotaState.isDirty}
+                onClick={() => {
+                  if (busy || quotaState.isDirty) return;
+                  onClose();
+                  void navigate({ to: '/admin', search: { tab: 'integrations', companyId } });
+                }}
+              >
+                Ver integración con LibreCarga
+              </Button>
+              {quotaState.isDirty && <p className="text-xs text-slate-600">Guarda o descarta la cuota antes de cambiar de sección.</p>}
+            </div>
+          )}
+
           {companyId && canUseSupportImpersonation && (
             <AdminCompanySupportBar
               companyId={companyId}
               companyName={detail.company.name}
               companyRfc={detail.company.rfc}
               ownerEmail={detail.company.userEmail}
+              quotaDirty={quotaState.isDirty}
+              blocked={quotaState.isSaving || isDeletingCompany || confirmDiscardQuota}
+              enteringSupport={enteringSupport}
+              onEnteringSupportChange={setEnteringSupport}
               onCloseDrawer={onClose}
             />
           )}
 
-          {companyId && onDeleteCompany && (
+          {companyId && onDeleteCompany && !enteringSupport && (
             <AdminCompanyDeleteZone
               companyId={companyId}
               companyName={detail.company.name}

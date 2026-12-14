@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouterState } from '@tanstack/react-router';
+import { readSearchParam } from '../../routerSearchSchemas';
 import type { QueryClient } from '@tanstack/react-query';
+import { cloudAdminAvailable, cloudSupportSession } from '../../lib/librecarga/admin';
+import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { endSupportSession } from '../../lib/support-impersonation';
 import type { SupportImpersonationSession } from '../../shared/admin-types';
@@ -25,6 +29,8 @@ export function useSupportModeExit({
   queryClient,
   navigateToCompanies
 }: UseSupportModeExitParams) {
+  const toast = useToast();
+  const visitingIntegrations = useRouterState({ select: s => readSearchParam(s.location.search, 'tab') === 'integrations' });
   const [isExitingSupport, setIsExitingSupport] = useState(false);
   const exitingSupportRef = useRef(false);
   const prevPathRef = useRef<string | null>(null);
@@ -37,33 +43,39 @@ export function useSupportModeExit({
       exitingSupportRef.current = true;
       setIsExitingSupport(true);
       try {
-        await apiClient.recordAdminAuditLog({
+        if (cloudAdminAvailable()) {
+          await cloudSupportSession('end', supportSession.companyId);
+        } else await apiClient.recordAdminAuditLog({
           action: 'END_SUPPORT_IMPERSONATION',
           targetType: 'company',
           targetId: supportSession.companyId,
           metadata: { rfc: supportSession.companyRfc, name: supportSession.companyName }
         });
       } catch {
-        // best-effort audit
+        if (cloudAdminAvailable()) {
+          toast.error('No se pudo cerrar Modo Soporte', 'Sigue activo. Revisa tu conexión y vuelve a salir.');
+          return;
+        }
       } finally {
-        endSupportSession();
-        queryClient.removeQueries({
-          predicate: (query) => !String(query.queryKey[0] ?? '').startsWith('admin-')
-        });
-        void queryClient.invalidateQueries({ queryKey: ['admin-audit-logs'] });
-        void queryClient.invalidateQueries({ queryKey: ['admin-audit-logs-paginated'] });
         exitingSupportRef.current = false;
         setIsExitingSupport(false);
-        if (redirectToCompanies) navigateToCompanies();
       }
+      endSupportSession();
+      queryClient.removeQueries({
+        predicate: (query) => !String(query.queryKey[0] ?? '').startsWith('admin-')
+      });
+      void queryClient.invalidateQueries({ queryKey: ['admin-audit-logs'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-audit-logs-paginated'] });
+      if (redirectToCompanies) navigateToCompanies();
     },
-    [supportSession, queryClient, navigateToCompanies]
+    [supportSession, queryClient, navigateToCompanies, toast]
   );
 
   const handleExitSupportMode = useCallback(() => exitSupportMode(true), [exitSupportMode]);
 
   useEffect(() => {
-    if (authLoading) return;
+    // Un enlace al panel técnico nunca debe poner fin al soporte de forma implícita.
+    if (authLoading || visitingIntegrations) return;
     const prevPath = prevPathRef.current;
     prevPathRef.current = currentPath;
     if (!currentPath.startsWith('/admin')) {
@@ -81,7 +93,7 @@ export function useSupportModeExit({
     if (autoEndedSupportKeyRef.current === sessionKey) return;
     autoEndedSupportKeyRef.current = sessionKey;
     void exitSupportMode(false);
-  }, [authLoading, currentPath, isReadOnlySupportMode, supportSession, exitSupportMode]);
+  }, [authLoading, currentPath, isReadOnlySupportMode, supportSession, exitSupportMode, visitingIntegrations]);
 
   return { isExitingSupport, handleExitSupportMode };
 }

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { CheckCircle2, Eye, ShieldCheck } from 'lucide-react';
-import { Button, StatusBadge } from '../../components/ui';
+import { Button, InlineConfirm, StatusBadge } from '../../components/ui';
+import { cloudAdminAvailable, cloudSupportSession } from '../../lib/librecarga/admin';
 import { apiClient } from '../../lib/api-client';
 import { startSupportSession, useSupportSession } from '../../lib/support-impersonation';
 import { useToast } from '../../context/ToastContext';
@@ -12,6 +13,10 @@ interface AdminCompanySupportBarProps {
   companyName: string;
   companyRfc: string;
   ownerEmail?: string | null;
+  quotaDirty: boolean;
+  blocked: boolean;
+  enteringSupport: boolean;
+  onEnteringSupportChange: (entering: boolean) => void;
   onCloseDrawer: () => void;
 }
 
@@ -20,6 +25,10 @@ export function AdminCompanySupportBar({
   companyName,
   companyRfc,
   ownerEmail,
+  quotaDirty,
+  blocked,
+  enteringSupport,
+  onEnteringSupportChange,
   onCloseDrawer
 }: AdminCompanySupportBarProps) {
   const queryClient = useQueryClient();
@@ -27,13 +36,24 @@ export function AdminCompanySupportBar({
   const toast = useToast();
   const supportSession = useSupportSession();
   const [supportLogged, setSupportLogged] = useState(false);
-  const [enteringSupport, setEnteringSupport] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const openButton = useRef<HTMLButtonElement>(null);
 
   const isActiveSupportForCompany = supportSession?.companyId === companyId;
 
   useEffect(() => {
     setSupportLogged(false);
+    setConfirmDiscard(false);
   }, [companyId]);
+
+  useEffect(() => {
+    if (!quotaDirty || blocked) setConfirmDiscard(false);
+  }, [quotaDirty, blocked]);
+
+  const cancelDiscard = () => {
+    setConfirmDiscard(false);
+    openButton.current?.focus();
+  };
 
   const inspectMutation = useMutation({
     mutationFn: async () => {
@@ -52,19 +72,32 @@ export function AdminCompanySupportBar({
     onError: (err: unknown) => toast.error('Error al registrar inspección', err instanceof Error ? err.message : 'Error inesperado.')
   });
 
-  const isBusy = inspectMutation.isPending || enteringSupport;
+  const isBusy = blocked || inspectMutation.isPending || enteringSupport;
 
-  const handleOpenSupportView = async () => {
+  const handleOpenSupportView = async (discard = false) => {
     if (isBusy || isActiveSupportForCompany) return;
-    setEnteringSupport(true);
+    if (quotaDirty && !discard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setConfirmDiscard(false);
+    onEnteringSupportChange(true);
     try {
-      await apiClient.recordAdminAuditLog({
+      if (cloudAdminAvailable()) {
+        await cloudSupportSession('start', companyId);
+        queryClient.removeQueries({ queryKey: ['admin-integrations'] });
+      } else await apiClient.recordAdminAuditLog({
         action: 'START_SUPPORT_IMPERSONATION',
         targetType: 'company',
         targetId: companyId,
         metadata: { rfc: companyRfc, name: companyName, ownerEmail: ownerEmail ?? null }
       });
-    } catch {
+    } catch (error) {
+      if (cloudAdminAvailable()) {
+        onEnteringSupportChange(false);
+        toast.error('No se pudo iniciar el Modo Soporte', error instanceof Error ? error.message : 'Reintenta la operación.');
+        return;
+      }
       toast.warning(
         'Modo Soporte abierto sin registro en bitácora',
         'No se pudo guardar el evento de auditoría previo; la vista continúa en solo lectura.'
@@ -77,13 +110,13 @@ export function AdminCompanySupportBar({
       ownerEmail: ownerEmail ?? undefined
     });
     void queryClient.invalidateQueries({ queryKey: ['admin-audit-logs-paginated'] });
-    setEnteringSupport(false);
+    onEnteringSupportChange(false);
     onCloseDrawer();
     void navigate({ to: '/' });
   };
 
   return (
-    <div className="p-3.5 rounded-xl border border-blue-200 bg-blue-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="p-3.5 rounded-xl border border-blue-200 bg-blue-50/60 flex flex-wrap items-center justify-between gap-3">
       <div className="text-xs space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-bold text-blue-950 flex items-center gap-1.5">
@@ -103,11 +136,11 @@ export function AdminCompanySupportBar({
           Abre las vistas del cliente bloqueando escrituras y registrando el acceso en auditoría.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"
           size="sm"
-          disabled={isBusy}
+          disabled={isBusy || confirmDiscard}
           loading={inspectMutation.isPending}
           title={isBusy ? 'Acción de soporte en curso...' : 'Asentar en bitácora la inspección administrativa sin cambiar de pantalla'}
           onClick={() => inspectMutation.mutate()}
@@ -122,6 +155,7 @@ export function AdminCompanySupportBar({
           {supportLogged ? 'Registrada' : 'Registrar en bitácora'}
         </Button>
         <Button
+          ref={openButton}
           variant="primary"
           size="sm"
           disabled={isBusy || isActiveSupportForCompany}
@@ -130,7 +164,7 @@ export function AdminCompanySupportBar({
             isActiveSupportForCompany
               ? 'Ya tienes abierta una sesión de soporte en esta empresa'
               : isBusy
-                ? 'Acción de soporte en curso...'
+                ? 'Espera a que termine la operación actual'
                 : 'Abrir las vistas contables del cliente en Modo Soporte de solo lectura'
           }
           onClick={() => void handleOpenSupportView()}
@@ -139,6 +173,18 @@ export function AdminCompanySupportBar({
           {isActiveSupportForCompany ? 'Modo Soporte Activo' : 'Abrir en Modo Soporte'}
         </Button>
       </div>
+      {confirmDiscard && quotaDirty && !blocked && (
+        <InlineConfirm
+          tone="warning"
+          ariaLabel="Cambios de cuota sin guardar"
+          message="Hay cambios de cuota sin guardar. ¿Quieres descartarlos y abrir Modo Soporte?"
+          cancelLabel="Seguir editando"
+          confirmLabel="Descartar y abrir soporte"
+          onCancel={cancelDiscard}
+          onConfirm={() => void handleOpenSupportView(true)}
+          className="w-full justify-between"
+        />
+      )}
     </div>
   );
 }

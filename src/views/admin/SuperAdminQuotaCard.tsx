@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react';
+import { useId, useLayoutEffect } from 'react';
 import { Gauge, Lock, RotateCcw, Save, Sparkles } from 'lucide-react';
 import { AdminErrorBanner, AlertBanner, Button, FormField, Input, Select, Textarea } from '../../components/ui';
 import type { WorkspacePlanTier } from '../../shared/admin-types';
@@ -21,10 +21,11 @@ export interface SuperAdminQuotaCardProps {
   workspaceId: string;
   userId?: string;
   canEdit: boolean;
+  locked?: boolean;
   onStateChange?: (state: { isDirty: boolean; isSaving: boolean }) => void;
 }
 
-export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChange }: SuperAdminQuotaCardProps) {
+export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, locked = false, onStateChange }: SuperAdminQuotaCardProps) {
   const baseId = useId();
   const headingId = `${baseId}-heading`;
   const planTierId = `${baseId}-planTier`;
@@ -35,17 +36,17 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
   const notesId = `${baseId}-notes`;
 
   const {
-    quotaQuery, planTier, setPlanTier, maxCompaniesInput, setMaxCompaniesInput,
+    quotaQuery, editable, planTier, setPlanTier, maxCompaniesInput, setMaxCompaniesInput,
     maxCfdisInput, setMaxCfdisInput, maxStorageInput, setMaxStorageInput,
     notes, setNotes, isDirty, companiesValid, cfdisValid, storageValid,
     validationError, isValid, isSaving, handleSubmit, applyPlanPreset, handleDiscard
-  } = useWorkspaceQuotaForm({ workspaceId, userId, canEdit });
+  } = useWorkspaceQuotaForm({ workspaceId, userId, canEdit: canEdit && !locked });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     onStateChange?.({ isDirty, isSaving });
   }, [isDirty, isSaving, onStateChange]);
 
-  const disabled = !canEdit || quotaQuery.isLoading || quotaQuery.isError || isSaving;
+  const disabled = !editable || isSaving;
   const saveTitle = !canEdit
     ? 'Permiso de solo lectura: no tienes autorización para modificar cuotas'
     : quotaQuery.isError
@@ -67,7 +68,7 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
           Cuotas y Plan del Despacho
         </h3>
         <div className="flex items-center gap-2">
-          {canEdit && (
+          {canEdit && quotaQuery.data && (
             <Button
               variant="secondary"
               size="sm"
@@ -78,8 +79,8 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
               Aplicar sugeridos del plan
             </Button>
           )}
-          {quotaQuery.isLoading && (
-            <span role="status" className="text-[11px] text-slate-600">Cargando cuota...</span>
+          {quotaQuery.isFetching && (
+            <span role="status" className="text-[11px] text-slate-600">Consultando cuota…</span>
           )}
         </div>
       </div>
@@ -90,131 +91,133 @@ export function SuperAdminQuotaCard({ workspaceId, userId, canEdit, onStateChang
         </AlertBanner>
       )}
 
-      {quotaQuery.isError && (
+      {(quotaQuery.isError || quotaQuery.isPaused) && (
         <AdminErrorBanner
-          message="No se pudo consultar la cuota actual del despacho."
-          onRetry={() => void quotaQuery.refetch()}
+          message="No se pudo consultar la cuota del despacho. Reintenta la consulta antes de editar o guardar."
+          onRetry={quotaQuery.isFetching || locked ? undefined : () => void quotaQuery.refetch()}
         />
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <FormField htmlFor={planTierId} label="Plan">
-            <Select
-              size="sm"
-              id={planTierId}
-              name="planTier"
-              value={planTier}
-              onChange={(e) => setPlanTier(e.target.value as WorkspacePlanTier)}
-              disabled={disabled}
-              className="font-semibold"
-            >
-              {PLAN_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{PLAN_LABELS[opt.value]}</option>
-              ))}
-            </Select>
-          </FormField>
+      {quotaQuery.data && (
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField htmlFor={planTierId} label="Plan">
+              <Select
+                size="sm"
+                id={planTierId}
+                name="planTier"
+                value={planTier}
+                onChange={(e) => setPlanTier(e.target.value as WorkspacePlanTier)}
+                disabled={disabled}
+                className="font-semibold"
+              >
+                {PLAN_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{PLAN_LABELS[opt.value]}</option>
+                ))}
+              </Select>
+            </FormField>
 
-          <FormField htmlFor={maxCompaniesId} label="Máx. empresas (RFC)">
-            <Input
-              size="sm"
-              id={maxCompaniesId}
-              name="maxCompanies"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MAX_COMPANIES_LIMIT}
-              value={maxCompaniesInput}
-              onWheel={(e) => e.currentTarget.blur()}
-              onChange={(e) => setMaxCompaniesInput(e.target.value)}
-              aria-invalid={!companiesValid}
-              disabled={disabled}
-              className="font-mono tabular-nums"
-            />
-          </FormField>
+            <FormField htmlFor={maxCompaniesId} label="Máx. empresas (RFC)">
+              <Input
+                size="sm"
+                id={maxCompaniesId}
+                name="maxCompanies"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_COMPANIES_LIMIT}
+                value={maxCompaniesInput}
+                onWheel={(e) => e.currentTarget.blur()}
+                onChange={(e) => setMaxCompaniesInput(e.target.value)}
+                aria-invalid={!companiesValid}
+                disabled={disabled}
+                className="font-mono tabular-nums"
+              />
+            </FormField>
 
-          <FormField htmlFor={maxCfdisId} label="Máx. CFDIs / mes">
-            <Input
-              size="sm"
-              id={maxCfdisId}
-              name="maxCfdisPerMonth"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MAX_CFDIS_LIMIT}
-              value={maxCfdisInput}
-              onWheel={(e) => e.currentTarget.blur()}
-              onChange={(e) => setMaxCfdisInput(e.target.value)}
-              aria-invalid={!cfdisValid}
-              disabled={disabled}
-              className="font-mono tabular-nums"
-            />
-          </FormField>
+            <FormField htmlFor={maxCfdisId} label="Máx. CFDIs / mes">
+              <Input
+                size="sm"
+                id={maxCfdisId}
+                name="maxCfdisPerMonth"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_CFDIS_LIMIT}
+                value={maxCfdisInput}
+                onWheel={(e) => e.currentTarget.blur()}
+                onChange={(e) => setMaxCfdisInput(e.target.value)}
+                aria-invalid={!cfdisValid}
+                disabled={disabled}
+                className="font-mono tabular-nums"
+              />
+            </FormField>
 
-          <FormField htmlFor={maxStorageId} label="Almacenamiento (MB)" hint="Mín. 10 MB" hintId={storageHintId}>
-            <Input
-              size="sm"
-              id={maxStorageId}
-              name="maxStorageMb"
-              type="number"
-              inputMode="numeric"
-              min={10}
-              max={MAX_STORAGE_MB_LIMIT}
-              value={maxStorageInput}
-              onWheel={(e) => e.currentTarget.blur()}
-              onChange={(e) => setMaxStorageInput(e.target.value)}
-              aria-invalid={!storageValid}
-              aria-describedby={storageHintId}
-              disabled={disabled}
-              className="font-mono tabular-nums"
-            />
-          </FormField>
-        </div>
+            <FormField htmlFor={maxStorageId} label="Almacenamiento (MB)" hint="Mín. 10 MB" hintId={storageHintId}>
+              <Input
+                size="sm"
+                id={maxStorageId}
+                name="maxStorageMb"
+                type="number"
+                inputMode="numeric"
+                min={10}
+                max={MAX_STORAGE_MB_LIMIT}
+                value={maxStorageInput}
+                onWheel={(e) => e.currentTarget.blur()}
+                onChange={(e) => setMaxStorageInput(e.target.value)}
+                aria-invalid={!storageValid}
+                aria-describedby={storageHintId}
+                disabled={disabled}
+                className="font-mono tabular-nums"
+              />
+            </FormField>
+          </div>
 
-        {validationError && (
-          <AlertBanner tone="danger" liveMode="alert">
-            {validationError}
-          </AlertBanner>
-        )}
-
-        <FormField htmlFor={notesId} label="Notas operativas">
-          <Textarea
-            id={notesId}
-            name="notes"
-            size="sm"
-            rows={2}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            disabled={disabled}
-            placeholder="Acuerdo comercial, vigencia o exención temporal..."
-          />
-        </FormField>
-
-        <div className="flex flex-wrap justify-end gap-2">
-          {isDirty && canEdit && (
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={isSaving}
-              leftIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
-              onClick={handleDiscard}
-            >
-              Descartar
-            </Button>
+          {validationError && (
+            <AlertBanner tone="danger" liveMode="alert">
+              {validationError}
+            </AlertBanner>
           )}
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            disabled={disabled || !isDirty || !isValid}
-            loading={isSaving}
-            title={saveTitle}
-            leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
-          >
-            {isSaving ? 'Guardando...' : 'Guardar Cuota'}
-          </Button>
-        </div>
-      </form>
+
+          <FormField htmlFor={notesId} label="Notas operativas">
+            <Textarea
+              id={notesId}
+              name="notes"
+              size="sm"
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              disabled={disabled}
+              placeholder="Acuerdo comercial, vigencia o exención temporal..."
+            />
+          </FormField>
+
+          <div className="flex flex-wrap justify-end gap-2">
+            {isDirty && canEdit && (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={isSaving || locked}
+                leftIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
+                onClick={handleDiscard}
+              >
+                Descartar
+              </Button>
+            )}
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={disabled || !isDirty || !isValid}
+              loading={isSaving}
+              title={saveTitle}
+              leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}
+            >
+              {isSaving ? 'Guardando...' : 'Guardar Cuota'}
+            </Button>
+          </div>
+        </form>
+      )}
     </section>
   );
 }

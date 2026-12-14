@@ -158,10 +158,18 @@ export const supabaseAdminEnterpriseApi = {
   },
 
   async getWorkspaceQuota(workspaceId: string): Promise<WorkspaceQuota> {
-    if (!supabase || !workspaceId) return createDefaultWorkspaceQuota(workspaceId);
-    const { data, error } = await supabase.from('workspace_quotas').select('*').eq('workspace_id', workspaceId).maybeSingle();
-    if (error || !data) return createDefaultWorkspaceQuota(workspaceId);
-    return mapQuotaRow(data as Row);
+    if (!supabase || !workspaceId.trim()) throw new Error('No se puede consultar la cuota del despacho.');
+    const { data, error } = await supabase.from('workspace_quotas').select('*').eq('workspace_id', workspaceId);
+    // Solo una consulta exitosa sin filas acredita que se aplica el plan base.
+    if (error || !Array.isArray(data)) throw new Error('No se pudo consultar la cuota del despacho.');
+    if (data.length === 0) return createDefaultWorkspaceQuota(workspaceId);
+    const row = data[0] as Row;
+    if (
+      data.length !== 1 || row?.workspace_id !== workspaceId ||
+      !['FREE', 'PRO', 'DESPACHO', 'ENTERPRISE'].includes(String(row.plan_tier)) ||
+      ![row.max_companies, row.max_cfdis_per_month, row.max_storage_mb].every(Number.isInteger)
+    ) throw new Error('No se pudo verificar la cuota del despacho.');
+    return mapQuotaRow(row);
   },
 
   async upsertWorkspaceQuota(workspaceId: string, payload: WorkspaceQuotaPayload): Promise<WorkspaceQuota> {

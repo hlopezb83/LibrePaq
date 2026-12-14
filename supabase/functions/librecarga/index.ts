@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import type { BridgeEvent } from "./contract.ts";
 import { archivePdf, AttachmentError, readMultipart } from "./attachment.ts";
+import { validStatus } from "./status.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -57,7 +58,7 @@ async function hashSecret(token: string) {
 }
 function failed(error: { message: string; code?: string }) {
   const code = error.message.match(/^LC_[A-Z_]+/)?.[0];
-  if (code === "LC_NOT_CONNECTED") return invalid(code, 403);
+  if (code === "LC_NOT_CONNECTED" || code === "LC_RFC_CHANGED") return invalid(code, 403);
   if (code || error.code === "23505") return invalid(code ?? "LC_CONFLICT", 409);
   return invalid("LC_UNAVAILABLE", 503);
 }
@@ -146,21 +147,46 @@ async function handle(req: Request) {
     return error ? failed(error) : json({ company: data });
   }
   const { data: link, error } = await db.from("lc_links")
-    .select("company_id,org_id,rfc,companies!inner(rfc,librecarga_enabled)")
+    .select("company_id,org_id,rfc,receive_suspended,companies!inner(rfc,librecarga_enabled)")
     .eq("token_hash", hash).eq("active", true).eq("companies.librecarga_enabled", true).maybeSingle();
   if (error) return failed(error);
   if (!link) return invalid("LC_NOT_CONNECTED", 403);
   const company = link.company_id;
   const record = Array.isArray(link.companies) ? link.companies[0] : link.companies;
   if (path === "/v1/connections/" + encodeURIComponent(company) && req.method === "DELETE") {
-    const result = await db.rpc("lc_revoke", { p_company: company });
+    const result = await db.rpc("lc_remote_revoke", { p_company: company, p_hash: hash });
     return result.error ? failed(result.error) : json({ revoked: true });
   }
   if (record?.rfc?.trim().toUpperCase() !== link.rfc) return invalid("LC_RFC_CHANGED", 403);
+  if (path === "/v1/status" && req.method === "POST") {
+    if (!validStatus(body, link.org_id)) return invalid("LC_INVALID_REQUEST", 422);
+    const result = await db.rpc("lc_status", {
+      p_hash: hash,
+      p_org: link.org_id,
+      p_paused: body.paused,
+      p_suspended: body.suspended,
+      p_queued: body.queued,
+      p_failed: body.failed,
+      p_success: body.lastSuccessAt,
+    });
+    return result.error ? failed(result.error) : json(result.data);
+  }
   if (path === "/v1/events" && req.method === "POST") {
+    if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
     const { event, file } = multipart ? await readMultipart(req) : { event: body, file: undefined };
     if (event?.org !== link.org_id || !validEvent(event)) return invalid("LC_INVALID_EVENT", 422);
-    await archivePdf(db, company, link.org_id, event, file);
+    await archivePdf(db, company, link.org_id, event, file, async () => {
+      // Una carga multipart puede durar más que el cambio de estado del vínculo.
+      const current = await db.from("lc_links").select("receive_suspended,companies!inner(rfc,librecarga_enabled)")
+        .eq("company_id", company).eq("token_hash", hash).eq("active", true).maybeSingle();
+      if (current.error) throw new AttachmentError("LC_UNAVAILABLE", 503);
+      if (!current.data) throw new AttachmentError("LC_NOT_CONNECTED", 403);
+      const companies = current.data.companies;
+      const owner = Array.isArray(companies) ? companies[0] : companies;
+      if (!owner?.librecarga_enabled) throw new AttachmentError("LC_NOT_CONNECTED", 403);
+      if (owner.rfc?.trim().toUpperCase() !== link.rfc) throw new AttachmentError("LC_RFC_CHANGED", 403);
+      if (current.data.receive_suspended) throw new AttachmentError("LC_SUSPENDED", 409);
+    });
     const result = await db.rpc("lc_receive", { p_hash: hash, p_event: event });
     return result.error ? failed(result.error) : json(result.data);
   }

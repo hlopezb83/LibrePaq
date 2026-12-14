@@ -10,6 +10,19 @@ El propietario o socio autorizado de la empresa activa elige **Configuración y 
 
 **Desactivar LibreCarga → Desactivar y desvincular** llama a `lc_set_enabled(p_company, false)`. Impide generar códigos, recibir movimientos y aprobar pendientes. La Bóveda conserva los originales ya contabilizados para usuarios con acceso. Volver a activar requiere una vinculación nueva. Para una interrupción temporal conviene pausar la sincronización en LibreCarga.
 
+## Supervisión técnica en LibrePaq
+
+La pestaña **Administración → Integraciones** (`/admin?tab=integrations`) está disponible para el superadmin de nube fuera de Modo Soporte. Desde **Empresas → Inspeccionar → Ver integración con LibreCarga** se abre el expediente técnico. Hay que guardar o descartar las ediciones de cuota antes de cambiar de sección.
+
+- El directorio muestra empresas habilitadas y vínculos con historial. La consulta autenticada `lc_admin_panel` admite empresa, búsqueda, estado y página de 20 resultados. Los indicadores corresponden al conjunto completo. El expediente muestra hasta 50 alertas y 50 intervenciones recientes. La información de origen corresponde al último contacto, que puede retrasarse un ciclo de cinco minutos.
+- **Diagnóstico** comprueba los últimos datos recibidos. Si hay fallos, revisar en LibreCarga el envío y los reintentos. Los motivos contables, importes, archivos, códigos temporales y credenciales quedan fuera del panel.
+- **Suspender recepción** interrumpe entregas nuevas. Escribir el motivo técnico de 8 a 240 caracteres y confirmar. Evitar datos fiscales y personales. El contador conserva la revisión y la aprobación de lo recibido. **Reanudar recepción** mantiene cualquier pausa del cliente o suspensión de LibreCarga. Los controles se registran en `lc_admin_action` con el identificador de solicitud y la revisión observada del vínculo.
+- El panel agrupa los fallos de entrega, la discrepancia de RFC y la falta de contacto durante más de 15 minutos con sincronización activa. La recuperación se refleja al volver a evaluar la conexión. Las alertas permanecen en el historial sin avisos externos.
+- `lc_support_session` registra el inicio y fin de soporte por usuario y sesión de Auth. Las sesiones en soporte carecen de acceso al panel técnico. Si se cerró la pestaña, se puede terminar la sesión desde la administración antes de continuar.
+- Los roles de plataforma quedan excluidos de las decisiones empresariales de esta integración incluso si comparten membresía. Para gestionar vínculos, equivalencias o propuestas se utiliza la cuenta operativa del cliente. Las empresas independientes permanecen desactivadas por defecto.
+
+Instalar en orden las migraciones 25 a 27 después de la serie inicial, antes de la función Edge y de ambas interfaces. La actualización requiere verificar que el receptor admita `/v1/status` antes de habilitar la versión nueva del emisor.
+
 ## Vinculación
 
 1. Un propietario o socio con autorización `SOCIO` llama a `lc_issue_code(p_company)` en **Integraciones → LibreCarga**. El código tiene 32 caracteres hexadecimales, caduca a los diez minutos y sustituye cualquier código anterior de la empresa.
@@ -24,8 +37,9 @@ Ruta base `https://<proyecto-librepaq>.supabase.co/functions/v1/librecarga`. Req
 | Método y ruta | Solicitud y respuesta |
 | --- | --- |
 | POST `/v1/connections` | Cuerpo con `org`, `code`, `rfc`, `cutoff`. Devuelve `company`. |
+| POST `/v1/status` | Recibe `org`, `paused`, `suspended`, `queued`, `failed` y `lastSuccessAt` (ISO o nulo). Devuelve `suspended`, `pending`, `blocked` y `rejected`. El estado de suspensión corresponde al ERP que lo envía. La consulta también funciona en pausa. |
 | GET `/v1/catalogs` | Devuelve `accounts`, `parties`, `segments` y `mappings` de la empresa vinculada. La función lee las páginas de PostgREST en orden. |
-| POST `/v1/events` | Cuerpo `BridgeEvent`. Devuelve `id`, `status`, `reason` y `poliza_id`. Un estado bloqueado es una recepción exitosa que requiere atención. |
+| POST `/v1/events` | Cuerpo `BridgeEvent`. Devuelve `id`, `status`, `reason` y `poliza_id`. Un estado bloqueado es una recepción exitosa que requiere atención. HTTP 409 con `LC_SUSPENDED` conserva el evento y su presupuesto de reintentos hasta reanudar. |
 | GET `/v1/events/{id}` | Recupera el acuse actual por UUID del evento, dentro de la empresa. |
 | GET `/v1/changes?since=0` | Hasta 250 cambios en orden ascendente con `seq`, `event_id`, `status`, `reason`, `poliza_id`. El siguiente cursor es el último `seq` persistido por origen. Los cambios administrativos pueden carecer de evento. |
 | POST `/v1/reconciliation` | `{"period":"2026-11-30"}` devuelve `cxc`, `cxp`, `banks`, `revenue`, `costs` en MXN. Para el auxiliar agregar `metric` con una de esas claves o `exceptions`, y `page` desde cero. Hay 50 filas y hasta una fila adicional que anuncia la siguiente página. |

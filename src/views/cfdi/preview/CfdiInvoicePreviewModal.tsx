@@ -213,7 +213,7 @@ export function CfdiInvoicePreviewModal({
       headerExtra={
         effectiveCfdi ? (
           <div className="flex flex-wrap items-center gap-1.5">
-          {fromLibreCarga && <LibreCargaPdfButton key={effectiveCfdi.id} company={effectiveCfdi.companyId} source={{document:effectiveCfdi.id}} reference={effectiveCfdi.folio}/>}
+          {fromLibreCarga && !isReadOnlyClient && <LibreCargaPdfButton key={effectiveCfdi.id} company={effectiveCfdi.companyId} source={{document:effectiveCfdi.id}} reference={effectiveCfdi.folio}/>}
           {!fromLibreCarga && <a
             href={satVerifUrl}
             target="_blank"

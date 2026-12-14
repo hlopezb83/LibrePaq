@@ -46,6 +46,7 @@ export async function archivePdf(
   org: string,
   event: BridgeEvent,
   file?: Blob,
+  beforeUpload?: () => Promise<void>,
 ) {
   const data = event.data;
   const purchase = event.kind === "purchase" || event.kind === "purchase_credit";
@@ -71,6 +72,7 @@ export async function archivePdf(
     .eq("id", event.id).eq("company_id", company).maybeSingle();
   if (previous.error) throw new AttachmentError("LC_UNAVAILABLE", 503);
   if (previous.data && previous.data.support !== hash) throw new AttachmentError("LC_EVENT_CONFLICT", 409);
+  await beforeUpload?.();
   const bucket = db.storage.from("librecarga-pdf");
   const path = org + "/" + hash.slice(7) + ".pdf";
   const { error } = await bucket.upload(path, new Uint8Array(await file.arrayBuffer()), {
