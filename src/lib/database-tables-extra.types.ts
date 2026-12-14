@@ -204,6 +204,7 @@ export type ExtraDatabaseTables = {
     retry_count: number | null;
     notified_at: string | null;
     backoff_minutes: number | null;
+    last_error?: string | null;
   }>;
   sat_efos_69b: TableDef<{
     rfc: string;
