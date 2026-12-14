@@ -1,3 +1,4 @@
+import { readVaultComponent } from './cfdi-codigo';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { QueryClient } from '@tanstack/react-query';
@@ -289,7 +290,7 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
   });
 
   test('[CR-13, AL-08, AL-10, ME-07] propagación de segmentos, advertencia cancelación en proceso/PPD, ejercicio e invalidaciones', () => {
-    const modalSrc = readFileSync('src/views/cfdi/CfdiContabilizarModal.tsx', 'utf8');
+    const modalSrc = readVaultComponent('CfdiContabilizarModal');
     expect(modalSrc).toContain("setBusinessSegmentId('')");
     expect(modalSrc).toContain('selectedCfdi?.id');
     expect(modalSrc).toContain('/en proceso/i');
@@ -299,10 +300,10 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
     const addCfdiSrc = readFileSync('src/views/AddCfdiView.tsx', 'utf8');
     expect(addCfdiSrc).toContain('businessSegmentId: opts.businessSegmentId');
 
-    const addMutSrc = readFileSync('src/views/cfdi/useAddCfdiMutations.ts', 'utf8');
+    const addMutSrc = readVaultComponent('useAddCfdiMutations');
     expect(addMutSrc).toContain('businessSegmentId: params.businessSegmentId');
 
-    const colsSrc = readFileSync('src/views/cfdi/useCfdiColumns.tsx', 'utf8');
+    const colsSrc = readVaultComponent('useCfdiColumns');
     expect(colsSrc).toContain('Cancelación en proceso');
     expect(colsSrc).toContain('/en proceso/i');
 

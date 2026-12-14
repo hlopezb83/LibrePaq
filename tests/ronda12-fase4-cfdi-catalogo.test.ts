@@ -1,3 +1,4 @@
+import { readVaultComponent } from './cfdi-codigo';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
@@ -327,10 +328,7 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
     expect(selectedTpColumns).toContain('estatus_69b');
 
     // UI Modal: verificar que bloquea Confirmar si isEfosDefinitivoBlocked y no envía deductiblePct en REP
-    const modalSrc = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/views/cfdi/CfdiContabilizarModal.tsx'),
-      'utf8'
-    );
+    const modalSrc = readVaultComponent('CfdiContabilizarModal');
     // Ronda 16: el estado EFOS vive en useCfdiEfosState (el modal consume isEfosBlocked).
     const efosStateSrc = fs.readFileSync(
       path.resolve(process.cwd(), 'src/views/cfdi/useCfdiEfosState.ts'),

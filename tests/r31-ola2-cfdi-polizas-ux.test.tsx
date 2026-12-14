@@ -1,3 +1,4 @@
+import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -81,7 +82,7 @@ const SAMPLE_POLIZA: Poliza = {
 describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
   it('1. [UX-CR-01] AddCfdiView reenvía allowOverAppliedCredit y CfdiContabilizarModal usa texto contable claro', () => {
     const addView = readSrc('src/views/AddCfdiView.tsx');
-    const modal = readSrc('src/views/cfdi/CfdiContabilizarModal.tsx');
+    const modal = readVaultComponent('CfdiContabilizarModal');
 
     expect(addView).toContain("...(opts?.allowOverAppliedCredit === true ? { allowOverAppliedCredit: true } : {})");
     expect(modal).toContain('Confirmo aplicar la Nota de Crédito aunque supere el saldo relacionado');
@@ -90,7 +91,7 @@ describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
 
   it('2. [UX-AL-04/05 + UX-ME-05/07/09] Bóveda CFDI: error sanitizado, empty state por periodo, xl:sticky, Razón Social min-w-0, focus-visible y ZIP guard', () => {
     const addView = readSrc('src/views/AddCfdiView.tsx');
-    const columns = readSrc('src/views/cfdi/useCfdiColumns.tsx');
+    const columns = readVaultComponent('useCfdiColumns');
     const manager = readSrc('src/views/cfdi/useCfdiUploadAndExport.ts');
 
     expect(addView).toContain("toFriendlyErrorMessage(error, 'Error de conexión con el servidor contable.')");
@@ -156,7 +157,7 @@ describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
     );
     expect(upToDateHtml).toContain('¡Al corriente!');
 
-    const tableSrc = readSrc('src/views/cfdi/CfdiTable.tsx');
+    const tableSrc = readVaultComponent('CfdiTable');
     expect(tableSrc).toContain('xl:sticky xl:right-0');
 
     const cellHtml = renderToStaticMarkup(
@@ -200,10 +201,10 @@ describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
   });
 
   it('3. [UX-ME-04] Simulador CFDI limpia tipoCambioDraft al cambiar moneda y valida subtotal > 0', () => {
-    const simForm = readSrc('src/views/cfdi/useCfdiSimulatorForm.ts');
+    const simForm = readVaultComponent('useCfdiSimulatorForm');
     const simHelpers = readSrc('src/views/cfdi/cfdiSimulatorHelpers.ts');
     const simAmounts = readSrc('src/views/cfdi/CfdiSimulatorAmountsSection.tsx');
-    const simModal = readSrc('src/views/cfdi/CfdiSimulatorModal.tsx');
+    const simModal = readVaultComponent('CfdiSimulatorModal');
 
     expect(simForm).toContain('const handleMonedaChange');
     expect(simForm).toContain('setTipoCambioDraft(null)');

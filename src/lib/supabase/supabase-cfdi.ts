@@ -119,27 +119,41 @@ export const supabaseCfdi = {
   },
 
   async deleteCfdi(cfdiId: string): Promise<{ deleted: boolean }> {
-    if (!supabase) return { deleted: false };
-    const { data: cfdiRow } = await supabase
-      .from('cfdi_documents')
-      .select('company_id, fecha, fecha_pago, tipo_comprobante, poliza_id')
-      .eq('id', cfdiId)
-      .maybeSingle();
-
-    if (cfdiRow) {
-      if (cfdiRow.poliza_id) {
-        throw new Error('No se puede eliminar un CFDI asociado a una póliza contable activa');
-      }
-      const effectiveDate =
-        (cfdiRow.tipo_comprobante === 'P' || cfdiRow.tipo_comprobante === 'N') && cfdiRow.fecha_pago
-          ? String(cfdiRow.fecha_pago)
-          : String(cfdiRow.fecha);
-      const { year, month: period } = parseCalendarDate(effectiveDate);
-      await assertSupabasePeriodOpen(String(cfdiRow.company_id), year, period);
-    }
-
-    const { error } = await supabase.from('cfdi_documents').delete().eq('id', cfdiId);
-    if (error) throw new Error(error.message);
-    return { deleted: true };
+    return deleteCloudCfdi(supabase, cfdiId);
   }
 };
+
+export async function deleteCloudCfdi(db: typeof supabase, cfdiId: string): Promise<{ deleted: boolean }> {
+  if (!db) return { deleted: false };
+  const { data: cfdiRow, error: readError } = await db
+    .from('cfdi_documents')
+    .select('company_id, fecha, fecha_pago, tipo_comprobante, poliza_id')
+    .eq('id', cfdiId)
+    .maybeSingle();
+
+  if (readError) throw new Error(readError.message);
+  if (!cfdiRow) return { deleted: false };
+  if (cfdiRow.poliza_id) {
+    throw new Error('No se puede eliminar un CFDI asociado a una póliza contable activa');
+  }
+
+  const effectiveDate =
+    (cfdiRow.tipo_comprobante === 'P' || cfdiRow.tipo_comprobante === 'N') && cfdiRow.fecha_pago
+      ? cfdiRow.fecha_pago : cfdiRow.fecha;
+  const { year, month: period } = parseCalendarDate(effectiveDate);
+  await assertSupabasePeriodOpen(cfdiRow.company_id, year, period, db);
+
+  // La fila puede cambiar entre la lectura del periodo y la confirmación de la baja.
+  const target = db.from('cfdi_documents').delete()
+    .eq('id', cfdiId)
+    .eq('company_id', cfdiRow.company_id)
+    .eq('tipo_comprobante', cfdiRow.tipo_comprobante)
+    .eq('fecha', cfdiRow.fecha)
+    .is('poliza_id', null);
+  const current = cfdiRow.fecha_pago === null
+    ? target.is('fecha_pago', null)
+    : target.eq('fecha_pago', cfdiRow.fecha_pago);
+  const { data, error } = await current.select('id').maybeSingle();
+  if (error) throw new Error(error.message);
+  return { deleted: data?.id === cfdiId };
+}

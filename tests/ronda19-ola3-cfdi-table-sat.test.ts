@@ -1,3 +1,4 @@
+import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
@@ -32,7 +33,7 @@ describe('Ronda 19 Ola 3: CFDI Vault Table, Batch Actions & SAT SOAP Panel', () 
   });
 
   test('[UI-A08] CfdiBatchActionBar keeps InlineConfirm mounted during delete, mutually disables buttons + Esc, and guards total', () => {
-    const src = read('src/views/cfdi/CfdiBatchActionBar.tsx');
+    const src = readVaultComponent('CfdiBatchActionBar');
     expect(src).toContain('isAnyBatchPending');
     expect(src).toContain('if (isAnyBatchPending) return;');
     expect(src).toContain('loading={isBatchDeletePending}');
@@ -42,7 +43,7 @@ describe('Ronda 19 Ola 3: CFDI Vault Table, Batch Actions & SAT SOAP Panel', () 
   });
 
   test('[UI-A08] CfdiDropzoneBar, AddCfdiView, and SatCelebrationSuccessCard require InlineConfirm before bulk auto-poliza', () => {
-    const dropzone = read('src/views/cfdi/CfdiDropzoneBar.tsx');
+    const dropzone = readVaultComponent('CfdiDropzoneBar');
     const addView = read('src/views/AddCfdiView.tsx');
     const successCard = read('src/views/cfdi/sat-soap/SatCelebrationSuccessCard.tsx');
 
@@ -56,7 +57,7 @@ describe('Ronda 19 Ola 3: CFDI Vault Table, Batch Actions & SAT SOAP Panel', () 
 
   test('[UI-B03] CfdiDropzoneSecondaryActions disables Exportar Excel when !hasVisibleCfdis and CfdiAlertsBanners keeps InlineConfirm during reverse', () => {
     const secondary = read('src/views/cfdi/CfdiDropzoneSecondaryActions.tsx');
-    const alerts = read('src/views/cfdi/CfdiAlertsBanners.tsx');
+    const alerts = readVaultComponent('CfdiAlertsBanners');
 
     expect(secondary).toContain('disabled: !hasVisibleCfdis');
     expect(secondary).toContain('disabled={!hasVisibleCfdis}');
@@ -66,7 +67,7 @@ describe('Ronda 19 Ola 3: CFDI Vault Table, Batch Actions & SAT SOAP Panel', () 
 
   test('[UI-M02] CfdiActionsCell groups secondary actions in DropdownMenu and CfdiTable updates sticky, legend, and PENDING empty state', () => {
     const actionsCell = read('src/views/cfdi/CfdiActionsCell.tsx');
-    const table = read('src/views/cfdi/CfdiTable.tsx');
+    const table = readVaultComponent('CfdiTable');
     const addView = read('src/views/AddCfdiView.tsx');
 
     expect(actionsCell).toContain('DropdownMenu');
@@ -88,7 +89,7 @@ describe('Ronda 19 Ola 3: CFDI Vault Table, Batch Actions & SAT SOAP Panel', () 
   });
 
   test('[UI-A15 & UI-M01] useCfdiColumns & CfdiTableCells wrap checkboxes in label, bump ArrowUpDown, use CopyableChip + title, and show Descuento', () => {
-    const columns = read('src/views/cfdi/useCfdiColumns.tsx');
+    const columns = readVaultComponent('useCfdiColumns');
     const cells = read('src/views/cfdi/CfdiTableCells.tsx');
 
     expect(columns).toContain('<label className="erp-touch-target inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-lg hover:bg-slate-100 cursor-pointer">');

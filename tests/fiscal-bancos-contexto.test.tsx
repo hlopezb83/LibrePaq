@@ -1,6 +1,5 @@
-import { expect, test, spyOn } from 'bun:test';
-import * as React from 'react';
-import { render } from './fiscal-bancos-render';
+import { expect, test } from 'bun:test';
+import { exercise } from './fiscal-bancos-transiciones';
 import { base, company, fiscalClient } from './fiscal-bancos-escenarios';
 import { SAMPLE_ACCOUNT, SAMPLE_ASSET, SAMPLE_RECON } from './fiscal-bancos-datos';
 import { useActivosFijos } from '../src/views/fiscal-bancos/useActivosFijos';
@@ -8,36 +7,6 @@ import { useSeleccionConciliacion } from '../src/views/fiscal-bancos/useSeleccio
 import { useDatosDia17 } from '../src/views/fiscal-bancos/useDatosDia17';
 import { useDirectorioTerceros } from '../src/views/fiscal-bancos/useDirectorioTerceros';
 import { useSaldosInventario } from '../src/views/fiscal-bancos/useSaldosInventario';
-
-// El render de servidor omite los efectos. Simulamos sólo los cambios de contexto
-// indicados por la prueba. React procesa el estado y los actualizadores funcionales.
-function exercise<T>(hook:()=>T,steps:Array<(state:T)=>void>,client=fiscalClient(),
-  onMount?:(deps:React.DependencyList)=>boolean) {
-  const snapshots:T[]=[];
-  function Subject() {
-    const [index,next]=React.useState(0);
-    const effects:React.EffectCallback[]=[];
-    function run() {
-      if(index!==0 || !onMount) return hook();
-      const effect=spyOn(React,'useEffect').mockImplementation((fn,deps)=>{
-        if(deps && onMount(deps))effects.push(fn);
-      });
-      try { return hook(); } finally { effect.mockRestore(); }
-    }
-    const state=run();
-    snapshots.push(state);
-    for(const effect of effects)effect();
-    const callback=steps[index];
-    if(callback){
-      callback(state);
-      next(index+1);
-    }
-    return null;
-  }
-  render(<Subject/>,false,client);
-  expect(snapshots.length).toBe(steps.length+1);
-  return snapshots;
-}
 
 const {companyId,year,period}=base;
 const context=[companyId,year,period];

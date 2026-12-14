@@ -1,3 +1,4 @@
+import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -84,7 +85,7 @@ describe('Ronda 19 Ola 3 — CFDI Preview, XML Viewer, Simulator & Contabilizar 
   });
 
   test('4. [UI-C05 & UI-A03] useCfdiSimulatorForm & CfdiSimulatorModal: inicia vacío, sync fecha, presets solo en demo, decimal-input, deferClose y sin jerga TI', () => {
-    const hookSrc = readSrc('src/views/cfdi/useCfdiSimulatorForm.ts');
+    const hookSrc = readVaultComponent('useCfdiSimulatorForm');
     const helpersSrc = readSrc('src/views/cfdi/cfdiSimulatorHelpers.ts');
     expect(hookSrc).toContain("useState('')");
     expect(hookSrc).toContain('useState(0)');
@@ -96,7 +97,7 @@ describe('Ronda 19 Ola 3 — CFDI Preview, XML Viewer, Simulator & Contabilizar 
     expect(helpersSrc).toContain('formatDecimalOnBlur');
     expect(hookSrc).toContain('isDirty');
 
-    const modalSrc = readSrc('src/views/cfdi/CfdiSimulatorModal.tsx');
+    const modalSrc = readVaultComponent('CfdiSimulatorModal');
     const amountsSrc = readSrc('src/views/cfdi/CfdiSimulatorAmountsSection.tsx');
     expect(modalSrc).toContain('isGuestDemoMode()');
     expect(modalSrc).toContain('isSandboxDemoCompany(activeCompany)');
@@ -131,7 +132,7 @@ describe('Ronda 19 Ola 3 — CFDI Preview, XML Viewer, Simulator & Contabilizar 
     expect(stripSrc).toContain('(-) Descuento');
     expect(stripSrc).toContain('descuento > 0');
 
-    const modalSrc = readSrc('src/views/cfdi/CfdiContabilizarModal.tsx');
+    const modalSrc = readVaultComponent('CfdiContabilizarModal');
     expect(modalSrc).toContain('CfdiContabilizarSummaryStrip');
     expect(modalSrc).toContain('deferClose={isDirty}');
     expect(modalSrc).toContain('disabled={isBusy}');
