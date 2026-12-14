@@ -3,7 +3,7 @@ import { ensureSegmentsTemplatesTablesAndMigrations } from './db-ddl-segments-te
 import { CORE_TABLES_DDL } from './db-ddl-core';
 import { FISCAL_TABLES_DDL } from './db-ddl-fiscal';
 
-export const CREATE_TABLES_DDL = CORE_TABLES_DDL + FISCAL_TABLES_DDL;
+const CREATE_TABLES_DDL = CORE_TABLES_DDL + FISCAL_TABLES_DDL;
 
 export type { SqliteDdlTarget } from './db-migrations';
 const migratedSchemaDbs = new WeakSet<SqliteDdlTarget>();

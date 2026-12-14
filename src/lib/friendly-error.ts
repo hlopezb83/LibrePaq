@@ -47,7 +47,7 @@ function extractErrorParts(err: unknown): { message: string; code: string; statu
 
 function looksTechnical(message: string): boolean {
   if (!message || message.length > 180) return true;
-  if (/^\s*[\[{]/.test(message)) return true;
+  if (/^\s*[[{]/.test(message)) return true;
   return /(pgrst|sqlstate|err_|stack|at\s+\w+\s*\(|select\s+|insert\s+|update\s+|delete\s+|violates\s+|relation\s+"|column\s+")/i.test(
     message
   );

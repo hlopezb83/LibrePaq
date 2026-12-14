@@ -1,5 +1,4 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { buildPeriodQuery, getAuthHeaders, handleResponse, setApiAuthUser } from './api/api-helpers';
 import { localApiClient } from './api/local-client-facade';
 import type { LibrePaqDataClient } from './data-client.types';
 import { isGuestDemoMode } from './sandbox/guest-demo-mode';
@@ -15,7 +14,7 @@ import {
   isReadOnlyWriteBlocked
 } from './support-impersonation';
 
-export { buildPeriodQuery, getAuthHeaders, handleResponse, localApiClient, setApiAuthUser };
+export { localApiClient };
 export type { LibrePaqDataClient } from './data-client.types';
 
 export type AccountingQueryScope =

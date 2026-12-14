@@ -1,7 +1,7 @@
 import type { BankReconciliationResponse, BankStatementLine, Poliza } from '../types';
 import { isOnOrBeforeCutoff } from './bank-line-dedup';
 import { toCents } from './invariants-and-math';
-export { type IncomingBankCsvLine, validateBankLineAmounts, deduplicateBankLinesByOccurrence } from './bank-statement-import';
+export { validateBankLineAmounts, deduplicateBankLinesByOccurrence } from './bank-statement-import';
 
 export function checkBankMovementSignCompatibility(params: {
   cargoBanco: number;

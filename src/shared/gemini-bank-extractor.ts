@@ -18,9 +18,9 @@ export type BankPdfExtractionResult =
   | { ok: false; code: BankPdfFailureCode };
 
 /** 10 MB expresados en caracteres Base64. */
-export const MAX_BASE64_LENGTH = 10 * 1024 * 1024;
+const MAX_BASE64_LENGTH = 10 * 1024 * 1024;
 
-export const ALLOWED_MIME_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
+const ALLOWED_MIME_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
 
 const GEMINI_MODEL = 'gemini-2.5-flash';
 

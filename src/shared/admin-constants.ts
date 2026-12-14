@@ -1,7 +1,7 @@
-import type { WorkspacePlanTier, WorkspaceQuota } from './admin-types';
+import type { WorkspaceQuota } from './admin-types';
 
 /** Cuota base asignada a workspaces sin registro explícito en `workspace_quotas`. */
-export const DEFAULT_FREE_QUOTA: Pick<
+const DEFAULT_FREE_QUOTA: Pick<
   WorkspaceQuota,
   'planTier' | 'maxCompanies' | 'maxCfdisPerMonth' | 'maxStorageMb'
 > = {
@@ -22,17 +22,6 @@ export function createDefaultWorkspaceQuota(workspaceId: string): WorkspaceQuota
     updatedBy: null
   };
 }
-
-/** Presets de cuotas recomendadas por nivel de plan comercial. */
-export const PLAN_QUOTA_PRESETS: Record<
-  WorkspacePlanTier,
-  { maxCompanies: number; maxCfdisPerMonth: number; maxStorageMb: number }
-> = {
-  FREE: { maxCompanies: 3, maxCfdisPerMonth: 500, maxStorageMb: 250 },
-  PRO: { maxCompanies: 15, maxCfdisPerMonth: 5000, maxStorageMb: 2048 },
-  DESPACHO: { maxCompanies: 50, maxCfdisPerMonth: 25000, maxStorageMb: 10240 },
-  ENTERPRISE: { maxCompanies: 250, maxCfdisPerMonth: 150000, maxStorageMb: 51200 }
-};
 
 /** Determina si un registro de empresa corresponde a un entorno demo o sin propietario real. */
 export function isDemoCompanyRecord(company: {

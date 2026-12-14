@@ -5,7 +5,7 @@ import { parseAnexo24PolizasXmlGroups } from './poliza-anexo24-pl-parser';
 import { isValidCalendarIsoDate, parseContpaqiTxtGroups, parseDelimitedLine, parseXlsxToRows, type RawImportGroup } from './poliza-import-formats';
 import { parseTabularGroups } from './poliza-import-columnas';
 import { validatePolizaImportPeriodo, type ParsedPolizaImportMovement, type ParsedPolizaImportItem, type PolizaImportPreview } from './poliza-import-contratos';
-export { type ParsedPolizaImportMovement, type ParsedPolizaImportItem, type PolizaImportPreview } from './poliza-import-contratos';
+export { type ParsedPolizaImportItem, type PolizaImportPreview } from './poliza-import-contratos';
 
 export function buildPolizaImportPreview(params: {
   fileName: string;

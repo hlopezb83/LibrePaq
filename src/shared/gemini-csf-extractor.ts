@@ -2,13 +2,13 @@ import { sanitizeSatCompanyName, type ExtractedCsfCompany } from './sat-csf-type
 import { normalizeSatRegimenFiscal, parseGeminiCsfResponseText } from './csf-response';
 export { normalizeSatRegimenFiscal, parseGeminiCsfResponseText } from './csf-response';
 import { bufferToBase64, normalizeCsfMimeType, buildGeminiCsfRequestPayload } from './csf-request';
-export { bufferToBase64, normalizeCsfMimeType, buildGeminiCsfRequestPayload } from './csf-request';
+export { bufferToBase64, normalizeCsfMimeType } from './csf-request';
 
 /**
  * Resuelve la clave de API de Gemini únicamente desde variables de entorno de servidor (Node/Bun).
  * Nunca lee variables VITE_* para evitar exposición en el bundle público del cliente.
  */
-export function getGeminiApiKey(): string | null {
+function getGeminiApiKey(): string | null {
   if (typeof process !== 'undefined' && process.env) {
     return process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || null;
   }
@@ -24,14 +24,8 @@ export type GeminiCsfFetchImpl = (url: string, init: RequestInit) => Promise<Res
 
 let customEdgeInvoker: CsfEdgeFunctionInvoker | null = null;
 
-let registeredGeminiFetch: GeminiCsfFetchImpl | null = null;
-
 export function setCsfEdgeFunctionInvoker(invoker: CsfEdgeFunctionInvoker | null): void {
   customEdgeInvoker = invoker;
-}
-
-export function setGeminiCsfFetch(fetcher: GeminiCsfFetchImpl | null): void {
-  registeredGeminiFetch = fetcher;
 }
 
 /**
@@ -85,7 +79,6 @@ export async function extractCsfWithGemini(
   const isTestEnv = typeof process !== 'undefined' && process.env?.NODE_ENV === 'test';
   const activeFetch =
     options?.fetchImpl ??
-    registeredGeminiFetch ??
     (isTestEnv && typeof globalThis !== 'undefined' && typeof globalThis.fetch === 'function'
       ? globalThis.fetch
       : null);

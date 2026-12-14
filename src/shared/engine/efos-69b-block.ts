@@ -2,7 +2,7 @@ import { checkRfc69BStatus } from '../sat-69b';
 import { normalizeSat69BSituacion } from '../sat-69b-precedence';
 import type { CfdiDocument, Efos69BStatus } from '../types';
 
-export type Efos69BSeverity = 'PRESUNTO' | 'DEFINITIVO';
+type Efos69BSeverity = 'PRESUNTO' | 'DEFINITIVO';
 
 export interface Cfdi69BBlockResult {
   isBlocked: boolean;

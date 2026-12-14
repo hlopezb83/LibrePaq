@@ -5,8 +5,6 @@ import type {
 } from '../types';
 import type { AccountingRuleRecord } from '../types/accounting-rules.types';
 
-export type { AccountingRuleRecord };
-
 export interface AutoPolizaMovementDraft {
   accountId: string;
   accountCode: string;
@@ -47,8 +45,6 @@ export interface AutoPolizaOverrides {
   relatedPpdIvaRetenido?: number;
   relatedPpdTotal?: number;
 }
-
-export type AutoPolizaContextOverrides = AutoPolizaOverrides;
 
 export interface AutoPolizaPlan {
   polizaType: PolizaType;

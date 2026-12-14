@@ -187,6 +187,5 @@ export function parseAndValidateFielCredentials(params: {
 export {
   buildSatAutenticaSoapXml,
   buildSatSolicitaDescargaSoapXml,
-  buildSatConsultaCfdiSoapXml,
   querySatCfdiStatusSoap
 } from './sat-soap-envelopes';

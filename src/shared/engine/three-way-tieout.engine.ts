@@ -1,11 +1,18 @@
 import { fromCents, sumCents, toCents } from './invariants-and-math';
 import { computeContabilidadPillar, sumDiotDevolucionesCents } from './three-way-tieout-libros';
-import { detectCfdiPeriodMismatch, type CfdiPeriodMismatch } from './three-way-tieout-period';
-import { computeSatAddPillar, detectCancelledCfdisWithLivePoliza, detectEfosDefinitivoWithLivePoliza, detectManualIvaCauses, type CancelledCfdiWithLivePoliza } from './three-way-tieout.helpers';
+import { detectCfdiPeriodMismatch } from './three-way-tieout-period';
+import {
+  computeSatAddPillar,
+  detectCancelledCfdisWithLivePoliza,
+  detectEfosDefinitivoWithLivePoliza,
+  detectManualIvaCauses
+} from './three-way-tieout.helpers';
 import { type TieoutTrafficLight, type TieoutCause, type ThreeWayTieoutInput, type ThreeWayTieoutResult } from './three-way-tieout-contracts';
-export { type TieoutTrafficLight, type TieoutCauseCode, type TieoutCause, type ThreeWayTieoutInput, type ThreeWayTieoutResult } from './three-way-tieout-contracts';
-
-export type { CancelledCfdiWithLivePoliza, CfdiPeriodMismatch };
+export {
+  type TieoutCauseCode,
+  type ThreeWayTieoutInput,
+  type ThreeWayTieoutResult
+} from './three-way-tieout-contracts';
 
 /**
  * Motor puro de Amarre Integral 3-Vías (SAT ADD ↔ Contabilidad ↔ DIOT) en centavos enteros.

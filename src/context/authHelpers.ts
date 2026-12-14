@@ -1,13 +1,8 @@
 import type { User } from '@supabase/supabase-js';
 import { fetchCloudUserAccessRow, isCloudAuthClientAvailable } from '../lib/cloud-auth';
-import {
-  getSuperAdminEmails,
-  isSuperAdminEmail,
-  normalizePlatformRole
-} from '../shared/superadmin';
+import { isSuperAdminEmail, normalizePlatformRole } from '../shared/superadmin';
 import type { PlatformRole } from '../shared/admin-types';
 
-export const SUPERADMIN_EMAILS = getSuperAdminEmails();
 export const GUEST_DEMO_KEY = 'librepaq_guest_demo_active';
 
 export const GUEST_DEMO_USER: User = {

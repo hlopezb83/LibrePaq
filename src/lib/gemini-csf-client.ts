@@ -1,9 +1,5 @@
 import {
-  bufferToBase64,
-  buildGeminiCsfRequestPayload,
   extractCsfWithGemini as extractSharedCsfWithGemini,
-  normalizeSatRegimenFiscal,
-  parseGeminiCsfResponseText,
   type GeminiCsfFetchImpl
 } from '../shared/gemini-csf-extractor';
 import type { ExtractedCsfCompany } from '../shared/sat-csf-types';
@@ -24,10 +20,3 @@ export async function extractCsfWithGemini(
       : undefined);
   return extractSharedCsfWithGemini(fileBytes, mimeType, { fetchImpl: activeFetch });
 }
-
-export {
-  bufferToBase64,
-  buildGeminiCsfRequestPayload,
-  normalizeSatRegimenFiscal,
-  parseGeminiCsfResponseText
-};

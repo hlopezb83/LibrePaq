@@ -27,19 +27,16 @@ import type { FiscalLossCarryforward } from '../shared/types/fiscal-annual.types
 import type {
   AutoPolizaOptionsPayload, BankNmApplyItem, BatchImportAccountRowPayload, CloseYearPolizaOptions,
   Cloud69BMatch, CreateCompanyPayload, CreatePolizaPayload, DeliverableBrandingConfig,
-  DespachoClientHealthRow, DofRateLookupResult, ExecuteSatSoapDownloadPayload,
-  ExecuteSatSoapDownloadResult, GetCfdisOptions, ImportBankPdfLineInput, PayrollPeriodSettingsRecord,
-  PolizaMovementPayload, SatBatchVerifyResultWithErrors, UpdateFixedAssetPayload, UpdatePolizaPayload,
-  UpdateUserProfileWorkspacePayload, UploadCfdiPayload
+  DespachoClientHealthRow, DofRateLookupResult, ExecuteSatSoapDownloadPayload, ExecuteSatSoapDownloadResult,
+  GetCfdisOptions, ImportBankPdfLineInput, PayrollPeriodSettingsRecord, SatBatchVerifyResultWithErrors,
+  UpdateFixedAssetPayload, UpdatePolizaPayload, UpdateUserProfileWorkspacePayload, UploadCfdiPayload
 } from './data-client-payloads.types';
 
 export type {
-  AutoPolizaOptionsPayload, BankNmApplyItem, BatchImportAccountRowPayload, CloseYearPolizaOptions,
-  Cloud69BMatch, CreateCompanyPayload, CreatePolizaPayload, DeliverableBrandingConfig,
-  DespachoClientHealthRow, DofRateLookupResult, ExecuteSatSoapDownloadPayload,
-  ExecuteSatSoapDownloadResult, GetCfdisOptions, ImportBankPdfLineInput, PayrollPeriodSettingsRecord,
-  PolizaMovementPayload, SatBatchVerifyResultWithErrors, UpdateFixedAssetPayload, UpdatePolizaPayload,
-  UpdateUserProfileWorkspacePayload, UploadCfdiPayload
+  AutoPolizaOptionsPayload, BankNmApplyItem, BatchImportAccountRowPayload, Cloud69BMatch,
+  CreateCompanyPayload, CreatePolizaPayload, DeliverableBrandingConfig, DofRateLookupResult,
+  ExecuteSatSoapDownloadPayload, ExecuteSatSoapDownloadResult, GetCfdisOptions, PayrollPeriodSettingsRecord,
+  SatBatchVerifyResultWithErrors, UpdatePolizaPayload, UploadCfdiPayload
 };
 
 /** Contrato único de acceso a datos para Cloud (Supabase), Servidor Local (REST) y Demo Sandbox. */

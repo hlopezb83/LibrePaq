@@ -1,8 +1,7 @@
 export {
   getAdminCompaniesPaginatedRepo,
   getAdminUsersPaginatedRepo,
-  getAdminAuditLogsPaginatedRepo,
-  type AdminCompaniesPaginatedQuery
+  getAdminAuditLogsPaginatedRepo
 } from './admin-directory.repo';
 
 export {

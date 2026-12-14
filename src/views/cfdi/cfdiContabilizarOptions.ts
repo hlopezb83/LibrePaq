@@ -89,21 +89,6 @@ export function detectRelatedIsPpd(
   return allCfdis.some((c) => uuids.has(c.uuid.trim().toUpperCase()) && c.metodoPago === 'PPD');
 }
 
-export function findRelatedCancelledPpdCfdis(
-  cfdi: Pick<CfdiDocument, 'tipoComprobante' | 'uuidRelacionado' | 'relatedDocs'> | null | undefined,
-  allCfdis: readonly CfdiDocument[]
-): CfdiDocument[] {
-  if (!cfdi || (cfdi.tipoComprobante !== 'E' && cfdi.tipoComprobante !== 'P')) return [];
-  const uuids = new Set(
-    [...(cfdi.relatedDocs?.map((d) => d.idDocumento) ?? []), ...(cfdi.uuidRelacionado ? [cfdi.uuidRelacionado] : [])]
-      .map((u) => u.trim().toUpperCase())
-      .filter(Boolean)
-  );
-  return uuids.size === 0
-    ? []
-    : allCfdis.filter((c) => uuids.has(c.uuid.trim().toUpperCase()) && c.statusSat === 'CANCELADO' && c.metodoPago === 'PPD');
-}
-
 export interface CreditNoteOverAppliedResult {
   exceeds: boolean;
   ncTotalMxn: number;

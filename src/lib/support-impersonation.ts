@@ -108,10 +108,6 @@ export function subscribeClientReadOnlyMode(listener: () => void): () => void {
   return () => clientReadOnlyListeners.delete(listener);
 }
 
-export function useClientReadOnlyMode(): boolean {
-  return useSyncExternalStore(subscribeClientReadOnlyMode, isReadOnlyClientMode, () => false);
-}
-
 export function isReadOnlyWriteBlocked(): boolean {
   return isReadOnlySupportMode() || isReadOnlyClientMode();
 }

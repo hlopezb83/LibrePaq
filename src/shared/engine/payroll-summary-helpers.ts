@@ -2,21 +2,27 @@ import type { AccountWithBalance, CfdiDocument, Poliza } from '../types';
 import { parseCalendarDate } from '../date-utils';
 import { fromCents, toCents } from './invariants-and-math';
 import { extractAttrNumber, sumAttrNumber, extractTipoNomina, extractPercepcionesSumsFromXml, extractImssObreroFromXml, extractSubsidioEmpleoDetails } from './payroll-xml';
-export { extractAttrNumber, sumAttrNumber, extractTipoNomina, extractPercepcionesSumsFromXml, extractImssObreroFromXml, extractSubsidioEmpleoDetails, extractSubsidioEmpleo, filterPeriodNominaCfdis } from './payroll-xml';
+export {
+  sumAttrNumber,
+  extractTipoNomina,
+  extractPercepcionesSumsFromXml,
+  extractSubsidioEmpleo,
+  filterPeriodNominaCfdis
+} from './payroll-xml';
 
-export const UMA_DIARIA_2024 = 108.57;
+const UMA_DIARIA_2024 = 108.57;
 
-export const SUBSIDIO_EMPLEO_TOPE_ENE_2025 = Math.round(UMA_DIARIA_2024 * 30.4 * 0.1182 * 100) / 100;
+const SUBSIDIO_EMPLEO_TOPE_ENE_2025 = Math.round(UMA_DIARIA_2024 * 30.4 * 0.1182 * 100) / 100;
 
-export const SUBSIDIO_EMPLEO_TOPE_MENSUAL_2025 = 474.65;
+const SUBSIDIO_EMPLEO_TOPE_MENSUAL_2025 = 474.65;
 
-export const SUBSIDIO_EMPLEO_INGRESO_MAX_ENE_2025 = 9081.0;
+const SUBSIDIO_EMPLEO_INGRESO_MAX_ENE_2025 = 9081.0;
 
-export const SUBSIDIO_EMPLEO_INGRESO_MAX_2025 = 10171.0;
+const SUBSIDIO_EMPLEO_INGRESO_MAX_2025 = 10171.0;
 
-export const SUBSIDIO_EMPLEO_INGRESO_MAX_2026 = 11492.66;
+const SUBSIDIO_EMPLEO_INGRESO_MAX_2026 = 11492.66;
 
-export const UMA_DIARIA_2026 = 117.31;
+const UMA_DIARIA_2026 = 117.31;
 
 export const SUBSIDIO_EMPLEO_TOPE_MENSUAL_2026 = Math.round(UMA_DIARIA_2026 * 30.4 * 0.1502 * 100) / 100;
 

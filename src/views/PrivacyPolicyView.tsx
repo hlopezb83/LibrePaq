@@ -175,5 +175,3 @@ export function PrivacyPolicyView() {
     </div>
   );
 }
-
-export default PrivacyPolicyView;

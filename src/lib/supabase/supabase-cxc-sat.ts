@@ -3,14 +3,14 @@ import { chunkArray } from '../../shared/array-utils';
 import { computeCxcCxpAging } from '../../shared/accounting-engine';
 import { dedupe69BRecordsByPrecedence } from '../sat-69b-storage';
 import type { CxcCxpAgingResponse } from '../../shared/types';
-import type { Cloud69BMatch, SatBatchVerifyResultWithErrors } from '../data-client.types';
+import type { SatBatchVerifyResultWithErrors } from '../data-client.types';
 import { supabaseCfdi } from './supabase-cfdi';
 import { extractEdgeErrorMessage, checkRfcsAgainstCloud69B } from './supabase-sat-69b';
 export { checkRfcsAgainstCloud69B, upsert69BBatchToCloud } from './supabase-sat-69b';
 
 export { dedupe69BRecordsByPrecedence };
 
-export type { Cloud69BMatch, SatBatchVerifyResultWithErrors };
+export type { SatBatchVerifyResultWithErrors };
 
 interface SatVerifyEdgeItemResult {
   cfdiId: string;

@@ -34,7 +34,7 @@ export const supabaseReportsAndDashboard = {
           .range(from, to)
       );
 
-    let companyRow: Record<string, unknown> | null = null;
+    let companyRow: Record<string, unknown> | null;
     let rawAccounts: Record<string, unknown>[];
     let typedMovs: JoinedPolizaMovementInput[];
 

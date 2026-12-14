@@ -10,7 +10,7 @@ import { listCustomInpcEntriesSqlite } from './fixed-assets-inpc.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 import { createPolizaTransaction, deletePolizaTransaction, getPolizas } from './polizas.repo';
 import { type DepreciationEntryWriteItem, recordSqliteDepreciationEntries, deleteSqliteDepreciationEntriesForPoliza, getSqliteDepreciationHistoryMap } from './fixed-assets-ledger';
-export { type DepreciationEntryWriteItem, type DepreciationHistoryLookup, recordSqliteDepreciationEntries, deleteSqliteDepreciationEntriesForPoliza, getSqliteDepreciationHistoryMap } from './fixed-assets-ledger';
+export { type DepreciationHistoryLookup, getSqliteDepreciationHistoryMap } from './fixed-assets-ledger';
 
 export function revertDepreciationForPolizaRepo(
   companyId: string,

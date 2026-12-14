@@ -4,7 +4,6 @@ import { seedAccountsForCompanyOnDb } from './seeds/accounts-seeder';
 import { INITIAL_CFDIS_SEED } from './seeds/initial-cfdis.seed';
 import { seedInitialPolizasOnDb } from './seeds/initial-polizas.seed';
 
-export { BASE_COMPANY_ACCOUNTS } from '../shared/catalogs/base-accounts.seed';
 export { seedAccountsForCompanyOnDb } from './seeds/accounts-seeder';
 export { ensureProductionUpgradesOnDb } from './seeds/production-upgrades.seed';
 

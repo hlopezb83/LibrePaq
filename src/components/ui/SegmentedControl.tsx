@@ -1,6 +1,6 @@
 import type React from 'react';
 
-export interface SegmentedControlOption<T extends string> {
+interface SegmentedControlOption<T extends string> {
   id: T;
   label: React.ReactNode;
   count?: number | string;

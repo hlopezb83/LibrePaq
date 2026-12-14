@@ -52,5 +52,3 @@ export const supabaseCloudApi = {
   getTaxParameters: (companyId: string, year?: number, period?: number) =>
     getSupabaseTaxParameters(companyId, year ?? new Date().getFullYear(), period)
 } satisfies LibrePaqDataClient;
-
-export default supabaseCloudApi;

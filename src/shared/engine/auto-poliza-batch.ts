@@ -15,7 +15,7 @@ export interface BatchPreparedCfdiPlan {
   counterpartyRfc: string;
 }
 
-export interface BatchTaggedMovement extends AutoPolizaMovementDraft {
+interface BatchTaggedMovement extends AutoPolizaMovementDraft {
   cfdiUuid: string;
   rfcContraparte: string;
   cfdiTotal: number;
@@ -53,12 +53,6 @@ export function getCfdiAccountingDate(
 }
 
 export { checkCfdi69BBlock } from './efos-69b-block';
-export type {
-  Cfdi69BBlockOptions,
-  Cfdi69BBlockResult,
-  Efos69BSeverity
-} from './efos-69b-block';
-
 function buildGroupKey(
   item: BatchPreparedCfdiPlan,
   mode: BatchPolizaGroupingMode

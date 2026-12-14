@@ -3,11 +3,11 @@ import { toCents } from './invariants-and-math';
 import { isIvaAccount, isMonthlyIvaProvisionPoliza } from './three-way-tieout.helpers';
 
 /** Ingresos: 401-403 (+ 702 productos RIF). 402 es contra-cuenta (devoluciones) y netea por naturaleza. */
-export const isRevenueCode = (code: string) =>
+const isRevenueCode = (code: string) =>
   code.startsWith('401') || code.startsWith('402') || code.startsWith('403') || code.startsWith('702');
 
 /** Costos/gastos: 501/502/503 (503 = devoluciones s/compras, netea), 601-603, 701 (gastos RIF), 801-01-002. */
-export const isExpenseResultCode = (code: string) =>
+const isExpenseResultCode = (code: string) =>
   !code.startsWith('601-01-006') &&
   (code.startsWith('501') ||
     code.startsWith('502') ||

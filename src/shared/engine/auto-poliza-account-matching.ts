@@ -23,7 +23,7 @@ const IEPS_HINT: RoleNameHint = { include: /\bieps\b|especial sobre produc/i, ex
 const ISR_HINT: RoleNameHint = { include: /\bisr\b|renta|sueldo|salari|honorar|asimil|arrend/i, exclude: /\biva\b|\bieps\b/i };
 const CAMBIARIA_HINT: RoleNameHint = { include: /cambiari|fluctuaci|tipo de cambio/i };
 
-export const ROLE_NAME_HINTS: Partial<Record<FiscalAccountRoleKey, RoleNameHint>> = {
+const ROLE_NAME_HINTS: Partial<Record<FiscalAccountRoleKey, RoleNameHint>> = {
   BANCO_PRINCIPAL: { include: /banc|cheques|inversi/i, exclude: /caja/i },
   BANCO_SECUNDARIO: { include: /banc|cheques|inversi/i, exclude: /caja/i },
   CLIENTES_NACIONALES: { include: /client/i },

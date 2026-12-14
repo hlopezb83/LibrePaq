@@ -27,8 +27,8 @@ export function buildCatalogoImportPreview(
   const trimmed = text.replace(/^\uFEFF/, '').trimStart();
   const isXml = fileName.toLowerCase().endsWith('.xml') || trimmed.startsWith('<');
   let fileFormat: CatalogoFileFormat = 'CSV';
-  let rows: ParsedCatalogoCsvRow[] = [];
-  let skipped: CatalogoCsvSkippedRow[] = [];
+  let rows: ParsedCatalogoCsvRow[];
+  let skipped: CatalogoCsvSkippedRow[];
   let balanzaValidation: BalanzaValidationSummary | undefined;
   let fechaInicioOperaciones: string | undefined;
 

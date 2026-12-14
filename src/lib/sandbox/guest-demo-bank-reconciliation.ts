@@ -12,7 +12,7 @@ import { applyDemoBankN1Matches, proposeDemoBankN1Matches } from './guest-demo-n
 import { getGuestDemoState, type GuestDemoState } from './guest-demo-store';
 import { computeDemoTrialBalance, getDemoCompanyOrFirst } from './guest-demo-trial-balance';
 
-export function buildDemoBankReconciliationResponse(params: {
+function buildDemoBankReconciliationResponse(params: {
   s: GuestDemoState;
   comp: Company;
   y: number;

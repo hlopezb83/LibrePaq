@@ -418,7 +418,6 @@ describe('Ola 3 Worker 3 — Extracted Engines, Purification & Demo Parity', () 
       'src/views/fiscal-bancos/cxcCxpTabHelpers.ts',
       'src/views/polizas/polizaEditorHelpers.ts',
       'src/views/fiscal-bancos/DiotDeclaracionTab.tsx',
-      'src/views/fiscal-bancos/bankXlsxParser.ts',
       'src/views/fiscal-bancos/ConciliacionToolbar.tsx',
       'src/views/reportes/deliverables/deliverableCsvExport.ts',
       'src/views/reportes/deliverables/useExecutiveDeliverables.ts',

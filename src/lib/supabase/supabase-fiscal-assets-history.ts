@@ -15,7 +15,7 @@ export async function fetchSupabaseDepreciationHistoryMap(
 ): Promise<{ mesesAlCorteByAssetId: Map<string, number>; depreciatedAssetIdsInPeriod: Set<string> }> {
   const sb = getRequiredSupabase();
   const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
-  let data: Array<{ asset_id: string; ejercicio: number; periodo: number }> = [];
+  let data: Array<{ asset_id: string; ejercicio: number; periodo: number }>;
   try {
     data = assetHistory.parse(await fetchAllRows(async (from, to) =>
       sb

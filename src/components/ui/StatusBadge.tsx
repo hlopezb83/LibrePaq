@@ -1,7 +1,7 @@
 import type React from 'react';
 
 export type BadgeTone = 'slate' | 'blue' | 'emerald' | 'amber' | 'orange' | 'red' | 'sky' | 'purple';
-export type BadgeSurface = 'light' | 'dark';
+type BadgeSurface = 'light' | 'dark';
 
 const BADGE_TONES: Record<BadgeSurface, Record<BadgeTone, string>> = {
   light: {

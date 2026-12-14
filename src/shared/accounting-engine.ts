@@ -19,56 +19,32 @@ export {
   resolveFiscalAccount,
   inferExpenseAccountForCfdi,
   buildAutoPolizaPlan,
-  type AutoPolizaMovementDraft,
-  type AutoPolizaOverrides,
-  type AutoPolizaPlan
+  type AutoPolizaOverrides
 } from './engine/auto-poliza.engine';
 
 export {
   computeFixedAssetWithDepreciation,
   buildDepreciationPolizaPlan,
   computeFiscalWorkpaper,
-  computeFiscalWorkpaperFromTrialBalance,
-  calculateResicoPfRate
+  computeFiscalWorkpaperFromTrialBalance
 } from './engine/fiscal.engine';
-
-export { calculateArt106PfIsr } from './engine/art106-tax.engine';
 
 export {
   buildTaxProvisionMovements,
   buildExchangeFluctuationMovements
 } from './engine/tax-provision.engine';
 
-export {
-  buildBankLinePolizaPlan,
-  type BankCounterLineInput,
-  type BankLinePolizaMovementDraft,
-  type BankLinePolizaPlan
-} from './engine/bank-poliza-plan.engine';
+export { buildBankLinePolizaPlan } from './engine/bank-poliza-plan.engine';
 
-export {
-  findBankReconciliationMatches,
-  findManyToOneBankMatches,
-  type BankMatchPair
-} from './engine/bank-reconciliation.engine';
-
-export {
-  buildYearCloseMovements,
-  type YearCloseMovementDraft
-} from './engine/year-close.engine';
+export { buildYearCloseMovements } from './engine/year-close.engine';
 
 export {
   validateRfcModulo11,
   calculateRfcCheckDigit,
   fixRfcCheckDigit,
-  type RfcModulo11Step,
   type RfcModulo11Result
 } from './engine/rfc-validator';
 
-export {
-  computeCashBasisFiscalSummary,
-  type CashBasisFiscalParams,
-  type CashBasisFiscalResult
-} from './engine/cash-basis-fiscal.engine';
+export { computeCashBasisFiscalSummary } from './engine/cash-basis-fiscal.engine';
 
 export { computeCxcCxpAging } from './engine/cxc-cxp.engine';

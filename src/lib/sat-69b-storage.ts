@@ -6,9 +6,7 @@ import {
   getLoaded69BDatabase,
   getLoaded69BMeta,
   merge69BCloudMatches,
-  normalizeRfc69BKey,
   parseSat69BCsv,
-  reset69BDatabaseCache,
   save69BDatabase,
   setSat69BStorageAdapter,
   type Sat69BMeta,
@@ -87,11 +85,8 @@ export {
   getLoaded69BDatabase,
   getLoaded69BMeta,
   merge69BCloudMatches,
-  normalizeRfc69BKey,
   parseSat69BCsv,
-  reset69BDatabaseCache,
   save69BDatabase,
-  type Sat69BMeta,
   type Sat69BParseResult,
   type Sat69BRecord
 };

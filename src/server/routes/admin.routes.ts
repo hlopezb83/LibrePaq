@@ -21,7 +21,7 @@ adminRoutes.use('/admin/*', async (c, next) => {
   const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
   const hasSecret = Boolean(adminSecret && bearerToken === adminSecret);
-  let callerRole: PlatformRole = 'NONE';
+  let callerRole: PlatformRole;
 
   if (hasSecret) {
     callerRole = 'SUPERADMIN';

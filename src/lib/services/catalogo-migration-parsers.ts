@@ -1,6 +1,13 @@
 import type { CatalogoCsvSkippedRow, ParsedCatalogoCsvRow } from './catalogo-csv.service';
 import { normalizeMigrationAccountCode, isValidMigrationAccountCode, resolveContpaqiTypeAndNature, inferLevelFromCode, inferParentCodeFromSet } from './catalogo-migration-codes';
-export { normalizeMigrationAccountCode, isValidMigrationAccountCode, inferTypeFromCode, inferNatureFromType, resolveContpaqiTypeAndNature, inferLevelFromCode, inferParentCodeFromSet } from './catalogo-migration-codes';
+export {
+  normalizeMigrationAccountCode,
+  isValidMigrationAccountCode,
+  inferTypeFromCode,
+  inferNatureFromType,
+  inferLevelFromCode,
+  inferParentCodeFromSet
+} from './catalogo-migration-codes';
 import { parseContpaqiSpaceLine } from './catalogo-contpaqi-line';
 
 export { parseAnexo24XmlCatalogOrBalanza } from './catalogo-anexo24-xml-parser';
@@ -46,12 +53,12 @@ export function parseContpaqiTxtCatalog(text: string): CatalogoMigrationParseRes
     if (!rawLine || !/^C(?:\t|\|| +)/i.test(rawLine)) continue;
 
     const delimiter = rawLine.includes('\t') ? '\t' : rawLine.includes('|') ? '|' : null;
-    let rawCode = '';
-    let rawName = '';
+    let rawCode: string;
+    let rawName: string;
     let rawParent = '';
-    let rawSat = '';
-    let rawTypeOrNat = '';
-    let rawBal = '';
+    let rawSat: string;
+    let rawTypeOrNat: string;
+    let rawBal: string;
 
     if (delimiter) {
       const cols = rawLine.split(delimiter).map((c) => c.trim());

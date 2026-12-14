@@ -187,5 +187,3 @@ export function AuthModal(props: AuthModalProps) {
   const estado = useInicioSesion(props);
   return <PanelDeAcceso {...estado} />;
 }
-
-export default AuthModal;

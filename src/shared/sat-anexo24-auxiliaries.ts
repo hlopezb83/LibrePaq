@@ -3,7 +3,7 @@ import type { AccountWithBalance, Company, Poliza, ThirdPartyRecord } from './ty
 import { type SatSolicitudTipo, truncXml, buildAnexo24SolicitudAttrs, assertSolicitudAttrsIfStrict } from './anexo24-solicitud';
 export { type SatSolicitudTipo, SAT_NUM_ORDEN_REGEX, SAT_NUM_TRAMITE_REGEX, isValidSatNumOrden, isValidSatNumTramite, truncXml, buildAnexo24SolicitudAttrs, assertSolicitudAttrsIfStrict } from './anexo24-solicitud';
 
-export interface Anexo24AuxCfdiMeta {
+interface Anexo24AuxCfdiMeta {
   total: number;
   rfcContraparte: string;
   moneda?: string;

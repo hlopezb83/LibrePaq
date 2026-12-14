@@ -1,8 +1,4 @@
 import {
-  buildSatConsultaCfdiSoapXml,
-  extractSoapTagValue,
-  normalizeValidacionEfos,
-  parseSatCfdiSoapResponseXml,
   querySatCfdiStatusSoap as querySharedSatCfdiStatusSoap,
   type SatCfdiStatusQueryParams,
   type SatSoapFetchImpl
@@ -25,10 +21,4 @@ export async function querySatCfdiStatusSoap(
   return querySharedSatCfdiStatusSoap(params, { fetchImpl: activeFetch });
 }
 
-export {
-  buildSatConsultaCfdiSoapXml,
-  extractSoapTagValue,
-  normalizeValidacionEfos,
-  parseSatCfdiSoapResponseXml,
-  type SatCfdiStatusQueryParams
-};
+export { type SatCfdiStatusQueryParams };

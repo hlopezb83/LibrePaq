@@ -63,15 +63,6 @@ export function sumClosingCapitalCents(
     .reduce((s, a) => s + (a.nature === 'ACREEDORA' ? 1 : -1) * toCents(a.finalBalance), 0);
 }
 
-export function sumResultOfExerciseCents(
-  accounts: readonly AccountWithBalance[],
-  leafIds: ReadonlySet<string>
-): number {
-  return accounts
-    .filter((a) => isResultOfExerciseAccount(a) && leafIds.has(a.id))
-    .reduce((s, a) => s + (a.nature === 'ACREEDORA' ? 1 : -1) * toCents(a.finalBalance), 0);
-}
-
 export function isResultOfExerciseAccount(
   acc: Pick<Account, 'type' | 'code' | 'satGroupCode'>
 ): boolean {

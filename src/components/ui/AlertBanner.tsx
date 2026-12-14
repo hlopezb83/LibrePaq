@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { IconButton } from './IconButton';
 
 export type AlertBannerTone = 'info' | 'blue' | 'warning' | 'danger' | 'success';
-export type AlertBannerLiveMode = 'status' | 'alert' | 'none';
+type AlertBannerLiveMode = 'status' | 'alert' | 'none';
 
 const TONE_CLASSES: Record<AlertBannerTone, string> = {
   info: 'bg-sky-50 border-sky-200 text-sky-950',

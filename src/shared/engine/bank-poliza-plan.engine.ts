@@ -7,7 +7,7 @@ import {
   validateDoubleEntryMovements
 } from './invariants-and-math';
 
-export interface BankLinePolizaMovementDraft {
+interface BankLinePolizaMovementDraft {
   accountId: string;
   accountCode: string;
   accountName: string;

@@ -26,7 +26,7 @@ const BANK_CODE_PATTERNS: ReadonlyArray<[RegExp, string]> = [
   [/actinver/i, '133']
 ];
 
-export function inferSatBankCode(accountName: string | null | undefined): string | null {
+function inferSatBankCode(accountName: string | null | undefined): string | null {
   const name = accountName || '';
   for (const [pattern, code] of BANK_CODE_PATTERNS) {
     if (pattern.test(name)) return code;

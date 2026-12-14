@@ -9,10 +9,10 @@ import { resetGuestDemoState } from '../lib/sandbox/guest-demo-store';
 import { setGuestDemoMode } from '../lib/sandbox/guest-demo-mode';
 import { hasPlatformAdminAccess } from '../shared/superadmin';
 import type { PlatformRole } from '../shared/admin-types';
-import { SUPERADMIN_EMAILS, GUEST_DEMO_KEY, GUEST_DEMO_USER, checkIsSuperAdmin } from './authHelpers';
+import { GUEST_DEMO_KEY, GUEST_DEMO_USER, checkIsSuperAdmin } from './authHelpers';
 import { useSesionVerificada } from './useSesionVerificada';
 
-export { SUPERADMIN_EMAILS, GUEST_DEMO_KEY, GUEST_DEMO_USER, checkIsSuperAdmin };
+export { GUEST_DEMO_KEY, GUEST_DEMO_USER, checkIsSuperAdmin };
 interface AuthContextType {
   user: User | null;
   session: Session | null;

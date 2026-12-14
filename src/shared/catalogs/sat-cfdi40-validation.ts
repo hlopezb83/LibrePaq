@@ -18,7 +18,7 @@ const ALL_REGIMENES_RECEPTOR = [
   '616', '620', '621', '622', '623', '624', '625', '626'
 ] as const;
 
-export const C_USO_CFDI: Readonly<
+const C_USO_CFDI: Readonly<
   Record<string, { description: string; regimenes: readonly string[] }>
 > = {
   G01: { description: 'Adquisición de mercancías', regimenes: REGIMENES_GENERAL },
@@ -46,14 +46,6 @@ export const C_USO_CFDI: Readonly<
   CP01: { description: 'Pagos', regimenes: ALL_REGIMENES_RECEPTOR },
   CN01: { description: 'Nómina', regimenes: ['605'] }
 };
-
-export const C_TASA_O_CUOTA_IVA: readonly string[] = ['0.160000', '0.080000', '0.000000'];
-
-export function isValidSatTasaOCuota(tasa: string | number): boolean {
-  const num = typeof tasa === 'number' ? tasa : Number.parseFloat(tasa);
-  if (!Number.isFinite(num)) return false;
-  return C_TASA_O_CUOTA_IVA.some((allowed) => Math.abs(Number.parseFloat(allowed) - num) < 0.000001);
-}
 
 export interface Cfdi40CrossCheckInput {
   tipoComprobante?: string;

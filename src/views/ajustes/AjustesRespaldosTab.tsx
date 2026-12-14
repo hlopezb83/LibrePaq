@@ -3,7 +3,7 @@ import { useCompany } from '../../context/CompanyContext';
 import type { Company, CompanyBackupBundle } from '../../shared/types';
 import { PanelRespaldos } from './PanelRespaldos';
 
-export interface PendingBackupRestore {
+interface PendingBackupRestore {
   bundle: CompanyBackupBundle;
   backupRfc: string;
   backupName: string;

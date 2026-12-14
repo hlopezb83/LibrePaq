@@ -1,7 +1,6 @@
 import type { Context } from 'hono';
 import { db } from './connection';
 import { verifySupabaseHs256Jwt } from './auth-token';
-export { verifySupabaseHs256Jwt } from './auth-token';
 export { rejectNonStringBodyCompanyId, readBodyCompanyId, readQueryCompanyId } from './request-company';
 
 export interface ResolvedActor {

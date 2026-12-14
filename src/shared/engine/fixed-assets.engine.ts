@@ -12,8 +12,7 @@ export {
   buildFixedAssetDisposalPolizaPlan,
   computeFixedAssetDisposalSummary,
   type BajaIvaRatePct,
-  type CustomInpcLike,
-  type FixedAssetDisposalSummary
+  type CustomInpcLike
 } from './fixed-assets-disposal';
 
 export function resolveLisrInpcMedioPeriodo(

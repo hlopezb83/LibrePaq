@@ -37,7 +37,7 @@ export function computeIsrSaldoNoAplicado(
   return ded > isrCausado ? ded - isrCausado : 0;
 }
 
-export function sumCashAndBanks101To103Shared(
+function sumCashAndBanks101To103Shared(
   trialBalance: readonly AccountWithBalance[]
 ): number {
   const baseLeaves = getLeafIds(trialBalance);

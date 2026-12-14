@@ -11,7 +11,7 @@ export { cfdiTableFeatures } from './cfdiColumnasBase';
 import { columnasSeleccionCfdi } from './columnasSeleccionCfdi';
 import { columnasImportesCfdi } from './columnasImportesCfdi';
 
-export type { CfdiSortField, CfdiSortDir };
+export type { CfdiSortField };
 
 export interface UseCfdiColumnsProps {
   filteredCfdis: CfdiDocument[];

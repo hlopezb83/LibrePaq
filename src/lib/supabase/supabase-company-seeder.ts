@@ -9,7 +9,7 @@ import { supabaseFielAndSoap } from './supabase-fiel-soap';
 import { type CreateCompanyDefaultsInput, buildCompanySeedPayloads } from './supabase-company-defaults';
 export { type CreateCompanyDefaultsInput, buildCompanySeedPayloads } from './supabase-company-defaults';
 
-export async function persistOnboardingFielInSupabase(
+async function persistOnboardingFielInSupabase(
   input: Pick<CreateCompanyDefaultsInput, 'companyId' | 'fielCerBase64' | 'fielKeyBase64' | 'fielPassword'>
 ): Promise<void> {
   if (!input.fielCerBase64 || !input.fielKeyBase64) return;

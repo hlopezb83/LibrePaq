@@ -41,7 +41,7 @@ export function getInventoryPeriodRepo(
 
   let prevFinalInventory = 0;
   if (!row) {
-    let prevRow: { final_inventory: number } | null = null;
+    let prevRow: { final_inventory: number } | null;
     if (targetPeriod === 1) {
       prevRow =
         (db

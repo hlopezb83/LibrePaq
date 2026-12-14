@@ -1,8 +1,8 @@
 import { buildResicoAlert } from './cash-basis-fiscal.helper';
 import { fromCents } from './invariants-and-math';
-export { type Art5IvaClassification, classifyReceivedCfdiArt5, type Art5IvaBreakdown } from './cash-basis-article5';
+export { type Art5IvaClassification, classifyReceivedCfdiArt5 } from './cash-basis-article5';
 import { type CashBasisFiscalParams, type CashBasisFiscalResult } from './cash-basis-contracts';
-export { type Efos69bWarning, type CashBasisFiscalParams, type CashBasisFiscalResult } from './cash-basis-contracts';
+export { type CashBasisFiscalParams, type CashBasisFiscalResult } from './cash-basis-contracts';
 import { accumulateCashFlows } from './cash-basis-activity';
 
 export function computeCashBasisFiscalSummary(params: CashBasisFiscalParams): CashBasisFiscalResult {

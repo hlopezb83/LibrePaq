@@ -1,17 +1,16 @@
 import { supabase } from '../supabase';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../support-impersonation';
-import { DEFAULT_DELIVERABLE_CONFIG, hasAnyDefaultSignature, readLocalDeliverableBranding, writeLocalDeliverableBranding, type DeliverableBrandingConfig } from '../deliverable-branding';
-import { mapSupabaseBrandingRow, stripOrgPrivateFields, mergeOrgAndCompanyBranding } from './supabase-deliverable-settings';
-export { mapSupabaseBrandingRow } from './supabase-deliverable-settings';
-
-export {
+import {
   DEFAULT_DELIVERABLE_CONFIG,
-  hasAnyDefaultSignature,
   readLocalDeliverableBranding,
   writeLocalDeliverableBranding,
   type DeliverableBrandingConfig
-};
+} from '../deliverable-branding';
+import { mapSupabaseBrandingRow, stripOrgPrivateFields, mergeOrgAndCompanyBranding } from './supabase-deliverable-settings';
+export { mapSupabaseBrandingRow } from './supabase-deliverable-settings';
+
+export { DEFAULT_DELIVERABLE_CONFIG, type DeliverableBrandingConfig };
 
 /**
  * Carga la configuración de membrete, firmas, logo y notas del despacho desde Supabase

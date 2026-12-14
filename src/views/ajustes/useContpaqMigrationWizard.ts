@@ -13,7 +13,7 @@ import { usePreviaPolizasHistoricas } from './usePreviaPolizasHistoricas';
 
 export type ContpaqWizardStep = 1 | 2 | 3;
 
-export function decodeMigrationTextFile(buffer: ArrayBuffer): string {
+function decodeMigrationTextFile(buffer: ArrayBuffer): string {
   let text = new TextDecoder('utf-8').decode(buffer);
   if (text.includes('\uFFFD')) text = new TextDecoder('windows-1252').decode(buffer);
   return text;

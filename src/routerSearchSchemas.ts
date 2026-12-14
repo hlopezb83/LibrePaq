@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export function normalizeSearchString(val: unknown): string | undefined {
+function normalizeSearchString(val: unknown): string | undefined {
   if (typeof val === 'string') {
     const trimmed = val.trim();
     const unquoted =
@@ -66,14 +66,6 @@ export const adminSearchSchema = z.object({
   q: optionalSearchString,
   companyId: optionalSearchString
 });
-
-export type AddRouteSearch = z.infer<typeof addSearchSchema>;
-export type PolizasRouteSearch = z.infer<typeof polizasSearchSchema>;
-export type CuentasRouteSearch = z.infer<typeof cuentasSearchSchema>;
-export type FiscalBancosRouteSearch = z.infer<typeof fiscalBancosSearchSchema>;
-export type ReportesRouteSearch = z.infer<typeof reportesSearchSchema>;
-export type AjustesRouteSearch = z.infer<typeof ajustesSearchSchema>;
-export type AdminRouteSearch = z.infer<typeof adminSearchSchema>;
 
 export function readSearchParam(search: unknown, key: string): string | undefined {
   if (!search || typeof search !== 'object') return undefined;

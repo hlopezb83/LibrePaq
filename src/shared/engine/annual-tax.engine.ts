@@ -11,7 +11,7 @@ import { computeCashBasisFiscalSummary } from './cash-basis-fiscal.engine';
 import { fromCents, toCents } from './invariants-and-math';
 import { buildResolvedInputs } from './annual-tax-inputs';
 
-export { calculateArt152AnnualPfIsr, calculateResicoPfAnnualIsr, getOfficialUmaAnual, resolveAnnualInpcPair };
+export { calculateArt152AnnualPfIsr, getOfficialUmaAnual, resolveAnnualInpcPair };
 
 export interface AnnualTaxMonthlyBalance { periodo: number; accounts: readonly AccountWithBalance[]; }
 

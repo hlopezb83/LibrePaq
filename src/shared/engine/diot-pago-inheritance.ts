@@ -5,7 +5,7 @@ const splitUuids = (raw?: string | null): string[] =>
   (raw || '').split(/[\s,;]+/).map((u) => u.trim().toUpperCase()).filter(Boolean);
 
 /** UUIDs relacionados de un CFDI (uuidRelacionado + DoctoRelacionado de Pagos 2.0), sin duplicados. */
-export function relatedUuidsOf(c: CfdiDocument): string[] {
+function relatedUuidsOf(c: CfdiDocument): string[] {
   const fromDr = (c.relatedDocs ?? []).map((dr) => (dr.idDocumento || '').trim().toUpperCase()).filter(Boolean);
   return Array.from(new Set([...splitUuids(c.uuidRelacionado), ...fromDr]));
 }

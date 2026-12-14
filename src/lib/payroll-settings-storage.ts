@@ -10,7 +10,7 @@ export function getDefaultIsnRate(stateCode: string): number {
   return MEXICO_ISN_RATES.find((s) => s.code === stateCode.toUpperCase())?.ratePct ?? 4.0;
 }
 
-export function buildPayrollSettingsKey(companyId: string, ejercicio: number, periodo: number): string {
+function buildPayrollSettingsKey(companyId: string, ejercicio: number, periodo: number): string {
   return `lp_payroll_settings_${companyId}_${ejercicio}_${periodo}`;
 }
 

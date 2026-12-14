@@ -3,7 +3,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { formatDecimalOnBlur, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { AlertBanner, Button, Checkbox, FormField, Input, Select } from '../ui';
 
-export const COMMON_BANKS = [
+const COMMON_BANKS = [
   'BBVA México',
   'Banorte',
   'Santander México',

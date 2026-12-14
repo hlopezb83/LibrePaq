@@ -5,13 +5,13 @@ import { DESPACHO_ROLE_LABELS, DESPACHO_ROLES, type DespachoRole, type Workspace
 import { EmpresasDeMiembro } from './EmpresasDeMiembro';
 import { AccionesMiembro } from './AccionesMiembro';
 
-export const MEMBER_STATUS_TONE: Record<WorkspaceMemberRecord['status'], BadgeTone> = {
+const MEMBER_STATUS_TONE: Record<WorkspaceMemberRecord['status'], BadgeTone> = {
   ACTIVO: 'emerald',
   INVITADO: 'amber',
   REVOCADO: 'red'
 };
 
-export const MEMBER_STATUS_LABEL: Record<WorkspaceMemberRecord['status'], string> = {
+const MEMBER_STATUS_LABEL: Record<WorkspaceMemberRecord['status'], string> = {
   ACTIVO: 'Activo',
   INVITADO: 'Pendiente de ingreso',
   REVOCADO: 'Revocado'

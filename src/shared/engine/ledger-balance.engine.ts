@@ -14,7 +14,7 @@ export interface ProgressiveLedgerEntryInput {
 /**
  * Ordena movimientos de auxiliar cronológicamente por periodo, fecha, folio y movementId.
  */
-export function sortLedgerEntriesChronologically<T extends ProgressiveLedgerEntryInput>(
+function sortLedgerEntriesChronologically<T extends ProgressiveLedgerEntryInput>(
   entries: readonly T[]
 ): T[] {
   return [...entries].sort((a, b) => {

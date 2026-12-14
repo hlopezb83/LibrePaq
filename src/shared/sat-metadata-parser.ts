@@ -3,7 +3,7 @@ import { sanitizeSpreadsheetText } from './date-utils';
 import { type SatMetadataEstatus, type SatMetadataRow } from './sat-metadata-rows';
 export { type SatMetadataEstatus, type SatMetadataRow, type SatMetadataInvalidLine, type SatMetadataParseResult, parseSatMetadataTxt } from './sat-metadata-rows';
 
-export type SatMetadataDirection = 'EMITIDO' | 'RECIBIDO' | 'OTRO';
+type SatMetadataDirection = 'EMITIDO' | 'RECIBIDO' | 'OTRO';
 
 export type SatReconciliationStatus =
   | 'MISSING_IN_VAULT'
@@ -20,7 +20,7 @@ export interface SatReconciliationFinding {
   hasPoliza: boolean; polizaId: string | null; polizaFolio: string | null; cfdiId: string | null;
 }
 
-export interface SatReconciliationSummary {
+interface SatReconciliationSummary {
   totalMetadata: number; missingInVault: number; cancelledInSatLiveInVault: number; cancelledWithPoliza: number;
   amountMismatch: number; matched: number; vaultOnlyVigentes: number; totalMontoSat: number; totalMontoMissing: number;
 }

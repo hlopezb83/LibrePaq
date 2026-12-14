@@ -68,7 +68,7 @@ export function enrichSqlitePolizaBankFieldsRepo(polizas: Poliza[]): Poliza[] {
     beneficiary_rfc?: string | null;
     cheque_num?: string | null;
   };
-  let rows: BankMovRow[] = [];
+  let rows: BankMovRow[];
   try {
     rows = db
       .query<BankMovRow, string[]>(

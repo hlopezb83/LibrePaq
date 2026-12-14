@@ -1,11 +1,10 @@
-import { POLIZA_INVALIDATION_SCOPES } from '../../lib/poliza-invalidation-scopes';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { computeManualIvaControlSummary } from '../../shared/engine/poliza-iva-summary.helper';
 import type { AccountWithBalance, PolizaType } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
 import type { PolizaPeriodScope } from './filterPolizas';
 
-export { POLIZA_INVALIDATION_SCOPES, computeManualIvaControlSummary };
+export { computeManualIvaControlSummary };
 
 export function countMovementsMissingAccount(movements: readonly DraftMovement[]): number {
   return movements.filter((m) => !m.accountId && (m.cargo > 0 || m.abono > 0)).length;
@@ -43,7 +42,7 @@ export function resolveDraftTargetPeriod(params: {
   return parsed.month;
 }
 
-export function normalizePolizaCfdiUuids(
+function normalizePolizaCfdiUuids(
   cfdiUuids: readonly string[],
   cfdiUuid: string,
   movements: readonly DraftMovement[]

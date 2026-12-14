@@ -127,7 +127,7 @@ export function useAddCfdiManager() {
   const openContabilizarModal = (cfdi: CfdiDocument) => {
     if (isWriteBlocked) return;
     setContabilizarCfdi(cfdi);
-    let defaults = { operationAccountCode: '', counterAccountCode: '' };
+    let defaults: { operationAccountCode: string; counterAccountCode: string };
     try {
       defaults = resolveDefaultAccountsForCfdi(cfdi, accounts, {
         relatedIsPpd: cfdi.tipoComprobante === 'E' ? detectRelatedIsPpd(cfdi, cfdis) : undefined

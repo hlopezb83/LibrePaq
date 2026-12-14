@@ -14,7 +14,7 @@ export {
   toMxnCents
 } from './auto-poliza-rep-helpers';
 
-export const CREDIT_NOTE_NON_CASH_FORMAS = new Set(['15', '17', '30', '99']);
+const CREDIT_NOTE_NON_CASH_FORMAS = new Set(['15', '17', '30', '99']);
 
 /**
  * Determina si un CFDI tiene importe neto $0.00 (p. ej. Subtotal $0.01 - Descuento $0.01 = Total $0.00
@@ -84,7 +84,7 @@ export function extractCfdiRuleContext(cfdi: CfdiDocument, overrides?: AutoPoliz
   };
 }
 
-export function extractLocalTaxCents(cfdi: CfdiDocument): {
+function extractLocalTaxCents(cfdi: CfdiDocument): {
   localTrasladadoCents: number;
   localRetenidoCents: number;
 } {

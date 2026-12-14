@@ -1,6 +1,6 @@
 import type React from 'react';
 
-export type PageHeaderIconTone = 'blue' | 'amber' | 'emerald' | 'slate';
+type PageHeaderIconTone = 'blue' | 'amber' | 'emerald' | 'slate';
 
 const ICON_TONE_CLASSES: Record<PageHeaderIconTone, string> = {
   blue: 'bg-blue-50 text-blue-700 border-blue-200',

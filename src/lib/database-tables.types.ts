@@ -1,5 +1,5 @@
 import { type CfdiDocumentsRow, type PolizasRow, type PolizaMovementsRow } from './database-documentos.types';
-export { type CfdiDocumentsRow, type PolizasRow, type PolizaMovementsRow } from './database-documentos.types';
+export { type PolizasRow } from './database-documentos.types';
 
 export type TableDef<
   Row extends Record<string, unknown>,
@@ -19,7 +19,7 @@ export type TableDef<
   Relationships: Relationships;
 };
 
-export type CompaniesRow = {
+type CompaniesRow = {
   id: string;
   librecarga_enabled?: boolean;
   name: string;
@@ -34,7 +34,7 @@ export type CompaniesRow = {
   organization_id: string | null;
 };
 
-export type AccountsRow = {
+type AccountsRow = {
   id: string;
   company_id: string;
   code: string;

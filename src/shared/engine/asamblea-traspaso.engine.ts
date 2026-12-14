@@ -2,7 +2,7 @@ import type { Account, AccountWithBalance, Poliza } from '../types';
 import { resolveAccumulatedEarningsAccount } from './financial-reports-helpers';
 import { fromCents, toCents } from './invariants-and-math';
 import { type AsambleaTraspasoMatch, type AsambleaTraspasoDraft, type AsambleaTraspasoAnalysis, isAccumulatedEarningsTarget, getAccountRawBalance, resolveAsambleaSourceAccount } from './asamblea-traspaso-accounts';
-export { type AsambleaTraspasoMatch, type AsambleaTraspasoDraft, type AsambleaTraspasoAnalysis } from './asamblea-traspaso-accounts';
+export { type AsambleaTraspasoAnalysis } from './asamblea-traspaso-accounts';
 
 /**
  * Analiza si procede el Traspaso de Resultados del Ejercicio (305-01-001 / 305-02-001 -> 301-02-001

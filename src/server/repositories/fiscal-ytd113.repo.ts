@@ -86,7 +86,7 @@ export function getFiscalLossesForWorkpaper(companyId: string): FiscalLossUpdate
   }));
 }
 
-export function hasTaxParamIvaRetColumns(): boolean {
+function hasTaxParamIvaRetColumns(): boolean {
   const cols = db.query<{ name: string }, []>('PRAGMA table_info(tax_parameters)').all();
   const names = new Set(cols.map((c) => c.name));
   return names.has('iva_retenido_enterado_mes_anterior') && names.has('override_iva_retenido_enterado');

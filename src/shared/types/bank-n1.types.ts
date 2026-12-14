@@ -2,7 +2,7 @@ import type { BankReconciliationResponse } from './fiscal.types';
 
 export type BankN1Direction = 'DEPOSIT' | 'WITHDRAWAL';
 
-export interface BankN1ProposedMovement {
+interface BankN1ProposedMovement {
   movementId: string;
   polizaId: string;
   polizaFolio: string;

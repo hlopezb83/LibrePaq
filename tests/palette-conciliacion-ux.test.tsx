@@ -172,7 +172,7 @@ describe('Palette — Conciliación Bancaria Micro-UX, WCAG AA y Teclado', () =>
 
   test('5. Todos los archivos modificados o creados respetan <= 350 líneas y cero ": any"', () => {
     const files = [
-      'src/views/fiscal-bancos/bankXlsxParser.ts',
+      'src/shared/xlsx-bank-parser.ts',
       'src/views/fiscal-bancos/useConciliacionFilters.ts',
       'src/views/fiscal-bancos/ConciliacionToolbar.tsx',
       'src/views/fiscal-bancos/ConciliacionBancosTab.tsx',

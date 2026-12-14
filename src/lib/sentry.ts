@@ -1,8 +1,6 @@
 import type * as SentrySdk from '@sentry/react';
 import { sanitizeSentryBreadcrumb, sanitizeSentryEvent, sanitizeSentryString, sanitizeSentryUrl, sanitizeSentryValue } from './sentry-sanitizer';
 import { type SentryEnvConfig, resolveSentryEnvConfig } from './sentry-env';
-export { resolveSentryEnvConfig } from './sentry-env';
-
 let sentryEnabled = false;
 
 let sentrySdk: typeof SentrySdk | null = null;

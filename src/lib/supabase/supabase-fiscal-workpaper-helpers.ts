@@ -1,5 +1,5 @@
 import { getRequiredSupabase, supabase } from '../supabase';
-import { computeFiscalWorkpaperFromTrialBalance, fromCents, toCents } from '../../shared/accounting-engine';
+import { computeFiscalWorkpaperFromTrialBalance, fromCents } from '../../shared/accounting-engine';
 import { isBankIsrRetentionAccount, isPendingCollection113Account } from '../../shared/engine/annual-tax-inflation.helper';
 import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
 import { applyInpcFiscalLossesIfUnset, resolveDynamicTaxParametersAsync } from '../../shared/engine/fiscal-params-carryforward.helper';
@@ -66,17 +66,6 @@ export async function fetchYtdBank113IsrCharges(
   const bankIds = trialBalance.filter((a) => isBankIsrRetentionAccount(a)).map((a) => a.id);
   const ytdMovs = await fetchYtdMovsForAccountIds(companyId, ejercicio, cutoffPeriod, bankIds);
   return fromCents(computeNet113RetainedIsrCents(ytdMovs));
-}
-
-export async function fetchYtdSuaIsnPaidCharges(
-  companyId: string, ejercicio: number, cutoffPeriod: number, trialBalance: ReadonlyArray<TbAccLike>
-): Promise<number> {
-  const suaIsnIds = trialBalance
-    .filter((a) => a.isAffectable && (a.code === '211-01-002' || a.code === '213-01-004' || a.satGroupCode === '213.04'))
-    .map((a) => a.id);
-  const ytdMovs = await fetchYtdMovsForAccountIds(companyId, ejercicio, cutoffPeriod, suaIsnIds);
-  const cents = ytdMovs.reduce((s, m) => s + Math.max(0, toCents(m.cargo ?? 0)), 0);
-  return fromCents(cents);
 }
 
 export async function resolveSupabaseTaxParamsWithContext(
