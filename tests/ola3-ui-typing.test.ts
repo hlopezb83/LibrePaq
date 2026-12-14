@@ -89,11 +89,11 @@ describe('Ola 3 Worker 4 — UI, Modals, Router Zod, Context Boundary & Database
     expect(reportesViewSrc).toContain("safeActiveTab === 'BALANCE'");
     expect(reportesViewSrc).toContain("safeActiveTab === 'FLUJOS_CAPITAL'");
 
-    const authModalSrc = readSrc('src/components/auth/AuthModal.tsx');
+    const authModalSrc = readView('src/components/auth/AuthModal.tsx', 'PanelDeAcceso');
     expect(authModalSrc).not.toContain('window.location.assign');
     expect(authModalSrc).toContain("void navigate({ to: '/' })");
 
-    const companyCtxSrc = readSrc('src/context/CompanyContext.tsx');
+    const companyCtxSrc = readView('src/context/CompanyContext.tsx', 'useSeleccionEmpresa.ts#useSeleccionEmpresa');
     expect(companyCtxSrc).not.toContain('window.history.replaceState');
     expect(companyCtxSrc).toContain('useNavigate');
 

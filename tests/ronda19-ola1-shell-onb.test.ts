@@ -33,7 +33,7 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
     });
 
     it('CompanyOnboardingWizardModal llama onClose?.() al crear empresa', () => {
-      const src = readSrc('src/components/onboarding/CompanyOnboardingWizardModal.tsx');
+      const src = readView('src/components/onboarding/CompanyOnboardingWizardModal.tsx', 'AsistenteDeAlta');
       const fnStart = src.indexOf('const handleWrappedCompanyCreated');
       const fnEnd = src.indexOf('const {', fnStart);
       const fnBody = src.slice(fnStart, fnEnd);
@@ -44,7 +44,7 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
 
   describe('2. [UI-A03] DeferClose / Esc en CompanyOnboardingWizardModal y CompanySwitcherModal', () => {
     it('CompanyOnboardingWizardModal mantiene deferClose={isDirty} y muestra confirmDiscard con Esc', () => {
-      const src = readSrc('src/components/onboarding/CompanyOnboardingWizardModal.tsx');
+      const src = readView('src/components/onboarding/CompanyOnboardingWizardModal.tsx', 'AsistenteDeAlta');
       expect(src).toContain('deferClose={isDirty}');
       expect(src).toContain('setConfirmDiscard(true)');
       expect(src).not.toContain('deferClose={Boolean(isDirty && !confirmDiscard)}');
@@ -171,7 +171,7 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
       );
       expect(htmlUntouched.match(/border-red-500/g) ?? []).toHaveLength(0);
 
-      const step1Src = readSrc('src/components/onboarding/WizardStep1Identity.tsx');
+      const step1Src = readView('src/components/onboarding/WizardStep1Identity.tsx', 'IdentidadEmpresa', 'PeriodoInicial');
       expect(step1Src).toContain('const showNameError = touched.name && name.trim().length > 0 && name.trim().length < 3;');
       expect(step1Src).toContain('const showRfcError = touched.rfc && rfc.length > 0 && !isRfcValid;');
       expect(step1Src).toContain('const showCpError = touched.cp && codigoPostal.length > 0 && !/^(?!00000)\\d{5}$/.test(codigoPostal);');
@@ -179,11 +179,11 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
     });
 
     it('CompanyOnboardingWizardModal muestra toast.warning si replaceFn falla y useCompanyOnboardingWizard usa toFriendlyErrorMessage', () => {
-      const modalSrc = readSrc('src/components/onboarding/CompanyOnboardingWizardModal.tsx');
+      const modalSrc = readView('src/components/onboarding/CompanyOnboardingWizardModal.tsx', 'AsistenteDeAlta');
       expect(modalSrc).toContain('toast.warning(');
       expect(modalSrc).toContain('await apiClient.replaceCompanyCatalog(companyId, [])');
 
-      const hookSrc = readSrc('src/components/onboarding/useCompanyOnboardingWizard.ts');
+      const hookSrc = readView('src/components/onboarding/useCompanyOnboardingWizard.ts', 'useBorradorDeEmpresa.ts#useBorradorDeEmpresa');
       expect(hookSrc).toContain('toFriendlyErrorMessage');
       expect(hookSrc).toContain('parseDecimalDraft');
     });

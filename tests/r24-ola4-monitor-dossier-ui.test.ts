@@ -359,8 +359,8 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(resolveWorkspaceIdForCompany(null, 'ws_fallback')).toBe('ws_fallback');
     expect(filterCompaniesForWorkspace([orgComp, ownComp, otherComp], wsId, 'ws_fallback').map((c) => c.id)).toEqual(['c_org']);
 
-    const authSrc = readSrc('src/context/AuthContext.tsx');
-    const companyCtxSrc = readSrc('src/context/CompanyContext.tsx');
+    const authSrc = readView('src/context/AuthContext.tsx', 'useSesionVerificada.ts#useSesionVerificada');
+    const companyCtxSrc = readView('src/context/CompanyContext.tsx', 'useSeleccionEmpresa.ts#useSeleccionEmpresa');
     const drawerSrc = readView('src/views/admin/SuperAdminCompanyDrawer.tsx', 'DetalleEmpresa', 'ResumenEmpresa');
     expect(authSrc).toContain('canUseSupportImpersonation');
     expect(authSrc).toContain("role === 'SUPERADMIN' || role === 'SUPPORT_READONLY'");

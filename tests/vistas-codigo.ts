@@ -21,5 +21,5 @@ export function readView(path:string,...children:string[]){
     expect(contents).toContain('<'+child);
     contents+='\n'+readFileSync(folder+child+'.tsx','utf8');
   }
-  return contents;
+  return contents.replaceAll('\r\n', '\n');
 }

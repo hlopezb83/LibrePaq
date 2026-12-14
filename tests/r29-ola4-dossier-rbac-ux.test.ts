@@ -678,7 +678,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
   test('6. [Top 10 Quick Wins UI/UX] Teclado, rango dinámico de años, contraste text-[11px], tabular-nums y copy Soporte vs Cliente', () => {
     expect(resolveAvailablePeriodYears(2027, 2026)).toContain(2028);
     expect(resolveAvailablePeriodYears(2028, 2028)).toContain(2029);
-    expect(readRepo('src/components/onboarding/WizardStep1Identity.tsx')).toContain('resolveAvailablePeriodYears(currentYear)');
+    expect(readView('src/components/onboarding/WizardStep1Identity.tsx', 'IdentidadEmpresa', 'PeriodoInicial')).toContain('resolveAvailablePeriodYears(currentYear)');
 
     const switcherSrc = readView('src/components/company-switcher/CompanySwitcherModal.tsx', 'CambioEmpresa', 'EmpresasDisponibles');
     expect(switcherSrc).toContain('aria-activedescendant');

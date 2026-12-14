@@ -82,8 +82,11 @@ describe('Ronda 15 — Ola 1: Caché HTML, Escape ModalShell/SearchInput y Primi
     expect(modalHtml).toContain('aria-label="Cerrar ventana"');
 
     const modalSrc = readProjectFile('src/components/ui/ModalShell.tsx');
-    expect(modalSrc).toContain("e.key !== 'Escape' || e.defaultPrevented || busy");
-    expect(modalSrc).toContain("e.currentTarget.querySelector('[popover]:popover-open')");
+    expect(modalSrc).toContain("from './DialogoBase'");
+    expect(modalSrc).toContain('<DialogoBase');
+    const dialogo = readProjectFile('src/components/ui/DialogoBase.tsx');
+    expect(dialogo).toContain("e.key !== 'Escape' || e.defaultPrevented || busy");
+    expect(dialogo).toContain("e.currentTarget.querySelector('[popover]:popover-open')");
     expect(modalSrc).toContain('handledByCancelRef.current = true;');
   });
 

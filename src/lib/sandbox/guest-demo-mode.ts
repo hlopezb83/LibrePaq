@@ -4,8 +4,9 @@ let guestDemoEnabled = false;
 
 export function setGuestDemoMode(enabled: boolean): void {
   guestDemoEnabled = enabled;
-  if (!enabled && typeof localStorage !== 'undefined') {
+  if (!enabled) {
     try {
+      if (typeof localStorage === 'undefined') return;
       localStorage.removeItem(GUEST_DEMO_STORAGE_KEY);
     } catch {
       // Ignorar errores de almacenamiento en contextos restringidos
@@ -15,12 +16,9 @@ export function setGuestDemoMode(enabled: boolean): void {
 
 export function isGuestDemoMode(): boolean {
   if (guestDemoEnabled) return true;
-  if (typeof localStorage !== 'undefined') {
-    try {
-      return localStorage.getItem(GUEST_DEMO_STORAGE_KEY) === 'true';
-    } catch {
-      return false;
-    }
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(GUEST_DEMO_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
   }
-  return false;
 }

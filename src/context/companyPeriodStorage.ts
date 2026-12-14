@@ -1,8 +1,8 @@
 export type ViewedPeriodsMap = Record<string, { year: number; period: number }>;
 
 export function loadStoredViewedPeriods(userScope: string): ViewedPeriodsMap {
-  if (typeof localStorage === 'undefined') return {};
   try {
+    if (typeof localStorage === 'undefined') return {};
     const raw = localStorage.getItem(`librepaq_viewed_periods_${userScope}`);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, { year?: unknown; period?: unknown }>;
@@ -21,8 +21,8 @@ export function loadStoredViewedPeriods(userScope: string): ViewedPeriodsMap {
 }
 
 export function saveStoredViewedPeriods(userScope: string, map: ViewedPeriodsMap): void {
-  if (typeof localStorage === 'undefined') return;
   try {
+    if (typeof localStorage === 'undefined') return;
     localStorage.setItem(`librepaq_viewed_periods_${userScope}`, JSON.stringify(map));
   } catch {
     // ignore storage quota errors
