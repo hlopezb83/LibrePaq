@@ -1,7 +1,8 @@
 import { withBooks, account, book } from './repositorios-escenarios';
 import { fiscalClient } from './fiscal-bancos-escenarios';
 import { getAnnualTaxSummaryRepo, upsertFiscalLossRepo } from '../src/server/repositories/annual-tax.repo';
-import { getFiscalWorkpaperReport } from '../src/server/repositories/fiscal.repo';
+import { getBankReconciliation } from '../src/server/repositories/bank-reconciliation-read';
+import { getFiscalWorkpaperReport, getCxcCxpAgingRepo } from '../src/server/repositories/fiscal.repo';
 import { getPolizas } from '../src/server/repositories/polizas.repo';
 import { computeTrialBalance } from '../src/server/repositories/trial-balance.repo';
 import { buildFinancialStatementsFromTrialBalance } from '../src/shared/engine/financial-statements-from-balance';
@@ -24,6 +25,9 @@ function statements(company: Company) {
   const current = reports(10);
   const prev = reports(9);
   const closing = computeTrialBalance(id, 2026, 12);
+  const agingData = getCxcCxpAgingRepo(id, '2026-10-31');
+  const reconciliation = getBankReconciliation(id, account(company,'102').id, 2026, 10);
+  const fiscalData = getFiscalWorkpaperReport(id, 2026, 10);
   const polizas = getPolizas(id, 2026);
   const common = { company, ejercicio: 2026, periodo: 10, mesNombre: 'Octubre', onSelectAccount: () => {} };
   const client = () => {
@@ -35,9 +39,10 @@ function statements(company: Company) {
     q.setQueryData(['annual-tax', id, 2026], annual);
     q.setQueryData(['fiscal-workpaper', id, 2026, 12], workpaper);
     q.setQueryData(['accounts', id, 2026, 12], closing);
+    q.setQueryData(['fiscal-workpaper', id, 2026, 10], fiscalData);
     return q;
   };
-  return { common, current, prev, client, polizas, annual, losses, workpaper, bank: account(company, '102') };
+  return { common, agingData, reconciliation, fiscalData, current, prev, client, polizas, annual, losses, workpaper, bank: account(company, '102') };
 }
 
 export function reportData() {

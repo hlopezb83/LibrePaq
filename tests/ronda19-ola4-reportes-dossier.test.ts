@@ -36,7 +36,7 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
 
   test('[UI-C11] ReportesView passes companyId to Anexo24Tab and modal passes trialBalance to DeliverableBancosCxcDoc', () => {
     const view = read('src/views/ReportesView.tsx');
-    const modal = read('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
+    const modal = readReportComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
 
     expect(view).toContain('<Anexo24Tab');
     expect(view).toContain('companyId={data.company.id}');
@@ -46,9 +46,9 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
 
   test('[UI-A03] DeclaracionAnualTab mounts conditionally on ANUAL tab; branding handles errors, dirty state, flushPendingSave, and logo reset/onerror', () => {
     const view = read('src/views/ReportesView.tsx');
-    const branding = read('src/views/reportes/deliverables/useDeliverableBranding.ts');
-    const configTab = read('src/views/reportes/deliverables/DeliverableConfigTab.tsx');
-    const modal = read('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
+    const branding = readReportComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
+    const configTab = readReportComponent('src/views/reportes/deliverables/DeliverableConfigTab.tsx');
+    const modal = readReportComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
 
     expect(view).toContain("activeTab === 'ANUAL' && (");
     expect(view).toContain('<DeclaracionAnualTab');
@@ -77,7 +77,7 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
     const balanzaTab = readReportComponent('src/views/reportes/BalanzaTab.tsx');
     const balanzaToolbar = read('src/views/reportes/BalanzaToolbar.tsx');
     const anualTab = readReportComponent('src/views/reportes/DeclaracionAnualTab.tsx');
-    const manager = read('src/views/reportes/useReportesManager.ts');
+    const manager = readReportComponent('src/views/reportes/useReportesManager.ts');
 
     expect(balanzaTab).toContain('setIsExporting(true)');
     expect(balanzaTab).toContain('toast.error');
@@ -104,8 +104,8 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
     const anexoOpts = readReportComponent('src/views/reportes/Anexo24OptionsBar.tsx');
     const anualTab = readReportComponent('src/views/reportes/DeclaracionAnualTab.tsx');
     const inputsCard = readReportComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
-    const flujosTab = read('src/views/reportes/FlujosCapitalTab.tsx');
-    const coverDoc = read('src/views/reportes/deliverables/DeliverableCoverAndRatiosDoc.tsx');
+    const flujosTab = readReportComponent('src/views/reportes/FlujosCapitalTab.tsx');
+    const coverDoc = readReportComponent('src/views/reportes/deliverables/DeliverableCoverAndRatiosDoc.tsx');
 
     expect(lossesCard).toContain('yr < 2000 || yr >= ejercicio');
     expect(lossesCard).toContain('orig <= 0');

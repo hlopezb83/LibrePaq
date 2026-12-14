@@ -159,7 +159,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
     );
     expect(header12ColHtml).toContain('Vista 12 Col: exporta Excel (.CSV) para evitar recorte al imprimir');
 
-    const configSrc = readSrc('src/views/reportes/deliverables/DeliverableConfigTab.tsx');
+    const configSrc = readReportComponent('src/views/reportes/deliverables/DeliverableConfigTab.tsx');
     expect(configSrc).toContain('confirmApplyAll');
     expect(configSrc).toContain('¿Aplicar membrete a todo el Despacho?');
 

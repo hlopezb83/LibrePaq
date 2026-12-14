@@ -1,3 +1,4 @@
+import { readReportComponent } from './reportes-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -265,16 +266,16 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     );
     expect(configHtml).toContain('Notas Ejecutivas del Contador / Observaciones a Socios (Octubre 2026)');
 
-    expect(readRepo('src/views/reportes/deliverables/useExecutiveDeliverables.ts')).toContain(
+    expect(readReportComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts')).toContain(
       'useDeliverableBranding(company, isReadOnly, year, period)'
     );
-    expect(readRepo('src/views/reportes/BalanceGeneralTab.tsx')).toContain(
+    expect(readReportComponent('src/views/reportes/BalanceGeneralTab.tsx')).toContain(
       'year: ejercicio, period: effectivePeriod'
     );
-    expect(readRepo('src/views/reportes/EstadoResultadosTab.tsx')).toContain(
+    expect(readReportComponent('src/views/reportes/EstadoResultadosTab.tsx')).toContain(
       'year: ejercicio, period: effectivePeriod'
     );
-    expect(readRepo('src/views/reportes/FlujosCapitalTab.tsx')).toContain(
+    expect(readReportComponent('src/views/reportes/FlujosCapitalTab.tsx')).toContain(
       'exportExtendedStatementsXlsx({ data, mesNombre, branding: sig })'
     );
 
@@ -377,7 +378,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     );
     expect(headerClientResultados).toContain('Excel (.CSV)');
 
-    const mgrSrc = readRepo('src/views/reportes/useReportesManager.ts');
+    const mgrSrc = readReportComponent('src/views/reportes/useReportesManager.ts');
     expect(mgrSrc).toContain("enabled: Boolean(activeCompanyId && activeTab === 'ANUAL' && !isReadOnlyClient)");
     expect(mgrSrc).toContain("enabled: Boolean(activeCompanyId && activeTab === 'BALANZA' && !isReadOnlyClient)");
 

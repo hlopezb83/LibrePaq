@@ -261,14 +261,14 @@ describe('Ronda 26 Ola 2: Segmentos en Balanza/Balance/Dossier y Membrete 1-Clic
   });
 
   it('useDeliverableBranding, useExecutiveDeliverables y ExecutiveDeliverablePackageModal conectan org branding y segmentos en Dossier', async () => {
-    const brandingSrc = readSrc('src/views/reportes/deliverables/useDeliverableBranding.ts');
+    const brandingSrc = readReportComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
     expect(brandingSrc).toContain('const canSaveAtOrgLevel = Boolean(company.organizationId) && !isReadOnly');
     expect(brandingSrc).toContain('isSavingOrgBranding');
     expect(brandingSrc).toContain('handleSaveOrgBranding');
     expect(brandingSrc).toContain('saveAtOrgLevel');
     expect(brandingSrc).toContain('Membrete aplicado a nivel Despacho y empresa actual');
 
-    const execSrc = readSrc('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
+    const execSrc = readReportComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
     expect(execSrc).toContain('apiClient.listBusinessSegments(company.id)');
     expect(execSrc).toContain('apiClient.getSegmentFinancialStatements');
     expect(execSrc).toContain('selectedSegmentId');
@@ -276,7 +276,7 @@ describe('Ronda 26 Ola 2: Segmentos en Balanza/Balance/Dossier y Membrete 1-Clic
     expect(execSrc).toContain('selectedSegmentLabel');
     expect(execSrc).toContain("setSelectedSegmentId('')");
 
-    const modalSrc = readSrc('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
+    const modalSrc = readReportComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
     expect(modalSrc).toContain('ReportSegmentFilterBar');
     expect(modalSrc).toContain('canSaveAtOrgLevel={d.canSaveAtOrgLevel}');
     expect(modalSrc).toContain('isSavingOrgBranding={d.isSavingOrgBranding}');

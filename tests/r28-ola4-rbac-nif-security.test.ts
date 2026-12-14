@@ -1,3 +1,4 @@
+import { readReportComponent } from './reportes-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -114,7 +115,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     expect(partnerHeaderHtml).not.toContain('id="report-tab-ANUAL"');
     expect(partnerHeaderHtml).not.toContain('id="report-tab-ANEXO24"');
 
-    const mgrSrc = readRepo('src/views/reportes/useReportesManager.ts');
+    const mgrSrc = readReportComponent('src/views/reportes/useReportesManager.ts');
     expect(mgrSrc).toContain("enabled: Boolean(activeCompanyId && activeTab === 'ANEXO24' && !isReadOnlyClient)");
     expect(mgrSrc).toContain('PARTNER_ALLOWED_REPORT_TABS');
 
@@ -382,7 +383,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     const p11 = await loadDeliverableBranding(COMPANY.id, { year: 2026, period: 11 });
     expect(p11.accountantNotes).toBe('Nota general fallback');
 
-    const hookSrc = readRepo('src/views/reportes/deliverables/useDeliverableBranding.ts');
+    const hookSrc = readReportComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
     expect(hookSrc).toContain('year?: number');
     expect(hookSrc).toContain('period?: number');
   });

@@ -262,10 +262,11 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
       (globalThis as { document?: unknown }).document = origDocument;
     }
 
-    const hookSrc = readSrc('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
+    const hookSrc = readReportComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
     const modalSrc = readSrc('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
     expect(hookSrc).toContain('isLoadingSecondary');
-    expect(hookSrc).toContain('exportBlocked = !reportsData || isErrorReports || isLoadingSecondary');
+    expect(hookSrc).toContain('isErrorData = isErrorReports || partial');
+    expect(hookSrc).toContain('exportBlocked = !reportsData || isErrorData || isLoadingSecondary');
     expect(hookSrc).toContain('(includeDia17 || includeCoverRatios) && fiscalUnavailable');
     expect(modalSrc).toContain('isDataReady={!d.exportBlocked}');
   });

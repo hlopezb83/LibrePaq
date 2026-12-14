@@ -12,7 +12,14 @@ const views: Record<string, string[]> = {
   'DeclaracionAnualLossesCard': ['TablaPerdidasAnuales'],
   'DeclaracionAnualTab': ['ContenidoDeclaracionAnual'],
   'EstadoResultados12ColView': ['ContenidoResultadosMensuales'],
-  'EstadoResultadosTab': ['ContenidoResultadosComparativos', 'TablaResultadosComparativos']
+  'EstadoResultadosTab': ['ContenidoResultadosComparativos', 'TablaResultadosComparativos'],
+  'FlujosCapitalTab': ['ContenidoFlujosCapital', 'ComparativoInteranual'],
+  'DeliverableConfigTab': ['ConfiguracionDictamen', 'FirmasDictamen'],
+  'DeliverableCoverAndRatiosDoc': ['PortadaIndicadores'],
+  'ExecutiveDeliverablePackageModal': ['ControlesEntregables', 'DocumentosEntregables'],
+  'useExecutiveDeliverables': ['useOpcionesEntregables', 'useDatosEntregables'],
+  'useDeliverableBranding': ['useMembreteLocal'],
+  'useReportesManager': ['useOpcionesReportes', 'useDatosReportes']
 };
 
 export function readReportComponent(path: string) {

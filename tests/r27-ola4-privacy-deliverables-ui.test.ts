@@ -1,3 +1,4 @@
+import { readReportComponent } from './reportes-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -405,7 +406,7 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
   });
 
   test('5. [AL-03 & AL-12a] Reset cross-RFC en useReportesManager y enrutamiento de reverseCancelledCfdiPoliza vía apiClient', async () => {
-    const repSrc = readRepo('src/views/reportes/useReportesManager.ts');
+    const repSrc = readReportComponent('src/views/reportes/useReportesManager.ts');
     expect(repSrc).toContain('setAnexo24Options({');
     expect(repSrc).toContain('setResultadosExportContext({})');
     expect(repSrc).toContain('[activeCompanyId]');
