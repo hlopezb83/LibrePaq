@@ -33,7 +33,8 @@ export async function readMultipart(req: Request) {
     if (file.size > MAX_PDF || new TextEncoder().encode(event).length > MAX_EVENT) {
       throw new AttachmentError("LC_SIZE", 413);
     }
-    return { event: JSON.parse(event) as BridgeEvent, file };
+    const parsed: unknown = JSON.parse(event);
+    return { event: parsed, file };
   } catch (error) {
     if (error instanceof AttachmentError) throw error;
     throw new AttachmentError("LC_MULTIPART", 400);

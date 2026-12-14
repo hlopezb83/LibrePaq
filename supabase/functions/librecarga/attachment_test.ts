@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { archivePdf, AttachmentError, readMultipart } from "./attachment.ts";
 import type { BridgeEvent } from "./contract.ts";
+import { validEvent } from "./event.ts";
 import { MAX_PDF, pdfSupport } from "./pdf.ts";
 
 const sample = new Blob(["%PDF-1.7\n", new Uint8Array([0, 255, 4, 0, 13, 10]), "%%EOF\n"], {
@@ -103,4 +104,13 @@ test("Una suspensión durante la lectura del PDF impide escribir en Storage", as
     archivePdf(db, "a", event.org, event, sample, () => Promise.reject(new AttachmentError("LC_SUSPENDED", 409))),
     rejects(409),
   );
+});
+
+test("El receptor valida el evento completo antes de archivar o crear una propuesta", () => {
+  const event = subject();
+  assert.ok(validEvent(event));
+  for (const bad of [null, [], { ...event, id: [event.id] }, { ...event, version: 0 },
+    ...[{ amount: "35" }, { bankAmount: Infinity }, { date: "2026-02-30" }, { xml: [] }, { foreign: "true" },
+      { allocations: [null] }, { applications: [{ applied: "25" }] }, { priorMovement: "invalid" }]
+      .map(fields => ({ ...event, data: { ...event.data, ...fields } }))]) assert.equal(validEvent(bad), false);
 });

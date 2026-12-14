@@ -1,5 +1,6 @@
+import { readBreakdown, readRelated } from './cfdi-json';
 import { parseCalendarDate } from '../date-utils';
-import type { CfdiDocument, CfdiRelatedDoc, CfdiTaxBreakdown } from '../types';
+import type { CfdiDocument, CfdiRelatedDoc } from '../types';
 import {
   extractBreakdownCents,
   getCfdiExchangeRate,
@@ -10,17 +11,6 @@ import { toCents } from './invariants-and-math';
 
 interface RelatedDocWithTraslados extends CfdiRelatedDoc {
   traslados?: Array<{ impuesto?: string; base?: number; importe?: number }>;
-}
-
-function parseJsonField<T>(raw: unknown): T | null {
-  if (raw == null) return null;
-  if (typeof raw === 'object') return raw as T;
-  if (typeof raw !== 'string' || raw.trim().length === 0) return null;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
 }
 
 export function parseValidMonitorCalendarDate(raw: string): { year: number; month: number } | null {
@@ -35,8 +25,8 @@ export function parseValidMonitorCalendarDate(raw: string): { year: number; mont
 }
 
 function buildSyntheticCfdiForMonitor(row: Record<string, unknown>): CfdiDocument {
-  const relatedDocs = parseJsonField<CfdiRelatedDoc[]>(row.related_docs);
-  const taxBreakdown = parseJsonField<CfdiTaxBreakdown>(row.tax_breakdown);
+  const relatedDocs = readRelated(row.related_docs);
+  const taxBreakdown = readBreakdown(row.tax_breakdown);
   return {
     id: String(row.id ?? ''),
     companyId: String(row.company_id ?? ''),
