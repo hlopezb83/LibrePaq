@@ -43,5 +43,6 @@ export function isDemoCompanyRecord(company: {
 export function isSatErrorCode(estadoSolicitud: unknown, codigoEstadoSat: unknown): boolean {
   const st = String(estadoSolicitud || '').trim().toUpperCase();
   const code = String(codigoEstadoSat || '').trim();
+  if (st === 'TERMINADA' && code === '5004') return false;
   return st === 'ERROR' || st === 'RECHAZADA' || st === 'VENCIDA' || (code !== '' && code !== '5000');
 }

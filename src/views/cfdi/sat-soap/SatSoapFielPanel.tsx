@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useOptionalCompany } from '../../../context/CompanyContext';
 import type { BatchPolizaGroupingMode } from '../../../shared/engine/auto-poliza-types';
+import { isCompanyRegimen605 } from '../../../shared/engine/sueldos-605.engine';
 import { useSatSoapFielManager } from './useSatSoapFielManager';
 import { PanelDescargaSatContenido } from './PanelDescargaSatContenido';
 
@@ -42,6 +43,7 @@ export function usePanelDescargaSat({
   onSoapPendingChange
 }: SatSoapFielPanelProps) {
   const companyCtx = useOptionalCompany();
+  const isRegimen605 = isCompanyRegimen605(companyCtx?.activeCompany);
   const canManageFiscal = canManageFiscalConfigProp ?? (companyCtx ? companyCtx.canManageFiscalConfig : !isReadOnlyClient);
   const {
     cerInputRef,
@@ -85,6 +87,7 @@ export function usePanelDescargaSat({
     defaultEndDate,
     isDemoCompany,
     isReadOnlyClient,
+    isRegimen605,
     onDownloadSuccess
   });
 
@@ -106,7 +109,7 @@ export function usePanelDescargaSat({
   return {
     companyRfc, isDemoCompany, currentYear, currentPeriod, pendingCfdisCount,
     batchGroupingMode, onBatchAutoPoliza, isBatchAutoPolizaPending, isPeriodLocked,
-    isReadOnlyClient, canManageFiscal, cerInputRef, keyInputRef, cerFileName, keyFileName,
+    isReadOnlyClient, isRegimen605, canManageFiscal, cerInputRef, keyInputRef, cerFileName, keyFileName,
     cerBase64, keyBase64, passphrase, setPassphrase, showChangeFiel, setShowChangeFiel,
     tipoSolicitud, setTipoSolicitud, fechaInicial, setFechaInicial, fechaFinal, setFechaFinal,
     modoEjecucion, setModoEjecucion, panelFeedback, setPanelFeedback, panelError,

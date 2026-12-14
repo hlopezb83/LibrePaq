@@ -9,19 +9,22 @@ import {
 } from 'lucide-react';
 import { AlertBanner, Button, SectionCard, StatusBadge } from '../../../components/ui';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
+import { getSatTipoSolicitudLabel } from './satTipoLabels';
 
 interface SatPendingStatusBannerProps {
   pendingRequests: SatDownloadRequestRecord[];
   onVerifyPending?: () => void;
   isVerifyingPending?: boolean;
   isReadOnlyClient?: boolean;
+  isRegimen605?: boolean;
 }
 
 export function SatPendingStatusBanner({
   pendingRequests,
   onVerifyPending,
   isVerifyingPending,
-  isReadOnlyClient = false
+  isReadOnlyClient = false,
+  isRegimen605 = false
 }: SatPendingStatusBannerProps) {
   if (pendingRequests.length === 0) return null;
   const verifyDisabledReason = isReadOnlyClient
@@ -109,7 +112,7 @@ export function SatPendingStatusBanner({
                 <ArrowDownLeft className="w-3.5 h-3.5 text-blue-700 shrink-0" aria-hidden="true" />
               )}
               <span>
-                {r.tipoSolicitud === 'EMITIDOS' ? 'Emitidas (Ingresos)' : 'Recibidas (Gastos)'}:{' '}
+                {getSatTipoSolicitudLabel(r.tipoSolicitud, isRegimen605)}:{' '}
                 <strong className="text-blue-900">{r.idSolicitudSat}</strong>
               </span>
             </span>

@@ -5,6 +5,7 @@ import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { getCurrentFiscalPeriod, getTodayLocalIso } from '../../../shared/date-utils';
 import { getSatDownloadDisabledReason } from './satErrorTranslator';
 import { summarizeSatRequestsForRange } from './satSoapHelpers';
+import { getSatDownloadButtonLabel } from './satTipoLabels';
 import { FormularioDescargaSatContenido } from './FormularioDescargaSatContenido';
 
 interface SatSoapDownloadCardProps {
@@ -30,6 +31,7 @@ interface SatSoapDownloadCardProps {
   isBatchAutoPolizaPending?: boolean;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
+  isRegimen605?: boolean;
 }
 
 export function useFormularioDescargaSat({
@@ -54,7 +56,8 @@ export function useFormularioDescargaSat({
   onBatchAutoPoliza,
   isBatchAutoPolizaPending,
   isPeriodLocked = false,
-  isReadOnlyClient = false
+  isReadOnlyClient = false,
+  isRegimen605 = false
 }: SatSoapDownloadCardProps) {
   const [dismissedErrorId, setDismissedErrorId] = useState<string | null>(null);
   const todayStr = useMemo(() => getTodayLocalIso(), []);
@@ -95,24 +98,20 @@ export function useFormularioDescargaSat({
     <CloudDownload className="w-4 h-4" aria-hidden="true" />
   );
 
-  const downloadLabel = soapDownloadMutation.isPending
-    ? 'Descargando del SAT...'
-    : !hasCredentials
-    ? 'Conecta tu e.firma primero'
-    : activePendingInPeriod
-    ? `Solicitud en proceso (${activePendingInPeriod.idSolicitudSat.slice(0, 8)}...)`
-    : tipoSolicitud === 'AMBOS'
-    ? 'Descargar Emitidas y Recibidas'
-    : tipoSolicitud === 'EMITIDOS'
-    ? 'Descargar Emitidas (Ingresos)'
-    : 'Descargar Recibidas (Gastos)';
+  const downloadLabel = getSatDownloadButtonLabel({
+    isPending: soapDownloadMutation.isPending,
+    hasCredentials,
+    activePendingId: activePendingInPeriod?.idSolicitudSat,
+    tipoSolicitud,
+    isRegimen605
+  });
 
   return {
     tipoSolicitud, setTipoSolicitud, fechaInicial, setFechaInicial, fechaFinal, setFechaFinal,
     modoEjecucion, setModoEjecucion, soapDownloadMutation, hasCredentials, satRequests,
     isDemoCompany, onVerifyPending, isVerifyingPending, currentYear, currentPeriod,
     pendingCfdisCount, batchGroupingMode, onBatchAutoPoliza, isBatchAutoPolizaPending,
-    isPeriodLocked, isReadOnlyClient, setDismissedErrorId, todayStr, isDateRangeInvalid,
+    isPeriodLocked, isReadOnlyClient, isRegimen605, setDismissedErrorId, todayStr, isDateRangeInvalid,
     periodDownloadedCount, latestCompleted, totalDownloaded, pendingRequests,
     activePendingInPeriod, existingCompletedInPeriod, relevantError, downloadDisabledReason,
     downloadIcon, downloadLabel
