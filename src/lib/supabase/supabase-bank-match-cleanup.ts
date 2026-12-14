@@ -1,3 +1,4 @@
+import { readRows, readRowId } from './validated-rows';
 import { getRequiredSupabase } from '../supabase';
 
 /**
@@ -24,9 +25,9 @@ export async function clearBankMatchesForMovements(movementIds: readonly string[
 
   const lineIds = Array.from(
     new Set([
-      ...((matchRows ?? []) as Array<{ bank_line_id?: string | null }>).map((r) => r.bank_line_id),
-      ...((directRows ?? []) as Array<{ id?: string | null }>).map((r) => r.id)
-    ].filter((id): id is string => Boolean(id)))
+      ...readRows(matchRows ?? []).map((r) => readRowId(r.bank_line_id)),
+      ...readRows(directRows ?? []).map((r) => readRowId(r.id))
+    ])
   );
 
   if (lineIds.length > 0) {

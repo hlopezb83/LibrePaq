@@ -1,3 +1,4 @@
+import { readRows, readJoinedPeriod } from './validated-rows';
 import { supabase } from '../supabase';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
 
@@ -124,11 +125,9 @@ export async function executeUnmatchBankLine(
       .select('id, polizas!inner(company_id, ejercicio, periodo)')
       .in('id', allMovIds);
     if (mpErr) throw new Error(mpErr.message);
-    for (const row of (movPolRows ?? []) as Array<Record<string, unknown>>) {
-      const pol = Array.isArray(row.polizas) ? row.polizas[0] : (row.polizas as Record<string, unknown> | undefined);
-      if (pol?.ejercicio && pol?.periodo) {
-        await checkPeriodOpen(companyId, Number(pol.ejercicio), Number(pol.periodo));
-      }
+    for (const row of readRows(movPolRows ?? [])) {
+      const pol = readJoinedPeriod(row.polizas, companyId);
+      await checkPeriodOpen(companyId, pol.ejercicio, pol.periodo);
     }
   }
 

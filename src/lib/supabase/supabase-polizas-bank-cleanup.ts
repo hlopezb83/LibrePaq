@@ -1,3 +1,4 @@
+import { readRows, readRowId } from './validated-rows';
 import { supabase } from '../supabase';
 import { chunkArray } from './supabase-pagination';
 
@@ -15,8 +16,8 @@ export async function clearSupabaseBankMatchesForPoliza(
     .eq('company_id', companyId)
     .eq('poliza_id', polizaId);
   if (byPolErr) throw new Error(byPolErr.message);
-  for (const row of (byPoliza || []) as Array<{ bank_line_id?: string }>) {
-    if (row.bank_line_id) affectedLineIds.add(String(row.bank_line_id));
+  for (const row of readRows(byPoliza ?? [], companyId)) {
+    if (row.bank_line_id) affectedLineIds.add(readRowId(row.bank_line_id));
   }
 
   for (const idChunk of chunkArray(movIds, 100)) {
@@ -26,8 +27,8 @@ export async function clearSupabaseBankMatchesForPoliza(
       .eq('company_id', companyId)
       .in('movement_id', idChunk);
     if (byMovErr) throw new Error(byMovErr.message);
-    for (const row of (byMov || []) as Array<{ bank_line_id?: string }>) {
-      if (row.bank_line_id) affectedLineIds.add(String(row.bank_line_id));
+    for (const row of readRows(byMov ?? [], companyId)) {
+      if (row.bank_line_id) affectedLineIds.add(readRowId(row.bank_line_id));
     }
 
     const { error: unmatchMovErr } = await supabase

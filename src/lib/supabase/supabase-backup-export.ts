@@ -1,3 +1,4 @@
+import { readRows, readPeriodLocks } from './validated-rows';
 import { supabase } from '../supabase';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { fetchAllRows } from './supabase-pagination';
@@ -39,32 +40,27 @@ export const backupExporter = {
       exportExtraBackupTables(client, companyId)
     ]);
 
-    const accounts: Account[] = rawAccounts.map((r) => mapSupabaseAccount(r as Record<string, unknown>));
-    const cfdis = (rawCfdis as Array<Record<string, unknown>>).map((r) =>
+    const accounts: Account[] = readRows(rawAccounts, companyId).map((r) => mapSupabaseAccount(r));
+    const cfdis = readRows(rawCfdis, companyId).map((r) =>
       enrichBackupSupabaseCfdi(mapSupabaseCfdi(r), r)
     );
-    const polizas: Poliza[] = (rawPolizas as Array<Record<string, unknown>>).map((r) =>
+    const polizas: Poliza[] = readRows(rawPolizas, companyId).map((r) =>
       enrichBackupSupabasePoliza(mapSupabasePoliza(r, r.poliza_movements), r.poliza_movements)
     );
-    const thirdParties = (rawThirdParties as Array<Record<string, unknown>>).map((r) =>
+    const thirdParties = readRows(rawThirdParties, companyId).map((r) =>
       enrichBackupSupabaseThirdParty(mapSupabaseThirdParty(r), r)
     );
-    const fixedAssets: FixedAssetRecord[] = (rawFixedAssets as Array<Record<string, unknown>>).map((r) =>
+    const fixedAssets: FixedAssetRecord[] = readRows(rawFixedAssets, companyId).map((r) =>
       enrichBackupSupabaseFixedAsset(mapSupabaseFixedAsset(r), r)
     );
 
     const polizaPedimentos = await exportPolizaPedimentos(client, polizas.map((p) => p.id));
 
-    const periodLocks: PeriodLock[] = (rawPeriodLocks as Array<Record<string, unknown>>).map((r) => ({
-      companyId: String(r.company_id),
-      ejercicio: Number(r.ejercicio),
-      periodo: Number(r.periodo),
-      isLocked: Boolean(r.is_locked),
-      lockedAt: r.locked_at ? String(r.locked_at) : null,
-      notes: r.notes ? String(r.notes) : ''
-    }));
+    const periodLocks: PeriodLock[] = readRows(rawPeriodLocks, companyId).flatMap((r) =>
+      readPeriodLocks([r], companyId, Number(r.ejercicio))
+    );
 
-    const taxParameters: TaxParametersRecord[] = (rawTaxParams as Array<Record<string, unknown>>).map((r) => ({
+    const taxParameters: TaxParametersRecord[] = readRows(rawTaxParams, companyId).map((r) => ({
       companyId: String(r.company_id),
       ejercicio: Number(r.ejercicio),
       periodo: Number(r.periodo ?? 0),
@@ -76,7 +72,7 @@ export const backupExporter = {
       ptuPagadaEjercicio: Number(r.ptu_pagada_ejercicio ?? 0)
     }));
 
-    const bankStatementLines = (rawBankLines as Array<Record<string, unknown>>).map((b) => ({
+    const bankStatementLines = readRows(rawBankLines, companyId).map((b) => ({
       id: String(b.id), companyId: String(b.company_id), accountId: String(b.account_id),
       fecha: String(b.fecha), ejercicio: Number(b.ejercicio), periodo: Number(b.periodo),
       referencia: String(b.referencia || ''), descripcion: String(b.descripcion || ''),

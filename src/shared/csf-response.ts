@@ -1,3 +1,4 @@
+import { decodeRecord } from './json-record';
 import { sanitizeSatCompanyName, type ExtractedCsfCompany } from './sat-csf-types';
 import { REGIMENES_FISCALES_SAT } from './sat-constants';
 
@@ -28,18 +29,12 @@ export function parseGeminiCsfResponseText(rawJson: string): ExtractedCsfCompany
       const braceMatch = rawJson.match(/\{[\s\S]*\}/);
       if (braceMatch && braceMatch[0]) cleanJson = braceMatch[0].trim();
     }
-    const parsed = JSON.parse(cleanJson) as {
-      rfc?: string;
-      name?: string;
-      personType?: 'MORAL' | 'FISICA';
-      codigoPostal?: string;
-      regimenFiscal?: string;
-      curp?: string;
-    };
-
-    if (!parsed.rfc) return null;
-
-    const rfc = String(parsed.rfc).toUpperCase().trim();
+    const parsed = decodeRecord(cleanJson);
+    if (!parsed || typeof parsed.rfc !== 'string') return null;
+    const rfc = parsed.rfc.toUpperCase().replace(/\s/g, '');
+    if (!/^[A-Z&Ñ]{3,4}\d{6}[A-Z0-9]{3}$/.test(rfc)) return null;
+    if ([parsed.name, parsed.codigoPostal, parsed.curp].some((v) => v != null && typeof v !== 'string')) return null;
+    if (parsed.regimenFiscal !== undefined && typeof parsed.regimenFiscal !== 'string') return null;
     const personType: 'MORAL' | 'FISICA' = rfc.length === 12 ? 'MORAL' : 'FISICA';
     const codigoPostal = String(parsed.codigoPostal || '00000').trim();
     const regimenFiscal = normalizeSatRegimenFiscal(parsed.regimenFiscal, personType);
@@ -54,8 +49,7 @@ export function parseGeminiCsfResponseText(rawJson: string): ExtractedCsfCompany
       regimenFiscal,
       curp: parsed.curp ? String(parsed.curp).trim() : undefined
     };
-  } catch (err) {
-    console.error('[Gemini CSF Parse Error]', err);
+  } catch {
     return null;
   }
 }

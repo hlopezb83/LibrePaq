@@ -17,14 +17,14 @@ function addMissingColumn(
 function migrateThirdPartiesSqlite(database: SqliteDdlTarget): void {
   if (!database.query) return;
   const tpMeta = database
-    .query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'third_parties'")
-    .all() as Array<{ sql?: string }>;
+    .query<{ sql?: string }, []>("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'third_parties'")
+    .all();
   const tableSql = tpMeta[0]?.sql || '';
   const hasLegacyUnique = /UNIQUE\s*\(\s*company_id\s*,\s*rfc\s*\)/i.test(tableSql);
   const lacksExpandedOps = !tableSql.includes("'02'") || !tableSql.includes("'87'");
 
   if (tableSql && (hasLegacyUnique || lacksExpandedOps)) {
-    const tpCols = database.query('PRAGMA table_info(third_parties)').all() as Array<{ name: string }>;
+    const tpCols = database.query<{ name: string }, []>('PRAGMA table_info(third_parties)').all();
     const hasIdFiscal = tpCols.some((c) => c.name === 'id_fiscal');
     const hasPais = tpCols.some((c) => c.name === 'pais');
     const hasJuris = tpCols.some((c) => c.name === 'jurisdiccion_fiscal');
@@ -72,7 +72,7 @@ function migrateThirdPartiesSqlite(database: SqliteDdlTarget): void {
       ALTER TABLE third_parties_r11 RENAME TO third_parties;
     `);
   } else {
-    const tpCols = database.query('PRAGMA table_info(third_parties)').all() as Array<{ name: string }>;
+    const tpCols = database.query<{ name: string }, []>('PRAGMA table_info(third_parties)').all();
     if (tpCols.length > 0) {
       addMissingColumn(database, tpCols, 'third_parties', 'region_fronteriza', "TEXT NOT NULL DEFAULT 'NORTE'");
       addMissingColumn(database, tpCols, 'third_parties', 'deductible_pct', 'INTEGER NOT NULL DEFAULT 100');
@@ -89,7 +89,7 @@ function migrateThirdPartiesSqlite(database: SqliteDdlTarget): void {
 
 export function ensureSegmentsTemplatesTablesAndMigrations(database: SqliteDdlTarget): void {
   if (database.query) {
-    const cfdiCols = database.query('PRAGMA table_info(cfdi_documents)').all() as Array<{ name: string }>;
+    const cfdiCols = database.query<{ name: string }, []>('PRAGMA table_info(cfdi_documents)').all();
     if (cfdiCols.length > 0) {
       addMissingColumn(database, cfdiCols, 'cfdi_documents', 'validacion_efos', 'TEXT');
       addMissingColumn(database, cfdiCols, 'cfdi_documents', 'es_cancelable', 'TEXT');
@@ -98,7 +98,7 @@ export function ensureSegmentsTemplatesTablesAndMigrations(database: SqliteDdlTa
       addMissingColumn(database, cfdiCols, 'cfdi_documents', 'is_foreign_no_cfdi', 'INTEGER NOT NULL DEFAULT 0');
     }
 
-    const movCols = database.query('PRAGMA table_info(poliza_movements)').all() as Array<{ name: string }>;
+    const movCols = database.query<{ name: string }, []>('PRAGMA table_info(poliza_movements)').all();
     if (movCols.length > 0) {
       addMissingColumn(database, movCols, 'poliza_movements', 'payment_method_sat', 'TEXT');
       addMissingColumn(database, movCols, 'poliza_movements', 'bank_code_ori', 'TEXT');
@@ -111,7 +111,7 @@ export function ensureSegmentsTemplatesTablesAndMigrations(database: SqliteDdlTa
       addMissingColumn(database, movCols, 'poliza_movements', 'business_segment_id', 'TEXT');
     }
 
-    const faCols = database.query('PRAGMA table_info(fixed_assets)').all() as Array<{ name: string }>;
+    const faCols = database.query<{ name: string }, []>('PRAGMA table_info(fixed_assets)').all();
     if (faCols.length > 0) {
       addMissingColumn(database, faCols, 'fixed_assets', 'fecha_baja', 'TEXT');
       addMissingColumn(database, faCols, 'fixed_assets', 'precio_venta', 'REAL');

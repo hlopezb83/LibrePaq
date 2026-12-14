@@ -20,14 +20,14 @@ export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolea
        CASE WHEN c.tipo_comprobante = 'N' OR (c.tipo_comprobante = 'P' AND (c.fecha_pago IS NULL OR c.fecha_pago = '')) THEN c.xml_raw ELSE '' END as xml_raw`;
 
   const rows = db
-    .query(`
+    .query<CfdiRowExtra, [string]>(`
       SELECT ${projection}, (p.tipo || '-' || p.folio) as poliza_folio
       FROM cfdi_documents c
       LEFT JOIN polizas p ON c.poliza_id = p.id
       WHERE c.company_id = ?
       ORDER BY c.fecha DESC, c.id DESC
     `)
-    .all(companyId) as CfdiRowExtra[];
+    .all(companyId);
 
   return rows.map(mapCfdiRowWithExtras);
 }

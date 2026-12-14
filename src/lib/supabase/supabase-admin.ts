@@ -24,7 +24,7 @@ export const supabaseAdminApi = {
     const [profRows, authRes] = await Promise.all([
       fetchAllRows<Row>((from, to) =>
         client.from('user_profiles').select('*').order('id', { ascending: true }).range(from, to)
-      ).catch(() => [] as Row[]),
+      ).catch(() => []),
       client.auth.getUser()
     ]);
 
@@ -46,7 +46,7 @@ export const supabaseAdminApi = {
         fetchCompanyCountsBatched(companyIds),
         fetchAllRows<Row>((from, to) =>
           client.from('fiel_credentials').select('company_id, valid_to').order('company_id', { ascending: true }).range(from, to)
-        ).catch(() => [] as Row[])
+        ).catch(() => [])
       ]);
       polMap = counts.polMap;
       cfdiMap = counts.cfdiMap;
@@ -115,13 +115,13 @@ export const supabaseAdminApi = {
     const [usrRows, compRows, satRows] = await Promise.all([
       fetchAllRows<Row>((from, to) =>
         client.from('user_profiles').select('id, created_at').order('id', { ascending: true }).range(from, to)
-      ).catch(() => [] as Row[]),
+      ).catch(() => []),
       fetchAllRows<Row>((from, to) =>
         client.from('companies').select('id, name, rfc, user_id').order('id', { ascending: true }).range(from, to)
-      ).catch(() => [] as Row[]),
+      ).catch(() => []),
       fetchAllRows<Row>((from, to) =>
         client.from('sat_download_requests').select('id, estado_solicitud, codigo_estado_sat').gte('created_at', since7dIso).order('id', { ascending: true }).range(from, to)
-      ).catch(() => [] as Row[])
+      ).catch(() => [])
     ]);
     const realCompanies = compRows.filter((c) => !isDemoCompanyRecord({ rfc: c.rfc, name: c.name }));
     const realIds = realCompanies.map((c) => String(c.id));
@@ -132,7 +132,7 @@ export const supabaseAdminApi = {
         fetchCompanyCountsBatched(realIds),
         fetchAllRows<Row>((from, to) =>
           client.from('fiel_credentials').select('company_id').in('company_id', realIds).order('company_id', { ascending: true }).range(from, to)
-        ).catch(() => [] as Row[])
+        ).catch(() => [])
       ]);
       for (const cid of realIds) {
         const p = polMap.get(cid) ?? 0, c = cfdiMap.get(cid) ?? 0;

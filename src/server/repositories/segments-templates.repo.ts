@@ -55,8 +55,8 @@ function mapSegmentRow(r: Record<string, unknown>): BusinessSegment {
 
 export function listBusinessSegmentsRepo(companyId: string): BusinessSegment[] {
   const rows = db
-    .query('SELECT * FROM business_segments WHERE company_id = ? ORDER BY code ASC')
-    .all(companyId) as Array<Record<string, unknown>>;
+    .query<Record<string, unknown>, [string]>('SELECT * FROM business_segments WHERE company_id = ? ORDER BY code ASC')
+    .all(companyId);
   return rows.map(mapSegmentRow);
 }
 
@@ -111,13 +111,13 @@ export function deleteBusinessSegmentRepo(id: string, companyId: string): boolea
   if (!existing) return false;
 
   const affectedPeriods = db
-    .query(`
+    .query<{ ejercicio: number; periodo: number }, [string, string]>(`
       SELECT DISTINCT p.ejercicio, p.periodo
       FROM poliza_movements m
       INNER JOIN polizas p ON p.id = m.poliza_id
       WHERE m.business_segment_id = ? AND p.company_id = ?
     `)
-    .all(id, companyId) as Array<{ ejercicio: number; periodo: number }>;
+    .all(id, companyId);
 
   for (const per of affectedPeriods) {
     assertPeriodOpen(companyId, Number(per.ejercicio), Number(per.periodo));
@@ -148,8 +148,8 @@ export function getSegmentFinancialStatementsRepo(
   const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
   if (!company) return null;
   const accRows = db
-    .query('SELECT * FROM accounts WHERE company_id = ? ORDER BY code ASC')
-    .all(companyId) as AccountDbRow[];
+    .query<AccountDbRow, [string]>('SELECT * FROM accounts WHERE company_id = ? ORDER BY code ASC')
+    .all(companyId);
   const accounts: AccountWithBalance[] = accRows.map((r) => {
     const base = mapAccountRow(r);
     return {
@@ -162,14 +162,7 @@ export function getSegmentFinancialStatementsRepo(
   });
 
   const movRows = db
-    .query(`
-      SELECT m.account_id, m.poliza_id, m.cargo, m.abono, m.business_segment_id,
-             p.company_id, p.ejercicio, p.periodo, p.origin
-      FROM poliza_movements m
-      INNER JOIN polizas p ON p.id = m.poliza_id
-      WHERE p.company_id = ? AND p.ejercicio <= ? AND m.business_segment_id = ?
-    `)
-    .all(companyId, ejercicio, segmentId) as Array<{
+    .query<{
     account_id: string;
     poliza_id: string;
     cargo: number;
@@ -179,7 +172,14 @@ export function getSegmentFinancialStatementsRepo(
     ejercicio: number;
     periodo: number;
     origin: string | null;
-  }>;
+  }, [string, number, string]>(`
+      SELECT m.account_id, m.poliza_id, m.cargo, m.abono, m.business_segment_id,
+             p.company_id, p.ejercicio, p.periodo, p.origin
+      FROM poliza_movements m
+      INNER JOIN polizas p ON p.id = m.poliza_id
+      WHERE p.company_id = ? AND p.ejercicio <= ? AND m.business_segment_id = ?
+    `)
+    .all(companyId, ejercicio, segmentId);
 
   const joined: JoinedPolizaMovementInput[] = movRows.map((m) => ({
     account_id: m.account_id,

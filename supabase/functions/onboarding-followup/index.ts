@@ -1,3 +1,4 @@
+import { isJsonRecord } from '../_shared/json-record.ts';
 /**
  * Supabase Edge Function: onboarding-followup
  * Envía seguimiento automático vía Resend (+2h..48h) a cuentas nuevas que siguen con 0 empresas.
@@ -11,7 +12,6 @@ import {
 } from '../_shared/admin-edge-auth.ts';
 import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
 import {
-  type OnboardingFollowupSupabaseClient,
   runOnboardingFollowupSweep
 } from './service.ts';
 
@@ -56,17 +56,15 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  let body: { maxUsers?: number } = {};
-  try {
-    body = (await req.json()) as { maxUsers?: number };
-  } catch {
-    // Allow empty JSON body
-  }
-
-  const result = await runOnboardingFollowupSweep(
-    supabase as unknown as OnboardingFollowupSupabaseClient,
-    { maxUsers: Number(body.maxUsers) || 20 }
-  );
+  const body: unknown = await req.json().catch(() => null);
+  const maxUsers = isJsonRecord(body) && typeof body.maxUsers === 'number' ? body.maxUsers : 20;
+  const followup = {
+    from: (table: string) => ({
+      select: (cols: string) => supabase.from(table).select(cols),
+      update: (values: Record<string, unknown>) => supabase.from(table).update(values),
+    }),
+  };
+  const result = await runOnboardingFollowupSweep(followup, { maxUsers });
 
   if (!result.ok) {
     telemetry.logComplete(500);

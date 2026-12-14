@@ -44,7 +44,7 @@ export function CedulaFiscal(estado: ReturnType<typeof useCedulaFiscal>) {
 
             <Link
               to="/fiscal-bancos"
-              search={{ tab: 'DIA17' } as unknown as Record<string, string>}
+              search={{ tab: 'DIA17' }}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition shrink-0"
             >
               Ver Cédula Día 17

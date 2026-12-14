@@ -48,20 +48,20 @@ export function getPolizas(companyId: string, ejercicio?: number, periodo?: numb
   }
   sql += ' ORDER BY fecha DESC, folio DESC';
 
-  const polizaRows = db.query(sql).all(...params) as PolizaDbRow[];
+  const polizaRows = db.query<PolizaDbRow, (string | number)[]>(sql).all(...params);
   if (polizaRows.length === 0) return [];
 
   const polizaIds = polizaRows.map((p) => p.id);
   const placeholders = polizaIds.map(() => '?').join(',');
   const allMovRows = db
-    .query(`SELECT * FROM poliza_movements WHERE poliza_id IN (${placeholders}) ORDER BY poliza_id, line_position, rowid`)
-    .all(...polizaIds) as PolizaMovementDbRow[];
+    .query<PolizaMovementDbRow, string[]>(`SELECT * FROM poliza_movements WHERE poliza_id IN (${placeholders}) ORDER BY poliza_id, line_position, rowid`)
+    .all(...polizaIds);
 
   const linkMap = new Map<string, string[]>();
   try {
     const linkRows = db
-      .query(`SELECT poliza_id, cfdi_uuid FROM poliza_cfdis WHERE poliza_id IN (${placeholders})`)
-      .all(...polizaIds) as Array<{ poliza_id: string; cfdi_uuid: string }>;
+      .query<{ poliza_id: string; cfdi_uuid: string }, string[]>(`SELECT poliza_id, cfdi_uuid FROM poliza_cfdis WHERE poliza_id IN (${placeholders})`)
+      .all(...polizaIds);
     for (const lr of linkRows) {
       const list = linkMap.get(lr.poliza_id) ?? [];
       list.push(lr.cfdi_uuid);
@@ -122,14 +122,14 @@ export function getPolizaById(polizaId: string, companyId?: string): Poliza | nu
   if (!p) return null;
 
   const movRows = db
-    .query('SELECT * FROM poliza_movements WHERE poliza_id = ? ORDER BY line_position, rowid')
-    .all(polizaId) as PolizaMovementDbRow[];
+    .query<PolizaMovementDbRow, [string]>('SELECT * FROM poliza_movements WHERE poliza_id = ? ORDER BY line_position, rowid')
+    .all(polizaId);
 
   let linkUuids: string[] = [];
   try {
     const linkRows = db
-      .query('SELECT cfdi_uuid FROM poliza_cfdis WHERE poliza_id = ?')
-      .all(polizaId) as Array<{ cfdi_uuid: string }>;
+      .query<{ cfdi_uuid: string }, [string]>('SELECT cfdi_uuid FROM poliza_cfdis WHERE poliza_id = ?')
+      .all(polizaId);
     linkUuids = linkRows.map((l) => l.cfdi_uuid);
   } catch {
     // Fallback

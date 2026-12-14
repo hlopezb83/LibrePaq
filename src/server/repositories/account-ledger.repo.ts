@@ -86,7 +86,21 @@ export function getAccountLedger(
 
   const placeholders = idsArray.map(() => '?').join(',');
   const rows = db
-    .query(`
+    .query<{
+    movement_id: string;
+    poliza_id: string;
+    fecha: string;
+    periodo: number;
+    tipo_poliza: PolizaType;
+    folio_poliza: number;
+    account_code: string;
+    account_name: string;
+    referencia: string;
+    concepto: string;
+    cfdi_uuid: string | null;
+    cargo: number;
+    abono: number;
+  }, [string, number, number, number, ...string[]]>(`
       SELECT
         m.id as movement_id,
         m.poliza_id,
@@ -107,21 +121,7 @@ export function getAccountLedger(
         AND m.account_id IN (${placeholders})
       ORDER BY p.periodo ASC, p.fecha ASC, p.folio ASC, m.id ASC
     `)
-    .all(companyId, ejercicio, effectiveFrom, effectiveTo, ...idsArray) as Array<{
-    movement_id: string;
-    poliza_id: string;
-    fecha: string;
-    periodo: number;
-    tipo_poliza: PolizaType;
-    folio_poliza: number;
-    account_code: string;
-    account_name: string;
-    referencia: string;
-    concepto: string;
-    cfdi_uuid: string | null;
-    cargo: number;
-    abono: number;
-  }>;
+    .all(companyId, ejercicio, effectiveFrom, effectiveTo, ...idsArray);
 
   rows.sort((a, b) => {
     const perCmp = Number(a.periodo) - Number(b.periodo);

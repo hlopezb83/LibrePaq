@@ -1,4 +1,5 @@
-import { notifySatDownloadCompleted, type MinimalSupabaseAdmin } from '../_shared/sat-email-notifier.ts';
+import { pendingRequestsFrom } from './query-rows.ts';
+import { notifySatDownloadCompleted } from '../_shared/sat-email-notifier.ts';
 import {
   buildSatVerificaDescargaSoapXml,
   computeSatRetryState,
@@ -79,21 +80,22 @@ export async function verifySatDownloads(
     p_ignore_backoff: ignoreBackoff
   });
   if (!claimErr && Array.isArray(claimedReqs)) {
-    pendingRequests = claimedReqs as PendingSatRequestRow[];
+    pendingRequests = pendingRequestsFrom(claimedReqs);
   } else {
     const isMissingRpc =
       claimErr?.code === 'PGRST202' || claimErr?.code === '42883' || /42883|PGRST202/i.test(claimErr?.message || '');
     if (!isMissingRpc) {
       return { ok: false, status: 500, error: claimErr?.message || 'Error al reclamar solicitudes pendientes del SAT.' };
     }
-    const { data: reqs } = await supabase
+    const { data: reqs, error: pendingError } = await supabase
       .from('sat_download_requests')
       .select('id, id_solicitud_sat, tipo_solicitud, fecha_inicial, fecha_final, cfdis_descargados, retry_count, completed_package_ids, backoff_minutes')
       .eq('company_id', payload.companyId)
       .in('estado_solicitud', ['ACEPTADA', 'EN_PROCESO'])
       .order('created_at', { ascending: false })
       .limit(10);
-    pendingRequests = (reqs || []) as PendingSatRequestRow[];
+    if (pendingError) return { ok: false, status: 500, error: 'No se pudieron consultar las solicitudes pendientes.' };
+    pendingRequests = pendingRequestsFrom(reqs);
   }
 
   if (pendingRequests.length === 0) {
@@ -282,7 +284,14 @@ export async function verifySatDownloads(
         .eq('id', reqItem.id);
 
       if ((nuevoEstado === 'TERMINADA' || nuevoEstado === 'PARCIAL') && accumulatedCfdis > 0) {
-        await notifySatDownloadCompleted(supabase as unknown as MinimalSupabaseAdmin, {
+        const notifier = {
+          auth: supabase.auth,
+          from: (table: string) => ({
+            select: (cols: string) => supabase.from(table).select(cols),
+            update: (values: Record<string, unknown>) => supabase.from(table).update(values),
+          }),
+        };
+        await notifySatDownloadCompleted(notifier, {
           requestId: reqItem.id,
           companyId: payload.companyId,
           tipoSolicitud: reqItem.tipo_solicitud,

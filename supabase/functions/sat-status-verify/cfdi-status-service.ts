@@ -1,3 +1,5 @@
+import { existingInvoices } from './query-rows.ts';
+import { lockedPeriods as readLockedPeriods } from '../_shared/query-rows.ts';
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import {
   buildConsultaCfdiSoapEnvelope,
@@ -205,7 +207,7 @@ export async function verifyCfdiBatch(
       .eq('company_id', payload.companyId)
       .in('id', cfdiIds);
     if (fetchErr) return { ok: false, status: 500, error: `Error consultando cfdi_documents: ${fetchErr.message}` };
-    for (const row of (rows || []) as ExistingCfdiRow[]) existingMap.set(row.id, row);
+    for (const row of existingInvoices(rows)) existingMap.set(row.id, row);
   }
 
   const lockedPeriods = new Set<string>();
@@ -215,7 +217,7 @@ export async function verifyCfdiBatch(
     .eq('company_id', payload.companyId)
     .eq('is_locked', true);
   if (lockErr) return { ok: false, status: 500, error: `Error consultando period_locks: ${lockErr.message}` };
-  for (const lr of (lockRows || []) as Array<{ ejercicio: number; periodo: number }>) {
+  for (const lr of readLockedPeriods(lockRows)) {
     lockedPeriods.add(periodKey(Number(lr.ejercicio), Number(lr.periodo)));
   }
 

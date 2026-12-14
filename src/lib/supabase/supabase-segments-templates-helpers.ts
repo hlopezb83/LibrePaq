@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import { chunkArray } from '../../shared/array-utils';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { isCloudBackendActive, supabase } from '../supabase';
@@ -56,7 +57,7 @@ export async function clearSegmentMovementsInCloud(
       .order('id', { ascending: true })
       .range(from, to)
   );
-  const movIds = (movRows as Array<{ id?: unknown }>)
+  const movIds = readRows(movRows)
     .map((r) => (typeof r.id === 'string' ? r.id : ''))
     .filter(Boolean);
 

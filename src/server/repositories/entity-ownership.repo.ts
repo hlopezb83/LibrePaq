@@ -20,8 +20,8 @@ export function listDistinctCfdiCompanyIdsRepo(cfdiIds: readonly string[]): stri
   if (cfdiIds.length === 0) return [];
   const placeholders = cfdiIds.map(() => '?').join(', ');
   const rows = db
-    .query(`SELECT DISTINCT company_id FROM cfdi_documents WHERE id IN (${placeholders})`)
-    .all(...cfdiIds) as Array<{ company_id: string }>;
+    .query<{ company_id: string }, string[]>(`SELECT DISTINCT company_id FROM cfdi_documents WHERE id IN (${placeholders})`)
+    .all(...cfdiIds);
   return rows.map((r) => r.company_id);
 }
 
@@ -36,10 +36,10 @@ export function hasReadOnlyClientOnlyMembershipRepo(uid: string, cleanEmail: str
   const ownsCompany = uid ? Boolean(db.query('SELECT 1 FROM companies WHERE user_id = ? LIMIT 1').get(uid)) : false;
   if (ownsCompany) return false;
   const memberships = db
-    .query(
+    .query<{ role: string }, [string, string, string, string]>(
       "SELECT role FROM workspace_members WHERE status = 'ACTIVO' AND ((? <> '' AND user_id = ?) OR (user_id IS NULL AND ? <> '' AND lower(email) = ?))"
     )
-    .all(uid, uid, cleanEmail, cleanEmail) as Array<{ role: string }>;
+    .all(uid, uid, cleanEmail, cleanEmail);
   return memberships.length > 0 && memberships.every((m) => m.role === 'CLIENTE_LECTURA');
 }
 
@@ -71,11 +71,11 @@ export function enrichSqlitePolizaBankFieldsRepo(polizas: Poliza[]): Poliza[] {
   let rows: BankMovRow[] = [];
   try {
     rows = db
-      .query(
+      .query<BankMovRow, string[]>(
         `SELECT id, payment_method_sat, bank_code_ori, account_ori, bank_code_dest, account_dest, beneficiary_name, beneficiary_rfc, cheque_num
          FROM poliza_movements WHERE poliza_id IN (${placeholders})`
       )
-      .all(...polizaIds) as BankMovRow[];
+      .all(...polizaIds);
   } catch {
     return polizas;
   }

@@ -1,3 +1,4 @@
+import { sueldos605ManualInputs } from '../../shared/accounting-json';
 import { db } from '../connection';
 import { resolveAnnualInpcPair } from '../../shared/engine/annual-tax.engine';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -21,7 +22,10 @@ interface AnnualSnapshotDbRow {
 function mapSnapshotRow(row: AnnualSnapshotDbRow): AnnualTaxInputs {
   let sueldos605Inputs: Sueldos605ManualInputs | undefined;
   if (row.sueldos_605_inputs) {
-    try { sueldos605Inputs = JSON.parse(row.sueldos_605_inputs) as Sueldos605ManualInputs; } catch { /* ignore */ }
+    try {
+      const decoded: unknown = JSON.parse(row.sueldos_605_inputs);
+      sueldos605Inputs = sueldos605ManualInputs.safeParse(decoded).data;
+    } catch { /* No hay captura manual válida. */ }
   }
   return {
     companyId: row.company_id, ejercicio: Number(row.ejercicio),

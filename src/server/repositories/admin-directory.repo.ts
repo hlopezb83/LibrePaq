@@ -68,14 +68,14 @@ export function getAdminCompaniesPaginatedRepo(
  * Lista usuarios con perfiles fusionados, filtros por estatus/rol y paginación.
  */
 export function getAdminUsersPaginatedRepo(query: AdminUsersPageQuery): AdminPaginatedResponse<AdminUserSummary> {
-  const ovRows = db.query('SELECT user_id, platform_role FROM admin_user_overrides').all() as Array<{
+  const ovRows = db.query<{
     user_id: string;
     platform_role: string | null;
-  }>;
+  }, []>('SELECT user_id, platform_role FROM admin_user_overrides').all();
   const overrideRoles = new Map(ovRows.map((r) => [r.user_id, r.platform_role]));
   const profileMap = new Map<string, UserProfileRow>();
   if (tableExists('user_profiles')) {
-    for (const p of db.query('SELECT * FROM user_profiles').all() as UserProfileRow[]) {
+    for (const p of db.query<UserProfileRow, []>('SELECT * FROM user_profiles').all()) {
       if (p.id) profileMap.set(p.id, p);
     }
   }
@@ -166,13 +166,13 @@ export function getAdminAuditLogsPaginatedRepo(
   const totalPages = Math.max(1, Math.ceil(total / safePageSize));
   const safePage = Math.min(Math.max(1, Math.floor(Number(query.page) || 1)), totalPages);
   const rows = db
-    .query(
-      `SELECT id, actor_user_id, actor_email, action, target_type, target_id, metadata_json, created_at FROM admin_audit_logs ${whereSql} ORDER BY created_at DESC LIMIT ? OFFSET ?`
-    )
-    .all(...params, safePageSize, (safePage - 1) * safePageSize) as Array<{
+    .query<{
       id: string; actor_user_id: string | null; actor_email: string; action: string;
       target_type: string; target_id: string | null; metadata_json: string; created_at: string;
-    }>;
+    }, [...(string | number)[], number, number]>(
+      `SELECT id, actor_user_id, actor_email, action, target_type, target_id, metadata_json, created_at FROM admin_audit_logs ${whereSql} ORDER BY created_at DESC LIMIT ? OFFSET ?`
+    )
+    .all(...params, safePageSize, (safePage - 1) * safePageSize);
   return {
     items: rows.map((r) => ({
       id: r.id, actorUserId: r.actor_user_id, actorEmail: r.actor_email, action: r.action,

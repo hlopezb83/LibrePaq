@@ -40,7 +40,7 @@ async function fetchYtdMovsForAccountIds(
     getRequiredSupabase()
       .from('poliza_movements')
       .select('cargo, abono, referencia, concepto, polizas!inner(company_id, ejercicio, periodo)')
-      .in('account_id', accountIds as string[])
+      .in('account_id', [...accountIds])
       .eq('polizas.company_id', companyId)
       .eq('polizas.ejercicio', ejercicio)
       .gte('polizas.periodo', 1)

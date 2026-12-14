@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import { supabase } from '../supabase';
 import type { AdminCompanyDetail, AdminSatHealthResponse } from '../../shared/admin-types';
 import { isDemoCompanyRecord, isSatErrorCode } from '../../shared/admin-constants';
@@ -17,10 +18,10 @@ export async function buildSatHealthFallback(): Promise<AdminSatHealthResponse> 
     client.from('sat_download_requests').select('*').order('created_at', { ascending: false }).limit(25),
     fetchAllRows<Row>((from, to) =>
       client.from('companies').select('id, name, rfc').order('id', { ascending: true }).range(from, to)
-    ).catch(() => [] as Row[]),
+    ).catch(() => []),
     fetchAllRows<Row>((from, to) =>
       client.from('fiel_credentials').select('company_id, rfc_titular, numero_serie, valid_to').order('company_id', { ascending: true }).range(from, to)
-    ).catch(() => [] as Row[])
+    ).catch(() => [])
   ]);
 
   const compMap = new Map<string, { name: string; rfc: string }>();
@@ -53,7 +54,7 @@ export async function buildSatHealthFallback(): Promise<AdminSatHealthResponse> 
   return {
     totalRequests7d: reqs7d.length, completedRequests7d: completed, pendingRequests7d: pending, failedRequests7d: failed,
     errorCodeBreakdown: Array.from(errCounts.entries()).map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count),
-    recentRequests: ((recentRes.data || []) as Row[]).map((r) => ({
+    recentRequests: readRows(recentRes.data || []).map((r) => ({
       id: String(r.id), companyId: String(r.company_id),
       companyName: compMap.get(String(r.company_id))?.name || 'Empresa', companyRfc: compMap.get(String(r.company_id))?.rfc || '',
       tipoSolicitud: String(r.tipo_solicitud || ''), estadoSolicitud: String(r.estado_solicitud || ''),

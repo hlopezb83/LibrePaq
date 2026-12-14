@@ -1,3 +1,4 @@
+import { readRows, readRowId } from './validated-rows';
 import { getRequiredSupabase } from '../supabase';
 import type { BankStatementLine, Poliza } from '../../shared/types';
 import {
@@ -77,10 +78,10 @@ export async function fetchActiveN1MatchedMap(
       .range(from, to)
   );
 
-  for (const row of rows as Array<{ bank_line_id?: string; movement_id?: string }>) {
+  for (const row of readRows(rows, companyId)) {
     if (row.bank_line_id && row.movement_id && activeStatementLineIds.has(String(row.bank_line_id))) {
-      const lineId = String(row.bank_line_id);
-      const movId = String(row.movement_id);
+      const lineId = readRowId(row.bank_line_id);
+      const movId = readRowId(row.movement_id);
       matchedIds.add(movId);
       const list = byLineId.get(lineId) ?? [];
       list.push(movId);

@@ -14,7 +14,7 @@ export function syncThirdPartiesFromCfdis(
   if (!company) return [];
 
   const cfdiRows = db
-    .query(`
+    .query<CfdiDbRow, [string]>(`
       SELECT id, company_id, uuid, fecha, tipo_comprobante, direction, serie, folio,
              emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal,
              clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado,
@@ -22,14 +22,14 @@ export function syncThirdPartiesFromCfdis(
              uuid_relacionado, status_sat, poliza_id, '' as xml_raw
       FROM cfdi_documents WHERE company_id = ? ORDER BY fecha DESC
     `)
-    .all(company.id) as CfdiDbRow[];
+    .all(company.id);
   const cfdis = cfdiRows.map(mapCfdiRow);
   const accounts = getAccounts(company.id);
   const now = new Date().toISOString();
 
   const existingRows = db
-    .query('SELECT rfc, nombre, tipo_tercero_diot FROM third_parties WHERE company_id = ?')
-    .all(company.id) as Array<{ rfc: string; nombre: string; tipo_tercero_diot: string }>;
+    .query<{ rfc: string; nombre: string; tipo_tercero_diot: string }, [string]>('SELECT rfc, nombre, tipo_tercero_diot FROM third_parties WHERE company_id = ?')
+    .all(company.id);
   const existingNonForeignRfcs = new Set(
     existingRows.filter((r) => r.tipo_tercero_diot !== '05').map((r) => r.rfc.trim().toUpperCase())
   );
@@ -99,8 +99,8 @@ export function syncThirdPartiesFromCfdis(
   tx();
 
   const rows = db
-    .query('SELECT * FROM third_parties WHERE company_id = ? ORDER BY rol DESC, nombre ASC')
-    .all(company.id) as ThirdPartyFullRow[];
+    .query<ThirdPartyFullRow, [string]>('SELECT * FROM third_parties WHERE company_id = ? ORDER BY rol DESC, nombre ASC')
+    .all(company.id);
   return rows.map(mapThirdPartyFullRow);
 }
 

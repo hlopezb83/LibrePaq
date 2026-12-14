@@ -25,7 +25,14 @@ export function computeMonthlyTrendFast(
   const maxMonth = Math.max(...monthsToQuery);
 
   const rows = db
-    .query(`
+    .query<{
+    periodo: number;
+    account_type: AccountType;
+    account_code: string | null;
+    sat_group_code: string | null;
+    sum_cargo: number;
+    sum_abono: number;
+  }, [string, number, number, number]>(`
       SELECT
         p.periodo as periodo,
         a.type as account_type,
@@ -43,14 +50,7 @@ export function computeMonthlyTrendFast(
         AND a.type IN ('INGRESOS', 'COSTOS', 'GASTOS')
       GROUP BY p.periodo, a.id
     `)
-    .all(companyId, ejercicio, minMonth, maxMonth) as Array<{
-    periodo: number;
-    account_type: AccountType;
-    account_code: string | null;
-    sat_group_code: string | null;
-    sum_cargo: number;
-    sum_abono: number;
-  }>;
+    .all(companyId, ejercicio, minMonth, maxMonth);
 
   const byPeriod = new Map<number, { ingCents: number; egrCents: number }>();
   for (const m of monthsToQuery) {

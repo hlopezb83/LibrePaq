@@ -1,3 +1,4 @@
+import { relatedInvoices } from './query-contracts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buildRelatedCfdiOverridesFromRows, type RelatedCfdiDbRowLike } from '../../shared/engine/auto-poliza-related';
 import type { CfdiDocument } from '../../shared/types';
@@ -41,7 +42,7 @@ export async function prefetchRelatedCfdiOverridesMap(
         )
         .eq('company_id', companyId)
         .in('uuid', chunk);
-      for (const row of (relRows ?? []) as RelatedCfdiDbRowLike[]) {
+      for (const row of relatedInvoices.parse(relRows ?? [])) {
         const key = row.uuid ? `${companyId}:${String(row.uuid).trim().toUpperCase()}` : '';
         if (key) rowByCompanyUuid.set(key, row);
       }

@@ -33,8 +33,8 @@ export function recordAdminAuditLogRepo(input: RecordAuditLogInput): AdminAuditL
 export function getAdminAuditLogsRepo(limit = 100): AdminAuditLogEntry[] {
   const safeLimit = Math.max(1, Math.min(500, Math.floor(limit || 100)));
   const rows = db
-    .query('SELECT id, actor_user_id, actor_email, action, target_type, target_id, metadata_json, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT ?')
-    .all(safeLimit) as AuditLogDbRow[];
+    .query<AuditLogDbRow, [number]>('SELECT id, actor_user_id, actor_email, action, target_type, target_id, metadata_json, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT ?')
+    .all(safeLimit);
 
   return rows.map((row) => ({
     id: row.id,

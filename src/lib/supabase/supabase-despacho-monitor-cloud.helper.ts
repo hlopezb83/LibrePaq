@@ -1,3 +1,4 @@
+import { monitorSummaries } from './query-contracts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   accumulateCompanyCfdisForMonitor,
@@ -51,7 +52,9 @@ export async function fetchRpcMonitorSummaryByPeriod(
         allRpcSucceeded = false;
         return;
       }
-      for (const row of res.data as RpcMonitorSummaryRow[]) {
+      const parsed = monitorSummaries.safeParse(res.data);
+      if (!parsed.success) { allRpcSucceeded = false; return; }
+      for (const row of parsed.data) {
         const cid = String(row.company_id);
         if (group.companyIds.has(cid)) {
           rpcMap.set(cid, row);

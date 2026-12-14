@@ -1,3 +1,4 @@
+import { readRows, readRowId, readJoinedPeriod, readDbAmount } from './validated-rows';
 import { getRequiredSupabase } from '../supabase';
 import {
   checkBankMovementSignCompatibility,
@@ -45,13 +46,13 @@ export async function fetchAllMatchedMovementIdsAcrossPeriods(
 
   const activeLineIds = new Set<string>();
   const matchedIds = new Set<string>();
-  for (const r of lineRows as Array<{ id?: unknown; matched_movement_id?: unknown }>) {
-    if (r.id) activeLineIds.add(String(r.id));
-    if (r.matched_movement_id) matchedIds.add(String(r.matched_movement_id));
+  for (const r of readRows(lineRows, companyId)) {
+    if (r.id) activeLineIds.add(readRowId(r.id));
+    if (r.matched_movement_id) matchedIds.add(readRowId(r.matched_movement_id));
   }
-  for (const r of n1Rows as Array<{ bank_line_id?: unknown; movement_id?: unknown }>) {
-    if (r.bank_line_id && r.movement_id && activeLineIds.has(String(r.bank_line_id))) {
-      matchedIds.add(String(r.movement_id));
+  for (const r of readRows(n1Rows, companyId)) {
+    if (r.bank_line_id && r.movement_id && activeLineIds.has(readRowId(r.bank_line_id))) {
+      matchedIds.add(readRowId(r.movement_id));
     }
   }
   return matchedIds;
@@ -73,16 +74,18 @@ export async function fetchVerifiedMovementsForCompany(
       .in('id', chunk)
       .eq('polizas.company_id', companyId);
     if (error) throw new Error(error.message);
-    for (const row of (data ?? []) as Array<Record<string, unknown>>) {
-      const pol = Array.isArray(row.polizas) ? row.polizas[0] : (row.polizas as Record<string, unknown> | undefined);
-      result.set(String(row.id), {
-        id: String(row.id),
-        polizaId: String(row.poliza_id),
-        accountId: String(row.account_id),
-        cargo: Number(row.cargo || 0),
-        abono: Number(row.abono || 0),
-        ejercicio: pol?.ejercicio != null ? Number(pol.ejercicio) : undefined,
-        periodo: pol?.periodo != null ? Number(pol.periodo) : undefined
+    for (const row of readRows(data ?? [])) {
+      const pol = readJoinedPeriod(row.polizas, companyId);
+      const id = readRowId(row.id);
+      if (!chunk.includes(id)) throw Error('Movimiento ajeno a la consulta bancaria.');
+      result.set(id, {
+        id,
+        polizaId: readRowId(row.poliza_id),
+        accountId: readRowId(row.account_id),
+        cargo: readDbAmount(row.cargo),
+        abono: readDbAmount(row.abono),
+        ejercicio: pol.ejercicio,
+        periodo: pol.periodo
       });
     }
   }

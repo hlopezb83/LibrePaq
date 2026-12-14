@@ -1,3 +1,4 @@
+import { polizaLinks } from './query-contracts';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
@@ -144,7 +145,7 @@ export async function fetchPolizaCfdisMap(
           .order('id', { ascending: true })
           .range(from, to)
       );
-      for (const row of data as Array<{ poliza_id?: string; cfdi_uuid?: string }>) {
+      for (const row of polizaLinks.parse(data)) {
         if (!row.poliza_id || !row.cfdi_uuid) continue;
         const list = map.get(row.poliza_id) ?? [];
         list.push(row.cfdi_uuid);

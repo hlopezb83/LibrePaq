@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getCfdiCounterpartyRfc } from '../../shared/engine/auto-poliza-batch';
 import type { CfdiDocument } from '../../shared/types';
@@ -19,7 +20,7 @@ async function fetchSat69BSituacionByRfcs(
         .select('rfc, situacion')
         .in('rfc', chunk);
       if (error || !data) continue;
-      for (const row of data as Array<{ rfc?: string; situacion?: string }>) {
+      for (const row of readRows(data)) {
         if (row.rfc && row.situacion) {
           result.set(String(row.rfc).trim().toUpperCase(), String(row.situacion).trim().toUpperCase());
         }
@@ -42,7 +43,7 @@ export async function loadBatchDocuments(client: SupabaseClient | null, cfdiIds:
         .from('cfdi_documents')
         .select('*')
         .in('id', idChunk);
-      for (const r of (metaRows || []) as Array<Record<string, unknown>>) {
+      for (const r of readRows(metaRows || [])) {
         const mapped = mapSupabaseCfdi(r);
         cfdiById.set(mapped.id, mapped);
         if (mapped.uuid) uuidById.set(mapped.id, mapped.uuid);

@@ -51,7 +51,10 @@ test('la consulta histórica de solicitudes queda limitada a la empresa solicita
     if (url.pathname.includes('functions/v1')) return Response.json({ ok: false });
     filters.push(url.searchParams.get('company_id') ?? '');
     return Response.json(['TERMINADA','ACEPTADA','ERROR'].map((estado_solicitud,i) =>
-      ({ id:'r' + i, company_id: companyId, estado_solicitud, cfdis_descargados: 5 })));
+      ({ id:'r' + i, company_id: companyId, estado_solicitud, cfdis_descargados: 5,
+        id_solicitud_sat: 's' + i, tipo_solicitud: 'RECIBIDOS', fecha_inicial: '2026-01-01', fecha_final: '2026-01-02',
+        codigo_estado_sat: '5000', mensaje_sat: '', id_paquete_sat: null, modo_ejecucion: 'SANDBOX_CRYPTO',
+        soap_request_xml: '', soap_response_xml: '', created_at: '2026-01-02' })));
   }, async () => {
     const seen = await fiscal.verifyPendingSatRequests(companyId);
     expect([seen.downloadedCount,seen.rejectedCount,seen.pendingCount]).toEqual([5,1,1]);

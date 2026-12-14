@@ -3,7 +3,8 @@ import { readBodyCompanyId, readQueryCompanyId, resolveRequestActor } from '../a
 import { batchUploadCfdiXmlStrings, deleteCfdiRecord, getCfdiDocuments, getCfdiXml, insertParsedCfdiRecord, verifyCfdisSatBatchRepo, verifyCfdiStatusViaSatSoap } from '../db';
 import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
-import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
+import { parseForeignDocument } from '../../shared/foreign-input';
+import { isJsonRecord } from '../../shared/json-record';
 import { insertForeignNoCfdiRecord } from '../repositories/cfdi-batch.repo';
 import { unlinkReversedCancelledCfdisRepo } from '../repositories/cfdi-unlink.repo';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
@@ -22,7 +23,8 @@ cfdiRoutes.get('/cfdis', (c) => {
 
 cfdiRoutes.post('/cfdis/upload', async (c) => {
   try {
-    const body = (await c.req.json()) as Record<string, unknown>;
+    const body: unknown = await c.req.json();
+    if (!isJsonRecord(body)) return c.json({ error: 'Se esperaba un comprobante.' }, 400);
     const cid = readBodyCompanyId(c, body);
     if (!cid.ok) return cid.response;
     const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
@@ -37,11 +39,11 @@ cfdiRoutes.post('/cfdis/upload', async (c) => {
       return c.json(created, 201);
     }
 
-    const created = insertForeignNoCfdiRecord(company, {
-      ...(body as unknown as ForeignNoCfdiPayload),
-      companyId: cid.companyId,
-      isForeignNoCfdi: true
-    });
+    const foreign = parseForeignDocument(body);
+    if (!foreign || foreign.companyId !== cid.companyId) {
+      return c.json({ error: 'Datos incompletos o inválidos del comprobante sin XML.' }, 400);
+    }
+    const created = insertForeignNoCfdiRecord(company, foreign);
     tryRecordCompanyAuditLog(c, company.id, 'UPLOAD_FOREIGN_CFDI', 'cfdi', created.id, { uuid: created.uuid });
     return c.json(created, 201);
   } catch (err) {

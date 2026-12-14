@@ -1,3 +1,5 @@
+import { readRows, readRowId } from './validated-rows';
+import { polizaLinks } from './query-contracts';
 import type { PolizasRow } from '../database.types';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
@@ -27,7 +29,7 @@ export async function cleanupDeletedPolizaLinks(
   polizaId: string
 ): Promise<string[]> {
   const client = getRequiredSupabase();
-  const linkedCfdis = (await fetchAllRows(async (from, to) =>
+  const linkedCfdis = polizaLinks.parse(await fetchAllRows(async (from, to) =>
     client
       .from('cfdi_documents')
       .select('uuid')
@@ -35,7 +37,7 @@ export async function cleanupDeletedPolizaLinks(
       .eq('poliza_id', polizaId)
       .order('id', { ascending: true })
       .range(from, to)
-  )) as Array<{ uuid?: string | null }>;
+  ));
   const linkedUuids = Array.from(
     new Set(linkedCfdis.map((c) => c.uuid?.trim().toUpperCase() || '').filter(Boolean))
   );
@@ -48,15 +50,15 @@ export async function cleanupDeletedPolizaLinks(
 
   await reconcileRemovedPolizaCfdiLinks(compId, polizaId, linkedUuids);
 
-  const movs = (await fetchAllRows(async (from, to) =>
+  const movs = readRows(await fetchAllRows(async (from, to) =>
     client
       .from('poliza_movements')
       .select('id')
       .eq('poliza_id', polizaId)
       .order('id', { ascending: true })
       .range(from, to)
-  )) as Array<{ id: string }>;
-  return movs.map((m) => m.id);
+  ));
+  return movs.map((m) => readRowId(m.id));
 }
 
 /**
@@ -73,7 +75,7 @@ export async function reconcileRemovedPolizaCfdiLinks(
 
   const remainingByUuid = new Map<string, string>();
   for (const uuidChunk of chunkArray(removedUuids, 100)) {
-    const linkRows = (await fetchAllRows(async (from, to) =>
+    const linkRows = polizaLinks.parse(await fetchAllRows(async (from, to) =>
       getRequiredSupabase()
         .from('poliza_cfdis')
         .select('cfdi_uuid, poliza_id')
@@ -82,7 +84,7 @@ export async function reconcileRemovedPolizaCfdiLinks(
         .in('cfdi_uuid', uuidChunk)
         .order('id', { ascending: true })
         .range(from, to)
-    )) as Array<{ cfdi_uuid?: string | null; poliza_id?: string | null }>;
+    ));
 
     for (const row of linkRows) {
       const u = row.cfdi_uuid?.trim().toUpperCase();
@@ -92,7 +94,7 @@ export async function reconcileRemovedPolizaCfdiLinks(
       }
     }
 
-    const headerRows = (await fetchAllRows(async (from, to) =>
+    const headerRows = polizaLinks.parse(await fetchAllRows(async (from, to) =>
       getRequiredSupabase()
         .from('polizas')
         .select('id, cfdi_uuid')
@@ -101,7 +103,7 @@ export async function reconcileRemovedPolizaCfdiLinks(
         .in('cfdi_uuid', uuidChunk)
         .order('id', { ascending: true })
         .range(from, to)
-    )) as Array<{ id?: string | null; cfdi_uuid?: string | null }>;
+    ));
 
     for (const row of headerRows) {
       const u = row.cfdi_uuid?.trim().toUpperCase();

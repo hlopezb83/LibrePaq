@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import { buildAnnualMonthlyBalancesFromMovements, computeAnnualFixedAssetFiscalDeduction } from '../../shared/engine/annual-tax-balances.helper';
 import { computeDisposedAssetsBookValueOffset, resolveAnnualXmlDeductedUuids } from '../../shared/engine/annual-tax-assets.helper';
 import { isBankIsrRetentionAccount, isPendingCollection113Account } from '../../shared/engine/annual-tax-inflation.helper';
@@ -35,7 +36,7 @@ export function summarizeAnnualInputs(
   );
   const disposedAssetsNetBookValue = computeDisposedAssetsBookValueOffset(assets, targetYear, xmlDeductedUuids);
   const inputs = mapAnnualSnapshotRow((snapRes.data as Record<string, unknown> | null) ?? null, company.id, targetYear, customInpcEntries);
-  const taxRows = (taxRes.data ?? []) as Array<Record<string, unknown>>;
+  const taxRows = readRows(taxRes.data ?? []);
   const taxRow = taxRows[0] ?? null;
   const paymentsProvisioned = resolveAnnualPaymentsProvisioned({
     accounts,

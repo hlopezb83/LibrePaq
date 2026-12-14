@@ -135,7 +135,8 @@ export function useWorkspaceQuotaForm({
   const update = (change: Partial<QuotaDraft>) => {
     setDraft((old) => {
       const next = { ...old, ...change };
-      for (const field of Object.keys(next) as (keyof QuotaDraft)[]) {
+      const fields: (keyof QuotaDraft)[] = ['planTier', 'maxCompaniesInput', 'maxCfdisInput', 'maxStorageInput', 'notes'];
+      for (const field of fields) {
         if (next[field] === baseline[field]) delete next[field];
       }
       return next;

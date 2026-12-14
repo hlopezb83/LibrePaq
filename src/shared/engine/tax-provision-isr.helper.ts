@@ -42,12 +42,12 @@ export function computeIsrProvisionApplication(
   const isrRetMesRawCents = toCents(
     wp.isrProvisional.isrRetenidoMesActual ?? wp.isrProvisional.isrRetenidoPeriodo
   );
-  const accs113 = accounts.filter(
+  const accs113: BalanceLike[] = accounts.filter(
     (a) =>
       a.isAffectable &&
       !isPendingCollection113Account(a) &&
       (a.code === '113-02-001' || a.satGroupCode === '113.02' || isBankIsrRetentionAccount(a))
-  ) as BalanceLike[];
+  );
   const active113 = accs113.filter(hasBookActivity);
   const has113Activity = active113.length > 0;
   const remaining113Cents = has113Activity
@@ -90,7 +90,7 @@ export function capIvaRetenidoFavorCents(
 ): number {
   const safeRaw = Math.max(0, rawRetFavorCents);
   if (safeRaw === 0) return 0;
-  const acc = (accounts.find((a) => a.isAffectable && a.code === '113-01-002') as BalanceLike | undefined) ?? null;
+  const acc: BalanceLike | null = accounts.find((a) => a.isAffectable && a.code === '113-01-002') ?? null;
   if (!hasBookActivity(acc)) return safeRaw;
   return Math.min(safeRaw, Math.max(0, toCents(acc.finalBalance)));
 }

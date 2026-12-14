@@ -79,13 +79,13 @@ export function getSqliteDepreciationHistoryMap(
 ): DepreciationHistoryLookup {
   const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
   const rows = db
-    .query(`
+    .query<{ asset_id: string; ejercicio: number; periodo: number }, [string]>(`
       SELECT e.asset_id, e.ejercicio, e.periodo
       FROM fixed_asset_depreciation_entries e
       WHERE e.company_id = ?
         AND (e.poliza_id IS NULL OR EXISTS (SELECT 1 FROM polizas p WHERE p.id = e.poliza_id))
     `)
-    .all(companyId) as Array<{ asset_id: string; ejercicio: number; periodo: number }>;
+    .all(companyId);
 
   const totalByAsset = new Map<string, number>();
   const upToCutoffByAsset = new Map<string, number>();

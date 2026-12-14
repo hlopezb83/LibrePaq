@@ -81,17 +81,17 @@ export async function fetchDespachoMonitorCloud(
         .range(from, to)
     ),
     allRpcSucceeded
-      ? Promise.resolve([] as Record<string, unknown>[])
+      ? Promise.resolve([])
       : fetchAllRows<Record<string, unknown>>((from, to) =>
           client.from('period_locks').select('company_id, ejercicio, periodo, is_locked').in('company_id', ids).range(from, to)
         ),
     allRpcSucceeded
-      ? Promise.resolve([] as Record<string, unknown>[])
+      ? Promise.resolve([])
       : fetchAllRows<Record<string, unknown>>((from, to) =>
           client.from('bank_statement_lines').select('id, company_id, ejercicio, periodo').in('company_id', ids).is('matched_movement_id', null).range(from, to)
         ),
     allRpcSucceeded
-      ? Promise.resolve([] as Record<string, unknown>[])
+      ? Promise.resolve([])
       : fetchAllRows<Record<string, unknown>>((from, to) =>
           client.from('fiel_credentials').select('company_id, valid_to').in('company_id', ids).range(from, to)
         )

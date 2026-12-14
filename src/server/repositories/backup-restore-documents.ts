@@ -73,8 +73,8 @@ export function restoreSqliteThirdPartiesAndBank(
     `);
     for (const tp of bundle.thirdParties) {
       assertNoCrossTenantRowId('third_parties', tp.id, companyId);
-      const ext = tp as unknown as Record<string, unknown>;
-      const deductiblePct = Math.max(0, Math.min(100, Math.round(Number(ext.deductiblePct ?? 100))));
+      const legacyStatus = 'estatus69b' in tp && typeof tp.estatus69b === 'string' ? tp.estatus69b : '';
+      const deductiblePct = Math.max(0, Math.min(100, Math.round(Number(tp.deductiblePct ?? 100))));
       const cleanPais = tp.pais?.trim().toUpperCase() || null;
       const region = String(tp.regionFronteriza ?? 'NORTE').toUpperCase() === 'SUR' ? 'SUR' : 'NORTE';
       insertTp.run(
@@ -89,7 +89,7 @@ export function restoreSqliteThirdPartiesAndBank(
         tp.tipoOperacionDiot || '85',
         tp.tasaIvaDefault ?? 16,
         deductiblePct,
-        tp.estatus69B || (ext.estatus69b as string) || 'LIMPIO',
+        tp.estatus69B || legacyStatus || 'LIMPIO',
         tp.idFiscal?.trim() || null,
         cleanPais,
         cleanPais === 'ZZZ' ? (tp.jurisdiccionFiscal?.trim() || null) : null,

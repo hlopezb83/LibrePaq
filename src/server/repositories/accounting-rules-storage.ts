@@ -50,11 +50,11 @@ export function listAccountingRulesRepo(
 ): AccountingRuleRecord[] {
   ensureAccountingRulesTable(db);
   const rows = db
-    .query(
+    .query<AccountingRuleDbRow, [string]>(
       `SELECT * FROM accounting_rules
        WHERE company_id = ?${opts.includeInactive ? '' : ' AND is_active = 1'}
        ORDER BY priority ASC, updated_at DESC`
     )
-    .all(companyId) as AccountingRuleDbRow[];
+    .all(companyId);
   return rows.map(mapAccountingRuleRow);
 }

@@ -1,3 +1,5 @@
+import { readRows, readRowId } from './validated-rows';
+import { periods } from './query-contracts';
 import { supabase } from '../supabase';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
 import { parseCalendarDate } from '../../shared/date-utils';
@@ -11,7 +13,7 @@ import { runSupabaseBatchAutoPoliza } from './supabase-cfdi-poliza-batch';
 import { resolveCfdiEffectivePeriod, cfdiList } from './supabase-cfdi-list';
 export type { GetCfdisOptions } from '../data-client-payloads.types';
 export { resolveCfdiEffectivePeriod };
-import { cfdiUpload } from './supabase-cfdi-upload';
+import { cfdiUpload, readCompanyForCfdi } from './supabase-cfdi-upload';
 
 export { mapSupabaseCfdi };
 
@@ -23,22 +25,21 @@ export const supabaseCfdi = {
   async batchUploadCfdiXmls(companyId: string, xmlList: string[]): Promise<{
     uploaded: CfdiDocument[]; skippedDuplicates: number; skippedLocked: number; rejectedForeign: number; rejectedErrors: string[];
   }> {
-    if (!supabase) return { uploaded: [], skippedDuplicates: 0, skippedLocked: 0, rejectedForeign: 0, rejectedErrors: [] };
+    if (!supabase || xmlList.length === 0) return { uploaded: [], skippedDuplicates: 0, skippedLocked: 0, rejectedForeign: 0, rejectedErrors: [] };
     const uploaded: CfdiDocument[] = [];
     let skippedDuplicates = 0;
     let skippedLocked = 0;
     let rejectedForeign = 0;
     const rejectedErrors: string[] = [];
 
-    const { data: comp } = await supabase.from('companies').select('rfc').eq('id', companyId).maybeSingle();
-    const companyRfc = (comp?.rfc || '').toUpperCase();
+    const { rfc: companyRfc } = await readCompanyForCfdi(companyId, true);
 
     const parsedItems: { parsed: ReturnType<typeof parseCfdiXmlString>; xmlRaw: string }[] = [];
     for (const xmlRaw of xmlList) {
       try {
         const parsed = parseCfdiXmlString(xmlRaw, { requireStamp: true });
         if (!parsed?.uuid) continue;
-        if (companyRfc && !isCfdiBelongingToCompany(parsed, companyRfc)) {
+        if (!isCfdiBelongingToCompany(parsed, companyRfc)) {
           rejectedForeign += 1;
           rejectedErrors.push(`RFC ajeno (${parsed.emisorRfc} → ${parsed.receptorRfc}) para UUID ${parsed.uuid}`);
           continue;
@@ -58,13 +59,13 @@ export const supabaseCfdi = {
       const { data: existingRows, error: exErr } = await supabase
         .from('cfdi_documents').select('uuid').eq('company_id', companyId).in('uuid', uuidChunk);
       if (exErr) throw new Error(exErr.message);
-      for (const r of (existingRows || []) as Array<{ uuid: string }>) existingSet.add(r.uuid);
+      for (const r of readRows(existingRows || [])) existingSet.add(readRowId(r.uuid));
     }
     const { data: lockRows, error: lockErr } = await supabase
       .from('period_locks').select('ejercicio, periodo').eq('company_id', companyId).eq('is_locked', true);
     if (lockErr) throw new Error(lockErr.message);
     const lockedPeriods = new Set<string>(
-      ((lockRows || []) as Array<{ ejercicio: number; periodo: number }>).map((r) => `${Number(r.ejercicio)}-${Number(r.periodo)}`)
+      periods.parse(lockRows || []).map((r) => `${Number(r.ejercicio)}-${Number(r.periodo)}`)
     );
 
     const toInsert = [];
@@ -81,7 +82,7 @@ export const supabaseCfdi = {
         continue;
       }
       existingSet.add(parsed.uuid);
-      const direction = (companyRfc && parsed.emisorRfc.toUpperCase() === companyRfc) ? 'EMITIDO' : 'RECIBIDO';
+      const direction = parsed.emisorRfc.trim().toUpperCase() === companyRfc ? 'EMITIDO' : 'RECIBIDO';
       const id = `cfdi_${crypto.randomUUID().slice(0, 12)}`;
       toInsert.push(buildParsedCfdiInsertRow(id, companyId, parsed, direction, xmlRaw));
     }

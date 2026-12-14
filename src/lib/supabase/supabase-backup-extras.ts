@@ -1,5 +1,6 @@
+import { readTemplateMovements } from '../../shared/accounting-json';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { BusinessSegment, CompanyBackupBundle, CustomInpcEntry, FiscalLossCarryforward, PolizaTemplate, PolizaTemplateMovement, PolizaType } from '../../shared/types';
+import type { BusinessSegment, CompanyBackupBundle, CustomInpcEntry, FiscalLossCarryforward, PolizaTemplate, PolizaType } from '../../shared/types';
 import { fetchOptionalTableRows, isMissingTableError, upsertOptionalChunks } from './supabase-backup-optional-types';
 export { enrichBackupSupabaseCfdi, enrichBackupSupabasePoliza, enrichBackupSupabaseThirdParty, enrichBackupSupabaseFixedAsset } from './supabase-backup-enrichment';
 
@@ -56,9 +57,7 @@ export async function exportExtraBackupTables(
     name: String(r.name ?? ''),
     tipo: (r.tipo === 'INGRESO' || r.tipo === 'EGRESO' ? r.tipo : 'DIARIO') as PolizaType,
     conceptoDefault: String(r.concepto_default ?? ''),
-    movementsJson: Array.isArray(r.movements_json)
-      ? (r.movements_json as PolizaTemplateMovement[])
-      : [],
+    movementsJson: readTemplateMovements(r.movements_json),
     isActive: r.is_active !== false,
     createdAt: r.created_at ? String(r.created_at) : undefined,
     updatedAt: r.updated_at ? String(r.updated_at) : undefined

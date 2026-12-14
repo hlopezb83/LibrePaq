@@ -63,7 +63,7 @@ function buildSyntheticCfdiForMonitor(row: Record<string, unknown>): CfdiDocumen
 }
 
 function resolveRepAmountsCents(doc: CfdiDocument, tc: number): { baseCents: number; ivaCents: number; paidCents: number } {
-  const related = (doc.relatedDocs ?? []) as RelatedDocWithTraslados[];
+  const related: readonly RelatedDocWithTraslados[] = doc.relatedDocs ?? [];
   const paidCents = related.reduce((sum, dr) => sum + toCents(resolveDrPaidMxnForDiot(dr, doc, tc)), 0);
 
   if (!doc.taxBreakdown && doc.ivaTrasladado <= 0 && related.some((dr) => Array.isArray(dr.traslados) && dr.traslados.length > 0)) {

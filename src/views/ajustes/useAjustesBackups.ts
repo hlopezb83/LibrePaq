@@ -1,3 +1,4 @@
+import { readCompanyBackup, type BackupFileSelection } from '../../shared/backup-input';
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
@@ -100,19 +101,16 @@ export function useAjustesBackups(
     });
   };
 
-  const handleRestoreBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleRestoreBackupFile = async (e: BackupFileSelection) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const text = await file.text();
       let bundle: CompanyBackupBundle;
       try {
-        bundle = JSON.parse(text) as CompanyBackupBundle;
+        bundle = readCompanyBackup(text);
       } catch {
         throw new Error('El archivo seleccionado no es un archivo de respaldo válido.');
-      }
-      if (!bundle || !bundle.company || !bundle.company.rfc) {
-        throw new Error('El archivo no contiene una estructura de respaldo válida de LibrePaq.');
       }
 
       setPendingRestore({

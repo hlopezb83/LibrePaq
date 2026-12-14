@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { isBankIsrRetentionAccount, isPendingCollection113Account } from '../../shared/engine/annual-tax-inflation.helper';
@@ -49,7 +50,7 @@ export async function fetchSupabaseFiscalLosses(companyId: string): Promise<Fisc
       .eq('company_id', companyId)
       .order('loss_year', { ascending: true });
     if (res.error || !Array.isArray(res.data)) return [];
-    return (res.data as Array<Record<string, unknown>>).map((r) => ({
+    return readRows(res.data).map((r) => ({
       lossYear: Number(r.loss_year),
       remainingAmount: Number(r.remaining_amount ?? 0),
       inpcFirstUpdateMonth: r.inpc_first_update_month !== null && r.inpc_first_update_month !== undefined ? Number(r.inpc_first_update_month) : null,
@@ -72,8 +73,8 @@ export async function prefetchWorkpaperYearContext(
         ? fetchAllRows(async (from, to) =>
             getRequiredSupabase().from('accounts').select('*').eq('company_id', company.id).order('code', { ascending: true }).range(from, to)
           )
-        : Promise.resolve([] as Record<string, unknown>[]),
-      supabase ? fetchCompanyMovementSummary(company.id, ejercicio) : Promise.resolve([] as JoinedPolizaMovementInput[]),
+        : Promise.resolve([]),
+      supabase ? fetchCompanyMovementSummary(company.id, ejercicio) : Promise.resolve([]),
       supabaseCfdi.getCfdis(company.id, { ejercicio }),
       supabasePolizas.getPolizas(company.id, ejercicio, 'ALL'),
       supabaseAccountingRules.listAccountingRules(company.id),

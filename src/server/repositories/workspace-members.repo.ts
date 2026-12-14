@@ -12,8 +12,8 @@ function listAccessByMember(memberIds: string[]): Map<string, AccessDbRow[]> {
   if (memberIds.length === 0) return byMember;
   const placeholders = memberIds.map(() => '?').join(', ');
   const rows = db
-    .query(`SELECT * FROM company_member_access WHERE member_id IN (${placeholders}) ORDER BY created_at ASC`)
-    .all(...memberIds) as AccessDbRow[];
+    .query<AccessDbRow, string[]>(`SELECT * FROM company_member_access WHERE member_id IN (${placeholders}) ORDER BY created_at ASC`)
+    .all(...memberIds);
   for (const r of rows) {
     const list = byMember.get(r.member_id) ?? [];
     list.push(r);
@@ -25,8 +25,8 @@ function listAccessByMember(memberIds: string[]): Map<string, AccessDbRow[]> {
 export function listWorkspaceMembersRepo(workspaceId: string): WorkspaceMemberRecord[] {
   ensureDespachoRbacTables(db);
   const rows = db
-    .query('SELECT * FROM workspace_members WHERE workspace_id = ? ORDER BY created_at ASC')
-    .all(workspaceId) as MemberDbRow[];
+    .query<MemberDbRow, [string]>('SELECT * FROM workspace_members WHERE workspace_id = ? ORDER BY created_at ASC')
+    .all(workspaceId);
   const accessMap = listAccessByMember(rows.map((r) => r.id));
   return rows.map((r) => mapMemberRow(r, accessMap.get(r.id) ?? []));
 }
@@ -79,7 +79,7 @@ export function inviteWorkspaceMemberRepo(payload: InviteMemberPayload): Workspa
   })();
 
   const row = db.query('SELECT * FROM workspace_members WHERE id = ?').get(memberId) as MemberDbRow;
-  const access = db.query('SELECT * FROM company_member_access WHERE member_id = ?').all(memberId) as AccessDbRow[];
+  const access = db.query<AccessDbRow, [string]>('SELECT * FROM company_member_access WHERE member_id = ?').all(memberId);
   return mapMemberRow(row, access);
 }
 
@@ -98,7 +98,7 @@ export function updateWorkspaceMemberRoleRepo(
     if (selfErr) throw new Error(selfErr);
   }
 
-  const access = db.query('SELECT * FROM company_member_access WHERE member_id = ?').all(memberId) as AccessDbRow[];
+  const access = db.query<AccessDbRow, [string]>('SELECT * FROM company_member_access WHERE member_id = ?').all(memberId);
   if (role === 'CLIENTE_LECTURA' && access.length === 0) {
     throw new Error('Debes asignar al menos una empresa antes de cambiar el rol a CLIENTE_LECTURA.');
   }
@@ -123,7 +123,7 @@ export function revokeWorkspaceMemberRepo(
   const now = new Date().toISOString();
   db.prepare("UPDATE workspace_members SET status = 'REVOCADO', updated_at = ? WHERE id = ? AND workspace_id = ?").run(now, memberId, workspaceId);
   const row = db.query('SELECT * FROM workspace_members WHERE id = ?').get(memberId) as MemberDbRow;
-  const access = db.query('SELECT * FROM company_member_access WHERE member_id = ?').all(memberId) as AccessDbRow[];
+  const access = db.query<AccessDbRow, [string]>('SELECT * FROM company_member_access WHERE member_id = ?').all(memberId);
   return mapMemberRow(row, access);
 }
 
@@ -158,7 +158,7 @@ export function assignCompanyAccessRepo(
     db.prepare('UPDATE workspace_members SET access_scope = ?, updated_at = ? WHERE id = ?').run(accessScope, now, member.id);
   })();
 
-  const rows = db.query('SELECT * FROM company_member_access WHERE member_id = ? ORDER BY created_at ASC').all(member.id) as AccessDbRow[];
+  const rows = db.query<AccessDbRow, [string]>('SELECT * FROM company_member_access WHERE member_id = ? ORDER BY created_at ASC').all(member.id);
   return rows.map(mapAccessRow);
 }
 
@@ -168,8 +168,8 @@ export function acceptPendingInvitesRepo(userId: string, email: string): { accep
   if (!userId || !cleanEmail) return { acceptedCount: 0 };
   const now = new Date().toISOString();
   const pending = db
-    .query("SELECT id FROM workspace_members WHERE lower(email) = ? AND status = 'INVITADO'")
-    .all(cleanEmail) as Array<{ id: string }>;
+    .query<{ id: string }, [string]>("SELECT id FROM workspace_members WHERE lower(email) = ? AND status = 'INVITADO'")
+    .all(cleanEmail);
   if (pending.length === 0) return { acceptedCount: 0 };
   db.transaction(() => {
     for (const row of pending) {

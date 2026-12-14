@@ -18,8 +18,8 @@ export function deletePolizaTransaction(
 
   const tx = db.transaction(() => {
     const linkedDocs = db
-      .prepare('SELECT uuid FROM cfdi_documents WHERE company_id = ? AND poliza_id = ?')
-      .all(existing.company_id, polizaId) as Array<{ uuid: string }>;
+      .prepare<{ uuid: string }, [string, string]>('SELECT uuid FROM cfdi_documents WHERE company_id = ? AND poliza_id = ?')
+      .all(existing.company_id, polizaId);
     db.prepare('DELETE FROM poliza_cfdis WHERE poliza_id = ?').run(polizaId);
     reconcileRemovedPolizaCfdisTx(
       db,

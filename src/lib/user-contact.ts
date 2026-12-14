@@ -1,3 +1,4 @@
+import { userContact, readStoredValue } from './storage-contracts';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { readStorageItem, writeStorageItem } from './storage';
 import { normalizeWhatsAppPhone } from '../shared/phone-utils';
@@ -24,15 +25,8 @@ function readCachedContact(userId: string): MyWhatsAppContactStatus | null {
   try {
     const raw = readStorageItem(`${LOCAL_CONTACT_CACHE_PREFIX}${userId}`);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<MyWhatsAppContactStatus>;
-    return {
-      userId,
-      whatsappPhone: parsed.whatsappPhone ?? null,
-      whatsappHelpRequested: Boolean(parsed.whatsappHelpRequested),
-      whatsappOptInSatAlerts: Boolean(parsed.whatsappOptInSatAlerts),
-      whatsappCapturedAt: parsed.whatsappCapturedAt ?? null,
-      whatsappPromptDismissedAt: parsed.whatsappPromptDismissedAt ?? null
-    };
+    const parsed = readStoredValue(raw, userContact);
+    return parsed?.userId === userId ? parsed : null;
   } catch {
     return null;
   }

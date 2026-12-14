@@ -57,7 +57,7 @@ export function exportarDeclaracionCsv(data: FinancialStatementsResponse, annual
         ['Determinación ISR Anual', det.isrAnualCargoFavor >= 0 ? '(=) ISR Anual a Cargo' : '(=) Saldo a Favor de ISR', det.isrAnualCargoFavor >= 0 ? det.isrACargo : det.isrAFavor],
         ['Determinación ISR Anual', 'PTU por Pagar (10%)', det.ptuPorPagar10Pct],
         ...(!isPmResico
-          ? [['Determinación ISR Anual', 'Nuevo Coeficiente de Utilidad', det.nuevoCoeficienteUtilidad.toFixed(4)] as Array<string | number>]
+          ? [['Determinación ISR Anual', 'Nuevo Coeficiente de Utilidad', det.nuevoCoeficienteUtilidad.toFixed(4)]]
           : []),
         ['CUCA y CUFIN', 'CUCA Final Actualizada', det.cucaFinal],
         ['CUCA y CUFIN', 'CUFIN Final Actualizada', det.cufinFinal]

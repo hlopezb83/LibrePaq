@@ -78,7 +78,7 @@ export function buildResumenEjecutivoCsvRows(params: {
     ['Membrete', 'Despacho', firmHeader, company.name],
     ['Empresa', 'RFC / Régimen', `${company.rfc} | ${company.regimenFiscal}`, cutoff],
     ...(selectedSegmentLabel
-      ? [['Segmento', 'Segmento de Negocio', selectedSegmentLabel, 'Día 17/Bancos/CxC-CxP: Cifras consolidadas a nivel RFC (no segmentables)'] as Array<string | number>]
+      ? [['Segmento', 'Segmento de Negocio', selectedSegmentLabel, 'Día 17/Bancos/CxC-CxP: Cifras consolidadas a nivel RFC (no segmentables)']]
       : []),
     ['KPI', 'Ventas del Mes', 'Ingresos Netos del Periodo', p?.totalIngresos ?? 0],
     ['KPI', 'Ingresos Netos (Acum. Ejerc.)', 'Acumulado del Ejercicio', er.totalIngresos],
@@ -126,7 +126,7 @@ export function buildPapelFiscalCsvRows(
       isr.ingresosPeriodo
     ],
     ...(!isResicoPf
-      ? [['Ingresos Acumulados del Ejercicio', 'Acumulado Anual', isr.ingresosAcumuladosEjercicio] as Array<string | number>]
+      ? [['Ingresos Acumulados del Ejercicio', 'Acumulado Anual', isr.ingresosAcumuladosEjercicio]]
       : [])
   ];
 
@@ -135,7 +135,7 @@ export function buildPapelFiscalCsvRows(
       ['(-) Deducciones Autorizadas Periodo', 'Flujo de Efectivo', -isr.deduccionesAutorizadasPeriodo],
       ['(-) Deducciones Acumuladas Ejercicio', 'Acumulado Anual', -dedAcum],
       ...((isr.ptuPagadaAplicada ?? 0) > 0
-        ? [['(-) PTU Pagada Deducible', 'Art. 14 / 106 LISR', -(isr.ptuPagadaAplicada ?? 0)] as Array<string | number>]
+        ? [['(-) PTU Pagada Deducible', 'Art. 14 / 106 LISR', -(isr.ptuPagadaAplicada ?? 0)]]
         : []),
       ['(=) Utilidad Fiscal (Ingresos - Deducciones)', 'Base Gravable', isr.utilidadFiscalEstimada]
     );
@@ -143,7 +143,7 @@ export function buildPapelFiscalCsvRows(
     isrRows.push(
       ['Coeficiente de Utilidad Aplicado', 'Art. 14 LISR', (isr.coeficienteUtilidadAplicado * 100).toFixed(4) + '%'],
       ...((isr.ptuPagadaAplicada ?? 0) > 0
-        ? [['(-) PTU Pagada Deducible', 'Art. 14 / 106 LISR', -(isr.ptuPagadaAplicada ?? 0)] as Array<string | number>]
+        ? [['(-) PTU Pagada Deducible', 'Art. 14 / 106 LISR', -(isr.ptuPagadaAplicada ?? 0)]]
         : []),
       ['Utilidad Fiscal Estimada', 'Base Gravable', isr.utilidadFiscalEstimada]
     );

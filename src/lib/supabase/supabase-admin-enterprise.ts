@@ -1,5 +1,7 @@
+import { z } from 'zod';
+import { readRows } from './validated-rows';
 import { supabase } from '../supabase';
-import type { AdminPlatformAlert, PlatformAlertCategory, PlatformAlertSeverity, PlatformAlertStatus, PlatformRole, WorkspacePlanTier, WorkspaceQuota, WorkspaceQuotaPayload } from '../../shared/admin-types';
+import type { AdminPlatformAlert, PlatformAlertStatus, PlatformRole, WorkspacePlanTier, WorkspaceQuota, WorkspaceQuotaPayload } from '../../shared/admin-types';
 import { createDefaultWorkspaceQuota } from '../../shared/admin-constants';
 import { isSuperAdminEmail } from '../superadmin-env';
 import { supabaseAdminOpsApi } from './supabase-admin-ops';
@@ -22,18 +24,26 @@ function mapQuotaRow(row: Row): WorkspaceQuota {
   };
 }
 
+const alertFields = z.object({
+  id: z.string().min(1), severity: z.enum(['info', 'warning', 'critical']).default('info'),
+  category: z.enum(['fiel_expiry', 'sat_error_spike', 'quota_limit', 'system']).default('system'),
+  status: z.enum(['open', 'acknowledged', 'resolved']).default('open'),
+  metadata: z.record(z.string(), z.unknown()).default({}),
+});
+
 function mapAlertRow(row: Row): AdminPlatformAlert {
+  const fields = alertFields.parse(row);
   return {
-    id: String(row.id || ''),
+    id: fields.id,
     code: String(row.code || ''),
-    severity: String(row.severity || 'info') as PlatformAlertSeverity,
-    category: String(row.category || 'system') as PlatformAlertCategory,
+    severity: fields.severity,
+    category: fields.category,
     title: String(row.title || ''),
     message: String(row.message || ''),
     targetType: String(row.target_type || 'platform'),
     targetId: row.target_id ? String(row.target_id) : null,
-    status: String(row.status || 'open') as PlatformAlertStatus,
-    metadata: (row.metadata as Record<string, unknown>) || {},
+    status: fields.status,
+    metadata: fields.metadata,
     detectedAt: String(row.detected_at || new Date().toISOString()),
     resolvedAt: row.resolved_at ? String(row.resolved_at) : null,
     resolvedBy: row.resolved_by ? String(row.resolved_by) : null
@@ -92,7 +102,9 @@ export const supabaseAdminEnterpriseApi = {
 
     let resolvedUserId: string | null = payload.userId ?? null;
     if (payload.userId === undefined) {
-      const { data: existingQuota } = await supabase.from('workspace_quotas').select('user_id').eq('workspace_id', workspaceId).maybeSingle();
+      const { data: existingQuota, error: ownerError } = await supabase
+        .from('workspace_quotas').select('user_id').eq('workspace_id', workspaceId).maybeSingle();
+      if (ownerError) throw new Error('No se pudo verificar al titular de la cuota. Intenta de nuevo.');
       resolvedUserId = (existingQuota as Row | null)?.user_id ? String((existingQuota as Row).user_id) : null;
     }
 
@@ -118,7 +130,8 @@ export const supabaseAdminEnterpriseApi = {
     if (status !== 'ALL') query = query.eq('status', status);
     const { data, error } = await query;
     if (error || !data) return [];
-    return (data as Row[]).map(mapAlertRow);
+    const alerts = readRows(data).map(mapAlertRow);
+    return alerts;
   },
 
   async runAdminHealthScan(): Promise<{ scannedAtIso: string; alertsCreated: number; openAlertsCount: number }> {

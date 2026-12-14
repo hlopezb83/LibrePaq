@@ -11,22 +11,22 @@ export function getAdminSatHealthRepo(): AdminSatHealthResponse {
     FROM sat_download_requests WHERE created_at >= ?
   `).get(since7dIso) as { total: number; completed: number | null; pending: number | null; failed: number | null } | null;
 
-  const breakdown = db.query(`
+  const breakdown = db.query<{ code: string; count: number }, [string]>(`
     SELECT COALESCE(NULLIF(codigo_estado_sat, ''), estado_solicitud) as code, COUNT(*) as count
     FROM sat_download_requests
     WHERE created_at >= ? AND (estado_solicitud = 'ERROR' OR COALESCE(codigo_estado_sat, '') NOT IN ('', '5000', '3'))
     GROUP BY code ORDER BY count DESC
-  `).all(since7dIso) as Array<{ code: string; count: number }>;
+  `).all(since7dIso);
 
-  const recentRows = db.query(`
+  const recentRows = db.query<{
+    id: string; company_id: string; company_name: string; company_rfc: string; tipo_solicitud: string;
+    estado_solicitud: string; codigo_estado_sat: string; mensaje_sat: string; cfdis_descargados: number; created_at: string;
+  }, []>(`
     SELECT s.id, s.company_id, c.name as company_name, c.rfc as company_rfc, s.tipo_solicitud,
            s.estado_solicitud, s.codigo_estado_sat, s.mensaje_sat, s.cfdis_descargados, s.created_at
     FROM sat_download_requests s INNER JOIN companies c ON c.id = s.company_id
     ORDER BY s.created_at DESC LIMIT 30
-  `).all() as Array<{
-    id: string; company_id: string; company_name: string; company_rfc: string; tipo_solicitud: string;
-    estado_solicitud: string; codigo_estado_sat: string; mensaje_sat: string; cfdis_descargados: number; created_at: string;
-  }>;
+  `).all();
 
   const recentRequests: AdminSatRequestSummary[] = recentRows.map((r) => ({
     id: r.id, companyId: r.company_id, companyName: r.company_name, companyRfc: r.company_rfc,
@@ -34,12 +34,12 @@ export function getAdminSatHealthRepo(): AdminSatHealthResponse {
     mensajeSat: r.mensaje_sat, cfdisDescargados: Number(r.cfdis_descargados), createdAt: r.created_at
   }));
 
-  const fielRows = db.query(`
+  const fielRows = db.query<{
+    company_id: string; company_name: string; company_rfc: string; rfc_titular: string; numero_serie: string; valid_to: string;
+  }, []>(`
     SELECT f.company_id, c.name as company_name, c.rfc as company_rfc, f.rfc_titular, f.numero_serie, f.valid_to
     FROM fiel_credentials f INNER JOIN companies c ON c.id = f.company_id ORDER BY f.valid_to ASC
-  `).all() as Array<{
-    company_id: string; company_name: string; company_rfc: string; rfc_titular: string; numero_serie: string; valid_to: string;
-  }>;
+  `).all();
 
   const nowMs = Date.now();
   const expiringFiels: AdminFielExpirySummary[] = fielRows.map((r) => ({

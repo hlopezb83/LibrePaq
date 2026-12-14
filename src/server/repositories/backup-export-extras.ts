@@ -1,5 +1,6 @@
+import { readTemplateMovements } from '../../shared/accounting-json';
 import { db } from '../connection';
-import type { BusinessSegment, CfdiDocument, CustomInpcEntry, FiscalLossCarryforward, FixedAssetRecord, Poliza, PolizaTemplate, PolizaTemplateMovement, PolizaType, ThirdPartyRecord } from '../../shared/types';
+import type { BusinessSegment, CfdiDocument, CustomInpcEntry, FiscalLossCarryforward, FixedAssetRecord, Poliza, PolizaTemplate, PolizaType, ThirdPartyRecord } from '../../shared/types';
 import { sqliteTableExists } from './backup-restore-helpers.repo';
 
 export function exportExtraSqliteBackupTables(companyId: string): {
@@ -9,7 +10,7 @@ export function exportExtraSqliteBackupTables(companyId: string): {
   fiscalLossCarryforwards: FiscalLossCarryforward[];
 } {
   const businessSegments: BusinessSegment[] = sqliteTableExists('business_segments')
-    ? (db.query('SELECT * FROM business_segments WHERE company_id = ? ORDER BY code ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => ({
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM business_segments WHERE company_id = ? ORDER BY code ASC').all(companyId)).map((r) => ({
         id: String(r.id),
         companyId: String(r.company_id),
         code: String(r.code ?? ''),
@@ -22,14 +23,8 @@ export function exportExtraSqliteBackupTables(companyId: string): {
     : [];
 
   const polizaTemplates: PolizaTemplate[] = sqliteTableExists('poliza_templates')
-    ? (db.query('SELECT * FROM poliza_templates WHERE company_id = ? ORDER BY name ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => {
-        let movs: PolizaTemplateMovement[] = [];
-        try {
-          const parsed = typeof r.movements_json === 'string' ? JSON.parse(r.movements_json) : r.movements_json;
-          if (Array.isArray(parsed)) movs = parsed as PolizaTemplateMovement[];
-        } catch {
-          movs = [];
-        }
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM poliza_templates WHERE company_id = ? ORDER BY name ASC').all(companyId)).map((r) => {
+        const movs = readTemplateMovements(r.movements_json);
         return {
           id: String(r.id),
           companyId: String(r.company_id),
@@ -45,7 +40,7 @@ export function exportExtraSqliteBackupTables(companyId: string): {
     : [];
 
   const customInpcEntries: CustomInpcEntry[] = sqliteTableExists('custom_inpc_entries')
-    ? (db.query('SELECT * FROM custom_inpc_entries WHERE company_id = ? ORDER BY year ASC, month ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => ({
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM custom_inpc_entries WHERE company_id = ? ORDER BY year ASC, month ASC').all(companyId)).map((r) => ({
         companyId: String(r.company_id),
         year: Number(r.year),
         month: Number(r.month),
@@ -56,7 +51,7 @@ export function exportExtraSqliteBackupTables(companyId: string): {
     : [];
 
   const fiscalLossCarryforwards: FiscalLossCarryforward[] = sqliteTableExists('fiscal_loss_carryforwards')
-    ? (db.query('SELECT * FROM fiscal_loss_carryforwards WHERE company_id = ? ORDER BY loss_year ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => ({
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM fiscal_loss_carryforwards WHERE company_id = ? ORDER BY loss_year ASC').all(companyId)).map((r) => ({
         id: String(r.id),
         companyId: String(r.company_id),
         lossYear: Number(r.loss_year),
@@ -86,25 +81,25 @@ export function enrichExtraSqliteExport(
   fixedAssets: FixedAssetRecord[];
 } {
   const cfdiRows = db
-    .query('SELECT id, validacion_efos, es_cancelable, estatus_cancelacion, deductible_pct, is_foreign_no_cfdi, created_at FROM cfdi_documents WHERE company_id = ?')
-    .all(companyId) as Array<Record<string, unknown>>;
+    .query<Record<string, unknown>, [string]>('SELECT id, validacion_efos, es_cancelable, estatus_cancelacion, deductible_pct, is_foreign_no_cfdi, created_at FROM cfdi_documents WHERE company_id = ?')
+    .all(companyId);
   const cfdiExtra = new Map(cfdiRows.map((r) => [String(r.id), r]));
 
   const movRows = db
-    .query(`SELECT m.id, m.payment_method_sat, m.bank_code_ori, m.account_ori, m.bank_code_dest,
+    .query<Record<string, unknown>, [string]>(`SELECT m.id, m.payment_method_sat, m.bank_code_ori, m.account_ori, m.bank_code_dest,
                    m.account_dest, m.beneficiary_name, m.beneficiary_rfc, m.cheque_num, m.business_segment_id
             FROM poliza_movements m INNER JOIN polizas p ON m.poliza_id = p.id WHERE p.company_id = ?`)
-    .all(companyId) as Array<Record<string, unknown>>;
+    .all(companyId);
   const movExtra = new Map(movRows.map((r) => [String(r.id), r]));
 
   const tpRows = db
-    .query('SELECT id, deductible_pct, region_fronteriza FROM third_parties WHERE company_id = ?')
-    .all(companyId) as Array<Record<string, unknown>>;
+    .query<Record<string, unknown>, [string]>('SELECT id, deductible_pct, region_fronteriza FROM third_parties WHERE company_id = ?')
+    .all(companyId);
   const tpExtra = new Map(tpRows.map((r) => [String(r.id), r]));
 
   const faRows = db
-    .query('SELECT id, fecha_baja, precio_venta, baja_poliza_id, vehicle_cap_type FROM fixed_assets WHERE company_id = ?')
-    .all(companyId) as Array<Record<string, unknown>>;
+    .query<Record<string, unknown>, [string]>('SELECT id, fecha_baja, precio_venta, baja_poliza_id, vehicle_cap_type FROM fixed_assets WHERE company_id = ?')
+    .all(companyId);
   const faExtra = new Map(faRows.map((r) => [String(r.id), r]));
 
   return {

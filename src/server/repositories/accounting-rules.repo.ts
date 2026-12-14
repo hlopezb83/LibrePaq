@@ -11,7 +11,7 @@ export { ensureAccountingRulesTable, listAccountingRulesRepo } from './accountin
 export function deactivateOrphanAccountingRules(companyId: string): { deactivated: string[] } {
   ensureAccountingRulesTable(db);
   const orphans = db
-    .query(
+    .query<{ id: string }, [string]>(
       `SELECT r.id FROM accounting_rules r
        WHERE r.company_id = ? AND r.is_active = 1
          AND (
@@ -22,7 +22,7 @@ export function deactivateOrphanAccountingRules(companyId: string): { deactivate
            )
          )`
     )
-    .all(companyId) as Array<{ id: string }>;
+    .all(companyId);
   const mark = db.prepare('UPDATE accounting_rules SET is_active = 0, updated_at = ? WHERE id = ? AND company_id = ?');
   const now = new Date().toISOString();
   for (const o of orphans) mark.run(now, o.id, companyId);

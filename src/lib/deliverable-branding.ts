@@ -1,3 +1,4 @@
+import { branding, readStoredValue } from './storage-contracts';
 export interface DeliverableBrandingConfig {
   firmName: string;
   preparerName: string;
@@ -53,7 +54,7 @@ export function readLocalDeliverableBranding(
   try {
     if (typeof localStorage === 'undefined') return { ...DEFAULT_DELIVERABLE_CONFIG };
     const raw = localStorage.getItem(getStorageKey(companyId));
-    const parsed = raw ? (JSON.parse(raw) as Partial<DeliverableBrandingConfig>) : {};
+    const parsed = raw ? (readStoredValue(raw, branding) ?? {}) : {};
     const hasPeriod = typeof options?.year === 'number' && typeof options?.period === 'number';
     const periodNotes = hasPeriod
       ? localStorage.getItem(getPeriodNotesKey(companyId, options!.year!, options!.period!))
@@ -86,7 +87,7 @@ export function writeLocalDeliverableBranding(
     if (hasPeriod) {
       localStorage.setItem(getPeriodNotesKey(companyId, options!.year!, options!.period!), config.accountantNotes || '');
       const prevRaw = localStorage.getItem(getStorageKey(companyId));
-      const prevParsed = prevRaw ? (JSON.parse(prevRaw) as Partial<DeliverableBrandingConfig>) : {};
+      const prevParsed = prevRaw ? (readStoredValue(prevRaw, branding) ?? {}) : {};
       localStorage.setItem(
         getStorageKey(companyId),
         JSON.stringify({ ...config, accountantNotes: prevParsed.accountantNotes ?? '' })

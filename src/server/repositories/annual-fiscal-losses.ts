@@ -14,8 +14,8 @@ export function listFiscalLossesRepo(companyId: string, userId?: string | null):
   const company = getCompanyById(companyId, userId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
   const rows = db
-    .query('SELECT * FROM fiscal_loss_carryforwards WHERE company_id = ? ORDER BY loss_year ASC')
-    .all(companyId) as Array<Record<string, unknown>>;
+    .query<Record<string, unknown>, [string]>('SELECT * FROM fiscal_loss_carryforwards WHERE company_id = ? ORDER BY loss_year ASC')
+    .all(companyId);
   return rows.map((r) => ({
     id: String(r.id),
     companyId: String(r.company_id),

@@ -22,7 +22,7 @@ export function unappliedCounterpart(p: Proposal, ctx: PlanContext, receipt: boo
   const fiscal = Object.entries(FISCAL_ACCOUNT_ROLES).some(([role, f]) =>
     /IVA|ISR|IEPS|RETEN|CLIENTES|PROVEEDORES|BANCO_PRINCIPAL/.test(role) &&
     (account.code === f.code || account.satGroupCode === f.satGroupCode ||
-      (f.aliases as readonly string[]).includes(account.code))
+      f.aliases.some(code => code === account.code))
   );
   if (account.type !== (receipt ? 'PASIVO' : 'ACTIVO') || isPortfolio || fiscal) {
     fail(

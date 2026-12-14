@@ -1,3 +1,4 @@
+import { supportSession, readStoredValue } from './storage-contracts';
 import { useSyncExternalStore } from 'react';
 import type { SupportImpersonationSession } from '../shared/admin-types';
 
@@ -58,11 +59,7 @@ export function getSupportSession(): SupportImpersonationSession | null {
     if (raw === cachedRaw) return cachedSession;
     cachedRaw = raw;
     if (!raw) return (cachedSession = null);
-    const parsed = JSON.parse(raw) as Partial<SupportImpersonationSession>;
-    if (!parsed || typeof parsed.companyId !== 'string' || typeof parsed.companyName !== 'string') {
-      return (cachedSession = null);
-    }
-    return (cachedSession = parsed as SupportImpersonationSession);
+    return (cachedSession = readStoredValue(raw, supportSession));
   } catch {
     return (cachedSession = null);
   }

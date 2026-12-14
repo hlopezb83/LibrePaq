@@ -17,7 +17,7 @@ type Ytd113Row = Isr113MovementLike & {
 
 function queryYtd113Rows(companyId: string, ejercicio: number, cutoffPeriod: number): Ytd113Row[] {
   return db
-    .query(`
+    .query<Ytd113Row, [string, number, number]>(`
       SELECT m.cargo, m.abono, m.referencia, m.concepto,
              a.code, a.name, a.sat_group_code, a.is_affectable
       FROM poliza_movements m
@@ -26,7 +26,7 @@ function queryYtd113Rows(companyId: string, ejercicio: number, cutoffPeriod: num
       WHERE p.company_id = ? AND p.ejercicio = ? AND p.periodo >= 1 AND p.periodo <= ?
         AND (a.code LIKE '113-02%' OR a.sat_group_code LIKE '113.02%' OR a.sat_group_code LIKE '113.03%')
     `)
-    .all(companyId, ejercicio, cutoffPeriod) as Ytd113Row[];
+    .all(companyId, ejercicio, cutoffPeriod);
 }
 
 function toAccLike(r: Ytd113Row) {
@@ -76,8 +76,8 @@ export function getFiscalLossesForWorkpaper(companyId: string): FiscalLossUpdate
     .get() as { ok?: number } | null;
   if (!hasTbl) return [];
   const rows = db
-    .query('SELECT loss_year, remaining_amount, inpc_first_update_month, inpc_last_applied FROM fiscal_loss_carryforwards WHERE company_id = ? ORDER BY loss_year ASC')
-    .all(companyId) as Array<Record<string, unknown>>;
+    .query<Record<string, unknown>, [string]>('SELECT loss_year, remaining_amount, inpc_first_update_month, inpc_last_applied FROM fiscal_loss_carryforwards WHERE company_id = ? ORDER BY loss_year ASC')
+    .all(companyId);
   return rows.map((r) => ({
     lossYear: Number(r.loss_year),
     remainingAmount: Number(r.remaining_amount ?? 0),
@@ -87,7 +87,7 @@ export function getFiscalLossesForWorkpaper(companyId: string): FiscalLossUpdate
 }
 
 export function hasTaxParamIvaRetColumns(): boolean {
-  const cols = db.query('PRAGMA table_info(tax_parameters)').all() as Array<{ name: string }>;
+  const cols = db.query<{ name: string }, []>('PRAGMA table_info(tax_parameters)').all();
   const names = new Set(cols.map((c) => c.name));
   return names.has('iva_retenido_enterado_mes_anterior') && names.has('override_iva_retenido_enterado');
 }

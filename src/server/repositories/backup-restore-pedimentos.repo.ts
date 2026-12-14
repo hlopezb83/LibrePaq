@@ -9,15 +9,16 @@ type SqlBinding = string | number | bigint | boolean | null;
 function toBinding(value: unknown): SqlBinding {
   if (value === undefined || value === null) return null;
   if (typeof value === 'object') return JSON.stringify(value);
-  return value as SqlBinding;
+  if (typeof value === 'string' || typeof value === 'bigint' || typeof value === 'number' || typeof value === 'boolean') return value;
+  throw new TypeError('Valor inválido para el pedimento.');
 }
 
 /** Exporta filas crudas de `poliza_pedimentos` (solo si la tabla existe en SQLite). */
 export function exportSqlitePolizaPedimentos(companyId: string): PedimentoRow[] {
   if (!sqliteTableExists(TABLE)) return [];
   return db
-    .query(`SELECT * FROM ${TABLE} WHERE poliza_id IN (SELECT id FROM polizas WHERE company_id = ?)`)
-    .all(companyId) as PedimentoRow[];
+    .query<PedimentoRow, [string]>(`SELECT * FROM ${TABLE} WHERE poliza_id IN (SELECT id FROM polizas WHERE company_id = ?)`)
+    .all(companyId);
 }
 
 export function clearSqlitePolizaPedimentos(companyId: string): void {
@@ -28,9 +29,9 @@ export function clearSqlitePolizaPedimentos(companyId: string): void {
 /** Restaura pedimentos sólo para pólizas de la empresa y sólo columnas existentes (paridad con RPC Cloud). */
 export function restoreSqlitePolizaPedimentos(companyId: string, rows: PedimentoRow[] | undefined): void {
   if (!Array.isArray(rows) || rows.length === 0 || !sqliteTableExists(TABLE)) return;
-  const columns = (db.query(`PRAGMA table_info(${TABLE})`).all() as Array<{ name: string }>).map((c) => c.name);
+  const columns = (db.query<{ name: string }, []>(`PRAGMA table_info(${TABLE})`).all()).map((c) => c.name);
   const polizaIds = new Set(
-    (db.query('SELECT id FROM polizas WHERE company_id = ?').all(companyId) as Array<{ id: string }>).map((r) => r.id)
+    (db.query<{ id: string }, [string]>('SELECT id FROM polizas WHERE company_id = ?').all(companyId)).map((r) => r.id)
   );
   for (const row of rows) {
     if (typeof row.poliza_id !== 'string' || !polizaIds.has(row.poliza_id)) continue;

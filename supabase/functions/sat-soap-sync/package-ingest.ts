@@ -135,7 +135,7 @@ export async function ingestSatPackage(params: {
     for (const row of exRows || []) existingUuids.add(row.uuid);
   }
 
-  const toInsert: Array<Record<string, unknown>> = [];
+  const toInsert: Array<Record<string, unknown> & { fecha: string }> = [];
   let skippedDuplicates = 0;
   for (const item of parsedList) {
     const p = item.parsed;
@@ -185,7 +185,7 @@ export async function ingestSatPackage(params: {
   }
 
   // P0-03: service_role omite RLS/triggers → validar candados de periodo y cupo mensual.
-  const guarded = await applyIngestGuards(supabase, companyId, toInsert as Array<Record<string, unknown> & { fecha?: string }>);
+  const guarded = await applyIngestGuards(supabase, companyId, toInsert);
 
   let totalIngested = 0;
   let hadInsertErrors = false;

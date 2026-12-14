@@ -15,8 +15,8 @@ export function revertAssetLinksForDeletedPolizaTx(
   origin: string | null
 ): void {
   const movRefs = db
-    .prepare('SELECT referencia FROM poliza_movements WHERE poliza_id = ?')
-    .all(polizaId) as Array<{ referencia: string | null }>;
+    .prepare<{ referencia: string | null }, [string]>('SELECT referencia FROM poliza_movements WHERE poliza_id = ?')
+    .all(polizaId);
   const poliza = { concepto, origin, movements: movRefs.map((m) => ({ referencia: m.referencia })) };
 
   const hasEntriesTable = Boolean(
@@ -26,8 +26,8 @@ export function revertAssetLinksForDeletedPolizaTx(
   let deletedEntriesCount = 0;
   if (hasEntriesTable) {
     const entryRows = db
-      .prepare('SELECT asset_id FROM fixed_asset_depreciation_entries WHERE company_id = ? AND poliza_id = ?')
-      .all(companyId, polizaId) as Array<{ asset_id: string }>;
+      .prepare<{ asset_id: string }, [string, string]>('SELECT asset_id FROM fixed_asset_depreciation_entries WHERE company_id = ? AND poliza_id = ?')
+      .all(companyId, polizaId);
     if (entryRows.length > 0) {
       db.prepare('DELETE FROM fixed_asset_depreciation_entries WHERE company_id = ? AND poliza_id = ?').run(
         companyId,
@@ -60,8 +60,8 @@ export function revertAssetLinksForDeletedPolizaTx(
     const codes = extractDepreciatedAssetCodes([poliza]);
     if (codes.size > 0) {
       const rows = db
-        .prepare('SELECT id, codigo, meses_depreciados_previos, estatus FROM fixed_assets WHERE company_id = ?')
-        .all(companyId) as Array<{ id: string; codigo: string; meses_depreciados_previos: number; estatus: string }>;
+        .prepare<{ id: string; codigo: string; meses_depreciados_previos: number; estatus: string }, [string]>('SELECT id, codigo, meses_depreciados_previos, estatus FROM fixed_assets WHERE company_id = ?')
+        .all(companyId);
       const upd = db.prepare(
         'UPDATE fixed_assets SET meses_depreciados_previos = ?, estatus = ? WHERE id = ? AND company_id = ?'
       );
@@ -75,14 +75,14 @@ export function revertAssetLinksForDeletedPolizaTx(
   }
 
   const bajaAssets = db
-    .prepare(
-      'SELECT id, tasa_anual_pct, meses_depreciados_previos FROM fixed_assets WHERE company_id = ? AND baja_poliza_id = ?'
-    )
-    .all(companyId, polizaId) as Array<{
+    .prepare<{
     id: string;
     tasa_anual_pct: number;
     meses_depreciados_previos: number;
-  }>;
+  }, [string, string]>(
+      'SELECT id, tasa_anual_pct, meses_depreciados_previos FROM fixed_assets WHERE company_id = ? AND baja_poliza_id = ?'
+    )
+    .all(companyId, polizaId);
   if (bajaAssets.length > 0) {
     const updBaja = db.prepare(
       'UPDATE fixed_assets SET baja_poliza_id = NULL, estatus = ?, fecha_baja = NULL, precio_venta = NULL WHERE company_id = ? AND id = ?'

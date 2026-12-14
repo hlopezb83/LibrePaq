@@ -35,8 +35,8 @@ function mapBroadcastRow(row: BroadcastDbRow): AdminBroadcastMessage {
 
 export function getActiveBroadcastRepo(): AdminBroadcastMessage | null {
   const rows = db
-    .query('SELECT * FROM platform_broadcasts WHERE active = 1 ORDER BY created_at DESC LIMIT 20')
-    .all() as BroadcastDbRow[];
+    .query<BroadcastDbRow, []>('SELECT * FROM platform_broadcasts WHERE active = 1 ORDER BY created_at DESC LIMIT 20')
+    .all();
 
   const nowMs = Date.now();
   for (const row of rows) {

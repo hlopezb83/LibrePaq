@@ -115,7 +115,7 @@ export function buildBankReconciliationViewRows(params: {
   const isCurrent = (y: number, p: number) => y === currentYear && p === currentPeriod;
 
   const matchedMovementIds = new Set<string>([
-    ...(allMappedLines.map((l) => l.matchedMovementId).filter(Boolean) as string[]),
+    ...allMappedLines.map((l) => l.matchedMovementId).filter((id): id is string => typeof id === 'string' && id.length > 0),
     ...n1MatchedIds
   ]);
 

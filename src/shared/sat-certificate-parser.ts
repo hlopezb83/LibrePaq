@@ -1,3 +1,4 @@
+import { readTestCer } from './embedded-test-cer';
 import { parseAsn1Length, parseAsn1Time, extractSerialNumber, parseSubjectRdn } from './sat-asn1';
 
 /**
@@ -17,7 +18,7 @@ export interface ParsedCerInfo {
 
 export async function computeDerSha1(bytes: Uint8Array): Promise<string> {
   if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const buffer = await crypto.subtle.digest('SHA-1', bytes as unknown as BufferSource);
+    const buffer = await crypto.subtle.digest('SHA-1', new Uint8Array(bytes));
     return Array.from(new Uint8Array(buffer))
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('')
@@ -66,7 +67,7 @@ export async function parseSatCertificate(
   if (textSample.trim().startsWith('{') && textSample.includes('LIBRE_CONTPAQ_SAT_FIEL_CER_V1')) {
     try {
       const fullText = new TextDecoder('utf-8').decode(bytes);
-      const parsed = JSON.parse(fullText) as Record<string, string>;
+      const parsed = readTestCer(fullText);
       const validTo = parsed.validTo || new Date(Date.now() + 4 * 365 * 86400000).toISOString();
       return {
         numeroSerie: parsed.serialNumber || '30001000000500003416',

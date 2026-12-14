@@ -228,6 +228,8 @@ jobs:
       - name: ESLint, Knip y deuda por archivo
         run: |
           bun install --frozen-lockfile --ignore-scripts
+          node --test scripts/ci/tools/casts.check.mjs
+          node scripts/ci/tools/casts.mjs
           node scripts/ci/tools/measure.mjs
   bridge-plan:
     name: Selección de revisiones

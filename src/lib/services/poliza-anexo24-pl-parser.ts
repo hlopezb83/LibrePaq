@@ -1,11 +1,9 @@
+import { isJsonRecord } from '../../shared/json-record';
 import { XMLParser } from 'fast-xml-parser';
 import type { PolizaType } from '../../shared/types';
 import { normalizePolizaImportDate, parseStrictImportAmount, type RawImportGroup } from './poliza-import-formats';
 
-function asArray<T>(val: T | T[] | undefined): T[] {
-  if (!val) return [];
-  return Array.isArray(val) ? val : [val];
-}
+import { xmlNodes } from './catalogo-anexo24-nodos';
 
 function inferPolizaTipoAndFolio(numUnIdenPol: string, fallbackIdx: number): {
   tipo: PolizaType;
@@ -33,22 +31,22 @@ export function parseAnexo24PolizasXmlGroups(
     isArray: (name) => ['Poliza', 'Transaccion', 'CompNal', 'CompExt'].includes(name)
   });
 
-  let doc: Record<string, unknown>;
+  let doc: unknown;
   try {
-    doc = parser.parse(xmlText) as Record<string, unknown>;
+    doc = parser.parse(xmlText);
   } catch {
     globalErrors.push('No se pudo interpretar el archivo XML de pólizas Anexo 24 (PL.xml).');
     return [];
   }
 
-  const root = doc.Polizas as Record<string, unknown> | undefined;
-  if (!root || typeof root !== 'object') {
+  const root = isJsonRecord(doc) ? doc.Polizas : null;
+  if (!isJsonRecord(root)) {
     globalErrors.push('El archivo XML no contiene un nodo raíz <PLZ:Polizas> válido.');
     return [];
   }
 
   const rootMes = root['@_Mes'] ? Number(root['@_Mes']) : undefined;
-  const polizas = asArray(root.Poliza as Record<string, unknown>[]);
+  const polizas = xmlNodes(root.Poliza);
   if (polizas.length === 0) {
     globalErrors.push('El archivo PL.xml no contiene nodos <PLZ:Poliza>.');
     return [];
@@ -62,11 +60,11 @@ export function parseAnexo24PolizasXmlGroups(
     const periodo =
       rootMes && Number.isInteger(rootMes) && rootMes >= 1 && rootMes <= 13 ? rootMes : undefined;
 
-    const txs = asArray(pol.Transaccion as Record<string, unknown>[]);
+    const txs = xmlNodes(pol.Transaccion);
     const overflowUuids: Array<{ code: string; uuid: string }> = [];
     const rows = txs.map((tx) => {
-      const compNal = asArray(tx.CompNal as Record<string, unknown>[]);
-      const compExt = asArray(tx.CompExt as Record<string, unknown>[]);
+      const compNal = xmlNodes(tx.CompNal);
+      const compExt = xmlNodes(tx.CompExt);
       const txUuids = [
         ...compNal.map((n) => String(n?.['@_UUID_CFDI'] ?? '').trim().toUpperCase()),
         ...compExt.map((e) => String(e?.['@_NumFactExt'] ?? '').trim().toUpperCase())

@@ -27,8 +27,8 @@ export function revertDepreciationForPolizaRepo(
     'UPDATE fixed_assets SET meses_depreciados_previos = ?, estatus = ? WHERE id = ? AND company_id = ?'
   );
   const rows = db
-    .query('SELECT id, codigo, meses_depreciados_previos, estatus FROM fixed_assets WHERE company_id = ?')
-    .all(companyId) as Array<{ id: string; codigo: string; meses_depreciados_previos: number; estatus: string }>;
+    .query<{ id: string; codigo: string; meses_depreciados_previos: number; estatus: string }, [string]>('SELECT id, codigo, meses_depreciados_previos, estatus FROM fixed_assets WHERE company_id = ?')
+    .all(companyId);
 
   const tx = db.transaction(() => {
     for (const r of rows) {
@@ -60,8 +60,8 @@ export function generateMonthlyDepreciationPoliza(
   );
 
   const rawRows = db
-    .query('SELECT * FROM fixed_assets WHERE company_id = ? ORDER BY fecha_adquisicion ASC, codigo ASC')
-    .all(companyId) as FixedAssetDbRow[];
+    .query<FixedAssetDbRow, [string]>('SELECT * FROM fixed_assets WHERE company_id = ? ORDER BY fecha_adquisicion ASC, codigo ASC')
+    .all(companyId);
   const assets = rawRows.map(mapFixedAssetRow);
   const accounts = getAccounts(companyId);
   const mesNombre = MESES_SAT.find((m) => m.periodo === effPeriod)?.nombre || `M${effPeriod}`;

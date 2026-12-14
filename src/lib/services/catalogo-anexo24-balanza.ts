@@ -3,7 +3,7 @@ import { parseSignedAmount } from '../../shared/catalogs/account-classification'
 import type { AccountWithBalance } from '../../shared/types';
 import type { CatalogoCsvSkippedRow, ParsedCatalogoCsvRow } from './catalogo-csv.service';
 import { inferLevelFromCode, inferNatureFromType, inferParentCodeFromSet, inferTypeFromCode, normalizeMigrationAccountCode, type CatalogoMigrationParseResult } from './catalogo-migration-parsers';
-import { isValidAnexo24AccountCode, asArray } from './catalogo-anexo24-nodos';
+import { isValidAnexo24AccountCode, xmlNodes } from './catalogo-anexo24-nodos';
 
 export function parseAnexo24Balance(
   bal: Record<string, unknown>,
@@ -12,7 +12,7 @@ export function parseAnexo24Balance(
 ): CatalogoMigrationParseResult {
   const anio = bal['@_Anio'] ? String(bal['@_Anio']) : undefined;
   const mes = bal['@_Mes'] ? String(bal['@_Mes']).padStart(2, '0') : undefined;
-  const ctas = asArray(bal.Ctas as Record<string, unknown>[]);
+  const ctas = xmlNodes(bal.Ctas);
   const existingByCode = new Map(existingAccounts.map((a) => [a.code, a]));
 
   const balanceField = options?.bnBalanceField ?? 'SaldoIni';

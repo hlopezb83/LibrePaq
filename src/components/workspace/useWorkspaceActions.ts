@@ -1,9 +1,10 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { readCompanyBackup, type BackupFileSelection } from '../../shared/backup-input';
+import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import type { UserWorkspace } from '../../context/CompanyContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
-import type { Company, CompanyBackupBundle } from '../../shared/types';
+import type { Company } from '../../shared/types';
 
 export function useSandboxDemoActions(companyId: string, onDemoDeleted: () => void) {
   const [isDeleting, setIsDeleting] = useState(false);
@@ -88,14 +89,14 @@ export function useWorkspaceEmptyActions({
     }
   };
 
-  const handleRestoreFile = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleRestoreFile = async (e: BackupFileSelection) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
     setIsRestoring(true);
     try {
       const raw = await file.text();
-      const parsed = JSON.parse(raw) as CompanyBackupBundle;
+      const parsed = readCompanyBackup(raw);
       const res = await apiClient.restoreCompanyBackup(parsed);
       await queryClient.invalidateQueries({ queryKey: ['companies'] });
       invalidateAccountingQueries(queryClient);

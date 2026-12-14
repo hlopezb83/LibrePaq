@@ -64,7 +64,7 @@ export function getFiscalWorkpaperReport(
   const thirdParties = getThirdPartiesByCompany(company.id);
   const periodPolizas = getPolizas(company.id, ejercicio, periodo);
   const fixedAssets = (
-    db.query('SELECT * FROM fixed_assets WHERE company_id = ?').all(company.id) as FixedAssetDbRow[]
+    db.query<FixedAssetDbRow, [string]>('SELECT * FROM fixed_assets WHERE company_id = ?').all(company.id)
   ).map(mapFixedAssetRow);
   const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
   const ytdIsrRetenidoCharges = getYtd113IsrCharges(company.id, ejercicio, cutoffPeriod);

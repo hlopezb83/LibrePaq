@@ -1,3 +1,4 @@
+import { broadcastMessage, readStoredValue } from '../storage-contracts';
 import { handleResponse, getAuthHeaders, fetchWithTimeout } from './api-helpers';
 import type { AdminBroadcastMessage, AdminCompanyDetail, AdminSatHealthResponse, AdminUserStatusPayload, PlatformRole } from '../../shared/admin-types';
 import { jsonHeaders } from './admin-http';
@@ -91,11 +92,11 @@ export const adminApi = {
     try {
       const stored = localStorage.getItem(BROADCAST_STORAGE_KEY);
       if (!stored) return null;
-      const parsed = JSON.parse(stored) as AdminBroadcastMessage;
+      const parsed = readStoredValue(stored, broadcastMessage);
       if (!parsed?.active) return null;
       if (parsed.expiresAt) {
         const expiresAtMs = new Date(parsed.expiresAt).getTime();
-        if (Number.isFinite(expiresAtMs) && expiresAtMs <= Date.now()) {
+        if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now()) {
           return null;
         }
       }

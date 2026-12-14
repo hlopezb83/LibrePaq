@@ -1,3 +1,4 @@
+import { decodeRecord } from '../_shared/json-record.ts';
 /**
  * Lógica pura de extracción de CSF con Gemini (sin APIs de Deno) para poder probarla desde Bun.
  * La API key SOLO vive en el servidor (secreto de la Edge Function); nunca llega al navegador.
@@ -59,7 +60,8 @@ function parseModelJson(text: string): RawCsfFields | null {
       const brace = text.match(/\{[\s\S]*\}/);
       if (brace && brace[0]) clean = brace[0].trim();
     }
-    const parsed = JSON.parse(clean) as Record<string, unknown>;
+    const parsed = decodeRecord(clean);
+    if (!parsed) return null;
     const rfc = typeof parsed.rfc === 'string' ? parsed.rfc.toUpperCase().replace(/\s/g, '') : '';
     if (!RFC_PATTERN.test(rfc)) return null;
     return {

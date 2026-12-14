@@ -1,3 +1,4 @@
+import { meta69B, records69B, readStoredValue } from './storage-contracts';
 import {
   checkRfc69BStatus,
   dedupe69BRecordsByPrecedence,
@@ -21,30 +22,29 @@ const META_STORAGE_KEY = 'librepaq_sat_69b_meta_v1';
 
 export const browserSat69BStorage: Sat69BStorageAdapter = {
   loadRecords(): Sat69BRecord[] | null {
-    if (typeof window === 'undefined' || !window.localStorage) return null;
     try {
+      if (typeof window === 'undefined' || !window.localStorage) return null;
       const stored = window.localStorage.getItem(STORAGE_KEY);
       if (!stored) return null;
-      const parsed: unknown = JSON.parse(stored);
-      return Array.isArray(parsed) && parsed.length > 0 ? (parsed as Sat69BRecord[]) : null;
+      return readStoredValue(stored, records69B);
     } catch {
       return null;
     }
   },
 
   loadMeta(): Sat69BMeta | null {
-    if (typeof window === 'undefined' || !window.localStorage) return null;
     try {
+      if (typeof window === 'undefined' || !window.localStorage) return null;
       const raw = window.localStorage.getItem(META_STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as Sat69BMeta) : null;
+      return raw ? readStoredValue(raw, meta69B) : null;
     } catch {
       return null;
     }
   },
 
   saveRecords(records: Sat69BRecord[], meta: Sat69BMeta): Sat69BMeta | void {
-    if (typeof window === 'undefined' || !window.localStorage) return meta;
     try {
+      if (typeof window === 'undefined' || !window.localStorage) return meta;
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
       window.localStorage.setItem(META_STORAGE_KEY, JSON.stringify(meta));
       return meta;

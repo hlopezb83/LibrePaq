@@ -13,8 +13,8 @@ export function getBankReconciliation(companyId: string, accountId: string, ejer
   ensureBankN1MatchesTable(db);
 
   const statementRows = db
-    .query(`SELECT b.*, (p.tipo || ' #' || p.folio) as matched_poliza_folio FROM bank_statement_lines b LEFT JOIN poliza_movements m ON b.matched_movement_id = m.id LEFT JOIN polizas p ON m.poliza_id = p.id WHERE b.company_id = ? AND b.account_id = ? AND (b.ejercicio < ? OR (b.ejercicio = ? AND b.periodo <= ?)) ORDER BY b.fecha ASC, b.id ASC`)
-    .all(companyId, accountId, ejercicio, ejercicio, periodo) as BankLineDbRow[];
+    .query<BankLineDbRow, [string, string, number, number, number]>(`SELECT b.*, (p.tipo || ' #' || p.folio) as matched_poliza_folio FROM bank_statement_lines b LEFT JOIN poliza_movements m ON b.matched_movement_id = m.id LEFT JOIN polizas p ON m.poliza_id = p.id WHERE b.company_id = ? AND b.account_id = ? AND (b.ejercicio < ? OR (b.ejercicio = ? AND b.periodo <= ?)) ORDER BY b.fecha ASC, b.id ASC`)
+    .all(companyId, accountId, ejercicio, ejercicio, periodo);
 
   const allMappedLines: BankStatementLine[] = statementRows.map((r) => ({
     id: r.id, companyId: r.company_id, accountId: r.account_id, fecha: r.fecha,
@@ -24,8 +24,8 @@ export function getBankReconciliation(companyId: string, accountId: string, ejer
   }));
 
   const n1Rows = db
-    .query(`SELECT m.bank_line_id, m.movement_id FROM bank_statement_matches m INNER JOIN bank_statement_lines b ON b.id = m.bank_line_id WHERE m.company_id = ? AND b.account_id = ? AND b.matched_movement_id IS NOT NULL AND (b.ejercicio < ? OR (b.ejercicio = ? AND b.periodo <= ?))`)
-    .all(companyId, accountId, ejercicio, ejercicio, periodo) as Array<{ bank_line_id: string; movement_id: string }>;
+    .query<{ bank_line_id: string; movement_id: string }, [string, string, number, number, number]>(`SELECT m.bank_line_id, m.movement_id FROM bank_statement_matches m INNER JOIN bank_statement_lines b ON b.id = m.bank_line_id WHERE m.company_id = ? AND b.account_id = ? AND b.matched_movement_id IS NOT NULL AND (b.ejercicio < ? OR (b.ejercicio = ? AND b.periodo <= ?))`)
+    .all(companyId, accountId, ejercicio, ejercicio, periodo);
 
   const matchedMovementIds = new Set<string>(allMappedLines.map((s) => s.matchedMovementId).filter((v): v is string => Boolean(v)));
   const n1MovsByLineId = new Map<string, string[]>();
@@ -37,8 +37,8 @@ export function getBankReconciliation(companyId: string, accountId: string, ejer
   }
 
   const bookRows = db
-    .query(`SELECT m.id as movement_id, m.poliza_id, (p.tipo || ' #' || p.folio) as poliza_folio, p.fecha, p.ejercicio, p.periodo, m.referencia, m.concepto, m.cargo, m.abono FROM poliza_movements m INNER JOIN polizas p ON m.poliza_id = p.id WHERE p.company_id = ? AND m.account_id = ? AND (p.ejercicio < ? OR (p.ejercicio = ? AND p.periodo <= ?)) ORDER BY p.fecha ASC, p.folio ASC`)
-    .all(companyId, accountId, ejercicio, ejercicio, periodo) as SqliteBookRow[];
+    .query<SqliteBookRow, [string, string, number, number, number]>(`SELECT m.id as movement_id, m.poliza_id, (p.tipo || ' #' || p.folio) as poliza_folio, p.fecha, p.ejercicio, p.periodo, m.referencia, m.concepto, m.cargo, m.abono FROM poliza_movements m INNER JOIN polizas p ON m.poliza_id = p.id WHERE p.company_id = ? AND m.account_id = ? AND (p.ejercicio < ? OR (p.ejercicio = ? AND p.periodo <= ?)) ORDER BY p.fecha ASC, p.folio ASC`)
+    .all(companyId, accountId, ejercicio, ejercicio, periodo);
 
   const { statementLines, bookMovements } = buildSqliteReconRows({ allMappedLines, bookRows, matchedMovementIds, n1MovsByLineId, ejercicio, periodo });
 

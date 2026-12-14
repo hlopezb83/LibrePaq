@@ -47,10 +47,10 @@ export async function getAdminUsers(): Promise<AdminUserSummary[]> {
   const [profiles, compList] = await Promise.all([
     fetchAllRows<Row>((from, to) =>
       client.from('user_profiles').select('*').order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to)
-    ).catch(() => [] as Row[]),
+    ).catch(() => []),
     fetchAllRows<Row>((from, to) =>
       client.from('companies').select('*').order('id', { ascending: true }).range(from, to)
-    ).catch(() => [] as Row[])
+    ).catch(() => [])
   ]);
   if (profiles.length > 0) return profiles.map((p) => mapUserProfileRow(p, compList));
 

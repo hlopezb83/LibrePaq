@@ -1,3 +1,4 @@
+import { lockStates, thirdParties as thirdPartyRows } from './query-contracts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
@@ -92,7 +93,7 @@ export async function preloadAutoPolizaBatchContext(
 
   const thirdParties: NonNullable<AutoPolizaBatchContext['thirdParties']> = new Map();
   const thirdPartiesByRfc = new Map<string, ThirdPartyBatchEntry[]>();
-  for (const row of tpRows as Array<Parameters<typeof mapThirdPartyRowToEntry>[0]>) {
+  for (const row of thirdPartyRows.parse(tpRows)) {
     const rfc = String(row.rfc || '').trim().toUpperCase();
     if (!rfc) continue;
     const entry = mapThirdPartyRowToEntry(row);
@@ -105,7 +106,7 @@ export async function preloadAutoPolizaBatchContext(
   }
 
   const periodLocks = new Map<string, boolean>();
-  for (const l of (lockRes.data || []) as Array<{ ejercicio: number; periodo: number; is_locked?: boolean }>) {
+  for (const l of lockStates.parse(lockRes.data || [])) {
     periodLocks.set(`${l.ejercicio}-${l.periodo}`, Boolean(l.is_locked));
   }
 

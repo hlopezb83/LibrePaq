@@ -42,22 +42,22 @@ export function isCompatibleBankMovementSign(params: {
 export function collectAllMatchedMovementIdsSqlite(database: Database, companyId: string): Set<string> {
   const matched = new Set<string>();
   const directRows = database
-    .query(
+    .query<{ mid: string }, [string]>(
       'SELECT matched_movement_id as mid FROM bank_statement_lines WHERE company_id = ? AND matched_movement_id IS NOT NULL'
     )
-    .all(companyId) as Array<{ mid: string }>;
+    .all(companyId);
   for (const r of directRows) {
     if (r.mid) matched.add(r.mid);
   }
 
   const n1Rows = database
-    .query(`
+    .query<{ mid: string }, [string]>(`
       SELECT m.movement_id as mid
       FROM bank_statement_matches m
       INNER JOIN bank_statement_lines b ON b.id = m.bank_line_id
       WHERE m.company_id = ? AND b.matched_movement_id IS NOT NULL
     `)
-    .all(companyId) as Array<{ mid: string }>;
+    .all(companyId);
   for (const r of n1Rows) {
     if (r.mid) matched.add(r.mid);
   }

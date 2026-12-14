@@ -1,3 +1,4 @@
+import { assetHistory } from './query-contracts';
 import { getRequiredSupabase } from '../supabase';
 import { resolveMesesDepreciadosAlCorte } from '../../shared/engine/fixed-assets.engine';
 import type { FixedAssetRecord } from '../../shared/types';
@@ -16,14 +17,14 @@ export async function fetchSupabaseDepreciationHistoryMap(
   const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
   let data: Array<{ asset_id: string; ejercicio: number; periodo: number }> = [];
   try {
-    data = (await fetchAllRows(async (from, to) =>
+    data = assetHistory.parse(await fetchAllRows(async (from, to) =>
       sb
         .from('fixed_asset_depreciation_entries')
         .select('asset_id, ejercicio, periodo')
         .eq('company_id', companyId)
         .order('id', { ascending: true })
         .range(from, to)
-    )) as Array<{ asset_id: string; ejercicio: number; periodo: number }>;
+    ));
   } catch (err) {
     const errObj = err instanceof Error ? { message: err.message } : null;
     if (!isMissingDepEntriesTable(errObj)) throw err;

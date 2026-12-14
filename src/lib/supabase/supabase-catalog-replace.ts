@@ -1,3 +1,4 @@
+import { periods } from './query-contracts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeAccountInitialBalance } from '../../shared/accounting-engine';
 import {
@@ -134,7 +135,7 @@ export async function replaceCompanyCatalogInSupabase(
     .order('periodo', { ascending: true })
     .limit(1);
   if (lockErr) throw new Error(lockErr.message);
-  const firstLock = (lockRows as Array<{ ejercicio: number; periodo: number }> | null)?.[0];
+  const firstLock = (periods.parse(lockRows ?? []))?.[0];
   if (firstLock) {
     const mesNombre = MESES_SAT.find((m) => m.periodo === firstLock.periodo)?.nombre || `Periodo ${firstLock.periodo}`;
     throw new Error(

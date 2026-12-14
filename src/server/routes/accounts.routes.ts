@@ -16,7 +16,7 @@ import {
 } from '../validators';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
-import type { AccountNature, AccountType } from '../../shared/types';
+import { accountImports } from './accounting-import';
 
 export const accountsRoutes = new Hono();
 
@@ -151,18 +151,8 @@ accountsRoutes.post('/accounts/batch-import', async (c) => {
     const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
     if (denied) return denied;
 
-    const rows = Array.isArray(body.rows)
-      ? (body.rows as Array<{
-          code: string;
-          name: string;
-          parentCode?: string | null;
-          type?: AccountType;
-          nature?: AccountNature;
-          satGroupCode?: string;
-          isAffectable?: boolean;
-          initialBalance?: number;
-        }>)
-      : [];
+    const rows = accountImports.safeParse(body.rows).data;
+    if (!rows) return c.json({ error: 'Catálogo de cuentas inválido.' }, 400);
     const res = batchImportAccountsCatalog(cid.companyId, rows);
     return c.json(res, 201);
   } catch (err) {
