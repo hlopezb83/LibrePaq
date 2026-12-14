@@ -1,3 +1,4 @@
+import { readRelated, readBreakdown, readGlobal, readWaybill } from '../../shared/engine/cfdi-json';
 import { supabase } from '../supabase';
 import { chunkArray } from '../../shared/array-utils';
 import { parseCalendarDate } from '../../shared/date-utils';
@@ -13,24 +14,9 @@ import {
 } from '../../shared/engine/auto-poliza-related';
 import { assertSupabasePeriodOpen } from './supabase-polizas-mappers';
 import type {
-  CfdiCartaPorte,
   CfdiDocument,
   CfdiExportacion,
-  CfdiInformacionGlobal,
-  CfdiRelatedDoc,
-  CfdiTaxBreakdown
 } from '../../shared/types';
-
-function parseJsonField<T>(raw: unknown): T | null {
-  if (raw == null) return null;
-  if (typeof raw === 'object') return raw as T;
-  if (typeof raw !== 'string' || raw.trim().length === 0) return null;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
-}
 
 type ParsedCfdiXml = ReturnType<typeof parseCfdiXmlString>;
 
@@ -134,11 +120,11 @@ export function mapSupabaseCfdi(
         : undefined,
     ...(art5IvaClassification ? { art5IvaClassification } : {}),
     isForeignNoCfdi: Boolean(row.is_foreign_no_cfdi ?? false),
-    taxBreakdown: parseJsonField<CfdiTaxBreakdown>(row.tax_breakdown),
-    relatedDocs: parseJsonField<CfdiRelatedDoc[]>(row.related_docs),
+    taxBreakdown: readBreakdown(row.tax_breakdown),
+    relatedDocs: readRelated(row.related_docs),
     ...(exp && ['01', '02', '03', '04'].includes(exp) ? { exportacion: exp as CfdiExportacion } : {}),
-    informacionGlobal: parseJsonField<CfdiInformacionGlobal>(row.informacion_global),
-    cartaPorte: parseJsonField<CfdiCartaPorte>(row.carta_porte),
+    informacionGlobal: readGlobal(row.informacion_global),
+    cartaPorte: readWaybill(row.carta_porte),
     ...(row.tipo_cambio_invalido ? { tipoCambioInvalido: true } : {}),
     xmlRaw: row.xml_raw ? String(row.xml_raw) : '',
     createdAt: row.created_at ? String(row.created_at) : undefined

@@ -1,3 +1,4 @@
+import { readRelated, readBreakdown, readGlobal, readWaybill } from '../shared/engine/cfdi-json';
 import { Database } from 'bun:sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,12 +7,8 @@ import type {
   Account,
   AccountNature,
   AccountType,
-  CfdiCartaPorte,
   CfdiDocument,
   CfdiExportacion,
-  CfdiInformacionGlobal,
-  CfdiRelatedDoc,
-  CfdiTaxBreakdown,
   Company,
   Efos69BStatus,
   FixedAssetCategory,
@@ -233,17 +230,6 @@ export function mapAccountRow(r: AccountDbRow): Account {
   };
 }
 
-function parseJsonField<T>(raw: unknown): T | null {
-  if (raw == null) return null;
-  if (typeof raw === 'object') return raw as T;
-  if (typeof raw !== 'string' || raw.trim().length === 0) return null;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
-}
-
 export function mapCfdiRow(r: CfdiDbRow): CfdiDocument {
   const rawFechaPago = (r as CfdiDbRow & { fecha_pago?: string | null }).fecha_pago;
   const exp = r.exportacion ? String(r.exportacion).trim() : '';
@@ -278,11 +264,11 @@ export function mapCfdiRow(r: CfdiDbRow): CfdiDocument {
     statusSat: r.status_sat,
     polizaId: r.poliza_id,
     polizaFolio: r.poliza_folio || null,
-    taxBreakdown: parseJsonField<CfdiTaxBreakdown>(r.tax_breakdown),
-    relatedDocs: parseJsonField<CfdiRelatedDoc[]>(r.related_docs),
+    taxBreakdown: readBreakdown(r.tax_breakdown),
+    relatedDocs: readRelated(r.related_docs),
     ...(exp && ['01', '02', '03', '04'].includes(exp) ? { exportacion: exp as CfdiExportacion } : {}),
-    informacionGlobal: parseJsonField<CfdiInformacionGlobal>(r.informacion_global),
-    cartaPorte: parseJsonField<CfdiCartaPorte>(r.carta_porte),
+    informacionGlobal: readGlobal(r.informacion_global),
+    cartaPorte: readWaybill(r.carta_porte),
     ...(r.tipo_cambio_invalido ? { tipoCambioInvalido: true } : {}),
     xmlRaw: r.xml_raw
   };
