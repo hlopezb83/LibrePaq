@@ -5,7 +5,7 @@ on:
     branches: [main, master]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
-    branches: [main, master, codex/puente-contable]
+    branches: [main, master, codex/puente-contable, codex/ci-homologacion, "codex/deuda-0[1-6]"]
   schedule:
     - cron: '30 7 * * *'
   workflow_dispatch:

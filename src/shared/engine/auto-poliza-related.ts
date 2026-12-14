@@ -1,3 +1,4 @@
+import { readRelated } from './cfdi-json';
 import type { CfdiDocument, CfdiRelatedDoc, CfdiRelatedDocMeta } from '../types';
 import { stripXmlAddenda } from '../xml-utils';
 import { clampDeductiblePct } from './auto-poliza-deductible';
@@ -25,10 +26,7 @@ function computeAppliedMxnByUuid(appliedRows?: ReadonlyArray<RelatedCfdiDbRowLik
     const cur = String(r.moneda ?? 'MXN').toUpperCase();
     const tc = Number(r.tipo_cambio ?? 0);
     const fx = cur !== 'MXN' && tc > 0 ? tc : 1;
-    let docs: CfdiRelatedDoc[] = Array.isArray(r.related_docs) ? r.related_docs : [];
-    if (!Array.isArray(r.related_docs) && typeof r.related_docs === 'string' && r.related_docs.trim()) {
-      try { docs = JSON.parse(r.related_docs) as CfdiRelatedDoc[]; } catch { docs = []; }
-    }
+    const docs = readRelated(r.related_docs) ?? [];
     if (docs.length > 0) {
       for (const dr of docs) {
         const u = String(dr.idDocumento ?? '').trim().toUpperCase();

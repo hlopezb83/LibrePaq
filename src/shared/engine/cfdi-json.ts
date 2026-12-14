@@ -1,0 +1,42 @@
+import type { CfdiRelatedDoc, CfdiTaxBreakdown } from '../types';
+
+function parse(raw: unknown): unknown {
+  if (typeof raw !== 'string') return raw;
+  if (!raw.trim()) return null;
+  try { return JSON.parse(raw); }
+  catch { throw Error('Datos de CFDI ilegibles. Revise el comprobante original.'); }
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === 'object' && !Array.isArray(value);
+}
+function numeric(row: Record<string, unknown>, names: string[]) {
+  return names.every(k => row[k] == null || Number.isFinite(row[k]));
+}
+function related(value: unknown): value is CfdiRelatedDoc {
+  return record(value) && typeof value.idDocumento === 'string' && !!value.idDocumento.trim() &&
+    numeric(value, ['numParcialidad','impSaldoAnt','impPagado','impSaldoInsoluto','pagoTipoCambio','equivalenciaDr']) &&
+    ['monedaDr','pagoMoneda','fechaPago'].every(k => value[k] == null || typeof value[k] === 'string') &&
+    (value.traslados == null || (Array.isArray(value.traslados) &&
+      value.traslados.every(t => record(t) && numeric(t,['base','importe']))));
+}
+
+// Distinguir una relación ausente de datos corruptos evita aplicar el total al UUID de respaldo.
+export function readRelated(raw: unknown): CfdiRelatedDoc[] | null {
+  const docs = parse(raw);
+  if (docs == null) return null;
+  if (!Array.isArray(docs) || !docs.every(related)) throw Error('Documentos relacionados inválidos en el CFDI.');
+  return docs;
+}
+
+function breakdown(value: unknown): value is CfdiTaxBreakdown {
+  return record(value) && numeric(value,['base16','iva16','base8','iva8','base0','baseExento','baseNoObjeto','ieps']) &&
+    (value.objetoImp == null || typeof value.objetoImp === 'string') &&
+    (value.isSyntheticFallback == null || typeof value.isSyntheticFallback === 'boolean');
+}
+export function readBreakdown(raw: unknown): CfdiTaxBreakdown | null {
+  const taxes = parse(raw);
+  if (taxes == null) return null;
+  if (!breakdown(taxes)) throw Error('Desglose fiscal inválido en el CFDI.');
+  return taxes;
+}

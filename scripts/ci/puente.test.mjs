@@ -104,6 +104,21 @@ test('Las líneas antiguas no diluyen el 80 % general ni el 90 % financiero', as
   }
 });
 
+test('Cada oleada compara la base real y la pareja recíproca, sin aceptar otra base',async()=>{
+  for (const ref of ['codex/ci-homologacion','codex/deuda-03']) {
+    const local=pr(source,lc,650,link(target,10)), peer=pr(target,lp,10,link(source,650));
+    local.base.ref=peer.base.ref=ref;
+    local.head.ref='codex/deuda-01';
+    const get=async(repo,path)=>{assert.equal(repo,target);return path==='commits/'+ref?{sha:base}:peer};
+    const run=()=>resolvePlan(source,{pull_request:local},lc,get,()=>true);
+    assert.deepEqual(await run(),[{lc,lp:base,slot:'stable'},{lc,lp,slot:'paired'}]);
+    peer.base.ref='main';
+    await assert.rejects(run);
+    local.body='';
+    await assert.rejects(run);
+  }
+});
+
 test('LibrePaq detecta el puente en main tras la migración 0156 de crédito', async()=>{
   const current=pr(target,lp,8,'');
   current.head.ref='codex/puente-contable';

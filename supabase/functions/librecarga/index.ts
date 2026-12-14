@@ -1,57 +1,17 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-import type { BridgeEvent } from "./contract.ts";
+import { validDay, validEvent, uuid } from "./event.ts";
 import { archivePdf, AttachmentError, readMultipart } from "./attachment.ts";
 import { validStatus } from "./status.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const kinds = new Set([
-  "sale",
-  "purchase",
-  "sale_credit",
-  "purchase_credit",
-  "receipt",
-  "payment",
-  "rep",
-  "advance",
-  "advance_refund",
-  "advance_apply",
-  "adjustment",
-  "transfer",
-  "commission",
-  "commission_payment",
-  "insurance",
-  "accrual_cost",
-  "accrual_income",
-]);
 const json = (body: unknown, status = 200) =>
   Response.json(body, {
     status,
     headers: { "Cache-Control": "no-store" },
   });
 const invalid = (error: string, status = 400) => json({ error }, status);
-const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
-function validDay(value: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) &&
-    new Date(value).toISOString().slice(0, 10) === value;
-}
-function validEvent(event: BridgeEvent) {
-  const d = event?.data;
-  return d && (event.recoveryId == null || uuid.test(event.recoveryId)) &&
-    (d.priorMovement == null ||
-      (["advance", "transfer"].includes(event.kind) && d.state === "cancelled" &&
-        d.priorMovement.state === "active" && validDay(d.priorMovement.date) &&
-        !("priorMovement" in d.priorMovement) && !d.priorMovement.xml)) &&
-    uuid.test(event.id) && kinds.has(event.kind) && typeof event.source === "string" &&
-    event.source.length > 0 && event.source.length <= 180 && Number.isSafeInteger(event.version) &&
-    event.version > 0 &&
-    validDay(d.date) && ["active", "pending", "cancelled", "excluded"].includes(d.state) &&
-    [d.paymentOn, d.reclassifiedOn, d.cancelledOn].every((v) => v == null || (typeof v === "string" && validDay(v))) &&
-    ["MXN", "USD", "EUR"].includes(d.currency) && Number.isFinite(d.amount) &&
-    (d.rate == null || Number.isFinite(d.rate)) && (!d.uuid || uuid.test(d.uuid)) &&
-    (d.xml == null || (typeof d.xml === "string" && new TextEncoder().encode(d.xml).length <= 5242880));
-}
 async function hashSecret(token: string) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -174,7 +134,7 @@ async function handle(req: Request) {
   if (path === "/v1/events" && req.method === "POST") {
     if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
     const { event, file } = multipart ? await readMultipart(req) : { event: body, file: undefined };
-    if (event?.org !== link.org_id || !validEvent(event)) return invalid("LC_INVALID_EVENT", 422);
+    if (!validEvent(event) || event.org !== link.org_id) return invalid("LC_INVALID_EVENT", 422);
     await archivePdf(db, company, link.org_id, event, file, async () => {
       // Una carga multipart puede durar más que el cambio de estado del vínculo.
       const current = await db.from("lc_links").select("receive_suspended,companies!inner(rfc,librecarga_enabled)")

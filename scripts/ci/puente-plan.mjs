@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 const repos = { lc: 'jfcaicedoobando-arch/librecarga', lp: 'hlopezb83/LibrePaq' };
 const bootstrap = 'codex/puente-contable';
+const stacked = ref => /^(?:codex\/ci-homologacion|codex\/deuda-0[1-6])$/.test(ref ?? '');
 const sha = value => {
   assert.match(value, /^[0-9a-f]{40}$/);
   return value;
@@ -45,7 +46,7 @@ async function api(repo, path) {
 // Sólo la pareja original y su push pueden usar la rama transitoria en ese caso.
 export async function stableRevision(local, pr, isPush, get = api) {
   const peer = repos[local === 'lc' ? 'lp' : 'lc'];
-  if (pr?.base.ref === bootstrap) return sha((await get(peer, 'commits/' + bootstrap)).sha);
+  if (pr?.base.ref === bootstrap || stacked(pr?.base.ref)) return sha((await get(peer, 'commits/' + pr.base.ref)).sha);
   const main = sha((await get(peer, 'commits/main')).sha);
   const first = pr?.head.ref === bootstrap && pr.number === (local === 'lc' ? 648 : 8);
   if (!first && !isPush) return main;
@@ -62,9 +63,13 @@ export async function resolvePlan(repository, event, commit, get = api, detect =
   const other = local === 'lc' ? 'lp' : 'lc';
   const pr = event.pull_request;
   const current = sha(pr?.head.sha ?? commit);
-  const target = pr?.base.ref === bootstrap ? bootstrap : 'main';
+  const target = pr?.base.ref === bootstrap || stacked(pr?.base.ref) ? pr.base.ref : 'main';
   const linked = companion(pr?.body, repos[other]);
   if (pr?.head.ref === 'codex/ci-homologacion' && target === bootstrap && !linked) throw Error('Falta el PR vinculado.');
+  if (stacked(target) && /^codex\/deuda-0[1-7]$/.test(pr.head.ref)) {
+    assert.ok(linked, 'Falta el PR vinculado de esta oleada.');
+    assert.equal(pr.head.repo.full_name.toLowerCase(),repos[local].toLowerCase());
+  }
   if (!linked && !detect(pr?.base.sha || event.before, commit)) return [];
   const row = (slot, peer) => ({ slot, [local]: current, [other]: sha(peer) });
   const stable = await stableRevision(local, pr, !pr && !!event.before, get);
