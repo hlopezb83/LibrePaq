@@ -103,3 +103,16 @@ test('Las líneas antiguas no diluyen el 80 % general ni el 90 % financiero', as
     assert.throws(()=>verify(report(limit-1),[{file,lines}],0),/líneas nuevas/);
   }
 });
+
+test('LibrePaq detecta el puente en main tras la migración 0156 de crédito', async()=>{
+  const current=pr(target,lp,8,'');
+  current.head.ref='codex/puente-contable';
+  const get=async(repo,path)=>{
+    assert.equal(repo,source);
+    if(path==='commits/main') return {sha:base};
+    assert.equal(path,'commits?sha='+base+'&per_page=1&path=drizzle/migrations/0157_librepaq_integracion.sql');
+    return [{sha:lc}];
+  };
+  assert.equal(await stableRevision('lp',current,false,get),base);
+  assert.equal(await stableRevision('lp',undefined,true,get),base);
+});

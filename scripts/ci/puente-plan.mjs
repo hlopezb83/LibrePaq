@@ -50,7 +50,7 @@ export async function stableRevision(local, pr, isPush, get = api) {
   const first = pr?.head.ref === bootstrap && pr.number === (local === 'lc' ? 648 : 8);
   if (!first && !isPush) return main;
   const marker = local === 'lc' ? 'supabase/migrations/20261227000001_librecarga.sql'
-    : 'drizzle/migrations/0156_librepaq_integracion.sql';
+    : 'drizzle/migrations/0157_librepaq_integracion.sql';
   const history = await get(peer, 'commits?sha=' + main + '&per_page=1&path=' + marker);
   assert.ok(Array.isArray(history), 'Historial del puente inválido');
   return history.length ? main : sha((await get(peer, 'commits/' + bootstrap)).sha);
