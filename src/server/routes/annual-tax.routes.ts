@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import type { Sueldos605ManualInputs } from '../../shared/engine/sueldos-605.types';
+import { z } from 'zod';
+import { sueldos605ManualInputs } from '../../shared/accounting-json';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import { resolveRequestActor } from '../auth-actor';
 import {
@@ -12,6 +13,20 @@ import {
 import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
 
 export const annualTaxRoutes = new Hono();
+
+// El cliente histórico también envía decimales como texto. Number(null),
+// Number(false) y Number('') convertirían una captura inválida en un pago de cero.
+const decimal = z.union([z.number(), z.string().regex(/^-?\d+(?:\.\d+)?$/).transform(Number)]).pipe(z.number());
+const amount = decimal.refine(value => Number.isSafeInteger(toCents(value))).optional();
+const fiscalYear = decimal.pipe(z.int().min(2000).max(9999));
+const annualInput = z.object({
+  companyId: z.string().optional(), ejercicio: fiscalYear.optional(), year: fiscalYear.optional(),
+  inpcCierreAnterior: decimal.optional(), inpcCierreActual: decimal.optional(),
+  cucaInicial: amount, aportacionesCapital: amount, reduccionesCapital: amount, cufinInicial: amount,
+  dividendosPagados: amount, ptuPagadaAnterior: amount, noDeduciblesManual: amount,
+  deduccionesPersonales: amount, pagosProvisionalesEfectuados: amount,
+  sueldos605Inputs: z.strictObject(sueldos605ManualInputs.shape).nullish()
+});
 
 annualTaxRoutes.get('/companies/:companyId/annual-tax', (c) => {
   try {
@@ -41,37 +56,14 @@ annualTaxRoutes.post('/companies/:companyId/annual-tax', async (c) => {
     if (denied) return denied;
 
     const { userId } = resolveRequestActor(c);
-    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
-    const rawYear = body.ejercicio ?? body.year ?? c.req.query('year');
-    const ejercicio =
-      rawYear !== undefined && Number.isFinite(Number(rawYear)) && Number(rawYear) >= 2000
-        ? Math.round(Number(rawYear))
-        : new Date().getFullYear();
-
-    saveAnnualTaxInputsRepo(companyId, ejercicio, {
-      inpcCierreAnterior:
-        body.inpcCierreAnterior !== undefined ? Number(body.inpcCierreAnterior) : undefined,
-      inpcCierreActual:
-        body.inpcCierreActual !== undefined ? Number(body.inpcCierreActual) : undefined,
-      cucaInicial: body.cucaInicial !== undefined ? Number(body.cucaInicial) : undefined,
-      aportacionesCapital:
-        body.aportacionesCapital !== undefined ? Number(body.aportacionesCapital) : undefined,
-      reduccionesCapital:
-        body.reduccionesCapital !== undefined ? Number(body.reduccionesCapital) : undefined,
-      cufinInicial: body.cufinInicial !== undefined ? Number(body.cufinInicial) : undefined,
-      dividendosPagados:
-        body.dividendosPagados !== undefined ? Number(body.dividendosPagados) : undefined,
-      ptuPagadaAnterior:
-        body.ptuPagadaAnterior !== undefined ? Number(body.ptuPagadaAnterior) : undefined,
-      noDeduciblesManual:
-        body.noDeduciblesManual !== undefined ? Number(body.noDeduciblesManual) : undefined,
-      deduccionesPersonales:
-        body.deduccionesPersonales !== undefined ? Number(body.deduccionesPersonales) : undefined,
-      pagosProvisionalesEfectuados:
-        body.pagosProvisionalesEfectuados !== undefined ? Number(body.pagosProvisionalesEfectuados) : undefined,
-      sueldos605Inputs:
-        body.sueldos605Inputs !== undefined ? (body.sueldos605Inputs as Sueldos605ManualInputs | null) : undefined
-    }, userId);
+    const parsed = annualInput.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: 'Revisa los datos del cierre fiscal.' }, 400);
+    const { companyId: origin, ejercicio: year, year: alternate, ...input } = parsed.data;
+    const ejercicio = fiscalYear.safeParse(year ?? alternate ?? c.req.query('year') ?? new Date().getFullYear()).data;
+    if (!ejercicio || (origin !== undefined && origin !== companyId) || !Object.keys(input).length) {
+      return c.json({ error: 'Verifica la empresa, el ejercicio y los datos del cierre fiscal.' }, 400);
+    }
+    saveAnnualTaxInputsRepo(companyId, ejercicio, input, userId);
 
     return c.json(getAnnualTaxSummaryRepo(companyId, ejercicio, userId));
   } catch (err) {

@@ -71,8 +71,12 @@ export function saveAnnualTaxInputsRepo(
     assertPeriodOpen(companyId, ejercicio, 13);
 
     const current = getAnnualTaxInputsRepo(companyId, ejercicio);
-    const cleanNum = (val: number | undefined, fallback: number) =>
-      val !== undefined && Number.isFinite(Number(val)) ? Math.max(0, Number(val)) : fallback;
+    const cleanNum = (val: number | undefined, fallback: number) => {
+      if (val === undefined) return fallback;
+      assertAccountingInvariant(Number.isFinite(val) && Number.isSafeInteger(toCents(val)),
+        'INVALID_ANNUAL_AMOUNT', 'Importe anual inválido.');
+      return Math.max(0, val);
+    };
     const inpcAnt = input.inpcCierreAnterior !== undefined && Number(input.inpcCierreAnterior) > 0 ? Number(input.inpcCierreAnterior) : current.inpcCierreAnterior;
     const inpcAct = input.inpcCierreActual !== undefined && Number(input.inpcCierreActual) > 0 ? Number(input.inpcCierreActual) : current.inpcCierreActual;
     const next: AnnualTaxInputs = {
@@ -84,12 +88,13 @@ export function saveAnnualTaxInputsRepo(
       dividendosPagados: fromCents(toCents(cleanNum(input.dividendosPagados, current.dividendosPagados))),
       ptuPagadaAnterior: fromCents(toCents(cleanNum(input.ptuPagadaAnterior, current.ptuPagadaAnterior))),
       noDeduciblesManual: fromCents(toCents(cleanNum(input.noDeduciblesManual, current.noDeduciblesManual))),
-      deduccionesPersonales: fromCents(toCents(cleanNum(input.deduccionesPersonales, current.deduccionesPersonales ?? 0)))
+      deduccionesPersonales: fromCents(toCents(cleanNum(input.deduccionesPersonales, 0)))
     };
-    const next605Json =
-      input.sueldos605Inputs !== undefined
-        ? (input.sueldos605Inputs ? JSON.stringify(input.sueldos605Inputs) : null)
-        : (current.sueldos605Inputs ? JSON.stringify(current.sueldos605Inputs) : null);
+    if (input.sueldos605Inputs != null) {
+      assertAccountingInvariant(sueldos605ManualInputs.safeParse(input.sueldos605Inputs).success,
+        'INVALID_SALARY_DATA', 'Captura del régimen 605 inválida.');
+    }
+    const next605Json = input.sueldos605Inputs == null ? null : JSON.stringify(input.sueldos605Inputs);
     const now = new Date().toISOString();
     const id = `ats_${companyId}_${ejercicio}`;
     const snapshot = db.prepare(`
@@ -103,13 +108,15 @@ export function saveAnnualTaxInputsRepo(
         cuca_inicial = excluded.cuca_inicial, aportaciones_capital = excluded.aportaciones_capital,
         reducciones_capital = excluded.reducciones_capital, cufin_inicial = excluded.cufin_inicial,
         dividendos_pagados = excluded.dividendos_pagados, ptu_pagada_anterior = excluded.ptu_pagada_anterior,
-        no_deducibles_manual = excluded.no_deducibles_manual, deducciones_personales = excluded.deducciones_personales,
-        sueldos_605_inputs = excluded.sueldos_605_inputs, updated_at = excluded.updated_at
+        no_deducibles_manual = excluded.no_deducibles_manual, updated_at = excluded.updated_at,
+        deducciones_personales = CASE WHEN ? THEN excluded.deducciones_personales ELSE annual_tax_snapshots.deducciones_personales END,
+        sueldos_605_inputs = CASE WHEN ? THEN excluded.sueldos_605_inputs ELSE annual_tax_snapshots.sueldos_605_inputs END
     `).run(
       id, companyId, ejercicio, next.inpcCierreAnterior, next.inpcCierreActual,
       next.cucaInicial, next.aportacionesCapital, next.reduccionesCapital,
       next.cufinInicial, next.dividendosPagados, next.ptuPagadaAnterior,
-      next.noDeduciblesManual, next.deduccionesPersonales ?? 0, next605Json, now
+      next.noDeduciblesManual, next.deduccionesPersonales ?? 0, next605Json, now,
+      Number(input.deduccionesPersonales !== undefined), Number(input.sueldos605Inputs !== undefined)
     );
     assertAccountingInvariant(snapshot.changes === 1, 'ANNUAL_SNAPSHOT_WRITE', 'No se guardó el resumen anual.');
     if (input.pagosProvisionalesEfectuados !== undefined) {
@@ -120,7 +127,8 @@ export function saveAnnualTaxInputsRepo(
 }
 
 function saveProvisionalPayment(companyId: string, ejercicio: number, amount: number) {
-  assertAccountingInvariant(Number.isFinite(amount) && Number.isSafeInteger(toCents(amount)),
+  const cents = toCents(amount);
+  assertAccountingInvariant(Number.isFinite(amount) && cents <= 99_999_999_999_999 && Number.isSafeInteger(cents),
     'INVALID_ANNUAL_PAYMENT', 'Pago provisional inválido.');
   const ref = db.query<TaxParametersDbRow & { ptu_pagada_ejercicio: number | null }, [string, number]>(`
     SELECT * FROM tax_parameters WHERE company_id = ? AND ejercicio = ? AND periodo IN (13, 12, 0)
@@ -135,7 +143,7 @@ function saveProvisionalPayment(companyId: string, ejercicio: number, amount: nu
     ON CONFLICT(company_id, ejercicio, periodo) DO UPDATE SET
       pagos_provisionales_anteriores = excluded.pagos_provisionales_anteriores, override_pagos_anteriores = 1
   `).run(companyId, ejercicio, ref?.coeficiente_utilidad ?? 0, ref?.perdidas_fiscales_pendientes ?? 0,
-    fromCents(Math.max(0, toCents(amount))), ref?.saldo_favor_iva_anterior ?? 0,
+    fromCents(Math.max(0, cents)), ref?.saldo_favor_iva_anterior ?? 0,
     ref?.tipo_cambio_dof_cierre ?? 0, ref?.ptu_pagada_ejercicio ?? 0);
   assertAccountingInvariant(payment.changes === 1, 'ANNUAL_PAYMENT_WRITE', 'No se guardaron los pagos provisionales.');
 }
