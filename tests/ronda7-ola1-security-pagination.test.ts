@@ -331,7 +331,8 @@ describe('Ronda 7 — Ola 1: Seguridad Multi-Tenant, RBAC Despacho, Edge Functio
       [2000, 2999]
     ]);
 
-    const annualTaxSrc = readRepoFile('src/lib/supabase/supabase-annual-tax.ts');
+    expect(readRepoFile('src/lib/supabase/supabase-annual-tax.ts')).toContain('await loadAnnualInputs(');
+    const annualTaxSrc = readRepoFile('src/lib/supabase/supabase-annual-inputs.ts');
     expect(annualTaxSrc).toContain('CFDI_ANNUAL_PROJECTION');
     expect(annualTaxSrc).not.toContain("from('cfdi_documents').select('*')");
     expect(annualTaxSrc).toContain(".order('fecha', { ascending: false }).order('id', { ascending: true })");

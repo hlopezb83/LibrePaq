@@ -105,7 +105,8 @@ describe('Ronda 16 / Ola 1 — cliente TypeScript', () => {
 
   it('backup Cloud y SQLite incluyen polizaPedimentos y created_at de CFDIs', () => {
     expect(read('src/lib/supabase/supabase-backup-restore.ts')).toContain('polizaPedimentos');
-    expect(read('src/lib/supabase/supabase-backup-mappers.ts')).toContain('created_at: c.createdAt');
+    expect(read('src/lib/supabase/supabase-backup-mappers.ts')).toContain('await restoreFiscalRecords(client, companyId, bundle)');
+    expect(read('src/lib/supabase/supabase-restore-documents.ts')).toContain('created_at: c.createdAt');
     expect(read('src/server/repositories/backup-restore.repo.ts')).toContain('exportSqlitePolizaPedimentos');
     expect(read('src/server/repositories/backup-restore-helpers.repo.ts')).toContain('ADD COLUMN created_at TEXT');
   });

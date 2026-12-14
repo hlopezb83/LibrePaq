@@ -4,21 +4,9 @@ import { MESES_SAT } from '../../shared/sat-constants';
 import { logCompanyAuditEvent } from './audit-logger';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
 import { clearBankMatchesForMovements } from './supabase-bank-match-cleanup';
-import { assertSupabasePeriodOpen, isMissingPolizaRpc } from './supabase-polizas';
-
-export interface CloudReclassifyAccountInput {
-  companyId: string;
-  fromAccountId: string;
-  toAccountId: string;
-  ejercicio: number;
-  periodFrom?: number;
-  periodTo?: number;
-}
-
-export interface CloudReclassifyAccountResult {
-  updatedMovementsCount: number;
-  affectedPolizasCount: number;
-}
+import { assertSupabasePeriodOpen } from './supabase-polizas';
+import { type CloudReclassifyAccountInput, type CloudReclassifyAccountResult, tryReclassifyAccounts } from './supabase-reclassify-rpc';
+export { type CloudReclassifyAccountInput, type CloudReclassifyAccountResult } from './supabase-reclassify-rpc';
 
 export const supabasePolizasReclassify = {
   async reclassifyAccountMovements(
@@ -26,56 +14,9 @@ export const supabasePolizasReclassify = {
   ): Promise<CloudReclassifyAccountResult> {
     if (!supabase) throw new Error('Supabase no disponible');
 
-    assertAccountingInvariant(
-      Boolean(input.companyId && input.fromAccountId && input.toAccountId),
-      'INVALID_RECLASSIFY_PAYLOAD',
-      'Debes seleccionar la empresa, cuenta origen y cuenta destino.'
-    );
-    assertAccountingInvariant(
-      input.fromAccountId !== input.toAccountId,
-      'SAME_ACCOUNT_RECLASSIFY',
-      'La cuenta origen y la cuenta destino deben ser distintas.'
-    );
-
-    const pFrom = Math.max(1, Math.min(13, input.periodFrom ?? 1));
-    const pTo = Math.max(pFrom, Math.min(13, input.periodTo ?? 13));
-
-    if (typeof supabase.rpc === 'function') {
-      const { data: rpcData, error: rpcErr } = await supabase.rpc('reclassify_account_movements_atomic', {
-        p_company_id: input.companyId,
-        p_from_account_id: input.fromAccountId,
-        p_to_account_id: input.toAccountId,
-        p_ejercicio: input.ejercicio,
-        p_period_from: pFrom,
-        p_period_to: pTo
-      });
-      if (!rpcErr && rpcData) {
-        const res = rpcData as { updatedMovementsCount?: number; affectedPolizasCount?: number };
-        const out = {
-          updatedMovementsCount: Number(res.updatedMovementsCount ?? 0),
-          affectedPolizasCount: Number(res.affectedPolizasCount ?? 0)
-        };
-        logCompanyAuditEvent({
-          companyId: input.companyId,
-          action: 'ACCOUNT_RECLASSIFY',
-          entityType: 'account',
-          entityId: input.fromAccountId,
-          metadata: {
-            fromAccountId: input.fromAccountId,
-            toAccountId: input.toAccountId,
-            ejercicio: input.ejercicio,
-            periodFrom: pFrom,
-            periodTo: pTo,
-            updatedMovementsCount: out.updatedMovementsCount,
-            affectedPolizasCount: out.affectedPolizasCount
-          }
-        });
-        return out;
-      }
-      if (rpcErr && !isMissingPolizaRpc(rpcErr)) {
-        throw new Error(rpcErr.message);
-      }
-    }
+    const rpc = await tryReclassifyAccounts(supabase, input);
+    if ('updatedMovementsCount' in rpc) return rpc;
+    const { pFrom, pTo } = rpc;
 
     const { data: accRows, error: accErr } = await supabase
       .from('accounts')

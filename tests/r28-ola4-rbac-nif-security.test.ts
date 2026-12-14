@@ -407,8 +407,10 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
 
     const supaDashSrc = readRepo('src/lib/supabase/supabase-reports-dashboard.ts');
     expect(supaDashSrc).toContain('Array.from({ length: 12 }, (_, i) => i + 1)');
-    expect(supaDashSrc).toContain(".gte('polizas.periodo', 1)");
-    expect(supaDashSrc).toContain(".lte('polizas.periodo', 12)");
+    expect(supaDashSrc).toContain('fetchMonthlyTrendPolizas(company.id, y)');
+    const trend = readRepo('src/lib/supabase/supabase-dashboard-trend.ts');
+    expect(trend).toContain(".gte('polizas.periodo', 1)");
+    expect(trend).toContain(".lte('polizas.periodo', 12)");
   });
 
   test('6. [AL-16a & AL-16b] canManageFiscalConfig y restricciones RBAC para AUXILIAR', () => {
