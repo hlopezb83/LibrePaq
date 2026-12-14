@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { getSatTipoSolicitudLabel } from '../src/views/cfdi/sat-soap/satTipoLabels';
 import {
   buildSatDownloadReadyEmailHtml,
   buildSatDownloadReadyEmailText,
@@ -11,6 +12,7 @@ function createMockSupabase(opts: {
   ownerEmail?: string | null;
   companyName?: string;
   companyRfc?: string;
+  regimenFiscal?: string | null;
 }) {
   let rollbackCalled = false;
   const supabase: MinimalSupabaseAdmin = {
@@ -26,6 +28,7 @@ function createMockSupabase(opts: {
                       data: {
                         name: opts.companyName ?? 'Empresa <Demo> & Co',
                         rfc: opts.companyRfc ?? 'CEJ2106158A0',
+                        regimen_fiscal: opts.regimenFiscal ?? null,
                         user_id: 'usr_1'
                       },
                       error: null
@@ -163,5 +166,61 @@ describe('SAT Email Notifier (Resend)', () => {
     );
     expect(resFail).toEqual({ sent: false, reason: 'resend_http_500' });
     expect(failMock.wasRolledBack()).toBe(true);
+  });
+
+  test('usa etiqueta Recibidos (Nómina y Deducciones) en correos y UI cuando el régimen fiscal es 605', async () => {
+    const regimen605 = '605 - Sueldos y Salarios e Ingresos Asimilados a Salarios';
+    const html = buildSatDownloadReadyEmailHtml({
+      companyName: 'HECTOR DANIEL LOPEZ BENAVIDES',
+      companyRfc: 'LOBH831029IX9',
+      regimenFiscal: regimen605,
+      tipoSolicitud: 'RECIBIDOS',
+      estadoSolicitud: 'TERMINADA',
+      cfdisDescargados: 6,
+      fechaInicial: '2026-01-01',
+      fechaFinal: '2026-12-14'
+    });
+    expect(html).toContain('Recibidos (Nómina y Deducciones)');
+    expect(html).not.toContain('Recibidos (Gastos)');
+
+    const text = buildSatDownloadReadyEmailText({
+      companyName: 'HECTOR DANIEL LOPEZ BENAVIDES',
+      companyRfc: 'LOBH831029IX9',
+      regimenFiscal: regimen605,
+      tipoSolicitud: 'RECIBIDOS',
+      estadoSolicitud: 'TERMINADA',
+      cfdisDescargados: 6
+    });
+    expect(text).toContain('Recibidos (Nómina y Deducciones)');
+    expect(text).not.toContain('Recibidos (Gastos)');
+
+    process.env.RESEND_API_KEY = 're_test_605';
+    let sentHtml = '';
+    const mock605 = createMockSupabase({
+      claimHits: 1,
+      companyName: 'HECTOR DANIEL LOPEZ BENAVIDES',
+      companyRfc: 'LOBH831029IX9',
+      regimenFiscal: regimen605
+    });
+    const res = await notifySatDownloadCompleted(
+      mock605.supabase,
+      {
+        requestId: 'req_605',
+        companyId: 'comp_605',
+        tipoSolicitud: 'RECIBIDOS',
+        estadoSolicitud: 'TERMINADA',
+        cfdisDescargados: 6
+      },
+      async (_url, init) => {
+        sentHtml = String(JSON.parse(String(init?.body || '{}')).html || '');
+        return new Response(JSON.stringify({ id: 'email_605' }), { status: 200 });
+      }
+    );
+    expect(res).toEqual({ sent: true });
+    expect(sentHtml).toContain('Recibidos (Nómina y Deducciones)');
+    expect(sentHtml).not.toContain('Recibidos (Gastos)');
+
+    expect(getSatTipoSolicitudLabel('RECIBIDOS', true)).toBe('Recibidos (Nómina y Deducciones)');
+    expect(getSatTipoSolicitudLabel('RECIBIDOS', false)).toBe('Recibidas (Gastos)');
   });
 });

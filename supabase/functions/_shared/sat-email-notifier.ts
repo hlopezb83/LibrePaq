@@ -57,11 +57,16 @@ function formatXmlCountLabel(count: number): string {
   return count === 1 ? '1 XML' : `${count} XMLs`;
 }
 
-function formatTipoLabel(tipo?: string | null): string {
+function isRegimen605Fiscal(regimenFiscal?: string | null): boolean {
+  return /^\s*605\b/.test(String(regimenFiscal || ''));
+}
+
+function formatTipoLabel(tipo?: string | null, regimenFiscal?: string | null): string {
   const clean = (tipo || 'AMBOS').trim().toUpperCase();
-  if (clean === 'RECIBIDOS') return 'Recibidos (Gastos)';
+  const is605 = isRegimen605Fiscal(regimenFiscal);
+  if (clean === 'RECIBIDOS') return is605 ? 'Recibidos (Nómina y Deducciones)' : 'Recibidos (Gastos)';
   if (clean === 'EMITIDOS') return 'Emitidos (Ingresos)';
-  if (clean === 'AMBOS') return 'Emitidos y Recibidos';
+  if (clean === 'AMBOS') return is605 ? 'Recibidos (Nómina y Deducciones) y Emitidos' : 'Emitidos y Recibidos';
   return clean;
 }
 
@@ -72,6 +77,7 @@ function formatEstadoLabel(estado: 'TERMINADA' | 'PARCIAL'): string {
 export interface EmailRenderParams {
   companyName: string;
   companyRfc: string;
+  regimenFiscal?: string | null;
   tipoSolicitud?: string | null;
   fechaInicial?: string | null;
   fechaFinal?: string | null;
@@ -84,7 +90,7 @@ export interface EmailRenderParams {
 export function buildSatDownloadReadyEmailText(params: EmailRenderParams): string {
   const count = Math.max(0, Number(params.cfdisDescargados) || 0);
   const xmlLabel = formatXmlCountLabel(count);
-  const tipo = formatTipoLabel(params.tipoSolicitud);
+  const tipo = formatTipoLabel(params.tipoSolicitud, params.regimenFiscal);
   const estado = formatEstadoLabel(params.estadoSolicitud);
   const periodo =
     params.fechaInicial && params.fechaFinal ? `${params.fechaInicial} al ${params.fechaFinal}` : 'Periodo solicitado';
@@ -109,7 +115,7 @@ export function buildSatDownloadReadyEmailText(params: EmailRenderParams): strin
 export function buildSatDownloadReadyEmailHtml(params: EmailRenderParams): string {
   const companyName = escapeHtml(params.companyName || 'Tu Empresa');
   const companyRfc = escapeHtml(params.companyRfc || '');
-  const tipo = escapeHtml(formatTipoLabel(params.tipoSolicitud));
+  const tipo = escapeHtml(formatTipoLabel(params.tipoSolicitud, params.regimenFiscal));
   const estadoLabel = escapeHtml(formatEstadoLabel(params.estadoSolicitud));
   const periodo =
     params.fechaInicial && params.fechaFinal
@@ -200,7 +206,7 @@ export async function notifySatDownloadCompleted(
   try {
     const compRes = await supabase
       .from('companies')
-      .select('name, rfc, user_id')
+      .select('name, rfc, user_id, regimen_fiscal')
       .eq('id', params.companyId)
       .maybeSingle();
 
@@ -230,6 +236,7 @@ export async function notifySatDownloadCompleted(
     const renderParams: EmailRenderParams = {
       companyName,
       companyRfc,
+      regimenFiscal: compRes.data?.regimen_fiscal ? String(compRes.data.regimen_fiscal) : null,
       tipoSolicitud: params.tipoSolicitud,
       fechaInicial: params.fechaInicial,
       fechaFinal: params.fechaFinal,

@@ -8,7 +8,7 @@ export function PanelDescargaSatContenido(estado: ReturnType<typeof usePanelDesc
   const {
     companyRfc, isDemoCompany, currentYear, currentPeriod, pendingCfdisCount,
     batchGroupingMode, onBatchAutoPoliza, isBatchAutoPolizaPending, isPeriodLocked,
-    isReadOnlyClient, canManageFiscal, cerInputRef, keyInputRef, cerFileName, keyFileName,
+    isReadOnlyClient, isRegimen605, canManageFiscal, cerInputRef, keyInputRef, cerFileName, keyFileName,
     cerBase64, keyBase64, passphrase, setPassphrase, showChangeFiel, setShowChangeFiel,
     tipoSolicitud, setTipoSolicitud, fechaInicial, setFechaInicial, fechaFinal, setFechaFinal,
     modoEjecucion, setModoEjecucion, panelFeedback, setPanelFeedback, panelError,
@@ -147,6 +147,7 @@ export function PanelDescargaSatContenido(estado: ReturnType<typeof usePanelDesc
           isBatchAutoPolizaPending={isBatchAutoPolizaPending}
           isPeriodLocked={isPeriodLocked}
           isReadOnlyClient={isReadOnlyClient}
+          isRegimen605={isRegimen605}
           onVerifyPending={handleVerifyPending}
           isVerifyingPending={verifyPendingMutation.isPending}
         />

@@ -1,7 +1,7 @@
 import { FlaskConical, Radio } from 'lucide-react';
 import { AlertBanner, FormField, Input, RadioCard, SectionCard, SegmentedControl } from '../../../components/ui';
 import { SatDatePresetBar } from './SatDatePresetBar';
-import { SAT_TIPO_SOLICITUD_OPTS } from './satSoapHelpers';
+import { getSatTipoSolicitudOptions } from './satTipoLabels';
 import type { useFormularioDescargaSat } from './SatSoapDownloadCard';
 import { AccionesDescargaSat } from './AccionesDescargaSat';
 
@@ -9,7 +9,7 @@ export function FormularioDescargaSatContenido(estado: ReturnType<typeof useForm
   const {
     tipoSolicitud, setTipoSolicitud, fechaInicial, setFechaInicial, fechaFinal, setFechaFinal,
     modoEjecucion, setModoEjecucion, isDemoCompany, currentYear, currentPeriod, todayStr,
-    isDateRangeInvalid
+    isDateRangeInvalid, isRegimen605
   } = estado;
 
   return (
@@ -59,7 +59,7 @@ export function FormularioDescargaSatContenido(estado: ReturnType<typeof useForm
           role="radiogroup"
           aria-labelledby="sat-tipo-solicitud-label"
         >
-          {SAT_TIPO_SOLICITUD_OPTS.map((opt) => {
+          {getSatTipoSolicitudOptions(isRegimen605).map((opt) => {
             const Icon = opt.icon;
             return (
               <RadioCard

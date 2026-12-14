@@ -12,6 +12,7 @@ export interface UseSatSoapFielManagerParams {
   defaultEndDate: string;
   isDemoCompany?: boolean;
   isReadOnlyClient?: boolean;
+  isRegimen605?: boolean;
   onDownloadSuccess?: (message: string) => void;
 }
 
@@ -22,6 +23,7 @@ export function useEstadoDescargaSat({
   defaultEndDate,
   isDemoCompany,
   isReadOnlyClient = false,
+  isRegimen605 = false,
   onDownloadSuccess
 }: UseSatSoapFielManagerParams) {
   const toast = useToast();
@@ -118,7 +120,7 @@ export function useEstadoDescargaSat({
   };
 
   return {
-    companyId, companyRfc, isDemoCompany, isReadOnlyClient, onDownloadSuccess, toast,
+    companyId, companyRfc, isDemoCompany, isReadOnlyClient, isRegimen605, onDownloadSuccess, toast,
     queryClient, fielLock, verifyLock, cerInputRef, keyInputRef, latestCompanyIdRef,
     cerFileName, setCerFileName, keyFileName, setKeyFileName, cerBase64, setCerBase64,
     keyBase64, setKeyBase64, passphrase, setPassphrase, showChangeFiel, setShowChangeFiel,
