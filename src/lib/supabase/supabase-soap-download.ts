@@ -10,21 +10,7 @@ import {
   saveSoapRequestToStorage,
   type DbSatDownloadRequest
 } from './supabase-soap-mappers';
-
-async function extractSoapEdgeErrorMessage(edgeError: unknown): Promise<string> {
-  let errorMsg = edgeError instanceof Error ? edgeError.message : String(edgeError || 'Error de comunicación');
-  try {
-    const ctx = (edgeError as { context?: Response })?.context;
-    if (ctx && typeof ctx.json === 'function') {
-      const ctxJson = (await ctx.json()) as { error?: unknown; message?: unknown } | null;
-      const realMsg = ctxJson?.error ?? ctxJson?.message;
-      if (realMsg) errorMsg = String(realMsg);
-    }
-  } catch {
-    // ignore non-JSON context
-  }
-  return errorMsg;
-}
+import { extractSoapEdgeErrorMessage } from './supabase-soap-errors';
 
 export const supabaseSoapDownload = {
   async getSatDownloadRequests(companyId: string): Promise<SatDownloadRequestRecord[]> {
@@ -243,22 +229,32 @@ export const supabaseSoapDownload = {
 
       if (data?.ok) {
         for (const r of data.results || []) {
+          const isSat5004 = r.codigoEstadoSat === '5004';
           const nextStatus = r.estadoSat === '0'
             ? 'EN_PROCESO'
-            : (r.estadoSat === '4' || r.estadoSat === '5' || r.estadoSat === '6')
-              ? 'ERROR'
-              : null;
+            : isSat5004
+              ? 'TERMINADA'
+              : (r.estadoSat === '4' || r.estadoSat === '5' || r.estadoSat === '6')
+                ? 'ERROR'
+                : null;
           if (!nextStatus) continue;
           r.estadoSolicitud = nextStatus;
           const resolvedSatCode = r.codigoEstadoSat || r.estadoSat;
-          const resolvedMsg = r.mensajeSat || (nextStatus === 'EN_PROCESO'
-            ? `SAT ${resolvedSatCode}: Token de sesión inválido o expirado ante el SAT (EstadoSolicitud 0). Reintenta la verificación con tu e.firma.`
-            : `SAT ${resolvedSatCode}: Solicitud rechazada, con error o vencida en servidores del SAT.`);
+          const resolvedMsg = isSat5004
+            ? (r.mensajeSat || 'SAT 5004: El SAT confirmó 0 comprobantes en el rango solicitado.')
+            : (r.mensajeSat || (nextStatus === 'EN_PROCESO'
+                ? `SAT ${resolvedSatCode}: Token de sesión inválido o expirado ante el SAT (EstadoSolicitud 0). Reintenta la verificación con tu e.firma.`
+                : `SAT ${resolvedSatCode}: Solicitud rechazada, con error o vencida en servidores del SAT.`));
           r.mensajeSat = resolvedMsg;
           if (r.id) {
             await supabase
               .from('sat_download_requests')
-              .update({ estado_solicitud: nextStatus, codigo_estado_sat: resolvedSatCode, mensaje_sat: resolvedMsg })
+              .update({
+                estado_solicitud: nextStatus,
+                codigo_estado_sat: resolvedSatCode,
+                mensaje_sat: resolvedMsg,
+                ...(isSat5004 ? { last_error: null } : {})
+              })
               .eq('id', r.id);
           }
         }
@@ -290,6 +286,8 @@ export const supabaseSoapDownload = {
                 'El SAT reportó solicitud rechazada o con error.'
               : pending.length > 0
               ? 'El SAT sigue preparando y empaquetando tus facturas en sus servidores.'
+              : finished.length > 0
+              ? 'Verificación completada: el SAT confirmó 0 comprobantes en el rango solicitado.'
               : data.message || `Verificación completada para ${companyId}`
         };
       }

@@ -167,7 +167,7 @@ jobs:
       - name: Cobertura y presupuesto de distribución
         run: |
           (cd scripts/ci/tools && bun install --frozen-lockfile --ignore-scripts)
-          node --test scripts/ci/executable-coverage.check.mjs
+          node --test scripts/ci/executable-coverage.check.mjs scripts/ci/runtime-coverage.check.mjs
           node scripts/ci/line-coverage.mjs
           node scripts/ci/executable-coverage.mjs
           node scripts/ci/output.mjs

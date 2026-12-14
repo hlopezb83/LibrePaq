@@ -25,7 +25,7 @@ export interface SatRequestRecordDto {
   tipoSolicitud: 'RECIBIDOS' | 'EMITIDOS';
   fechaInicial: string;
   fechaFinal: string;
-  estadoSolicitud: 'ACEPTADA';
+  estadoSolicitud: 'ACEPTADA' | 'TERMINADA';
   codigoEstadoSat: string;
   mensajeSat: string;
   idPaqueteSat: string;

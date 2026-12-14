@@ -83,5 +83,6 @@
   "supabase/migrations/20261227000025_librecarga_permisos.sql": "7bff484fd441c343f43b80b0a7d1daf8ee8d22a6f505f5371c432a72590cd2d0",
   "supabase/migrations/20261227000026_librecarga_superadmin.sql": "a325e85b5720b3ccd5ce5362ce883521479d57c6691eca2cb8f551653dea2e50",
   "supabase/migrations/20261227000027_librecarga_vigencia.sql": "35d26f14f44ba6e08ccd6e71538b041a3fca1b4502fe73d0d4b171422c47b958",
-  "supabase/migrations/20261227000028_librecarga_control_contable.sql": "67954691fc73671bc42e76f3e845da1b119dba6d2eef3c706a36785a87a5836c"
+  "supabase/migrations/20261227000028_librecarga_control_contable.sql": "67954691fc73671bc42e76f3e845da1b119dba6d2eef3c706a36785a87a5836c",
+  "supabase/migrations/20261228000001_sat_5004_empty_range_not_error.sql": "fb4c50b4df9364a566c4702e1f3625f4321575976d7cbc2792a5cbbb1f83f1d8"
 }
