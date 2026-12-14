@@ -1,4 +1,4 @@
-import { readFiscalPanel } from './fiscal-bancos-codigo';
+import { readFiscalAction, readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -69,7 +69,7 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
     expect(sanitizeDecimalInput('$ 1,234.56', 2)).toBe('1234.56');
     expect(parseDecimalDraft('', 4)).toBe(0);
 
-    const hookSrc = readSrc('src/views/fiscal-bancos/useActivosFijos.ts');
+    const hookSrc = readFiscalAction('useActivosFijos');
     const formSrc = [
       readSrc('src/views/fiscal-bancos/ActivosFijosForm.tsx'),
       readSrc('src/views/fiscal-bancos/ActivosIdentificacion.tsx'),

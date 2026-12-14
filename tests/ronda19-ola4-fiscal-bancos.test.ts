@@ -1,4 +1,4 @@
-import { readFiscalPanel } from './fiscal-bancos-codigo';
+import { readFiscalAction, readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
@@ -62,7 +62,7 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
       read('src/views/fiscal-bancos/PapelDia17ParamsForm.tsx'),
       read('src/views/fiscal-bancos/PapelDia17IsrFields.tsx')
     ].join('\n');
-    const hook = read('src/views/fiscal-bancos/usePapelDia17.ts');
+    const hook = readFiscalAction('usePapelDia17');
 
     expect(hook).toContain('isTaxProvisionPoliza');
     expect(hook).toContain('existingProvisionPoliza');
@@ -88,16 +88,16 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
   });
 
   test('[UI-C10 & UI-A07 & UI-A14 & UI-B02] Bank import, Excel exports, sticky banner, empty CTA, and modal guards', () => {
-    const pdfModal = read('src/views/fiscal-bancos/BankPdfImportModal.tsx');
+    const pdfModal = readFiscalPanel('BankPdfImportModal');
     const toolbar = readFiscalPanel('ConciliacionToolbar');
     const reconTab = readFiscalPanel('ConciliacionBancosTab');
-    const reconActions = read('src/views/fiscal-bancos/useConciliacionTabActions.ts');
+    const reconActions = readFiscalAction('useConciliacionTabActions');
     const stmtTable = [
       read('src/views/fiscal-bancos/BankStatementTable.tsx'),
       read('src/views/fiscal-bancos/BankStatementEmptyRow.tsx')
     ].join('\n');
-    const addModal = read('src/views/fiscal-bancos/AddBankStatementLineModal.tsx');
-    const polizaModal = read('src/views/fiscal-bancos/BankLinePolizaModal.tsx');
+    const addModal = readFiscalPanel('AddBankStatementLineModal');
+    const polizaModal = readFiscalPanel('BankLinePolizaModal');
     const activosTab = readFiscalPanel('ActivosFijosTab');
     const cxcTab = readFiscalPanel('CxcCxpTab');
 
@@ -127,7 +127,7 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
 
   test('[UI-A14] InpcCatalogModal removes slice(0, 4) and ActivosFijosBajaModal adds min, deferClose, and cobro alert', () => {
     const inpc = readFiscalPanel('InpcCatalogModal');
-    const baja = read('src/views/fiscal-bancos/ActivosFijosBajaModal.tsx');
+    const baja = readFiscalPanel('ActivosFijosBajaModal');
 
     expect(inpc).not.toContain('.slice(0, 4)');
     expect(inpc).toContain('max-h-24 overflow-y-auto');

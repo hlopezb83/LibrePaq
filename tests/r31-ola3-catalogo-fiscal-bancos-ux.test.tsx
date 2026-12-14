@@ -27,13 +27,13 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
   });
 
   it('[UX-AL-05] Importar69BModal y BankPdfImportModal sanitizan errores con toFriendlyErrorMessage e Importar69BModal bloquea cierre en isProcessing', () => {
-    const modal69bSrc = readSrc('src/views/fiscal-bancos/Importar69BModal.tsx');
+    const modal69bSrc = readFiscalPanel('Importar69BModal');
     expect(modal69bSrc).toContain('toFriendlyErrorMessage');
     expect(modal69bSrc).toContain('isBusy = isSyncing || isProcessing');
     expect(modal69bSrc).toContain('busy={isBusy}');
     expect(modal69bSrc).toContain('if (!isBusy) onClose()');
 
-    const pdfSrc = readSrc('src/views/fiscal-bancos/BankPdfImportModal.tsx');
+    const pdfSrc = readFiscalPanel('BankPdfImportModal');
     expect(pdfSrc).toContain('toFriendlyErrorMessage');
   });
 
@@ -78,7 +78,7 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
   });
 
   it('[UX-AL-08 + UX-AL-10] ActivosFijosBajaModal e InpcCatalogModal protegen cambios sin guardar y validan campos', () => {
-    const bajaSrc = readSrc('src/views/fiscal-bancos/ActivosFijosBajaModal.tsx');
+    const bajaSrc = readFiscalPanel('ActivosFijosBajaModal');
     expect(bajaSrc).toContain('InlineConfirm');
     expect(bajaSrc).toContain('cobroAccounts.length === 0');
     expect(bajaSrc).toContain('Bancos / Deudores (por defecto)');

@@ -21,14 +21,13 @@ import { PapelDia17Tab } from '../src/views/fiscal-bancos/PapelDia17Tab';
 
 const noop = () => {};
 const companyId = company.id;
-export function render(element: ReactNode, locked=false) {
+export function render(element: ReactNode, locked=false, client=fiscalClient()) {
   const context = spyOn(CompanyContext,'useCompany').mockReturnValue({
     companies:[company], activeCompany:company,activeCompanyId:companyId,
     effectiveCompanyRole: locked ? null : 'OWNER',isReadOnlyClient:locked,isReadOnlySupportMode:false,
     isRoleResolving:false,isUpdatingPeriod:false,isLoading:false,canManageFiscalConfig:!locked,
     workspace:null,renameWorkspace:async()=>{},setActiveCompanyId:noop,updatePeriod:noop,
   });
-  const client=fiscalClient();
   try {
     const router=createRouter({routeTree:createRootRoute(),history:createMemoryHistory({initialEntries:['/']})});
     return renderToStaticMarkup(<RouterContextProvider router={router}>

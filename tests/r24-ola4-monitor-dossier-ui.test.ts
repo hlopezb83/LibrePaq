@@ -1,3 +1,4 @@
+import { readFiscalAction } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -397,7 +398,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(inputsCardSrc).toContain('disabled={isReadOnly || (!isDirty && !isSaving)}');
 
     expect(readSrc('src/views/ajustes/useAjustesBackups.ts')).toContain('setPendingRestore(null)');
-    expect(readSrc('src/views/fiscal-bancos/useActivosFijos.ts')).toContain('setConfirmDepPoliza(false)');
+    expect(readFiscalAction('useActivosFijos')).toContain('setConfirmDepPoliza(false)');
     expect(readSrc('src/views/fiscal-bancos/PapelDia17Tab.tsx')).toContain('setShowAllEfos(false)');
     expect(readSrc('src/views/fiscal-bancos/NominaImssTab.tsx')).toContain('setConfirmPoliza(false)');
     expect(readSrc('src/views/CatalogoCuentasView.tsx')).toContain('setIsReclassifyOpen(false)');

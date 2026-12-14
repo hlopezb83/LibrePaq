@@ -1,3 +1,4 @@
+import { readFiscalAction } from './fiscal-bancos-codigo';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_ACCOUNTING_SCOPES, apiClient } from '../src/lib/api-client';
@@ -34,8 +35,8 @@ describe('Ronda 16 Ola 3 frontend — P1-24 / P2-14', () => {
   });
 
   test('hooks ya no llaman supabase/fetch directo: pasan por apiClient', () => {
-    const padron = read('src/views/fiscal-bancos/usePadronProveedores.ts');
-    const activos = read('src/views/fiscal-bancos/useActivosFijos.ts');
+    const padron = readFiscalAction('usePadronProveedores');
+    const activos = readFiscalAction('useActivosFijos');
     for (const src of [padron, activos]) {
       expect(src).not.toContain('supabaseFiscalAndAssets');
       expect(src).not.toContain('supabase-custom-inpc');

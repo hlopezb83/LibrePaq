@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import { Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '../../components/ui';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
-import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance, BankStatementLine } from '../../shared/types';
-import { BankLinePolizaMultiLines, BankLineSinglePreviewTable, type MultiCounterRow } from './BankLinePolizaMultiLines';
+import { type MultiCounterRow } from './BankLinePolizaMultiLines';
+import { PolizaBancariaFormulario } from './PolizaBancariaFormulario';
 
 interface BankLinePolizaModalProps {
   line: BankStatementLine | null;
@@ -20,7 +18,7 @@ interface BankLinePolizaModalProps {
   ) => void;
 }
 
-export function BankLinePolizaModal({
+export function usePolizaBancaria({
   line,
   accounts,
   currentBankAccountId,
@@ -145,189 +143,15 @@ export function BankLinePolizaModal({
     setConfirmDiscard(false);
   };
 
-  return (
-    <ModalShell
-      dialogRef={dialogRef}
-      isOpen={Boolean(line)}
-      onClose={handleSafeClose}
-      deferClose={true}
-      busy={isSubmitting}
-      title="Generar Póliza desde Movimiento Bancario"
-      subtitle={
-        line ? (
-          <>
-            {formatShortDate(line.fecha)} · {line.referencia} · {isWithdrawal ? 'Retiro' : 'Depósito'}{' '}
-            <strong className="font-mono tabular-nums text-slate-900">{formatCurrency(amount)}</strong>
-          </>
-        ) : undefined
-      }
-      icon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
-      iconTone="blue"
-      titleId="bank-line-poliza-title"
-      maxWidth="lg"
-      closeLabel="Cerrar diálogo"
-      footer={
-        line ? (
-          <>
-            <Button variant="secondary" onClick={handleSafeClose} disabled={isSubmitting}>
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              form="bank-line-poliza-form"
-              variant="primary"
-              loading={isSubmitting}
-              disabled={multiMode ? !isMultiBalanced : !counterCode}
-              title={
-                multiMode && !isMultiBalanced
-                  ? 'La suma de cargos y abonos debe cuadrar antes de generar la póliza'
-                  : !counterCode
-                    ? 'Selecciona una contracuenta contable'
-                    : undefined
-              }
-              leftIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-            >
-              {isSubmitting ? 'Generando...' : 'Generar Póliza y Conciliar'}
-            </Button>
-          </>
-        ) : undefined
-      }
-    >
-      {line && (
-        <form
-          id="bank-line-poliza-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (isSubmitting || !submitLock.tryAcquire()) return;
-            setConfirmDiscard(false);
-            onSubmit(line.id, {
-              counterAccountCode: counterCode,
-              desglosarIva: multiMode ? false : desglosarIva,
-              ...(multiMode
-                ? {
-                    counterLines: multiRows.map(({ accountCode, side, amount: rowAmt, concepto }) => ({
-                      accountCode,
-                      side,
-                      amount: rowAmt,
-                      concepto
-                    }))
-                  }
-                : {})
-            });
-          }}
-          className="space-y-4 text-xs"
-        >
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700">
-            <span className="font-semibold text-slate-900">Concepto bancario:</span> {line.descripcion}
-          </div>
+  return {
+    line, isSubmitting, onClose, onSubmit, dialogRef, submitLock, affectable, bankAcc,
+    isWithdrawal, counterCode, setCounterCode, desglosarIva, setDesglosarIva, multiMode,
+    setMultiMode, multiRows, setMultiRows, activePreset, setIsDirty, confirmDiscard,
+    setConfirmDiscard, handleSafeClose, amount, baseAmt, ivaAmt, isMultiBalanced, applyPreset
+  };
+}
 
-          <div className="space-y-1.5">
-            <span className="block text-[11px] font-bold uppercase text-slate-600">Atajos Rápidos</span>
-            <div className="flex flex-wrap gap-1.5">
-              {([
-                { id: 'COMISION', label: 'Comisiones c/IVA', cls: 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100' },
-                { id: 'INTERES', label: 'Intereses s/IVA', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' },
-                { id: 'TRASPASO', label: 'Traspaso entre Cuentas', cls: 'bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200' },
-                { id: 'IMPUESTOS', label: 'Pago Impuestos SAT (DyP)', cls: 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100' },
-                { id: 'PPD_IVA', label: 'PPD con IVA', cls: 'bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100' }
-              ] as const).map((p) => (
-                <Button
-                  key={p.id}
-                  size="sm"
-                  variant="secondary"
-                  aria-pressed={activePreset === p.id}
-                  onClick={() => applyPreset(p.id)}
-                  className={activePreset === p.id ? 'ring-2 ring-blue-600 border-blue-600 bg-blue-50 text-blue-900' : p.cls}
-                >
-                  {p.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          <Checkbox
-            id="bank-poliza-multi-toggle"
-            checked={multiMode}
-            onChange={(checked) => {
-              setMultiMode(checked);
-              setIsDirty(true);
-            }}
-            label="Dividir en múltiples contracuentas"
-            containerClassName="select-none"
-          />
-
-          {multiMode ? (
-            <BankLinePolizaMultiLines
-              rows={multiRows}
-              affectable={affectable}
-              bankAmount={amount}
-              isWithdrawal={isWithdrawal}
-              onChange={(next) => {
-                setMultiRows(next);
-                setIsDirty(true);
-                setConfirmDiscard(false);
-              }}
-            />
-          ) : (
-            <>
-              <FormField label="Contracuenta Contable" htmlFor="bank-poliza-counter-account">
-                <Select
-                  id="bank-poliza-counter-account"
-                  value={counterCode}
-                  onChange={(e) => {
-                    setCounterCode(e.target.value);
-                    setIsDirty(true);
-                    setConfirmDiscard(false);
-                  }}
-                  className="font-mono"
-                >
-                  {affectable.map((a) => (
-                    <option key={a.id} value={a.code}>
-                      {a.code} — {a.name}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-
-              <Checkbox
-                id="bank-poliza-iva-toggle"
-                checked={desglosarIva}
-                onChange={(checked) => {
-                  setDesglosarIva(checked);
-                  setIsDirty(true);
-                  setConfirmDiscard(false);
-                }}
-                label="Desglosar IVA 16% automáticamente"
-                containerClassName="select-none"
-              />
-            </>
-          )}
-
-          {!multiMode && (
-            <BankLineSinglePreviewTable
-              isWithdrawal={isWithdrawal}
-              counterCode={counterCode}
-              bankCode={bankAcc?.code ?? '102-01'}
-              baseAmt={baseAmt}
-              ivaAmt={ivaAmt}
-              amount={amount}
-              desglosarIva={desglosarIva}
-            />
-          )}
-
-          {confirmDiscard && (
-            <InlineConfirm
-              tone="warning"
-              message="¿Descartar cambios en la selección de contracuenta?"
-              cancelLabel="Seguir editando"
-              confirmLabel="Descartar"
-              onCancel={() => setConfirmDiscard(false)}
-              onConfirm={() => { setConfirmDiscard(false); setIsDirty(false); onClose(); }}
-              className="w-full justify-between"
-            />
-          )}
-        </form>
-      )}
-    </ModalShell>
-  );
+export function BankLinePolizaModal(props: BankLinePolizaModalProps) {
+  const estado = usePolizaBancaria(props);
+  return <PolizaBancariaFormulario {...estado} />;
 }

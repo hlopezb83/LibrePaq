@@ -1,3 +1,4 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -108,7 +109,7 @@ describe('Ronda 20 — Ola 1 UI/Ajustes & Higiene UI', () => {
       'src/views/fiscal-bancos/ActivosDepreciacion.tsx',
       'src/views/fiscal-bancos/ActivosFijosBajaModal.tsx'
     ]) {
-      const src = readSrc(file);
+      const src = file.endsWith('/ActivosFijosBajaModal.tsx') ? readFiscalPanel('ActivosFijosBajaModal') : readSrc(file);
       expect(src).not.toMatch(/type=["']number["']/);
       expect(src).toContain('type="text"');
       expect(src).toContain('inputMode="decimal"');
