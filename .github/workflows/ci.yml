@@ -234,7 +234,10 @@ jobs:
       - name: ESLint, Knip y deuda por archivo
         run: |
           bun install --frozen-lockfile --ignore-scripts
-          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then export BASE_SHA="$(git rev-parse HEAD^)"; fi
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            BASE_SHA="$(git rev-parse HEAD^)"
+            export BASE_SHA
+          fi
           node --test scripts/ci/tools/casts.check.mjs scripts/ci/resumen-deuda.check.mjs scripts/ci/inventario-deuda.check.mjs
           node scripts/ci/tools/casts.mjs
           node scripts/ci/tools/measure.mjs
