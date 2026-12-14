@@ -1,37 +1,19 @@
 import type { Account, CfdiDocument } from '../types';
-import {
-  assertAccountingInvariant,
-  fromCents,
-  sumCents,
-  toCents
-} from './invariants-and-math';
-import {
-  buildCreditNoteEgresoMovements,
-  buildPaymentRepMovements,
-  buildPayrollNominaMovements,
-  buildStandardIngresoMovements
-} from './auto-poliza-rules';
-import {
-  resolveFiscalAccount,
-  inferExpenseAccountForCfdi,
-  resolveMatchingAccountingRule,
-  resolveNonDeductibleAccount
-} from './auto-poliza-account-resolver';
-import { isNonCashCreditNote } from './auto-poliza-helpers';
-import type {
-  AutoPolizaMovementDraft,
-  AutoPolizaOverrides,
-  AutoPolizaPlan
-} from './auto-poliza-types';
+import { fromCents, sumCents, toCents } from './invariants-and-math';
+import { buildCreditNoteEgresoMovements, buildPaymentRepMovements, buildPayrollNominaMovements, buildStandardIngresoMovements } from './auto-poliza-rules';
+import { resolveFiscalAccount, inferExpenseAccountForCfdi, resolveMatchingAccountingRule, resolveNonDeductibleAccount } from './auto-poliza-account-resolver';
+import type { AutoPolizaMovementDraft, AutoPolizaOverrides, AutoPolizaPlan } from './auto-poliza-types';
+import { validatePostingDocument } from './auto-poliza-validation';
+import { resolvePostingOverrides } from './auto-poliza-overrides';
 
 export type { AutoPolizaMovementDraft, AutoPolizaOverrides, AutoPolizaPlan };
+
 export {
   resolveFiscalAccount,
   inferExpenseAccountForCfdi,
   resolveMatchingAccountingRule,
   resolveNonDeductibleAccount
 };
-
 
 export type AutoPolizaPlanWithSegment = AutoPolizaPlan & {
   businessSegmentId?: string | null;
@@ -48,113 +30,9 @@ export function buildAutoPolizaPlan(
   accounts: readonly Account[],
   overrides?: AutoPolizaOverrides & { businessSegmentId?: string | null }
 ): AutoPolizaPlanWithSegment {
-  assertAccountingInvariant(
-    Boolean(cfdi && cfdi.uuid),
-    'INVALID_CFDI',
-    'El comprobante CFDI es inválido o carece de UUID.'
-  );
-  assertAccountingInvariant(
-    cfdi.statusSat !== 'CANCELADO',
-    'CFDI_CANCELADO',
-    'No es posible contabilizar un CFDI con estatus CANCELADO ante el SAT.'
-  );
-  assertAccountingInvariant(
-    cfdi.tipoComprobante !== 'T',
-    'CFDI_TRASLADO',
-    'Los CFDI de Traslado (Tipo T / Carta Porte) tienen importe cero y no generan asiento contable.'
-  );
-  const headerMoneda = (cfdi.moneda || 'MXN').trim().toUpperCase();
-  const hasInvalidForeignTc =
-    headerMoneda !== 'MXN' &&
-    headerMoneda !== 'XXX' &&
-    (!Number.isFinite(Number(cfdi.tipoCambio)) || Number(cfdi.tipoCambio) <= 0);
-  assertAccountingInvariant(
-    cfdi.tipoCambioInvalido !== true && !hasInvalidForeignTc,
-    'INVALID_EXCHANGE_RATE',
-    `El CFDI ${cfdi.uuid} tiene un tipo de cambio o equivalencia cambiaria inválida (${cfdi.moneda} / TC: ${cfdi.tipoCambio}).`
-  );
-  assertAccountingInvariant(
-    cfdi.tipoComprobante === 'P' || toCents(cfdi.descuento) <= toCents(cfdi.subtotal),
-    'INVALID_CFDI_DISCOUNT',
-    `El descuento del CFDI ${cfdi.uuid} (${cfdi.descuento}) no puede exceder el subtotal (${cfdi.subtotal}).`
-  );
-  assertAccountingInvariant(
-    accounts.length > 0,
-    'EMPTY_ACCOUNTS',
-    'No existen cuentas en el catálogo para generar la póliza.'
-  );
+  validatePostingDocument(cfdi, accounts);
 
-  const matchedRule = resolveMatchingAccountingRule(cfdi, overrides?.rules, {
-    relatedIsPpd: overrides?.relatedIsPpd
-  });
-  const manualOp =
-    (overrides?.operationAccountCode ?? overrides?.expenseOrIncomeAccountId)?.trim() || undefined;
-  const manualCounter =
-    (overrides?.counterAccountCode ?? overrides?.bankOrCounterpartyAccountId)?.trim() || undefined;
-  const isRep = cfdi.tipoComprobante === 'P';
-
-  const ruleCounterRaw = matchedRule?.counterAccountCode?.trim() || undefined;
-  const nonCashNc = isNonCashCreditNote(cfdi, overrides);
-  const safeRuleCounter =
-    ruleCounterRaw &&
-    !((cfdi.metodoPago === 'PPD' || nonCashNc) && /^(101|102)/.test(ruleCounterRaw)) &&
-    !(cfdi.metodoPago === 'PUE' && !nonCashNc && /^(105|107|201|205)/.test(ruleCounterRaw))
-      ? ruleCounterRaw
-      : undefined;
-
-  const tp = overrides?.thirdParty;
-  const tpRole = tp?.rol;
-  const isTpRoleCompatible =
-    !tpRole ||
-    tpRole === 'AMBOS' ||
-    (cfdi.direction === 'RECIBIDO' && tpRole === 'PROVEEDOR') ||
-    (cfdi.direction === 'EMITIDO' && tpRole === 'CLIENTE');
-
-  const tpOpRaw = isTpRoleCompatible ? tp?.cuentaOperacionCode?.trim() || undefined : undefined;
-  const safeTpOp =
-    tpOpRaw &&
-    !(cfdi.tipoComprobante === 'E' && cfdi.direction === 'EMITIDO' && /^401/.test(tpOpRaw))
-      ? tpOpRaw
-      : undefined;
-  const tpCounterRaw = isTpRoleCompatible ? tp?.cuentaContrapartidaCode?.trim() || undefined : undefined;
-  const safeTpCounter =
-    tpCounterRaw &&
-    !((cfdi.metodoPago === 'PPD' || nonCashNc || isRep) && /^(101|102)/.test(tpCounterRaw))
-      ? tpCounterRaw
-      : undefined;
-
-  const isGastoSinCfdi = Boolean(
-    cfdi.isForeignNoCfdi && cfdi.emisorRfc?.trim().toUpperCase() === 'XAXX010101000'
-  );
-  const relatedKey = (cfdi.uuidRelacionado || '').trim().toUpperCase();
-  const relatedDedPct =
-    cfdi.tipoComprobante === 'E' && relatedKey
-      ? overrides?.relatedDocsMetaByUuid?.[relatedKey]?.deductiblePct
-      : undefined;
-  const resolvedDeductiblePct = isRep
-    ? overrides?.deductiblePct
-    : isGastoSinCfdi
-      ? (overrides?.deductiblePct ?? cfdi.deductiblePct ?? 0)
-      : (overrides?.deductiblePct ??
-        relatedDedPct ??
-        matchedRule?.deductiblePct ??
-        cfdi.deductiblePct);
-
-  const effectiveOverrides: AutoPolizaOverrides | undefined =
-    overrides || matchedRule || resolvedDeductiblePct !== undefined
-      ? {
-          ...overrides,
-          operationAccountCode: isRep
-            ? manualOp ?? safeTpCounter
-            : manualOp ?? matchedRule?.operationAccountCode ?? safeTpOp,
-          counterAccountCode: isRep
-            ? manualCounter
-            : manualCounter ??
-              safeRuleCounter ??
-              (cfdi.metodoPago === 'PPD' || nonCashNc ? safeTpCounter : undefined),
-          deductiblePct: resolvedDeductiblePct
-        }
-      : undefined;
+  const { matchedRule, effectiveOverrides } = resolvePostingOverrides(cfdi, overrides);
 
   const built =
     cfdi.tipoComprobante === 'P'
