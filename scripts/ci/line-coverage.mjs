@@ -1,8 +1,26 @@
+import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, appendFileSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+
+const require = createRequire(import.meta.url);
+// Usa el compilador del control de calidad. Una interfaz de varias líneas no produce JavaScript.
+// No se ejecuta el módulo. Los imports con efectos y las reexportaciones de valores sí cuentan.
+export function emitsRuntime(file, source) {
+  const ts = require('./tools/node_modules/typescript/lib/typescript.js');
+  const output = ts.transpileModule(source, {
+    fileName: file, reportDiagnostics: true,
+    compilerOptions: {
+      target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext,
+      moduleDetection: ts.ModuleDetectionKind.Force, jsx: ts.JsxEmit.ReactJSX, removeComments: true,
+    },
+  });
+  assert.ok(!output.diagnostics?.some(d => d.category === ts.DiagnosticCategory.Error),
+    'No se pudo analizar ' + file);
+  return !/^(?:export\s*\{\s*\};?)?$/.test(output.outputText.trim());
+}
 
 const normalize = p=>p.replaceAll('\\','/');
 export const production = file=>/^src\/.*\.tsx?$/.test(file)&&!/(?:\/(?:__tests__|test|fixtures|generated)\/|\.(?:test|spec|d)\.tsx?$|database\.types\.ts$)/.test(file);
@@ -34,7 +52,7 @@ export function parseLcov(input){
   }
   return stats;
 }
-export function verify(input,changed,floor,historical=false){
+export function verify(input,changed,floor,historical=false,read=file=>readFileSync(file,'utf8')){
   const stats=parseLcov(input);
   const data=[...stats].filter(([file])=>!historical || !file.includes('/types/')).flatMap(([,m])=>[...m.values()]);
   const percentage=100*data.filter(Boolean).length/data.length;
@@ -42,8 +60,7 @@ export function verify(input,changed,floor,historical=false){
   for(const {file,lines} of changed){
     const hits=stats.get(file);
     if(!hits?.size){
-      const text=readFileSync(file,'utf8').split('\n');
-      assert.ok(!lines.some(n=>/^(?!\s*(?:$|\/\/|\/\*|\*|import |export (?:type|interface) ))/.test(text[n-1]||'')),file+' sin cobertura');
+      assert.ok(!emitsRuntime(file, read(file)), file+' sin cobertura');
       continue;
     }
     const touched=lines.filter(n=>hits.has(n));

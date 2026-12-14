@@ -1,0 +1,118 @@
+import type { TableDef } from './database-tables.types';
+export type PlatformDatabaseTables = {
+  organizations: TableDef<{
+    id: string;
+    name: string;
+    owner_user_id: string;
+    created_at: string;
+  }>;
+  user_profiles: TableDef<{
+    id: string;
+    email: string;
+    full_name: string | null;
+    provider: string | null;
+    is_superadmin: boolean | null;
+    platform_role: string | null;
+    status: string | null;
+    workspace_id: string | null;
+    workspace_name: string | null;
+    acquisition_source: string | null;
+    gclid: string | null;
+    utm_campaign: string | null;
+    utm_term: string | null;
+    whatsapp_phone: string | null;
+    whatsapp_help_requested: boolean | null;
+    whatsapp_opt_in_sat_alerts: boolean | null;
+    whatsapp_captured_at: string | null;
+    whatsapp_prompt_dismissed_at: string | null;
+    onboarding_followup_sent_at: string | null;
+    created_at: string | null;
+    last_sign_in_at: string | null;
+  }>;
+  workspace_members: TableDef<{
+    id: string;
+    workspace_id: string;
+    user_id: string | null;
+    email: string;
+    role: string;
+    status: string;
+    invited_by: string | null;
+    created_at: string;
+    updated_at: string;
+  }>;
+  workspace_quotas: TableDef<{
+    workspace_id: string;
+    user_id: string | null;
+    plan_tier: string;
+    max_companies: number;
+    max_cfdis_per_month: number;
+    max_storage_mb: number;
+    notes: string | null;
+    updated_at: string;
+    updated_by: string | null;
+  }>;
+  company_audit_logs: TableDef<{
+    id: string;
+    company_id: string;
+    actor_user_id: string | null;
+    actor_email: string | null;
+    action: string;
+    entity_type: string;
+    entity_id: string | null;
+    metadata: unknown;
+    created_at: string;
+  }>;
+  despacho_deliverable_branding: TableDef<{
+    id: string;
+    scope_key: string;
+    company_id: string | null;
+    organization_id: string | null;
+    firm_name: string | null;
+    auditor_name: string | null;
+    auditor_cedula: string | null;
+    preparer_name: string | null;
+    issuance_city: string | null;
+    logo_data_url: string | null;
+    legal_rep_name: string | null;
+    legal_rep_title: string | null;
+    notes_text: string | null;
+    updated_at: string;
+  }>;
+  admin_audit_logs: TableDef<{
+    id: string;
+    actor_user_id: string | null;
+    actor_email: string | null;
+    action: string;
+    target_type: string;
+    target_id: string | null;
+    metadata: unknown;
+    created_at: string;
+  }>;
+  platform_alerts: TableDef<{
+    id: string;
+    code: string;
+    severity: string;
+    category: string;
+    title: string;
+    message: string;
+    target_type: string | null;
+    target_id: string | null;
+    status: string;
+    metadata: unknown;
+    detected_at: string;
+    resolved_at: string | null;
+    resolved_by: string | null;
+  }>;
+  platform_broadcasts: TableDef<{
+    id: string;
+    title: string;
+    message: string;
+    type: string;
+    active: boolean;
+    starts_at: string | null;
+    expires_at: string | null;
+    created_by: string | null;
+    created_at: string;
+    updated_at: string;
+  }>;
+};

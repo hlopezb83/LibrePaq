@@ -1,0 +1,44 @@
+import type { Proposal, ReviewOptions } from '../../lib/librecarga/types';
+import { input, message, money } from './comun';
+
+export function SaldoApertura({ p, accountLabel, error, options, change }: {
+  p: Proposal;
+  accountLabel: string;
+  error: Error | null;
+  options: ReviewOptions;
+  change: (next: Partial<ReviewOptions>) => void;
+}) {
+  const data = p.data;
+  return (
+    <div className='rounded-md border p-3 space-y-2'>
+      <p>Auxiliar de cotejo <strong>{accountLabel}</strong></p>
+      {error && <p role='alert'>{message(error)}</p>}
+      <p>
+        Saldo al corte {data.cutoff} ·{' '}
+        {money(data.openAmount ?? 0, data.currency)}. Saldo contable de la cuenta{' '}
+        {data.existingBalance == null ? 'pendiente de cotejo' : money(data.existingBalance)}.
+      </p>
+      {!p.source.startsWith('opening:') && (
+        <label className='block'>
+          Saldo documental faltante ({data.currency})<input
+            className={input}
+            type='number'
+            min='0'
+            step='0.01'
+            value={options.openingAmount ?? ''}
+            onChange={(e) =>
+              change({ openingAmount: e.target.value === '' ? undefined : Number(e.target.value) })}
+          />
+        </label>
+      )}
+      <label>
+        <input
+          type='checkbox'
+          checked={options.openingVerified}
+          onChange={(e) => change({ openingVerified: e.target.checked })}
+        />{' '}
+        Verifiqué en bóveda, pólizas y saldos el importe faltante al corte.
+      </label>
+    </div>
+  );
+}
