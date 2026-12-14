@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import { readReportComponent } from './reportes-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
@@ -704,8 +705,8 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     expect(nifDocSrc).not.toContain('text-[10px]');
     expect(nifDocSrc).not.toContain('text-slate-500');
 
-    expect(readRepo('src/views/polizas/PolizaMovementsTable.tsx')).toContain('scrollIntoView');
-    expect(readRepo('src/views/polizas/PolizaEditorModal.tsx')).toContain('submitLock.runLocked');
+    expect(readPolizaComponent('src/views/polizas/PolizaMovementsTable.tsx')).toContain('scrollIntoView');
+    expect(readPolizaComponent('src/views/polizas/PolizaEditorModal.tsx')).toContain('submitLock.runLocked');
     expect(readRepo('src/views/PolizasView.tsx')).toContain('m.savePolizaMutation.mutateAsync()');
     expect(readRepo('src/views/polizas/PolizasFilterBar.tsx')).toContain('onCloseYear: () => void | Promise<unknown>');
 

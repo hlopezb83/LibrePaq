@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -102,7 +103,7 @@ describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Conta
   });
 
   test('2. [UI-09] Protección contra pérdida de borrador en plantillas rápidas, pre-pólizas, CFDI y cambio de empresa/periodo', () => {
-    const modalSrc = readSrc('src/views/polizas/PolizaEditorModal.tsx');
+    const modalSrc = readPolizaComponent('src/views/polizas/PolizaEditorModal.tsx');
     expect(modalSrc).toContain('handleRequestQuickTemplate');
     expect(modalSrc).toContain('handleRequestSavedTemplate');
     expect(modalSrc).toContain('handleRequestPrimaryCfdi');
@@ -151,7 +152,7 @@ describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Conta
     const mutationsSrc = readSrc('src/views/polizas/usePolizasMutations.ts');
     expect(mutationsSrc).toContain('isPolizaPeriodLockedForScope');
 
-    const asambleaSrc = readSrc('src/views/polizas/AsambleaTraspasoModal.tsx');
+    const asambleaSrc = readPolizaComponent('src/views/polizas/AsambleaTraspasoModal.tsx');
     expect(asambleaSrc).toContain('isError');
     expect(asambleaSrc).toContain('refetch');
     expect(asambleaSrc).toContain('EmptyState');
@@ -179,13 +180,13 @@ describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Conta
       expect(src).toContain('toFriendlyErrorMessage');
     }
 
-    const importSrc = readSrc('src/views/polizas/PolizaImportModal.tsx');
+    const importSrc = readPolizaComponent('src/views/polizas/PolizaImportModal.tsx');
     expect(importSrc).toContain('try {');
     expect(importSrc).toContain('await file.arrayBuffer()');
     expect(importSrc).toContain('confirmDiscard');
     expect(importSrc).toContain('InlineConfirm');
 
-    const modalSrc = readSrc('src/views/polizas/PolizaEditorModal.tsx');
+    const modalSrc = readPolizaComponent('src/views/polizas/PolizaEditorModal.tsx');
     expect(modalSrc).toContain("document.getElementById('poliza-form') as HTMLFormElement | null)?.requestSubmit()");
 
     expect(
@@ -218,7 +219,7 @@ describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Conta
     expect(formatMovementAmountDisplay(1450000)).toBe('1,450,000.00');
     expect(formatMovementAmountDisplay(0)).toBe('');
 
-    const amountCellsSrc = readSrc('src/views/polizas/PolizaMovementAmountCells.tsx');
+    const amountCellsSrc = readPolizaComponent('src/views/polizas/PolizaMovementAmountCells.tsx');
     expect(amountCellsSrc).toContain('e.currentTarget');
     expect(amountCellsSrc).toContain('.select()');
     expect(amountCellsSrc).toContain('appendBlankDraftMovement(prev, affectableAccounts, concepto)');
@@ -293,7 +294,7 @@ describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Conta
     expect(draftRows[0]?.id).toBeTruthy();
     expect(stripTemplateDraftIds(draftRows)[0]).not.toHaveProperty('id');
 
-    const tplSrc = readSrc('src/views/polizas/PolizaTemplatesModal.tsx');
+    const tplSrc = readPolizaComponent('src/views/polizas/PolizaTemplatesModal.tsx');
     expect(tplSrc).toContain('key={row.id}');
     expect(tplSrc).toContain('prevCompanyIdRef');
     expect(tplSrc).toContain('pendingEditTemplate');
@@ -337,7 +338,7 @@ describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Conta
     );
     expect(savedListHtml).toContain('title="Pago de renta mensual corporativa"');
 
-    const importModalSrc = readSrc('src/views/polizas/PolizaImportModal.tsx');
+    const importModalSrc = readPolizaComponent('src/views/polizas/PolizaImportModal.tsx');
     expect(importModalSrc).toContain('title={pol.concepto}');
 
     const catPreviewSrc = readSrc('src/views/catalogo/CatalogoCsvImportPreviewModal.tsx');

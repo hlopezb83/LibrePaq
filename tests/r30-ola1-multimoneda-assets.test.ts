@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import { afterAll, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -110,10 +111,7 @@ describe('Ronda 30 Ola 1 — Multimoneda, Activos Fijos e Inventario', () => {
     expect(parseDecimalDraft('20.12345678', 6)).toBe(20.123456);
     expect(parseDecimalDraft('19.8754', 6)).toBe(19.8754);
 
-    const src = readFileSync(
-      join(process.cwd(), 'src/views/polizas/PolizaMovementAmountCells.tsx'),
-      'utf8'
-    );
+    const src = readPolizaComponent('src/views/polizas/PolizaMovementAmountCells.tsx');
     expect(src).toContain('parseDecimalDraft(tcDraft, 6)');
     expect(src).toContain('sanitizeDecimalInput(e.target.value, 6)');
     expect(src).toContain('parseDecimalDraft(s, 6)');

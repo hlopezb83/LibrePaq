@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -162,7 +163,7 @@ describe('Ronda 25 Ola 3 — Asamblea LGSM, Cierre 305.02, Paridad Bancos/Póliz
     expect(lossRes.suggestedDraft?.movements.find((m) => m.accountCode === '305-02-001')?.abono).toBe(25_000);
     expect(lossRes.suggestedDraft?.movements.find((m) => m.accountCode === '301-02-001')?.cargo).toBe(25_000);
 
-    const modalSrc = readFileSync(join(ROOT, 'src/views/polizas/AsambleaTraspasoModal.tsx'), 'utf8');
+    const modalSrc = readPolizaComponent(join(ROOT, 'src/views/polizas/AsambleaTraspasoModal.tsx').replaceAll('\\','/'));
     expect(modalSrc).toContain('Separar 5% a Reserva Legal (Art. 20 LGSM → 303-01-001)');
     expect(modalSrc).toContain('currentPeriod >= 1 && currentPeriod <= 4 ? currentPeriod : 1');
     expect(modalSrc).toContain('analysis.isAsambleaWindow');

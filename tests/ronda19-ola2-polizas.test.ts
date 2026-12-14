@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -24,7 +25,7 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
     expect(next[1]!.abono).toBe(0);
     expect(next[1]!.referencia).toBe('FAC-1');
 
-    const src = readSrc('src/views/polizas/PolizaMovementAmountCells.tsx');
+    const src = readPolizaComponent('src/views/polizas/PolizaMovementAmountCells.tsx');
     expect(src).toContain('type="text"');
     expect(src).toContain('inputMode="decimal"');
     expect(src).not.toContain('type="number"');
@@ -48,12 +49,12 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
   });
 
   test('3. [UI-A03 & UI-B02 & UI-B03] PolizaEditorModal, PolizaEditorFooter & PolizaCardMovementsTable', () => {
-    const modalSrc = readSrc('src/views/polizas/PolizaEditorModal.tsx');
+    const modalSrc = readPolizaComponent('src/views/polizas/PolizaEditorModal.tsx');
     expect(modalSrc).toContain('pendingQuickTemplate');
     expect(modalSrc).toContain('computeIsDirty()');
     expect(modalSrc).toContain('[role="alertdialog"] button');
 
-    const footerSrc = readSrc('src/views/polizas/PolizaEditorFooter.tsx');
+    const footerSrc = readPolizaComponent('src/views/polizas/PolizaEditorFooter.tsx');
     expect(footerSrc).toContain('Captura al menos dos partidas mayores a $0.00');
     expect(footerSrc).toContain('handleSaveTemplate');
     expect(footerSrc).toContain('try {');
@@ -104,18 +105,18 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
   });
 
   test('5. [UI-A10 & UI-A03 & UI-M03] PolizaImportModal, PedimentoEditorModal, PolizaTemplatesModal & SavedList', () => {
-    const importSrc = readSrc('src/views/polizas/PolizaImportModal.tsx');
+    const importSrc = readPolizaComponent('src/views/polizas/PolizaImportModal.tsx');
     expect(importSrc).toContain('isCheckingLocks');
     expect(importSrc).toContain('importedKeys');
     expect(importSrc).toContain('importErrors');
     expect(importSrc).toContain('AlertBanner');
 
-    const pedSrc = readSrc('src/views/polizas/PedimentoEditorModal.tsx');
+    const pedSrc = readPolizaComponent('src/views/polizas/PedimentoEditorModal.tsx');
     expect(pedSrc).toContain('deferClose={true}');
     expect(pedSrc).toContain('confirmDiscard');
     expect(pedSrc).toContain('InlineConfirm');
 
-    const tplModalSrc = readSrc('src/views/polizas/PolizaTemplatesModal.tsx');
+    const tplModalSrc = readPolizaComponent('src/views/polizas/PolizaTemplatesModal.tsx');
     expect(tplModalSrc).toContain('deferClose={true}');
     expect(tplModalSrc).toContain('confirmDiscard');
     expect(tplModalSrc).toContain('<option value="ORDEN">ORDEN</option>');
