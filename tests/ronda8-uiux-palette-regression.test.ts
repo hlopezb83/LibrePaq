@@ -1,3 +1,4 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -146,17 +147,17 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
   });
 
   it('Módulos Fiscal-Bancos preservan mejoras Palette de teclado, ARIA live y carga', () => {
-    const conciliacion = readSrc('src/views/fiscal-bancos/ConciliacionBancosTab.tsx');
+    const conciliacion = readFiscalPanel('ConciliacionBancosTab');
     expect(conciliacion).toContain("e.key !== 'Escape'");
     expect(conciliacion).toContain('<LoadingState');
     expect(readSrc('src/components/ui/LoadingState.tsx')).toContain('aria-live="polite"');
     expect(conciliacion).toContain('Esc');
 
-    const cxc = readSrc('src/views/fiscal-bancos/CxcCxpTab.tsx');
+    const cxc = readFiscalPanel('CxcCxpTab');
     expect(cxc).toContain("e.key === 'Escape'");
     expect(cxc).toContain('Limpiar búsqueda de cartera');
 
-    const dia17 = readSrc('src/views/fiscal-bancos/PapelDia17Tab.tsx');
+    const dia17 = readFiscalPanel('PapelDia17Tab');
     expect(dia17).toContain('aria-busy={genTaxProvisionMutation.isPending}');
     expect(dia17).toContain('Loader2');
 

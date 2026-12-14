@@ -1,3 +1,4 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -795,7 +796,7 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
   });
 
   test('AL-06 & AL-16: PapelDia17Tab muestra alerta CFDIs pagados sin póliza y bloquea edición a AUXILIAR', () => {
-    const tabSrc = readText('src/views/fiscal-bancos/PapelDia17Tab.tsx');
+    const tabSrc = readFiscalPanel('PapelDia17Tab');
     expect(tabSrc).toContain('unpostedPaidCfdisCount > 0');
     expect(tabSrc).toContain('AlertBanner tone="warning"');
     expect(tabSrc).toContain('!isReadOnlyClient');

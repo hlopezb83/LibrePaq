@@ -1,3 +1,4 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -106,17 +107,17 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
   });
 
   test('4. [UI-05/06/08] Toolbar XLSX sin Object.defineProperty, Inventario sin doble clic ni type=number, y Conciliación N:M accesible', () => {
-    const toolbarSrc = readSrc('src/views/fiscal-bancos/ConciliacionToolbar.tsx');
+    const toolbarSrc = readFiscalPanel('ConciliacionToolbar');
     const bancosStateSrc = readSrc('src/views/fiscal-bancos/useBancosCsvAndManualForm.ts');
     expect(toolbarSrc).not.toContain('Object.defineProperty');
     expect(toolbarSrc).toContain('isParsingXlsx');
     expect(bancosStateSrc).toContain('handleCsvFile');
 
-    const invSrc = readSrc('src/views/fiscal-bancos/InventarioCostoTab.tsx');
+    const invSrc = readFiscalPanel('InventarioCostoTab');
     expect(invSrc).toContain('disabled={isLocked || !polizaPlan || exceedsAvailable || confirmPoliza || Boolean(data.polizaId)}');
     expect(invSrc).not.toMatch(/type=["']number["']/);
 
-    const concilSrc = readSrc('src/views/fiscal-bancos/ConciliacionBancosTab.tsx');
+    const concilSrc = readFiscalPanel('ConciliacionBancosTab');
     const stmtSrc = [
       readSrc('src/views/fiscal-bancos/BankStatementTable.tsx'),
       readSrc('src/views/fiscal-bancos/BankStatementEmptyRow.tsx'),

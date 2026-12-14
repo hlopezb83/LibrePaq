@@ -1,3 +1,4 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -654,7 +655,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     );
     expect(inpcAuxHtml).not.toContain('Guardar INPC');
     expect(inpcAuxHtml).toContain('Edición restringida');
-    expect(readRepo('src/views/fiscal-bancos/ActivosFijosTab.tsx')).toContain('canManageFiscalConfig={canManageFiscalConfig}');
+    expect(readFiscalPanel('ActivosFijosTab')).toContain('canManageFiscalConfig={canManageFiscalConfig}');
 
     const apiSrc = readRepo('src/lib/api-client.ts');
     expect(apiSrc).toContain('Object.prototype.hasOwnProperty.call');

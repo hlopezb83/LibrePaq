@@ -1,5 +1,5 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 import { computeCashBasisFiscalSummary } from '../src/shared/engine/cash-basis-fiscal.engine';
 import { extractBreakdownCents } from '../src/shared/engine/cash-basis-fiscal.helper';
@@ -248,13 +248,13 @@ describe('Ronda 20 Ola 2: Blindaje Fiscal SAT 2026', () => {
   });
 
   it('2 & 3. PapelDia17Tab renderiza efos69bWarnings y resicoPmCapWarning; DiotDeclaracionTab fusiona validationWarnings', () => {
-    const papelSrc = readFileSync('src/views/fiscal-bancos/PapelDia17Tab.tsx', 'utf8');
+    const papelSrc = readFiscalPanel('PapelDia17Tab');
     expect(papelSrc).toContain('efos69bWarnings');
     expect(papelSrc).toContain('resicoPmCapWarning');
     expect(papelSrc).toContain('materialidad');
     expect(papelSrc).toContain('tone="warning"');
 
-    const diotSrc = readFileSync('src/views/fiscal-bancos/DiotDeclaracionTab.tsx', 'utf8');
+    const diotSrc = readFiscalPanel('DiotDeclaracionTab');
     expect(diotSrc).toContain('validationWarnings');
     expect(diotSrc).toContain('validateDiotBatchLines(diotData.rows)');
   });

@@ -1,3 +1,4 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -132,7 +133,7 @@ describe('Ronda 26 — Ola 3: Portal del Socio (CLIENTE_LECTURA) CxC/CxP y Cédu
   });
 
   test('5. PapelDia17Tab y CxcCxpTab bloquean escritura y conservan consulta y exportación', () => {
-    const papelSrc = readSrc('src/views/fiscal-bancos/PapelDia17Tab.tsx');
+    const papelSrc = readFiscalPanel('PapelDia17Tab');
     expect(papelSrc).toContain('{!isReadOnly && (');
     expect(papelSrc).toContain('{!isReadOnly && confirmProvision && (');
     expect(papelSrc).toContain('isWriteLocked={isWriteLocked}');
@@ -140,7 +141,7 @@ describe('Ronda 26 — Ola 3: Portal del Socio (CLIENTE_LECTURA) CxC/CxP y Cédu
     expect(papelSrc).toContain('Copiar para DyP SAT');
     expect(papelSrc).toContain('Cédula y Firmas Día 17 (PDF)');
 
-    const cxcSrc = readSrc('src/views/fiscal-bancos/CxcCxpTab.tsx');
+    const cxcSrc = readFiscalPanel('CxcCxpTab');
     expect(cxcSrc).toContain('isReadOnlyClient?: boolean');
     expect(cxcSrc).toContain('enabled: Boolean(activeCompanyId) && !isPartnerReadOnly');
     expect(cxcSrc).toContain('{!hasFilters && !isReadOnly && (');

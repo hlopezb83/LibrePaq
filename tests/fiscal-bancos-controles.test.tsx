@@ -1,7 +1,8 @@
 import { BankBookRows } from '../src/views/fiscal-bancos/BankBookRows';
 import { ConfirmarDiferenciaUsd } from '../src/views/fiscal-bancos/ConfirmarDiferenciaUsd';
 import { expect, test } from 'bun:test';
-import { Children, isValidElement, type ComponentProps, type ReactNode } from 'react';
+import { controls } from './fiscal-bancos-elementos';
+import { isValidElement, type ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { InlineConfirm } from '../src/components/ui';
 import { AccountPickerCombobox } from '../src/components/account-picker/AccountPickerCombobox';
@@ -10,15 +11,6 @@ import { ActivosFijosFilas } from '../src/views/fiscal-bancos/ActivosFijosFilas'
 import { PadronIdentificacion } from '../src/views/fiscal-bancos/PadronIdentificacion';
 import { PadronCuentas } from '../src/views/fiscal-bancos/PadronCuentas';
 import { SAMPLE_ACCOUNT, SAMPLE_ASSET, SAMPLE_RECON } from './fiscal-bancos-datos';
-
-function controls<T>(tree: ReactNode, type: (props: T) => ReactNode): T[] {
-  const matches:T[] = [];
-  Children.forEach(tree, node => {
-    if (isValidElement<T>(node) && node.type === type) matches.push(node.props);
-    else if (isValidElement<{children?:ReactNode}>(node)) matches.push(...controls(node.props.children, type));
-  });
-  return matches;
-}
 
 test('una conciliación no se borra por error y la confirmación se conserva hasta recibir respuesta', () => {
   const changes: (string | null)[] = [];

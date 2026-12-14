@@ -1,3 +1,4 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -20,7 +21,7 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
     expect(hookSrc).not.toContain('_102-01-001');
     expect(hookSrc).toContain("selectedBankId || bankAccounts[0]?.id || ''");
 
-    const tabSrc = readSrc('src/views/fiscal-bancos/ConciliacionBancosTab.tsx');
+    const tabSrc = readFiscalPanel('ConciliacionBancosTab');
     expect(tabSrc).toContain('bankAccounts.length === 0 && !isLoadingRecon');
     expect(tabSrc).toContain("navigate({ to: '/cuentas' })");
   });
@@ -82,7 +83,7 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
     expect(bajaSrc).toContain('cobroAccounts.length === 0');
     expect(bajaSrc).toContain('Bancos / Deudores (por defecto)');
 
-    const inpcSrc = readSrc('src/views/fiscal-bancos/InpcCatalogModal.tsx');
+    const inpcSrc = readFiscalPanel('InpcCatalogModal');
     expect(inpcSrc).toContain('InlineConfirm');
     expect(inpcSrc).toContain('parsedInpcValue <= 0');
     expect(inpcSrc).toContain('El INPC debe ser mayor a 0.');
@@ -168,11 +169,11 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
   });
 
   it('[UX-ME-07 + UX-BA-03] Tabs de Activos y Padrón no marcan isDirty solo por abrir edición; PapelDia17ParamsForm usa xl:grid-cols-4 en PF General', () => {
-    const activosTabSrc = readSrc('src/views/fiscal-bancos/ActivosFijosTab.tsx');
+    const activosTabSrc = readFiscalPanel('ActivosFijosTab');
     expect(activosTabSrc).toContain('const editingAsset = fa.editingAssetId');
     expect(activosTabSrc).toContain('fa.assetName !== editingAsset.nombre');
 
-    const padronTabSrc = readSrc('src/views/fiscal-bancos/PadronProveedoresTab.tsx');
+    const padronTabSrc = readFiscalPanel('PadronProveedoresTab');
     expect(padronTabSrc).toContain('extractThirdPartyDraft');
     expect(padronTabSrc).toContain('tpNombre !== editingDraft.nombre');
 

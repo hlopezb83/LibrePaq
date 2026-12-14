@@ -1,3 +1,4 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -278,7 +279,7 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
     }
 
     expect(usdHtml).not.toContain('Periodo fiscal bloqueado ante el SAT');
-    expect(readText('src/views/fiscal-bancos/PapelDia17Tab.tsx')).toContain('lockTitle={lockTitle}');
+    expect(readFiscalPanel('PapelDia17Tab')).toContain('lockTitle={lockTitle}');
   });
 
   test('AL-06: prorationFactor < 1 expone ivaRetenidoEnteradoNoAcreditable, abona 119-01-002 (topado) vs 601-01-012 y PapelDia17Tab advierte en InlineConfirm', () => {
@@ -353,7 +354,7 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
     expect(movsZero.find((m) => m.accountCode === '119-01-002')?.abono).toBe(500);
     expect(movsZero.find((m) => m.accountCode === '601-01-012')?.cargo).toBe(500);
 
-    const tabSrc = readText('src/views/fiscal-bancos/PapelDia17Tab.tsx');
+    const tabSrc = readFiscalPanel('PapelDia17Tab');
     expect(tabSrc).toContain('Advertencia: hay {unpostedPaidCfdisCount} CFDI(s) pagado(s) sin póliza contable');
   });
 
@@ -523,7 +524,7 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
     expect(bdMix.bNoObj).toBe(300000);
 
     // KPI DIOT clarificado y badge Art. 5-V en PadronProveedoresTable
-    expect(readText('src/views/fiscal-bancos/DiotDeclaracionTab.tsx')).toContain('Base gravada pagada (16%/8%/Imp.)');
+    expect(readFiscalPanel('DiotDeclaracionTab')).toContain('Base gravada pagada (16%/8%/Imp.)');
     const tp: ThirdPartyRecord = {
       id: 'tp-1',
       companyId: 'comp_r29_o2',

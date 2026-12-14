@@ -1,3 +1,4 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
@@ -44,14 +45,14 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
   });
 
   test('[UI-C03] ActivosFijosTab passes regimenFiscal, rfc, and assetRate to ActivosFijosForm', () => {
-    const tab = read('src/views/fiscal-bancos/ActivosFijosTab.tsx');
+    const tab = readFiscalPanel('ActivosFijosTab');
     expect(tab).toContain('regimenFiscal={activeCompany?.regimenFiscal}');
     expect(tab).toContain('rfc={activeCompany?.rfc}');
     expect(tab).toContain('assetRate={fa.assetRate}');
   });
 
   test('[UI-C08 & UI-C09] PapelDia17 shows existing poliza StatusBadge, InlineConfirm Debe/Haber, useSubmitLock, and inline validation', () => {
-    const tab = read('src/views/fiscal-bancos/PapelDia17Tab.tsx');
+    const tab = readFiscalPanel('PapelDia17Tab');
     const cards = [
       read('src/views/fiscal-bancos/PapelDia17Cards.tsx'),
       read('src/views/fiscal-bancos/PapelDia17UsdCard.tsx'),
@@ -88,8 +89,8 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
 
   test('[UI-C10 & UI-A07 & UI-A14 & UI-B02] Bank import, Excel exports, sticky banner, empty CTA, and modal guards', () => {
     const pdfModal = read('src/views/fiscal-bancos/BankPdfImportModal.tsx');
-    const toolbar = read('src/views/fiscal-bancos/ConciliacionToolbar.tsx');
-    const reconTab = read('src/views/fiscal-bancos/ConciliacionBancosTab.tsx');
+    const toolbar = readFiscalPanel('ConciliacionToolbar');
+    const reconTab = readFiscalPanel('ConciliacionBancosTab');
     const reconActions = read('src/views/fiscal-bancos/useConciliacionTabActions.ts');
     const stmtTable = [
       read('src/views/fiscal-bancos/BankStatementTable.tsx'),
@@ -97,8 +98,8 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
     ].join('\n');
     const addModal = read('src/views/fiscal-bancos/AddBankStatementLineModal.tsx');
     const polizaModal = read('src/views/fiscal-bancos/BankLinePolizaModal.tsx');
-    const activosTab = read('src/views/fiscal-bancos/ActivosFijosTab.tsx');
-    const cxcTab = read('src/views/fiscal-bancos/CxcCxpTab.tsx');
+    const activosTab = readFiscalPanel('ActivosFijosTab');
+    const cxcTab = readFiscalPanel('CxcCxpTab');
 
     expect(pdfModal).toContain('warningCount > 0');
     expect(pdfModal).toContain('busy={isImporting || isExtracting}');
@@ -125,7 +126,7 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
   });
 
   test('[UI-A14] InpcCatalogModal removes slice(0, 4) and ActivosFijosBajaModal adds min, deferClose, and cobro alert', () => {
-    const inpc = read('src/views/fiscal-bancos/InpcCatalogModal.tsx');
+    const inpc = readFiscalPanel('InpcCatalogModal');
     const baja = read('src/views/fiscal-bancos/ActivosFijosBajaModal.tsx');
 
     expect(inpc).not.toContain('.slice(0, 4)');
@@ -137,7 +138,7 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
   });
 
   test('[UI-A15 & UI-A14 & UI-M02 & UI-A03] DIOT, Padron, CxC/CxP, Nomina, Inventario, and DiotBancosView dirty tab guard', () => {
-    const diotTab = read('src/views/fiscal-bancos/DiotDeclaracionTab.tsx');
+    const diotTab = readFiscalPanel('DiotDeclaracionTab');
     const diotBanners = read('src/views/fiscal-bancos/DiotStatusBanners.tsx');
     const diotTable = [
       read('src/views/fiscal-bancos/DiotSuppliersTable.tsx'),
@@ -151,8 +152,8 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
     const cxcTable = read('src/views/fiscal-bancos/CxcCxpTable.tsx');
     const nominaGrid = read('src/views/fiscal-bancos/NominaSuaIsnFormGrid.tsx');
     const nominaHook = read('src/views/fiscal-bancos/useNominaPayrollSettings.ts');
-    const nominaTab = read('src/views/fiscal-bancos/NominaImssTab.tsx');
-    const invTab = read('src/views/fiscal-bancos/InventarioCostoTab.tsx');
+    const nominaTab = readFiscalPanel('NominaImssTab');
+    const invTab = readFiscalPanel('InventarioCostoTab');
     const view = read('src/views/DiotBancosView.tsx');
 
     expect(diotTab).toContain('pago definitivo (Art. 5-D LIVA)');

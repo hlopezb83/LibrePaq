@@ -1,11 +1,12 @@
 import { useNavigate } from '@tanstack/react-router';
-import { AlertCircle, BookOpen, CheckCircle2, FileUp, Users } from 'lucide-react';
-import { AlertBanner, Button, KpiCard, SectionCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
+import { AlertCircle, BookOpen, CheckCircle2, FileUp } from 'lucide-react';
+import { AlertBanner, Button, SectionCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import { useUIModal } from '../../context/UIModalContext';
 import { formatCurrency } from '../../lib/formatters';
 import type { PayrollExtendedAmarre, SubsidioCurpAlert } from '../../shared/engine/payroll-summary.engine';
 import type { PayrollPeriodSummary } from '../../shared/types/payroll-summary.types';
 import { NominaReceiptsTable } from './NominaReceiptsTable';
+import { NominaIndicadores } from './NominaIndicadores';
 
 export function NominaSubsidioAlertsBanner({ alerts }: { alerts?: SubsidioCurpAlert[] }) {
   if (!alerts || alerts.length === 0) return null;
@@ -58,34 +59,7 @@ export function NominaKpiAmarreSection({ summary, extendedAmarre, periodLabel, i
 
   return (
     <>
-      <section aria-labelledby="nomina-kpi-heading" className="space-y-2">
-        <h2 id="nomina-kpi-heading" className="visually-hidden">Resumen mensual de Nómina 1.2</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <KpiCard
-            label="Recibos Timbrados (Tipo N)"
-            value={String(summary.nominaCount)}
-            icon={<Users className="w-4 h-4" aria-hidden="true" />}
-            hint={`Periodo ${periodLabel}`}
-          />
-          <KpiCard
-            label="Total Percepciones"
-            value={formatCurrency(summary.totalPercepciones)}
-            hint={`IMSS Obrero est.: ${formatCurrency(summary.imssObreroEstimado)}`}
-          />
-          <KpiCard
-            label="Subsidio al Empleo / Otros Pagos"
-            value={formatCurrency(summary.totalSubsidioEmpleo)}
-            valueClassName="text-blue-700"
-            hint="Complemento Nómina 1.2"
-          />
-          <KpiCard
-            label="Neto Pagado"
-            value={formatCurrency(summary.totalNetoPagado)}
-            valueClassName="text-emerald-700"
-            hint={`ISR retenido: ${formatCurrency(summary.isrRetenidoCfdis)}`}
-          />
-        </div>
-      </section>
+      <NominaIndicadores summary={summary} periodLabel={periodLabel} />
 
       <SectionCard bodyClassName="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
