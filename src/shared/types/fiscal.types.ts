@@ -134,12 +134,12 @@ export interface ThirdPartyRecord {
   updatedAt: string;
 }
 
-export * from './backup.types';
+export type * from './backup.types';
 
-export * from './cxc-sat.types';
+export type * from './cxc-sat.types';
 
-export * from './fiscal-annual.types';
+export type * from './fiscal-annual.types';
 
-export * from './sat-fiel.types';
+export type * from './sat-fiel.types';
 
-export * from './segments-templates.types';
+export type * from './segments-templates.types';
