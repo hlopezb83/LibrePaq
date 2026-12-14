@@ -14,8 +14,8 @@ import {
 export function getAdminPlatformAlertsRepo(statusFilter?: 'ALL' | PlatformAlertStatus): AdminPlatformAlert[] {
   const rows =
     statusFilter && statusFilter !== 'ALL'
-      ? (db.query('SELECT * FROM platform_alerts WHERE status = ? ORDER BY detected_at DESC').all(statusFilter) as AlertDbRow[])
-      : (db.query('SELECT * FROM platform_alerts ORDER BY detected_at DESC').all() as AlertDbRow[]);
+      ? (db.query<AlertDbRow, [string]>('SELECT * FROM platform_alerts WHERE status = ? ORDER BY detected_at DESC').all(statusFilter))
+      : (db.query<AlertDbRow, []>('SELECT * FROM platform_alerts ORDER BY detected_at DESC').all());
   return rows.map(mapAlertRow);
 }
 
@@ -31,8 +31,8 @@ export function runAdminHealthScanRepo(
   const candidates = collectHealthCandidates(nowMs);
   return db.transaction(() => {
     const activeRows = db
-      .query("SELECT id, code, category, target_type, target_id FROM platform_alerts WHERE status IN ('open', 'acknowledged')")
-      .all() as Array<{ id: string; code: string; category: string; target_type: string; target_id: string | null }>;
+      .query<{ id: string; code: string; category: string; target_type: string; target_id: string | null }, []>("SELECT id, code, category, target_type, target_id FROM platform_alerts WHERE status IN ('open', 'acknowledged')")
+      .all();
     const activeByKey = new Map(activeRows.map((r) => [alertDedupKey(r.code, r.target_type, r.target_id), r]));
     const candidateKeys = new Set(candidates.map((c) => alertDedupKey(c.code, c.targetType, c.targetId)));
     let alertsCreated = 0;

@@ -143,11 +143,14 @@ export async function handleUpsertWorkspaceQuota(
 
   let resolvedUserId: string | null = body.userId ?? null;
   if (body.userId === undefined) {
-    const { data: existingQuota } = await supabase
+    const { data: existingQuota, error: ownerError } = await supabase
       .from('workspace_quotas')
       .select('user_id')
       .eq('workspace_id', workspaceId)
       .maybeSingle();
+    if (ownerError) {
+      return jsonResponse({ ok: false, error: 'No se pudo verificar al titular de la cuota. Intenta de nuevo.' }, 500, headers);
+    }
     resolvedUserId = existingQuota?.user_id ?? null;
   }
 

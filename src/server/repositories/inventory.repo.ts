@@ -66,13 +66,13 @@ export function getInventoryPeriodRepo(
 
   const accounts = getAccounts(company.id);
   const movRows = db
-    .query(`
+    .query<CostPolizaMovementInput, [string, number, number]>(`
       SELECT m.poliza_id, m.account_id, m.cargo, m.abono
       FROM poliza_movements m
       INNER JOIN polizas p ON p.id = m.poliza_id
       WHERE p.company_id = ? AND p.ejercicio = ? AND p.periodo = ?
     `)
-    .all(company.id, targetYear, targetPeriod) as CostPolizaMovementInput[];
+    .all(company.id, targetYear, targetPeriod);
 
   const purchasesFromBalance =
     method === 'PERPETUO'

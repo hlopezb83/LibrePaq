@@ -53,30 +53,30 @@ export function getAdminMetricsRepo(): AdminPlatformMetrics {
 
 export function getAdminCompaniesRepo(): AdminCompanyWithWorkspace[] {
   const rows = db
-    .query('SELECT id, name, rfc, regimen_fiscal, codigo_postal, current_year, current_period, user_id, created_at FROM companies ORDER BY created_at DESC')
-    .all() as Array<{
+    .query<{
       id: string; name: string; rfc: string; regimen_fiscal: string; codigo_postal: string;
       current_year: number; current_period: number; user_id: string | null; created_at: string;
-    }>;
+    }, []>('SELECT id, name, rfc, regimen_fiscal, codigo_postal, current_year, current_period, user_id, created_at FROM companies ORDER BY created_at DESC')
+    .all();
 
   const polByComp = new Map(
-    (db.query('SELECT company_id, COUNT(*) as cnt, MAX(created_at) as last_at FROM polizas GROUP BY company_id').all() as Array<{
+    (db.query<{
       company_id: string; cnt: number; last_at: string | null;
-    }>).map((r) => [r.company_id, r])
+    }, []>('SELECT company_id, COUNT(*) as cnt, MAX(created_at) as last_at FROM polizas GROUP BY company_id').all()).map((r) => [r.company_id, r])
   );
   const cfdiByComp = new Map(
-    (db.query('SELECT company_id, COUNT(*) as cnt, MAX(fecha) as last_date FROM cfdi_documents GROUP BY company_id').all() as Array<{
+    (db.query<{
       company_id: string; cnt: number; last_date: string | null;
-    }>).map((r) => [r.company_id, r])
+    }, []>('SELECT company_id, COUNT(*) as cnt, MAX(fecha) as last_date FROM cfdi_documents GROUP BY company_id').all()).map((r) => [r.company_id, r])
   );
   const fielByComp = new Map(
-    (db.query('SELECT company_id, valid_to FROM fiel_credentials').all() as Array<{ company_id: string; valid_to: string }>)
+    (db.query<{ company_id: string; valid_to: string }, []>('SELECT company_id, valid_to FROM fiel_credentials').all())
       .map((r) => [r.company_id, r.valid_to])
   );
   const workspaceByUserId = new Map<string, string | null>();
   const profileCols = tableColumns('user_profiles');
   if (profileCols.has('workspace_id')) {
-    const profRows = db.query('SELECT id, workspace_id FROM user_profiles').all() as Array<{ id: string; workspace_id: string | null }>;
+    const profRows = db.query<{ id: string; workspace_id: string | null }, []>('SELECT id, workspace_id FROM user_profiles').all();
     for (const p of profRows) workspaceByUserId.set(p.id, p.workspace_id ?? null);
   }
   const usersById = new Map(getAdminUsersRepo().map((u) => [u.id, u]));

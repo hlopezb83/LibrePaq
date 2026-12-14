@@ -1,5 +1,5 @@
 import { getRequiredSupabase, supabase } from '../supabase';
-import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas, type DashboardTrendPolizaInput } from '../../shared/engine/dashboard.engine';
+import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas } from '../../shared/engine/dashboard.engine';
 import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { DashboardSummary, FinancialStatementsResponse } from '../../shared/types';
@@ -98,7 +98,7 @@ export const supabaseReportsAndDashboard = {
       supabaseCfdi.getCfdis(company.id, { ejercicio: y, periodo: p, includeXml: false }),
       supabasePolizas.getPolizas(company.id, y, p),
       supabaseFiscalWorkpaper.getFiscalWorkpaper(company.id, y, p).catch(() => null),
-      fetchMonthlyTrendPolizas(company.id, y).catch(() => [] as DashboardTrendPolizaInput[])
+      fetchMonthlyTrendPolizas(company.id, y).catch(() => [])
     ]);
 
     const { kpis, recentPolizas, pendingCfdis } = buildDashboardKpisFromTrialBalance({

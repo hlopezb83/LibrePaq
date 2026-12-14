@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import { getRequiredSupabase } from '../supabase';
 import { extractDepreciatedAssetCodes, hasExistingDepreciationPoliza } from '../../shared/engine/fixed-assets.engine';
 
@@ -80,8 +81,8 @@ export async function revertSupabaseAssetLinksForDeletedPoliza(snap: DeletedPoli
     }
   } else if (Array.isArray(delEntriesRes.data) && delEntriesRes.data.length > 0) {
     const countByAssetId = new Map<string, number>();
-    for (const entry of delEntriesRes.data as Array<{ asset_id?: string }>) {
-      if (!entry.asset_id) continue;
+    for (const entry of readRows(delEntriesRes.data)) {
+      if (typeof entry.asset_id !== 'string' || !entry.asset_id) continue;
       countByAssetId.set(entry.asset_id, (countByAssetId.get(entry.asset_id) ?? 0) + 1);
     }
     deletedEntriesCount = countByAssetId.size;
@@ -92,7 +93,7 @@ export async function revertSupabaseAssetLinksForDeletedPoliza(snap: DeletedPoli
         .eq('company_id', snap.companyId)
         .in('id', Array.from(countByAssetId.keys()));
       if (selErr) throw new Error(selErr.message);
-      await decrementAssetsByCount(snap.companyId, (rows ?? []) as Array<Record<string, unknown>>, countByAssetId);
+      await decrementAssetsByCount(snap.companyId, readRows(rows ?? []), countByAssetId);
     }
   }
 
@@ -105,7 +106,7 @@ export async function revertSupabaseAssetLinksForDeletedPoliza(snap: DeletedPoli
         .eq('company_id', snap.companyId)
         .in('codigo', Array.from(codes));
       if (selErr) throw new Error(selErr.message);
-      await decrementAssetsByCount(snap.companyId, (rows ?? []) as Array<Record<string, unknown>>);
+      await decrementAssetsByCount(snap.companyId, readRows(rows ?? []));
     }
   }
 
@@ -115,7 +116,7 @@ export async function revertSupabaseAssetLinksForDeletedPoliza(snap: DeletedPoli
     .eq('company_id', snap.companyId)
     .eq('baja_poliza_id', snap.polizaId);
   if (bajaSelErr) throw new Error(bajaSelErr.message);
-  for (const r of (bajaRows ?? []) as Array<Record<string, unknown>>) {
+  for (const r of readRows(bajaRows ?? [])) {
     const tasa = Number(r.tasa_anual_pct || 0);
     const meses = Math.max(0, Math.floor(Number(r.meses_depreciados_previos || 0)));
     const vidaUtilMeses = tasa > 0 ? Math.ceil(1200 / tasa) : Number.POSITIVE_INFINITY;

@@ -23,18 +23,18 @@ import {
   buildAgingTopContrapartesCsv,
   buildCambiosCapitalNifB4Csv,
   buildComparativoAnualCsv,
-  buildCsvContent,
+  buildCsvContent, type CsvRow,
   buildFlujosNifB2Csv
 } from './deliverableCsvNifHelpers';
 
 export { buildPapelFiscalCsvRows };
 
 const withCsvBanner = (
-  rows: Array<Array<string | number>>,
+  rows: CsvRow[],
   cols: number,
   tag: string,
   msg: string
-): Array<Array<string | number>> => [[tag, msg, ...Array(Math.max(0, cols - 2)).fill('')], ...rows];
+): CsvRow[] => [[tag, msg, ...Array(Math.max(0, cols - 2)).fill('')], ...rows];
 
 export function exportAllDeliverablesCsv({
   reportsData, prevMonthIncomeStatement, fiscalData, extendedStatements, agingData, bankReconciliations,
@@ -62,7 +62,7 @@ export function exportAllDeliverablesCsv({
   const addCsv = (
     name: string,
     headers: string[],
-    rows: Array<Array<string | number>>,
+    rows: CsvRow[],
     consolidatedOnly = false
   ) => {
     const finalRows = selectedSegmentLabel
@@ -121,7 +121,7 @@ export function exportAllDeliverablesCsv({
       ['Cambios_Capital_NIF_B4.csv', buildCambiosCapitalNifB4Csv(extendedStatements)],
       ['Comparativo_Anual.csv', buildComparativoAnualCsv(extendedStatements)]
     ] as const) {
-      addCsv(name, sheet.headers, sheet.rows as Array<Array<string | number>>);
+      addCsv(name, sheet.headers, sheet.rows);
     }
   }
 
@@ -131,9 +131,9 @@ export function exportAllDeliverablesCsv({
 
   if (includeNifAging && agingData) {
     const resumen = buildAgingResumenCsv(agingData);
-    addCsv('Antiguedad_Resumen.csv', resumen.headers, resumen.rows as Array<Array<string | number>>, true);
+    addCsv('Antiguedad_Resumen.csv', resumen.headers, resumen.rows, true);
     const topContrapartes = buildAgingTopContrapartesCsv(agingData);
-    addCsv('Antiguedad_Top_Contrapartes.csv', topContrapartes.headers, topContrapartes.rows as Array<Array<string | number>>, true);
+    addCsv('Antiguedad_Top_Contrapartes.csv', topContrapartes.headers, topContrapartes.rows, true);
   }
 
   if (Object.keys(files).length === 0) return false;
@@ -141,7 +141,7 @@ export function exportAllDeliverablesCsv({
   const safeRfc = (company.rfc || 'EMPRESA').replace(/[^a-zA-Z0-9_-]/g, '');
   const periodCode = `P${String(period).padStart(2, '0')}`;
   const zipped = zipSync(files, { level: 6 });
-  const zipBuffer = zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength) as ArrayBuffer;
+  const zipBuffer = new Uint8Array(zipped).buffer;
   downloadBlobFile(`Paquete_CSV_${safeRfc}_${year}_${periodCode}.zip`, zipBuffer, 'application/zip');
   return true;
 }

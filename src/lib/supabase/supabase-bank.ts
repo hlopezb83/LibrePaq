@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import { supabase } from '../supabase';
 import { buildBankLinePolizaPlan, type BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import { parseCalendarDate } from '../../shared/date-utils';
@@ -45,7 +46,7 @@ export const supabaseBank = {
         .eq('company_id', companyId)
         .in('id', chunk);
       if (polErr) throw new Error(polErr.message);
-      for (const pr of (polRows ?? []) as Array<{ id?: unknown; ejercicio?: unknown; periodo?: unknown }>) {
+      for (const pr of readRows(polRows ?? [], companyId)) {
         if (pr.id && pr.ejercicio != null && pr.periodo != null) {
           polizaPeriodMap.set(String(pr.id), { ejercicio: Number(pr.ejercicio), periodo: Number(pr.periodo) });
         }

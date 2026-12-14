@@ -1,0 +1,78 @@
+import { expect, test } from 'bun:test';
+import { withLocalQueries } from './supabase-lecturas-locales';
+import { getRequiredSupabase } from '../src/lib/supabase';
+import { fetchAllMatchedMovementIdsAcrossPeriods, fetchVerifiedMovementsForCompany } from '../src/lib/supabase/supabase-bank-validation';
+import { clearBankMatchesForMovements } from '../src/lib/supabase/supabase-bank-match-cleanup';
+import { fetchActiveN1MatchedMap } from '../src/lib/supabase/supabase-bank-helpers';
+import { getPeriodLocksByYear } from '../src/lib/supabase/supabase-period-locks-batch';
+import { exportPolizaPedimentos } from '../src/lib/supabase/supabase-backup-pedimentos';
+import { requestHistory } from '../src/lib/supabase/supabase-soap-history';
+import { parseAnexo24PolizasXmlGroups } from '../src/lib/services/poliza-anexo24-pl-parser';
+import { parseAnexo24XmlCatalogOrBalanza } from '../src/lib/services/catalogo-anexo24-xml-parser';
+
+test('La conciliación carga líneas y aplicaciones, y elimina una sola vez las coincidencias repetidas', async () => {
+  const writes: string[] = [];
+  await withLocalQueries((url, init) => {
+    if (init?.method !== 'GET') {
+      writes.push(init?.method ?? '');
+      return Response.json([]);
+    }
+    if (url.pathname.endsWith('/bank_statement_lines')) return Response.json([{ id: 'linea', matched_movement_id: 'pago' }]);
+    return Response.json([{ bank_line_id: 'linea', movement_id: 'comision' }]);
+  }, async () => {
+    const ids = await fetchAllMatchedMovementIdsAcrossPeriods('empresa');
+    expect([...ids]).toEqual(['pago', 'comision']);
+    const active = await fetchActiveN1MatchedMap('empresa', new Set(['linea']));
+    expect(active.byLineId.get('linea')).toEqual(['comision']);
+    expect(await clearBankMatchesForMovements([...ids])).toEqual(['linea']);
+  });
+  expect(writes).toEqual(['PATCH', 'DELETE', 'DELETE']);
+});
+
+test('Una consulta bancaria inconsistente detiene la operación antes de una escritura', async () => {
+  const polizas = { company_id: 'empresa', ejercicio: 2026, periodo: 13 };
+  const row = { id: 'pago', poliza_id: 'p1', account_id: 'banco', polizas, cargo: 0, abono: '10.45' };
+  const read = () => fetchVerifiedMovementsForCompany('empresa', ['pago']);
+  await withLocalQueries(() => Response.json([row]), async () => {
+    expect((await read()).get('pago')).toMatchObject({ periodo: 13, abono: 10.45 });
+  });
+  for (const values of [null, { ...row, polizas: [] }, { ...row, polizas: { ...polizas, company_id: 'otra' } },
+    { ...row, abono: true }, { ...row, id: '' }, { ...row, id: 'ajeno' }]) {
+    await withLocalQueries(() => Response.json([values]), async () => {
+      await expect(read()).rejects.toThrow();
+    });
+  }
+});
+
+test('La exportación rechaza pedimentos fuera de la póliza y cierres de otro ejercicio', async () => {
+  await withLocalQueries(() => Response.json([{ poliza_id: 'p2', id: 'ped' }]), async () => {
+    await expect(exportPolizaPedimentos(getRequiredSupabase(), ['p1'])).rejects.toThrow(/otra póliza/);
+  });
+  const lock = { company_id: 'empresa', ejercicio: 2026, periodo: 8, is_locked: true };
+  for (const invalid of [{ ejercicio: 2025 }, { company_id: 'otra' }, { is_locked: 'false' }, { periodo: 14 }]) {
+    await withLocalQueries(() => Response.json([{ ...lock, ...invalid }]), async () => {
+      await expect(getPeriodLocksByYear('empresa', 2026)).rejects.toThrow(/cierres/);
+    });
+  }
+});
+
+test('El historial de solicitudes SOAP no presenta un RFC ajeno ni un estado inventado', async () => {
+  const row = { id: 'r', company_id: 'empresa', id_solicitud_sat: 'FOLIO', tipo_solicitud: 'RECIBIDOS',
+    fecha_inicial: '2026-01-01', fecha_final: '2026-01-02', estado_solicitud: 'TERMINADA', codigo_estado_sat: '5000',
+    mensaje_sat: 'OK', id_paquete_sat: null, cfdis_descargados: 2, modo_ejecucion: 'SANDBOX_CRYPTO',
+    soap_request_xml: '', soap_response_xml: '', created_at: '2026-01-02' };
+  for (const record of [row, { ...row, estado_solicitud: 'EQUIVOCADO' }, { ...row, company_id: 'otra' }]) {
+    await withLocalQueries(() => Response.json([record]), async () => {
+      expect(await requestHistory.getSatDownloadRequests('empresa')).toHaveLength(record === row ? 1 : 0);
+    });
+  }
+});
+
+test('Un catálogo malformado informa el índice y una raíz irregular no produce pólizas', () => {
+  const result = parseAnexo24XmlCatalogOrBalanza('<Catalogo><Ctas>texto</Ctas><Ctas NumCta="102-01" Desc="Banco"/></Catalogo>');
+  expect(result.rows).toHaveLength(1);
+  expect(result.skipped[0]?.lineNumber).toBe(1);
+  const errors: string[] = [];
+  expect(parseAnexo24PolizasXmlGroups('<Polizas>texto</Polizas>', errors)).toEqual([]);
+  expect(errors).toHaveLength(1);
+});

@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { type CatalogPreset } from '../../shared/catalogs/base-accounts.seed';
 import type { Company } from '../../shared/types';
@@ -39,7 +40,7 @@ export async function seedCompanyDefaultsInSupabase(
     .eq('company_id', input.companyId);
   if (existingErr) throw new Error(`Error verificando cuentas existentes: ${existingErr.message}`);
   const existingCodes = new Set(
-    ((existingRows ?? []) as Array<{ code?: string }>).map((r) => String(r.code ?? '').trim()).filter(Boolean)
+    readRows(existingRows ?? []).map((r) => String(r.code ?? '').trim()).filter(Boolean)
   );
 
   const accountsToInsert = payloads.accounts.filter((a) => !existingCodes.has(String(a.code)));

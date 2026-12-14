@@ -22,8 +22,8 @@ export const alertDedupKey = (code: string, targetType: string, targetId: string
 export function collectHealthCandidates(nowMs: number): AlertCandidate[] {
   const candidates: AlertCandidate[] = [];
   const fielRows = db
-    .query('SELECT f.company_id, c.name as company_name, c.rfc as company_rfc, f.valid_to FROM fiel_credentials f INNER JOIN companies c ON c.id = f.company_id')
-    .all() as Array<{ company_id: string; company_name: string; company_rfc: string; valid_to: string }>;
+    .query<{ company_id: string; company_name: string; company_rfc: string; valid_to: string }, []>('SELECT f.company_id, c.name as company_name, c.rfc as company_rfc, f.valid_to FROM fiel_credentials f INNER JOIN companies c ON c.id = f.company_id')
+    .all();
   for (const r of fielRows) {
     const days = Math.ceil((new Date(r.valid_to).getTime() - nowMs) / 86_400_000);
     if (Number.isFinite(days) && days <= 30) {
@@ -68,12 +68,12 @@ export function collectHealthCandidates(nowMs: number): AlertCandidate[] {
     ? '((wq.user_id IS NOT NULL AND c.user_id = wq.user_id) OR c.user_id IN (SELECT up.id FROM user_profiles up WHERE up.workspace_id = wq.workspace_id))'
     : "(wq.user_id IS NOT NULL AND wq.user_id != '' AND c.user_id = wq.user_id)";
   const quotaRows = db
-    .query(
+    .query<{ workspace_id: string; user_id: string | null; plan_tier: string; max_companies: number; companies_count: number }, []>(
       `SELECT wq.workspace_id, wq.user_id, wq.plan_tier, wq.max_companies,
         (SELECT COUNT(*) FROM companies c WHERE upper(c.rfc) != 'CEJ2106158A0' AND upper(c.name) NOT LIKE '[DEMO]%' AND ${wsFilter}) as companies_count
        FROM workspace_quotas wq WHERE wq.max_companies > 0`
     )
-    .all() as Array<{ workspace_id: string; user_id: string | null; plan_tier: string; max_companies: number; companies_count: number }>;
+    .all();
   for (const q of quotaRows) {
     const count = Number(q.companies_count);
     const max = Number(q.max_companies);

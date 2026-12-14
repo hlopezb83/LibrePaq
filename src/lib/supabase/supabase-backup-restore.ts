@@ -1,3 +1,4 @@
+import { parseCompanyBackup } from '../../shared/backup-input';
 import { isCiMockSupabaseMode, supabase } from '../supabase';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { logCompanyAuditEvent } from './audit-logger';
@@ -21,15 +22,16 @@ export const supabaseBackupRestore = {
 
   ...backupExporter,
 
-  async restoreCompanyBackup(bundle: CompanyBackupBundle): Promise<Company> {
+  async restoreCompanyBackup(input: CompanyBackupBundle): Promise<Company> {
     if (isGuestDemoMode()) {
       throw new Error('DEMO_SANDBOX_UNSUPPORTED: La restauración de respaldos en la nube no está disponible en Modo Demo.');
     }
     const client = supabase;
     if (!client) throw new Error('Supabase no disponible');
 
+    const bundle = parseCompanyBackup(input);
     assertAccountingInvariant(
-      Boolean(bundle && bundle.company && bundle.company.rfc),
+      bundle !== null,
       'INVALID_BACKUP_BUNDLE',
       'El archivo de respaldo JSON no tiene una estructura válida de LibrePaq.'
     );

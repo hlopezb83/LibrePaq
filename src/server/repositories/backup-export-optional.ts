@@ -18,7 +18,7 @@ export function exportOptionalSqliteBackupTables(companyId: string): {
   deliverableBranding: NonNullable<SqliteExtendedBackupBundle['deliverableBranding']>;
 } {
   const accountingRules: AccountingRuleRecord[] = sqliteTableExists('accounting_rules')
-    ? (db.query('SELECT * FROM accounting_rules WHERE company_id = ? ORDER BY priority DESC, id ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => ({
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM accounting_rules WHERE company_id = ? ORDER BY priority DESC, id ASC').all(companyId)).map((r) => ({
         id: String(r.id), companyId: String(r.company_id), name: String(r.name ?? ''),
         matchRfc: r.match_rfc ? String(r.match_rfc) : null,
         matchClaveProdServ: r.match_clave_prod_serv ? String(r.match_clave_prod_serv) : null,
@@ -32,7 +32,7 @@ export function exportOptionalSqliteBackupTables(companyId: string): {
     : [];
 
   const annualTaxSnapshots: AnnualTaxInputs[] = sqliteTableExists('annual_tax_snapshots')
-    ? (db.query('SELECT * FROM annual_tax_snapshots WHERE company_id = ? ORDER BY ejercicio ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => ({
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM annual_tax_snapshots WHERE company_id = ? ORDER BY ejercicio ASC').all(companyId)).map((r) => ({
         companyId: String(r.company_id), ejercicio: Number(r.ejercicio),
         inpcCierreAnterior: Number(r.inpc_cierre_anterior ?? 139.38), inpcCierreActual: Number(r.inpc_cierre_actual ?? 145.4),
         cucaInicial: Number(r.cuca_inicial ?? 0), aportacionesCapital: Number(r.aportaciones_capital ?? 0),
@@ -44,7 +44,7 @@ export function exportOptionalSqliteBackupTables(companyId: string): {
     : [];
 
   const inventoryPeriods: InventoryPeriodRecord[] = sqliteTableExists('inventory_periods')
-    ? (db.query('SELECT * FROM inventory_periods WHERE company_id = ? ORDER BY ejercicio ASC, periodo ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => {
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM inventory_periods WHERE company_id = ? ORDER BY ejercicio ASC, periodo ASC').all(companyId)).map((r) => {
         const ejercicio = Number(r.ejercicio), periodo = Number(r.periodo);
         const initialInventory = Number(r.initial_inventory ?? 0);
         const purchasesOverride = r.purchases_override !== null && r.purchases_override !== undefined ? Number(r.purchases_override) : null;
@@ -64,7 +64,7 @@ export function exportOptionalSqliteBackupTables(companyId: string): {
     : [];
 
   const bankStatementMatches: BankN1MatchRecord[] = sqliteTableExists('bank_statement_matches')
-    ? (db.query('SELECT * FROM bank_statement_matches WHERE company_id = ? ORDER BY created_at DESC, id ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => ({
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM bank_statement_matches WHERE company_id = ? ORDER BY created_at DESC, id ASC').all(companyId)).map((r) => ({
         id: String(r.id), companyId: String(r.company_id), bankLineId: String(r.bank_line_id),
         movementId: String(r.movement_id), polizaId: String(r.poliza_id ?? ''),
         matchedAmount: Number(r.matched_amount ?? 0), createdAt: String(r.created_at ?? '')
@@ -72,7 +72,7 @@ export function exportOptionalSqliteBackupTables(companyId: string): {
     : [];
 
   const payrollPeriodSettings = sqliteTableExists('payroll_period_settings')
-    ? (db.query('SELECT * FROM payroll_period_settings WHERE company_id = ? ORDER BY ejercicio ASC, periodo ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => ({
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM payroll_period_settings WHERE company_id = ? ORDER BY ejercicio ASC, periodo ASC').all(companyId)).map((r) => ({
         companyId: String(r.company_id), ejercicio: Number(r.ejercicio), periodo: Number(r.periodo),
         stateCode: String(r.state_code ?? 'CMX'), isnRate: Number(r.isn_rate ?? 4.0),
         imssPatronal: Number(r.imss_patronal ?? 0), rcv: Number(r.rcv ?? 0),
@@ -81,14 +81,14 @@ export function exportOptionalSqliteBackupTables(companyId: string): {
     : [];
 
   const polizaCfdis = sqliteTableExists('poliza_cfdis')
-    ? (db.query('SELECT * FROM poliza_cfdis WHERE company_id = ? ORDER BY id ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => ({
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM poliza_cfdis WHERE company_id = ? ORDER BY id ASC').all(companyId)).map((r) => ({
         id: String(r.id), companyId: String(r.company_id), polizaId: String(r.poliza_id),
         cfdiUuid: String(r.cfdi_uuid), createdAt: r.created_at ? String(r.created_at) : undefined
       }))
     : [];
 
   const bankReconciliationClosures = sqliteTableExists('bank_reconciliation_closures')
-    ? (db.query('SELECT * FROM bank_reconciliation_closures WHERE company_id = ? ORDER BY ejercicio ASC, periodo ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => ({
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM bank_reconciliation_closures WHERE company_id = ? ORDER BY ejercicio ASC, periodo ASC').all(companyId)).map((r) => ({
         id: String(r.id), companyId: String(r.company_id), accountId: String(r.account_id),
         ejercicio: Number(r.ejercicio), periodo: Number(r.periodo),
         saldoBancoCierre: Number(r.saldo_banco_cierre ?? 0), updatedAt: r.updated_at ? String(r.updated_at) : undefined
@@ -96,7 +96,7 @@ export function exportOptionalSqliteBackupTables(companyId: string): {
     : [];
 
   const deliverableBranding = sqliteTableExists('despacho_deliverable_branding')
-    ? (db.query('SELECT * FROM despacho_deliverable_branding WHERE company_id = ? ORDER BY id ASC').all(companyId) as Array<Record<string, unknown>>).map((r) => ({
+    ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM despacho_deliverable_branding WHERE company_id = ? ORDER BY id ASC').all(companyId)).map((r) => ({
         id: String(r.id), scopeKey: String(r.scope_key ?? `comp_${companyId}`),
         companyId: r.company_id ? String(r.company_id) : companyId,
         organizationId: r.organization_id ? String(r.organization_id) : null,

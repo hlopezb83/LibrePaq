@@ -1,8 +1,9 @@
+import { readTemplateMovements } from '../../shared/accounting-json';
 import { Hono } from 'hono';
 import { readBodyCompanyId, readQueryCompanyId, resolveRequestActor } from '../auth-actor';
 import { closeYearPolizaTransaction, reclassifyAccountMovements } from '../db';
 import { resolveYearAndPeriod } from '../validators';
-import type { PolizaTemplateMovement, PolizaType } from '../../shared/types';
+import type { PolizaType } from '../../shared/types';
 import { createBusinessSegmentRepo, createPolizaTemplateRepo, deleteBusinessSegmentRepo, deletePolizaTemplateRepo, getSegmentFinancialStatementsRepo, listBusinessSegmentsRepo, listPolizaTemplatesRepo, updateBusinessSegmentRepo, updatePolizaTemplateRepo } from '../repositories/segments-templates.repo';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 
@@ -74,9 +75,11 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
       if (!cid.ok) return cid.response;
       const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
       if (denied) return denied;
+      const movementsJson = readTemplateMovements(raw.movementsJson);
+      if (!movementsJson.length) return c.json({ error: 'Partidas de la plantilla inválidas.' }, 400);
       return c.json(createPolizaTemplateRepo({
         companyId: cid.companyId, name: String(raw.name ?? ''), tipo: (String(raw.tipo ?? 'DIARIO') as PolizaType),
-        conceptoDefault: String(raw.conceptoDefault ?? ''), movementsJson: Array.isArray(raw.movementsJson) ? (raw.movementsJson as PolizaTemplateMovement[]) : []
+        conceptoDefault: String(raw.conceptoDefault ?? ''), movementsJson
       }), 201);
     } catch (err) {
       const { message, status } = errorStatus(err);
@@ -91,9 +94,11 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
       if (!cid.ok) return cid.response;
       const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
       if (denied) return denied;
+      const movementsJson = readTemplateMovements(raw.movementsJson);
+      if (!movementsJson.length) return c.json({ error: 'Partidas de la plantilla inválidas.' }, 400);
       const updated = updatePolizaTemplateRepo(c.req.param('id'), cid.companyId, {
         name: String(raw.name ?? ''), tipo: (String(raw.tipo ?? 'DIARIO') as PolizaType),
-        conceptoDefault: String(raw.conceptoDefault ?? ''), movementsJson: Array.isArray(raw.movementsJson) ? (raw.movementsJson as PolizaTemplateMovement[]) : []
+        conceptoDefault: String(raw.conceptoDefault ?? ''), movementsJson
       });
       return updated ? c.json(updated) : c.json({ error: 'Plantilla no encontrada' }, 404);
     } catch (err) {

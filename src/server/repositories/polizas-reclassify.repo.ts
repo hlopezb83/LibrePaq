@@ -71,7 +71,11 @@ export function reclassifyAccountMovements(
   const pTo = Math.max(pFrom, Math.min(13, input.periodTo ?? 13));
 
   const matchingRows = db
-    .query(
+    .query<{
+    movement_id: string;
+    poliza_id: string;
+    periodo: number;
+  }, [string, number, number, number, string]>(
       `
       SELECT m.id as movement_id, m.poliza_id as poliza_id, p.periodo as periodo
       FROM poliza_movements m
@@ -84,11 +88,7 @@ export function reclassifyAccountMovements(
         AND m.account_id = ?
     `
     )
-    .all(input.companyId, input.ejercicio, pFrom, pTo, fromAcc!.id) as Array<{
-    movement_id: string;
-    poliza_id: string;
-    periodo: number;
-  }>;
+    .all(input.companyId, input.ejercicio, pFrom, pTo, fromAcc!.id);
 
   if (matchingRows.length === 0) {
     // Si el usuario acotó un periodo específico, validar igual si está bloqueado
@@ -113,7 +113,7 @@ export function reclassifyAccountMovements(
     const lineIds = new Set<string>();
     const ph = (n: number) => Array.from({ length: n }, () => '?').join(',');
     const qIds = (sql: string, args: string[]) =>
-      (db.query(sql).all(...args) as Array<{ id?: string }>).map((r) => r.id).filter(Boolean) as string[];
+      (db.query<{ id?: string }, string[]>(sql).all(...args)).map((r) => r.id).filter((id): id is string => typeof id === 'string' && id.length > 0);
 
     for (let hop = 0; hop < 50; hop += 1) {
       const [prevL, prevM] = [lineIds.size, movIds.size];
@@ -133,17 +133,17 @@ export function reclassifyAccountMovements(
     const lArr = Array.from(lineIds);
     const mArr = Array.from(movIds);
     if (lArr.length > 0) {
-      for (const r of db.query(`SELECT company_id, ejercicio, periodo FROM bank_statement_lines WHERE id IN (${ph(lArr.length)})`).all(...lArr) as Array<{ company_id: string; ejercicio: number; periodo: number }>) {
+      for (const r of db.query<{ company_id: string; ejercicio: number; periodo: number }, string[]>(`SELECT company_id, ejercicio, periodo FROM bank_statement_lines WHERE id IN (${ph(lArr.length)})`).all(...lArr)) {
         assertPeriodOpen(r.company_id, Number(r.ejercicio), Number(r.periodo));
       }
     }
     if (mArr.length > 0) {
-      for (const r of db.query(`SELECT DISTINCT p.company_id, p.ejercicio, p.periodo FROM poliza_movements pm INNER JOIN polizas p ON p.id = pm.poliza_id WHERE pm.id IN (${ph(mArr.length)})`).all(...mArr) as Array<{ company_id: string; ejercicio: number; periodo: number }>) {
+      for (const r of db.query<{ company_id: string; ejercicio: number; periodo: number }, string[]>(`SELECT DISTINCT p.company_id, p.ejercicio, p.periodo FROM poliza_movements pm INNER JOIN polizas p ON p.id = pm.poliza_id WHERE pm.id IN (${ph(mArr.length)})`).all(...mArr)) {
         assertPeriodOpen(r.company_id, Number(r.ejercicio), Number(r.periodo));
       }
     }
     if (lArr.length > 0) {
-      for (const r of db.query(`SELECT DISTINCT p.company_id, p.ejercicio, p.periodo FROM bank_statement_matches bsm INNER JOIN polizas p ON p.id = bsm.poliza_id WHERE bsm.bank_line_id IN (${ph(lArr.length)})`).all(...lArr) as Array<{ company_id: string; ejercicio: number; periodo: number }>) {
+      for (const r of db.query<{ company_id: string; ejercicio: number; periodo: number }, string[]>(`SELECT DISTINCT p.company_id, p.ejercicio, p.periodo FROM bank_statement_matches bsm INNER JOIN polizas p ON p.id = bsm.poliza_id WHERE bsm.bank_line_id IN (${ph(lArr.length)})`).all(...lArr)) {
         assertPeriodOpen(r.company_id, Number(r.ejercicio), Number(r.periodo));
       }
     }

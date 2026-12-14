@@ -1,3 +1,4 @@
+export interface SatFileSelection { target: { files: ArrayLike<File> | null } }
 import { useLayoutEffect, useRef } from 'react';
 import { toFriendlyErrorMessage } from '../../../lib/friendly-error';
 import { fileToBase64 } from './satSoapHelpers';
@@ -47,12 +48,12 @@ export function useAdjuntosSat(datos: ReturnType<typeof useEstadoDescargaSat>, r
     }
   }
 
-  const handleCerSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCerSelect = async (e: SatFileSelection) => {
     const certificate = e.target.files?.[0];
     if (certificate) await loadFiles({ certificate }, [], 'No se pudo leer el archivo .cer');
   };
 
-  const handleKeySelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleKeySelect = async (e: SatFileSelection) => {
     const key = e.target.files?.[0];
     if (key) await loadFiles({ key }, [], 'No se pudo leer el archivo .key');
   };

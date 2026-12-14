@@ -2,7 +2,8 @@ import { Hono } from 'hono';
 import { rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor';
 import { companyExistsById, exportCompanyBackupBundle, getCompanyById, restoreCompanyBackupBundle } from '../db';
 import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
-import type { CompanyBackupBundle } from '../../shared/types';
+import { parseCompanyBackup } from '../../shared/backup-input';
+import { isJsonRecord } from '../../shared/json-record';
 import { assertCanCreateOrRestoreNewCompany } from './company-limits';
 
 export function registrarRespaldoEmpresas(companiesRoutes: Hono) {
@@ -27,20 +28,13 @@ export function registrarRespaldoEmpresas(companiesRoutes: Hono) {
   companiesRoutes.post('/companies/restore', async (c) => {
     try {
       const actor = resolveRequestActor(c);
-      const raw = (await c.req.json()) as Record<string, unknown>;
+      const raw: unknown = await c.req.json();
+      if (!isJsonRecord(raw)) return c.json({ error: 'Payload de respaldo inválido.' }, 400);
       const nonStr = rejectNonStringBodyCompanyId(c, raw);
       if (nonStr) return nonStr;
-      const bundle = raw as unknown as CompanyBackupBundle;
-      if (
-        typeof bundle?.company?.id !== 'string' ||
-        !bundle.company.id.trim() ||
-        typeof bundle?.company?.rfc !== 'string' ||
-        !bundle.company.rfc.trim()
-      ) {
-        return c.json({ error: 'Payload de respaldo inválido: company.id y company.rfc son requeridos.' }, 400);
-      }
-      if (companyExistsById(bundle.company.id)) {
-        const denied = assertRouteCompanyAccess(c, bundle.company.id, {
+      const companyId = isJsonRecord(raw.company) && typeof raw.company.id === 'string' ? raw.company.id.trim() : '';
+      if (companyId && companyExistsById(companyId)) {
+        const denied = assertRouteCompanyAccess(c, companyId, {
           requireWrite: true,
           minRole: 'SOCIO',
           blockDemoWrite: true
@@ -50,6 +44,8 @@ export function registrarRespaldoEmpresas(companiesRoutes: Hono) {
         const blocked = assertCanCreateOrRestoreNewCompany(c, actor);
         if (blocked) return blocked;
       }
+      const bundle = parseCompanyBackup(raw);
+      if (!bundle) return c.json({ error: 'El respaldo no tiene una estructura contable válida.' }, 400);
       const restored = restoreCompanyBackupBundle(bundle, actor.userId);
       return c.json(restored, 201);
     } catch (err) {

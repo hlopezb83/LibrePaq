@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import { getRequiredSupabase } from '../supabase';
 import { computeAssetPostDepreciationUpdate, computeFixedAssetWithDepreciation, extractDepreciatedAssetCodes, hasExistingDepreciationPoliza, type CustomInpcLike } from '../../shared/engine/fixed-assets.engine';
 import type { FixedAssetRecord, FixedAssetWithCalculation, Poliza } from '../../shared/types';
@@ -113,7 +114,7 @@ export async function revertSupabaseDepreciationForPoliza(
       .range(from, to)
   );
 
-  for (const r of rows as Array<Record<string, unknown>>) {
+  for (const r of readRows(rows)) {
     const codigo = String(r.codigo || '');
     if (!codes.has(codigo)) continue;
     const prevMonths = Math.max(0, Math.floor(Number(r.meses_depreciados_previos || 0)) - 1);

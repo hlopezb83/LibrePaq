@@ -1,3 +1,4 @@
+import { readRows, readRowId } from './validated-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeParentCode } from '../../shared/catalogs/account-classification';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
@@ -47,10 +48,10 @@ export async function loadImportAccountContext(client: SupabaseClient, companyId
   const parentCodesWithChildren = new Set<string>();
   const existingIds: string[] = [];
 
-  for (const row of existingRows as Array<Record<string, unknown>>) {
+  for (const row of readRows(existingRows, companyId)) {
     const c = String(row.code ?? '').trim();
     if (!c) continue;
-    const id = String(row.id);
+    const id = readRowId(row.id);
     const parentCode = normalizeParentCode(c, row.parent_code ? String(row.parent_code) : null);
     if (parentCode) parentCodesWithChildren.add(parentCode);
     existingIds.push(id);
@@ -82,8 +83,8 @@ export async function loadImportAccountContext(client: SupabaseClient, companyId
         ? q.order('id', { ascending: true }).range(from, to)
         : q;
     });
-    for (const m of movRows as Array<{ account_id?: string }>) {
-      if (m.account_id) accountsWithMovements.add(String(m.account_id));
+    for (const m of readRows(movRows)) {
+      if (m.account_id) accountsWithMovements.add(readRowId(m.account_id));
     }
   }
   return { compYear, existingByCode, parentCodesWithChildren, accountsWithMovements };

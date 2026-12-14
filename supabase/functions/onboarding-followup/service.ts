@@ -1,3 +1,4 @@
+import { isJsonRecord } from '../_shared/json-record.ts';
 import { readRuntimeEnv, sendResendEmail } from '../_shared/resend-mailer.ts';
 import {
   buildOnboardingFollowupEmailHtml,
@@ -14,6 +15,12 @@ export interface FollowupCandidateRow {
   created_at: string;
 }
 
+function isCandidate(row: unknown): row is FollowupCandidateRow {
+  return isJsonRecord(row) && typeof row.id === 'string' && row.id.trim() !== ''
+    && typeof row.created_at === 'string' && row.is_superadmin === false && row.onboarding_followup_sent_at === null
+    && [row.email, row.full_name, row.status].every((v) => v === null || typeof v === 'string');
+}
+
 export interface OnboardingFollowupSupabaseClient {
   from: (table: string) => {
     select: (cols: string) => {
@@ -22,8 +29,8 @@ export interface OnboardingFollowupSupabaseClient {
           lte: (col: string, val: string) => {
             gte: (col: string, val: string) => {
               order: (col: string, opts: { ascending: boolean }) => {
-                limit: (n: number) => Promise<{
-                  data: FollowupCandidateRow[] | null;
+                limit: (n: number) => PromiseLike<{
+                  data: unknown[] | null;
                   error: { message?: string } | null;
                 }>;
               };
@@ -31,20 +38,20 @@ export interface OnboardingFollowupSupabaseClient {
           };
         };
       };
-      in: (col: string, vals: string[]) => Promise<{
-        data: Array<{ user_id?: string | null }> | null;
+      in: (col: string, vals: string[]) => PromiseLike<{
+        data: unknown[] | null;
         error: { message?: string } | null;
       }>;
     };
     update: (vals: Record<string, unknown>) => {
       eq: (col: string, val: string) => {
         is: (col2: string, val2: null) => {
-          select: (cols: string) => Promise<{
+          select: (cols: string) => PromiseLike<{
             data: Array<{ id?: string }> | null;
             error: { message?: string } | null;
           }>;
         };
-      } & Promise<{ error: { message?: string } | null }>;
+      } & PromiseLike<{ error: { message?: string } | null }>;
     };
   };
 }
@@ -100,7 +107,7 @@ export async function runOnboardingFollowupSweep(
     return { ok: false, error: candErr.message || 'Error consultando candidatos de onboarding' };
   }
 
-  const activeCandidates = (candidates ?? []).filter(
+  const activeCandidates = (candidates ?? []).filter(isCandidate).filter(
     (u) =>
       String(u.status || 'ACTIVO').trim().toUpperCase() === 'ACTIVO' &&
       Boolean((u.email || '').trim())
@@ -123,9 +130,13 @@ export async function runOnboardingFollowupSweep(
     return { ok: false, error: compErr.message || 'Error consultando empresas de candidatos' };
   }
 
-  const usersWithCompanies = new Set(
-    (companiesRows ?? []).map((r) => String(r.user_id || '').trim()).filter(Boolean)
-  );
+  const usersWithCompanies = new Set<string>();
+  for (const row of companiesRows ?? []) {
+    if (!isJsonRecord(row) || typeof row.user_id !== 'string' || !row.user_id.trim()) {
+      return { ok: false, error: 'Respuesta de empresas de candidatos incompleta' };
+    }
+    usersWithCompanies.add(row.user_id.trim());
+  }
 
   const fromEmail = readRuntimeEnv('RESEND_FROM_EMAIL') || 'LibrePaq Pro <notificaciones@librepaq.com>';
   const appBaseUrl = readRuntimeEnv('APP_BASE_URL') || 'https://librepaq.com';

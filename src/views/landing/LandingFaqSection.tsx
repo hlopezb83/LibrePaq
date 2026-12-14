@@ -105,11 +105,12 @@ export function LandingFaqSection() {
                 <div
                   ref={(el) => {
                     panelRefs.current[idx] = el;
+                    if (el && !isOpen) el.setAttribute('hidden', 'until-found');
                   }}
                   id={`faq-panel-${idx}`}
                   role="region"
                   aria-labelledby={`faq-btn-${idx}`}
-                  hidden={!isOpen ? ('until-found' as unknown as boolean) : false}
+                  hidden={!isOpen}
                   className="px-6 pb-5 pt-2 text-sm text-slate-700 leading-relaxed border-t border-slate-100 text-pretty"
                 >
                   {item.a}

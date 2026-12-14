@@ -1,3 +1,5 @@
+import { readRows, readJoinedPeriod, readRowId } from './validated-rows';
+import { periods } from './query-contracts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isCiMockSupabaseMode } from '../supabase';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
@@ -66,7 +68,7 @@ export async function propagateOpenAccountNameToMovements(
   if (lockErr) throw new Error(lockErr.message);
 
   const lockedKeys = new Set<string>(
-    ((lockedRows || []) as Array<{ ejercicio: number; periodo: number }>).map(
+    periods.parse(lockedRows || []).map(
       (r) => `${r.ejercicio}-${r.periodo}`
     )
   );
@@ -90,15 +92,12 @@ export async function propagateOpenAccountNameToMovements(
   );
 
   const openPolizaIds = new Set<string>();
-  for (const row of movRows as Array<{
-    poliza_id?: string;
-    polizas?: { ejercicio?: number; periodo?: number } | Array<{ ejercicio?: number; periodo?: number }>;
-  }>) {
-    const pol = Array.isArray(row.polizas) ? row.polizas[0] : row.polizas;
+  for (const row of readRows(movRows)) {
+    const pol = readJoinedPeriod(row.polizas, companyId);
     if (!row.poliza_id || !pol) continue;
     const key = `${pol.ejercicio}-${pol.periodo}`;
     if (!lockedKeys.has(key)) {
-      openPolizaIds.add(String(row.poliza_id));
+      openPolizaIds.add(readRowId(row.poliza_id));
     }
   }
 

@@ -9,8 +9,8 @@ import { computeFixedAssetsTotals } from '../../shared/engine/fixed-assets-total
 
 export function getFixedAssetsResponse(companyId: string, year?: number, period?: number): FixedAssetsResponse {
   const rows = db
-    .query('SELECT * FROM fixed_assets WHERE company_id = ? ORDER BY fecha_adquisicion ASC, codigo ASC')
-    .all(companyId) as FixedAssetDbRow[];
+    .query<FixedAssetDbRow, [string]>('SELECT * FROM fixed_assets WHERE company_id = ? ORDER BY fecha_adquisicion ASC, codigo ASC')
+    .all(companyId);
   const mappedAssets = rows.map(mapFixedAssetRow);
 
   let targetPeriod: {

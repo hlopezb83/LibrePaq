@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CompanyBackupBundle } from '../../shared/types';
 import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
@@ -97,7 +98,7 @@ export async function fetchOptionalTableRows(
       throw new Error(`[Export ${table}] ${error.message}`);
     }
     if (!data || data.length === 0) break;
-    rows.push(...(data as Array<Record<string, unknown>>));
+    rows.push(...readRows(data, companyId));
     if (data.length < pageSize) break;
     from += pageSize;
   }

@@ -1,29 +1,6 @@
+import { readPeriodLocks } from './validated-rows';
 import { isCiMockRpcFallbackError, supabase } from '../supabase';
 import type { PeriodLock } from '../../shared/types';
-
-interface PeriodLockRow {
-  company_id?: string | null;
-  ejercicio?: number | null;
-  periodo?: number | null;
-  is_locked?: boolean | null;
-  locked_at?: string | null;
-  notes?: string | null;
-}
-
-function mapPeriodLockRow(
-  row: PeriodLockRow,
-  fallbackCompanyId: string,
-  fallbackEjercicio: number
-): PeriodLock {
-  return {
-    companyId: String(row.company_id || fallbackCompanyId),
-    ejercicio: Number(row.ejercicio ?? fallbackEjercicio),
-    periodo: Number(row.periodo ?? 0),
-    isLocked: Boolean(row.is_locked),
-    lockedAt: row.locked_at ? String(row.locked_at) : null,
-    notes: row.notes ? String(row.notes) : ''
-  };
-}
 
 function isMissingLocksRpcError(err: { code?: string; message?: string } | null | undefined): boolean {
   if (!err) return false;
@@ -49,7 +26,7 @@ export async function getPeriodLocksByYear(
       p_ejercicio: ejercicio
     });
     if (!error && Array.isArray(data)) {
-      return (data as PeriodLockRow[]).map((r) => mapPeriodLockRow(r, companyId, ejercicio));
+      return readPeriodLocks(data, companyId, ejercicio);
     }
     if (error && !isMissingLocksRpcError(error)) {
       throw new Error(error.message);
@@ -64,5 +41,5 @@ export async function getPeriodLocksByYear(
     .order('periodo', { ascending: true });
 
   if (error) throw new Error(error.message);
-  return ((data ?? []) as PeriodLockRow[]).map((r) => mapPeriodLockRow(r, companyId, ejercicio));
+  return readPeriodLocks(data, companyId, ejercicio);
 }

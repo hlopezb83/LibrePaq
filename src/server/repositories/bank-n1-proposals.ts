@@ -25,13 +25,13 @@ export function proposeManyToOneMatchesRepo(
   if (!recon) return null;
 
   const activeRows = db
-    .query(`
+    .query<BankN1MatchDbRow, [string]>(`
       SELECT m.*
       FROM bank_statement_matches m
       INNER JOIN bank_statement_lines b ON b.id = m.bank_line_id
       WHERE m.company_id = ? AND b.matched_movement_id IS NOT NULL
     `)
-    .all(companyId) as BankN1MatchDbRow[];
+    .all(companyId);
 
   const matches = listBankN1MatchesRepo(companyId);
   const globallyMatchedMovIds = collectAllMatchedMovementIdsSqlite(db, companyId);

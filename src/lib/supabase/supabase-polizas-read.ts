@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import { fromCents, sumCents } from '../../shared/engine/invariants-and-math';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import type { Poliza, PolizaType } from '../../shared/types';
@@ -45,9 +46,7 @@ export function mapSupabasePoliza(
   movementsRaw: unknown = [],
   cfdiLinksRaw?: unknown
 ): Poliza {
-  const movsList = Array.isArray(movementsRaw)
-    ? sortPolizaMovementRows(movementsRaw as Array<Record<string, unknown>>)
-    : [];
+  const movsList = sortPolizaMovementRows(readRows(movementsRaw ?? []));
   const opt = (v: unknown) => (v ? String(v) : null);
   const optNum = (v: unknown): number | null => {
     if (v === null || v === undefined || v === '') return null;
@@ -79,13 +78,9 @@ export function mapSupabasePoliza(
     businessSegmentId: opt(m.business_segment_id)
   }));
 
-  const rawLinks = Array.isArray(cfdiLinksRaw)
-    ? cfdiLinksRaw
-    : Array.isArray(row.poliza_cfdis)
-      ? (row.poliza_cfdis as Array<Record<string, unknown>>)
-      : [];
+  const rawLinks = readRows(cfdiLinksRaw ?? row.poliza_cfdis ?? []);
   const linkUuids = rawLinks
-    .map((l) => (l && typeof l === 'object' ? (l as { cfdi_uuid?: unknown }).cfdi_uuid : null))
+    .map((l) => l.cfdi_uuid)
     .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
 
   const cfdiUuids = collectPolizaCfdiUuids(

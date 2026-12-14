@@ -1,3 +1,4 @@
+import { lockedPeriods, queryRows, rowId } from '../_shared/query-rows.ts';
 import type { SupabaseClient } from './sat-client.ts';
 
 /**
@@ -73,7 +74,7 @@ async function loadLockedPeriods(supabase: SupabaseClient, companyId: string): P
     .eq('is_locked', true);
   if (error) throw new Error(`No se pudo verificar los candados de periodo: ${error.message}`);
   const locked = new Set<string>();
-  for (const row of (data || []) as Array<{ ejercicio: number; periodo: number }>) {
+  for (const row of lockedPeriods(data)) {
     locked.add(`${Number(row.ejercicio)}-${Number(row.periodo)}`);
   }
   return locked;
@@ -96,8 +97,9 @@ async function resolveRemainingQuota(supabase: SupabaseClient, companyId: string
   const max = Number(quota?.max_cfdis_per_month);
   if (!quota || !Number.isFinite(max) || max < 0) return null;
 
-  const { data: orgCompanies } = await supabase.from('companies').select('id').eq('organization_id', orgId);
-  const companyIds = ((orgCompanies || []) as Array<{ id: string }>).map((c) => c.id);
+  const { data: orgCompanies, error: orgError } = await supabase.from('companies').select('id').eq('organization_id', orgId);
+  if (orgError) throw Error('No se pudieron comprobar las empresas de la organización.');
+  const companyIds = queryRows(orgCompanies).map(c => rowId(c.id));
   if (!companyIds.includes(companyId)) companyIds.push(companyId);
 
   const { count, error } = await supabase

@@ -39,8 +39,8 @@ export function exportCompanyBackupBundle(
   const polizas = getPolizas(company.id);
   const syncedThirdParties = syncThirdPartiesFromCfdis(company.id);
   const tpExtraRows = db
-    .query('SELECT id, deductible_pct FROM third_parties WHERE company_id = ?')
-    .all(company.id) as Array<{ id: string; deductible_pct?: number }>;
+    .query<{ id: string; deductible_pct?: number }, [string]>('SELECT id, deductible_pct FROM third_parties WHERE company_id = ?')
+    .all(company.id);
   const tpDedMap = new Map(tpExtraRows.map((r) => [r.id, Number(r.deductible_pct ?? 100)]));
   const thirdParties = syncedThirdParties.map((tp) => ({
     ...tp,
@@ -48,18 +48,18 @@ export function exportCompanyBackupBundle(
   }));
 
   const fixedAssets = (
-    db.query('SELECT * FROM fixed_assets WHERE company_id = ?').all(company.id) as FixedAssetDbRow[]
+    db.query<FixedAssetDbRow, [string]>('SELECT * FROM fixed_assets WHERE company_id = ?').all(company.id)
   ).map(mapFixedAssetRow);
   const lockRows = db
-    .query('SELECT * FROM period_locks WHERE company_id = ?')
-    .all(company.id) as Array<{
+    .query<{
     company_id: string;
     ejercicio: number;
     periodo: number;
     is_locked: number;
     locked_at: string | null;
     notes: string;
-  }>;
+  }, [string]>('SELECT * FROM period_locks WHERE company_id = ?')
+    .all(company.id);
   const periodLocks: PeriodLock[] = lockRows.map((r) => ({
     companyId: r.company_id,
     ejercicio: Number(r.ejercicio),
@@ -70,8 +70,8 @@ export function exportCompanyBackupBundle(
   }));
 
   const rawTaxRows = db
-    .query('SELECT * FROM tax_parameters WHERE company_id = ? ORDER BY ejercicio ASC, periodo ASC')
-    .all(company.id) as Array<Record<string, unknown>>;
+    .query<Record<string, unknown>, [string]>('SELECT * FROM tax_parameters WHERE company_id = ? ORDER BY ejercicio ASC, periodo ASC')
+    .all(company.id);
   const taxParameters: TaxParametersRecord[] =
     rawTaxRows.length > 0
       ? rawTaxRows.map((r) => ({
@@ -88,8 +88,8 @@ export function exportCompanyBackupBundle(
       : [getTaxParameters(company.id, company.currentYear, 0)];
 
   const bankRows = db
-    .query('SELECT * FROM bank_statement_lines WHERE company_id = ?')
-    .all(company.id) as BankStatementDbRow[];
+    .query<BankStatementDbRow, [string]>('SELECT * FROM bank_statement_lines WHERE company_id = ?')
+    .all(company.id);
   const bankStatementLines = bankRows.map((r) => ({
     id: r.id,
     companyId: r.company_id,

@@ -4,7 +4,7 @@ import { getEffectiveCompanyRoleRepo } from '../repositories/workspace-members.r
 import { createPolizaFromBankLineTransaction, unmatchBankLineTransaction } from '../db';
 import { deleteBankStatementLineTransaction, manualMatchBankLineTransaction } from '../repositories/bank.repo';
 import { getEntityCompanyIdRepo, upsertBankClosureBalanceRepo } from '../repositories/entity-ownership.repo';
-import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
+import { counterLinesInput } from './accounting-import';
 import { resolveYearAndPeriod } from '../validators';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 
@@ -22,13 +22,12 @@ export function registrarOperacionesBancarias(bankRoutes: Hono) {
 
       const actor = resolveRequestActor(c);
       const actorRole = getEffectiveCompanyRoleRepo(companyId, actor.userId, actor.userEmail).role;
-      const counterLines = Array.isArray(body.counterLines)
-        ? (body.counterLines as BankCounterLineInput[])
-        : undefined;
+      const parsed = counterLinesInput.safeParse(body.counterLines);
+      if (!parsed.success) return c.json({ error: 'Contrapartidas bancarias inválidas.' }, 400);
       const res = createPolizaFromBankLineTransaction(lineId, {
         counterAccountCode: body.counterAccountCode ? String(body.counterAccountCode) : undefined,
         desglosarIva: body.desglosarIva !== undefined ? Boolean(body.desglosarIva) : true,
-        counterLines,
+        counterLines: parsed.data,
         actorRole: actorRole ?? undefined,
         userId: actor.userId,
         userEmail: actor.userEmail

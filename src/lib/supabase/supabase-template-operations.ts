@@ -1,3 +1,4 @@
+import { readTemplateMovements } from '../../shared/accounting-json';
 import { isCloudBackendActive, supabase } from '../supabase';
 import { fetchWithTimeout, handleResponse } from '../api/api-helpers';
 import type { PolizaTemplate, PolizaTemplateMovement, PolizaType } from '../../shared/types';
@@ -9,16 +10,7 @@ export function useCloudSegmentsTemplates(): boolean {
 }
 
 function mapSupabaseTemplate(row: Record<string, unknown>): PolizaTemplate {
-  let movs: PolizaTemplateMovement[] = [];
-  if (Array.isArray(row.movements_json)) {
-    movs = row.movements_json as PolizaTemplateMovement[];
-  } else if (typeof row.movements_json === 'string') {
-    try {
-      movs = JSON.parse(row.movements_json) as PolizaTemplateMovement[];
-    } catch {
-      movs = [];
-    }
-  }
+  const movs = readTemplateMovements(row.movements_json);
   return {
     id: String(row.id),
     companyId: String(row.company_id),

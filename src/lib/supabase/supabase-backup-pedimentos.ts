@@ -1,3 +1,4 @@
+import { readRows, readRowId } from './validated-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { chunkArray } from './supabase-pagination';
 import { isMissingTableError } from './supabase-backup-optional-types';
@@ -21,7 +22,9 @@ export async function exportPolizaPedimentos(
       if (isMissingTableError(error)) return [];
       throw new Error(`[Export ${TABLE}] ${error.message}`);
     }
-    rows.push(...((data ?? []) as PedimentoRow[]));
+    const page = readRows(data ?? []);
+    if (page.some(row => !chunk.includes(readRowId(row.poliza_id)))) throw Error('El pedimento pertenece a otra póliza.');
+    rows.push(...page);
   }
   return rows;
 }
@@ -39,8 +42,8 @@ export async function clearPolizaPedimentos(client: SupabaseClient, companyId: s
       .order('id')
       .range(from, from + pageSize - 1);
     if (error) throw new Error(`[Clear ${TABLE}] ${error.message}`);
-    const page = (data ?? []) as Array<{ id: string }>;
-    ids.push(...page.map((r) => r.id));
+    const page = readRows(data ?? [], companyId);
+    ids.push(...page.map((r) => readRowId(r.id)));
     if (page.length < pageSize) break;
     from += pageSize;
   }

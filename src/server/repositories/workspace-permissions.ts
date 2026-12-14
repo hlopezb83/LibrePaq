@@ -49,8 +49,8 @@ export function isWorkspaceSocioRepo(workspaceId: string, userId?: string | null
   if (workspaceId === userId || workspaceId === `ws_${userId.slice(0, 8)}`) return true;
   const email = (userEmail || '').trim().toLowerCase();
   const rows = db
-    .query("SELECT id, user_id, email, access_scope FROM workspace_members WHERE workspace_id = ? AND status = 'ACTIVO' AND role = 'SOCIO'")
-    .all(workspaceId) as Array<{ id: string; user_id: string | null; email: string; access_scope?: string | null }>;
+    .query<{ id: string; user_id: string | null; email: string; access_scope?: string | null }, [string]>("SELECT id, user_id, email, access_scope FROM workspace_members WHERE workspace_id = ? AND status = 'ACTIVO' AND role = 'SOCIO'")
+    .all(workspaceId);
   return rows.some(
     (r) =>
       (r.access_scope ?? 'ALL_COMPANIES') === 'ALL_COMPANIES' &&
@@ -63,8 +63,8 @@ export function hasOnlyReadOnlyMembershipsRepo(userId?: string | null, userEmail
   const email = (userEmail || '').trim().toLowerCase();
   if (!uid && !email) return false;
   const rows = db
-    .query("SELECT role FROM workspace_members WHERE status = 'ACTIVO' AND ((? <> '' AND user_id = ?) OR (user_id IS NULL AND ? <> '' AND lower(email) = ?))")
-    .all(uid, uid, email, email) as Array<{ role: string }>;
+    .query<{ role: string }, [string, string, string, string]>("SELECT role FROM workspace_members WHERE status = 'ACTIVO' AND ((? <> '' AND user_id = ?) OR (user_id IS NULL AND ? <> '' AND lower(email) = ?))")
+    .all(uid, uid, email, email);
   return rows.length > 0 && rows.every((r) => r.role === 'CLIENTE_LECTURA');
 }
 
@@ -83,17 +83,17 @@ export function getEffectiveCompanyRoleRepo(
   const email = (userEmail || '').trim().toLowerCase();
   if (userId || email) {
     const activeMembers = db
-      .query(
+      .query<MemberDbRow, [string, string, string, string]>(
         "SELECT * FROM workspace_members WHERE status = 'ACTIVO' AND ((? <> '' AND user_id = ?) OR (user_id IS NULL AND ? <> '' AND lower(email) = ?))"
       )
-      .all(userId ?? '', userId ?? '', email, email) as MemberDbRow[];
+      .all(userId ?? '', userId ?? '', email, email);
     let bestRole: DespachoRole | null = null;
     for (const m of activeMembers) {
       const compOwner = comp.user_id && comp.user_id !== 'demo' ? comp.user_id : null;
       const belongsToWorkspace = !compOwner
         ? m.workspace_id === 'ws_demo'
         : m.workspace_id === compOwner || m.workspace_id === `ws_${compOwner.slice(0, 8)}`;
-      const restricted = db.query('SELECT * FROM company_member_access WHERE member_id = ?').all(m.id) as AccessDbRow[];
+      const restricted = db.query<AccessDbRow, [string]>('SELECT * FROM company_member_access WHERE member_id = ?').all(m.id);
       let candidate: DespachoRole | null = null;
       if (restricted.length > 0) {
         const hit = restricted.find((r) => r.company_id === companyId);

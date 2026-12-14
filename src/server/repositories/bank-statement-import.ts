@@ -55,16 +55,16 @@ export function addBankStatementLinesTransaction(
 
   const tx = db.transaction(() => {
     const existingRows = db
-      .query(
-        'SELECT fecha, referencia, descripcion, cargo_banco, abono_banco FROM bank_statement_lines WHERE company_id = ? AND account_id = ?'
-      )
-      .all(company.id, accountId) as Array<{
+      .query<{
       fecha: string;
       referencia: string;
       descripcion: string;
       cargo_banco: number;
       abono_banco: number;
-    }>;
+    }, [string, string]>(
+        'SELECT fecha, referencia, descripcion, cargo_banco, abono_banco FROM bank_statement_lines WHERE company_id = ? AND account_id = ?'
+      )
+      .all(company.id, accountId);
 
     const existingCounts = new Map<string, number>();
     for (const row of existingRows) {

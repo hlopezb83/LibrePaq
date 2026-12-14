@@ -45,7 +45,11 @@ export function generateExchangeFluctuationPoliza(
   if (usdAccById.size > 0) {
     const placeholders = Array.from(usdAccById.keys()).map(() => '?').join(', ');
     const rows = db
-      .query(
+      .query<{
+      account_id: string;
+      sum_cargo_me: number;
+      sum_abono_me: number;
+    }, [string, number, number, number, ...string[]]>(
         `
         SELECT m.account_id, COALESCE(SUM(m.cargo_me), 0) AS sum_cargo_me, COALESCE(SUM(m.abono_me), 0) AS sum_abono_me
         FROM poliza_movements m
@@ -57,11 +61,7 @@ export function generateExchangeFluctuationPoliza(
         GROUP BY m.account_id
       `
       )
-      .all(companyId, ejercicio, ejercicio, periodo, ...usdAccById.keys()) as Array<{
-      account_id: string;
-      sum_cargo_me: number;
-      sum_abono_me: number;
-    }>;
+      .all(companyId, ejercicio, ejercicio, periodo, ...usdAccById.keys());
     for (const r of rows) {
       const acc = usdAccById.get(r.account_id);
       if (!acc) continue;

@@ -21,8 +21,8 @@ export function assertNoLockedPeriodsSqlite(companyId: string): void {
 
 export function getAccounts(companyId: string): Account[] {
   const rows = db
-    .query('SELECT * FROM accounts WHERE company_id = ? ORDER BY code ASC')
-    .all(companyId) as AccountDbRow[];
+    .query<AccountDbRow, [string]>('SELECT * FROM accounts WHERE company_id = ? ORDER BY code ASC')
+    .all(companyId);
   return rows.map(mapAccountRow);
 }
 

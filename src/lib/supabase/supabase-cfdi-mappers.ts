@@ -1,6 +1,7 @@
+import { relatedInvoices, polizaLabels } from './query-contracts';
 import { supabase } from '../supabase';
 import { chunkArray } from '../../shared/array-utils';
-import { buildRelatedCfdiOverridesFromRows, type RelatedCfdiDbRowLike } from '../../shared/engine/auto-poliza-related';
+import { buildRelatedCfdiOverridesFromRows } from '../../shared/engine/auto-poliza-related';
 import type { CfdiDocument } from '../../shared/types';
 export { insertForeignNoCfdiWithClient } from './supabase-cfdi-foreign';
 export { buildParsedCfdiInsertRow } from './supabase-cfdi-import';
@@ -32,7 +33,7 @@ export async function fetchCfdiPolizaLookup(
       console.warn('[Supabase] No se pudieron resolver folios de póliza para CFDIs:', error.message);
       continue;
     }
-    for (const p of (data || []) as Array<{ id: string; tipo?: string; folio?: number }>) {
+    for (const p of polizaLabels.parse(data || [])) {
       lookup.set(p.id, { tipo: p.tipo, folio: p.folio });
     }
   }
@@ -64,6 +65,6 @@ export async function fetchRelatedCfdiOverrides(
     .eq('company_id', cfdi.companyId)
     .in('uuid', lookupKeys);
   if (relatedError && options?.requireSuccessfulLookup) throw new Error(relatedError.message);
-  const rows = (relRows ?? []) as RelatedCfdiDbRowLike[];
+  const rows = relatedInvoices.parse(relRows ?? []);
   return buildRelatedCfdiOverridesFromRows(rows, cfdi.tipoComprobante, relUuids.length);
 }

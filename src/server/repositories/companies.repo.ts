@@ -11,12 +11,12 @@ export function getCompanies(
 ): Company[] {
   if (userId) {
     const userRows = db
-      .query('SELECT * FROM companies WHERE user_id = ? ORDER BY created_at ASC')
-      .all(userId) as CompanyDbRow[];
+      .query<CompanyDbRow, [string]>('SELECT * FROM companies WHERE user_id = ? ORDER BY created_at ASC')
+      .all(userId);
 
     const candidateShared = db
-      .query("SELECT * FROM companies WHERE user_id IS NOT NULL AND user_id != 'demo' AND user_id != ? ORDER BY created_at ASC")
-      .all(userId) as CompanyDbRow[];
+      .query<CompanyDbRow, [string]>("SELECT * FROM companies WHERE user_id IS NOT NULL AND user_id != 'demo' AND user_id != ? ORDER BY created_at ASC")
+      .all(userId);
     const sharedRows = candidateShared.filter(
       (row) => getEffectiveCompanyRoleRepo(row.id, userId, userEmail).role !== null
     );
@@ -38,8 +38,8 @@ export function getCompanies(
   }
 
   const demoRows = db
-    .query('SELECT * FROM companies WHERE user_id IS NULL OR user_id = "demo" ORDER BY created_at ASC')
-    .all() as CompanyDbRow[];
+    .query<CompanyDbRow, []>('SELECT * FROM companies WHERE user_id IS NULL OR user_id = "demo" ORDER BY created_at ASC')
+    .all();
   return demoRows.map(mapCompanyRow);
 }
 

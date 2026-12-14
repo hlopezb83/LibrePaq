@@ -1,3 +1,4 @@
+import { queryRows } from '../_shared/query-rows.ts';
 import { jsonResponse } from '../_shared/admin-edge-auth.ts';
 import {
   handleAcceptPendingInvites,
@@ -42,7 +43,7 @@ async function handleListMembers(
     .eq('workspace_id', wsId)
     .order('created_at', { ascending: true });
   if (error) return jsonResponse({ ok: false, error: error.message }, 500, headers);
-  const rows = (members || []) as Record<string, unknown>[];
+  const rows = queryRows(members);
   const visibleMembers = isPrivilegedViewer
     ? rows
     : rows.filter(
@@ -59,7 +60,7 @@ async function handleListMembers(
     ? await supabase.from('company_member_access').select('*').in('member_id', ids)
     : { data: [] };
   const byMember = new Map<string, Record<string, unknown>[]>();
-  for (const a of (accessRows || []) as Record<string, unknown>[]) {
+  for (const a of queryRows(accessRows)) {
     const list = byMember.get(String(a.member_id)) || [];
     list.push(a);
     byMember.set(String(a.member_id), list);
@@ -101,7 +102,7 @@ async function handleInviteMember(
     .eq('workspace_id', wsId)
     .ilike('email', escapeLikePattern(email))
     .order('created_at', { ascending: true });
-  const existingList = (existingRows || []) as Record<string, unknown>[];
+  const existingList = queryRows(existingRows);
   const existing = existingList.find((r) => String(r.status) !== 'REVOCADO') || existingList[0] || null;
 
   const accessScope = cids.length > 0 || role === 'CLIENTE_LECTURA' ? 'RESTRICTED' : 'ALL_COMPANIES';
@@ -142,7 +143,7 @@ async function handleInviteMember(
     if (!assigned.ok) return jsonResponse({ ok: false, error: assigned.error }, assigned.status, headers);
   }
   const { data: access } = await supabase.from('company_member_access').select('*').eq('member_id', memberRow.id);
-  return jsonResponse({ ok: true, member: mapMember(memberRow, (access || []) as Record<string, unknown>[]) }, 200, headers);
+  return jsonResponse({ ok: true, member: mapMember(memberRow, queryRows(access)) }, 200, headers);
 }
 
 async function handleUpdateMemberRole(
@@ -162,7 +163,7 @@ async function handleUpdateMemberRole(
   if (!existingMember) return jsonResponse({ ok: false, error: 'Miembro no encontrado' }, 404, headers);
 
   const { data: accessRows } = await supabase.from('company_member_access').select('*').eq('member_id', mid);
-  const assignedList = (accessRows || []) as Record<string, unknown>[];
+  const assignedList = queryRows(accessRows);
   if (role === 'CLIENTE_LECTURA' && assignedList.length === 0) {
     return jsonResponse(
       { ok: false, error: 'Debes asignar al menos una empresa antes de cambiar el rol a CLIENTE_LECTURA' },

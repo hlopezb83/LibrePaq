@@ -3,8 +3,8 @@ import type { CustomInpcEntry } from '../../shared/types';
 
 export function listCustomInpcEntriesSqlite(companyId: string): CustomInpcEntry[] {
   const rows = db
-    .query('SELECT * FROM custom_inpc_entries WHERE company_id = ? ORDER BY year DESC, month ASC')
-    .all(companyId) as Array<Record<string, unknown>>;
+    .query<Record<string, unknown>, [string]>('SELECT * FROM custom_inpc_entries WHERE company_id = ? ORDER BY year DESC, month ASC')
+    .all(companyId);
   return rows.map((r) => ({
     companyId: String(r.company_id),
     year: Number(r.year),

@@ -1,4 +1,4 @@
-import { supabase } from '../supabase';
+import { supabase, getRequiredSupabase } from '../supabase';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
 import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import { getTodayLocalIso } from '../../shared/date-utils';
@@ -7,6 +7,20 @@ import type { CfdiDocument } from '../../shared/types';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
 import { insertForeignNoCfdiWithClient, mapSupabaseCfdi } from './supabase-cfdi-mappers';
 import { resolveCfdiEffectivePeriod } from './supabase-cfdi-list';
+
+export async function readCompanyForCfdi(companyId: string, requireRfc: boolean) {
+  const { data, error } = await getRequiredSupabase()
+    .from('companies')
+    .select('rfc, name')
+    .eq('id', companyId)
+    .maybeSingle();
+  if (error || !data) throw new Error('No se pudo verificar la empresa. Revisa tu acceso e intenta de nuevo.');
+  const rfc = (data.rfc ?? '').trim().toUpperCase();
+  if (requireRfc && !rfc) {
+    throw new Error('Registra el RFC de la empresa antes de cargar archivos XML.');
+  }
+  return { rfc, name: data.name || 'Mi Empresa' };
+}
 
 export const cfdiUpload = {
   async uploadCfdi(
@@ -20,21 +34,12 @@ export const cfdiUpload = {
       | ForeignNoCfdiPayload
   ): Promise<CfdiDocument> {
     if (!supabase) throw new Error('Supabase no disponible');
-    const { data: comp } = await supabase
-      .from('companies')
-      .select('rfc, name')
-      .eq('id', payload.companyId)
-      .maybeSingle();
-    const companyRfc = (comp?.rfc || '').toUpperCase();
-
-    if ('isForeignNoCfdi' in payload && payload.isForeignNoCfdi) {
-      return insertForeignNoCfdiWithClient(supabase, payload, {
-        rfc: companyRfc,
-        name: comp?.name || 'Mi Empresa'
-      });
+    const xmlString = 'xmlRaw' in payload ? payload.xmlRaw || '' : '';
+    const company = await readCompanyForCfdi(payload.companyId, Boolean(xmlString));
+    if (payload.isForeignNoCfdi) {
+      return insertForeignNoCfdiWithClient(supabase, payload, company);
     }
-
-    const xmlString = payload.xmlRaw || '';
+    const companyRfc = company.rfc;
     const parsed = xmlString ? parseCfdiXmlString(xmlString, { requireStamp: true }) : null;
     const uuid = (parsed?.uuid || crypto.randomUUID()).toUpperCase();
 
@@ -50,7 +55,7 @@ export const cfdiUpload = {
     }
 
     const id = `cfdi_${crypto.randomUUID().slice(0, 12)}`;
-    if (parsed && companyRfc && !isCfdiBelongingToCompany(parsed, companyRfc)) {
+    if (parsed && !isCfdiBelongingToCompany(parsed, companyRfc)) {
       throw new Error(
         `CFDI_RFC_MISMATCH: El comprobante ${uuid} (${parsed.emisorRfc} → ${parsed.receptorRfc}) no pertenece al RFC de esta empresa (${companyRfc}).`
       );
@@ -63,7 +68,7 @@ export const cfdiUpload = {
     if (effPeriod) await assertSupabasePeriodOpen(payload.companyId, effPeriod.ejercicio, effPeriod.periodo);
     const direction: 'EMITIDO' | 'RECIBIDO' =
       parsed && companyRfc
-        ? parsed.emisorRfc.toUpperCase() === companyRfc
+        ? parsed.emisorRfc.trim().toUpperCase() === companyRfc
           ? 'EMITIDO'
           : 'RECIBIDO'
         : payload.direction || 'EMITIDO';

@@ -54,8 +54,8 @@ function mapTaxParamRow(companyId: string, ejercicio: number, periodo: number, r
 
 function loadTaxParamMap(companyId: string, ejercicio: number, periodo: number): Map<number, TaxParametersRecord> {
   const rows = db
-    .query('SELECT * FROM tax_parameters WHERE company_id = ? AND ejercicio = ? AND periodo <= ? ORDER BY periodo ASC')
-    .all(companyId, ejercicio, Math.max(0, periodo)) as TaxParamRow[];
+    .query<TaxParamRow, [string, number, number]>('SELECT * FROM tax_parameters WHERE company_id = ? AND ejercicio = ? AND periodo <= ? ORDER BY periodo ASC')
+    .all(companyId, ejercicio, Math.max(0, periodo));
   const byPeriod = new Map<number, TaxParametersRecord>();
   for (const r of rows) {
     const p = Number(r.periodo ?? 0);
@@ -82,7 +82,7 @@ function resolveTaxParamsFromMap(
   const rules = hasActivity ? listAccountingRulesRepo(company!.id) : [];
   const thirdParties = hasActivity ? getThirdPartiesByCompany(company!.id) : [];
   const fixedAssets = hasActivity
-    ? (db.query('SELECT * FROM fixed_assets WHERE company_id = ?').all(company!.id) as FixedAssetDbRow[]).map(mapFixedAssetRow)
+    ? (db.query<FixedAssetDbRow, [string]>('SELECT * FROM fixed_assets WHERE company_id = ?').all(company!.id)).map(mapFixedAssetRow)
     : [];
   const customInpcEntries = hasActivity ? listCustomInpcEntriesSqlite(company!.id) : [];
   const losses = hasActivity ? getFiscalLossesForWorkpaper(company!.id) : [];
@@ -151,7 +151,7 @@ export function saveTaxParameters(
   });
 
   upsertSqliteTaxParamsRow(next, periodo);
-  const taxCols = db.query('PRAGMA table_info(tax_parameters)').all() as Array<{ name: string }>;
+  const taxCols = db.query<{ name: string }, []>('PRAGMA table_info(tax_parameters)').all();
   if (taxCols.some((c) => c.name === 'override_perdidas_fiscales')) {
     db.prepare(
       'UPDATE tax_parameters SET override_perdidas_fiscales = ? WHERE company_id = ? AND ejercicio = ? AND periodo = ?'

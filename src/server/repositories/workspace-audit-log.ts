@@ -22,7 +22,7 @@ export function listCompanyAuditLogsRepo(companyId: string, limit = 50): Company
   ensureDespachoRbacTables(db);
   const safeLimit = Math.min(200, Math.max(1, Math.floor(limit || 50)));
   const rows = db
-    .query('SELECT * FROM company_audit_logs WHERE company_id = ? ORDER BY created_at DESC LIMIT ?')
-    .all(companyId, safeLimit) as AuditDbRow[];
+    .query<AuditDbRow, [string, number]>('SELECT * FROM company_audit_logs WHERE company_id = ? ORDER BY created_at DESC LIMIT ?')
+    .all(companyId, safeLimit);
   return rows.map(mapAuditRow);
 }

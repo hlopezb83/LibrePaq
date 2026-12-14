@@ -8,7 +8,7 @@ export function tableExists(name: string): boolean {
 
 export function tableColumns(name: string): Set<string> {
   if (!tableExists(name)) return new Set();
-  const rows = db.query(`PRAGMA table_info(${name})`).all() as Array<{ name: string }>;
+  const rows = db.query<{ name: string }, []>(`PRAGMA table_info(${name})`).all();
   return new Set(rows.map((r) => r.name));
 }
 

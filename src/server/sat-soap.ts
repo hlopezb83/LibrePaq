@@ -1,5 +1,6 @@
+import type { EmbeddedTestCerEnvelope } from './fiel-demo-credentials';
 import { X509Certificate, createHash, createPrivateKey, createPublicKey, createSign } from 'node:crypto';
-import { type EmbeddedTestCerEnvelope } from './fiel-demo-credentials';
+import { readTestCer } from '../shared/embedded-test-cer';
 export { generateTestFielCredentials } from './fiel-demo-credentials';
 
 export interface ParsedFielCertificate {
@@ -112,8 +113,8 @@ export function parseAndValidateFielCredentials(params: {
   let publicKeyForCheck: ReturnType<typeof createPublicKey> | null = null;
 
   try {
-    const asJson = JSON.parse(cerBuffer.toString('utf8')) as Partial<EmbeddedTestCerEnvelope>;
-    if (asJson && asJson.kind === 'LIBRE_CONTPAQ_SAT_FIEL_CER_V1' && asJson.publicKeyDerBase64) {
+    const asJson: Partial<EmbeddedTestCerEnvelope> = readTestCer(cerBuffer.toString('utf8'));
+    if (asJson.publicKeyDerBase64) {
       const wrapperRfc = String(asJson.rfc || '').trim().toUpperCase();
       if (wrapperRfc !== SAT_TEST_FIEL_RFC && !isTestFielAllowed()) {
         throw new Error('El archivo .cer de prueba solo se permite en entornos de pruebas (sandbox/demo).');

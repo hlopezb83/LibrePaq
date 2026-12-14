@@ -30,20 +30,20 @@ export interface MinimalSupabaseAdmin {
   from: (table: string) => {
     select: (cols: string) => {
       eq: (col: string, val: string) => {
-        maybeSingle: () => Promise<SupabaseQueryResult<Record<string, unknown>>>;
+        maybeSingle: () => PromiseLike<SupabaseQueryResult<Record<string, unknown>>>;
       };
     };
     update: (vals: Record<string, unknown>) => {
       eq: (col: string, val: string) => {
         is: (col2: string, val2: null) => {
-          select: (cols: string) => Promise<SupabaseQueryResult<Array<Record<string, unknown>>>>;
+          select: (cols: string) => PromiseLike<SupabaseQueryResult<Array<Record<string, unknown>>>>;
         };
-      } & Promise<SupabaseQueryResult<unknown>>;
+      } & PromiseLike<SupabaseQueryResult<unknown>>;
     };
   };
   auth: {
     admin: {
-      getUserById: (uid: string) => Promise<{
+      getUserById: (uid: string) => PromiseLike<{
         data: { user?: { email?: string | null } | null } | null;
         error: { message?: string } | null;
       }>;

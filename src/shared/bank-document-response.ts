@@ -1,3 +1,4 @@
+import { decodeRecord, isJsonRecord } from './json-record';
 export interface ExtractedBankMovement {
   fecha: string;
   referencia: string;
@@ -106,15 +107,13 @@ export function parseGeminiBankJson(text: string): ExtractedBankStatementData | 
       const brace = text.match(/\{[\s\S]*\}/);
       if (brace?.[0]) clean = brace[0].trim();
     }
-    const parsed = JSON.parse(clean) as Record<string, unknown>;
-    if (parsed.banco === null && Array.isArray(parsed.movimientos) && parsed.movimientos.length === 0) {
-      return null;
-    }
-    const rawMoves = Array.isArray(parsed.movimientos) ? parsed.movimientos : [];
+    const parsed = decodeRecord(clean);
+    if (!parsed || !Array.isArray(parsed.movimientos)) return null;
+    if (parsed.banco === null && parsed.movimientos.length === 0) return null;
+    const rawMoves: unknown[] = parsed.movimientos;
     const movimientos: ExtractedBankMovement[] = [];
-    for (const item of rawMoves) {
-      if (!item || typeof item !== 'object') continue;
-      const row = item as Record<string, unknown>;
+    for (const row of rawMoves) {
+      if (!isJsonRecord(row)) continue;
       const cargo = normalizeNonNegativeAmount(row.cargo);
       const abono = normalizeNonNegativeAmount(row.abono);
       if (cargo === 0 && abono === 0) continue;

@@ -79,7 +79,7 @@ export function resolveUsdMonetaryTargets(
   tcDof: number,
   options?: BuildExchangeFluctuationOptions
 ): { targets: Array<{ account: Account; diffCents: number }>; usedExactMe: boolean } {
-  const usdMonetaryAll = (accounts as UsdAccountWithMe[]).filter(
+  const usdMonetaryAll: UsdAccountWithMe[] = accounts.filter(
     (a) => a.isAffectable && a.currency === 'USD' && (a.type === 'ACTIVO' || a.type === 'PASIVO') && !NON_MONETARY_PREFIXES.some((p) => a.code.startsWith(p))
   );
   const exactTargets: Array<{ account: Account; diffCents: number }> = [];

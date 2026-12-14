@@ -10,15 +10,15 @@ import { assertPeriodOpen } from './period-locks.repo';
 export function clearBankMatchesForPolizaTx(database: Database, polizaId: string): void {
   const hasMatches = Boolean(database.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bank_statement_matches'").get());
   const movIds = new Set<string>(
-    (database.prepare('SELECT id FROM poliza_movements WHERE poliza_id = ?').all(polizaId) as Array<{ id: string }>).map((r) => r.id)
+    (database.prepare<{ id: string }, [string]>('SELECT id FROM poliza_movements WHERE poliza_id = ?').all(polizaId)).map((r) => r.id)
   );
   const lineIds = new Set<string>();
   const ph = (n: number) => Array.from({ length: n }, () => '?').join(',');
   const qIds = (sql: string, args: string[]) =>
-    (database.query(sql).all(...args) as Array<{ id?: string }>).map((r) => r.id).filter(Boolean) as string[];
+    (database.query<{ id?: string }, string[]>(sql).all(...args)).map((r) => r.id).filter((id): id is string => typeof id === 'string' && id.length > 0);
 
   if (hasMatches) {
-    for (const r of database.prepare('SELECT bank_line_id, movement_id FROM bank_statement_matches WHERE poliza_id = ?').all(polizaId) as Array<{ bank_line_id?: string; movement_id?: string }>) {
+    for (const r of database.prepare<{ bank_line_id?: string; movement_id?: string }, [string]>('SELECT bank_line_id, movement_id FROM bank_statement_matches WHERE poliza_id = ?').all(polizaId)) {
       if (r.bank_line_id) lineIds.add(r.bank_line_id);
       if (r.movement_id) movIds.add(r.movement_id);
     }
@@ -41,12 +41,12 @@ export function clearBankMatchesForPolizaTx(database: Database, polizaId: string
   const lArr = Array.from(lineIds);
   const mArr = Array.from(movIds);
   if (lArr.length > 0) {
-    for (const r of database.query(`SELECT company_id, ejercicio, periodo FROM bank_statement_lines WHERE id IN (${ph(lArr.length)})`).all(...lArr) as Array<{ company_id: string; ejercicio: number; periodo: number }>) {
+    for (const r of database.query<{ company_id: string; ejercicio: number; periodo: number }, string[]>(`SELECT company_id, ejercicio, periodo FROM bank_statement_lines WHERE id IN (${ph(lArr.length)})`).all(...lArr)) {
       assertPeriodOpen(r.company_id, Number(r.ejercicio), Number(r.periodo));
     }
   }
   if (mArr.length > 0) {
-    for (const r of database.query(`SELECT DISTINCT p.company_id, p.ejercicio, p.periodo FROM poliza_movements pm INNER JOIN polizas p ON p.id = pm.poliza_id WHERE pm.id IN (${ph(mArr.length)})`).all(...mArr) as Array<{ company_id: string; ejercicio: number; periodo: number }>) {
+    for (const r of database.query<{ company_id: string; ejercicio: number; periodo: number }, string[]>(`SELECT DISTINCT p.company_id, p.ejercicio, p.periodo FROM poliza_movements pm INNER JOIN polizas p ON p.id = pm.poliza_id WHERE pm.id IN (${ph(mArr.length)})`).all(...mArr)) {
       assertPeriodOpen(r.company_id, Number(r.ejercicio), Number(r.periodo));
     }
   }

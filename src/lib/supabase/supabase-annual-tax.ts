@@ -1,3 +1,4 @@
+import { readRows, readDbAmount, readRowId } from './validated-rows';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { resolveAnnualInpcPair } from '../../shared/engine/annual-tax.engine';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -22,7 +23,20 @@ export const supabaseAnnualTax = {
       if (/fiscal_loss_carryforwards/i.test(error.message)) return [];
       throw new Error(error.message);
     }
-    return ((data ?? []) as Array<Record<string, unknown>>).map(mapAnnualFiscalLossRow);
+    const years = new Set<number>();
+    const losses = readRows(data ?? [], companyId).map(row => {
+      const year = row.loss_year;
+      if (typeof year !== 'number' || !Number.isInteger(year) || years.has(year)) {
+        throw Error('Ejercicio de pérdida fiscal inválido o duplicado.');
+      }
+      years.add(year);
+      return mapAnnualFiscalLossRow({
+        ...row, id: readRowId(row.id), company_id: readRowId(row.company_id),
+        original_amount: readDbAmount(row.original_amount), applied_amount: readDbAmount(row.applied_amount),
+        remaining_amount: readDbAmount(row.remaining_amount),
+      });
+    });
+    return losses;
   },
 
   async upsertFiscalLoss(

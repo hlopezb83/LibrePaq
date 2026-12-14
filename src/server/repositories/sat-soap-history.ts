@@ -25,8 +25,8 @@ export interface SatRequestDbRow {
 
 export function getSatDownloadRequests(companyId: string): SatDownloadRequestRecord[] {
   const rows = db
-    .query('SELECT * FROM sat_download_requests WHERE company_id = ? ORDER BY created_at DESC LIMIT 30')
-    .all(companyId) as SatRequestDbRow[];
+    .query<SatRequestDbRow, [string]>('SELECT * FROM sat_download_requests WHERE company_id = ? ORDER BY created_at DESC LIMIT 30')
+    .all(companyId);
 
   return rows.map((r) => ({
     id: r.id,

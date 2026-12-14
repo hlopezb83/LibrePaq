@@ -55,12 +55,12 @@ export function unlinkReversedCancelledCfdisRepo(
 
     const placeholders = uniqueIds.map(() => '?').join(', ');
     const rows = db
-      .query(
+      .query<CfdiUnlinkRow, string[]>(
         `SELECT id, uuid, company_id, status_sat, poliza_id
          FROM cfdi_documents
          WHERE id IN (${placeholders})`
       )
-      .all(...uniqueIds) as CfdiUnlinkRow[];
+      .all(...uniqueIds);
 
     assertAccountingInvariant(
       rows.length === uniqueIds.length,
@@ -92,8 +92,8 @@ export function unlinkReversedCancelledCfdisRepo(
     if (linkedPolizaIds.length > 0) {
       const pPlaceholders = linkedPolizaIds.map(() => '?').join(', ');
       const polizaPeriods = db
-        .query(`SELECT id, ejercicio, periodo FROM polizas WHERE company_id = ? AND id IN (${pPlaceholders})`)
-        .all(companyId, ...linkedPolizaIds) as Array<{ id: string; ejercicio: number; periodo: number }>;
+        .query<{ id: string; ejercicio: number; periodo: number }, [string, ...string[]]>(`SELECT id, ejercicio, periodo FROM polizas WHERE company_id = ? AND id IN (${pPlaceholders})`)
+        .all(companyId, ...linkedPolizaIds);
       for (const p of polizaPeriods) {
         const hasValidOpenReversal = Boolean(
           revRow &&

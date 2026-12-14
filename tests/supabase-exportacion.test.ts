@@ -19,6 +19,8 @@ test('el respaldo conserva asignaciones, cancelaciones, datos bancarios y fecha 
   await withLocalQueries(url => {
     const table = url.pathname.split('/').at(-1);
     if (table === 'companies') return Response.json([firm]);
+    if (table === 'poliza_pedimentos') return Response.json([{ ...row, poliza_id: row.id }]);
+    if (table === 'period_locks') return Response.json([{ ...row, is_locked: true }]);
     if (table === 'polizas' || table === 'cfdi_documents') filters.push(url.searchParams.get('company_id') ?? '');
     return Response.json([row]);
   }, async () => {
@@ -31,6 +33,8 @@ test('el respaldo conserva asignaciones, cancelaciones, datos bancarios y fecha 
     expect(backup.fixedAssets[0]?.precioVenta).toBe(125.52);
     expect(backup.polizas[0]?.movements[0]?.paymentMethodSat).toBe('03');
     expect(backup.polizas[0]?.movements[0]?.businessSegmentId).toBe('mar');
+    expect(backup.periodLocks[0]?.isLocked).toBe(true);
+    expect(backup.polizaPedimentos?.[0]?.poliza_id).toBe(row.id);
     expect(backup.inventoryPeriods?.[0]?.periodo).toBe(12);
     expect(backup.bankReconciliationClosures?.[0]?.ejercicio).toBe(2026);
     expect(backup.accountingRules?.[0]?.companyId).toBe('co');

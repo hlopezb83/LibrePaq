@@ -34,6 +34,7 @@ export function listBankN1MatchesRepo(companyId: string, bankLineId?: string): B
   const sql = bankLineId
     ? 'SELECT * FROM bank_statement_matches WHERE company_id = ? AND bank_line_id = ? ORDER BY created_at DESC, id ASC'
     : 'SELECT * FROM bank_statement_matches WHERE company_id = ? ORDER BY created_at DESC, id ASC';
-  const rows = (bankLineId ? db.query(sql).all(companyId, bankLineId) : db.query(sql).all(companyId)) as BankN1MatchDbRow[];
+  const rows = bankLineId ? db.query<BankN1MatchDbRow, [string, string]>(sql).all(companyId, bankLineId)
+    : db.query<BankN1MatchDbRow, [string]>(sql).all(companyId);
   return rows.map(mapMatchRow);
 }

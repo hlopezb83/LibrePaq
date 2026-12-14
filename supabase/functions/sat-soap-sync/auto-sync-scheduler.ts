@@ -1,3 +1,4 @@
+import { scheduledCompanies } from './query-rows.ts';
 import { requestSatDownload } from './solicita-service.ts';
 import { jsonResponse, type SupabaseClient } from './sat-client.ts';
 import {
@@ -13,16 +14,6 @@ export {
   getTodayMexicoIso,
   type SatAutoSyncFrequency
 };
-
-interface FielDueRow {
-  company_id: string;
-  rfc_titular?: string | null;
-  nombre_titular?: string | null;
-  valid_to?: string | null;
-  auto_sync_frequency?: SatAutoSyncFrequency | null;
-  last_auto_sync_end_date?: string | null;
-  auto_sync_consecutive_errors?: number | null;
-}
 
 export async function handleUpdateAutoSync(
   supabase: SupabaseClient,
@@ -97,7 +88,7 @@ export async function runCronEnqueueAutoSync(
     return { ok: false, status: 500, error: error.message || 'Error al consultar empresas programadas.' };
   }
 
-  const dueRows = ((rows || []) as FielDueRow[]).filter(
+  const dueRows = scheduledCompanies(rows).filter(
     (r) => r.valid_to && new Date(r.valid_to).getTime() > Date.now()
   );
 

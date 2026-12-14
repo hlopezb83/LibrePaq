@@ -1,6 +1,8 @@
+import type { Database } from 'bun:sqlite';
+
 export interface SqliteDdlTarget {
   exec: (sql: string) => void;
-  query?: (sql: string) => { all: () => unknown[] };
+  query?: Database['query'];
 }
 
 export function addMissingColumnsIfTableExists(
@@ -9,7 +11,7 @@ export function addMissingColumnsIfTableExists(
   defs: ReadonlyArray<readonly [string, string]>
 ): void {
   if (!database.query) return;
-  const cols = database.query(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  const cols = database.query<{ name: string }, []>(`PRAGMA table_info(${table})`).all();
   if (cols.length === 0) return;
   const existing = new Set(cols.map((c) => c.name));
   for (const [col, definition] of defs) {
@@ -22,7 +24,7 @@ export function addMissingColumnsIfTableExists(
 export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void {
   if (!database.query) return;
 
-  const taxParamCols = database.query('PRAGMA table_info(tax_parameters)').all() as Array<{ name: string }>;
+  const taxParamCols = database.query<{ name: string }, []>('PRAGMA table_info(tax_parameters)').all();
   if (taxParamCols.length > 0 && !taxParamCols.some((c) => c.name === 'periodo')) {
     database.exec(`
       CREATE TABLE IF NOT EXISTS tax_parameters_v2 (
@@ -99,7 +101,7 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
     ['created_at', 'TEXT']
   ]);
 
-  const polizaCols = database.query('PRAGMA table_info(polizas)').all() as Array<{ name: string }>;
+  const polizaCols = database.query<{ name: string }, []>('PRAGMA table_info(polizas)').all();
   if (polizaCols.length > 0) {
     addMissingColumnsIfTableExists(database, 'polizas', [
       ['reversed_poliza_id', 'TEXT'],
@@ -137,18 +139,18 @@ export function ensureOptionalColumnMigrations(database: SqliteDdlTarget): void 
   ]);
 
   const accountTables = database
-    .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'accounts'")
-    .all() as Array<{ name: string }>;
+    .query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'accounts'")
+    .all();
   if (accountTables.length > 0) {
     database.exec("UPDATE accounts SET sat_group_code = '213.07' WHERE sat_group_code = '213.09';");
   }
 
   const profileTables = database
-    .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user_profiles'")
-    .all() as Array<{ name: string }>;
+    .query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user_profiles'")
+    .all();
   if (profileTables.length === 0) return;
 
-  const profileCols = database.query('PRAGMA table_info(user_profiles)').all() as Array<{ name: string }>;
+  const profileCols = database.query<{ name: string }, []>('PRAGMA table_info(user_profiles)').all();
   if (!profileCols.some((c) => c.name === 'platform_role')) {
     database.exec("ALTER TABLE user_profiles ADD COLUMN platform_role TEXT NOT NULL DEFAULT 'NONE';");
   }

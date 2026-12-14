@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import type { CfdiDocument, FixedAssetRecord, Poliza, ThirdPartyRecord } from '../../shared/types';
 
 export function enrichBackupSupabaseCfdi(
@@ -18,9 +19,7 @@ export function enrichBackupSupabasePoliza(
   poliza: Poliza,
   rawMovements: unknown
 ): Poliza {
-  const movRows = Array.isArray(rawMovements)
-    ? (rawMovements as Array<Record<string, unknown>>)
-    : [];
+  const movRows = readRows(rawMovements ?? []);
   const byId = new Map(movRows.map((m) => [String(m.id ?? ''), m]));
   return {
     ...poliza,

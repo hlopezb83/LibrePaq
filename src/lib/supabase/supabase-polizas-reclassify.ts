@@ -1,3 +1,5 @@
+import { readRows, readJoinedPeriod, readRowId } from './validated-rows';
+import { periods } from './query-contracts';
 import { supabase } from '../supabase';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { MESES_SAT } from '../../shared/sat-constants';
@@ -83,12 +85,8 @@ export const supabasePolizasReclassify = {
     const matchingIds: string[] = [];
     const polizaIdSet = new Set<string>();
 
-    for (const row of movRows as Array<{
-      id: string;
-      poliza_id: string;
-      polizas?: { periodo?: number } | Array<{ periodo?: number }>;
-    }>) {
-      const pol = Array.isArray(row.polizas) ? row.polizas[0] : row.polizas;
+    for (const row of readRows(movRows)) {
+      const pol = readJoinedPeriod(row.polizas, input.companyId, input.ejercicio);
       const per = Number(pol?.periodo ?? 0);
       if (lockedPeriods.has(per)) {
         const mesNombre = MESES_SAT.find((m) => m.periodo === per)?.nombre || `Periodo ${per}`;
@@ -96,8 +94,8 @@ export const supabasePolizasReclassify = {
           `El periodo contable ${mesNombre} ${input.ejercicio} está CERRADO con candado fiscal. No es posible reclasificar movimientos en periodos bloqueados.`
         );
       }
-      matchingIds.push(row.id);
-      polizaIdSet.add(row.poliza_id);
+      matchingIds.push(readRowId(row.id));
+      polizaIdSet.add(readRowId(row.poliza_id));
     }
 
     const bankLineIds = new Set<string>();
@@ -108,8 +106,8 @@ export const supabasePolizasReclassify = {
         .eq('company_id', input.companyId)
         .in('movement_id', idChunk);
       if (mErr) throw new Error(mErr.message);
-      for (const r of (mRows || []) as Array<{ bank_line_id?: string }>) {
-        if (r.bank_line_id) bankLineIds.add(r.bank_line_id);
+      for (const r of readRows(mRows || [])) {
+        if (r.bank_line_id) bankLineIds.add(readRowId(r.bank_line_id));
       }
       const { data: dRows, error: dErr } = await supabase
         .from('bank_statement_lines')
@@ -117,7 +115,7 @@ export const supabasePolizasReclassify = {
         .eq('company_id', input.companyId)
         .in('matched_movement_id', idChunk);
       if (dErr) throw new Error(dErr.message);
-      for (const r of (dRows || []) as Array<{ ejercicio?: number; periodo?: number }>) {
+      for (const r of periods.parse(dRows || [])) {
         if (r.ejercicio && r.periodo) await assertSupabasePeriodOpen(input.companyId, Number(r.ejercicio), Number(r.periodo));
       }
     }
@@ -128,7 +126,7 @@ export const supabasePolizasReclassify = {
         .eq('company_id', input.companyId)
         .in('id', lineChunk);
       if (lErr) throw new Error(lErr.message);
-      for (const r of (lRows || []) as Array<{ ejercicio?: number; periodo?: number }>) {
+      for (const r of periods.parse(lRows || [])) {
         if (r.ejercicio && r.periodo) await assertSupabasePeriodOpen(input.companyId, Number(r.ejercicio), Number(r.periodo));
       }
     }

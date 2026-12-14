@@ -1,3 +1,4 @@
+import { optionalText, queryRows, rowId } from '../_shared/query-rows.ts';
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import {
   SITUACION_69B_PRECEDENCE,
@@ -134,7 +135,7 @@ export async function checkEfos69B(
     const chunk = normalizedRfcs.slice(i, i + 200);
     const { data, error } = await supabase.from('sat_efos_69b').select('*').in('rfc', chunk);
     if (error) return { ok: false, status: 500, error: `Error consultando sat_efos_69b: ${error.message}` };
-    if (data) efosRows.push(...(data as Array<Record<string, unknown>>));
+    if (data) efosRows.push(...queryRows(data));
   }
 
   const matches: Array<{
@@ -295,10 +296,10 @@ export async function upsertEfos69BBatch(
         .select('rfc, situacion, fecha_publicacion')
         .in('rfc', rfcChunk);
       if (exErr) return { ok: false, status: 500, error: `Error consultando padrón 69-B existente: ${exErr.message}` };
-      for (const ex of (existingRows || []) as Array<{ rfc: string; situacion: string | null; fecha_publicacion?: string | null }>) {
-        const canonical = normalizeSat69BSituacion(ex.situacion);
+      for (const ex of queryRows(existingRows)) {
+        const canonical = normalizeSat69BSituacion(optionalText(ex.situacion));
         if (canonical) {
-          existingByRfc.set(normalizeRfc(ex.rfc), { situacion: canonical, publicacionDof: ex.fecha_publicacion ?? null });
+          existingByRfc.set(normalizeRfc(rowId(ex.rfc)), { situacion: canonical, publicacionDof: optionalText(ex.fecha_publicacion) });
         }
       }
     }

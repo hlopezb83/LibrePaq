@@ -23,7 +23,11 @@ export function computeTrialBalance(
   const hasPriorYearMovements = Boolean(hasPriorRow);
 
   const priorRows = db
-    .query(`
+    .query<{
+    account_id: string;
+    sum_cargo: number;
+    sum_abono: number;
+  }, [string, number, number, number, string]>(`
       SELECT m.account_id, COALESCE(SUM(m.cargo), 0) as sum_cargo, COALESCE(SUM(m.abono), 0) as sum_abono
       FROM poliza_movements m
       INNER JOIN polizas p ON m.poliza_id = p.id
@@ -35,11 +39,7 @@ export function computeTrialBalance(
       )
       GROUP BY m.account_id
     `)
-    .all(companyId, ejercicio, periodo, ejercicio, companyId) as Array<{
-    account_id: string;
-    sum_cargo: number;
-    sum_abono: number;
-  }>;
+    .all(companyId, ejercicio, periodo, ejercicio, companyId);
 
   const priorChargesCentsMap = new Map<string, number>();
   const priorCreditsCentsMap = new Map<string, number>();
@@ -92,18 +92,18 @@ export function computeTrialBalance(
   }
 
   const currentRows = db
-    .query(`
+    .query<{
+    account_id: string;
+    sum_cargo: number;
+    sum_abono: number;
+  }, [string, number, number]>(`
       SELECT m.account_id, COALESCE(SUM(m.cargo), 0) as sum_cargo, COALESCE(SUM(m.abono), 0) as sum_abono
       FROM poliza_movements m
       INNER JOIN polizas p ON m.poliza_id = p.id
       WHERE p.company_id = ? AND p.ejercicio = ? AND p.periodo = ?
       GROUP BY m.account_id
     `)
-    .all(companyId, ejercicio, periodo) as Array<{
-    account_id: string;
-    sum_cargo: number;
-    sum_abono: number;
-  }>;
+    .all(companyId, ejercicio, periodo);
 
   const chargesCentsByAccountId = new Map<string, number>();
   const creditsCentsByAccountId = new Map<string, number>();
@@ -123,18 +123,18 @@ export function computeTrialBalance(
 
   if (periodo === 13) {
     const cierreRows = db
-      .query(`
+      .query<{
+      account_id: string;
+      sum_cargo: number;
+      sum_abono: number;
+    }, [string, number]>(`
         SELECT m.account_id, COALESCE(SUM(m.cargo), 0) as sum_cargo, COALESCE(SUM(m.abono), 0) as sum_abono
         FROM poliza_movements m
         INNER JOIN polizas p ON m.poliza_id = p.id
         WHERE p.company_id = ? AND p.ejercicio = ? AND p.periodo = 13 AND p.origin = 'CIERRE_ANUAL'
         GROUP BY m.account_id
       `)
-      .all(companyId, ejercicio) as Array<{
-      account_id: string;
-      sum_cargo: number;
-      sum_abono: number;
-    }>;
+      .all(companyId, ejercicio);
     if (cierreRows.length > 0) {
       const closingMap = new Map<string, ClosingMovementCents>();
       for (const r of cierreRows) {

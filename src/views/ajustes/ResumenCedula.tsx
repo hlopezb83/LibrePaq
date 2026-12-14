@@ -65,7 +65,7 @@ export function ResumenCedula({
           <div className="pt-2">
             <Link
               to="/fiscal-bancos"
-              search={{ tab: 'DIA17' } as unknown as Record<string, string>}
+              search={{ tab: 'DIA17' }}
               className={getButtonClasses('primary', 'md', 'w-full')}
             >
               Generar Póliza de Provisión

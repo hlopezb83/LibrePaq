@@ -22,8 +22,8 @@ export function mapThirdPartyFullRow(r: ThirdPartyFullRow): ThirdPartyRecord {
 
 export function getThirdPartiesByCompany(companyId: string): ThirdPartyRecord[] {
   const rows = db
-    .query('SELECT * FROM third_parties WHERE company_id = ? ORDER BY rol DESC, nombre ASC')
-    .all(companyId) as ThirdPartyFullRow[];
+    .query<ThirdPartyFullRow, [string]>('SELECT * FROM third_parties WHERE company_id = ? ORDER BY rol DESC, nombre ASC')
+    .all(companyId);
   return rows.map(mapThirdPartyFullRow);
 }
 

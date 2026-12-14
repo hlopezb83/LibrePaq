@@ -1,3 +1,4 @@
+import { readRows } from './validated-rows';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { supabase } from '../supabase';
 import type { AdminAuditLogEntry, AdminBroadcastMessage, AdminCompanyDetail, AdminSatHealthResponse, AdminUserStatusPayload } from '../../shared/admin-types';
@@ -130,7 +131,7 @@ export const supabaseAdminOpsApi = {
       if (error) console.warn('Error al consultar admin_audit_logs:', error.message);
       return [];
     }
-    return (data as Row[]).map((r) => ({
+    return readRows(data).map((r) => ({
       id: String(r.id), actorUserId: r.actor_user_id ? String(r.actor_user_id) : null, actorEmail: String(r.actor_email || ''),
       action: String(r.action || ''), targetType: String(r.target_type || ''), targetId: r.target_id ? String(r.target_id) : null,
       metadata: (r.metadata as Record<string, unknown>) || {}, createdAt: String(r.created_at || '')

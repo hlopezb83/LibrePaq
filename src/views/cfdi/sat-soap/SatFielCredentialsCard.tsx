@@ -1,3 +1,4 @@
+import type { SatFileSelection } from './useAdjuntosSat';
 import React, { useEffect, useState } from 'react';
 import { parseSatCertificate, type ParsedCerInfo } from '../../../shared/sat-certificate-parser';
 import type { FielCredentialStatus } from '../../../shared/types';
@@ -14,8 +15,8 @@ interface SatFielCredentialsCardProps {
   setPassphrase: (v: string) => void;
   cerBase64: string;
   keyBase64: string;
-  handleCerSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  handleKeySelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleCerSelect: (e: SatFileSelection) => void;
+  handleKeySelect: (e: SatFileSelection) => void;
   onFilesSelected?: (files: File[]) => Promise<void>;
   generateTestFielMutation: { isPending: boolean; mutate: () => void };
   saveFielMutation: { isPending: boolean; mutate: () => void };
@@ -71,15 +72,9 @@ export function useFormularioCertificado({
     for (const file of files) {
       const lower = file.name.toLowerCase();
       if (lower.endsWith('.cer') || lower.endsWith('.crt')) {
-        const dummyEvent = {
-          target: { files: [file] }
-        } as unknown as React.ChangeEvent<HTMLInputElement>;
-        handleCerSelect(dummyEvent);
+        handleCerSelect({ target: { files: [file] } });
       } else if (lower.endsWith('.key') || lower.endsWith('.der')) {
-        const dummyEvent = {
-          target: { files: [file] }
-        } as unknown as React.ChangeEvent<HTMLInputElement>;
-        handleKeySelect(dummyEvent);
+        handleKeySelect({ target: { files: [file] } });
       }
     }
   };

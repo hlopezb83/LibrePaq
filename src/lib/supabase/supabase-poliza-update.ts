@@ -1,3 +1,5 @@
+import { readRows, readRowId } from './validated-rows';
+import { periods as periodRows } from './query-contracts';
 import { getRequiredSupabase, isCiMockSupabaseMode, supabase } from '../supabase';
 import type { PolizaType } from '../../shared/types';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
@@ -15,7 +17,7 @@ export async function assertDependentBankLocksOpen(companyId: string, polizaId: 
     for (const chunk of chunkArray(vals, 100)) {
       const { data, error } = await supabase!.from('bank_statement_lines').select('ejercicio, periodo').eq('company_id', companyId).in(col, chunk);
       if (error) throw new Error(error.message);
-      for (const r of (data || []) as Array<{ ejercicio?: number; periodo?: number }>) {
+      for (const r of periodRows.parse(data || [])) {
         if (r.ejercicio && r.periodo) periods.add(`${r.ejercicio}:${r.periodo}`);
       }
     }
@@ -24,7 +26,7 @@ export async function assertDependentBankLocksOpen(companyId: string, polizaId: 
     .from('bank_statement_matches').select('bank_line_id').eq('company_id', companyId).eq('poliza_id', polizaId);
   if (mErr) throw new Error(mErr.message);
   await addLinePeriods('matched_movement_id', movIds);
-  await addLinePeriods('id', Array.from(new Set((mRows || []).map((r: { bank_line_id?: string }) => r.bank_line_id).filter(Boolean) as string[])));
+  await addLinePeriods('id', Array.from(new Set(readRows(mRows ?? []).map(r => readRowId(r.bank_line_id)))));
   for (const key of periods) {
     const [y, p] = key.split(':').map(Number);
     if (y && p) await assertSupabasePeriodOpen(companyId, y, p);

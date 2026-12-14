@@ -100,11 +100,11 @@ export function updatePolizaTransaction(
   const fecha = input.fecha ?? existing.fecha;
   const hasExplicitUuids = input.cfdiUuid !== undefined || input.cfdiUuids !== undefined;
   const prevLinkRows = db
-    .query('SELECT cfdi_uuid FROM poliza_cfdis WHERE poliza_id = ?')
-    .all(polizaId) as Array<{ cfdi_uuid: string }>;
+    .query<{ cfdi_uuid: string }, [string]>('SELECT cfdi_uuid FROM poliza_cfdis WHERE poliza_id = ?')
+    .all(polizaId);
   const prevMovRows = db
-    .query('SELECT cfdi_uuid FROM poliza_movements WHERE poliza_id = ?')
-    .all(polizaId) as Array<{ cfdi_uuid: string | null }>;
+    .query<{ cfdi_uuid: string | null }, [string]>('SELECT cfdi_uuid FROM poliza_movements WHERE poliza_id = ?')
+    .all(polizaId);
   const prevUuids = collectPolizaCfdiUuidsRepo(
     existing.cfdi_uuid,
     prevLinkRows.map((l) => l.cfdi_uuid),

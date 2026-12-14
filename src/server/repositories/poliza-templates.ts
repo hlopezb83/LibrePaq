@@ -1,18 +1,10 @@
+import { readTemplateMovements } from '../../shared/accounting-json';
 import { db } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import type { PolizaTemplate, PolizaTemplateMovement, PolizaType } from '../../shared/types';
 
 function mapTemplateRow(r: Record<string, unknown>): PolizaTemplate {
-  let movs: PolizaTemplateMovement[] = [];
-  if (typeof r.movements_json === 'string') {
-    try {
-      movs = JSON.parse(r.movements_json) as PolizaTemplateMovement[];
-    } catch {
-      movs = [];
-    }
-  } else if (Array.isArray(r.movements_json)) {
-    movs = r.movements_json as PolizaTemplateMovement[];
-  }
+  const movs = readTemplateMovements(r.movements_json);
   return {
     id: String(r.id),
     companyId: String(r.company_id),
@@ -28,8 +20,8 @@ function mapTemplateRow(r: Record<string, unknown>): PolizaTemplate {
 
 export function listPolizaTemplatesRepo(companyId: string): PolizaTemplate[] {
   const rows = db
-    .query('SELECT * FROM poliza_templates WHERE company_id = ? AND is_active = 1 ORDER BY name ASC')
-    .all(companyId) as Array<Record<string, unknown>>;
+    .query<Record<string, unknown>, [string]>('SELECT * FROM poliza_templates WHERE company_id = ? AND is_active = 1 ORDER BY name ASC')
+    .all(companyId);
   return rows.map(mapTemplateRow);
 }
 

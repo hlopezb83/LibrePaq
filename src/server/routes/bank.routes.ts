@@ -1,3 +1,4 @@
+import { bankLines } from './accounting-import';
 import { Hono } from 'hono';
 import { readBodyCompanyId, readQueryCompanyId } from '../auth-actor';
 import { addBankStatementLinesTransaction, autoMatchBankLinesTransaction, getBankReconciliation } from '../db';
@@ -37,9 +38,8 @@ bankRoutes.post('/bank-reconciliation/lines', async (c) => {
     if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
     const accountId = String(body.accountId ?? `${company.id}_102-01-001`);
-    const lines = Array.isArray(body.lines)
-      ? (body.lines as Array<Record<string, unknown>>)
-      : [body];
+    const lines = bankLines.safeParse(body.lines === undefined ? [body] : body.lines).data;
+    if (!lines) return c.json({ error: 'Movimientos bancarios inválidos.' }, 400);
 
     const reconciliation = addBankStatementLinesTransaction(company, accountId, lines);
     return c.json(reconciliation, 201);

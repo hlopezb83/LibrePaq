@@ -24,8 +24,8 @@ export function autoMatchBankLinesTransaction(
   if (!current) return null;
 
   const lockRows = db
-    .query('SELECT ejercicio, periodo FROM period_locks WHERE company_id = ? AND is_locked = 1')
-    .all(company.id) as Array<{ ejercicio: number; periodo: number }>;
+    .query<{ ejercicio: number; periodo: number }, [string]>('SELECT ejercicio, periodo FROM period_locks WHERE company_id = ? AND is_locked = 1')
+    .all(company.id);
   const lockedPeriods = new Set(lockRows.map((r) => `${Number(r.ejercicio)}:${Number(r.periodo)}`));
   const isPeriodLocked = (y: number, p: number) => lockedPeriods.has(`${y}:${p}`);
 
@@ -34,8 +34,8 @@ export function autoMatchBankLinesTransaction(
   if (polizaIds.length > 0) {
     const ph = polizaIds.map(() => '?').join(',');
     for (const p of db
-      .query(`SELECT id, ejercicio, periodo FROM polizas WHERE id IN (${ph})`)
-      .all(...polizaIds) as Array<{ id: string; ejercicio: number; periodo: number }>) {
+      .query<{ id: string; ejercicio: number; periodo: number }, string[]>(`SELECT id, ejercicio, periodo FROM polizas WHERE id IN (${ph})`)
+      .all(...polizaIds)) {
       polizaPeriodMap.set(p.id, { ejercicio: Number(p.ejercicio), periodo: Number(p.periodo) });
     }
   }
@@ -100,7 +100,7 @@ function unmatchBankLineGroupInTx(companyId: string, lineId: string): void {
   const movIds = new Set<string>();
   const ph = (n: number) => Array.from({ length: n }, () => '?').join(',');
   const qIds = (sql: string, args: string[]) =>
-    (db.query(sql).all(...args) as Array<{ id?: string }>).map((r) => r.id).filter(Boolean) as string[];
+    (db.query<{ id?: string }, string[]>(sql).all(...args)).map((r) => r.id).filter((id): id is string => typeof id === 'string' && id.length > 0);
 
   for (let hop = 0; hop < 50; hop += 1) {
     const [prevL, prevM] = [lineIds.size, movIds.size];
@@ -119,11 +119,11 @@ function unmatchBankLineGroupInTx(companyId: string, lineId: string): void {
 
   const allLineIds = Array.from(lineIds);
   const allMovIds = Array.from(movIds);
-  for (const r of db.query(`SELECT ejercicio, periodo FROM bank_statement_lines WHERE company_id = ? AND id IN (${ph(allLineIds.length)})`).all(companyId, ...allLineIds) as Array<{ ejercicio: number; periodo: number }>) {
+  for (const r of db.query<{ ejercicio: number; periodo: number }, [string, ...string[]]>(`SELECT ejercicio, periodo FROM bank_statement_lines WHERE company_id = ? AND id IN (${ph(allLineIds.length)})`).all(companyId, ...allLineIds)) {
     assertPeriodOpen(companyId, Number(r.ejercicio), Number(r.periodo));
   }
   if (allMovIds.length > 0) {
-    for (const r of db.query(`SELECT DISTINCT p.ejercicio, p.periodo FROM poliza_movements pm INNER JOIN polizas p ON p.id = pm.poliza_id WHERE p.company_id = ? AND pm.id IN (${ph(allMovIds.length)})`).all(companyId, ...allMovIds) as Array<{ ejercicio: number; periodo: number }>) {
+    for (const r of db.query<{ ejercicio: number; periodo: number }, [string, ...string[]]>(`SELECT DISTINCT p.ejercicio, p.periodo FROM poliza_movements pm INNER JOIN polizas p ON p.id = pm.poliza_id WHERE p.company_id = ? AND pm.id IN (${ph(allMovIds.length)})`).all(companyId, ...allMovIds)) {
       assertPeriodOpen(companyId, Number(r.ejercicio), Number(r.periodo));
     }
     db.prepare(`DELETE FROM bank_statement_matches WHERE company_id = ? AND movement_id IN (${ph(allMovIds.length)})`).run(companyId, ...allMovIds);

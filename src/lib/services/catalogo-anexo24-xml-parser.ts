@@ -1,10 +1,11 @@
+import { isJsonRecord } from '../../shared/json-record';
 import { XMLParser } from 'fast-xml-parser';
 import { normalizeParentCode } from '../../shared/catalogs/account-classification';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type { AccountWithBalance } from '../../shared/types';
 import type { CatalogoCsvSkippedRow, ParsedCatalogoCsvRow } from './catalogo-csv.service';
 import { inferLevelFromCode, inferNatureFromType, inferTypeFromCode, normalizeMigrationAccountCode, type CatalogoMigrationParseResult } from './catalogo-migration-parsers';
-import { isValidAnexo24AccountCode, asArray } from './catalogo-anexo24-nodos';
+import { isValidAnexo24AccountCode, xmlNodes } from './catalogo-anexo24-nodos';
 import { parseAnexo24Balance } from './catalogo-anexo24-balanza';
 
 export function parseAnexo24XmlCatalogOrBalanza(
@@ -18,13 +19,13 @@ export function parseAnexo24XmlCatalogOrBalanza(
     removeNSPrefix: true,
     isArray: (name) => name === 'Ctas'
   });
-  const parsed = parser.parse(xmlText) as Record<string, unknown>;
+  const parsed: unknown = parser.parse(xmlText);
 
-  if (parsed.Catalogo && typeof parsed.Catalogo === 'object') {
-    const cat = parsed.Catalogo as Record<string, unknown>;
+  if (isJsonRecord(parsed) && isJsonRecord(parsed.Catalogo)) {
+    const cat = parsed.Catalogo;
     const anio = cat['@_Anio'] ? String(cat['@_Anio']) : undefined;
     const mes = cat['@_Mes'] ? String(cat['@_Mes']).padStart(2, '0') : undefined;
-    const ctas = asArray(cat.Ctas as Record<string, unknown>[]);
+    const ctas = xmlNodes(cat.Ctas);
     const rawRows: ParsedCatalogoCsvRow[] = [];
     const skipped: CatalogoCsvSkippedRow[] = [];
 
@@ -78,8 +79,8 @@ export function parseAnexo24XmlCatalogOrBalanza(
     };
   }
 
-  if (parsed.Balanza && typeof parsed.Balanza === 'object') {
-    const bal = parsed.Balanza as Record<string, unknown>;
+  if (isJsonRecord(parsed) && isJsonRecord(parsed.Balanza)) {
+    const bal = parsed.Balanza;
     return parseAnexo24Balance(bal, existingAccounts, options);
   }
 

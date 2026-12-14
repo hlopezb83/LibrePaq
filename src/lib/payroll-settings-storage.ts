@@ -1,3 +1,4 @@
+import { payrollSettings, readStoredValue } from './storage-contracts';
 import { fromCents, toCents } from '../shared/engine/invariants-and-math';
 import { MEXICO_ISN_RATES } from '../shared/engine/payroll-summary.engine';
 import type { PayrollPeriodSettingsRecord } from './data-client.types';
@@ -49,11 +50,14 @@ export function readLocalPayrollSettings(
     rcv: 0,
     infonavit: 0
   };
-  if (typeof window === 'undefined' || !window.localStorage) return fallback;
   try {
+    if (typeof window === 'undefined' || !window.localStorage) return fallback;
     const raw = window.localStorage.getItem(key);
     if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<PayrollPeriodSettingsRecord>;
+    const parsed = readStoredValue(raw, payrollSettings);
+    if (!parsed || (parsed.companyId != null && parsed.companyId !== companyId)
+      || (parsed.ejercicio != null && parsed.ejercicio !== ejercicio)
+      || (parsed.periodo != null && parsed.periodo !== periodo)) return fallback;
     const stateCode = (parsed.stateCode || DEFAULT_STATE).toUpperCase();
     return {
       companyId,
@@ -75,8 +79,8 @@ export function readLocalPayrollSettings(
 export function writeLocalPayrollSettings(record: PayrollPeriodSettingsRecord): void {
   const key = buildPayrollSettingsKey(record.companyId, record.ejercicio, record.periodo);
   inMemoryPayrollSettings.set(key, { ...record });
-  if (typeof window === 'undefined' || !window.localStorage) return;
   try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
     window.localStorage.setItem(key, JSON.stringify(record));
   } catch {
     // Ignore quota/storage errors

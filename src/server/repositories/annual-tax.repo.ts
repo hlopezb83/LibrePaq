@@ -30,17 +30,17 @@ export function getAnnualTaxSummaryRepo(
   const targetYear = ejercicio && ejercicio > 2000 ? ejercicio : company.currentYear;
   const accounts = getAccounts(company.id);
   const rawMovs = db
-    .query(`
+    .query<{
+      poliza_id: string; account_id: string; cargo: number; abono: number;
+      referencia?: string | null; concepto?: string | null;
+      company_id: string; ejercicio: number; periodo: number; origin?: string | null;
+    }, [string, number, number]>(`
       SELECT m.poliza_id, m.account_id, m.cargo, m.abono, m.referencia, m.concepto, p.company_id, p.ejercicio, p.periodo, p.origin
       FROM poliza_movements m
       INNER JOIN polizas p ON m.poliza_id = p.id
       WHERE p.company_id = ? AND (p.ejercicio <= ? OR (p.ejercicio = ? AND p.periodo = 1))
     `)
-    .all(company.id, targetYear, targetYear + 1) as Array<{
-      poliza_id: string; account_id: string; cargo: number; abono: number;
-      referencia?: string | null; concepto?: string | null;
-      company_id: string; ejercicio: number; periodo: number; origin?: string | null;
-    }>;
+    .all(company.id, targetYear, targetYear + 1);
 
   const joinedMovs = rawMovs.map((r) => ({
     poliza_id: r.poliza_id,
@@ -50,7 +50,7 @@ export function getAnnualTaxSummaryRepo(
   }));
 
   const { trialBalance, monthlyBalancesByPeriod } = buildAnnualMonthlyBalancesFromMovements(accounts, joinedMovs, targetYear);
-  const assets = (db.query('SELECT * FROM fixed_assets WHERE company_id = ?').all(company.id) as FixedAssetDbRow[]).map(mapFixedAssetRow);
+  const assets = (db.query<FixedAssetDbRow, [string]>('SELECT * FROM fixed_assets WHERE company_id = ?').all(company.id)).map(mapFixedAssetRow);
   const customInpcEntries = listCustomInpcEntriesSqlite(company.id);
   const cfdis = getCfdiDocuments(company.id);
   const isResicoPm = (company.regimenFiscal || '601').slice(0, 3) === '626' && company.rfc.trim().length !== 13;
@@ -60,8 +60,8 @@ export function getAnnualTaxSummaryRepo(
   );
   const disposedAssetsNetBookValue = computeDisposedAssetsBookValueOffset(assets, targetYear, xmlDeductedUuids);
   const taxRows = db
-    .query('SELECT periodo, pagos_provisionales_anteriores, perdidas_fiscales_pendientes, override_pagos_anteriores FROM tax_parameters WHERE company_id = ? AND ejercicio = ? ORDER BY periodo DESC')
-    .all(company.id, targetYear) as Array<{ periodo: number; pagos_provisionales_anteriores: number; perdidas_fiscales_pendientes: number; override_pagos_anteriores?: number | boolean | null }>;
+    .query<{ periodo: number; pagos_provisionales_anteriores: number; perdidas_fiscales_pendientes: number; override_pagos_anteriores?: number | boolean | null }, [string, number]>('SELECT periodo, pagos_provisionales_anteriores, perdidas_fiscales_pendientes, override_pagos_anteriores FROM tax_parameters WHERE company_id = ? AND ejercicio = ? ORDER BY periodo DESC')
+    .all(company.id, targetYear);
   const taxParams = getTaxParameters(company.id, targetYear);
   const p13Override = taxRows.find((r) => Number(r.periodo) === 13 && Boolean(r.override_pagos_anteriores));
   const paymentsProvisioned = p13Override
