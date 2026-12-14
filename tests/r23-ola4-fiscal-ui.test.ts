@@ -69,7 +69,11 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
     expect(parseDecimalDraft('', 4)).toBe(0);
 
     const hookSrc = readSrc('src/views/fiscal-bancos/useActivosFijos.ts');
-    const formSrc = readSrc('src/views/fiscal-bancos/ActivosFijosForm.tsx');
+    const formSrc = [
+      readSrc('src/views/fiscal-bancos/ActivosFijosForm.tsx'),
+      readSrc('src/views/fiscal-bancos/ActivosIdentificacion.tsx'),
+      readSrc('src/views/fiscal-bancos/ActivosDepreciacion.tsx')
+    ].join('\n');
     expect(hookSrc).toContain("useState<string>('30')");
     expect(hookSrc).toContain('parseDecimalDraft(assetInpcAdq, 4)');
     expect(formSrc).not.toContain('defaultValue:');
@@ -113,8 +117,15 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
     expect(invSrc).not.toMatch(/type=["']number["']/);
 
     const concilSrc = readSrc('src/views/fiscal-bancos/ConciliacionBancosTab.tsx');
-    const stmtSrc = readSrc('src/views/fiscal-bancos/BankStatementTable.tsx');
-    const bookSrc = readSrc('src/views/fiscal-bancos/BankBookMovementsTable.tsx');
+    const stmtSrc = [
+      readSrc('src/views/fiscal-bancos/BankStatementTable.tsx'),
+      readSrc('src/views/fiscal-bancos/BankStatementEmptyRow.tsx'),
+      readSrc('src/views/fiscal-bancos/BankStatementRows.tsx')
+    ].join('\n');
+    const bookSrc = [
+      readSrc('src/views/fiscal-bancos/BankBookMovementsTable.tsx'),
+      readSrc('src/views/fiscal-bancos/BankBookRows.tsx')
+    ].join('\n');
     expect(concilSrc).toContain('lineIds: selectedLines.map((l) => l.id)');
     expect(stmtSrc).not.toContain('aria-selected=');
     expect(bookSrc).not.toContain('aria-selected=');

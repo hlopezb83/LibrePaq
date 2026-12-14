@@ -258,6 +258,25 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
       })
     );
     expect(usdHtml).toContain(auxMsg);
+    for (const dirty of [false, true]) {
+      const blocked = renderToStaticMarkup(React.createElement(PapelDia17UsdCard, {
+        workpaper: {
+          ...wpPm,
+          fluctuacionCambiaria: {
+            ...wpPm.fluctuacionCambiaria,
+            diferenciaCambiariaMxn: dirty ? -1.17 : 0,
+            tipoDiferencia: dirty ? 'PERDIDA_CAMBIARIA' : 'SIN_CAMBIO',
+          },
+        },
+        existingExchangePoliza: { folio: 48 },
+        hasUnsavedParams: dirty,
+        genExchangePolizaMutation: { isPending: false, mutate: () => undefined },
+      }));
+      expect(blocked).toContain('Póliza #48');
+      expect(blocked).toContain('disabled=""');
+      expect(blocked).toContain(dirty ? 'Aplica los cambios con Recalcular' : 'Sin diferencia cambiaria pendiente');
+    }
+
     expect(usdHtml).not.toContain('Periodo fiscal bloqueado ante el SAT');
     expect(readText('src/views/fiscal-bancos/PapelDia17Tab.tsx')).toContain('lockTitle={lockTitle}');
   });

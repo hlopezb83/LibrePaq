@@ -160,11 +160,18 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
     expect(dia17).toContain('aria-busy={genTaxProvisionMutation.isPending}');
     expect(dia17).toContain('Loader2');
 
-    const bookTable = readSrc('src/views/fiscal-bancos/BankBookMovementsTable.tsx');
+    const bookTable = [
+      readSrc('src/views/fiscal-bancos/BankBookMovementsTable.tsx'),
+      readSrc('src/views/fiscal-bancos/BankBookRows.tsx')
+    ].join('\n');
     expect(bookTable).toContain('<Checkbox');
     expect(bookTable).toContain('checked={isSelected}');
 
-    const stmtTable = readSrc('src/views/fiscal-bancos/BankStatementTable.tsx');
+    const stmtTable = [
+      readSrc('src/views/fiscal-bancos/BankStatementTable.tsx'),
+      readSrc('src/views/fiscal-bancos/BankStatementRows.tsx'),
+      readSrc('src/views/fiscal-bancos/BankStatementEmptyRow.tsx')
+    ].join('\n');
     expect(stmtTable).toContain('<Checkbox');
     expect(stmtTable).toContain('checked={isSelected}');
     expect(stmtTable).toContain('<InlineConfirm');

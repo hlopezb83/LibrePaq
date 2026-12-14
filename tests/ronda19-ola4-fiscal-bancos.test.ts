@@ -52,8 +52,15 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
 
   test('[UI-C08 & UI-C09] PapelDia17 shows existing poliza StatusBadge, InlineConfirm Debe/Haber, useSubmitLock, and inline validation', () => {
     const tab = read('src/views/fiscal-bancos/PapelDia17Tab.tsx');
-    const cards = read('src/views/fiscal-bancos/PapelDia17Cards.tsx');
-    const form = read('src/views/fiscal-bancos/PapelDia17ParamsForm.tsx');
+    const cards = [
+      read('src/views/fiscal-bancos/PapelDia17Cards.tsx'),
+      read('src/views/fiscal-bancos/PapelDia17UsdCard.tsx'),
+      read('src/views/fiscal-bancos/ConfirmarDiferenciaUsd.tsx')
+    ].join('\n');
+    const form = [
+      read('src/views/fiscal-bancos/PapelDia17ParamsForm.tsx'),
+      read('src/views/fiscal-bancos/PapelDia17IsrFields.tsx')
+    ].join('\n');
     const hook = read('src/views/fiscal-bancos/usePapelDia17.ts');
 
     expect(hook).toContain('isTaxProvisionPoliza');
@@ -84,7 +91,10 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
     const toolbar = read('src/views/fiscal-bancos/ConciliacionToolbar.tsx');
     const reconTab = read('src/views/fiscal-bancos/ConciliacionBancosTab.tsx');
     const reconActions = read('src/views/fiscal-bancos/useConciliacionTabActions.ts');
-    const stmtTable = read('src/views/fiscal-bancos/BankStatementTable.tsx');
+    const stmtTable = [
+      read('src/views/fiscal-bancos/BankStatementTable.tsx'),
+      read('src/views/fiscal-bancos/BankStatementEmptyRow.tsx')
+    ].join('\n');
     const addModal = read('src/views/fiscal-bancos/AddBankStatementLineModal.tsx');
     const polizaModal = read('src/views/fiscal-bancos/BankLinePolizaModal.tsx');
     const activosTab = read('src/views/fiscal-bancos/ActivosFijosTab.tsx');
@@ -129,9 +139,15 @@ describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
   test('[UI-A15 & UI-A14 & UI-M02 & UI-A03] DIOT, Padron, CxC/CxP, Nomina, Inventario, and DiotBancosView dirty tab guard', () => {
     const diotTab = read('src/views/fiscal-bancos/DiotDeclaracionTab.tsx');
     const diotBanners = read('src/views/fiscal-bancos/DiotStatusBanners.tsx');
-    const diotTable = read('src/views/fiscal-bancos/DiotSuppliersTable.tsx');
+    const diotTable = [
+      read('src/views/fiscal-bancos/DiotSuppliersTable.tsx'),
+      read('src/views/fiscal-bancos/DiotSupplierRows.tsx')
+    ].join('\n');
     const padronTable = read('src/views/fiscal-bancos/PadronProveedoresTable.tsx');
-    const padronForm = read('src/views/fiscal-bancos/PadronProveedoresForm.tsx');
+    const padronForm = [
+      read('src/views/fiscal-bancos/PadronProveedoresForm.tsx'),
+      read('src/views/fiscal-bancos/PadronIdentificacion.tsx')
+    ].join('\n');
     const cxcTable = read('src/views/fiscal-bancos/CxcCxpTable.tsx');
     const nominaGrid = read('src/views/fiscal-bancos/NominaSuaIsnFormGrid.tsx');
     const nominaHook = read('src/views/fiscal-bancos/useNominaPayrollSettings.ts');

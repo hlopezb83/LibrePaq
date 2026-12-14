@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type {
-  AccountWithBalance,
-  BankReconciliationResponse,
-  FixedAssetWithCalculation
-} from '../src/shared/types';
+import { SAMPLE_ACCOUNT, SAMPLE_RECON, SAMPLE_ASSET } from './fiscal-bancos-datos';
 import { ActivosFijosForm } from '../src/views/fiscal-bancos/ActivosFijosForm';
 import { ActivosFijosTable } from '../src/views/fiscal-bancos/ActivosFijosTable';
 import { BankBookMovementsTable } from '../src/views/fiscal-bancos/BankBookMovementsTable';
@@ -17,94 +13,6 @@ import { CatalogoHeaderBar } from '../src/views/catalogo/CatalogoHeaderBar';
 import { CatalogoKeyboardShortcutsBar } from '../src/views/catalogo/CatalogoKeyboardShortcutsBar';
 
 const readSrc = (relPath: string) => readFileSync(resolve(process.cwd(), relPath), 'utf8');
-
-const SAMPLE_ACCOUNT: AccountWithBalance = {
-  id: 'acc-102-01',
-  companyId: 'comp-1',
-  code: '102-01-001',
-  name: 'BBVA Bancomer Cuenta Operativa Empresarial',
-  type: 'ACTIVO',
-  nature: 'DEUDORA',
-  level: 3,
-  parentCode: '102-01',
-  satGroupCode: '102.01',
-  currency: 'MXN',
-  isAffectable: true,
-  initialBalance: 1000,
-  initialBalanceComputed: 1000,
-  periodCharges: 500,
-  periodCredits: 200,
-  finalBalance: 1300
-};
-
-const SAMPLE_RECON: BankReconciliationResponse = {
-  account: SAMPLE_ACCOUNT,
-  ejercicio: 2026,
-  periodo: 10,
-  summary: {
-    saldoInicialLibros: 1000,
-    saldoFinalLibros: 1000,
-    totalDepositosBanco: 0,
-    totalRetirosBanco: 250,
-    movimientosConciliados: 0,
-    movimientosPendientesBanco: 1,
-    movimientosPendientesLibros: 1
-  },
-  statementLines: [
-    {
-      id: 'line-1',
-      companyId: 'comp-1',
-      accountId: 'acc-102-01',
-      ejercicio: 2026,
-      periodo: 10,
-      fecha: '2026-10-05',
-      referencia: 'REF-001',
-      descripcion: 'Transferencia SPEI muy larga de prueba para verificar truncado en tabla bancaria',
-      cargoBanco: 250,
-      abonoBanco: 0,
-      matchedMovementId: null,
-      matchedPolizaFolio: null
-    }
-  ],
-  bookMovements: [
-    {
-      movementId: 'mov-1',
-      polizaId: 'pol-1',
-      polizaFolio: 'E-001',
-      fecha: '2026-10-05',
-      referencia: 'REF-001',
-      concepto: 'Pago a proveedor con concepto muy largo para verificar truncado en libros contables',
-      cargoContable: 0,
-      abonoContable: 250,
-      isMatched: false
-    }
-  ]
-};
-
-const SAMPLE_ASSET: FixedAssetWithCalculation = {
-  id: 'af-1',
-  companyId: 'comp-1',
-  codigo: 'AF-001',
-  nombre: 'Equipo de cómputo portátil con nombre extenso para validar truncado y tooltip',
-  categoria: 'COMPUTO_30',
-  fechaAdquisicion: '2026-01-15',
-  montoOriginalInversion: 30000,
-  tasaAnualPct: 30,
-  mesesDepreciadosPrevios: 2,
-  estatus: 'ACTIVO',
-  inpcAdquisicion: 138.0,
-  inpcMedioPeriodo: 140.0,
-  cuentaActivoCode: '156-01-001',
-  cuentaDepAcumCode: '171-01-001',
-  cuentaGastoDepCode: '601-01-006',
-  depreciacionMensualContable: 750,
-  factorActualizacionInpc: 1.0145,
-  depreciacionMensualFiscalActualizada: 760.88,
-  depreciacionAcumuladaTotal: 1500,
-  valorNetoEnLibros: 28500,
-  cfdiUuid: null,
-  createdAt: '2026-01-15T00:00:00Z'
-};
 
 describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
   it('[UX-AL-02] useBancosTabState elimina fallback ficticio 102-01-001 y ConciliacionBancosTab muestra EmptyState hacia /cuentas', () => {
@@ -129,11 +37,13 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
   });
 
   it('[UX-ME-03] InlineConfirm en tablas espera onSettled antes de limpiar estado de confirmación', () => {
-    const bankTableSrc = readSrc('src/views/fiscal-bancos/BankStatementTable.tsx');
+    expect(readSrc('src/views/fiscal-bancos/BankStatementTable.tsx')).toContain("from './BankStatementRows'");
+    const bankTableSrc = readSrc('src/views/fiscal-bancos/BankStatementRows.tsx');
     expect(bankTableSrc).toContain('onDeleteBankLine(line.id, { onSettled: () => setConfirmDeleteId(null) })');
     expect(bankTableSrc).toContain('onUnmatchBankLine(line.id, { onSettled: () => setConfirmUnmatchId(null) })');
 
-    const assetsTableSrc = readSrc('src/views/fiscal-bancos/ActivosFijosTable.tsx');
+    expect(readSrc('src/views/fiscal-bancos/ActivosFijosTable.tsx')).toContain("from './ActivosFijosFilas'");
+    const assetsTableSrc = readSrc('src/views/fiscal-bancos/ActivosFijosFilas.tsx');
     expect(assetsTableSrc).toContain('onDeleteAsset(asset.id, { onSettled: () => setConfirmDeleteId(null) })');
 
     const padronTableSrc = readSrc('src/views/fiscal-bancos/PadronProveedoresTable.tsx');

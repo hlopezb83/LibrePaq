@@ -100,9 +100,12 @@ describe('Ronda 20 — Ola 1 UI/Ajustes & Higiene UI', () => {
       expect(src).toContain('toFriendlyErrorMessage(');
     }
 
+    for (const section of ['ActivosFijosForm', 'ActivosIdentificacion']) {
+      expect(readSrc('src/views/fiscal-bancos/' + section + '.tsx')).not.toMatch(/type=["']number["']/);
+    }
     for (const file of [
       'src/views/fiscal-bancos/NominaSuaIsnFormGrid.tsx',
-      'src/views/fiscal-bancos/ActivosFijosForm.tsx',
+      'src/views/fiscal-bancos/ActivosDepreciacion.tsx',
       'src/views/fiscal-bancos/ActivosFijosBajaModal.tsx'
     ]) {
       const src = readSrc(file);

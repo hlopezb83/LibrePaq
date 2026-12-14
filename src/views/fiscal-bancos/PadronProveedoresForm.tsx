@@ -1,10 +1,10 @@
-import { AlertTriangle, CheckCircle2, Plus, Save } from 'lucide-react';
-import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
-import { AlertBanner, Button, FormField, Input, LABEL_CLASS, Select, StatusBadge } from '../../components/ui';
+import { Plus, Save } from 'lucide-react';
+import { AlertBanner, Button, FormField, Select, StatusBadge } from '../../components/ui';
 import type { DiotTipoOperacion } from '../../shared/types/fiscal-annual.types';
 import type { AccountWithBalance, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
-import { PadronExtranjeroSubpanel } from './PadronExtranjeroSubpanel';
 import { PadronFiscalFieldsRow, type PadronArt5Classification } from './PadronFiscalFieldsRow';
+import { PadronIdentificacion } from './PadronIdentificacion';
+import { PadronCuentas } from './PadronCuentas';
 
 export interface PadronProveedoresFormProps {
   isReadOnly: boolean;
@@ -95,156 +95,19 @@ export function PadronProveedoresForm({
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3">
-        <FormField
-          label="RFC Proveedor / Cliente"
-          htmlFor="tp-rfc"
-          required
-          error={rfcError}
-          className="lg:col-span-2"
-          labelExtra={
-            <div className="flex flex-wrap items-center gap-1.5">
-              {tpTipoTercero === '05' && tpRfc !== 'XEXX010101000' && (
-                <button
-                  type="button"
-                  disabled={isReadOnly}
-                  onClick={() => onRfcChange('XEXX010101000')}
-                  className="text-[11px] font-bold text-blue-700 hover:text-blue-900 underline disabled:opacity-50 cursor-pointer"
-                >
-                  Usar XEXX010101000
-                </button>
-              )}
-              {tpRfcRes && tpRfcRes.isValidFormat && (
-                <div className="flex items-center gap-1">
-                  {tpRfcRes.isValidCheckDigit ? (
-                    <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-0.5">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" aria-hidden="true" /> RFC válido
-                    </span>
-                  ) : (
-                    <span className="text-[11px] font-bold text-amber-800 flex items-center gap-1">
-                      <AlertTriangle className="w-3 h-3 text-amber-600" aria-hidden="true" /> M11: {tpRfcRes.expectedCheckDigit}
-                      {tpRfcRes.expectedRfc && (
-                        <button
-                          type="button"
-                          disabled={isReadOnly}
-                          onClick={() => onRfcChange(tpRfcRes.expectedRfc!)}
-                          className="underline text-blue-700 hover:text-blue-900 disabled:opacity-50 cursor-pointer font-bold"
-                        >
-                          Corregir
-                        </button>
-                      )}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          }
-        >
-          <Input
-            id="tp-rfc"
-            name="rfc"
-            size="sm"
-            type="text"
-            autoComplete="off"
-            spellCheck={false}
-            required
-            disabled={isReadOnly}
-            minLength={12}
-            maxLength={13}
-            value={tpRfc}
-            onChange={(e) => onRfcChange(e.target.value)}
-            placeholder="TLE180920K71"
-            className="font-mono uppercase"
-          />
-        </FormField>
+        <PadronIdentificacion
+          isReadOnly={isReadOnly} tpRfc={tpRfc} onRfcChange={onRfcChange} tpRfcRes={tpRfcRes} tpNombre={tpNombre}
+          setTpNombre={setTpNombre} tpRol={tpRol} setTpRol={setTpRol} tpTipoTercero={tpTipoTercero}
+          setTpTipoTercero={setTpTipoTercero} tpIdFiscal={tpIdFiscal} setTpIdFiscal={setTpIdFiscal} tpPais={tpPais}
+          setTpPais={setTpPais} tpJurisdiccionFiscal={tpJurisdiccionFiscal}
+          setTpJurisdiccionFiscal={setTpJurisdiccionFiscal} rfcError={rfcError}
+        />
 
-        <FormField label="Razón Social" htmlFor="tp-nombre" required className="lg:col-span-2">
-          <Input
-            id="tp-nombre"
-            size="sm"
-            type="text"
-            required
-            disabled={isReadOnly}
-            value={tpNombre}
-            onChange={(e) => setTpNombre(e.target.value)}
-            placeholder="Transportes y Logística Empresarial SA de CV"
-          />
-        </FormField>
-
-        <FormField label="Rol" htmlFor="tp-rol">
-          <Select
-            id="tp-rol"
-            size="sm"
-            disabled={isReadOnly}
-            value={tpRol}
-            onChange={(e) => setTpRol(e.target.value as ThirdPartyRecord['rol'])}
-          >
-            <option value="PROVEEDOR">Proveedor</option>
-            <option value="CLIENTE">Cliente</option>
-            <option value="AMBOS">Proveedor y Cliente</option>
-          </Select>
-        </FormField>
-
-        <FormField label="Tipo Tercero DIOT" htmlFor="tp-tipo-tercero">
-          <Select
-            id="tp-tipo-tercero"
-            size="sm"
-            disabled={isReadOnly}
-            value={tpTipoTercero}
-            onChange={(e) => setTpTipoTercero(e.target.value as '04' | '05' | '15')}
-          >
-            <option value="04">04 Nacional</option>
-            <option value="05">05 Extranjero</option>
-            <option value="15">15 Global</option>
-          </Select>
-        </FormField>
-
-        {tpTipoTercero === '05' && (
-          <PadronExtranjeroSubpanel
-            isReadOnly={isReadOnly}
-            tpIdFiscal={tpIdFiscal}
-            setTpIdFiscal={setTpIdFiscal}
-            tpPais={tpPais}
-            setTpPais={setTpPais}
-            tpJurisdiccionFiscal={tpJurisdiccionFiscal}
-            setTpJurisdiccionFiscal={setTpJurisdiccionFiscal}
-          />
-        )}
-
-        <div className="lg:col-span-2">
-          <span className={LABEL_CLASS}>Cuenta Gasto / Operación</span>
-          <div className={isReadOnly ? 'pointer-events-none opacity-60' : undefined} aria-disabled={isReadOnly || undefined}>
-            <AccountPickerCombobox
-              disabled={isReadOnly}
-              accounts={affectableAccounts}
-              value={selectedExpenseAccountId}
-              onChange={(accountId) => {
-                if (isReadOnly) return;
-                const found = affectableAccounts.find((acc) => acc.id === accountId);
-                if (found) setTpExpenseAcc(found.code);
-              }}
-              ariaLabel="Cuenta Gasto / Operación"
-              placeholder="Buscar cuenta contable..."
-            />
-          </div>
-        </div>
-
-        <div className="lg:col-span-2">
-          <span className={LABEL_CLASS}>Contrapartida ({tpRol === 'CLIENTE' ? '105-01-001' : '201-01-001'})</span>
-          <div className={isReadOnly ? 'pointer-events-none opacity-60' : undefined} aria-disabled={isReadOnly || undefined}>
-            <AccountPickerCombobox
-              disabled={isReadOnly}
-              accounts={affectableAccounts}
-              value={selectedContrapartidaId}
-              onChange={(accountId) => {
-                if (isReadOnly) return;
-                const found = affectableAccounts.find((acc) => acc.id === accountId);
-                if (found) setTpContrapartidaAcc(found.code);
-              }}
-              ariaLabel="Cuenta Contrapartida CxC/CxP"
-              placeholder="105-01-001 / 201-01-001..."
-            />
-          </div>
-        </div>
+        <PadronCuentas
+          isReadOnly={isReadOnly} affectableAccounts={affectableAccounts} tpRol={tpRol}
+          setTpContrapartidaAcc={setTpContrapartidaAcc} setTpExpenseAcc={setTpExpenseAcc}
+          selectedExpenseAccountId={selectedExpenseAccountId} selectedContrapartidaId={selectedContrapartidaId}
+        />
 
         <PadronFiscalFieldsRow
           isReadOnly={isReadOnly}

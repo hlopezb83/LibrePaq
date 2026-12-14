@@ -178,7 +178,10 @@ describe('Palette — Conciliación Bancaria Micro-UX, WCAG AA y Teclado', () =>
       'src/views/fiscal-bancos/ConciliacionBancosTab.tsx',
       'src/views/fiscal-bancos/ConciliacionArithmeticCard.tsx',
       'src/views/fiscal-bancos/BankStatementTable.tsx',
-      'src/views/fiscal-bancos/BankBookMovementsTable.tsx'
+      'src/views/fiscal-bancos/BankBookMovementsTable.tsx',
+      'src/views/fiscal-bancos/BankStatementRows.tsx',
+      'src/views/fiscal-bancos/BankStatementEmptyRow.tsx',
+      'src/views/fiscal-bancos/BankBookRows.tsx'
     ];
     for (const rel of files) {
       const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
