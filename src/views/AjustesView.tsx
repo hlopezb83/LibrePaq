@@ -5,6 +5,7 @@ import {
   HardDrive,
   KeyRound,
   Keyboard,
+  Plug,
   RefreshCw,
   ShieldCheck,
   Sliders,
@@ -19,11 +20,18 @@ import { AjustesFiscalTab } from './ajustes/AjustesFiscalTab';
 import { AjustesRespaldosTab } from './ajustes/AjustesRespaldosTab';
 import { AjustesAtajosTab } from './ajustes/AjustesAtajosTab';
 import { AjustesMode605Card } from './ajustes/AjustesMode605Card';
+import { AjustesIntegraciones } from './ajustes/AjustesIntegraciones';
+import { canManageLibreCarga } from '../lib/librecarga/acceso';
+import { bridgeAvailable } from '../lib/librecarga/configuracion';
 import { useAjustesState, type AjustesTab } from './ajustes/useAjustesState';
 
 export function AjustesView() {
   const s = useAjustesState();
-  const { activeTab, setActiveTab, activeCompany, companies, companiesLoading } = s;
+  const { setActiveTab, activeCompany, companies, companiesLoading } = s;
+  const manageIntegrations = activeCompany && !companiesLoading && !s.isRoleResolving &&
+    !s.isReadOnlyClient && !s.isReadOnlySupportMode && canManageLibreCarga(s.effectiveCompanyRole) &&
+    bridgeAvailable(activeCompany);
+  const activeTab = s.activeTab === 'integraciones' && !manageIntegrations ? 'directorio' : s.activeTab;
   const [pendingTab, setPendingTab] = useState<AjustesTab | null>(null);
 
   const handleTabSelect = (nextTab: AjustesTab) => {
@@ -53,6 +61,10 @@ export function AjustesView() {
     { id: 'atajos', label: 'Atajos F1', icon: <Keyboard className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
     { id: 'equipo', label: 'Equipo y Bitácora', icon: <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> }
   ];
+
+  if (manageIntegrations) {
+    ajustesTabs.push({ id: 'integraciones', label: 'Integraciones', icon: <Plug className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> });
+  }
 
   const needsActiveCompany =
     activeTab === 'empresa' ||
@@ -270,6 +282,10 @@ export function AjustesView() {
             canRestoreBackup={s.canDeleteOrRestore}
             canImportCsv={s.canEditFiscalConfig}
           />
+        )}
+
+        {activeTab === 'integraciones' && manageIntegrations && activeCompany && (
+          <AjustesIntegraciones key={activeCompany.id} company={activeCompany} />
         )}
 
         {activeTab === 'atajos' && <AjustesAtajosTab />}

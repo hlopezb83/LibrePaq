@@ -11,7 +11,8 @@ import {
   Users,
   Building2,
   Target,
-  Megaphone
+  Megaphone,
+  Plug
 } from 'lucide-react';
 import type { CommandPaletteNavItem } from '../command-palette/CommandPaletteModal';
 
@@ -125,6 +126,14 @@ export const APP_SHELL_NAV_ITEMS: CommandPaletteNavItem[] = [
     shortcut: 'Alt+8'
   }
 ];
+
+const LIBRECARGA_NAV_ITEM: CommandPaletteNavItem = {
+  to: '/integraciones/librecarga', label: 'Integraciones', sublabel: 'LibreCarga', icon: Plug, shortcut: ''
+};
+
+export function companyNavItems(showLibreCarga: boolean) {
+  return showLibreCarga ? [...APP_SHELL_NAV_ITEMS, LIBRECARGA_NAV_ITEM] : APP_SHELL_NAV_ITEMS;
+}
 
 export const PERSONAL_605_NAV_ITEMS: CommandPaletteNavItem[] = [
   {

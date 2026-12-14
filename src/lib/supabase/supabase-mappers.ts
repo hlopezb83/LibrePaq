@@ -4,6 +4,7 @@ import { fetchAllRows } from './supabase-pagination';
 
 export function mapSupabaseCompany(row: Record<string, unknown>): Company {
   return {
+    ...(row.librecarga_enabled === true ? { libreCargaEnabled: true } : {}),
     id: String(row.id),
     name: String(row.name),
     rfc: String(row.rfc),

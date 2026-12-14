@@ -181,7 +181,7 @@ export interface ComputedRepBreakdown {
   deductiblePayIvaCents: number; deductibleHistIvaCents: number; entries: ComputedRepDocEntry[];
 }
 
-function resolveDrMxnAmounts(
+export function resolveDrMxnAmounts(
   dr: CfdiRelatedDoc,
   headerCur: string,
   headerTc: number,

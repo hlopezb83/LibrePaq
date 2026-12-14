@@ -15,7 +15,8 @@ import { AppShellTopHeader } from './shell/AppShellTopHeader';
 import { AppShellFooter } from './shell/AppShellFooter';
 import { AppShellCompanyAlert } from './shell/AppShellCompanyAlert';
 import { usePersonal605Mode, usePersonal605RouteGuard } from '../lib/regime-605-mode';
-import { APP_SHELL_NAV_ITEMS, PERSONAL_605_NAV_ITEMS, SUPERADMIN_NAV_ITEMS } from './shell/appShellNavItems';
+import { companyNavItems, PERSONAL_605_NAV_ITEMS, SUPERADMIN_NAV_ITEMS } from './shell/appShellNavItems';
+import { showBridge } from '../lib/librecarga/configuracion';
 import { useAppShellKeyboard } from './shell/useAppShellKeyboard';
 import { AppShellModals } from './shell/AppShellModals';
 import { parseNavTarget } from './shell/parseNavTarget';
@@ -36,7 +37,7 @@ import { GuestDemoBanner } from './shell/GuestDemoBanner';
 import { AppErrorBoundary } from './AppErrorBoundary';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { workspace, renameWorkspace, companies, activeCompany, activeCompanyId, setActiveCompanyId, updatePeriod, isLoading: companiesLoading, isReadOnlySupportMode, isReadOnlyClient, effectiveCompanyRole } = useCompany();
+  const { workspace, renameWorkspace, companies, activeCompany, activeCompanyId, setActiveCompanyId, updatePeriod, isLoading: companiesLoading, isReadOnlySupportMode, isReadOnlyClient, effectiveCompanyRole, isRoleResolving } = useCompany();
   const activeYear = activeCompany?.currentYear;
   const activePeriod = activeCompany?.currentPeriod;
   const currentPath = useRouterState({ select: (s) => s.location.pathname });
@@ -105,15 +106,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const hasPlatformRole = hasAdminAccess || checkIsSuperAdmin(user);
   const isOwner = hasPlatformRole && !isReadOnlySupportMode;
   const { isPersonal605Active } = usePersonal605Mode(activeCompany);
+  const showLibreCarga = showBridge(activeCompany, effectiveCompanyRole,
+    isReadOnlyClient || isReadOnlySupportMode || isRoleResolving || companiesLoading || authLoading
+  );
   const navItems = useMemo(
-    () =>
-      filterNavItemsForRole(
-        isOwner ? SUPERADMIN_NAV_ITEMS : isPersonal605Active ? PERSONAL_605_NAV_ITEMS : APP_SHELL_NAV_ITEMS,
-        isReadOnlyClient,
-        isOwner,
-        effectiveCompanyRole
-      ),
-    [isOwner, isReadOnlyClient, isPersonal605Active, effectiveCompanyRole]
+    () => filterNavItemsForRole(
+      isOwner ? SUPERADMIN_NAV_ITEMS : isPersonal605Active ? PERSONAL_605_NAV_ITEMS : companyNavItems(showLibreCarga),
+      isReadOnlyClient, isOwner, effectiveCompanyRole
+    ),
+    [isOwner, isReadOnlyClient, isPersonal605Active, effectiveCompanyRole, showLibreCarga]
   );
   usePersonal605RouteGuard({ isPersonal605Active, isOwner, currentPath, onRedirect: () => void navigate({ to: '/', replace: true }) });
   const isWorkspaceEmpty = Boolean(user && !hasPlatformRole && !companiesLoading && companies.length === 0);
