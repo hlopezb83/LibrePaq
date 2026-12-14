@@ -8,13 +8,22 @@ import { decodeBankCsvBytes } from '../../shared/csv-bank-parser';
 import { detectBankCsvMapping, parseRawBankCsv, type NormalizedBankCsvRow } from '../../shared/csv-bank-mapper';
 import type { BankCsvDraft } from './BankCsvMapperModal';
 
-export function useBankCsvMapperState(params: {
+interface ImportParams {
   companyId: string;
   accountId: string;
   year?: number;
   period?: number;
   isWriteLocked: boolean;
-}) {
+}
+
+export function useBankCsvMapperState(params: ImportParams) {
+  return useBancoCsvImportacion(params, apiClient);
+}
+
+export function useBancoCsvImportacion(
+  params: ImportParams,
+  client: Pick<typeof apiClient, 'addBankStatementLines'>
+) {
   const { companyId, accountId, year, period, isWriteLocked } = params;
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -52,7 +61,7 @@ export function useBankCsvMapperState(params: {
     if (!companyId || !accountId || rows.length === 0 || isWriteLocked || isImporting) return;
     setIsImporting(true);
     try {
-      await apiClient.addBankStatementLines({
+      await client.addBankStatementLines({
         companyId,
         accountId,
         lines: rows.map((r) => ({

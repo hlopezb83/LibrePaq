@@ -1,11 +1,9 @@
 import { test, expect, spyOn } from 'bun:test';
-import { localApiClient } from '../src/lib/api-client';
-import { isCloudBackendActive } from '../src/lib/supabase';
-import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
 import { bankProps, screenState, render } from './fiscal-bancos-render';
 import { company, base } from './fiscal-bancos-escenarios';
 import { SAMPLE_ACCOUNT, SAMPLE_RECON } from './fiscal-bancos-datos';
-import { useBankCsvMapperState } from '../src/views/fiscal-bancos/BankCsvMapperModal';
+import { useBancoCsvImportacion } from '../src/views/fiscal-bancos/useBancoCsvImportacion';
+import type { apiClient } from '../src/lib/api-client';
 import { useConciliacionTabActions } from '../src/views/fiscal-bancos/useConciliacionTabActions';
 import { useEstadoCuentaPdf } from '../src/views/fiscal-bancos/BankPdfImportModal';
 import { EstadoCuentaPdfContenido } from '../src/views/fiscal-bancos/EstadoCuentaPdfContenido';
@@ -17,8 +15,9 @@ const noop=()=>{};
 const pago = {fecha:'2025-10-22',referencia:'B-1',descripcion:'Pago de prueba',cargo:45.67,abono:0};
 
 test('CSV respeta el bloqueo, transporta los signos correctos y permite reintentar un envío fallido', async () => {
-  const csv=spyOn(isCloudBackendActive()?supabaseCloudApi:localApiClient,'addBankStatementLines').mockResolvedValue(SAMPLE_RECON);
-  const mount=(isWriteLocked:boolean)=>screenState(()=>useBankCsvMapperState({ ...base,accountId,isWriteLocked }));
+  const client: Pick<typeof apiClient,'addBankStatementLines'> = {addBankStatementLines:async()=>SAMPLE_RECON};
+  const csv=spyOn(client,'addBankStatementLines');
+  const mount=(isWriteLocked:boolean)=>screenState(()=>useBancoCsvImportacion({ ...base,accountId,isWriteLocked },client));
   try {
     const bank=mount(false);
     await bank.openFile(new File(['fecha,descripcion,monto\n2025-10-22,Pago de prueba,-45.67'],'banco.csv'));
