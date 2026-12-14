@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -197,7 +198,7 @@ describe('PR #7 review parity fixes', () => {
       })
     ).toEqual({});
 
-    const managerSource = readProjectFile('src/views/polizas/usePolizasManager.ts');
+    const managerSource = readPolizaComponent('src/views/polizas/usePolizasManager.ts');
     expect(managerSource).toContain('useNavigate');
     expect(managerSource).toContain('stripPolizasUrlFilterParams');
   });

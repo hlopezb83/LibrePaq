@@ -12,7 +12,15 @@ const views: Record<string, string[]> = {
   'PolizaMovementAmountCells': ['CeldasImportes', 'importesMovimiento'],
   'PolizaMovementRow': ['RenglonMovimiento', 'ReferenciaMovimiento'],
   'PolizaMovementsTable': ['TablaMovimientos'],
-  'PolizaTemplatesModal': ['DialogoPlantillas']
+  'PolizaTemplatesModal': ['DialogoPlantillas'],
+  'PolizaCardActions': ['AccionesPoliza', 'RevisionDeAsiento'],
+  'PolizaCardItem': ['FichaPolizaContenido', 'ComprobantesDeAsiento'],
+  'PolizasFilterBar': ['FiltrosListado'],
+  'PolizasHeaderActions': ['AccionesListado'],
+  'PolizasView': ['ResultadosPolizas'],
+  'usePolizasMutations': ['useContextoOperaciones', 'useGuardadoAsiento', 'useBajasCierresYPedimentos'],
+  'useDraftPolizaMovements': ['useEstadoPartidas', 'useCuadrePartidas'],
+  'usePolizasManager': ['useEstadoListadoPolizas']
 };
 
 export function readPolizaComponent(path: string) {

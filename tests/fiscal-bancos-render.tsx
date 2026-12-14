@@ -21,7 +21,7 @@ import { PapelDia17Tab } from '../src/views/fiscal-bancos/PapelDia17Tab';
 
 const noop = () => {};
 const companyId = company.id;
-export function render(element: ReactNode, locked=false, client=fiscalClient()) {
+export function render(element: ReactNode, locked=false, client=fiscalClient(), route='/') {
   const context = spyOn(CompanyContext,'useCompany').mockReturnValue({
     companies:[company], activeCompany:company,activeCompanyId:companyId,
     effectiveCompanyRole: locked ? null : 'OWNER',isReadOnlyClient:locked,isReadOnlySupportMode:false,
@@ -29,7 +29,7 @@ export function render(element: ReactNode, locked=false, client=fiscalClient()) 
     workspace:null,renameWorkspace:async()=>{},setActiveCompanyId:noop,updatePeriod:noop,
   });
   try {
-    const router=createRouter({routeTree:createRootRoute(),history:createMemoryHistory({initialEntries:['/']})});
+    const router=createRouter({routeTree:createRootRoute(),history:createMemoryHistory({initialEntries:[route]})});
     return renderToStaticMarkup(<RouterContextProvider router={router}>
       <QueryClientProvider client={client}>
         <UIModalProvider><ToastProvider><AuthProvider>{element}</AuthProvider></ToastProvider></UIModalProvider>

@@ -38,7 +38,7 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
   });
 
   test('2. [UI-C07] useDraftPolizaMovements wraps resolveFiscalAccount in try/catch with toast.warning', () => {
-    const src = readSrc('src/views/polizas/useDraftPolizaMovements.ts');
+    const src = readPolizaComponent('src/views/polizas/useDraftPolizaMovements.ts');
     expect(src).toContain('tryResolveAccount');
     expect(src).toContain('try {');
     expect(src).toContain('catch');
@@ -66,19 +66,19 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
   });
 
   test('4. [UI-A11 & UI-M03] PolizasView, FilterBar, CardItem, HeaderActions & ToolsMenuItems', () => {
-    const viewSrc = readSrc('src/views/PolizasView.tsx');
+    const viewSrc = readPolizaComponent('src/views/PolizasView.tsx');
     expect(viewSrc).toContain('periodLocksMap');
     expect(viewSrc).toContain("m.periodScope !== 'CURRENT'");
     expect(viewSrc).toContain('periodLocksMap[pol.periodo]');
 
-    const filterSrc = readSrc('src/views/polizas/PolizasFilterBar.tsx');
+    const filterSrc = readPolizaComponent('src/views/polizas/PolizasFilterBar.tsx');
     expect(filterSrc).toContain("id: 'ORDEN'");
 
-    const cardSrc = readSrc('src/views/polizas/PolizaCardItem.tsx');
+    const cardSrc = readPolizaComponent('src/views/polizas/PolizaCardItem.tsx');
     expect(cardSrc).toContain("pol.tipo === 'ORDEN'");
     expect(cardSrc).toContain("'purple'");
 
-    const headerSrc = readSrc('src/views/polizas/PolizasHeaderActions.tsx');
+    const headerSrc = readPolizaComponent('src/views/polizas/PolizasHeaderActions.tsx');
     expect(headerSrc).toContain('wasClosePendingRef');
     expect(headerSrc).toContain('if (!isCloseYearPending) setConfirmCloseYear(false)');
 

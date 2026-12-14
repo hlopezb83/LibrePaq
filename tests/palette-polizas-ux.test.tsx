@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -92,7 +93,7 @@ describe('Palette — Micro-UX y Ergonomía en Pólizas Contables', () => {
     const editorModalSrc = readSrc('src/views/polizas/PolizaEditorModal.tsx');
     expect(editorModalSrc).toContain("e.key === 'Insert'");
 
-    const cardItemSrc = readSrc('src/views/polizas/PolizaCardItem.tsx');
+    const cardItemSrc = readPolizaComponent('src/views/polizas/PolizaCardItem.tsx');
     expect(cardItemSrc).toContain('2xl:flex-row');
 
     const searchShortcut = SHORTCUT_DATABASE.find((s) => s.id === 'p-search');

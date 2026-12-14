@@ -109,7 +109,7 @@ describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Conta
     expect(modalSrc).toContain('handleRequestPrimaryCfdi');
     expect(modalSrc).toContain('PolizaEditorConfirmBanners');
 
-    const managerSrc = readSrc('src/views/polizas/usePolizasManager.ts') + '\n' + readSrc('src/views/polizas/usePolizaEditorActions.ts');
+    const managerSrc = readPolizaComponent('src/views/polizas/usePolizasManager.ts') + '\n' + readSrc('src/views/polizas/usePolizaEditorActions.ts');
     expect(managerSrc).toContain('usePolizasContextSync');
     expect(managerSrc).toContain('pendingCfdiOverwriteUuid');
     expect(managerSrc).toContain('!options?.confirmed && isDraftDirtyRef.current');
@@ -145,11 +145,11 @@ describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Conta
       })
     ).toBe(11);
 
-    const managerSrc = readSrc('src/views/polizas/usePolizasManager.ts') + '\n' + readSrc('src/views/polizas/usePolizaEditorActions.ts');
+    const managerSrc = readPolizaComponent('src/views/polizas/usePolizasManager.ts') + '\n' + readSrc('src/views/polizas/usePolizaEditorActions.ts');
     expect(managerSrc).toContain('isPolizaPeriodLockedForScope');
     expect(managerSrc).toContain('isEditorPeriodLocked');
 
-    const mutationsSrc = readSrc('src/views/polizas/usePolizasMutations.ts');
+    const mutationsSrc = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
     expect(mutationsSrc).toContain('isPolizaPeriodLockedForScope');
 
     const asambleaSrc = readPolizaComponent('src/views/polizas/AsambleaTraspasoModal.tsx');
@@ -176,7 +176,7 @@ describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Conta
       'src/views/catalogo/useCatalogoManager.ts',
       'src/views/catalogo/ReclassifyAccountModal.tsx'
     ]) {
-      const src = readSrc(file);
+      const src = file.startsWith('src/views/polizas/') || file === 'src/views/PolizasView.tsx' ? readPolizaComponent(file) : readSrc(file);
       expect(src).toContain('toFriendlyErrorMessage');
     }
 

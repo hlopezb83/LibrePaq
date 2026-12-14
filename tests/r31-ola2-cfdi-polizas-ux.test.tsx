@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -214,8 +215,8 @@ describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
   });
 
   it('4. [UX-AL-01 + UX-ME-05 + QW10] Revertir evalúa isCurrentPeriodLocked, UUID copiable y lock en mutaciones', () => {
-    const polizasView = readSrc('src/views/PolizasView.tsx');
-    const mutations = readSrc('src/views/polizas/usePolizasMutations.ts');
+    const polizasView = readPolizaComponent('src/views/PolizasView.tsx');
+    const mutations = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
 
     expect(polizasView).toContain('isCurrentPeriodLocked={m.isPeriodLocked}');
     expect(mutations).toContain('reversePolizaLock = useSubmitLock()');

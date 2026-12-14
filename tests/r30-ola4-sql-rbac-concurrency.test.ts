@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import './setup-test-db';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -525,7 +526,7 @@ describe('Ronda 30 Ola 4 — SQL RBAC, Integridad Cloud, Rutas Locales y Concurr
     expect(ajustesSrc).toContain('deleteCompanyLock');
     expect(ajustesSrc).toContain('periodLockSubmitLock');
 
-    const polizasMutSrc = readText('src/views/polizas/usePolizasMutations.ts');
+    const polizasMutSrc = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
     expect(polizasMutSrc).toContain("from '../../hooks/useSubmitLock'");
     expect(polizasMutSrc).toContain('deletePolizaLock');
 

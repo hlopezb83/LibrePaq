@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -79,7 +80,7 @@ describe('Ola 2 Paso 2.3: queryKeys, invalidation scopes y Cloud 69-B reactivo',
     expect(addCfdiSrc).not.toContain('BatchAutoPolizaFn');
     expect(addCfdiSrc).not.toContain('SatBatchApiClient');
 
-    const polMutSrc = readSrc('src/views/polizas/usePolizasMutations.ts');
+    const polMutSrc = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
     expect(polMutSrc).toContain('invalidatePolizaRelatedQueries');
     expect(polMutSrc).toContain('apiClient.closeYearPoliza(activeCompanyId, currentYear)');
     expect(polMutSrc).toContain('apiClient.createPolizaTemplate');

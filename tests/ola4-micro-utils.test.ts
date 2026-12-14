@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -134,7 +135,7 @@ describe('Ola 4 — Paso 4.3: Consolidación de Micro-Utilidades y Hooks UI', ()
     expect(satSrc).not.toContain('function withVoidSubmitLock');
     expect(satSrc).toContain('useLockedMutation');
 
-    const polMutSrc = readSrc('src/views/polizas/usePolizasMutations.ts');
+    const polMutSrc = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
     expect(polMutSrc).not.toContain('function lockMutation');
     expect(polMutSrc).toContain('wrapMutationWithLock');
 
@@ -238,7 +239,7 @@ describe('Ola 4 — Paso 4.3: Consolidación de Micro-Utilidades y Hooks UI', ()
     });
     expect(await copyTextToClipboard('FOLIO-SAT-123')).toBe(false);
 
-    const polizasMgrSrc = readSrc('src/views/polizas/usePolizasManager.ts');
+    const polizasMgrSrc = readPolizaComponent('src/views/polizas/usePolizasManager.ts');
     expect(polizasMgrSrc).not.toContain('ledgerAccountId');
     expect(polizasMgrSrc).not.toContain('setLedgerAccountId');
     expect(polizasMgrSrc).toContain('useCopyToClipboard');
@@ -252,7 +253,7 @@ describe('Ola 4 — Paso 4.3: Consolidación de Micro-Utilidades y Hooks UI', ()
       'src/views/reportes/DeclaracionAnualDypCard.tsx'
     ];
     for (const file of clipboardConsumers) {
-      const src = readSrc(file);
+      const src = file.startsWith('src/views/polizas/') ? readPolizaComponent(file) : readSrc(file);
       expect(src).toContain('useCopyToClipboard');
       expect(src).not.toContain('navigator.clipboard');
     }

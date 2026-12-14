@@ -292,10 +292,7 @@ describe('Ronda 30 Ola 1 — Multimoneda, Activos Fijos e Inventario', () => {
     expect(invSrc).toContain('inventoryClient.saveInventoryPeriodWithPoliza(');
     expect(invSrc).toContain('previousPolizaId: data?.polizaId ?? null');
 
-    const draftSrc = readFileSync(
-      join(process.cwd(), 'src/views/polizas/useDraftPolizaMovements.ts'),
-      'utf8'
-    );
+    const draftSrc = readPolizaComponent('src/views/polizas/useDraftPolizaMovements.ts');
     expect(draftSrc).toContain("acc?.currency === 'USD' && tc > 0");
     expect(draftSrc).toContain('cargoMe:');
     expect(draftSrc).toContain('abonoMe:');

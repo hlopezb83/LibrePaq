@@ -1,3 +1,4 @@
+import { readPolizaComponent } from './polizas-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -311,7 +312,7 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
     expect(facturaTabSrc).toContain('Cancelación en proceso');
     expect(facturaTabSrc).toContain('/en proceso/i');
 
-    const polMutSrc = readFileSync('src/views/polizas/usePolizasMutations.ts', 'utf8');
+    const polMutSrc = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
     expect(polMutSrc).toContain('apiClient.closeYearPoliza(activeCompanyId, currentYear)');
     expect(POLIZA_INVALIDATION_SCOPES).toContain('polizas');
     expect(POLIZA_INVALIDATION_SCOPES).toContain('fixed-assets');
