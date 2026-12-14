@@ -193,7 +193,8 @@ export function buildParsedCfdiInsertRow(
 
 export async function fetchRelatedCfdiOverrides(
   client: import('@supabase/supabase-js').SupabaseClient,
-  cfdi: Pick<CfdiDocument, 'companyId' | 'tipoComprobante' | 'relatedDocs' | 'uuidRelacionado'>
+  cfdi: Pick<CfdiDocument, 'companyId' | 'tipoComprobante' | 'relatedDocs' | 'uuidRelacionado'>,
+  options?: { requireSuccessfulLookup: boolean }
 ) {
   if (cfdi.tipoComprobante !== 'P' && cfdi.tipoComprobante !== 'E') {
     return {};
@@ -207,18 +208,16 @@ export async function fetchRelatedCfdiOverrides(
   );
   if (relUuids.length === 0) return {};
   const lookupKeys = Array.from(new Set(relUuids.flatMap((u) => [u, u.toUpperCase(), u.toLowerCase()])));
-  const { data: relRows } = await client
+  const { data: relRows, error: relatedError } = await client
     .from('cfdi_documents')
     .select(
       'uuid, status_sat, moneda, tipo_cambio, metodo_pago, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, concepto_principal, clave_prod_serv, emisor_nombre, uso_cfdi, deductible_pct, xml_raw'
     )
     .eq('company_id', cfdi.companyId)
     .in('uuid', lookupKeys);
-  return buildRelatedCfdiOverridesFromRows(
-    (relRows ?? []) as RelatedCfdiDbRowLike[],
-    cfdi.tipoComprobante,
-    relUuids.length
-  );
+  if (relatedError && options?.requireSuccessfulLookup) throw new Error(relatedError.message);
+  const rows = (relRows ?? []) as RelatedCfdiDbRowLike[];
+  return buildRelatedCfdiOverridesFromRows(rows, cfdi.tipoComprobante, relUuids.length);
 }
 
 async function computeDeterministicForeignHash(seed: string): Promise<string> {

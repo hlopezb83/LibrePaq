@@ -271,7 +271,10 @@ export function buildPaymentRepMovements(
       }
     }
     movements.push(...retMovs);
-    const fxDiffCents = breakdown.hasForeignDoc
+    if (overrides?.repFiscalOnly) movements.splice(0, 2);
+    const fxDiffCents = overrides?.repFiscalOnly
+      ? movements.reduce((sum, m) => sum + toCents(m.cargo) - toCents(m.abono), 0)
+      : breakdown.hasForeignDoc
       ? counterpartyCents + breakdown.deductiblePayIvaCents + ret.histIsr + ret.histIva -
         (totalCents + breakdown.deductibleHistIvaCents + ret.payIsr + ret.payIva)
       : 0;
@@ -302,7 +305,10 @@ export function buildPaymentRepMovements(
     );
   }
   const ret = appendRepRetentions(cfdi, accounts, movements, ref, totalCents, counterpartyCents, breakdown, overrides);
-  const fxDiffCents = breakdown.hasForeignDoc
+  if (overrides?.repFiscalOnly) movements.splice(0, 2);
+  const fxDiffCents = overrides?.repFiscalOnly
+    ? movements.reduce((sum, m) => sum + toCents(m.cargo) - toCents(m.abono), 0)
+    : breakdown.hasForeignDoc
     ? totalCents + historicalIvaCents + ret.payIsr + ret.payIva - (counterpartyCents + ivaCents + ret.histIsr + ret.histIva)
     : 0;
   if (fxDiffCents > 0) {

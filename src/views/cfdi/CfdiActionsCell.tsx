@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Button, DropdownMenu, InlineConfirm, type DropdownMenuItem } from '../../components/ui';
 import type { CfdiDocument } from '../../shared/types';
+import { hasLibreCargaPdf } from '../../lib/librecarga/acceso';
 import {
   formatSerieFolio,
   getCfdiContabilizarDisabledReason,
@@ -50,6 +51,7 @@ function CfdiActionsCellBase({
 }: CfdiActionsCellProps) {
   const isConfirmingDelete = confirmDeleteCfdiId === row.id;
   const isNoCfdi = Boolean(row.isForeignNoCfdi) || /^(?:EXT|NOCFDI)-/i.test(row.uuid || '');
+  const hasOriginalPdf = hasLibreCargaPdf(row);
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
   const isContabilizarDisabled = isWriteBlocked || isCfdiNonContabilizable(row);
   const folioLabel = formatSerieFolio(row.serie, row.folio);
@@ -130,13 +132,13 @@ function CfdiActionsCellBase({
         variant="secondary"
         size="sm"
         onClick={() => onPreviewInvoice(row)}
-        title="Ver Representación Impresa CFDI 4.0"
-        aria-label={`Ver factura impresa ${folioLabel}`}
+        title={hasOriginalPdf ? isReadOnlyClient ? 'Ver documento' : 'Abrir documento y descargar el PDF original' : 'Ver Representación Impresa CFDI 4.0'}
+        aria-label={hasOriginalPdf ? isReadOnlyClient ? `Ver documento ${folioLabel}` : `Ver documento y PDF original ${folioLabel}` : `Ver factura impresa ${folioLabel}`}
         leftIcon={<FileText className="w-3 h-3 text-blue-700" aria-hidden="true" />}
       >
-        Factura
+        {hasOriginalPdf ? 'Documento' : 'Factura'}
       </Button>
-      <DropdownMenu
+      {!hasOriginalPdf && <DropdownMenu
         triggerLabel=""
         triggerIcon={
           isVerifyingThisRow ? (
@@ -151,7 +153,7 @@ function CfdiActionsCellBase({
         triggerAriaLabel={`Más acciones para ${folioLabel}`}
         popoverAriaLabel={`Acciones adicionales para ${folioLabel}`}
         items={menuItems}
-      />
+      />}
     </div>
   );
 }

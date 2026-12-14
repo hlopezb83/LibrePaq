@@ -1,0 +1,37 @@
+const reviewMessages: Record<string, string> = {
+  LC_SETTLEMENT_MISMATCH: 'El importe, el sentido bancario o la aplicación no coinciden con el movimiento. Vuelve a calcular la propuesta.',
+  LC_BANK_SHARED: 'Separa las cuentas bancarias que usan el mismo auxiliar.',
+  LC_BANK_CURRENCY: 'La moneda del auxiliar no coincide con la cuenta bancaria.',
+  LC_BANK_NOMINAL: 'Verifica el saldo nominal y la paridad del banco antes de abrir la cuenta.',
+  LC_ADVANCE_PENDING: 'Aprueba primero el anticipo o su apertura y coteja el proveedor y la moneda.',
+  LC_ADVANCE_BALANCE: 'El saldo del anticipo ya no cubre este movimiento.',
+  LC_ADVANCE_USED: 'Revierte las aplicaciones o devoluciones antes de modificar el anticipo.',
+  LC_DOCUMENT_ACCOUNT: 'Revisa el auxiliar de la factura original y vuelve a calcular el movimiento.',
+  LC_OPENING_CHANGED: 'Cambió el saldo o la cuenta. Rechaza la propuesta y reprocesa la apertura en LibreCarga para cotejarla otra vez.',
+  LC_JOURNAL_OUTDATED: 'La póliza ya no está vigente. Actualiza la bandeja y revisa el historial del movimiento.',
+  LC_COMMISSION_STILL_APPLIED: 'Antes de retirar el cargo, corrige la liquidación vinculada y aprueba su ajuste.',
+  LC_SUPPLIER_ACCOUNT_CHANGED: 'La aplicación debe usar el auxiliar acreditado en la compra. Revisa la equivalencia del proveedor.',
+  LC_DATE_MISMATCH: 'Revisa la fecha del documento, pago o reclasificación antes de contabilizar.',
+  LC_REVERSAL_DATE_MISSING: 'Reprocesa el movimiento en LibreCarga para recuperar la fecha efectiva de baja.',
+  LC_REVERSAL_DATE: 'Verifica las fechas del evento, la póliza original y la baja antes de revertir.',
+  LC_REP_BATCH: 'Sincroniza el lote completo y verifica las fechas, facturas e importes del REP.',
+  LC_REP_POSTED: 'El REP o uno de los pagos ya está vinculado. Actualiza la bandeja.',
+  LC_ADJUSTMENT_SUPPORT: 'Verifica el cierre sin pago y la evidencia de autorización en LibreCarga.',
+  LC_ADJUSTMENT_ACCOUNTS: 'Revisa la contrapartida del ajuste. El cierre sin pago no debe mover efectivo.',
+  LC_COMMISSION_BANK_PENDING:
+    'Aprueba primero el cargo del estado de cuenta por la misma referencia, banco, fecha e importe.',
+  LC_COMMISSION_BANK_USED:
+    'El cargo ya está aplicado a otra liquidación. Revisa la referencia en LibreCarga.',
+};
+const foreignMessages: Record<string, string> = {
+  LC_ALREADY_POSTED:
+    'El folio, país y registro fiscal del proveedor ya tienen una póliza vigente para esta clase de documento.',
+  LC_FOREIGN_SUPPLIER:
+    'El proveedor seleccionado o su identidad fiscal cambió. Vuelve a elegirlo y coteja el folio.',
+  LC_PDF_REQUIRED: 'Falta el PDF original acreditado. Revisa el respaldo en LibreCarga antes de aprobar.',
+  LC_TOTAL_MISMATCH: 'El total de la póliza difiere del importe documentado en LibreCarga.',
+};
+
+export function reviewError(message: string, foreign: boolean): string {
+  return reviewMessages[message] ?? (foreign ? foreignMessages[message] : undefined) ?? message;
+}

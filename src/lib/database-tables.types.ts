@@ -18,6 +18,7 @@ export type TableDef<
 
 export type CompaniesRow = {
   id: string;
+  librecarga_enabled?: boolean;
   name: string;
   rfc: string;
   regimen_fiscal: string;

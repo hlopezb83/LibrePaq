@@ -10,6 +10,7 @@ import {
   Trash2,
   Undo2
 } from 'lucide-react';
+import { LibreCargaConcept } from './LibreCargaConcept';
 import { Button, IconButton, InlineConfirm } from '../../components/ui';
 import type { Poliza, PolizaReviewStatus } from '../../shared/types';
 
@@ -75,8 +76,9 @@ export function PolizaCardActions({
   const isAuxiliar = (effectiveCompanyRole || '').toUpperCase() === 'AUXILIAR';
   const canApproveOrReturn = !isReadOnlyClient && !isAuxiliar;
   const isApprovalLockedForActor = isAuxiliar && reviewStatus === 'APROBADA';
-  const isEditDeleteBlocked = isWriteBlocked || isApprovalLockedForActor;
-  const isReverseBlocked = isReversePeriodLocked || isReadOnlyClient || isApprovalLockedForActor;
+  const integrated = String(pol.origin) === 'LIBRECARGA' || pol.systemJobKey?.startsWith('LIBRECARGA:');
+  const isEditDeleteBlocked = integrated || isWriteBlocked || isApprovalLockedForActor;
+  const isReverseBlocked = integrated || isReversePeriodLocked || isReadOnlyClient || isApprovalLockedForActor;
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 no-print">
@@ -179,7 +181,12 @@ export function PolizaCardActions({
         )
       )}
 
-      {onTransitionReviewStatus && !isWriteBlocked && (
+      {integrated && (
+        <span className="self-center text-xs text-slate-600">
+          Póliza de LibreCarga. Corrige el origen y aprueba el ajuste en Integraciones.
+        </span>
+      )}
+      {onTransitionReviewStatus && !integrated && !isWriteBlocked && (
         <>
           {reviewStatus === 'BORRADOR' && (
             <Button
@@ -238,6 +245,10 @@ export function PolizaCardActions({
         </>
       )}
 
+      {integrated ? (
+        <LibreCargaConcept key={pol.id} pol={pol}
+          disabled={isWriteBlocked || isPeriodLocked || isReadOnlyClient || isAuxiliar} />
+      ) : (
       <Button
         variant="secondary"
         size="sm"
@@ -258,6 +269,7 @@ export function PolizaCardActions({
       >
         <span>Editar</span>
       </Button>
+      )}
 
       {confirmDeleteId === pol.id ? (
         <InlineConfirm

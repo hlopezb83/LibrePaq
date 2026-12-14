@@ -104,6 +104,12 @@ const polizasRoute = createRoute({
   )
 });
 
+const libreCargaRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/integraciones/librecarga',
+  component: withOperationalRouteGuard(lazyRouteComponent(() => import('./views/LibreCargaView'), 'LibreCargaView'))
+});
+
 const cuentasRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/cuentas',
@@ -230,6 +236,7 @@ const routeTree = rootRoute.addChildren([
   fiscalBancosRoute,
   reportesRoute,
   ajustesRoute,
+  libreCargaRoute,
   despachoRoute,
   adminRoute,
   resetPasswordRoute

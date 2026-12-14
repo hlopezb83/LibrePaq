@@ -1,5 +1,6 @@
 import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
+import { mxnCents } from '../librecarga/moneda';
 import type { CfdiDocument } from '../../shared/types';
 
 export type CfdiTabFilter = 'ALL' | 'EMITIDO' | 'RECIBIDO' | 'PENDING';
@@ -73,6 +74,7 @@ export function getCfdiEffectivePeriodDate(
 export function isCfdiPendingForPoliza(doc: CfdiDocument): boolean {
   return (
     doc.polizaId === null &&
+    !doc.libreCargaReversed &&
     doc.statusSat !== 'CANCELADO' &&
     doc.tipoCambioInvalido !== true &&
     (doc.tipoComprobante as string) !== 'T' &&
@@ -116,7 +118,7 @@ export function filterCfdis(
     if (metodoFilter === 'PUE' && doc.metodoPago !== 'PUE') return false;
     if (metodoFilter === 'PPD' && doc.metodoPago !== 'PPD') return false;
 
-    if (statusSatFilter === 'VIGENTE' && doc.statusSat === 'CANCELADO') return false;
+    if (statusSatFilter === 'VIGENTE' && (doc.statusSat === 'CANCELADO' || doc.libreCargaReversed)) return false;
     if (statusSatFilter === 'CANCELADO' && doc.statusSat !== 'CANCELADO') return false;
     if (
       statusSatFilter === 'CANCELADO_CON_POLIZA' &&
@@ -152,6 +154,7 @@ export function computeCfdiTotals(filteredCfdis: CfdiDocument[]) {
   for (const d of filteredCfdis) {
     const cur = (d.moneda || 'MXN').toUpperCase();
     if (
+      d.libreCargaReversed ||
       d.statusSat === 'CANCELADO' ||
       d.tipoComprobante === 'T' ||
       d.tipoComprobante === 'P' ||
@@ -162,10 +165,11 @@ export function computeCfdiTotals(filteredCfdis: CfdiDocument[]) {
     }
     const sign = d.tipoComprobante === 'E' ? -1 : 1;
     const tc = cur !== 'MXN' && d.tipoCambio && d.tipoCambio > 0 ? d.tipoCambio : 1;
-    subtotalCents += sign * toCents(d.subtotal * tc);
+    const imported = d.isForeignNoCfdi && d.uuid?.startsWith('EXT-LC-');
+    subtotalCents += sign * (imported ? mxnCents(d.subtotal, tc) : toCents(d.subtotal * tc));
     ivaCents += sign * toCents(d.ivaTrasladado * tc);
     retencionesCents += sign * toCents((d.isrRetenido + d.ivaRetenido) * tc);
-    totalCents += sign * toCents(d.total * tc);
+    totalCents += sign * (imported ? mxnCents(d.total, tc) : toCents(d.total * tc));
   }
 
   return {

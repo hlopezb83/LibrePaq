@@ -26,7 +26,7 @@ export function AdminUserQuotaModal({ target, canEdit = true, onClose }: AdminUs
   const handleStateChange = useCallback((state: { isDirty: boolean; isSaving: boolean }) => {
     setIsDirty(state.isDirty);
     setIsSaving(state.isSaving);
-    if (!state.isDirty) setShowDiscardConfirm(false);
+    if (!state.isDirty || state.isSaving) setShowDiscardConfirm(false);
   }, []);
 
   const requestClose = useCallback(() => {
@@ -74,6 +74,7 @@ export function AdminUserQuotaModal({ target, canEdit = true, onClose }: AdminUs
     >
       {showDiscardConfirm && isDirty && (
         <InlineConfirm
+          busy={isSaving}
           tone="warning"
           message="Tienes cambios sin guardar en la cuota. ¿Deseas descartarlos?"
           cancelLabel="Seguir editando"
@@ -86,6 +87,7 @@ export function AdminUserQuotaModal({ target, canEdit = true, onClose }: AdminUs
 
       {target && (
         <SuperAdminQuotaCard
+          key={target.workspaceId}
           workspaceId={target.workspaceId}
           userId={target.userId}
           canEdit={canEdit}

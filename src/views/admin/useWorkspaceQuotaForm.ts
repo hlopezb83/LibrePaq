@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { useToast } from '../../context/ToastContext';
-import type { WorkspacePlanTier, WorkspaceQuota, WorkspaceQuotaPayload } from '../../shared/admin-types';
+import type { WorkspacePlanTier, WorkspaceQuotaPayload } from '../../shared/admin-types';
 
 export const PLAN_OPTIONS: ReadonlyArray<{ value: WorkspacePlanTier; label: string }> = [
   { value: 'FREE', label: 'FREE' },
@@ -22,13 +22,13 @@ export const MAX_COMPANIES_LIMIT = 10_000;
 export const MAX_CFDIS_LIMIT = 10_000_000;
 export const MAX_STORAGE_MB_LIMIT = 10_000_000;
 
-const DEFAULT_FORM = {
-  planTier: 'FREE' as WorkspacePlanTier,
-  maxCompanies: 3,
-  maxCfdisPerMonth: 500,
-  maxStorageMb: 250,
-  notes: ''
-};
+interface QuotaDraft {
+  planTier: WorkspacePlanTier;
+  maxCompaniesInput: string;
+  maxCfdisInput: string;
+  maxStorageInput: string;
+  notes: string;
+}
 
 function parseQuotaInt(raw: string): number {
   const trimmed = raw.trim();
@@ -49,59 +49,38 @@ export function useWorkspaceQuotaForm({
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const [planTier, setPlanTier] = useState<WorkspacePlanTier>(DEFAULT_FORM.planTier);
-  const [maxCompaniesInput, setMaxCompaniesInput] = useState<string>(String(DEFAULT_FORM.maxCompanies));
-  const [maxCfdisInput, setMaxCfdisInput] = useState<string>(String(DEFAULT_FORM.maxCfdisPerMonth));
-  const [maxStorageInput, setMaxStorageInput] = useState<string>(String(DEFAULT_FORM.maxStorageMb));
-  const [notes, setNotes] = useState<string>(DEFAULT_FORM.notes);
-
-  const quotaQuery = useQuery<WorkspaceQuota | null>({
-    queryKey: ['admin-workspace-quota', workspaceId],
-    queryFn: () => apiClient.getWorkspaceQuota(workspaceId),
-    enabled: Boolean(workspaceId)
+  const queryKey = ['admin-workspace-quota', workspaceId] as const;
+  const quotaQuery = useQuery({
+    queryKey,
+    queryFn: async () => {
+      const quota = await apiClient.getWorkspaceQuota(workspaceId);
+      if (quota?.workspaceId !== workspaceId) throw new Error('No se pudo verificar la cuota del despacho.');
+      return quota;
+    },
+    refetchOnMount: 'always',
+    retry: false
   });
 
-  const baseline = useMemo(
-    () => ({
-      planTier: quotaQuery.data?.planTier ?? DEFAULT_FORM.planTier,
-      maxCompanies: quotaQuery.data?.maxCompanies ?? DEFAULT_FORM.maxCompanies,
-      maxCfdisPerMonth: quotaQuery.data?.maxCfdisPerMonth ?? DEFAULT_FORM.maxCfdisPerMonth,
-      maxStorageMb: quotaQuery.data?.maxStorageMb ?? DEFAULT_FORM.maxStorageMb,
-      notes: quotaQuery.data?.notes ?? DEFAULT_FORM.notes
-    }),
-    [quotaQuery.data]
-  );
-
-  const lastSyncedWorkspaceRef = useRef<string | null>(null);
-  const lastSyncedUpdatedAtRef = useRef<string | undefined>(undefined);
-
-  const isDirty =
+  // Conservar solo las ediciones del operador. Una relectura no debe sustituirlas
+  // ni convertir los límites anteriores en cambios pendientes.
+  const [draft, setDraft] = useState<Partial<QuotaDraft>>({});
+  const current = quotaQuery.data;
+  const baseline = {
+    planTier: current?.planTier,
+    maxCompaniesInput: String(current?.maxCompanies ?? ''),
+    maxCfdisInput: String(current?.maxCfdisPerMonth ?? ''),
+    maxStorageInput: String(current?.maxStorageMb ?? ''),
+    notes: current?.notes ?? ''
+  };
+  const { planTier, maxCompaniesInput, maxCfdisInput, maxStorageInput, notes } = { ...baseline, ...draft };
+  const isDirty = Boolean(current) && (
     planTier !== baseline.planTier ||
-    maxCompaniesInput.trim() !== String(baseline.maxCompanies) ||
-    maxCfdisInput.trim() !== String(baseline.maxCfdisPerMonth) ||
-    maxStorageInput.trim() !== String(baseline.maxStorageMb) ||
-    notes.trim() !== baseline.notes.trim();
-
-  useEffect(() => {
-    if (lastSyncedWorkspaceRef.current !== workspaceId) {
-      lastSyncedUpdatedAtRef.current = undefined;
-    }
-    if (quotaQuery.isLoading || quotaQuery.isError) return;
-
-    const workspaceChanged = lastSyncedWorkspaceRef.current !== workspaceId;
-    const currentUpdatedAt = quotaQuery.data?.updatedAt;
-    const updatedAtChanged = currentUpdatedAt !== undefined && currentUpdatedAt !== lastSyncedUpdatedAtRef.current;
-
-    if (workspaceChanged || (updatedAtChanged && !isDirty)) {
-      setPlanTier(baseline.planTier);
-      setMaxCompaniesInput(String(baseline.maxCompanies));
-      setMaxCfdisInput(String(baseline.maxCfdisPerMonth));
-      setMaxStorageInput(String(baseline.maxStorageMb));
-      setNotes(baseline.notes);
-      lastSyncedWorkspaceRef.current = workspaceId;
-      lastSyncedUpdatedAtRef.current = currentUpdatedAt;
-    }
-  }, [workspaceId, quotaQuery.isLoading, quotaQuery.isError, quotaQuery.data?.updatedAt, baseline, isDirty]);
+    maxCompaniesInput.trim() !== baseline.maxCompaniesInput ||
+    maxCfdisInput.trim() !== baseline.maxCfdisInput ||
+    maxStorageInput.trim() !== baseline.maxStorageInput ||
+    notes.trim() !== baseline.notes.trim()
+  );
+  const editable = canEdit && quotaQuery.isSuccess && quotaQuery.fetchStatus === 'idle';
 
   const parsedCompanies = parseQuotaInt(maxCompaniesInput);
   const parsedCfdis = parseQuotaInt(maxCfdisInput);
@@ -118,10 +97,15 @@ export function useWorkspaceQuotaForm({
         : null;
   const isValid = validationError === null;
 
+  // Bloquear el expediente en el mismo evento de envío, antes de que se publique la mutación.
+  const [isSaving, setIsSaving] = useState(false);
   const saveMutation = useMutation({
+    onSettled: () => setIsSaving(false),
     mutationFn: (payload: WorkspaceQuotaPayload) => apiClient.upsertWorkspaceQuota(workspaceId, payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['admin-workspace-quota', workspaceId] });
+    onSuccess: (saved) => {
+      queryClient.setQueryData(queryKey, saved);
+      setDraft({});
+      void queryClient.invalidateQueries({ queryKey });
       void queryClient.invalidateQueries({ queryKey: ['admin-audit-logs'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-audit-logs-paginated'] });
       toast.success('Cuota actualizada', 'Los límites del despacho se guardaron correctamente.');
@@ -136,7 +120,8 @@ export function useWorkspaceQuotaForm({
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canEdit || !isDirty || !isValid || saveMutation.isPending) return;
+    if (!editable || !planTier || !isDirty || !isValid || isSaving) return;
+    setIsSaving(true);
     saveMutation.mutate({
       userId: userId ?? quotaQuery.data?.userId ?? null,
       planTier,
@@ -147,42 +132,48 @@ export function useWorkspaceQuotaForm({
     });
   };
 
-  const applyPlanPreset = () => {
-    const preset = PLAN_PRESETS[planTier];
-    setMaxCompaniesInput(String(preset.maxCompanies));
-    setMaxCfdisInput(String(preset.maxCfdisPerMonth));
-    setMaxStorageInput(String(preset.maxStorageMb));
+  const update = (change: Partial<QuotaDraft>) => {
+    setDraft((old) => {
+      const next = { ...old, ...change };
+      for (const field of Object.keys(next) as (keyof QuotaDraft)[]) {
+        if (next[field] === baseline[field]) delete next[field];
+      }
+      return next;
+    });
   };
 
-  const handleDiscard = () => {
-    setPlanTier(baseline.planTier);
-    setMaxCompaniesInput(String(baseline.maxCompanies));
-    setMaxCfdisInput(String(baseline.maxCfdisPerMonth));
-    setMaxStorageInput(String(baseline.maxStorageMb));
-    setNotes(baseline.notes);
+  const applyPlanPreset = () => {
+    if (!editable || !planTier || isSaving) return;
+    const preset = PLAN_PRESETS[planTier];
+    update({
+      maxCompaniesInput: String(preset.maxCompanies),
+      maxCfdisInput: String(preset.maxCfdisPerMonth),
+      maxStorageInput: String(preset.maxStorageMb)
+    });
   };
 
   return {
     quotaQuery,
+    editable,
     planTier,
-    setPlanTier,
+    setPlanTier: (value: WorkspacePlanTier) => update({ planTier: value }),
     maxCompaniesInput,
-    setMaxCompaniesInput,
+    setMaxCompaniesInput: (value: string) => update({ maxCompaniesInput: value }),
     maxCfdisInput,
-    setMaxCfdisInput,
+    setMaxCfdisInput: (value: string) => update({ maxCfdisInput: value }),
     maxStorageInput,
-    setMaxStorageInput,
+    setMaxStorageInput: (value: string) => update({ maxStorageInput: value }),
     notes,
-    setNotes,
+    setNotes: (value: string) => update({ notes: value }),
     isDirty,
     companiesValid,
     cfdisValid,
     storageValid,
     validationError,
     isValid,
-    isSaving: saveMutation.isPending,
+    isSaving,
     handleSubmit,
     applyPlanPreset,
-    handleDiscard
+    handleDiscard: () => setDraft({})
   };
 }

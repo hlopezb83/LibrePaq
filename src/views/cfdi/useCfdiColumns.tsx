@@ -267,7 +267,7 @@ export function useCfdiColumns({
                   ) : null}
                   {row.isForeignNoCfdi && (
                     <StatusBadge tone="purple" shape="tag" className="text-[10px]">
-                      Sin CFDI
+                      {row.libreCargaReversed ? 'Sin CFDI · Revertido' : 'Sin CFDI'}
                     </StatusBadge>
                   )}
                 </div>

@@ -23,6 +23,8 @@ export interface AutoPolizaMovementDraft {
 export type BatchPolizaGroupingMode = 'PER_CFDI' | 'BY_DAY' | 'BY_RFC' | 'BY_NOMINA';
 
 export interface AutoPolizaOverrides {
+  /** El principal del REP ya se registró por el movimiento de tesorería. */
+  repFiscalOnly?: boolean;
   polizaType?: PolizaType;
   operationAccountCode?: string;
   counterAccountCode?: string;

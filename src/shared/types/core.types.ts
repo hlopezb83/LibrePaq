@@ -13,6 +13,7 @@ export type PolizaType = 'INGRESO' | 'EGRESO' | 'DIARIO' | 'ORDEN';
 
 export interface Company {
   id: string;
+  libreCargaEnabled?: boolean;
   name: string;
   rfc: string;
   regimenFiscal: string;
@@ -187,6 +188,8 @@ export interface CfdiDocument {
   deductiblePct?: number;
   art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO';
   isForeignNoCfdi?: boolean;
+  /** Reversión contable sin cambio en la situación fiscal del documento. */
+  libreCargaReversed?: boolean;
   xmlRaw: string;
   taxBreakdown?: CfdiTaxBreakdown | null;
   relatedDocs?: CfdiRelatedDoc[] | null;

@@ -13,7 +13,7 @@ import { useAjustesBackups } from './useAjustesBackups';
 import { useAjustesEfirma } from './useAjustesEfirma';
 import { useAjustesFiscalParams } from './useAjustesFiscalParams';
 
-export type AjustesTab = 'directorio' | 'empresa' | 'efirma' | 'fiscal' | 'respaldos' | 'atajos' | 'equipo';
+export type AjustesTab = 'directorio' | 'empresa' | 'efirma' | 'fiscal' | 'respaldos' | 'atajos' | 'equipo' | 'integraciones';
 
 const VALID_AJUSTES_TABS: readonly AjustesTab[] = [
   'directorio',
@@ -22,7 +22,8 @@ const VALID_AJUSTES_TABS: readonly AjustesTab[] = [
   'fiscal',
   'respaldos',
   'atajos',
-  'equipo'
+  'equipo',
+  'integraciones'
 ];
 
 function resolveAjustesTab(raw: unknown): AjustesTab | null {
@@ -38,6 +39,7 @@ export function useAjustesState() {
     activeCompanyId,
     setActiveCompanyId,
     isLoading: companiesLoading,
+    isRoleResolving,
     isReadOnlySupportMode,
     isReadOnlyClient,
     effectiveCompanyRole
@@ -279,6 +281,7 @@ export function useAjustesState() {
   return {
     companies,
     companiesLoading,
+    isRoleResolving,
     isReadOnlySupportMode,
     isReadOnlyClient,
     effectiveCompanyRole,

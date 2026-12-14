@@ -6,6 +6,7 @@ import { isCfdiBelongingToCompany, extractCfdiFechaPago } from '../../shared/xml
 import type { CfdiDocument, Poliza } from '../../shared/types';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
+import { markReversedForeign } from '../librecarga/vigencia';
 import { buildParsedCfdiInsertRow, fetchCfdiPolizaLookup, insertForeignNoCfdiWithClient, mapSupabaseCfdi } from './supabase-cfdi-mappers';
 import { runSupabaseAutoPolizaFromCfdi, type AutoPolizaBatchContext, type AutoPolizaClientOptions } from './supabase-cfdi-poliza';
 import { runSupabaseBatchAutoPoliza } from './supabase-cfdi-poliza-batch';
@@ -106,7 +107,8 @@ export const supabaseCfdi = {
       }
       const filteredRows = opts?.ejercicio !== undefined ? rows.filter((r) => matchesCfdiPeriodOpts(r, opts)) : rows;
       const polizaLookup = await fetchCfdiPolizaLookup(filteredRows);
-      return filteredRows.map((r) => mapSupabaseCfdi(r, polizaLookup));
+      const docs = filteredRows.map((r) => mapSupabaseCfdi(r, polizaLookup));
+      return await markReversedForeign(client, companyId, docs);
     } catch (error) {
       console.error('[Supabase] Error al consultar CFDIs:', error);
       throw error instanceof Error ? error : new Error(String(error));

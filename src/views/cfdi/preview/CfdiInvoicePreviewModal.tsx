@@ -29,6 +29,8 @@ import {
   getCfdiTipoLabel,
   isCfdiNonContabilizable
 } from '../../../lib/services/cfdi-display.helpers';
+import { LibreCargaPdfButton } from '../../../components/LibreCargaPdfButton';
+import { hasLibreCargaPdf } from '../../../lib/librecarga/acceso';
 import { CfdiFacturaTab } from './CfdiFacturaTab';
 import { CfdiPolizaTab } from './CfdiPolizaTab';
 import { CfdiXmlTab } from './CfdiXmlTab';
@@ -61,6 +63,7 @@ export function CfdiInvoicePreviewModal({
   onDownloadXml
 }: CfdiInvoicePreviewModalProps) {
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
+  const fromLibreCarga = hasLibreCargaPdf(cfdi);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeTab, setActiveTab] = useState<PreviewTabId>('FACTURA');
@@ -84,7 +87,7 @@ export function CfdiInvoicePreviewModal({
   }, [cfdi]);
 
   useEffect(() => {
-    if (!cfdi || cfdi.xmlRaw) {
+    if (!cfdi || cfdi.xmlRaw || fromLibreCarga) {
       setFetchedXml(null);
       setIsLoadingXml(false);
       setXmlError(null);
@@ -109,7 +112,7 @@ export function CfdiInvoicePreviewModal({
     return () => {
       cancelled = true;
     };
-  }, [cfdi?.id, cfdi?.xmlRaw, xmlRetryCount]);
+  }, [cfdi?.id, cfdi?.xmlRaw, xmlRetryCount, fromLibreCarga]);
 
   const effectiveCfdi = useMemo(
     () =>
@@ -176,17 +179,19 @@ export function CfdiInvoicePreviewModal({
       titleId="cfdi-preview-title"
       icon={<FileCode2 className="w-5 h-5" aria-hidden="true" />}
       iconTone="blue"
-      title="Inspector y Visor de CFDI 4.0"
+      title={fromLibreCarga
+        ? cfdi?.libreCargaReversed ? "Documento extranjero sin CFDI · Revertido" : "Documento extranjero sin CFDI"
+        : "Inspector y Visor de CFDI 4.0"}
       subtitle={
         effectiveCfdi ? (
           <span className="inline-flex items-center gap-1.5 font-mono">
-            <span className="truncate">UUID: {effectiveCfdi.uuid.slice(0, 18)}...</span>
+            <span className="truncate">{fromLibreCarga ? "Referencia" : "UUID"}: {effectiveCfdi.uuid.slice(0, 18)}...</span>
             <IconButton
               size="sm"
               variant="ghost"
               onClick={() => copyToClipboard(effectiveCfdi.uuid, 'UUID')}
-              title="Copiar UUID completo"
-              ariaLabel="Copiar UUID completo"
+              title={fromLibreCarga ? "Copiar referencia completa" : "Copiar UUID completo"}
+              ariaLabel={fromLibreCarga ? "Copiar referencia completa" : "Copiar UUID completo"}
               className="text-slate-600 hover:text-blue-700"
               icon={
                 copiedText === 'UUID' ? (
@@ -208,7 +213,8 @@ export function CfdiInvoicePreviewModal({
       headerExtra={
         effectiveCfdi ? (
           <div className="flex flex-wrap items-center gap-1.5">
-          <a
+          {fromLibreCarga && !isReadOnlyClient && <LibreCargaPdfButton key={effectiveCfdi.id} company={effectiveCfdi.companyId} source={{document:effectiveCfdi.id}} reference={effectiveCfdi.folio}/>}
+          {!fromLibreCarga && <a
             href={satVerifUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -219,9 +225,9 @@ export function CfdiInvoicePreviewModal({
             <ExternalLink className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
             <span>SAT</span>
             <span className="sr-only">(abre en nueva pestaña)</span>
-          </a>
+          </a>}
 
-          {onDownloadXml && (
+          {onDownloadXml && !fromLibreCarga && (
             <IconButton
               variant="export"
               size="sm"
@@ -280,7 +286,7 @@ export function CfdiInvoicePreviewModal({
       headerTabs={
         effectiveCfdi ? (
           <TabBar
-            tabs={PREVIEW_TABS}
+            tabs={fromLibreCarga ? PREVIEW_TABS.filter(t=>t.id!=='XML').map(t=>t.id==='FACTURA'?{...t,label:'Documento'}:t) : PREVIEW_TABS}
             activeId={activeTab}
             onSelect={setActiveTab}
             idPrefix="cfdi-prev-tab-"

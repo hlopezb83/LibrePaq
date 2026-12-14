@@ -48,6 +48,24 @@ jobs:
         shell: bash
         run: deno check --no-config --node-modules-dir=none $(find supabase/functions -name '*.ts' | sort)
 
+      - name: Pruebas de la Edge de LibreCarga
+        run: deno test --no-config --node-modules-dir=none --sanitize-ops --sanitize-resources supabase/functions/librecarga
+
+  librecarga-sql:
+    name: LibreCarga · PostgreSQL 17
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "26.13.0"
+          package-manager-cache: false
+      - name: Migraciones y regresiones transaccionales de LibreCarga
+        run: node scripts/ci/librecarga-sql.mjs
+
   quality-gate:
     name: Typecheck, Audit, Fiscal Tests & Build
     runs-on: ubuntu-latest
@@ -84,9 +102,7 @@ jobs:
           bun run typecheck > /tmp/typecheck.log 2>&1 &
           pid_tc=$!
 
-          VITE_SUPABASE_URL="https://ci-mock.supabase.co" \
-          VITE_SUPABASE_ANON_KEY="ci-mock-anon-key-for-unit-tests-only" \
-          bun test > /tmp/test.log 2>&1 &
+          node scripts/test-librecarga-local.mjs > /tmp/test.log 2>&1 &
           pid_test=$!
 
           (
