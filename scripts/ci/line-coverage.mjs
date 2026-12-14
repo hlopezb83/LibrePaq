@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 
 const normalize = p=>p.replaceAll('\\','/');
-const production = file=>/^src\/.*\.tsx?$/.test(file)&&!/(?:\/(?:__tests__|test|fixtures|types|generated)\/|\.(?:test|spec|d)\.tsx?$|database\.types\.ts$)/.test(file);
+export const production = file=>/^src\/.*\.tsx?$/.test(file)&&!/(?:\/(?:__tests__|test|fixtures|generated)\/|\.(?:test|spec|d)\.tsx?$|database\.types\.ts$)/.test(file);
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:64e6});
 
 export function changes(base){
@@ -21,7 +21,7 @@ export function changes(base){
     return {file,lines};
   });
 }
-export function verify(input,changed,floor){
+export function parseLcov(input){
   const stats=new Map();
   for(const section of input.split('end_of_record')){
     const name=/^SF:(.+)$/m.exec(section)?.[1]?.trim();
@@ -32,7 +32,11 @@ export function verify(input,changed,floor){
     for (const m of section.matchAll(/^DA:(\d+),(\d+)/gm))hits.set(+m[1],hits.get(+m[1])||Number(m[2])>0);
     stats.set(file,hits);
   }
-  const data=[...stats.values()].flatMap(m=>[...m.values()]);
+  return stats;
+}
+export function verify(input,changed,floor,historical=false){
+  const stats=parseLcov(input);
+  const data=[...stats].filter(([file])=>!historical || !file.includes('/types/')).flatMap(([,m])=>[...m.values()]);
   const percentage=100*data.filter(Boolean).length/data.length;
   assert.ok(data.length&&percentage>=floor,'Cobertura global '+percentage.toFixed(2)+'% por debajo de '+floor+'%');
   for(const {file,lines} of changed){
@@ -45,7 +49,7 @@ export function verify(input,changed,floor){
     const touched=lines.filter(n=>hits.has(n));
     if(!touched.length)continue;
     const percent=touched.filter(n=>hits.get(n)).length*100/touched.length;
-    const min=/contab|poliza|pago|payment|revers|reconcili|abono|cobro|moneda|tesorer|importe|financ|ledger|librepaq|librecarga|approv|aprob|fiscal|cx[pc]|engine|money|amount|rounding|concilia/i.test(file)?90:80;
+    const min=/factur|cfdi|invoice|bank|banc|cartera|impuest|tax[-_.]|tipo[-_]?cambio|costo|costeo|comision|contab|poliza|pago|payment|revers|reconcili|abono|cobro|moneda|tesorer|importe|financ|ledger|librepaq|librecarga|approv|aprob|fiscal|cx[pc]|engine|money|amount|rounding|concilia/i.test(file)?90:80;
     assert.ok(percent>=min,file+' · líneas nuevas '+percent.toFixed(2)+'%, mínimo '+min+'%');
   }
   return percentage;
@@ -61,8 +65,8 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
       ...changed.map(c=>'--coverage.include='+c.file),...changed.map(c=>c.file)],{stdio:'inherit'});
   }
   const path=lc?'coverage/lcov.info':'reports/coverage/lcov.info';
-  const score=verify(readFileSync(path,'utf8'),changed,lc?0:Number(readFileSync('scripts/ci/coverage-floor.txt','utf8')));
-  const summary='Cobertura '+(lc?'de módulos modificados':'global')+' '+score.toFixed(2)+'% · '+changed.length+' archivos productivos modificados.';
+  const score=verify(readFileSync(path,'utf8'),changed,lc?0:Number(readFileSync('scripts/ci/coverage-floor.txt','utf8')),!lc);
+  const summary='Cobertura '+(lc?'de módulos modificados':'histórica LCOV')+' '+score.toFixed(2)+'% · '+changed.length+' archivos productivos modificados.';
   console.log(summary);
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
 }

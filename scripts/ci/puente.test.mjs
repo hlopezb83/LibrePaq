@@ -96,7 +96,7 @@ test('La transición sólo usa la rama inicial mientras falte el puente en main'
 
 test('Las líneas antiguas no diluyen el 80 % general ni el 90 % financiero', async()=>{
   const {verify}=await import('./line-coverage.mjs');
-  for(const [file,limit] of [['src/catalog.ts',8],['src/pagos.ts',9]]){
+  for(const [file,limit] of [['src/catalog.ts',8],['src/pagos.ts',9],['src/facturacion.ts',9],['src/cfdi.ts',9],['src/bancos.ts',9],['src/types/poliza.ts',9]]){
     const lines=Array.from({length:10},(_,i)=>i+1);
     const report=n=>'SF:'+file+'\n'+lines.map(i=>'DA:'+i+','+Number(i<=n)).join('\n')+'\nDA:15,1\nend_of_record\n';
     assert.ok(verify(report(limit),[{file,lines}],0)>limit*10);
