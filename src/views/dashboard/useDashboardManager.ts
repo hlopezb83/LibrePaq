@@ -53,12 +53,12 @@ export function useDashboardManager() {
   });
 
   const bankAccountIds = useMemo(() => {
-    const list = accounts.filter((a) => a.isAffectable && a.code.startsWith('102')).map((a) => a.id);
-    return list.length > 0 ? list : [`${activeCompanyId}_102-01-001`];
+    const list = accounts.filter((a) => a.isAffectable && a.code.startsWith('102') && a.companyId === activeCompanyId);
+    return [...new Set(list.map((a) => a.id))];
   }, [accounts, activeCompanyId]);
 
   const {
-    data: bankRec,
+    data: bankSnapshot,
     isLoading: isBankRecLoading,
     isError: isBankRecError,
     isFetching: isBankRecFetching,
@@ -66,20 +66,24 @@ export function useDashboardManager() {
   } = useQuery({
     queryKey: ['bank-reconciliation', activeCompanyId, bankAccountIds, currentYear, currentPeriod],
     queryFn: async () => {
-      const settled = await Promise.allSettled(
-        bankAccountIds.map((id) => apiClient.getBankReconciliation(activeCompanyId, id, currentYear, currentPeriod))
-      );
-      const fulfilled = settled
-        .filter((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof apiClient.getBankReconciliation>>> => r.status === 'fulfilled')
-        .map((r) => r.value);
-      if (fulfilled.length === 0) {
-        const firstErr = settled.find((r): r is PromiseRejectedResult => r.status === 'rejected');
-        throw firstErr?.reason ?? new Error('No se pudo consultar la conciliación bancaria.');
-      }
-      return aggregateBankReconciliations(fulfilled);
+      // No presentar un subconjunto de las cuentas como si fuera la conciliación del periodo.
+      const reconciliations = await Promise.all(bankAccountIds.map(async (id) => {
+        const rec = await apiClient.getBankReconciliation(activeCompanyId, id, currentYear, currentPeriod);
+        if (
+          rec.account.id !== id || rec.account.companyId !== activeCompanyId ||
+          rec.ejercicio !== currentYear || rec.periodo !== currentPeriod ||
+          rec.statementLines.some((line) => line.companyId !== activeCompanyId || line.accountId !== id)
+        ) {
+          throw new Error('La conciliación recibida no corresponde a la empresa, cuenta o periodo seleccionado.');
+        }
+        return rec;
+      }));
+      return aggregateBankReconciliations(reconciliations);
     },
-    enabled: Boolean(activeCompanyId && bankAccountIds.length > 0)
+    enabled: Boolean(activeCompanyId && currentYear && currentPeriod && bankAccountIds.length > 0)
   });
+
+  const bankRec = isBankRecError ? undefined : bankSnapshot;
 
   const { data: periodLock } = useQuery({
     queryKey: ['period-lock', activeCompanyId, currentYear, currentPeriod],
@@ -95,8 +99,8 @@ export function useDashboardManager() {
   });
 
   const refetch = useCallback(async () => {
-    await Promise.all([refetchDashboard(), refetchAccounts(), refetchBankRec()]);
-  }, [refetchDashboard, refetchAccounts, refetchBankRec]);
+    await Promise.all([refetchDashboard(), refetchAccounts(), bankAccountIds.length ? refetchBankRec() : undefined]);
+  }, [refetchDashboard, refetchAccounts, refetchBankRec, bankAccountIds.length]);
 
   const handleOpenLedgerByCode = useCallback(
     (codeOrId: string) => openLedger(resolveLedgerAccountId(codeOrId, accounts)),
@@ -108,6 +112,7 @@ export function useDashboardManager() {
   const { autoPolizaMutation, batchAutoPolizaMutation, derived } = useDashboardDerivedAndMutations({
     data,
     bankRec,
+    bankUnavailable: isBankRecError,
     trialBalanceSummary,
     thirdParties,
     fiscalWorkpaper,

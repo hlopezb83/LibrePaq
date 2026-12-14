@@ -3,23 +3,9 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useAuth } from '../../context/AuthContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { trackAnalyticsEvent, trackDirectGoogleAdsSignupConversion } from '../../lib/analytics';
-import { LibrePaqLogo } from '../LibrePaqLogo';
-import { ModalShell } from '../ui';
-import {
-  AuthActiveSessionPanel,
-  AuthAlertBanner,
-  AuthGoogleButton,
-  AuthModeTabs,
-  AuthForgotHeader,
-  AuthFooterTrust,
-  getAuthModalTitle
-} from './AuthModalSubcomponents';
-import {
-  AuthCredentialsForm,
-  inferAuthErrorTarget,
-  type AuthErrorTarget
-} from './AuthCredentialsForm';
+import { inferAuthErrorTarget, type AuthErrorTarget } from './AuthCredentialsForm';
 import { translateAuthError } from './authErrorTranslator';
+import { PanelDeAcceso } from './PanelDeAcceso';
 
 export interface AuthModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
@@ -28,7 +14,7 @@ export interface AuthModalProps {
   onClose?: () => void;
 }
 
-export function AuthModal({ dialogRef, isOpen = false, initialMode = 'signup', onClose }: AuthModalProps) {
+export function useInicioSesion({ dialogRef, isOpen = false, initialMode = 'signup', onClose }: AuthModalProps) {
   const { user, isGuest, signInWithEmail, signUpWithEmail, signInWithGoogle, signOut, resetPassword } =
     useAuth();
   const navigate = useNavigate();
@@ -189,92 +175,17 @@ export function AuthModal({ dialogRef, isOpen = false, initialMode = 'signup', o
     });
   };
 
-  return (
-    <ModalShell
-      dialogRef={dialogRef}
-      isOpen={isOpen}
-      onClose={handleClose}
-      surface="dark"
-      maxWidth="md"
-      busy={loading}
-      titleId="auth-modal-title"
-      closeLabel="Cerrar ventana de autenticación"
-      title={
-        <span className="flex items-center gap-2">
-          <LibrePaqLogo variant="horizontal" size="sm" theme="dark" badge="PRO" />
-          <span className="sr-only">{getAuthModalTitle(hasActiveAccountSession, mode)}</span>
-        </span>
-      }
-      bodyClassName="p-4 sm:p-6 space-y-3.5 sm:space-y-4"
-    >
-      {hasActiveAccountSession && user ? (
-        <AuthActiveSessionPanel
-          user={user}
-          loading={loading}
-          onNavigateToDashboard={() => {
-            handleClose();
-            if (currentPath === '/landing') void navigate({ to: '/' });
-          }}
-          onSignOut={handleSignOut}
-        />
-      ) : (
-        <div className="space-y-3 sm:space-y-3.5">
-          {mode === 'forgot' ? (
-            <AuthForgotHeader
-              onBackToSignIn={() => {
-                setMode('signin');
-                setMessage(null);
-                setErrorTarget(null);
-              }}
-            />
-          ) : (
-            <>
-              <AuthModeTabs
-                mode={mode}
-                onSelectMode={(next) => {
-                  setMode(next);
-                  setMessage(null);
-                  setErrorTarget(null);
-                }}
-              />
-              <AuthGoogleButton loading={loading} mode={mode} onClick={handleGoogleSignIn} />
-              <div className="flex items-center gap-2 text-slate-300 text-[11px]">
-                <div className="flex-1 h-px bg-slate-800" />
-                <span>o con correo electrónico</span>
-                <div className="flex-1 h-px bg-slate-800" />
-              </div>
-            </>
-          )}
+  return {
+    dialogRef, isOpen, user, navigate, currentPath, hasActiveAccountSession, mode, setMode,
+    email, setEmail, password, setPassword, fullName, setFullName, showPassword,
+    setShowPassword, loading, message, setMessage, errorTarget, setErrorTarget, handleClose,
+    handleSubmit, handleGoogleSignIn, handleSignOut
+  };
+}
 
-          {message && <AuthAlertBanner message={message} />}
-
-          <AuthCredentialsForm
-            mode={mode}
-            fullName={fullName}
-            email={email}
-            password={password}
-            showPassword={showPassword}
-            loading={loading}
-            hasError={message?.type === 'error'}
-            errorTarget={errorTarget}
-            onFullNameChange={setFullName}
-            onEmailChange={setEmail}
-            onPasswordChange={setPassword}
-            onClearErrorTarget={() => setErrorTarget(null)}
-            onToggleShowPassword={() => setShowPassword((prev) => !prev)}
-            onForgotClick={() => {
-              setMode('forgot');
-              setMessage(null);
-              setErrorTarget(null);
-            }}
-            onSubmit={handleSubmit}
-          />
-
-          <AuthFooterTrust mode={mode} onNavigateLegal={handleClose} />
-        </div>
-      )}
-    </ModalShell>
-  );
+export function AuthModal(props: AuthModalProps) {
+  const estado = useInicioSesion(props);
+  return <PanelDeAcceso {...estado} />;
 }
 
 export default AuthModal;

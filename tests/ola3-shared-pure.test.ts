@@ -1,3 +1,4 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { afterEach, describe, expect, it } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -132,7 +133,7 @@ describe('Ola 3 Worker 3 — Extracted Engines, Purification & Demo Parity', () 
       }
     ]);
     expect(sum.totalBasePagadaCents).toBe(175000);
-    const tabSrc = readSrc('src/views/fiscal-bancos/DiotDeclaracionTab.tsx');
+    const tabSrc = readFiscalPanel('DiotDeclaracionTab');
     expect(tabSrc).not.toContain('batchLine.split');
     expect(tabSrc).toContain('summarizeDiotPaidBasesCents');
   });

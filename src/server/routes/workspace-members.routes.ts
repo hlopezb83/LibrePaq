@@ -1,20 +1,12 @@
-import { Hono, type Context } from 'hono';
-import { isUserSuspended, resolveRequestActor, resolveRequestActorAsync } from '../auth-actor';
+import { Hono } from 'hono';
+import { isUserSuspended, resolveRequestActorAsync } from '../auth-actor';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
-import {
-  acceptPendingInvitesRepo,
-  assignCompanyAccessRepo,
-  getEffectiveCompanyRoleRepo,
-  inviteWorkspaceMemberRepo,
-  isWorkspaceSocioRepo,
-  listCompanyAuditLogsRepo,
-  listWorkspaceMembersRepo,
-  recordCompanyAuditLogRepo,
-  revokeWorkspaceMemberRepo,
-  updateWorkspaceMemberRoleRepo
-} from '../repositories/workspace-members.repo';
+import { acceptPendingInvitesRepo, assignCompanyAccessRepo, getEffectiveCompanyRoleRepo, inviteWorkspaceMemberRepo, isWorkspaceSocioRepo, listWorkspaceMembersRepo, revokeWorkspaceMemberRepo, updateWorkspaceMemberRoleRepo } from '../repositories/workspace-members.repo';
 import { errorStatus } from './route-helpers';
 import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
+import { registrarBitacoraEmpresas } from './workspace-audit.routes';
+import { readActor } from './workspace-actor';
+export { maskEmailValue, maskEmailsInMetadata } from './workspace-audit.routes';
 
 export const workspaceMembersRoutes = new Hono();
 
@@ -40,11 +32,6 @@ workspaceMembersRoutes.use('*', async (c, next) => {
   }
   return next();
 });
-
-const readActor = (c: Context) => {
-  const actor = resolveRequestActor(c);
-  return { userId: actor.userId, userEmail: actor.userEmail };
-};
 
 workspaceMembersRoutes.get('/workspaces/:workspaceId/members', (c) => {
   const workspaceId = c.req.param('workspaceId');
@@ -142,80 +129,4 @@ workspaceMembersRoutes.get('/companies/:companyId/effective-role', (c) => {
   return c.json(getEffectiveCompanyRoleRepo(c.req.param('companyId'), userId, userEmail));
 });
 
-const EMAIL_RE = /([a-zA-Z0-9._%+-])([a-zA-Z0-9._%+-]*)@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g;
-
-export function maskEmailValue(email: string): string {
-  const trimmed = email.trim();
-  const atIdx = trimmed.indexOf('@');
-  if (atIdx <= 0) return '***';
-  const local = trimmed.slice(0, atIdx);
-  const domain = trimmed.slice(atIdx + 1);
-  const dotIdx = domain.indexOf('.');
-  const maskedDomain = dotIdx > 0 ? `${domain[0]}***${domain.slice(dotIdx)}` : '***';
-  return `${local[0]}***@${maskedDomain}`;
-}
-
-export function maskEmailsInMetadata(value: unknown): unknown {
-  if (typeof value === 'string') {
-    return value.replace(EMAIL_RE, (match) => maskEmailValue(match));
-  }
-  if (Array.isArray(value)) {
-    return value.map(maskEmailsInMetadata);
-  }
-  if (value && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (typeof v === 'string' && /email|correo/i.test(k) && v.includes('@')) {
-        out[k] = maskEmailValue(v);
-      } else {
-        out[k] = maskEmailsInMetadata(v);
-      }
-    }
-    return out;
-  }
-  return value;
-}
-
-workspaceMembersRoutes.get('/companies/:companyId/audit-logs', (c) => {
-  const companyId = c.req.param('companyId');
-  const { userId, userEmail } = readActor(c);
-  const eff = getEffectiveCompanyRoleRepo(companyId, userId, userEmail);
-  if (!eff.role) return c.json({ error: 'Sin autorización para consultar bitácora de esta empresa' }, 403);
-  const logs = listCompanyAuditLogsRepo(companyId, Number(c.req.query('limit') || 50));
-  if (eff.isReadOnlyClient) {
-    return c.json(
-      logs.map((log) => ({
-        ...log,
-        actorEmail: maskEmailValue(log.actorEmail),
-        metadata: maskEmailsInMetadata(log.metadata) as Record<string, unknown>
-      }))
-    );
-  }
-  return c.json(logs);
-});
-
-workspaceMembersRoutes.post('/companies/:companyId/audit-logs', async (c) => {
-  try {
-    const companyId = c.req.param('companyId');
-    const { userId, userEmail } = readActor(c);
-    const eff = getEffectiveCompanyRoleRepo(companyId, userId, userEmail);
-    if (!eff.role) return c.json({ error: 'Sin autorización sobre esta empresa' }, 403);
-    if (!eff.canWrite) return c.json({ error: 'Rol CLIENTE_LECTURA: escritura bloqueada en bitácora' }, 403);
-    const body = (await c.req.json()) as { action: string; entityType: string; entityId?: string | null; metadata?: Record<string, unknown> };
-    return c.json(
-      recordCompanyAuditLogRepo({
-        companyId,
-        action: body.action,
-        entityType: body.entityType,
-        entityId: body.entityId ?? null,
-        metadata: body.metadata,
-        actorUserId: userId,
-        actorEmail: userEmail || userId || 'usuario@despacho.local'
-      }),
-      201
-    );
-  } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
-  }
-});
+registrarBitacoraEmpresas(workspaceMembersRoutes);

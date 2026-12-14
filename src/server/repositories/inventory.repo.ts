@@ -1,22 +1,13 @@
 import { db } from '../connection';
-import {
-  computeCostOfSales,
-  computeInventoryInputsFromMovements,
-  computePurchasesFromMovements,
-  computePurchasesFromTrialBalanceAccounts,
-  type CostPolizaMovementInput
-} from '../../shared/engine/cost-of-sales.engine';
+import { computeCostOfSales, computeInventoryInputsFromMovements, computePurchasesFromMovements, type CostPolizaMovementInput } from '../../shared/engine/cost-of-sales.engine';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
-import type {
-  InventoryMethod,
-  InventoryPeriodRecord,
-  SaveInventoryPeriodPayload
-} from '../../shared/types/cost-of-sales.types';
+import type { InventoryMethod, InventoryPeriodRecord, SaveInventoryPeriodPayload } from '../../shared/types/cost-of-sales.types';
 import { getAccounts } from './accounts.repo';
 import { ensureAnnualAndInventoryTables } from './annual-tax.repo';
 import { getCompanyById } from './companies.repo';
 import { assertPeriodOpen } from './period-locks.repo';
-import { computeTrialBalance } from './trial-balance.repo';
+import { normalizeYear, normalizePeriod } from './inventory-inputs';
+export { computePurchasesFromTrialBalance } from './inventory-inputs';
 
 interface InventoryPeriodDbRow {
   id: string;
@@ -29,33 +20,6 @@ interface InventoryPeriodDbRow {
   method: string;
   poliza_id: string | null;
   updated_at: string;
-}
-
-function normalizeYear(ejercicio: number | undefined, fallback: number): number {
-  if (ejercicio !== undefined && Number.isFinite(ejercicio) && ejercicio >= 2000 && ejercicio <= 2100) {
-    return Math.round(ejercicio);
-  }
-  return fallback;
-}
-
-function normalizePeriod(periodo: number | undefined, fallback: number): number {
-  if (periodo !== undefined && Number.isFinite(periodo) && periodo >= 1 && periodo <= 13) {
-    return Math.round(periodo);
-  }
-  return fallback;
-}
-
-/**
- * Calcula las compras netas del periodo sumando los movimientos netos
- * de las cuentas 501 / 502 / COSTOS en la balanza de comprobación.
- */
-export function computePurchasesFromTrialBalance(
-  companyId: string,
-  ejercicio: number,
-  periodo: number
-): number {
-  const trialBalance = computeTrialBalance(companyId, ejercicio, periodo);
-  return computePurchasesFromTrialBalanceAccounts(trialBalance);
 }
 
 export function getInventoryPeriodRepo(

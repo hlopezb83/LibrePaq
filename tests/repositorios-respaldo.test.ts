@@ -1,0 +1,84 @@
+import { expect, test } from 'bun:test';
+import { getSqliteDepreciationHistoryMap, type DepreciationHistoryLookup }
+  from '../src/server/repositories/fixed-assets-history.repo';
+import { getInventoryPeriodRepo } from '../src/server/repositories/inventory.repo';
+import { account, withBooks } from './repositorios-escenarios';
+import { exportCompanyBackupBundle, restoreCompanyBackupBundle } from '../src/server/repositories/backup-restore.repo';
+import { createBusinessSegmentRepo, createPolizaTemplateRepo, updateBusinessSegmentRepo }
+  from '../src/server/repositories/segments-templates.repo';
+import { createFixedAssetRecord, updateFixedAssetRecord, getFixedAssetsResponse, upsertCustomInpcEntrySqlite,
+  generateMonthlyDepreciationPoliza, revertDepreciationForPolizaRepo } from '../src/server/repositories/fixed-assets.repo';
+import { upsertFiscalLossRepo } from '../src/server/repositories/annual-tax.repo';
+
+test('El respaldo conserva segmentos, plantillas, INPC y pérdidas al volver a la empresa de origen', () => {
+  withBooks(company => {
+    const companyId = company.id;
+    const segment = createBusinessSegmentRepo({ companyId, code: 'mar', name: 'Marítimo' });
+    withBooks(other => {
+      expect(updateBusinessSegmentRepo(segment.id, other.id, { code: 'ter', name: 'Terrestre' })).toBeNull();
+    });
+    const updated = updateBusinessSegmentRepo(segment.id, companyId, { code: 'mar', name: 'Flete marítimo' });
+    expect(updated?.code).toBe('MAR');
+    const movementsJson = [{ accountCode: account(company,'102').code, cargoFixed: 551.09 },
+      { accountCode: account(company,'401').code, abonoFixed: 551.09 }];
+    createPolizaTemplateRepo({ companyId, name: 'Fletes', tipo: 'DIARIO', conceptoDefault: 'Servicio', movementsJson });
+    upsertCustomInpcEntrySqlite({ companyId, year: 2026, month: 3, inpcValue: 138.246 });
+    upsertFiscalLossRepo(companyId, { lossYear: 2024, originalAmount: 200.75, appliedAmount: 30, remainingAmount: 170.75 });
+    const original = exportCompanyBackupBundle(companyId);
+    expect(original.businessSegments).toHaveLength(1);
+    expect(original.polizaTemplates?.[0]?.movementsJson).toEqual(movementsJson);
+    expect(original.customInpcEntries?.[0]?.inpcValue).toBe(138.246);
+    expect(original.fiscalLossCarryforwards?.[0]?.remainingAmount).toBe(170.75);
+    restoreCompanyBackupBundle(original);
+    const after = exportCompanyBackupBundle(companyId);
+    for (const key of ['businessSegments','polizaTemplates','customInpcEntries','fiscalLossCarryforwards'] as const)
+      expect(after[key]).toEqual(original[key]);
+  });
+});
+
+test('Dos restauraciones conservan el corte bancario, nómina y personalización sin duplicar filas', () => {
+  withBooks(company => {
+    const companyId = company.id;
+    const bundle = exportCompanyBackupBundle(companyId);
+    const period = { companyId, ejercicio: 2026, periodo: 10 };
+    bundle.bankReconciliationClosures = [{ ...period, id: 'saldo-' + companyId,
+      accountId: account(company, '102').id, saldoBancoCierre: 19.02 }];
+    bundle.payrollPeriodSettings = [{ ...period, stateCode: 'JAL', isnRate: 3, imssPatronal: 901.01, rcv: 51, infonavit: 10 }];
+    bundle.deliverableBranding = [{
+      id: 'firma-' + companyId, scopeKey: 'comp_' + companyId, companyId, firmName: 'Despacho de prueba',
+      preparerName: 'Contador', auditorName: 'Auditor', auditorCedula: '', legalRepName: 'Cliente',
+      legalRepTitle: 'Representante', issuanceCity: 'Guadalajara', notesText: 'Datos de prueba',
+    }];
+    restoreCompanyBackupBundle(bundle);
+    restoreCompanyBackupBundle(bundle);
+    const after = exportCompanyBackupBundle(companyId);
+    expect(after.bankReconciliationClosures).toMatchObject(bundle.bankReconciliationClosures);
+    expect(after.payrollPeriodSettings).toMatchObject(bundle.payrollPeriodSettings);
+    expect(after.deliverableBranding).toMatchObject(bundle.deliverableBranding);
+  });
+});
+
+test('Edición y reversión de depreciación actualizan sólo el activo correspondiente', () => {
+  withBooks(company => {
+    const created = createFixedAssetRecord(company.id, {
+      codigo: 'EQ-12', nombre: 'Equipo', categoria: 'COMPUTO_30', fechaAdquisicion: '2026-09-01',
+      montoOriginalInversion: 10000, tasaAnualPct: 30,
+    });
+    const asset = created.assets[0]!;
+    const updated = updateFixedAssetRecord(asset.id, { nombre: 'Equipo actualizado', montoOriginalInversion: 12000 });
+    expect(updated?.assets[0]).toMatchObject({ nombre: 'Equipo actualizado', montoOriginalInversion: 12000 });
+    const poliza = generateMonthlyDepreciationPoliza(company.id, 2026, 10);
+    expect(poliza.movements.reduce((sum, m) => sum + Math.round(100 * m.cargo), 0)).toBe(30000);
+    expect(getFixedAssetsResponse(company.id).assets[0]?.mesesDepreciadosPrevios).toBe(1);
+    const history = (): DepreciationHistoryLookup => getSqliteDepreciationHistoryMap(company.id, [asset], 2026, 10);
+    expect(history().depreciatedAssetIdsInPeriod.has(asset.id)).toBe(true);
+    revertDepreciationForPolizaRepo(company.id, poliza);
+    expect(history().depreciatedAssetIdsInPeriod.has(asset.id)).toBe(false);
+    expect(getFixedAssetsResponse(company.id).assets[0]?.mesesDepreciadosPrevios).toBe(0);
+  });
+});
+test('El inventario usa el periodo de la empresa cuando no hay un periodo de consulta', () => {
+  withBooks(company => {
+    expect(getInventoryPeriodRepo(company.id)).toMatchObject({ ejercicio: 2026, periodo: 10 });
+  });
+});

@@ -27,6 +27,7 @@ import type {
   ThirdPartyRecord
 } from '../src/shared/types';
 import { NominaSubsidioAlertsBanner } from '../src/views/fiscal-bancos/NominaKpiAmarreSection';
+import { PapelDia17IvaCard } from '../src/views/fiscal-bancos/PapelDia17Cards';
 import { ResicoCashBasisBanner } from '../src/views/fiscal-bancos/ResicoCashBasisBanner';
 
 const ROOT = join(import.meta.dir, '..');
@@ -486,6 +487,9 @@ describe('Ronda 25 Ola 1 — Cumplimiento SAT 2026 Avanzado', () => {
     expect(dypTxt).toContain('No Objeto');
     const bannerHtml = renderToStaticMarkup(React.createElement(ResicoCashBasisBanner, { workpaper: wpMock }));
     expect(bannerHtml).toContain('Base No Objeto');
+    const ivaDetail = renderToStaticMarkup(React.createElement(PapelDia17IvaCard, { workpaper: wpMock }));
+    expect(ivaDetail).toContain('IVA Trasladado Cobrado');
+    expect(ivaDetail).toContain('1,280.00');
   });
 
   it('6. Anexo 24 v1.3: CodAgrup contra SAT_GROUP_CODES, bancos por satGroupCode 102 y sin Moneda USD sobre monto MXN', () => {

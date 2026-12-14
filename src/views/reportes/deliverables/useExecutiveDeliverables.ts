@@ -1,205 +1,33 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useCompany } from '../../../context/CompanyContext';
-import { useToast } from '../../../context/ToastContext';
-import { apiClient } from '../../../lib/api-client';
-import { MESES_SAT } from '../../../shared/sat-constants';
-import { calculateDia17Deadline, getLastDateForPeriod } from '../../../shared/date-utils';
-import {
-  computeIsrSaldoNoAplicado,
-  formatDeliverableVerticalPct,
-  resolveDeliverablePrevMonthTarget
-} from '../../../shared/engine/deliverables-summary.helper';
-import { computeExtendedFinancialStatements } from '../../../shared/engine/extended-statements.engine';
-import { computeExecutiveFinancialRatios } from '../../../shared/engine/financial-ratios.engine';
 import type { DeliverableBrandingConfig } from '../../../lib/deliverable-branding';
-import type { Company } from '../../../shared/types';
-import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { exportDeliverablesXlsx } from '../../../lib/excel-export';
 import { downloadDossierClosingZip } from './deliverableDossierExport';
 import { toFriendlyErrorMessage } from '../../../lib/friendly-error';
 import { exportAllDeliverablesCsv } from './deliverableCsvExport';
 import { generateDeliverableSummaryText } from './deliverableSummaryText';
-import {
-  DEFAULT_DELIVERABLE_CONFIG,
-  hasAnyDefaultSignature,
-  useDeliverableBranding
-} from './useDeliverableBranding';
+import { DEFAULT_DELIVERABLE_CONFIG, hasAnyDefaultSignature } from './useDeliverableBranding';
+import { useOpcionesEntregables } from './useOpcionesEntregables';
+import { useDatosEntregables } from './useDatosEntregables';
 
-export type DeliverableTabId = 'DOSSIER' | 'BALANZA' | 'RESULTADOS' | 'BALANCE' | 'DIA17' | 'CONFIG';
 export { DEFAULT_DELIVERABLE_CONFIG, hasAnyDefaultSignature };
+export type { DeliverableTabId } from './useOpcionesEntregables';
 
-interface UseExecutiveDeliverablesParams {
-  company: Company;
-  year: number;
-  period: number;
-  isOpen: boolean;
-  onClose: () => void;
-  initialTab?: DeliverableTabId;
-}
-
-export function useExecutiveDeliverables({
-  company, year, period, isOpen, initialTab = 'DOSSIER'
-}: UseExecutiveDeliverablesParams) {
-  const toast = useToast();
-  const { isReadOnlyClient, isReadOnlySupportMode } = useCompany();
-  const isReadOnly = isReadOnlyClient || isReadOnlySupportMode;
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  const [activeTab, setActiveTabState] = useState<DeliverableTabId>(initialTab);
-  const [isExporting, setIsExporting] = useState(false);
-  const [selectedSegmentId, setSelectedSegmentId] = useState('');
-  const branding = useDeliverableBranding(company, isReadOnly, year, period);
-
-  useEffect(() => {
-    setSelectedSegmentId('');
-  }, [company.id]);
-
-  const [includeCoverRatios, setIncludeCoverRatios] = useState(true);
-  const [includeBalanza, setIncludeBalanza] = useState(true);
-  const [includeResultados, setIncludeResultados] = useState(true);
-  const [includeBalance, setIncludeBalance] = useState(true);
-  const [includeNifAging, setIncludeNifAging] = useState(true);
-  const [includeDia17, setIncludeDia17] = useState(true);
-  const [hideZeroAccounts, setHideZeroAccounts] = useState(false);
-
-  const selectedDocsCount = [
-    includeCoverRatios, includeBalanza, includeResultados, includeBalance, includeNifAging, includeDia17
-  ].filter(Boolean).length;
-  const { copiedKey, copy: copySummaryToClipboard } = useCopyToClipboard<'summary'>(3000);
-  const copiedSummary = copiedKey === 'summary';
-
-  useEffect(() => {
-    if (isOpen && initialTab) setActiveTabState(initialTab);
-  }, [isOpen, initialTab]);
-
-  const setActiveTab = (next: DeliverableTabId) => setActiveTabState(next);
-
-  const { data: segments = [] } = useQuery({
-    queryKey: ['business-segments', company.id],
-    queryFn: () => apiClient.listBusinessSegments(company.id),
-    enabled: isOpen && Boolean(company.id)
-  });
-
-  const selectedSegment = useMemo(
-    () => segments.find((s) => s.id === selectedSegmentId) ?? null,
-    [segments, selectedSegmentId]
-  );
-  const selectedSegmentLabel = selectedSegment ? `${selectedSegment.code} — ${selectedSegment.name}` : null;
-
+export function useExecutiveDeliverables(params: Parameters<typeof useOpcionesEntregables>[0]) {
+  const opciones = useOpcionesEntregables(params);
   const {
-    data: reportsData, isLoading: isLoadingReports, isError: isErrorReports,
-    error: reportsError, refetch: refetchReports
-  } = useQuery({
-    queryKey: ['reports', company.id, year, period, ...(selectedSegmentId ? [selectedSegmentId] : [])],
-    queryFn: () =>
-      selectedSegmentId
-        ? apiClient.getSegmentFinancialStatements(company.id, year, period, selectedSegmentId)
-        : apiClient.getReports(company.id, year, period),
-    enabled: isOpen
-  });
-
-  const prevMonthTarget = useMemo(
-    () => resolveDeliverablePrevMonthTarget(year, period),
-    [year, period]
-  );
-
-  const { data: prevMonthReportsData, isLoading: isLoadingPrevMonthReports } = useQuery({
-    queryKey: ['reports', company.id, prevMonthTarget.year, prevMonthTarget.period, ...(selectedSegmentId ? [selectedSegmentId] : [])],
-    queryFn: () =>
-      selectedSegmentId
-        ? apiClient.getSegmentFinancialStatements(company.id, prevMonthTarget.year, prevMonthTarget.period, selectedSegmentId)
-        : apiClient.getReports(company.id, prevMonthTarget.year, prevMonthTarget.period),
-    enabled: isOpen && prevMonthTarget.year > 2000
-  });
-
-  const { data: prevReportsData, isLoading: isLoadingPrevReports } = useQuery({
-    queryKey: ['reports', company.id, year - 1, 13, ...(selectedSegmentId ? [selectedSegmentId] : [])],
-    queryFn: () =>
-      selectedSegmentId
-        ? apiClient.getSegmentFinancialStatements(company.id, year - 1, 13, selectedSegmentId)
-        : apiClient.getReports(company.id, year - 1, 13),
-    enabled: isOpen && year > 2000
-  });
-
-  const asOfIso = useMemo(() => getLastDateForPeriod(year, period), [year, period]);
-
-  const { data: agingData, isLoading: isLoadingAging } = useQuery({
-    queryKey: ['cxc-cxp', company.id, asOfIso],
-    queryFn: () => apiClient.getCxcCxpAging(company.id, asOfIso),
-    enabled: isOpen
-  });
-
-  const bankAccountIds = useMemo(
-    () =>
-      (reportsData?.trialBalance ?? [])
-        .filter((a) => a.isAffectable && (a.code.startsWith('102') || a.satGroupCode?.startsWith('102')))
-        .map((a) => a.id),
-    [reportsData]
-  );
-
-  const { data: bankReconciliations = [], isLoading: isLoadingBankRecons } = useQuery({
-    queryKey: ['deliverables-bank-recon', company.id, year, period, bankAccountIds.join(',')],
-    queryFn: () =>
-      Promise.all(
-        bankAccountIds.map((id) =>
-          apiClient.getBankReconciliation(company.id, id, year, period).catch(() => null)
-        )
-      ).then((rows) => rows.filter((r): r is NonNullable<typeof r> => r !== null)),
-    enabled: isOpen && bankAccountIds.length > 0
-  });
-
-  const extendedStatements = useMemo(() => {
-    if (!reportsData) return null;
-    return computeExtendedFinancialStatements({
-      company, ejercicio: year, periodo: period,
-      currentTrialBalance: reportsData.trialBalance,
-      previousTrialBalance: prevReportsData?.trialBalance ?? null,
-      currentClosingMovements: reportsData.closingMovementsByAccountId ?? null,
-      previousClosingMovements: prevReportsData?.closingMovementsByAccountId ?? null
-    });
-  }, [company, year, period, reportsData, prevReportsData]);
-
+    company, year, period, toast, isReadOnly, dialogRef, activeTab, isExporting,
+    setIsExporting, selectedSegmentId, setSelectedSegmentId, branding, includeCoverRatios,
+    setIncludeCoverRatios, includeBalanza, setIncludeBalanza, includeResultados,
+    setIncludeResultados, includeBalance, setIncludeBalance, includeNifAging,
+    setIncludeNifAging, includeDia17, setIncludeDia17, hideZeroAccounts, setHideZeroAccounts,
+    selectedDocsCount, copySummaryToClipboard, copiedSummary, setActiveTab
+  } = opciones;
   const {
-    data: fiscalData, isLoading: isLoadingFiscal, isError: isErrorFiscal,
-    error: fiscalError, refetch: refetchFiscal
-  } = useQuery({
-    queryKey: ['fiscal-workpaper', company.id, year, Math.min(period, 12)],
-    queryFn: () => apiClient.getFiscalWorkpaper(company.id, year, Math.min(period, 12)),
-    enabled: isOpen
-  });
-
-  const isLoadingData = isLoadingReports;
-  const isLoadingSecondary = Boolean(
-    ((includeResultados || activeTab === 'RESULTADOS') && isLoadingPrevMonthReports) ||
-    (includeNifAging && (isLoadingPrevReports || isLoadingAging || (bankAccountIds.length > 0 && isLoadingBankRecons))) ||
-    ((includeDia17 || includeCoverRatios || activeTab === 'DIA17') && isLoadingFiscal)
-  );
-  const isErrorData = isErrorReports;
-  const dataError = reportsError;
-  const refetchData = () => { void refetchReports(); void refetchFiscal(); };
-
-  const mesNombre = useMemo(
-    () => MESES_SAT.find((m) => m.periodo === period)?.nombre || `Periodo ${period}`,
-    [period]
-  );
-
-  const formatVerticalPct = formatDeliverableVerticalPct;
-
-  const isrSaldoNoAplicado = useMemo(
-    () => computeIsrSaldoNoAplicado(fiscalData, company.rfc),
-    [company.rfc, fiscalData]
-  );
-
-  const fechaVencimientoDia17 = useMemo(
-    () => calculateDia17Deadline(year, period).formattedSpanish,
-    [year, period]
-  );
-
-  const ratios = useMemo(
-    () => (reportsData ? computeExecutiveFinancialRatios(reportsData) : null),
-    [reportsData]
-  );
+    segments, selectedSegmentLabel, reportsData, isErrorReports, prevMonthReportsData,
+    agingData, bankReconciliations, extendedStatements, fiscalData, isLoadingFiscal,
+    isErrorFiscal, fiscalError, refetchFiscal, isLoadingData, isLoadingSecondary, isErrorData,
+    dataError, refetchData, mesNombre, formatVerticalPct, isrSaldoNoAplicado,
+    fechaVencimientoDia17, ratios
+  } = useDatosEntregables(opciones);
 
   const brandingConfig: DeliverableBrandingConfig = {
     firmName: branding.firmName,
@@ -214,7 +42,7 @@ export function useExecutiveDeliverables({
   };
 
   const fiscalUnavailable = isErrorFiscal || !fiscalData;
-  const exportBlocked = !reportsData || isErrorReports || isLoadingSecondary ||
+  const exportBlocked = !reportsData || isErrorData || isLoadingSecondary ||
     ((includeDia17 || includeCoverRatios) && fiscalUnavailable);
   const handleClosingZip = () => {
     if (!reportsData || selectedSegmentId || isErrorReports || (includeDia17 && fiscalUnavailable)) return;
@@ -224,7 +52,7 @@ export function useExecutiveDeliverables({
       toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la carpeta de cierre.'));
     }
   };
-  const handlePrint = () => window.print();
+  const handlePrint = () => { if (!exportBlocked) window.print(); };
 
   const handleExportAllCsv = () => {
     if (!reportsData || exportBlocked) return;
@@ -293,7 +121,7 @@ export function useExecutiveDeliverables({
   };
 
   const handleCopyExecutiveSummary = async () => {
-    if (!reportsData) return;
+    if (!reportsData || isErrorData) return;
     if (fiscalUnavailable) {
       toast.warning('Reintenta la carga de Día 17 antes de copiar el resumen fiscal.');
       return;

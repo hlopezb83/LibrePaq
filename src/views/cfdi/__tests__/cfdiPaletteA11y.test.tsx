@@ -1,3 +1,4 @@
+import { readVaultComponent } from '../../../../tests/cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -105,7 +106,7 @@ describe('Palette CFDI ADD — Micro-UX, WCAG AA & Keyboard Ergonomics', () => {
     expect(html).not.toContain('aria-sort="none"');
     expect(html).toContain('aria-description="Ordenable"');
 
-    const tableSrc = readFileSync(resolve(process.cwd(), 'src/views/cfdi/CfdiTable.tsx'), 'utf8');
+    const tableSrc = readVaultComponent('CfdiTable');
     expect(tableSrc).toContain('aria-selected={isSelected}');
     expect(tableSrc).toContain('focus-visible:-outline-offset-2');
     expect(tableSrc).toContain('Espacio para seleccionar, Enter para ver XML');

@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -164,7 +165,7 @@ describe('Ronda 23 — Ola 1: Sistema de Diseño, Top Layer, Shell, Modales y Ro
     expect(html).toContain('space-y-3');
     expect(html).toContain('Sí, reabrir periodo');
 
-    const appShellSrc = readProjectFile('src/components/AppShell.tsx');
+    const appShellSrc = readView('src/components/AppShell.tsx', 'MarcoAplicacion', 'EspacioDeTrabajo', 'useAccesosGlobales.ts#useAccesosGlobales');
     expect(appShellSrc).toContain('onReopen={() => setIsReopenConfirmOpen(true)}');
     expect(appShellSrc).toContain('<PeriodLockConfirmDialog');
 
@@ -184,7 +185,7 @@ describe('Ronda 23 — Ola 1: Sistema de Diseño, Top Layer, Shell, Modales y Ro
     const readOnlyNav = filterNavItemsForRole(APP_SHELL_NAV_ITEMS, true, false);
     expect(readOnlyNav.map((i) => i.to)).toEqual(['/', '/fiscal-bancos', '/reportes']);
 
-    const sidebarSrc = readProjectFile('src/components/shell/AppShellSidebar.tsx');
+    const sidebarSrc = readView('src/components/shell/AppShellSidebar.tsx', 'BarraLateral', 'NavegacionMovil');
     expect(sidebarSrc).toContain('shortcut: `Alt+${idx + 1}`');
     expect(sidebarSrc).toContain("window.matchMedia('(min-width: 1024px)')");
 
@@ -195,16 +196,16 @@ describe('Ronda 23 — Ola 1: Sistema de Diseño, Top Layer, Shell, Modales y Ro
 
   it('UI-17 / UI-22 / UI-24 / UI-26 / UI-27: WhatsApp popover, CommandPalette, Shortcuts, Auth, Onboarding y Router', () => {
     expect(MODULE_LABELS['/despacho']).toBe('Monitor Despacho');
-    const waSrc = readProjectFile('src/components/WhatsAppSupportButton.tsx');
+    const waSrc = readView('src/components/WhatsAppSupportButton.tsx', 'ContactoSoporte');
     expect(waSrc).toContain('popover="auto"');
     expect(waSrc).not.toContain('role="menu"');
     expect(waSrc).toContain('max-w-[calc(100dvw-1.5rem)]');
     expect(waSrc).toContain('aria-hidden="true"');
 
-    const cmdItemsSrc = readProjectFile('src/components/command-palette/useCommandPaletteItems.ts');
-    expect(cmdItemsSrc).toContain('if (isReadOnlyClient || isOwner || isWorkspaceEmpty) return [];');
+    const cmdItemsSrc = readView('src/components/command-palette/useCommandPaletteItems.ts', 'useResultadosContables.ts#useResultadosContables');
+    expect(cmdItemsSrc).toContain('if (isReadOnlyClient || isOwner || isWorkspaceEmpty || !activeCompany) return [];');
 
-    const cmdModalSrc = readProjectFile('src/components/command-palette/CommandPaletteModal.tsx');
+    const cmdModalSrc = readView('src/components/command-palette/CommandPaletteModal.tsx', 'BuscadorGlobal');
     expect(cmdModalSrc).toContain('focus-visible:outline-none!');
 
     const badgeItem: FlattenedItem = {
@@ -259,7 +260,7 @@ describe('Ronda 23 — Ola 1: Sistema de Diseño, Top Layer, Shell, Modales y Ro
     expect(wizardModalSrc).toContain('setConfirmDiscard(true);');
     expect(wizardModalSrc).not.toContain('setConfirmDiscard((prev) => !prev)');
 
-    const routerSrc = readProjectFile('src/router.tsx');
+    const routerSrc = readView('src/router.tsx', 'routerShell.tsx#withOperationalRouteGuard');
     expect(routerSrc).toContain('defaultNotFoundComponent: NotFoundRouteFallback');
     expect(routerSrc).toContain('Página no encontrada (404)');
     expect(routerSrc).toContain('withOperationalRouteGuard(DespachoMonitorRoutePage)');

@@ -1,57 +1,10 @@
-import { useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { FileCode2, KeyRound, Save, Upload, X } from 'lucide-react';
-import { AlertBanner, Button, FormField, IconButton, Input, SectionCard } from '../../components/ui';
+import { FileCode2, KeyRound } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import type { Company, FielCredentialStatus } from '../../shared/types';
-import { AjustesEfirmaStatusCard } from './AjustesEfirmaStatusCard';
-import { AjustesSoapHistoryCard, type SoapHistoryItem } from './AjustesSoapHistoryCard';
-
-function makeFielDropHandlers(
-  ext: '.cer' | '.key',
-  isReadOnly: boolean,
-  onSelect: (file: File | null) => void,
-  onInvalidExt: (expectedExt: '.cer' | '.key', fileName: string) => void,
-  onDragChange: (target: '.cer' | '.key' | null) => void
-) {
-  return {
-    onDragEnter: (e: DragEvent<HTMLLabelElement>) => {
-      if (isReadOnly) return;
-      e.preventDefault();
-      onDragChange(ext);
-    },
-    onDragOver: (e: DragEvent<HTMLLabelElement>) => {
-      if (isReadOnly) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'copy';
-      onDragChange(ext);
-    },
-    onDragLeave: (e: DragEvent<HTMLLabelElement>) => {
-      if (isReadOnly) return;
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-        onDragChange(null);
-      }
-    },
-    onDrop: (e: DragEvent<HTMLLabelElement>) => {
-      if (isReadOnly) return;
-      e.preventDefault();
-      onDragChange(null);
-      const dropped = e.dataTransfer.files?.[0];
-      if (!dropped) return;
-      if (dropped.name.toLowerCase().endsWith(ext)) onSelect(dropped);
-      else onInvalidExt(ext, dropped.name);
-    }
-  };
-}
-
-function getDropzoneClass(isReadOnly: boolean, hasFile: boolean, isDraggingOver = false): string {
-  const base =
-    'relative border-2 border-dashed rounded-xl p-3.5 text-center flex flex-col items-center justify-center gap-1 transition focus-within:outline-2 focus-within:outline-blue-700 focus-within:outline-offset-2 focus-within:border-blue-600';
-  if (isReadOnly) return `${base} border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed opacity-70`;
-  if (isDraggingOver) return `${base} border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/30 text-blue-950 cursor-copy`;
-  if (hasFile) return `${base} border-emerald-300 bg-emerald-50/40 text-emerald-900 cursor-pointer`;
-  return `${base} border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/30 cursor-pointer`;
-}
+import { type SoapHistoryItem } from './AjustesSoapHistoryCard';
+import { FormularioEfirma } from './FormularioEfirma';
 
 export interface AjustesEfirmaTabProps {
   activeCompany: Company;
@@ -74,7 +27,7 @@ export interface AjustesEfirmaTabProps {
   isReadOnly?: boolean;
 }
 
-export function AjustesEfirmaTab({
+export function useFormularioEfirma({
   activeCompany,
   fielStatus,
   isLoadingFiel = false,
@@ -150,182 +103,15 @@ export function AjustesEfirmaTab({
     }
   ];
 
-  return (
-    <section className="space-y-5">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <AjustesEfirmaStatusCard
-          activeCompany={activeCompany}
-          fielStatus={fielStatus}
-          isLoadingFiel={isLoadingFiel}
-          isErrorFiel={isErrorFiel}
-          refetchFiel={effectiveRefetchFiel}
-          isUploadingFiel={isUploadingFiel}
-          isReadOnly={Boolean(isReadOnly)}
-          handleGenerateTestFiel={handleGenerateTestFiel}
-        />
+  return {
+    activeCompany, fielStatus, isLoadingFiel, isErrorFiel, soapRequests, isUploadingFiel,
+    handleGenerateTestFiel, handleUploadFiel, cerFile, keyFile, fielPass, setFielPass,
+    showFielPass, setShowFielPass, isReadOnly, dragTarget, setDragTarget,
+    effectiveRefetchFiel, hasIncompletePair, handleInvalidExt, dropzoneFields
+  };
+}
 
-        {/* Formulario de Carga de e.firma */}
-        <div className="lg:col-span-2 space-y-4">
-          <SectionCard as="div" bodyClassName="mt-0!">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!isReadOnly) handleUploadFiel(e);
-              }}
-              className="space-y-4"
-            >
-            <div className="border-b border-slate-200 pb-3">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Upload className="w-4 h-4 text-blue-700" aria-hidden="true" />
-                Actualizar Certificado Digital del SAT (.cer y .key)
-              </h2>
-              <p className="text-xs text-slate-600">
-                Tus archivos se protegen desde tu navegador antes de enviarse y nunca se comparten con terceros.
-              </p>
-            </div>
-
-            {isReadOnly && (
-              <AlertBanner tone="info">
-                Modo solo consulta: la carga o autorización de archivos e.firma (.cer y .key) está deshabilitada.
-              </AlertBanner>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {dropzoneFields.map((dz) => {
-                const FieldIcon = dz.Icon;
-                return (
-                  <div key={dz.ext} className="relative">
-                    <label
-                      htmlFor={dz.id}
-                      title={isReadOnly ? `Modo solo lectura: no puedes cargar archivos ${dz.ext}` : `Haz clic o arrastra tu archivo ${dz.ext}`}
-                      {...makeFielDropHandlers(dz.ext, Boolean(isReadOnly), dz.onSelect, handleInvalidExt, setDragTarget)}
-                      className={getDropzoneClass(Boolean(isReadOnly), Boolean(dz.file), dragTarget === dz.ext)}
-                    >
-                      <span className="text-xs font-bold text-slate-700 block mb-1">{dz.label}</span>
-                      <input
-                        ref={dz.inputRef}
-                        id={dz.id}
-                        name={dz.name}
-                        type="file"
-                        accept={dz.ext}
-                        aria-describedby={dz.hintId}
-                        disabled={isReadOnly}
-                        onChange={(e) => {
-                          const f = e.target.files?.[0] || null;
-                          if (f && !f.name.toLowerCase().endsWith(dz.ext)) {
-                            handleInvalidExt(dz.ext, f.name);
-                            e.target.value = '';
-                            return;
-                          }
-                          dz.onSelect(f);
-                        }}
-                        className="sr-only"
-                      />
-                      <FieldIcon className={`w-5 h-5 ${dz.iconClass}`} aria-hidden="true" />
-                      <span className="text-xs font-bold truncate max-w-full">{dz.fileNameLabel}</span>
-                      <span id={dz.hintId} className="text-[11px] text-slate-600">{dz.hintText}</span>
-                    </label>
-                    {dz.file && !isReadOnly && (
-                      <IconButton
-                        size="sm"
-                        variant="ghost"
-                        ariaLabel={`Quitar archivo ${dz.ext} seleccionado`}
-                        title={`Quitar archivo ${dz.ext} seleccionado`}
-                        onClick={dz.onClear}
-                        className="absolute top-2 right-2 text-slate-600 hover:text-red-700 hover:bg-red-50"
-                        icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-
-              <FormField htmlFor="efirma-fiel-pass" label="Contraseña de la Clave Privada" required className="sm:col-span-2">
-                <Input
-                  id="efirma-fiel-pass"
-                  name="fielPassword"
-                  type={showFielPass ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  aria-describedby="efirma-pass-status"
-                  disabled={isReadOnly}
-                  value={fielPass}
-                  onChange={(e) => setFielPass(e.target.value)}
-                  placeholder="Ingresa la contraseña de tu e.firma"
-                  className="pr-20 font-mono"
-                  rightAddonInteractive
-                  rightAddon={
-                    <button
-                      type="button"
-                      aria-pressed={showFielPass}
-                      aria-label={showFielPass ? 'Ocultar contraseña de clave privada' : 'Mostrar contraseña de clave privada'}
-                      onClick={() => setShowFielPass(!showFielPass)}
-                      className="erp-touch-target px-2 py-1 rounded text-[11px] text-slate-600 hover:text-slate-900 font-semibold cursor-pointer transition-[color,transform] duration-150 active:scale-[0.97] touch-manipulation"
-                    >
-                      {showFielPass ? 'Ocultar' : 'Mostrar'}
-                    </button>
-                  }
-                />
-              </FormField>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
-              <div id="efirma-pass-status" role="status" aria-live="polite" className="min-w-0">
-                {hasIncompletePair ? (
-                  <span className="text-[11px] text-amber-800 font-semibold">
-                    Selecciona ambos archivos (.cer y .key) para actualizar tu e.firma
-                  </span>
-                ) : fielStatus?.hasCredentials && !fielStatus?.hasPrivateKey ? (
-                  <span className="text-xs text-blue-700 font-medium">
-                    Tus archivos ya están cargados. Ingresa tu contraseña para autorizar la descarga del SAT.
-                  </span>
-                ) : (
-                  <span className="text-[11px] text-slate-600">
-                    {!fielStatus?.hasCredentials && (!cerFile || !keyFile)
-                      ? 'Selecciona tus archivos .cer y .key del SAT'
-                      : !fielPass
-                        ? 'Ingresa la contraseña de tu e.firma para validar'
-                        : 'Credenciales listas para cifrar y validar'}
-                  </span>
-                )}
-              </div>
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={isReadOnly || isUploadingFiel || !fielPass || hasIncompletePair || (!fielStatus?.hasCredentials && (!cerFile || !keyFile))}
-                loading={isUploadingFiel}
-                title={
-                  isReadOnly
-                    ? 'Solo un Contador o Socio puede modificar la e.firma'
-                    : hasIncompletePair
-                      ? 'Selecciona ambos archivos: .cer y .key'
-                      : !fielStatus?.hasCredentials && (!cerFile || !keyFile)
-                        ? 'Selecciona primero los archivos .cer y .key de tu e.firma SAT'
-                        : !fielPass
-                          ? 'Ingresa la contraseña de tu clave privada .key'
-                          : 'Cifrar y validar credenciales SAT'
-                }
-                leftIcon={<Save className="w-4 h-4" aria-hidden="true" />}
-              >
-                {isUploadingFiel
-                  ? 'Validando con SAT...'
-                  : !cerFile && !keyFile && fielStatus?.hasCredentials
-                    ? 'Autorizar Llave y Conectar SAT'
-                    : 'Guardar y Validar e.firma'}
-              </Button>
-            </div>
-            </form>
-          </SectionCard>
-
-          {/* Historial de Solicitudes SOAP Recientes */}
-          <AjustesSoapHistoryCard
-            companyRfc={activeCompany.rfc}
-            soapRequests={soapRequests}
-          />
-        </div>
-      </div>
-    </section>
-  );
+export function AjustesEfirmaTab(props: AjustesEfirmaTabProps) {
+  const estado = useFormularioEfirma(props);
+  return <FormularioEfirma {...estado} />;
 }

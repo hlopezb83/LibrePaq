@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
@@ -422,7 +423,7 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
     const managerSrc = readText('src/views/catalogo/useCatalogoManager.ts');
     expect(managerSrc).not.toContain('ledgerAccountId');
     expect(managerSrc).toContain('useCatalogoFilters(accounts, activeCompanyId)');
-    const viewSrc = readText('src/views/CatalogoCuentasView.tsx');
+    const viewSrc = readView('src/views/CatalogoCuentasView.tsx','CatalogoPrincipal');
     expect(viewSrc).toContain('saveAccountMutation.mutateAsync().catch(() => undefined)');
 
     if (supabase) {

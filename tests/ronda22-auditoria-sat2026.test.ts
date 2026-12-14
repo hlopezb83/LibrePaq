@@ -1,3 +1,4 @@
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -399,7 +400,7 @@ describe('Ronda 22 — Auditoría Integral SAT 2026, Bancos N:M, RBAC y CFDI 4.0
   });
 
   it('7c. Ola 4: ConciliacionBancosTab/BankStatementTable N:M y autoMatchBankReconciliation period_locks', () => {
-    const tabSrc = readFileSync(join(ROOT, 'src/views/fiscal-bancos/ConciliacionBancosTab.tsx'), 'utf8');
+    const tabSrc = readFiscalPanel('ConciliacionBancosTab');
     const tableSrc = readFileSync(join(ROOT, 'src/views/fiscal-bancos/BankStatementTable.tsx'), 'utf8');
     const bankSrc = readFileSync(join(ROOT, 'src/lib/supabase/supabase-bank.ts'), 'utf8');
 

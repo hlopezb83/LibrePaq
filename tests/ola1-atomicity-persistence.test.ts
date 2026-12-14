@@ -1,3 +1,4 @@
+import { readReportComponent } from './reportes-codigo';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -380,7 +381,7 @@ describe('Ola 1 Critico 3: Client Atomicity, Lock Safety & Fiscal Persistence', 
   });
 
   test('4. Fiscal UI persistence: DeclaracionAnualTab saves via saveMutation & 605 inputs persist in annual_tax_snapshots', async () => {
-    const tabSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/views/reportes/DeclaracionAnualTab.tsx'), 'utf8');
+    const tabSrc = readReportComponent('src/views/reportes/DeclaracionAnualTab.tsx');
     const bannersSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/views/reportes/DeclaracionAnualSyncBanners.tsx'), 'utf8');
     const invHookSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/views/fiscal-bancos/useInventarioCosto.ts'), 'utf8');
 

@@ -6,6 +6,22 @@ import { fromEvent } from './puente-plan.mjs';
 
 const read = name => JSON.parse(readFileSync(name, 'utf8'));
 const ids = Array.from({length:12}, (_,i) => 'INT-'+String(i+1).padStart(2,'0'));
+// Dos eventos del mismo PR pueden compartir created_at y llegar en cualquier orden.
+// La ejecución más reciente manda, aunque esté en cola o haya sido cancelada.
+export function latestSuccessfulRun(runs, pr, repo) {
+  const candidates = runs.filter(run =>
+    run.head_sha === pr.head.sha && run.pull_requests.some(p => p.number === pr.number));
+  for (const run of candidates) {
+    assert.ok(Number.isSafeInteger(run.run_number) && run.run_number > 0);
+    assert.ok(Number.isSafeInteger(run.run_attempt) && run.run_attempt > 0);
+  }
+  const [latest] = candidates.sort((a,b) =>
+    b.run_number - a.run_number || b.run_attempt - a.run_attempt);
+  assert.ok(latest?.status === 'completed' && latest.conclusion === 'success',
+    'CI pendiente o fallido en ' + repo);
+  return latest;
+}
+
 export function validate(report, pair, expected) {
   const {lc,lp,slot} = pair;
   assert.equal(report.estado,'aprobado');

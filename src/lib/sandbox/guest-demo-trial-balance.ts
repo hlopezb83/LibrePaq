@@ -2,12 +2,7 @@ import { computeFinancialStatementsData } from '../../shared/engine/financial-re
 import type { Company } from '../../shared/types';
 import { getGuestDemoState } from './guest-demo-store';
 
-export function getDemoCompanyOrFirst(companyId: string): Company {
-  const s = getGuestDemoState();
-  const comp = (companyId ? s.companies.find((c) => c.id === companyId) : s.companies[0]) ?? s.companies[0];
-  if (!comp) throw new Error('Empresa demo no encontrada');
-  return comp;
-}
+export { requireDemoCompany as getDemoCompanyOrFirst } from './guest-demo-store';
 
 export function computeDemoTrialBalance(comp: Company, y: number, p: number) {
   const s = getGuestDemoState();

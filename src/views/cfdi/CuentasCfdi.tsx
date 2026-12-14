@@ -1,0 +1,58 @@
+import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
+import { FormField } from '../../components/ui';
+import type { useContabilizarCfdi } from './CfdiContabilizarModal';
+
+type Estado = ReturnType<typeof useContabilizarCfdi>;
+
+type Props = {
+  estado: Estado;
+};
+
+export function CuentasCfdi({
+  estado
+}: Props) {
+  const {
+    setOperationAccountCode, setCounterAccountCode, affectableAccounts, isWriteBlocked,
+    userEditedOpRef, userEditedCounterRef, selectedOpAccountId, counterAccounts,
+    selectedCounterAccountId, opLabel, counterLabel
+  } = estado;
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <FormField label={opLabel} htmlFor="auto-op-account">
+        <AccountPickerCombobox
+          id="auto-op-account"
+          disabled={isWriteBlocked}
+          accounts={affectableAccounts}
+          value={selectedOpAccountId}
+          ariaLabel={opLabel}
+          onChange={(accountId) => {
+            if (isWriteBlocked) return;
+            const found = affectableAccounts.find((a) => a.id === accountId);
+            if (found) {
+              userEditedOpRef.current = true;
+              setOperationAccountCode(found.code);
+            }
+          }}
+        />
+      </FormField>
+
+      <FormField label={counterLabel} htmlFor="auto-counter-account">
+        <AccountPickerCombobox
+          id="auto-counter-account"
+          disabled={isWriteBlocked}
+          accounts={counterAccounts}
+          value={selectedCounterAccountId}
+          ariaLabel={counterLabel}
+          onChange={(accountId) => {
+            if (isWriteBlocked) return;
+            const found = affectableAccounts.find((a) => a.id === accountId);
+            if (found) {
+              userEditedCounterRef.current = true;
+              setCounterAccountCode(found.code);
+            }
+          }}
+        />
+      </FormField>
+    </div>
+  );
+}

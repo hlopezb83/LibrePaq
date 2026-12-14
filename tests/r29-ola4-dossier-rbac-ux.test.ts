@@ -1,3 +1,7 @@
+import { readView } from './vistas-codigo';
+import { readPolizaComponent } from './polizas-codigo';
+import { readReportComponent } from './reportes-codigo';
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -264,16 +268,16 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     );
     expect(configHtml).toContain('Notas Ejecutivas del Contador / Observaciones a Socios (Octubre 2026)');
 
-    expect(readRepo('src/views/reportes/deliverables/useExecutiveDeliverables.ts')).toContain(
+    expect(readReportComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts')).toContain(
       'useDeliverableBranding(company, isReadOnly, year, period)'
     );
-    expect(readRepo('src/views/reportes/BalanceGeneralTab.tsx')).toContain(
+    expect(readReportComponent('src/views/reportes/BalanceGeneralTab.tsx')).toContain(
       'year: ejercicio, period: effectivePeriod'
     );
-    expect(readRepo('src/views/reportes/EstadoResultadosTab.tsx')).toContain(
+    expect(readReportComponent('src/views/reportes/EstadoResultadosTab.tsx')).toContain(
       'year: ejercicio, period: effectivePeriod'
     );
-    expect(readRepo('src/views/reportes/FlujosCapitalTab.tsx')).toContain(
+    expect(readReportComponent('src/views/reportes/FlujosCapitalTab.tsx')).toContain(
       'exportExtendedStatementsXlsx({ data, mesNombre, branding: sig })'
     );
 
@@ -324,7 +328,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
   });
 
   test('4. [ME-S4-04/05/06/07] Portal/Header/Dossier sin BALANZA para CLIENTE_LECTURA, % Mes + 12COL CSV, (=) unificado y 305-02-001', () => {
-    const portalSrc = readRepo('src/views/dashboard/DashboardClientPortalSection.tsx');
+    const portalSrc = readView('src/views/dashboard/DashboardClientPortalSection.tsx', 'ResumenCliente', 'AccesosCliente');
     expect(portalSrc).not.toContain("tab: 'BALANZA'");
 
     const dossierClientHtml = renderToStaticMarkup(
@@ -376,7 +380,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     );
     expect(headerClientResultados).toContain('Excel (.CSV)');
 
-    const mgrSrc = readRepo('src/views/reportes/useReportesManager.ts');
+    const mgrSrc = readReportComponent('src/views/reportes/useReportesManager.ts');
     expect(mgrSrc).toContain("enabled: Boolean(activeCompanyId && activeTab === 'ANUAL' && !isReadOnlyClient)");
     expect(mgrSrc).toContain("enabled: Boolean(activeCompanyId && activeTab === 'BALANZA' && !isReadOnlyClient)");
 
@@ -594,7 +598,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
   test('5. [AL-03, AL-14, H-05, H-06] Route guard espera isRoleResolving, GET /sat/requests exige AUXILIAR, INPC/apiClient/backup protegidos', async () => {
     const ctxSrc = readRepo('src/context/useCompanyEffectiveRole.ts');
     expect(ctxSrc).toContain('isRoleResolving: isRoleUnresolved');
-    const routerSrc = readRepo('src/router.tsx');
+    const routerSrc = readView('src/router.tsx', 'routerShell.tsx#withOperationalRouteGuard');
     expect(routerSrc).toContain('if (isLoading || isRoleResolving) return;');
     expect(readRepo('src/views/ajustes/useAjustesEfirma.ts')).toContain('!isReadOnlyClient');
 
@@ -654,7 +658,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     );
     expect(inpcAuxHtml).not.toContain('Guardar INPC');
     expect(inpcAuxHtml).toContain('Edición restringida');
-    expect(readRepo('src/views/fiscal-bancos/ActivosFijosTab.tsx')).toContain('canManageFiscalConfig={canManageFiscalConfig}');
+    expect(readFiscalPanel('ActivosFijosTab')).toContain('canManageFiscalConfig={canManageFiscalConfig}');
 
     const apiSrc = readRepo('src/lib/api-client.ts');
     expect(apiSrc).toContain('Object.prototype.hasOwnProperty.call');
@@ -674,14 +678,14 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
   test('6. [Top 10 Quick Wins UI/UX] Teclado, rango dinámico de años, contraste text-[11px], tabular-nums y copy Soporte vs Cliente', () => {
     expect(resolveAvailablePeriodYears(2027, 2026)).toContain(2028);
     expect(resolveAvailablePeriodYears(2028, 2028)).toContain(2029);
-    expect(readRepo('src/components/onboarding/WizardStep1Identity.tsx')).toContain('resolveAvailablePeriodYears(currentYear)');
+    expect(readView('src/components/onboarding/WizardStep1Identity.tsx', 'IdentidadEmpresa', 'PeriodoInicial')).toContain('resolveAvailablePeriodYears(currentYear)');
 
-    const switcherSrc = readRepo('src/components/company-switcher/CompanySwitcherModal.tsx');
+    const switcherSrc = readView('src/components/company-switcher/CompanySwitcherModal.tsx', 'CambioEmpresa', 'EmpresasDisponibles');
     expect(switcherSrc).toContain('aria-activedescendant');
     expect(switcherSrc).toContain("e.key === 'ArrowDown'");
     expect(switcherSrc).toContain("e.key === 'ArrowUp'");
 
-    const catKbSrc = readRepo('src/views/catalogo/useCatalogoKeyboardNavigation.ts');
+    const catKbSrc = readView('src/views/catalogo/useCatalogoKeyboardNavigation.ts', 'atajosFila.ts#manejarFila');
     expect(catKbSrc).toContain('isRowShortcutKey');
     expect(catKbSrc).toContain("e.key === 'F2'");
     expect(catKbSrc).toContain("e.key === 'Insert'");
@@ -702,8 +706,8 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     expect(nifDocSrc).not.toContain('text-[10px]');
     expect(nifDocSrc).not.toContain('text-slate-500');
 
-    expect(readRepo('src/views/polizas/PolizaMovementsTable.tsx')).toContain('scrollIntoView');
-    expect(readRepo('src/views/polizas/PolizaEditorModal.tsx')).toContain('submitLock.runLocked');
+    expect(readPolizaComponent('src/views/polizas/PolizaMovementsTable.tsx')).toContain('scrollIntoView');
+    expect(readPolizaComponent('src/views/polizas/PolizaEditorModal.tsx')).toContain('submitLock.runLocked');
     expect(readRepo('src/views/PolizasView.tsx')).toContain('m.savePolizaMutation.mutateAsync()');
     expect(readRepo('src/views/polizas/PolizasFilterBar.tsx')).toContain('onCloseYear: () => void | Promise<unknown>');
 

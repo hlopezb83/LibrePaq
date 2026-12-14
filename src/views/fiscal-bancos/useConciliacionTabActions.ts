@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { bankN1Client } from '../../lib/bank-n1-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { useToast } from '../../context/ToastContext';
-import { useSubmitLock, wrapMutationWithLock } from '../../hooks/useSubmitLock';
+import { wrapMutationWithLock } from '../../hooks/useSubmitLock';
 import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
-import type { BankReconciliationResponse, BankStatementLine, ReconciliationFormulaData } from '../../shared/types';
-import type { BankN1MatchProposal } from '../../shared/types/bank-n1.types';
-import { exportBankReconciliationXlsx, printBankReconciliationPdf } from './BankReconciliationExport';
-import { useBankClosureBalance } from './useBankClosureBalance';
+import { useSeleccionConciliacion } from './useSeleccionConciliacion';
+import { useExportarConciliacion } from './useExportarConciliacion';
 
 const RECON_INVALIDATION_SCOPES = [
   'bank-reconciliation',
@@ -21,89 +17,20 @@ const RECON_INVALIDATION_SCOPES = [
   'sat-xml'
 ] as const;
 
-export function useConciliacionTabActions(params: {
-  companyId: string;
-  companyName: string;
-  companyRfc: string;
-  effectiveBankId: string;
-  year?: number;
-  period?: number;
-  isWriteLocked: boolean;
-  reconData: BankReconciliationResponse | null | undefined;
-  reconFormula: ReconciliationFormulaData | null;
-}) {
+export function useConciliacionTabActions(params: Parameters<typeof useSeleccionConciliacion>[0]) {
+  const datos = useSeleccionConciliacion(params);
   const {
-    companyId, companyName, companyRfc, effectiveBankId, year, period,
-    isWriteLocked, reconData, reconFormula
-  } = params;
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const matchLock = useSubmitLock();
-  const deleteLock = useSubmitLock();
-  const polizaLock = useSubmitLock();
-  const n1Lock = useSubmitLock();
-
-  const [selectedLineIds, setSelectedLineIds] = useState<string[]>([]);
-  const [selectedBookMovIds, setSelectedBookMovIds] = useState<string[]>([]);
-  const [polizaModalLine, setPolizaModalLine] = useState<BankStatementLine | null>(null);
-  const [n1Proposals, setN1Proposals] = useState<BankN1MatchProposal[]>([]);
-  const [isSearchingN1, setIsSearchingN1] = useState(false);
-  const [isApplyingN1, setIsApplyingN1] = useState(false);
-  const [isExportingExcel, setIsExportingExcel] = useState(false);
-
-  const selectedLineId = selectedLineIds[0] ?? null;
-  const setSelectedLineId = (next: SetStateAction<string | null>) => {
-    setSelectedLineIds((prev) => {
-      const prevSingle = prev[0] ?? null;
-      const resolved = typeof next === 'function' ? next(prevSingle) : next;
-      return resolved ? [resolved] : [];
-    });
-  };
-  const toggleLineId = useCallback((lineId: string) => {
-    setSelectedLineIds((prev) =>
-      prev.includes(lineId) ? prev.filter((id) => id !== lineId) : [...prev, lineId]
-    );
-  }, []);
-  const clearLineIds = useCallback(() => setSelectedLineIds([]), []);
-
-  const toggleBookMovId = useCallback((movementId: string) => {
-    setSelectedBookMovIds((prev) =>
-      prev.includes(movementId) ? prev.filter((id) => id !== movementId) : [...prev, movementId]
-    );
-  }, []);
-  const clearBookMovIds = useCallback(() => setSelectedBookMovIds([]), []);
-
-  const contextKey = `${companyId}::${effectiveBankId}::${year ?? ''}::${period ?? ''}`;
-  const contextKeyRef = useRef(contextKey);
-  contextKeyRef.current = contextKey;
-  const proposeReqIdRef = useRef(0);
-  const applyReqIdRef = useRef(0);
-
-  useEffect(() => {
-    proposeReqIdRef.current += 1;
-    applyReqIdRef.current += 1;
-    setN1Proposals([]);
-    setSelectedLineIds([]);
-    setSelectedBookMovIds([]);
-    setPolizaModalLine(null);
-    setIsSearchingN1(false);
-    setIsApplyingN1(false);
-  }, [companyId, effectiveBankId, year, period]);
-
+    companyId, effectiveBankId, year, period, isWriteLocked, queryClient, toast, matchLock,
+    deleteLock, polizaLock, n1Lock, selectedLineIds, setSelectedLineIds, selectedBookMovIds,
+    setSelectedBookMovIds, polizaModalLine, setPolizaModalLine, n1Proposals, setN1Proposals,
+    isSearchingN1, setIsSearchingN1, isApplyingN1, setIsApplyingN1, isExportingExcel,
+    selectedLineId, setSelectedLineId, toggleLineId, clearLineIds, toggleBookMovId,
+    clearBookMovIds, contextKeyRef, proposeReqIdRef, applyReqIdRef, bankBalanceDraft,
+    bankStatementBalance, hasCapturedBankBalance, closureSaveStatus, handleBankBalanceChange
+  } = datos;
   const {
-    bankBalanceDraft,
-    bankStatementBalance,
-    hasCapturedBankBalance,
-    closureSaveStatus,
-    handleBankBalanceChange
-  } = useBankClosureBalance({
-    companyId,
-    effectiveBankId,
-    year,
-    period,
-    isWriteLocked,
-    reconData
-  });
+    handleExportExcel, handlePrintPdf
+  } = useExportarConciliacion(datos);
 
   const manualMatchMutation = useMutation({
     mutationFn: async ({ lineId, lineIds, movementIds }: { lineId?: string; lineIds?: string[]; movementIds: string[] }) => {
@@ -237,35 +164,6 @@ export function useConciliacionTabActions(params: {
         if (applyReqIdRef.current === reqId && contextKeyRef.current === reqContext) setIsApplyingN1(false);
       }
     });
-
-  const handleExportExcel = async () => {
-    if (!reconData || !reconFormula || isExportingExcel) return;
-    if (!hasCapturedBankBalance) {
-      toast.warning('Exportando con saldo bancario $0.00 porque aún no capturas el saldo final del estado de cuenta.');
-    }
-    setIsExportingExcel(true);
-    try {
-      await exportBankReconciliationXlsx({
-        companyName, companyRfc, reconData, reconFormula, bankStatementFinalBalance: bankStatementBalance
-      });
-      toast.success('Cédula de Conciliación Bancaria exportada en Excel (.xlsx).');
-    } catch (err: unknown) {
-      toast.error(toFriendlyErrorMessage(err, 'Error al exportar la conciliación bancaria a Excel (.xlsx).'));
-    } finally {
-      setIsExportingExcel(false);
-    }
-  };
-
-  const handlePrintPdf = () => {
-    if (!reconData || !reconFormula) return;
-    if (!hasCapturedBankBalance) {
-      toast.warning('Imprimiendo con saldo bancario $0.00 porque aún no capturas el saldo final del estado de cuenta.');
-    }
-    const ok = printBankReconciliationPdf({
-      companyName, companyRfc, reconData, reconFormula, bankStatementFinalBalance: bankStatementBalance
-    });
-    if (!ok) toast.error('Permite las ventanas emergentes para imprimir o guardar el PDF.');
-  };
 
   return {
     selectedLineId, setSelectedLineId, selectedLineIds, toggleLineId, clearLineIds,

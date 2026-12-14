@@ -1,3 +1,5 @@
+import { readAjustesComponent } from './ajustes-codigo';
+import { readPolizaComponent } from './polizas-codigo';
 import './setup-test-db';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -520,12 +522,12 @@ describe('Ronda 30 Ola 4 — SQL RBAC, Integridad Cloud, Rutas Locales y Concurr
   });
 
   test('7. [AUD-ME-09 & Compuertas] useSubmitLock en Ajustes/Pólizas, <= 350 líneas y 0 : any en UI', () => {
-    const ajustesSrc = readText('src/views/ajustes/useAjustesState.ts');
+    const ajustesSrc = readAjustesComponent('src/views/ajustes/useAjustesState.ts');
     expect(ajustesSrc).toContain("from '../../hooks/useSubmitLock'");
     expect(ajustesSrc).toContain('deleteCompanyLock');
     expect(ajustesSrc).toContain('periodLockSubmitLock');
 
-    const polizasMutSrc = readText('src/views/polizas/usePolizasMutations.ts');
+    const polizasMutSrc = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
     expect(polizasMutSrc).toContain("from '../../hooks/useSubmitLock'");
     expect(polizasMutSrc).toContain('deletePolizaLock');
 

@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { filterSatGroupCodes } from '../src/views/catalogo/SatGroupCodePicker';
@@ -25,7 +26,7 @@ describe('Ronda 19 Ola 2 — Catálogo de Cuentas UX', () => {
   });
 
   test('[UI-C06] useCatalogoManager y CatalogoCuentasView usan canReplaceBaseCatalog + flags fail-closed', () => {
-    const managerSrc = read('src/views/catalogo/useCatalogoManager.ts');
+    const managerSrc = readView('src/views/catalogo/useCatalogoManager.ts', 'useArchivoCatalogo.ts#useArchivoCatalogo', 'useBorradorCuenta.ts#useBorradorCuenta');
     expect(managerSrc).toContain('canReplaceBaseCatalog');
     expect(managerSrc).toContain('isCheckingEligibility');
     expect(managerSrc).toContain('hasEligibilityError');
@@ -33,7 +34,7 @@ describe('Ronda 19 Ola 2 — Catálogo de Cuentas UX', () => {
     expect(managerSrc).toContain('replaceBaseCatalog: replaceBaseCatalog && canReplaceBaseCatalog');
     expect(managerSrc).not.toContain('!hasPolizas');
 
-    const viewSrc = read('src/views/CatalogoCuentasView.tsx');
+    const viewSrc = readView('src/views/CatalogoCuentasView.tsx', 'CatalogoPrincipal');
     expect(viewSrc).toContain('canReplaceBaseCatalog');
     expect(viewSrc).toContain('isCheckingEligibility');
     expect(viewSrc).toContain('hasEligibilityError');
@@ -42,7 +43,7 @@ describe('Ronda 19 Ola 2 — Catálogo de Cuentas UX', () => {
   });
 
   test('[UI-A09/UI-M01/UI-B01] CatalogoTable evita robar foco, añade atributos treegrid/spacers/z-10 y CTAs en vacío', () => {
-    const tableSrc = read('src/views/catalogo/CatalogoTable.tsx');
+    const tableSrc = readView('src/views/catalogo/CatalogoTable.tsx', 'ArbolDeCuentas');
     expect(tableSrc).toContain('prevSelectedIdRef');
     expect(tableSrc).toContain('prevSelectedIdRef.current === selectedAccountId');
     expect(tableSrc).toContain('[role="alertdialog"]');
@@ -77,14 +78,14 @@ describe('Ronda 19 Ola 2 — Catálogo de Cuentas UX', () => {
   });
 
   test('[UI-A09/UI-A03/UI-M07] AccountEditorModal y ReclassifyAccountModal tienen deferClose, dirty-check y title en #acc-currency', () => {
-    const editorSrc = read('src/views/catalogo/AccountEditorModal.tsx');
+    const editorSrc = readView('src/views/catalogo/AccountEditorModal.tsx', 'FormularioDeCuenta', 'JerarquiaDeCuenta');
     expect(editorSrc).toContain('deferClose={isDirty}');
     expect(editorSrc).toContain('showDiscardConfirm && isDirty');
     expect(editorSrc).toContain('InlineConfirm');
     expect(editorSrc).toContain('id="acc-currency"');
     expect(editorSrc).toContain('title={!setCurrency ?');
 
-    const reclassifySrc = read('src/views/catalogo/ReclassifyAccountModal.tsx');
+    const reclassifySrc = readView('src/views/catalogo/ReclassifyAccountModal.tsx', 'Reclasificacion', 'useReclasificarMovimientos.ts#useReclasificarMovimientos');
     expect(reclassifySrc).toContain('deferClose={isDirty}');
     expect(reclassifySrc).toContain('showDiscardConfirm && isDirty');
     expect(reclassifySrc).toContain('InlineConfirm');

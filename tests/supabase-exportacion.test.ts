@@ -1,0 +1,100 @@
+import { expect, test } from 'bun:test';
+import { withLocalQueries } from './supabase-lecturas-locales';
+import { supabaseBackupRestore } from '../src/lib/supabase/supabase-backup-restore';
+import { supabaseCompaniesAndAccounts as companies } from '../src/lib/supabase/supabase-companies-accounts';
+
+const firm = { id: 'co', name: 'Empresa', rfc: 'AAA010101AAA', regimen_fiscal: '601',
+  codigo_postal: '01000', current_period: 12, current_year: 2026 };
+const row = {
+  id: 'id', company_id: 'co', ejercicio: 2026, periodo: 12, fecha: '2026-12-06', created_at: '2026-12-06',
+  name: 'Cuenta', code: '101', account_id: 'cta', poliza_id: 'p', tipo: 'DIARIO',
+  subtotal: 100, total: 116, moneda: 'MXN', deductible_pct: 0, region_fronteriza: 'SUR',
+  uuid: 'uuid', is_foreign_no_cfdi: true, validacion_efos: 'LIMPIO',
+  precio_venta: 125.52, fecha_baja: '2026-12-07', baja_poliza_id: 'p',
+  poliza_movements: [{ id: 'm1', account_id: 'cta', payment_method_sat: '03', business_segment_id: 'mar' }],
+};
+
+test('el respaldo conserva asignaciones, cancelaciones, datos bancarios y fecha de baja', async () => {
+  const filters: string[] = [];
+  await withLocalQueries(url => {
+    const table = url.pathname.split('/').at(-1);
+    if (table === 'companies') return Response.json([firm]);
+    if (table === 'polizas' || table === 'cfdi_documents') filters.push(url.searchParams.get('company_id') ?? '');
+    return Response.json([row]);
+  }, async () => {
+    const backup = await supabaseBackupRestore.exportCompanyBackup(firm.id);
+    expect(backup.company.id).toBe(firm.id);
+    expect(backup.cfdis[0]?.isForeignNoCfdi).toBe(true);
+    expect(backup.cfdis[0]?.deductiblePct).toBe(0);
+    expect(backup.thirdParties[0]?.regionFronteriza).toBe('SUR');
+    expect(backup.fixedAssets[0]?.fechaBaja).toBe('2026-12-07');
+    expect(backup.fixedAssets[0]?.precioVenta).toBe(125.52);
+    expect(backup.polizas[0]?.movements[0]?.paymentMethodSat).toBe('03');
+    expect(backup.polizas[0]?.movements[0]?.businessSegmentId).toBe('mar');
+    expect(backup.inventoryPeriods?.[0]?.periodo).toBe(12);
+    expect(backup.bankReconciliationClosures?.[0]?.ejercicio).toBe(2026);
+    expect(backup.accountingRules?.[0]?.companyId).toBe('co');
+    expect(filters).toEqual(['eq.co', 'eq.co']);
+  });
+});
+
+test('al faltar la empresa la exportación se detiene antes de consultar las tablas hijas', async () => {
+  const calls: string[] = [];
+  await withLocalQueries(url => {
+    calls.push(url.pathname);
+    return Response.json([firm]);
+  }, async () => {
+    await expect(supabaseBackupRestore.exportCompanyBackup('otra')).rejects.toThrow('Empresa no encontrada');
+  });
+  expect(calls).toEqual(['/rest/v1/companies']);
+});
+
+test('los cambios de periodo respetan el año y los trece periodos y los cambios de RFC conservan la empresa', async () => {
+  const saved: URL[] = [];
+  await withLocalQueries((url, init) => {
+    saved.push(url);
+    return Response.json({ ...firm, ...JSON.parse(String(init?.body)) });
+  }, async () => {
+    await expect(companies.updateCompanyPeriod('co', 1999, 1)).rejects.toThrow(/ejercicio fiscal/);
+    await expect(companies.updateCompanyPeriod('co', 2026, 14)).rejects.toThrow(/periodo fiscal/);
+    const closed = await companies.updateCompanyPeriod('co', 2026, 13);
+    expect(closed.currentPeriod).toBe(13);
+    const changed = await companies.updateCompany('co', {
+      name: ' Matriz ', rfc: ' bbb010101bbb ', regimenFiscal: '601', codigoPostal: '01000',
+    });
+    expect([changed.name, changed.rfc]).toEqual(['Matriz', 'BBB010101BBB']);
+    expect(saved.map(url => url.searchParams.get('id'))).toEqual(['eq.co', 'eq.co']);
+  });
+});
+
+test('el catálogo distingue movimientos bancarios y rechaza reemplazar cuentas de un periodo cerrado', async () => {
+  const calls: string[] = [];
+  await withLocalQueries((url, init) => {
+    calls.push(url.searchParams.get('company_id') ?? '');
+    if (init?.method === 'HEAD') {
+      const rows = url.pathname.endsWith('/polizas') ? '0' : '1';
+      return new Response(null, { headers:{ 'Content-Range':'*/' + rows } });
+    }
+    return Response.json([{ ejercicio:2026, periodo:12 }]);
+  }, async () => {
+    expect(await companies.checkCatalogReplaceEligibility('co')).toEqual({
+      canReplace:false, hasPolizas:false, hasBankLines:true,
+    });
+    await expect(companies.replaceCompanyCatalog('co', [])).rejects.toThrow('CERRADO');
+    expect(calls).toEqual(['eq.co','eq.co','eq.co']);
+  });
+});
+
+test('un error en la consulta de empresas se propaga y la última empresa activa se conserva', async () => {
+  const routes: string[] = [];
+  await withLocalQueries(url => {
+    routes.push(url.pathname);
+    return Response.json([firm]);
+  }, async () => {
+    await expect(companies.deleteCompany(firm.id)).rejects.toThrow('al menos una empresa');
+    expect(routes).toHaveLength(1);
+  });
+  await withLocalQueries(() => Response.json({message:'Consulta denegada', code:'42501'}, {status:403}), async () => {
+    await expect(companies.getCompanies()).rejects.toThrow('42501');
+  });
+});

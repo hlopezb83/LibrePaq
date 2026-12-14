@@ -1,3 +1,5 @@
+import { readAjustesComponent } from './ajustes-codigo';
+import { readPolizaComponent } from './polizas-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -79,7 +81,7 @@ describe('Ola 2 Paso 2.3: queryKeys, invalidation scopes y Cloud 69-B reactivo',
     expect(addCfdiSrc).not.toContain('BatchAutoPolizaFn');
     expect(addCfdiSrc).not.toContain('SatBatchApiClient');
 
-    const polMutSrc = readSrc('src/views/polizas/usePolizasMutations.ts');
+    const polMutSrc = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
     expect(polMutSrc).toContain('invalidatePolizaRelatedQueries');
     expect(polMutSrc).toContain('apiClient.closeYearPoliza(activeCompanyId, currentYear)');
     expect(polMutSrc).toContain('apiClient.createPolizaTemplate');
@@ -90,7 +92,8 @@ describe('Ola 2 Paso 2.3: queryKeys, invalidation scopes y Cloud 69-B reactivo',
       'src/views/fiscal-bancos/NominaImssTab.tsx',
       'src/views/polizas/AsambleaTraspasoModal.tsx',
       'src/views/catalogo/useCatalogoManager.ts',
-      'src/views/catalogo/ReclassifyAccountModal.tsx'
+      'src/views/catalogo/useBorradorCuenta.ts',
+      'src/views/catalogo/useReclasificarMovimientos.ts'
     ]) {
       expect(readSrc(file)).toContain('invalidatePolizaRelatedQueries(');
     }
@@ -104,11 +107,11 @@ describe('Ola 2 Paso 2.3: queryKeys, invalidation scopes y Cloud 69-B reactivo',
     expect(shellSrc).toContain('periodo: effectivePeriod');
     expect(shellSrc).not.toContain('_102-01-001');
 
-    const ajustesSrc = readSrc('src/views/ajustes/useAjustesState.ts');
+    const ajustesSrc = readAjustesComponent('src/views/ajustes/useAjustesState.ts');
     expect(ajustesSrc).toContain('queryKeys.periodLocksRoot(');
     expect(ajustesSrc).toContain('queryKeys.periodLock(');
 
-    const rulesSrc = readSrc('src/views/ajustes/AccountingRulesCard.tsx');
+    const rulesSrc = readAjustesComponent('src/views/ajustes/AccountingRulesCard.tsx');
     expect(rulesSrc).toContain('queryKeys.accounts(companyId, rulesYear, rulesPeriod)');
     expect(rulesSrc).not.toContain("queryKey: ['accounts', companyId]");
 

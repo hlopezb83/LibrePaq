@@ -1,3 +1,4 @@
+import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -194,7 +195,8 @@ describe('Ronda 24 Ola 3 — CFDI 4.0, REP 2.0, EFOS 69-B y Pólizas UI/API', ()
   });
 
   it('2b. [INT-08] cfdi.routes propaga allowOverAppliedCredit y UI detecta/confirma NC excedida', async () => {
-    const routesSrc = read('src/server/routes/cfdi.routes.ts');
+    expect(read('src/server/routes/cfdi.routes.ts')).toContain('registrarPolizasCfdi(cfdiRoutes)');
+    const routesSrc = read('src/server/routes/cfdi-posting.routes.ts');
     expect(routesSrc).toContain('body.allowOverAppliedCredit === true');
     expect(cfdiRoutes).toBeDefined();
 
@@ -219,7 +221,7 @@ describe('Ronda 24 Ola 3 — CFDI 4.0, REP 2.0, EFOS 69-B y Pólizas UI/API', ()
     expect(overRes.exceeds).toBe(true);
     expect(overRes.saldoRefMxn).toBe(1200);
 
-    const modalSrc = read('src/views/cfdi/CfdiContabilizarModal.tsx');
+    const modalSrc = readVaultComponent('CfdiContabilizarModal');
     expect(modalSrc).toContain('allowOverAppliedCredit');
     expect(modalSrc).toContain('cfdi-over-applied-confirm');
   });
@@ -394,11 +396,11 @@ describe('Ronda 24 Ola 3 — CFDI 4.0, REP 2.0, EFOS 69-B y Pólizas UI/API', ()
     expect(filtersSrc).toContain("setMetodoFilter('ALL')");
     expect(filtersSrc).toContain("setFormaPagoFilter('ALL')");
 
-    const dropzoneSrc = read('src/views/cfdi/CfdiDropzoneBar.tsx');
+    const dropzoneSrc = readVaultComponent('CfdiDropzoneBar');
     expect(dropzoneSrc).toContain('setConfirmBatchPoliza(false)');
     expect(dropzoneSrc).toContain('[activeCompanyId, currentYear, currentPeriod]');
 
-    const mutSrc = read('src/views/cfdi/useAddCfdiMutations.ts');
+    const mutSrc = readVaultComponent('useAddCfdiMutations');
     expect(mutSrc).toContain('if (latestCompanyIdRef.current !== res.targetCompanyId) return;');
     expect(mutSrc).toContain('if (latestCompanyIdRef.current !== targetCompanyId) return;');
     expect(mutSrc).toContain('const targetCompanyId = activeCompanyId;');

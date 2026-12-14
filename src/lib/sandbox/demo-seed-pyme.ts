@@ -1,33 +1,9 @@
-import {
-  CANONICAL_DEMO_COMPANY_ID,
-  SANDBOX_DEMO_NAME,
-  SANDBOX_DEMO_RFC
-} from '../sandbox-demo-constants';
-import type {
-  Account,
-  BankStatementLine,
-  BusinessSegment,
-  CfdiDocument,
-  Company,
-  FixedAssetRecord,
-  Poliza,
-  PolizaTemplate,
-  TaxParametersRecord,
-  ThirdPartyRecord
-} from '../../shared/types';
+import { CANONICAL_DEMO_COMPANY_ID, SANDBOX_DEMO_NAME, SANDBOX_DEMO_RFC } from '../sandbox-demo-constants';
+import type { Account, BankStatementLine, BusinessSegment, CfdiDocument, Company, FixedAssetRecord, Poliza, PolizaTemplate, TaxParametersRecord, ThirdPartyRecord } from '../../shared/types';
 import type { BankN1MatchRecord } from '../../shared/types/bank-n1.types';
-import {
-  autoPostDemoCfdi,
-  buildBankPairForPoliza,
-  buildDemoAccounts,
-  buildNomina12Xml,
-  buildStandardCfdi,
-  createOpeningPoliza,
-  makeDemoUuid,
-  pad2,
-  parseDemoCfdi
-} from './demo-seed-helpers';
+import { autoPostDemoCfdi, buildDemoAccounts, buildNomina12Xml, buildStandardCfdi, createOpeningPoliza, makeDemoUuid, pad2, parseDemoCfdi } from './demo-seed-helpers';
 import { buildPymeStaticCatalogs } from './demo-seed-pyme-meta';
+import { buildPymeBankSample } from './demo-seed-pyme-bancos';
 
 const MONTHLY_SALES = [88000, 92000, 104000, 98000, 112000, 118000, 109000, 115000, 122000, 128000, 136000, 145000];
 const MONTHLY_COGS = [38000, 41000, 46000, 43000, 49000, 52000, 48000, 51000, 54000, 57000, 61000, 64000];
@@ -65,8 +41,6 @@ export function seedPymeDemoOrg(year: number, period: number, createdAt: string)
   const accounts = buildDemoAccounts(companyId, 'SAT_STANDARD', 'acc_demo');
   const polizas: Poliza[] = [];
   const cfdis: CfdiDocument[] = [];
-  const bankLines: BankStatementLine[] = [];
-  const bankMatches: BankN1MatchRecord[] = [];
 
   const opening = createOpeningPoliza(
     companyId,
@@ -195,58 +169,12 @@ export function seedPymeDemoOrg(year: number, period: number, createdAt: string)
     }
   }
 
-  const bankAcc = accounts.find((a) => a.code === '102-01-001');
-  if (bankAcc) {
-    const periodPolizas = polizas.filter(
-      (p) => p.periodo === period && (p.tipo === 'INGRESO' || p.tipo === 'EGRESO')
-    );
-    periodPolizas.slice(0, 3).forEach((pol, i) => {
-      const pair = buildBankPairForPoliza(companyId, pol, bankAcc.id, `bline_pyme_${i + 1}`);
-      if (pair) {
-        bankLines.push(pair.line);
-        bankMatches.push(pair.match);
-      }
-    });
-    const mm = pad2(period);
-    bankLines.push(
-      {
-        id: 'bline_pyme_unmatched_1',
-        companyId,
-        accountId: bankAcc.id,
-        fecha: `${year}-${mm}-20`,
-        ejercicio: year,
-        periodo: period,
-        referencia: 'COM-BBVA-01',
-        descripcion: 'Comisión bancaria mensual manejo de cuenta',
-        cargoBanco: 450,
-        abonoBanco: 0,
-        matchedMovementId: null,
-        matchedPolizaFolio: null
-      },
-      {
-        id: 'bline_pyme_unmatched_2',
-        companyId,
-        accountId: bankAcc.id,
-        fecha: `${year}-${mm}-22`,
-        ejercicio: year,
-        periodo: period,
-        referencia: 'DEP-CLI-908',
-        descripcion: 'Transferencia SPEI cliente sin identificar',
-        cargoBanco: 0,
-        abonoBanco: 15000,
-        matchedMovementId: null,
-        matchedPolizaFolio: null
-      }
-    );
-  }
-
   return {
     company,
     accounts,
     polizas,
     cfdis,
-    bankLines,
-    bankMatches,
+    ...buildPymeBankSample(companyId, accounts, polizas, year, period),
     ...buildPymeStaticCatalogs(companyId, year, createdAt)
   };
 }

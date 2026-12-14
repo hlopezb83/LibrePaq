@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type React from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 const LABEL_TEXT_CLASS = 'block text-xs font-semibold text-slate-700';
 export const LABEL_CLASS = `${LABEL_TEXT_CLASS} mb-1`;
@@ -172,13 +172,7 @@ export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectE
 
 /** `<select>` estilizado de manera uniforme con flecha `ChevronDown` de Lucide y supresión de caret nativo. */
 export function Select({
-  ref,
-  size = 'md',
-  surface = 'light',
-  containerClassName = '',
-  className = '',
-  children,
-  ...rest
+  ref, size = 'md', surface = 'light', containerClassName = '', className = '', children, ...rest
 }: SelectProps) {
   const base = getControlClass(size, surface);
   const caretTone = surface === 'dark' ? 'text-slate-300' : 'text-slate-600';
@@ -201,22 +195,4 @@ export interface ClearFiltersButtonProps {
   label?: string;
   className?: string;
 }
-
-/** Botón uniforme para limpiar filtros activos en barras de búsqueda y tablas. */
-export function ClearFiltersButton({
-  onClick,
-  count,
-  label = 'Limpiar filtros',
-  className = ''
-}: ClearFiltersButtonProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`erp-touch-target inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] touch-manipulation cursor-pointer whitespace-nowrap shrink-0 ${className}`.trim()}
-    >
-      <X className="w-3.5 h-3.5" aria-hidden="true" />
-      <span>{count !== undefined && count > 0 ? `${label} (${count})` : label}</span>
-    </button>
-  );
-}
+export { ClearFiltersButton } from './ClearFiltersButton';

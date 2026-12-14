@@ -1,3 +1,5 @@
+import { readView } from './vistas-codigo';
+import { readReportComponent } from './reportes-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -114,11 +116,11 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     expect(partnerHeaderHtml).not.toContain('id="report-tab-ANUAL"');
     expect(partnerHeaderHtml).not.toContain('id="report-tab-ANEXO24"');
 
-    const mgrSrc = readRepo('src/views/reportes/useReportesManager.ts');
+    const mgrSrc = readReportComponent('src/views/reportes/useReportesManager.ts');
     expect(mgrSrc).toContain("enabled: Boolean(activeCompanyId && activeTab === 'ANEXO24' && !isReadOnlyClient)");
     expect(mgrSrc).toContain('PARTNER_ALLOWED_REPORT_TABS');
 
-    const viewSrc = readRepo('src/views/ReportesView.tsx');
+    const viewSrc = readView('src/views/ReportesView.tsx', 'EstadoDeReportes', 'InformesContables');
     expect(viewSrc).toContain('PARTNER_ALLOWED_REPORT_TABS');
     expect(viewSrc).toContain('isReadOnlyClient={isReadOnlyClient}');
   });
@@ -382,7 +384,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     const p11 = await loadDeliverableBranding(COMPANY.id, { year: 2026, period: 11 });
     expect(p11.accountantNotes).toBe('Nota general fallback');
 
-    const hookSrc = readRepo('src/views/reportes/deliverables/useDeliverableBranding.ts');
+    const hookSrc = readReportComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
     expect(hookSrc).toContain('year?: number');
     expect(hookSrc).toContain('period?: number');
   });
@@ -407,8 +409,10 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
 
     const supaDashSrc = readRepo('src/lib/supabase/supabase-reports-dashboard.ts');
     expect(supaDashSrc).toContain('Array.from({ length: 12 }, (_, i) => i + 1)');
-    expect(supaDashSrc).toContain(".gte('polizas.periodo', 1)");
-    expect(supaDashSrc).toContain(".lte('polizas.periodo', 12)");
+    expect(supaDashSrc).toContain('fetchMonthlyTrendPolizas(company.id, y)');
+    const trend = readRepo('src/lib/supabase/supabase-dashboard-trend.ts');
+    expect(trend).toContain(".gte('polizas.periodo', 1)");
+    expect(trend).toContain(".lte('polizas.periodo', 12)");
   });
 
   test('6. [AL-16a & AL-16b] canManageFiscalConfig y restricciones RBAC para AUXILIAR', () => {
@@ -488,7 +492,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     expect(polViewSrc).toContain('m.closeYearMutation.mutateAsync().catch(() => undefined)');
     const respSrc = readRepo('src/views/ajustes/AjustesRespaldosTab.tsx');
     expect(respSrc).toContain('canManageFiscalConfig');
-    const routerSrc = readRepo('src/router.tsx');
+    const routerSrc = readView('src/router.tsx', 'routerShell.tsx#withOperationalRouteGuard');
     expect(routerSrc).toContain('withOperationalRouteGuard(DespachoMonitorRoutePage)');
     const despachoPageSrc = readRepo('src/views/despacho/DespachoMonitorRoutePage.tsx');
     expect(despachoPageSrc).toContain('canManageFiscalConfig');
@@ -540,7 +544,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     expect(emptyRoHtml).not.toContain('Cargar Respaldo de Empresa');
     expect(emptyRoHtml).not.toContain('Renombrar');
 
-    const appShellSrc = readRepo('src/components/AppShell.tsx');
+    const appShellSrc = readView('src/components/AppShell.tsx', 'MarcoAplicacion', 'EspacioDeTrabajo', 'useAccesosGlobales.ts#useAccesosGlobales');
     expect(appShellSrc).toContain('!isReadOnlyClient && !isReadOnlySupportMode');
 
     const sanitized = sanitizeSentryString(

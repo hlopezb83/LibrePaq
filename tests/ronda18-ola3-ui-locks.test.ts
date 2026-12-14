@@ -1,3 +1,6 @@
+import { readView } from './vistas-codigo';
+import { readPolizaComponent } from './polizas-codigo';
+import { readVaultComponent } from './cfdi-codigo';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { QueryClient } from '@tanstack/react-query';
@@ -289,28 +292,28 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
   });
 
   test('[CR-13, AL-08, AL-10, ME-07] propagación de segmentos, advertencia cancelación en proceso/PPD, ejercicio e invalidaciones', () => {
-    const modalSrc = readFileSync('src/views/cfdi/CfdiContabilizarModal.tsx', 'utf8');
+    const modalSrc = readVaultComponent('CfdiContabilizarModal');
     expect(modalSrc).toContain("setBusinessSegmentId('')");
     expect(modalSrc).toContain('selectedCfdi?.id');
     expect(modalSrc).toContain('/en proceso/i');
     expect(modalSrc).toContain("c.statusSat === 'CANCELADO' && c.metodoPago === 'PPD'");
     expect(modalSrc).toContain('cfdi-cancel-warn-confirm');
 
-    const addCfdiSrc = readFileSync('src/views/AddCfdiView.tsx', 'utf8');
+    const addCfdiSrc = readView('src/views/AddCfdiView.tsx','VistaBoveda','DialogosDeComprobantes');
     expect(addCfdiSrc).toContain('businessSegmentId: opts.businessSegmentId');
 
-    const addMutSrc = readFileSync('src/views/cfdi/useAddCfdiMutations.ts', 'utf8');
+    const addMutSrc = readVaultComponent('useAddCfdiMutations');
     expect(addMutSrc).toContain('businessSegmentId: params.businessSegmentId');
 
-    const colsSrc = readFileSync('src/views/cfdi/useCfdiColumns.tsx', 'utf8');
+    const colsSrc = readVaultComponent('useCfdiColumns');
     expect(colsSrc).toContain('Cancelación en proceso');
     expect(colsSrc).toContain('/en proceso/i');
 
-    const facturaTabSrc = readFileSync('src/views/cfdi/preview/CfdiFacturaTab.tsx', 'utf8');
+    const facturaTabSrc = readVaultComponent('CfdiFacturaTab');
     expect(facturaTabSrc).toContain('Cancelación en proceso');
     expect(facturaTabSrc).toContain('/en proceso/i');
 
-    const polMutSrc = readFileSync('src/views/polizas/usePolizasMutations.ts', 'utf8');
+    const polMutSrc = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
     expect(polMutSrc).toContain('apiClient.closeYearPoliza(activeCompanyId, currentYear)');
     expect(POLIZA_INVALIDATION_SCOPES).toContain('polizas');
     expect(POLIZA_INVALIDATION_SCOPES).toContain('fixed-assets');

@@ -1,3 +1,4 @@
+import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { QueryClient } from '@tanstack/react-query';
@@ -174,7 +175,7 @@ describe('P1 Segmentos: businessSegmentId en auto-poliza y modales', () => {
   });
 
   test('CfdiContabilizarModal y PolizaTemplatesModal exponen selector de businessSegmentId', () => {
-    const cfdiModal = readFileSync('src/views/cfdi/CfdiContabilizarModal.tsx', 'utf8');
+    const cfdiModal = readVaultComponent('CfdiContabilizarModal');
     expect(cfdiModal).toContain('auto-business-segment');
     expect(cfdiModal).toContain('businessSegmentId');
 

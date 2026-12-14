@@ -36,7 +36,8 @@ export async function assertAccountHasNoMovementsInSupabase(accountId: string): 
     .select('id', { count: 'exact', head: true })
     .eq('account_id', accountId);
   if (error) throw new Error(error.message);
-  if (count && count > 0) {
+  if (count === null) throw new Error('No se pudo verificar el conteo de movimientos de la cuenta.');
+  if (count > 0) {
     throw new Error(
       'No se puede cambiar la naturaleza o rubro de una cuenta que ya tiene movimientos contables registrados.'
     );
@@ -50,7 +51,8 @@ export async function assertAccountHasNoBankLinesInSupabase(accountId: string): 
     .select('id', { count: 'exact', head: true })
     .eq('account_id', accountId);
   if (error) throw new Error(error.message);
-  if (count && count > 0) {
+  if (count === null) throw new Error('No se pudo verificar el conteo de movimientos de la cuenta.');
+  if (count > 0) {
     throw new Error(
       'No se puede eliminar la cuenta porque tiene movimientos de estado de cuenta bancario registrados.'
     );

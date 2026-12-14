@@ -1,52 +1,7 @@
-export type AccountType =
-  | 'ACTIVO'
-  | 'PASIVO'
-  | 'CAPITAL'
-  | 'INGRESOS'
-  | 'COSTOS'
-  | 'GASTOS'
-  | 'ORDEN';
-
-export type AccountNature = 'DEUDORA' | 'ACREEDORA';
-
-export type PolizaType = 'INGRESO' | 'EGRESO' | 'DIARIO' | 'ORDEN';
-
-export interface Company {
-  id: string;
-  libreCargaEnabled?: boolean;
-  name: string;
-  rfc: string;
-  regimenFiscal: string;
-  codigoPostal: string;
-  maskFormat: string;
-  currentYear: number;
-  currentPeriod: number;
-  createdAt: string;
-  userId?: string | null;
-  organizationId?: string | null;
-}
-
-export interface Account {
-  id: string;
-  companyId: string;
-  code: string;
-  name: string;
-  parentCode: string | null;
-  type: AccountType;
-  nature: AccountNature;
-  level: number;
-  isAffectable: boolean;
-  satGroupCode: string;
-  currency: 'MXN' | 'USD';
-  initialBalance: number;
-}
-
-export interface AccountWithBalance extends Account {
-  initialBalanceComputed: number;
-  periodCharges: number;
-  periodCredits: number;
-  finalBalance: number;
-}
+import { type CfdiDocument } from './cfdi.types';
+export { type CfdiTipo, type CfdiExportacion, type CfdiInformacionGlobal, type CfdiCartaPorte, type CfdiTaxBreakdown, type CfdiRelatedDoc, type CfdiRelatedDocMeta, type CfdiDocument } from './cfdi.types';
+import { type PolizaType, type Company, type Account, type AccountWithBalance } from './chart.types';
+export { type AccountType, type AccountNature, type PolizaType, type Company, type Account, type AccountWithBalance } from './chart.types';
 
 export interface PolizaMovement {
   id: string;
@@ -78,6 +33,7 @@ export interface PolizaMovement {
 }
 
 export type PolizaReviewStatus = 'BORRADOR' | 'REVISADA' | 'APROBADA';
+
 export interface Poliza {
   id: string; companyId: string; tipo: PolizaType; folio: number; fecha: string;
   ejercicio: number; periodo: number; concepto: string; cfdiUuid: string | null; cfdiUuids?: string[];
@@ -86,117 +42,6 @@ export interface Poliza {
   reviewStatus?: PolizaReviewStatus; reviewedBy?: string | null; reviewedAt?: string | null;
   approvedBy?: string | null; approvedAt?: string | null;
   totalCargos: number; totalAbonos: number; isBalanced: boolean; createdAt: string; movements: PolizaMovement[];
-}
-export type CfdiTipo = 'I' | 'E' | 'P' | 'N' | 'T';
-export type CfdiExportacion = '01' | '02' | '03' | '04';
-export interface CfdiInformacionGlobal {
-  periodicidad: string;
-  meses: string;
-  anio: string;
-}
-export interface CfdiCartaPorte {
-  version: string;
-  idCcp: string;
-  idCcpValid: boolean;
-  transpInternac: string;
-  totalDistRec?: number;
-  hasUbicacionesOrigenDestino?: boolean;
-  hasMercancias?: boolean;
-  isComplete?: boolean;
-}
-
-export interface CfdiTaxBreakdown {
-  base16: number;
-  iva16: number;
-  base8: number;
-  iva8: number;
-  base0: number;
-  baseExento: number;
-  baseNoObjeto?: number;
-  ieps: number;
-  objetoImp?: string;
-  /** REP sin impuestos explícitos: base0 fabricada = monto pagado; la DIOT hereda la tasa del PPD original. */
-  isSyntheticFallback?: boolean;
-}
-
-export interface CfdiRelatedDoc {
-  idDocumento: string;
-  numParcialidad: number;
-  impSaldoAnt: number;
-  impPagado: number;
-  impSaldoInsoluto: number;
-  fechaPago?: string | null;
-  monedaDr?: string;
-  equivalenciaDr?: number;
-  equivalenciaDrInvalida?: boolean;
-  saldoInsolutoInconsistente?: boolean;
-  pagoMoneda?: string;
-  pagoTipoCambio?: number;
-}
-
-export interface CfdiRelatedDocMeta {
-  tipoCambio?: number;
-  moneda?: string;
-  conceptoPrincipal?: string;
-  claveProdServ?: string;
-  regimenEmisor?: string;
-  emisorNombre?: string;
-  usoCfdi?: string;
-  subtotalMxn?: number;
-  ivaTrasladadoMxn?: number;
-  totalMxn?: number;
-  isrRetenidoMxn?: number;
-  ivaRetenidoMxn?: number;
-  deductiblePct?: number;
-}
-
-export interface CfdiDocument {
-  id: string;
-  companyId: string;
-  uuid: string;
-  fecha: string;
-  fechaPago?: string | null;
-  tipoComprobante: CfdiTipo;
-  direction: 'EMITIDO' | 'RECIBIDO';
-  serie: string;
-  folio: string;
-  emisorRfc: string;
-  emisorNombre: string;
-  receptorRfc: string;
-  receptorNombre: string;
-  conceptoPrincipal: string;
-  claveProdServ: string;
-  moneda: string;
-  tipoCambio: number;
-  tipoCambioInvalido?: boolean;
-  subtotal: number;
-  descuento: number;
-  ivaTrasladado: number;
-  isrRetenido: number;
-  ivaRetenido: number;
-  total: number;
-  metodoPago: 'PUE' | 'PPD';
-  formaPago: string;
-  usoCfdi: string;
-  uuidRelacionado?: string | null;
-  statusSat: 'VIGENTE' | 'CANCELADO';
-  validacionEfos?: string | null;
-  esCancelable?: string | null;
-  estatusCancelacion?: string | null;
-  polizaId: string | null;
-  polizaFolio?: string | null;
-  deductiblePct?: number;
-  art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO';
-  isForeignNoCfdi?: boolean;
-  /** Reversión contable sin cambio en la situación fiscal del documento. */
-  libreCargaReversed?: boolean;
-  xmlRaw: string;
-  taxBreakdown?: CfdiTaxBreakdown | null;
-  relatedDocs?: CfdiRelatedDoc[] | null;
-  exportacion?: CfdiExportacion;
-  informacionGlobal?: CfdiInformacionGlobal | null;
-  cartaPorte?: CfdiCartaPorte | null;
-  createdAt?: string;
 }
 
 export interface DashboardSummary {

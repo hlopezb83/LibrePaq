@@ -5,6 +5,7 @@ import { logCompanyAuditEvent } from './audit-logger';
 import { isMissingPolizaRpc, isUniqueFolioConflict } from './supabase-cfdi-poliza';
 import { chunkArray } from './supabase-pagination';
 import { mapSupabasePoliza } from './supabase-polizas-mappers';
+import { prepareDeductionUpdate, buildConcentratedEntries } from './supabase-concentrated-entries';
 
 const MAX_FOLIO_CONFLICT_RETRIES = 4;
 
@@ -17,30 +18,7 @@ export async function persistConcentratedPolizaGroupWithClient(params: {
   businessSegmentId?: string | null;
 }): Promise<Poliza> {
   const { client, companyId, grp, groupingMode, effectiveDedByCfdiId, businessSegmentId } = params;
-  const polizaId = `pol_${crypto.randomUUID().slice(0, 12)}`;
-  const now = new Date().toISOString();
-  const segmentId = businessSegmentId?.trim() || null;
-
-  const movRows = grp.movements.map((m, idx) => ({
-    id: `mov_${polizaId}_${idx + 1}`,
-    poliza_id: polizaId,
-    account_id: m.accountId,
-    account_code: m.accountCode,
-    account_name: m.accountName,
-    referencia: m.referencia || '',
-    concepto: m.concepto || grp.concepto,
-    cargo: Number(m.cargo || 0),
-    abono: Number(m.abono || 0),
-    cfdi_uuid: m.cfdiUuid,
-    business_segment_id: segmentId
-  }));
-
-  const pcRows = grp.cfdiUuids.map((u) => ({
-    id: `pc_${crypto.randomUUID().slice(0, 12)}`,
-    company_id: companyId,
-    poliza_id: polizaId,
-    cfdi_uuid: u
-  }));
+  const { polizaId, now, movRows, pcRows } = buildConcentratedEntries(companyId, grp, businessSegmentId);
 
   let polRow: {
     id: string;
@@ -97,27 +75,7 @@ export async function persistConcentratedPolizaGroupWithClient(params: {
     }
   }
 
-  const updateDeductiblePcts = async (onErrorRollback?: () => Promise<void>) => {
-    const idsByDed = new Map<number, string[]>();
-    for (const cid of grp.cfdiIds) {
-      const pct = effectiveDedByCfdiId.get(cid);
-      if (pct === undefined) continue;
-      const list = idsByDed.get(pct) ?? [];
-      list.push(cid);
-      idsByDed.set(pct, list);
-    }
-    for (const [pct, pctIds] of idsByDed.entries()) {
-      const { error: dedErr } = await client
-        .from('cfdi_documents')
-        .update({ deductible_pct: pct })
-        .in('id', pctIds)
-        .eq('poliza_id', polizaId);
-      if (dedErr) {
-        if (onErrorRollback) await onErrorRollback();
-        throw new Error(dedErr.message);
-      }
-    }
-  };
+  const updateDeductiblePcts = prepareDeductionUpdate(client, polizaId, grp, effectiveDedByCfdiId);
 
   if (usedAtomicRpc && polRow) {
     await updateDeductiblePcts();

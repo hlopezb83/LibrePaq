@@ -1,6 +1,8 @@
-import crypto from 'node:crypto';
 import type { Context } from 'hono';
 import { db } from './connection';
+import { verifySupabaseHs256Jwt } from './auth-token';
+export { verifySupabaseHs256Jwt } from './auth-token';
+export { rejectNonStringBodyCompanyId, readBodyCompanyId, readQueryCompanyId } from './request-company';
 
 export interface ResolvedActor {
   userId: string | null;
@@ -11,80 +13,6 @@ export interface ResolvedActor {
 }
 
 const verifiedActorCache = new WeakMap<Request, ResolvedActor>();
-
-function decodeBase64UrlJson(segment: string): Record<string, unknown> | null {
-  try {
-    const json = Buffer.from(segment, 'base64url').toString('utf8');
-    const parsed: unknown = JSON.parse(json);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-export function verifySupabaseHs256Jwt(
-  token: string,
-  secret: string
-): { userId: string; userEmail: string | null; userName: string | null } | null {
-  const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [headerB64, payloadB64, sigB64] = parts as [string, string, string];
-  if (!headerB64 || !payloadB64 || !sigB64) return null;
-
-  const header = decodeBase64UrlJson(headerB64);
-  if (!header || header.alg !== 'HS256') return null;
-
-  const expectedSig = crypto
-    .createHmac('sha256', secret)
-    .update(`${headerB64}.${payloadB64}`)
-    .digest();
-
-  let actualSig: Buffer;
-  try {
-    actualSig = Buffer.from(sigB64, 'base64url');
-  } catch {
-    return null;
-  }
-  if (actualSig.length !== expectedSig.length || !crypto.timingSafeEqual(actualSig, expectedSig)) {
-    return null;
-  }
-
-  const payload = decodeBase64UrlJson(payloadB64);
-  if (!payload) return null;
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (payload.exp !== undefined) {
-    if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp) || nowSec >= payload.exp) {
-      return null;
-    }
-  }
-  if (payload.nbf !== undefined) {
-    if (typeof payload.nbf !== 'number' || !Number.isFinite(payload.nbf) || nowSec < payload.nbf) {
-      return null;
-    }
-  }
-
-  const sub = typeof payload.sub === 'string' ? payload.sub.trim() : '';
-  if (!sub) return null;
-
-  const email =
-    typeof payload.email === 'string' && payload.email.trim()
-      ? payload.email.trim().toLowerCase()
-      : null;
-  const meta =
-    payload.user_metadata && typeof payload.user_metadata === 'object'
-      ? (payload.user_metadata as Record<string, unknown>)
-      : null;
-  const userName =
-    meta && typeof meta.full_name === 'string' && meta.full_name.trim()
-      ? meta.full_name.trim()
-      : null;
-
-  return { userId: sub, userEmail: email, userName };
-}
-
 function readBearerToken(c: Context): string {
   const authHeader = c.req.header('Authorization') || c.req.header('authorization') || '';
   return authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
@@ -241,37 +169,4 @@ export function isUserSuspended(userId?: string | null, userEmail?: string | nul
     // admin_user_overrides table may not exist before initDatabase
   }
   return false;
-}
-
-export function rejectNonStringBodyCompanyId(
-  c: Context,
-  body: Record<string, unknown>
-): Response | null {
-  if (body.companyId !== undefined && typeof body.companyId !== 'string') {
-    return c.json({ error: 'companyId debe ser una cadena de texto válida.' }, 400);
-  }
-  return null;
-}
-
-export function readBodyCompanyId(
-  c: Context,
-  body: Record<string, unknown>
-): { ok: true; companyId: string } | { ok: false; response: Response } {
-  const nonStr = rejectNonStringBodyCompanyId(c, body);
-  if (nonStr) return { ok: false, response: nonStr };
-  const companyId = typeof body.companyId === 'string' ? body.companyId.trim() : '';
-  if (!companyId) {
-    return { ok: false, response: c.json({ error: 'companyId es requerido.' }, 400) };
-  }
-  return { ok: true, companyId };
-}
-
-export function readQueryCompanyId(
-  c: Context
-): { ok: true; companyId: string } | { ok: false; response: Response } {
-  const companyId = (c.req.query('companyId') || c.req.query('company_id') || '').trim();
-  if (!companyId) {
-    return { ok: false, response: c.json({ error: 'companyId es requerido.' }, 400) };
-  }
-  return { ok: true, companyId };
 }

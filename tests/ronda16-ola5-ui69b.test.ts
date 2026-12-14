@@ -1,3 +1,5 @@
+import { readView } from './vistas-codigo';
+import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -74,26 +76,27 @@ describe('Ronda16 Ola5 UI 69-B', () => {
   });
 
   test('cableado por código: modal → vista → mutación → API', () => {
-    const modal = read('src/views/cfdi/CfdiContabilizarModal.tsx');
+    const modal = readVaultComponent('CfdiContabilizarModal');
     expect(modal).toContain('allowEfos69B');
     expect(modal).toContain('isEfosBlocked');
     expect(modal).toContain('filterCounterAccounts');
     const efos = read('src/views/cfdi/useCfdiEfosState.ts');
     expect(efos).toContain('resolveAllowEfos69B');
-    const view = read('src/views/AddCfdiView.tsx');
+    const view = readView('src/views/AddCfdiView.tsx', 'VistaBoveda', 'DialogosDeComprobantes');
     expect(view).toContain('allowEfos69B: true');
     expect(view).toContain('direction: contabilizarCfdi.direction');
     expect(view).toContain('dropCounterAccount');
-    const mut = read('src/views/cfdi/useAddCfdiMutations.ts');
+    const mut = readVaultComponent('useAddCfdiMutations');
     expect(mut).toContain('sanitizeAllowEfos69B(params.direction, params.allowEfos69B)');
     const api = read('src/lib/api/polizas-and-cfdi.api.ts');
     expect(api).toContain('allowEfos69B?: boolean');
     expect(api).toContain('stripFalseEfosFlag');
-    const rules = read('src/views/cfdi/useCfdiContabilizarRules.ts');
+    const rules = readVaultComponent('useCfdiContabilizarRules');
     expect(rules).toContain('...(isRep || isCreditNote ? relatedOverrides : {})');
     expect(rules).toContain('isCreditNote');
     const helpers = read('src/views/cfdi/cfdiXmlUploadHelpers.ts');
-    expect(helpers).toContain('relatedIsPpd');
+    expect(helpers).toContain("from './cfdiCuentasSugeridas'");
+    expect(read('src/views/cfdi/cfdiCuentasSugeridas.ts')).toContain('relatedIsPpd');
 
   });
 

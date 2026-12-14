@@ -399,12 +399,17 @@ describe('Ronda 18 / Ola 4 — Local Hono/SQLite Security & Parity', () => {
 
     // fiscal.routes.ts pasa ivaRatePct a retireFixedAssetRecord
     const fiscalSrc = readFileSync(join(import.meta.dir, '..', 'src/server/routes/fiscal.routes.ts'), 'utf8');
-    expect(fiscalSrc).toContain('ivaRatePct');
+    expect(fiscalSrc).toContain('registrarActivosFijos(fiscalRoutes)');
+    const assets = readFileSync(join(import.meta.dir, '..', 'src/server/routes/fixed-assets.routes.ts'), 'utf8');
+    expect(assets).toContain('ivaRatePct');
 
-    // supabase-fiscal-workpaper.ts & supabase-cfdi.ts llaman assertSupabasePeriodOpen
+    // La fachada fiscal debe conservar tanto el control mensual como los 13 periodos del ajuste anual.
+    const paramSrc = readFileSync(join(import.meta.dir, '..', 'src/lib/supabase/supabase-fiscal-parameters.ts'), 'utf8');
     const wpSrc = readFileSync(join(import.meta.dir, '..', 'src/lib/supabase/supabase-fiscal-workpaper.ts'), 'utf8');
     const cfdiSupSrc = readFileSync(join(import.meta.dir, '..', 'src/lib/supabase/supabase-cfdi.ts'), 'utf8');
-    expect(wpSrc).toContain('assertSupabasePeriodOpen(');
+    expect(wpSrc).toContain('...taxPeriods');
+    expect(paramSrc).toContain('await assertSupabasePeriodOpen(payload.companyId, payload.ejercicio, targetPeriod)');
+    expect(paramSrc).toContain('p <= 13; p += 1) await assertSupabasePeriodOpen(payload.companyId, payload.ejercicio, p)');
     expect(cfdiSupSrc).toContain('assertSupabasePeriodOpen(');
 
     // SUPPORT_READONLY no puede resolver alertas

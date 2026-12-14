@@ -1,211 +1,32 @@
-import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCompany } from '../../context/CompanyContext';
+import { useMutation } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { parseDecimalDraft } from '../../lib/decimal-input';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { isSupabaseConfigured } from '../../lib/cloud-session';
-import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
-import {
-  evaluateResicoPmInvestmentCap,
-  hasExistingDepreciationPoliza,
-  RESICO_PM_DEPRECIATION_RATES,
-  resolveLisrInpcMedioPeriodo,
-  type BajaIvaRatePct
-} from '../../shared/engine/fixed-assets.engine';
-import { getInpcForIsoDate } from '../../shared/sat-inpc-catalog';
-import type {
-  AccountWithBalance,
-  FixedAssetCategory,
-  FixedAssetRecord,
-  FixedAssetWithCalculation,
-  VehicleCapType
-} from '../../shared/types';
+import { type BajaIvaRatePct } from '../../shared/engine/fixed-assets.engine';
 import { resolveFixedAssetDefaultAccounts } from './activosFijosHelpers';
-import { adjustLocalAssetsWithInpc, computeNextSuggestedAssetCode } from './useActivosFijosHelpers';
-
-interface UseActivosFijosParams {
-  companyId: string;
-  year: number;
-  period?: number;
-  accounts: AccountWithBalance[];
-  isPeriodLocked?: boolean;
-  isReadOnlyClient?: boolean;
-  onFeedback: (msg: string, type?: 'success' | 'error') => void;
-}
-
-const STANDARD_SAT_DEP_RATES: Record<FixedAssetCategory, number> = {
-  COMPUTO_30: 30,
-  TRANSPORTE_25: 25,
-  MOBILIARIO_10: 10,
-  MAQUINARIA_10: 10,
-  EDIFICIOS_5: 5
-};
-
-export function getEffectiveSatDepRate(category: FixedAssetCategory, isResicoPm: boolean): number {
-  return isResicoPm ? RESICO_PM_DEPRECIATION_RATES[category].defaultPct : STANDARD_SAT_DEP_RATES[category];
-}
+import { useDatosActivosFijos } from './useDatosActivosFijos';
+export { getEffectiveSatDepRate } from './useCapturaActivo';
+import { useCapturaActivo } from './useCapturaActivo';
 
 function sanitizeFinitePositive(val: number, fallback = 0): number {
   return Number.isFinite(val) && val >= 0 ? val : fallback;
 }
 
-export function useActivosFijos({
-  companyId,
-  year,
-  period,
-  accounts,
-  isPeriodLocked = false,
-  isReadOnlyClient = false,
-  onFeedback
-}: UseActivosFijosParams) {
-  const { activeCompany } = useCompany();
-  const activePeriod = period ?? activeCompany?.currentPeriod ?? 10;
-  const isResicoPm =
-    (activeCompany?.regimenFiscal ?? '').slice(0, 3) === '626' &&
-    (activeCompany?.rfc ?? '').trim().length === 12;
-  const isWriteLocked = isPeriodLocked || isReadOnlyClient;
-  const lockMsg = isReadOnlyClient
-    ? 'Modo solo lectura: no es posible modificar activos fijos.'
-    : 'Periodo bloqueado ante el SAT. No es posible modificar activos fijos.';
-  const assertWritable = () => {
-    if (isReadOnlyWriteBlocked()) throw new Error(getReadOnlyWriteErrorMessage());
-    if (isWriteLocked) throw new Error(lockMsg);
-  };
-  const queryClient = useQueryClient();
-  const affectableAccounts = accounts.filter((a) => a.isAffectable);
-
+export function useActivosFijos(params: Parameters<typeof useDatosActivosFijos>[0]) {
+  const datos = useDatosActivosFijos(params);
   const {
-    data: rawFixedAssetsData,
-    isLoading: loadingAssets,
-    isError: isErrorAssets,
-    error: errorAssets,
-    refetch: refetchAssets
-  } = useQuery({
-    queryKey: ['fixed-assets', companyId, year, activePeriod],
-    queryFn: () => apiClient.getFixedAssets(companyId, year, activePeriod),
-    enabled: Boolean(companyId)
-  });
-
-  const { data: periodPolizas = [] } = useQuery({
-    queryKey: ['polizas', companyId, year, activePeriod],
-    queryFn: () => apiClient.getPolizas(companyId, year, activePeriod),
-    enabled: Boolean(companyId)
-  });
-
-  const { data: customInpcEntries = [] } = useQuery({
-    queryKey: ['custom-inpc', companyId],
-    queryFn: () => apiClient.listCustomInpcEntries(companyId),
-    enabled: Boolean(companyId)
-  });
-
-  const hasDepPolizaThisPeriod = hasExistingDepreciationPoliza(periodPolizas);
-  const usingCloud =
-    typeof window !== 'undefined' &&
-    isSupabaseConfigured &&
-    (window.location.hostname !== 'localhost' || window.location.search.includes('cloud=true'));
-
-  const fixedAssetsData =
-    rawFixedAssetsData && hasDepPolizaThisPeriod && !usingCloud
-      ? adjustLocalAssetsWithInpc(rawFixedAssetsData, periodPolizas, year, activePeriod, customInpcEntries)
-      : rawFixedAssetsData;
-
-  const resicoCapResult =
-    isResicoPm && fixedAssetsData
-      ? evaluateResicoPmInvestmentCap(fixedAssetsData.assets, year)
-      : null;
-
-  const [editingAssetId, setEditingAssetId] = useState<string | null>(null);
-  const [bajaModalAsset, setBajaModalAsset] = useState<FixedAssetWithCalculation | null>(null);
-  const nextSuggestedCode = computeNextSuggestedAssetCode(rawFixedAssetsData);
-
-  const [assetCode, setAssetCode] = useState('AF-001');
-  const [assetName, setAssetName] = useState('');
-  const [assetCat, setAssetCat] = useState<FixedAssetCategory>('COMPUTO_30');
-  const [vehicleCapType, setVehicleCapType] = useState<VehicleCapType>('AUTO_COMBUSTION');
-  const [assetDate, setAssetDate] = useState(`${year}-01-15`);
-  const [assetMoi, setAssetMoi] = useState<string>('');
-  const [assetRate, setAssetRate] = useState<string>('30');
-  const [mesesDepreciadosPrevios, setMesesDepreciadosPrevios] = useState<string>('0');
-  const [assetStatus, setAssetStatus] = useState<FixedAssetRecord['estatus']>('ACTIVO');
-  const [assetInpcAdq, setAssetInpcAdqState] = useState<string>(() =>
-    String(getInpcForIsoDate(`${year}-01-15`, customInpcEntries))
-  );
-  const [assetInpcUso, setAssetInpcUsoState] = useState<string>(() =>
-    String(resolveLisrInpcMedioPeriodo(`${year}-01-15`, year, customInpcEntries))
-  );
-  const [isInpcModalOpen, setIsInpcModalOpen] = useState(false);
-  const [confirmDepPoliza, setConfirmDepPoliza] = useState(false);
-  const manualInpcTouchedRef = useRef(false);
-
-  const setAssetInpcAdq = (val: string) => {
-    manualInpcTouchedRef.current = true;
-    setAssetInpcAdqState(val);
-  };
-  const setAssetInpcUso = (val: string) => {
-    manualInpcTouchedRef.current = true;
-    setAssetInpcUsoState(val);
-  };
-
-  const resetForm = () => {
-    const nextDate = `${year}-01-15`;
-    manualInpcTouchedRef.current = false;
-    setEditingAssetId(null);
-    setAssetCode(rawFixedAssetsData ? nextSuggestedCode : '');
-    setAssetName('');
-    setAssetCat('COMPUTO_30');
-    setVehicleCapType('AUTO_COMBUSTION');
-    setAssetDate(nextDate);
-    setAssetMoi('');
-    setAssetRate(String(getEffectiveSatDepRate('COMPUTO_30', isResicoPm)));
-    setMesesDepreciadosPrevios('0');
-    setAssetStatus('ACTIVO');
-    setAssetInpcAdqState(String(getInpcForIsoDate(nextDate, customInpcEntries)));
-    setAssetInpcUsoState(String(resolveLisrInpcMedioPeriodo(nextDate, year, customInpcEntries)));
-  };
-
-  useEffect(() => {
-    if (!editingAssetId && !assetName && rawFixedAssetsData) {
-      setAssetCode(nextSuggestedCode);
-    }
-  }, [nextSuggestedCode, editingAssetId, assetName, rawFixedAssetsData]);
-
-  useEffect(() => {
-    setBajaModalAsset(null);
-    setIsInpcModalOpen(false);
-    setConfirmDepPoliza(false);
-    resetForm();
-  }, [companyId, year, activePeriod]);
-
-  useEffect(() => {
-    if (editingAssetId || manualInpcTouchedRef.current) return;
-    setAssetInpcAdqState(String(getInpcForIsoDate(assetDate, customInpcEntries)));
-    setAssetInpcUsoState(String(resolveLisrInpcMedioPeriodo(assetDate, year, customInpcEntries)));
-  }, [customInpcEntries, assetDate, year, editingAssetId]);
-
-  const handleDateChange = (val: string) => {
-    manualInpcTouchedRef.current = false;
-    setAssetDate(val);
-    setAssetInpcAdqState(String(getInpcForIsoDate(val, customInpcEntries)));
-    setAssetInpcUsoState(String(resolveLisrInpcMedioPeriodo(val, year, customInpcEntries)));
-  };
-
-  const startEditAsset = (asset: FixedAssetWithCalculation) => {
-    manualInpcTouchedRef.current = true;
-    setEditingAssetId(asset.id);
-    setAssetCode(asset.codigo);
-    setAssetName(asset.nombre);
-    setAssetCat(asset.categoria);
-    setVehicleCapType((asset.vehicleCapType as VehicleCapType) || 'AUTO_COMBUSTION');
-    setAssetDate(asset.fechaAdquisicion);
-    setAssetMoi(String(asset.montoOriginalInversion));
-    setAssetRate(String(asset.tasaAnualPct));
-    setMesesDepreciadosPrevios(String(asset.mesesDepreciadosPrevios));
-    setAssetStatus(asset.estatus);
-    setAssetInpcAdqState(String(asset.inpcAdquisicion));
-    setAssetInpcUsoState(String(asset.inpcMedioPeriodo));
-    setTimeout(() => document.getElementById('asset-name')?.focus(), 0);
-  };
+    companyId, year, onFeedback, activePeriod, assertWritable, queryClient,
+    affectableAccounts, loadingAssets, isErrorAssets, errorAssets, refetchAssets,
+    customInpcEntries, hasDepPolizaThisPeriod, fixedAssetsData, resicoCapResult
+  } = datos;
+  const {
+    editingAssetId, bajaModalAsset, setBajaModalAsset, assetCode, setAssetCode, assetName,
+    setAssetName, assetCat, setAssetCat, vehicleCapType, setVehicleCapType, assetDate,
+    assetMoi, setAssetMoi, assetRate, setAssetRate, mesesDepreciadosPrevios,
+    setMesesDepreciadosPrevios, assetStatus, setAssetStatus, assetInpcAdq, assetInpcUso,
+    isInpcModalOpen, setIsInpcModalOpen, confirmDepPoliza, setConfirmDepPoliza,
+    setAssetInpcAdq, setAssetInpcUso, resetForm, handleDateChange, startEditAsset
+  } = useCapturaActivo(datos);
 
   const invalidateAssetSideEffects = (scopes: ReadonlyArray<'fixed-assets' | 'annual-tax' | 'fiscal-workpaper'>) => {
     invalidateAccountingQueries(queryClient, scopes, companyId);

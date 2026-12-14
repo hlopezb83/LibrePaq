@@ -1,12 +1,10 @@
+import { readView } from './vistas-codigo';
+import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type {
-  AccountWithBalance,
-  BankReconciliationResponse,
-  FixedAssetWithCalculation
-} from '../src/shared/types';
+import { SAMPLE_ACCOUNT, SAMPLE_RECON, SAMPLE_ASSET } from './fiscal-bancos-datos';
 import { ActivosFijosForm } from '../src/views/fiscal-bancos/ActivosFijosForm';
 import { ActivosFijosTable } from '../src/views/fiscal-bancos/ActivosFijosTable';
 import { BankBookMovementsTable } from '../src/views/fiscal-bancos/BankBookMovementsTable';
@@ -18,122 +16,36 @@ import { CatalogoKeyboardShortcutsBar } from '../src/views/catalogo/CatalogoKeyb
 
 const readSrc = (relPath: string) => readFileSync(resolve(process.cwd(), relPath), 'utf8');
 
-const SAMPLE_ACCOUNT: AccountWithBalance = {
-  id: 'acc-102-01',
-  companyId: 'comp-1',
-  code: '102-01-001',
-  name: 'BBVA Bancomer Cuenta Operativa Empresarial',
-  type: 'ACTIVO',
-  nature: 'DEUDORA',
-  level: 3,
-  parentCode: '102-01',
-  satGroupCode: '102.01',
-  currency: 'MXN',
-  isAffectable: true,
-  initialBalance: 1000,
-  initialBalanceComputed: 1000,
-  periodCharges: 500,
-  periodCredits: 200,
-  finalBalance: 1300
-};
-
-const SAMPLE_RECON: BankReconciliationResponse = {
-  account: SAMPLE_ACCOUNT,
-  ejercicio: 2026,
-  periodo: 10,
-  summary: {
-    saldoInicialLibros: 1000,
-    saldoFinalLibros: 1000,
-    totalDepositosBanco: 0,
-    totalRetirosBanco: 250,
-    movimientosConciliados: 0,
-    movimientosPendientesBanco: 1,
-    movimientosPendientesLibros: 1
-  },
-  statementLines: [
-    {
-      id: 'line-1',
-      companyId: 'comp-1',
-      accountId: 'acc-102-01',
-      ejercicio: 2026,
-      periodo: 10,
-      fecha: '2026-10-05',
-      referencia: 'REF-001',
-      descripcion: 'Transferencia SPEI muy larga de prueba para verificar truncado en tabla bancaria',
-      cargoBanco: 250,
-      abonoBanco: 0,
-      matchedMovementId: null,
-      matchedPolizaFolio: null
-    }
-  ],
-  bookMovements: [
-    {
-      movementId: 'mov-1',
-      polizaId: 'pol-1',
-      polizaFolio: 'E-001',
-      fecha: '2026-10-05',
-      referencia: 'REF-001',
-      concepto: 'Pago a proveedor con concepto muy largo para verificar truncado en libros contables',
-      cargoContable: 0,
-      abonoContable: 250,
-      isMatched: false
-    }
-  ]
-};
-
-const SAMPLE_ASSET: FixedAssetWithCalculation = {
-  id: 'af-1',
-  companyId: 'comp-1',
-  codigo: 'AF-001',
-  nombre: 'Equipo de cómputo portátil con nombre extenso para validar truncado y tooltip',
-  categoria: 'COMPUTO_30',
-  fechaAdquisicion: '2026-01-15',
-  montoOriginalInversion: 30000,
-  tasaAnualPct: 30,
-  mesesDepreciadosPrevios: 2,
-  estatus: 'ACTIVO',
-  inpcAdquisicion: 138.0,
-  inpcMedioPeriodo: 140.0,
-  cuentaActivoCode: '156-01-001',
-  cuentaDepAcumCode: '171-01-001',
-  cuentaGastoDepCode: '601-01-006',
-  depreciacionMensualContable: 750,
-  factorActualizacionInpc: 1.0145,
-  depreciacionMensualFiscalActualizada: 760.88,
-  depreciacionAcumuladaTotal: 1500,
-  valorNetoEnLibros: 28500,
-  cfdiUuid: null,
-  createdAt: '2026-01-15T00:00:00Z'
-};
-
 describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
   it('[UX-AL-02] useBancosTabState elimina fallback ficticio 102-01-001 y ConciliacionBancosTab muestra EmptyState hacia /cuentas', () => {
     const hookSrc = readSrc('src/views/fiscal-bancos/useBancosTabState.ts');
     expect(hookSrc).not.toContain('_102-01-001');
     expect(hookSrc).toContain("selectedBankId || bankAccounts[0]?.id || ''");
 
-    const tabSrc = readSrc('src/views/fiscal-bancos/ConciliacionBancosTab.tsx');
+    const tabSrc = readFiscalPanel('ConciliacionBancosTab');
     expect(tabSrc).toContain('bankAccounts.length === 0 && !isLoadingRecon');
     expect(tabSrc).toContain("navigate({ to: '/cuentas' })");
   });
 
   it('[UX-AL-05] Importar69BModal y BankPdfImportModal sanitizan errores con toFriendlyErrorMessage e Importar69BModal bloquea cierre en isProcessing', () => {
-    const modal69bSrc = readSrc('src/views/fiscal-bancos/Importar69BModal.tsx');
+    const modal69bSrc = readFiscalPanel('Importar69BModal');
     expect(modal69bSrc).toContain('toFriendlyErrorMessage');
     expect(modal69bSrc).toContain('isBusy = isSyncing || isProcessing');
     expect(modal69bSrc).toContain('busy={isBusy}');
     expect(modal69bSrc).toContain('if (!isBusy) onClose()');
 
-    const pdfSrc = readSrc('src/views/fiscal-bancos/BankPdfImportModal.tsx');
+    const pdfSrc = readFiscalPanel('BankPdfImportModal');
     expect(pdfSrc).toContain('toFriendlyErrorMessage');
   });
 
   it('[UX-ME-03] InlineConfirm en tablas espera onSettled antes de limpiar estado de confirmación', () => {
-    const bankTableSrc = readSrc('src/views/fiscal-bancos/BankStatementTable.tsx');
+    expect(readSrc('src/views/fiscal-bancos/BankStatementTable.tsx')).toContain("from './BankStatementRows'");
+    const bankTableSrc = readSrc('src/views/fiscal-bancos/BankStatementRows.tsx');
     expect(bankTableSrc).toContain('onDeleteBankLine(line.id, { onSettled: () => setConfirmDeleteId(null) })');
     expect(bankTableSrc).toContain('onUnmatchBankLine(line.id, { onSettled: () => setConfirmUnmatchId(null) })');
 
-    const assetsTableSrc = readSrc('src/views/fiscal-bancos/ActivosFijosTable.tsx');
+    expect(readSrc('src/views/fiscal-bancos/ActivosFijosTable.tsx')).toContain("from './ActivosFijosFilas'");
+    const assetsTableSrc = readSrc('src/views/fiscal-bancos/ActivosFijosFilas.tsx');
     expect(assetsTableSrc).toContain('onDeleteAsset(asset.id, { onSettled: () => setConfirmDeleteId(null) })');
 
     const padronTableSrc = readSrc('src/views/fiscal-bancos/PadronProveedoresTable.tsx');
@@ -167,12 +79,12 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
   });
 
   it('[UX-AL-08 + UX-AL-10] ActivosFijosBajaModal e InpcCatalogModal protegen cambios sin guardar y validan campos', () => {
-    const bajaSrc = readSrc('src/views/fiscal-bancos/ActivosFijosBajaModal.tsx');
+    const bajaSrc = readFiscalPanel('ActivosFijosBajaModal');
     expect(bajaSrc).toContain('InlineConfirm');
     expect(bajaSrc).toContain('cobroAccounts.length === 0');
     expect(bajaSrc).toContain('Bancos / Deudores (por defecto)');
 
-    const inpcSrc = readSrc('src/views/fiscal-bancos/InpcCatalogModal.tsx');
+    const inpcSrc = readFiscalPanel('InpcCatalogModal');
     expect(inpcSrc).toContain('InlineConfirm');
     expect(inpcSrc).toContain('parsedInpcValue <= 0');
     expect(inpcSrc).toContain('El INPC debe ser mayor a 0.');
@@ -258,11 +170,11 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
   });
 
   it('[UX-ME-07 + UX-BA-03] Tabs de Activos y Padrón no marcan isDirty solo por abrir edición; PapelDia17ParamsForm usa xl:grid-cols-4 en PF General', () => {
-    const activosTabSrc = readSrc('src/views/fiscal-bancos/ActivosFijosTab.tsx');
+    const activosTabSrc = readFiscalPanel('ActivosFijosTab');
     expect(activosTabSrc).toContain('const editingAsset = fa.editingAssetId');
     expect(activosTabSrc).toContain('fa.assetName !== editingAsset.nombre');
 
-    const padronTabSrc = readSrc('src/views/fiscal-bancos/PadronProveedoresTab.tsx');
+    const padronTabSrc = readFiscalPanel('PadronProveedoresTab');
     expect(padronTabSrc).toContain('extractThirdPartyDraft');
     expect(padronTabSrc).toContain('tpNombre !== editingDraft.nombre');
 
@@ -312,7 +224,7 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
     expect(shortcutsHtml).toContain('código, nombre o botón Mayor');
     expect(shortcutsHtml).toContain('la fila solo selecciona');
 
-    const tableSrc = readSrc('src/views/catalogo/CatalogoTable.tsx');
+    const tableSrc = readView('src/views/catalogo/CatalogoTable.tsx', 'ArbolDeCuentas');
     expect(tableSrc).toContain('focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:-outline-offset-2');
   });
 });

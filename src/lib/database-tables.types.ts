@@ -1,3 +1,6 @@
+import { type CfdiDocumentsRow, type PolizasRow, type PolizaMovementsRow } from './database-documentos.types';
+export { type CfdiDocumentsRow, type PolizasRow, type PolizaMovementsRow } from './database-documentos.types';
+
 export type TableDef<
   Row extends Record<string, unknown>,
   Insert extends Record<string, unknown> = Partial<Row>,
@@ -44,99 +47,6 @@ export type AccountsRow = {
   sat_group_code: string;
   currency: string;
   initial_balance: number;
-};
-
-export type CfdiDocumentsRow = {
-  id: string;
-  company_id: string;
-  uuid: string;
-  fecha: string;
-  fecha_pago: string | null;
-  tipo_comprobante: string;
-  direction: string;
-  serie: string;
-  folio: string;
-  emisor_rfc: string;
-  emisor_nombre: string;
-  receptor_rfc: string;
-  receptor_nombre: string;
-  concepto_principal: string;
-  clave_prod_serv: string;
-  moneda: string;
-  tipo_cambio: number;
-  subtotal: number;
-  descuento: number;
-  iva_trasladado: number;
-  isr_retenido: number;
-  iva_retenido: number;
-  total: number;
-  metodo_pago: string;
-  forma_pago: string;
-  uso_cfdi: string;
-  uuid_relacionado: string | null;
-  status_sat: string;
-  validacion_efos: string | null;
-  es_cancelable: string | null;
-  estatus_cancelacion: string | null;
-  poliza_id: string | null;
-  deductible_pct: number;
-  is_foreign_no_cfdi: boolean;
-  tax_breakdown: unknown;
-  related_docs: unknown;
-  exportacion: string | null;
-  informacion_global: unknown;
-  carta_porte: unknown;
-  tipo_cambio_invalido: boolean | null;
-  art5_iva_classification: string | null;
-  xml_raw: string;
-  created_at: string | null;
-};
-
-export type PolizasRow = {
-  id: string;
-  company_id: string;
-  tipo: string;
-  folio: number;
-  fecha: string;
-  ejercicio: number;
-  periodo: number;
-  concepto: string;
-  cfdi_uuid: string | null;
-  origin: string;
-  reversed_poliza_id: string | null;
-  system_job_key: string | null;
-  review_status: string;
-  reviewed_by: string | null;
-  reviewed_at: string | null;
-  approved_by: string | null;
-  approved_at: string | null;
-  created_at: string;
-};
-
-export type PolizaMovementsRow = {
-  id: string;
-  poliza_id: string;
-  account_id: string;
-  account_code: string;
-  account_name: string;
-  referencia: string;
-  concepto: string;
-  cargo: number;
-  abono: number;
-  cfdi_uuid: string | null;
-  payment_method_sat: string | null;
-  bank_code_ori: string | null;
-  account_ori: string | null;
-  bank_code_dest: string | null;
-  account_dest: string | null;
-  beneficiary_name: string | null;
-  beneficiary_rfc: string | null;
-  cheque_num: string | null;
-  business_segment_id: string | null;
-  cargo_me: number | null;
-  abono_me: number | null;
-  tipo_cambio: number | null;
-  line_position?: number | null;
 };
 
 export type CoreDatabaseTables = {

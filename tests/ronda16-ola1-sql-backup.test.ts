@@ -100,13 +100,18 @@ describe('Ronda 16 / Ola 1 — cliente TypeScript', () => {
   it('deleteBusinessSegment usa delete_business_segment_atomic', () => {
     const helpers = read('src/lib/supabase/supabase-segments-templates-helpers.ts');
     expect(helpers).toContain("rpc('delete_business_segment_atomic'");
-    expect(read('src/lib/supabase/supabase-segments-templates.ts')).toContain('deleteBusinessSegmentInCloud(id, companyId)');
+    expect(read('src/lib/supabase/supabase-segments-templates.ts')).toContain("from './supabase-segment-operations'");
+    expect(read('src/lib/supabase/supabase-segment-operations.ts')).toContain('deleteBusinessSegmentInCloud(id, companyId)');
   });
 
   it('backup Cloud y SQLite incluyen polizaPedimentos y created_at de CFDIs', () => {
-    expect(read('src/lib/supabase/supabase-backup-restore.ts')).toContain('polizaPedimentos');
-    expect(read('src/lib/supabase/supabase-backup-mappers.ts')).toContain('created_at: c.createdAt');
-    expect(read('src/server/repositories/backup-restore.repo.ts')).toContain('exportSqlitePolizaPedimentos');
+    expect(read('src/lib/supabase/supabase-backup-restore.ts')).toContain("from './supabase-backup-export'");
+    expect(read('src/lib/supabase/supabase-backup-export.ts')).toContain('polizaPedimentos');
+    expect(read('src/lib/supabase/supabase-backup-mappers.ts')).toContain('await restoreFiscalRecords(client, companyId, bundle)');
+    expect(read('src/lib/supabase/supabase-restore-documents.ts')).toContain('created_at: c.createdAt');
+    expect(read('src/server/repositories/backup-restore.repo.ts')).toContain("from './backup-export'");
+    expect(read('src/server/repositories/backup-export.ts')).toContain('polizaPedimentos: exportSqlitePolizaPedimentos(company.id)');
+    expect(read('src/server/repositories/backup-restore-documents.ts')).toContain('c.createdAt || c.fecha');
     expect(read('src/server/repositories/backup-restore-helpers.repo.ts')).toContain('ADD COLUMN created_at TEXT');
   });
 

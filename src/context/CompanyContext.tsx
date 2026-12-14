@@ -1,16 +1,11 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useRouterState } from '@tanstack/react-router';
+import React, { createContext, useContext, useMemo, useCallback } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../lib/api-client';
-import { readSearchParam } from '../routerSearchSchemas';
-import { useAuth, checkIsSuperAdmin } from './AuthContext';
-import { useSupportSession } from '../lib/support-impersonation';
-import { loadStoredViewedPeriods, saveStoredViewedPeriods, type ViewedPeriodsMap } from './companyPeriodStorage';
-import { buildSupportCompany, readUrlCompanyParam, resolveWorkspaceName } from './companyContextHelpers';
-import { useWorkspaceInvitesAndAttribution } from './useWorkspaceInvitesAndAttribution';
+import { saveStoredViewedPeriods } from './companyPeriodStorage';
 import { useCompanyEffectiveRole } from './useCompanyEffectiveRole';
 import type { Company } from '../shared/types';
 import type { DespachoRole } from '../shared/types/despacho-rbac.types';
+import { useSeleccionEmpresa } from './useSeleccionEmpresa';
 
 export interface UserWorkspace {
   id: string;
@@ -38,130 +33,15 @@ interface CompanyContextValue {
 const CompanyContext = createContext<CompanyContextValue | null>(null);
 
 export function CompanyProvider({ children }: { children: React.ReactNode }) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const hasCompanyQueryParam = useRouterState({
-    select: (s) =>
-      readSearchParam(s.location.search, 'companyId') !== undefined ||
-      readSearchParam(s.location.search, 'company') !== undefined
-  });
-  const { user, loading: authLoading, hasAdminAccess, canUseSupportImpersonation } = useAuth();
-  const supportSession = useSupportSession();
-  const isSupportImpersonation = Boolean(
-    supportSession && (canUseSupportImpersonation || checkIsSuperAdmin(user))
-  );
-  const isOwner = (hasAdminAccess || checkIsSuperAdmin(user)) && !isSupportImpersonation;
-  const userScope = user?.id || 'demo';
-  const storageKey = `librepaq_company_id_${userScope}`;
-  const wsStorageKey = `librepaq_workspace_name_${userScope}`;
+  const {
+    queryClient, user, hasAdminAccess, isSupportImpersonation, isOwner, userScope,
+    viewedPeriods, setViewedPeriods, activeCompanyId, resolvedWsName, renameWorkspace,
+    supportLoading, companies, isLoading, supportCompany, effectiveCompanies,
+    setActiveCompanyId, hasCompanyQueryParam
+  } = useSeleccionEmpresa();
 
-  const [workspaceNameOverride, setWorkspaceNameOverride] = useState<string | null>(null);
-  const [viewedPeriods, setViewedPeriods] = useState<ViewedPeriodsMap>(() => loadStoredViewedPeriods(userScope));
-  const [activeCompanyId, setActiveCompanyIdState] = useState<string>(
-    () => readUrlCompanyParam() || localStorage.getItem(storageKey) || ''
-  );
-
-  useEffect(() => {
-    setWorkspaceNameOverride(localStorage.getItem(wsStorageKey));
-    setViewedPeriods(loadStoredViewedPeriods(userScope));
-    const urlComp = readUrlCompanyParam();
-    if (urlComp) {
-      setActiveCompanyIdState(urlComp);
-      localStorage.setItem(storageKey, urlComp);
-      return;
-    }
-    setActiveCompanyIdState(localStorage.getItem(storageKey) || '');
-  }, [storageKey, wsStorageKey, userScope]);
-
-  const defaultWorkspaceName = user
-    ? `Despacho Contable — ${user.user_metadata?.full_name || user.email?.split('@')[0] || 'Mi Cartera'}`
-    : 'Mi Despacho Contable';
-  const resolvedWsName = resolveWorkspaceName(workspaceNameOverride, user?.user_metadata?.workspace_name, defaultWorkspaceName);
-
-  const invitesSettled = useWorkspaceInvitesAndAttribution({
-    user,
-    isOwner,
-    isSupportImpersonation,
-    hasAdminAccess,
-    defaultWorkspaceName,
-    userScope
-  });
-
-  const renameWorkspace = useCallback(
-    async (nextName: string) => {
-      if (isSupportImpersonation) return;
-      const clean = nextName.trim();
-      if (!clean || !user) return;
-      setWorkspaceNameOverride(clean);
-      try { localStorage.setItem(wsStorageKey, clean); } catch { /* ignore */ }
-      const wsId = String(user.user_metadata?.workspace_id || `ws_${user.id.slice(0, 8)}`);
-      await apiClient.updateUserProfileWorkspace({ userId: user.id, workspaceId: wsId, workspaceName: clean });
-    },
-    [isSupportImpersonation, user, wsStorageKey]
-  );
-
-  const { data: supportDetail, isLoading: supportLoading } = useQuery({
-    queryKey: ['support-company-detail', supportSession?.companyId],
-    queryFn: () => apiClient.getAdminCompanyDetail(supportSession!.companyId),
-    enabled: Boolean(isSupportImpersonation && supportSession?.companyId)
-  });
-
-  const { data: companies = [], isLoading, isError } = useQuery({
-    queryKey: ['companies', userScope],
-    queryFn: apiClient.getCompanies,
-    enabled: Boolean(user) && !authLoading && !hasAdminAccess && !checkIsSuperAdmin(user) && invitesSettled
-  });
-
-  const supportCompany: Company | null = useMemo(
-    () => buildSupportCompany(isSupportImpersonation, supportSession, supportDetail?.company),
-    [isSupportImpersonation, supportSession, supportDetail]
-  );
-
-  const effectiveCompanies = useMemo(
-    () => (supportCompany ? [supportCompany] : companies),
-    [supportCompany, companies]
-  );
-
-  useEffect(() => {
-    if (isLoading || isError) return;
-    if (companies.length === 0) {
-      if (activeCompanyId !== '') {
-        setActiveCompanyIdState('');
-        localStorage.removeItem(storageKey);
-      }
-      return;
-    }
-    if (!companies.some((c) => c.id === activeCompanyId)) {
-      const firstCompany = companies[0];
-      if (firstCompany) {
-        setActiveCompanyIdState(firstCompany.id);
-        localStorage.setItem(storageKey, firstCompany.id);
-      }
-    }
-  }, [companies, activeCompanyId, isLoading, isError, storageKey]);
-
-  const setActiveCompanyId = useCallback(
-    (id: string, newCompany?: Company) => {
-      if (newCompany) {
-        queryClient.setQueryData<Company[]>(['companies', userScope], (prev = []) => [
-          ...prev.filter((c) => c.id !== newCompany.id),
-          newCompany
-        ]);
-      }
-      setActiveCompanyIdState(id);
-      localStorage.setItem(storageKey, id);
-      if (hasCompanyQueryParam) {
-        void navigate({
-          to: '.',
-          search: (prev) => ({ ...prev, companyId: id }),
-          replace: true
-        });
-      }
-    },
-    [queryClient, userScope, storageKey, hasCompanyQueryParam, navigate]
-  );
-
-  const baseActiveCompany = supportCompany ?? companies.find((c) => c.id === activeCompanyId) ?? companies[0] ?? null;
+  const baseActiveCompany = supportCompany ?? companies.find((c) => c.id === activeCompanyId) ??
+    (hasCompanyQueryParam ? null : companies[0] ?? null);
   const resolvedActiveCompanyId = baseActiveCompany?.id ?? '';
   const viewedOverride = resolvedActiveCompanyId ? viewedPeriods[resolvedActiveCompanyId] : undefined;
   const activeCompany = useMemo(

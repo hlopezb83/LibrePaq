@@ -1,3 +1,5 @@
+import { readView } from './vistas-codigo';
+import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -146,7 +148,7 @@ describe('Ronda 23 Ola 3 — Bóveda ADD (CFDI 4.0, REP 2.0, SAT SOAP y Vista Pr
     const afterShift = computeNextCfdiSelection(afterFirst, sortedByTotalAsc, 'c3', 'c2', true);
     expect(Array.from(afterShift)).toEqual(['c2', 'c3']);
 
-    const tableSrc = readSrc('src/views/cfdi/CfdiTable.tsx');
+    const tableSrc = readVaultComponent('CfdiTable');
     const pendingIdx = tableSrc.indexOf("props.tab === 'PENDING' && !hasSecondaryFilters");
     const activeIdx = tableSrc.indexOf('props.hasActiveFilters &&');
     expect(pendingIdx).toBeGreaterThan(-1);
@@ -173,22 +175,22 @@ describe('Ronda 23 Ola 3 — Bóveda ADD (CFDI 4.0, REP 2.0, SAT SOAP y Vista Pr
       '>\n<'
     );
 
-    const addView = readSrc('src/views/AddCfdiView.tsx');
+    const addView = readView('src/views/AddCfdiView.tsx', 'VistaBoveda', 'DialogosDeComprobantes');
     expect(addView).toContain('groupingMode: batchGroupingMode');
     expect(addView).toContain('onDownloadXml={(cfdi) => downloadCfdiXmlFile(cfdi, toast)}');
     expect(addView).not.toContain('void downloadCfdiXmlFile');
 
-    const mutations = readSrc('src/views/cfdi/useAddCfdiMutations.ts');
+    const mutations = readVaultComponent('useAddCfdiMutations');
     expect(mutations).not.toContain('onError: (err: Error) => toast.error(err.message)');
 
-    const modal = readSrc('src/views/cfdi/CfdiContabilizarModal.tsx');
+    const modal = readVaultComponent('CfdiContabilizarModal');
     expect(modal).toContain('onRuleApplied: handleRuleApplied');
     expect(modal).toContain('CopyableChip');
 
-    const sim = readSrc('src/views/cfdi/CfdiSimulatorModal.tsx');
+    const sim = readVaultComponent('CfdiSimulatorModal');
     expect(sim).toContain('resetForm();');
 
-    const downloadCard = readSrc('src/views/cfdi/sat-soap/SatSoapDownloadCard.tsx');
+    const downloadCard = readVaultComponent('SatSoapDownloadCard');
     expect(downloadCard).toContain("(!isDemoCompany || modoEjecucion === 'SAT_LIVE')");
 
     const pendingBanner = readSrc('src/views/cfdi/sat-soap/SatPendingStatusBanner.tsx');

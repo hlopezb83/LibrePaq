@@ -244,7 +244,7 @@ describe('Ronda 12 Fase 2 — Fiscal Día 17, Provisión y Declaración Anual', 
 
   test('Bug 3 & Bug 4: Anual Cloud proyecta deductible_pct/is_foreign_no_cfdi/xml_raw N, pasa thirdParties y solo activa cashOverride con hasCfdiCashActivity', () => {
     const cloudSource = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/lib/supabase/supabase-annual-tax.ts'),
+      path.resolve(process.cwd(), 'src/lib/supabase/supabase-annual-inputs.ts'),
       'utf8'
     );
     expect(cloudSource).toContain('deductible_pct');

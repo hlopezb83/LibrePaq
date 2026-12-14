@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -182,7 +183,7 @@ describe('Ronda 19 Ola 1 — UI Primitives & Shared Helpers', () => {
       );
       expect(busyHtml).toContain('closedby="none"');
 
-      const src = readSrc('src/components/ui/ModalShell.tsx');
+      const src = readView('src/components/ui/ModalShell.tsx', 'DialogoBase');
       expect(src).toContain('previousFocusRef');
       expect(src).toContain('prev.focus()');
       expect(src).toContain("closedby={busy ? 'none' : role === 'alertdialog' || deferClose ? 'closerequest' : 'any'}");

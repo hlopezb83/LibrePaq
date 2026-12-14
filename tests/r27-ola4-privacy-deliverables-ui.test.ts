@@ -1,3 +1,6 @@
+import { readView } from './vistas-codigo';
+import { readPolizaComponent } from './polizas-codigo';
+import { readReportComponent } from './reportes-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -405,7 +408,7 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
   });
 
   test('5. [AL-03 & AL-12a] Reset cross-RFC en useReportesManager y enrutamiento de reverseCancelledCfdiPoliza vía apiClient', async () => {
-    const repSrc = readRepo('src/views/reportes/useReportesManager.ts');
+    const repSrc = readReportComponent('src/views/reportes/useReportesManager.ts');
     expect(repSrc).toContain('setAnexo24Options({');
     expect(repSrc).toContain('setResultadosExportContext({})');
     expect(repSrc).toContain('[activeCompanyId]');
@@ -504,7 +507,8 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
       'src/views/catalogo/AccountEditorModal.tsx'
     ];
     for (const rel of lockTargets) {
-      const src = readRepo(rel);
+      const src = rel.startsWith('src/views/polizas/') ? readPolizaComponent(rel)
+        : rel.endsWith('/AccountEditorModal.tsx') ? readView(rel,'FormularioDeCuenta') : readRepo(rel);
       expect(src).toContain('useSubmitLock');
       expect(
         src.includes('.runLocked(') || src.includes('wrapMutationWithLock(') || src.includes('useLockedMutation(')
@@ -519,7 +523,7 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
     const shellDataSrc = readRepo('src/components/shell/useAppShellData.ts');
     expect(shellDataSrc).toContain('toFriendlyErrorMessage(err');
 
-    const shellSrc = readRepo('src/components/AppShell.tsx');
+    const shellSrc = readView('src/components/AppShell.tsx', 'MarcoAplicacion', 'EspacioDeTrabajo', 'useAccesosGlobales.ts#useAccesosGlobales');
     const roMatches = shellSrc.match(/isReadOnlyClient=\{isReadOnlyClient \|\| isReadOnlySupportMode\}/g) ?? [];
     expect(roMatches.length).toBeGreaterThanOrEqual(2);
 

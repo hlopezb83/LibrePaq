@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -128,7 +129,7 @@ describe('Sentry — Privacidad Fiscal Estricta y Cableado Seguro', () => {
     const mainSrc = readRepo('src/main.tsx');
     const boundarySrc = readRepo('src/components/AppErrorBoundary.tsx');
     const rootErrSrc = readRepo('src/components/RootErrorFallback.tsx');
-    const routerSrc = readRepo('src/router.tsx');
+    const routerSrc = readView('src/router.tsx', 'routerShell.tsx#withOperationalRouteGuard');
     const viteSrc = readRepo('vite.config.ts');
     const privacySrc = readRepo('src/views/PrivacyPolicyView.tsx');
 

@@ -1,3 +1,5 @@
+import { readView } from './vistas-codigo';
+import { readAjustesComponent } from './ajustes-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
@@ -26,8 +28,8 @@ describe('Ronda 19 Ola 4: Dashboard & Ajustes UX', () => {
   });
 
   test('[UI-M02 & UI-B03] DashboardTrendSection uses min-w-[420px] and DashboardTieoutCard gates aria-controls on expanded', () => {
-    const trend = read('src/views/dashboard/DashboardTrendSection.tsx');
-    const tieout = read('src/views/dashboard/DashboardTieoutCard.tsx');
+    const trend = readView('src/views/dashboard/DashboardTrendSection.tsx', 'TendenciaDelEjercicio', 'GraficaMensual');
+    const tieout = readView('src/views/dashboard/DashboardTieoutCard.tsx', 'CruceContable');
 
     expect(trend).toContain('min-w-[420px]');
     expect(trend).not.toContain('min-w-[270px]');
@@ -35,7 +37,7 @@ describe('Ronda 19 Ola 4: Dashboard & Ajustes UX', () => {
   });
 
   test('[UI-A12 & UI-A03] AjustesView passes fiscal context, guards tab switch with InlineConfirm, and useAjustesFiscalParams blocks overwrite on error', () => {
-    const view = read('src/views/AjustesView.tsx');
+    const view = readView('src/views/AjustesView.tsx', 'ConfiguracionDespacho', 'OpcionesDeEmpresa');
     const hook = read('src/views/ajustes/useAjustesFiscalParams.ts');
 
     expect(view).toContain('regimenFiscal={activeCompany.regimenFiscal}');
@@ -56,13 +58,13 @@ describe('Ronda 19 Ola 4: Dashboard & Ajustes UX', () => {
   });
 
   test('[UI-A05] AjustesEfirmaTab uses sr-only instead of visually-hidden', () => {
-    const efirma = read('src/views/ajustes/AjustesEfirmaTab.tsx');
+    const efirma = readAjustesComponent('src/views/ajustes/AjustesEfirmaTab.tsx');
     expect(efirma).toContain('className="sr-only"');
     expect(efirma).not.toContain('visually-hidden');
   });
 
   test('[UI-M07] AccountingRulesCard adds inline validation and onWheel blur on number inputs', () => {
-    const rules = read('src/views/ajustes/AccountingRulesCard.tsx');
+    const rules = readAjustesComponent('src/views/ajustes/AccountingRulesCard.tsx');
 
     expect(rules).toContain('rfcTrimmed.length !== 12 && rfcTrimmed.length !== 13');
     expect(rules).toContain('!/^\\d{8}$/.test(claveTrimmed)');
@@ -76,7 +78,7 @@ describe('Ronda 19 Ola 4: Dashboard & Ajustes UX', () => {
   });
 
   test('[UI-M05] AjustesBitacoraCard formats nested objects cleanly without JSON.stringify', () => {
-    const bitacora = read('src/views/ajustes/AjustesBitacoraCard.tsx');
+    const bitacora = readAjustesComponent('src/views/ajustes/AjustesBitacoraCard.tsx');
     expect(bitacora).toContain('formatMetadataValue');
     expect(bitacora).not.toContain('JSON.stringify');
   });

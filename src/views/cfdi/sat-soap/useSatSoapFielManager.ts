@@ -1,128 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../../lib/friendly-error';
-import { useToast } from '../../../context/ToastContext';
-import { useLockedMutation, useSubmitLock, wrapMutationWithLock } from '../../../hooks/useSubmitLock';
-import { getTodayLocalIso } from '../../../shared/date-utils';
+import { useLockedMutation, wrapMutationWithLock } from '../../../hooks/useSubmitLock';
 import { translateSatErrorCode } from './satErrorTranslator';
-import { executeSatSoapDownloadWithSummary, fileToBase64 } from './satSoapHelpers';
+import { executeSatSoapDownloadWithSummary } from './satSoapHelpers';
+import { useEstadoDescargaSat, type UseSatSoapFielManagerParams } from './useEstadoDescargaSat';
+export type { UseSatSoapFielManagerParams };
+import { useAdjuntosSat } from './useAdjuntosSat';
 
-export interface UseSatSoapFielManagerParams {
-  companyId: string;
-  companyRfc: string;
-  defaultStartDate: string;
-  defaultEndDate: string;
-  isDemoCompany?: boolean;
-  isReadOnlyClient?: boolean;
-  onDownloadSuccess?: (message: string) => void;
-}
-
-/**
- * Encapsula la gestión de estado, consultas y mutaciones del panel de
- * e.firma y Descarga Masiva SAT (SOAP CFDI 4.0).
- */
-export function useSatSoapFielManager({
-  companyId,
-  companyRfc,
-  defaultStartDate,
-  defaultEndDate,
-  isDemoCompany,
-  isReadOnlyClient = false,
-  onDownloadSuccess
-}: UseSatSoapFielManagerParams) {
-  const toast = useToast();
-  const queryClient = useQueryClient();
-  const fielLock = useSubmitLock();
-  const verifyLock = useSubmitLock();
-  const cerInputRef = useRef<HTMLInputElement>(null);
-  const keyInputRef = useRef<HTMLInputElement>(null);
-  const latestCompanyIdRef = useRef(companyId);
-  latestCompanyIdRef.current = companyId;
-
-  const [cerFileName, setCerFileName] = useState('');
-  const [keyFileName, setKeyFileName] = useState('');
-  const [cerBase64, setCerBase64] = useState('');
-  const [keyBase64, setKeyBase64] = useState('');
-  const [passphrase, setPassphrase] = useState('');
-  const [showChangeFiel, setShowChangeFiel] = useState(false);
-  const [tipoSolicitud, setTipoSolicitud] = useState<'RECIBIDOS' | 'EMITIDOS' | 'AMBOS'>('AMBOS');
-  const [fechaInicial, setFechaInicial] = useState(defaultStartDate);
-  const [fechaFinal, setFechaFinal] = useState(defaultEndDate);
-  const [modoEjecucion, setModoEjecucion] = useState<'SAT_LIVE' | 'SANDBOX_CRYPTO'>('SAT_LIVE');
-
-  const [panelFeedback, setPanelFeedback] = useState<string | null>(null);
-  const [panelError, setPanelError] = useState<string | null>(null);
-  const [generatedTestFiles, setGeneratedTestFiles] = useState<{
-    cerBase64: string;
-    keyBase64: string;
-    passphrase: string;
-  } | null>(null);
-
-  useEffect(() => {
-    const today = getTodayLocalIso();
-    setFechaInicial(defaultStartDate);
-    setFechaFinal(defaultEndDate > today ? today : defaultEndDate);
-  }, [defaultStartDate, defaultEndDate]);
-
-  useEffect(() => {
-    setCerFileName('');
-    setKeyFileName('');
-    setCerBase64('');
-    setKeyBase64('');
-    setPassphrase('');
-    setShowChangeFiel(false);
-    setPanelFeedback(null);
-    setPanelError(null);
-    setGeneratedTestFiles(null);
-  }, [companyId]);
-
-  const { data: fielStatus } = useQuery({
-    queryKey: ['fiel-status', companyId],
-    queryFn: () => apiClient.getFielStatus(companyId),
-    enabled: Boolean(companyId)
-  });
-  const { data: satRequests = [] } = useQuery({
-    queryKey: ['sat-requests', companyId],
-    queryFn: () => apiClient.getSatDownloadRequests(companyId),
-    enabled: Boolean(companyId),
-    refetchInterval: (q) => (q.state.data?.some((r) => r.estadoSolicitud === 'ACEPTADA' || r.estadoSolicitud === 'EN_PROCESO') ? 30000 : false)
-  });
-
-  const prevPendingIdsRef = useRef<Set<string>>(new Set());
-
-  useEffect(() => {
-    const pendingSet = new Set(
-      satRequests
-        .filter((r) => r.estadoSolicitud === 'ACEPTADA' || r.estadoSolicitud === 'EN_PROCESO')
-        .map((r) => r.id)
-    );
-    let shouldRefresh = false;
-    for (const prevId of prevPendingIdsRef.current) {
-      if (!pendingSet.has(prevId)) {
-        const done = satRequests.find((r) => r.id === prevId && r.estadoSolicitud === 'TERMINADA');
-        if (done) {
-          shouldRefresh = true;
-          toast.success('¡Sincronización SAT Completada!', (done.cfdisDescargados || 0) > 0 ? `${done.cfdisDescargados} comprobantes integrados a tu Bóveda ADD.` : 'El SAT confirmó 0 comprobantes en el rango solicitado.');
-          continue;
-        }
-        const partial = satRequests.find(
-          (r) => r.id === prevId && (r.estadoSolicitud === 'PARCIAL' || r.estadoSolicitud === 'ERROR_LIMITE')
-        );
-        if (partial) {
-          shouldRefresh = true;
-          toast.warning('Descarga SAT Parcial', partial.mensajeSat || `Se integraron ${partial.cfdisDescargados || 0} comprobante(s) antes de alcanzar el límite del SAT.`);
-        }
-      }
-    }
-    if (shouldRefresh) invalidateAccountingQueries(queryClient, ['cfdis', 'third-parties', 'dashboard', 'fiscal-workpaper'], companyId);
-    prevPendingIdsRef.current = pendingSet;
-  }, [satRequests, toast, queryClient, companyId]);
-
-  const assertWritable = () => {
-    if (isReadOnlyClient) throw new Error('Acceso de solo lectura: acción bloqueada.');
-    return companyId;
-  };
+export function useSatSoapFielManager(params: UseSatSoapFielManagerParams) {
+  const datos = useEstadoDescargaSat(params);
+  const {
+    companyId, companyRfc, isDemoCompany, isReadOnlyClient, onDownloadSuccess, toast,
+    queryClient, fielLock, verifyLock, cerInputRef, keyInputRef, latestCompanyIdRef,
+    cerFileName, setCerFileName, keyFileName, setKeyFileName, cerBase64, setCerBase64,
+    keyBase64, setKeyBase64, passphrase, setPassphrase, showChangeFiel, setShowChangeFiel,
+    tipoSolicitud, setTipoSolicitud, fechaInicial, setFechaInicial, fechaFinal, setFechaFinal,
+    modoEjecucion, setModoEjecucion, panelFeedback, setPanelFeedback, panelError,
+    setPanelError, generatedTestFiles, setGeneratedTestFiles, fielStatus, satRequests,
+    assertWritable
+  } = datos;
+  const {
+    handleCerSelect, handleKeySelect, handleFilesDrop
+  } = useAdjuntosSat(datos);
 
   const verifyPendingMutation = useMutation({
     onMutate: () => ({ targetCompanyId: companyId }),
@@ -260,54 +161,6 @@ export function useSatSoapFielManager({
       setPanelError(toFriendlyErrorMessage(err, 'No se pudo iniciar la descarga masiva del SAT.'));
     }
   });
-
-  const readFielFile = async (
-    file: File | undefined,
-    setName: (v: string) => void,
-    setB64: (v: string) => void,
-    fallbackMsg: string
-  ) => {
-    if (!file || isReadOnlyClient) return;
-    try {
-      setB64(await fileToBase64(file));
-      setName(file.name);
-      setPanelError(null);
-    } catch (err: unknown) {
-      setPanelError(toFriendlyErrorMessage(err, fallbackMsg));
-    }
-  };
-
-  const handleCerSelect = (e: React.ChangeEvent<HTMLInputElement>) =>
-    readFielFile(e.target.files?.[0], setCerFileName, setCerBase64, 'No se pudo leer el archivo .cer');
-
-  const handleKeySelect = (e: React.ChangeEvent<HTMLInputElement>) =>
-    readFielFile(e.target.files?.[0], setKeyFileName, setKeyBase64, 'No se pudo leer el archivo .key');
-
-  const handleFilesDrop = async (files: File[]) => {
-    if (isReadOnlyClient) return;
-    try {
-      const invalidFiles: string[] = [];
-      for (const file of files) {
-        const lower = file.name.toLowerCase();
-        if (lower.endsWith('.cer') || lower.endsWith('.crt')) {
-          setCerBase64(await fileToBase64(file));
-          setCerFileName(file.name);
-        } else if (lower.endsWith('.key') || lower.endsWith('.der')) {
-          setKeyBase64(await fileToBase64(file));
-          setKeyFileName(file.name);
-        } else {
-          invalidFiles.push(file.name);
-        }
-      }
-      setPanelError(
-        invalidFiles.length > 0
-          ? `Formato no compatible (${invalidFiles.join(', ')}). Arrastra únicamente archivos .cer y .key de tu e.firma.`
-          : null
-      );
-    } catch (err: unknown) {
-      setPanelError(toFriendlyErrorMessage(err, 'Error al leer los archivos de e.firma'));
-    }
-  };
 
   const handleVerifyPending = () => {
     if (isReadOnlyClient) return;

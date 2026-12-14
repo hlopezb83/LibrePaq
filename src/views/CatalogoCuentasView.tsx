@@ -1,20 +1,11 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
-import { Button, EmptyState, SectionCard } from '../components/ui';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import { useUIModal } from '../context/UIModalContext';
-import { toFriendlyErrorMessage } from '../lib/friendly-error';
-import { AccountEditorModal } from './catalogo/AccountEditorModal';
-import { CatalogoCsvImportPreviewModal } from './catalogo/CatalogoCsvImportPreviewModal';
-import { CatalogoFilterBar } from './catalogo/CatalogoFilterBar';
-import { CatalogoHeaderBar } from './catalogo/CatalogoHeaderBar';
-import { CatalogoKeyboardShortcutsBar } from './catalogo/CatalogoKeyboardShortcutsBar';
-import { CatalogoTable } from './catalogo/CatalogoTable';
-import { ReclassifyAccountModal } from './catalogo/ReclassifyAccountModal';
 import { useCatalogoKeyboardNavigation } from './catalogo/useCatalogoKeyboardNavigation';
 import { useCatalogoManager } from './catalogo/useCatalogoManager';
+import { CatalogoPrincipal } from './CatalogoPrincipal';
 
-export function CatalogoCuentasView() {
+export function useVistaCatalogo() {
   const manager = useCatalogoManager();
   const [isReclassifyOpen, setIsReclassifyOpen] = useState(false);
 
@@ -139,165 +130,27 @@ export function CatalogoCuentasView() {
     setLevelFilter('ALL');
   };
 
-  return (
-    <div className="space-y-4">
-      <CatalogoHeaderBar
-        csvImportRef={csvImportRef}
-        isPeriodLocked={isPeriodLocked}
-        isReadOnlyClient={isReadOnlyClient}
-        filteredCount={filteredAccounts.length}
-        onImportCsv={handleImportAccountsCsv}
-        onExportCsv={handleExportCsv}
-        onOpenReclassify={() => setIsReclassifyOpen(true)}
-        onOpenCreateModal={openCreateModal}
-      />
+  return {
+    manager, isReclassifyOpen, setIsReclassifyOpen, openLedger, copiedCode, copyAccountCode,
+    activeCompany, currentYear, isPeriodLocked, isJanLocked, isReadOnlyClient, isWriteBlocked,
+    dialogRef, csvImportRef, accounts, isLoading, isError, error, refetch, parentAccounts,
+    globalFilter, setGlobalFilter, selectedType, setSelectedType, quickFilter, setQuickFilter,
+    quickFilterCounts, levelFilter, setLevelFilter, collapsedCodes, toggleNodeCollapse,
+    collapseToMayor, expandAllNodes, selectedAccountId, setSelectedAccountId, selectedAccount,
+    filteredAccounts, filteredSummaryTotals, formError, confirmDeleteId, setConfirmDeleteId,
+    deletingAccountId, isEditorOpen, editingAccountId, editingIsAffectable, isAffectable,
+    setIsAffectable, code, setCode, name, setName, parentCode, setParentCode, satGroupCode,
+    setSatGroupCode, type, setType, nature, setNature, setLevel, currency, setCurrency,
+    initialBalanceRaw, setInitialBalanceRaw, suggestNextCodeForParent, openCreateModal,
+    openEditModal, openCreateSubaccountModal, closeEditorModal, saveAccountMutation,
+    deleteAccountMutation, handleExportCsv, handleImportAccountsCsv, csvPreview,
+    setCsvPreview, isImportingCsv, handleConfirmImportCsv, canReplaceBaseCatalog,
+    isCheckingEligibility, hasEligibilityError, bnBalanceField, handleChangeBnBalanceField,
+    replaceBaseCatalog, handleChangeReplaceBaseCatalog, typeFilters, resetFilters
+  };
+}
 
-      <CatalogoFilterBar
-        globalFilter={globalFilter}
-        setGlobalFilter={setGlobalFilter}
-        expandAllNodes={expandAllNodes}
-        collapseToMayor={collapseToMayor}
-        levelFilter={levelFilter}
-        setLevelFilter={setLevelFilter}
-        filteredCount={filteredAccounts.length}
-        totalCount={accounts.length}
-        selectedType={selectedType}
-        setSelectedType={setSelectedType}
-        typeFilters={typeFilters}
-        quickFilter={quickFilter}
-        setQuickFilter={setQuickFilter}
-        quickFilterCounts={quickFilterCounts}
-        filteredSummaryTotals={filteredSummaryTotals}
-        onResetFilters={resetFilters}
-      />
-
-      <SectionCard className="p-0! overflow-x-clip" bodyClassName="mt-0!">
-        <CatalogoKeyboardShortcutsBar
-          selectedAccount={selectedAccount}
-          isWriteBlocked={isWriteBlocked}
-          onOpenLedger={openLedger}
-          onOpenEditModal={openEditModal}
-          onOpenCreateSubaccount={openCreateSubaccountModal}
-          onClearSelection={() => setSelectedAccountId(null)}
-        />
-
-        {isError ? (
-          <div role="alert">
-            <EmptyState
-              tone="red"
-              icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
-              title="Error al cargar el catálogo de cuentas"
-              description={toFriendlyErrorMessage(
-                error,
-                'Error de conexión con el servidor contable.'
-              )}
-              actions={
-                <Button
-                  variant="primary"
-                  size="md"
-                  onClick={() => void refetch()}
-                  leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
-                >
-                  Reintentar
-                </Button>
-              }
-            />
-          </div>
-        ) : (
-          <CatalogoTable
-            filteredAccounts={filteredAccounts}
-            totalAccountsCount={accounts.length}
-            isLoading={isLoading}
-            isPeriodLocked={isPeriodLocked}
-            isReadOnlyClient={isReadOnlyClient}
-            deletingAccountId={deletingAccountId}
-            copiedCode={copiedCode}
-            selectedAccountId={selectedAccountId}
-            onSelectAccount={(id) => setSelectedAccountId(id)}
-            collapsedCodes={collapsedCodes}
-            onToggleNodeCollapse={toggleNodeCollapse}
-            onOpenLedger={openLedger}
-            onOpenCreateSubaccount={openCreateSubaccountModal}
-            onOpenEditModal={openEditModal}
-            onOpenCreateModal={openCreateModal}
-            onTriggerImport={() => csvImportRef.current?.click()}
-            confirmDeleteId={confirmDeleteId}
-            setConfirmDeleteId={setConfirmDeleteId}
-            onConfirmDelete={(id) => deleteAccountMutation.mutate(id)}
-            onCopyCode={(c) => {
-              void copyAccountCode(c, c);
-            }}
-            onResetFilters={resetFilters}
-          />
-        )}
-      </SectionCard>
-
-      <AccountEditorModal
-        dialogRef={dialogRef}
-        isOpen={isEditorOpen}
-        draftState={{
-          editingAccountId,
-          editingIsAffectable,
-          isAffectable,
-          formError,
-          parentCode,
-          code,
-          name,
-          satGroupCode,
-          type,
-          nature,
-          currency,
-          initialBalanceRaw
-        }}
-        context={{
-          isJanLocked,
-          isPeriodLocked,
-          activeCompany,
-          currentYear,
-          parentAccounts,
-          accounts,
-          isSaving: saveAccountMutation.isPending,
-          isWriteBlocked
-        }}
-        actions={{
-          setIsAffectable,
-          setParentCode,
-          setCode,
-          setName,
-          setSatGroupCode,
-          setType,
-          setNature,
-          setLevel,
-          setCurrency,
-          setInitialBalanceRaw,
-          suggestNextCodeForParent,
-          onClose: closeEditorModal,
-          onSave: () => saveAccountMutation.mutateAsync().catch(() => undefined)
-        }}
-      />
-
-      <CatalogoCsvImportPreviewModal
-        preview={csvPreview}
-        isImporting={isImportingCsv}
-        hasPolizas={!canReplaceBaseCatalog || isCheckingEligibility || hasEligibilityError}
-        bnBalanceField={bnBalanceField}
-        onChangeBnBalanceField={handleChangeBnBalanceField}
-        replaceBaseCatalog={replaceBaseCatalog}
-        onChangeReplaceBaseCatalog={handleChangeReplaceBaseCatalog}
-        onClose={() => setCsvPreview(null)}
-        onConfirm={() => void handleConfirmImportCsv()}
-      />
-
-      <ReclassifyAccountModal
-        isOpen={isReclassifyOpen}
-        companyId={manager.activeCompanyId}
-        currentYear={currentYear ?? 2026}
-        currentPeriod={activeCompany?.currentPeriod ?? 1}
-        isPeriodLocked={isPeriodLocked}
-        isReadOnlyClient={isReadOnlyClient}
-        accounts={accounts}
-        onClose={() => setIsReclassifyOpen(false)}
-      />
-    </div>
-  );
+export function CatalogoCuentasView() {
+  const estado = useVistaCatalogo();
+  return <CatalogoPrincipal {...estado} />;
 }

@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { expect } from 'bun:test';
+
+// Comprueba que cada vista sigue utilizando sus componentes y operaciones extraídos.
+const views: Record<string, string[]> = {
+  'Anexo24OptionsBar': ['OpcionesEnvioBalanza'],
+  'Anexo24Tab': ['PanelAnexo24'],
+  'AuxiliaresDiarioTab': ['ContenidoAuxiliaresDiario'],
+  'BalanceGeneralTab': ['ContenidoBalanceGeneral', 'PasivoYCapital'],
+  'BalanzaTab': ['ContenidoBalanza', 'useTotalesBalanza'],
+  'DeclaracionAnualInputsCard': ['FormularioAnual', 'camposDeclaracionAnual'],
+  'DeclaracionAnualLossesCard': ['TablaPerdidasAnuales'],
+  'DeclaracionAnualTab': ['ContenidoDeclaracionAnual'],
+  'EstadoResultados12ColView': ['ContenidoResultadosMensuales'],
+  'EstadoResultadosTab': ['ContenidoResultadosComparativos', 'TablaResultadosComparativos'],
+  'FlujosCapitalTab': ['ContenidoFlujosCapital', 'ComparativoInteranual'],
+  'DeliverableConfigTab': ['ConfiguracionDictamen', 'FirmasDictamen'],
+  'DeliverableCoverAndRatiosDoc': ['PortadaIndicadores'],
+  'ExecutiveDeliverablePackageModal': ['ControlesEntregables', 'DocumentosEntregables'],
+  'useExecutiveDeliverables': ['useOpcionesEntregables', 'useDatosEntregables'],
+  'useDeliverableBranding': ['useMembreteLocal'],
+  'useReportesManager': ['useOpcionesReportes', 'useDatosReportes']
+};
+
+export function readReportComponent(path: string) {
+  const name = path.split('/').pop()!.replace(/\.tsx?$/, '');
+  let code = readFileSync(path, 'utf8');
+  for (const key of views[name] ?? []) {
+    expect(code).toContain("from './" + key + "'");
+    if (/^[A-Z]/.test(key)) expect(code).toContain('<' + key);
+    if (key.startsWith('use')) expect(code).toContain(key + '(');
+    const ext = /^[A-Z]/.test(key) ? '.tsx' : '.ts';
+    code += '\n' + readFileSync(path.slice(0, path.lastIndexOf('/') + 1) + key + ext, 'utf8');
+  }
+  return code;
+}

@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -60,13 +61,16 @@ describe('Ronda 31 — Ola 1: Design System, AppShell y Onboarding', () => {
   });
 
   it('[UX-AL-09] AppShellSidebar refuerza trampa de foco, bloquea scroll de body y enfoca #main-content al navegar', () => {
-    const src = readProjectFile('src/components/shell/AppShellSidebar.tsx');
+    const src = readView('src/components/shell/AppShellSidebar.tsx', 'BarraLateral', 'NavegacionMovil');
     expect(src).toContain("document.body.style.overflow = 'hidden'");
     expect(src).toContain('document.body.style.overflow = prevOverflow');
     expect(src).toContain("document.addEventListener('focusin', handleFocusIn)");
     expect(src).toContain('!drawerRef.current.contains(document.activeElement)');
     expect(src).toContain("document.getElementById('main-content')");
-    expect(src.split('\n').length).toBeLessThanOrEqual(350);
+    for (const name of ['AppShellSidebar','BarraLateral','NavegacionMovil']) {
+      const source=readProjectFile('src/components/shell/'+name+'.tsx');
+      expect(source.trimEnd().split('\n').length).toBeLessThanOrEqual(200);
+    }
   });
 
   it('[UX-BA-01 + QW10] AppShellFooter expone title en régimen truncado y CopyableChip para copiar RFC', () => {
@@ -123,7 +127,7 @@ describe('Ronda 31 — Ola 1: Design System, AppShell y Onboarding', () => {
     expect(html).not.toContain('role="alert"');
     expect(html).not.toContain('aria-invalid="true"');
 
-    const src = readProjectFile('src/components/onboarding/WizardStep1Identity.tsx');
+    const src = readView('src/components/onboarding/WizardStep1Identity.tsx', 'IdentidadEmpresa', 'PeriodoInicial');
     expect(src).toContain('const [touched, setTouched] = useState');
     expect(src).toContain('onBlur={() => setTouched');
     expect(src).toContain('if (nextCp.length === 5)');
@@ -131,7 +135,7 @@ describe('Ronda 31 — Ola 1: Design System, AppShell y Onboarding', () => {
 
   it('[UX-AL-08 + UX-ME-06] Onboarding espera replaceFn antes de cerrar y Escape cancela confirmDiscard', () => {
     const hookSrc = readProjectFile('src/components/onboarding/useCompanyOnboardingWizard.ts');
-    const modalSrc = readProjectFile('src/components/onboarding/CompanyOnboardingWizardModal.tsx');
+    const modalSrc = readView('src/components/onboarding/CompanyOnboardingWizardModal.tsx', 'AsistenteDeAlta');
 
     expect(hookSrc.split('\n').length).toBeLessThanOrEqual(350);
     const onSuccessBlock = hookSrc.slice(hookSrc.indexOf('onSuccess:'), hookSrc.indexOf('onError:'));
@@ -177,7 +181,7 @@ describe('Ronda 31 — Ola 1: Design System, AppShell y Onboarding', () => {
     expect(modalSrc).toContain('enabled: allowLightDismiss && !deferClose');
     expect(modalSrc).toContain('if (wasOpenRef.current) {');
 
-    const routerSrc = readProjectFile('src/router.tsx');
+    const routerSrc = readView('src/router.tsx', 'routerShell.tsx#withOperationalRouteGuard');
     expect(routerSrc).toContain('<LoadingState title="Verificando permisos…"');
   });
 });

@@ -1,128 +1,20 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import {
-  buildAutoPolizaPlan,
-  type AutoPolizaOverrides
-} from '../../shared/engine/auto-poliza.engine';
-import {
-  buildConcentratedBatchGroups,
-  checkCfdi69BBlock,
-  getCfdiAccountingDate,
-  getCfdiCounterpartyRfc,
-  type BatchPreparedCfdiPlan
-} from '../../shared/engine/auto-poliza-batch';
+import { buildAutoPolizaPlan, type AutoPolizaOverrides } from '../../shared/engine/auto-poliza.engine';
+import { buildConcentratedBatchGroups, checkCfdi69BBlock, getCfdiAccountingDate, getCfdiCounterpartyRfc, type BatchPreparedCfdiPlan } from '../../shared/engine/auto-poliza-batch';
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
 import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
-import {
-  buildRelatedCfdiOverridesFromRows,
-  type RelatedCfdiDbRowLike
-} from '../../shared/engine/auto-poliza-related';
-import {
-  assertRelatedCfdiAllowedForPoliza,
-  type RelatedCfdiGuardOverrides
-} from '../../shared/engine/auto-poliza-related-guard';
+import { assertRelatedCfdiAllowedForPoliza, type RelatedCfdiGuardOverrides } from '../../shared/engine/auto-poliza-related-guard';
 import { validateDoubleEntryMovements } from '../../shared/engine/invariants-and-math';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { MESES_SAT } from '../../shared/sat-constants';
-import type { CfdiDocument, Poliza } from '../../shared/types';
+import type { Poliza } from '../../shared/types';
 import { supabase } from '../supabase';
-import { fetchRelatedCfdiOverrides, mapSupabaseCfdi } from './supabase-cfdi-mappers';
-import { chunkArray } from './supabase-pagination';
+import { fetchRelatedCfdiOverrides } from './supabase-cfdi-mappers';
 import { assertSupabasePeriodOpen } from './supabase-polizas-mappers';
-import {
-  normalizeMexicoAccountingDate,
-  preloadAutoPolizaBatchContext,
-  resolveBatchContextThirdParty,
-  runAutoPolizaFromCfdiWithClient,
-  type AutoPolizaBatchContext,
-  type AutoPolizaClientOptions
-} from './supabase-cfdi-poliza';
+import { normalizeMexicoAccountingDate, resolveBatchContextThirdParty, runAutoPolizaFromCfdiWithClient, type AutoPolizaClientOptions } from './supabase-cfdi-poliza';
 import { persistConcentratedPolizaGroupWithClient } from './supabase-cfdi-poliza-batch-helpers';
 import { stripUndefinedKeys } from './supabase-cfdi-poliza-helpers';
-
-async function fetchSat69BSituacionByRfcs(
-  client: SupabaseClient | null,
-  rfcs: string[]
-): Promise<Map<string, string>> {
-  const result = new Map<string, string>();
-  if (!client || rfcs.length === 0) return result;
-  for (const chunk of chunkArray(Array.from(new Set(rfcs)), 150)) {
-    try {
-      const { data, error } = await client
-        .from('sat_efos_69b')
-        .select('rfc, situacion')
-        .in('rfc', chunk);
-      if (error || !data) continue;
-      for (const row of data as Array<{ rfc?: string; situacion?: string }>) {
-        if (row.rfc && row.situacion) {
-          result.set(String(row.rfc).trim().toUpperCase(), String(row.situacion).trim().toUpperCase());
-        }
-      }
-    } catch {
-      // ignore if table absent in mocks
-    }
-  }
-  return result;
-}
-
-async function prefetchRelatedCfdiOverridesMap(
-  client: SupabaseClient | null,
-  cfdis: Iterable<CfdiDocument>
-): Promise<Map<string, Awaited<ReturnType<typeof fetchRelatedCfdiOverrides>>>> {
-  const result = new Map<string, Awaited<ReturnType<typeof fetchRelatedCfdiOverrides>>>();
-  if (!client) return result;
-  const targetCfdis = Array.from(cfdis).filter((c) => c.tipoComprobante === 'P' || c.tipoComprobante === 'E');
-  if (targetCfdis.length === 0) return result;
-
-  const uuidsByCompany = new Map<string, Set<string>>();
-  const relUuidsByCfdiId = new Map<string, string[]>();
-  for (const cfdi of targetCfdis) {
-    const relUuids = Array.from(
-      new Set(
-        [...(cfdi.relatedDocs?.map((d) => d.idDocumento) ?? []), ...(cfdi.uuidRelacionado ? [cfdi.uuidRelacionado] : [])]
-          .map((u) => u.trim())
-          .filter(Boolean)
-      )
-    );
-    relUuidsByCfdiId.set(cfdi.id, relUuids);
-    if (relUuids.length === 0) continue;
-    const set = uuidsByCompany.get(cfdi.companyId) ?? new Set<string>();
-    for (const u of relUuids) set.add(u);
-    uuidsByCompany.set(cfdi.companyId, set);
-  }
-
-  const rowByCompanyUuid = new Map<string, RelatedCfdiDbRowLike>();
-  for (const [companyId, uuidSet] of uuidsByCompany.entries()) {
-    const lookupKeys = Array.from(new Set(Array.from(uuidSet).flatMap((u) => [u, u.toUpperCase(), u.toLowerCase()])));
-    for (const chunk of chunkArray(lookupKeys, 150)) {
-      const { data: relRows } = await client
-        .from('cfdi_documents')
-        .select(
-          'uuid, status_sat, moneda, tipo_cambio, metodo_pago, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, concepto_principal, clave_prod_serv, emisor_nombre, uso_cfdi, deductible_pct, xml_raw'
-        )
-        .eq('company_id', companyId)
-        .in('uuid', chunk);
-      for (const row of (relRows ?? []) as RelatedCfdiDbRowLike[]) {
-        const key = row.uuid ? `${companyId}:${String(row.uuid).trim().toUpperCase()}` : '';
-        if (key) rowByCompanyUuid.set(key, row);
-      }
-    }
-  }
-
-  for (const cfdi of targetCfdis) {
-    const relUuids = relUuidsByCfdiId.get(cfdi.id) ?? [];
-    if (relUuids.length === 0) {
-      result.set(cfdi.id, {});
-      continue;
-    }
-    const matchedRows: RelatedCfdiDbRowLike[] = [];
-    for (const u of relUuids) {
-      const found = rowByCompanyUuid.get(`${cfdi.companyId}:${u.toUpperCase()}`);
-      if (found) matchedRows.push(found);
-    }
-    result.set(cfdi.id, buildRelatedCfdiOverridesFromRows(matchedRows, cfdi.tipoComprobante, relUuids.length));
-  }
-  return result;
-}
+import { loadBatchDocuments } from './supabase-batch-documents';
 
 /**
  * Ejecuta lote auto-póliza usando un cliente Supabase explícito (permite pruebas unitarias).
@@ -142,44 +34,9 @@ export async function runBatchAutoPolizaWithClient(
   const cfdiIds = Array.from(new Set(cfdiIdsRaw.filter(Boolean)));
   const createdPolizas: Poliza[] = [];
   const errors: Array<{ cfdiId: string; uuid?: string; error: string }> = [];
-  const uuidById = new Map<string, string>();
-  const cfdiById = new Map<string, CfdiDocument>();
-  const contextByCompanyId = new Map<string, AutoPolizaBatchContext>();
   const groupingMode = options?.groupingMode ?? 'PER_CFDI';
-
-  if (client && cfdiIds.length > 0) {
-    for (const idChunk of chunkArray(cfdiIds, 100)) {
-      const { data: metaRows } = await client
-        .from('cfdi_documents')
-        .select('*')
-        .in('id', idChunk);
-      for (const r of (metaRows || []) as Array<Record<string, unknown>>) {
-        const mapped = mapSupabaseCfdi(r);
-        cfdiById.set(mapped.id, mapped);
-        if (mapped.uuid) uuidById.set(mapped.id, mapped.uuid);
-      }
-    }
-
-    const uniqueCompanyIds = Array.from(new Set(Array.from(cfdiById.values()).map((c) => c.companyId)));
-    for (const cid of uniqueCompanyIds) {
-      contextByCompanyId.set(cid, await preloadAutoPolizaBatchContext(cid, client));
-    }
-  }
-
-  const allRfcs = Array.from(cfdiById.values())
-    .filter((c) => c.direction !== 'EMITIDO')
-    .map((c) => getCfdiCounterpartyRfc(c))
-    .filter(Boolean);
-  // 69-B: siempre se consulta el padrón (DEFINITIVO bloquea incluso con allowEfos69B).
-  const [sat69bMap, relatedCfdiOverrides] = await Promise.all([
-    fetchSat69BSituacionByRfcs(client, allRfcs),
-    prefetchRelatedCfdiOverridesMap(client, cfdiById.values())
-  ]);
-  for (const ctx of contextByCompanyId.values()) {
-    ctx.prefetchedCfdisById = cfdiById;
-    ctx.sat69bByRfc = sat69bMap;
-    ctx.relatedCfdiOverrides = relatedCfdiOverrides;
-  }
+  const { uuidById, cfdiById, contextByCompanyId, sat69bMap, relatedCfdiOverrides } =
+    await loadBatchDocuments(client, cfdiIds);
   const efosOptions = { allowEfos69B: options?.allowEfos69B === true };
 
   if (groupingMode === 'PER_CFDI') {

@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -70,7 +71,7 @@ describe('Ronda 19 Ola 1: AccountPicker & AccountLedger', () => {
   });
 
   it('AccountPickerCombobox usa FloatingPortal, availableHeight en listRef y mousedown condicionado a effectiveOpen', () => {
-    const comboboxSrc = readSrc('src/components/account-picker/AccountPickerCombobox.tsx');
+    const comboboxSrc = readView('src/components/account-picker/AccountPickerCombobox.tsx', 'useListaDeCuentas.ts#useListaDeCuentas', 'SelectorCuenta');
     expect(comboboxSrc).toContain('FloatingPortal');
     expect(comboboxSrc).toContain('<FloatingPortal root={portalRoot}>');
     expect(comboboxSrc).toContain('availableHeight');
@@ -131,8 +132,8 @@ describe('Ronda 19 Ola 1: AccountPicker & AccountLedger', () => {
   });
 
   it('AccountLedgerModal y useAccountLedger usan toFriendlyErrorMessage y cierran dialogRef antes de onClose()', () => {
-    const modalSrc = readSrc('src/components/account-ledger/AccountLedgerModal.tsx');
-    const hookSrc = readSrc('src/components/account-ledger/useAccountLedger.ts');
+    const modalSrc = readView('src/components/account-ledger/AccountLedgerModal.tsx', 'VistaAuxiliar', 'FiltrosAuxiliar');
+    const hookSrc = readView('src/components/account-ledger/useAccountLedger.ts', 'useDescargaAuxiliar.ts#useDescargaAuxiliar');
 
     expect(modalSrc).toContain('toFriendlyErrorMessage');
     expect(modalSrc).not.toContain('scrollParentRef');

@@ -290,6 +290,8 @@ describe('Ronda 21 — Auditoría Integral SAT 2026, Bancos, Idempotencia y Cat�
     expect(supaInv).toContain('save_inventory_period_with_poliza_atomic');
 
     const adminRoutes = readFileSync(join(ROOT, 'src/server/routes/admin.routes.ts'), 'utf8');
-    expect(adminRoutes).toContain("c.get('callerRole') === 'SUPPORT_READONLY'");
+    expect(adminRoutes).toContain('registrarAdministracionDespachos(adminRoutes)');
+    const enterprise = readFileSync(join(ROOT, 'src/server/routes/admin-enterprise.routes.ts'), 'utf8');
+    expect(enterprise).toContain("c.get('callerRole') === 'SUPPORT_READONLY'");
   });
 });

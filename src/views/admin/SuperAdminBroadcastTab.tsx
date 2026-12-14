@@ -1,26 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Megaphone, Send } from 'lucide-react';
-import { AdminErrorBanner, AlertBanner, Button, FormField, InlineConfirm, Input, LoadingState, SectionCard, SegmentedControl, Textarea } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useToast } from '../../context/ToastContext';
-import { AdminActiveBroadcastCard, BROADCAST_ALERT_TONES, type BroadcastType } from './AdminActiveBroadcastCard';
-import { formatAdminDateTime, toDatetimeLocalValue, toIsoOrNull } from './adminFormatters';
+import { type BroadcastType } from './AdminActiveBroadcastCard';
+import { toDatetimeLocalValue, toIsoOrNull } from './adminFormatters';
+import { ComunicadoGlobal } from './ComunicadoGlobal';
 
-const EXPIRATION_PRESETS = [
-  { label: '+2 h', hours: 2 },
-  { label: '+24 h', hours: 24 },
-  { label: '+7 días', hours: 24 * 7 }
-] as const;
-
-const TYPE_OPTIONS: ReadonlyArray<{ id: BroadcastType; label: string }> = [
-  { id: 'info', label: 'Informativo' },
-  { id: 'warning', label: 'Advertencia' },
-  { id: 'success', label: 'Novedad' }
-];
-
-export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boolean }) {
+export function useComunicado({ canManage = true }: { canManage?: boolean }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const publishBtnRef = useRef<HTMLButtonElement>(null);
@@ -118,204 +105,15 @@ export function SuperAdminBroadcastTab({ canManage = true }: { canManage?: boole
     setPendingPayload({ title: title.trim(), message: message.trim(), type, expiresAt });
   };
 
-  return (
-    <SectionCard as="div" bodyClassName="space-y-4">
-      <div>
-        <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-          <Megaphone className="w-5 h-5 text-amber-600" aria-hidden="true" />
-          Avisos y Comunicados Globales (Cintillo Superior)
-        </h2>
-        <p className="text-xs text-slate-600 mt-0.5">
-          Publica un cintillo destacado en la parte superior de LibrePaq Pro para todos los usuarios conectados en la nube
-        </p>
-      </div>
+  return {
+    canManage, publishBtnRef, currentBroadcast, isLoading, isError, refetch, title, setTitle,
+    message, setMessage, type, setType, expiresAtInput, setExpiresAtInput, pendingPayload,
+    setPendingPayload, cancelPending, publishMutation, clearMutation, isPending,
+    handleSaveBroadcast
+  };
+}
 
-      {isError && (
-        <AdminErrorBanner
-          message="No se pudo consultar el comunicado activo en la nube."
-          onRetry={() => void refetch()}
-        />
-      )}
-
-      {isLoading && !currentBroadcast && (
-        <LoadingState title="Consultando comunicado activo en la plataforma..." />
-      )}
-
-      {currentBroadcast?.active && (
-        <AdminActiveBroadcastCard
-          broadcast={currentBroadcast}
-          canManage={canManage}
-          isPending={isPending}
-          isClearing={clearMutation.isPending}
-          onClear={() => clearMutation.mutate()}
-        />
-      )}
-
-      {canManage ? (
-        <form onSubmit={handleSaveBroadcast} className="space-y-3.5 pt-2 border-t border-slate-200">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            <div className="md:col-span-2">
-              <FormField
-                htmlFor="broadcast-title"
-                label={
-                  <span className="inline-flex items-center justify-between w-full gap-2">
-                    <span>Título del Comunicado</span>
-                    <span className="text-[11px] font-mono tabular-nums text-slate-600">{title.length}/200</span>
-                  </span>
-                }
-              >
-                <Input
-                  id="broadcast-title"
-                  name="broadcastTitle"
-                  type="text"
-                  maxLength={200}
-                  required
-                  disabled={isPending}
-                  value={title}
-                  onChange={(e) => { setTitle(e.target.value); if (pendingPayload) setPendingPayload(null); }}
-                  placeholder="ej. Mantenimiento programado de servidores SAT o Nueva función disponible"
-                />
-              </FormField>
-            </div>
-            <div>
-              <FormField htmlFor="broadcast-expires-at" label="Expiración automática (opcional)">
-                <Input
-                  id="broadcast-expires-at"
-                  name="broadcastExpiresAt"
-                  type="datetime-local"
-                  min={toDatetimeLocalValue(new Date().toISOString())}
-                  disabled={isPending}
-                  value={expiresAtInput}
-                  onChange={(e) => { setExpiresAtInput(e.target.value); if (pendingPayload) setPendingPayload(null); }}
-                />
-              </FormField>
-              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                {EXPIRATION_PRESETS.map((preset) => (
-                  <Button
-                    key={preset.label}
-                    variant="secondary"
-                    size="sm"
-                    disabled={isPending}
-                    onClick={() => {
-                      setExpiresAtInput(toDatetimeLocalValue(new Date(Date.now() + preset.hours * 3_600_000).toISOString()));
-                      if (pendingPayload) setPendingPayload(null);
-                    }}
-                    className="rounded-full py-0.5 text-[11px]"
-                  >
-                    {preset.label}
-                  </Button>
-                ))}
-                {expiresAtInput && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={isPending}
-                    onClick={() => { setExpiresAtInput(''); if (pendingPayload) setPendingPayload(null); }}
-                    className="rounded-full py-0.5 text-[11px] border-slate-300"
-                  >
-                    Sin expiración
-                  </Button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <FormField
-            htmlFor="broadcast-message"
-            label={
-              <span className="inline-flex items-center justify-between w-full gap-2">
-                <span>Mensaje Completo</span>
-                <span className="text-[11px] font-mono tabular-nums text-slate-600">{message.length}/1000</span>
-              </span>
-            }
-          >
-            <Textarea
-              id="broadcast-message"
-              name="broadcastMessage"
-              maxLength={1000}
-              required
-              disabled={isPending}
-              value={message}
-              onChange={(e) => { setMessage(e.target.value); if (pendingPayload) setPendingPayload(null); }}
-              rows={3}
-              placeholder="Escribe el mensaje claro que verán todos los contadores..."
-              className="resize-y"
-            />
-          </FormField>
-
-          {(title.trim() || message.trim()) && (
-            <div role="region" aria-label="Vista previa del comunicado">
-              <AlertBanner
-                tone={BROADCAST_ALERT_TONES[type]}
-                liveMode="none"
-                title={
-                  <>
-                    <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                      Vista previa en vivo
-                    </span>
-                    <span className="font-bold break-words">{title.trim() || 'Título del comunicado'}</span>
-                  </>
-                }
-              >
-                {message.trim() && <p className="text-[11px] text-slate-800 break-words mt-0.5">{message.trim()}</p>}
-                {expiresAtInput && (
-                  <p className="text-[11px] text-slate-700 mt-0.5">
-                    Vigente hasta: {formatAdminDateTime(toIsoOrNull(expiresAtInput) || expiresAtInput)}
-                  </p>
-                )}
-              </AlertBanner>
-            </div>
-          )}
-
-          {pendingPayload && (
-            <InlineConfirm
-              tone="warning"
-              message="¿Publicar este comunicado global para todos los usuarios activos? El cintillo aparecerá de inmediato en todas las sesiones del despacho."
-              cancelLabel="Cancelar"
-              confirmLabel={publishMutation.isPending ? 'Publicando...' : 'Confirmar y Publicar'}
-              busy={publishMutation.isPending}
-              onCancel={cancelPending}
-              onConfirm={() => publishMutation.mutate(pendingPayload)}
-              className="w-full justify-between"
-            />
-          )}
-
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
-            <div>
-              <span id="broadcast-type-label" className="block text-xs font-bold text-slate-700 mb-1">Tipo de Alerta</span>
-              <SegmentedControl
-                size="sm"
-                ariaLabel="Tipo de Alerta"
-                options={TYPE_OPTIONS}
-                value={type}
-                onChange={(nextType) => {
-                  if (!isPending) {
-                    setType(nextType);
-                    if (pendingPayload) setPendingPayload(null);
-                  }
-                }}
-              />
-            </div>
-
-            <Button
-              ref={publishBtnRef}
-              type="submit"
-              variant="primary"
-              size="md"
-              loading={publishMutation.isPending}
-              disabled={isPending || !title.trim() || !message.trim()}
-              title={!title.trim() || !message.trim() ? 'Ingresa título y mensaje para publicar' : undefined}
-              leftIcon={<Send className="w-3.5 h-3.5" aria-hidden="true" />}
-            >
-              {publishMutation.isPending ? 'Publicando...' : currentBroadcast?.active ? 'Actualizar Comunicado' : 'Publicar Comunicado en Vivo'}
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <p className="text-xs text-slate-600 pt-2 border-t border-slate-200">
-          Solo el Dueño de Plataforma puede publicar o retirar comunicados globales.
-        </p>
-      )}
-    </SectionCard>
-  );
+export function SuperAdminBroadcastTab(props: { canManage?: boolean }) {
+  const estado = useComunicado(props);
+  return <ComunicadoGlobal {...estado} />;
 }

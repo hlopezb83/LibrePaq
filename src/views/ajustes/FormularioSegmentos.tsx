@@ -1,0 +1,171 @@
+import { Layers, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { AlertBanner, Button, Checkbox, EmptyState, FormField, IconButton, InlineConfirm, Input, SectionCard, StatusBadge, TableShell } from '../../components/ui';
+import type { useSegmentosNegocio } from './BusinessSegmentsCard';
+
+export function FormularioSegmentos(estado: ReturnType<typeof useSegmentosNegocio>) {
+  const {
+    isReadOnly, editingId, confirmDeleteId, setConfirmDeleteId, code, setCode, name, setName,
+    isActive, setIsActive, segments, isLoading, isError, error, resetForm, saveMutation,
+    deleteMutation, handleSubmit, startEdit
+  } = estado;
+
+  return (
+    <SectionCard
+      as="div"
+      headingLevel="h3"
+      title="Segmentos de Negocio / Centros de Costos (CONTPAQi)"
+      subtitle="Clasifica partidas de pólizas por sucursal, proyecto o departamento y filtra el Estado de Resultados."
+      icon={<Layers className="w-4 h-4" aria-hidden="true" />}
+      actions={<StatusBadge tone="slate">{segments.length} segmentos</StatusBadge>}
+      className="p-0! overflow-x-clip"
+      headerClassName="p-5 border-b border-slate-200 bg-slate-50/70"
+      bodyClassName="p-5 space-y-4 mt-0!"
+    >
+        {!isReadOnly && (
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
+            <FormField htmlFor="seg-code" label="Código" required className="sm:col-span-3">
+              <Input
+                id="seg-code"
+                name="segmentCode"
+                size="sm"
+                required
+                autoComplete="off"
+                spellCheck={false}
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="Ej. SUC-MTY"
+                className="font-mono uppercase"
+              />
+            </FormField>
+            <FormField htmlFor="seg-name" label="Nombre del Segmento / Centro de Costos" required className="sm:col-span-4">
+              <Input
+                id="seg-name"
+                size="sm"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ej. Sucursal Monterrey / Proyecto Norte"
+              />
+            </FormField>
+            <Checkbox
+              id="seg-active"
+              checked={isActive}
+              onChange={setIsActive}
+              label="Activo"
+              containerClassName="sm:col-span-2 items-center! py-2"
+              className="mt-0!"
+            />
+            <div className="sm:col-span-3 flex flex-wrap items-center justify-end gap-1.5">
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                className={editingId ? '' : 'w-full'}
+                loading={saveMutation.isPending}
+                disabled={saveMutation.isPending || !code.trim() || !name.trim()}
+                leftIcon={
+                  editingId
+                    ? <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                    : <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                }
+              >
+                {editingId ? 'Guardar' : 'Agregar'}
+              </Button>
+              {editingId && (
+                <Button type="button" variant="secondary" size="sm" onClick={resetForm}>
+                  Cancelar
+                </Button>
+              )}
+            </div>
+          </form>
+        )}
+
+        {isError && (
+          <AlertBanner tone="danger">
+            {error instanceof Error ? error.message : 'Error al cargar segmentos de negocio.'}
+          </AlertBanner>
+        )}
+
+        {isLoading ? (
+          <p role="status" aria-live="polite" aria-busy="true" className="text-xs text-slate-600">
+            Cargando segmentos...
+          </p>
+        ) : segments.length === 0 ? (
+          <EmptyState
+            variant="dashed"
+            tone="slate"
+            icon={<Layers className="w-5 h-5" aria-hidden="true" />}
+            title="Sin segmentos de negocio registrados"
+            description="Crea códigos como SUC-01, ADMIN o VENTAS para asignar centros de costos por partida."
+          />
+        ) : (
+          <TableShell
+            caption="Segmentos de negocio y centros de costos"
+            stickyHeader
+            className="rounded-xl border border-slate-200"
+            tableClassName="text-xs"
+          >
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
+                <th scope="col" className="py-2 px-3 font-semibold">Código</th>
+                <th scope="col" className="py-2 px-3 font-semibold">Nombre</th>
+                <th scope="col" className="py-2 px-3 font-semibold">Estatus</th>
+                {!isReadOnly && <th scope="col" className="py-2 px-3 text-right font-semibold">Acciones</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {segments.map((seg) => (
+                <tr
+                  key={seg.id}
+                  aria-label={`Segmento ${seg.code} ${seg.name}, ${seg.isActive ? 'Activo' : 'Inactivo'}`}
+                  className="hover:bg-slate-50/70"
+                >
+                  <th scope="row" className="py-2 px-3 font-mono font-bold text-slate-900 text-left">{seg.code}</th>
+                  <td className="py-2 px-3 text-slate-800">{seg.name}</td>
+                  <td className="py-2 px-3">
+                    <StatusBadge tone={seg.isActive ? 'emerald' : 'slate'}>
+                      {seg.isActive ? 'Activo' : 'Inactivo'}
+                    </StatusBadge>
+                  </td>
+                  {!isReadOnly && (
+                    <td className="py-2 px-3 text-right whitespace-nowrap">
+                      {confirmDeleteId === seg.id ? (
+                        <InlineConfirm
+                          ariaLabel={`Confirmar eliminación de segmento ${seg.code}`}
+                          tone="danger"
+                          busy={deleteMutation.isPending}
+                          confirmLabel="Eliminar"
+                          cancelLabel="Cancelar"
+                          onCancel={() => setConfirmDeleteId(null)}
+                          onConfirm={() => deleteMutation.mutate(seg.id)}
+                        />
+                      ) : (
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <IconButton
+                            variant="ghost"
+                            size="sm"
+                            ariaLabel={`Editar segmento ${seg.code}`}
+                            onClick={() => startEdit(seg)}
+                            icon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
+                          />
+                          <IconButton
+                            variant="ghost"
+                            size="sm"
+                            disabled={deleteMutation.isPending}
+                            ariaLabel={`Eliminar segmento ${seg.code}`}
+                            onClick={() => setConfirmDeleteId(seg.id)}
+                            className="text-red-700 hover:bg-red-50"
+                            icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                          />
+                        </div>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </TableShell>
+        )}
+    </SectionCard>
+  );
+}

@@ -1,3 +1,6 @@
+import { readView } from './vistas-codigo';
+import { readReportComponent } from './reportes-codigo';
+import { readFiscalAction } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -260,10 +263,11 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
       (globalThis as { document?: unknown }).document = origDocument;
     }
 
-    const hookSrc = readSrc('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
+    const hookSrc = readReportComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
     const modalSrc = readSrc('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
     expect(hookSrc).toContain('isLoadingSecondary');
-    expect(hookSrc).toContain('exportBlocked = !reportsData || isErrorReports || isLoadingSecondary');
+    expect(hookSrc).toContain('isErrorData = isErrorReports || partial');
+    expect(hookSrc).toContain('exportBlocked = !reportsData || isErrorData || isLoadingSecondary');
     expect(hookSrc).toContain('(includeDia17 || includeCoverRatios) && fiscalUnavailable');
     expect(modalSrc).toContain('isDataReady={!d.exportBlocked}');
   });
@@ -332,9 +336,9 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
   });
 
   test('4. [ALTA-2 & INT-14] Portal Cliente en Dashboard, workspaceId con organizationId y bloqueo Support Impersonation a BILLING_OPS', () => {
-    const dashSrc = readSrc('src/views/DashboardView.tsx');
+    const dashSrc = readView('src/views/DashboardView.tsx', 'TableroFinanciero');
     const dashHeaderSrc = readSrc('src/views/dashboard/DashboardHeaderBar.tsx');
-    const portalSrc = readSrc('src/views/dashboard/DashboardClientPortalSection.tsx');
+    const portalSrc = readView('src/views/dashboard/DashboardClientPortalSection.tsx', 'ResumenCliente', 'AccesosCliente');
     expect(dashSrc).toContain('isReadOnlyClient ?');
     expect(dashSrc).toContain('<DashboardClientPortalSection');
     expect(dashHeaderSrc).toContain('isReadOnlyClient ?');
@@ -355,9 +359,9 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(resolveWorkspaceIdForCompany(null, 'ws_fallback')).toBe('ws_fallback');
     expect(filterCompaniesForWorkspace([orgComp, ownComp, otherComp], wsId, 'ws_fallback').map((c) => c.id)).toEqual(['c_org']);
 
-    const authSrc = readSrc('src/context/AuthContext.tsx');
-    const companyCtxSrc = readSrc('src/context/CompanyContext.tsx');
-    const drawerSrc = readSrc('src/views/admin/SuperAdminCompanyDrawer.tsx');
+    const authSrc = readView('src/context/AuthContext.tsx', 'useSesionVerificada.ts#useSesionVerificada');
+    const companyCtxSrc = readView('src/context/CompanyContext.tsx', 'useSeleccionEmpresa.ts#useSeleccionEmpresa');
+    const drawerSrc = readView('src/views/admin/SuperAdminCompanyDrawer.tsx', 'DetalleEmpresa', 'ResumenEmpresa');
     expect(authSrc).toContain('canUseSupportImpersonation');
     expect(authSrc).toContain("role === 'SUPERADMIN' || role === 'SUPPORT_READONLY'");
     expect(companyCtxSrc).toContain('canUseSupportImpersonation');
@@ -385,11 +389,11 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(getEffectiveSatDepRate('COMPUTO_30', true)).toBe(50);
     expect(getEffectiveSatDepRate('COMPUTO_30', false)).toBe(30);
 
-    const reportesSrc = readSrc('src/views/ReportesView.tsx');
+    const reportesSrc = readView('src/views/ReportesView.tsx', 'EstadoDeReportes', 'InformesContables');
     expect(reportesSrc).toContain("activeTab === 'ANUAL' && (");
     expect(reportesSrc).not.toContain("hidden={activeTab !== 'ANUAL'}");
 
-    const inputsCardSrc = readSrc('src/views/reportes/DeclaracionAnualInputsCard.tsx');
+    const inputsCardSrc = readReportComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
     expect(inputsCardSrc).toContain('type="text"');
     expect(inputsCardSrc).toContain('inputMode="decimal"');
     expect(inputsCardSrc).toContain('sanitizeDecimalInput');
@@ -397,12 +401,12 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(inputsCardSrc).toContain('disabled={isReadOnly || (!isDirty && !isSaving)}');
 
     expect(readSrc('src/views/ajustes/useAjustesBackups.ts')).toContain('setPendingRestore(null)');
-    expect(readSrc('src/views/fiscal-bancos/useActivosFijos.ts')).toContain('setConfirmDepPoliza(false)');
+    expect(readFiscalAction('useActivosFijos')).toContain('setConfirmDepPoliza(false)');
     expect(readSrc('src/views/fiscal-bancos/PapelDia17Tab.tsx')).toContain('setShowAllEfos(false)');
     expect(readSrc('src/views/fiscal-bancos/NominaImssTab.tsx')).toContain('setConfirmPoliza(false)');
-    expect(readSrc('src/views/CatalogoCuentasView.tsx')).toContain('setIsReclassifyOpen(false)');
-    expect(readSrc('src/views/catalogo/ReclassifyAccountModal.tsx')).toContain('prevCompanyIdRef');
-    expect(readSrc('src/views/reportes/BalanzaTab.tsx')).toContain("setBalanzaSearch('')");
+    expect(readView('src/views/CatalogoCuentasView.tsx', 'CatalogoPrincipal')).toContain('setIsReclassifyOpen(false)');
+    expect(readView('src/views/catalogo/ReclassifyAccountModal.tsx', 'Reclasificacion', 'useReclasificarMovimientos.ts#useReclasificarMovimientos')).toContain('prevCompanyIdRef');
+    expect(readReportComponent('src/views/reportes/BalanzaTab.tsx')).toContain("setBalanzaSearch('')");
   });
 
   test('6. Invariantes de código: todos los archivos src/ modificados/creados <= 350 líneas y 0 `: any`', () => {

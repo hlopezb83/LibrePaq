@@ -2,7 +2,7 @@ import { buildRelatedCfdiOverridesFromRows, type RelatedCfdiDbRowLike } from '..
 import type { AutoPolizaOverrides } from '../../shared/engine/auto-poliza-types';
 import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
 import type { AccountWithBalance, BusinessSegment, CfdiDocument, FinancialStatementsResponse } from '../../shared/types';
-import { getGuestDemoState } from './guest-demo-store';
+import { requireDemoCompany, getGuestDemoState } from './guest-demo-store';
 
 function toRelatedRowLike(c: CfdiDocument): RelatedCfdiDbRowLike {
   return {
@@ -100,8 +100,7 @@ export function getDemoSegmentFinancialStatements(
   segmentId: string
 ): FinancialStatementsResponse {
   const s = getGuestDemoState();
-  const company = (companyId ? s.companies.find((c) => c.id === companyId) : s.companies[0]) ?? s.companies[0];
-  if (!company) throw new Error(`Empresa demo no encontrada: ${companyId}`);
+  const company = requireDemoCompany(companyId, s);
   const accounts: AccountWithBalance[] = s.accounts
     .filter((a) => a.companyId === company.id)
     .map((a) => ({
