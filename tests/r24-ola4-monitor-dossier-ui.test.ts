@@ -1,3 +1,4 @@
+import { readReportComponent } from './reportes-codigo';
 import { readFiscalAction } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -390,7 +391,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(reportesSrc).toContain("activeTab === 'ANUAL' && (");
     expect(reportesSrc).not.toContain("hidden={activeTab !== 'ANUAL'}");
 
-    const inputsCardSrc = readSrc('src/views/reportes/DeclaracionAnualInputsCard.tsx');
+    const inputsCardSrc = readReportComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
     expect(inputsCardSrc).toContain('type="text"');
     expect(inputsCardSrc).toContain('inputMode="decimal"');
     expect(inputsCardSrc).toContain('sanitizeDecimalInput');
@@ -403,7 +404,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(readSrc('src/views/fiscal-bancos/NominaImssTab.tsx')).toContain('setConfirmPoliza(false)');
     expect(readSrc('src/views/CatalogoCuentasView.tsx')).toContain('setIsReclassifyOpen(false)');
     expect(readSrc('src/views/catalogo/ReclassifyAccountModal.tsx')).toContain('prevCompanyIdRef');
-    expect(readSrc('src/views/reportes/BalanzaTab.tsx')).toContain("setBalanzaSearch('')");
+    expect(readReportComponent('src/views/reportes/BalanzaTab.tsx')).toContain("setBalanzaSearch('')");
   });
 
   test('6. Invariantes de código: todos los archivos src/ modificados/creados <= 350 líneas y 0 `: any`', () => {

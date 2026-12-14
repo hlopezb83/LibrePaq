@@ -1,3 +1,4 @@
+import { readReportComponent } from './reportes-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -169,8 +170,8 @@ describe('Ronda 26 Ola 2: Segmentos en Balanza/Balance/Dossier y Membrete 1-Clic
     expect(balanceHtml).toContain('Estado de Situación Financiera / Balance General (NIF B-6)');
     expect(balanceHtml).toContain('65,000.00');
 
-    const balanzaSrc = readSrc('src/views/reportes/BalanzaTab.tsx');
-    const balanceSrc = readSrc('src/views/reportes/BalanceGeneralTab.tsx');
+    const balanzaSrc = readReportComponent('src/views/reportes/BalanzaTab.tsx');
+    const balanceSrc = readReportComponent('src/views/reportes/BalanceGeneralTab.tsx');
     for (const src of [balanzaSrc, balanceSrc]) {
       expect(src).toContain('apiClient.listBusinessSegments(company.id)');
       expect(src).toContain('apiClient.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId)');

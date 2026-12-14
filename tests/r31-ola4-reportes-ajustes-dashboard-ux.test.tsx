@@ -1,3 +1,4 @@
+import { readReportComponent } from './reportes-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -65,11 +66,11 @@ const SAMPLE_INPUTS: AnnualTaxInputs = {
 
 describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
   it('[UX-CR-02] DeclaracionAnualInputsCard -> DeclaracionAnualTab -> ReportesView protegen cambios sin guardar', () => {
-    const inputsCardSrc = readSrc('src/views/reportes/DeclaracionAnualInputsCard.tsx');
+    const inputsCardSrc = readReportComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
     expect(inputsCardSrc).toContain('onDirtyChange?: (dirty: boolean) => void');
     expect(inputsCardSrc).toContain('Descartar');
 
-    const tabSrc = readSrc('src/views/reportes/DeclaracionAnualTab.tsx');
+    const tabSrc = readReportComponent('src/views/reportes/DeclaracionAnualTab.tsx');
     expect(tabSrc).toContain('onDirtyChange?: (dirty: boolean) => void');
     expect(tabSrc).toContain('onDirtyChange={onDirtyChange}');
 
@@ -100,7 +101,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
       'src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx'
     ];
     for (const file of files) {
-      const src = readSrc(file);
+      const src = readReportComponent(file);
       expect(src).toContain('toFriendlyErrorMessage(');
     }
 
@@ -134,11 +135,11 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
   });
 
   it('[UX-ME-01 + UX-ME-08 + UX-BA-05] Balanza empty state, Losses empty state/text-right, 12COL hint, DeliverableConfig InlineConfirm y Copiar Resumen aria-live', () => {
-    const balanzaSrc = readSrc('src/views/reportes/BalanzaTab.tsx');
+    const balanzaSrc = readReportComponent('src/views/reportes/BalanzaTab.tsx');
     expect(balanzaSrc).toContain('La empresa aún no tiene cuentas contables');
     expect(balanzaSrc).toContain('No se encontraron cuentas con los filtros actuales.');
 
-    const lossesSrc = readSrc('src/views/reportes/DeclaracionAnualLossesCard.tsx');
+    const lossesSrc = readReportComponent('src/views/reportes/DeclaracionAnualLossesCard.tsx');
     expect(lossesSrc).toContain('losses.length === 0');
     expect(lossesSrc).toContain('Sin pérdidas fiscales registradas');
     expect(lossesSrc).toContain('font-mono tabular-nums text-right');

@@ -1,3 +1,4 @@
+import { readReportComponent } from './reportes-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -44,7 +45,7 @@ describe('Palette — Micro-UX, Accesibilidad y Ergonomía en Reportes (/reporte
     expect(html).toContain('aria-keyshortcuts="/"');
     expect(html).toContain('>/<');
 
-    const balanzaTabSrc = readSrc('src/views/reportes/BalanzaTab.tsx');
+    const balanzaTabSrc = readReportComponent('src/views/reportes/BalanzaTab.tsx');
     expect(balanzaTabSrc).toContain("e.key === '/'");
     expect(balanzaTabSrc).toContain('balanza-search-input');
   });
@@ -131,7 +132,7 @@ describe('Palette — Micro-UX, Accesibilidad y Ergonomía en Reportes (/reporte
   });
 
   it('AuxiliaresDiarioTab valida rango de fechas invertido y ReportesHeaderBar evita botón Imprimir duplicado en AUXILIARES', () => {
-    const auxTabSrc = readSrc('src/views/reportes/AuxiliaresDiarioTab.tsx');
+    const auxTabSrc = readReportComponent('src/views/reportes/AuxiliaresDiarioTab.tsx');
     expect(auxTabSrc).toContain('aux-date-range-error');
     expect(auxTabSrc).toContain('Invertir fechas');
     expect(auxTabSrc).toContain("aria-invalid={isDateRangeInvalid ? 'true' : 'false'}");

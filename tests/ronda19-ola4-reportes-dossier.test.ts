@@ -1,3 +1,4 @@
+import { readReportComponent } from './reportes-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
@@ -64,7 +65,7 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
   });
 
   test('[UI-A02] EstadoResultadosTab uses getMomVarianceColorClass with inverse for DEUDORA/expenses/ISR and neutral for zero prev', () => {
-    const erTab = read('src/views/reportes/EstadoResultadosTab.tsx');
+    const erTab = readReportComponent('src/views/reportes/EstadoResultadosTab.tsx');
     expect(erTab).toContain('getMomVarianceColorClass');
     expect(erTab).toContain("Math.abs(prevMesVal) < 0.01 ? 'text-slate-600'");
     expect(erTab).toContain("expected === 'DEUDORA'");
@@ -73,9 +74,9 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
   });
 
   test('[UI-A07 & UI-A13] XLSX exports use try/catch/finally + loading + toast.error and header CSV passes active context', () => {
-    const balanzaTab = read('src/views/reportes/BalanzaTab.tsx');
+    const balanzaTab = readReportComponent('src/views/reportes/BalanzaTab.tsx');
     const balanzaToolbar = read('src/views/reportes/BalanzaToolbar.tsx');
-    const anualTab = read('src/views/reportes/DeclaracionAnualTab.tsx');
+    const anualTab = readReportComponent('src/views/reportes/DeclaracionAnualTab.tsx');
     const manager = read('src/views/reportes/useReportesManager.ts');
 
     expect(balanzaTab).toContain('setIsExporting(true)');
@@ -96,13 +97,13 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
   });
 
   test('[UI-A12 & UI-M02 & UI-M04 & UI-M05 & UI-B01] Losses validation/states, truncation/chips, Anexo24 copy/labels, no-print, and Cover SVG/table', () => {
-    const lossesCard = read('src/views/reportes/DeclaracionAnualLossesCard.tsx');
+    const lossesCard = readReportComponent('src/views/reportes/DeclaracionAnualLossesCard.tsx');
     const columns = read('src/views/reportes/useBalanzaColumns.tsx');
-    const balanzaTab = read('src/views/reportes/BalanzaTab.tsx');
-    const anexoTab = read('src/views/reportes/Anexo24Tab.tsx');
-    const anexoOpts = read('src/views/reportes/Anexo24OptionsBar.tsx');
-    const anualTab = read('src/views/reportes/DeclaracionAnualTab.tsx');
-    const inputsCard = read('src/views/reportes/DeclaracionAnualInputsCard.tsx');
+    const balanzaTab = readReportComponent('src/views/reportes/BalanzaTab.tsx');
+    const anexoTab = readReportComponent('src/views/reportes/Anexo24Tab.tsx');
+    const anexoOpts = readReportComponent('src/views/reportes/Anexo24OptionsBar.tsx');
+    const anualTab = readReportComponent('src/views/reportes/DeclaracionAnualTab.tsx');
+    const inputsCard = readReportComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
     const flujosTab = read('src/views/reportes/FlujosCapitalTab.tsx');
     const coverDoc = read('src/views/reportes/deliverables/DeliverableCoverAndRatiosDoc.tsx');
 
