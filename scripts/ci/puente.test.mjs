@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { companion, relevant, resolvePlan, stableRevision } from './puente-plan.mjs';
+import { gate, validate } from './puente-verify.mjs';
+const lc='1'.repeat(40),lp='2'.repeat(40),base='3'.repeat(40);
+const source='jfcaicedoobando-arch/librecarga',target='hlopezb83/LibrePaq';
+const link=(repo,num)=>'Puente-PR: https://github.com/'+repo+'/pull/'+num;
+const pr=(repo,sha,n,body)=>({number:n,body,state:'open',base:{ref:'main',sha:base},head:{sha,repo:{full_name:repo}}});
+test('La omisión sólo se permite sin impacto',()=>{
+  assert.ok(!relevant(['docs/x.md']));
+  for (const p of ['scripts/puente/a','supabase/migrations/1','src/views/LibreCargaView.tsx','src/features/cxp/pago.ts','unknown']) assert.ok(relevant(['docs/x.md',p]));
+  gate([],[],'skipped',[]);
+  assert.throws(()=>gate([],[],'cancelled',[]));
+  assert.throws(()=>companion(link('unknown/other',9),target));
+});
+test('Pareja recíproca y referencias estables', async()=>{
+  const event={pull_request:pr(source,lc,12,link(target,8))};
+  const peer=pr(target,lp,8,link(source,12));
+  const get=async(repo,path)=>{assert.equal(repo,target);return path==='commits/main'?{sha:base}:peer};
+  const rows=await resolvePlan(source,event,lc,get,()=>false);
+  assert.deepEqual(rows,[{lc,lp:base,slot:'stable'},{lc,lp,slot:'paired'}]);
+  peer.body='';
+  await assert.rejects(resolvePlan(source,event,lc,get));
+  const alt=await resolvePlan(target,{pull_request:peer},lp,async()=>({sha:lc}),()=>true);
+  assert.deepEqual(alt,[{lc,lp,slot:'stable'}]);
+});
+test('Falla si faltan etapas, cambian revisiones o se omite el laboratorio',()=>{
+  const pair={lc,lp,slot:'stable'}, estado='aprobado';
+  const report={estado,commits:{libreCarga:lc,librePaq:lp},etapas:Array.from({length:30},(_,i)=>({estado,codigo:0,nombre:String(i)}))};
+  const names=report.etapas.map(e=>e.nombre);
+  const proof=validate(report,pair,names);
+  gate([pair],[pair],'success',[proof]);
+  assert.throws(()=>gate([pair],[{...pair,lp:base}],'success',[proof]));
+  assert.throws(()=>gate([pair],[pair],'skipped',[]));
+  assert.throws(()=>gate([pair],[pair],'success',[]));
+  report.etapas[1].estado='fallido';
+  assert.throws(()=>validate(report,pair,names));
+});
+
+test('Bloquea evidencia cancelada, casos ausentes, rol cambiado y repositorio distinto', async()=>{
+  const pair={lc,lp,slot:'stable'};
+  assert.throws(()=>gate([pair],[pair],'cancelled',[]));
+  assert.throws(()=>gate([pair],[pair],'success',[{...pair,tests:[],stages:30}]));
+  const event={pull_request:pr(source,lc,12,link(target,8))};
+  const foreign=pr('otro/repo',lp,8,link(source,12));
+  await assert.rejects(resolvePlan(source,event,lc,async(_,path)=>path.startsWith('commits/')?{sha:base}:foreign));
+  const counterpart=pr(target,lp,8,link(source,12));
+  counterpart.state='closed';
+  await assert.rejects(resolvePlan(source,event,lc,async(_,path)=>path.startsWith('commits/')?{sha:base}:counterpart));
+});
+test('No acepta informes de cobertura vacíos o por debajo del mínimo', async()=>{
+  const { verify }=await import('./line-coverage.mjs');
+  assert.throws(()=>verify('',[],0));
+  const data='SF:src/model.ts\nDA:1,1\nDA:2,0\nend_of_record\n';
+  assert.throws(()=>verify(data,[],51));
+  assert.equal(verify(data,[],50),50);
+});
+
+test('Reintento limitado a descargas transitorias, jamás ante errores permanentes', async()=>{
+  const {pullImage}=await import('./pull-image.mjs');
+  const image='public.ecr.aws/supabase/storage-api:v1.98.8';
+  const busy={status:1,stderr:'toomanyrequests: Rate exceeded'};
+  const sleeps=[];
+  let count=0;
+  await pullImage(image,()=>++count===2?{status:0}:busy,async ms=>sleeps.push(ms));
+  assert.equal(count,2);
+  assert.equal(sleeps.length,1);
+  let tries=0;
+  await assert.rejects(pullImage(image,()=>{tries++;return busy},async()=>{}));
+  assert.equal(tries,5);
+  await assert.rejects(pullImage(image,()=>({status:1,stderr:'manifest unknown'}),async ms=>sleeps.push(ms)));
+  assert.equal(sleeps.length,1);
+  await assert.rejects(pullImage('otro:latest',()=>({status:0})));
+});
+
+test('La transición sólo usa la rama inicial mientras falte el puente en main', async()=>{
+  const bootstrap='codex/puente-contable';
+  const current=pr(source,lc,648,'');
+  current.head.ref=bootstrap;
+  let history=[];
+  const get=async(repo,path)=>{
+    assert.equal(repo,target);
+    if(path==='commits/main')return {sha:base};
+    if(path==='commits/'+bootstrap)return {sha:lp};
+    assert.ok(path.endsWith('20261227000001_librecarga.sql'));
+    return history;
+  };
+  assert.equal(await stableRevision('lc',current,false,get),lp);
+  assert.equal(await stableRevision('lc',undefined,true,get),lp);
+  assert.equal(await stableRevision('lc',{...current,number:1234},false,get),base);
+  history=[{sha:base}];
+  assert.equal(await stableRevision('lc',current,false,get),base);
+  history=null;
+  await assert.rejects(stableRevision('lc',current,false,get));
+});
+
+test('Las líneas antiguas no diluyen el 80 % general ni el 90 % financiero', async()=>{
+  const {verify}=await import('./line-coverage.mjs');
+  for(const [file,limit] of [['src/catalog.ts',8],['src/pagos.ts',9]]){
+    const lines=Array.from({length:10},(_,i)=>i+1);
+    const report=n=>'SF:'+file+'\n'+lines.map(i=>'DA:'+i+','+Number(i<=n)).join('\n')+'\nDA:15,1\nend_of_record\n';
+    assert.ok(verify(report(limit),[{file,lines}],0)>limit*10);
+    assert.throws(()=>verify(report(limit-1),[{file,lines}],0),/líneas nuevas/);
+  }
+});
+
+test('LibrePaq detecta el puente en main tras la migración 0156 de crédito', async()=>{
+  const current=pr(target,lp,8,'');
+  current.head.ref='codex/puente-contable';
+  const get=async(repo,path)=>{
+    assert.equal(repo,source);
+    if(path==='commits/main') return {sha:base};
+    assert.equal(path,'commits?sha='+base+'&per_page=1&path=drizzle/migrations/0157_librepaq_integracion.sql');
+    return [{sha:lc}];
+  };
+  assert.equal(await stableRevision('lp',current,false,get),base);
+  assert.equal(await stableRevision('lp',undefined,true,get),base);
+});

@@ -12,7 +12,7 @@ const server = createServer((_req, res) => {
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 try {
-  const child = spawn('bun', ['test'], {
+  const child = spawn('bun', ['test', ...(process.argv.includes('--coverage') ? ['--coverage','--coverage-reporter=lcov','--coverage-dir=reports/coverage'] : [])], {
     cwd: fileURLToPath(new URL('../', import.meta.url)),
     stdio: 'inherit',
     windowsHide: true,

@@ -1,0 +1,10 @@
+import { readdirSync, statSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const files = readdirSync('dist',{recursive:true});
+assert.ok(files.includes('index.html'));
+assert.ok(!files.some(f=>f.endsWith('.map')));
+const sizes = files.filter(f=>/\.(?:js|css)$/.test(f)).map(f=>statSync('dist/'+f).size);
+assert.ok(sizes.length>0);
+const total=sizes.reduce((a,b)=>a+b,0), max=Math.max(...sizes);
+console.log({total,max});
+assert.ok(max<=520000 && total<=5000000,'Presupuesto de frontend excedido');
