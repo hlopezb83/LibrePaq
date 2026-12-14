@@ -13,7 +13,13 @@ export async function withLocalQueries(respond: Simulated, work: () => Promise<v
       return respond(new URL(String(input)), init);
     }, { preconnect: () => {} }) },
   });
+  const functions = Object.getOwnPropertyDescriptor(db, 'functions');
+  Object.defineProperty(db, 'functions', { value: stub.functions, configurable: true });
   const from = spyOn(db,'from').mockImplementation(stub.from.bind(stub));
   const rpc = spyOn(db,'rpc').mockImplementation(stub.rpc.bind(stub));
-  try { await work(); } finally { from.mockRestore(); rpc.mockRestore(); }
+  try { await work(); } finally {
+    from.mockRestore(); rpc.mockRestore();
+    if (functions) Object.defineProperty(db, 'functions', functions);
+    else Reflect.deleteProperty(db, 'functions');
+  }
 }

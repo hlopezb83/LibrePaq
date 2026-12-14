@@ -303,7 +303,8 @@ describe('Ronda 7 — Ola 1: Seguridad Multi-Tenant, RBAC Despacho, Edge Functio
     expect(verificaSrc).toContain('codigo_estado_sat: codigoEstadoSol');
     expect(outcomeSrc).toContain("nuevoEstado: 'PARCIAL'");
 
-    const soapClientSrc = readRepoFile('src/lib/supabase/supabase-soap-download.ts');
+    expect(readRepoFile('src/lib/supabase/supabase-soap-download.ts')).toContain("from './supabase-soap-pending'");
+    const soapClientSrc = readRepoFile('src/lib/supabase/supabase-soap-pending.ts');
     expect(soapClientSrc).toContain('Token de sesión inválido o expirado ante el SAT');
     expect(soapClientSrc).toContain('codigo_estado_sat: resolvedSatCode');
   });
@@ -339,7 +340,8 @@ describe('Ronda 7 — Ola 1: Seguridad Multi-Tenant, RBAC Despacho, Edge Functio
 
     const mappersSrc = readRepoFile('src/lib/supabase/supabase-mappers.ts');
     expect(mappersSrc).toContain('fetchAllRows');
-    const fiscalAssetsSrc = readRepoFile('src/lib/supabase/supabase-fiscal-assets.ts');
+    expect(readRepoFile('src/lib/supabase/supabase-fiscal-assets.ts')).toContain("from './supabase-asset-queries'");
+    const fiscalAssetsSrc = readRepoFile('src/lib/supabase/supabase-asset-queries.ts');
     expect(fiscalAssetsSrc).toContain('fetchAllRows');
     const rulesSrc = readRepoFile('src/lib/supabase/supabase-accounting-rules.ts');
     expect(rulesSrc).toContain('fetchAllRows');

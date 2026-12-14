@@ -186,7 +186,8 @@ describe('Ronda 16 Ola 2 — RBAC edge (workspace-invites, extract-*)', () => {
     const csf = read('supabase/functions/extract-csf/index.ts');
     expect(csf).toContain("auth.platformRole === 'SUPPORT_READONLY'");
     expect(csf).toContain('hasOnlyReadOnlyMemberships');
-    const client = read('src/lib/supabase/supabase-bank-n1.ts');
+    expect(read('src/lib/supabase/supabase-bank-n1.ts')).toContain("from './supabase-bank-pdf'");
+    const client = read('src/lib/supabase/supabase-bank-pdf.ts');
     expect(client).toContain('{ body: { companyId, data, mimeType } }');
     expect(client).not.toContain('_companyId');
   });
