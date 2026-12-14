@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readReportComponent } from './reportes-codigo';
 import { readFiscalAction, readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
@@ -136,12 +137,12 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
   });
 
   test('5. [UI-17/18/20/22] SuperAdmin RBAC, IDs únicos, Dashboard P13 y aislamiento de errores en Dossier', () => {
-    const alertsSrc = readSrc('src/views/admin/SuperAdminAlertsPanel.tsx');
-    const saViewSrc = readSrc('src/views/SuperAdminView.tsx');
+    const alertsSrc = readView('src/views/admin/SuperAdminAlertsPanel.tsx', 'AlertasPlataforma', 'ListaAlertas');
+    const saViewSrc = readView('src/views/SuperAdminView.tsx', 'AdminSecciones', 'AdminContenido');
     expect(saViewSrc).toContain('canManageAlerts={canManageBillingAndQuotas(m.platformRole)}');
     expect(alertsSrc).toContain('{canManage && (');
 
-    const usersTabSrc = readSrc('src/views/admin/SuperAdminUsersTab.tsx');
+    const usersTabSrc = readView('src/views/admin/SuperAdminUsersTab.tsx', 'DirectorioUsuarios', 'TablaUsuarios');
     const usersMobileSrc = readSrc('src/views/admin/AdminUsersMobileList.tsx');
     const roleCtrlSrc = readSrc('src/views/admin/AdminUserRowActions.tsx');
     expect(usersTabSrc).toContain('idPrefix="desktop"');

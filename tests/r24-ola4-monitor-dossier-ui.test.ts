@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readReportComponent } from './reportes-codigo';
 import { readFiscalAction } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
@@ -360,7 +361,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
 
     const authSrc = readSrc('src/context/AuthContext.tsx');
     const companyCtxSrc = readSrc('src/context/CompanyContext.tsx');
-    const drawerSrc = readSrc('src/views/admin/SuperAdminCompanyDrawer.tsx');
+    const drawerSrc = readView('src/views/admin/SuperAdminCompanyDrawer.tsx', 'DetalleEmpresa', 'ResumenEmpresa');
     expect(authSrc).toContain('canUseSupportImpersonation');
     expect(authSrc).toContain("role === 'SUPERADMIN' || role === 'SUPPORT_READONLY'");
     expect(companyCtxSrc).toContain('canUseSupportImpersonation');
