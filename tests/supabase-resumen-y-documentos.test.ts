@@ -3,6 +3,7 @@ import { withLocalQueries } from './supabase-lecturas-locales';
 import { getRequiredSupabase } from '../src/lib/supabase';
 import { supabaseAnnualTax } from '../src/lib/supabase/supabase-annual-tax';
 import { runBatchAutoPolizaWithClient } from '../src/lib/supabase/supabase-cfdi-poliza-batch';
+import { fetchMonthlyTrendPolizas } from '../src/lib/supabase/supabase-dashboard-trend';
 import { fetchCompanyMovementSummary } from '../src/lib/supabase/supabase-reports-dashboard';
 
 const companyId = 'empresa';
@@ -96,4 +97,36 @@ test('el lote deduplica identificadores y busca la factura relacionada dentro de
     expect(result.failedCount).toBe(2);
   });
   expect(lookup.sort()).toEqual(['eq.a', 'eq.b']);
+});
+
+test('la tendencia alternativa excluye P13 y conserva las dos partidas del mes', async () => {
+  const calls: URL[] = [];
+  await withLocalQueries(url => {
+    if (url.pathname.includes('/rpc/')) return Response.json({ code: 'PGRST202' }, { status: 404 });
+    calls.push(url);
+    const account = { type: 'INGRESOS', code: '401', sat_group_code: '401.01' };
+    return Response.json([
+      { polizas: [{ periodo: 12 }], accounts: account, cargo: 10.01, abono: 0 },
+      { polizas: { periodo: 12 }, accounts: [account], cargo: 0, abono: 537.22 },
+    ]);
+  }, async () => {
+    const result = await fetchMonthlyTrendPolizas(companyId, 2026);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.periodo).toBe(12);
+    expect(result[0]?.poliza_movements?.map(m => [m.cargo, m.abono])).toEqual([[10.01, 0], [0, 537.22]]);
+  });
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.searchParams.getAll('polizas.periodo')).toEqual(['gte.1','lte.12']);
+  expect(calls[0]?.searchParams.get('polizas.company_id')).toBe('eq.' + companyId);
+});
+
+test('el rechazo del resumen mensual se propaga sin una segunda consulta', async () => {
+  let attempts = 0;
+  await withLocalQueries(() => {
+    attempts++;
+    return Response.json({ code: '42501', message: 'Sin acceso' }, { status: 403 });
+  }, async () => {
+    await expect(fetchMonthlyTrendPolizas(companyId, 2026)).rejects.toThrow('Sin acceso');
+  });
+  expect(attempts).toBe(1);
 });
