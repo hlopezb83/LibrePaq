@@ -1,0 +1,143 @@
+import { CheckCircle2, Cloud, FileSpreadsheet, HardDrive, ShieldCheck, Zap } from 'lucide-react';
+import { TabBar } from '../../components/ui';
+import { LandingInteractivePreview } from './LandingInteractivePreview';
+import type { usePresentacion } from './LandingHeroSection';
+import { AccionesDeInicio } from './AccionesDeInicio';
+
+export function Presentacion(estado: ReturnType<typeof usePresentacion>) {
+  const {
+    activePreviewTab, setActivePreviewTab, PREVIEW_TABS
+  } = estado;
+
+  return (
+    <section className="relative overflow-hidden pt-4 pb-10 sm:pt-6 sm:pb-14 lg:pt-8 lg:pb-20 bg-gradient-to-b from-white via-slate-50/50 to-white">
+      <div className="relative max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 text-center">
+        {/* Banner de Promoción y Reemplazo de CONTPAQi */}
+        <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3 sm:px-4 py-1 rounded-2xl sm:rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] sm:text-xs font-semibold mb-3 sm:mb-4 shadow-xs max-w-full">
+          <span aria-hidden="true" className="flex h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+          <span className="font-mono uppercase font-bold tracking-wider text-emerald-700 shrink-0 inline-flex items-center gap-1">
+            <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Promoción de Lanzamiento $0 MXN</span>
+          </span>
+          <span aria-hidden="true" className="text-slate-300 hidden md:inline">•</span>
+          <span className="text-slate-700 hidden md:inline">Nube y Respaldos Incluidos</span>
+          <span aria-hidden="true" className="text-slate-300">•</span>
+          <span className="text-blue-700 font-bold">Alternativa en la Nube a CONTPAQi®</span>
+        </div>
+
+        {/* Titular Principal Claro y Autorizado */}
+        <h1 className="text-[1.65rem] min-[400px]:text-3xl sm:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight text-slate-900 max-w-5xl mx-auto leading-[1.12] text-balance">
+          El Software Contable y Fiscal en la Nube que{' '}
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-blue-700 to-cyan-600">
+            Reemplaza a CONTPAQi®.
+          </span>
+        </h1>
+
+        {/* Subtítulo enfocado en despachos, empresas y RESICO (con 605 como extra incluido) */}
+        <p className="mt-3 sm:mt-4 text-sm sm:text-base lg:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed text-pretty font-normal">
+          Para <strong className="text-slate-900 font-semibold">despachos, empresas y contribuyentes RESICO</strong>: opera desde cualquier PC o Mac sin instalar nada,{' '}
+          <strong className="text-slate-900 font-semibold">ahorrando más de $20,000 MXN al año</strong> en renovaciones. Incluye además módulo extra para{' '}
+          <strong className="text-slate-900 font-semibold">Declaración Anual de Personas Físicas (605)</strong>.
+        </p>
+
+        {/* Botones de Llamada a la Acción (CTA) */}
+        <AccionesDeInicio {...estado} />
+
+        {/* Micro-promesa de cero fricción */}
+        <p className="mt-2.5 text-xs text-slate-600 flex items-center justify-center gap-2 flex-wrap">
+          <span>Sin tarjeta de crédito</span>
+          <span aria-hidden="true">•</span>
+          <span>Nube y Bóveda CFDI 4.0 incluidas</span>
+          <span aria-hidden="true">•</span>
+          <span>Acceso en 30 segundos</span>
+        </p>
+
+        {/* Métricas de Confianza (Trust Pillars con fondo blanco limpio) */}
+        <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-slate-200 grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto text-left">
+          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-slate-200/80 shadow-xs min-w-0">
+            <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 shrink-0">
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-base sm:text-lg font-bold font-mono text-slate-900 tracking-tight">$0.00 Descuadres</p>
+              <p className="text-xs text-slate-600">Pólizas y Balanza cuadradas al centavo</p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-slate-200/80 shadow-xs min-w-0">
+            <div className="p-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 shrink-0">
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-base sm:text-lg font-bold font-mono text-slate-900 tracking-tight">100% SAT</p>
+              <p className="text-xs text-slate-600">Anexo 24 XML v1.3 y CFDI 4.0 oficial</p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-slate-200/80 shadow-xs min-w-0">
+            <div className="p-2 rounded-lg bg-cyan-50 border border-cyan-200 text-cyan-700 shrink-0">
+              <Cloud className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-base sm:text-lg font-bold font-mono text-slate-900 tracking-tight">Nube Incluida</p>
+              <p className="text-xs text-slate-600">Entra desde tu oficina, casa o laptop</p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-slate-200/80 shadow-xs min-w-0">
+            <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 shrink-0">
+              <HardDrive className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-base sm:text-lg font-bold font-mono text-slate-900 tracking-tight">Respaldo 1-Clic</p>
+              <p className="text-xs text-slate-600">Descarga a tu PC local cuando gustes</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Badge adicional: Migración fácil desde CONTPAQi */}
+        <div className="mt-5 sm:mt-6 flex items-start sm:items-center justify-center gap-2 text-xs text-slate-600 font-medium text-left sm:text-center">
+          <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+          <span>¿Ya usas CONTPAQi®? Migra tu catálogo y saldos con CSV, Excel, CT.xml / BN.xml Anexo 24 y catálogo TXT CONTPAQi®.</span>
+        </div>
+      </div>
+
+      {/* Maqueta Interactiva del Sistema (Mockup en Light Frame) */}
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 mt-8 sm:mt-12">
+        <div className="relative rounded-2xl bg-white border border-slate-300/80 shadow-2xl shadow-slate-300/50 overflow-hidden">
+          {/* Barra superior de vista previa del sistema */}
+          <div className="bg-slate-100/90 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="text-[11px] sm:text-xs font-mono text-slate-700 font-semibold flex items-center gap-1.5 min-w-0">
+                <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                <span className="truncate">
+                  LibrePaq Pro {new Date().getFullYear()} — Grupo Industrial del Norte S.A. de C.V. (GIN940315SAT)
+                </span>
+              </span>
+            </div>
+
+            {/* Pestañas de la maqueta interactiva */}
+            <TabBar
+              tabs={PREVIEW_TABS}
+              activeId={activePreviewTab}
+              onSelect={setActivePreviewTab}
+              idPrefix="hero-preview-tab-"
+              ariaLabel="Vistas previas interactivas del sistema"
+              panelId={`hero-preview-panel-${activePreviewTab}`}
+              className="[&_[role=tab]]:min-h-[40px]"
+            />
+          </div>
+
+          {/* Contenido dinámico según la pestaña de vista previa */}
+          <div
+            role="tabpanel"
+            id={`hero-preview-panel-${activePreviewTab}`}
+            aria-labelledby={`hero-preview-tab-${activePreviewTab}`}
+          >
+            <LandingInteractivePreview activePreviewTab={activePreviewTab} />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readPolizaComponent } from './polizas-codigo';
 import { readReportComponent } from './reportes-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
@@ -327,7 +328,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
   });
 
   test('4. [ME-S4-04/05/06/07] Portal/Header/Dossier sin BALANZA para CLIENTE_LECTURA, % Mes + 12COL CSV, (=) unificado y 305-02-001', () => {
-    const portalSrc = readRepo('src/views/dashboard/DashboardClientPortalSection.tsx');
+    const portalSrc = readView('src/views/dashboard/DashboardClientPortalSection.tsx', 'ResumenCliente', 'AccesosCliente');
     expect(portalSrc).not.toContain("tab: 'BALANZA'");
 
     const dossierClientHtml = renderToStaticMarkup(

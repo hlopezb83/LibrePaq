@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -100,7 +101,7 @@ describe('Ronda 26 — Ola 3: Portal del Socio (CLIENTE_LECTURA) CxC/CxP y Cédu
   });
 
   test('4. DashboardClientPortalSection, router.tsx y DiotBancosView protegen el flujo de solo lectura', () => {
-    const portalSrc = readSrc('src/views/dashboard/DashboardClientPortalSection.tsx');
+    const portalSrc = readView('src/views/dashboard/DashboardClientPortalSection.tsx', 'ResumenCliente', 'AccesosCliente');
     expect(portalSrc).toContain("tab: 'CXC_CXP'");
     expect(portalSrc).toContain("tab: 'PAPEL_DIA_17'");
     expect(portalSrc).toContain('Cartera CxC / CxP');

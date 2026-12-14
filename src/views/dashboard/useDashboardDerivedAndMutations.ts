@@ -22,6 +22,7 @@ import { computeEfosDashboardSummary, type computeDashboardTrialBalanceSummary }
 export function useDashboardDerivedAndMutations(params: {
   companyId?: string;
   data: DashboardSummary | undefined;
+  bankUnavailable?: boolean;
   bankRec: BankReconciliationResponse | undefined;
   trialBalanceSummary: ReturnType<typeof computeDashboardTrialBalanceSummary>;
   thirdParties: ThirdPartyRecord[];
@@ -30,7 +31,7 @@ export function useDashboardDerivedAndMutations(params: {
   isReadOnly: boolean;
   isPeriodLocked: boolean;
 }) {
-  const { data, bankRec, trialBalanceSummary, thirdParties, fiscalWorkpaper, accounts, isReadOnly, isPeriodLocked } = params;
+  const { data, bankRec, bankUnavailable, trialBalanceSummary, thirdParties, fiscalWorkpaper, accounts, isReadOnly, isPeriodLocked } = params;
   const companyId = params.companyId ?? data?.company.id ?? accounts[0]?.companyId ?? '';
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -111,7 +112,7 @@ export function useDashboardDerivedAndMutations(params: {
     const margenOperativo = kpis.ingresosPeriodo > 0 ? ((kpis.utilidadNeta / kpis.ingresosPeriodo) * 100).toFixed(1) : '0.0';
     const razonCoberturaBancos = computeDashboardCashCoverage(kpis.efectivoBancos, totalPasivo);
     const hasActivity = kpis.totalPolizasPeriodo > 0 || kpis.cfdisTotalesPeriodo > 0;
-    const hasBankData = Boolean(bankRec && (bankRec.statementLines.length > 0 || bankRec.bookMovements.length > 0));
+    const hasBankData = Boolean(!bankUnavailable && bankRec && (bankRec.statementLines.length > 0 || bankRec.bookMovements.length > 0));
     const isBankReconciled = hasBankData
       ? bankRec!.summary.movimientosPendientesBanco === 0 && bankRec!.summary.movimientosPendientesLibros === 0
       : false;
@@ -130,7 +131,7 @@ export function useDashboardDerivedAndMutations(params: {
       },
       {
         id: 'bancos', stepNum: '3', label: '3. Conciliación Bancaria',
-        detail: isBankReconciled ? 'Estado de cuenta conciliado 100%' : hasBankData ? 'Revisión de partidas bancarias' : 'Sin movimientos bancarios',
+        detail: bankUnavailable ? 'Conciliación no disponible' : isBankReconciled ? 'Estado de cuenta conciliado 100%' : hasBankData ? 'Revisión de partidas bancarias' : 'Sin movimientos bancarios',
         done: isBankReconciled, to: '/fiscal-bancos'
       },
       {
@@ -151,7 +152,7 @@ export function useDashboardDerivedAndMutations(params: {
       closingChecks, completedChecks: closingChecks.filter((c) => c.done).length,
       efosSummary: computeEfosDashboardSummary(thirdParties, pendingCfdis)
     };
-  }, [data, bankRec, trialBalanceSummary, thirdParties, fiscalWorkpaper, accounts]);
+  }, [data, bankRec, bankUnavailable, trialBalanceSummary, thirdParties, fiscalWorkpaper, accounts]);
 
   return {
     autoPolizaMutation: wrapMutationWithLock(autoPolizaMutation, autoPolizaLock),

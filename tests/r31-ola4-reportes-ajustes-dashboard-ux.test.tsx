@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readAjustesComponent } from './ajustes-codigo';
 import { readReportComponent } from './reportes-codigo';
 import { describe, expect, it } from 'bun:test';
@@ -298,7 +299,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
   });
 
   it('[UX-ME-09 + UX-BA-01] Dashboard focus-visible y title en nombre truncado', () => {
-    const kpisSrc = readSrc('src/views/dashboard/DashboardKpisGrid.tsx');
+    const kpisSrc = readView('src/views/dashboard/DashboardKpisGrid.tsx', 'IndicadoresOperativos');
     expect(kpisSrc).toContain('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700');
 
     const closingSrc = readSrc('src/views/dashboard/DashboardClosingCycle.tsx');

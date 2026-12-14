@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -195,7 +196,7 @@ describe('Ronda 23 — Ola 1: Sistema de Diseño, Top Layer, Shell, Modales y Ro
 
   it('UI-17 / UI-22 / UI-24 / UI-26 / UI-27: WhatsApp popover, CommandPalette, Shortcuts, Auth, Onboarding y Router', () => {
     expect(MODULE_LABELS['/despacho']).toBe('Monitor Despacho');
-    const waSrc = readProjectFile('src/components/WhatsAppSupportButton.tsx');
+    const waSrc = readView('src/components/WhatsAppSupportButton.tsx', 'ContactoSoporte');
     expect(waSrc).toContain('popover="auto"');
     expect(waSrc).not.toContain('role="menu"');
     expect(waSrc).toContain('max-w-[calc(100dvw-1.5rem)]');

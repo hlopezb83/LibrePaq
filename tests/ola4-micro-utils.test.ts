@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readPolizaComponent } from './polizas-codigo';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -204,7 +205,7 @@ describe('Ola 4 — Paso 4.3: Consolidación de Micro-Utilidades y Hooks UI', ()
     expect(menuHtml).toContain('aria-haspopup="menu"');
 
     const dropdownSrc = readSrc('src/components/ui/DropdownMenu.tsx');
-    const waSrc = readSrc('src/components/WhatsAppSupportButton.tsx');
+    const waSrc = readView('src/components/WhatsAppSupportButton.tsx', 'ContactoSoporte');
     expect(dropdownSrc).toContain('useFloatingPopoverPosition');
     expect(waSrc).toContain('useFloatingPopoverPosition');
     expect(waSrc).not.toContain('supportsAnchor');

@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readAjustesComponent } from './ajustes-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -27,8 +28,8 @@ describe('Ronda 19 Ola 4: Dashboard & Ajustes UX', () => {
   });
 
   test('[UI-M02 & UI-B03] DashboardTrendSection uses min-w-[420px] and DashboardTieoutCard gates aria-controls on expanded', () => {
-    const trend = read('src/views/dashboard/DashboardTrendSection.tsx');
-    const tieout = read('src/views/dashboard/DashboardTieoutCard.tsx');
+    const trend = readView('src/views/dashboard/DashboardTrendSection.tsx', 'TendenciaDelEjercicio', 'GraficaMensual');
+    const tieout = readView('src/views/dashboard/DashboardTieoutCard.tsx', 'CruceContable');
 
     expect(trend).toContain('min-w-[420px]');
     expect(trend).not.toContain('min-w-[270px]');

@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -38,7 +39,7 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
   });
 
   it('LandingHeroSection protege sesiones reales y evita recorte de pestañas en móvil', () => {
-    const hero = readSrc('src/views/landing/LandingHeroSection.tsx');
+    const hero = readView('src/views/landing/LandingHeroSection.tsx', 'Presentacion', 'AccionesDeInicio');
     expect(hero).toContain('Alternativa en la Nube a CONTPAQi®');
     expect(hero).not.toContain('Alternativa #1 a CONTPAQi®');
     expect(hero).toContain('Boolean(user && !isGuest)');
@@ -63,7 +64,7 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
   });
 
   it('LandingInteractivePreview corrige CFDI I, aritmética Día 17, P10 dinámico y hints móviles', () => {
-    const preview = readSrc('src/views/landing/LandingInteractivePreview.tsx');
+    const preview = readView('src/views/landing/LandingInteractivePreview.tsx', 'EjemploPolizas', 'EjemploBoveda', 'EjemploBalanza');
     expect(preview).toContain('CFDI I (Emitido)');
     expect(preview).toContain('CFDI I (Recibido · Gasto)');
     expect(preview).not.toContain('CFDI E (Gasto)');
@@ -94,14 +95,14 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
   });
 
   it('Calculadora ROI, Precios y FAQ cumplen gramática singular, disclaimer, garantía y FAQs clave', () => {
-    const roi = readSrc('src/views/landing/LandingRoiCalculator.tsx');
+    const roi = readView('src/views/landing/LandingRoiCalculator.tsx', 'ComparativoCostos', 'ParametrosCosto');
     expect(roi).toContain("numRfcs === 1 ? '1 RFC' : `${numRfcs} RFCs`");
     expect(roi).toContain('1 empresa o RFC administrado');
     expect(roi).toContain('Estimación referencial anual: licencias, módulos, usuarios extra y soporte');
     expect(roi).toContain('min-h-[40px]');
     expect(roi).toContain('scroll-mt-16');
 
-    const pricing = readSrc('src/views/landing/LandingPricingSection.tsx');
+    const pricing = readView('src/views/landing/LandingPricingSection.tsx', 'PlanPro', 'PlanDespacho');
     expect(pricing).toContain('mt-3 md:mt-0');
     expect(pricing).toContain('Nube Segura y Soporte Prioritario para Equipos');
     expect(pricing).toContain('Crear Cuenta y Probar Respaldo');

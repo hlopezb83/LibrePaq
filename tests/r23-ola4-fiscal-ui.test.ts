@@ -149,7 +149,7 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
     expect(usersMobileSrc).toContain('idPrefix="mobile"');
     expect(roleCtrlSrc).toContain('idPrefix');
 
-    const trendSrc = readSrc('src/views/dashboard/DashboardTrendSection.tsx');
+    const trendSrc = readView('src/views/dashboard/DashboardTrendSection.tsx', 'TendenciaDelEjercicio', 'GraficaMensual');
     expect(trendSrc).toContain('currentPeriod === 13');
 
     const modalSrc = readReportComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
