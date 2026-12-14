@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -223,7 +224,7 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
     expect(shortcutsHtml).toContain('código, nombre o botón Mayor');
     expect(shortcutsHtml).toContain('la fila solo selecciona');
 
-    const tableSrc = readSrc('src/views/catalogo/CatalogoTable.tsx');
+    const tableSrc = readView('src/views/catalogo/CatalogoTable.tsx', 'ArbolDeCuentas');
     expect(tableSrc).toContain('focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:-outline-offset-2');
   });
 });

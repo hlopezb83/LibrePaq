@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -198,7 +199,7 @@ describe('Ola 3 Worker 4 — UI, Modals, Router Zod, Context Boundary & Database
     expect(groupedHtml).toContain('id="account-editor-form"');
 
     expect(readSrc('src/views/PolizasView.tsx')).toContain('buildPolizaEditorGroups');
-    expect(readSrc('src/views/CatalogoCuentasView.tsx')).toContain('draftState={{');
+    expect(readView('src/views/CatalogoCuentasView.tsx', 'CatalogoPrincipal')).toContain('draftState={{');
   });
 
   it('5. Todos los archivos src/ propios/modificados cumplen <= 350 líneas y 0 : any / as any', () => {

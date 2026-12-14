@@ -1,13 +1,10 @@
+import { readView } from './vistas-codigo';
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AccountWithBalance } from '../src/shared/types';
 import { CatalogoFilterBar } from '../src/views/catalogo/CatalogoFilterBar';
 import { CatalogoHeaderBar } from '../src/views/catalogo/CatalogoHeaderBar';
 import { CatalogoKeyboardShortcutsBar } from '../src/views/catalogo/CatalogoKeyboardShortcutsBar';
-
-const readSrc = (relPath: string) => readFileSync(resolve(process.cwd(), relPath), 'utf8');
 
 const SAMPLE_ACCOUNT: AccountWithBalance = {
   id: 'acc-102-01',
@@ -109,7 +106,7 @@ describe('Palette — Micro-UX, Accesibilidad y Teclado en Catálogo de Cuentas 
     expect(headerHtml).toContain('aria-keyshortcuts="Alt+N"');
     expect(headerHtml).toContain('Reclasificar movimientos');
 
-    const columnsSrc = readSrc('src/views/catalogo/useCatalogoColumns.tsx');
+    const columnsSrc = readView('src/views/catalogo/useCatalogoColumns.tsx', 'columnaCodigo.tsx#columnaCodigo');
     expect(columnsSrc).toContain('min-h-[24px] inline-flex items-center');
   });
 });

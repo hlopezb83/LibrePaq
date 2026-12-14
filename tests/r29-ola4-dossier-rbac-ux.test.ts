@@ -685,7 +685,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     expect(switcherSrc).toContain("e.key === 'ArrowDown'");
     expect(switcherSrc).toContain("e.key === 'ArrowUp'");
 
-    const catKbSrc = readRepo('src/views/catalogo/useCatalogoKeyboardNavigation.ts');
+    const catKbSrc = readView('src/views/catalogo/useCatalogoKeyboardNavigation.ts', 'atajosFila.ts#manejarFila');
     expect(catKbSrc).toContain('isRowShortcutKey');
     expect(catKbSrc).toContain("e.key === 'F2'");
     expect(catKbSrc).toContain("e.key === 'Insert'");

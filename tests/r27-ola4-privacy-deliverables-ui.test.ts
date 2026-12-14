@@ -1,3 +1,4 @@
+import { readView } from './vistas-codigo';
 import { readPolizaComponent } from './polizas-codigo';
 import { readReportComponent } from './reportes-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
@@ -506,7 +507,8 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
       'src/views/catalogo/AccountEditorModal.tsx'
     ];
     for (const rel of lockTargets) {
-      const src = rel.startsWith('src/views/polizas/') ? readPolizaComponent(rel) : readRepo(rel);
+      const src = rel.startsWith('src/views/polizas/') ? readPolizaComponent(rel)
+        : rel.endsWith('/AccountEditorModal.tsx') ? readView(rel,'FormularioDeCuenta') : readRepo(rel);
       expect(src).toContain('useSubmitLock');
       expect(
         src.includes('.runLocked(') || src.includes('wrapMutationWithLock(') || src.includes('useLockedMutation(')

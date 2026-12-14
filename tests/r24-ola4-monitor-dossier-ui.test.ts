@@ -404,8 +404,8 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(readFiscalAction('useActivosFijos')).toContain('setConfirmDepPoliza(false)');
     expect(readSrc('src/views/fiscal-bancos/PapelDia17Tab.tsx')).toContain('setShowAllEfos(false)');
     expect(readSrc('src/views/fiscal-bancos/NominaImssTab.tsx')).toContain('setConfirmPoliza(false)');
-    expect(readSrc('src/views/CatalogoCuentasView.tsx')).toContain('setIsReclassifyOpen(false)');
-    expect(readSrc('src/views/catalogo/ReclassifyAccountModal.tsx')).toContain('prevCompanyIdRef');
+    expect(readView('src/views/CatalogoCuentasView.tsx', 'CatalogoPrincipal')).toContain('setIsReclassifyOpen(false)');
+    expect(readView('src/views/catalogo/ReclassifyAccountModal.tsx', 'Reclasificacion', 'useReclasificarMovimientos.ts#useReclasificarMovimientos')).toContain('prevCompanyIdRef');
     expect(readReportComponent('src/views/reportes/BalanzaTab.tsx')).toContain("setBalanzaSearch('')");
   });
 

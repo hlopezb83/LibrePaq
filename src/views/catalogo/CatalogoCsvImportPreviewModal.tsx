@@ -1,18 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Download, FileSpreadsheet } from 'lucide-react';
-import { AlertBanner, Button, Checkbox, KpiCard, ModalShell, Select, StatusBadge } from '../../components/ui';
-import { formatCurrency } from '../../lib/formatters';
-import {
-  downloadCatalogoTemplateCsv,
-  type CatalogoCsvImportPreview
-} from '../../lib/services/catalogo-csv.service';
-
-const FORMAT_LABELS: Record<NonNullable<CatalogoCsvImportPreview['fileFormat']>, string> = {
-  CSV: 'CSV / Excel',
-  CONTPAQI_TXT: 'CONTPAQi® TXT (C ...)',
-  ANEXO24_CT_XML: 'Anexo 24 CT.xml (Catálogo SAT)',
-  ANEXO24_BN_XML: 'Anexo 24 BN.xml (Balanza / Saldos Iniciales)'
-};
+import { type CatalogoCsvImportPreview } from '../../lib/services/catalogo-csv.service';
+import { VistaImportacion } from './VistaImportacion';
 
 interface CatalogoCsvImportPreviewModalProps {
   preview: CatalogoCsvImportPreview | null;
@@ -26,7 +14,7 @@ interface CatalogoCsvImportPreviewModalProps {
   onConfirm: () => void;
 }
 
-export function CatalogoCsvImportPreviewModal({
+export function useVistaImportacion({
   preview,
   isImporting,
   hasPolizas = true,
@@ -54,207 +42,14 @@ export function CatalogoCsvImportPreviewModal({
     (!isUnbalancedBalanza || confirmUnbalanced)
   );
 
-  return (
-    <ModalShell
-      dialogRef={dialogRef}
-      isOpen={Boolean(preview)}
-      onClose={onClose}
-      busy={isImporting}
-      titleId="csv-preview-title"
-      title={
-        <span className="inline-flex items-center gap-2 flex-wrap">
-          <span>Vista Previa de Importación de Catálogo</span>
-          {preview?.fileFormat && (
-            <StatusBadge tone="purple">{FORMAT_LABELS[preview.fileFormat]}</StatusBadge>
-          )}
-        </span>
-      }
-      subtitle={preview?.fileName}
-      icon={<FileSpreadsheet className="w-5 h-5" aria-hidden="true" />}
-      iconTone="blue"
-      maxWidth="2xl"
-      closeLabel="Cerrar vista previa de importación"
-      footerJustify="between"
-      footer={
-        preview ? (
-          <>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={downloadCatalogoTemplateCsv}
-              leftIcon={<Download className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
-            >
-              Descargar plantilla CSV
-            </Button>
+  return {
+    preview, isImporting, hasPolizas, bnBalanceField, onChangeBnBalanceField,
+    replaceBaseCatalog, onChangeReplaceBaseCatalog, onClose, onConfirm, dialogRef,
+    confirmUnbalanced, setConfirmUnbalanced, isUnbalancedBalanza, canConfirm
+  };
+}
 
-            <div className="flex items-center gap-2">
-              <Button variant="secondary" size="md" disabled={isImporting} onClick={onClose}>
-                Cancelar
-              </Button>
-              <Button
-                variant="primary"
-                size="md"
-                loading={isImporting}
-                disabled={!canConfirm}
-                onClick={onConfirm}
-                leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
-              >
-                {isImporting ? 'Importando...' : `Importar ${preview.allValidRows.length} cuentas`}
-              </Button>
-            </div>
-          </>
-        ) : undefined
-      }
-    >
-      {preview && (
-      <div className="space-y-3 text-xs">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <KpiCard label="Cuentas Nuevas" value={preview.toCreate.length} tone="emerald" className="p-3!" />
-          <KpiCard label="A Actualizar" value={preview.toUpdate.length} tone="blue" className="p-3!" />
-          <KpiCard label="Filas Omitidas" value={preview.skipped.length} tone="amber" className="p-3!" />
-        </div>
-
-        {preview.fechaInicioOperaciones && (
-          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-            <span className="text-[11px] font-semibold text-slate-700">
-              Periodo detectado en archivo Anexo 24:
-            </span>
-            <StatusBadge tone="slate" shape="tag" className="text-xs px-2.5 py-0.5">
-              {preview.fechaInicioOperaciones}
-            </StatusBadge>
-          </div>
-        )}
-
-        {preview.fileFormat === 'ANEXO24_BN_XML' && onChangeBnBalanceField && (
-          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-blue-50/70 border border-blue-200">
-            <label htmlFor="bn-balance-field" className="text-[11px] font-bold text-blue-950">
-              Columna de saldo a importar desde BN.xml:
-            </label>
-            <Select
-              id="bn-balance-field"
-              size="sm"
-              value={bnBalanceField}
-              onChange={(e) => onChangeBnBalanceField(e.target.value as 'SaldoIni' | 'SaldoFin')}
-              containerClassName="w-full sm:w-auto sm:min-w-[230px]"
-            >
-              <option value="SaldoIni">SaldoIni (Saldo Inicial del periodo)</option>
-              <option value="SaldoFin">SaldoFin (Saldo Final / corte intermedio)</option>
-            </Select>
-          </div>
-        )}
-
-        {!hasPolizas && onChangeReplaceBaseCatalog && (
-          <Checkbox
-            checked={replaceBaseCatalog}
-            onChange={onChangeReplaceBaseCatalog}
-            containerClassName="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200"
-            label={<span className="font-bold text-amber-950">Reemplazar catálogo base</span>}
-            description={
-              <span className="text-amber-950">
-                Elimina las cuentas base precargadas antes de importar el nuevo catálogo (disponible porque la empresa aún no tiene pólizas).
-              </span>
-            }
-          />
-        )}
-
-        {preview.balanzaValidation && (
-          <AlertBanner
-            tone={preview.balanzaValidation.isBalanced ? 'success' : 'danger'}
-            title={
-              preview.balanzaValidation.isBalanced
-                ? `Validación Balanza BN.xml (${bnBalanceField}): Deudor = Acreedor (Cuadrada)`
-                : `Descuadre detectado en BN.xml (${formatCurrency(preview.balanzaValidation.difference)})`
-            }
-            action={
-              preview.balanzaValidation.anio && preview.balanzaValidation.mes ? (
-                <StatusBadge tone="slate" shape="tag">
-                  P{preview.balanzaValidation.mes}/{preview.balanzaValidation.anio}
-                </StatusBadge>
-              ) : undefined
-            }
-          >
-            <div className="mt-1.5 space-y-2">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums text-[11px]">
-                <div>{bnBalanceField === 'SaldoFin' ? 'Saldo Fin Deudor' : 'Saldo Ini Deudor'}: <strong>{formatCurrency(preview.balanzaValidation.totalDeudor)}</strong></div>
-                <div>{bnBalanceField === 'SaldoFin' ? 'Saldo Fin Acreedor' : 'Saldo Ini Acreedor'}: <strong>{formatCurrency(preview.balanzaValidation.totalAcreedor)}</strong></div>
-                <div>Debe: <strong>{formatCurrency(preview.balanzaValidation.totalDebe)}</strong></div>
-                <div>Haber: <strong>{formatCurrency(preview.balanzaValidation.totalHaber)}</strong></div>
-              </div>
-              {isUnbalancedBalanza && (
-                <Checkbox
-                  checked={confirmUnbalanced}
-                  onChange={setConfirmUnbalanced}
-                  containerClassName="pt-1.5 border-t border-red-200"
-                  label={
-                    <span className="text-[11px] font-semibold text-red-950">
-                      Confirmo importar esta balanza aun con el descuadre detectado entre Deudor/Acreedor o Debe/Haber.
-                    </span>
-                  }
-                />
-              )}
-            </div>
-          </AlertBanner>
-        )}
-
-        {preview.skipped.length > 0 && (
-          <AlertBanner
-            tone="warning"
-            title={`Filas omitidas por formato o datos incompletos (${preview.skipped.length})`}
-          >
-            <ul className="mt-1.5 max-h-32 overflow-y-auto space-y-1 text-[11px] font-mono tabular-nums">
-              {preview.skipped.map((item) => (
-                <li key={item.lineNumber}>
-                  <strong>Línea {item.lineNumber}:</strong> {item.reason}
-                </li>
-              ))}
-            </ul>
-          </AlertBanner>
-        )}
-
-        {preview.allValidRows.length > 0 ? (
-          <div className="border border-slate-200 rounded-xl overflow-hidden">
-            <div className="bg-slate-50 px-3 py-2 border-b border-slate-200 font-bold text-slate-700 tabular-nums">
-              Muestra de cuentas listas para importar ({preview.allValidRows.length})
-            </div>
-            <div className="max-h-48 overflow-y-auto divide-y divide-slate-100">
-              {preview.allValidRows.slice(0, 50).map((r) => {
-                const isUpdate = preview.toUpdate.some((u) => u.code === r.code);
-                return (
-                  <div key={r.code} className="px-3 py-1.5 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono font-bold text-blue-900 shrink-0">{r.code}</span>
-                      <span title={r.name} className="truncate text-slate-800">{r.name}</span>
-                      {r.satGroupCode && (
-                        <StatusBadge tone="slate" shape="tag" className="shrink-0">
-                          SAT {r.satGroupCode}
-                        </StatusBadge>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono tabular-nums text-[11px] text-slate-700">
-                        {formatCurrency(r.initialBalance ?? 0)}
-                      </span>
-                      <StatusBadge tone={isUpdate ? 'blue' : 'emerald'} shape="tag" className="shrink-0">
-                        {isUpdate ? 'Actualizar' : 'Nueva'}
-                      </StatusBadge>
-                    </div>
-                  </div>
-                );
-              })}
-              {preview.allValidRows.length > 50 && (
-                <div className="px-3 py-1.5 text-[11px] text-slate-600 text-center tabular-nums">
-                  ... y {preview.allValidRows.length - 50} cuentas adicionales
-                </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <AlertBanner tone="danger">
-            No se detectaron filas válidas para importar. Descarga la plantilla CSV oficial para verificar el formato.
-          </AlertBanner>
-        )}
-      </div>
-      )}
-    </ModalShell>
-  );
+export function CatalogoCsvImportPreviewModal(props: CatalogoCsvImportPreviewModalProps) {
+  const estado = useVistaImportacion(props);
+  return <VistaImportacion {...estado} />;
 }

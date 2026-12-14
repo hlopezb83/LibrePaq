@@ -1,21 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
-import { downloadCsvFile } from '../../lib/formatters';
-import { exportAccountLedgerXlsx } from '../../lib/excel-export';
-import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { computeProgressiveLedgerEntries } from '../../shared/engine/ledger-balance.engine';
 import type { AccountLedgerEntry } from '../../shared/types';
-
-export function buildLedgerPeriodSuffix(effectiveFrom: number, effectiveTo: number): string {
-  const fromStr = String(effectiveFrom).padStart(2, '0');
-  const toStr = String(effectiveTo).padStart(2, '0');
-  return effectiveFrom !== effectiveTo ? `P${fromStr}-P${toStr}` : `P${fromStr}`;
-}
+import { useDescargaAuxiliar } from './useDescargaAuxiliar';
+export { buildLedgerPeriodSuffix } from './useDescargaAuxiliar';
 
 export function useAccountLedger(
   companyId: string,
@@ -31,7 +24,7 @@ export function useAccountLedger(
   const [periodFrom, setPeriodFromState] = useState<number>(currentPeriod ?? 1);
   const [periodTo, setPeriodToState] = useState<number>(currentPeriod ?? 1);
   const [ledgerSearch, setLedgerSearch] = useState('');
-  const [isExporting, setIsExporting] = useState(false);
+
 
   const requestDialogClose = () => {
     dialogRef.current?.close();
@@ -81,7 +74,7 @@ export function useAccountLedger(
   const effectiveFrom = Math.min(periodFrom, periodTo);
   const effectiveTo = Math.max(periodFrom, periodTo);
 
-  const { data: rawData, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data: rawData, isLoading, isFetching, isError: queryFailed, error: queryError, refetch } = useQuery({
     queryKey: ['account-ledger', companyId, accountId, currentYear, effectiveFrom, effectiveTo],
     queryFn: () =>
       apiClient.getAccountLedger(
@@ -91,12 +84,19 @@ export function useAccountLedger(
         effectiveFrom,
         effectiveTo
       ),
-    placeholderData: keepPreviousData,
-    enabled: Boolean(companyId && accountId)
+    enabled: Boolean(companyId && accountId && currentYear && activeCompany?.id === companyId)
   });
 
+  // Los saldos de la selección anterior no se pueden exportar con los datos del nuevo rango.
+  const mismatch = Boolean(rawData && (
+    activeCompany?.id !== companyId || rawData.account.companyId !== companyId ||
+    rawData.account.id !== accountId || rawData.ejercicio !== currentYear || rawData.periodo !== effectiveFrom ||
+    rawData.entries.some(e => !Number.isInteger(e.periodo) || e.periodo < effectiveFrom || e.periodo > effectiveTo)
+  ));
+  const isError = queryFailed || mismatch;
+  const error = mismatch ? new Error('El auxiliar recibido no corresponde a la selección actual.') : queryError;
   const data = useMemo(() => {
-    if (!rawData) return undefined;
+    if (!rawData || isError) return undefined;
     const { entries } = computeProgressiveLedgerEntries({
       initialBalance: rawData.initialBalance,
       nature: rawData.account.nature,
@@ -104,7 +104,7 @@ export function useAccountLedger(
       sortChronologically: true
     });
     return { ...rawData, entries };
-  }, [rawData]);
+  }, [rawData, isError]);
 
   const mesFromNombre =
     MESES_SAT.find((m) => m.periodo === effectiveFrom)?.corto || `P${effectiveFrom}`;
@@ -153,74 +153,9 @@ export function useAccountLedger(
     });
   };
 
-  const handleExportCsv = () => {
-    if (!data) return;
-    const headers = [
-      'Fecha',
-      'Póliza',
-      'Código Cuenta',
-      'Nombre Cuenta',
-      'Referencia',
-      'Concepto',
-      'Folio Fiscal (UUID)',
-      'Cargo (Debe)',
-      'Abono (Haber)',
-      'Saldo Progresivo'
-    ];
-    const rows: Array<Array<string | number>> = [
-      [
-        `${data.ejercicio}-${String(effectiveFrom).padStart(2, '0')}-01`,
-        'SALDO INICIAL',
-        data.account.code,
-        data.account.name,
-        'APERTURA',
-        `Saldo Inicial Acumulado al inicio de ${mesNombre} ${data.ejercicio}`,
-        '',
-        0,
-        0,
-        data.initialBalance
-      ],
-      ...data.entries.map((e) => [
-        e.fecha,
-        `${e.tipoPoliza} #${e.folioPoliza}`,
-        e.accountCode,
-        e.accountName,
-        e.referencia,
-        e.concepto,
-        e.cfdiUuid || '',
-        e.cargo,
-        e.abono,
-        e.runningBalance
-      ])
-    ];
-    const rangeSuffix = buildLedgerPeriodSuffix(effectiveFrom, effectiveTo);
-    downloadCsvFile(
-      `Auxiliar_${data.account.code}_${data.ejercicio}_${rangeSuffix}.csv`,
-      headers,
-      rows
-    );
-    toast.success('Auxiliar exportado en CSV', `Archivo Auxiliar_${data.account.code}_${data.ejercicio}_${rangeSuffix}.csv descargado.`);
-  };
-
-  const handleExportXlsx = async () => {
-    if (!data || isExporting) return;
-    try {
-      setIsExporting(true);
-      await exportAccountLedgerXlsx(data, mesNombre, activeCompany?.rfc || 'XAXX010101000');
-      toast.success(
-        'Auxiliar exportado en Excel (.XLSX)',
-        `Libro mayor de ${data.account.code} (${mesNombre} ${data.ejercicio}) descargado.`
-      );
-    } catch (err) {
-      console.warn('[AccountLedgerModal] Falló exportación XLSX, usando respaldo CSV:', err);
-      toast.warning(
-        `${toFriendlyErrorMessage(err, 'No se pudo generar el archivo .XLSX.')} Se exportó en formato .CSV.`
-      );
-      handleExportCsv();
-    } finally {
-      setIsExporting(false);
-    }
-  };
+  const { isExporting, handleExportCsv, handleExportXlsx } = useDescargaAuxiliar(
+    data, effectiveFrom, effectiveTo, mesNombre, activeCompany?.rfc
+  );
 
   return {
     dialogRef,

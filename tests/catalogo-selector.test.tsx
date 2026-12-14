@@ -1,0 +1,44 @@
+import {test,expect,spyOn} from 'bun:test';
+import * as React from 'react';
+import * as Floating from '@floating-ui/react';
+import {accounts} from './catalogo-escenarios';
+import {screenState} from './fiscal-bancos-render';
+import {useListaDeCuentas} from '../src/components/account-picker/useListaDeCuentas';
+
+test('El selector respeta el espacio de la ventana y cierra al pulsar fuera del control',()=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document');
+  const target=new EventTarget();
+  const releases:Array<()=>void>=[];
+  const actions:unknown[]=[];
+  const list={style:{}};
+  const popup={style:{}};
+  const size=spyOn(Floating,'size');
+  try{
+    screenState(()=>{
+      const effects=spyOn(React,'useEffect').mockImplementation((fn,deps)=>{
+        if(deps?.[0]===true && deps.length===2){
+          const clean=fn();if(clean)releases.push(clean);
+        }
+      });
+      try{
+        Object.defineProperty(globalThis,'document',{configurable:true,value:target});
+        return Reflect.apply(useListaDeCuentas,null,[false,true,(open:boolean)=>actions.push(open),
+          {current:list},accounts,0,{current:{contains:()=>false}},
+          (q:string)=>actions.push(q),(typing:boolean)=>actions.push(typing)]);
+      }finally{effects.mockRestore();}
+    });
+    target.dispatchEvent(new Event('mousedown'));
+    expect(actions).toEqual([false,'',false]);
+    const options=size.mock.calls.at(-1)?.[0];
+    if(!options || typeof options!=='object'|| !options.apply)throw Error('No configuró tamaño');
+    Reflect.apply(options.apply,null,[{rects:{reference:{width:280}},availableHeight:228,elements:{floating:popup}}]);
+    expect(popup.style).toMatchObject({width:'320px'});
+    expect(list.style).toMatchObject({maxHeight:'180px'});
+    for(const release of releases)release();
+    target.dispatchEvent(new Event('mousedown'));
+    expect(actions).toHaveLength(3);
+  }finally{
+    size.mockRestore();
+    if(old)Object.defineProperty(globalThis,'document',old);else Reflect.deleteProperty(globalThis,'document');
+  }
+});

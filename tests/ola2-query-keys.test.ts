@@ -92,7 +92,8 @@ describe('Ola 2 Paso 2.3: queryKeys, invalidation scopes y Cloud 69-B reactivo',
       'src/views/fiscal-bancos/NominaImssTab.tsx',
       'src/views/polizas/AsambleaTraspasoModal.tsx',
       'src/views/catalogo/useCatalogoManager.ts',
-      'src/views/catalogo/ReclassifyAccountModal.tsx'
+      'src/views/catalogo/useBorradorCuenta.ts',
+      'src/views/catalogo/useReclasificarMovimientos.ts'
     ]) {
       expect(readSrc(file)).toContain('invalidatePolizaRelatedQueries(');
     }
