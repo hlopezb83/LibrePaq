@@ -134,7 +134,7 @@ function Workspace({ company, manage }: { company: Company; manage: boolean }) {
       {area === 'Configuración' && (
         <>
           {manage && link.isSuccess && <Conexion company={company.id} link={link.data} />}
-          <Equivalencias company={company.id} rows={q.data?.rows ?? []} />
+          <Equivalencias company={company.id} />
         </>
       )}
       {area === 'Rentabilidad' && <Rentabilidad company={company.id} />}
@@ -178,8 +178,8 @@ function Workspace({ company, manage }: { company: Company; manage: boolean }) {
                 ? (
                   <>
                     <div className='overflow-x-auto'>
-                      <table className='w-full text-left text-sm'>
-                        <thead>
+                      <table className='block w-full text-left text-sm sm:table'>
+                        <thead className='sr-only sm:not-sr-only'>
                           <tr>
                             <th>Fecha</th>
                             <th>Origen</th>
@@ -191,19 +191,19 @@ function Workspace({ company, manage }: { company: Company; manage: boolean }) {
                             </th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <tbody className='block sm:table-row-group'>
                           {q.data.rows.map((r) => (
-                            <tr key={r.id} className='border-t'>
-                              <td>
+                            <tr key={r.id} className='grid grid-cols-2 items-center gap-2 border-t py-3 sm:table-row'>
+                              <td className='text-xs sm:text-sm'>
                                 {r.data.state === 'cancelled'
                                   ? 'Baja · ' + (r.data.cancelledOn || 'Fecha por confirmar')
                                   : (r.kind === 'rep' && r.data.state === 'active' ? 'Alta · ' : '') + r.data.date}
                               </td>
-                              <td>{kindLabel[r.kind]}</td>
-                              <td className='break-all'>{r.data.reference}</td>
-                              <td className='text-right'>{money(r.data.amount, r.data.currency)}</td>
-                              <td>{statuses[r.status]}</td>
-                              <td>
+                              <td className='text-right sm:text-left'>{kindLabel[r.kind]}</td>
+                              <td className='break-all font-medium sm:font-normal'>{r.data.reference}</td>
+                              <td className='text-right tabular-nums'>{money(r.data.amount, r.data.currency)}</td>
+                              <td className='font-medium sm:px-2'>{statuses[r.status]}</td>
+                              <td className='text-right'>
                                 <Button
                                   size='sm'
                                   variant='ghost'

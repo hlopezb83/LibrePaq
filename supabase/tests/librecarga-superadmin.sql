@@ -103,6 +103,9 @@ BEGIN
   PERFORM public.lc_support_session('end',co);
   PERFORM pg_temp.denied(format('SELECT public.lc_admin_action(%L,''suspend'',''corto'',%L,%L)',co,rev,request),'LC_INVALID_REQUEST');
   response:=public.lc_admin_action(co,'suspend','Prueba de suspensión',rev,request);
+  PERFORM pg_temp.check_admin(EXISTS(SELECT FROM jsonb_array_elements(public.lc_admin_panel('', 'error')->'items') x
+    WHERE x->>'companyId'=co AND x->>'state'='suspended' AND x->'alerts' ? 'delivery_failed'),
+    'la suspensión no oculta fallos activos');
   PERFORM pg_temp.check_admin(response->>'localSuspended'='true' AND
     public.lc_admin_action(co,'suspend','Prueba de suspensión',rev,request)=response,'repetición de la misma operación');
   PERFORM pg_temp.denied(format('SELECT public.lc_admin_action(%L,''resume'',''Petición obsoleta'',%L,%L)',co,rev,gen_random_uuid()),'LC_STALE');

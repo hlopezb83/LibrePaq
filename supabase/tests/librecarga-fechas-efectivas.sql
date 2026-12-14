@@ -77,6 +77,11 @@ BEGIN
   original:=gen_random_uuid();
   undo:=gen_random_uuid();
   base:=base||jsonb_build_object('source',gen_random_uuid(),'kind','payment');
+  -- Un pago abona al banco. No reutilizar el asiento del cobro.
+  hdr:=hdr||'{"tipo":"EGRESO"}';
+  rows_json:=jsonb_build_array(
+    jsonb_build_object('accountId',co||'bank','cargo',0,'abono',116),
+    jsonb_build_object('accountId',co||'customer','cargo',116,'abono',0));
   PERFORM public.lc_receive(token,base||jsonb_build_object('id',original,'version',1,'data',payload));
   PERFORM public.lc_review(co,original,'approve',NULL,hdr||'{"fecha":"2026-11-11"}',rows_json);
   PERFORM public.lc_receive(token,base||jsonb_build_object('id',undo,'version',2,'data',payload||'{"state":"cancelled"}'));

@@ -1,4 +1,5 @@
 const reviewMessages: Record<string, string> = {
+  LC_SETTLEMENT_MISMATCH: 'El importe, el sentido bancario o la aplicación no coinciden con el movimiento. Vuelve a calcular la propuesta.',
   LC_BANK_SHARED: 'Separa las cuentas bancarias que usan el mismo auxiliar.',
   LC_BANK_CURRENCY: 'La moneda del auxiliar no coincide con la cuenta bancaria.',
   LC_BANK_NOMINAL: 'Verifica el saldo nominal y la paridad del banco antes de abrir la cuenta.',

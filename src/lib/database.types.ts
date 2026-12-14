@@ -15,7 +15,10 @@ export type {
 export type Database = {
   public: {
     Tables: CoreDatabaseTables & ExtraDatabaseTables & BridgeTables;
-    Views: { lc_profit: TableDef<Profit> };
+    Views: {
+      lc_profit: TableDef<Profit>;
+      lc_mapping_options: TableDef<{ company_id: string; key: string }>;
+    };
     Functions: DatabaseFunctions & BridgeFunctions;
   };
 };

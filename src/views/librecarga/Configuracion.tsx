@@ -1,41 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, SectionCard } from '../../components/ui';
-import { bank, roleKeys } from '../../lib/librecarga/cuentas';
+import { roleKeys } from '../../lib/librecarga/cuentas';
 import { clearingConflict, incompatibleClearing } from '../../lib/librecarga/enlace';
-import { catalog, issueCode, revoke, saveMapping } from '../../lib/librecarga/servicio';
-import type { Link, Proposal } from '../../lib/librecarga/types';
+import { catalog, issueCode, mappingOptions, revoke, saveMapping } from '../../lib/librecarga/servicio';
+import type { Link } from '../../lib/librecarga/types';
 import { input, message } from './comun';
 
-function suggested(rows: Proposal[]) {
-  const keys = new Set([
-    'clearing:payment',
-    'clearing:receipt',
-    'cash:MXN',
-    'cash:USD',
-    'cash:EUR',
-    ...roleKeys.map((k) => 'role:' + k),
-  ]);
-  for (const p of rows) {
-    const d = p.data;
-    if (d.bankId) keys.add(bank(p));
-    if (d.targetBankId) keys.add('bank:' + d.targetBankId);
-    if (d.category) keys.add('category:' + p.kind + ':' + d.category);
-    if (d.thirdParty) {
-      keys.add(
-        'party:' +
-          (['sale', 'sale_credit', 'receipt', 'accrual_income'].includes(p.kind) ? 'customer' : 'supplier') +
-          ':' + d.thirdParty,
-      );
-    }
-    for (const a of d.allocations || []) {
-      keys.add('segment:' + a.shipmentId);
-      keys.add('mode:' + a.mode);
-      if (a.category) keys.add('category:' + p.kind + ':' + a.category);
-    }
-  }
-  return [...keys].sort();
-}
+const commonKeys = [
+  'clearing:payment', 'clearing:receipt', 'cash:MXN', 'cash:USD', 'cash:EUR',
+  ...roleKeys.map((k) => 'role:' + k),
+];
+
 export function Conexion({ company, link }: { company: string; link: Link | null }) {
   const [code, setCode] = useState(''), [confirm, setConfirm] = useState(false);
   const qc = useQueryClient();
@@ -109,22 +85,25 @@ export function Conexion({ company, link }: { company: string; link: Link | null
     </SectionCard>
   );
 }
-export function Equivalencias({ company, rows }: { company: string; rows: Proposal[] }) {
+export function Equivalencias({ company }: { company: string }) {
   const [key, setKey] = useState(''),
     [value, setValue] = useState(''),
     [feedback, setFeedback] = useState('');
   const q = useQuery({ queryKey: ['lc', company, 'catalog'], queryFn: () => catalog(company) }),
     qc = useQueryClient();
+  const options = useQuery({ queryKey: ['lc', company, 'mapping-options'], queryFn: () => mappingOptions(company) });
+  const loadingKeys = options.isPending || q.isPending;
   const segment = /^(segment|mode):/.test(key),
     ids = q.data,
-    current = ids?.mappings.find((m) => m.key === key),
+    current = ids?.mappings.find((m) => m.key === key.trim()),
     selected = ids?.accounts.find((a) => a.id === value),
     duplicateBank = key.trim().startsWith('bank:') && !!value && ids?.mappings.find(m =>
       m.key.startsWith('bank:') && m.key !== key.trim() && m.account_id === value),
     conflict = !segment && ids && selected && clearingConflict(company, key.trim(), selected, ids.mappings);
-  const choose = (k: string) => {
+  const choose = (inputKey: string) => {
+    const k = inputKey.trimStart();
     setKey(k);
-    const m = ids?.mappings.find((v) => v.key === k);
+    const m = ids?.mappings.find((v) => v.key === k.trim());
     setValue(m?.segment_id || m?.account_id || '');
     setFeedback('');
   };
@@ -142,20 +121,24 @@ export function Equivalencias({ company, rows }: { company: string; rows: Propos
     },
     onError: (e) => setFeedback(message(e)),
   });
-  const keys = [...new Set([...suggested(rows), ...(ids?.mappings.map((m) => m.key) || [])])].sort();
+  const keys = [...new Set([...commonKeys, ...(options.data ?? []), ...(ids?.mappings.map((m) => m.key) || [])])].sort();
   return (
     <SectionCard title='Equivalencias contables'>
       <div className='space-y-3'>
         <label className='block'>
           Clave de LibreCarga<input
             list='lc-claves'
+            disabled={loadingKeys}
             placeholder='bank:, party:, category:, segment: o mode:'
             className={input}
             value={key}
             maxLength={240}
             onChange={(e) => choose(e.target.value)}
+            onBlur={() => setKey(key.trim())}
           />
-          <datalist id='lc-claves'>{keys.map((k) => <option key={k} value={k} />)}</datalist>
+          {loadingKeys
+            ? <span role='status' className='text-sm'>Cargando claves de la empresa…</span>
+            : <datalist id='lc-claves'>{keys.map((k) => <option key={k} value={k} />)}</datalist>}
         </label>
         <label className='block'>
           {segment ? 'Segmento de negocio' : 'Cuenta afectable de LibrePaq'}
@@ -187,6 +170,7 @@ export function Equivalencias({ company, rows }: { company: string; rows: Propos
             Quitar equivalencia
           </Button>
         )}
+        {options.isError && <p role='alert'>No se pudieron consultar las claves de esta empresa. <button type='button' className='underline' onClick={() => void options.refetch()}>Reintentar</button></p>}
         {q.error && <p role='alert'>{message(q.error)}</p>}
         {feedback && <p role='status'>{feedback}</p>}
         {!!ids?.mappings.length && (

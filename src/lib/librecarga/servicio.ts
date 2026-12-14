@@ -38,6 +38,12 @@ export async function inbox(company: string, page: number, status: Proposal['sta
   if (error) throw Error(error.message);
   return { rows: data ?? [], count: count ?? 0 };
 }
+export async function mappingOptions(company: string, db = getRequiredSupabase()) {
+  const keys = await fetchAllRows<{ key: string }>((from, to) =>
+    db.from('lc_mapping_options').select('key').eq('company_id', company).order('key').range(from, to)
+  );
+  return keys.map((row) => row.key);
+}
 export async function companyLink(company: string) {
   const { data, error } = await getRequiredSupabase().from('lc_links').select(
     'company_id,org_id,rfc,cutoff,active,linked_at,revoked_at',
