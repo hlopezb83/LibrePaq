@@ -110,8 +110,5 @@ export function buildSatSolicitaDescargaSoapXml(params: {
 }
 
 export {
-  buildSatConsultaCfdiSoapXml
-} from '../shared/sat-cfdi-status';
-export {
   querySatCfdiStatusSoap
 } from '../lib/sat-cfdi-status-client';

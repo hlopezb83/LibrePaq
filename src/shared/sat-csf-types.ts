@@ -38,7 +38,7 @@ export function sanitizeSatCompanyName(name: string): string {
   }
 
   return cleaned
-    .replace(/[,\.\-\_]+$/, '')
+    .replace(/[,._-]+$/, '')
     .replace(/\s{2,}/g, ' ')
     .trim()
     .toUpperCase();

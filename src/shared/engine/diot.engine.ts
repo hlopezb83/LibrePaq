@@ -1,20 +1,17 @@
 import type { AccountWithBalance, DiotReportResponse, DiotSupplierRow, Poliza } from '../types';
 import { reconstructGrossIvaAfterProvision } from './fiscal-trial-balance.helper';
 import { fromCents, sumCents, toCents } from './invariants-and-math';
-import { buildDiot54BatchLine, generateDiotTxt, validateDiotBatchLines, type DiotBatchValidationWarning, type DiotTipoOperacion, type DiotTipoTercero, type DiotTxtRowInput } from './diot-txt';
+import {
+  buildDiot54BatchLine,
+  generateDiotTxt,
+  validateDiotBatchLines,
+  type DiotBatchValidationWarning
+} from './diot-txt';
 import { type DiotComputationParams, indexPaidDocuments } from './diot-period';
 export { type DiotComputationParams } from './diot-period';
 import { groupDiotSuppliers } from './diot-suppliers';
 
-export {
-  buildDiot54BatchLine,
-  generateDiotTxt,
-  validateDiotBatchLines,
-  type DiotBatchValidationWarning,
-  type DiotTipoOperacion,
-  type DiotTipoTercero,
-  type DiotTxtRowInput
-};
+export { buildDiot54BatchLine, generateDiotTxt, validateDiotBatchLines, type DiotBatchValidationWarning };
 
 function computeReconstructedIvaTrasladado(trialBalance: readonly AccountWithBalance[], periodPolizas?: readonly Poliza[]): number {
   const ivaCobradoAccs = trialBalance.filter(

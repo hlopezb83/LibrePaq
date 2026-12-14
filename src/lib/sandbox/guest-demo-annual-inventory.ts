@@ -15,7 +15,7 @@ import type { Company } from '../../shared/types';
 import { assertDemoPeriodOpen, getGuestDemoState, type GuestDemoState } from './guest-demo-store';
 import { getDemoCompanyOrFirst } from './guest-demo-trial-balance';
 
-export function buildDemoInventoryPeriodRecord(
+function buildDemoInventoryPeriodRecord(
   s: GuestDemoState,
   comp: Company,
   y: number,

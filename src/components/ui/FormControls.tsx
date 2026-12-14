@@ -10,9 +10,9 @@ const DARK_FOCUS_CONTRACT = 'dark-focus-ring focus-visible:border-cyan-400 focus
 
 export type ControlSurface = 'light' | 'dark';
 
-export const INPUT_BASE_CLASS = `w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-500 transition-colors disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed ${FOCUS_CONTRACT}`;
+const INPUT_BASE_CLASS = `w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-500 transition-colors disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed ${FOCUS_CONTRACT}`;
 
-export const INPUT_SM_CLASS = `w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-500 transition-colors disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed ${FOCUS_CONTRACT}`;
+const INPUT_SM_CLASS = `w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-500 transition-colors disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed ${FOCUS_CONTRACT}`;
 
 const INPUT_DARK_BASE_CLASS = `w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs text-slate-100 placeholder:text-slate-400 transition-colors disabled:bg-slate-800/70 disabled:text-slate-400 disabled:cursor-not-allowed ${DARK_FOCUS_CONTRACT}`;
 

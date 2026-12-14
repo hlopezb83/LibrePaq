@@ -1,10 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Company } from '../../shared/types';
 import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
-import { getCompanyInitials, getCompanyTheme, type CompanyTheme } from './companyThemes';
+import { getCompanyTheme } from './companyThemes';
 import { CambioEmpresa } from './CambioEmpresa';
-
-export { getCompanyInitials, getCompanyTheme, type CompanyTheme };
 
 interface CompanySwitcherModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;

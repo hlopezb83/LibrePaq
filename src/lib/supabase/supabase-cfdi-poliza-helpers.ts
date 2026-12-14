@@ -30,7 +30,7 @@ export interface ThirdPartyBatchEntry {
   estatus69B?: Efos69BStatus;
 }
 
-export function normalizeCounterpartyName(v?: string | null): string {
+function normalizeCounterpartyName(v?: string | null): string {
   return String(v || '').trim().toUpperCase().replace(/\s+/g, ' ');
 }
 

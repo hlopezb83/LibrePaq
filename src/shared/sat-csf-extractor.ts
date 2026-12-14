@@ -4,7 +4,7 @@ import { sanitizeSatCompanyName, type ExtractedCsfCompany } from './sat-csf-type
 import { extractCompanyFromCsfText } from './csf-document-text';
 export { extractCompanyFromCsfText } from './csf-document-text';
 
-export { sanitizeSatCompanyName, type ExtractedCsfCompany };
+export { type ExtractedCsfCompany };
 
 export function convertCsfToCandidate(csf: ExtractedCsfCompany): CfdiCompanyCandidate {
   const normalizedName = csf.personType === 'MORAL' ? sanitizeSatCompanyName(csf.name) : csf.name;

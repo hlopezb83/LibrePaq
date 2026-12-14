@@ -5,7 +5,7 @@ import type { Account } from '../../shared/types';
 import { isPolizaDateInDifferentPeriod } from './filterPolizas';
 import { buildPedimentoDraftMovements, pickDefaultAffectableAccount } from './pedimentoMovements';
 
-export function parseNonNegNumber(raw: string): number {
+function parseNonNegNumber(raw: string): number {
   const val = Number.parseFloat(raw);
   return Number.isFinite(val) && val >= 0 ? val : 0;
 }

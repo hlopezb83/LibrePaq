@@ -7,7 +7,7 @@ const SALE_ACCOUNT_PATTERN =
   /(venta|enajenacion|baja)\s+de\s+(activo|bienes|equipo|mobiliario|vehiculo)|(utilidad|perdida|ganancia)\s+(contable\s+)?(en|por)\s+(la\s+)?(venta|enajenacion|baja)/;
 
 /** Cuenta de resultados que registra utilidad/pérdida por venta o baja de activo fijo. */
-export function isAssetSaleResultAccount(acc: Pick<AccountWithBalance, 'type' | 'name'>): boolean {
+function isAssetSaleResultAccount(acc: Pick<AccountWithBalance, 'type' | 'name'>): boolean {
   if (acc.type !== 'INGRESOS' && acc.type !== 'GASTOS' && acc.type !== 'COSTOS') return false;
   return SALE_ACCOUNT_PATTERN.test(stripAccents(acc.name));
 }

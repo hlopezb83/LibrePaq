@@ -2,7 +2,7 @@ import { supabase } from '../supabase';
 import type { AdminPaginatedResponse } from '../../shared/admin-types';
 
 /** Indica si un mensaje de error corresponde a una denegación de permisos o sesión. */
-export function isForbiddenMsg(msg?: string): boolean {
+function isForbiddenMsg(msg?: string): boolean {
   const upper = String(msg || '').toUpperCase();
   return upper.includes('FORBIDDEN') || upper.includes('UNAUTHORIZED');
 }

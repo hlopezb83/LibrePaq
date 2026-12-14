@@ -3,13 +3,12 @@ import { getRequiredSupabase } from '../supabase';
 import type { BankStatementLine, Poliza } from '../../shared/types';
 import {
   buildBankReconciliationViewRows,
-  deduplicateBankLinesByOccurrence,
-  type IncomingBankCsvLine
+  deduplicateBankLinesByOccurrence
 } from '../../shared/engine/bank-reconciliation-validation.engine';
 import { fetchAllRows } from './supabase-pagination';
 import { mapSupabasePoliza } from './supabase-polizas-mappers';
 
-export { buildBankReconciliationViewRows, deduplicateBankLinesByOccurrence, type IncomingBankCsvLine };
+export { buildBankReconciliationViewRows, deduplicateBankLinesByOccurrence };
 
 export async function fetchPolizasUpToCutoffForBank(
   companyId: string,
@@ -89,14 +88,6 @@ export async function fetchActiveN1MatchedMap(
     }
   }
   return { matchedIds, byLineId };
-}
-
-export async function fetchActiveN1MatchedMovementIds(
-  companyId: string,
-  activeStatementLineIds: ReadonlySet<string>
-): Promise<Set<string>> {
-  const { matchedIds } = await fetchActiveN1MatchedMap(companyId, activeStatementLineIds);
-  return matchedIds;
 }
 
 /**

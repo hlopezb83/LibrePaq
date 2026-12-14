@@ -11,13 +11,7 @@ export {
   type Sat69BRecord
 };
 
-export {
-  isConclusive69B,
-  normalizeSat69BSituacion,
-  parse69BDateMs,
-  pickMostConclusive69B,
-  type Sat69BSituacion
-} from './sat-69b-precedence';
+export { pickMostConclusive69B, type Sat69BSituacion } from './sat-69b-precedence';
 
 /** Fusiona coincidencias 69-B obtenidas desde la nube en el caché en memoria para consulta inmediata en UI. */
 export function merge69BCloudMatches(

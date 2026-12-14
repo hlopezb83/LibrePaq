@@ -40,7 +40,7 @@ export function trackAnalyticsEvent(
 /**
  * Emite una conversión directa hacia Google Ads (ej. cuando se configure una etiqueta de conversión específica).
  */
-export function trackAdsConversion(
+function trackAdsConversion(
   conversionLabel: string,
   value = 0,
   currency = 'MXN',

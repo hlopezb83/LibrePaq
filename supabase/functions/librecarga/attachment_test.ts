@@ -1,10 +1,11 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { archivePdf, AttachmentError, readMultipart } from "./attachment.ts";
 import type { BridgeEvent } from "./contract.ts";
 import { validEvent } from "./event.ts";
 import { MAX_PDF, pdfSupport } from "./pdf.ts";
+
+type SupabaseClient = Parameters<typeof archivePdf>[0];
 
 const sample = new Blob(["%PDF-1.7\n", new Uint8Array([0, 255, 4, 0, 13, 10]), "%%EOF\n"], {
   type: "application/pdf",

@@ -12,7 +12,7 @@ export async function handleResponse<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const DEFAULT_API_TIMEOUT_MS = 25000;
+const DEFAULT_API_TIMEOUT_MS = 25000;
 
 export async function fetchWithTimeout(
   input: RequestInfo | URL,

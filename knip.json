@@ -1,5 +1,5 @@
 {
-  "entry": ["src/main.tsx", "server.ts", "tests/**/*.{ts,tsx}", "scripts/**/*.{ts,mjs}", "vite.config.ts"],
+  "entry": ["src/main.tsx", "src/styles.css", "server.ts", "tests/**/*.{ts,tsx}", "scripts/**/*.{ts,mjs}", "vite.config.ts"],
   "project": ["src/**/*.{ts,tsx}", "server.ts"],
   "ignore": ["scripts/ci/tools/**","**/node_modules/**", "dist/**", "reports/**"]
 }

@@ -1,15 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isMissingTableError, upsertOptionalChunks, type BackupBankReconciliationClosure, type BackupDeliverableBranding, type BackupPayrollPeriodSetting, type BackupPolizaCfdi, type ExtendedBackupBundle } from './supabase-backup-optional-types';
+import {
+  isMissingTableError,
+  upsertOptionalChunks,
+  type ExtendedBackupBundle
+} from './supabase-backup-optional-types';
 export { exportOptionalBackupTables } from './supabase-backup-export-optional';
 
-export {
-  isMissingTableError,
-  type BackupBankReconciliationClosure,
-  type BackupDeliverableBranding,
-  type BackupPayrollPeriodSetting,
-  type BackupPolizaCfdi,
-  type ExtendedBackupBundle
-};
+export { isMissingTableError, type ExtendedBackupBundle };
 
 export async function clearOptionalBackupTables(client: SupabaseClient, companyId: string): Promise<void> {
   // Orden FK: bank_statement_matches referencia bank_statement_lines

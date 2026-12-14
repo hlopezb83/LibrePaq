@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom';
 import { Toaster, toast as sonnerToast } from 'sonner';
 import { useNotificaciones } from './useNotificaciones';
 
-export type ToastType = 'success' | 'error' | 'warning' | 'info';
+type ToastType = 'success' | 'error' | 'warning' | 'info';
 
-export interface ToastItem {
+interface ToastItem {
   id: string;
   type: ToastType;
   title: string;
@@ -107,5 +107,3 @@ export function useToast(): ToastContextType {
   }
   return context;
 }
-
-export { sonnerToast as toast };

@@ -26,7 +26,7 @@ export interface CashFlowStatementData {
   isReconciled: boolean;
 }
 
-export type EquityChangeColumn =
+type EquityChangeColumn =
   | 'capitalSocial'
   | 'reservaLegal'
   | 'resultadosAcumulados'

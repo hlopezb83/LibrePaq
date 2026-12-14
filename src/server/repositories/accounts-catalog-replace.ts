@@ -5,7 +5,7 @@ import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import { ensureAccountingRulesTable, deactivateOrphanAccountingRules } from './accounting-rules.repo';
 import type { AccountNature, AccountType } from '../../shared/types';
 import { assertNoLockedPeriodsOnSqlite } from './accounts-catalog-import';
-export { assertNoLockedPeriodsOnSqlite, batchImportAccountsCatalogHelper } from './accounts-catalog-import';
+export { batchImportAccountsCatalogHelper } from './accounts-catalog-import';
 
 export function checkCatalogReplaceEligibilitySqlite(companyId: string): {
   canReplace: boolean;

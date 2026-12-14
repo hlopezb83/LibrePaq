@@ -3,7 +3,7 @@ import { assertAccountingInvariant, normalizeAccountInitialBalance, toCents, val
 import type { AccountNature, AccountType } from '../../shared/types';
 import { checkCatalogReplaceEligibilitySqlite, replaceCompanyCatalogAtomic } from './accounts-catalog-replace';
 import { assertNoLockedPeriodsSqlite, getAccounts } from './accounts-catalog-read';
-export { seedAccountsForCompany, assertNoLockedPeriodsSqlite, getAccounts, batchImportAccountsCatalog } from './accounts-catalog-read';
+export { seedAccountsForCompany, getAccounts, batchImportAccountsCatalog } from './accounts-catalog-read';
 
 export { checkCatalogReplaceEligibilitySqlite, replaceCompanyCatalogAtomic };
 

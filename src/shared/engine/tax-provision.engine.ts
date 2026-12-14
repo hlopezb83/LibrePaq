@@ -32,7 +32,7 @@ export function buildTaxProvisionMovements(
   } = provision;
   // 2. Liquidación y cancelación mensual de IVA Trasladado Cobrado y Acreditable Pagado
   if (ivaCobradoCents > 0 || ivaPagadoCents > 0 || effIvaNoAcredCents > 0 || ivaRetEnteradoNoAcredCents > 0) {
-    let credited119Cents = 0;
+    let credited119Cents: number;
     if (ivaCobradoCents >= ivaPagadoCents) {
       push208Subaccounts(movements, ivaCobradoAccounts, accIvaCobrado, ivaCobradoCents, `IVA-M${periodo}`);
       const credited118Cents =

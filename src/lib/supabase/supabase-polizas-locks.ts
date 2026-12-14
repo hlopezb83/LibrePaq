@@ -1,5 +1,4 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { Account, PolizaType } from '../../shared/types';
 import { getRequiredSupabase, supabase } from '../supabase';
@@ -74,5 +73,3 @@ export async function resolveAccountsMap(
   }
   return map;
 }
-
-export { getCurrentFiscalPeriod };

@@ -1,13 +1,25 @@
-import type { CustomInpcEntry, FixedAssetCategory, FixedAssetRecord, SatDownloadRequestRecord, CfdiDocument, VehicleCapType } from '../shared/types';
+import type {
+  FixedAssetCategory,
+  FixedAssetRecord,
+  SatDownloadRequestRecord,
+  CfdiDocument,
+  VehicleCapType
+} from '../shared/types';
 import type { CloseYearPolizaOptions } from './close-year-args';
 import type { DeliverableBrandingConfig } from './deliverable-branding';
 import type { DespachoClientHealthRow } from './despacho-monitor.types';
 import type { DofRateLookupResult } from './dof-rates';
-export { type GetCfdisOptions, type Cloud69BMatch, type SatBatchVerifyResultWithErrors, type PolizaMovementPayload, type CreatePolizaPayload, type UpdatePolizaPayload, type UploadCfdiPayload, type AutoPolizaOptionsPayload } from './data-client-documentos.types';
+export {
+  type GetCfdisOptions,
+  type Cloud69BMatch,
+  type SatBatchVerifyResultWithErrors,
+  type CreatePolizaPayload,
+  type UpdatePolizaPayload,
+  type UploadCfdiPayload,
+  type AutoPolizaOptionsPayload
+} from './data-client-documentos.types';
 
 export type { CloseYearPolizaOptions, DeliverableBrandingConfig, DespachoClientHealthRow, DofRateLookupResult };
-
-export type { CustomInpcEntry };
 
 export interface PayrollPeriodSettingsRecord {
   companyId: string;

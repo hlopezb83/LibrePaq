@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
-import { computeAccountEditorState, resolveAccountEditorProps, type AccountEditorActions, type AccountEditorContext, type AccountEditorDraftState, type AccountEditorGroupedProps, type AccountEditorModalProps } from './account-editor.types';
+import {
+  computeAccountEditorState,
+  resolveAccountEditorProps,
+  type AccountEditorModalProps
+} from './account-editor.types';
 import { FormularioDeCuenta } from './FormularioDeCuenta';
 
-export type {
-  AccountEditorActions,
-  AccountEditorContext,
-  AccountEditorDraftState,
-  AccountEditorGroupedProps,
-  AccountEditorModalProps
-};
+export type { AccountEditorModalProps };
 
 export function useEdicionDeCuenta(props: AccountEditorModalProps) {
   const { dialogRef, isOpen, draftState, context, actions } = resolveAccountEditorProps(props);

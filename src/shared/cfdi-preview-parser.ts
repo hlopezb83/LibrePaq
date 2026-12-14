@@ -3,17 +3,20 @@ import { findNode, findNodes, getAttr, round2, type XmlNode } from './cfdi-xml-n
 import { SAFETY_BOUNDS } from './sat-constants';
 import { stripXmlAddenda } from './xml-utils';
 import type { CfdiDocument } from './types';
-import { extractCartaPorteComplemento, extractImpuestosLocales, extractInformacionGlobal, extractNominaComplemento, extractPagosComplemento, type CfdiPreviewDoctoRelacionado, type CfdiPreviewDrTaxItem, type CfdiPreviewLocalTaxItem, type CfdiPreviewNomina, type CfdiPreviewPagoItem } from './cfdi-preview-complements';
+import {
+  extractCartaPorteComplemento,
+  extractImpuestosLocales,
+  extractInformacionGlobal,
+  extractNominaComplemento,
+  extractPagosComplemento,
+  type CfdiPreviewDoctoRelacionado,
+  type CfdiPreviewNomina,
+  type CfdiPreviewPagoItem
+} from './cfdi-preview-complements';
 import { type CfdiPreviewConcepto, type CfdiPreviewTaxItem, type CfdiPreviewData, buildFallbackPreview } from './cfdi-preview-fallback';
-export { type CfdiPreviewConcepto, type CfdiPreviewTaxItem, type CfdiPreviewData } from './cfdi-preview-fallback';
+export { type CfdiPreviewData } from './cfdi-preview-fallback';
 
-export type {
-  CfdiPreviewDoctoRelacionado,
-  CfdiPreviewDrTaxItem,
-  CfdiPreviewLocalTaxItem,
-  CfdiPreviewNomina,
-  CfdiPreviewPagoItem
-};
+export type { CfdiPreviewDoctoRelacionado, CfdiPreviewNomina, CfdiPreviewPagoItem };
 
 let cachedPreviewParser: XMLParser | null = null;
 

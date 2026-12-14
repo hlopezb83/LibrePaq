@@ -31,7 +31,7 @@ dashboardRoutes.get('/dashboard', (c) => {
   const trialBalance = computeTrialBalance(company.id, year, period);
   const polizas = getPolizas(company.id, year, period);
   const cfdis = getCfdiDocuments(company.id);
-  let fiscalWorkpaper = null;
+  let fiscalWorkpaper: ReturnType<typeof getFiscalWorkpaperReport> | null;
   try {
     const { userId, userEmail } = resolveRequestActor(c);
     fiscalWorkpaper = getFiscalWorkpaperReport(company.id, year, period, userId, userEmail);

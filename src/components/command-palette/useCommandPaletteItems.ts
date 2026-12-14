@@ -8,9 +8,7 @@ import { getQuickActionItems } from './commandPaletteQuickActions';
 import { FlattenedItem, normalizeText, type CommandPaletteNavItem } from './commandPaletteTypes';
 import { useResultadosContables } from './useResultadosContables';
 
-export type { FlattenedItem, CommandPaletteNavItem };
-export { normalizeText };
-
+export type { FlattenedItem };
 export interface UseCommandPaletteItemsProps {
   query: string;
   navItems: CommandPaletteNavItem[];

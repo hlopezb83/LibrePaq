@@ -23,12 +23,12 @@ export function normalizeSat69BSituacion(raw: unknown): Sat69BSituacion | null {
   return null;
 }
 
-export function isConclusive69B(situacion: Sat69BSituacion): boolean {
+function isConclusive69B(situacion: Sat69BSituacion): boolean {
   return situacion !== 'PRESUNTO';
 }
 
 /** Interpreta fechas DOF `dd/mm/yyyy`, `dd-mm-yyyy` o `yyyy-mm-dd`; devuelve null si no es comparable. */
-export function parse69BDateMs(raw?: string | null): number | null {
+function parse69BDateMs(raw?: string | null): number | null {
   const text = String(raw ?? '').trim();
   if (!text) return null;
   const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(text);

@@ -1,6 +1,6 @@
 export type DespachoRole = 'SOCIO' | 'CONTADOR' | 'AUXILIAR' | 'CLIENTE_LECTURA';
 
-export type WorkspaceMemberStatus = 'ACTIVO' | 'INVITADO' | 'REVOCADO';
+type WorkspaceMemberStatus = 'ACTIVO' | 'INVITADO' | 'REVOCADO';
 
 export const DESPACHO_ROLES: readonly DespachoRole[] = [
   'SOCIO',

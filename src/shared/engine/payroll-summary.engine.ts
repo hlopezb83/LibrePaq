@@ -6,7 +6,7 @@ export { MEXICO_ISN_RATES, computeSuaAndIsnProvision } from './payroll-provision
 import { computePayrollPeriodSummary } from './payroll-period';
 export { computePayrollPeriodSummary } from './payroll-period';
 
-export interface PayrollAmarreRubro {
+interface PayrollAmarreRubro {
   key: 'SUELDOS' | 'ISR' | 'IMSS' | 'NETO';
   label: string;
   cuentaRef: string;
@@ -16,7 +16,7 @@ export interface PayrollAmarreRubro {
   status: PayrollAmarreStatus;
 }
 
-export interface PayrollReceiptDetail {
+interface PayrollReceiptDetail {
   cfdiId: string; uuid: string; serieFolio: string; fecha: string; rfc: string; nombre: string;
   numDiasPagados: number; sbc: number; percepciones: number; gravado: number; exento: number;
   subsidio: number; isrRetenido: number; imssObrero: number; netoPagado: number;

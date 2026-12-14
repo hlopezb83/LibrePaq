@@ -11,7 +11,7 @@ interface UsePolizasKeyboardShortcutsParams {
   onToggleCompactMode?: () => void;
 }
 
-export function isEditableElementActive(): boolean {
+function isEditableElementActive(): boolean {
   const active = document.activeElement;
   if (!active) return false;
   return (

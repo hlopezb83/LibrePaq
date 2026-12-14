@@ -1,6 +1,6 @@
 import type { PlatformRole } from './admin-types';
 
-export const DEFAULT_SUPERADMIN_EMAILS = ['hlopezb@gmail.com'] as const;
+const DEFAULT_SUPERADMIN_EMAILS = ['hlopezb@gmail.com'] as const;
 
 /**
  * Resuelve la lista canónica de correos SuperAdmin de forma pura usando `envOverride`

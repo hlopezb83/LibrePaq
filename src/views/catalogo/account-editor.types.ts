@@ -28,7 +28,7 @@ export interface AccountEditorContext {
   isWriteBlocked?: boolean;
 }
 
-export interface AccountEditorActions {
+interface AccountEditorActions {
   setIsAffectable?: (val: boolean) => void;
   setParentCode: (code: string) => void;
   setCode: (code: string) => void;
@@ -44,7 +44,7 @@ export interface AccountEditorActions {
   onSave: () => void | Promise<unknown>;
 }
 
-export interface AccountEditorGroupedProps {
+interface AccountEditorGroupedProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
   isOpen: boolean;
   draftState: AccountEditorDraftState;
@@ -52,7 +52,7 @@ export interface AccountEditorGroupedProps {
   actions: AccountEditorActions;
 }
 
-export interface AccountEditorLegacyProps {
+interface AccountEditorLegacyProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
   isOpen: boolean;
   editingAccountId: string | null;

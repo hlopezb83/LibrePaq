@@ -2,8 +2,8 @@ import type React from 'react';
 import { Loader2 } from 'lucide-react';
 import type { ButtonVariant } from './Button';
 
-export type IconButtonSize = 'sm' | 'md' | 'lg';
-export type IconButtonSurface = 'light' | 'dark';
+type IconButtonSize = 'sm' | 'md' | 'lg';
+type IconButtonSurface = 'light' | 'dark';
 
 const SIZE_CLASSES: Record<IconButtonSize, string> = {
   sm: 'erp-touch-target min-h-[32px] min-w-[32px] w-8 h-8 rounded-lg',

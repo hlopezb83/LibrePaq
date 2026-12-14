@@ -90,7 +90,7 @@ export function formatWhatsAppPhoneDisplay(phone?: string | null): string {
 }
 
 /** Genera un enlace directo `https://wa.me/<digits>?text=...` seguro. */
-export function buildWhatsAppChatUrl(phone: string, prefillText?: string): string {
+function buildWhatsAppChatUrl(phone: string, prefillText?: string): string {
   const digits = phone.replace(/\D/g, '');
   if (!digits) return '';
   const query = prefillText?.trim() ? `?text=${encodeURIComponent(prefillText.trim())}` : '';

@@ -79,8 +79,9 @@ describe('Ola 2 Data Contract: LibrePaqDataClient, retiro de shims y paridad Loc
     }
   });
 
-  it('Retira los 5 shims redundantes y deja src/lib/clients/ sin supabase.from ni bypass directo', () => {
+  it('Retira los 6 shims redundantes y deja src/lib/clients/ sin supabase.from ni bypass directo', () => {
     const retired = [
+      'src/lib/clients/sat-69b.client.ts',
       'src/lib/clients/bank-closure.client.ts',
       'src/lib/clients/deliverables-branding.client.ts',
       'src/lib/clients/despacho-monitor.client.ts',
@@ -91,7 +92,8 @@ describe('Ola 2 Data Contract: LibrePaqDataClient, retiro de shims y paridad Loc
       expect(existsSync(resolve(ROOT, rel))).toBe(false);
     }
 
-    const remainingClients = readdirSync(resolve(ROOT, 'src/lib/clients'));
+    const dir = resolve(ROOT, 'src/lib/clients');
+    const remainingClients = existsSync(dir) ? readdirSync(dir) : [];
     for (const file of remainingClients) {
       const src = readSrc(`src/lib/clients/${file}`);
       expect(src).not.toContain('supabase.from');

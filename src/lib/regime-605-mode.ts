@@ -9,7 +9,7 @@ function getModeStorageKey(companyId: string): string {
   return `librepaq_force_full_erp_${companyId}`;
 }
 
-export function getForceFullErpForCompany(companyId?: string | null): boolean {
+function getForceFullErpForCompany(companyId?: string | null): boolean {
   if (!companyId || typeof localStorage === 'undefined') return false;
   try {
     return localStorage.getItem(getModeStorageKey(companyId)) === 'true';
@@ -18,7 +18,7 @@ export function getForceFullErpForCompany(companyId?: string | null): boolean {
   }
 }
 
-export function setForceFullErpForCompany(companyId: string, forceFull: boolean): void {
+function setForceFullErpForCompany(companyId: string, forceFull: boolean): void {
   if (!companyId || typeof localStorage === 'undefined') return;
   try {
     if (forceFull) {

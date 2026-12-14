@@ -1,13 +1,13 @@
 import type { Database } from 'bun:sqlite';
 import type { BankLineDbRow } from '../connection';
 import { assertAccountingInvariant, toCents } from '../../shared/accounting-engine';
-import { bankLineDedupKey, isSyntheticBankRef } from '../../shared/engine/bank-line-dedup';
+import { bankLineDedupKey } from '../../shared/engine/bank-line-dedup';
 import { assertPeriodOpen } from './period-locks.repo';
 export { ensureBankClosuresTable, getBankClosureBalanceSqlite, upsertBankClosureBalanceSqlite } from './bank-closure-balances';
 export { clearBankMatchesForPolizaTx, validateBankLineAmounts } from './bank-match-cleanup';
 export { type SqliteBookRow, buildSqliteReconRows } from './bank-reconciliation-rows';
 
-export { bankLineDedupKey, isSyntheticBankRef };
+export { bankLineDedupKey };
 
 export function isCompatibleBankMovementSign(params: {
   cargoBanco: number;

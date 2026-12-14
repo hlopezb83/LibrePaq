@@ -22,12 +22,6 @@ export const CFDI_TIPO_FILTERS: ReadonlyArray<{ id: CfdiTipoFilter; label: strin
   { id: 'RET', label: 'Con Retenciones' }
 ];
 
-export const CFDI_METODO_FILTERS: ReadonlyArray<{ id: CfdiMetodoFilter; label: string }> = [
-  { id: 'ALL', label: 'Todos' },
-  { id: 'PUE', label: 'PUE (Contado)' },
-  { id: 'PPD', label: 'PPD (Crédito)' }
-];
-
 export const CFDI_STATUS_SAT_FILTERS: ReadonlyArray<{ id: CfdiStatusSatFilter; label: string }> = [
   { id: 'ALL', label: 'Todos' },
   { id: 'VIGENTE', label: 'Vigente' },

@@ -31,7 +31,7 @@ fiscalRoutes.post('/period-locks', async (c) => {
       return c.json({ error: 'Ejercicio (2000–2100) o periodo (1–13) inválido.' }, 400);
     }
     const lockRes = setPeriodLock(company.id, ejercicio, periodo, Boolean(body.isLocked), String(body.notes ?? ''));
-    tryRecordCompanyAuditLog(c, company.id, Boolean(body.isLocked) ? 'LOCK_PERIOD' : 'UNLOCK_PERIOD', 'period_lock', `${ejercicio}-${periodo}`, { ejercicio, periodo, isLocked: Boolean(body.isLocked) });
+    tryRecordCompanyAuditLog(c, company.id, body.isLocked ? 'LOCK_PERIOD' : 'UNLOCK_PERIOD', 'period_lock', `${ejercicio}-${periodo}`, { ejercicio, periodo, isLocked: Boolean(body.isLocked) });
     return c.json(lockRes);
   } catch (err) {
     return routeErr(c, err);

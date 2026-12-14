@@ -8,7 +8,7 @@ export function normalizeSearchText(input: string): string {
     .trim();
 }
 
-export function normalizeCodeSearchText(input: string): string {
+function normalizeCodeSearchText(input: string): string {
   return normalizeSearchText(input).replace(/[-.\s]/g, '');
 }
 

@@ -1,6 +1,6 @@
 import { findNodes, getAttr, round2, type XmlNode } from './cfdi-xml-nodes';
 
-export interface CfdiPreviewDrTaxItem {
+interface CfdiPreviewDrTaxItem {
   tipo: 'Traslado' | 'Retencion';
   impuesto: string;
   base: number;

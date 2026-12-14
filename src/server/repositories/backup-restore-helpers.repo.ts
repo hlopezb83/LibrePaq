@@ -3,7 +3,7 @@ import { ensureDatabaseSchemaOnce } from '../db-ddl';
 import { fromCents, normalizeAccountInitialBalance, toCents, validateDoubleEntryMovements } from '../../shared/accounting-engine';
 import type { Account, CompanyBackupBundle, Poliza } from '../../shared/types';
 import { assertNoCrossTenantRowId, assertNoCrossTenantMovementId } from './backup-restore-guards';
-export { sqliteTableExists, assertNoCrossTenantRowId, assertNoCrossTenantMovementId } from './backup-restore-guards';
+export { sqliteTableExists, assertNoCrossTenantRowId } from './backup-restore-guards';
 export { restoreSqliteCfdis, restoreSqliteThirdPartiesAndBank } from './backup-restore-documents';
 
 export interface SqliteExtendedBackupBundle extends CompanyBackupBundle {

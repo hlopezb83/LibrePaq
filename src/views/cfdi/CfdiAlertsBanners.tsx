@@ -3,7 +3,7 @@ import { Loader2, RotateCcw } from 'lucide-react';
 import { Button, InlineConfirm } from '../../components/ui';
 import { AvisosCfdi } from './AvisosCfdi';
 
-export interface SatBatchAlertData {
+interface SatBatchAlertData {
   cancelledWithPolizaCount: number;
   checkedCount: number;
   alerts: Array<{ cfdiId: string; uuid: string }>;

@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from 'react';
 
-export type FloatingPopoverPlacement = 'bottom-start' | 'top-end';
+type FloatingPopoverPlacement = 'bottom-start' | 'top-end';
 
 export interface FloatingPopoverMetrics {
   triggerRect: Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;

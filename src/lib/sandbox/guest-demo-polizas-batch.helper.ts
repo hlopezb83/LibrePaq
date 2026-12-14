@@ -13,7 +13,7 @@ export function normalizeDemoBatchGroupingMode(rawMode?: string): BatchPolizaGro
   return 'PER_CFDI';
 }
 
-export function linkDemoCfdisToPoliza(
+function linkDemoCfdisToPoliza(
   s: GuestDemoState,
   cfdiIds: readonly string[],
   poliza: Poliza

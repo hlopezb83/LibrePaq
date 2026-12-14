@@ -1,20 +1,19 @@
 import type { SatCfdiStatusCheckResult } from './types';
 import { type SatCfdiStatusQueryParams, parseSatCfdiSoapResponseXml, buildSatCfdiOfflineFallbackResult } from './sat-soap-result';
-export { type SatCfdiStatusQueryParams, extractSoapTagValue, normalizeValidacionEfos, parseSatCfdiSoapResponseXml, buildSatCfdiOfflineFallbackResult } from './sat-soap-result';
+export {
+  type SatCfdiStatusQueryParams,
+  extractSoapTagValue,
+  normalizeValidacionEfos,
+  buildSatCfdiOfflineFallbackResult
+} from './sat-soap-result';
 
-export const SAT_CONSULTA_CFDI_URL =
+const SAT_CONSULTA_CFDI_URL =
   'https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc';
 
-export const SAT_CONSULTA_CFDI_SOAP_ACTION =
+const SAT_CONSULTA_CFDI_SOAP_ACTION =
   'http://tempuri.org/IConsultaCFDIService/Consulta';
 
 export type SatSoapFetchImpl = (url: string, init: RequestInit) => Promise<Response>;
-
-let registeredSatSoapFetch: SatSoapFetchImpl | null = null;
-
-export function setSatCfdiSoapFetch(fetcher: SatSoapFetchImpl | null): void {
-  registeredSatSoapFetch = fetcher;
-}
 
 function sanitizeCdataContent(str: string): string {
   return String(str).replace(/]]>/g, ']]]]><![CDATA[>');
@@ -74,7 +73,7 @@ export function buildSatConsultaCfdiSoapXml(params: {
 </soapenv:Envelope>`;
 }
 
-export function resolveSatCfdiPrecheckResult(
+function resolveSatCfdiPrecheckResult(
   params: SatCfdiStatusQueryParams,
   soapEnvelopeXml: string
 ): SatCfdiStatusCheckResult | null {
@@ -126,7 +125,6 @@ export async function querySatCfdiStatusSoap(
   const isTestEnv = typeof process !== 'undefined' && process.env?.NODE_ENV === 'test';
   const activeFetch =
     options?.fetchImpl ??
-    registeredSatSoapFetch ??
     (isTestEnv && typeof globalThis !== 'undefined' && typeof globalThis.fetch === 'function'
       ? globalThis.fetch
       : null);

@@ -44,8 +44,4 @@ export function useSubmitLock(): SubmitLock {
   );
 }
 
-export {
-  useLockedMutation,
-  wrapMutationWithLock,
-  type LockedMutationResult
-} from './useLockedMutation';
+export { useLockedMutation, wrapMutationWithLock } from './useLockedMutation';

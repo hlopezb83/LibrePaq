@@ -2,7 +2,11 @@ import type { Account, Company, Poliza } from '../types';
 import { classifyPnlBucket } from './financial-reports-helpers';
 import { fromCents, toCents } from './invariants-and-math';
 import { MONTHS_12_SHORT, type IncomeStatement12ColBucket, type IncomeStatement12ColAccountRow, type IncomeStatement12ColSummaryLine, type IncomeStatement12ColData, BUCKET_META } from './income-statement-columns';
-export { MONTHS_12_SHORT, type IncomeStatement12ColBucket, type IncomeStatement12ColAccountRow, type IncomeStatement12ColSummaryLine, type IncomeStatement12ColData } from './income-statement-columns';
+export {
+  type IncomeStatement12ColAccountRow,
+  type IncomeStatement12ColSummaryLine,
+  type IncomeStatement12ColData
+} from './income-statement-columns';
 export { buildIncomeStatement12ColCsv } from './income-statement-csv';
 
 function resolveLeafAccountIds(accounts: readonly Account[]): Set<string> {

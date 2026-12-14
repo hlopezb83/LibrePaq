@@ -14,11 +14,7 @@ export {
 
 export { computeFiscalWorkpaperFromTrialBalance } from './fiscal-trial-balance.engine';
 
-export {
-  computeUpdatedFiscalLossesCents,
-  type CustomInpcLossInput,
-  type FiscalLossUpdateInput
-} from './fiscal-params-carryforward.helper';
+export { computeUpdatedFiscalLossesCents } from './fiscal-params-carryforward.helper';
 
 export function advanceCarryforwardTaxParameters(
   currentParams: TaxParametersRecord,

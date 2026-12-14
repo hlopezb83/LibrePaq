@@ -7,19 +7,11 @@ import {
   buildDespachoMonitorRowsFromSource,
   computeFielTrafficLight,
   computeOverallClientTrafficLight,
-  type DespachoClientHealthRow,
-  type FielTrafficLightStatus,
-  type MonitorOverallStatus
+  type DespachoClientHealthRow
 } from '../despacho-monitor-light';
 import { fetchDespachoMonitorCloud } from './supabase-despacho-monitor-cloud';
 
-export {
-  computeFielTrafficLight,
-  computeOverallClientTrafficLight,
-  type DespachoClientHealthRow,
-  type FielTrafficLightStatus,
-  type MonitorOverallStatus
-};
+export { computeFielTrafficLight, computeOverallClientTrafficLight, type DespachoClientHealthRow };
 
 function shouldUseCloudMonitor(): boolean {
   return isCloudBackendActive() && Boolean(supabase) && !isGuestDemoMode();

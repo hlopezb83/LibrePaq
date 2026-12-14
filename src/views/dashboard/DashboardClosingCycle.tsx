@@ -3,7 +3,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, ClipboardCheck, Clock, Printer }
 import { Button, SectionCard, StatusBadge } from '../../components/ui';
 import { parseNavTarget } from '../../components/shell/parseNavTarget';
 
-export interface DashboardClosingCycleStep {
+interface DashboardClosingCycleStep {
   id: string;
   stepNum: string;
   label: string;

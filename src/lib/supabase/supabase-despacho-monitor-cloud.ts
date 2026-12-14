@@ -6,22 +6,14 @@ import { fetchAllRows } from './supabase-pagination';
 import {
   computeFielTrafficLight,
   computeOverallClientTrafficLight,
-  type DespachoClientHealthRow,
-  type FielTrafficLightStatus,
-  type MonitorOverallStatus
+  type DespachoClientHealthRow
 } from '../despacho-monitor-light';
 import {
   accumulateCompanyCfdisForMonitor,
   fetchRpcMonitorSummaryByPeriod
 } from './supabase-despacho-monitor-cloud.helper';
 
-export {
-  computeFielTrafficLight,
-  computeOverallClientTrafficLight,
-  type DespachoClientHealthRow,
-  type FielTrafficLightStatus,
-  type MonitorOverallStatus
-};
+export { computeOverallClientTrafficLight, type DespachoClientHealthRow };
 
 function resolveMonitorTaxParams(
   taxMap: Map<string, TaxParametersRecord>,

@@ -2,19 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import type { PolizaTemplate } from '../../shared/types';
-import type { DraftMovement, PolizaEditorActions, PolizaEditorContext, PolizaEditorDraftState, PolizaEditorModalProps } from './poliza-editor.types';
+import type { DraftMovement, PolizaEditorModalProps } from './poliza-editor.types';
 import { appendBlankDraftMovement, createPolizaSnapshot, isPolizaSnapshotDirty } from './polizaDirtyCheck';
 import { computeManualIvaControlSummary, countMovementsMissingAccount } from './polizaEditorHelpers';
 import { type PendingEditorTemplate } from './PolizaEditorConfirmBanners';
 import { DialogoPoliza } from './DialogoPoliza';
 
-export type {
-  DraftMovement,
-  PolizaEditorActions,
-  PolizaEditorContext,
-  PolizaEditorDraftState,
-  PolizaEditorModalProps
-};
+export type { DraftMovement, PolizaEditorModalProps };
 export { computeManualIvaControlSummary };
 
 export function useEditorPoliza({

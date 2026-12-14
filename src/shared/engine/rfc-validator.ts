@@ -1,4 +1,4 @@
-export interface RfcModulo11Step {
+interface RfcModulo11Step {
   position: number;
   char: string;
   value: number;
@@ -123,7 +123,7 @@ export function validateRfcModulo11(
   }
 
   const rem = suma % 11;
-  let expectedCheckDigit = '0';
+  let expectedCheckDigit: string;
   if (rem === 0) {
     expectedCheckDigit = '0';
   } else {

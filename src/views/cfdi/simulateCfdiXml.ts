@@ -1,8 +1,5 @@
 import { buildCfdi40Xml } from '../../shared/cfdi-xml';
-import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import type { Company } from '../../shared/types';
-
-export type { ForeignNoCfdiPayload };
 
 /** @deprecated Conservado únicamente para compatibilidad de pruebas heredadas. */
 export interface SimulatedCfdiPayload {

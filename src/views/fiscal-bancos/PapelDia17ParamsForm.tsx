@@ -3,7 +3,7 @@ import { Button, FormField, Input } from '../../components/ui';
 import type { Dia17SyncComparison } from '../../shared/engine/dia17-annual-sync';
 import { PapelDia17IsrFields } from './PapelDia17IsrFields';
 
-export interface PapelDia17DraftParams {
+interface PapelDia17DraftParams {
   coefUtilidad: string;
   perdidasAmortizar: string;
   pagosPrevios: string;

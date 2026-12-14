@@ -1,7 +1,7 @@
 import { assertAccountingInvariant } from '../shared/accounting-engine';
 import type { AccountNature, AccountType, Company, PolizaType } from '../shared/types';
 import { CompanyPayloadSchema, PeriodPayloadSchema, AccountCreatePayloadSchema, AccountUpdatePayloadSchema, PolizaPayloadSchema } from './payload-schemas';
-export { CompanyPayloadSchema, PeriodPayloadSchema, AccountCreatePayloadSchema, AccountUpdatePayloadSchema, PolizaMovementSchema, PolizaPayloadSchema } from './payload-schemas';
+export { CompanyPayloadSchema, PolizaMovementSchema } from './payload-schemas';
 
 export function resolveYearAndPeriod(
   yearParam: string | undefined,

@@ -1,9 +1,13 @@
 import { findNode, findNodes, getAttr, round2, type XmlNode } from './cfdi-xml-nodes';
 import type { CfdiCartaPorte, CfdiInformacionGlobal } from './types';
 import { parseNum } from './cfdi-preview-payments';
-export { type CfdiPreviewDrTaxItem, type CfdiPreviewDoctoRelacionado, type CfdiPreviewPagoItem, extractPagosComplemento } from './cfdi-preview-payments';
+export {
+  type CfdiPreviewDoctoRelacionado,
+  type CfdiPreviewPagoItem,
+  extractPagosComplemento
+} from './cfdi-preview-payments';
 
-export interface CfdiPreviewNominaPercepcion {
+interface CfdiPreviewNominaPercepcion {
   tipoPercepcion: string;
   clave: string;
   concepto: string;
@@ -11,14 +15,14 @@ export interface CfdiPreviewNominaPercepcion {
   importeExento: number;
 }
 
-export interface CfdiPreviewNominaDeduccion {
+interface CfdiPreviewNominaDeduccion {
   tipoDeduccion: string;
   clave: string;
   concepto: string;
   importe: number;
 }
 
-export interface CfdiPreviewNominaOtroPago {
+interface CfdiPreviewNominaOtroPago {
   tipoOtroPago: string;
   clave: string;
   concepto: string;

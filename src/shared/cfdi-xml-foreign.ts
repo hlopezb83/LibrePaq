@@ -68,7 +68,7 @@ export interface NormalizedForeignNoCfdiRecord {
 
 const UUID_V4_LIKE_REGEX = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i;
 
-export function buildNonSatExternalIdentifier(
+function buildNonSatExternalIdentifier(
   mode: ForeignNoCfdiMode,
   numFactExt?: string,
   fecha?: string

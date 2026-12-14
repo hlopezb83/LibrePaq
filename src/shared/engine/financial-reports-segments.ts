@@ -3,7 +3,7 @@ import { fromCents, toCents } from './invariants-and-math';
 import type { JoinedPolizaMovementInput } from './financial-reports.engine';
 
 /** Ronda 16 (P0-25): cuenta técnica que absorbe el descuadre de pólizas mixtas al filtrar por segmento. */
-export const INTER_SEGMENT_BRIDGE_ACCOUNT_ID = '__cuenta_puente_inter_segmento__';
+const INTER_SEGMENT_BRIDGE_ACCOUNT_ID = '__cuenta_puente_inter_segmento__';
 export const INTER_SEGMENT_BRIDGE_ACCOUNT_NAME = 'Cuenta Puente Inter-Segmento';
 
 function buildBridgeAccount(): AccountWithBalance {

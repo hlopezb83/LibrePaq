@@ -1,7 +1,5 @@
 import { addMissingColumnsIfTableExists, type SqliteDdlTarget } from './db-migrations';
 import { SEGMENTS_TEMPLATES_TABLES_DDL } from './db-ddl-segments';
-export { SEGMENTS_TEMPLATES_TABLES_DDL } from './db-ddl-segments';
-
 function addMissingColumn(
   database: SqliteDdlTarget,
   existingCols: ReadonlyArray<{ name: string }>,

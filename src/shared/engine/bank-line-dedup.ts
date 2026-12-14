@@ -1,7 +1,7 @@
 import { fromCents, toCents } from './invariants-and-math';
 
 /** Referencias sintéticas generadas por la importación (no identifican al movimiento en el banco). */
-export function isSyntheticBankRef(ref: string | null | undefined): boolean {
+function isSyntheticBankRef(ref: string | null | undefined): boolean {
   const clean = (ref ?? '').trim().toUpperCase();
   return !clean || clean === 'MOV-BANCO' || /^CSV-\d+$/.test(clean);
 }

@@ -127,21 +127,3 @@ export function isPpdPendingRetentionAccount(a: AccountWithBalance): boolean {
   const lower = a.name.toLowerCase();
   return code.startsWith('216-02') || lower.includes('ppd') || lower.includes('pendiente de pago');
 }
-
-export function extractContaminated113PeriodCents(
-  accIsrFavor: AccountWithBalance | undefined,
-  periodPolizas?: readonly Poliza[]
-): number {
-  if (!accIsrFavor || !periodPolizas || periodPolizas.length === 0) return 0;
-  let contaminatedCents = 0;
-  for (const p of periodPolizas) {
-    for (const m of p.movements) {
-      if (m.accountId !== accIsrFavor.id && m.accountCode !== accIsrFavor.code) continue;
-      const lower = (m.concepto || '').toLowerCase();
-      if (lower.includes('subsidio al empleo') || lower.includes('impuesto local')) {
-        contaminatedCents += Math.max(0, toCents(m.cargo));
-      }
-    }
-  }
-  return contaminatedCents;
-}

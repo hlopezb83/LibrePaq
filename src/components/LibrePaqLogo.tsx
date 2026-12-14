@@ -184,5 +184,3 @@ export function LibrePaqLogo({
     </div>
   );
 }
-
-export default LibrePaqLogo;

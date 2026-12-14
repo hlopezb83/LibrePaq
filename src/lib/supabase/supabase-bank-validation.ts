@@ -8,7 +8,7 @@ import { fetchAllRows } from './supabase-pagination';
 import { assertMovementNotAlreadyMatched } from './supabase-bank-helpers';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
 
-export { checkBankMovementSignCompatibility, validateSupabaseBankLineAmounts };
+export { validateSupabaseBankLineAmounts };
 
 export interface VerifiedBankBookMovement {
   id: string;

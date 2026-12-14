@@ -2,7 +2,6 @@ import { findManyToOneBankMatches } from '../../shared/engine/bank-n1-matcher';
 import type { BankReconciliationResponse } from '../../shared/types';
 import type {
   BankN1ApplyItem,
-  BankN1ApplyResponse,
   BankN1MatchProposal,
   BankN1MatchRecord,
   BankN1ProposeResponse
@@ -111,4 +110,4 @@ export function applyDemoBankNmMatches(
   return { appliedCount: matchedLineIds.length, matchedLineIds, matches: created };
 }
 
-export type { BankN1ApplyItem, BankN1ApplyResponse, BankN1MatchProposal, BankN1ProposeResponse };
+export type { BankN1ApplyItem, BankN1MatchProposal, BankN1ProposeResponse };

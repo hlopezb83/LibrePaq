@@ -23,7 +23,7 @@ export interface SatBatchVerifyResultWithErrors extends SatBatchVerifyResult {
   errors?: Array<{ cfdiId: string; uuid: string; error: string }>;
 }
 
-export interface PolizaMovementPayload {
+interface PolizaMovementPayload {
   accountId: string;
   accountCode?: string;
   accountName?: string;
