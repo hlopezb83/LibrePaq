@@ -1,30 +1,20 @@
-import type {
-  AnnualInflationResult,
-  AnnualTaxDetermination, AnnualTaxInputs, AnnualTaxRegimeType, AnnualTaxSummaryResponse
-} from '../types/annual-tax.types';
+import type { AnnualInflationResult, AnnualTaxDetermination, AnnualTaxInputs, AnnualTaxRegimeType, AnnualTaxSummaryResponse } from '../types/annual-tax.types';
 import type { AccountWithBalance, CfdiDocument, Company } from '../types/core.types';
 import type { AccountingRuleRecord } from '../types/accounting-rules.types';
 import type { CustomInpcEntry, FiscalLossCarryforward, ThirdPartyRecord } from '../types';
 import { getInpcMedioPeriodo } from '../sat-inpc-catalog';
 import { calculateArt152AnnualPfIsr } from './art106-tax.engine';
-import {
-  computeAnnualInflation,
-  resolveAnnualInpcPair,
-  sumMonthlyIsrRetentionChargesCents,
-  truncate4
-} from './annual-tax-balances.helper';
+import { computeAnnualInflation, resolveAnnualInpcPair, sumMonthlyIsrRetentionChargesCents, truncate4 } from './annual-tax-balances.helper';
 import { sumMonthlyBankIsrRetentionChargesCents } from './annual-tax-inflation.helper';
-import {
-  calculateResicoPfAnnualIsr,
-  getOfficialUmaAnual,
-  summarizeLedgerAndReconcile
-} from './annual-tax-reconcile.helper';
+import { calculateResicoPfAnnualIsr, getOfficialUmaAnual, summarizeLedgerAndReconcile } from './annual-tax-reconcile.helper';
 import { computeCashBasisFiscalSummary } from './cash-basis-fiscal.engine';
 import { fromCents, toCents } from './invariants-and-math';
+import { buildResolvedInputs } from './annual-tax-inputs';
 
 export { calculateArt152AnnualPfIsr, calculateResicoPfAnnualIsr, getOfficialUmaAnual, resolveAnnualInpcPair };
 
 export interface AnnualTaxMonthlyBalance { periodo: number; accounts: readonly AccountWithBalance[]; }
+
 export type AnnualMonthlyBalancesInput =
   | ReadonlyArray<AnnualTaxMonthlyBalance>
   | ReadonlyMap<number, readonly AccountWithBalance[]>
@@ -47,26 +37,6 @@ export interface ComputeAnnualTaxParams {
   rules?: readonly AccountingRuleRecord[];
   thirdParties?: readonly ThirdPartyRecord[];
   customInpcEntries?: ReadonlyArray<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>>;
-}
-
-function buildResolvedInputs(companyId: string, ejercicio: number, inflation: AnnualInflationResult, inputs: Partial<AnnualTaxInputs>): AnnualTaxInputs {
-  const clean = (v?: number) => fromCents(Math.max(0, toCents(v)));
-  return {
-    companyId,
-    ejercicio,
-    inpcCierreAnterior: inflation.inpcCierreAnterior,
-    inpcCierreActual: inflation.inpcCierreActual,
-    cucaInicial: clean(inputs.cucaInicial),
-    aportacionesCapital: clean(inputs.aportacionesCapital),
-    reduccionesCapital: clean(inputs.reduccionesCapital),
-    cufinInicial: clean(inputs.cufinInicial),
-    dividendosPagados: clean(inputs.dividendosPagados),
-    ptuPagadaAnterior: clean(inputs.ptuPagadaAnterior),
-    noDeduciblesManual: clean(inputs.noDeduciblesManual),
-    deduccionesPersonales: clean(inputs.deduccionesPersonales),
-    ...(inputs.sueldos605Inputs !== undefined ? { sueldos605Inputs: inputs.sueldos605Inputs } : {}),
-    updatedAt: inputs.updatedAt
-  };
 }
 
 export function computeAnnualTaxSummary(params: ComputeAnnualTaxParams): AnnualTaxSummaryResponse {
