@@ -93,3 +93,13 @@ test('La transición sólo usa la rama inicial mientras falte el puente en main'
   history=null;
   await assert.rejects(stableRevision('lc',current,false,get));
 });
+
+test('Las líneas antiguas no diluyen el 80 % general ni el 90 % financiero', async()=>{
+  const {verify}=await import('./line-coverage.mjs');
+  for(const [file,limit] of [['src/catalog.ts',8],['src/pagos.ts',9]]){
+    const lines=Array.from({length:10},(_,i)=>i+1);
+    const report=n=>'SF:'+file+'\n'+lines.map(i=>'DA:'+i+','+Number(i<=n)).join('\n')+'\nDA:15,1\nend_of_record\n';
+    assert.ok(verify(report(limit),[{file,lines}],0)>limit*10);
+    assert.throws(()=>verify(report(limit-1),[{file,lines}],0),/líneas nuevas/);
+  }
+});

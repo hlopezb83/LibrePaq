@@ -363,7 +363,7 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
     });
     expect(outBomb).toHaveLength(11); // 11 * 4.5MB = 49.5MB <= 50MB; el 12o es truncado
     expect(warnBomb.some((m) => m.includes('truncado'))).toBe(true);
-  });
+  }, 15_000); // El procesamiento de ambos archivos con cobertura compite con el build en CI.
 
   test('4. [AL-09 VERIFY_BATCH] omite SOAP en extranjeros/no-CFDI y compara 4 campos en periodo cerrado antes de RPC', async () => {
     let fetchCalls = 0;

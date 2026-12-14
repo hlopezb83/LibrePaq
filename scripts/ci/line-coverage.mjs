@@ -37,8 +37,8 @@ export function verify(input,changed,floor){
   assert.ok(data.length&&percentage>=floor,'Cobertura global '+percentage.toFixed(2)+'% por debajo de '+floor+'%');
   for(const {file,lines} of changed){
     const hits=stats.get(file);
-    const text=readFileSync(file,'utf8').split('\n');
     if(!hits?.size){
+      const text=readFileSync(file,'utf8').split('\n');
       assert.ok(!lines.some(n=>/^(?!\s*(?:$|\/\/|\/\*|\*|import |export (?:type|interface) ))/.test(text[n-1]||'')),file+' sin cobertura');
       continue;
     }

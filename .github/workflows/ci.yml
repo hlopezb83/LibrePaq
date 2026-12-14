@@ -105,7 +105,16 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Install libxml2-utils for XSD Validation
-        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+        shell: bash
+        run: |
+          if command -v xmllint >/dev/null; then exit 0; fi
+          ubuntu=/etc/apt/sources.list.d/ubuntu.sources
+          if [[ ! -s "$ubuntu" ]]; then ubuntu=/etc/apt/sources.list; fi
+          test -s "$ubuntu"
+          apt_opts=(-o "Dir::Etc::sourcelist=$ubuntu" -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_opts[@]}" update
+          sudo apt-get "${apt_opts[@]}" install -y libxml2-utils
+          xmllint --version
 
       - name: Run Typecheck, Security Audit, Tests & Build in Parallel
         shell: bash
