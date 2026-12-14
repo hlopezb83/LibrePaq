@@ -2,7 +2,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../src/lib/database.types';
 import * as backend from '../src/lib/supabase';
-import * as support from '../src/lib/support-impersonation';
+import { startSupportSession, endSupportSession, setSupportActorAllowed } from '../src/lib/support-impersonation';
 import { getIntegrationPanel } from '../src/lib/librecarga/admin';
 
 test('búsqueda del superadmin separada del detalle y bloqueada en soporte', async () => {
@@ -18,12 +18,13 @@ test('búsqueda del superadmin separada del detalle y bloqueada en soporte', asy
   });
   const cloud = spyOn(backend, 'isCloudBackendActive').mockReturnValue(true);
   const client = spyOn(backend, 'getRequiredSupabase').mockReturnValue(local);
-  const mode = spyOn(support, 'isReadOnlySupportMode').mockReturnValue(false);
+  setSupportActorAllowed(true);
+  endSupportSession();
   try {
     await getIntegrationPanel('', 'all', 1);
     await getIntegrationPanel('  fab534ed  ', 'all', 1);
     await getIntegrationPanel('', 'all', 1, 'pc_adm_fab534ed');
-    mode.mockReturnValue(true);
+    startSupportSession({companyId:'pc_adm_fab534ed',companyName:'Operaciones',companyRfc:'ADM010101AA1',ownerEmail:'local@example.invalid'});
     await expect(getIntegrationPanel('fab534ed', 'all', 1)).rejects.toThrow('Modo Soporte');
     expect(requests).toEqual([
       { p_query:'', p_state:'all', p_page:1 },
@@ -31,7 +32,8 @@ test('búsqueda del superadmin separada del detalle y bloqueada en soporte', asy
       { p_query:'', p_state:'all', p_page:1, p_company:'pc_adm_fab534ed' },
     ]);
   } finally {
-    mode.mockRestore();
+    endSupportSession();
+    setSupportActorAllowed(null);
     client.mockRestore();
     cloud.mockRestore();
   }
