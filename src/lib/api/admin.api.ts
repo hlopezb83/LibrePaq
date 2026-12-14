@@ -1,85 +1,13 @@
 import { handleResponse, getAuthHeaders, fetchWithTimeout } from './api-helpers';
-import type {
-  AdminAuditLogEntry,
-  AdminAuditLogsPageQuery,
-  AdminBroadcastMessage,
-  AdminCompaniesPageQuery,
-  AdminCompanyDetail,
-  AdminCompanySummary,
-  AdminPaginatedResponse,
-  AdminPlatformAlert,
-  AdminPlatformMetrics,
-  AdminSatHealthResponse,
-  AdminUsersPageQuery,
-  AdminUserStatusPayload,
-  AdminUserSummary,
-  PlatformAlertStatus,
-  PlatformRole,
-  WorkspaceQuota,
-  WorkspaceQuotaPayload
-} from '../../shared/admin-types';
+import type { AdminBroadcastMessage, AdminCompanyDetail, AdminSatHealthResponse, AdminUserStatusPayload, PlatformRole } from '../../shared/admin-types';
+import { jsonHeaders } from './admin-http';
+import { adminDirectoryApi } from './admin-directorio.api';
+import { adminOperationsApi } from './admin-operaciones.api';
 
 const BROADCAST_STORAGE_KEY = 'librepaq_global_broadcast';
 
-function jsonHeaders(): Record<string, string> {
-  return { 'Content-Type': 'application/json', ...getAuthHeaders() };
-}
-
-function toQueryString(params: Record<string, string | number | undefined>): string {
-  const sp = new URLSearchParams();
-  for (const [key, val] of Object.entries(params)) {
-    if (val !== undefined && val !== '') sp.set(key, String(val));
-  }
-  const qs = sp.toString();
-  return qs ? `?${qs}` : '';
-}
-
 export const adminApi = {
-  async getAdminMetrics(): Promise<AdminPlatformMetrics> {
-    const res = await fetchWithTimeout('/api/admin/metrics', { headers: getAuthHeaders() });
-    return handleResponse<AdminPlatformMetrics>(res);
-  },
-
-  async getAdminCompanies(): Promise<AdminCompanySummary[]> {
-    const res = await fetchWithTimeout('/api/admin/companies', { headers: getAuthHeaders() });
-    return handleResponse<AdminCompanySummary[]>(res);
-  },
-
-  async getAdminCompaniesPaginated(
-    query?: AdminCompaniesPageQuery
-  ): Promise<AdminPaginatedResponse<AdminCompanySummary>> {
-    const qs = toQueryString({
-      page: query?.page,
-      pageSize: query?.pageSize,
-      search: query?.search,
-      ownerType: query?.ownerType,
-      fielFilter: query?.fielFilter,
-      sortBy: query?.sortBy,
-      sortDir: query?.sortDir
-    });
-    const res = await fetchWithTimeout(`/api/admin/companies/paginated${qs}`, { headers: getAuthHeaders() });
-    return handleResponse<AdminPaginatedResponse<AdminCompanySummary>>(res);
-  },
-
-  async getAdminUsers(): Promise<AdminUserSummary[]> {
-    const res = await fetchWithTimeout('/api/admin/users', { headers: getAuthHeaders() });
-    return handleResponse<AdminUserSummary[]>(res);
-  },
-
-  async getAdminUsersPaginated(
-    query?: AdminUsersPageQuery
-  ): Promise<AdminPaginatedResponse<AdminUserSummary>> {
-    const qs = toQueryString({
-      page: query?.page,
-      pageSize: query?.pageSize,
-      search: query?.search,
-      status: query?.status,
-      role: query?.role
-    });
-    const res = await fetchWithTimeout(`/api/admin/users/paginated${qs}`, { headers: getAuthHeaders() });
-    return handleResponse<AdminPaginatedResponse<AdminUserSummary>>(res);
-  },
-
+  ...adminDirectoryApi,
   async getActiveBroadcast(): Promise<AdminBroadcastMessage | null> {
     try {
       const res = await fetchWithTimeout('/api/admin/broadcast/active', { headers: getAuthHeaders() });
@@ -158,84 +86,7 @@ export const adminApi = {
     return handleResponse<{ deleted: boolean; companyId: string }>(res);
   },
 
-  async getAdminAuditLogs(limit = 50): Promise<AdminAuditLogEntry[]> {
-    const res = await fetchWithTimeout(`/api/admin/audit-logs?limit=${encodeURIComponent(String(limit))}`, {
-      headers: getAuthHeaders()
-    });
-    return handleResponse<AdminAuditLogEntry[]>(res);
-  },
-
-  async getAdminAuditLogsPaginated(
-    query?: AdminAuditLogsPageQuery
-  ): Promise<AdminPaginatedResponse<AdminAuditLogEntry>> {
-    const qs = toQueryString({
-      page: query?.page,
-      pageSize: query?.pageSize,
-      search: query?.search,
-      action: query?.action,
-      targetType: query?.targetType
-    });
-    const res = await fetchWithTimeout(`/api/admin/audit-logs/paginated${qs}`, { headers: getAuthHeaders() });
-    return handleResponse<AdminPaginatedResponse<AdminAuditLogEntry>>(res);
-  },
-
-  async recordAdminAuditLog(payload: {
-    action: string;
-    targetType: string;
-    targetId?: string;
-    metadata?: Record<string, unknown>;
-  }): Promise<void> {
-    const res = await fetchWithTimeout('/api/admin/audit-logs', {
-      method: 'POST',
-      headers: jsonHeaders(),
-      body: JSON.stringify(payload)
-    });
-    await handleResponse<{ ok?: boolean }>(res);
-  },
-
-  async getWorkspaceQuota(workspaceId: string): Promise<WorkspaceQuota> {
-    const res = await fetchWithTimeout(`/api/admin/workspaces/${encodeURIComponent(workspaceId)}/quota`, {
-      headers: getAuthHeaders()
-    });
-    return handleResponse<WorkspaceQuota>(res);
-  },
-
-  async upsertWorkspaceQuota(workspaceId: string, payload: WorkspaceQuotaPayload): Promise<WorkspaceQuota> {
-    const res = await fetchWithTimeout(`/api/admin/workspaces/${encodeURIComponent(workspaceId)}/quota`, {
-      method: 'PUT',
-      headers: jsonHeaders(),
-      body: JSON.stringify(payload)
-    });
-    return handleResponse<WorkspaceQuota>(res);
-  },
-
-  async getAdminPlatformAlerts(status: 'ALL' | PlatformAlertStatus = 'ALL'): Promise<AdminPlatformAlert[]> {
-    const res = await fetchWithTimeout(`/api/admin/alerts?status=${encodeURIComponent(status)}`, {
-      headers: getAuthHeaders()
-    });
-    return handleResponse<AdminPlatformAlert[]>(res);
-  },
-
-  async runAdminHealthScan(): Promise<{ scannedAtIso: string; alertsCreated: number; openAlertsCount: number }> {
-    const res = await fetchWithTimeout('/api/admin/alerts/scan', {
-      method: 'POST',
-      headers: jsonHeaders()
-    });
-    return handleResponse<{ scannedAtIso: string; alertsCreated: number; openAlertsCount: number }>(res);
-  },
-
-  async updateAdminPlatformAlertStatus(
-    alertId: string,
-    status: PlatformAlertStatus
-  ): Promise<AdminPlatformAlert> {
-    const res = await fetchWithTimeout(`/api/admin/alerts/${encodeURIComponent(alertId)}/status`, {
-      method: 'PATCH',
-      headers: jsonHeaders(),
-      body: JSON.stringify({ status })
-    });
-    return handleResponse<AdminPlatformAlert>(res);
-  },
-
+  ...adminOperationsApi,
   getBroadcastMessage(): AdminBroadcastMessage | null {
     try {
       const stored = localStorage.getItem(BROADCAST_STORAGE_KEY);
