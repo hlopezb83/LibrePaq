@@ -58,6 +58,7 @@ BEGIN
   UPDATE lc_mappings SET account_id=co||'new' WHERE company_id=co AND key=ref;
   details:=lc_review_context(co,controlled);
   PERFORM pg_temp.check_lp(details->'applicationAccounts'->>0=aux,'auxiliar distinto de la retención');
+  RAISE NOTICE 'PUENTE_OK H02';
   FOREACH value IN ARRAY ARRAY[100,-106,106] LOOP
     entries:=jsonb_build_array(
       jsonb_build_object('accountId',co||'bank','abono',greatest(value,0),'cargo',greatest(-value,0)),
@@ -70,6 +71,7 @@ BEGIN
       PERFORM pg_temp.check_lp((SELECT status='pending' FROM lc_proposals WHERE id=controlled),'permanece pendiente');
     END;
   END LOOP;
+  RAISE NOTICE 'PUENTE_OK H01';
   EXECUTE 'RESET ROLE';
   PERFORM pg_temp.check_lp((lc_balances(co,'2026-11-14')->>'cxp')::numeric=106,'el histórico conserva la cuenta');
   PERFORM pg_temp.check_lp((lc_balances(co,'2026-11-15')->>'cxp')::numeric=0,'pago en el auxiliar original');
@@ -78,7 +80,9 @@ BEGIN
   ack:=lc_review(co,cancel_id,'approve',NULL,'{"tipo":"DIARIO","fecha":"2026-11-16"}','[]');
   PERFORM pg_temp.check_lp((SELECT event_id=cancel_id FROM lc_ledger(co,'2026-11-30')
     WHERE poliza_id=ack->>'poliza_id' AND category='banks'),'la inversa abre su propia baja');
+  RAISE NOTICE 'PUENTE_OK H05';
   PERFORM pg_temp.check_lp((lc_balances(co,'2026-11-30')->>'cxp')::numeric=106,'la reversión restaura el auxiliar');
+  RAISE NOTICE 'PUENTE_OK H03';
   -- Las claves se deduplican por empresa, sin depender de la página o el estado en pantalla.
   PERFORM lc_receive(h,jsonb_build_object('id',gen_random_uuid(),'kind','rep','org',org,
     'source','receipt-qa','version',4,'data',jsonb_build_object('date','2026-11-25','state','pending',
@@ -95,6 +99,7 @@ BEGIN
     AND key IN ('party:customer:client-qa','mode:Aéreo')) AND NOT EXISTS
       (SELECT FROM lc_mapping_options WHERE company_id=co AND key='party:supplier:client-qa'),
     'REP emitido y modalidad de embarque');
+  RAISE NOTICE 'PUENTE_OK H09';
   EXECUTE 'RESET ROLE';
   END;
 END $suite$;

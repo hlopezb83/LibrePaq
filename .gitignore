@@ -27,3 +27,6 @@ supabase/functions/.env
 Thumbs.db
 .vscode/
 .idea/
+
+reports/
+coverage/

@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, appendFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const repos = { lc: 'jfcaicedoobando-arch/librecarga', lp: 'hlopezb83/LibrePaq' };
+const bootstrap = 'codex/puente-contable';
+const sha = value => {
+  assert.match(value, /^[0-9a-f]{40}$/);
+  return value;
+};
+
+export function relevant(paths) {
+  // Unknown paths and renames into docs still require compatibility.
+  return paths.some(p => !/^(?:docs\/|\.github\/ISSUE_TEMPLATE\/|LICENSE$|[^/]+\.md$|src\/features\/(?:crm|pricing|cotizacion)\/|src\/views\/(?:LandingPageView|PrivacyView)\.tsx$)/i.test(p));
+}
+
+function changed(base, head) {
+  try {
+    const diff = execFileSync('git', ['diff', '--no-ext-diff', '--no-textconv', '--no-renames',
+      '--name-only', '-z', sha(base), sha(head), '--'], { encoding: 'utf8' });
+    return relevant(diff.split('\0').filter(Boolean));
+  } catch { return true; }
+}
+
+export function companion(body, repo) {
+  const lines = (body || '').split(/\r?\n/).filter(row => /^Puente-PR\s*:/i.test(row.trim()));
+  if (!lines.length) return null;
+  assert.equal(lines.length, 1, 'Se requiere una sola referencia Puente-PR');
+  const parts = lines[0].trim().match(/^Puente-PR:\s*https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/([1-9]\d*)\s*$/i);
+  assert.ok(parts && parts[1].toLowerCase() === repo.toLowerCase(), 'Referencia Puente-PR inválida');
+  return Number(parts[2]);
+}
+
+async function api(repo, path) {
+  const response = await fetch('https://api.github.com/repos/' + repo + '/' + path, {
+    headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/vnd.github+json' },
+    signal: AbortSignal.timeout(20000), redirect: 'error',
+  });
+  if (!response.ok) throw Error('No se pudo fijar la revisión de ' + repo + ' (HTTP ' + response.status + ')');
+  return response.json();
+}
+
+export async function resolvePlan(repository, event, commit, get = api, detect = changed) {
+  const local = Object.keys(repos).find(k => repos[k].toLowerCase() === repository.toLowerCase());
+  assert.ok(local, 'Repositorio inesperado');
+  const other = local === 'lc' ? 'lp' : 'lc';
+  const pr = event.pull_request;
+  const current = sha(pr?.head.sha ?? commit);
+  const target = pr?.base.ref === bootstrap ? bootstrap : 'main';
+  const linked = companion(pr?.body, repos[other]);
+  if (pr?.head.ref === 'codex/ci-homologacion' && target === bootstrap && !linked) throw Error('Falta el PR vinculado.');
+  if (!linked && !detect(pr?.base.sha || event.before, commit)) return [];
+  const row = (slot, peer) => ({ slot, [local]: current, [other]: sha(peer) });
+  const stable = await get(repos[other], 'commits/' + target);
+  const rows = [row('stable', stable.sha)];
+  if (linked) {
+    const peer = await get(repos[other], 'pulls/' + linked);
+    assert.equal(peer.state, 'open');
+    assert.equal(peer.base.ref, target);
+    assert.equal(peer.head.repo.full_name.toLowerCase(), repos[other].toLowerCase());
+    assert.equal(companion(peer.body, repos[local]), pr.number, 'Puente-PR no es recíproco');
+    rows.push(row('paired', peer.head.sha));
+  }
+  return rows;
+}
+
+export async function fromEvent() {
+  if (process.env.GITHUB_EVENT_NAME === 'schedule') return []; // La ejecución nocturna conjunta pertenece a LibreCarga.
+  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+  return resolvePlan(process.env.GITHUB_REPOSITORY, event, process.env.GITHUB_SHA);
+}
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const plan = await fromEvent();
+  appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify(plan) + '\n');
+  console.log('Revisiones para el laboratorio', plan);
+}
