@@ -7,7 +7,7 @@ import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.ty
 import { mapSupabaseCompany } from './supabase-mappers';
 import { assertSupabaseFiscalLossPeriodsOpen } from './supabase-annual-tax-losses-guard';
 import { assertSupabasePeriodOpen } from './supabase-polizas-locks';
-import { mapAnnualFiscalLossRow, normalizeSueldos605Inputs, persistAnnualProvisionalOverrideInSupabase } from './supabase-annual-tax-helpers';
+import { mapAnnualFiscalLossRow, normalizeSueldos605Inputs, prepareAnnualProvisionalOverride } from './supabase-annual-tax-helpers';
 import { loadAnnualInputs } from './supabase-annual-inputs';
 import { summarizeAnnualInputs } from './supabase-annual-summary';
 
@@ -131,6 +131,8 @@ export const supabaseAnnualTax = {
         ? (normalizeSueldos605Inputs(payload.sueldos605Inputs) ?? null)
         : null;
     }
+    const payment = payload.pagosProvisionalesEfectuados === undefined ? null :
+      await prepareAnnualProvisionalOverride(sb, companyId, payload.ejercicio, payload.pagosProvisionalesEfectuados);
     let { error } = await sb.from('annual_tax_snapshots').upsert(withPersonal, { onConflict: 'company_id,ejercicio' });
     if (error && /sueldos_605_inputs/i.test(error.message)) {
       const { sueldos_605_inputs: _omit, ...without605 } = withPersonal;
@@ -141,13 +143,11 @@ export const supabaseAnnualTax = {
     }
     if (error) throw new Error(error.message);
 
-    if (payload.pagosProvisionalesEfectuados !== undefined) {
-      await persistAnnualProvisionalOverrideInSupabase(
-        sb,
-        companyId,
-        payload.ejercicio,
-        payload.pagosProvisionalesEfectuados
-      );
+    if (payment) {
+      const { error: paymentError } = await sb.from('tax_parameters').upsert(payment, {
+        onConflict: 'company_id,ejercicio,periodo'
+      });
+      if (paymentError) throw new Error(paymentError.message);
     }
 
     return this.getAnnualTaxSummary(companyId, payload.ejercicio);

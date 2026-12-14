@@ -73,6 +73,7 @@ export function useFormularioDescargaSat({
     fechaInicial,
     fechaFinal,
     tipoSolicitud,
+    modoEjecucion,
     dismissedErrorId
   });
 

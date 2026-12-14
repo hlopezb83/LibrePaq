@@ -1,5 +1,4 @@
-import { Lightbulb } from 'lucide-react';
-import { AlertBanner, Button } from '../../../components/ui';
+import { Button } from '../../../components/ui';
 import { SatCelebrationSuccessCard } from './SatCelebrationSuccessCard';
 import { SatRequestsHistoryCard } from './SatRequestsHistoryCard';
 import { SatPendingStatusBanner } from './SatPendingStatusBanner';
@@ -19,9 +18,9 @@ export function AccionesDescargaSat({
     fechaInicial, fechaFinal, modoEjecucion, soapDownloadMutation, hasCredentials,
     satRequests, isDemoCompany, onVerifyPending, isVerifyingPending, pendingCfdisCount,
     batchGroupingMode, onBatchAutoPoliza, isBatchAutoPolizaPending, isPeriodLocked,
-    isReadOnlyClient, setDismissedErrorId, isDateRangeInvalid, periodDownloadedCount,
+    isReadOnlyClient, setDismissedErrorId, isDateRangeInvalid,
     latestCompleted, totalDownloaded, pendingRequests, activePendingInPeriod,
-    existingCompletedInPeriod, relevantError, downloadDisabledReason, downloadIcon,
+    relevantError, downloadDisabledReason, downloadIcon,
     downloadLabel
   } = estado;
   return (
@@ -48,20 +47,7 @@ export function AccionesDescargaSat({
         {downloadLabel}
       </Button>
 
-      {existingCompletedInPeriod && !activePendingInPeriod && (
-        <AlertBanner
-          tone="info"
-          icon={<Lightbulb className="w-4 h-4" aria-hidden="true" />}
-          title="Nota de periodo:"
-        >
-          Este periodo ya cuenta con descarga previa (
-          {periodDownloadedCount || existingCompletedInPeriod.cfdisDescargados || 0}{' '}
-          comprobantes). Puedes volver a solicitar si requieres actualizar facturas emitidas
-          hoy.
-        </AlertBanner>
-      )}
-
-      {latestCompleted && (
+      {latestCompleted && !activePendingInPeriod && !relevantError && (
         <SatCelebrationSuccessCard
           latestCompleted={latestCompleted}
           totalDownloaded={totalDownloaded}
@@ -83,7 +69,7 @@ export function AccionesDescargaSat({
         />
       )}
 
-      {(!isDemoCompany || modoEjecucion === 'SAT_LIVE') && pendingRequests.length === 0 && relevantError && (
+      {(!isDemoCompany || modoEjecucion === 'SAT_LIVE') && relevantError && (
         <SatSoapErrorBanner
           relevantError={relevantError}
           onDismiss={() => setDismissedErrorId(relevantError.id)}

@@ -77,6 +77,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
 
+    outputs:
+      coverage_pct: ${{ steps.coverage.outputs.coverage_pct }}
+      coverage_seconds: ${{ steps.coverage.outputs.coverage_seconds }}
+      coverage_state: ${{ steps.coverage.outcome }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -165,7 +169,9 @@ jobs:
           fi
 
       - name: Cobertura y presupuesto de distribución
+        id: coverage
         run: |
+          trap 'echo "coverage_seconds=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
           (cd scripts/ci/tools && bun install --frozen-lockfile --ignore-scripts)
           node --test scripts/ci/executable-coverage.check.mjs scripts/ci/runtime-coverage.check.mjs
           node scripts/ci/line-coverage.mjs
@@ -228,7 +234,8 @@ jobs:
       - name: ESLint, Knip y deuda por archivo
         run: |
           bun install --frozen-lockfile --ignore-scripts
-          node --test scripts/ci/tools/casts.check.mjs
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then export BASE_SHA="$(git rev-parse HEAD^)"; fi
+          node --test scripts/ci/tools/casts.check.mjs scripts/ci/resumen-deuda.check.mjs scripts/ci/inventario-deuda.check.mjs
           node scripts/ci/tools/casts.mjs
           node scripts/ci/tools/measure.mjs
   bridge-plan:
@@ -352,6 +359,7 @@ jobs:
           path: reports/bridge
           merge-multiple: true
       - name: Comprobar compatibilidad y vigencia
+        id: bridge_check
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -359,3 +367,13 @@ jobs:
           PLAN_RESULT: ${{ needs.bridge-plan.result }}
           BRIDGE_RESULT: ${{ needs.bridge.result }}
         run: node scripts/ci/puente-verify.mjs gate
+      - name: Resumen de calidad y tiempos
+        if: >-
+          always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+          github.event_name == 'schedule' || (github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository))
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          BRIDGE_CHECK: ${{ steps.bridge_check.outcome }}
+          CI_RESULT: ${{ job.status }}
+        run: node scripts/ci/resumen-deuda.mjs

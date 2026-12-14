@@ -37,59 +37,42 @@ export function summarizeSatRequestsForRange(params: {
   fechaFinal: string;
   tipoSolicitud: 'RECIBIDOS' | 'EMITIDOS' | 'AMBOS';
   dismissedErrorId: string | null;
+  modoEjecucion?: SatDownloadRequestRecord['modoEjecucion'];
 }) {
-  const { satRequests, fechaInicial, fechaFinal, tipoSolicitud, dismissedErrorId } = params;
-  const completedRequests = satRequests.filter((r) => r.estadoSolicitud === 'TERMINADA');
-  const periodCompletedRequests = completedRequests.filter(
-    (r) => r.fechaInicial === fechaInicial && r.fechaFinal === fechaFinal
-  );
-  const periodHasCompleted = periodCompletedRequests.length > 0;
-  const periodDownloadedCount = periodCompletedRequests.reduce(
-    (acc, r) => acc + (r.cfdisDescargados || 0),
-    0
-  );
-  const latestCompleted =
-    periodCompletedRequests[0] ||
-    satRequests.find(
-      (r) =>
-        r.estadoSolicitud === 'TERMINADA' &&
-        r.fechaInicial === fechaInicial &&
-        r.fechaFinal === fechaFinal
-    );
-  const totalDownloaded =
-    periodDownloadedCount > 0
-      ? periodDownloadedCount
-      : completedRequests.reduce((acc, r) => acc + (r.cfdisDescargados || 0), 0);
-  const pendingRequests = satRequests.filter(
-    (r) => r.estadoSolicitud === 'ACEPTADA' || r.estadoSolicitud === 'EN_PROCESO'
-  );
-  const matchesRangeAndType = (r: SatDownloadRequestRecord) =>
-    r.fechaInicial === fechaInicial &&
-    r.fechaFinal === fechaFinal &&
-    (tipoSolicitud === 'AMBOS' || r.tipoSolicitud === tipoSolicitud);
-
-  const activePendingInPeriod = pendingRequests.find(matchesRangeAndType);
-  const existingCompletedInPeriod = completedRequests.find(matchesRangeAndType);
-  const relevantError = satRequests.find(
-    (r) =>
-      (r.estadoSolicitud === 'ERROR' ||
-        r.estadoSolicitud === 'PARCIAL' ||
-        r.estadoSolicitud === 'ERROR_LIMITE') &&
-      r.id !== dismissedErrorId &&
+  const { satRequests, fechaInicial, fechaFinal, tipoSolicitud, dismissedErrorId, modoEjecucion } = params;
+  const matching = satRequests
+    .filter((r) =>
       r.fechaInicial === fechaInicial &&
       r.fechaFinal === fechaFinal &&
-      (!periodHasCompleted ||
-        r.estadoSolicitud === 'PARCIAL' ||
-        r.estadoSolicitud === 'ERROR_LIMITE')
+      (tipoSolicitud === 'AMBOS' || r.tipoSolicitud === tipoSolicitud) &&
+      (!modoEjecucion || r.modoEjecucion === modoEjecucion)
+    )
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+  // Cada sentido se actualiza por separado. Un reintento sustituye el resultado anterior
+  // sin duplicar el conteo ni ocultar un fallo del otro sentido.
+  const latest: SatDownloadRequestRecord[] = [];
+  for (const request of matching) {
+    if (!latest.some((item) => item.tipoSolicitud === request.tipoSolicitud)) latest.push(request);
+    if (latest.length === 2) break;
+  }
+  const completed = latest.filter((r) => r.estadoSolicitud === 'TERMINADA');
+  const periodDownloadedCount = completed.reduce((sum, r) => sum + r.cfdisDescargados, 0);
+  const pendingRequests = matching.filter((r) =>
+    r.estadoSolicitud === 'ACEPTADA' || r.estadoSolicitud === 'EN_PROCESO'
+  );
+  const relevantError = latest.find((r) =>
+    r.id !== dismissedErrorId &&
+    (r.estadoSolicitud === 'ERROR' || r.estadoSolicitud === 'PARCIAL' || r.estadoSolicitud === 'ERROR_LIMITE')
   );
 
   return {
     periodDownloadedCount,
-    latestCompleted,
-    totalDownloaded,
+    latestCompleted: completed[0],
+    totalDownloaded: periodDownloadedCount,
     pendingRequests,
-    activePendingInPeriod,
-    existingCompletedInPeriod,
+    activePendingInPeriod: pendingRequests[0],
+    existingCompletedInPeriod: completed[0],
     relevantError
   };
 }

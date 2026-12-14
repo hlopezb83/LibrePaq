@@ -70,6 +70,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     next ? 'Siguiente objetivo '+next+' %.' : 'Objetivo del 85 % alcanzado.',
   ].join('\n\n');
   console.log(summary);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'coverage_pct='+report.percent.toFixed(2)+'\n');
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary+'\n');
   writeFileSync('reports/coverage/inventory.json', JSON.stringify({ ...report, floor, prior }, null, 2));
   validate(report.percent, floor, prior);

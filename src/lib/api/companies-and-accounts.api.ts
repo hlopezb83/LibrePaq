@@ -131,34 +131,12 @@ export const companiesAndAccountsApi = {
     return { canReplace: !hasPolizas && !hasBankLines, hasPolizas, hasBankLines };
   },
 
-  async replaceCompanyCatalog(
-    companyId: string,
-    rows: BatchImportAccountRowPayload[]
-  ): Promise<{ importedCount: number; updatedCount: number }> {
-    const eligibility = await this.checkCatalogReplaceEligibility(companyId);
-    if (!eligibility.canReplace) {
-      throw new Error('No es posible reemplazar el catálogo: la empresa ya tiene pólizas o líneas bancarias.');
-    }
-    const existing = await this.getAccounts(companyId);
-    const sortedDesc = [...existing].sort((a, b) => b.level - a.level);
-    const levels = Array.from(new Set(sortedDesc.map((a) => a.level))).sort((a, b) => b - a);
-    for (const lvl of levels) {
-      const wave = sortedDesc.filter((a) => a.level === lvl);
-      for (const acc of wave) {
-        if (Math.abs(acc.initialBalance || 0) >= 0.01) {
-          await this.updateAccount(acc.id, {
-            name: acc.name,
-            satGroupCode: acc.satGroupCode,
-            type: acc.type,
-            nature: acc.nature,
-            initialBalance: 0
-          });
-        }
-        await this.deleteAccount(acc.id);
-      }
-    }
-    return this.batchImportAccounts(companyId, rows);
-  },
+  replaceCompanyCatalog: (companyId: string, rows: BatchImportAccountRowPayload[]) =>
+    fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}/accounts/catalog`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ rows, clear: rows.length === 0 })
+    }).then((r) => handleResponse<{ importedCount: number; updatedCount: number }>(r)),
 
   exportCompanyBackup: (companyId: string) =>
     fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}/backup`).then((r) =>
