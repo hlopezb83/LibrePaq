@@ -84,6 +84,12 @@ export function getGuestDemoState(): GuestDemoState {
   return cachedState;
 }
 
+export function requireDemoCompany(companyId: string, state = getGuestDemoState()): Company {
+  const company = state.companies.find((c) => c.id === companyId);
+  if (!company) throw new Error('Empresa demo no encontrada');
+  return company;
+}
+
 export function resetGuestDemoState(): void {
   cachedState = createInitialGuestDemoState();
   resetGuestDemoRbacState();
