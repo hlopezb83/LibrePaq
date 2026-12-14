@@ -1,5 +1,5 @@
 import { recordFirstCompany } from '../src/lib/company-conversion';
-import { describe, expect, test, beforeEach } from 'bun:test';
+import { describe, expect, test, beforeEach, afterEach } from 'bun:test';
 import {
   captureAdAttributionOnLanding,
   getStoredAdAttribution,
@@ -14,13 +14,26 @@ import {
 describe('Google Ads & Attribution Engine — Pre-Launch Smoke Suite', () => {
   const mockStorage: Record<string, string> = {};
 
+  const originals = new Map<string, PropertyDescriptor | undefined>();
+
+  afterEach(() => {
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+    originals.clear();
+  });
+
   beforeEach(() => {
+    for (const key of ['window', 'localStorage']) {
+      originals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    }
     for (const key of Object.keys(mockStorage)) {
       delete mockStorage[key];
     }
 
     // Mock localStorage
-    globalThis.localStorage = {
+    Object.defineProperty(globalThis, 'localStorage', {configurable:true, writable:true, value: {
       getItem: (k: string) => mockStorage[k] ?? null,
       setItem: (k: string, v: string) => { mockStorage[k] = v; },
       removeItem: (k: string) => { delete mockStorage[k]; },
@@ -29,16 +42,16 @@ describe('Google Ads & Attribution Engine — Pre-Launch Smoke Suite', () => {
       },
       length: 0,
       key: () => null
-    } as unknown as Storage;
+    }});
 
     // Default window mock
-    globalThis.window = {
+    Object.defineProperty(globalThis, 'window', {configurable:true, writable:true, value: {
       location: {
         search: '?gclid=test_gclid_12345&utm_source=google_ads&utm_medium=cpc&utm_campaign=reemplazo_contpaqi',
         pathname: '/'
-      } as unknown as Location,
+      },
       gtag: undefined
-    } as unknown as Window & typeof globalThis;
+    }});
   });
 
   test('1. Captures Google Ads parameters (gclid, utm_*) and persists in localStorage', () => {

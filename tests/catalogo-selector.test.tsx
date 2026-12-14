@@ -7,6 +7,7 @@ import {useListaDeCuentas} from '../src/components/account-picker/useListaDeCuen
 
 test('El selector respeta el espacio de la ventana y cierra al pulsar fuera del control',()=>{
   const old=Object.getOwnPropertyDescriptor(globalThis,'document');
+  const originalWindow=Object.getOwnPropertyDescriptor(globalThis,'window');
   const target=new EventTarget();
   const mount:React.EffectCallback[]=[];
   const actions:unknown[]=[];
@@ -33,14 +34,20 @@ test('El selector respeta el espacio de la ventana y cierra al pulsar fuera del 
     expect(actions).toEqual([false,'',false]);
     const options=size.mock.calls.at(-1)?.[0];
     if(!options || typeof options!=='object'|| !options.apply)throw Error('No configuró tamaño');
+    Object.defineProperty(globalThis,'window',{configurable:true,value:{innerWidth:960}});
     Reflect.apply(options.apply,null,[{rects:{reference:{width:280}},availableHeight:228,elements:{floating:popup}}]);
     expect(popup.style).toMatchObject({width:'320px'});
     expect(list.style).toMatchObject({maxHeight:'180px'});
+    Object.defineProperty(globalThis,'window',{configurable:true,value:{innerWidth:352}});
+    Reflect.apply(options.apply,null,[{rects:{reference:{width:500}},availableHeight:500,elements:{floating:popup}}]);
+    expect(popup.style).toMatchObject({width:'320px'});
+    expect(list.style).toMatchObject({maxHeight:'240px'});
     for(const release of releases)if(release)release();
     target.dispatchEvent(new Event('mousedown'));
     expect(actions).toHaveLength(3);
   }finally{
     size.mockRestore();
+    if(originalWindow)Object.defineProperty(globalThis,'window',originalWindow);else Reflect.deleteProperty(globalThis,'window');
     if(old)Object.defineProperty(globalThis,'document',old);else Reflect.deleteProperty(globalThis,'document');
   }
 });
