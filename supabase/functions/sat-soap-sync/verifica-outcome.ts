@@ -184,3 +184,47 @@ export function resolvePackageOutcomeState(params: {
     nuevoMensaje: `SAT 5000: ${params.numCfdis} comprobantes listos en servidores del SAT. Reintentando descarga e integración a Bóveda ADD...`
   };
 }
+
+/**
+ * Clasifica respuestas terminales distintas a `EstadoSolicitud = 3`:
+ * - SAT `5004` significa "No se encontró información" (0 comprobantes en el rango),
+ *   incluso si el SAT acompaña `EstadoSolicitud = 5` y `Mensaje = "Solicitud Aceptada"`.
+ */
+export function resolveTerminalSatStatusOutcome(params: {
+  estadoSol: string;
+  codEstatus: string;
+  codigoEstadoSol: string;
+  satMsg: string;
+}): {
+  nuevoEstado: SatEstadoSolicitud;
+  nuevoMensaje: string;
+  retryUpdate: RetryUpdateState;
+} {
+  const { estadoSol, codEstatus, codigoEstadoSol, satMsg } = params;
+  if (codEstatus === '5004' || codigoEstadoSol === '5004') {
+    return {
+      nuevoEstado: 'TERMINADA',
+      retryUpdate: { retry_count: 0, next_retry_at: null, last_error: null },
+      nuevoMensaje: 'SAT 5004: El SAT confirmó 0 comprobantes en el rango solicitado.'
+    };
+  }
+  const trimmedMsg = satMsg.trim();
+  const informativeMsg =
+    trimmedMsg && !/^solicitud\s+aceptada$/i.test(trimmedMsg) ? trimmedMsg : '';
+  const resolvedCode = codigoEstadoSol || estadoSol;
+  const fallbackLabel =
+    estadoSol === '6'
+      ? `Solicitud vencida en servidores del SAT (Código ${resolvedCode})`
+      : `Solicitud rechazada o con error en servidores del SAT (Código ${resolvedCode})`;
+  return {
+    nuevoEstado: 'ERROR',
+    retryUpdate: {
+      retry_count: 0,
+      next_retry_at: null,
+      last_error: informativeMsg || fallbackLabel
+    },
+    nuevoMensaje: informativeMsg
+      ? `SAT ${resolvedCode}: ${informativeMsg}`
+      : `SAT ${resolvedCode}: ${fallbackLabel}.`
+  };
+}
