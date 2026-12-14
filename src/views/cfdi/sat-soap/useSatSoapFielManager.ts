@@ -5,6 +5,7 @@ import { toFriendlyErrorMessage } from '../../../lib/friendly-error';
 import { useLockedMutation, wrapMutationWithLock } from '../../../hooks/useSubmitLock';
 import { translateSatErrorCode } from './satErrorTranslator';
 import { executeSatSoapDownloadWithSummary } from './satSoapHelpers';
+import { getSatDownloadDesc } from './satTipoLabels';
 import { useEstadoDescargaSat, type UseSatSoapFielManagerParams } from './useEstadoDescargaSat';
 export type { UseSatSoapFielManagerParams };
 import { useAdjuntosSat } from './useAdjuntosSat';
@@ -12,17 +13,21 @@ import { useAdjuntosSat } from './useAdjuntosSat';
 export function useSatSoapFielManager(params: UseSatSoapFielManagerParams) {
   const datos = useEstadoDescargaSat(params);
   const {
-    companyId, companyRfc, isDemoCompany, isReadOnlyClient, onDownloadSuccess, toast,
+    companyId, companyRfc, isDemoCompany,
+    isReadOnlyClient, onDownloadSuccess, toast,
     queryClient, fielLock, verifyLock, cerInputRef, keyInputRef, latestCompanyIdRef,
     cerFileName, setCerFileName, keyFileName, setKeyFileName, cerBase64, setCerBase64,
     keyBase64, setKeyBase64, passphrase, setPassphrase, showChangeFiel, setShowChangeFiel,
     tipoSolicitud, setTipoSolicitud, fechaInicial, setFechaInicial, fechaFinal, setFechaFinal,
     modoEjecucion, setModoEjecucion, panelFeedback, setPanelFeedback, panelError,
-    setPanelError, generatedTestFiles, setGeneratedTestFiles, fielStatus, satRequests,
-    assertWritable
+    setPanelError, generatedTestFiles, setGeneratedTestFiles,
+    fielStatus, satRequests,
+    assertWritable, isRegimen605
   } = datos;
   const {
-    handleCerSelect, handleKeySelect, handleFilesDrop
+    handleCerSelect,
+    handleKeySelect,
+    handleFilesDrop
   } = useAdjuntosSat(datos);
 
   const verifyPendingMutation = useMutation({
@@ -135,12 +140,7 @@ export function useSatSoapFielManager(params: UseSatSoapFielManagerParams) {
       } else {
         setPanelError(null);
       }
-      const desc =
-        res.tipoDescarga === 'AMBOS'
-          ? 'gastos e ingresos'
-          : res.tipoDescarga === 'EMITIDOS'
-            ? 'emitidas (ingresos)'
-            : 'recibidas (gastos)';
+      const desc = getSatDownloadDesc(res.tipoDescarga, isRegimen605);
       const isBothSubmitted = Boolean(res.tipoDescarga === 'AMBOS' && res.receivedRecord && res.emittedRecord);
       const foliosLabel = isBothSubmitted
         ? `Recibidas: ${res.receivedRecord!.idSolicitudSat.slice(0, 8)} • Emitidas: ${res.emittedRecord!.idSolicitudSat.slice(0, 8)}`

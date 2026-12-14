@@ -1,6 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock, Copy, XCircle } from 'lucide-react';
 import { IconButton, StatusBadge } from '../../../components/ui';
 import { translateSatErrorCode } from './satErrorTranslator';
+import { getSatTipoSolicitudLabel } from './satTipoLabels';
 import type { useHistorialSat } from './SatRequestsHistoryCard';
 
 type Estado = NonNullable<ReturnType<typeof useHistorialSat>>;
@@ -13,7 +14,7 @@ export function SolicitudesSat({
   estado
 }: Props) {
   const {
-    visibleRequests, handleCopy
+    visibleRequests, handleCopy, isRegimen605
   } = estado;
   return (
     <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden font-mono text-xs">
@@ -47,9 +48,7 @@ export function SolicitudesSat({
                       aria-hidden="true"
                     />
                   )}
-                  {r.tipoSolicitud === 'EMITIDOS'
-                    ? 'Emitidas (Ingresos)'
-                    : 'Recibidas (Gastos)'}
+                  {getSatTipoSolicitudLabel(r.tipoSolicitud, isRegimen605)}
                 </span>
                 <span className="text-slate-600" aria-hidden="true">
                   •

@@ -19,7 +19,7 @@ export function AccionesDescargaSat({
     fechaInicial, fechaFinal, modoEjecucion, soapDownloadMutation, hasCredentials,
     satRequests, isDemoCompany, onVerifyPending, isVerifyingPending, pendingCfdisCount,
     batchGroupingMode, onBatchAutoPoliza, isBatchAutoPolizaPending, isPeriodLocked,
-    isReadOnlyClient, setDismissedErrorId, isDateRangeInvalid, periodDownloadedCount,
+    isReadOnlyClient, isRegimen605, setDismissedErrorId, isDateRangeInvalid, periodDownloadedCount,
     latestCompleted, totalDownloaded, pendingRequests, activePendingInPeriod,
     existingCompletedInPeriod, relevantError, downloadDisabledReason, downloadIcon,
     downloadLabel
@@ -80,6 +80,7 @@ export function AccionesDescargaSat({
           onVerifyPending={onVerifyPending}
           isVerifyingPending={isVerifyingPending}
           isReadOnlyClient={isReadOnlyClient}
+          isRegimen605={isRegimen605}
         />
       )}
 
@@ -90,7 +91,7 @@ export function AccionesDescargaSat({
         />
       )}
 
-      <SatRequestsHistoryCard satRequests={satRequests} />
+      <SatRequestsHistoryCard satRequests={satRequests} isRegimen605={isRegimen605} />
     </div>
   );
 }
