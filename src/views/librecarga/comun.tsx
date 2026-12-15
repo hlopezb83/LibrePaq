@@ -1,5 +1,5 @@
 import { Button } from '../../components/ui';
-export const input = 'border border-slate-300 rounded-md bg-white text-slate-900 px-3 py-2 w-full max-w-xl';
+export const input = 'mt-1 block min-w-0 border border-slate-300 rounded-md bg-white text-slate-900 px-3 py-2 w-full max-w-xl';
 export const money = (n: number, currency = 'MXN') =>
   new Intl.NumberFormat('es-MX', { style: 'currency', currency, currencyDisplay: 'code' }).format(n);
 export const statuses = {
