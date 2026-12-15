@@ -1,7 +1,7 @@
 import { sourceDigest } from '../../lib/librecarga/huellaPdf';
 import { PolizaAnterior } from './PolizaAnterior';
 import { SelectorRep } from './SelectorRep';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, SectionCard } from '../../components/ui';
 import { invalidateAccountingQueries } from '../../lib/api-client';
@@ -18,8 +18,8 @@ import { ConfirmarPropuesta } from './ConfirmarPropuesta';
 export type ReviewDraft = { key: string; options: ReviewOptions; reason: string };
 
 export function Revision(
-  { p, company, connected, close, draft, onDraft }: {
-    p: Proposal; company: Company; connected: boolean; close: () => void;
+  { p, company, connected, connectionHint, close, draft, onDraft }: {
+    p: Proposal; company: Company; connected: boolean; connectionHint?: string; close: () => void;
     draft?: ReviewDraft; onDraft?: (value: ReviewDraft) => void;
   },
 ) {
@@ -32,12 +32,18 @@ export function Revision(
   });
   const [shown, setShown] = useState<Plan>(),
     [reason, setReason] = useState(saved?.reason ?? ''),
-    [error, setError] = useState('');
+    [error, setError] = useState<{ action: 'preview' | 'approve' | 'reject'; text: string }>();
+  const reasonId = useId();
   const qc = useQueryClient(), toast = useToast(), data = p.data;
   const supplier = p.kind === 'rep' && p.source.startsWith('supplier:'),
     editable = connected && ['pending', 'blocked'].includes(p.status);
   const reviewSupplierChange = supplier && p.status === 'blocked' &&
     (data.state === 'cancelled' || data.state === 'excluded' || p.reason?.startsWith('REP ya vinculado ('));
+  const canSelectRep = supplier && !reviewSupplierChange;
+  const blocked = p.status === 'blocked' && !(canSelectRep && options.repUuid);
+  const blockHint = !editable || !blocked || reviewSupplierChange ? undefined
+    : canSelectRep ? 'Selecciona el REP de la bóveda para previsualizar la contabilización.'
+    : 'Revisa el bloqueo en LibreCarga y actualiza la bandeja cuando se haya resuelto.';
   const selectSupplier = !!data.foreign && p.kind.startsWith('purchase') && !data.opening &&
     data.state === 'active';
   const missingSupport = !!data.foreign && p.kind.startsWith('purchase') && data.state === 'active' &&
@@ -45,7 +51,7 @@ export function Revision(
   const reps = useQuery({
     queryKey: ['lc', company.id, 'rep', data.relatedUuid],
     queryFn: () => repCandidates(company.id, data.relatedUuid!),
-    enabled: supplier && !reviewSupplierChange && !!data.relatedUuid && editable,
+    enabled: canSelectRep && !!data.relatedUuid && editable,
   });
   const prior = useQuery({
     queryKey: ['lc', company.id, 'original', p.previous_poliza_id],
@@ -65,17 +71,17 @@ export function Revision(
     setOptions(next);
     onDraft?.({ key, options: next, reason });
     setShown(undefined);
-    setError('');
+    setError(undefined);
   }
   const calculate = useMutation({
     mutationFn: () => preview(company, p.id, options),
     onSuccess: (plan) => {
       setShown(plan);
-      setError('');
+      setError(undefined);
     },
     onError: (e) => {
       setShown(undefined);
-      setError(message(e));
+      setError({ action: 'preview', text: message(e) });
     },
   });
   const review = useMutation({
@@ -87,9 +93,9 @@ export function Revision(
       toast.success('Revisión registrada');
       close();
     },
-    onError: (e) => {
+    onError: (e, action) => {
       setShown(undefined);
-      setError(message(e));
+      setError({ action, text: message(e) });
     },
   });
   const busy = review.isPending || calculate.isPending;
@@ -98,14 +104,16 @@ export function Revision(
   return (
     <SectionCard
       title={kindLabel[p.kind] + ' · ' + data.reference}
+      headerClassName='wrap-anywhere'
+      subtitle={connectionHint && 'Solo consulta. ' + connectionHint}
       actions={<Button size='sm' variant='ghost' onClick={close}>Cerrar detalle</Button>}
     >
-      <div className='space-y-4'>
+      <div className='space-y-4 wrap-anywhere'>
         <DetallePropuesta company={company} p={p} />
         {p.previous_poliza_id && <PolizaAnterior prior={prior} registered={p.status === 'approved'} />}
-        <Relaciones p={p} />
+        <Relaciones p={p} reasonId={reasonId} blockHint={blockHint} />
         {editable && (
-          <fieldset disabled={busy} className='space-y-3'>
+          <fieldset disabled={busy} className='min-w-0 space-y-3'>
             <label className='block'>
               Fecha de contabilización<input
                 type='date'
@@ -120,7 +128,7 @@ export function Revision(
               <p>La baja no tiene fecha confirmada. Verifícala antes de elegir la fecha contable.</p>
             )}
             {early && <p role='alert'>Elige el {minimum} o una fecha posterior en un período abierto.</p>}
-            {supplier && !reviewSupplierChange && (
+            {canSelectRep && (
               <SelectorRep reps={reps} batch={data.supplierBatch} value={options.repUuid}
                 select={(repUuid) => change({ repUuid })} />
             )}
@@ -144,15 +152,18 @@ export function Revision(
             )}
             <Button
               variant='secondary'
-              disabled={!options.date || early || reviewSupplierChange || missingSupport || (selectSupplier && !options.thirdPartyId)}
+              aria-describedby={blocked ? reasonId : undefined}
+              disabled={!options.date || early || blocked || missingSupport || (selectSupplier && !options.thirdPartyId)}
               onClick={() => {
+                setError(undefined);
                 setShown(undefined);
                 calculate.mutate();
               }}
             >
               Previsualizar contabilización
             </Button>
-            {shown && (
+            {error && error.action !== 'reject' && <p role='alert' className='text-red-700'>{error.text}</p>}
+            {shown && !blocked && (
               <ConfirmarPropuesta
                 shown={shown} data={data}
                 disabled={early || (!!p.previous_poliza_id && !prior.isSuccess)}
@@ -166,6 +177,7 @@ export function Revision(
                   maxLength={500}
                   value={reason}
                   onChange={(e) => {
+                    if (error?.action === 'reject') setError(undefined);
                     setReason(e.target.value);
                     onDraft?.({ key, options, reason: e.target.value });
                   }}
@@ -178,10 +190,10 @@ export function Revision(
               >
                 Rechazar propuesta
               </Button>
+              {error?.action === 'reject' && <p role='alert' className='text-red-700'>{error.text}</p>}
             </div>
           </fieldset>
         )}
-        {error && <p role='alert' className='text-red-700'>{error}</p>}
       </div>
     </SectionCard>
   );

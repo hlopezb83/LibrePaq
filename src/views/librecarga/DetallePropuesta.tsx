@@ -91,10 +91,17 @@ export function DetallePropuesta({ p, company }: { p: Proposal; company: Company
   );
 }
 
-export function Relaciones({ p }: { p: Proposal }) {
+export function Relaciones({ p, reasonId, blockHint }: { p: Proposal; reasonId?: string; blockHint?: string }) {
   const data = p.data;
+  const reason = p.reason || data.issue;
   return (
     <>
+      {p.status === 'blocked' ? (
+        <div id={reasonId} role='status' className='space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950'>
+          <p className='font-semibold'>{reason || 'Propuesta bloqueada en el origen.'}</p>
+          {blockHint && <p>{blockHint}</p>}
+        </div>
+      ) : reason && <p role='status'>{reason}</p>}
       {data.category === 'banco_sin_aplicacion' && (
         <p>
           Cartola por identificar. El movimiento se registra en bancos y en la cuenta de{' '}
@@ -106,7 +113,6 @@ export function Relaciones({ p }: { p: Proposal }) {
       {p.kind === 'commission_payment' && data.support?.startsWith('bank:') && data.state === 'active' && (
         <p>Aprueba primero el cargo bancario {data.reference}. Esta póliza aplica el pago a la comisión sin volver a descontarlo del banco.</p>
       )}
-      {(p.reason || data.issue) && <p role='status'>{p.reason || data.issue}</p>}
       {!!data.allocations?.length && (
         <details>
           <summary>Distribución por embarque ({data.allocations.length})</summary>

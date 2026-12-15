@@ -34,7 +34,7 @@ export function EspacioDeTrabajo(estado: ReturnType<typeof useNavegacion>) {
           onSignOut={() => void handleSignOut()}
           isSigningOut={isSigningOut}
         />
-        <div className="sticky top-0 z-30 no-print">
+        <div id="workspace-sticky-header" className="sticky top-0 z-30 no-print">
           {isReadOnlySupportMode && supportSession && (
             <SupportModeBanner session={supportSession} onExit={() => void handleExitSupportMode()} isExiting={isExitingSupport} />
           )}

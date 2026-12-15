@@ -209,6 +209,37 @@ test('el detalle presenta contexto, apertura con cotejo explícito y REP de prov
   expect(normalized).toContain('MXN');
   expect(normalized).toContain('1,800.00');
 });
+test('la nota bloqueada indica una sola causa, mantiene el rechazo y no ofrece una vista previa inválida', () => {
+  const reason = 'Falta el XML de la nota de crédito.';
+  const note: Proposal = { ...p, kind: 'purchase_credit', status: 'blocked', reason, data: { ...p.data, issue: reason } };
+  const html = view(<Revision company={company} p={note} connected close={() => {}} />);
+  expect(html.split(reason)).toHaveLength(2);
+  expect(html).toContain('actualiza la bandeja');
+  expect(html).toMatch(/<button[^>]*\sdisabled=""[^>]*aria-describedby=[^>]*>Previsualizar contabilización/);
+  expect(html).toContain('Motivo del rechazo');
+  expect(html).not.toContain('Aprobar propuesta');
+  const readOnly = view(<Revision company={company} p={note} connected={false}
+    connectionHint='Conexión revocada.' close={() => {}} />);
+  expect(readOnly).toContain('Solo consulta. Conexión revocada.');
+  expect(readOnly).not.toContain('Rechazar propuesta');
+  expect(readOnly).not.toContain('Previsualizar contabilización');
+});
+
+test('un REP de proveedor bloqueado se puede previsualizar al seleccionar su documento vigente', () => {
+  const rep: Proposal = { ...p, kind: 'rep', status: 'blocked', source: 'supplier:1', data: { ...p.data, relatedUuid: uuid } };
+  const props = { p: rep, connected: true, close: () => {}, company };
+  const draft = { key: [company.id, rep.id, rep.version, rep.updated_at].join(':'), options: { ...options, repUuid: uuid }, reason: '' };
+  const before = view(<Revision {...props} />);
+  expect(before).toContain('Selecciona el REP de la bóveda');
+  expect(before).toMatch(/<button[^>]*\sdisabled=""[^>]*>Previsualizar contabilización/);
+  const after = view(<Revision {...props} draft={draft} />);
+  expect(after).not.toContain('Selecciona el REP de la bóveda');
+  expect(after).toContain('Previsualizar contabilización');
+  expect(after).not.toMatch(/<button[^>]*\sdisabled=""[^>]*>Previsualizar contabilización/);
+  const stale = view(<Revision {...props} draft={draft} p={{ ...rep, version: 2 }} />);
+  expect(stale).toMatch(/<button[^>]*\sdisabled=""[^>]*>Previsualizar contabilización/);
+});
+
 test('conexión expone código temporal únicamente por acción y permite revocar una vinculación activa', () => {
   const waiting = view(<Conexion company={company.id} link={null} />);
   expect(waiting).toContain('Generar código');

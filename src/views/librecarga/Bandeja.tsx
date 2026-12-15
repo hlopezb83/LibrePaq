@@ -7,6 +7,7 @@ import { input, message, money, Pager, statuses } from './comun';
 type Filter = Proposal['status'] | 'all';
 type Props = {
   q: UseQueryResult<Awaited<ReturnType<typeof inbox>>>;
+  connected: boolean;
   relocating: boolean;
   selected?: string;
   filter: Filter;
@@ -17,7 +18,7 @@ type Props = {
   onPage: (page: number) => void;
 };
 
-export function Bandeja({ q, relocating, selected, filter, page, refresh, onFilter, onSelect, onPage }: Props) {
+export function Bandeja({ q, connected, relocating, selected, filter, page, refresh, onFilter, onSelect, onPage }: Props) {
   return (
     <SectionCard
       title='Propuestas contables'
@@ -59,8 +60,8 @@ export function Bandeja({ q, relocating, selected, filter, page, refresh, onFilt
                       <th>Fecha</th>
                       <th>Origen</th>
                       <th>Referencia</th>
-                      <th>Importe</th>
-                      <th>Estado</th>
+                      <th className='text-right'>Importe</th>
+                      <th className='px-2'>Estado</th>
                       <th>
                         <span className='sr-only'>Revisión</span>
                       </th>
@@ -104,7 +105,8 @@ export function Bandeja({ q, relocating, selected, filter, page, refresh, onFilt
               />
             </>
           )
-          : <p>No hay propuestas para este estado.</p>}
+          : <p>{filter !== 'all' ? 'No hay propuestas para este estado.'
+            : connected ? 'Aún no hay propuestas.' : 'No hay propuestas en el historial.'}</p>}
       </div>
     </SectionCard>
   );
