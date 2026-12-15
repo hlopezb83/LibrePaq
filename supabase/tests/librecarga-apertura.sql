@@ -71,5 +71,11 @@ BEGIN
   IF has_function_privilege('service_role','public.lc_receive_movement(text,jsonb)','EXECUTE')
     OR has_function_privilege('authenticated','public.lc_bank_baseline(text,text,date,text)','EXECUTE')
     THEN RAISE EXCEPTION 'Acceso directo indebido'; END IF;
+  PERFORM public.lc_revoke(co);
+  BEGIN
+    PERFORM public.lc_connect(public.lc_issue_code(co),org,'AAA010101AAA','2026-01-01',repeat('e',64));
+    RAISE EXCEPTION 'Ampliación con apertura contabilizada';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'LC_OPENING_LOCKED' THEN RAISE; END IF;
+  END;
 END $$;
 ROLLBACK;
