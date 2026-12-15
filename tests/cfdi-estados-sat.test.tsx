@@ -5,6 +5,7 @@ import { exercise } from './fiscal-bancos-transiciones';
 import { fiscalClient } from './fiscal-bancos-escenarios';
 import { noop } from './cfdi-escenarios';
 import { files, requestParams, requests } from './cfdi-consulta-datos';
+import { AjustesSoapHistoryCard } from '../src/views/ajustes/AjustesSoapHistoryCard';
 import { useHistorialSat } from '../src/views/cfdi/sat-soap/SatRequestsHistoryCard';
 import { HistorialSatContenido } from '../src/views/cfdi/sat-soap/HistorialSatContenido';
 import { useFormularioCertificado } from '../src/views/cfdi/sat-soap/SatFielCredentialsCard';
@@ -28,6 +29,29 @@ const satRequests: SatDownloadRequestRecord[] = states.map((estadoSolicitud, i) 
   tipoSolicitud: i % 2 === 0 ? 'RECIBIDOS' : 'EMITIDOS',
   codigoEstadoSat: estadoSolicitud === 'ERROR' ? '5001' : '5000',
 }));
+
+test('Una solicitud sin folio oficial no permite copiar el identificador local', () => {
+  const row = { ...satRequests[3]!, codigoEstadoSat: '5004', idSolicitudSat: '' };
+  const state = screenState(() => useHistorialSat({ satRequests: [row] }));
+  if (!state) throw Error('Solicitudes no disponibles');
+  const html = render(<HistorialSatContenido {...state} isOpen/>);
+  expect(html).toContain('Sin folio SAT');
+  expect(html).not.toContain('Copiar folio SAT');
+});
+
+test('Ajustes ofrece copiar únicamente el folio oficial en un historial con y sin folio', () => {
+  const folio = 'SAT-12345678901234567890';
+  const rows = [
+    { ...satRequests[2]!, id: 'registro-interno-1', idSolicitudSat: folio },
+    { ...satRequests[3]!, id: 'registro-interno-2', idSolicitudSat: '', codigoEstadoSat: '5004' },
+    { ...satRequests[3]!, id: 'registro-interno-3', idSolicitudSat: undefined }
+  ];
+  const html = render(<AjustesSoapHistoryCard companyRfc={requestParams.companyRfc} soapRequests={rows} />);
+  expect(html.match(/Sin folio SAT/g)).toHaveLength(2);
+  expect(html).not.toContain('registro-interno');
+  expect(html).toContain(`${folio.slice(0, 16)}…`);
+  expect(html.match(/aria-label="Copiar folio SAT [^"]*"/g)).toEqual([`aria-label="Copiar folio SAT ${folio}"`]);
+});
 
 test('Al expandir la bitácora se distinguen descargas parciales, integradas y pendientes', () => {
   const state = screenState(() => useHistorialSat({ satRequests }));
@@ -84,7 +108,7 @@ test('Cambio de empresa reinicia estado y la descarga acota las fechas futuras',
   expect(() => last.assertWritable()).toThrow('solo lectura');
 });
 
-test('La terminación y los límites refrescan los comprobantes una sola vez por transición', () => {
+test('Una transición mixta muestra un solo aviso parcial y no anuncia éxito general', () => {
   const client = fiscalClient();
   const data: SatDownloadRequestRecord[] = satRequests.map(r => ({ ...r, estadoSolicitud: 'EN_PROCESO' }));
   client.setQueryData(['sat-requests', requestParams.companyId], data);
@@ -105,7 +129,10 @@ test('La terminación y los límites refrescan los comprobantes una sola vez por
     panel.satRequests.forEach((row, i) => { row.estadoSolicitud = states[i]!; });
     effects[0]();
     effects[0]();
-    expect(success).toHaveBeenCalledTimes(2);
-    expect(warn).toHaveBeenCalledTimes(2);
+    expect(success).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[1]).toContain('Descarga parcial');
+    expect(warn.mock.calls[0]?.[1]).toContain('Emitidas');
+    expect(warn.mock.calls[0]?.[1]).toContain('Recibidas');
   } finally { success.mockRestore(); warn.mockRestore(); }
 });

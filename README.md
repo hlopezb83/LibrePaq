@@ -42,10 +42,14 @@ bun run preview
 # Servidor de producción local (Hono + SQLite + estáticos ./dist)
 bun run start
 
-# Despliegue a Firebase Hosting
+# Publicar el directorio dist verificado desde la CLI local
 bun run deploy:hosting
+
+# O compilar y publicar desde la CLI local en un solo paso
 bun run build:deploy
 ```
+
+GitHub Actions ejecuta la CI. La publicación en Firebase Hosting se hace desde la CLI local con la configuración de producción del commit verificado. Evita publicar el directorio `dist` generado por las pruebas con Supabase simulado.
 
 ## Documentación
 

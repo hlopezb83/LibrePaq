@@ -247,7 +247,7 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
       }
       if (target.includes('VerificaSolicitudDescargaService.svc')) {
         return new Response(
-          '<VerificaSolicitudDescargaResult CodEstatus="5000" EstadoSolicitud="3" CodigoEstadoSolicitud="5000" NumeroCFDIs="1"><IdsPaquetes>PKG_1</IdsPaquetes><IdsPaquetes>PKG_2</IdsPaquetes></VerificaSolicitudDescargaResult>',
+          '<VerificaSolicitudDescargaResult CodEstatus="5000" EstadoSolicitud="3" CodigoEstadoSolicitud="5000" NumeroCFDIs="11"><IdsPaquetes>PKG_1</IdsPaquetes><IdsPaquetes>PKG_2</IdsPaquetes></VerificaSolicitudDescargaResult>',
           { status: 200 }
         );
       }
@@ -276,6 +276,7 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
     expect(finalUpdate?.retry_count).toBe(0);
     expect(finalUpdate?.next_retry_at).toBeNull();
     expect(finalUpdate?.cfdis_descargados).toBe(11);
+    expect(finalUpdate?.sat_numero_cfdis).toBe(11);
   });
 
   test('supabaseSoapDownload.executeSatSoapDownload splits AMBOS into RECIBIDOS and EMITIDOS in demo mode', async () => {
@@ -399,7 +400,7 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
     const body = (await res.json()) as { ok: boolean; results: unknown[] };
 
     expect(body.ok).toBe(true);
-    expect(body.results).toHaveLength(0);
+    expect(body.results).toMatchObject([{ estadoSolicitud: 'EN_PROCESO', numeroCfdis: 0, hadPartialErrors: true }]);
     const retryUpd = updates.find((u) => u.retry_count === 1);
     expect(retryUpd).toBeDefined();
     expect(retryUpd?.estado_solicitud).toBe('EN_PROCESO');

@@ -28,7 +28,7 @@ export interface SatRequestRecordDto {
   estadoSolicitud: 'ACEPTADA' | 'TERMINADA';
   codigoEstadoSat: string;
   mensajeSat: string;
-  idPaqueteSat: string;
+  idPaqueteSat: string | null;
   cfdisDescargados: number;
   modoEjecucion: 'SAT_LIVE' | 'SANDBOX_CRYPTO';
   soapRequestXml: string;
@@ -52,7 +52,7 @@ export function parseSatSolicitaXmlResponse(xmlText: string): {
     findFirstXmlNode(doc, 'SolicitaDescargaRecibidosResult') ??
     findFirstXmlNode(doc, 'SolicitaDescargaResult');
   return {
-    idSolicitud: getXmlAttr(resultNode, 'IdSolicitud'),
+    idSolicitud: getXmlAttr(resultNode, 'IdSolicitud')?.trim() || null,
     codEstatus: getXmlAttr(resultNode, 'CodEstatus'),
     mensaje: getXmlAttr(resultNode, 'Mensaje'),
     fault: null
@@ -130,18 +130,19 @@ export async function resolveCompanyFielCredentials(
   let privateKeyPem = '';
   let decryptionError: string | undefined;
 
-  const { data: creds } = await supabase
+  const { data: creds, error: credentialError } = await supabase
     .from('fiel_credentials')
     .select('cer_base64, private_key_pem, rfc_titular')
     .eq('company_id', companyId)
     .maybeSingle<{ cer_base64?: string | null; private_key_pem?: string | null; rfc_titular?: string | null }>();
 
-  const { data: comp } = await supabase
+  const { data: comp, error: companyError } = await supabase
     .from('companies')
     .select('rfc')
     .eq('id', companyId)
     .maybeSingle<{ rfc?: string | null }>();
 
+  if (credentialError || companyError) throw new Error('No se pudo consultar la e.firma de la empresa.');
   const dbCompanyRfc = String(comp?.rfc || '').trim().toUpperCase();
   const fielRfc = String(creds?.rfc_titular || '').trim().toUpperCase();
 

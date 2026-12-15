@@ -65,7 +65,7 @@ export function AjustesSoapHistoryCard({
         </thead>
         <tbody className="divide-y divide-slate-100">
           {(soapRequests ?? []).map((req) => {
-            const folioFull = req.idSolicitudSat || req.id;
+            const folioFull = req.idSolicitudSat || '';
             const copied = copiedKey === folioFull;
             return (
               <tr
@@ -75,23 +75,25 @@ export function AjustesSoapHistoryCard({
                 <th scope="row" className="py-2 px-2.5 font-mono font-normal text-slate-900 whitespace-nowrap text-left">
                   <div className="inline-flex items-center gap-1.5">
                     <span title={folioFull}>
-                      {req.idSolicitudSat ? `${req.idSolicitudSat.slice(0, 16)}…` : `${req.id.slice(0, 12)}…`}
+                      {req.idSolicitudSat ? `${req.idSolicitudSat.slice(0, 16)}…` : 'Sin folio SAT'}
                     </span>
-                    <IconButton
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => void copy(folioFull, folioFull)}
-                      ariaLabel={`Copiar folio SAT ${folioFull}`}
-                      title={copied ? 'Folio SAT copiado' : 'Copiar folio completo de solicitud SAT'}
-                      className="text-slate-600 hover:text-blue-700 hover:bg-blue-50"
-                      icon={
-                        copied ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                        )
-                      }
-                    />
+                    {folioFull && (
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void copy(folioFull, folioFull)}
+                        ariaLabel={`Copiar folio SAT ${folioFull}`}
+                        title={copied ? 'Folio SAT copiado' : 'Copiar folio completo de solicitud SAT'}
+                        className="text-slate-600 hover:text-blue-700 hover:bg-blue-50"
+                        icon={
+                          copied ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          )
+                        }
+                      />
+                    )}
                   </div>
                 </th>
                 <td className="py-2 px-2.5">{req.tipoSolicitud}</td>

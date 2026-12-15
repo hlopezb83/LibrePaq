@@ -18,8 +18,10 @@ export function SatSoapErrorBanner({ relevantError, onDismiss }: SatSoapErrorBan
         code: relevantError.codigoEstadoSat || 'PARCIAL',
         title: `Descarga SAT parcial (${relevantError.cfdisDescargados || 0} comprobantes integrados)`,
         explanation:
-          relevantError.mensajeSat || 'El SAT alcanzó el límite de descarga para este rango.',
-        hint: 'Divide el periodo en rangos de fechas más cortos (ej. por semana o quincena).'
+          relevantError.mensajeSat || 'Quedan comprobantes por integrar en este rango.',
+        hint: relevantError.estadoSolicitud === 'ERROR_LIMITE' || /límite/i.test(relevantError.mensajeSat || '')
+          ? 'Divide el periodo en rangos de fechas más cortos (ej. por semana o quincena).'
+          : 'Revisa el motivo en el historial antes de solicitar de nuevo los comprobantes faltantes.'
       }
     : translateSatErrorCode(relevantError.codigoEstadoSat, relevantError.mensajeSat);
 

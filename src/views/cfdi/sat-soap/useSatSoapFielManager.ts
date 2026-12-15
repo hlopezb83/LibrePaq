@@ -3,9 +3,9 @@ import { useMutation } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../../lib/friendly-error';
 import { useLockedMutation, wrapMutationWithLock } from '../../../hooks/useSubmitLock';
-import { translateSatErrorCode } from './satErrorTranslator';
+import { describeSatResult } from '../../../shared/sat-download-feedback';
 import { executeSatSoapDownloadWithSummary } from './satSoapHelpers';
-import { getSatDownloadDesc } from './satTipoLabels';
+import { getSatDownloadDesc, getSatTipoSolicitudLabel } from './satTipoLabels';
 import { useEstadoDescargaSat, type UseSatSoapFielManagerParams } from './useEstadoDescargaSat';
 export type { UseSatSoapFielManagerParams };
 import { useAdjuntosSat } from './useAdjuntosSat';
@@ -46,25 +46,17 @@ export function useSatSoapFielManager(params: UseSatSoapFielManagerParams) {
         toast.error('Error al verificar con el SAT', msg);
         return;
       }
-      if (res.downloadedCount > 0) {
-        const msg = `¡Sincronización completada! ${res.downloadedCount} comprobante(s) integrados con éxito a la Bóveda ADD.`;
-        setPanelError(null);
-        setPanelFeedback(msg);
-        toast.success('Sincronización SAT Exitosa', msg);
-      } else if (res.rejectedCount && res.rejectedCount > 0 && (!res.pendingCount || res.pendingCount === 0)) {
-        const translated = translateSatErrorCode('5', res.message);
-        const msg = res.message || `${translated.title}: ${translated.explanation}`;
-        setPanelError(msg);
-        toast.warning('Aviso del SAT', msg);
-      } else if (res.pendingCount && res.pendingCount > 0) {
-        setPanelError(null);
-        setPanelFeedback('Verificación con el SAT: El paquete sigue preparándose en los servidores del SAT.');
-        toast.info('SAT en Proceso', 'El paquete sigue preparándose en los servidores del SAT.');
-      } else {
-        const msg = res.message || 'Verificación completada: sin solicitudes pendientes.';
-        setPanelFeedback(msg);
-        toast.info('Verificación SAT', msg);
+      if (res.partialCount || res.rejectedCount || (res.pendingCount && res.downloadedCount > 0)) {
+        setPanelFeedback(null);
+        setPanelError(res.message);
+        toast.warning('Aviso del SAT', res.message);
+        return;
       }
+      setPanelError(null);
+      const msg = res.message || 'Verificación completada sin solicitudes pendientes.';
+      setPanelFeedback(msg);
+      if (res.downloadedCount > 0) toast.success('Sincronización SAT Exitosa', msg);
+      else toast.info(res.pendingCount ? 'SAT en Proceso' : 'Verificación SAT', msg);
     },
     onError: (err: Error, _vars, ctx) => {
       if (ctx?.targetCompanyId !== latestCompanyIdRef.current) return;
@@ -141,17 +133,18 @@ export function useSatSoapFielManager(params: UseSatSoapFielManagerParams) {
         setPanelError(null);
       }
       const desc = getSatDownloadDesc(res.tipoDescarga, isRegimen605);
-      const isBothSubmitted = Boolean(res.tipoDescarga === 'AMBOS' && res.receivedRecord && res.emittedRecord);
-      const foliosLabel = isBothSubmitted
-        ? `Recibidas: ${res.receivedRecord!.idSolicitudSat.slice(0, 8)} • Emitidas: ${res.emittedRecord!.idSolicitudSat.slice(0, 8)}`
-        : `Folio ${res.requestRecord.idSolicitudSat.slice(0, 8)} · ${desc}`;
+      const records = res.receivedRecord && res.emittedRecord
+        ? [res.receivedRecord, res.emittedRecord]
+        : [res.requestRecord];
       const msg = !isDemoCompany
-        ? isBothSubmitted
-          ? `Solicitudes aceptadas por el SAT (${foliosLabel}). El SAT está preparando ambos paquetes de facturas.`
-          : `Solicitud aceptada por el SAT (${foliosLabel}). El SAT está preparando tu paquete de facturas.`
+        ? records.map(r => {
+            const label = getSatTipoSolicitudLabel(r.tipoSolicitud, isRegimen605);
+            const folio = r.idSolicitudSat ? ` (folio ${r.idSolicitudSat.slice(0, 8)})` : '';
+            return `${label}${folio} · ${describeSatResult({ ...r, numeroCfdis: r.cfdisDescargados })}`;
+          }).join(' ')
         : res.totalCount === 0
-          ? `Sincronización SAT al día: ${res.requestRecord.cfdisDescargados} comprobante(s) de ${desc} ya están en la Bóveda (${foliosLabel}).`
-          : `Sincronización exitosa: ${res.totalCount} factura(s) ${desc} integradas a la Bóveda (${foliosLabel}).`;
+          ? `Sincronización SAT al día. No hay comprobantes nuevos de ${desc}.`
+          : `Sincronización exitosa. ${res.totalCount} factura(s) de ${desc} integradas a la Bóveda.`;
       setPanelFeedback(msg);
       onDownloadSuccess?.(msg);
     },

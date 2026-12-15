@@ -24,6 +24,7 @@ export interface PendingSatRequestRow {
 
 export interface VerificaItemResultDto {
   id: string;
+  tipoSolicitud?: string | null;
   idSolicitudSat: string;
   estadoSolicitud: SatEstadoSolicitud;
   estadoSat: string;
@@ -71,15 +72,19 @@ export function parseSatVerificaXmlResponse(xmlText: string): ParsedVerificaXml 
   }
   const resultNode = findFirstXmlNode(doc, 'VerificaSolicitudDescargaResult');
   const estadoSol = getXmlAttr(resultNode, 'EstadoSolicitud') ?? '2';
-  const numCfdis = parseInt(getXmlAttr(resultNode, 'NumeroCFDIs') ?? '0', 10) || 0;
+  const count = getXmlAttr(resultNode, 'NumeroCFDIs')?.trim() ?? '';
+  const numCfdis = /^\d+$/.test(count) ? Number(count) : 0;
   const codEstatus = getXmlAttr(resultNode, 'CodEstatus') ?? '5000';
   const codigoEstadoSol = getXmlAttr(resultNode, 'CodigoEstadoSolicitud') ?? codEstatus;
   const satMsg = getXmlAttr(resultNode, 'Mensaje') ?? '';
-  const idsPaquetes = extractSoapTagTextList(doc, 'IdsPaquetes');
+  const idsPaquetes = [...new Set(extractSoapTagTextList(doc, 'IdsPaquetes'))];
+  // Una respuesta incompleta no acredita un rango vacío.
+  const invalidCount = estadoSol === '3' && codEstatus !== '5004' && codigoEstadoSol !== '5004' &&
+    (!/^\d+$/.test(count) || !Number.isSafeInteger(numCfdis) || (numCfdis === 0 && idsPaquetes.length > 0));
 
   return {
-    faultDetected: false,
-    faultCode: null,
+    faultDetected: invalidCount,
+    faultCode: invalidCount ? 'NUMERO_CFDIS_INVALIDO' : null,
     estadoSol,
     numCfdis,
     codEstatus,
@@ -108,6 +113,9 @@ export function resolvePackageOutcomeState(params: {
   hadAnyPackageError: boolean;
   truncatedAtLimitAny: boolean;
   allPackagesCompleted: boolean;
+  invalidXml?: number;
+  foreignRfc?: number;
+  previouslyProcessed?: number;
 }): {
   nuevoEstado: SatEstadoSolicitud;
   nuevoMensaje: string;
@@ -148,11 +156,22 @@ export function resolvePackageOutcomeState(params: {
       nuevoMensaje: `SAT 5000: Descarga parcial (${params.totalIngested} nuevos). ${params.skippedLockedTotal} comprobantes omitidos por pertenecer a periodos cerrados y ${params.skippedQuotaTotal} por exceder el cupo mensual de CFDIs del plan. Reabre el periodo o amplía el cupo y vuelve a solicitar el rango.`
     };
   }
+  const rejected = (params.invalidXml ?? 0) + (params.foreignRfc ?? 0);
+  const accounted = params.totalIngested + params.skippedDuplicatesTotal + (params.previouslyProcessed ?? 0);
+  if (rejected || (accounted > 0 && (accounted !== params.numCfdis || !params.allPackagesCompleted))) {
+    const detail = `Se identificaron ${accounted} de ${params.numCfdis} comprobantes. ` +
+      `XML ilegibles: ${params.invalidXml ?? 0}. RFC ajeno: ${params.foreignRfc ?? 0}. Revisa el paquete y solicita los faltantes.`;
+    return {
+      nuevoEstado: accounted ? 'PARCIAL' : 'ERROR',
+      nuevoMensaje: detail,
+      retryUpdate: { retry_count: 0, next_retry_at: null, last_error: detail }
+    };
+  }
   if (params.totalIngested > 0) {
     return {
       nuevoEstado: 'TERMINADA',
       retryUpdate: { retry_count: 0, next_retry_at: null, last_error: null },
-      nuevoMensaje: `SAT 5000: ${params.totalIngested} comprobantes descargados e integrados exitosamente a la Bóveda ADD.`
+      nuevoMensaje: `SAT 5000: ${params.totalIngested} nuevos y ${params.skippedDuplicatesTotal} existentes en la Bóveda ADD.`
     };
   }
   if (params.downloadedAnyNonEmptyZip && params.totalParsedAll === 0) {
@@ -162,11 +181,11 @@ export function resolvePackageOutcomeState(params: {
       nuevoMensaje: `SAT ${params.codigoEstadoSol}: Se descargó el archivo ZIP del SAT (${params.numCfdis} comprobantes reportados), pero no contenía CFDIs XML válidos o legibles (0 comprobantes extraídos).`
     };
   }
-  if (params.skippedDuplicatesTotal > 0 || params.allPackagesCompleted) {
+  if (accounted > 0) {
     return {
       nuevoEstado: 'TERMINADA',
       retryUpdate: { retry_count: 0, next_retry_at: null, last_error: null },
-      nuevoMensaje: `SAT 5000: Paquete procesado; los ${params.skippedDuplicatesTotal} comprobantes ya existían en la Bóveda ADD.`
+      nuevoMensaje: `SAT 5000: los ${accounted} comprobantes ya existían en la Bóveda ADD.`
     };
   }
 

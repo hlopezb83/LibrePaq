@@ -1,4 +1,5 @@
 import type { CfdiCartaPorte, CfdiInformacionGlobal, CfdiRelatedDoc, CfdiTaxBreakdown } from '../types';
+import { parseCfdiXmlString } from '../cfdi-xml';
 
 function parse(raw: unknown): unknown {
   if (typeof raw !== 'string') return raw;
@@ -22,8 +23,14 @@ function related(value: unknown): value is CfdiRelatedDoc {
 }
 
 // Distinguir una relación ausente de datos corruptos evita aplicar el total al UUID de respaldo.
-export function readRelated(raw: unknown): CfdiRelatedDoc[] | null {
+export function readRelated(raw: unknown, source?: { tipo_comprobante?: unknown; xml_raw?: unknown }): CfdiRelatedDoc[] | null {
   const docs = parse(raw);
+  // En los REP anteriores al desglose, uuid_relacionado sólo guarda la primera factura.
+  if ((docs == null || (Array.isArray(docs) && !docs.length)) && source?.tipo_comprobante === 'P' &&
+      typeof source.xml_raw === 'string' && source.xml_raw.includes('DoctoRelacionado')) {
+    const parsed = parseCfdiXmlString(source.xml_raw);
+    if (parsed.tipoComprobante === 'P' && parsed.relatedDocs?.length) return parsed.relatedDocs;
+  }
   if (docs == null) return null;
   if (!Array.isArray(docs) || !docs.every(related)) throw Error('Documentos relacionados inválidos en el CFDI.');
   return docs;

@@ -32,15 +32,25 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
     [selected, setSelected] = useState<string>();
   const [draft, setDraft] = useState<ReviewDraft>();
   const detail = useRef<HTMLDivElement>(null);
+  const configButton = useRef<HTMLButtonElement>(null);
   function focusReview() {
-    detail.current?.focus({ preventScroll: true });
-    detail.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const panel = detail.current;
+    if (!panel) return;
+    const bar = document.getElementById('workspace-sticky-header');
+    if (bar) panel.style.scrollMarginTop = (bar.offsetHeight + 12) + 'px';
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
   function clearSelection() {
     setSelected(undefined);
     setDraft(undefined);
   }
   const link = useQuery({ queryKey: ['lc', company.id, 'link'], queryFn: () => companyLink(company.id) });
+  const connected = link.isSuccess && !!link.data?.active;
+  const connectionHint = link.isPending ? 'Verificando conexión con LibreCarga…'
+    : link.isError ? 'No se pudo verificar la conexión con LibreCarga.'
+    : connected ? undefined
+    : link.data ? 'Conexión revocada.' : 'Sin conexión con LibreCarga.';
   const q = useQuery({
     queryKey: ['lc', company.id, 'inbox', page, filter],
     queryFn: () => inbox(company.id, page, filter),
@@ -61,12 +71,18 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
     <main className='p-4 sm:p-6 space-y-4 max-w-7xl mx-auto'>
       <header>
         <h1 className='text-2xl font-semibold'>Integraciones · LibreCarga</h1>
-        <p>{company.name} · {company.rfc}</p>
+        <div className='mt-1 flex flex-wrap items-center gap-x-3 gap-y-1'>
+          <p>{company.name} · {company.rfc}</p>
+          {connected && (
+            <span className='rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800'>Conectada</span>
+          )}
+        </div>
       </header>
       <nav aria-label='Secciones de LibreCarga' className='flex flex-wrap gap-2'>
         {(['Bandeja', 'Configuración', 'Rentabilidad'] as const).map((a) => (
           <Button
             key={a}
+            ref={a === 'Configuración' ? configButton : undefined}
             variant={a === area ? 'primary' : 'secondary'}
             aria-pressed={a === area}
             onClick={() => setArea(a)}
@@ -75,7 +91,27 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
           </Button>
         ))}
       </nav>
-      {link.error && <p role='alert'>{message(link.error)}</p>}
+      {link.isPending && <p role='status'>{connectionHint}</p>}
+      {link.isError && (
+        <div role='alert' className='flex flex-wrap items-center gap-2 text-red-800'>
+          <p>{connectionHint} {message(link.error)}</p>
+          <Button size='sm' disabled={link.isFetching} onClick={() => void link.refetch()}>Reintentar</Button>
+        </div>
+      )}
+      {link.isSuccess && !connected && (!manage || area !== 'Configuración') && (
+        <div className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950'>
+          <p role='status'>
+            <strong>{connectionHint}</strong>{' '}
+            {manage ? 'Vincula la empresa para recibir y revisar propuestas.'
+              : 'Pide al propietario o a un socio que vincule la empresa para reanudar la revisión.'}
+          </p>
+          {manage && (
+            <Button size='sm' onClick={() => { setArea('Configuración'); configButton.current?.focus(); }}>
+              Ir a Configuración
+            </Button>
+          )}
+        </div>
+      )}
       {area === 'Configuración' && (
         <>
           {manage && link.isSuccess && <Conexion company={company.id} link={link.data} />}
@@ -86,7 +122,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
       {area === 'Bandeja' && (
         <>
           <Bandeja
-            q={q} relocating={relocating} page={page} filter={filter} selected={p?.id}
+            q={q} connected={connected} relocating={relocating} page={page} filter={filter} selected={p?.id}
             refresh={() => { void q.refetch(); void link.refetch(); }}
             onFilter={(next) => { setFilter(next); setPage(0); clearSelection(); }}
             onSelect={(id) => selectProposal(selected, id, focusReview, setDraft, setSelected)}
@@ -101,7 +137,8 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
                 p={p}
                 draft={draft}
                 onDraft={setDraft}
-                connected={!!link.data?.active}
+                connected={connected}
+                connectionHint={connectionHint}
                 close={() => {
                   document.getElementById('lc-review-' + p.id)?.focus();
                   clearSelection();

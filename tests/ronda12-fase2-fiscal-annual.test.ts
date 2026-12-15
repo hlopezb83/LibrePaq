@@ -249,7 +249,10 @@ describe('Ronda 12 Fase 2 — Fiscal Día 17, Provisión y Declaración Anual', 
     );
     expect(cloudSource).toContain('deductible_pct');
     expect(cloudSource).toContain('is_foreign_no_cfdi');
-    expect(cloudSource).toContain("tipo_comprobante === 'N'");
+    expect(cloudSource).toContain('hydrateCfdiXml(sb, company.id, rawCfdiRows)');
+    const hydration = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/supabase/supabase-cfdi-xml.ts'), 'utf8');
+    expect(hydration).toContain("tipo_comprobante === 'N'");
+    expect(hydration).toContain("tipo_comprobante === 'P'");
     expect(cloudSource).toContain('thirdParties');
 
     // Bug 4: PM RESICO con CFDIs PPD sin cobrar (hasCfdiCashActivity === false) NO debe sobrescribir balanza con 0

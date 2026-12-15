@@ -71,7 +71,7 @@ export function SatCelebrationSuccessCard({
             </div>
             <p className="text-xs text-slate-600 mt-0.5">
               {totalDownloaded === 0
-                ? 'No se descargaron comprobantes para las fechas seleccionadas.'
+                ? 'No se descargaron comprobantes nuevos para las fechas seleccionadas.'
                 : totalDownloaded === 1
                 ? 'Se descargó 1 comprobante en la Bóveda.'
                 : `Se descargaron ${totalDownloaded} comprobantes en la Bóveda.`}
@@ -79,24 +79,26 @@ export function SatCelebrationSuccessCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-center font-mono text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
-          <span>Último folio de {latestCompleted.tipoSolicitud === 'EMITIDOS' ? 'emitidos' : 'recibidos'}</span>
-          <strong
-            className="text-slate-900 truncate max-w-[120px] sm:max-w-[160px]"
-            title={latestCompleted.idSolicitudSat}
-          >
-            {latestCompleted.idSolicitudSat.slice(0, 8)}...
-          </strong>
-          <IconButton
-            size="sm"
-            variant="ghost"
-            onClick={handleCopyFolio}
-            title="Copiar Folio SAT"
-            ariaLabel="Copiar Folio SAT al portapapeles"
-            className="text-slate-600 hover:text-slate-900"
-            icon={<Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-          />
-        </div>
+        {latestCompleted.idSolicitudSat && (
+          <div className="flex items-center gap-2 self-start sm:self-center font-mono text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+            <span>Último folio de {latestCompleted.tipoSolicitud === 'EMITIDOS' ? 'emitidos' : 'recibidos'}</span>
+            <strong
+              className="text-slate-900 truncate max-w-[120px] sm:max-w-[160px]"
+              title={latestCompleted.idSolicitudSat}
+            >
+              {latestCompleted.idSolicitudSat.slice(0, 8)}...
+            </strong>
+            <IconButton
+              size="sm"
+              variant="ghost"
+              onClick={handleCopyFolio}
+              title="Copiar Folio SAT"
+              ariaLabel="Copiar Folio SAT al portapapeles"
+              className="text-slate-600 hover:text-slate-900"
+              icon={<Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+            />
+          </div>
+        )}
       </div>
 
       {pendingCfdisCount !== undefined && pendingCfdisCount > 0 && (

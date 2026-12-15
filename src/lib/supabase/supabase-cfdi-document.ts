@@ -1,5 +1,5 @@
 import { readRelated, readBreakdown, readGlobal, readWaybill } from '../../shared/engine/cfdi-json';
-import { extractCfdiFechaPago } from '../../shared/xml-utils';
+import { resolveCfdiPaymentDate } from '../../shared/xml-utils';
 import type { CfdiDocument, CfdiExportacion } from '../../shared/types';
 
 export type PolizaSummaryLookup = Map<string, { tipo?: string; folio?: number }>;
@@ -32,10 +32,7 @@ export function mapSupabaseCfdi(
     companyId: String(row.company_id),
     uuid: String(row.uuid),
     fecha: typeof row.fecha === 'string' ? row.fecha.split('T')[0]! : String(row.fecha),
-    fechaPago:
-      (typeof row.fecha_pago === 'string' && row.fecha_pago
-        ? row.fecha_pago.slice(0, 10)
-        : extractCfdiFechaPago(row.xml_raw, row.tipo_comprobante)) ?? null,
+    fechaPago: resolveCfdiPaymentDate(row),
     tipoComprobante: (row.tipo_comprobante as 'I' | 'E' | 'P' | 'N') || 'I',
     direction: (row.direction as 'EMITIDO' | 'RECIBIDO') || 'EMITIDO',
     serie: String(row.serie || ''),
@@ -71,7 +68,7 @@ export function mapSupabaseCfdi(
     ...(art5IvaClassification ? { art5IvaClassification } : {}),
     isForeignNoCfdi: Boolean(row.is_foreign_no_cfdi ?? false),
     taxBreakdown: readBreakdown(row.tax_breakdown),
-    relatedDocs: readRelated(row.related_docs),
+    relatedDocs: readRelated(row.related_docs, row),
     ...(exp && ['01', '02', '03', '04'].includes(exp) ? { exportacion: exp as CfdiExportacion } : {}),
     informacionGlobal: readGlobal(row.informacion_global),
     cartaPorte: readWaybill(row.carta_porte),

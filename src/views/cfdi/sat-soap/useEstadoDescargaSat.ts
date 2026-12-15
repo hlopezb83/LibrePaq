@@ -1,3 +1,4 @@
+import { summarizeSatVerification } from '../../../shared/sat-download-feedback';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../../lib/api-client';
@@ -92,25 +93,17 @@ export function useEstadoDescargaSat({
         .filter((r) => r.estadoSolicitud === 'ACEPTADA' || r.estadoSolicitud === 'EN_PROCESO')
         .map((r) => r.id)
     );
-    let shouldRefresh = false;
-    for (const prevId of prevPendingIdsRef.current) {
-      if (!pendingSet.has(prevId)) {
-        const done = satRequests.find((r) => r.id === prevId && r.estadoSolicitud === 'TERMINADA');
-        if (done) {
-          shouldRefresh = true;
-          toast.success('¡Sincronización SAT Completada!', (done.cfdisDescargados || 0) > 0 ? `${done.cfdisDescargados} comprobantes integrados a tu Bóveda ADD.` : 'El SAT confirmó 0 comprobantes en el rango solicitado.');
-          continue;
-        }
-        const partial = satRequests.find(
-          (r) => r.id === prevId && (r.estadoSolicitud === 'PARCIAL' || r.estadoSolicitud === 'ERROR_LIMITE')
-        );
-        if (partial) {
-          shouldRefresh = true;
-          toast.warning('Descarga SAT Parcial', partial.mensajeSat || `Se integraron ${partial.cfdisDescargados || 0} comprobante(s) antes de alcanzar el límite del SAT.`);
-        }
+    const changed = satRequests.filter(r => prevPendingIdsRef.current.has(r.id) && !pendingSet.has(r.id));
+    if (changed.length) {
+      const batch = satRequests.filter(r => prevPendingIdsRef.current.has(r.id));
+      const result = summarizeSatVerification(batch.map(r => ({ ...r, numeroCfdis: r.cfdisDescargados })));
+      if (result.rejectedCount || result.partialCount || result.pendingCount) {
+        toast.warning('Aviso del SAT', result.message);
+      } else {
+        toast.success('¡Sincronización SAT Completada!', result.message);
       }
+      invalidateAccountingQueries(queryClient, ['cfdis', 'third-parties', 'dashboard', 'fiscal-workpaper'], companyId);
     }
-    if (shouldRefresh) invalidateAccountingQueries(queryClient, ['cfdis', 'third-parties', 'dashboard', 'fiscal-workpaper'], companyId);
     prevPendingIdsRef.current = pendingSet;
   }, [satRequests, toast, queryClient, companyId]);
 

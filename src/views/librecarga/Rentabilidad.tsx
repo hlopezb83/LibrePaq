@@ -16,14 +16,14 @@ export function Rentabilidad({ company }: { company: string }) {
         : !q.data.rows.length
         ? <p>Sin partidas aprobadas distribuidas a embarques.</p>
         : (
-          <div className='space-y-3'>
-            <ul className='space-y-3 sm:hidden' aria-label='Rentabilidad por embarque y segmento'>
+          <div className='@container space-y-3'>
+            <ul className='grid gap-3 @[36rem]:grid-cols-2 @[52rem]:hidden' aria-label='Rentabilidad por embarque y segmento'>
               {q.data.rows.map((r, i) => (
-                <li key={i} className='rounded-lg border p-3 text-sm'>
-                  <p className='break-words font-semibold'>{r.reference}</p>
-                  <p className='break-words'>{r.mode} · {r.ejercicio}-{r.periodo}</p>
-                  <p className='mt-1 break-words'>Segmento · {r.segment}</p>
-                  <dl className='mt-2 space-y-1 border-t pt-2 tabular-nums'>
+                <li key={i} className='rounded-lg border border-slate-200 p-3 text-sm wrap-anywhere'>
+                  <p className='font-semibold'>{r.reference}</p>
+                  <p>{r.mode} · {r.ejercicio}-{r.periodo}</p>
+                  <p className='mt-1'>Segmento · {r.segment}</p>
+                  <dl className='mt-2 space-y-1 border-t border-slate-200 pt-2 tabular-nums'>
                     {[
                       ['Ingresos', money(r.revenue)],
                       ['Costos', money(r.costs)],
@@ -31,15 +31,15 @@ export function Rentabilidad({ company }: { company: string }) {
                     ].map(([label, value]) => (
                       <div key={label} className='flex flex-wrap justify-between gap-x-2 last:font-semibold'>
                         <dt>{label}</dt>
-                        <dd className='ml-auto break-all text-right'>{value}</dd>
+                        <dd className='ml-auto text-right'>{value}</dd>
                       </div>
                     ))}
                   </dl>
                 </li>
               ))}
             </ul>
-            <div className='hidden overflow-x-auto sm:block' role='region' aria-label='Rentabilidad por embarque y segmento' tabIndex={0}>
-              <table className='w-full whitespace-nowrap text-sm text-left tabular-nums [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2'>
+            <div className='hidden overflow-x-auto @[52rem]:block' role='region' aria-label='Rentabilidad por embarque y segmento' tabIndex={0}>
+              <table className='w-full text-sm text-left tabular-nums [&_td]:p-2 [&_th]:p-2'>
                 <thead>
                   <tr>
                     <th className='sticky left-0 z-10 bg-slate-50 dark:bg-slate-900'>Embarque</th>
@@ -51,16 +51,16 @@ export function Rentabilidad({ company }: { company: string }) {
                     <th className='text-right'>Utilidad MXN</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className='divide-y divide-slate-200'>
                   {q.data.rows.map((r, i) => (
                     <tr key={i}>
-                      <td className='sticky left-0 bg-white dark:bg-slate-900 font-medium'>{r.reference}</td>
-                      <td>{r.segment}</td>
-                      <td>{r.mode}</td>
-                      <td>{r.ejercicio}-{r.periodo}</td>
-                      <td className='text-right'>{money(r.revenue)}</td>
-                      <td className='text-right'>{money(r.costs)}</td>
-                      <td className='text-right'>{money(r.profit)}</td>
+                      <td className='sticky left-0 bg-white dark:bg-slate-900 font-medium wrap-anywhere'>{r.reference}</td>
+                      <td className='wrap-anywhere'>{r.segment}</td>
+                      <td className='wrap-anywhere'>{r.mode}</td>
+                      <td className='whitespace-nowrap'>{r.ejercicio}-{r.periodo}</td>
+                      <td className='text-right whitespace-nowrap'>{money(r.revenue)}</td>
+                      <td className='text-right whitespace-nowrap'>{money(r.costs)}</td>
+                      <td className='text-right whitespace-nowrap font-semibold'>{money(r.profit)}</td>
                     </tr>
                   ))}
                 </tbody>

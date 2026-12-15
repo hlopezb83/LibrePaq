@@ -107,7 +107,7 @@ export interface LibrePaqDataClient {
   generateTestFiel: (companyId: string, passphrase: string) => Promise<{ status: FielCredentialStatus; generatedFiles: { cerBase64: string; keyBase64: string; passphrase: string } }>;
   getSatDownloadRequests: (companyId: string) => Promise<SatDownloadRequestRecord[]>;
   executeSatSoapDownload: (payload: ExecuteSatSoapDownloadPayload) => Promise<ExecuteSatSoapDownloadResult>;
-  verifyPendingSatRequests: (companyId: string) => Promise<{ ok: boolean; updatedCount: number; downloadedCount: number; rejectedCount?: number; pendingCount?: number; message: string; details?: string }>;
+  verifyPendingSatRequests: (companyId: string) => Promise<{ ok: boolean; updatedCount: number; downloadedCount: number; rejectedCount?: number; partialCount?: number; pendingCount?: number; message: string; details?: string }>;
 
   getPeriodLock: (companyId: string, year?: number, period?: number) => Promise<PeriodLock>;
   getPeriodLocksByYear: (companyId: string, ejercicio: number) => Promise<PeriodLock[]>;

@@ -2,7 +2,7 @@ import { db } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import type { ParsedCfdiPayload } from '../../shared/cfdi-xml';
 import { parseCalendarDate } from '../../shared/date-utils';
-import { isCfdiBelongingToCompany } from '../../shared/xml-utils';
+import { isCfdiBelongingToCompany, extractCfdiFechaPago } from '../../shared/xml-utils';
 import type { CfdiDocument, Company } from '../../shared/types';
 import { assertPeriodOpen } from './period-locks.repo';
 import { deleteCfdiRecordHelper, mapCfdiRowWithExtras, type CfdiRowExtra } from './cfdi-repo-helpers';
@@ -17,7 +17,9 @@ export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolea
        c.uuid_relacionado, c.status_sat, c.validacion_efos, c.es_cancelable, c.estatus_cancelacion,
        c.poliza_id, c.deductible_pct, c.is_foreign_no_cfdi, c.tax_breakdown, c.related_docs,
        c.exportacion, c.informacion_global, c.carta_porte, c.tipo_cambio_invalido,
-       CASE WHEN c.tipo_comprobante = 'N' OR (c.tipo_comprobante = 'P' AND (c.fecha_pago IS NULL OR c.fecha_pago = '')) THEN c.xml_raw ELSE '' END as xml_raw`;
+       CASE WHEN c.tipo_comprobante = 'N' OR (c.tipo_comprobante = 'P' AND
+         (coalesce(c.fecha_pago,'') = '' OR coalesce(trim(c.related_docs),'') IN ('','null','[]')))
+         THEN c.xml_raw ELSE '' END as xml_raw`;
 
   const rows = db
     .query<CfdiRowExtra, [string]>(`
@@ -92,7 +94,10 @@ export function insertParsedCfdiRecord(
     `El CFDI con UUID ${parsed.uuid} ya existe en el ADD.`
   );
 
-  const effectiveDate = parsed.fechaPago ?? parsed.fecha;
+  const paymentDate = parsed.tipoComprobante === 'P' || parsed.tipoComprobante === 'N'
+    ? parsed.fechaPago?.trim() || extractCfdiFechaPago(parsed.xmlRaw, parsed.tipoComprobante)
+    : null;
+  const effectiveDate = paymentDate || parsed.fecha;
   const { year: effYear, month: effPeriod } = parseCalendarDate(
     effectiveDate,
     company.currentYear,
@@ -109,7 +114,7 @@ export function insertParsedCfdiRecord(
     company.id,
     parsed.uuid,
     parsed.fecha,
-    parsed.fechaPago ?? null,
+    paymentDate,
     parsed.tipoComprobante,
     direction,
     parsed.serie,
