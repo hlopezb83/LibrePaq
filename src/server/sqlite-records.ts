@@ -70,7 +70,7 @@ export function mapCfdiRow(r: CfdiDbRow): CfdiDocument {
     polizaId: r.poliza_id,
     polizaFolio: r.poliza_folio || null,
     taxBreakdown: readBreakdown(r.tax_breakdown),
-    relatedDocs: readRelated(r.related_docs),
+    relatedDocs: readRelated(r.related_docs, r),
     ...(exp && ['01', '02', '03', '04'].includes(exp) ? { exportacion: exp as CfdiExportacion } : {}),
     informacionGlobal: readGlobal(r.informacion_global),
     cartaPorte: readWaybill(r.carta_porte),

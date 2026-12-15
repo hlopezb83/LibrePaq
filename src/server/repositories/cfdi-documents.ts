@@ -17,7 +17,9 @@ export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolea
        c.uuid_relacionado, c.status_sat, c.validacion_efos, c.es_cancelable, c.estatus_cancelacion,
        c.poliza_id, c.deductible_pct, c.is_foreign_no_cfdi, c.tax_breakdown, c.related_docs,
        c.exportacion, c.informacion_global, c.carta_porte, c.tipo_cambio_invalido,
-       CASE WHEN c.tipo_comprobante = 'N' OR (c.tipo_comprobante = 'P' AND (c.fecha_pago IS NULL OR c.fecha_pago = '')) THEN c.xml_raw ELSE '' END as xml_raw`;
+       CASE WHEN c.tipo_comprobante = 'N' OR (c.tipo_comprobante = 'P' AND
+         (coalesce(c.fecha_pago,'') = '' OR coalesce(trim(c.related_docs),'') IN ('','null','[]')))
+         THEN c.xml_raw ELSE '' END as xml_raw`;
 
   const rows = db
     .query<CfdiRowExtra, [string]>(`

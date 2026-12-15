@@ -3,7 +3,8 @@ import { supabase, getRequiredSupabase } from '../supabase';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { extractCfdiFechaPago } from '../../shared/xml-utils';
 import type { CfdiDocument } from '../../shared/types';
-import { chunkArray, fetchAllRows } from './supabase-pagination';
+import { hydrateCfdiXml } from './supabase-cfdi-xml';
+import { fetchAllRows } from './supabase-pagination';
 import { markReversedForeign } from '../librecarga/vigencia';
 import { fetchCfdiPolizaLookup, mapSupabaseCfdi } from './supabase-cfdi-mappers';
 
@@ -41,7 +42,9 @@ function buildCfdiPeriodOrFilter(opts?: GetCfdisOptions): string | null {
   const startIso = new Date(Date.UTC(y, p ? p - 1 : 0, 1) - 86_400_000).toISOString();
   const endIso = new Date(Date.UTC(p ? y : y + 1, p ? p : 0, 1) + 86_400_000).toISOString();
   const pagoPrefix = p ? `${y}-${String(p).padStart(2, '0')}%` : `${y}-%`;
-  return `and(fecha.gte.${startIso},fecha.lte.${endIso}),fecha_pago.like.${pagoPrefix}`;
+  // Un REP de enero se puede timbrar semanas después. Sin fecha indexada hay que leer el XML.
+  const historical = 'and(tipo_comprobante.in.(P,N),or(fecha_pago.is.null,fecha_pago.eq.""))';
+  return `and(fecha.gte.${startIso},fecha.lte.${endIso}),fecha_pago.like.${pagoPrefix},${historical}`;
 }
 
 function matchesCfdiPeriodOpts(row: Record<string, unknown>, opts?: GetCfdisOptions): boolean {
@@ -80,27 +83,14 @@ export const cfdiList = {
             return q.order('fecha', { ascending: false }).order('id', { ascending: true }).range(from, to);
           });
       const rows: Array<Record<string, unknown>> = rawRows.map((r) => ({ ...r }));
-      if (opts?.includeXml !== false) {
-        const idsToHydrate = rows
-          .filter((r) => !r.xml_raw && r.id && (r.tipo_comprobante === 'N' || (r.tipo_comprobante === 'P' && !r.fecha_pago)))
-          .map((r) => String(r.id));
-        if (idsToHydrate.length > 0) {
-          const xmlById = new Map<string, string>();
-          for (const idChunk of chunkArray(idsToHydrate, 100)) {
-            const { data: xmlRows } = await client.from('cfdi_documents').select('id, xml_raw').in('id', idChunk);
-            for (const xr of xmlRows || []) {
-              if (xr.xml_raw) xmlById.set(String(xr.id), xr.xml_raw);
-            }
-          }
-          for (const r of rows) {
-            const hydratedXml = xmlById.get(String(r.id));
-            if (hydratedXml) r.xml_raw = hydratedXml;
-          }
-        }
-      }
+      if (!opts?.includeXml) await hydrateCfdiXml(client, companyId, rows, opts?.includeXml !== false);
       const filteredRows = opts?.ejercicio !== undefined ? rows.filter((r) => matchesCfdiPeriodOpts(r, opts)) : rows;
       const polizaLookup = await fetchCfdiPolizaLookup(filteredRows);
-      const docs = filteredRows.map((r) => mapSupabaseCfdi(r, polizaLookup));
+      const docs = filteredRows.map(r => {
+        const doc = mapSupabaseCfdi(r, polizaLookup);
+        if (opts?.includeXml === false) doc.xmlRaw = '';
+        return doc;
+      });
       return await markReversedForeign(client, companyId, docs);
     } catch (error) {
       console.error('[Supabase] Error al consultar CFDIs:', error);

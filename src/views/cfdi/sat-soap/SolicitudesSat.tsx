@@ -1,5 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock, Copy, XCircle } from 'lucide-react';
 import { IconButton, StatusBadge } from '../../../components/ui';
+import { describeSatResult } from '../../../shared/sat-download-feedback';
 import { translateSatErrorCode } from './satErrorTranslator';
 import { getSatTipoSolicitudLabel } from './satTipoLabels';
 import type { useHistorialSat } from './SatRequestsHistoryCard';
@@ -58,24 +59,26 @@ export function SolicitudesSat({
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
-                <span>Folio:</span>
-                <strong
-                  className="text-slate-800 truncate max-w-[140px] sm:max-w-[200px]"
-                  title={r.idSolicitudSat}
-                >
-                  {r.idSolicitudSat}
-                </strong>
-                <IconButton
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => handleCopy(r.idSolicitudSat)}
-                  ariaLabel={`Copiar folio SAT ${r.idSolicitudSat}`}
-                  title="Copiar Folio SAT"
-                  className="text-slate-600 hover:text-slate-900"
-                  icon={<Copy className="w-3 h-3" aria-hidden="true" />}
-                />
-              </div>
+              {r.idSolicitudSat ? (
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
+                  <span>Folio:</span>
+                  <strong
+                    className="text-slate-800 truncate max-w-[140px] sm:max-w-[200px]"
+                    title={r.idSolicitudSat}
+                  >
+                    {r.idSolicitudSat}
+                  </strong>
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleCopy(r.idSolicitudSat)}
+                    ariaLabel={`Copiar folio SAT ${r.idSolicitudSat}`}
+                    title="Copiar Folio SAT"
+                    className="text-slate-600 hover:text-slate-900"
+                    icon={<Copy className="w-3 h-3" aria-hidden="true" />}
+                  />
+                </div>
+              ) : <span>Sin folio SAT</span>}
             </div>
 
             <div className="flex items-center gap-2 shrink-0 self-start md:self-center font-sans flex-wrap">
@@ -89,7 +92,7 @@ export function SolicitudesSat({
               )}
 
               {isDone && (!r.cfdisDescargados || r.cfdisDescargados === 0) && (
-                <StatusBadge tone="slate">0 comprobantes en el periodo</StatusBadge>
+                <StatusBadge tone="slate">{describeSatResult(r)}</StatusBadge>
               )}
 
               {isPartial && (
@@ -99,7 +102,7 @@ export function SolicitudesSat({
                       tone="amber"
                       icon={<XCircle className="w-3.5 h-3.5" aria-hidden="true" />}
                     >
-                      {r.cfdisDescargados || 0} XMLs (Parcial · límite SAT)
+                      {r.cfdisDescargados || 0} XMLs (Parcial)
                     </StatusBadge>
                   </span>
                   {r.mensajeSat && (

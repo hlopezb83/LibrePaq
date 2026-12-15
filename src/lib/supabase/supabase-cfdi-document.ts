@@ -71,7 +71,7 @@ export function mapSupabaseCfdi(
     ...(art5IvaClassification ? { art5IvaClassification } : {}),
     isForeignNoCfdi: Boolean(row.is_foreign_no_cfdi ?? false),
     taxBreakdown: readBreakdown(row.tax_breakdown),
-    relatedDocs: readRelated(row.related_docs),
+    relatedDocs: readRelated(row.related_docs, row),
     ...(exp && ['01', '02', '03', '04'].includes(exp) ? { exportacion: exp as CfdiExportacion } : {}),
     informacionGlobal: readGlobal(row.informacion_global),
     cartaPorte: readWaybill(row.carta_porte),

@@ -29,6 +29,15 @@ const satRequests: SatDownloadRequestRecord[] = states.map((estadoSolicitud, i) 
   codigoEstadoSat: estadoSolicitud === 'ERROR' ? '5001' : '5000',
 }));
 
+test('Una solicitud sin folio oficial no permite copiar el identificador local', () => {
+  const row = { ...satRequests[3]!, codigoEstadoSat: '5004', idSolicitudSat: '' };
+  const state = screenState(() => useHistorialSat({ satRequests: [row] }));
+  if (!state) throw Error('Solicitudes no disponibles');
+  const html = render(<HistorialSatContenido {...state} isOpen/>);
+  expect(html).toContain('Sin folio SAT');
+  expect(html).not.toContain('Copiar folio SAT');
+});
+
 test('Al expandir la bitácora se distinguen descargas parciales, integradas y pendientes', () => {
   const state = screenState(() => useHistorialSat({ satRequests }));
   if (!state) throw Error('Solicitudes no disponibles');
@@ -84,7 +93,7 @@ test('Cambio de empresa reinicia estado y la descarga acota las fechas futuras',
   expect(() => last.assertWritable()).toThrow('solo lectura');
 });
 
-test('La terminación y los límites refrescan los comprobantes una sola vez por transición', () => {
+test('Una transición mixta muestra un solo aviso parcial y no anuncia éxito general', () => {
   const client = fiscalClient();
   const data: SatDownloadRequestRecord[] = satRequests.map(r => ({ ...r, estadoSolicitud: 'EN_PROCESO' }));
   client.setQueryData(['sat-requests', requestParams.companyId], data);
@@ -105,7 +114,10 @@ test('La terminación y los límites refrescan los comprobantes una sola vez por
     panel.satRequests.forEach((row, i) => { row.estadoSolicitud = states[i]!; });
     effects[0]();
     effects[0]();
-    expect(success).toHaveBeenCalledTimes(2);
-    expect(warn).toHaveBeenCalledTimes(2);
+    expect(success).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[1]).toContain('Descarga parcial');
+    expect(warn.mock.calls[0]?.[1]).toContain('Emitidas');
+    expect(warn.mock.calls[0]?.[1]).toContain('Recibidas');
   } finally { success.mockRestore(); warn.mockRestore(); }
 });

@@ -68,6 +68,7 @@ export const satFielApi = {
         updatedCount: number;
         downloadedCount: number;
         rejectedCount?: number;
+        partialCount?: number;
         pendingCount?: number;
         message: string;
         details?: string;

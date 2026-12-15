@@ -498,6 +498,7 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
           update(v: Record<string, unknown>) { mode = 'update'; updateVals = v; return builder; },
           eq(k: string, v: unknown) { filters.push([k, v]); return builder; },
           in(k: string, v: unknown[]) { filters.push([k, v]); return builder; },
+          or(k: string) { filters.push(['or', k]); return builder; },
           gte() { return builder; },
           lte() { return builder; },
           gt() { return builder; },
@@ -547,6 +548,10 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
     );
     expect(mismatchRes.status).toBe(400);
     expect(satCalled).toBe(0);
+    expect(reqUpdates[0]).toMatchObject({
+      estado_solicitud: 'ERROR', last_error: expect.stringContaining('e.firma'),
+      next_retry_at: null, last_attempt_at: expect.any(String)
+    });
 
     // 5b) ZIP descargado con numCfdis=3 pero parsedList.length=0 marca ERROR y usa p_limit=10
     reqUpdates.length = 0;

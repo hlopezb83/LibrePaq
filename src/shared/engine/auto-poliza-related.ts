@@ -27,7 +27,7 @@ function computeAppliedMxnByUuid(appliedRows?: ReadonlyArray<RelatedCfdiDbRowLik
     const cur = String(r.moneda ?? 'MXN').toUpperCase();
     const tc = Number(r.tipo_cambio ?? 0);
     const fx = cur !== 'MXN' && tc > 0 ? tc : 1;
-    const docs = readRelated(r.related_docs) ?? [];
+    const docs = readRelated(r.related_docs, r) ?? [];
     if (docs.length > 0) {
       for (const dr of docs) {
         const u = String(dr.idDocumento ?? '').trim().toUpperCase();

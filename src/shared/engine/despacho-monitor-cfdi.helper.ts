@@ -25,7 +25,7 @@ export function parseValidMonitorCalendarDate(raw: string): { year: number; mont
 }
 
 function buildSyntheticCfdiForMonitor(row: Record<string, unknown>): CfdiDocument {
-  const relatedDocs = readRelated(row.related_docs);
+  const relatedDocs = readRelated(row.related_docs, row);
   const taxBreakdown = readBreakdown(row.tax_breakdown);
   return {
     id: String(row.id ?? ''),

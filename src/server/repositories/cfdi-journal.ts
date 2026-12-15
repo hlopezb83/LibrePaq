@@ -80,7 +80,9 @@ export function generateAutoPolizaFromCfdiId(
         )
         .all(company.id, ...relUuids);
       const appliedRows = db
-        .query<RelatedCfdiDbRowLike, [string, string]>(`SELECT uuid, tipo_comprobante, status_sat, moneda, tipo_cambio, total, uuid_relacionado, related_docs FROM cfdi_documents WHERE company_id = ? AND tipo_comprobante IN ('P', 'E') AND UPPER(COALESCE(status_sat, 'VIGENTE')) != 'CANCELADO' AND UPPER(uuid) != ?`)
+        .query<RelatedCfdiDbRowLike, [string, string]>(`SELECT uuid, tipo_comprobante, status_sat, moneda, tipo_cambio, total, uuid_relacionado, related_docs,
+          CASE WHEN tipo_comprobante = 'P' AND coalesce(trim(related_docs),'') IN ('','null','[]') THEN xml_raw END AS xml_raw
+          FROM cfdi_documents WHERE company_id = ? AND tipo_comprobante IN ('P', 'E') AND UPPER(COALESCE(status_sat, 'VIGENTE')) != 'CANCELADO' AND UPPER(uuid) != ?`)
         .all(company.id, cfdi.uuid.trim().toUpperCase());
       derivedRelated = buildRelatedCfdiOverridesFromRows(relRows, cfdi.tipoComprobante, relUuids.length, appliedRows);
       const anyRelCancelled = relRows.some((r) => String((r as { status_sat?: string }).status_sat ?? '').toUpperCase() === 'CANCELADO');

@@ -61,7 +61,8 @@ async function executeSingleSatSolicitaDescarga(params: {
     fechaFinalTime, estadoComprobante, modoEjecucion, cerBase64, privateKeyPem, authHeader
   } = params;
 
-  let idSolicitudSat = crypto.randomUUID().toUpperCase();
+  // La columna es NOT NULL. Sólo la simulación genera folios, el id interno es independiente.
+  let idSolicitudSat = modoEjecucion === 'SAT_LIVE' ? '' : crypto.randomUUID().toUpperCase();
   let liveStatus = '5000';
   let mensajeSat = `SAT 5000: Solicitud (${tipoSat}) transmitida al Web Service oficial. Folio asignado: ${idSolicitudSat.slice(0, 8)}. El SAT está empaquetando los comprobantes.`;
 
@@ -169,11 +170,11 @@ async function executeSingleSatSolicitaDescarga(params: {
     estadoSolicitud: initialStatus,
     codigoEstadoSat: liveStatus,
     mensajeSat,
-    idPaqueteSat: `${idSolicitudSat}_01`,
+    idPaqueteSat: modoEjecucion === 'SAT_LIVE' ? null : `${idSolicitudSat}_01`,
     cfdisDescargados: 0,
     modoEjecucion,
     soapRequestXml: `<SolicitaDescarga xmlns="http://DescargaMasivaTerceros.sat.gob.mx" RfcSolicitante="${escapeXmlAttr(companyRfc)}" TipoSolicitud="${escapeXmlAttr(tipoSat)}"/>`,
-    soapResponseXml: `<SolicitaDescargaResult CodEstatus="${escapeXmlAttr(liveStatus)}" EstadoSolicitud="${initialStatus === 'TERMINADA' ? '3' : '1'}" IdSolicitud="${escapeXmlAttr(idSolicitudSat)}"/>`,
+    soapResponseXml: `<SolicitaDescargaResult CodEstatus="${escapeXmlAttr(liveStatus)}" EstadoSolicitud="${initialStatus === 'TERMINADA' ? '3' : '1'}"${idSolicitudSat ? ` IdSolicitud="${escapeXmlAttr(idSolicitudSat)}"` : ''}/>`,
     createdAt: now
   };
 
