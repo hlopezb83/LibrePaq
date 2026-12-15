@@ -85,5 +85,7 @@
   "supabase/migrations/20261227000027_librecarga_vigencia.sql": "35d26f14f44ba6e08ccd6e71538b041a3fca1b4502fe73d0d4b171422c47b958",
   "supabase/migrations/20261227000028_librecarga_control_contable.sql": "67954691fc73671bc42e76f3e845da1b119dba6d2eef3c706a36785a87a5836c",
   "supabase/migrations/20261227000029_annual_tax_inputs_atomic.sql": "0b7714c3d9524e41984588684f2f4b40e632c81b2e136d1f83db18c2098cb121",
-  "supabase/migrations/20261228000001_sat_5004_empty_range_not_error.sql": "fb4c50b4df9364a566c4702e1f3625f4321575976d7cbc2792a5cbbb1f83f1d8"
+  "supabase/migrations/20261228000001_sat_5004_empty_range_not_error.sql": "fb4c50b4df9364a566c4702e1f3625f4321575976d7cbc2792a5cbbb1f83f1d8",
+  "supabase/migrations/20261228000002_sat_reported_count.sql": "858b7449aee11c3e353338b6e13c427f1ab11c2df9f50e0fa22e3d958e656e04",
+  "supabase/migrations/20261228000003_cfdi_periodo_pago_xml.sql": "ec9fd5c65cd2db21ace54b900f6e2be62b2998f8856a9e6252b740fc0b0aa8c5"
 }

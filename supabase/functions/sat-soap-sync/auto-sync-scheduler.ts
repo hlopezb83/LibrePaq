@@ -115,7 +115,8 @@ export async function runCronEnqueueAutoSync(
 
     let okCount = 0;
     let lastErr = '';
-    for (const tipoSolicitud of ['RECIBIDOS', 'EMITIDOS'] as const) {
+    const directions = ['RECIBIDOS', 'EMITIDOS'] as const;
+    for (const tipoSolicitud of directions) {
       try {
         const outcome = await requestSatDownload(supabase, {
           action: 'solicita-descarga',
@@ -137,7 +138,7 @@ export async function runCronEnqueueAutoSync(
       }
     }
 
-    if (okCount > 0) {
+    if (okCount === directions.length) {
       enqueued++;
       await supabase
         .from('fiel_credentials')

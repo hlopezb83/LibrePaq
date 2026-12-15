@@ -1,5 +1,6 @@
 import { readBreakdown, readRelated } from './cfdi-json';
 import { parseCalendarDate } from '../date-utils';
+import { resolveCfdiPaymentDate } from '../xml-utils';
 import type { CfdiDocument, CfdiRelatedDoc } from '../types';
 import {
   extractBreakdownCents,
@@ -25,14 +26,14 @@ export function parseValidMonitorCalendarDate(raw: string): { year: number; mont
 }
 
 function buildSyntheticCfdiForMonitor(row: Record<string, unknown>): CfdiDocument {
-  const relatedDocs = readRelated(row.related_docs);
+  const relatedDocs = readRelated(row.related_docs, row);
   const taxBreakdown = readBreakdown(row.tax_breakdown);
   return {
     id: String(row.id ?? ''),
     companyId: String(row.company_id ?? ''),
     uuid: '',
     fecha: String(row.fecha ?? ''),
-    fechaPago: row.fecha_pago ? String(row.fecha_pago) : null,
+    fechaPago: resolveCfdiPaymentDate(row),
     tipoComprobante: (row.tipo_comprobante as CfdiDocument['tipoComprobante']) || 'I',
     direction: (row.direction as CfdiDocument['direction']) || 'EMITIDO',
     serie: '',
@@ -132,7 +133,7 @@ export function accumulateCompanyCfdisForMonitor(
     const effectiveTotalCents = isRep ? Math.max(totalCents, repAmounts?.paidCents ?? 0) : totalCents;
     if (!c.poliza_id && effectiveTotalCents > 0) acc.pendingCfdisCount += 1;
 
-    const effDate = String(isRep ? (c.fecha_pago || c.fecha || '') : (c.fecha || ''));
+    const effDate = (isRep || doc.tipoComprobante === 'N') ? doc.fechaPago || doc.fecha : doc.fecha;
     const cal = parseValidMonitorCalendarDate(effDate);
     if (!cal || cal.year !== ejercicio || cal.month > periodo) continue;
 

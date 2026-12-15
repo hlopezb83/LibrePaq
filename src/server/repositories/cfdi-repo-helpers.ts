@@ -1,6 +1,7 @@
 import { db, mapCfdiRow, type CfdiDbRow } from '../connection';
 import { getThirdPartiesByCompany, getThirdPartyByRfc } from './third-parties.repo';
 import { parseCalendarDate } from '../../shared/date-utils';
+import { resolveCfdiPaymentDate } from '../../shared/xml-utils';
 import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
 import { normalizeRfc69BKey } from '../../shared/sat-69b';
 import type { CfdiDocument, CfdiExportacion, ThirdPartyRecord } from '../../shared/types';
@@ -48,12 +49,13 @@ export function deleteCfdiRecordHelper(cfdiId: string): {
   deleted: boolean;
 } {
   const row = db
-    .query('SELECT id, company_id, fecha, fecha_pago, tipo_comprobante, poliza_id FROM cfdi_documents WHERE id = ?')
+    .query('SELECT id, company_id, fecha, fecha_pago, tipo_comprobante, poliza_id, xml_raw FROM cfdi_documents WHERE id = ?')
     .get(cfdiId) as {
       id: string;
       company_id: string;
       fecha: string;
       fecha_pago?: string | null;
+      xml_raw: string | null;
       tipo_comprobante?: string | null;
       poliza_id: string | null;
     } | null;
@@ -62,8 +64,8 @@ export function deleteCfdiRecordHelper(cfdiId: string): {
   if (row.poliza_id) return { found: true, hasPoliza: true, deleted: false };
 
   const effectiveDate =
-    (row.tipo_comprobante === 'P' || row.tipo_comprobante === 'N') && row.fecha_pago
-      ? row.fecha_pago
+    row.tipo_comprobante === 'P' || row.tipo_comprobante === 'N'
+      ? resolveCfdiPaymentDate(row) || row.fecha
       : row.fecha;
   const now = new Date();
   const { year, month: period } = parseCalendarDate(

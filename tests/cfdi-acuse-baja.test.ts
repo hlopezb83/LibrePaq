@@ -5,7 +5,7 @@ import { deleteCloudCfdi } from '../src/lib/supabase/supabase-cfdi';
 
 const doc={company_id:'comp-1',fecha:'2025-08-30',fecha_pago:'2025-10-02',tipo_comprobante:'P',poliza_id:null};
 
-type Scenario = 'ausente'|'lectura'|'borrado'|'poliza'|'cerrado'|'errorBaja'|'cambio'|'sinFila'|'factura';
+type Scenario = 'ausente'|'lectura'|'borrado'|'poliza'|'cerrado'|'errorBaja'|'cambio'|'sinFila'|'factura'|'historico';
 async function check(scenario:Scenario){
   const deletes:URL[]=[];
   const periods:URL[]=[];
@@ -15,7 +15,8 @@ async function check(scenario:Scenario){
       const url=new URL(req.url);
       if(url.pathname==='/rest/v1/period_locks'){
         periods.push(url);
-        return Response.json([{is_locked:scenario==='cerrado'}]);
+        return Response.json([{is_locked:scenario==='cerrado' ||
+          (scenario==='historico' && url.searchParams.get('periodo')==='eq.1')}]);
       }
       if(url.pathname!=='/rest/v1/cfdi_documents')return new Response(null,{status:404});
       if(req.method==='DELETE'){
@@ -27,6 +28,11 @@ async function check(scenario:Scenario){
       }
       if(scenario==='lectura')return Response.json({message:'Lectura interrumpida'},{status:400});
       if(scenario==='ausente')return Response.json([]);
+      if(scenario==='historico')return Response.json([{
+        ...doc, fecha:'2026-02-08',fecha_pago:null,
+        xml_raw:url.searchParams.get('select')?.includes('xml_raw')
+          ? '<pago20:Pago FechaPago="2026-01-31T12:00:00"/>' : undefined
+      }]);
       if(scenario==='factura')return Response.json([{...doc,tipo_comprobante:'I',fecha_pago:null}]);
       return Response.json([{...doc,poliza_id:scenario==='poliza'?'p1':null}]);
     }
@@ -41,6 +47,13 @@ async function check(scenario:Scenario){
     return {deletes,periods,result:null,error:error instanceof Error?error.message:String(error)};
   }finally{app.stop(true);}
 }
+
+test('Un pago de enero emitido en febrero respeta el cierre de enero aunque falte la fecha indexada', async () => {
+  const response = await check('historico');
+  expect(response.periods[0]?.searchParams.get('periodo')).toBe('eq.1');
+  expect(response.deletes).toHaveLength(0);
+  expect(response.error).toContain('CERRADO');
+});
 
 test('Una lectura fallida o sin resultados impide enviar una baja',async()=>{
   expect(await deleteCloudCfdi(null,'cf1')).toEqual({deleted:false});

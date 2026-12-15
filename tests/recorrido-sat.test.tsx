@@ -20,9 +20,9 @@ const status={
   sha1Fingerprint:null,certificateBase64:null,updatedAt:null
 };
 
-function setup(isReadOnlyClient=false){
+function setup(isReadOnlyClient=false,isDemoCompany=true){
   const feedback=mock((_message:string)=>{});
-  const state=exercise(()=>useSatSoapFielManager({...requestParams,isDemoCompany:true,
+  const state=exercise(()=>useSatSoapFielManager({...requestParams,isDemoCompany,
     onDownloadSuccess:feedback,isReadOnlyClient}),[])[0]!;
   const verify=mock<typeof localApiClient.verifyPendingSatRequests>();
   const submit=mock<typeof localApiClient.executeSatSoapDownload>();
@@ -41,6 +41,23 @@ function setup(isReadOnlyClient=false){
   return {state,verify,submit,save,generate,feedback,error,success,warning,info,
     restore:()=>{for(const spy of [...spies,error,success,warning,info])spy.mockRestore();}};
 }
+
+test('Dos respuestas inmediatas sin folio no anuncian paquetes pendientes', async () => {
+  const p = setup(false, false);
+  const restore = replace(globalThis, 'window', {location:{hostname:'localhost', search:'?cloud=true'}});
+  try {
+    const records = [received, emitted].map(r => ({
+      ...r, estadoSolicitud:'TERMINADA' as const, codigoEstadoSat:'5004', cfdisDescargados:0, idSolicitudSat:''
+    }));
+    p.submit.mockResolvedValue({requestRecord:records[0]!, requestRecords:records, downloadedCfdis:[]});
+    await p.state.soapDownloadMutation.mutateAsync();
+    const message = p.feedback.mock.calls[0]?.[0];
+    expect(message).toContain('0 comprobantes');
+    expect(message).toContain('Emitidas');
+    expect(message).toContain('Recibidas');
+    expect(message).not.toMatch(/preparando|folio/i);
+  } finally { restore(); p.restore(); }
+});
 
 test('Solo lectura bloquea verificar, solicitar y cambiar e.firma antes de ejecutar el cliente',async()=>{
   const p=setup(true);

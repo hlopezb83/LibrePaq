@@ -2,7 +2,8 @@ import { getRequiredSupabase } from '../supabase';
 import type { CustomInpcEntry } from '../../shared/types/fiscal.types';
 import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
 import { mapSupabaseCompany } from './supabase-mappers';
-import { chunkArray, fetchAllRows } from './supabase-pagination';
+import { hydrateCfdiXml } from './supabase-cfdi-xml';
+import { fetchAllRows } from './supabase-pagination';
 import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
 
@@ -53,22 +54,8 @@ export async function loadAnnualInputs(
     sb.from('custom_inpc_entries').select('year, month, inpc_value').eq('company_id', company.id)
   ]);
 
-  const nominaIds = rawCfdis
-    .filter((r) => r.tipo_comprobante === 'N' && r.id)
-    .map((r) => String(r.id));
-  const xmlById = new Map<string, string>();
-  if (nominaIds.length > 0) {
-    for (const idChunk of chunkArray(nominaIds, 100)) {
-      const { data: xmlRows } = await sb.from('cfdi_documents').select('id, xml_raw').in('id', idChunk);
-      for (const xr of xmlRows || []) {
-        if (xr.xml_raw) xmlById.set(String(xr.id), xr.xml_raw);
-      }
-    }
-  }
-  const rawCfdiRows: Array<Record<string, unknown>> = rawCfdis.map((r) => ({
-    ...r,
-    xml_raw: xmlById.get(String(r.id)) ?? ''
-  }));
+  const rawCfdiRows: Array<Record<string, unknown>> = rawCfdis.map(r => ({ ...r, xml_raw: '' }));
+  await hydrateCfdiXml(sb, company.id, rawCfdiRows);
 
   const customInpcEntries: Array<Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>> = (
     (customInpcRes.error ? [] : customInpcRes.data) ?? []

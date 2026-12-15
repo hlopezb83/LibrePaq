@@ -104,6 +104,8 @@ export async function storeFielCredentials(
       cer_base64: fielData.certificateBase64,
       key_base64: keyBase64.replace(/\s+/g, ''),
       private_key_pem: storedPrivateKeyPem,
+      has_private_key: true,
+      encryption_version: 'aes-256-gcm-v1',
       updated_at: nowIso
     },
     { onConflict: 'company_id' }

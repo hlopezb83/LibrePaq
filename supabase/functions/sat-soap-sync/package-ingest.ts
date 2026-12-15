@@ -33,6 +33,8 @@ export interface IngestPackageResult {
   downloadedZip: boolean;
   skippedLocked?: number;
   skippedQuota?: number;
+  invalidXml?: number;
+  foreignRfc?: number;
 }
 
 export const MAX_XML_FILES_PER_PACKAGE = 2500;
@@ -98,7 +100,10 @@ export async function ingestSatPackage(params: {
         truncatedAtLimit = true;
         return false;
       }
-      if (file.originalSize > MAX_SINGLE_FILE_UNCOMPRESSED_BYTES) return false;
+      if (file.originalSize > MAX_SINGLE_FILE_UNCOMPRESSED_BYTES) {
+        truncatedAtLimit = true;
+        return false;
+      }
       if (totalUncompressedBytes + file.originalSize > MAX_TOTAL_UNCOMPRESSED_BYTES) {
         truncatedAtLimit = true;
         return false;
@@ -109,29 +114,36 @@ export async function ingestSatPackage(params: {
   });
 
   const parsedList: Array<{ parsed: ParsedCfdiFull; xmlRaw: string }> = [];
+  const rfc = companyRfc.trim().toUpperCase();
+  if (!rfc) throw new Error('Falta el RFC de la empresa para validar el paquete.');
+  let foreignRfc = 0;
+  let invalidXml = 0;
   for (const fName of Object.keys(unzipped)) {
     if (!fName.toLowerCase().endsWith('.xml')) continue;
     const xmlRaw = new TextDecoder('utf-8').decode(unzipped[fName]);
     try {
       const parsed = parseCfdiFull(xmlRaw);
-      if (parsed?.uuid) parsedList.push({ parsed, xmlRaw });
-    } catch (parseErr) {
-      console.warn('[SAT XML parse skipped]', parseErr instanceof Error ? parseErr.message : parseErr);
+      if (!parsed?.uuid) invalidXml++;
+      else if (parsed.emisorRfc.trim().toUpperCase() !== rfc && parsed.receptorRfc.trim().toUpperCase() !== rfc) foreignRfc++;
+      else parsedList.push({ parsed, xmlRaw });
+    } catch {
+      invalidXml++;
     }
   }
   if (parsedList.length === 0) {
-    return { insertedCount: 0, skippedDuplicates: 0, totalParsed: 0, hadInsertErrors: false, truncatedAtLimit, downloadedZip };
+    return { insertedCount: 0, skippedDuplicates: 0, totalParsed: 0, hadInsertErrors: false, truncatedAtLimit, downloadedZip, invalidXml, foreignRfc };
   }
 
   const uuids = Array.from(new Set(parsedList.map((p) => p.parsed.uuid)));
   const existingUuids = new Set<string>();
   for (let i = 0; i < uuids.length; i += 100) {
     const chunk = uuids.slice(i, i + 100);
-    const { data: exRows } = await supabase
+    const { data: exRows, error } = await supabase
       .from('cfdi_documents')
       .select('uuid')
       .eq('company_id', companyId)
       .in('uuid', chunk);
+    if (error) throw new Error('No se pudo verificar si los comprobantes ya existen.');
     for (const row of exRows || []) existingUuids.add(row.uuid);
   }
 
@@ -145,7 +157,7 @@ export async function ingestSatPackage(params: {
     }
     existingUuids.add(p.uuid);
 
-    const dir = p.emisorRfc.toUpperCase() === companyRfc.toUpperCase() ? 'EMITIDO' : 'RECIBIDO';
+    const dir = p.emisorRfc.trim().toUpperCase() === rfc ? 'EMITIDO' : 'RECIBIDO';
     toInsert.push({
       id: `cfdi_${crypto.randomUUID().slice(0, 12)}`,
       company_id: companyId,
@@ -195,8 +207,8 @@ export async function ingestSatPackage(params: {
       .from('cfdi_documents')
       .upsert(batch, { onConflict: 'company_id,uuid', ignoreDuplicates: true })
       .select('id');
-    if (!insErr) {
-      const inserted = Array.isArray(insertedRows) ? insertedRows.length : 0;
+    if (!insErr && Array.isArray(insertedRows)) {
+      const inserted = insertedRows.length;
       totalIngested += inserted;
       skippedDuplicates += Math.max(0, batch.length - inserted);
     } else {
@@ -212,6 +224,8 @@ export async function ingestSatPackage(params: {
     truncatedAtLimit,
     downloadedZip,
     skippedLocked: guarded.skippedLocked,
-    skippedQuota: guarded.skippedQuota
+    skippedQuota: guarded.skippedQuota,
+    foreignRfc,
+    invalidXml
   };
 }
