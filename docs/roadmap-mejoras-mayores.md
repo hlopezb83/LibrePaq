@@ -17,7 +17,6 @@ Este documento concentra las iniciativas de **mayor alcance** (nuevas funcionali
 ### Pospuesto (Evaluar con mayor escala)
 * **`MAY-06`:** Respaldos cifrados programados en Supabase Storage con verificación automática de restauración.
 * **`MAY-05`:** Recordatorios programados de vencimientos fiscales (Día 17, DIOT, Cierre Anual).
-* **`MAY-04`:** Canales *preview* automáticos por PR en Firebase Hosting.
 
 ### Descartado (Bajo ROI)
 * **`MAY-02`:** Conectores bancarios directos (Open Finance) — cubierto suficientemente por extracción PDF con Gemini (`extract-bank-statement`) + conciliación N:M.
@@ -69,17 +68,15 @@ Este documento concentra las iniciativas de **mayor alcance** (nuevas funcionali
 
 ---
 
-### [MAY-04] Suite E2E en Navegador y Despliegue Automatizado a Firebase Hosting + Previews
-* **Estado:** Completada (alcance acotado)
+### [MAY-04] Pruebas de navegador en CI y publicación local en Firebase Hosting
+* **Estado:** Completada
 * **Categoría:** QA / DevOps / CI-CD
 * **Detonador de negocio:** Frecuencia semanal/diaria de releases donde el riesgo de regresiones visuales, de ruteo SPA o de RLS supera el tiempo de prueba manual.
 * **Qué se construyó:**
   * Pipeline CI en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) con typecheck, audit, `bun test`, build, job `deno-edge-check` (`typecheck:edge` en [`package.json`](../package.json) para `supabase/functions/`), instalación de `libxml2-utils` y ejecución de `test:e2e`.
   * Smoke E2E real en navegador con `puppeteer-core` en [`scripts/e2e-smoke.ts`](../scripts/e2e-smoke.ts) (`Auth/Demo → Carga CFDI → Póliza → Reporte/Anexo 24`), complementando las pruebas de flujo en `tests/ola4-e2e-monthly-cycle.test.ts` y `tests/r28-ola1-fiscal-e2e.test.ts`.
-  * Workflow de despliegue en [`.github/workflows/deploy-hosting.yml`](../.github/workflows/deploy-hosting.yml) hacia Firebase Hosting ([`firebase.json`](../firebase.json)) vía `workflow_dispatch`.
-* **Pospuesto:**
-  * Canales *preview* automáticos por PR en Firebase Hosting.
-* **Áreas relacionadas:** `.github/workflows/ci.yml`, `.github/workflows/deploy-hosting.yml`, `scripts/e2e-smoke.ts`, `supabase/functions/`, `server.ts`, `firebase.json`, `package.json`, `tests/`.
+  * La publicación en Firebase Hosting se ejecuta desde la [CLI local](../README.md) con la configuración de producción una vez que pasa la CI.
+* **Áreas relacionadas:** `.github/workflows/ci.yml`, `scripts/e2e-smoke.ts`, `supabase/functions/`, `server.ts`, `firebase.json`, `package.json`, `tests/`.
 
 ---
 
