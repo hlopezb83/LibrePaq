@@ -2,7 +2,7 @@ import { db } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import type { ParsedCfdiPayload } from '../../shared/cfdi-xml';
 import { parseCalendarDate } from '../../shared/date-utils';
-import { isCfdiBelongingToCompany } from '../../shared/xml-utils';
+import { isCfdiBelongingToCompany, extractCfdiFechaPago } from '../../shared/xml-utils';
 import type { CfdiDocument, Company } from '../../shared/types';
 import { assertPeriodOpen } from './period-locks.repo';
 import { deleteCfdiRecordHelper, mapCfdiRowWithExtras, type CfdiRowExtra } from './cfdi-repo-helpers';
@@ -94,7 +94,10 @@ export function insertParsedCfdiRecord(
     `El CFDI con UUID ${parsed.uuid} ya existe en el ADD.`
   );
 
-  const effectiveDate = parsed.fechaPago ?? parsed.fecha;
+  const paymentDate = parsed.tipoComprobante === 'P' || parsed.tipoComprobante === 'N'
+    ? parsed.fechaPago?.trim() || extractCfdiFechaPago(parsed.xmlRaw, parsed.tipoComprobante)
+    : null;
+  const effectiveDate = paymentDate || parsed.fecha;
   const { year: effYear, month: effPeriod } = parseCalendarDate(
     effectiveDate,
     company.currentYear,
@@ -111,7 +114,7 @@ export function insertParsedCfdiRecord(
     company.id,
     parsed.uuid,
     parsed.fecha,
-    parsed.fechaPago ?? null,
+    paymentDate,
     parsed.tipoComprobante,
     direction,
     parsed.serie,

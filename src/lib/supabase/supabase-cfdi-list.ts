@@ -1,7 +1,7 @@
 import type { GetCfdisOptions } from './supabase-cfdi';
 import { supabase, getRequiredSupabase } from '../supabase';
 import { parseCalendarDate } from '../../shared/date-utils';
-import { extractCfdiFechaPago } from '../../shared/xml-utils';
+import { resolveCfdiPaymentDate } from '../../shared/xml-utils';
 import type { CfdiDocument } from '../../shared/types';
 import { hydrateCfdiXml } from './supabase-cfdi-xml';
 import { fetchAllRows } from './supabase-pagination';
@@ -49,13 +49,9 @@ function buildCfdiPeriodOrFilter(opts?: GetCfdisOptions): string | null {
 
 function matchesCfdiPeriodOpts(row: Record<string, unknown>, opts?: GetCfdisOptions): boolean {
   if (opts?.ejercicio === undefined) return true;
-  const fechaPago =
-    (typeof row.fecha_pago === 'string' && row.fecha_pago
-      ? row.fecha_pago
-      : extractCfdiFechaPago(row.xml_raw, row.tipo_comprobante)) ?? null;
   const eff = resolveCfdiEffectivePeriod({
     tipoComprobante: String(row.tipo_comprobante || ''),
-    fechaPago,
+    fechaPago: resolveCfdiPaymentDate(row),
     fecha: typeof row.fecha === 'string' ? row.fecha : String(row.fecha ?? '')
   });
   if (!eff || eff.ejercicio !== opts.ejercicio) return false;

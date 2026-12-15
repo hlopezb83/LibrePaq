@@ -1,5 +1,5 @@
 import { readRelated, readBreakdown, readGlobal, readWaybill } from '../shared/engine/cfdi-json';
-import { extractCfdiFechaPago } from '../shared/xml-utils';
+import { resolveCfdiPaymentDate } from '../shared/xml-utils';
 import type { Account, CfdiDocument, CfdiExportacion, Company, FixedAssetRecord, ThirdPartyRecord } from '../shared/types';
 import { type CompanyDbRow, type AccountDbRow, type CfdiDbRow, type ThirdPartyDbRow, type FixedAssetDbRow } from './sqlite-rows';
 
@@ -36,14 +36,13 @@ export function mapAccountRow(r: AccountDbRow): Account {
 }
 
 export function mapCfdiRow(r: CfdiDbRow): CfdiDocument {
-  const rawFechaPago = (r as CfdiDbRow & { fecha_pago?: string | null }).fecha_pago;
   const exp = r.exportacion ? String(r.exportacion).trim() : '';
   return {
     id: r.id,
     companyId: r.company_id,
     uuid: r.uuid,
     fecha: r.fecha,
-    fechaPago: (rawFechaPago ? String(rawFechaPago).slice(0, 10) : extractCfdiFechaPago(r.xml_raw, r.tipo_comprobante)) ?? null,
+    fechaPago: resolveCfdiPaymentDate(r),
     tipoComprobante: r.tipo_comprobante,
     direction: r.direction,
     serie: r.serie,

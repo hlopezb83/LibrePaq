@@ -2,8 +2,7 @@ import { readRows, readRowId } from './validated-rows';
 import { periods } from './query-contracts';
 import { supabase } from '../supabase';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
-import { parseCalendarDate } from '../../shared/date-utils';
-import { isCfdiBelongingToCompany } from '../../shared/xml-utils';
+import { isCfdiBelongingToCompany, resolveCfdiPaymentDate } from '../../shared/xml-utils';
 import type { CfdiDocument, Poliza } from '../../shared/types';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
 import { chunkArray } from './supabase-pagination';
@@ -128,7 +127,7 @@ export async function deleteCloudCfdi(db: typeof supabase, cfdiId: string): Prom
   if (!db) return { deleted: false };
   const { data: cfdiRow, error: readError } = await db
     .from('cfdi_documents')
-    .select('company_id, fecha, fecha_pago, tipo_comprobante, poliza_id')
+    .select('company_id, fecha, fecha_pago, tipo_comprobante, poliza_id, xml_raw')
     .eq('id', cfdiId)
     .maybeSingle();
 
@@ -138,11 +137,12 @@ export async function deleteCloudCfdi(db: typeof supabase, cfdiId: string): Prom
     throw new Error('No se puede eliminar un CFDI asociado a una póliza contable activa');
   }
 
-  const effectiveDate =
-    (cfdiRow.tipo_comprobante === 'P' || cfdiRow.tipo_comprobante === 'N') && cfdiRow.fecha_pago
-      ? cfdiRow.fecha_pago : cfdiRow.fecha;
-  const { year, month: period } = parseCalendarDate(effectiveDate);
-  await assertSupabasePeriodOpen(cfdiRow.company_id, year, period, db);
+  const period = resolveCfdiEffectivePeriod({
+    tipoComprobante: cfdiRow.tipo_comprobante, fecha: cfdiRow.fecha,
+    fechaPago: resolveCfdiPaymentDate(cfdiRow)
+  });
+  if (!period) throw new Error('No se pudo determinar el periodo del CFDI para validar el candado.');
+  await assertSupabasePeriodOpen(cfdiRow.company_id, period.ejercicio, period.periodo, db);
 
   // La fila puede cambiar entre la lectura del periodo y la confirmación de la baja.
   const target = db.from('cfdi_documents').delete()

@@ -5,6 +5,8 @@ import { supabaseFielAndSoap } from '../src/lib/supabase/supabase-fiel-soap';
 import { readRelated } from '../src/shared/engine/cfdi-json';
 import { summarizeSatVerification } from '../src/shared/sat-download-feedback';
 import { withLocalQueries } from './supabase-lecturas-locales';
+import { resolveCfdiEffectivePeriod } from '../supabase/functions/sat-status-verify/verify-helpers';
+import { resolveEffectivePeriod } from '../supabase/functions/sat-soap-sync/ingest-guards';
 
 const companyId = 'prueba-cartera';
 const ids = ['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222'];
@@ -22,6 +24,20 @@ const xml = `<cfdi:Comprobante TipoDeComprobante="P"><cfdi:Complemento>
   <pago20:DoctoRelacionado IdDocumento="${ids[0]}" ImpPagado="80" ImpSaldoAnt="100" ImpSaldoInsoluto="20"/>
   <pago20:DoctoRelacionado IdDocumento="${ids[1]}" ImpPagado="20" ImpSaldoAnt="100" ImpSaldoInsoluto="80"/>
   </pago20:Pago></pago20:Pagos></cfdi:Complemento></cfdi:Comprobante>`;
+
+test('La verificación SAT usa el periodo efectivo de pagos y nóminas históricos', () => {
+  const row = { ...pago, xml_raw: xml };
+  expect(resolveEffectivePeriod(row)).toEqual({ ejercicio: 2026, periodo: 1 });
+  expect(resolveCfdiEffectivePeriod(row)).toEqual({ ejercicio: 2026, periodo: 1 });
+  expect(resolveCfdiEffectivePeriod({ ...row, fecha_pago: '2025-12-31' })).toEqual({ ejercicio: 2025, periodo: 12 });
+  const payroll = { ...row, tipo_comprobante: 'N', xml_raw: '<nomina12:Nomina FechaPago="2026-01-29"/>' };
+  expect(resolveCfdiEffectivePeriod(payroll)).toEqual({ ejercicio: 2026, periodo: 1 });
+  expect(resolveEffectivePeriod(payroll)).toEqual({ ejercicio: 2026, periodo: 1 });
+  expect(resolveCfdiEffectivePeriod({ ...row, tipo_comprobante: 'I' })?.periodo).toBe(2);
+  const addenda = '<cfdi:Addenda><Pago FechaPago="2025-06-01"/></cfdi:Addenda>';
+  expect(resolveEffectivePeriod({ ...row, xml_raw: addenda })?.periodo).toBe(2);
+  expect(resolveCfdiEffectivePeriod({ ...row, xml_raw: '<!--' + xml + '-->' })?.periodo).toBe(2);
+});
 
 test('La cartera aplica cada importe de un REP histórico sin exponer el XML ni escribir el desglose', async () => {
   const requests: URL[] = [];

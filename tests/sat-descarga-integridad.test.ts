@@ -30,7 +30,7 @@ function simulateSat(response: string, zip?: string) {
 }
 
 type Row = Record<string, unknown>;
-function localDatabase(affected: number | 'error' = 1) {
+function localDatabase(affected: number | 'error' = 1, stored: Row = { ...mockCredential }) {
   const writes: Array<{ table: string; row: Row }> = [];
   const db = createClient('http://127.0.0.1:9', 'local', {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -42,13 +42,14 @@ function localDatabase(affected: number | 'error' = 1) {
       ]);
       if (init?.method === 'GET') {
         if (table === 'companies') return Response.json([{ rfc }]);
-        if (table === 'fiel_credentials') return Response.json([mockCredential]);
+        if (table === 'fiel_credentials') return Response.json([stored]);
         return Response.json([]);
       }
       const payload = JSON.parse(String(init?.body));
       const rows: Row[] = Array.isArray(payload) ? payload : [payload];
       for (const row of rows) writes.push({ table, row });
       if (affected === 'error') return Response.json({ message: 'Simulación de escritura fallida' }, { status: 400 });
+      if (table === 'fiel_credentials') Object.assign(stored, rows[0]);
       if (table === 'cfdi_documents') return Response.json(rows.map(row => ({ id: row.id })));
       return new Response(null, { status: 204, headers: { 'Content-Range': `*/${affected}` } });
     }, { preconnect() {} }) }
@@ -67,6 +68,34 @@ test('El alta de e.firma de prueba guarda la llave cifrada y el indicador que de
     expect(result).toMatchObject({ ok: true, fielStatus: { hasPrivateKey: true } });
     expect(writes[0]?.row.has_private_key).toBe(true);
     expect(String(writes[0]?.row.private_key_pem).startsWith('ENC:v1:')).toBe(true);
+  } finally {
+    if (oldKey === undefined) delete process.env.FIEL_ENCRYPTION_KEY;
+    else process.env.FIEL_ENCRYPTION_KEY = oldKey;
+  }
+});
+
+test('Una e.firma histórica se puede reautorizar con contraseña sin volver a cargar archivos', async () => {
+  const oldKey = process.env.FIEL_ENCRYPTION_KEY;
+  process.env.FIEL_ENCRYPTION_KEY = 'ensayo-local-revalidacion';
+  try {
+    const passphrase = 'prueba-revalidacion';
+    const files = generateTestFielCredentials(rfc, 'Empresa ficticia', passphrase);
+    const stored = {
+      company_id: companyId, rfc_titular: rfc, has_private_key: false,
+      cer_base64: files.cerBase64, key_base64: files.keyBase64,
+      auto_sync_enabled: false, auto_sync_frequency: 'DAILY'
+    };
+    const { db, writes } = localDatabase(1, stored);
+    const failed = await storeFielCredentials(db, { companyId, passphrase: 'incorrecta' });
+    expect(failed.ok).toBe(false);
+    expect(writes).toHaveLength(0);
+    expect(stored.has_private_key).toBe(false);
+    const saved = await storeFielCredentials(db, { companyId, passphrase });
+    expect(saved).toMatchObject({ ok: true, fielStatus: { hasPrivateKey: true } });
+    expect(stored.has_private_key).toBe(true);
+    expect(stored.auto_sync_enabled).toBe(false);
+    expect(stored.auto_sync_frequency).toBe('DAILY');
+    expect(writes).toHaveLength(1);
   } finally {
     if (oldKey === undefined) delete process.env.FIEL_ENCRYPTION_KEY;
     else process.env.FIEL_ENCRYPTION_KEY = oldKey;

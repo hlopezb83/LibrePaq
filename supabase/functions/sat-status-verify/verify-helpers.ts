@@ -1,4 +1,5 @@
 /** Helpers puros de sat-status-verify: Total literal de xml_raw, mes efectivo CDMX y precedencia 69-B conclusiva. */
+import { resolveCfdiPaymentDate } from '../_shared/cfdi-payment-date.ts';
 import {
   extractSoapFault,
   extractSoapTagText,
@@ -86,10 +87,11 @@ const CDMX_DATE_FORMAT = new Intl.DateTimeFormat('en-CA', {
 export function resolveCfdiEffectivePeriod(row: {
   fecha?: string | null;
   fecha_pago?: string | null;
+  xml_raw?: string | null;
   tipo_comprobante?: string | null;
 }): { ejercicio: number; periodo: number } | null {
   const tipo = String(row.tipo_comprobante || '').trim().toUpperCase();
-  const pago = String(row.fecha_pago || '').trim();
+  const pago = resolveCfdiPaymentDate(row) ?? '';
   if ((tipo === 'P' || tipo === 'N') && /^\d{4}-\d{2}-\d{2}/.test(pago)) {
     return { ejercicio: Number(pago.slice(0, 4)), periodo: Number(pago.slice(5, 7)) };
   }

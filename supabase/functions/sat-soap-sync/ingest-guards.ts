@@ -1,4 +1,5 @@
 import { lockedPeriods, queryRows, rowId } from '../_shared/query-rows.ts';
+import { resolveCfdiPaymentDate } from '../_shared/cfdi-payment-date.ts';
 import type { SupabaseClient } from './sat-client.ts';
 
 /**
@@ -9,6 +10,7 @@ import type { SupabaseClient } from './sat-client.ts';
 
 export interface IngestCandidate {
   fecha?: string | null;
+  xml_raw?: string | null;
   fecha_pago?: string | null;
   tipo_comprobante?: string | null;
 }
@@ -45,7 +47,7 @@ export function effectivePeriodFromFecha(fecha?: string | null): { ejercicio: nu
 /** Mes efectivo del CFDI replicando enforce_period_lock(): P/N usan fecha_pago ?? fecha en CDMX. */
 export function resolveEffectivePeriod(candidate: IngestCandidate): { ejercicio: number; periodo: number } | null {
   const tipo = String(candidate.tipo_comprobante || '').trim().toUpperCase();
-  const pago = String(candidate.fecha_pago || '').trim();
+  const pago = resolveCfdiPaymentDate(candidate) ?? '';
   if ((tipo === 'P' || tipo === 'N') && /^\d{4}-\d{2}-\d{2}/.test(pago)) {
     const ejercicio = Number(pago.slice(0, 4));
     const periodo = Number(pago.slice(5, 7));
