@@ -1,4 +1,3 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   computeAnnualProvisionalPayments,
   type AnnualJoinedPolizaMovementInput
@@ -140,39 +139,4 @@ export function resolveAnnualPaymentsProvisioned(params: {
       pagosProvisionalesAnteriores: Number(r.pagos_provisionales_anteriores ?? 0)
     }))
   });
-}
-
-export async function persistAnnualProvisionalOverrideInSupabase(
-  sb: SupabaseClient,
-  companyId: string,
-  ejercicio: number,
-  pagosProvisionalesEfectuados: number
-): Promise<void> {
-  const { data: existingRows } = await sb
-    .from('tax_parameters')
-    .select('*')
-    .eq('company_id', companyId)
-    .eq('ejercicio', ejercicio)
-    .in('periodo', [13, 12, 0])
-    .order('periodo', { ascending: false })
-    .limit(1);
-
-  const refRow = (existingRows?.[0] as Record<string, unknown> | undefined) ?? null;
-  const cleanAmount = fromCents(Math.max(0, toCents(pagosProvisionalesEfectuados)));
-  const rowPayload = {
-    company_id: companyId,
-    ejercicio,
-    periodo: 13,
-    coeficiente_utilidad: Number(refRow?.coeficiente_utilidad ?? 0),
-    perdidas_fiscales_pendientes: Number(refRow?.perdidas_fiscales_pendientes ?? 0),
-    pagos_provisionales_anteriores: cleanAmount,
-    saldo_favor_iva_anterior: Number(refRow?.saldo_favor_iva_anterior ?? 0),
-    tipo_cambio_dof_cierre: Number(refRow?.tipo_cambio_dof_cierre ?? 0),
-    ptu_pagada_ejercicio: Number(refRow?.ptu_pagada_ejercicio ?? 0),
-    override_pagos_anteriores: true
-  };
-  const { error } = await sb.from('tax_parameters').upsert(rowPayload, {
-    onConflict: 'company_id,ejercicio,periodo'
-  });
-  if (error) throw new Error(error.message);
 }

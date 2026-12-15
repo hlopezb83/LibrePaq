@@ -15,7 +15,7 @@ const files = (dir, pattern) => readdirSync(new URL(dir, root)).filter(name => p
 const migrations = files("supabase/migrations/", /\.sql$/);
 const tests = files("supabase/tests/", /^librecarga-[a-z0-9-]+\.sql$/);
 assert.ok(migrations.length && tests.length, "Faltan migraciones o pruebas SQL de LibreCarga");
-for (const name of ["aislamiento-ci", "control-contable", "apertura", "documento", "fechas", "fechas-efectivas", "recepcion", "recepcion-segura", "rep-lote", "superadmin"]) {
+for (const name of ["aislamiento-ci", "cierre-fiscal", "control-contable", "apertura", "documento", "fechas", "fechas-efectivas", "recepcion", "recepcion-segura", "rep-lote", "superadmin"]) {
   assert.ok(tests.includes("supabase/tests/librecarga-" + name + ".sql"), "Falta la prueba de " + name);
 }
 checkVersions(migrations);
@@ -80,6 +80,8 @@ try {
     console.log(file);
     assert.equal(psql(read(file)).split(/\r?\n/).at(-1), "ROLLBACK", "La prueba debe revertir sus datos");
   }
+  console.log("Cierre fiscal simultáneo con el bloqueo de diciembre y P13");
+  assert.equal(psql(read("scripts/ci/cierre-concurrente.sql")).split(/\r?\n/).at(-1), "ROLLBACK");
   return psql("SELECT md5(string_agg(s,E'\\n' ORDER BY s)) FROM (SELECT table_name||column_name||data_type||is_nullable AS s FROM information_schema.columns WHERE table_schema='public' UNION ALL SELECT p.proname||pg_get_function_identity_arguments(p.oid)||p.prosrc||coalesce(p.proacl::text,'') FROM pg_proc p WHERE pronamespace='public'::regnamespace UNION ALL SELECT tablename||policyname||coalesce(qual,'')||coalesce(with_check,'') FROM pg_policies WHERE schemaname='public' UNION ALL SELECT indexdef FROM pg_indexes WHERE schemaname='public') AS catalog");
 } finally {
   docker("rm", "-f", "-v", id);

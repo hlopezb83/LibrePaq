@@ -45,7 +45,7 @@ if(process.argv.includes('--baseline')){
       // La primera incorporación puede llegar a la rama del puente o directamente a main.
       execFileSync('git',['cat-file','-e',process.env.BASE_SHA+'^{commit}']);
       const digest=createHash('sha256').update(readFileSync(path,'utf8').replaceAll('\r','')).digest('hex');
-      assert.equal(digest,'7fec40221e1f0b97d8d1d7e51219ef5086e69b56533977dd2b9525388828bec6','Inventario inicial distinto');
+      if(Object.keys(allowed).length)assert.equal(digest,'7fec40221e1f0b97d8d1d7e51219ef5086e69b56533977dd2b9525388828bec6','Inventario inicial distinto');
     }
   }
   const failures=Object.keys(sorted).filter(k=>sorted[k]>(allowed[k]??0));

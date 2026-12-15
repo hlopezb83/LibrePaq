@@ -16,7 +16,8 @@ import {
 } from '../validators';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
-import { accountImports } from './accounting-import';
+import { replaceCompanyCatalogAtomic } from '../repositories/accounts.repo';
+import { accountImports, catalogReplacement } from './accounting-import';
 
 export const accountsRoutes = new Hono();
 
@@ -155,6 +156,24 @@ accountsRoutes.post('/accounts/batch-import', async (c) => {
     if (!rows) return c.json({ error: 'Catálogo de cuentas inválido.' }, 400);
     const res = batchImportAccountsCatalog(cid.companyId, rows);
     return c.json(res, 201);
+  } catch (err) {
+    const { message, status } = errorStatus(err);
+    return c.json({ error: message }, status);
+  }
+});
+
+accountsRoutes.put('/companies/:id/accounts/catalog', async (c) => {
+  const companyId = c.req.param('id');
+  const denied = assertRouteCompanyAccess(c, companyId, {
+    requireWrite: true, minRole: 'CONTADOR', blockDemoWrite: true,
+  });
+  if (denied) return denied;
+  try {
+    const payload = catalogReplacement.safeParse(await c.req.json()).data;
+    if (!payload) return c.json({ error: 'Verifica los datos y los códigos duplicados del catálogo de cuentas.' }, 400);
+    const result = replaceCompanyCatalogAtomic(companyId, payload.rows);
+    tryRecordCompanyAuditLog(c, companyId, 'REPLACE_ACCOUNT_CATALOG', 'account', null, result);
+    return c.json(result);
   } catch (err) {
     const { message, status } = errorStatus(err);
     return c.json({ error: message }, status);

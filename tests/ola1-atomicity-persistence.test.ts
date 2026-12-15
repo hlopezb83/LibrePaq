@@ -401,50 +401,27 @@ describe('Ola 1 Critico 3: Client Atomicity, Lock Safety & Fiscal Persistence', 
     let storedTaxP13: Record<string, unknown> | null = null;
 
     spies.push(
+      spyOn(supabase, 'rpc').mockImplementation(((name: string, args: {
+        p_company_id: string; p_ejercicio: number; p_snapshot: Record<string, unknown>; p_pagos_provisionales: number | null;
+      }) => {
+        expect(name).toBe('save_annual_tax_inputs_atomic');
+        const key = { company_id: args.p_company_id, ejercicio: args.p_ejercicio };
+        storedSnapshot = { ...key, ...args.p_snapshot };
+        savedSnapshotPayloads.push(storedSnapshot);
+        if (args.p_pagos_provisionales !== null) {
+          storedTaxP13 = { ...key, periodo: 13, pagos_provisionales_anteriores: args.p_pagos_provisionales,
+            override_pagos_anteriores: true };
+          savedTaxParamPayloads.push(storedTaxP13);
+        }
+        return Promise.resolve({ data: null, error: null });
+      }) as never),
       spyOn(supabase, 'from').mockImplementation(((table: string) => {
         if (table === 'companies') {
           return makeEmptyQuery({ id: 'comp_605', name: 'Persona Física', rfc: 'PEFE800101AA1', regimen_fiscal: '605', codigo_postal: '06600', current_year: 2026, current_period: 12 });
         }
-        if (table === 'period_locks') {
-          return makeEmptyQuery({ is_locked: false });
-        }
-        if (table === 'annual_tax_snapshots') {
-          return {
-            select: () => ({
-              eq: () => ({
-                eq: () => ({
-                  maybeSingle: async () => ({ data: storedSnapshot, error: null })
-                })
-              })
-            }),
-            upsert: async (row: Record<string, unknown>) => {
-              savedSnapshotPayloads.push(row);
-              storedSnapshot = row;
-              return { error: null };
-            }
-          };
-        }
-        if (table === 'tax_parameters') {
-          return {
-            select: () => ({
-              eq: () => ({
-                eq: () => ({
-                  order: async () => ({ data: storedTaxP13 ? [storedTaxP13] : [], error: null }),
-                  in: () => ({
-                    order: () => ({
-                      limit: async () => ({ data: storedTaxP13 ? [storedTaxP13] : [], error: null })
-                    })
-                  })
-                })
-              })
-            }),
-            upsert: async (row: Record<string, unknown>) => {
-              savedTaxParamPayloads.push(row);
-              storedTaxP13 = row;
-              return { error: null };
-            }
-          };
-        }
+        if (table === 'period_locks') return makeEmptyQuery({ is_locked: false });
+        if (table === 'annual_tax_snapshots') return makeEmptyQuery(storedSnapshot);
+        if (table === 'tax_parameters') return makeEmptyQuery(storedTaxP13 ? [storedTaxP13] : []);
         return makeEmptyQuery([]);
       }) as never)
     );
