@@ -45,6 +45,17 @@ BEGIN
   ack:=public.lc_receive(h,datum);
   IF ack->>'status' IS DISTINCT FROM 'blocked' OR ack<>public.lc_receive(h,datum)
     THEN RAISE EXCEPTION 'Falta bloqueo idempotente de depósito'; END IF;
+  -- Permitir la revisión de la cartola sin aceptar dos depósitos antes del reverso.
+  datum:=msg||jsonb_build_object('source','bank:'||invoice,'id',gen_random_uuid(),
+    'data',data0||jsonb_build_object('category','banco_sin_aplicacion','support',invoice,'reclassifiedOn','2026-11-28'));
+  ack:=public.lc_receive(h,datum);
+  IF ack->>'status' IS DISTINCT FROM 'pending' THEN RAISE EXCEPTION 'Cartola sin revisión: %',ack; END IF;
+  BEGIN
+    UPDATE public.lc_proposals SET status='approved' WHERE id=(datum->>'id')::uuid;
+    RAISE EXCEPTION 'Se aprobó la cartola antes del reverso';
+  EXCEPTION WHEN OTHERS THEN
+    IF sqlerrm NOT LIKE 'Posible movimiento bancario%' THEN RAISE; END IF;
+  END;
   INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,emisor_rfc,emisor_nombre,receptor_rfc,receptor_nombre,
     concepto_principal,moneda,tipo_cambio,total,xml_raw,related_docs,poliza_id)
     VALUES(fiscal::text,co,upper(fiscal::text),'2026-12-02','P','EMITIDO','XEXX010101001','Empresa','CCC010101CC1','Cliente',

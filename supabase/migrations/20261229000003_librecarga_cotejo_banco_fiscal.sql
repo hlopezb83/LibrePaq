@@ -16,6 +16,13 @@ BEGIN
   IF TG_OP='UPDATE' AND NEW.status=OLD.status THEN RETURN NEW; END IF;
   IF NEW.kind IN ('payment','receipt') AND NEW.data->>'state'='active'
       AND NEW.data->>'opening' IS DISTINCT FROM 'true' AND NEW.status<>'linked' AND NEW.previous_poliza_id IS NULL THEN
+    -- La cartola vuelve a quedar sin aplicar antes de aprobar el reverso del cobro.
+    -- Mantenerla pendiente y volver a cotejar el banco al aprobar, en cualquier orden de entrega.
+    IF TG_OP='INSERT' AND NEW.status='pending' AND NEW.source='bank:'||(NEW.data->>'support')
+       AND NEW.data->>'category'='banco_sin_aplicacion'
+       AND nullif(NEW.data->>'reclassifiedOn','') IS NOT NULL THEN
+      RETURN NEW;
+    END IF;
     SELECT account_id INTO bank FROM public.lc_mappings
       WHERE company_id=NEW.company_id AND key='bank:'||(NEW.data->>'bankId');
     day0:=(NEW.data->>'date')::date;
