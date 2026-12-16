@@ -157,7 +157,10 @@ export async function upsertPeriodLockRecord(payload: {
       p_company: payload.companyId, p_year: payload.ejercicio, p_month: payload.periodo
     });
     if (checkError) throw new Error(checkError.message);
-    if (Number(pending) > 0) {
+    if (pending == null || !Number.isSafeInteger(pending) || pending < 0) {
+      throw new Error('El SAT no confirmó el resultado de la revisión. Reintenta el cierre.');
+    }
+    if (pending > 0) {
       throw new Error(`Hay ${pending} CFDI en revisión ante el SAT. Espera la verificación y vuelve a intentar el cierre.`);
     }
   }

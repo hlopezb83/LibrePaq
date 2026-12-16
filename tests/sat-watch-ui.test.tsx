@@ -32,6 +32,19 @@ test('el cierre solicita la verificación, informa trabajos pendientes y conserv
     expect(rpc).toHaveBeenCalledWith('sat_prepare_close',{p_company:'qa',p_year:2026,p_month:11});
     rpc.mockResolvedValue({ data:null, error:{ message:'Sin conexión' } } as never);
     await expect(upsertPeriodLockRecord(input)).rejects.toThrow('Sin conexión');
+    rpc.mockResolvedValue({ data:null, error:null } as never);
+    await expect(upsertPeriodLockRecord(input)).rejects.toThrow('no confirmó');
     expect(from).not.toHaveBeenCalled();
+    rpc.mockResolvedValue({ data:0, error:null } as never);
+    from.mockImplementation((() => ({
+      upsert: (row: object) => ({ select: () => ({ single: () => ({ data: row, error: null }) }) })
+    })) as never);
+    const auth = spyOn(supabase.auth,'getUser').mockResolvedValue({ data: { user: null }, error:null } as never);
+    try {
+      expect(await upsertPeriodLockRecord(input)).toMatchObject(input);
+      expect(await upsertPeriodLockRecord({ ...input, isLocked:false })).toMatchObject({isLocked:false});
+      expect(from).toHaveBeenCalledTimes(2);
+      expect(rpc).toHaveBeenCalledTimes(4);
+    } finally { auth.mockRestore(); }
   } finally { rpc.mockRestore(); from.mockRestore(); }
 });
