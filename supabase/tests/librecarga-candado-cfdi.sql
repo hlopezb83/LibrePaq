@@ -26,6 +26,9 @@ BEGIN
       '<cfdi:Comprobante>'||payload||'</cfdi:Comprobante>',CASE WHEN kind='indexado' THEN '2026-02-02' END);
   END LOOP;
 
+  -- Este escenario mide los candados después de una verificación satisfactoria.
+  INSERT INTO public.sat_watch(doc,company_id,uuid,checked_at,verified)
+    SELECT id,co,upper(uuid),now(),status_sat FROM public.cfdi_documents WHERE company_id=co;
   INSERT INTO public.period_locks(company_id,ejercicio,periodo,is_locked) VALUES(co,2026,1,true);
   FOREACH kind IN ARRAY ARRAY['P','N'] LOOP
     BEGIN

@@ -9,13 +9,13 @@ import { parseCfdiFull, type ParsedCfdiFull } from './cfdi-full-parser.ts';
 import { applyIngestGuards } from './ingest-guards.ts';
 import type { SupabaseClient } from './sat-client.ts';
 
-interface FflateUnzipModule {
+export interface FflateUnzipModule {
   unzipSync: (
     data: Uint8Array,
     opts?: { filter?: (file: { name: string; originalSize: number }) => boolean }
   ) => Record<string, Uint8Array>;
 }
-let fflateMod: FflateUnzipModule;
+export let fflateMod: FflateUnzipModule;
 try {
   // @ts-ignore: Bun/Node resolves 'fflate'; Deno resolves 'npm:fflate@0.8.3'
   fflateMod = await import('fflate');

@@ -2,6 +2,7 @@
  * Supabase Edge Function: sat-soap-sync
  * Worker oficial para el Web Service de Descarga Masiva del SAT v1.5
  */
+import { revalidate } from './watch.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
   authenticateActiveUser,
@@ -57,6 +58,13 @@ Deno.serve(async (req: Request) => {
         cronPayload = (await req.json()) as { action?: string; maxCompanies?: number };
       } catch {
         // Default cron-sweep payload
+      }
+      if (cronPayload.action === 'cron-revalidate') {
+        action = 'cron-revalidate';
+        const result = await revalidate(supabase);
+        const ok = result.metadata !== 'retry' && !result.retry;
+        telemetry.logComplete(ok ? 200 : 503, { action });
+        return jsonResponse({ ok, ...result }, ok ? 200 : 503, headers);
       }
       if (cronPayload.action && cronPayload.action !== 'cron-sweep' && cronPayload.action !== 'cron-enqueue-auto-sync') {
         telemetry.logComplete(400, { action: cronPayload.action });

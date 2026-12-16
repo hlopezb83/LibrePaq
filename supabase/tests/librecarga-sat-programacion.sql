@@ -1,0 +1,61 @@
+-- Sin conexión al puente ni certificado utilizable. Nunca ejecutar tareas de red.
+BEGIN;
+DO $qa$
+DECLARE
+  actor uuid:=gen_random_uuid(); co text:='qa_'||actor;
+  cfdi text:=upper(gen_random_uuid()::text); ticket public.sat_meta_jobs;
+  stamp timestamptz:=now()-interval '10 minutes'; claimed record;
+  yr int:=extract(year from now() AT TIME ZONE 'America/Mexico_City');
+  service text:='{"role":"service_role"}'; batch jsonb;
+BEGIN
+  INSERT INTO auth.users(id,email) VALUES(actor,actor||'@example.test');
+  INSERT INTO public.organizations(id,name,owner_user_id) VALUES(co,'Prueba',actor);
+  INSERT INTO public.companies(id,user_id,organization_id,name,rfc,regimen_fiscal,codigo_postal)
+    VALUES(co,actor,co,'Prueba','XEXX010101001','601','64000');
+  INSERT INTO public.fiel_credentials(company_id,rfc_titular,nombre_titular,numero_serie,valid_from,valid_to,
+    sha1_fingerprint,cer_base64,key_base64,private_key_pem,has_private_key,auto_sync_enabled)
+    VALUES(co,'XEXX010101001','QA','0000','2020-01-01','2099-01-01','qa','qa','qa','qa',true,true);
+  INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,emisor_rfc,emisor_nombre,
+    receptor_rfc,receptor_nombre,concepto_principal,moneda,tipo_cambio,total,xml_raw,status_sat)
+    VALUES(co,co,cfdi,make_date(yr,1,1),'I','RECIBIDO','CCC010101CC1','Prueba','XEXX010101001',
+      'Cliente','Prueba','MXN',1,10,'<qa/>','VIGENTE');
+  PERFORM public.sat_enroll();
+  PERFORM public.sat_enroll();
+  SELECT * INTO STRICT ticket FROM public.sat_claim_meta();
+  IF ticket.company_id<>co OR ticket.direction<>'RECIBIDOS' OR EXISTS(SELECT FROM public.sat_claim_meta())
+    THEN RAISE EXCEPTION 'Reclamo duplicado'; END IF;
+  UPDATE public.sat_meta_jobs SET started_at=stamp WHERE id=ticket.id;
+  batch:=jsonb_build_array(jsonb_build_object('uuid',cfdi,'status','VIGENTE'));
+  IF public.sat_apply_metadata(ticket.id,ticket.lease,batch)<>1 THEN RAISE EXCEPTION 'Falta coincidencia'; END IF;
+  IF public.sat_apply_metadata(ticket.id,ticket.lease,batch)<>0 THEN RAISE EXCEPTION 'Metadatos repetidos'; END IF;
+  IF EXISTS(SELECT FROM public.sat_close_pending(co,yr,1)) THEN RAISE EXCEPTION 'Evidencia incompleta'; END IF;
+  IF has_function_privilege('authenticated','public.sat_claim_check()','EXECUTE')
+     OR has_table_privilege('authenticated','public.sat_watch','UPDATE')
+     OR has_table_privilege('anon','public.sat_checks','SELECT') THEN RAISE EXCEPTION 'Rol inapropiado'; END IF;
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
+  INSERT INTO public.period_locks(company_id,ejercicio,periodo,is_locked) VALUES(co,yr,1,true);
+  PERFORM set_config('request.jwt.claims',service,true);
+  UPDATE public.sat_watch SET due=now() WHERE doc=co;
+  SELECT * INTO STRICT claimed FROM public.sat_claim_check();
+  PERFORM public.sat_finish_check(co,co,claimed.lease,'{"error":"saturated"}');
+  IF NOT EXISTS(SELECT FROM public.sat_watch WHERE doc=co AND attempts=1 AND due>now()
+      AND verified='VIGENTE' AND checked_at=stamp) OR
+     NOT EXISTS(SELECT FROM public.sat_throttle WHERE next_slot>=now()+interval '15 minutes')
+    THEN RAISE EXCEPTION 'Se perdió el último estado confirmado'; END IF;
+  UPDATE public.sat_throttle SET next_slot=now();
+  UPDATE public.sat_watch SET due=now() WHERE doc=co;
+  SELECT * INTO STRICT claimed FROM public.sat_claim_check();
+  PERFORM public.sat_finish_check(co,co,claimed.lease,'{"status":"VIGENTE","cancellation":"En proceso"}');
+  IF NOT EXISTS(SELECT FROM public.sat_watch WHERE doc=co AND due=now()+interval '6 hours')
+    THEN RAISE EXCEPTION 'Cancelación pendiente sin seguimiento'; END IF;
+  UPDATE public.sat_throttle SET next_slot=now();
+  UPDATE public.sat_watch SET due=now() WHERE doc=co;
+  SELECT * INTO STRICT claimed FROM public.sat_claim_check();
+  PERFORM public.sat_finish_check(co,co,claimed.lease,'{"status":"CANCELADO"}');
+  IF NOT EXISTS (SELECT FROM public.cfdi_documents WHERE id=co AND status_sat='CANCELADO' AND total=10) OR
+     NOT EXISTS (SELECT FROM public.period_locks WHERE company_id=co AND is_locked)
+    THEN RAISE EXCEPTION 'No se conservó el cierre'; END IF;
+  UPDATE public.sat_watch SET checked_at=now()-interval '25 hours' WHERE doc=co;
+  IF NOT EXISTS(SELECT FROM public.sat_close_pending(co,yr,13)) THEN RAISE EXCEPTION 'Verificación caducada'; END IF;
+END $qa$;
+ROLLBACK;

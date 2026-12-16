@@ -152,6 +152,15 @@ export async function upsertPeriodLockRecord(payload: {
   notes?: string;
 }): Promise<PeriodLock> {
   if (!supabase) throw new Error('Supabase no disponible');
+  if (payload.isLocked) {
+    const { data: pending, error: checkError } = await supabase.rpc('sat_prepare_close', {
+      p_company: payload.companyId, p_year: payload.ejercicio, p_month: payload.periodo
+    });
+    if (checkError) throw new Error(checkError.message);
+    if (Number(pending) > 0) {
+      throw new Error(`Hay ${pending} CFDI en revisión ante el SAT. Espera la verificación y vuelve a intentar el cierre.`);
+    }
+  }
   const now = new Date().toISOString();
   const { data, error } = await supabase
     .from('period_locks')

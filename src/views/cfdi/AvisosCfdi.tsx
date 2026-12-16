@@ -43,7 +43,7 @@ export function AvisosCfdi(estado: ReturnType<typeof useAvisosCfdi>) {
           <span>
             De {satBatchAlert.checkedCount} comprobantes validados ante el SAT,{' '}
             <strong>{satBatchAlert.cancelledWithPolizaCount}</strong> están cancelados y mantienen
-            póliza contable activa. Revísalos y revierte las pólizas afectadas.
+            póliza contable activa. Concilia los movimientos bancarios antes de decidir una reversión.
           </span>
         </AlertBanner>
       )}
@@ -60,8 +60,8 @@ export function AvisosCfdi(estado: ReturnType<typeof useAvisosCfdi>) {
             action={renderReverseAction('danger')}
           >
             <span>
-              Existen comprobantes cancelados ante el SAT que mantienen póliza registrada. Genera la
-              póliza inversa para revertir el efecto contable.
+              El SAT reporta estos comprobantes como cancelados. Sus pólizas siguen activas.
+              Si hay complementos de pago, comprueba el cobro o pago en el banco antes de revertir.
             </span>
           </AlertBanner>
         )}

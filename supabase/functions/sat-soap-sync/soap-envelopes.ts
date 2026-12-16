@@ -78,6 +78,7 @@ export function buildSatSolicitaDescargaSoapXml(params: {
   fechaInicial: string;
   fechaFinal: string;
   fechaFinalTime?: string;
+  metadata?: boolean;
   estadoComprobante?: 'Vigente' | 'Cancelado' | 'Todos';
   certificateBase64: string;
   privateKeyPem: string;
@@ -92,7 +93,8 @@ export function buildSatSolicitaDescargaSoapXml(params: {
     ? params.fechaInicial
     : `${params.fechaInicial}T00:00:00`;
   const rawEstado = params.estadoComprobante?.trim().toLowerCase();
-  const estadoComprobante =
+  const format = params.metadata ? 'Metadata' : 'CFDI';
+  const estadoComprobante = params.metadata ? 'Todos' :
     params.tipoSolicitud === 'EMITIDOS' && rawEstado
       ? rawEstado === 'todos'
         ? 'Todos'
@@ -101,14 +103,14 @@ export function buildSatSolicitaDescargaSoapXml(params: {
           : 'Vigente'
       : 'Vigente';
 
-  const solicitudCanonical = `<des:${operationTag} xmlns:des="http://DescargaMasivaTerceros.sat.gob.mx"><des:solicitud EstadoComprobante="${escapeXmlAttr(estadoComprobante)}" FechaFinal="${escapeXmlAttr(fechaFinalIso)}" FechaInicial="${escapeXmlAttr(fechaInicialIso)}" ${rfcFilterAttr} RfcSolicitante="${rfc}" TipoSolicitud="CFDI"></des:solicitud></des:${operationTag}>`;
+  const solicitudCanonical = `<des:${operationTag} xmlns:des="http://DescargaMasivaTerceros.sat.gob.mx"><des:solicitud EstadoComprobante="${escapeXmlAttr(estadoComprobante)}" FechaFinal="${escapeXmlAttr(fechaFinalIso)}" FechaInicial="${escapeXmlAttr(fechaInicialIso)}" ${rfcFilterAttr} RfcSolicitante="${rfc}" TipoSolicitud="${format}"></des:solicitud></des:${operationTag}>`;
   const signatureXml = buildEnvelopedSignatureBlock(solicitudCanonical, params.certificateBase64, params.privateKeyPem);
 
   const soapXml = `<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:des="http://DescargaMasivaTerceros.sat.gob.mx" xmlns:xd="http://www.w3.org/2000/09/xmldsig#">
   <s:Header/>
   <s:Body>
     <des:${operationTag}>
-      <des:solicitud EstadoComprobante="${escapeXmlAttr(estadoComprobante)}" FechaFinal="${escapeXmlAttr(fechaFinalIso)}" FechaInicial="${escapeXmlAttr(fechaInicialIso)}" ${rfcFilterAttr} RfcSolicitante="${rfc}" TipoSolicitud="CFDI">
+      <des:solicitud EstadoComprobante="${escapeXmlAttr(estadoComprobante)}" FechaFinal="${escapeXmlAttr(fechaFinalIso)}" FechaInicial="${escapeXmlAttr(fechaInicialIso)}" ${rfcFilterAttr} RfcSolicitante="${rfc}" TipoSolicitud="${format}">
         ${signatureXml}
       </des:solicitud>
     </des:${operationTag}>
