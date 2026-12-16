@@ -92,6 +92,31 @@ test('Las flechas recorren el árbol, el cierre solo permite navegar y abrir el 
   try{screenState(perform);expect(unsubscribe).toHaveBeenCalledTimes(1);}finally{unsubscribe.mockRestore();}
 });
 
+test('El selector solo selecciona el texto si aún tiene el foco al pintar', () => {
+  const state = screenState(() => useSelectorCuenta({ accounts, value: '', onChange: noop }));
+  const [input] = controls(SelectorCuenta(state), Input);
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame');
+  const frames: FrameRequestCallback[] = [];
+  let selections = 0;
+  const ownerDocument = { activeElement: {} };
+  const target = { ownerDocument, select: () => { selections++; } };
+  try {
+    Object.defineProperty(globalThis, 'requestAnimationFrame', {
+      configurable: true, value: (callback: FrameRequestCallback) => frames.push(callback),
+    });
+    for (const keepFocus of [false, true]) {
+      ownerDocument.activeElement = target;
+      Reflect.apply(input!.onFocus!, null, [{ currentTarget: target }]);
+      if (!keepFocus) ownerDocument.activeElement = {};
+      frames.shift()!(0);
+      expect(selections).toBe(keepFocus ? 1 : 0);
+    }
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'requestAnimationFrame', original);
+    else Reflect.deleteProperty(globalThis, 'requestAnimationFrame');
+  }
+});
+
 test('El selector respeta las flechas, Enter, Tab, Escape y el filtro por nombre',()=>{
   const picked:string[]=[];
   const use=()=>useSelectorCuenta({accounts,value:'',onChange:id=>picked.push(id)});
