@@ -154,3 +154,62 @@ test('LibrePaq detecta el puente en main tras la migración 0156 de crédito', a
   assert.equal(await stableRevision('lp',current,false,get),base);
   assert.equal(await stableRevision('lp',undefined,true,get),base);
 });
+
+test('Las seis imágenes se descargan una vez, como máximo dos simultáneas', async () => {
+  const { pullImages } = await import('./pull-image.mjs');
+  const images = { db:1, auth:2, rest:3, storage:4, edge:5, gateway:6 };
+  const seen = [];
+  let active = 0, peak = 0;
+  await pullImages(images, async image => {
+    seen.push(image);
+    peak = Math.max(peak, ++active);
+    await new Promise(resolve => setImmediate(resolve));
+    active--;
+  });
+  assert.equal(peak, 2);
+  assert.deepEqual(seen.sort(), [1,2,3,4,5,6]);
+  let settled = false;
+  await assert.rejects(pullImages(images, async image => {
+    if (image === 1) throw Error('fallo de Docker');
+    await new Promise(resolve => setImmediate(resolve));
+    settled = true;
+  }), /fallo de Docker/);
+  assert.equal(settled, true);
+});
+
+test('El build espera la plataforma y el navegador exige éxito de ambos procesos', async t => {
+  const { prepareLab } = await import('./puente-lab.mjs');
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const root = mkdtempSync(join(tmpdir(), 'ci-puente-'));
+  t.after(() => rmSync(root, { recursive:true, force:true }));
+  for (const failure of ['ninguno','inicio','api','build']) {
+    const out = join(root, failure);
+    const order = [];
+    const started = Promise.withResolvers();
+    const run = prepareLab(out, async (file, ...args) => {
+      if (file === 'local-evidence.mjs') {
+        assert.deepEqual(args, ['--run','--out',out]);
+        mkdirSync(out);
+        if (failure === 'inicio') throw Error('inicio');
+        await new Promise(resolve => setImmediate(resolve));
+        writeFileSync(join(out, 'resultado.json'), JSON.stringify({etapas:[{estado:'aprobado'}]}));
+        order.push('plataforma');
+        await started.promise;
+        order.push('api');
+        if (failure === 'api') throw Error('api');
+      } else {
+        started.resolve();
+        assert.equal(file, 'browser/apps.mjs');
+        assert.deepEqual(args, ['--build','lc','lp']);
+        order.push('build');
+        if (failure === 'build') throw Error('build');
+      }
+    });
+    if (failure === 'ninguno') await run;
+    else await assert.rejects(run, new RegExp(failure));
+    assert.deepEqual(order, failure === 'inicio' ? [] : ['plataforma','build','api']);
+    await assert.rejects(prepareLab(out), /nuevo/);
+  }
+});

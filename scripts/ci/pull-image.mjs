@@ -1,14 +1,37 @@
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 
+function runDocker(command, args, options) {
+  return new Promise((resolve, reject) => {
+    execFile(command, args, options, (error, stdout, stderr) => {
+      if (error && !Number.isInteger(error.code)) return reject(error);
+      resolve({ status: error?.code ?? 0, stdout, stderr });
+    });
+  });
+}
+
+// Una cola compartida. Si falla una descarga, terminar la otra sin iniciar más.
+export async function pullImages(images, pull = pullImage) {
+  const { db, gateway, ...rest } = images;
+  const pending = [db, gateway, ...Object.values(rest)];
+  async function worker() {
+    while (pending.length) {
+      try { await pull(pending.shift()); }
+      catch (error) { pending.length = 0; throw error; }
+    }
+  }
+  const results = await Promise.allSettled([worker(), worker()]);
+  for (const result of results) if (result.status === 'rejected') throw result.reason;
+}
+
 // Sólo reintentar la adquisición de imágenes. Un error en las pruebas nunca pasa por aquí.
-export async function pullImage(image, run = spawnSync, wait = sleep) {
+export async function pullImage(image, run = runDocker, wait = sleep) {
   assert.match(image, /^(?:public\.ecr\.aws\/supabase\/[a-z0-9-]+:v?\d+(?:\.\d+)+|node:26\.13\.0-bookworm)$/);
   for (let attempt = 0; ; attempt++) {
-    const result = run('docker', ['pull', '--quiet', image], { encoding: 'utf8', windowsHide: true, timeout: 180000 });
+    const result = await run('docker', ['pull', '--quiet', image], { encoding: 'utf8', windowsHide: true, timeout: 180000 });
     if (result.error) throw result.error;
     if (result.status === 0) {
       console.log('Imagen lista', image);
@@ -30,5 +53,5 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   assertLocalDocker();
   const { images } = await import(pathToFileURL(resolve('scripts/puente/local-config.mjs')));
   assert.ok(Object.keys(images).length >= 5);
-  for (const image of Object.values(images)) await pullImage(image);
+  await pullImages(images);
 }
