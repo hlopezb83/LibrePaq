@@ -1,283 +1,44 @@
-name: LibrePaq Pro — CI & Fiscal Invariants Pipeline
+# Sólo para mediciones manuales en la rama codex/medicion-puente-librepaq. No integrar.
+name: Comparación de compilación del puente
+run-name: Puente LP · ${{ inputs.pair }} · ${{ inputs.mode }}
 
 on:
-  push:
-    branches: [main, master]
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, edited]
-    branches: [main, master, codex/puente-contable, codex/ci-homologacion, "codex/deuda-0[1-6]"]
-  schedule:
-    - cron: '30 7 * * *'
   workflow_dispatch:
+    inputs:
+      pair:
+        type: choice
+        required: true
+        options: ['1', '2', '3', '4', '5']
+      mode:
+        type: choice
+        required: true
+        options: [secuencial, paralela]
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
-
-env:
-  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
-
 jobs:
-  deno-edge-check:
-    name: Deno Edge Functions Typecheck
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Setup Deno
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
-        with:
-          deno-version: v2.9.8
-
-      - name: Cache Deno Store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.cache/deno
-          key: ${{ runner.os }}-deno-${{ hashFiles('supabase/functions/**/*.ts') }}
-          restore-keys: |
-            ${{ runner.os }}-deno-
-
-      - name: Typecheck Supabase Edge Functions
-        shell: bash
-        run: |
-          mapfile -d '' -t sources < <(find supabase/functions -name '*.ts' -print0 | sort -z)
-          test "${#sources[@]}" -gt 0
-          deno check --no-config --node-modules-dir=none "${sources[@]}"
-
-      - name: Pruebas de la Edge de LibreCarga
-        run: deno test --no-config --node-modules-dir=none --sanitize-ops --sanitize-resources supabase/functions/librecarga
-
-  librecarga-sql:
-    name: LibreCarga · PostgreSQL 17
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: "26.13.0"
-          package-manager-cache: false
-      - name: Migraciones y regresiones transaccionales de LibreCarga
-        run: node scripts/ci/librecarga-sql.mjs
-
-  quality-gate:
-    name: Typecheck, Audit, Fiscal Tests & Build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-
-    outputs:
-      coverage_pct: ${{ steps.coverage.outputs.coverage_pct }}
-      coverage_seconds: ${{ steps.coverage.outputs.coverage_seconds }}
-      coverage_state: ${{ steps.coverage.outcome }}
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: "26.13.0"
-          package-manager-cache: false
-      - name: Cache Bun Store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-bun-
-
-      - name: Setup Bun Runtime
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version: "1.4.3"
-
-      - name: Install Dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Install libxml2-utils for XSD Validation
-        shell: bash
-        run: |
-          if command -v xmllint >/dev/null; then exit 0; fi
-          ubuntu=/etc/apt/sources.list.d/ubuntu.sources
-          if [[ ! -s "$ubuntu" ]]; then ubuntu=/etc/apt/sources.list; fi
-          test -s "$ubuntu"
-          apt_opts=(-o "Dir::Etc::sourcelist=$ubuntu" -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
-          sudo apt-get "${apt_opts[@]}" update
-          sudo apt-get "${apt_opts[@]}" install -y libxml2-utils
-          xmllint --version
-
-      - name: Run Typecheck, Security Audit, Tests & Build in Parallel
-        shell: bash
-        run: |
-          set +e
-          set -u
-          bun run typecheck > /tmp/typecheck.log 2>&1 &
-          pid_tc=$!
-
-          node scripts/test-librecarga-local.mjs --coverage > /tmp/test.log 2>&1 &
-          pid_test=$!
-
-          (
-            bun run build &&
-            map_count=$(find dist -name '*.map' 2>/dev/null | wc -l) &&
-            echo "dist .map count: $map_count" &&
-            [ "$map_count" -eq 0 ]
-          ) > /tmp/build.log 2>&1 &
-          pid_build=$!
-
-          bun audit --audit-level=high > /tmp/audit.log 2>&1 &
-          pid_audit=$!
-
-          wait "$pid_tc"; rc_tc=$?
-          wait "$pid_test"; rc_test=$?
-          wait "$pid_build"; rc_build=$?
-          wait "$pid_audit"; rc_audit=$?
-
-          echo "::group::1. TypeScript (exit=$rc_tc)"
-          cat /tmp/typecheck.log
-          echo "::endgroup::"
-
-          echo "::group::2. Bun Test Suite (exit=$rc_test)"
-          cat /tmp/test.log
-          echo "::endgroup::"
-
-          echo "::group::3. Production Build & No Public Sourcemaps (exit=$rc_build)"
-          cat /tmp/build.log
-          echo "::endgroup::"
-
-          echo "::group::4. Dependency Security Audit >= high (exit=$rc_audit)"
-          cat /tmp/audit.log
-          echo "::endgroup::"
-
-          if [ "$rc_tc" -ne 0 ] || [ "$rc_test" -ne 0 ] || [ "$rc_build" -ne 0 ] || [ "$rc_audit" -ne 0 ]; then
-            echo "CI failed (typecheck=$rc_tc, test=$rc_test, build=$rc_build, audit=$rc_audit)"
-            exit 1
-          fi
-
-      - name: Cobertura y presupuesto de distribución
-        id: coverage
-        run: |
-          trap 'echo "coverage_seconds=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
-          (cd scripts/ci/tools && bun install --frozen-lockfile --ignore-scripts)
-          node --test scripts/ci/executable-coverage.check.mjs scripts/ci/runtime-coverage.check.mjs
-          node scripts/ci/line-coverage.mjs
-          node scripts/ci/executable-coverage.mjs
-          node scripts/ci/output.mjs
-      - name: Inventario de cobertura por archivo
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: cobertura-librepaq-${{ github.run_id }}-${{ github.run_attempt }}
-          path: reports/coverage/inventory.json
-          if-no-files-found: error
-          retention-days: 14
-      - name: Run Browser Smoke E2E (Puppeteer)
-        shell: bash
-        env:
-          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
-          VITE_SUPABASE_URL: https://ci-mock.supabase.co
-          VITE_SUPABASE_ANON_KEY: ci-mock-anon-key-for-unit-tests-only
-        run: bun run test:e2e
-
-  secrets:
-    name: Secret scan
-    runs-on: ubuntu-24.04
-    timeout-minutes: 4
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Gitleaks
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITLEAKS_VERSION: 8.24.3
-          GITLEAKS_ENABLE_COMMENTS: "false"
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
-  quality-policy:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 7
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '26.13.0'
-          package-manager-cache: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version: '1.4.3'
-      - name: Contrato de workflows
-        run: bash scripts/ci/lint-workflows.sh
-      - name: Entorno de análisis independiente
-        working-directory: scripts/ci/tools
-        run: |
-          bun install --frozen-lockfile --ignore-scripts
-          bun audit --audit-level=high
-      - name: ESLint, Knip y deuda por archivo
-        run: |
-          bun install --frozen-lockfile --ignore-scripts
-          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
-            BASE_SHA="$(git rev-parse HEAD^)"
-            export BASE_SHA
-          fi
-          node --test scripts/ci/tools/casts.check.mjs scripts/ci/resumen-deuda.check.mjs scripts/ci/inventario-deuda.check.mjs
-          node scripts/ci/tools/casts.mjs
-          node scripts/ci/tools/measure.mjs
-  bridge-plan:
-    name: Selección de revisiones
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '26.13.0'
-          package-manager-cache: false
-      - run: node --test scripts/ci/puente.test.mjs
-      - id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/puente-plan.mjs
   bridge:
-    name: Puente · ${{ matrix.slot }}
-    needs: bridge-plan
-    if: needs.bridge-plan.outputs.matrix != '[]'
+    name: Puente · stable
+    if: github.ref == 'refs/heads/codex/medicion-puente-librepaq'
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.bridge-plan.outputs.matrix) }}
+        include:
+          - slot: stable
+            lc: 'a1710556a267f2f63fd8d35958e1652a7ed74710'
+            lp: '1312e8945aaea429855c864e000dc3ff5d96062d'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       LC_SHA: ${{ matrix.lc }}
       LP_SHA: ${{ matrix.lp }}
       SLOT: ${{ matrix.slot }}
+      MODE: ${{ inputs.mode }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ matrix.lp }}
           path: control
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -316,6 +77,10 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$LC_SHA"
           test "$(git -C ../LibrePaq rev-parse HEAD)" = "$LP_SHA"
+          test "$(git -C ../control rev-parse HEAD)" = "$LP_SHA"
+          echo "MEDICION $MODE $LC_SHA $LP_SHA"
+          lscpu | grep -E '^(CPU\(s\)|Model name):' || true
+          echo "MEDICION descarga $(date +%s%3N)"
           node ../control/scripts/ci/pull-image.mjs &
           images=$!
           bash scripts/ci/install.sh
@@ -326,10 +91,22 @@ jobs:
           node scripts/puente/local-loopback.mjs &
           proxy=$!
           trap 'kill "$proxy" 2>/dev/null || true' EXIT
-          node ../control/scripts/ci/puente-lab.mjs
+          echo "MEDICION laboratorio $(date +%s%3N)"
+          case "$MODE" in
+            secuencial)
+              node scripts/puente/local-evidence.mjs --run --out evidencia-puente
+              node scripts/puente/browser/apps.mjs --build lc lp
+              ;;
+            paralela)
+              node ../control/scripts/ci/puente-lab.mjs
+              ;;
+            *) exit 2 ;;
+          esac
+          echo "MEDICION navegador $(date +%s%3N)"
           node scripts/puente/browser/run.mjs --built
           node scripts/puente/browser/cutoffs.mjs
           node ../control/scripts/ci/puente-verify.mjs report
+          echo "MEDICION fin $(date +%s%3N)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: puente-${{ github.run_id }}-${{ matrix.slot }}
@@ -337,48 +114,3 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 7
-  result:
-    name: CI
-    needs: [deno-edge-check, librecarga-sql, quality-gate, quality-policy, secrets, bridge-plan, bridge]
-    if: always()
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: "26.13.0"
-          package-manager-cache: false
-      - name: Exigir resultados completos
-        env:
-          RESULTS: ${{ toJSON(needs) }}
-        run: node scripts/ci/result.mjs
-      - name: Descargar resultados del puente
-        if: needs.bridge.result == 'success'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          pattern: puente-${{ github.run_id }}-*
-          path: reports/bridge
-          merge-multiple: true
-      - name: Comprobar compatibilidad y vigencia
-        id: bridge_check
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PLAN: ${{ needs.bridge-plan.outputs.matrix }}
-          PLAN_RESULT: ${{ needs.bridge-plan.result }}
-          BRIDGE_RESULT: ${{ needs.bridge.result }}
-        run: node scripts/ci/puente-verify.mjs gate
-      - name: Resumen de calidad y tiempos
-        if: >-
-          always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
-          github.event_name == 'schedule' || (github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository))
-        env:
-          RESULTS: ${{ toJSON(needs) }}
-          BRIDGE_CHECK: ${{ steps.bridge_check.outcome }}
-          CI_RESULT: ${{ job.status }}
-        run: node scripts/ci/resumen-deuda.mjs
