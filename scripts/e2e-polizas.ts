@@ -100,6 +100,16 @@ async function verifyIva(page: Page) {
     await page.keyboard.type(String(amount));
     assert.equal(await page.$eval(cargo(n), el => Number((el as HTMLInputElement).value)), amount);
   }
+  // Cambiar de campo antes de que se ejecute la selección diferida del buscador.
+  const retained = await page.evaluate(async selector => {
+    const account = document.querySelector<HTMLInputElement>('input[aria-label="Cuenta contable partida 1"]')!;
+    const amount = document.querySelector<HTMLInputElement>(selector)!;
+    account.focus();
+    amount.focus();
+    await new Promise<void>(done => requestAnimationFrame(() => done()));
+    return document.activeElement === amount;
+  }, cargo(1));
+  assert(retained, 'El selector de cuenta no debe recuperar el foco del cargo antes de F4');
   for (const [n, expected] of [[1, 16], [2, 32]] as const) {
     await page.focus(cargo(n));
     await page.waitForFunction(sel => document.activeElement === document.querySelector(sel), {}, cargo(n));

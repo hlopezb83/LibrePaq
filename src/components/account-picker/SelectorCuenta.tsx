@@ -60,7 +60,9 @@ export function SelectorCuenta(estado: ReturnType<typeof useSelectorCuenta>) {
             if (matchIdx >= 0) setHighlightedIndex(matchIdx);
           }
           const target = e.currentTarget;
-          requestAnimationFrame(() => target.select());
+          requestAnimationFrame(() => {
+            if (target.ownerDocument.activeElement === target) target.select();
+          });
         }}
         onChange={(e) => {
           if (disabled) return;

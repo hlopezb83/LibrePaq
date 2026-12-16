@@ -11,6 +11,7 @@ export type RpcDef<
 export type DatabaseFunctions = {
   admin_get_company_detail: RpcDef<{ p_company_id: string }, unknown>;
   admin_get_platform_summary: RpcDef<Record<string, never>, unknown>;
+  sat_prepare_close: RpcDef<{ p_company: string; p_year: number; p_month: number }, number>;
   admin_get_sat_health: RpcDef<Record<string, never>, unknown>;
   admin_list_audit_logs_paginated: RpcDef<Record<string, unknown>, unknown>;
   admin_list_companies_paginated: RpcDef<Record<string, unknown>, unknown>;

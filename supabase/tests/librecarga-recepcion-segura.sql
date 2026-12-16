@@ -99,6 +99,9 @@ BEGIN
   EXCEPTION WHEN raise_exception THEN failed:=SQLERRM='LC_DOCUMENT_MISMATCH'; END;
   PERFORM pg_temp.verify_lc(failed AND public.lc_balances(co,'2026-12-31')=prev,'Revalidación antes de afectar saldos');
   UPDATE public.cfdi_documents SET receptor_rfc=cust WHERE id=fiscal;
+  -- Este escenario parte de un período ya verificado para aislar la prueba de recepción.
+  INSERT INTO public.sat_watch(doc,company_id,uuid,checked_at,verified)
+    SELECT id,co,upper(uuid),now(),status_sat FROM public.cfdi_documents WHERE company_id=co;
   INSERT INTO public.period_locks(company_id,ejercicio,periodo,is_locked) VALUES(co,2026,11,true);
   BEGIN
     PERFORM public.lc_change_concept(co,original,'Ajuste de descripción','Periodo cerrado');
