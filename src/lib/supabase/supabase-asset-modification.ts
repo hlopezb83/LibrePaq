@@ -35,6 +35,7 @@ export async function executeSupabaseFixedAssetUpdate(
   if (fetchErr) throw new Error(fetchErr.message);
   if (!existing) throw new Error('Activo fijo no encontrado');
 
+  if (existing.baja_poliza_id) throw new Error('Revierte la póliza de baja antes de editar el activo fijo.');
   const companyId = String(existing.company_id);
   const { data: comp } = await sb
     .from('companies').select('current_year, current_period').eq('id', companyId).maybeSingle();
@@ -44,6 +45,9 @@ export async function executeSupabaseFixedAssetUpdate(
     payload.fechaBaja !== undefined ? payload.fechaBaja : existing.fecha_baja);
   const dates = new Set([existing.fecha_baja, payload.fechaAdquisicion]);
   if (!Number(existing.meses_depreciados_previos)) dates.add(existing.fecha_adquisicion);
+  if (payload.mesesDepreciadosPrevios !== undefined && payload.mesesDepreciadosPrevios < 1) {
+    dates.add(payload.fechaAdquisicion ?? existing.fecha_adquisicion);
+  }
   for (const date of dates) {
     if (!date) continue;
     const { year, month } = parseCalendarDate(date);

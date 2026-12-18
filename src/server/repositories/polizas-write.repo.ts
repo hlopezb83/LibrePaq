@@ -90,6 +90,10 @@ export function updatePolizaTransaction(
   if (!existing) return false;
 
   assertPolizaEditableByActor(existing, input.actorRole);
+  if (db.query('SELECT 1 FROM inventory_periods WHERE company_id = ? AND poliza_id = ?').get(existing.company_id, polizaId) ||
+      db.query('SELECT 1 FROM fixed_assets WHERE company_id = ? AND baja_poliza_id = ?').get(existing.company_id, polizaId)) {
+    throw new Error('Revierte la póliza vinculada a inventario o baja de activo antes de modificarla.');
+  }
   assertPeriodOpen(existing.company_id, Number(existing.ejercicio), Number(existing.periodo));
 
   const accounts = getAccounts(existing.company_id);

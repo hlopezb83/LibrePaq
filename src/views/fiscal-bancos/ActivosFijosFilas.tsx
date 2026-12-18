@@ -88,9 +88,9 @@ export function ActivosFijosFilas({
                     <IconButton
                       size="sm"
                       variant="ghost"
-                      disabled={isDeleting || isWriteLocked}
+                      disabled={isDeleting || isWriteLocked || Boolean(asset.bajaPolizaId)}
                       onClick={() => onEditAsset(asset)}
-                      title={lockReason ?? 'Editar activo fijo'}
+                      title={lockReason ?? (asset.bajaPolizaId ? 'Revierte primero la póliza de baja' : 'Editar activo fijo')}
                       ariaLabel={`Editar activo fijo ${asset.codigo}`}
                       className="text-slate-600 hover:text-blue-700 hover:bg-blue-50"
                       icon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -114,9 +114,9 @@ export function ActivosFijosFilas({
                   <IconButton
                     size="sm"
                     variant="ghost"
-                    disabled={isDeleting || isWriteLocked}
+                    disabled={isDeleting || isWriteLocked || Boolean(asset.bajaPolizaId)}
                     onClick={() => setConfirmDeleteId(asset.id)}
-                    title={lockReason ?? 'Eliminar activo fijo'}
+                    title={lockReason ?? (asset.bajaPolizaId ? 'Revierte primero la póliza de baja' : 'Eliminar activo fijo')}
                     ariaLabel={`Eliminar activo fijo ${asset.codigo} — ${asset.nombre}`}
                     className="text-slate-600 hover:text-red-700 hover:bg-red-50"
                     icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}

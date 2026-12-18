@@ -1,10 +1,11 @@
+import { splitRepPeriods } from './rep-periods';
 import type { DiotSupplierRow, ThirdPartyRecord } from '../types';
 import { computeCashBasisFiscalSummary } from './cash-basis-fiscal.engine';
 import { buildNonCreditableDelta, DIOT_NON_CREDITABLE_KEYS } from './diot-non-creditable.helper';
 import { checkCfdi69BBlock } from './efos-69b-block';
 import { fromCents, toCents } from './invariants-and-math';
 import { DIOT_GLOBAL_RFC, normalizeDiotTipoOperacion, resolveDiotDocAmounts, type DiotBatchValidationWarning, type DiotTipoOperacion, type DiotTipoTercero } from './diot-txt';
-import { creditNoteCapFactor, resolveInheritedPago } from './diot-pago-inheritance';
+import { resolveInheritedPago } from './diot-pago-inheritance';
 import { type DiotComputationParams, indexPaidDocuments } from './diot-period';
 
 const ACCUM_KEYS = [
@@ -48,7 +49,7 @@ const foreignNamesMatch = (a: string, b: string): boolean => {
 
 export function groupDiotSuppliers(params: DiotComputationParams, paid: ReturnType<typeof indexPaidDocuments>) {
   const { company, ejercicio, periodo, cfdis, polizaIdsInPeriod, thirdParties, prorationFactor: explicitProration } = params;
-  const { unpostedPaidCfdisCount, ppdInvoiceUuids, paidMxnByUuid, cfdiByUuid, paidRecibidos } = paid;
+  const { unpostedPaidCfdisCount, factors, cfdiByUuid, paidRecibidos } = paid;
   const thirdPartyByRfc = new Map<string, ExtendedThirdParty>();
   const foreignThirdParties: ExtendedThirdParty[] = [];
   for (const tp of thirdParties ?? []) {
@@ -66,7 +67,11 @@ export function groupDiotSuppliers(params: DiotComputationParams, paid: ReturnTy
   const byRfcOp = new Map<string, InternalDiotRow>();
   const efosWarnings: DiotBatchValidationWarning[] = [];
 
-  for (const doc of paidRecibidos) {
+  const byInvoice = paidRecibidos.flatMap(doc =>
+    doc.tipoComprobante === 'P' && (!doc.taxBreakdown || doc.taxBreakdown.isSyntheticFallback) &&
+      !doc.ivaTrasladado && (doc.relatedDocs?.length ?? 0) > 1
+      ? splitRepPeriods([doc], true).documents : [doc]);
+  for (const doc of byInvoice) {
     const rfc = doc.emisorRfc.trim().toUpperCase();
     const upperUuid = (doc.uuid || '').trim().toUpperCase();
     const docNameUpper = doc.emisorNombre.trim().toUpperCase();
@@ -100,7 +105,7 @@ export function groupDiotSuppliers(params: DiotComputationParams, paid: ReturnTy
     });
     const sign = amt.isCreditNote ? -1 : 1;
     // P0-10: una NC (Tipo E) de una factura PPD no puede exceder lo efectivamente pagado de esa factura.
-    const capScale = amt.isCreditNote ? creditNoteCapFactor(doc, ppdInvoiceUuids, paidMxnByUuid, amt.totalMxn) : 1;
+    const capScale = factors.get(doc) ?? 1;
     const groupKey = tipoTercero === '15'
       ? `${DIOT_GLOBAL_RFC}::${tipoOperacion}`
       : isForeign ? `${rfc}::${thirdParty?.idFiscal?.trim() || docNameUpper}::${tipoOperacion}` : `${rfc}::${tipoOperacion}`;

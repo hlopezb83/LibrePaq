@@ -82,6 +82,9 @@ export async function runCronEnqueueAutoSync(
     .eq('has_private_key', true)
     .lt('auto_sync_consecutive_errors', 3)
     .or(`next_auto_sync_at.is.null,next_auto_sync_at.lte.${nowIso}`)
+    .gt('valid_to', nowIso)
+    .order('next_auto_sync_at', { ascending: true, nullsFirst: true })
+    .order('company_id')
     .limit(limit);
 
   if (error) {
@@ -96,6 +99,17 @@ export async function runCronEnqueueAutoSync(
   let skipped = 0;
   let paused = 0;
 
+  let failedWrites = 0;
+  async function saveSchedule(companyId: string, values: Record<string, unknown>) {
+    const { error, count } = await supabase.from('fiel_credentials')
+      .update(values, { count: 'exact' }).eq('company_id', companyId);
+    if (error || count !== 1) {
+      failedWrites++;
+      return false;
+    }
+    return true;
+  }
+
   for (const row of dueRows) {
     const freq: SatAutoSyncFrequency =
       row.auto_sync_frequency === 'BIWEEKLY' || row.auto_sync_frequency === 'DAILY'
@@ -105,11 +119,7 @@ export async function runCronEnqueueAutoSync(
     const nextRunAt = computeNextAutoSyncAt(nowIso, freq);
 
     if (!window) {
-      skipped++;
-      await supabase
-        .from('fiel_credentials')
-        .update({ next_auto_sync_at: nextRunAt })
-        .eq('company_id', row.company_id);
+      if (await saveSchedule(row.company_id, { next_auto_sync_at: nextRunAt })) skipped++;
       continue;
     }
 
@@ -139,33 +149,29 @@ export async function runCronEnqueueAutoSync(
     }
 
     if (okCount === directions.length) {
-      enqueued++;
-      await supabase
-        .from('fiel_credentials')
-        .update({
-          last_auto_sync_end_date: window.endDate,
-          last_auto_sync_at: nowIso,
-          next_auto_sync_at: nextRunAt,
-          auto_sync_consecutive_errors: 0,
-          auto_sync_paused_reason: null
-        })
-        .eq('company_id', row.company_id);
+      if (await saveSchedule(row.company_id, {
+        last_auto_sync_end_date: window.endDate,
+        last_auto_sync_at: nowIso,
+        next_auto_sync_at: nextRunAt,
+        auto_sync_consecutive_errors: 0,
+        auto_sync_paused_reason: null
+      })) enqueued++;
     } else {
       const nextErrs = (Number(row.auto_sync_consecutive_errors) || 0) + 1;
       const shouldPause = nextErrs >= 3;
-      if (shouldPause) paused++;
-      await supabase
-        .from('fiel_credentials')
-        .update({
-          auto_sync_consecutive_errors: nextErrs,
-          auto_sync_enabled: shouldPause ? false : true,
-          auto_sync_paused_reason: shouldPause ? (lastErr || 'Pausado automáticamente tras 3 errores consecutivos.') : null,
-          next_auto_sync_at: shouldPause ? null : nextRunAt
-        })
-        .eq('company_id', row.company_id);
+      const saved = await saveSchedule(row.company_id, {
+        auto_sync_consecutive_errors: nextErrs,
+        auto_sync_enabled: shouldPause ? false : true,
+        auto_sync_paused_reason: shouldPause ? (lastErr || 'Pausado automáticamente tras 3 errores consecutivos.') : null,
+        next_auto_sync_at: shouldPause ? null : nextRunAt
+      });
+      if (saved && shouldPause) paused++;
     }
   }
 
+  if (failedWrites) {
+    return { ok: false, status: 500, error: `No se pudo guardar la programación de ${failedWrites} empresa(s).` };
+  }
   return { ok: true, status: 200, data: { checked: dueRows.length, enqueued, skipped, paused } };
 }
 

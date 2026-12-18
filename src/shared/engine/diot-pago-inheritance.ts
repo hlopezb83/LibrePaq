@@ -1,5 +1,6 @@
 import type { CfdiDocument } from '../types';
-import type { DiotInheritedPago } from './diot-pago-amounts';
+import { parseCalendarDate } from '../date-utils';
+import { resolveDrPaidMxnForDiot, type DiotInheritedPago } from './diot-pago-amounts';
 
 const splitUuids = (raw?: string | null): string[] =>
   (raw || '').split(/[\s,;]+/).map((u) => u.trim().toUpperCase()).filter(Boolean);
@@ -47,9 +48,40 @@ export function resolveInheritedPago(
 }
 
 /** Acumula el monto efectivamente pagado (MXN) por UUID de factura original. */
-export function addPaidToUuidMap(map: Map<string, number>, uuid: string, amountMxn: number): void {
+function addPaidToUuidMap(map: Map<string, number>, uuid: string, amountMxn: number): void {
   if (!uuid || amountMxn <= 0) return;
   map.set(uuid, (map.get(uuid) ?? 0) + amountMxn);
+}
+
+// Aplicar pagos antes que notas dentro de cada mes. Un pago posterior no
+// aumenta retroactivamente el monto que podía consumir una nota anterior.
+export function creditNoteFactors(documents: readonly CfdiDocument[], ppd: ReadonlySet<string>) {
+  const remaining = new Map<string, number>();
+  const factors = new Map<CfdiDocument, number>();
+  const events = documents.filter(d => d.statusSat !== 'CANCELADO' &&
+    (d.tipoComprobante === 'P' || (d.tipoComprobante === 'E' && d.metodoPago !== 'PPD')))
+    .map(doc => ({
+      doc, payment: doc.tipoComprobante === 'P',
+      date: parseCalendarDate(doc.tipoComprobante === 'P' ? doc.fechaPago || doc.fecha : doc.fecha).isoDate
+    }))
+    .sort((a, b) => a.date.slice(0, 7).localeCompare(b.date.slice(0, 7)) ||
+      Number(b.payment) - Number(a.payment) || a.date.localeCompare(b.date) ||
+      (a.doc.uuid || '').localeCompare(b.doc.uuid || ''));
+  for (const { doc, payment } of events) {
+    const tc = doc.moneda && doc.moneda !== 'MXN' && doc.tipoCambio > 0 ? doc.tipoCambio : 1;
+    const total = (doc.total > 0 ? doc.total : Math.max(0, doc.subtotal - (doc.descuento || 0))) * tc;
+    if (!payment) {
+      factors.set(doc, creditNoteCapFactor(doc, ppd, remaining, total));
+    } else if (doc.relatedDocs?.length) {
+      for (const dr of doc.relatedDocs) {
+        addPaidToUuidMap(remaining, (dr.idDocumento || '').trim().toUpperCase(), resolveDrPaidMxnForDiot(dr, doc, tc));
+      }
+    } else {
+      const ids = relatedUuidsOf(doc);
+      for (const id of ids) addPaidToUuidMap(remaining, id, total / ids.length);
+    }
+  }
+  return { factors, paidMxnByUuid: remaining };
 }
 
 /**

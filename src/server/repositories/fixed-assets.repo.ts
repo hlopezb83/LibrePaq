@@ -101,12 +101,14 @@ export function updateFixedAssetRecord(
   if (!row) return null;
 
   const company = getCompanyById(row.company_id, actor?.userId, actor?.userEmail);
+  if (row.baja_poliza_id) throw new Error('Revierte la póliza de baja antes de editar el activo fijo.');
   const effYear = targetYear || company?.currentYear || 2026;
   const effPeriod = targetPeriod || company?.currentPeriod || 10;
   assertPeriodOpen(row.company_id, effYear, effPeriod);
   assertAssetDates(payload.fechaAdquisicion ?? row.fecha_adquisicion,
     payload.fechaBaja !== undefined ? payload.fechaBaja : row.fecha_baja);
-  if (Number(row.meses_depreciados_previos ?? 0) === 0 && row.fecha_adquisicion) {
+  const nextMonths = Math.max(0, Math.floor(payload.mesesDepreciadosPrevios ?? Number(row.meses_depreciados_previos)));
+  if ((!Number(row.meses_depreciados_previos) || (!nextMonths && !payload.fechaAdquisicion)) && row.fecha_adquisicion) {
     const oldAcq = parseCalendarDate(row.fecha_adquisicion);
     assertPeriodOpen(row.company_id, oldAcq.year, oldAcq.month);
   }
@@ -125,9 +127,6 @@ export function updateFixedAssetRecord(
 
   const nextMoi = payload.montoOriginalInversion ?? Number(row.monto_original_inversion);
   const nextRate = payload.tasaAnualPct ?? Number(row.tasa_anual_pct);
-  const nextMonths = payload.mesesDepreciadosPrevios !== undefined
-    ? Math.max(0, Math.floor(payload.mesesDepreciadosPrevios))
-    : Number(row.meses_depreciados_previos);
   const nextAccumCents = Math.round((toCents(nextMoi) * (nextRate / 100) * nextMonths) / 12);
   const autoEstatus: FixedAssetRecord['estatus'] = payload.estatus !== undefined
     ? payload.estatus

@@ -75,9 +75,9 @@ describe('P0-21 deduplicación incluye referencia (paridad SQLite)', () => {
     expect(out[0]!.referencia).toBe('REF-B');
   });
 
-  test('referencias sintéticas (CSV-###, MOV-BANCO, vacía) equivalen entre sí', () => {
+  test('referencias sintéticas (MOV-BANCO, vacía) equivalen entre sí', () => {
     const existing = [{ fecha: '2026-10-05', referencia: 'MOV-BANCO', descripcion: 'SPEI recibido', cargo_banco: 0, abono_banco: 1000 }];
-    const out = deduplicateBankLinesByOccurrence([{ ...base, referencia: 'CSV-103' }], existing);
+    const out = deduplicateBankLinesByOccurrence([{ ...base, referencia: '' }], existing);
     expect(out).toHaveLength(0);
   });
 

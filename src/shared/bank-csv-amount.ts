@@ -1,4 +1,4 @@
-import { parseBankCsvDate, parseCleanMoney as parseMoneyValue } from './bank-csv-values';
+import { parseCargoAbonoFlag, isBankSummaryRow, parseBankCsvDate, parseCleanMoney as parseMoneyValue } from './bank-csv-values';
 import { type BankCsvColumnMapping, type NormalizedBankCsvRow } from './bank-csv-layout';
 
 export function hasNegativeSample(rows: string[][], colIdx: number): boolean {
@@ -40,8 +40,13 @@ export function mapBankCsvRows(
 
   for (const [index, row] of rows.entries()) {
     const rawFecha = mapping.fechaCol >= 0 ? row[mapping.fechaCol] : undefined;
-    const fecha = parseStrictBankCsvDate(rawFecha, fallbackDate);
-    if (!fecha) continue;
+    if (!row.some(cell => cell.trim()) || isBankSummaryRow(rawFecha)) continue;
+    const fecha = parseStrictBankCsvDate(rawFecha, mapping.fechaCol < 0 ? fallbackDate : '');
+    if (!fecha) throw new Error('Fecha bancaria inválida en el registro ' + (index + 2));
+    const columns = mapping.amountMode === 'SIGNED' ? [mapping.montoCol] : [mapping.cargoCol, mapping.abonoCol];
+    if (!columns.some(col => col >= 0 && row[col]?.trim())) {
+      throw new Error('Falta el importe bancario en el registro ' + (index + 2));
+    }
 
     const descripcion = (
       (mapping.descripcionCol >= 0 ? row[mapping.descripcionCol] : '') ?? ''
@@ -60,7 +65,12 @@ export function mapBankCsvRows(
 
     if (mapping.amountMode === 'SIGNED') {
       const signed = mapping.montoCol >= 0 ? amount(mapping.montoCol) : 0;
-      if (signed < 0) cargo = Math.abs(signed);
+      const type = mapping.tipoCol !== undefined && mapping.tipoCol >= 0 ? row[mapping.tipoCol] : undefined;
+      const flag = parseCargoAbonoFlag(type);
+      if ((flag === 'ABONO' && signed < 0) || (type?.trim() && !flag)) {
+        throw new Error('Tipo e importe bancario incompatibles en el registro ' + (index + 2));
+      }
+      if (signed < 0 || flag === 'CARGO') cargo = Math.abs(signed);
       else if (signed > 0) abono = signed;
     } else {
       const rawCargo = mapping.cargoCol >= 0 ? amount(mapping.cargoCol) : 0;

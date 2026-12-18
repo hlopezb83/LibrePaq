@@ -1,3 +1,4 @@
+import { buildHeaderColumnMap } from './csv-bank-columns';
 import { type BankCsvPresetId, type BankCsvAmountMode, type BankCsvColumnMapping } from './bank-csv-layout';
 export { type BankCsvPresetId, type BankCsvPreset, BANK_CSV_PRESETS, type BankCsvAmountMode, type BankCsvColumnMapping, type ParsedRawBankCsv, type NormalizedBankCsvRow } from './bank-csv-layout';
 import { hasNegativeSample } from './bank-csv-amount';
@@ -94,8 +95,9 @@ export function detectBankCsvMapping(
     p.referencia,
     [fechaCol, descripcionCol].filter((i) => i >= 0)
   );
-  const cargoCol = findHeaderIndex(norm, p.cargo);
-  const abonoCol = findHeaderIndex(norm, p.abono, cargoCol >= 0 ? [cargoCol] : []);
+  const tipoCol = buildHeaderColumnMap(headers)?.tipoIdx ?? -1;
+  const cargoCol = findHeaderIndex(norm, p.cargo, [tipoCol]);
+  const abonoCol = findHeaderIndex(norm, p.abono, [tipoCol, cargoCol]);
   const montoCol = findHeaderIndex(
     norm,
     p.monto,
@@ -118,6 +120,7 @@ export function detectBankCsvMapping(
     amountMode,
     cargoCol,
     abonoCol,
-    montoCol
+    montoCol,
+    tipoCol
   };
 }

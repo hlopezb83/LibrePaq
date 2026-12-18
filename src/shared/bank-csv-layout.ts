@@ -26,6 +26,7 @@ export interface BankCsvColumnMapping {
   cargoCol: number;
   abonoCol: number;
   montoCol: number;
+  tipoCol?: number;
 }
 
 export interface ParsedRawBankCsv {

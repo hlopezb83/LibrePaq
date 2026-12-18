@@ -65,9 +65,15 @@ export interface ParsedBankStatementRow {
   abonoBanco: number;
 }
 
+export function isBankSummaryRow(value?: string): boolean {
+  return /^(?:total(?:es)?|saldo(?: final| inicial)?|subtotal)\b/i.test(value?.trim() ?? '');
+}
+
 export function parseCleanMoney(val: string | undefined): number {
   if (!val) return 0;
-  let clean = val.trim().replace(/^["']|["']$/g, '').replace(/(?:usd|eur|mxn)/gi, '').replace(/[$\s]/g, '');
+  let clean = val.trim().replace(/^["']|["']$/g, '').replace(/\s/g, '')
+    .replace(/^([(+-]?)(?:usd|eur|mxn|\$)\$?/i, '$1')
+    .replace(/(?:usd|eur|mxn)([)-]?)$/i, '$1');
   if (!clean || clean === '-') return 0;
   const isParensNegative = /^\(.*\)$/.test(clean);
   if (isParensNegative) clean = clean.slice(1, -1);

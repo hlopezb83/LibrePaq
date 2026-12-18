@@ -53,7 +53,8 @@ export function resolveDrPaymentInfo(
           : pTc;
     paidMxn = dr.impPagado * rate;
   } else if (dr.equivalenciaDr && dr.equivalenciaDr > 0) {
-    paidMxn = (dr.impPagado / dr.equivalenciaDr) * pTc;
+    const paymentRate = pCurrency === invCurrency && !hasExplicitPagoTc ? invTc : pTc;
+    paidMxn = (dr.impPagado / dr.equivalenciaDr) * paymentRate;
   } else if (singleRelatedDoc && paymentDoc.total > 0 && pCurrency === 'MXN') {
     paidMxn = paymentDoc.total;
   } else {
@@ -64,7 +65,7 @@ export function resolveDrPaymentInfo(
   if (invCurrency !== 'MXN') {
     if (drCurrency === invCurrency) {
       paidOrig = dr.impPagado;
-    } else if (drCurrency === 'MXN' && pCurrency === invCurrency && dr.equivalenciaDr && dr.equivalenciaDr > 0) {
+    } else if (pCurrency === invCurrency && dr.equivalenciaDr && dr.equivalenciaDr > 0) {
       paidOrig = dr.impPagado / dr.equivalenciaDr;
     } else {
       paidOrig = invTc > 0 ? paidMxn / invTc : 0;

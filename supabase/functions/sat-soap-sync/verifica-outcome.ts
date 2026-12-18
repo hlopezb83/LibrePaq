@@ -71,7 +71,7 @@ export function parseSatVerificaXmlResponse(xmlText: string): ParsedVerificaXml 
     };
   }
   const resultNode = findFirstXmlNode(doc, 'VerificaSolicitudDescargaResult');
-  const estadoSol = getXmlAttr(resultNode, 'EstadoSolicitud') ?? '2';
+  const estadoSol = getXmlAttr(resultNode, 'EstadoSolicitud')?.trim() ?? '';
   const count = getXmlAttr(resultNode, 'NumeroCFDIs')?.trim() ?? '';
   const numCfdis = /^\d+$/.test(count) ? Number(count) : 0;
   const codEstatus = getXmlAttr(resultNode, 'CodEstatus') ?? '5000';
@@ -79,12 +79,18 @@ export function parseSatVerificaXmlResponse(xmlText: string): ParsedVerificaXml 
   const satMsg = getXmlAttr(resultNode, 'Mensaje') ?? '';
   const idsPaquetes = [...new Set(extractSoapTagTextList(doc, 'IdsPaquetes'))];
   // Una respuesta incompleta no acredita un rango vacío.
-  const invalidCount = estadoSol === '3' && codEstatus !== '5004' && codigoEstadoSol !== '5004' &&
-    (!/^\d+$/.test(count) || !Number.isSafeInteger(numCfdis) || (numCfdis === 0 && idsPaquetes.length > 0));
+  const emptyRange = codEstatus === '5004' || codigoEstadoSol === '5004';
+  const invalidCount = emptyRange
+    ? (count !== '' && !/^0+$/.test(count)) || idsPaquetes.length > 0
+    : estadoSol === '3' && (!/^\d+$/.test(count) || !Number.isSafeInteger(numCfdis) ||
+      (numCfdis === 0 && idsPaquetes.length > 0));
+  const faultCode = !resultNode || (!emptyRange && !/^[0-6]$/.test(estadoSol))
+    ? 'ESTADO_SOLICITUD_INVALIDO'
+    : invalidCount ? 'NUMERO_CFDIS_INVALIDO' : null;
 
   return {
-    faultDetected: invalidCount,
-    faultCode: invalidCount ? 'NUMERO_CFDIS_INVALIDO' : null,
+    faultDetected: faultCode !== null,
+    faultCode,
     estadoSol,
     numCfdis,
     codEstatus,

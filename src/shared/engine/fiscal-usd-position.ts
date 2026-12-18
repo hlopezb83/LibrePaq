@@ -1,5 +1,4 @@
 import type { CfdiDocument, TaxParametersRecord } from '../types';
-import { SAFETY_BOUNDS } from '../sat-constants';
 import { toCents } from './invariants-and-math';
 
 export interface UsdMonetaryItemInput {
@@ -19,10 +18,8 @@ export function computeUsdPosition(parameters: TaxParametersRecord, usdCfdis: re
   let grossUsdCents = 0;
   let grossBookMxnCents = 0;
   let validUsdCount = 0;
-  const boundUsd = Math.min(usdCfdis.length, SAFETY_BOUNDS.MAX_BATCH_CFDI);
 
-  for (let i = 0; i < boundUsd; i += 1) {
-    const doc = usdCfdis[i];
+  for (const doc of usdCfdis) {
     if (!doc) continue;
     if (doc.statusSat === 'CANCELADO') continue;
     if (doc.metodoPago !== undefined && doc.metodoPago !== 'PPD') continue;

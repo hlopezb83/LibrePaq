@@ -1,6 +1,6 @@
 import { SAFETY_BOUNDS } from './sat-constants';
 import { buildHeaderColumnMap, netCargoAbono, type BankCsvColumnMap } from './csv-bank-columns';
-import { parseBankCsvDate, type ParsedBankStatementRow, parseCleanMoney, parseCargoAbonoFlag, buildIndicatorOrSignedRow, buildSignedAmountRow } from './bank-csv-values';
+import { isBankSummaryRow, parseBankCsvDate, type ParsedBankStatementRow, parseCleanMoney, parseCargoAbonoFlag, buildIndicatorOrSignedRow, buildSignedAmountRow } from './bank-csv-values';
 export { parseBankCsvDate, decodeBankCsvBytes, type ParsedBankStatementRow } from './bank-csv-values';
 
 export type BankCsvDelimiter = ',' | ';' | '\t' | '|';
@@ -126,13 +126,17 @@ export function parseBankStatementCsv(
       return amount;
     };
     const cols = splitCsvLine(row, delimiter);
-    if (cols.length < 3) continue;
+    if (isBankSummaryRow(cols[colMap?.fechaIdx ?? 0])) continue;
+    if (cols.length < 3 && !colMap) continue;
 
     if (colMap) {
       const fecha = parseBankCsvDate(cols[colMap.fechaIdx], '');
-      if (!fecha) continue;
+      if (!fecha) throw new Error('Fecha bancaria inválida en el registro ' + (i + 1));
+      if (![colMap.montoIdx, colMap.cargoIdx, colMap.abonoIdx].some(idx => idx >= 0 && cols[idx]?.trim())) {
+        throw new Error('Falta el importe bancario en el registro ' + (i + 1));
+      }
       const descripcion = (colMap.descIdx >= 0 ? cols[colMap.descIdx] : '') || `Movimiento importado CSV #${i}`;
-      const referencia = (colMap.refIdx >= 0 ? cols[colMap.refIdx] : '') || `CSV-${100 + i}`;
+      const referencia = (colMap.refIdx >= 0 ? cols[colMap.refIdx] : '') || 'MOV-BANCO';
 
       if (colMap.cargoIdx >= 0 || colMap.abonoIdx >= 0) {
         const netted = netCargoAbono(
@@ -142,7 +146,12 @@ export function parseBankStatementCsv(
         if (netted) parsed.push({ fecha, referencia, descripcion, ...netted });
       } else if (colMap.montoIdx >= 0) {
         const ind = colMap.tipoIdx >= 0 ? cols[colMap.tipoIdx] : undefined;
-        const item = buildIndicatorOrSignedRow(fecha, referencia, descripcion, money(cols[colMap.montoIdx]), ind);
+        const amount = money(cols[colMap.montoIdx]);
+        const flag = parseCargoAbonoFlag(ind);
+        if ((flag === 'ABONO' && amount < 0) || (ind?.trim() && !flag)) {
+          throw new Error('Tipo e importe bancario incompatibles en el registro ' + (i + 1));
+        }
+        const item = buildIndicatorOrSignedRow(fecha, referencia, descripcion, amount, ind);
         if (item) parsed.push(item);
       }
       continue;
@@ -154,7 +163,7 @@ export function parseBankStatementCsv(
     if (cols.length >= 5 && lastFlag) {
       const item = buildIndicatorOrSignedRow(
         fecha,
-        cols[1] || `CSV-${100 + i}`,
+        cols[1] || 'MOV-BANCO',
         cols[2] || `Movimiento importado CSV #${i}`,
         money(cols[3]),
         cols[cols.length - 1]
@@ -165,19 +174,19 @@ export function parseBankStatementCsv(
       if (netted) {
         parsed.push({
           fecha,
-          referencia: cols[1] || `CSV-${100 + i}`,
+          referencia: cols[1] || 'MOV-BANCO',
           descripcion: cols[2] || `Movimiento importado CSV #${i}`,
           ...netted
         });
       }
     } else if (cols.length === 4 && lastFlag) {
-      const item = buildIndicatorOrSignedRow(fecha, `CSV-${100 + i}`, cols[1] || `Movimiento importado CSV #${i}`, money(cols[2]), cols[3]);
+      const item = buildIndicatorOrSignedRow(fecha, 'MOV-BANCO', cols[1] || `Movimiento importado CSV #${i}`, money(cols[2]), cols[3]);
       if (item) parsed.push(item);
     } else if (cols.length === 4) {
-      const item = buildSignedAmountRow(fecha, cols[1] || `CSV-${100 + i}`, cols[2] || `Movimiento importado CSV #${i}`, money(cols[3]));
+      const item = buildSignedAmountRow(fecha, cols[1] || 'MOV-BANCO', cols[2] || `Movimiento importado CSV #${i}`, money(cols[3]));
       if (item) parsed.push(item);
     } else {
-      const item = buildSignedAmountRow(fecha, `CSV-${100 + i}`, cols[1] || `Movimiento importado CSV #${i}`, money(cols[2]));
+      const item = buildSignedAmountRow(fecha, 'MOV-BANCO', cols[1] || `Movimiento importado CSV #${i}`, money(cols[2]));
       if (item) parsed.push(item);
     }
   }

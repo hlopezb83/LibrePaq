@@ -56,6 +56,8 @@ export const inventoryPeriod = {
       )
     ]);
 
+    if (curRes.error) throw new Error('No se pudo consultar el inventario del periodo. ' + curRes.error.message);
+    if (prevRes.error) throw new Error('No se pudo consultar el inventario anterior. ' + prevRes.error.message);
     const row = curRes.data as Record<string, unknown> | null;
     const prevRow = prevRes.data as Record<string, unknown> | null;
     const accounts = rawAccounts.map((r) => mapSupabaseAccount(r as Record<string, unknown>));
