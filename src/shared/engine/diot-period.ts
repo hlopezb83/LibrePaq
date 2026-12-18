@@ -1,3 +1,5 @@
+import { toCents } from './invariants-and-math';
+import { splitRepPeriods } from './rep-periods';
 import type { AccountWithBalance, CfdiDocument, Company, Poliza, ThirdPartyRecord } from '../types';
 import { parseCalendarDate } from '../date-utils';
 import { resolveDrPaidMxnForDiot } from './diot-txt';
@@ -23,13 +25,21 @@ export function indexPaidDocuments(params: DiotComputationParams) {
   const paidMxnByUuid = new Map<string, number>();
   const cfdiByUuid = buildRecibidoByUuid(cfdis);
 
-  for (const c of cfdis) {
+  let unpostedPaidCfdisCount = 0;
+  const { documents, dated } = splitRepPeriods(cfdis);
+  for (const c of documents) {
     if (c.direction !== 'RECIBIDO' || c.statusSat === 'CANCELADO') continue;
     const upperUuid = (c.uuid || '').trim().toUpperCase();
     if (c.metodoPago === 'PPD' && c.tipoComprobante !== 'E' && upperUuid) ppdInvoiceUuids.add(upperUuid);
     const effDate = c.tipoComprobante === 'P' ? (c.fechaPago || c.fecha) : c.fecha;
     const cal = parseCalendarDate(effDate, ejercicio, targetPeriod);
-    const isPaidUp = (c.polizaId && polizaIdsInPeriod.has(c.polizaId)) || (Boolean(c.polizaId) && (cal.year < ejercicio || (cal.year === ejercicio && cal.month <= targetPeriod)));
+    const current = cal.year === ejercicio && cal.month === targetPeriod;
+    const posted = Boolean(c.polizaId && polizaIdsInPeriod.has(c.polizaId));
+    const cashDocument = c.tipoComprobante === 'P' || (c.metodoPago === 'PUE' &&
+      c.tipoComprobante !== 'T' && c.tipoComprobante !== 'N' && toCents(c.total) > 0);
+    if (current && cashDocument && !(dated.has(c) ? c.polizaId : posted)) unpostedPaidCfdisCount++;
+    const isPaidUp = (!dated.has(c) && posted) || (c.polizaId &&
+      (cal.year < ejercicio || (cal.year === ejercicio && cal.month <= targetPeriod)));
     if (!isPaidUp) continue;
     if (c.tipoComprobante === 'P') {
       const fallbackTc = c.moneda && c.moneda !== 'MXN' && (c.tipoCambio || 1) > 0 ? c.tipoCambio || 1 : 1;
@@ -51,9 +61,14 @@ export function indexPaidDocuments(params: DiotComputationParams) {
     }
   }
 
-  const paidRecibidos = cfdis.filter((c) => {
+  const paidRecibidos = documents.filter((c) => {
     if (c.direction !== 'RECIBIDO' || c.statusSat === 'CANCELADO' || c.tipoComprobante === 'T' || c.tipoComprobante === 'N') return false;
-    if (!c.polizaId || !polizaIdsInPeriod.has(c.polizaId)) return false;
+    if (!c.polizaId) return false;
+    if (dated.has(c)) {
+      const cal = parseCalendarDate(c.fechaPago);
+      return cal.year === ejercicio && cal.month === targetPeriod;
+    }
+    if (!polizaIdsInPeriod.has(c.polizaId)) return false;
     if (c.tipoComprobante === 'E') {
       if (c.metodoPago === 'PPD') return false;
       const relList = [
@@ -64,5 +79,5 @@ export function indexPaidDocuments(params: DiotComputationParams) {
     }
     return c.metodoPago === 'PUE' || c.tipoComprobante === 'P';
   });
-  return { targetPeriod, ppdInvoiceUuids, paidMxnByUuid, cfdiByUuid, paidRecibidos };
+  return { targetPeriod, unpostedPaidCfdisCount, ppdInvoiceUuids, paidMxnByUuid, cfdiByUuid, paidRecibidos };
 }

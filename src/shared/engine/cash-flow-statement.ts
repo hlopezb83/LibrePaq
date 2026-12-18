@@ -47,13 +47,14 @@ export function buildCashFlowStatement(
   const deprGasto = currentLeaves.reduce((sum, a) => (
     isDepreciationExpense(a) ? sum + toCents(a.finalBalance) - (useComparativeOpening ? 0 : toCents(a.initialBalanceComputed)) : sum
   ), 0);
+  const depreciation = deprGasto !== 0 ? deprGasto : Math.max(0, acc.depAc);
   const ajustesPartidasVirtuales: CashFlowLineItem[] = deprGasto !== 0
     ? [{ code: '601-01-006', label: 'Depreciación y amortización del periodo', amount: fromCents(deprGasto), satReference: 'NIF B-2 / 601-01-006' }]
-    : lineIfNonZero('171', 'Depreciación acumulada del periodo (ajuste virtual)', acc.depAc, 'SAT 171');
+    : lineIfNonZero('171', 'Depreciación acumulada del periodo (ajuste virtual)', depreciation, 'SAT 171');
   // Ronda 16 (P1-12): utilidad/pérdida en venta de activos no es flujo operativo; su producto va a Inversión.
   if (assetSaleResultCents !== 0) ajustesPartidasVirtuales.push(...lineIfNonZero('ENAJ', '(Utilidad) / Pérdida en venta de activos fijos', -assetSaleResultCents, 'NIF B-2 / Art. 31 LISR'));
-  const virtualTotal = (deprGasto !== 0 ? deprGasto : acc.depAc) - assetSaleResultCents;
-  const deprResidual = deprGasto !== 0 ? acc.depAc - deprGasto : 0;
+  const virtualTotal = depreciation - assetSaleResultCents;
+  const deprResidual = acc.depAc - depreciation;
 
   const cambiosCapitalTrabajo = [
     ...lineIfNonZero('105', 'Variación en Clientes y Cuentas por Cobrar', -acc.clientes, 'SAT 105'),

@@ -67,21 +67,29 @@ export interface ParsedBankStatementRow {
 
 export function parseCleanMoney(val: string | undefined): number {
   if (!val) return 0;
-  let clean = val.replace(/(?:usd|eur|mxn)/gi, '').replace(/[$,\s]/g, '');
+  let clean = val.trim().replace(/^["']|["']$/g, '').replace(/(?:usd|eur|mxn)/gi, '').replace(/[$\s]/g, '');
   if (!clean || clean === '-') return 0;
   const isParensNegative = /^\(.*\)$/.test(clean);
   if (isParensNegative) clean = clean.slice(1, -1);
   const isTrailingNegative = clean.endsWith('-') && clean.length > 1;
   if (isTrailingNegative) clean = clean.slice(0, -1);
   if (!clean || clean === '-') return 0;
+  if (/^[+-]?(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,2}$/.test(clean)) {
+    clean = clean.replace(/\./g, '').replace(',', '.');
+  } else if (/^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(clean)) {
+    clean = clean.replace(/,/g, '');
+  } else if (!/^[+-]?(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(clean)) {
+    return NaN;
+  }
   const num = Number(clean);
-  if (!Number.isFinite(num)) return 0;
+  if (!Number.isFinite(num)) return NaN;
   const isNegative = isParensNegative || isTrailingNegative || num < 0;
   const signed = isNegative ? -Math.abs(num) : Math.abs(num);
   return Number(signed.toFixed(2));
 }
 
 export function parseCargoAbonoFlag(raw: string | undefined): 'CARGO' | 'ABONO' | null {
+  if (/\d/.test(raw ?? '')) return null;
   const norm = (raw ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

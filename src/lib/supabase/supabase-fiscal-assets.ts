@@ -1,3 +1,4 @@
+import { assertAssetDates } from '../../shared/asset-dates';
 import { supabase } from '../supabase';
 import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
@@ -47,10 +48,11 @@ export const supabaseFiscalAndAssets = {
     const activeYear = Number(comp?.current_year) || 2026;
     const activePeriod = Number(comp?.current_period) || 10;
     await assertSupabasePeriodOpen(payload.companyId, activeYear, activePeriod);
+    assertAssetDates(payload.fechaAdquisicion);
     const priorMonths = Math.max(0, Math.floor(payload.mesesDepreciadosPrevios || 0));
     if (priorMonths === 0) {
       const acq = parseCalendarDate(payload.fechaAdquisicion, activeYear, activePeriod);
-      if (acq.year === activeYear) await assertSupabasePeriodOpen(payload.companyId, acq.year, acq.month);
+      await assertSupabasePeriodOpen(payload.companyId, acq.year, acq.month);
     }
     const moiCents = Math.max(0, toCents(payload.montoOriginalInversion));
     const annualRate = Math.max(0, Math.min(100, payload.tasaAnualPct)) / 100;

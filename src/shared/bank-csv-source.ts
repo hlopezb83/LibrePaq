@@ -1,4 +1,4 @@
-import { splitCsvLine, type BankCsvDelimiter } from './csv-bank-parser';
+import { splitBankRecords, splitCsvLine, type BankCsvDelimiter } from './csv-bank-parser';
 import { type ParsedRawBankCsv } from './bank-csv-layout';
 
 function detectDelimiterFromText(sampleLine: string): BankCsvDelimiter {
@@ -22,8 +22,7 @@ function detectDelimiterFromText(sampleLine: string): BankCsvDelimiter {
  */
 export function parseRawBankCsv(csvText: string): ParsedRawBankCsv {
   const cleanText = csvText.replace(/^\uFEFF/, '');
-  const lines = cleanText
-    .split(/\r?\n/)
+  const lines = splitBankRecords(cleanText)
     .map((l) => l.trimEnd())
     .filter((l) => l.trim().length > 0);
 
@@ -33,6 +32,12 @@ export function parseRawBankCsv(csvText: string): ParsedRawBankCsv {
 
   const delimiter = detectDelimiterFromText(lines[0] ?? '');
   const headers = splitCsvLine(lines[0] ?? '', delimiter);
-  const rows = lines.slice(1).map((line) => splitCsvLine(line, delimiter));
+  const rows = lines.slice(1).map((line, i) => {
+    const cells = splitCsvLine(line, delimiter);
+    if (cells.slice(headers.length).some(Boolean)) {
+      throw new Error('Columnas adicionales en el registro ' + (i + 2) + '. Revisa el separador y las comillas.');
+    }
+    return cells;
+  });
   return { headers, rows, delimiter };
 }

@@ -36,10 +36,13 @@ export function useVistaCsvBanco({
     setMapping(initialMapping);
   }, [initialMapping, isOpen]);
 
-  const mappedRows = useMemo(
-    () => mapBankCsvRows(rows, mapping, fallbackDate),
-    [rows, mapping, fallbackDate]
-  );
+  const { mappedRows, mappingError } = useMemo(() => {
+    try {
+      return { mappedRows: mapBankCsvRows(rows, mapping, fallbackDate), mappingError: '' };
+    } catch (error) {
+      return { mappedRows: [], mappingError: error instanceof Error ? error.message : 'Importe inválido' };
+    }
+  }, [rows, mapping, fallbackDate]);
 
   const skippedCount = Math.max(0, rows.length - mappedRows.length);
   const previewRows = mappedRows.slice(0, 5);
@@ -63,7 +66,7 @@ export function useVistaCsvBanco({
 
   return {
     isOpen, fileName, isSubmitting, onClose, onConfirmImport, dialogRef, mapping, setMapping,
-    mappedRows, skippedCount, previewRows, columnOptions, handlePresetChange, updateCol
+    mappingError, mappedRows, skippedCount, previewRows, columnOptions, handlePresetChange, updateCol
   };
 }
 

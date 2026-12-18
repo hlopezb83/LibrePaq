@@ -1,3 +1,4 @@
+import { splitRepPeriods } from './rep-periods';
 import type { CfdiDocument, ThirdPartyRecord } from '../types';
 import { parseCalendarDate } from '../date-utils';
 import { buildEfos69bWarning, computeNominaDeductibleCents, deductIvaRetenidoFromBreakdownCents, extractBreakdownCents, getCfdiExchangeRate, resolveNonFixedAssetBaseCents, resolveRecibidoDeductiblePct, resolveRepBaseCents } from './cash-basis-fiscal.helper';
@@ -32,7 +33,8 @@ export function accumulateCashFlows(params: CashBasisFiscalParams, esResicoPf: b
   const paidMxnByUuid = new Map<string, number>();
   const cancelledInvoiceUuids = collectCancelledInvoiceUuids(cfdis, company.id);
 
-  for (const c of cfdis) {
+  const { documents, dated } = splitRepPeriods(cfdis);
+  for (const c of documents) {
     if (c.statusSat === 'CANCELADO') continue;
     if (c.direction === 'RECIBIDO' && c.tipoComprobante !== 'T') {
       const cal69 = parseCalendarDate(c.tipoComprobante === 'P' ? (c.fechaPago || c.fecha) : c.fecha, ejercicio, targetPeriod);
@@ -70,7 +72,7 @@ export function accumulateCashFlows(params: CashBasisFiscalParams, esResicoPf: b
     }
   }
 
-  for (const doc of cfdis) {
+  for (const doc of documents) {
     if (doc.statusSat === 'CANCELADO') continue;
     if (doc.tipoComprobante === 'T') continue;
     if (doc.tipoComprobante === 'N') {
@@ -103,9 +105,9 @@ export function accumulateCashFlows(params: CashBasisFiscalParams, esResicoPf: b
 
     const effectiveDate = doc.tipoComprobante === 'P' ? (doc.fechaPago || doc.fecha) : doc.fecha;
     const cal = parseCalendarDate(effectiveDate, ejercicio, targetPeriod);
-    const inPoliza = Boolean(polizaIdsInPeriod && doc.polizaId && polizaIdsInPeriod.has(doc.polizaId));
+    const inPoliza = Boolean(!dated.has(doc) && polizaIdsInPeriod && doc.polizaId && polizaIdsInPeriod.has(doc.polizaId));
     if (!inPoliza && (cal.year !== ejercicio || cal.month > targetPeriod)) continue;
-    const inPeriod = polizaIdsInPeriod && doc.polizaId ? inPoliza : cal.month === targetPeriod;
+    const inPeriod = !dated.has(doc) && polizaIdsInPeriod && doc.polizaId ? inPoliza : cal.month === targetPeriod;
 
     const tc = getCfdiExchangeRate(doc);
     const isCreditNote = doc.tipoComprobante === 'E';

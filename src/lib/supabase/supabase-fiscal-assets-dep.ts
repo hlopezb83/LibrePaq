@@ -1,3 +1,4 @@
+import { assertAssetDates } from '../../shared/asset-dates';
 import { getRequiredSupabase } from '../supabase';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { buildFixedAssetDisposalPolizaPlan, type BajaIvaRatePct } from '../../shared/engine/fixed-assets.engine';
@@ -24,6 +25,7 @@ export async function executeSupabaseFixedAssetBaja(
 
   const asset = mapSupabaseFixedAsset(existing as Record<string, unknown>);
   if (asset.estatus === 'BAJA') throw new Error('El activo ya se encuentra dado de baja.');
+  assertAssetDates(asset.fechaAdquisicion, payload.fechaBaja);
   const bajaDate = parseCalendarDate(payload.fechaBaja);
   await assertSupabasePeriodOpen(asset.companyId, bajaDate.year, bajaDate.month);
 

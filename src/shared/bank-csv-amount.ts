@@ -1,27 +1,5 @@
-import { parseBankCsvDate } from './csv-bank-parser';
+import { parseBankCsvDate, parseCleanMoney as parseMoneyValue } from './bank-csv-values';
 import { type BankCsvColumnMapping, type NormalizedBankCsvRow } from './bank-csv-layout';
-
-function parseMoneyValue(raw: string | undefined): number {
-  if (!raw) return 0;
-  let clean = raw.trim().replace(/^["']|["']$/g, '');
-  if (!clean) return 0;
-  let isNegative = false;
-  if (clean.startsWith('(') && clean.endsWith(')')) {
-    isNegative = true;
-    clean = clean.slice(1, -1);
-  }
-  if (clean.startsWith('-')) {
-    isNegative = true;
-    clean = clean.slice(1);
-  } else if (clean.startsWith('+')) {
-    clean = clean.slice(1);
-  }
-  clean = clean.replace(/[$\s]/g, '').replace(/,/g, '');
-  const num = Number(clean);
-  if (!Number.isFinite(num)) return 0;
-  const rounded = Math.round(num * 100) / 100;
-  return isNegative ? -Math.abs(rounded) : rounded;
-}
 
 export function hasNegativeSample(rows: string[][], colIdx: number): boolean {
   if (colIdx < 0) return false;
@@ -60,7 +38,7 @@ export function mapBankCsvRows(
 ): NormalizedBankCsvRow[] {
   const result: NormalizedBankCsvRow[] = [];
 
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     const rawFecha = mapping.fechaCol >= 0 ? row[mapping.fechaCol] : undefined;
     const fecha = parseStrictBankCsvDate(rawFecha, fallbackDate);
     if (!fecha) continue;
@@ -72,16 +50,21 @@ export function mapBankCsvRows(
       (mapping.referenciaCol >= 0 ? row[mapping.referenciaCol] : '') ?? ''
     ).trim();
 
+    const amount = (column: number) => {
+      const value = parseMoneyValue(row[column]);
+      if (!Number.isFinite(value)) throw new Error('Importe bancario inválido en el registro ' + (index + 2));
+      return value;
+    };
     let cargo = 0;
     let abono = 0;
 
     if (mapping.amountMode === 'SIGNED') {
-      const signed = mapping.montoCol >= 0 ? parseMoneyValue(row[mapping.montoCol]) : 0;
+      const signed = mapping.montoCol >= 0 ? amount(mapping.montoCol) : 0;
       if (signed < 0) cargo = Math.abs(signed);
       else if (signed > 0) abono = signed;
     } else {
-      const rawCargo = mapping.cargoCol >= 0 ? parseMoneyValue(row[mapping.cargoCol]) : 0;
-      const rawAbono = mapping.abonoCol >= 0 ? parseMoneyValue(row[mapping.abonoCol]) : 0;
+      const rawCargo = mapping.cargoCol >= 0 ? amount(mapping.cargoCol) : 0;
+      const rawAbono = mapping.abonoCol >= 0 ? amount(mapping.abonoCol) : 0;
       if (rawCargo > 0) cargo += rawCargo;
       else if (rawCargo < 0) abono += Math.abs(rawCargo);
       if (rawAbono > 0) abono += rawAbono;

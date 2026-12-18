@@ -1,5 +1,4 @@
 import { db } from '../connection';
-import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import { getDefaultDateForPeriod } from '../../shared/date-utils';
 import type { BankReconciliationResponse, Company } from '../../shared/types';
 import { assertPeriodOpen } from './period-locks.repo';
@@ -33,7 +32,7 @@ export function addBankStatementLinesTransaction(
   }>
 ): BankReconciliationResponse | null {
   const defaultDate = getDefaultDateForPeriod(company.currentYear, company.currentPeriod);
-  const bound = Math.min(lines.length, SAFETY_BOUNDS.MAX_CSV_ROWS);
+  const bound = lines.length;
 
   const periodPairs = new Set<string>();
   for (let i = 0; i < bound; i += 1) {
@@ -101,7 +100,7 @@ export function addBankStatementLinesTransaction(
         continue;
       }
 
-      const id = `bsl_${crypto.randomUUID().slice(0, 8)}`;
+      const id = `bsl_${crypto.randomUUID()}`;
       insertBankLineStmt.run(id, company.id, accountId, lFecha, lYear, lPeriod, ref, desc, cargo, abono);
     }
   });

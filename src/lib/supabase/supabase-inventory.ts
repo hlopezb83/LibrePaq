@@ -39,6 +39,10 @@ export const supabaseInventory = {
     await assertSupabasePeriodOpen(companyId, ejercicio, periodo);
 
     const sb = getRequiredSupabase();
+    const { data: linked, error: readError } = await sb.from('inventory_periods')
+      .select('poliza_id').eq('company_id', companyId).eq('ejercicio', ejercicio).eq('periodo', periodo).maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (linked?.poliza_id) throw new Error('El inventario tiene una póliza vinculada. Revisa y elimina la póliza antes de modificar el inventario.');
     const record: Record<string, unknown> = {
       id: `inv_${companyId}_${ejercicio}_${periodo}`,
       company_id: companyId,

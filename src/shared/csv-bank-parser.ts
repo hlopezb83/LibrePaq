@@ -5,15 +5,30 @@ export { parseBankCsvDate, decodeBankCsvBytes, type ParsedBankStatementRow } fro
 
 export type BankCsvDelimiter = ',' | ';' | '\t' | '|';
 
-/**
- * Divide una fila CSV respetando campos entrecomillados RFC-4180 (ej. `"SPEI, S.A.", "$1,250.00"`).
- * NASA Power of 10 - Regla 2 (H-07, H-10): Bucle acotado por longitud máxima de línea.
- */
+/** Separa registros lógicos sin cortar las descripciones entrecomilladas. */
+export function splitBankRecords(text: string): string[] {
+  const records: string[] = [];
+  let start = 0, quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '"') {
+      if (quoted && text[i + 1] === '"') i++;
+      else quoted = !quoted;
+    } else if (!quoted && text[i] === '\n') {
+      records.push(text.slice(start, i).trimEnd());
+      start = i + 1;
+    }
+  }
+  if (quoted) throw new Error('Hay comillas sin cerrar en el CSV bancario.');
+  records.push(text.slice(start));
+  return records;
+}
+
 export function splitCsvLine(line: string, delimiter: BankCsvDelimiter = ','): string[] {
   const cells: string[] = [];
   let current = '';
   let inQuotes = false;
-  const maxLen = Math.min(line.length, SAFETY_BOUNDS.MAX_CSV_LINE_LENGTH);
+  const maxLen = line.length;
+  if (maxLen > SAFETY_BOUNDS.MAX_CSV_LINE_LENGTH) throw new Error('Registro bancario demasiado largo.');
 
   for (let i = 0; i < maxLen; i += 1) {
     const ch = line[i];
@@ -62,9 +77,7 @@ export function parseBankStatementCsv(
   _fallbackDate: string,
   maxRows: number = SAFETY_BOUNDS.MAX_CSV_ROWS
 ): ParsedBankStatementRow[] {
-  const rawLines = csvText
-    .replace(/^\uFEFF/, '')
-    .split(/\r?\n/)
+  const rawLines = splitBankRecords(csvText.replace(/^\uFEFF/, ''))
     .map((r) => r.trim())
     .filter(Boolean);
   if (rawLines.length === 0) return [];
@@ -100,12 +113,18 @@ export function parseBankStatementCsv(
     }
   }
 
-  const upperBound = Math.min(rawLines.length, startIdx + maxRows);
+  if (rawLines.length - startIdx > maxRows) throw new Error('El archivo excede el límite de ' + maxRows + ' movimientos.');
+  const upperBound = rawLines.length;
   const parsed: ParsedBankStatementRow[] = [];
 
   for (let i = startIdx; i < upperBound; i += 1) {
     const row = rawLines[i];
     if (!row) continue;
+    const money = (cell: string | undefined) => {
+      const amount = parseCleanMoney(cell);
+      if (!Number.isFinite(amount)) throw new Error('Importe bancario inválido en el registro ' + (i + 1));
+      return amount;
+    };
     const cols = splitCsvLine(row, delimiter);
     if (cols.length < 3) continue;
 
@@ -117,13 +136,13 @@ export function parseBankStatementCsv(
 
       if (colMap.cargoIdx >= 0 || colMap.abonoIdx >= 0) {
         const netted = netCargoAbono(
-          colMap.cargoIdx >= 0 ? parseCleanMoney(cols[colMap.cargoIdx]) : 0,
-          colMap.abonoIdx >= 0 ? parseCleanMoney(cols[colMap.abonoIdx]) : 0
+          colMap.cargoIdx >= 0 ? money(cols[colMap.cargoIdx]) : 0,
+          colMap.abonoIdx >= 0 ? money(cols[colMap.abonoIdx]) : 0
         );
         if (netted) parsed.push({ fecha, referencia, descripcion, ...netted });
       } else if (colMap.montoIdx >= 0) {
         const ind = colMap.tipoIdx >= 0 ? cols[colMap.tipoIdx] : undefined;
-        const item = buildIndicatorOrSignedRow(fecha, referencia, descripcion, parseCleanMoney(cols[colMap.montoIdx]), ind);
+        const item = buildIndicatorOrSignedRow(fecha, referencia, descripcion, money(cols[colMap.montoIdx]), ind);
         if (item) parsed.push(item);
       }
       continue;
@@ -137,12 +156,12 @@ export function parseBankStatementCsv(
         fecha,
         cols[1] || `CSV-${100 + i}`,
         cols[2] || `Movimiento importado CSV #${i}`,
-        parseCleanMoney(cols[3]),
+        money(cols[3]),
         cols[cols.length - 1]
       );
       if (item) parsed.push(item);
     } else if (cols.length >= 5) {
-      const netted = netCargoAbono(parseCleanMoney(cols[3]), parseCleanMoney(cols[4]));
+      const netted = netCargoAbono(money(cols[3]), money(cols[4]));
       if (netted) {
         parsed.push({
           fecha,
@@ -152,13 +171,13 @@ export function parseBankStatementCsv(
         });
       }
     } else if (cols.length === 4 && lastFlag) {
-      const item = buildIndicatorOrSignedRow(fecha, `CSV-${100 + i}`, cols[1] || `Movimiento importado CSV #${i}`, parseCleanMoney(cols[2]), cols[3]);
+      const item = buildIndicatorOrSignedRow(fecha, `CSV-${100 + i}`, cols[1] || `Movimiento importado CSV #${i}`, money(cols[2]), cols[3]);
       if (item) parsed.push(item);
     } else if (cols.length === 4) {
-      const item = buildSignedAmountRow(fecha, cols[1] || `CSV-${100 + i}`, cols[2] || `Movimiento importado CSV #${i}`, parseCleanMoney(cols[3]));
+      const item = buildSignedAmountRow(fecha, cols[1] || `CSV-${100 + i}`, cols[2] || `Movimiento importado CSV #${i}`, money(cols[3]));
       if (item) parsed.push(item);
     } else {
-      const item = buildSignedAmountRow(fecha, `CSV-${100 + i}`, cols[1] || `Movimiento importado CSV #${i}`, parseCleanMoney(cols[2]));
+      const item = buildSignedAmountRow(fecha, `CSV-${100 + i}`, cols[1] || `Movimiento importado CSV #${i}`, money(cols[2]));
       if (item) parsed.push(item);
     }
   }

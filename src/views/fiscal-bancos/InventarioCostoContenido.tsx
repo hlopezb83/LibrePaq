@@ -94,7 +94,8 @@ export function InventarioCostoContenido(estado: ReturnType<typeof usePanelInven
         bodyClassName="space-y-4"
       >
 
-        <InventarioCostoCaptura estado={estado} />
+        {data.polizaId && <p role="status">El inventario tiene una póliza vinculada. Revisa y elimina la póliza antes de modificar el inventario.</p>}
+        <InventarioCostoCaptura estado={{ ...estado, isLocked: isLocked || Boolean(data.polizaId) }} />
 
         <InventarioCostoPolizaPreview
           liveCost={liveCost}
@@ -118,10 +119,10 @@ export function InventarioCostoContenido(estado: ReturnType<typeof usePanelInven
           <Button
             variant="secondary"
             loading={saveMutation.isPending}
-            disabled={isLocked || exceedsAvailable}
+            disabled={isLocked || Boolean(data.polizaId) || exceedsAvailable}
             title={exceedsAvailable ? 'El inventario final no puede superar la mercancía disponible' : saveTitle}
             onClick={() => {
-              if (isLocked || exceedsAvailable || saveMutation.isPending || !saveLock.tryAcquire()) return;
+              if (isLocked || data.polizaId || exceedsAvailable || saveMutation.isPending || !saveLock.tryAcquire()) return;
               saveMutation.mutate();
             }}
             leftIcon={<Save className="w-3.5 h-3.5" aria-hidden="true" />}

@@ -32,7 +32,10 @@ export function assertAccountingInvariant(
 export function toCents(amount: number | undefined | null): number {
   const num = Number(amount ?? 0);
   if (!Number.isFinite(num) || num === 0) return 0;
-  return Math.sign(num) * Math.round((Math.abs(num) + Number.EPSILON) * 100);
+  if (Number.isInteger(num * 100)) return num * 100;
+  // Desplazar el exponente decimal evita perder medios centavos como 10.075.
+  const [digits, exponent = '0'] = String(Math.abs(num)).split('e');
+  return Math.sign(num) * Math.round(Number(digits + 'e' + (Number(exponent) + 2)));
 }
 
 export function fromCents(cents: number): number {

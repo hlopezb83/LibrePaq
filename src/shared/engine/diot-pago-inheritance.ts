@@ -74,5 +74,5 @@ export function creditNoteCapFactor(
     paidRemaining.set(u, avail - take);
     toConsume -= take;
   }
-  return factor > 0.99999 ? 1 : factor;
+  return factor;
 }

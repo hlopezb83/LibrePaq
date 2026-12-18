@@ -130,6 +130,7 @@ export function saveInventoryPeriodRepo(
     .query('SELECT poliza_id FROM inventory_periods WHERE company_id = ? AND ejercicio = ? AND periodo = ?')
     .get(company.id, targetYear, targetPeriod) as { poliza_id: string | null } | null;
 
+  if (existing?.poliza_id) throw new Error('El inventario tiene una póliza vinculada. Revisa y elimina la póliza antes de modificar el inventario.');
   const method: InventoryMethod = payload.method === 'PERPETUO' ? 'PERPETUO' : 'ANALITICO';
   const initialInventory = fromCents(Math.max(0, toCents(payload.initialInventory)));
   const finalInventory = fromCents(Math.max(0, toCents(payload.finalInventory)));
