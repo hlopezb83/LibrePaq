@@ -89,6 +89,7 @@ export function parseCleanMoney(val: string | undefined): number {
 }
 
 export function parseCargoAbonoFlag(raw: string | undefined): 'CARGO' | 'ABONO' | null {
+  if (/\d/.test(raw ?? '')) return null;
   const norm = (raw ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
