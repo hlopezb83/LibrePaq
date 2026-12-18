@@ -23,6 +23,18 @@ BEGIN
       'Cliente','Prueba','MXN',1,10,'<qa/>','VIGENTE'),
       (other_co,other_co,upper(gen_random_uuid()::text),make_date(yr,1,1),'I','RECIBIDO','CCC010101CC1','Prueba','AAA010101AAA',
        'Otro cliente','Prueba','MXN',1,20,'<qa/>','VIGENTE');
+  UPDATE public.sat_throttle SET rollout_all=false;
+  PERFORM public.sat_enroll();
+  IF EXISTS(SELECT FROM public.sat_watch) OR EXISTS(SELECT FROM public.sat_meta_jobs)
+     OR EXISTS(SELECT FROM public.sat_close_pending(co,yr,1)) THEN RAISE EXCEPTION 'Alta antes del piloto'; END IF;
+  IF has_table_privilege('authenticated','public.sat_pilot','INSERT') OR has_table_privilege('anon','public.sat_pilot','SELECT')
+    THEN RAISE EXCEPTION 'Acceso al piloto'; END IF;
+  INSERT INTO public.sat_pilot(company_id) VALUES(co);
+  PERFORM public.sat_enroll();
+  IF EXISTS(SELECT FROM public.sat_watch WHERE company_id=other_co)
+     OR EXISTS(SELECT FROM public.sat_close_pending(other_co,yr,1))
+     OR NOT EXISTS(SELECT FROM public.sat_close_pending(co,yr,1)) THEN RAISE EXCEPTION 'Alcance del piloto'; END IF;
+  UPDATE public.sat_throttle SET rollout_all=true;
   PERFORM public.sat_enroll();
   PERFORM public.sat_enroll();
   SELECT * INTO STRICT ticket FROM public.sat_claim_meta();

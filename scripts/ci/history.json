@@ -92,5 +92,6 @@
   "supabase/migrations/20261229000002_librecarga_historial_documental.sql": "454b52a7bc3b9d40cdc1f48ae11433efed44fc0cb41059e25ca0ae6d7a48f351",
   "supabase/migrations/20261229000003_librecarga_cotejo_banco_fiscal.sql": "86db2683140bc80303e4874eb88015b1ee67e715db8fc60e07010e0fd894e8a9",
   "supabase/migrations/20261229000004_librecarga_ampliar_corte.sql": "7a50537acb08d5ef7e069787efb203ab95ede6e79cb94af5d160ad8caf69edcc",
-  "supabase/migrations/20261229000005_sat_revalidacion.sql": "dd73c25ecbba59236766eae7e6fadbfa44c9a8b31661f612209efebb0c777c15"
+  "supabase/migrations/20261229000005_sat_revalidacion.sql": "dd73c25ecbba59236766eae7e6fadbfa44c9a8b31661f612209efebb0c777c15",
+  "supabase/migrations/20261229000006_sat_activacion.sql": "266448c2ebd044de767071930f46b269da0fa5ccd1929c42954ff3d4c41384b8"
 }
