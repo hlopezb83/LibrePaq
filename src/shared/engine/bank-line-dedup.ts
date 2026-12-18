@@ -3,13 +3,13 @@ import { fromCents, toCents } from './invariants-and-math';
 /** Referencias sintéticas generadas por la importación (no identifican al movimiento en el banco). */
 function isSyntheticBankRef(ref: string | null | undefined): boolean {
   const clean = (ref ?? '').trim().toUpperCase();
-  return !clean || clean === 'MOV-BANCO' || /^CSV-\d+$/.test(clean);
+  return !clean || clean === 'MOV-BANCO';
 }
 
 /**
  * Llave de deduplicación de línea bancaria `(fecha, referencia, descripcion, cargo, abono)`.
  * Paridad Supabase <-> SQLite (P0-21): la referencia real forma parte de la llave; las sintéticas
- * (`CSV-###`, `MOV-BANCO`, vacía) se normalizan a un marcador estable.
+ * (`MOV-BANCO`, vacía) se normalizan a un marcador estable.
  */
 export function bankLineDedupKey(params: {
   fecha: string;

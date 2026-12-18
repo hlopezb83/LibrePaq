@@ -1,4 +1,5 @@
 import { getRequiredSupabase, isCiMockRpcFallbackError, supabase } from '../supabase';
+import { toCents } from '../../shared/engine/invariants-and-math';
 import { validateDoubleEntryMovements } from '../../shared/accounting-engine';
 import type { PolizaType } from '../../shared/types';
 import type { InventoryPeriodRecord, SaveInventoryPeriodPayload } from '../../shared/types/cost-of-sales.types';
@@ -23,11 +24,20 @@ export interface SaveInventoryPeriodWithPolizaPayload {
   previousPolizaId?: string | null;
 }
 
+function validateManualInventory(payload: SaveInventoryPeriodPayload) {
+  if (payload.purchasesOverride != null &&
+      toCents(cleanAmount(payload.finalInventory)) >
+        toCents(cleanAmount(payload.initialInventory)) + toCents(cleanAmount(payload.purchasesOverride))) {
+    throw new Error('El inventario final excede las existencias disponibles.');
+  }
+}
+
 export const supabaseInventory = {
   ...inventoryPeriod,
 
   async saveInventoryPeriod(companyId: string, payload: SaveInventoryPeriodPayload): Promise<InventoryPeriodRecord> {
     if (!supabase) throw new Error('Supabase no disponible');
+    validateManualInventory(payload);
     const ejercicio = Math.round(Number(payload.ejercicio));
     const periodo = Math.round(Number(payload.periodo));
     if (!Number.isFinite(ejercicio) || ejercicio < 2000 || ejercicio > 2100) {
@@ -69,6 +79,7 @@ export const supabaseInventory = {
     payload: SaveInventoryPeriodWithPolizaPayload
   ): Promise<{ poliza: { id: string; folio: number }; inventory: InventoryPeriodRecord }> {
     if (!supabase) throw new Error('Supabase no disponible');
+    validateManualInventory(payload.inventory);
     const ejercicio = Math.round(Number(payload.inventory.ejercicio));
     const periodo = Math.round(Number(payload.inventory.periodo));
     if (!Number.isFinite(ejercicio) || ejercicio < 2000 || ejercicio > 2100) {

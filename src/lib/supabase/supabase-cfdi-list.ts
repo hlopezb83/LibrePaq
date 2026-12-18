@@ -44,11 +44,17 @@ function buildCfdiPeriodOrFilter(opts?: GetCfdisOptions): string | null {
   const pagoPrefix = p ? `${y}-${String(p).padStart(2, '0')}%` : `${y}-%`;
   // Un REP de enero se puede timbrar semanas después. Sin fecha indexada hay que leer el XML.
   const historical = 'and(tipo_comprobante.in.(P,N),or(fecha_pago.is.null,fecha_pago.eq.""))';
+  if (opts.includePortfolioHistory) {
+    return `and(fecha.gte.${startIso},fecha.lte.${endIso}),fecha_pago.like.${pagoPrefix},${historical},tipo_comprobante.in.(P,E),and(tipo_comprobante.eq.I,metodo_pago.eq.PPD)`;
+  }
   return `and(fecha.gte.${startIso},fecha.lte.${endIso}),fecha_pago.like.${pagoPrefix},${historical}`;
 }
 
 function matchesCfdiPeriodOpts(row: Record<string, unknown>, opts?: GetCfdisOptions): boolean {
   if (opts?.ejercicio === undefined) return true;
+  if (opts.includePortfolioHistory && (row.tipo_comprobante === 'P' ||
+      ((row.tipo_comprobante === 'E' || (row.tipo_comprobante === 'I' && row.metodo_pago === 'PPD')) &&
+        parseCalendarDate(String(row.fecha)).year <= opts.ejercicio))) return true;
   const eff = resolveCfdiEffectivePeriod({
     tipoComprobante: String(row.tipo_comprobante || ''),
     fechaPago: resolveCfdiPaymentDate(row),

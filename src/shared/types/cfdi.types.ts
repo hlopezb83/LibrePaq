@@ -46,6 +46,8 @@ export interface CfdiRelatedDoc {
   saldoInsolutoInconsistente?: boolean;
   pagoMoneda?: string;
   pagoTipoCambio?: number;
+  /** Impuestos de un nodo Pago, en moneda del encabezado. Solo en su primer DR. */
+  impuestosPago?: import('../cfdi-xml-pago-helpers').ExplicitTaxAccum;
 }
 
 export interface CfdiRelatedDocMeta {

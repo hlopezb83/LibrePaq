@@ -92,6 +92,7 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
           },
           eq: () => builder,
           lt: () => builder,
+          gt: () => builder,
           or: () => builder,
           order: () => builder,
           limit: () => builder,
@@ -113,6 +114,7 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
                     auto_sync_consecutive_errors: 2
                   }
                 ],
+                count: 1,
                 error: null
               }).then(resolve);
             }

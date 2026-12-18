@@ -9,6 +9,22 @@ import { assertPeriodOpen } from './period-locks.repo';
 import { normalizeYear, normalizePeriod } from './inventory-inputs';
 export { computePurchasesFromTrialBalance } from './inventory-inputs';
 
+function periodPurchases(companyId: string, targetYear: number, targetPeriod: number, method?: InventoryMethod, linkedPolizaId?: string | null) {
+  const accounts = getAccounts(companyId);
+  const movRows = db
+    .query<CostPolizaMovementInput, [string, number, number]>(`
+      SELECT m.poliza_id, m.account_id, m.cargo, m.abono
+      FROM poliza_movements m
+      INNER JOIN polizas p ON p.id = m.poliza_id
+      WHERE p.company_id = ? AND p.ejercicio = ? AND p.periodo = ?
+    `)
+    .all(companyId, targetYear, targetPeriod);
+
+  return method === 'PERPETUO'
+      ? computeInventoryInputsFromMovements(accounts, movRows, linkedPolizaId)
+      : computePurchasesFromMovements(accounts, movRows, linkedPolizaId);
+}
+
 interface InventoryPeriodDbRow {
   id: string;
   company_id: string;
@@ -64,20 +80,7 @@ export function getInventoryPeriodRepo(
   const method: InventoryMethod = row?.method === 'PERPETUO' ? 'PERPETUO' : 'ANALITICO';
   const linkedPolizaId = row?.poliza_id ?? null;
 
-  const accounts = getAccounts(company.id);
-  const movRows = db
-    .query<CostPolizaMovementInput, [string, number, number]>(`
-      SELECT m.poliza_id, m.account_id, m.cargo, m.abono
-      FROM poliza_movements m
-      INNER JOIN polizas p ON p.id = m.poliza_id
-      WHERE p.company_id = ? AND p.ejercicio = ? AND p.periodo = ?
-    `)
-    .all(company.id, targetYear, targetPeriod);
-
-  const purchasesFromBalance =
-    method === 'PERPETUO'
-      ? computeInventoryInputsFromMovements(accounts, movRows, linkedPolizaId)
-      : computePurchasesFromMovements(accounts, movRows, linkedPolizaId);
+  const purchasesFromBalance = periodPurchases(company.id, targetYear, targetPeriod, method, linkedPolizaId);
   const purchasesOverride =
     row && row.purchases_override !== null && row.purchases_override !== undefined
       ? fromCents(Math.max(0, toCents(row.purchases_override)))
@@ -142,6 +145,21 @@ export function saveInventoryPeriodRepo(
       : null;
   const polizaId =
     payload.polizaId !== undefined ? payload.polizaId : (existing?.poliza_id ?? null);
+  if (polizaId !== null && !db.query(`
+    SELECT 1 FROM polizas p WHERE p.id = ? AND p.company_id = ? AND p.ejercicio = ? AND p.periodo = ?
+      AND p.tipo = 'DIARIO' AND EXISTS (
+        SELECT 1 FROM poliza_movements m JOIN accounts a ON a.id = m.account_id
+        WHERE m.poliza_id = p.id AND a.company_id = p.company_id
+          AND (a.type = 'COSTOS' OR a.code LIKE '501%' OR a.sat_group_code LIKE '501%')
+      )`).get(polizaId, company.id, targetYear, targetPeriod)) {
+    throw new Error('La póliza de costo de ventas no corresponde a la empresa y periodo.');
+  }
+  if (finalInventory > initialInventory) {
+    const available = purchasesOverride ?? periodPurchases(company.id, targetYear, targetPeriod, payload.method, polizaId);
+    if (toCents(finalInventory) > toCents(initialInventory) + toCents(available)) {
+      throw new Error('El inventario final excede las existencias disponibles.');
+    }
+  }
   const now = new Date().toISOString();
   const id = `inv_${company.id}_${targetYear}_${targetPeriod}`;
 

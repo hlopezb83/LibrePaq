@@ -3,6 +3,8 @@ import type { BatchPolizaGroupingMode } from '../shared/engine/auto-poliza-types
 import type { Efos69BStatus, PolizaType, SatBatchVerifyResult } from '../shared/types';
 
 export interface GetCfdisOptions {
+  /** Incluye facturas PPD anteriores y sus aplicaciones para el corte fiscal. */
+  includePortfolioHistory?: boolean;
   ejercicio?: number;
   periodo?: number;
   includeXml?: boolean;

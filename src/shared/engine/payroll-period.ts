@@ -1,3 +1,4 @@
+import { isPpdPendingRetentionAccount } from './fiscal-trial-balance.helper';
 import type { AccountWithBalance, CfdiDocument } from '../types';
 import type { PayrollAmarreStatus, PayrollPeriodSummary } from '../types/payroll-summary.types';
 import { fromCents, toCents } from './invariants-and-math';
@@ -24,7 +25,7 @@ export function computePayrollPeriodSummary(params: {
   }
 
   const satPayrollIsrAccounts = trialBalance.filter(
-    (a) => a.isAffectable && ((a.satGroupCode ?? '').startsWith('216.01') || (a.satGroupCode ?? '').startsWith('216.02'))
+    (a) => a.isAffectable && !isPpdPendingRetentionAccount(a) && ((a.satGroupCode ?? '').startsWith('216.01') || (a.satGroupCode ?? '').startsWith('216.02'))
   );
   const payrollIsrAccounts = satPayrollIsrAccounts.length > 0
     ? satPayrollIsrAccounts

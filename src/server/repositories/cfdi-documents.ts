@@ -18,7 +18,8 @@ export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolea
        c.poliza_id, c.deductible_pct, c.is_foreign_no_cfdi, c.tax_breakdown, c.related_docs,
        c.exportacion, c.informacion_global, c.carta_porte, c.tipo_cambio_invalido,
        CASE WHEN c.tipo_comprobante = 'N' OR (c.tipo_comprobante = 'P' AND
-         (coalesce(c.fecha_pago,'') = '' OR coalesce(trim(c.related_docs),'') IN ('','null','[]')))
+         (coalesce(c.fecha_pago,'') = '' OR coalesce(trim(c.related_docs),'') IN ('','null','[]') OR
+          CASE WHEN json_valid(c.related_docs) THEN json_array_length(c.related_docs)>1 AND instr(c.related_docs,'"impuestosPago"')=0 ELSE 0 END))
          THEN c.xml_raw ELSE '' END as xml_raw`;
 
   const rows = db

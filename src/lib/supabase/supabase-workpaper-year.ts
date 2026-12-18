@@ -75,7 +75,7 @@ export async function prefetchWorkpaperYearContext(
           )
         : Promise.resolve([]),
       supabase ? fetchCompanyMovementSummary(company.id, ejercicio) : Promise.resolve([]),
-      supabaseCfdi.getCfdis(company.id, { ejercicio }),
+      supabaseCfdi.getCfdis(company.id, { ejercicio, includePortfolioHistory: true }),
       supabasePolizas.getPolizas(company.id, ejercicio, 'ALL'),
       supabaseAccountingRules.listAccountingRules(company.id),
       supabaseFiscalAndAssets.getThirdParties(company.id),

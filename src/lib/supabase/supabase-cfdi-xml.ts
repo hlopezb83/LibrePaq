@@ -1,3 +1,4 @@
+import { needsRepTaxXml } from '../../shared/engine/cfdi-json';
 import type { getRequiredSupabase } from '../supabase';
 import { chunkArray } from './supabase-pagination';
 
@@ -12,7 +13,7 @@ export async function hydrateCfdiXml(
     if (r.xml_raw || !r.id) return false;
     const noDate = r.fecha_pago === null || r.fecha_pago === '';
     if (r.tipo_comprobante === 'N') return includePayroll || noDate;
-    return r.tipo_comprobante === 'P' && (noDate || r.related_docs === null ||
+    return r.tipo_comprobante === 'P' && (noDate || r.related_docs === null || needsRepTaxXml(r.related_docs) ||
       (Array.isArray(r.related_docs) && !r.related_docs.length));
   });
   for (const group of chunkArray(missing, 100)) {

@@ -202,6 +202,7 @@ describe('Ola 3 Edge Modularization, fast-xml-parser SOAP & Shared Security', ()
           eq: () => b,
           in: () => b,
           lt: () => b,
+          gt: () => b,
           or: () => b,
           order: () => b,
           limit: () => b,

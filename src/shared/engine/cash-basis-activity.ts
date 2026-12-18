@@ -4,8 +4,7 @@ import { parseCalendarDate } from '../date-utils';
 import { buildEfos69bWarning, computeNominaDeductibleCents, deductIvaRetenidoFromBreakdownCents, extractBreakdownCents, getCfdiExchangeRate, resolveNonFixedAssetBaseCents, resolveRecibidoDeductiblePct, resolveRepBaseCents } from './cash-basis-fiscal.helper';
 import { checkCfdi69BBlock } from './efos-69b-block';
 import { collectCancelledInvoiceUuids } from './cxc-cxp-cancelled-rep';
-import { resolveDrPaidMxnForDiot } from './diot-pago-amounts';
-import { addPaidToUuidMap, creditNoteCapFactor } from './diot-pago-inheritance';
+import { creditNoteFactors } from './diot-pago-inheritance';
 import { toCents } from './invariants-and-math';
 import { classifyReceivedCfdiArt5 } from './cash-basis-article5';
 import { type Efos69bWarning, type CashBasisFiscalParams } from './cash-basis-contracts';
@@ -30,7 +29,6 @@ export function accumulateCashFlows(params: CashBasisFiscalParams, esResicoPf: b
 
   const cfdiByUuid = new Map<string, CfdiDocument>();
   const ppdInvoiceUuids = new Set<string>();
-  const paidMxnByUuid = new Map<string, number>();
   const cancelledInvoiceUuids = collectCancelledInvoiceUuids(cfdis, company.id);
 
   const { documents, dated } = splitRepPeriods(cfdis);
@@ -54,24 +52,10 @@ export function accumulateCashFlows(params: CashBasisFiscalParams, esResicoPf: b
       if (calPpd.year === ejercicio && calPpd.month <= targetPeriod) {
         hasUnpaidPpdInScope = true;
       }
-    } else if (c.tipoComprobante === 'P') {
-      const calP = parseCalendarDate(c.fechaPago || c.fecha, ejercicio, targetPeriod);
-      if (calP.year < ejercicio || (calP.year === ejercicio && calP.month <= targetPeriod)) {
-        const fallbackTc = getCfdiExchangeRate(c);
-        if (c.relatedDocs && c.relatedDocs.length > 0) {
-          for (const dr of c.relatedDocs) {
-            const clean = (dr.idDocumento || '').trim().toUpperCase();
-            if (clean) addPaidToUuidMap(paidMxnByUuid, clean, resolveDrPaidMxnForDiot(dr, c, fallbackTc));
-          }
-        } else {
-          const uuids = (c.uuidRelacionado || '').split(/[\s,;]+/).map((u) => u.trim().toUpperCase()).filter(Boolean);
-          const perUuidMxn = uuids.length > 0 ? Math.max(0, (c.total > 0 ? c.total : c.subtotal) * fallbackTc) / uuids.length : 0;
-          for (const clean of uuids) addPaidToUuidMap(paidMxnByUuid, clean, perUuidMxn);
-        }
-      }
     }
   }
 
+  const { factors } = creditNoteFactors(documents, ppdInvoiceUuids);
   for (const doc of documents) {
     if (doc.statusSat === 'CANCELADO') continue;
     if (doc.tipoComprobante === 'T') continue;
@@ -111,8 +95,7 @@ export function accumulateCashFlows(params: CashBasisFiscalParams, esResicoPf: b
 
     const tc = getCfdiExchangeRate(doc);
     const isCreditNote = doc.tipoComprobante === 'E';
-    const docTotalMxn = Math.max(0, (doc.total > 0 ? doc.total : Math.max(0, doc.subtotal - (doc.descuento || 0))) * tc);
-    const capScale = isCreditNote ? creditNoteCapFactor(doc, ppdInvoiceUuids, paidMxnByUuid, docTotalMxn) : 1;
+    const capScale = factors.get(doc) ?? 1;
     if (isCreditNote && capScale <= 0) continue;
     const scaleC = (cents: number) => (capScale < 1 ? Math.round(cents * capScale) : cents);
     const sign = isCreditNote ? -1 : 1;

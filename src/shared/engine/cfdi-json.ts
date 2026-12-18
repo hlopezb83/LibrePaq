@@ -16,24 +16,32 @@ function numeric(row: Record<string, unknown>, names: string[]) {
 }
 function related(value: unknown): value is CfdiRelatedDoc {
   return record(value) && typeof value.idDocumento === 'string' && !!value.idDocumento.trim() &&
+    (value.impuestosPago == null || (record(value.impuestosPago) &&
+      numeric(value.impuestosPago, ['base16','iva16','base8','iva8','base0','baseExento','ieps','isrRet','ivaRet']))) &&
     numeric(value, ['numParcialidad','impSaldoAnt','impPagado','impSaldoInsoluto','pagoTipoCambio','equivalenciaDr']) &&
     ['monedaDr','pagoMoneda','fechaPago'].every(k => value[k] == null || typeof value[k] === 'string') &&
     (value.traslados == null || (Array.isArray(value.traslados) &&
       value.traslados.every(t => record(t) && numeric(t,['base','importe']))));
 }
 
+export function needsRepTaxXml(raw: unknown) {
+  if (!Array.isArray(raw) || raw.length < 2 || raw.some(d => d?.impuestosPago)) return false;
+  return new Set(raw.map(d => typeof d?.fechaPago === 'string' ? d.fechaPago.slice(0, 7) : '')).size > 1;
+}
+
 // Distinguir una relación ausente de datos corruptos evita aplicar el total al UUID de respaldo.
 export function readRelated(raw: unknown, source?: { tipo_comprobante?: unknown; xml_raw?: unknown }): CfdiRelatedDoc[] | null {
   const docs = parse(raw);
+  if (docs != null && (!Array.isArray(docs) || !docs.every(related))) {
+    throw Error('Documentos relacionados inválidos en el CFDI.');
+  }
   // En los REP anteriores al desglose, uuid_relacionado sólo guarda la primera factura.
-  if ((docs == null || (Array.isArray(docs) && !docs.length)) && source?.tipo_comprobante === 'P' &&
+  if ((!docs?.length || needsRepTaxXml(docs)) && source?.tipo_comprobante === 'P' &&
       typeof source.xml_raw === 'string' && source.xml_raw.includes('DoctoRelacionado')) {
     const parsed = parseCfdiXmlString(source.xml_raw);
     if (parsed.tipoComprobante === 'P' && parsed.relatedDocs?.length) return parsed.relatedDocs;
   }
-  if (docs == null) return null;
-  if (!Array.isArray(docs) || !docs.every(related)) throw Error('Documentos relacionados inválidos en el CFDI.');
-  return docs;
+  return docs ?? null;
 }
 
 function breakdown(value: unknown): value is CfdiTaxBreakdown {

@@ -66,9 +66,10 @@ export function deleteFixedAssetRecord(
   actor?: { userId?: string | null; userEmail?: string | null }
 ): boolean {
   const row = db
-    .query('SELECT company_id, fecha_adquisicion, fecha_baja, meses_depreciados_previos FROM fixed_assets WHERE id = ?')
-    .get(assetId) as { company_id: string; fecha_adquisicion?: string; fecha_baja?: string | null; meses_depreciados_previos?: number } | null;
+    .query('SELECT company_id, baja_poliza_id, fecha_adquisicion, fecha_baja, meses_depreciados_previos FROM fixed_assets WHERE id = ?')
+    .get(assetId) as { company_id: string; baja_poliza_id?: string | null; fecha_adquisicion?: string; fecha_baja?: string | null; meses_depreciados_previos?: number } | null;
   if (!row) return false;
+  if (row.baja_poliza_id) throw new Error('Revierte la póliza de baja antes de eliminar el activo fijo.');
   const company = getCompanyById(row.company_id, actor?.userId, actor?.userEmail);
   assertPeriodOpen(row.company_id, company?.currentYear || 2026, company?.currentPeriod || 10);
   if (Number(row.meses_depreciados_previos ?? 0) === 0 && row.fecha_adquisicion) {

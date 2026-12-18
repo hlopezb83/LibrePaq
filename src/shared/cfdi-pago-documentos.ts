@@ -1,8 +1,9 @@
 import type { CfdiRelatedDoc } from './types';
 import { getAttr, round2, type XmlNode } from './cfdi-xml-nodes';
-import { hasExentoTrasladoDr } from './cfdi-xml-pago-helpers';
+import { collectExplicitNodeTaxes, hasExentoTrasladoDr } from './cfdi-xml-pago-helpers';
 
 type GrupoPago = {
+  pNode: XmlNode | null;
   pagoMoneda: string;
   pagoTipoCambio: number;
   fechaPago: string | null;
@@ -16,6 +17,7 @@ export function leerDocumentosDePago(pagoGroups: readonly GrupoPago[], moneda: s
   let noObjetoDrFallback = 0;
   let drImpPagadoSum = 0;
   for (const g of pagoGroups) {
+    const start = relatedDocs.length;
     for (const dr of g.drNodes) {
       const idDocumento = getAttr(dr, 'IdDocumento').toUpperCase();
       if (!idDocumento) continue;
@@ -80,6 +82,11 @@ export function leerDocumentosDePago(pagoGroups: readonly GrupoPago[], moneda: s
           ? { pagoMoneda: g.pagoMoneda, pagoTipoCambio: g.pagoTipoCambio }
           : {})
       });
+    }
+    const first = relatedDocs[start];
+    if (first && pagoGroups.length > 1) {
+      const taxes = collectExplicitNodeTaxes([g], moneda);
+      if (taxes.hasExplicit || taxes.isrRet || taxes.ivaRet) first.impuestosPago = taxes;
     }
   }
   return { relatedDocs, exentoDrFallback, noObjetoDrFallback, drImpPagadoSum, paridadInvalida: hasInvalidPagoTc };
