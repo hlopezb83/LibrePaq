@@ -96,9 +96,10 @@ export function indexPortfolioApplications(companyId: string, cfdis: readonly Cf
     }
   }
 
-  for (const doc of companyCfdis) {
-    if (doc.tipoComprobante !== 'E') continue;
-    const fechaPago = parseCalendarDate(doc.fechaPago || doc.fecha).isoDate;
+  const notes = companyCfdis.filter((doc) => doc.tipoComprobante === 'E')
+    .map((doc) => ({ doc, fechaPago: parseCalendarDate(doc.fechaPago || doc.fecha).isoDate }))
+    .sort((a, b) => a.fechaPago.localeCompare(b.fechaPago) || a.doc.uuid.localeCompare(b.doc.uuid));
+  for (const { doc, fechaPago } of notes) {
     if (fechaPago > asOfDate) continue;
     allocateCreditNoteEntries(doc, fechaPago, ppdByUuid, appliedMxnCentsByUuid, pushParcialidad, cancelledInvoiceUuids);
   }

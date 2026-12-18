@@ -7,7 +7,7 @@ import type { useVistaCsvBanco } from './BankCsvMapperModal';
 export function BancoCsvColumnas(estado: ReturnType<typeof useVistaCsvBanco>) {
   const {
     isOpen, fileName, isSubmitting, onClose, onConfirmImport, dialogRef, mapping, setMapping,
-    mappedRows, skippedCount, previewRows, columnOptions, handlePresetChange, updateCol
+    mappingError, mappedRows, skippedCount, previewRows, columnOptions, handlePresetChange, updateCol
   } = estado;
 
   const colSelects: ReadonlyArray<{
@@ -108,7 +108,8 @@ export function BancoCsvColumnas(estado: ReturnType<typeof useVistaCsvBanco>) {
           ))}
         </div>
 
-        {mappedRows.length === 0 && (
+        {mappingError && <p role="alert">{mappingError}</p>}
+        {!mappingError && mappedRows.length === 0 && (
           <AlertBanner tone="warning" title="Sin movimientos válidos">
             Ajusta las columnas de fecha e importe o cambia entre <strong>Cargo / Abono</strong> y{' '}
             <strong>Monto con signo</strong>.

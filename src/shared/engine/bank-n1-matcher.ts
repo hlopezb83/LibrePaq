@@ -5,7 +5,6 @@ import { fromCents, toCents } from './invariants-and-math';
 
 const DATE_WINDOW_DAYS = 45;
 const MAX_CANDIDATES_PER_LINE = 24;
-const MAX_DFS_STEPS = 4000;
 
 type BookMovementItem = BankReconciliationResponse['bookMovements'][number];
 
@@ -21,73 +20,45 @@ function toDayNumber(fecha: string | null | undefined): number | null {
   return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
 }
 
-function maxAddableSum(
-  candidates: readonly CandidateMovement[],
-  startIdx: number,
-  slotsRemaining: number
-): number {
-  let sum = 0;
-  const limit = Math.min(candidates.length, startIdx + slotsRemaining);
-  for (let i = startIdx; i < limit; i += 1) {
-    const cand = candidates[i];
-    if (cand) sum += cand.amountCents;
+// Dos mitades de hasta 12 candidatos. Se conserva un representante por
+// importe y cardinalidad, sin agotar un contador antes de ver la ultima fila.
+function groupSums(candidates: readonly CandidateMovement[], start: number, end: number, max: number, ceiling: number) {
+  const groups = Array.from({ length: max + 1 }, () => new Map<number, number[]>());
+  groups[0]!.set(0, []);
+  for (let i = start; i < end; i++) {
+    const amount = candidates[i]!.amountCents;
+    for (let n = Math.min(max, i - start + 1); n > 0; n--) {
+      const next = groups[n]!;
+      for (const [sum, ids] of groups[n - 1]!) {
+        const total = sum + amount;
+        if (total <= ceiling && !next.has(total)) next.set(total, [...ids, i]);
+      }
+    }
   }
-  return sum;
+  return groups.map((group) => Array.from(group.entries()).sort(([a], [b]) => a - b));
 }
 
-function searchBestGroup(
-  candidates: readonly CandidateMovement[],
-  targetCents: number,
-  safeMaxGroup: number,
-  toleranceCents: number
-): { indices: number[]; diffCents: number } | null {
-  let steps = 0;
+function searchBestGroup(candidates: readonly CandidateMovement[], target: number, max: number, tolerance: number) {
+  const mid = Math.floor(candidates.length / 2);
+  const left = groupSums(candidates, 0, mid, max, target + tolerance);
+  const right = groupSums(candidates, mid, candidates.length, max, target + tolerance);
   let best: { indices: number[]; diffCents: number } | null = null;
-  const picked: number[] = [];
-
-  const dfs = (startIdx: number, currentSum: number): void => {
-    if (best?.diffCents === 0 || steps >= MAX_DFS_STEPS) return;
-
-    if (picked.length >= 2) {
-      const diff = Math.abs(currentSum - targetCents);
-      if (diff <= toleranceCents) {
-        if (
-          !best ||
-          diff < best.diffCents ||
-          (diff === best.diffCents && picked.length < best.indices.length)
-        ) {
-          best = { indices: [...picked], diffCents: diff };
-          if (diff === 0) return;
+  for (let size = 2; size <= max; size++) {
+    for (let n = 0; n <= size; n++) {
+      const a = left[n]!, b = right[size - n]!;
+      let i = 0, j = b.length - 1;
+      while (i < a.length && j >= 0) {
+        const [x, first] = a[i]!, [y, second] = b[j]!;
+        const diffCents = Math.abs(x + y - target);
+        if (diffCents <= tolerance && (!best || diffCents < best.diffCents)) {
+          best = { indices: [...first, ...second], diffCents };
+          if (!diffCents) return best;
         }
+        if (x + y < target) i++;
+        else j--;
       }
     }
-
-    if (picked.length >= safeMaxGroup) return;
-    const slotsRemaining = safeMaxGroup - picked.length;
-
-    for (let i = startIdx; i < candidates.length; i += 1) {
-      steps += 1;
-      if (steps > MAX_DFS_STEPS) return;
-
-      const cand = candidates[i];
-      if (!cand) continue;
-
-      if (currentSum + maxAddableSum(candidates, i, slotsRemaining) < targetCents - toleranceCents) {
-        break;
-      }
-      if (currentSum + cand.amountCents > targetCents + toleranceCents) {
-        continue;
-      }
-
-      picked.push(i);
-      dfs(i + 1, currentSum + cand.amountCents);
-      picked.pop();
-
-      if (best?.diffCents === 0) return;
-    }
-  };
-
-  dfs(0, 0);
+  }
   return best;
 }
 

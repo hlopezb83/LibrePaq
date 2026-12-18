@@ -1,5 +1,4 @@
 import type { DiotSupplierRow, ThirdPartyRecord } from '../types';
-import { parseCalendarDate } from '../date-utils';
 import { computeCashBasisFiscalSummary } from './cash-basis-fiscal.engine';
 import { buildNonCreditableDelta, DIOT_NON_CREDITABLE_KEYS } from './diot-non-creditable.helper';
 import { checkCfdi69BBlock } from './efos-69b-block';
@@ -49,7 +48,7 @@ const foreignNamesMatch = (a: string, b: string): boolean => {
 
 export function groupDiotSuppliers(params: DiotComputationParams, paid: ReturnType<typeof indexPaidDocuments>) {
   const { company, ejercicio, periodo, cfdis, polizaIdsInPeriod, thirdParties, prorationFactor: explicitProration } = params;
-  const { targetPeriod, ppdInvoiceUuids, paidMxnByUuid, cfdiByUuid, paidRecibidos } = paid;
+  const { unpostedPaidCfdisCount, ppdInvoiceUuids, paidMxnByUuid, cfdiByUuid, paidRecibidos } = paid;
   const thirdPartyByRfc = new Map<string, ExtendedThirdParty>();
   const foreignThirdParties: ExtendedThirdParty[] = [];
   for (const tp of thirdParties ?? []) {
@@ -58,15 +57,6 @@ export function groupDiotSuppliers(params: DiotComputationParams, paid: ReturnTy
     const ext = tp as ExtendedThirdParty;
     if (upper === 'XEXX010101000' || upper.startsWith('XEXX') || tp.tipoTerceroDiot === '05') foreignThirdParties.push(ext);
     if (!thirdPartyByRfc.has(upper)) thirdPartyByRfc.set(upper, ext);
-  }
-
-  let unpostedPaidCfdisCount = 0;
-  for (const c of cfdis) {
-    if (c.direction !== 'RECIBIDO' || c.statusSat === 'CANCELADO' || c.tipoComprobante === 'T' || c.tipoComprobante === 'N') continue;
-    if (c.metodoPago !== 'PUE' && c.tipoComprobante !== 'P') continue;
-    if (c.tipoComprobante !== 'P' && toCents(c.total) <= 0) continue;
-    const cal = parseCalendarDate(c.tipoComprobante === 'P' ? (c.fechaPago || c.fecha) : c.fecha, ejercicio, targetPeriod);
-    if (cal.year === ejercicio && cal.month === targetPeriod && (!c.polizaId || !polizaIdsInPeriod.has(c.polizaId))) unpostedPaidCfdisCount += 1;
   }
 
   const prorationFactor =

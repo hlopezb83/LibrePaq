@@ -1,3 +1,4 @@
+import { assertAssetDates } from '../../shared/asset-dates';
 import { db, type FixedAssetDbRow } from '../connection';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
@@ -59,10 +60,11 @@ export function createFixedAssetRecord(
   const effYear = company?.currentYear || 2026;
   const effPeriod = company?.currentPeriod || 10;
   assertPeriodOpen(companyId, effYear, effPeriod);
+  assertAssetDates(input.fechaAdquisicion);
   const priorMonths = Math.max(0, Math.floor(input.mesesDepreciadosPrevios ?? 0));
   if (priorMonths === 0) {
     const { year: acqYear, month: acqPeriod } = parseCalendarDate(input.fechaAdquisicion);
-    if (acqYear === effYear && acqPeriod) assertPeriodOpen(companyId, acqYear, acqPeriod);
+    assertPeriodOpen(companyId, acqYear, acqPeriod);
   }
   const moiCents = Math.max(0, toCents(input.montoOriginalInversion));
   const annualRate = Math.max(0, Math.min(100, input.tasaAnualPct)) / 100;
@@ -102,6 +104,8 @@ export function updateFixedAssetRecord(
   const effYear = targetYear || company?.currentYear || 2026;
   const effPeriod = targetPeriod || company?.currentPeriod || 10;
   assertPeriodOpen(row.company_id, effYear, effPeriod);
+  assertAssetDates(payload.fechaAdquisicion ?? row.fecha_adquisicion,
+    payload.fechaBaja !== undefined ? payload.fechaBaja : row.fecha_baja);
   if (Number(row.meses_depreciados_previos ?? 0) === 0 && row.fecha_adquisicion) {
     const oldAcq = parseCalendarDate(row.fecha_adquisicion);
     assertPeriodOpen(row.company_id, oldAcq.year, oldAcq.month);

@@ -1,3 +1,4 @@
+import { assertAssetDates } from '../../shared/asset-dates';
 import { db, mapFixedAssetRow, type FixedAssetDbRow } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { buildFixedAssetDisposalPolizaPlan, type BajaIvaRatePct } from '../../shared/engine/fixed-assets.engine';
@@ -19,6 +20,7 @@ export function retireFixedAssetRecord(
   const asset = mapFixedAssetRow(row);
   assertAccountingInvariant(asset.estatus !== 'BAJA', 'ALREADY_RETIRED', 'El activo fijo ya fue dado de baja.');
 
+  assertAssetDates(asset.fechaAdquisicion, input.fechaBaja);
   const bajaDate = parseCalendarDate(input.fechaBaja);
   assertPeriodOpen(asset.companyId, bajaDate.year, bajaDate.month);
 

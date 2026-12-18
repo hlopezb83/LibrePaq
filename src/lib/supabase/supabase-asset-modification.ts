@@ -1,3 +1,4 @@
+import { assertAssetDates } from '../../shared/asset-dates';
 import { getRequiredSupabase } from '../supabase';
 import { toCents } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
@@ -39,7 +40,15 @@ export async function executeSupabaseFixedAssetUpdate(
     .from('companies').select('current_year, current_period').eq('id', companyId).maybeSingle();
   const effYear = targetYear || Number(comp?.current_year) || 2026;
   const effPeriod = targetPeriod || Number(comp?.current_period) || 10;
-  // Validar candado en el periodo de movimiento/baja, nunca por fecha_adquisicion histórica
+  assertAssetDates(payload.fechaAdquisicion ?? existing.fecha_adquisicion,
+    payload.fechaBaja !== undefined ? payload.fechaBaja : existing.fecha_baja);
+  const dates = new Set([existing.fecha_baja, payload.fechaAdquisicion]);
+  if (!Number(existing.meses_depreciados_previos)) dates.add(existing.fecha_adquisicion);
+  for (const date of dates) {
+    if (!date) continue;
+    const { year, month } = parseCalendarDate(date);
+    await assertSupabasePeriodOpen(companyId, year, month);
+  }
   await assertSupabasePeriodOpen(companyId, effYear, effPeriod);
   if (payload.fechaBaja) {
     const bajaDate = parseCalendarDate(payload.fechaBaja, effYear, effPeriod);

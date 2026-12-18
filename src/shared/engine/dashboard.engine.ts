@@ -3,7 +3,7 @@ import { classifyPnlBucket, getLeafIds, normalizePostCloseP13Accounts } from './
 import type { ClosingMovementCents } from './financial-reports-rollup';
 import { isZeroNetCfdi } from './auto-poliza-helpers';
 import { fromCents, toCents } from './invariants-and-math';
-import { sumGroupBySatPrefix } from './dashboard-series';
+import { matchesSatGroup, sumGroupBySatPrefix } from './dashboard-series';
 export { computeDashboardCashCoverage, matchesSatGroup, sumGroupBySatPrefix, type DashboardTrendPolizaInput, buildMonthlyTrendFromPolizas } from './dashboard-series';
 
 /**
@@ -106,20 +106,15 @@ export function buildDashboardKpisFromTrialBalance(params: {
         ? toCents(fiscalWorkpaper.ivaDefinitivo.ivaNetoAPagar)
         : -toCents(fiscalWorkpaper.ivaDefinitivo.saldoFavorIvaRemanente);
   } else {
-    const ivaCobradoMesCents = sumGroupBySatPrefix(
-      trialBalance,
-      leafIds,
-      '208.01',
-      'ACREEDORA',
-      'periodCredits'
-    ) || toCents(byCode.get('208-00-000')?.periodCredits);
-    const ivaPagadoMesCents = sumGroupBySatPrefix(
-      trialBalance,
-      leafIds,
-      '118.01',
-      'DEUDORA',
-      'periodCharges'
-    ) || toCents(byCode.get('118-00-000')?.periodCharges);
+    // El saldo de la cuenta mayor incluye otros impuestos cuando hay desglose.
+    const hasDetail = (group: string) => trialBalance.some((a) =>
+      a.code !== group + '-00-000' && (matchesSatGroup(a, group) || a.code.startsWith(group + '-')));
+    const ivaCobradoMesCents = hasDetail('208')
+      ? sumGroupBySatPrefix(trialBalance, leafIds, '208.01', 'ACREEDORA', 'periodCredits')
+      : toCents(byCode.get('208-00-000')?.periodCredits);
+    const ivaPagadoMesCents = hasDetail('118')
+      ? sumGroupBySatPrefix(trialBalance, leafIds, '118.01', 'DEUDORA', 'periodCharges')
+      : toCents(byCode.get('118-00-000')?.periodCharges);
     const ivaRetAcredMesCents = sumGroupBySatPrefix(
       trialBalance,
       leafIds,

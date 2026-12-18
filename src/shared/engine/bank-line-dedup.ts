@@ -25,7 +25,8 @@ export function bankLineDedupKey(params: {
   const refPart = isSyntheticBankRef(params.referencia)
     ? '__SYNTHETIC__'
     : (params.referencia ?? '').trim().toUpperCase();
-  return `${fecha}|${refPart}|${normDesc}|${cargo}|${abono}`;
+  return [fecha, refPart, normDesc, cargo, abono]
+    .map((field) => field.replace(/%/g, '%25').replace(/\|/g, '%7C')).join('|');
 }
 
 /**
