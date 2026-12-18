@@ -2,6 +2,12 @@
 
 La vigilancia abarca todas las empresas de Cloud con CFDI, incluso si nunca se vincularon a LibreCarga. La versión local SQLite mantiene la consulta manual y el modo de demostración. El verificador omite los gastos extranjeros sin CFDI.
 
+## Activación por empresa
+
+Para una instalación gradual, aplicar las migraciones 20261229000005 y 20261229000006 en una sola transacción. Antes del COMMIT, establecer rollout_all en false en sat_throttle y pausar únicamente librepaq-sat-revalidate mediante cron.alter_job. Comprobar que las colas y sat_pilot estén vacías. El cierre anterior sigue disponible fuera del piloto.
+
+Tras la autorización, incorporar la empresa a sat_pilot y activar el trabajo en la misma transacción. El control de cierre y la incorporación de documentos se habilitan juntos. El valor predeterminado true conserva el alcance global de instalaciones existentes. El piloto es para altas graduales. Retirar una empresa de la lista no cancela el trabajo ya encolado. Para detener el procesamiento, pausar primero el trabajo y comprobar las ejecuciones en curso.
+
 ## Operación
 
 - El cron comprueba cada minuto si hay trabajo. Cada 15 minutos incorpora documentos nuevos. La descarga de XML mantiene la frecuencia que eligió cada empresa.
