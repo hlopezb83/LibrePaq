@@ -1,2 +1,16 @@
 # Huella SHA-256 verificada de 20261103000001_secure_fiel_credentials_rls.sql en el inventario inicial.
 d777bfe2564b7300c528e5c965b9e17246db6b99:scripts/ci/history.json:generic-api-key:7
+# Nombre del almacenamiento local del listado SAT 69-B.
+7ef824232fc75181245902f4151c76ea2633c520:src/lib/sat-69b-storage.ts:generic-api-key:19
+# Valor ficticio de entorno para la prueba de cron.
+a58462cab18da69b02cab20e07153b41cc6a98e0:tests/r28-ola3-sat-cfdi-rep.test.ts:generic-api-key:283
+# JWT de prueba con firma simulada para validar la redacción de Sentry.
+0af184b837d36e1a1b0b855fc3716dd31c108f30:tests/sentry-privacy.test.ts:jwt:23
+# Fragmento PEM incompleto para probar la redacción de Sentry.
+0af184b837d36e1a1b0b855fc3716dd31c108f30:tests/sentry-privacy.test.ts:private-key:19
+# PEM con contenido TEST para comprobar el rechazo de claves inválidas.
+8b2404caa097842b7abbf3f22f06b1fabf672e87:tests/ronda7-ola1-security-pagination.test.ts:private-key:276
+# Fragmento de demostración sin una clave completa en la empresa de ejemplo.
+fe3404037edc69121099c11ec20d35a4e4152eca:src/lib/supabase/supabase-fiel-soap.ts:generic-api-key:205
+# Nombre del almacenamiento local SAT 69-B antes de moverlo de archivo.
+fe3404037edc69121099c11ec20d35a4e4152eca:src/shared/sat-69b.ts:generic-api-key:58
