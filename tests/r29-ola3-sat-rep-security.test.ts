@@ -340,8 +340,8 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
     const fileMany = new File([zipMany], 'many.zip', { type: 'application/zip' });
     const warnMany: string[] = [];
     const outMany = await extractXmlStringsFromFiles([fileMany], {
-      error: (m) => warnMany.push(m),
-      warning: (m) => warnMany.push(m)
+      error: (m, d) => warnMany.push(`${m} ${d ?? ''}`.trim()),
+      warning: (m, d) => warnMany.push(`${m} ${d ?? ''}`.trim())
     });
     expect(outMany).toHaveLength(2500);
     expect(warnMany.some((m) => m.includes('truncado'))).toBe(true);
@@ -358,8 +358,8 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
     const fileBomb = new File([zipBomb], 'bomb.zip', { type: 'application/zip' });
     const warnBomb: string[] = [];
     const outBomb = await extractXmlStringsFromFiles([fileBomb], {
-      error: (m) => warnBomb.push(m),
-      warning: (m) => warnBomb.push(m)
+      error: (m, d) => warnBomb.push(`${m} ${d ?? ''}`.trim()),
+      warning: (m, d) => warnBomb.push(`${m} ${d ?? ''}`.trim())
     });
     expect(outBomb).toHaveLength(11); // 11 * 4.5MB = 49.5MB <= 50MB; el 12o es truncado
     expect(warnBomb.some((m) => m.includes('truncado'))).toBe(true);

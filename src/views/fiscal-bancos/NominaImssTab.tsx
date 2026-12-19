@@ -22,7 +22,6 @@ export interface NominaImssTabProps {
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
   accounts?: readonly AccountWithBalance[];
-  onFeedback?: (msg: string, type?: 'success' | 'error') => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -34,7 +33,7 @@ function parseNonNeg(val: string): number {
 export function usePanelNomina({
   activeCompanyId, company, currentYear, currentPeriod,
   isPeriodLocked = false, isReadOnlyClient: isReadOnlyClientProp = false,
-  accounts: accountsProp, onFeedback, onDirtyChange
+  accounts: accountsProp, onDirtyChange
 }: NominaImssTabProps) {
   const { isReadOnlyClient, isReadOnlySupportMode } = useCompany();
   const isReadOnly = Boolean(isReadOnlyClientProp) || isReadOnlyClient || isReadOnlySupportMode;
@@ -52,8 +51,7 @@ export function usePanelNomina({
   const effectivePeriod = currentPeriod ?? company?.currentPeriod ?? 10;
 
   const notify = (msg: string, type: 'success' | 'error' = 'success') => {
-    if (onFeedback) onFeedback(msg, type);
-    else if (type === 'error') toast.error(msg);
+    if (type === 'error') toast.error(msg);
     else toast.success(msg);
   };
 

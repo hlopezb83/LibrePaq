@@ -89,7 +89,7 @@ type UploadCfdiPayload = { companyId: string; xmlRaw: string } | ForeignNoCfdiPa
     onSuccess: (poliza) => {
       invalidatePolizaRelatedQueries(queryClient, poliza.companyId || activeCompanyId);
       onAutoPolizaSuccess?.();
-      toast.success(`¡Póliza ${poliza.tipo} #${poliza.folio} generada por ${formatCurrency(poliza.totalCargos)}!`);
+      toast.success(`Póliza ${poliza.tipo} #${poliza.folio} generada`, `Total cuadrada por ${formatCurrency(poliza.totalCargos)}.`);
     },
     onError: (err: Error) => toast.error(formatCfdiFriendlyError(err, 'No se pudo generar la póliza del comprobante.'))
   });

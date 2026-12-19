@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useToast } from '../../context/ToastContext';
 import { downloadBlobFile } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { buildSatMetadataReconciliationCsv, parseSatMetadataTxt, reconcileSatMetadataWithVault, type SatMetadataInvalidLine, type SatMetadataRow, type SatReconciliationStatus } from '../../shared/sat-metadata-parser';
 import type { CfdiDocument, Company } from '../../shared/types';
 import { ConciliarMetadatosContenido } from './ConciliarMetadatosContenido';
@@ -90,7 +91,7 @@ export function useConciliarMetadatos({
       setMetadataRows((prev) => [...prev, ...nextRows]);
       setInvalidLines((prev) => [...prev, ...nextInvalid]);
     } catch (err: unknown) {
-      toast.error('Error al leer archivo', err instanceof Error ? err.message : 'No se pudo leer el .txt de Metadata SAT.');
+      toast.error('Error al leer archivo', toFriendlyErrorMessage(err, 'No se pudo leer el .txt de Metadata SAT.'));
     } finally {
       setIsReading(false);
       e.target.value = '';

@@ -10,7 +10,6 @@ export interface PapelDia17TabProps {
   period: number;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
-  onFeedback: (msg: string, type?: 'success' | 'error') => void;
   onDirtyChange?: (dirty: boolean) => void;
   onOpenDeliverable?: (tab: 'DOSSIER' | 'BALANZA' | 'RESULTADOS' | 'BALANCE' | 'DIA17' | 'CONFIG') => void;
 }
@@ -21,7 +20,6 @@ export function usePanelDia17({
   period,
   isPeriodLocked = false,
   isReadOnlyClient: isReadOnlyClientProp = false,
-  onFeedback,
   onDirtyChange,
   onOpenDeliverable
 }: PapelDia17TabProps) {
@@ -70,7 +68,7 @@ export function usePanelDia17({
     saveTaxParamsMutation,
     genTaxProvisionMutation,
     genExchangePolizaMutation
-  } = usePapelDia17({ companyId, year, period, isPeriodLocked, isReadOnlyClient: !canEditFiscalParams, onFeedback });
+  } = usePapelDia17({ companyId, year, period, isPeriodLocked, isReadOnlyClient: !canEditFiscalParams });
 
   useEffect(() => {
     onDirtyChange?.(hasUnsavedParams);

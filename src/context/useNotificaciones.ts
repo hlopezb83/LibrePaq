@@ -1,61 +1,101 @@
 import { useMemo } from 'react';
 import { toast as sonnerToast } from 'sonner';
-import type { ToastContextType, ToastErrorOptions } from './ToastContext';
+import { sanitizeSentryString, sanitizeSentryUrl, sanitizeSentryValue } from '../lib/sentry-sanitizer';
+import type { ToastContextType, ToastErrorOptions, ToastMethodOptions } from './ToastContext';
+
+const lastPromotedDialogByDoc = new WeakMap<object, Element>();
+
+function resolveToastArgs(
+  messageOrOptions?: string | ToastMethodOptions,
+  maybeOptions?: ToastMethodOptions
+): { message: string | undefined; options: ToastMethodOptions | undefined } {
+  if (typeof messageOrOptions === 'string') return { message: messageOrOptions, options: maybeOptions };
+  if (typeof messageOrOptions === 'object' && messageOrOptions !== null) {
+    return { message: messageOrOptions.description, options: messageOrOptions };
+  }
+  return { message: maybeOptions?.description, options: maybeOptions };
+}
 
 function copyErrorReport(title: string, message?: string, reportData?: unknown) {
   const payload = {
     timestamp: new Date().toISOString(),
-    title,
-    message: message || title,
-    url: typeof window !== 'undefined' ? window.location.href : '',
+    title: sanitizeSentryString(title),
+    message: sanitizeSentryString(message || title),
+    url: typeof window !== 'undefined' ? sanitizeSentryUrl(window.location.href) : '',
     userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
-    reportData: reportData ?? null
+    reportData: reportData !== undefined ? sanitizeSentryValue(reportData, 0) : null
   };
-
   try {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       void navigator.clipboard
         .writeText(JSON.stringify(payload, null, 2))
         .then(() => {
-          sonnerToast.success('¡Diagnóstico copiado al portapapeles!', {
-            description: 'Pégalo en WhatsApp con el equipo de soporte para resolverlo de inmediato.',
+          bringToastPortalToFront();
+          sonnerToast.success('Diagnóstico copiado al portapapeles', {
+            id: 'toast-copy-report-ok',
+            description: 'Pégalo en WhatsApp con el equipo de soporte para revisarlo.',
             duration: 5000
           });
         })
         .catch(() => {
-          sonnerToast.error('No se pudo copiar automáticamente al portapapeles.');
+          bringToastPortalToFront();
+          sonnerToast.error('No se pudo copiar automáticamente al portapapeles.', { id: 'toast-copy-report-err' });
         });
       return;
     }
-    sonnerToast.error('El portapapeles no está disponible en este navegador.');
+    bringToastPortalToFront();
+    sonnerToast.error('El portapapeles no está disponible en este navegador.', { id: 'toast-copy-report-err' });
   } catch {
-    sonnerToast.error('No se pudo copiar automáticamente al portapapeles.');
+    bringToastPortalToFront();
+    sonnerToast.error('No se pudo copiar automáticamente al portapapeles.', { id: 'toast-copy-report-err' });
   }
 }
 
+function syncToastHeaderOffset(doc: Pick<Document, 'getElementById' | 'querySelector'>, el: HTMLElement) {
+  if (typeof window === 'undefined' || !el.style) return;
+  if (window.innerWidth < 1024) {
+    el.style.removeProperty('--toast-header-offset');
+    return;
+  }
+  const header = doc.getElementById('workspace-sticky-header');
+  const bottom = header && typeof header.getBoundingClientRect === 'function' ? header.getBoundingClientRect().bottom : 0;
+  const maxOffset = Math.max(68, Math.round(window.innerHeight * 0.4));
+  const offset = Math.min(Math.max(68, Math.round(bottom) + 8), maxOffset);
+  el.style.setProperty('--toast-header-offset', `${offset}px`);
+}
+
 export function bringToastPortalToFront(
-  doc: Pick<Document, 'getElementById' | 'querySelector'> | undefined = typeof document !== 'undefined'
-    ? document
-    : undefined
+  doc: Pick<Document, 'getElementById' | 'querySelector'> | undefined = typeof document !== 'undefined' ? document : undefined
 ) {
   if (!doc) return;
   const el = doc.getElementById('toast-portal-popover') as
     | (HTMLElement & { showPopover?: () => void; hidePopover?: () => void })
     | null;
-  if (el && typeof el.showPopover === 'function') {
-    try {
-      const isAlreadyOpen = typeof el.matches === 'function' && el.matches(':popover-open');
-      if (isAlreadyOpen) {
-        if (doc.querySelector('dialog[open]') && typeof el.hidePopover === 'function') {
+  if (!el || typeof el.showPopover !== 'function') {
+    lastPromotedDialogByDoc.delete(doc);
+    return;
+  }
+  syncToastHeaderOffset(doc, el);
+  try {
+    const isAlreadyOpen = typeof el.matches === 'function' && el.matches(':popover-open');
+    const openDialog = doc.querySelector('dialog[open]');
+    if (isAlreadyOpen) {
+      if (openDialog && typeof el.hidePopover === 'function') {
+        if (lastPromotedDialogByDoc.get(doc) !== openDialog) {
           el.hidePopover();
           el.showPopover();
+          lastPromotedDialogByDoc.set(doc, openDialog);
         }
       } else {
-        el.showPopover();
+        lastPromotedDialogByDoc.delete(doc);
       }
-    } catch {
-      // Ignorar fallo de re-apertura en navegador sin soporte
+      return;
     }
+    el.showPopover();
+    if (openDialog) lastPromotedDialogByDoc.set(doc, openDialog);
+    else lastPromotedDialogByDoc.delete(doc);
+  } catch {
+    // Ignorar fallo de re-apertura en navegador sin soporte
   }
 }
 
@@ -64,40 +104,33 @@ export function useNotificaciones() {
     () => ({
       showToast: (item) => {
         bringToastPortalToFront();
-        const toastId = `${item.type}:${item.title}:${item.message || ''}`;
+        const defaultDuration =
+          item.type === 'error' || item.type === 'warning' ? 6000 : item.type === 'info' ? 4000 : 3500;
         const opts = {
-          id: toastId,
+          id: item.id ?? `${item.type}:${item.title}:${item.message || ''}`,
           description: item.message,
-          duration: item.duration ?? (item.type === 'error' ? 12000 : item.type === 'warning' ? 6000 : 3500)
+          duration: item.duration ?? defaultDuration
         };
         if (item.type === 'success') return sonnerToast.success(item.title, opts);
-        if (item.type === 'error') {
-          return sonnerToast.error(item.title, {
-            ...opts,
-            action: {
-              label: '📋 Copiar reporte',
-              onClick: () => copyErrorReport(item.title, item.message)
-            }
-          });
-        }
+        if (item.type === 'error') return sonnerToast.error(item.title, opts);
         if (item.type === 'warning') return sonnerToast.warning(item.title, opts);
         return sonnerToast.info(item.title, opts);
       },
       dismissToast: (id) => sonnerToast.dismiss(id),
-      success: (title, message) => {
+      success: (title, messageOrOptions, maybeOptions) => {
         bringToastPortalToFront();
-        const toastId = `success:${title}:${message || ''}`;
+        const { message, options } = resolveToastArgs(messageOrOptions, maybeOptions);
         return sonnerToast.success(title, {
-          id: toastId,
+          id: options?.id ?? `success:${title}:${message || ''}`,
           description: message,
-          duration: 3500
+          duration: options?.duration ?? 3500,
+          action: options?.action
         });
       },
       error: (title, messageOrOptions, maybeOptions) => {
         bringToastPortalToFront();
         let message: string | undefined;
         let options: ToastErrorOptions | undefined;
-
         if (typeof messageOrOptions === 'string') {
           message = messageOrOptions;
           options = maybeOptions;
@@ -105,44 +138,43 @@ export function useNotificaciones() {
           options = messageOrOptions;
           message = options.description;
         }
-
-        const shouldEnableCopy = options?.enableCopyReport ?? true;
+        const shouldEnableCopy = options?.enableCopyReport ?? Boolean(options?.reportData);
         const action =
           options?.action ||
           (shouldEnableCopy
-            ? {
-                label: '📋 Copiar reporte',
-                onClick: () => copyErrorReport(title, message, options?.reportData)
-              }
+            ? { label: 'Copiar diagnóstico', onClick: () => copyErrorReport(title, message, options?.reportData) }
             : undefined);
-
-        const toastId = `error:${title}:${message || ''}`;
         return sonnerToast.error(title, {
-          id: toastId,
+          id: options?.id ?? `error:${title}:${message || ''}`,
           description: message,
-          duration: options?.duration ?? 12000,
+          duration: options?.duration ?? (action ? 8000 : 6000),
           action
         });
       },
-      warning: (title, message) => {
+      warning: (title, messageOrOptions, maybeOptions) => {
         bringToastPortalToFront();
-        const toastId = `warning:${title}:${message || ''}`;
+        const { message, options } = resolveToastArgs(messageOrOptions, maybeOptions);
         return sonnerToast.warning(title, {
-          id: toastId,
+          id: options?.id ?? `warning:${title}:${message || ''}`,
           description: message,
-          duration: 6000
+          duration: options?.duration ?? 6000,
+          action: options?.action
         });
       },
-      info: (title, message) => {
+      info: (title, messageOrOptions, maybeOptions) => {
         bringToastPortalToFront();
-        const toastId = `info:${title}:${message || ''}`;
+        const { message, options } = resolveToastArgs(messageOrOptions, maybeOptions);
         return sonnerToast.info(title, {
-          id: toastId,
+          id: options?.id ?? `info:${title}:${message || ''}`,
           description: message,
-          duration: 4000
+          duration: options?.duration ?? 4000,
+          action: options?.action
         });
       },
-      promise: sonnerToast.promise
+      promise: (promiseArg, data) => {
+        bringToastPortalToFront();
+        return sonnerToast.promise(promiseArg, data);
+      }
     }),
     []
   );

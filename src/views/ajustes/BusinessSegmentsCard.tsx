@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { BusinessSegment } from '../../shared/types';
 import { FormularioSegmentos } from './FormularioSegmentos';
 
@@ -50,7 +51,7 @@ export function useSegmentosNegocio({ companyId, isReadOnly = false }: BusinessS
       resetForm();
       invalidate();
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: unknown) => toast.error('No se pudo guardar el segmento', toFriendlyErrorMessage(err, 'Intenta de nuevo en unos momentos.'))
   });
 
   const deleteMutation = useMutation({
@@ -66,7 +67,7 @@ export function useSegmentosNegocio({ companyId, isReadOnly = false }: BusinessS
       if (editingId) resetForm();
       invalidate();
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: unknown) => toast.error('No se pudo eliminar el segmento', toFriendlyErrorMessage(err, 'Intenta de nuevo en unos momentos.'))
   });
 
   const handleSubmit = (e: FormEvent) => {

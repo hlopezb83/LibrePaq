@@ -86,9 +86,8 @@ test('Editar un proveedor extranjero respeta el ID, depura la jurisdicción y no
     if(deps?.[0] instanceof MutationObserver)mount();
   });
   const focus=mock(()=>{});
-  const feedback=mock(()=>{});
   try{
-    const history=exercise(()=>usePadronProveedores({...base,onFeedback:feedback}),[
+    const history=exercise(()=>usePadronProveedores({...base}),[
       s=>{
         Object.defineProperty(globalThis,'document',{configurable:true,value:{getElementById:()=>({focus})}});
         try{s.selectThirdPartyForEdit(supplier);}finally{
@@ -104,7 +103,7 @@ test('Editar un proveedor extranjero respeta el ID, depura la jurisdicción y no
     await history[2]!.saveThirdPartyMutation.mutateAsync();
     expect(save.mock.calls[0]?.[0]).toMatchObject({companyId:company.id,id:supplier.id,pais:'ZZZ',
       jurisdiccionFiscal:'Zona A',idFiscal:'TX-1',deductiblePct:0});
-    const next=exercise(()=>usePadronProveedores({...base,onFeedback:feedback}),[
+    const next=exercise(()=>usePadronProveedores({...base}),[
       s=>{s.setTpNombre('Otro');s.setTpIdFiscal('ABC');},
       s=>s.resetForm(),
       s=>{

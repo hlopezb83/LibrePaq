@@ -13,7 +13,6 @@ export interface ActivosFijosTabProps {
   accounts: AccountWithBalance[];
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
-  onFeedback: (msg: string, type?: 'success' | 'error') => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -24,7 +23,6 @@ export function usePanelActivosFijos({
   accounts,
   isPeriodLocked = false,
   isReadOnlyClient: isReadOnlyClientProp = false,
-  onFeedback,
   onDirtyChange
 }: ActivosFijosTabProps) {
   const { activeCompany, isReadOnlyClient, isReadOnlySupportMode, canManageFiscalConfig } = useCompany();
@@ -43,8 +41,7 @@ export function usePanelActivosFijos({
     period,
     accounts,
     isPeriodLocked,
-    isReadOnlyClient: isReadOnly,
-    onFeedback
+    isReadOnlyClient: isReadOnly
   });
 
   const depMensual = fa.fixedAssetsData?.totals.totalDepreciacionMensualContable ?? 0;
@@ -81,7 +78,7 @@ export function usePanelActivosFijos({
   }, [fa.createAssetMutation.isPending, fa.updateAssetMutation.isPending, formLock]);
 
   return {
-    companyId, year, period, accounts, isPeriodLocked, onFeedback, activeCompany,
+    companyId, year, period, accounts, isPeriodLocked, activeCompany,
     canManageFiscalConfig, toast, isReadOnly, isWriteLocked, lockTitle, confirmDepPoliza,
     setConfirmDepPoliza, isExportingXlsx, setIsExportingXlsx, depLock, formLock, fa,
     depMensual, noDepAmount

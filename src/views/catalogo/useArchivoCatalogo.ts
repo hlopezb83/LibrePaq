@@ -69,10 +69,27 @@ export function useArchivoCatalogo(activeCompanyId: string, accounts: AccountWit
     const vigente = lectura.current;
     try {
       setIsImportingCsv(true);
-      await confirmImportCatalogoRows(csvPreview.allValidRows, activeCompanyId, queryClient, toast, {
-        replaceBaseCatalog: replaceBaseCatalog && canReplaceBaseCatalog,
-        existingAccounts: accounts
-      });
+      const result = await confirmImportCatalogoRows(
+        csvPreview.allValidRows,
+        activeCompanyId,
+        queryClient,
+        undefined,
+        {
+          replaceBaseCatalog: replaceBaseCatalog && canReplaceBaseCatalog,
+          existingAccounts: accounts
+        }
+      );
+      if (result.empty) {
+        toast.warning(
+          'Sin cuentas válidas',
+          'No se detectaron cuentas válidas (ej. XXX-XX-XXX o XXXX-XXX-XXXX) en el archivo CSV.'
+        );
+      } else {
+        toast.success(
+          'Catálogo importado',
+          `${result.replacedBaseCatalog ? 'Catálogo base reemplazado. ' : ''}${result.importedCount} cuentas creadas (${result.updatedCount} actualizadas).`
+        );
+      }
       if (vigente !== lectura.current) return;
       setCsvPreview(null);
       setImportSource(null);

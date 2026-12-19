@@ -27,12 +27,12 @@ export function useReportesManager() {
     if (!data) return;
     if (isReadOnlyClient && activeTab !== 'RESULTADOS' && activeTab !== 'BALANCE') return;
     if (activeTab === 'ANUAL' && !annualTaxData) {
-      toast.info('Calculando resumen de Declaración Anual, intenta nuevamente en un segundo.');
+      toast.info('Calculando Declaración Anual', 'Intenta exportar nuevamente en un segundo.');
       return;
     }
     if (isEr12Col) {
       if (!er12Accounts || !er12Polizas) {
-        toast.info('Calculando Estado de Resultados 12 Columnas, intenta nuevamente en un segundo.');
+        toast.info('Calculando Estado de Resultados 12 Columnas', 'Intenta exportar nuevamente en un segundo.');
         return;
       }
       const incomeStatement12Col = computeMonthlyIncomeStatement12Col(
@@ -52,7 +52,7 @@ export function useReportesManager() {
       return;
     }
     if (activeTab === 'RESULTADOS' && resultadosExportContext.selectedSegmentId && !resultadosExportContext.data) {
-      toast.info('Cargando Estado de Resultados del segmento seleccionado, intenta nuevamente en un segundo.');
+      toast.info('Cargando Estado de Resultados del segmento', 'Intenta exportar nuevamente en un segundo.');
       return;
     }
     const effectiveData =

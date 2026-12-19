@@ -14,7 +14,6 @@ interface UseActivosFijosParams {
   accounts: AccountWithBalance[];
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
-  onFeedback: (msg: string, type?: 'success' | 'error') => void;
 }
 
 export function useDatosActivosFijos({
@@ -23,8 +22,7 @@ export function useDatosActivosFijos({
   period,
   accounts,
   isPeriodLocked = false,
-  isReadOnlyClient = false,
-  onFeedback
+  isReadOnlyClient = false
 }: UseActivosFijosParams) {
   const { activeCompany } = useCompany();
   const activePeriod = period ?? activeCompany?.currentPeriod ?? 10;
@@ -83,7 +81,7 @@ export function useDatosActivosFijos({
       : null;
 
   return {
-    companyId, year, onFeedback, activePeriod, isResicoPm, assertWritable, queryClient,
+    companyId, year, activePeriod, isResicoPm, assertWritable, queryClient,
     affectableAccounts, rawFixedAssetsData, loadingAssets, isErrorAssets, errorAssets,
     refetchAssets, customInpcEntries, hasDepPolizaThisPeriod, fixedAssetsData,
     resicoCapResult

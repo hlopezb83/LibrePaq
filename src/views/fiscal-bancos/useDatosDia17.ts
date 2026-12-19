@@ -13,7 +13,6 @@ interface UsePapelDia17Params {
   period: number;
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
-  onFeedback: (msg: string, type?: 'success' | 'error') => void;
 }
 
 export interface Dia17DraftParams {
@@ -41,8 +40,7 @@ export function useDatosDia17({
   year,
   period,
   isPeriodLocked = false,
-  isReadOnlyClient = false,
-  onFeedback
+  isReadOnlyClient = false
 }: UsePapelDia17Params) {
   const isWriteLocked = isPeriodLocked || isReadOnlyClient;
   const lockMsg = isReadOnlyClient
@@ -137,7 +135,7 @@ export function useDatosDia17({
   }, [syncFromWorkpaper]);
 
   return {
-    companyId, year, period, onFeedback, isWriteLocked, lockMsg, queryClient, workpaper,
+    companyId, year, period, isWriteLocked, lockMsg, queryClient, workpaper,
     loadingWp, isErrorWp, errorWp, refetchWp, fiscalLosses, unpostedPaidCfdisCount,
     existingProvisionPoliza, existingExchangePoliza, draftParams, setDraftParams, copySatDyp,
     copiedSatDyp, syncFromWorkpaper

@@ -5,6 +5,7 @@ import { CheckCircle2, Eye, ShieldCheck } from 'lucide-react';
 import { Button, InlineConfirm, StatusBadge } from '../../components/ui';
 import { cloudAdminAvailable, cloudSupportSession } from '../../lib/librecarga/admin';
 import { apiClient } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { startSupportSession, useSupportSession } from '../../lib/support-impersonation';
 import { useToast } from '../../context/ToastContext';
 
@@ -69,7 +70,7 @@ export function AdminCompanySupportBar({
       void queryClient.invalidateQueries({ queryKey: ['admin-audit-logs-paginated'] });
       toast.success('Inspección registrada en auditoría', 'El evento Modo Soporte quedó asentado en la bitácora.');
     },
-    onError: (err: unknown) => toast.error('Error al registrar inspección', err instanceof Error ? err.message : 'Error inesperado.')
+    onError: (err: unknown) => toast.error('Error al registrar inspección', toFriendlyErrorMessage(err, 'No se pudo asentar la inspección en la bitácora.'))
   });
 
   const isBusy = blocked || inspectMutation.isPending || enteringSupport;
@@ -95,7 +96,7 @@ export function AdminCompanySupportBar({
     } catch (error) {
       if (cloudAdminAvailable()) {
         onEnteringSupportChange(false);
-        toast.error('No se pudo iniciar el Modo Soporte', error instanceof Error ? error.message : 'Reintenta la operación.');
+        toast.error('No se pudo iniciar el Modo Soporte', toFriendlyErrorMessage(error, 'Reintenta la operación.'));
         return;
       }
       toast.warning(

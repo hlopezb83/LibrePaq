@@ -2,7 +2,7 @@ import { readStorageItem, removeStorageItem } from '../lib/storage';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
-import { toast as sonnerToast } from 'sonner';
+import { useOptionalToast } from './ToastContext';
 import { clearCloudFielClientState, getCloudAuthSession, isCloudAuthClientAvailable, signOutCloudSession, subscribeCloudAuthStateChange } from '../lib/cloud-auth';
 import { setApiAuthUser } from '../lib/api/api-helpers';
 import { captureAdAttributionOnLanding } from '../lib/analytics';
@@ -14,16 +14,10 @@ import { GUEST_DEMO_KEY, GUEST_DEMO_USER, checkIsSuperAdmin, fetchUserAccessChec
 const SUSPENDED_ACCOUNT_MESSAGE =
   'Tu cuenta ha sido suspendida por un administrador. Contacta a soporte para reactivar tu acceso.';
 
-function notifySuspendedAccount(): void {
-  try {
-    if (typeof window !== 'undefined') {
-      sonnerToast.error('Cuenta suspendida', { description: SUSPENDED_ACCOUNT_MESSAGE, duration: 10000 });
-    }
-  } catch { /* Ignorar en entornos sin DOM/Toaster */ }
-}
-
 export function useSesionVerificada() {
   const queryClient = useQueryClient();
+  const toast = useOptionalToast();
+  const toastRef = useRef(toast);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +26,10 @@ export function useSesionVerificada() {
   const [suspendedMessage, setSuspendedMessage] = useState<string | null>(null);
   const authCheckSeqRef = useRef(0);
   const activeUserIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
 
   useEffect(() => {
     activeUserIdRef.current = user?.id ?? null;
@@ -57,7 +55,7 @@ export function useSesionVerificada() {
       setApiAuthUser(null);
       queryClient.clear();
       try { await signOutCloudSession(); } catch { /* Ignorar error */ }
-      notifySuspendedAccount();
+      toastRef.current?.error('Cuenta suspendida', SUSPENDED_ACCOUNT_MESSAGE, { duration: 10000 });
     },
     [queryClient]
   );

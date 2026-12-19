@@ -73,7 +73,7 @@ test('Conciliación imprime el mismo saldo que Excel y espera una fórmula calcu
 
 test('PDF distingue movimientos válidos, ambos importes, importes vacíos y fechas ausentes',()=>{
   const state=screenState(()=>useEstadoCuentaPdf({isOpen:true,dialogRef:{current:null},companyId,accountId,
-    isPeriodLocked:false,onFeedback:noop,onImported:noop,onClose:noop}));
+    isPeriodLocked:false,onImported:noop,onClose:noop}));
   const rows=[pago,{...pago,abono:1},{...pago,cargo:0},{...pago,fecha:''}].map((r,i)=>({
     ...r,_rowId:String(i),cargoDraft:String(r.cargo),abonoDraft:String(r.abono),
   }));

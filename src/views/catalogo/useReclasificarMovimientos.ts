@@ -66,7 +66,6 @@ export function useReclasificarMovimientos({
     onError: (err: unknown) => {
       const msg = toFriendlyErrorMessage(err, 'No fue posible completar la reclasificación de cuenta.');
       setFormError(msg);
-      toast.error('Error al reclasificar cuenta', msg);
     },
     onSettled: () => submitLock.release()
   });

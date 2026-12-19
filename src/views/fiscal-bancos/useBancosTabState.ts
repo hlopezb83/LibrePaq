@@ -63,7 +63,10 @@ export function useBancosTabState(params: {
         activeCompanyId
       );
       if (res.matchedCount > 0) {
-        toast.success(`¡Conciliación automática exitosa! Se cruzaron ${res.matchedCount} movimientos con la contabilidad`);
+        toast.success(
+          'Conciliación automática completada',
+          `Se cruzaron ${res.matchedCount} movimientos con la contabilidad.`
+        );
       } else {
         toast.info('Todos los movimientos coincidentes en importe ya se encuentran conciliados');
       }
@@ -88,7 +91,10 @@ export function useBancosTabState(params: {
         ['bank-reconciliation', 'polizas', 'accounts', 'account-ledger', 'reports', 'dashboard', 'fiscal-workpaper', 'diot', 'auxiliares-diario', 'annual-tax', 'sat-xml'],
         activeCompanyId
       );
-      toast.success('¡Póliza contable generada desde estado de cuenta y partida conciliada!');
+      toast.success(
+        'Póliza contable generada',
+        'Registrada desde el estado de cuenta y partida conciliada.'
+      );
     },
     onError: (err: Error) => {
       toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la póliza desde el movimiento bancario.'));

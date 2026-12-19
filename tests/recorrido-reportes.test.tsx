@@ -29,7 +29,7 @@ test('Del diario al auxiliar el rango toma saldos anteriores, bloquea fechas inv
   expect(account!.auxiliarBlocks).toHaveLength(1);
   expect(account!.auxiliarBlocks[0]).toMatchObject({initialBalance:401.05,finalBalance:1721.24});
   const success=spyOn(toast,'success').mockReturnValue('ok');
-  const error=spyOn(toast,'error').mockReturnValue('error');
+  const warning=spyOn(toast,'warning').mockReturnValue('warning');
   try{
     await invalid!.handleExportXlsx();
     expect(success).not.toHaveBeenCalled();
@@ -44,8 +44,9 @@ test('Del diario al auxiliar el rango toma saldos anteriores, bloquea fechas inv
     const restore=replace(globalThis,'window',{open});
     try{invalid!.handlePrint();account!.handlePrint();}finally{restore();}
     expect(open).toHaveBeenCalledTimes(1);
-    expect(error.mock.calls[0]?.[0]).toContain('emergentes');
-  }finally{success.mockRestore();error.mockRestore();}
+    expect(warning.mock.calls[0]?.[0]).toContain('bloqueada');
+    expect((warning.mock.calls[0]?.[1] as { description?: string } | undefined)?.description).toContain('emergentes');
+  }finally{success.mockRestore();warning.mockRestore();}
 });
 
 test('En la balanza el filtro de nivel y ceros se aplica a las dos descargas y Limpiar restaura las cuentas',async()=>{

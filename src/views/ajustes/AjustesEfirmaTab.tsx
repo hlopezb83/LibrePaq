@@ -56,7 +56,7 @@ export function useFormularioEfirma({
     refetchFiel ?? (() => void queryClient.invalidateQueries({ queryKey: ['fiel-status', activeCompany.id] }));
   const hasIncompletePair = Boolean(cerFile) !== Boolean(keyFile);
   const handleInvalidExt = (expectedExt: '.cer' | '.key', fileName: string) => {
-    toast.warning(`Archivo inválido (${fileName}). Arrastra o selecciona un archivo con extensión ${expectedExt}.`);
+    toast.warning('Extensión de archivo no válida', `El archivo ${fileName} requiere extensión ${expectedExt}.`);
   };
   const dropzoneFields = [
     {

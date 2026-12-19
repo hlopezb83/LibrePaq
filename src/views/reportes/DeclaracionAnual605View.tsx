@@ -16,6 +16,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useSueldos605ManualInputs } from '../../lib/regime-605-mode';
 import {
   computeSueldos605AnnualSummary,
@@ -63,7 +64,7 @@ export function DeclaracionAnual605View() {
       });
       toast.success('Datos guardados', `Papel de trabajo ${ejercicio} recalculado.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudieron guardar los datos.');
+      toast.error('No se pudieron guardar los datos', toFriendlyErrorMessage(err, 'Intenta de nuevo en unos momentos.'));
     }
   };
 

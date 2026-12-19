@@ -61,11 +61,14 @@ export function useDeliverableBranding(
             : 'Membrete y notas guardados en la Nube.'
         );
       } else {
-        toast.success(
-          saveAtOrgLevel
-            ? 'Membrete aplicado localmente (conecta Supabase para sincronizar con todo el Despacho).'
-            : 'Membrete guardado localmente.'
-        );
+        if (saveAtOrgLevel) {
+          toast.success(
+            'Membrete guardado en este equipo',
+            'Conecta el almacenamiento en la nube para sincronizarlo con todo el despacho.'
+          );
+        } else {
+          toast.success('Membrete guardado localmente.');
+        }
       }
     } catch (err) {
       toast.error(

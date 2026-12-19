@@ -72,11 +72,11 @@ export function useAddCfdiMutations(params: UseAddCfdiMutationsParams) {
         setBatchPartialAlert(null);
       }
       if (res.count === 0 && failedCount > 0) {
-        toast.error(`Error en contabilización en lote: fallaron los ${failedCount} comprobantes.${firstErr ? ` ${firstErr}` : ''}`);
+        toast.error('Error en contabilización en lote', `Fallaron ${failedCount} comprobante(s).${firstErr ? ` ${firstErr}` : ''}`);
       } else if (failedCount > 0) {
-        toast.warning(`Contabilización parcial: ${res.count} póliza(s) generada(s) y ${failedCount} bloqueado(s)/fallido(s).`);
+        toast.warning('Contabilización parcial', `${res.count} póliza(s) generada(s) y ${failedCount} bloqueado(s) o fallido(s).`);
       } else {
-        toast.success(`¡Contabilización en lote exitosa! Se generaron ${res.count} pólizas cuadradas desde la Bóveda ADD.`);
+        toast.success('Contabilización en lote completada', `Se generaron ${res.count} pólizas cuadradas en la Bóveda ADD.`);
       }
     },
     onError: (err: Error) => toast.error(formatCfdiFriendlyError(err, 'No se pudo completar la contabilización en lote.'))
@@ -137,7 +137,7 @@ export function useAddCfdiMutations(params: UseAddCfdiMutationsParams) {
     },
     onSuccess: ({ res, targetCompanyId }) => {
       invalidateCfdiRelatedQueries(queryClient, targetCompanyId);
-      toast.info(`Estatus SAT (${res.uuid.slice(0, 8)}...): ${res.estadoSat} • Lista 69-B: ${res.validacionEfos}`);
+      toast.info(`Estatus SAT (${res.uuid.slice(0, 8)}...)`, `Estatus: ${res.estadoSat} · Lista 69-B: ${res.validacionEfos}.`);
     },
     onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo consultar el estatus ante el SAT.'))
   });
@@ -146,9 +146,7 @@ export function useAddCfdiMutations(params: UseAddCfdiMutationsParams) {
     cancelledWithPolizaCount: number; checkedCount: number; alerts: Array<{ cfdiId: string; uuid: string }>;
   } | null>(null);
 
-  useEffect(() => {
-    setSatBatchAlert(null);
-  }, [activeCompanyId]);
+  useEffect(() => { setSatBatchAlert(null); }, [activeCompanyId]);
 
   const verifySatBatchMutation = useMutation({
     mutationFn: async (cfdiIds: string[]) => {
@@ -167,17 +165,17 @@ export function useAddCfdiMutations(params: UseAddCfdiMutationsParams) {
       if (res.cancelledWithPolizaCount > 0) {
         const alerts = res.items.filter((i) => i.cancelledWithPoliza).map((i) => ({ cfdiId: i.cfdiId, uuid: i.uuid }));
         setSatBatchAlert({ cancelledWithPolizaCount: res.cancelledWithPolizaCount, checkedCount: res.checkedCount, alerts });
-        toast.error(`Alerta SAT: ${res.cancelledWithPolizaCount} de ${res.checkedCount} CFDI(s) cancelados aún tienen póliza.${failedCount > 0 ? ` (${failedCount} sin respuesta SAT)` : ''}`);
+        toast.error('CFDIs cancelados con póliza', `${res.cancelledWithPolizaCount} de ${res.checkedCount} CFDI(s) cancelados aún tienen póliza.${failedCount > 0 ? ` (${failedCount} sin respuesta del SAT)` : ''}`);
       } else if (failedCount > 0 && res.updatedCount === 0 && res.checkedCount === 0) {
         setSatBatchAlert(null);
         const firstSatErr = errs[0]?.error ? formatCfdiBatchError(errs[0].error) : '';
-        toast.error(`No se pudo verificar ningún CFDI ante el SAT (${failedCount} error(es)/timeout). ${firstSatErr}`.trim());
+        toast.error('No se pudo verificar ningún CFDI', `${failedCount} sin respuesta del SAT.${firstSatErr ? ` ${firstSatErr}` : ''}`);
       } else if (failedCount > 0) {
         setSatBatchAlert(null);
-        toast.warning(`Validación SAT parcial: ${res.checkedCount} verificados (${res.updatedCount} actualizados) y ${failedCount} con error/timeout del SAT.`);
+        toast.warning('Validación SAT parcial', `${res.checkedCount} verificados (${res.updatedCount} actualizados) y ${failedCount} sin respuesta del SAT.`);
       } else {
         setSatBatchAlert(null);
-        toast.success(`Validación SAT en lote completada: ${res.checkedCount} comprobantes verificados (${res.updatedCount} actualizados).`);
+        toast.success('Validación SAT en lote completada', `${res.checkedCount} comprobantes verificados (${res.updatedCount} actualizados).`);
       }
     },
     onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo completar la validación SAT en lote.'))

@@ -37,7 +37,10 @@ export function useBancoCsvImportacion(
       const text = decodeBankCsvBytes(new Uint8Array(await file.arrayBuffer()));
       const parsed = parseRawBankCsv(text);
       if (parsed.headers.length === 0 || parsed.rows.length === 0) {
-        toast.error('No se detectaron filas válidas en el archivo CSV bancario.');
+        toast.warning(
+          'Sin filas válidas en el CSV',
+          'Verifica el formato y las columnas del estado de cuenta bancario.'
+        );
         return;
       }
       setDraft({

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../../lib/support-impersonation';
@@ -11,9 +12,10 @@ import { extractThirdPartyDraft } from './cuentasPredeterminadasPadron';
 export { resolvePadronDefaultAccounts, extractThirdPartyDraft } from './cuentasPredeterminadasPadron';
 
 export function usePadronProveedores(params: Parameters<typeof useDirectorioTerceros>[0]) {
+  const toast = useToast();
   const datos = useDirectorioTerceros(params);
   const {
-    companyId, accounts, isReadOnlyClient, onFeedback, queryClient, affectableAccounts,
+    companyId, accounts, isReadOnlyClient, queryClient, affectableAccounts,
     thirdParties, loadingTp, isErrorTp, refetchTp, defaultProveedorAccs, tpRfc, setTpRfc,
     tpNombre, setTpNombre, tpRol, setTpRol, tpTipoTercero, setTpTipoTercero, tpIdFiscal,
     setTpIdFiscal, tpPais, setTpPais, tpJurisdiccionFiscal, setTpJurisdiccionFiscal,
@@ -126,12 +128,13 @@ export function usePadronProveedores(params: Parameters<typeof useDirectorioTerc
       void queryClient.invalidateQueries({ queryKey: ['diot', targetCompanyId] });
       void queryClient.invalidateQueries({ queryKey: ['fiscal-workpaper', targetCompanyId] });
       resetForm();
-      onFeedback(
-        `RFC ${saved.rfc} guardado en el Padrón Fiscal con cuenta contable predeterminada ${saved.cuentaOperacionCode}.`
+      toast.success(
+        `RFC ${saved.rfc} guardado en el Padrón Fiscal`,
+        `Cuenta contable predeterminada: ${saved.cuentaOperacionCode}.`
       );
     },
     onError: (err: Error) => {
-      onFeedback(toFriendlyErrorMessage(err, 'No se pudo guardar el tercero en el padrón.'), 'error');
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo guardar el tercero en el padrón.'));
     }
   });
 
@@ -145,9 +148,9 @@ export function usePadronProveedores(params: Parameters<typeof useDirectorioTerc
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['third-parties', companyId] });
       void queryClient.invalidateQueries({ queryKey: ['diot', companyId] });
-      onFeedback('Tercero eliminado del Padrón Fiscal.');
+      toast.success('Tercero eliminado del Padrón Fiscal.');
     },
-    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo eliminar el tercero.'), 'error')
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo eliminar el tercero.'))
   });
 
   const handle69BImportComplete = (count: number) => {
@@ -155,7 +158,7 @@ export function usePadronProveedores(params: Parameters<typeof useDirectorioTerc
     void queryClient.invalidateQueries({ queryKey: ['third-parties', companyId] });
     void queryClient.invalidateQueries({ queryKey: ['diot', companyId] });
     void queryClient.invalidateQueries({ queryKey: ['fiscal-workpaper', companyId] });
-    onFeedback(`¡Lista 69-B del SAT actualizada con éxito! (${count.toLocaleString()} RFCs procesados)`);
+    toast.success('Lista 69-B del SAT actualizada', `${count.toLocaleString()} RFCs procesados.`);
   };
 
   return {

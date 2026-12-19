@@ -1,19 +1,34 @@
 import type { ToastContextType } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { downloadBlobFile } from '../../lib/formatters';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type { CfdiDocument } from '../../shared/types';
 export { type UploadBatchProgress, formatBatchUploadSummary, type BatchUploadXmlResponse, type BatchUploadAccumulatedResult, uploadXmlsInSequentialBatches, deleteCfdisInBatches } from './cfdiProcesarLotes';
 export { buildContabilizarPreviewMovements, resolveDefaultAccountsForCfdi } from './cfdiCuentasSugeridas';
 
+function formatFileNamesSummary(names: string[]): string {
+  return names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} y ${names.length - 3} más`;
+}
+
+interface XmlUploadToastSink {
+  error: (title: string, message?: string) => unknown;
+  warning?: (title: string, message?: string) => unknown;
+  info?: (title: string, message?: string) => unknown;
+}
+
 /** Extracts valid XML payloads from dropped/selected XML or ZIP files within safety bounds (no 250 cap). */
 export async function extractXmlStringsFromFiles(
   fileList: FileList | File[],
-  toast: Pick<ToastContextType, 'error'> & Partial<Pick<ToastContextType, 'warning' | 'info'>>
+  toast: XmlUploadToastSink
 ): Promise<string[]> {
   const rawFiles = Array.from(fileList);
   const xmlList: string[] = [];
   const MAX_ZIP_XML_ENTRIES = 2500;
+  const oversizedXmls: string[] = [];
+  const oversizedZips: string[] = [];
+  const truncatedZips: string[] = [];
+  const unreadableZips: string[] = [];
 
   for (const file of rawFiles) {
     const lower = file.name.toLowerCase();
@@ -21,12 +36,12 @@ export async function extractXmlStringsFromFiles(
       if (file.size <= SAFETY_BOUNDS.MAX_XML_BYTES) {
         xmlList.push(await file.text());
       } else {
-        toast.error(`El XML ${file.name} excede el límite de 5MB.`);
+        oversizedXmls.push(file.name);
       }
     } else if (lower.endsWith('.zip') || file.type.includes('zip')) {
       try {
         if (file.size > SAFETY_BOUNDS.MAX_ZIP_UNCOMPRESSED_BYTES) {
-          toast.error(`El archivo ZIP ${file.name} excede el límite de 50MB.`);
+          oversizedZips.push(file.name);
           continue;
         }
         const buffer = new Uint8Array(await file.arrayBuffer());
@@ -55,15 +70,28 @@ export async function extractXmlStringsFromFiles(
         for (const [name, content] of Object.entries(unzipped)) {
           if (name.toLowerCase().endsWith('.xml')) xmlList.push(strFromU8(content));
         }
-        if (truncated) {
-          (toast.warning ?? toast.info ?? toast.error)(
-            `El ZIP ${file.name} fue truncado por límites de seguridad (máx. 2,500 XML, 5MB por XML y 50MB descomprimidos).`
-          );
-        }
+        if (truncated) truncatedZips.push(file.name);
       } catch {
-        toast.error(`No fue posible leer el archivo ZIP: ${file.name}`);
+        unreadableZips.push(file.name);
       }
     }
+  }
+
+  const issues: string[] = [];
+  if (oversizedXmls.length > 0) {
+    issues.push(`${oversizedXmls.length} XML excede el límite de 5 MB (${formatFileNamesSummary(oversizedXmls)})`);
+  }
+  if (oversizedZips.length > 0) {
+    issues.push(`${oversizedZips.length} ZIP excede el límite de 50 MB (${formatFileNamesSummary(oversizedZips)})`);
+  }
+  if (truncatedZips.length > 0) {
+    issues.push(`${truncatedZips.length} ZIP truncado por límites de seguridad (${formatFileNamesSummary(truncatedZips)})`);
+  }
+  if (unreadableZips.length > 0) {
+    issues.push(`${unreadableZips.length} ZIP ilegible (${formatFileNamesSummary(unreadableZips)})`);
+  }
+  if (issues.length > 0) {
+    (toast.warning ?? toast.info ?? toast.error)('Algunos archivos se omitieron', `${issues.join('. ')}.`);
   }
 
   return xmlList;
@@ -86,7 +114,7 @@ export async function downloadCfdiXmlFile(
       'application/xml;charset=utf-8'
     );
   } catch (err: unknown) {
-    toast?.error(`Error al descargar XML: ${err instanceof Error ? err.message : String(err)}`);
+    toast?.error('Error al descargar XML', toFriendlyErrorMessage(err, 'No se pudo descargar el archivo XML.'));
   }
 }
 

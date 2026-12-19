@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import type { UserWorkspace } from '../../context/CompanyContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { Company } from '../../shared/types';
 
 export function useSandboxDemoActions(companyId: string, onDemoDeleted: () => void) {
@@ -22,7 +23,7 @@ export function useSandboxDemoActions(companyId: string, onDemoDeleted: () => vo
     } catch (err) {
       toast.error(
         'No se pudo eliminar la empresa ejemplo',
-        err instanceof Error ? err.message : undefined
+        toFriendlyErrorMessage(err, 'Intenta de nuevo en unos momentos.')
       );
     } finally {
       setIsDeleting(false);
@@ -63,7 +64,7 @@ export function useWorkspaceEmptyActions({
     } catch (err) {
       toast.error(
         'No se pudo actualizar el nombre',
-        err instanceof Error ? err.message : undefined
+        toFriendlyErrorMessage(err, 'Intenta de nuevo en unos momentos.')
       );
     } finally {
       setIsSavingName(false);
@@ -79,10 +80,11 @@ export function useWorkspaceEmptyActions({
       await queryClient.invalidateQueries({ queryKey: ['companies'] });
       invalidateAccountingQueries(queryClient);
       onCompanyRestored(created.id, created);
-      toast.success('¡Empresa Ejemplo cargada con 3 CFDIs y pólizas automáticas listas!');
+      toast.success('Empresa Ejemplo cargada', 'Se prepararon 3 CFDIs y pólizas automáticas de demostración.');
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : 'No se pudo cargar la Empresa Ejemplo'
+        'No se pudo cargar la Empresa Ejemplo',
+        toFriendlyErrorMessage(err, 'Intenta de nuevo en unos momentos.')
       );
     } finally {
       setIsProvisioningDemo(false);
@@ -104,12 +106,14 @@ export function useWorkspaceEmptyActions({
       toast.success(`Empresa ${res.name} restaurada en tu Despacho`);
     } catch (err) {
       if (err instanceof SyntaxError) {
-        toast.error(
-          'El archivo seleccionado no tiene un formato de respaldo válido de LibrePaq Pro. Verifica que no sea una factura XML o PDF.'
+        toast.warning(
+          'Respaldo no válido',
+          'Verifica que el archivo sea un respaldo de LibrePaq Pro y no un XML o PDF.'
         );
       } else {
         toast.error(
-          err instanceof Error ? err.message : 'El archivo seleccionado no es un respaldo válido'
+          'No se pudo restaurar el respaldo',
+          toFriendlyErrorMessage(err, 'El archivo seleccionado no es un respaldo válido.')
         );
       }
     } finally {

@@ -100,7 +100,7 @@ export function useEstadoDescargaSat({
       if (result.rejectedCount || result.partialCount || result.pendingCount) {
         toast.warning('Aviso del SAT', result.message);
       } else {
-        toast.success('¡Sincronización SAT Completada!', result.message);
+        toast.success('Sincronización SAT completada', result.message);
       }
       invalidateAccountingQueries(queryClient, ['cfdis', 'third-parties', 'dashboard', 'fiscal-workpaper'], companyId);
     }

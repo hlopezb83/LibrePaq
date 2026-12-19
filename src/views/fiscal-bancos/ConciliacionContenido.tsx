@@ -20,7 +20,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
     isPeriodLocked, addBankModalRef, onAutoMatch, isAutoMatchPending, isLoadingRecon,
     isErrorRecon, errorRecon, onRetryRecon, reconData, reconFormula, isCreatePolizaPending,
     onUnmatchBankLine, isUnmatchPending, activeBankLineId, navigate, isReadOnly,
-    isWriteLocked, queryClient, toast, bankPdfModalRef, showOnlyPending, setShowOnlyPending,
+    isWriteLocked, queryClient, bankPdfModalRef, showOnlyPending, setShowOnlyPending,
     isAddLineOpen, setIsAddLineOpen, isPdfModalOpen, setIsPdfModalOpen, companyId, year,
     period, csvMapper, allAccounts, actions, selectedLineIdSet, selectedLines,
     selectedBookIdSet, hasMixedBankDirections, isDepositLine, highlightAmount, searchQuery,
@@ -145,7 +145,6 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
         companyId={companyId} accountId={effectiveBankId}
         isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnly}
         onImported={(importedCompanyId) => invalidateAccountingQueries(queryClient, ['bank-reconciliation', 'dashboard'], importedCompanyId)}
-        onFeedback={(msg, type) => (type === 'error' ? toast.error(msg) : toast.success(msg))}
       />
       <BankCsvMapperModal
         isOpen={Boolean(csvMapper.draft)}

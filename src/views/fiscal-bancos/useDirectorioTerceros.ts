@@ -10,14 +10,12 @@ interface UsePadronProveedoresParams {
   companyId: string;
   accounts: AccountWithBalance[];
   isReadOnlyClient?: boolean;
-  onFeedback: (msg: string, type?: 'success' | 'error') => void;
 }
 
 export function useDirectorioTerceros({
   companyId,
   accounts,
-  isReadOnlyClient = false,
-  onFeedback
+  isReadOnlyClient = false
 }: UsePadronProveedoresParams) {
   const queryClient = useQueryClient();
   const affectableAccounts = accounts.filter((a) => a.isAffectable);
@@ -94,7 +92,7 @@ export function useDirectorioTerceros({
   }, [thirdParties, searchQuery]);
 
   return {
-    companyId, accounts, isReadOnlyClient, onFeedback, queryClient, affectableAccounts,
+    companyId, accounts, isReadOnlyClient, queryClient, affectableAccounts,
     thirdParties, loadingTp, isErrorTp, refetchTp, defaultProveedorAccs, tpRfc, setTpRfc,
     tpNombre, setTpNombre, tpRol, setTpRol, tpTipoTercero, setTpTipoTercero, tpIdFiscal,
     setTpIdFiscal, tpPais, setTpPais, tpJurisdiccionFiscal, setTpJurisdiccionFiscal,

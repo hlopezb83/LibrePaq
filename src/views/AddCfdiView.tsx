@@ -80,9 +80,17 @@ export function useVistaBoveda() {
         let reverseSummary = { createdCount: 0, blockedConcentratedCount: 0, unlinkedCount: 0 };
         const createdCount = await reverseCancelledCfdiPolizas({
           companyId: activeCompanyId, currentYear, currentPeriod, isPeriodLocked, isReadOnlyClient,
-          targetCfdis: cancelledWithPolizaCfdis, queryClient, toast,
+          targetCfdis: cancelledWithPolizaCfdis, queryClient,
           onResult: (summary) => {
             reverseSummary = summary;
+          },
+          onNotifications: (items) => {
+            for (const n of items) {
+              if (n.type === 'error') toast.error(n.title, n.description);
+              else if (n.type === 'warning') toast.warning(n.title, n.description);
+              else if (n.type === 'info') toast.info(n.title, n.description);
+              else toast.success(n.title, n.description);
+            }
           }
         });
         if (

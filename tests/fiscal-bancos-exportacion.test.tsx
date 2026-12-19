@@ -1,4 +1,5 @@
 import { test, expect, spyOn } from 'bun:test';
+import { toast } from 'sonner';
 import { screenState } from './fiscal-bancos-render';
 import { controls } from './fiscal-bancos-elementos';
 import { base,company } from './fiscal-bancos-escenarios';
@@ -34,7 +35,8 @@ test('el cierre de INPC solicita confirmación antes de descartar una captura', 
 
 test('la exportación de activos respeta el periodo y evita duplicar la descarga en curso',async () => {
   const log:string[] = [];
-  const state=screenState(()=>usePanelActivosFijos({...base,onFeedback:()=>log.push('descargado')}));
+  const state=screenState(()=>usePanelActivosFijos({...base}));
+  const notify=spyOn(toast,'success').mockImplementation(()=>{log.push('descargado');return 'ok';});
   const download = spyOn(assets,'exportFixedAssetsXlsx').mockResolvedValue(undefined);
   try {
     for (const isExportingXlsx of [true,false]) {
@@ -51,7 +53,7 @@ test('la exportación de activos respeta el periodo y evita duplicar la descarga
     expect(download.mock.calls[0]?.[0]).toEqual({companyName:company.name,companyRfc:company.rfc,
       year:base.year,period:base.period,data:state.fa.fixedAssetsData!});
     expect(log).toEqual(['true','descargado','false']);
-  } finally {download.mockRestore();}
+  } finally {download.mockRestore();notify.mockRestore();}
 });
 
 test('cartera exporta los documentos filtrados y avisa de fallos de impresión o de Excel', async () => {
@@ -60,10 +62,11 @@ test('cartera exporta los documentos filtrados y avisa de fallos de impresión o
     serieFolio:'C01',fecha:'2025-10-31',moneda:'MXN',tipoCambio:1,totalOriginalMxn:100.01,totalPagadoMxn:50,
     saldoInsolutoMxn:50.01,daysPast:0,bucket:'0_30' as const,parcialidades:[]}];
   const status:boolean[] = [];
+  const warnings:string[] = [];
   const errors:string[] = [];
   const tree=CarteraContenido({...state, items:filteredItems, filteredItems,
     setIsExportingXlsx:v=>status.push(Boolean(v)),
-    toast:{...state.toast,success:()=>1,error:msg=>errors.push(String(msg))},
+    toast:{...state.toast,success:()=>1,warning:(msg,desc)=>warnings.push(`${String(msg)} ${String(desc ?? '')}`),error:msg=>errors.push(String(msg))},
   });
   const [buttons]=controls(tree,CarteraFiltros);
   expect(buttons?.partyCount).toBe(1);
@@ -80,8 +83,9 @@ test('cartera exporta los documentos filtrados y avisa de fallos de impresión o
     expect(excel.mock.calls[0]?.[0].items).toEqual(filteredItems);
     expect(print.mock.calls[0]?.[0].companyRfc).toBe(company.rfc);
     expect(status).toEqual([true,false,true,false]);
-    expect(errors).toHaveLength(2);
-    expect(errors[0]).toContain('ventanas emergentes');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('ventanas emergentes');
+    expect(errors).toHaveLength(1);
   } finally {
     csv.mockRestore();
     excel.mockRestore();

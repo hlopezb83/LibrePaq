@@ -13,7 +13,6 @@ export interface PadronProveedoresTabProps {
   companyId: string;
   accounts: AccountWithBalance[];
   isReadOnlyClient?: boolean;
-  onFeedback: (msg: string, type?: 'success' | 'error') => void;
   initialRfcToClassify?: { rfc: string; nombre?: string; tipoTercero?: '04' | '05' | '15'; tipoOperacion?: DiotTipoOperacion } | null;
   onClearInitialClassify?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
@@ -23,7 +22,6 @@ export function usePanelPadron({
   companyId,
   accounts,
   isReadOnlyClient: isReadOnlyClientProp = false,
-  onFeedback,
   initialRfcToClassify,
   onClearInitialClassify,
   onDirtyChange
@@ -78,7 +76,7 @@ export function usePanelPadron({
     handle69BImportComplete,
     saveThirdPartyMutation,
     deleteThirdPartyMutation
-  } = usePadronProveedores({ companyId, accounts, isReadOnlyClient: isReadOnly, onFeedback });
+  } = usePadronProveedores({ companyId, accounts, isReadOnlyClient: isReadOnly });
 
   const editingTp = isEditing ? thirdParties.find((tp) => tp.rfc === tpRfc.trim()) : undefined;
   const editingDraft = editingTp ? extractThirdPartyDraft(editingTp, accounts) : null;

@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { fromCents, toCents } from '../../shared/accounting-engine';
@@ -11,9 +12,10 @@ export type { Dia17DraftParams };
 export { parseDraftNumber, sanitizeDecimalInput };
 
 export function usePapelDia17(params: Parameters<typeof useDatosDia17>[0]) {
+  const toast = useToast();
   const datos = useDatosDia17(params);
   const {
-    companyId, year, period, onFeedback, isWriteLocked, lockMsg, queryClient, workpaper,
+    companyId, year, period, isWriteLocked, lockMsg, queryClient, workpaper,
     loadingWp, isErrorWp, errorWp, refetchWp, fiscalLosses, unpostedPaidCfdisCount,
     existingProvisionPoliza, existingExchangePoliza, draftParams, setDraftParams, copySatDyp,
     copiedSatDyp, syncFromWorkpaper
@@ -72,9 +74,7 @@ export function usePapelDia17(params: Parameters<typeof useDatosDia17>[0]) {
     if (!workpaper || hasUnsavedParams) return;
     void copySatDyp(formatSatDypWorkpaperText(workpaper, year, period), 'sat-dyp').then((ok) => {
       if (ok) {
-        onFeedback(
-          '¡Cédula fiscal copiada al portapapeles en formato ordenado para el portal SAT DyP!'
-        );
+        toast.success('Cédula fiscal copiada', 'Formato listo para el portal SAT DyP.');
       }
     });
   };
@@ -114,10 +114,10 @@ export function usePapelDia17(params: Parameters<typeof useDatosDia17>[0]) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['fiscal-workpaper', companyId, year] });
       void queryClient.invalidateQueries({ queryKey: ['annual-tax', companyId, year] });
-      onFeedback('Parámetros fiscales del mes actualizados y cédula Día 17 recalculada.');
+      toast.success('Parámetros fiscales actualizados', 'Cédula Día 17 recalculada.');
     },
     onError: (err: Error) => {
-      onFeedback(toFriendlyErrorMessage(err, 'No se pudieron guardar los parámetros fiscales.'), 'error');
+      toast.error(toFriendlyErrorMessage(err, 'No se pudieron guardar los parámetros fiscales.'));
     }
   });
 
@@ -134,10 +134,10 @@ export function usePapelDia17(params: Parameters<typeof useDatosDia17>[0]) {
       );
       void queryClient.invalidateQueries({ queryKey: ['fiscal-workpaper', companyId, year] });
       void queryClient.invalidateQueries({ queryKey: ['annual-tax', companyId, year] });
-      onFeedback('¡Póliza de Provisión Mensual de ISR e IVA generada y aplicada en el Libro Diario!');
+      toast.success('Póliza de provisión ISR e IVA generada', 'Aplicada en el Libro Diario.');
     },
     onError: (err: Error) => {
-      onFeedback(toFriendlyErrorMessage(err, 'No se pudo generar la provisión de impuestos.'), 'error');
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la provisión de impuestos.'));
     }
   });
 
@@ -154,10 +154,10 @@ export function usePapelDia17(params: Parameters<typeof useDatosDia17>[0]) {
       );
       void queryClient.invalidateQueries({ queryKey: ['fiscal-workpaper', companyId, year] });
       void queryClient.invalidateQueries({ queryKey: ['annual-tax', companyId, year] });
-      onFeedback('¡Póliza de Fluctuación Cambiaria USD (Art. 8 CFF / NIF B-15) generada y aplicada en libros!');
+      toast.success('Póliza de fluctuación cambiaria generada', 'Aplicada en libros (Art. 8 CFF / NIF B-15).');
     },
     onError: (err: Error) => {
-      onFeedback(toFriendlyErrorMessage(err, 'No se pudo generar la póliza de fluctuación cambiaria.'), 'error');
+      toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la póliza de fluctuación cambiaria.'));
     }
   });
 

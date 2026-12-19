@@ -176,7 +176,12 @@ export function useAuxiliaresDiario({
       diarioTotals,
       auxiliarBlocks
     });
-    if (!ok) toast.error('Permite ventanas emergentes para imprimir.');
+    if (!ok) {
+      toast.warning(
+        'Ventana de impresión bloqueada',
+        'Habilita las ventanas emergentes en tu navegador para imprimir o guardar el PDF.'
+      );
+    }
   };
 
   return {

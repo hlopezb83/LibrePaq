@@ -90,13 +90,13 @@ export function DialogosGlobales(estado: ReturnType<typeof useDialogosGlobales>)
             }
             setActiveCompanyId(id);
             if (comp) {
-              toast.success(`Empresa activa: ${comp.name} (${comp.rfc})`);
+              toast.info('Empresa activa', `${comp.name} (${comp.rfc})`, { id: 'active-company', duration: 3000 });
             }
           }}
           onSelectPeriod={(year, period) => {
             updatePeriod(year, period);
             const mesNombre = MESES_SAT.find((m) => m.periodo === period)?.nombre || `P${period}`;
-            toast.info(`Periodo contable cambiado a: ${mesNombre} ${year}`);
+            toast.info('Periodo contable actualizado', `${mesNombre} ${year}`, { id: 'active-period', duration: 2500 });
           }}
           onOpenCompanySwitcher={openCompanySwitcherModal}
           onOpenNewCompanyWizard={openNewCompanyModal}
@@ -117,9 +117,6 @@ export function DialogosGlobales(estado: ReturnType<typeof useDialogosGlobales>)
           onCompanyCreated={(newId, createdComp) => {
             setLastSwitchedCompany(createdComp || null);
             setActiveCompanyId(newId, createdComp);
-            if (createdComp) {
-              toast.info(`Bienvenido a ${createdComp.name} (${createdComp.rfc})`);
-            }
             navigate({ to: '/' });
           }}
         />
@@ -136,7 +133,7 @@ export function DialogosGlobales(estado: ReturnType<typeof useDialogosGlobales>)
           onSelectCompany={(comp) => {
             setLastSwitchedCompany(comp);
             setActiveCompanyId(comp.id);
-            toast.info(`Espacio contable abierto: ${comp.name} (${comp.rfc})`);
+            toast.info('Empresa activa', `${comp.name} (${comp.rfc})`, { id: 'active-company', duration: 3000 });
           }}
           onOpenNewCompanyWizard={openNewCompanyModal}
           isReadOnlyClient={isReadOnlyClient}

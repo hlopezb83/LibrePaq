@@ -46,7 +46,7 @@ export async function uploadXmlsInSequentialBatches(params: {
   const isChunked = xmls.length > SAFETY_BOUNDS.MAX_BATCH_CFDI;
   const batches = isChunked ? chunkArray(xmls, 200) : [xmls];
   if (isChunked) {
-    toast.info(`Se detectaron ${xmls.length} archivos XML (>250). Se procesarán en ${batches.length} lotes secuenciales de 200.`);
+    toast.info('Procesando carga masiva de XML', `${xmls.length} archivos en ${batches.length} lotes secuenciales de 200.`);
   }
   const uploadedCfdis: CfdiDocument[] = [];
   let skippedDuplicates = 0;

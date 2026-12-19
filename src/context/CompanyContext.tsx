@@ -6,6 +6,7 @@ import { useCompanyEffectiveRole } from './useCompanyEffectiveRole';
 import type { Company } from '../shared/types';
 import type { DespachoRole } from '../shared/types/despacho-rbac.types';
 import { useSeleccionEmpresa } from './useSeleccionEmpresa';
+import { useOptionalToast } from './ToastContext';
 
 export interface UserWorkspace {
   id: string;
@@ -33,6 +34,7 @@ interface CompanyContextValue {
 const CompanyContext = createContext<CompanyContextValue | null>(null);
 
 export function CompanyProvider({ children }: { children: React.ReactNode }) {
+  const toast = useOptionalToast();
   const {
     queryClient, user, hasAdminAccess, isSupportImpersonation, isOwner, userScope,
     viewedPeriods, setViewedPeriods, activeCompanyId, resolvedWsName, renameWorkspace,
@@ -90,6 +92,13 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
       if (vars.companyId) {
         invalidateAccountingQueries(queryClient, vars.companyId);
       }
+    },
+    onError: () => {
+      toast?.warning(
+        'Periodo actualizado solo en esta vista',
+        'No se pudo guardar el periodo activo en la nube; verifica tu conexión.',
+        { id: 'period-sync-error' }
+      );
     }
   });
 

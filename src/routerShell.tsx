@@ -14,9 +14,9 @@ import { rootSearchSchema } from './routerSearchSchemas';
 export const rootRoute = createRootRoute({
   validateSearch: rootSearchSchema,
   component: () => (
-    <AuthProvider>
-      <CompanyProvider>
-        <ToastProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <CompanyProvider>
           <UIModalProvider>
             <SentryContextSync />
             <TopLoadingBar />
@@ -24,9 +24,9 @@ export const rootRoute = createRootRoute({
               <Outlet />
             </AppShell>
           </UIModalProvider>
-        </ToastProvider>
-      </CompanyProvider>
-    </AuthProvider>
+        </CompanyProvider>
+      </AuthProvider>
+    </ToastProvider>
   ),
   errorComponent: RootErrorFallback
 });

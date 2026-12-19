@@ -12,7 +12,6 @@ export function useVistaFiscal() {
     currentPeriod,
     addBankModalRef,
     csvInputRef,
-    toast,
     activeTab,
     setActiveTab,
     classifySupplierRequest,
@@ -70,11 +69,6 @@ export function useVistaFiscal() {
     setPendingTab(null);
   }, [activeCompanyId, safeActiveTab]);
 
-  const handleFeedback = (msg: string, type: 'success' | 'error' = 'success') => {
-    if (type === 'error') toast.error(msg);
-    else toast.success(msg);
-  };
-
   const handleSelectTab = (nextTab: FiscalBancosTabId) => {
     if (isPartnerPortal && !PARTNER_ALLOWED_FISCAL_TABS.has(nextTab)) return;
     if (nextTab === safeActiveTab) return;
@@ -96,7 +90,7 @@ export function useVistaFiscal() {
     unmatchBankLineMutation, addBankLineMutation, activeBankLineId, isCsvUploading,
     handleCsvFile, handleCsvUpload, handleDownloadDiotTxt, handleExportDiotCsv, reconFormula,
     handleAddBankLineSubmit, setIsActiveTabDirty, pendingTab, setPendingTab, safeActiveTab,
-    handleFeedback, handleSelectTab
+    handleSelectTab
   };
 }
 

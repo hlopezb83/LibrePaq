@@ -151,7 +151,6 @@ export function usePolizaEditorActions(params: {
     } catch (err: unknown) {
       const msg = toFriendlyErrorMessage(err, 'No fue posible pre-llenar el asiento desde el CFDI.');
       setFormError(msg);
-      toast.error('No se pudo pre-llenar CFDI', msg);
     }
   };
 

@@ -3,7 +3,7 @@ import { formatCurrency, getDefaultDateForPeriod } from '../../lib/formatters';
 import { buildInversePolizaDraft } from '../../shared/engine/poliza-productivity';
 import type { Poliza } from '../../shared/types';
 import { planCfdiReversal, type PolizaWithReversal } from './cfdi-reversal-plan';
-import type { ReversalRequest } from './cfdi-reversal.service';
+import type { ReversalNotification, ReversalRequest } from './cfdi-reversal.service';
 
 function polizaSuggestsBankCross(pol: Poliza, movements: readonly Poliza['movements'][number][]): boolean {
   if (pol.tipo === 'INGRESO' || pol.tipo === 'EGRESO') return true;
@@ -28,6 +28,7 @@ export async function applyCfdiReversals(
   const reversePolizaIdByOrigId = new Map<string, string>();
   const reversePolizaIdByUuid = new Map<string, string>();
   let lastReversePolizaId: string | null = null;
+  const notifications: ReversalNotification[] = [];
 
   for (const pol of targetPolizas) {
     const {
@@ -47,11 +48,11 @@ export async function applyCfdiReversals(
 
     if (needsPartial && !isPartial) {
       blockedConcentratedCount += 1;
-      const warnFn = params.toast.warning ?? params.toast.error;
-      warnFn(
-        `Reversión masiva bloqueada en ${pol.tipo} #${pol.folio}`,
-        `Esta póliza agrupa ${polLinkedUuids.length} CFDIs (${otherActiveUuids.length} no cancelados). Realiza un ajuste parcial en lugar de revertir toda la póliza.`
-      );
+      const title = `Reversión masiva bloqueada en ${pol.tipo} #${pol.folio}`;
+      const description = `Esta póliza agrupa ${polLinkedUuids.length} CFDIs (${otherActiveUuids.length} no cancelados). Realiza un ajuste parcial en lugar de revertir toda la póliza.`;
+      notifications.push({ type: 'warning', title, description });
+      const warnFn = params.toast?.warning ?? params.toast?.error;
+      warnFn?.(title, description);
       continue;
     }
 
@@ -117,14 +118,14 @@ export async function applyCfdiReversals(
       reversePolizaIdByUuid.set(u, created.id);
     }
     if (targetPolizas.length === 1) {
-      params.toast.success(
-        `Póliza Inversa ${isPartial ? 'Parcial ' : ''}${created.tipo} #${created.folio} generada`,
-        `Reversión ${isPartial ? `parcial (${partialUuids.join(', ')}) ` : ''}de ${pol.tipo} #${pol.folio} por ${formatCurrency(created.totalCargos)}.`
-      );
+      const title = `Póliza Inversa ${isPartial ? 'Parcial ' : ''}${created.tipo} #${created.folio} generada`;
+      const description = `Reversión ${isPartial ? `parcial (${partialUuids.join(', ')}) ` : ''}de ${pol.tipo} #${pol.folio} por ${formatCurrency(created.totalCargos)}.`;
+      notifications.push({ type: 'success', title, description });
+      params.toast?.success(title, description);
     }
   }
   return {
     createdCount, blockedConcentratedCount, bankCrossCount, reversedPolizaIds, reversedUuids,
-    reversePolizaIdByOrigId, reversePolizaIdByUuid, lastReversePolizaId
+    reversePolizaIdByOrigId, reversePolizaIdByUuid, lastReversePolizaId, notifications
   };
 }

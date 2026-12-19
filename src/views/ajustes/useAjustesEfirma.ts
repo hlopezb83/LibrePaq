@@ -55,17 +55,20 @@ export function useAjustesEfirma(activeCompanyId: string | null) {
     if (!activeCompanyId || isReadOnlyClient) return;
 
     if (!fielPass || fielPass.trim().length === 0) {
-      toast.error('Debes ingresar la contraseña de la e.firma.');
+      toast.warning('Contraseña requerida', 'Ingresa la contraseña de la e.firma.');
       return;
     }
 
     const hasStoredCredentials = Boolean(fielStatus?.hasCredentials);
     if ((cerFile && !keyFile) || (!cerFile && keyFile)) {
-      toast.error('Si deseas adjuntar archivos de e.firma, selecciona ambos: el certificado .cer y la clave privada .key.');
+      toast.warning(
+        'Falta un archivo de e.firma',
+        'Selecciona ambos archivos: el certificado .cer y la clave privada .key.'
+      );
       return;
     }
     if (!hasStoredCredentials && (!cerFile || !keyFile)) {
-      toast.error('Debes seleccionar el archivo .cer y el archivo .key.');
+      toast.warning('Archivos de e.firma requeridos', 'Selecciona el archivo .cer y el archivo .key.');
       return;
     }
 

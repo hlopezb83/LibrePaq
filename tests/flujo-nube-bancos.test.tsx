@@ -17,6 +17,7 @@ function simulateBank(){
   const post=mock<typeof localApiClient.createPolizaFromBankLine>().mockResolvedValue({createdPolizaId:'p1',reconciliation});
   const revert=mock<typeof localApiClient.unmatchBankLine>().mockResolvedValue({unmatched:true,reconciliation});
   const error=spyOn(toast,'error').mockReturnValue('error');
+  const warning=spyOn(toast,'warning').mockReturnValue('warning');
   const success=spyOn(toast,'success').mockReturnValue('ok');
   const info=spyOn(toast,'info').mockReturnValue('nota');
   const spies=[localApiClient,supabaseCloudApi].flatMap(api=>[
@@ -25,8 +26,8 @@ function simulateBank(){
     spyOn(api,'createPolizaFromBankLine').mockImplementation(post),
     spyOn(api,'unmatchBankLine').mockImplementation(revert)
   ]);
-  return {save,auto,post,revert,error,success,info,restore:()=>{
-    for(const spy of [...spies,success,info,error])spy.mockRestore();
+  return {save,auto,post,revert,error,warning,success,info,restore:()=>{
+    for(const spy of [...spies,success,info,warning,error])spy.mockRestore();
   }};
 }
 
@@ -79,7 +80,8 @@ test('Captura manual valida monto positivo y evita dos escrituras mientras la pr
       initial.setBRef('Banco-1');
       initial.setBMonto(120.438);
     }]);
-    expect(api.error.mock.calls[0]?.[0]).toContain('mayor a');
+    expect(api.warning.mock.calls[0]?.[0]).toBe('Importe bancario requerido');
+    expect(String(api.warning.mock.calls[0]?.[1]?.description ?? '')).toContain('mayor a');
     expect(api.save).not.toHaveBeenCalled();
     const state=states.at(-1)!;
     for(let i=0;i<2;i++)Reflect.apply(state.handleAddBankLineSubmit,undefined,[event]);

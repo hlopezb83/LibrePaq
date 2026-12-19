@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useToast, type ToastContextType } from '../../context/ToastContext';
+import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { exportEr12ColXlsx } from '../../lib/excel-er12-sheet';
 import { downloadBlobFile } from '../../lib/formatters';
@@ -20,11 +20,6 @@ export interface EstadoResultados12ColViewProps {
   onSelectAccount: (accountId: string) => void;
 }
 
-const NOOP_TOAST: Pick<ToastContextType, 'success' | 'error'> = {
-  success: () => '',
-  error: () => ''
-};
-
 /**
  * Vista matricial de Estado de Resultados 12 Columnas (Enero a Diciembre + Total Anual + % Ventas)
  * con columna de Cuenta fija a la izquierda y exportación CSV / Excel (.xlsx).
@@ -32,13 +27,7 @@ const NOOP_TOAST: Pick<ToastContextType, 'success' | 'error'> = {
 export function useResultadosMensuales({
   company, ejercicio, selectedSegmentId, segmentLabel, branding, onSelectAccount
 }: EstadoResultados12ColViewProps) {
-  let toast: Pick<ToastContextType, 'success' | 'error'>;
-  try {
-    toast = useToast();
-  } catch {
-    // Fallback para renders SSR aislados sin ToastProvider; useToast() siempre invoca useContext primero.
-    toast = NOOP_TOAST;
-  }
+  const toast = useToast();
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
 
   const accountsQuery = useQuery({

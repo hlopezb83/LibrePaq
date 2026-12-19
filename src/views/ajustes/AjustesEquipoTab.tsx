@@ -16,7 +16,12 @@ import { EquipoDespacho } from './EquipoDespacho';
 export interface AjustesEquipoTabProps {
   activeCompany: Company | null;
   companies: Company[];
-  toast: { success: (msg: string) => void; error: (msg: string) => void; info?: (msg: string) => void };
+  toast: {
+    success: (msg: string, description?: string) => void;
+    error: (msg: string, description?: string) => void;
+    warning?: (msg: string, description?: string) => void;
+    info?: (msg: string, description?: string) => void;
+  };
 }
 
 export function useEquipoDespacho({ activeCompany, companies, toast }: AjustesEquipoTabProps) {
@@ -100,9 +105,13 @@ export function useEquipoDespacho({ activeCompany, companies, toast }: AjustesEq
 
   const handleInviteSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!EMAIL_REGEX.test(inviteEmail.trim())) { toast.error('Ingresa un correo electrónico válido (ej. nombre@despacho.mx).'); return; }
+    const warn = toast.warning ?? toast.error;
+    if (!EMAIL_REGEX.test(inviteEmail.trim())) {
+      warn('Correo electrónico no válido', 'Ejemplo: nombre@despacho.mx.');
+      return;
+    }
     if (isInviteBlockedMissingCompanies) {
-      toast.error('Para el rol Cliente Solo Lectura debes seleccionar al menos una empresa.');
+      warn('Selecciona al menos una empresa', 'El rol Cliente Solo Lectura requiere acceso asignado.');
       return;
     }
     void inviteLock.runLocked(async () => {
@@ -135,7 +144,10 @@ export function useEquipoDespacho({ activeCompany, companies, toast }: AjustesEq
     onChangeRole: (memberId: string, role: DespachoRole) => {
       const target = members.find((mem) => mem.id === memberId);
       if (role === 'CLIENTE_LECTURA' && (!target || (target.companyAccess?.length ?? 0) === 0)) {
-        toast.error('Asigna al menos una empresa al miembro antes de cambiarlo a Cliente Solo Lectura.');
+        (toast.warning ?? toast.error)(
+          'Asigna al menos una empresa',
+          'Selecciona acceso antes de cambiarlo a Cliente Solo Lectura.'
+        );
         if (target) {
           setEditingMemberId(target.id);
           setEditingCompanyIds([]);

@@ -87,7 +87,12 @@ export function CarteraContenido(estado: ReturnType<typeof usePanelCartera>) {
 
   const handlePrintPdf = (targetGroups = partyGroups, isIndividualExport = false) => {
     const ok = printCxcCxpStatementPdf({ companyName: compName, companyRfc: compRfc, mode, asOfDate: data.asOfDate, groups: targetGroups, amarre: isIndividualExport ? null : amarre, isIndividualExport });
-    if (!ok) toast.error('Permite las ventanas emergentes para imprimir o guardar el PDF.');
+    if (!ok) {
+      toast.warning(
+        'Ventana de impresión bloqueada',
+        'Habilita las ventanas emergentes en tu navegador para imprimir o guardar el PDF.'
+      );
+    }
   };
 
   return (
