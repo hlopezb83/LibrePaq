@@ -35,12 +35,16 @@ function validData(d: unknown) {
   if (!record(d) || !validDay(d.date) || typeof d.currency !== "string" ||
       !["MXN", "USD", "EUR"].includes(d.currency) || !Number.isFinite(d.amount) ||
       typeof d.state !== "string" || !["active","pending","cancelled","excluded"].includes(d.state)) return false;
-  if (![d.paymentOn,d.reclassifiedOn,d.cancelledOn].every(day => day == null || validDay(day))) return false;
+  if (![d.paymentOn,d.reclassifiedOn,d.cancelledOn,d.coveredOn].every(day => day == null || validDay(day))) return false;
   if (d.uuid != null && (typeof d.uuid !== "string" || !uuid.test(d.uuid))) return false;
+  if (d.paymentId != null && (typeof d.paymentId !== "string" || !uuid.test(d.paymentId))) return false;
   if (d.xml != null && (typeof d.xml !== "string" || new TextEncoder().encode(d.xml).length > 5242880)) return false;
   if (![d.foreign,d.fiscalCancellationConfirmed].every(v=>v==null || typeof v==="boolean")) return false;
   if (![d.reference,d.support,d.bankId,d.targetBankId,d.rfc,d.thirdParty].every(v=>v==null || typeof v==="string")) return false;
   if (!numericFields(d,["rate","bankAmount","bankRate","targetAmount","fee","fx","advanceRate","advanceMxn","openAmount"])) return false;
+  if (!numericFields(d,["originalAmount","coveredAmount"])) return false;
+  if (d.commissions != null && (!Array.isArray(d.commissions) || !d.commissions.every(c =>
+    record(c) && typeof c.source === "string" && Number.isFinite(c.amount)))) return false;
   if (d.supplierBatch != null && (!record(d.supplierBatch) || typeof d.supplierBatch.id !== "string" ||
     !Array.isArray(d.supplierBatch.applications))) return false;
   for (const rows of [d.applications, record(d.supplierBatch) ? d.supplierBatch.applications : null]) {

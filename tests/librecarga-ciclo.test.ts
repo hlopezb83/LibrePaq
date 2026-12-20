@@ -80,7 +80,7 @@ for (const kind of ['accrual_income','accrual_cost','commission','insurance'] as
     c.segments = [{ companyId: company, id:'seg', code:'M', name:'Marítimo', isActive:true }];
     c.mappings.push({ company_id:company, key:'mode:SEA', segment_id:'seg', account_id:null });
     const p = event(kind, { amount: 100, allocations:[33.33,33.33,33.34].map((value,i)=>({
-      shipmentId:'s'+i, reference:'S'+i, mode:'SEA', amount:value,
+      shipmentId:'a0000000-0000-4000-8000-00000000000'+i, reference:'S'+i, mode:'SEA', amount:value,
     })) });
     const rows = build(p,c).movements;
     balanced(rows);

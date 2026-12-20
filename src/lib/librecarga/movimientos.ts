@@ -4,6 +4,7 @@ import { amountCents, bank, category, currencyRate, effectiveAccount, fail, line
 import { isUnappliedBankEvent } from './sinAplicacion';
 import { sourceDigest } from './huellaPdf';
 import { allocate } from './distribucion';
+import { validateAccrualAccount } from './devengos';
 import type { Movement, PlanContext, Proposal } from './types';
 import { addRounding, applicationGuard, appliedValue, postedAccount, settlement } from './aplicaciones';
 import { bankLine, positive, transfer, treasuryAccount } from './traspasos';
@@ -86,7 +87,18 @@ export function operationMovements(p: Proposal, ctx: PlanContext): Movement[] {
       return [nominalLine(debit, cents), nominalLine(credit, -cents)];
     }
     case 'commission':
-      return [...economic(category(ctx, p, 'cost'), cents), line(p, role('commission_payable'), -cents)];
+    case 'accrual_cost':
+    case 'accrual_income': {
+      const income = p.kind === 'accrual_income', key = income ? 'revenue' : 'cost';
+      const balance = p.kind === 'commission' ? 'commission_payable' : p.kind;
+      const contra = validateAccrualAccount('role:' + balance, role(balance));
+      const first = d.allocations?.[0];
+      const specific = first && d.allocations?.every(a => a.thirdParty || a.category)
+        ? first.thirdParty ? 'role:third_party' : 'category:' + p.kind + ':' + first.category : undefined;
+      const account = specific ? effectiveAccount(ctx, specific) : validateAccrualAccount('role:' + key, category(ctx, p, key));
+      return income ? [line(p, contra, cents), ...economic(account, -cents)]
+        : [...economic(account, cents), line(p, contra, -cents)];
+    }
     case 'commission_payment':
       if (d.bankId || d.support?.startsWith('bank:')) {
         if (!d.bankId || !/^bank:[0-9a-f-]{36}$/.test(d.support ?? '') || d.currency !== 'MXN') {
@@ -99,13 +111,9 @@ export function operationMovements(p: Proposal, ctx: PlanContext): Movement[] {
         }
         return [line(p, payable, cents), line(p, clearing, -cents)];
       }
-      return [line(p, role('commission_payable'), cents), bankLine(p, ctx, -1)];
+      return [line(p, validateAccrualAccount('role:commission_payable', role('commission_payable')), cents), bankLine(p, ctx, -1)];
     case 'insurance':
       return [...economic(category(ctx, p, 'cost'), cents), line(p, trade(ctx, p, true), -cents)];
-    case 'accrual_cost':
-      return [...economic(category(ctx, p, 'cost'), cents), line(p, role('accrual_cost'), -cents)];
-    case 'accrual_income':
-      return [line(p, role('accrual_income'), cents), ...economic(category(ctx, p, 'revenue'), -cents)];
     case 'purchase':
     case 'purchase_credit': {
       if (!d.foreign || !d.support || !d.thirdParty) {

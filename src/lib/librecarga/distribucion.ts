@@ -4,6 +4,7 @@ import { mxnCents } from './moneda';
 import type { Movement, PlanContext, Proposal } from './types';
 import { purchaseClassifier } from './clasificarCompra';
 import { splitMovement } from './reparto';
+import { accrual, validateAccrualAccount } from './devengos';
 
 export function allocate(row: Movement, p: Proposal, ctx: PlanContext): Movement[] {
   const allocations = p.data.allocations ?? [];
@@ -41,6 +42,9 @@ export function allocate(row: Movement, p: Proposal, ctx: PlanContext): Movement
       : null;
     if (a.thirdParty && cuenta && !['ACTIVO', 'PASIVO'].includes(cuenta.type)) {
       fail('Los importes por cuenta de terceros requieren una cuenta de balance.');
+    }
+    if (cuenta && accrual(p.kind)) {
+      validateAccrualAccount(a.thirdParty ? 'role:third_party' : 'category:' + p.kind + ':' + a.category, cuenta);
     }
     const part = parts[i];
     if (!part || !part.cargo && !part.abono) return [];

@@ -16,13 +16,22 @@ const base: BridgeData = {
   bankId: 'bank-1',
 };
 export function event(kind: SourceKind, changes: Partial<BridgeData> = {}): Proposal {
+  const devengo = kind.startsWith('accrual_') || kind.startsWith('commission');
+  const amount = changes.amount ?? base.amount;
+  const evidence: Partial<BridgeData> = !devengo ? {} : {
+    bankId: kind === 'commission_payment' ? 'bank-1' : undefined,
+    ...(kind.startsWith('accrual_') ? { originalAmount: amount, coveredAmount: 0 }
+      : { thirdParty: uuid, category: 'vendedor' }),
+    ...(kind === 'commission_payment' ? { commissions: [{ source: uuid, amount }] }
+      : { support: uuid, allocations: [{ shipmentId: uuid, reference: 'E1', mode: 'LOCAL', amount }] }),
+  };
   return {
     id: 'e1',
     kind,
     company_id: company,
-    source: 'r1',
+    source: devengo ? uuid : 'r1',
     version: 1,
-    data: { ...base, ...changes },
+    data: { ...base, ...evidence, ...changes },
     status: 'pending',
     reason: null,
     poliza_id: null,
@@ -55,7 +64,7 @@ export function context(): PlanContext {
       const major = key.startsWith('bank:') ? '102' : key.startsWith('cash:') ? '101'
         : key === 'role:opening' ? '301' : '110';
       accounts.push({ ...accounts[1]!, code: major + '-90-' + String(i).padStart(3, '0'), id, name: key,
-        type: key === 'role:opening' ? 'CAPITAL' : 'ACTIVO' });
+        type: key === 'role:opening' ? 'CAPITAL' : ['role:commission_payable','role:accrual_cost'].includes(key) ? 'PASIVO' : 'ACTIVO' });
     }
     return { company_id: company, key, account_id: id, segment_id: null };
   });
@@ -63,8 +72,8 @@ export function context(): PlanContext {
     companyId: company,
     companyRfc: 'AAA010101AAA',
     accounts,
-    mappings,
-    segments: [],
+    mappings: [...mappings, { company_id: company, key: 'mode:LOCAL', account_id: null, segment_id: 'local' }],
+    segments: [{ companyId: company, id: 'local', name: 'Local', code: 'L', isActive: true }],
     documents: [],
     parties: [],
     locked: false,

@@ -5,6 +5,8 @@ import { documentMovements } from './documentos';
 import { operationMovements } from './movimientos';
 import { supplierRepScope } from './rep';
 import { opening } from './apertura';
+import { accrualIssue } from './devengos';
+import { reviewError } from './erroresRevision';
 import { checkCashLines } from './enlace';
 import { kindLabel, type Plan, type PlanContext, type Proposal } from './types';
 
@@ -22,18 +24,19 @@ export function initialReviewDate(p: Proposal) {
   const d = p.data;
   if (d.state === 'cancelled') return d.cancelledOn || '';
   if (d.opening) return d.cutoff || d.date;
+  if (p.kind.startsWith('accrual_') && d.coveredOn && d.coveredOn > d.date) return d.coveredOn;
   return statement(p) && d.reclassifiedOn && d.reclassifiedOn > d.date ? d.reclassifiedOn : d.date;
 }
 export function minimumReviewDate(p: Proposal, previousJournalDate?: string) {
   const d = p.data;
   if (p.previous_poliza_id) {
-    return [d.date, previousJournalDate, statement(p) ? d.reclassifiedOn : undefined,
+    return [d.date, previousJournalDate, statement(p) ? d.reclassifiedOn : undefined, p.kind.startsWith('accrual_') ? d.coveredOn : undefined,
       d.state === 'cancelled' ? d.cancelledOn : undefined]
       .reduce<string>((last, day) => day && validDate(day) && day > last ? day : last, d.date);
   }
   if (statement(p)) return initialReviewDate(p);
   if (p.kind === 'rep') return p.source.startsWith('supplier:') ? d.date : d.paymentOn ?? d.date;
-  if (p.kind === 'accrual_cost' || p.kind === 'accrual_income') return d.date;
+  if (p.kind === 'accrual_cost' || p.kind === 'accrual_income') return initialReviewDate(p);
   return undefined;
 }
 export function buildLibreCargaProposal(p: Proposal, ctx: PlanContext): Plan {
@@ -62,6 +65,7 @@ export function buildLibreCargaProposal(p: Proposal, ctx: PlanContext): Plan {
   }
   const cartola = statement(p);
   if ((cartola && d.reclassifiedOn != null && !validDate(d.reclassifiedOn)) ||
+    (!reversal && p.kind.startsWith('accrual_') && d.coveredOn != null && !validDate(d.coveredOn)) ||
     (p.kind === 'rep' && d.paymentOn != null && !validDate(d.paymentOn))) {
     fail('Revisa la fecha efectiva del movimiento en LibreCarga.');
   }
@@ -92,6 +96,8 @@ export function buildLibreCargaProposal(p: Proposal, ctx: PlanContext): Plan {
     cfdi: null,
   };
   if (reversal) return plan;
+  const issue = accrualIssue(p.kind, p.source, d);
+  if (issue) fail(reviewError(issue, false));
   if (d.foreign && d.state === 'active' && p.kind.startsWith('purchase') && !sourceDigest(d.support)) {
     fail('Falta un PDF original acreditado con SHA-256.');
   }

@@ -85,8 +85,10 @@ export function Conexion({ company, link }: { company: string; link: Link | null
     </SectionCard>
   );
 }
-export function Equivalencias({ company }: { company: string }) {
-  const [key, setKey] = useState(''),
+export function Equivalencias({ company, initialKey = '', onSaved }: {
+  company: string; initialKey?: string; onSaved?: (key: string) => void;
+}) {
+  const [key, setKey] = useState(initialKey),
     [value, setValue] = useState(''),
     [feedback, setFeedback] = useState('');
   const q = useQuery({ queryKey: ['lc', company, 'catalog'], queryFn: () => catalog(company) }),
@@ -115,7 +117,8 @@ export function Equivalencias({ company }: { company: string }) {
         segment_id: !del && segment ? value : null,
       }),
     onSuccess: () => {
-      setFeedback('Equivalencia actualizada.');
+      if (onSaved) onSaved(key.trim());
+      else setFeedback('Equivalencia actualizada.');
       void qc.invalidateQueries({ queryKey: ['lc', company] });
     },
     onError: (e) => setFeedback(message(e)),
@@ -127,7 +130,7 @@ export function Equivalencias({ company }: { company: string }) {
         <label className='block'>
           Clave de LibreCarga<input
             list='lc-claves'
-            disabled={loadingKeys}
+            disabled={loadingKeys || save.isPending}
             placeholder='bank:, party:, category:, segment: o mode:'
             className={input}
             value={key}
@@ -141,7 +144,7 @@ export function Equivalencias({ company }: { company: string }) {
         </label>
         <label className='block'>
           {segment ? 'Segmento de negocio' : 'Cuenta afectable de LibrePaq'}
-          <select className={input} value={value} onChange={(e) => setValue(e.target.value)}>
+          <select className={input} value={value} disabled={save.isPending} onChange={(e) => setValue(e.target.value)}>
             <option value=''>Seleccionar</option>
             {(segment ? ids?.segments.filter((a) => a.isActive) : ids?.accounts.filter((a) => a.isAffectable))
               ?.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
@@ -173,7 +176,7 @@ export function Equivalencias({ company }: { company: string }) {
             <ul>
               {ids.mappings.map((m) => (
                 <li key={m.key}>
-                  <button type='button' className='text-blue-700 underline' onClick={() => choose(m.key)}>
+                  <button type='button' className='text-blue-700 underline' disabled={save.isPending} onClick={() => choose(m.key)}>
                     {m.key}
                   </button>{' '}
                   · {ids.accounts.find((a) => a.id === m.account_id)?.code ||

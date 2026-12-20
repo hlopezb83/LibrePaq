@@ -1,4 +1,11 @@
 const reviewMessages: Record<string, string> = {
+  LC_PERIOD_LOCKED: 'El periodo está cerrado o se está actualizando. Verifica el cierre antes de volver a calcular.',
+  LC_ACCRUAL_SUPPORT: 'Expediente, soporte o saldo incompleto. Verifica el devengo y reenvíalo desde LibreCarga.',
+  LC_ACCRUAL_ACCOUNT: 'Revisa la cuenta de provisión, la contrapartida y el segmento del expediente.',
+  LC_ACCRUAL_STALE: 'El devengo cambió o ya se revirtió. Actualiza la bandeja antes de continuar.',
+  LC_COMMISSION_AMOUNT: 'La comisión debe ser positiva y coincidir con el importe devengado.',
+  LC_COMMISSION_SOURCE: 'Coteja los devengos de la liquidación, el beneficiario y los importes pendientes.',
+  LC_COMMISSION_SETTLED: 'Revierte primero la liquidación antes de modificar la comisión devengada.',
   LC_RECLASS_STALE: 'Cambió una regla de clasificación. Vuelve a calcular la propuesta antes de aprobar.',
   LC_RECLASS_RULE: 'Revisa la versión, las condiciones y la vigencia de la regla de clasificación.',
   LC_RECLASS_TARGET: 'La cuenta de la regla debe ser de costos o gastos, afectable y en pesos.',
@@ -30,7 +37,7 @@ const reviewMessages: Record<string, string> = {
   LC_ADJUSTMENT_SUPPORT: 'Verifica el cierre sin pago y la evidencia de autorización en LibreCarga.',
   LC_ADJUSTMENT_ACCOUNTS: 'Revisa la contrapartida del ajuste. El cierre sin pago no debe mover efectivo.',
   LC_COMMISSION_BANK_PENDING:
-    'Aprueba primero el cargo del estado de cuenta por la misma referencia, banco, fecha e importe.',
+    'Aprueba primero el cargo bancario del estado de cuenta por la misma referencia, banco, fecha e importe.',
   LC_COMMISSION_BANK_USED:
     'El cargo ya está aplicado a otra liquidación. Revisa la referencia en LibreCarga.',
 };

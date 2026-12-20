@@ -241,8 +241,8 @@ describe('Bandeja LibreCarga y aprobación humana', () => {
     const c = context(),
       p = event('accrual_income', {
         amount: 100,
-        allocations: [{ shipmentId: 's1', reference: 'S1', mode: 'AIR', amount: 30 }, {
-          shipmentId: 's2',
+        allocations: [{ shipmentId: uuid, reference: 'S1', mode: 'AIR', amount: 30 }, {
+          shipmentId: uuid.slice(0,-1)+'2',
           reference: 'S2',
           mode: 'AIR',
           amount: 70,
@@ -255,7 +255,7 @@ describe('Bandeja LibreCarga y aprobación humana', () => {
     const rows = build(p, c).movements;
     expect(amount(rows, id(c, 'role:revenue'))).toBe(-30);
     expect(amount(rows, id(c, 'role:third_party'))).toBe(-70);
-    expect(rows.filter((m) => m.businessSegmentId).map((m) => m.shipmentId)).toEqual(['s1', 's2']);
+    expect(rows.filter((m) => m.businessSegmentId).map((m) => m.shipmentId)).toEqual([uuid, uuid.slice(0,-1)+'2']);
     p.data.allocations![1]!.amount = 69;
     expect(() => build(p, c)).toThrow('incompleto');
   });

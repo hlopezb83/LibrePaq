@@ -15,6 +15,7 @@ import { input, message } from './comun';
 import { DetallePropuesta, Relaciones, ProveedorExtranjero } from './DetallePropuesta';
 import { SaldoApertura } from './SaldoApertura';
 import { ConfirmarPropuesta } from './ConfirmarPropuesta';
+import { Soporte } from './Soporte';
 
 export type ReviewDraft = { key: string; options: ReviewOptions; reason: string };
 
@@ -111,6 +112,7 @@ export function Revision(
     >
       <div className='space-y-4 wrap-anywhere'>
         <DetallePropuesta company={company} p={p} />
+        <Soporte p={p} />
         {p.previous_poliza_id && <PolizaAnterior prior={prior} registered={p.status === 'approved'} />}
         <Relaciones p={p} reasonId={reasonId} blockHint={blockHint} />
         {editable && (
