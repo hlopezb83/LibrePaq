@@ -90,10 +90,27 @@ export function useContpaqMigrationWizard(params: {
     if (!catalogPreview || catalogPreview.allValidRows.length === 0 || isImportingCatalog) return;
     setIsImportingCatalog(true);
     try {
-      await confirmImportCatalogoRows(catalogPreview.allValidRows, companyId, queryClient, toast, {
-        replaceBaseCatalog: replaceBaseCatalog && canReplaceBaseCatalog,
-        existingAccounts: accounts
-      });
+      const result = await confirmImportCatalogoRows(
+        catalogPreview.allValidRows,
+        companyId,
+        queryClient,
+        undefined,
+        {
+          replaceBaseCatalog: replaceBaseCatalog && canReplaceBaseCatalog,
+          existingAccounts: accounts
+        }
+      );
+      if (result.empty) {
+        toast.warning(
+          'Sin cuentas válidas',
+          'No se detectaron cuentas válidas (ej. XXX-XX-XXX o XXXX-XXX-XXXX) en el archivo CSV.'
+        );
+        return;
+      }
+      toast.success(
+        'Catálogo importado',
+        `${result.replacedBaseCatalog ? 'Catálogo base reemplazado. ' : ''}${result.importedCount} cuentas creadas (${result.updatedCount} actualizadas).`
+      );
       setCatalogImportedCount(catalogPreview.allValidRows.length);
       await refetchAccounts();
       setStep(2);

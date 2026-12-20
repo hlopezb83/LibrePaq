@@ -16,7 +16,7 @@ import { usePapelDia17 } from '../src/views/fiscal-bancos/usePapelDia17';
 const noop=()=>{};
 const companyId=SAMPLE_ACCOUNT.companyId;
 const accounts=[SAMPLE_ACCOUNT];
-const period={year:2026,period:10,companyId,accounts,onFeedback:noop};
+const period={year:2026,period:10,companyId,accounts};
 const fallbackDate='2026-10-31';
 const ref={current:null};
 
@@ -31,7 +31,7 @@ for(const locked of [false,true]){
       [<BankLinePolizaModal {...shared} line={SAMPLE_RECON.statementLines[0]!} currentBankAccountId={SAMPLE_ACCOUNT.id}
         onSubmit={noop} />, 'Generar Póliza desde Movimiento Bancario'],
       [<BankPdfImportModal dialogRef={ref} isOpen onClose={noop} companyId={companyId} accountId={SAMPLE_ACCOUNT.id}
-        isPeriodLocked={locked} onImported={noop} onFeedback={noop} />, 'Importar Estado de Cuenta PDF'],
+        isPeriodLocked={locked} onImported={noop} />, 'Importar Estado de Cuenta PDF'],
       [<BankCsvMapperModal {...shared} fileName="octubre.csv" headers={['fecha','detalle','monto']} isOpen
         rows={[[fallbackDate,'Pago decimal','-43.12']]} fallbackDate={fallbackDate} onConfirmImport={noop}
         initialMapping={{preset:'AUTO',fechaCol:0,descripcionCol:1,referenciaCol:-1,amountMode:'SIGNED',montoCol:2,cargoCol:-1,abonoCol:-1}} />,

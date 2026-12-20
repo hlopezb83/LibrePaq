@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { useToast } from '../../context/ToastContext';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { parseDecimalDraft } from '../../lib/decimal-input';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
@@ -13,9 +14,10 @@ function sanitizeFinitePositive(val: number, fallback = 0): number {
 }
 
 export function useActivosFijos(params: Parameters<typeof useDatosActivosFijos>[0]) {
+  const toast = useToast();
   const datos = useDatosActivosFijos(params);
   const {
-    companyId, year, onFeedback, activePeriod, assertWritable, queryClient,
+    companyId, year, activePeriod, assertWritable, queryClient,
     affectableAccounts, loadingAssets, isErrorAssets, errorAssets, refetchAssets,
     customInpcEntries, hasDepPolizaThisPeriod, fixedAssetsData, resicoCapResult
   } = datos;
@@ -61,9 +63,9 @@ export function useActivosFijos(params: Parameters<typeof useDatosActivosFijos>[
     onSuccess: () => {
       invalidateAssetSideEffects(['fixed-assets', 'annual-tax', 'fiscal-workpaper']);
       resetForm();
-      onFeedback('Activo fijo registrado con INPC oficial y meses depreciados previos.');
+      toast.success('Activo fijo registrado', 'INPC oficial y meses depreciados previos guardados.');
     },
-    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo registrar el activo fijo.'), 'error')
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo registrar el activo fijo.'))
   });
 
   const updateAssetMutation = useMutation({
@@ -96,9 +98,9 @@ export function useActivosFijos(params: Parameters<typeof useDatosActivosFijos>[
     onSuccess: () => {
       invalidateAssetSideEffects(['fixed-assets', 'annual-tax', 'fiscal-workpaper']);
       resetForm();
-      onFeedback('Activo fijo actualizado correctamente.');
+      toast.success('Activo fijo actualizado correctamente.');
     },
-    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo actualizar el activo fijo.'), 'error')
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo actualizar el activo fijo.'))
   });
 
   const retireAssetMutation = useMutation({
@@ -110,9 +112,9 @@ export function useActivosFijos(params: Parameters<typeof useDatosActivosFijos>[
       setBajaModalAsset(null);
       invalidateAccountingQueries(queryClient, ['fixed-assets', 'polizas', 'accounts', 'account-ledger', 'reports', 'dashboard', 'annual-tax', 'auxiliares-diario', 'fiscal-workpaper'], companyId);
       void queryClient.invalidateQueries({ queryKey: ['fixed-assets', companyId] });
-      onFeedback('Baja / enajenación de activo fijo registrada correctamente.');
+      toast.success('Baja / enajenación de activo fijo registrada correctamente.');
     },
-    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo dar de baja el activo fijo.'), 'error')
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo dar de baja el activo fijo.'))
   });
 
   const deleteAssetMutation = useMutation({
@@ -122,9 +124,9 @@ export function useActivosFijos(params: Parameters<typeof useDatosActivosFijos>[
     },
     onSuccess: () => {
       invalidateAssetSideEffects(['fixed-assets', 'annual-tax', 'fiscal-workpaper']);
-      onFeedback('Activo fijo eliminado del catálogo.');
+      toast.success('Activo fijo eliminado del catálogo.');
     },
-    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo eliminar el activo fijo.'), 'error')
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo eliminar el activo fijo.'))
   });
 
   const genDepPolizaMutation = useMutation({
@@ -139,9 +141,9 @@ export function useActivosFijos(params: Parameters<typeof useDatosActivosFijos>[
         companyId
       );
       void queryClient.invalidateQueries({ queryKey: ['fixed-assets', companyId] });
-      onFeedback('¡Póliza mensual de Depreciación Contable generada y meses depreciados actualizados (+1)!');
+      toast.success('Póliza de depreciación generada', 'Meses depreciados actualizados (+1).');
     },
-    onError: (err: Error) => onFeedback(toFriendlyErrorMessage(err, 'No se pudo generar la póliza de depreciación.'), 'error')
+    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la póliza de depreciación.'))
   });
 
   return {

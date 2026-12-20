@@ -12,7 +12,12 @@ export async function exportCfdisZip(
   rfcOrId: string,
   year: number,
   period: number,
-  toast: { info: (msg: string) => void; success: (msg: string) => void; error: (msg: string) => void }
+  toast: {
+    info: (msg: string, description?: string) => void;
+    success: (msg: string, description?: string) => void;
+    warning?: (msg: string, description?: string) => void;
+    error: (msg: string, description?: string) => void;
+  }
 ): Promise<void> {
   if (cfdis.length === 0) {
     toast.info('No hay comprobantes seleccionados para descargar en .ZIP.');
@@ -64,7 +69,10 @@ export async function exportCfdisZip(
   }
 
   if (resolvedXmls.length === 0) {
-    toast.error('Ninguno de los comprobantes seleccionados cuenta con XML disponible en la bóveda.');
+    (toast.warning ?? toast.error)(
+      'Sin archivos XML disponibles',
+      'Ninguno de los comprobantes seleccionados tiene XML en la bóveda.'
+    );
     return;
   }
 

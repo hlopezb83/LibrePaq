@@ -66,7 +66,7 @@ export function useComunicado({ canManage = true }: { canManage?: boolean }) {
       setSyncedId(published.id);
       setPendingPayload(null);
       await invalidateBroadcastQueries();
-      toast.success('¡Comunicado global publicado en la nube! Visible para todos los despachos.');
+      toast.success('Comunicado global publicado', 'Ya es visible para todos los despachos.');
     },
     onError: (err) => toast.error(toFriendlyErrorMessage(err, 'Error al publicar comunicado.'))
   });

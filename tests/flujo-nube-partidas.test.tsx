@@ -1,4 +1,5 @@
 import {expect,mock,spyOn,test} from 'bun:test';
+import {toast} from 'sonner';
 import {usePolizaBancaria} from '../src/views/fiscal-bancos/BankLinePolizaModal';
 import {useEstadoCuentaPdf} from '../src/views/fiscal-bancos/BankPdfImportModal';
 import {bankN1Api} from '../src/lib/api/bank-n1.api';
@@ -71,12 +72,12 @@ test('Importar el PDF exige confirmación, respeta permisos y admite reintentos 
     spyOn(api,'extractBankPdfStatement').mockImplementation(extract),
     spyOn(api,'importBankPdfLines').mockImplementation(save)
   ]);
-  const feedback=mock((_msg:string,_type?:'success'|'error')=>{});
+  const errorSpy=spyOn(toast,'error').mockReturnValue('pdf-err');
   const imported=mock((_id:string)=>{});
   const close=mock(()=>{});
   const hook=(isReadOnlyClient=false)=>useEstadoCuentaPdf({
     isOpen:true,dialogRef:{current:null},companyId:bank.companyId,accountId:bank.id,isPeriodLocked:false,
-    isReadOnlyClient,onClose:close,onFeedback:feedback,onImported:imported
+    isReadOnlyClient,onClose:close,onImported:imported
   });
   try{
     const [locked]=exercise(()=>hook(true),[]);
@@ -95,7 +96,7 @@ test('Importar el PDF exige confirmación, respeta permisos y admite reintentos 
     expect(save).not.toHaveBeenCalled();
     save.mockRejectedValueOnce(new Error('Error de prueba'));
     await state.handleConfirmImport();
-    expect(feedback.mock.calls[0]?.[1]).toBe('error');
+    expect(errorSpy).toHaveBeenCalledTimes(1);
     expect(imported).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
     await Promise.all([state.handleConfirmImport(),state.handleConfirmImport()]);
@@ -105,5 +106,5 @@ test('Importar el PDF exige confirmación, respeta permisos y admite reintentos 
     }]);
     expect(imported).toHaveBeenCalledWith(bank.companyId);
     expect(close).toHaveBeenCalledTimes(1);
-  }finally{for(const spy of spies)spy.mockRestore();}
+  }finally{errorSpy.mockRestore();for(const spy of spies)spy.mockRestore();}
 });

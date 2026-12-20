@@ -77,7 +77,6 @@ export function useGuardadoAsiento(contexto: ReturnType<typeof useContextoOperac
     onError: (err: unknown) => {
       const msg = toFriendlyErrorMessage(err, 'No fue posible guardar la póliza contable.');
       setFormError(msg);
-      toast.error('Error al guardar póliza', msg);
     }
   });
 

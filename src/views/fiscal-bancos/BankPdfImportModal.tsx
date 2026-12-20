@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { bankN1Client } from '../../lib/bank-n1-client';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
@@ -16,7 +17,6 @@ interface BankPdfImportModalProps {
   isPeriodLocked: boolean;
   isReadOnlyClient?: boolean;
   onImported: (importedCompanyId: string) => void;
-  onFeedback: (msg: string, type?: 'success' | 'error') => void;
 }
 
 interface PdfMetaInfo { banco: string; cuenta: string; moneda: string; periodo: string; }
@@ -29,8 +29,9 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 export function useEstadoCuentaPdf({
-  dialogRef, isOpen, onClose, companyId, accountId, isPeriodLocked, isReadOnlyClient = false, onImported, onFeedback
+  dialogRef, isOpen, onClose, companyId, accountId, isPeriodLocked, isReadOnlyClient = false, onImported
 }: BankPdfImportModalProps) {
+  const toast = useToast();
   const isLocked = isPeriodLocked || isReadOnlyClient;
   const importLock = useSubmitLock();
   const [rows, setRows] = useState<EditableBankPdfRow[]>([]);
@@ -144,11 +145,11 @@ export function useEstadoCuentaPdf({
         );
         onImported(targetCompanyId);
         if (activeKeyRef.current !== reqKey) return;
-        onFeedback(`Se importaron ${rows.length} movimientos desde PDF bancario.`);
+        toast.success('Movimientos importados desde PDF', `${rows.length} movimientos agregados al estado de cuenta.`);
         resetAndClose();
       } catch (err: unknown) {
         if (activeKeyRef.current !== reqKey) return;
-        onFeedback(toFriendlyErrorMessage(err, 'Error al guardar los movimientos importados.'), 'error');
+        toast.error(toFriendlyErrorMessage(err, 'Error al guardar los movimientos importados.'));
       } finally {
         if (activeKeyRef.current === reqKey) setIsImporting(false);
       }

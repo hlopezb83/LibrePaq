@@ -126,7 +126,10 @@ export function useAtribucion({
       ['gclid', 'email', 'createdAt'],
       gclidLeads.map((u) => [u.gclid?.trim() || '', u.email, u.createdAt])
     );
-    toast.success(`CSV exportado con ${gclidLeads.length} ${gclidLeads.length === 1 ? 'registro' : 'registros'} GCLID.`);
+    toast.success(
+      'CSV de conversiones exportado',
+      `${gclidLeads.length} ${gclidLeads.length === 1 ? 'registro' : 'registros'} GCLID.`
+    );
   };
 
   return {

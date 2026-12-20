@@ -74,27 +74,34 @@ export async function confirmImportCatalogoRows(
   parsedRows: ParsedCatalogoCsvRow[],
   companyId: string,
   queryClient: QueryClient,
-  toast: { success: (title: string, desc?: string) => void; error: (title: string, desc?: string) => void },
+  toast?: { success: (title: string, desc?: string) => void; error: (title: string, desc?: string) => void },
   opts?: { replaceBaseCatalog?: boolean; existingAccounts?: AccountWithBalance[] }
-) {
+): Promise<{ importedCount: number; updatedCount: number; replacedBaseCatalog: boolean; empty: boolean }> {
+  const replacedBaseCatalog = Boolean(opts?.replaceBaseCatalog);
   if (parsedRows.length === 0) {
-    toast.error(
+    toast?.error(
       'Importación fallida',
       'No se detectaron cuentas válidas (ej. XXX-XX-XXX o XXXX-XXX-XXXX) en el archivo CSV.'
     );
-    return;
+    return { importedCount: 0, updatedCount: 0, replacedBaseCatalog, empty: true };
   }
 
   let res: { importedCount: number; updatedCount: number };
-  if (opts?.replaceBaseCatalog) {
+  if (replacedBaseCatalog) {
     res = await apiClient.replaceCompanyCatalog(companyId, parsedRows);
   } else {
     res = await apiClient.batchImportAccounts(companyId, parsedRows);
   }
 
   invalidateAccountingQueries(queryClient, ['accounts', 'reports', 'dashboard']);
-  toast.success(
+  toast?.success(
     'Catálogo Importado',
-    `${opts?.replaceBaseCatalog ? 'Catálogo base reemplazado. ' : ''}Importación completada: ${res.importedCount} cuentas creadas (${res.updatedCount} actualizadas).`
+    `${replacedBaseCatalog ? 'Catálogo base reemplazado. ' : ''}Importación completada: ${res.importedCount} cuentas creadas (${res.updatedCount} actualizadas).`
   );
+  return {
+    importedCount: res.importedCount,
+    updatedCount: res.updatedCount,
+    replacedBaseCatalog,
+    empty: false
+  };
 }

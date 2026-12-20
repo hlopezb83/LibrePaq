@@ -16,7 +16,7 @@ export function ActivosFijosAcciones({
   estado, fixedAssetsData
 }: Props) {
   const {
-    year, onFeedback, activeCompany, toast, isWriteLocked, lockTitle, confirmDepPoliza,
+    year, activeCompany, toast, isWriteLocked, lockTitle, confirmDepPoliza,
     setConfirmDepPoliza, isExportingXlsx, setIsExportingXlsx, depLock, fa, depMensual,
     noDepAmount
   } = estado;
@@ -50,7 +50,7 @@ export function ActivosFijosAcciones({
                 period: fa.activePeriod,
                 data: fixedAssetsData
               })
-                .then(() => onFeedback('Cédula de Activos Fijos exportada en Excel (.xlsx).'))
+                .then(() => toast.success('Cédula de Activos Fijos exportada en Excel (.xlsx).'))
                 .catch((err: unknown) => toast.error(toFriendlyErrorMessage(err, 'Error al exportar Activos Fijos a Excel (.xlsx).')))
                 .finally(() => setIsExportingXlsx(false));
             }}

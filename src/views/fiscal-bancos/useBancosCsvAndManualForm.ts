@@ -115,7 +115,7 @@ export function useBancosCsvAndManualForm(params: {
     e.preventDefault();
     const cleanMonto = fromCents(toCents(bMonto));
     if (!Number.isFinite(cleanMonto) || cleanMonto <= 0) {
-      toast.error('Captura un importe bancario mayor a $0.00.');
+      toast.warning('Importe bancario requerido', 'Captura un importe mayor a $0.00.');
       return;
     }
     if (isWriteLocked || addBankLineMutation.isPending || !addLineLock.tryAcquire()) return;

@@ -51,7 +51,7 @@ export function useDashboardDerivedAndMutations(params: {
       } else {
         invalidateAccountingQueries(queryClient, POLIZA_INVALIDATION_SCOPES);
       }
-      toast.success(`Póliza ${poliza.tipo} #${poliza.folio} generada y cuadrada por ${formatCurrency(poliza.totalCargos)}`);
+      toast.success(`Póliza ${poliza.tipo} #${poliza.folio} generada`, `Cuadrada por ${formatCurrency(poliza.totalCargos)}.`);
     },
     onError: (err: Error) => {
       toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la póliza desde el CFDI.'));
@@ -74,13 +74,16 @@ export function useDashboardDerivedAndMutations(params: {
       const failedCount = res.failedCount ?? errors.length;
       const firstErr = errors[0]?.error ? formatCfdiBatchError(errors[0].error) : '';
       if (res.count === 0 && failedCount > 0) {
-        toast.error(`Error en contabilización en lote: fallaron los ${failedCount} comprobantes.${firstErr ? ` ${firstErr}` : ''}`);
+        toast.error('Error en contabilización en lote', `Fallaron ${failedCount} comprobante(s).${firstErr ? ` ${firstErr}` : ''}`);
       } else if (res.count === 0) {
-        toast.info('No se generaron pólizas nuevas para los CFDIs seleccionados.');
+        toast.info('Sin pólizas nuevas', 'No se generaron pólizas para los CFDIs seleccionados.');
       } else if (failedCount > 0) {
-        toast.warning(`Contabilización parcial: ${res.count} póliza(s) generada(s) y ${failedCount} bloqueado(s)/fallido(s).${firstErr ? ` ${firstErr}` : ''}`);
+        toast.warning(
+          'Contabilización parcial',
+          `${res.count} póliza(s) generada(s) y ${failedCount} bloqueado(s) o fallido(s).${firstErr ? ` ${firstErr}` : ''}`
+        );
       } else {
-        toast.success(`¡Contabilización en lote completada! Se generaron ${res.count} pólizas cuadradas automáticamente`);
+        toast.success('Contabilización en lote completada', `Se generaron ${res.count} pólizas cuadradas automáticamente.`);
       }
     },
     onError: (err: Error) => {

@@ -4,6 +4,7 @@ import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { accountingRulesClient } from '../../lib/accounting-rules-client';
 import { apiClient } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { queryKeys } from '../../lib/query-keys';
 import type { AccountingRuleDirection, AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
 import { FormularioReglasContables } from './FormularioReglasContables';
@@ -100,7 +101,7 @@ export function useReglasContables({ companyId }: AccountingRulesCardProps) {
       setDeductiblePct(100);
       toast.success('Regla contable guardada.');
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: unknown) => toast.error('No se pudo guardar la regla contable', toFriendlyErrorMessage(err, 'Intenta de nuevo en unos momentos.'))
   });
 
   const deleteMutation = useMutation({
@@ -117,7 +118,7 @@ export function useReglasContables({ companyId }: AccountingRulesCardProps) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.accountingRules(companyId) });
       toast.info('Regla contable eliminada.');
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: unknown) => toast.error('No se pudo eliminar la regla contable', toFriendlyErrorMessage(err, 'Intenta de nuevo en unos momentos.'))
   });
 
   const rfcTrimmed = matchRfc.trim().toUpperCase();

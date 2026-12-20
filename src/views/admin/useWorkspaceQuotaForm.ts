@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
+import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useToast } from '../../context/ToastContext';
 import type { WorkspacePlanTier, WorkspaceQuotaPayload } from '../../shared/admin-types';
 
@@ -113,7 +114,7 @@ export function useWorkspaceQuotaForm({
     onError: (err: unknown) => {
       toast.error(
         'No se pudo guardar la cuota',
-        err instanceof Error ? err.message : 'Error inesperado al actualizar límites'
+        toFriendlyErrorMessage(err, 'Error inesperado al actualizar límites.')
       );
     }
   });

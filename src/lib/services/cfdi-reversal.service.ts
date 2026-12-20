@@ -30,6 +30,12 @@ export function collectCancelledWithPolizaTargets(params: {
   return Array.from(map.values());
 }
 
+export interface ReversalNotification {
+  type: 'success' | 'warning' | 'info' | 'error';
+  title: string;
+  description?: string;
+}
+
 export interface ReversalRequest {
   companyId: string;
   currentYear: number;
@@ -42,7 +48,8 @@ export interface ReversalRequest {
   getPolizasFn?: typeof apiClient.getPolizas;
   createPolizaFn?: typeof apiClient.createPoliza;
   onResult?: (summary: { createdCount: number; blockedConcentratedCount: number; unlinkedCount: number }) => void;
-  toast: {
+  onNotifications?: (notifications: ReversalNotification[]) => void;
+  toast?: {
     success: (title: string, desc?: string) => void;
     info: (title: string, desc?: string) => void;
     warning?: (title: string, desc?: string) => void;
@@ -85,17 +92,20 @@ export async function reverseCancelledCfdiPolizas(params: ReversalRequest): Prom
   });
 
   if (targetPolizas.length === 0) {
-    params.toast.info(
-      'Sin pólizas activas por revertir',
-      'No se encontró la póliza original asociada.'
-    );
+    const notifications: ReversalNotification[] = [{
+      type: 'info',
+      title: 'Sin pólizas activas por revertir',
+      description: 'No se encontró la póliza original asociada.'
+    }];
+    params.toast?.info(notifications[0]!.title, notifications[0]!.description);
     params.onResult?.({ createdCount: 0, blockedConcentratedCount: 0, unlinkedCount: 0 });
+    params.onNotifications?.(notifications);
     return 0;
   }
 
   const {
     createdCount, blockedConcentratedCount, bankCrossCount, reversedPolizaIds, reversedUuids,
-    reversePolizaIdByOrigId, reversePolizaIdByUuid, lastReversePolizaId
+    reversePolizaIdByOrigId, reversePolizaIdByUuid, lastReversePolizaId, notifications
   } = await applyCfdiReversals(params, targetPolizas, allPolizas, uuidsToReverse);
 
   const cfdiTargetsToUnlink = params.targetCfdis.filter(
@@ -134,27 +144,29 @@ export async function reverseCancelledCfdiPolizas(params: ReversalRequest): Prom
 
   if (createdCount === 0) {
     if (blockedConcentratedCount === 0) {
-      params.toast.info(
-        'Pólizas ya revertidas',
-        'Las pólizas de los CFDIs cancelados ya cuentan con una póliza inversa en el ejercicio.'
-      );
+      const title = 'Pólizas ya revertidas';
+      const description = 'Las pólizas de los CFDIs cancelados ya cuentan con una póliza inversa en el ejercicio.';
+      notifications.push({ type: 'info', title, description });
+      params.toast?.info(title, description);
     }
+    params.onNotifications?.(notifications);
     return 0;
   }
 
   if (targetPolizas.length > 1) {
-    params.toast.success(
-      `Se generaron ${createdCount} póliza(s) inversa(s)`,
-      'La contabilidad quedó revertida sin duplicar vínculos CFDI.'
-    );
+    const title = `Se generaron ${createdCount} póliza(s) inversa(s)`;
+    const description = 'La contabilidad quedó revertida sin duplicar vínculos CFDI.';
+    notifications.push({ type: 'success', title, description });
+    params.toast?.success(title, description);
   }
   if (bankCrossCount > 0) {
-    const warnFn = params.toast.warning ?? params.toast.info;
-    warnFn(
-      'Verifica conciliación bancaria',
-      `${bankCrossCount === 1 ? 'La póliza revertida involucra' : `${bankCrossCount} pólizas revertidas involucran`} movimientos bancarios (INGRESO/EGRESO/102-). Revisa si existen cruces o conciliaciones bancarias por deshacer.`
-    );
+    const title = 'Verifica conciliación bancaria';
+    const description = `${bankCrossCount === 1 ? 'La póliza revertida involucra' : `${bankCrossCount} pólizas revertidas involucran`} movimientos bancarios (INGRESO/EGRESO/102-). Revisa si existen cruces o conciliaciones bancarias por deshacer.`;
+    notifications.push({ type: 'warning', title, description });
+    const warnFn = params.toast?.warning ?? params.toast?.info;
+    warnFn?.(title, description);
   }
+  params.onNotifications?.(notifications);
 
   invalidateAccountingQueries(params.queryClient, [
     'polizas', 'accounts', 'account-ledger', 'reports', 'dashboard', 'cfdis', 'fiscal-workpaper', 'diot', 'sat-xml'

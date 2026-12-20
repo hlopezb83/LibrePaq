@@ -159,7 +159,6 @@ export function useBorradorCuenta(activeCompanyId: string, accounts: AccountWith
     onError: (err: unknown) => {
       const msg = toFriendlyErrorMessage(err, 'No fue posible guardar la cuenta contable.');
       setFormError(msg);
-      toast.error('Error al guardar cuenta', msg);
     }
   });
 

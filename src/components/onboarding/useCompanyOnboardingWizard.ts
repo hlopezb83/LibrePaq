@@ -74,7 +74,7 @@ export function useCompanyOnboardingWizard({
 
       await onCompanyCreated(created.id, created);
       dialogRef.current?.close();
-      toast.success(`¡Empresa "${created.name}" creada y activada con éxito!`);
+      toast.success('Empresa creada y activada', `${created.name} (${created.rfc})`);
     },
     onError: (err: unknown) => {
       setErrorMessage(toFriendlyErrorMessage(err, 'No se pudo crear la empresa.'));

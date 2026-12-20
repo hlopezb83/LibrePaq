@@ -80,8 +80,8 @@ export async function importCatalogoCsvFile(
   file: File,
   companyId: string,
   queryClient: QueryClient,
-  toast: { success: (title: string, desc?: string) => void; error: (title: string, desc?: string) => void }
-) {
+  toast?: { success: (title: string, desc?: string) => void; error: (title: string, desc?: string) => void }
+): Promise<{ importedCount: number; updatedCount: number; replacedBaseCatalog: boolean; empty: boolean }> {
   const parsedRows = parseCatalogoCsvText(await file.text());
-  await confirmImportCatalogoRows(parsedRows, companyId, queryClient, toast);
+  return confirmImportCatalogoRows(parsedRows, companyId, queryClient, toast);
 }

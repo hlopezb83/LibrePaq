@@ -11,7 +11,10 @@ export function useExportarConciliacion(datos: ReturnType<typeof useSeleccionCon
   const handleExportExcel = async () => {
     if (!reconData || !reconFormula || isExportingExcel) return;
     if (!hasCapturedBankBalance) {
-      toast.warning('Exportando con saldo bancario $0.00 porque aún no capturas el saldo final del estado de cuenta.');
+      toast.warning(
+        'Exportando con saldo bancario $0.00',
+        'Aún no capturas el saldo final del estado de cuenta.'
+      );
     }
     setIsExportingExcel(true);
     try {
@@ -29,12 +32,20 @@ export function useExportarConciliacion(datos: ReturnType<typeof useSeleccionCon
   const handlePrintPdf = () => {
     if (!reconData || !reconFormula) return;
     if (!hasCapturedBankBalance) {
-      toast.warning('Imprimiendo con saldo bancario $0.00 porque aún no capturas el saldo final del estado de cuenta.');
+      toast.warning(
+        'Imprimiendo con saldo bancario $0.00',
+        'Aún no capturas el saldo final del estado de cuenta.'
+      );
     }
     const ok = printBankReconciliationPdf({
       companyName, companyRfc, reconData, reconFormula, bankStatementFinalBalance: bankStatementBalance
     });
-    if (!ok) toast.error('Permite las ventanas emergentes para imprimir o guardar el PDF.');
+    if (!ok) {
+      toast.warning(
+        'Ventana de impresión bloqueada',
+        'Habilita las ventanas emergentes en tu navegador para imprimir o guardar el PDF.'
+      );
+    }
   };
 
   return {

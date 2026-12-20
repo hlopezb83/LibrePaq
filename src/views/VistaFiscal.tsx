@@ -14,7 +14,7 @@ export function VistaFiscal(estado: ReturnType<typeof useVistaFiscal>) {
     openDeliverables, activeCompanyId, currentYear, currentPeriod, setActiveTab,
     classifySupplierRequest, setClassifySupplierRequest, accounts, isPeriodLocked,
     isPartnerPortal, isReadOnlyClient, setIsActiveTabDirty, pendingTab, setPendingTab,
-    safeActiveTab, handleFeedback, handleSelectTab
+    safeActiveTab, handleSelectTab
   } = estado;
 
   return (
@@ -55,7 +55,6 @@ export function VistaFiscal(estado: ReturnType<typeof useVistaFiscal>) {
             companyId={activeCompanyId}
             accounts={accounts}
             isReadOnlyClient={isReadOnlyClient}
-            onFeedback={handleFeedback}
             initialRfcToClassify={classifySupplierRequest}
             onClearInitialClassify={() => setClassifySupplierRequest(null)}
             onDirtyChange={setIsActiveTabDirty}
@@ -72,7 +71,6 @@ export function VistaFiscal(estado: ReturnType<typeof useVistaFiscal>) {
             accounts={accounts}
             isPeriodLocked={isPeriodLocked}
             isReadOnlyClient={isReadOnlyClient}
-            onFeedback={handleFeedback}
             onDirtyChange={setIsActiveTabDirty}
           />
         </div>
@@ -87,7 +85,6 @@ export function VistaFiscal(estado: ReturnType<typeof useVistaFiscal>) {
             period={currentPeriod ?? 10}
             isPeriodLocked={isPeriodLocked}
             isReadOnlyClient={isReadOnlyClient}
-            onFeedback={handleFeedback}
             onDirtyChange={setIsActiveTabDirty}
             onOpenDeliverable={(tab) => openDeliverables(tab)}
           />
@@ -116,7 +113,6 @@ export function VistaFiscal(estado: ReturnType<typeof useVistaFiscal>) {
             isPeriodLocked={isPeriodLocked}
             isReadOnlyClient={isReadOnlyClient}
             accounts={accounts}
-            onFeedback={handleFeedback}
             onDirtyChange={setIsActiveTabDirty}
           />
         </div>
@@ -132,7 +128,6 @@ export function VistaFiscal(estado: ReturnType<typeof useVistaFiscal>) {
             accounts={accounts}
             isPeriodLocked={isPeriodLocked}
             isReadOnlyClient={isReadOnlyClient}
-            onFeedback={handleFeedback}
             onDirtyChange={setIsActiveTabDirty}
           />
         </div>

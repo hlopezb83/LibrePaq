@@ -78,8 +78,8 @@ export function useExecutiveDeliverables(params: Parameters<typeof useOpcionesEn
       ratios,
       selectedSegmentLabel
     });
-    if (exported) toast.success('¡Paquete .ZIP (CSV) de cédulas descargado exitosamente!');
-    else toast.warning('No hay cédulas con datos seleccionadas para exportar.');
+    if (exported) toast.success('Paquete .ZIP descargado', 'Se exportaron las cédulas seleccionadas en CSV.');
+    else toast.warning('Sin cédulas para exportar', 'No hay cédulas con datos seleccionadas.');
   };
 
   const handleExportAllXlsx = async () => {
@@ -109,8 +109,8 @@ export function useExecutiveDeliverables(params: Parameters<typeof useOpcionesEn
         ratios,
         selectedSegmentLabel
       });
-      if (exported) toast.success('¡Dossier Ejecutivo descargado exitosamente en Excel (.XLSX)!');
-      else toast.warning('No hay cédulas con datos seleccionadas para descargar.');
+      if (exported) toast.success('Dossier Ejecutivo descargado', 'Se generó el libro en formato Excel (.XLSX).');
+      else toast.warning('Sin cédulas para descargar', 'No hay cédulas con datos seleccionadas.');
     } catch (err) {
       console.warn('[Deliverables] Falló exportación XLSX, usando respaldo CSV:', err);
       toast.warning('No se pudo generar el Excel (.XLSX); se descargó el Paquete .ZIP (CSV).');
@@ -143,7 +143,7 @@ export function useExecutiveDeliverables(params: Parameters<typeof useOpcionesEn
       selectedSegmentLabel
     });
     const copied = await copySummaryToClipboard(summary, 'summary');
-    if (copied) toast.success('¡Resumen Ejecutivo formal copiado al portapapeles!');
+    if (copied) toast.success('Resumen Ejecutivo copiado al portapapeles');
     else toast.error('No se pudo copiar el resumen al portapapeles.');
   };
 

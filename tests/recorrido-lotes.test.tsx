@@ -50,11 +50,11 @@ test('El lote de pólizas conserva agrupación y segmento sin autorizar 69-B imp
     expect(p.selected).toHaveBeenCalledWith(new Set());
     p.batch.mockResolvedValueOnce({createdPolizas:[],count:0,errors:[rejected]});
     await run.mutateAsync([rejected.cfdiId]);
-    expect(p.error.mock.calls[0]?.[0]).toContain('fallaron');
+    expect((p.error.mock.calls[0]?.[1] as { description?: string } | undefined)?.description).toContain('Fallaron');
     p.batch.mockResolvedValueOnce({createdPolizas:[],count:1});
     await run.mutateAsync([doc.id]);
     expect(p.batch.mock.calls[2]?.[1]).toEqual({groupingMode:'PER_CFDI'});
-    expect(p.success.mock.calls[0]?.[0]).toContain('1 pólizas');
+    expect((p.success.mock.calls[0]?.[1] as { description?: string } | undefined)?.description).toContain('1 pólizas');
   }finally{p.restore();}
 });
 
@@ -83,7 +83,7 @@ test('Las confirmaciones del SAT distinguen cancelados con póliza, timeout tota
     p.verify.mockResolvedValueOnce({...base,cancelledWithPolizaCount:1,items:[alert],...partial});
     await p.state.verifySatBatchMutation.mutateAsync(ids);
     expect(p.verify).toHaveBeenCalledWith(doc.companyId,ids);
-    expect(p.error.mock.calls[0]?.[0]).toContain('cancelados aún tienen póliza');
+    expect((p.error.mock.calls[0]?.[1] as { description?: string } | undefined)?.description).toContain('cancelados aún tienen póliza');
     p.verify.mockResolvedValueOnce({...base,checkedCount:0,updatedCount:0,...partial});
     await p.state.verifySatBatchMutation.mutateAsync(ids);
     expect(p.error.mock.calls[1]?.[0]).toContain('ningún CFDI');
@@ -96,6 +96,6 @@ test('Las confirmaciones del SAT distinguen cancelados con póliza, timeout tota
     p.verifyOne.mockResolvedValueOnce({estadoSat:'VIGENTE',validacionEfos:'200_LIMPIO',uuid:doc.uuid,modoConsulta:'SAT_LIVE',
       codigoEstatus:'S',estatusCancelacion:'Ninguno',esCancelable:'Sí',soapEnvelopeXml:''});
     await p.state.verifySatMutation.mutateAsync(doc.id);
-    expect(p.info.mock.calls[0]?.[0]).toContain('VIGENTE');
+    expect((p.info.mock.calls[0]?.[1] as { description?: string } | undefined)?.description).toContain('VIGENTE');
   }finally{p.restore();}
 });

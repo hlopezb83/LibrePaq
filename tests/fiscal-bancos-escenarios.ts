@@ -13,7 +13,7 @@ export const company: Company = {
 const companyId=company.id;
 const ejercicio=company.currentYear;
 const periodo=company.currentPeriod;
-export const base = { companyId, year:ejercicio, period:periodo, accounts:[SAMPLE_ACCOUNT], onFeedback:()=>{} };
+export const base = { companyId, year:ejercicio, period:periodo, accounts:[SAMPLE_ACCOUNT] };
 
 export const diot:DiotReportResponse = {
   company,ejercicio,periodo,filename:'diot.txt',batchTxtContent:'04|03|AAA010101AAA',

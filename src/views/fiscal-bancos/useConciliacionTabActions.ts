@@ -118,7 +118,10 @@ export function useConciliacionTabActions(params: Parameters<typeof useSeleccion
         [...RECON_INVALIDATION_SCOPES, 'polizas', 'accounts', 'account-ledger', 'reports'],
         companyId
       );
-      toast.success('¡Póliza contable generada con la contracuenta elegida y partida conciliada!');
+      toast.success(
+        'Póliza contable generada',
+        'Registrada con la contracuenta elegida y partida conciliada.'
+      );
     },
     onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la póliza contable.'))
   });

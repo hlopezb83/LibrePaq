@@ -114,7 +114,7 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
     if (nextPeriod !== activeCompany.currentPeriod) {
       updatePeriod(activeCompany.currentYear, nextPeriod);
       const nextMes = MESES_SAT.find((m) => m.periodo === nextPeriod)?.nombre || `P${nextPeriod}`;
-      toast.info(`Periodo contable: ${nextMes} ${activeCompany.currentYear}`);
+      toast.info('Periodo contable actualizado', `${nextMes} ${activeCompany.currentYear}`, { id: 'active-period', duration: 2500 });
     }
   };
 

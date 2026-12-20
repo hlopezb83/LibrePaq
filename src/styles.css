@@ -164,6 +164,12 @@
   #toast-portal-popover:not(:popover-open) {
     display: none;
   }
+
+  @supports not selector(:popover-open) {
+    #toast-portal-popover[popover] {
+      display: block;
+    }
+  }
 }
 
 /* Validación no intrusiva tras interacción del usuario (:user-invalid) */
@@ -254,32 +260,70 @@ select.erp-select-control::picker-icon {
    Sonner Toast — Ergonomía Contable Mexicana y Accesibilidad WCAG AAA
    ========================================================================== */
 
-/* 1. Convención de Cierre de Escritorio: Reubicar "X" en la esquina superior DERECHA */
+/* 1. Convención de Cierre de Escritorio: Reubicar "X" en la esquina superior DERECHA (WCAG 2.5.8) */
 [data-sonner-toast] [data-close-button] {
   left: unset !important;
   right: 0 !important;
   transform: translate(35%, -35%) !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  width: 24px !important;
+  height: 24px !important;
 }
 
-/* 2. Contraste de Color WCAG AAA en Tema Claro (richColors) */
-[data-rich-colors='true'][data-sonner-toast][data-type='error'] {
-  color: #991b1b !important; /* Crimson 800: Ratio > 7.2:1 AAA sobre fondo #fff0f0 */
-  border-color: #fca5a5 !important;
+@media (pointer: coarse) {
+  [data-sonner-toast] [data-close-button] {
+    min-width: 28px !important;
+    min-height: 28px !important;
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  [data-sonner-toast] [data-close-button]::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
 }
 
-[data-rich-colors='true'][data-sonner-toast][data-type='warning'] {
-  color: #92400e !important; /* Amber 800: Ratio > 5.5:1 AA sobre fondo #fffbeb */
-  border-color: #fcd34d !important;
+/* 2. Contraste de Color WCAG AAA en Tema Claro (richColors vía tokens de Sonner) */
+html [data-sonner-toaster][data-sonner-theme='light'] {
+  --success-text: #065f46;
+  --success-border: #86efac;
+  --error-text: #991b1b;
+  --error-border: #fca5a5;
+  --warning-text: #92400e;
+  --warning-border: #fcd34d;
+  --info-text: #1e40af;
+  --info-border: #bfdbfe;
 }
 
-[data-rich-colors='true'][data-sonner-toast][data-type='info'] {
-  color: #1e40af !important; /* Blue 800: Ratio > 7.1:1 AAA sobre fondo #eff6ff */
-  border-color: #bfdbfe !important;
+/* 3. Botones de acción escalables (WCAG 1.4.4 zoom 200%) y foco de alto contraste */
+[data-sonner-toast] [data-button] {
+  min-height: 28px;
+  height: auto;
+  line-height: 1.25;
 }
 
-/* Estilos profesionales de Impresión / Exportación PDF (@media print) */
+[data-sonner-toast]:focus-visible,
+[data-sonner-toast] [data-close-button]:focus-visible,
+[data-sonner-toast] [data-button]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 #toast-portal-popover > * {
   pointer-events: auto;
+}
+
+@media (min-width: 1024px) {
+  #toast-portal-popover [data-sonner-toaster][data-y-position='top'] {
+    top: var(--toast-header-offset, var(--offset-top));
+  }
 }
 
 /* Barra de pestañas deslizable sin scrollbar nativo y con desvanecimiento en bordes (modern-web-guidance) */
@@ -416,6 +460,11 @@ select.erp-select-control::picker-icon {
     max-height: none !important;
     overflow: visible !important;
   }
+
+  #toast-portal-popover,
+  [data-sonner-toaster] {
+    display: none !important;
+  }
 }
 
 /* Sliders táctiles accesibles >= 24px (WCAG 2.5.8) */
@@ -478,5 +527,15 @@ input[type="range"]::-moz-range-thumb {
     transition-property: opacity, color, background-color, border-color !important;
     transition-duration: 150ms !important;
     transition-timing-function: ease !important;
+  }
+
+  [data-sonner-toast] {
+    transition-property: opacity !important;
+    transition-duration: 150ms !important;
+    transition-timing-function: ease !important;
+  }
+
+  [data-sonner-toast][data-mounted='true']:not([data-visible='false']):not([data-removed='true']) {
+    opacity: 1;
   }
 }

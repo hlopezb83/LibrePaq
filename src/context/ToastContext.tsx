@@ -5,8 +5,20 @@ import { useNotificaciones } from './useNotificaciones';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+export interface ToastMethodOptions {
+  id?: string | number;
+  description?: string;
+  duration?: number;
+  action?: ToastAction;
+}
+
 interface ToastItem {
-  id: string;
+  id?: string | number;
   type: ToastType;
   title: string;
   message?: string;
@@ -14,27 +26,37 @@ interface ToastItem {
 }
 
 export interface ToastErrorOptions {
+  id?: string | number;
   description?: string;
   reportData?: unknown;
-  action?: {
-    label: string;
-    onClick: () => void;
-  };
+  action?: ToastAction;
   duration?: number;
   enableCopyReport?: boolean;
 }
 
 export interface ToastContextType {
-  showToast: (toast: Omit<ToastItem, 'id'>) => string | number;
+  showToast: (toast: ToastItem) => string | number;
   dismissToast: (id?: string | number) => void;
-  success: (title: string, message?: string) => string | number;
+  success: (
+    title: string,
+    messageOrOptions?: string | ToastMethodOptions,
+    maybeOptions?: ToastMethodOptions
+  ) => string | number;
   error: (
     title: string,
     messageOrOptions?: string | ToastErrorOptions,
     maybeOptions?: ToastErrorOptions
   ) => string | number;
-  warning: (title: string, message?: string) => string | number;
-  info: (title: string, message?: string) => string | number;
+  warning: (
+    title: string,
+    messageOrOptions?: string | ToastMethodOptions,
+    maybeOptions?: ToastMethodOptions
+  ) => string | number;
+  info: (
+    title: string,
+    messageOrOptions?: string | ToastMethodOptions,
+    maybeOptions?: ToastMethodOptions
+  ) => string | number;
   promise: typeof sonnerToast.promise;
 }
 export { bringToastPortalToFront } from './useNotificaciones';
@@ -47,37 +69,60 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [portalNode, setPortalNode] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
+    if (typeof document === 'undefined') return;
     let el = document.getElementById('toast-portal-popover');
-    if (!el && typeof document !== 'undefined') {
+    if (!el) {
       el = document.createElement('div');
       el.id = 'toast-portal-popover';
       el.setAttribute('popover', 'manual');
+      el.dataset.toastCreated = 'true';
       document.body.appendChild(el);
     }
-    if (el && typeof (el as HTMLElement & { showPopover?: () => void }).showPopover === 'function') {
+    const prevOwners = Number(el.dataset.toastOwners ?? '0') || 0;
+    el.dataset.toastOwners = String(prevOwners + 1);
+    const popoverEl = el as HTMLElement & { showPopover?: () => void; hidePopover?: () => void };
+    if (typeof popoverEl.showPopover === 'function') {
       try {
-        (el as HTMLElement & { showPopover: () => void }).showPopover();
+        popoverEl.showPopover();
       } catch {
         // Ignorado si ya está abierto o si no tiene soporte
       }
     }
     setPortalNode(el);
+    return () => {
+      const nextOwners = Math.max(0, (Number(el.dataset.toastOwners ?? '1') || 1) - 1);
+      el.dataset.toastOwners = String(nextOwners);
+      if (nextOwners === 0) {
+        if (typeof popoverEl.hidePopover === 'function') {
+          try {
+            popoverEl.hidePopover();
+          } catch {
+            // Ignorado si ya está cerrado o si no tiene soporte
+          }
+        }
+        if (el.dataset.toastCreated === 'true') {
+          el.remove();
+        }
+      }
+    };
   }, []);
 
   const toasterElement = (
     <Toaster
+      theme="light"
       position="top-right"
-      offset={{ top: 16, right: 16 }}
-      mobileOffset={{ top: 12, right: 12, left: 12 }}
-      gap={12}
+      containerAriaLabel="Notificaciones del sistema"
+      offset={{ top: 68, right: 20 }}
+      mobileOffset={{ top: 60, right: 12, left: 12 }}
+      gap={10}
       richColors
       closeButton
       hotkey={['altKey', 'KeyT']}
-      expand={true}
+      expand={false}
       visibleToasts={3}
       toastOptions={{
         closeButtonAriaLabel: 'Cerrar notificación',
-        className: 'font-sans text-xs font-semibold shadow-xl rounded-2xl border border-slate-200/90 dark:border-slate-700/80',
+        className: 'font-sans text-xs font-semibold shadow-xl rounded-2xl border border-slate-200/90',
         style: {
           zIndex: 2147483647
         },
@@ -98,6 +143,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {portalNode ? createPortal(toasterElement, portalNode) : toasterElement}
     </ToastContext.Provider>
   );
+}
+
+export function useOptionalToast(): ToastContextType | null {
+  return useContext(ToastContext) ?? null;
 }
 
 export function useToast(): ToastContextType {

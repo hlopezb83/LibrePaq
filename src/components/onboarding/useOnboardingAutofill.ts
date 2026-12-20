@@ -18,10 +18,10 @@ interface UseOnboardingAutofillParams {
   setFielKeyName: (name: string | null) => void;
   setFielKeyBase64: (b64: string | null) => void;
   toast: {
-    info: (msg: string) => void;
-    success: (msg: string) => void;
-    warning: (msg: string) => void;
-    error: (msg: string) => void;
+    info: (msg: string, description?: string) => void;
+    success: (msg: string, description?: string) => void;
+    warning: (msg: string, description?: string) => void;
+    error: (msg: string, description?: string) => void;
   };
 }
 
@@ -119,7 +119,7 @@ export function useOnboardingAutofill({
     readFileAsBase64(f, setFielCerBase64, () => {
       setFielCerName(null);
       setFielCerBase64(null);
-      toast.error(`No se pudo leer el certificado .cer (${f.name}). Verifica el archivo e inténtalo de nuevo.`);
+      toast.warning('No se pudo leer el certificado .cer', `Verifica el archivo ${f.name} e inténtalo de nuevo.`);
     });
   };
 
@@ -128,7 +128,7 @@ export function useOnboardingAutofill({
     readFileAsBase64(f, setFielKeyBase64, () => {
       setFielKeyName(null);
       setFielKeyBase64(null);
-      toast.error(`No se pudo leer la llave privada .key (${f.name}). Verifica el archivo e inténtalo de nuevo.`);
+      toast.warning('No se pudo leer la llave privada .key', `Verifica el archivo ${f.name} e inténtalo de nuevo.`);
     });
   };
 

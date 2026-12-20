@@ -116,7 +116,8 @@ test('ZIP parcial avisa de omisiones, evita descargar vacío y permite recuperar
     p.active.mockReturnValue(true);
     p.query.mockRejectedValueOnce(Error('No disponible'));
     await p.state.handleExportZipSelected();
-    expect(p.error.mock.calls[0]?.[0]).toContain('Ninguno');
+    expect(p.warning.mock.calls[0]?.[0]).toContain('Sin archivos XML');
+    expect((p.warning.mock.calls[0]?.[1] as { description?: string } | undefined)?.description).toContain('Ninguno');
     p.get.mockResolvedValueOnce(xml);
     const single=await download(()=>downloadCfdiXmlFile(doc));
     expect(await single.blob.text()).toBe(xml);

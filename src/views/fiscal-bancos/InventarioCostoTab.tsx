@@ -13,7 +13,6 @@ export interface InventarioCostoTabProps {
   accounts?: AccountWithBalance[];
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
-  onFeedback?: (msg: string, type?: 'success' | 'error') => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -24,7 +23,6 @@ export function usePanelInventario({
   accounts: accountsProp,
   isPeriodLocked = false,
   isReadOnlyClient: isReadOnlyClientProp = false,
-  onFeedback,
   onDirtyChange
 }: InventarioCostoTabProps) {
   const { activeCompanyId, activeCompany, isReadOnlyClient, isReadOnlySupportMode } = useCompany();
@@ -41,8 +39,7 @@ export function usePanelInventario({
   const periodLabel = `P${String(targetPeriod).padStart(2, '0')}/${targetYear}`;
 
   const notify = (msg: string, type: 'success' | 'error' = 'success') => {
-    if (onFeedback) onFeedback(msg, type);
-    else if (type === 'error') toast.error(msg);
+    if (type === 'error') toast.error(msg);
     else toast.success(msg);
   };
 
