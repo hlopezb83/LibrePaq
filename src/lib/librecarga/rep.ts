@@ -39,6 +39,7 @@ export function checkRepApplications(c: CfdiDocument, p: Proposal, invoices?: re
   // Comparar por UUID en MonedaP. La cabecera se valúa a MXN una sola vez.
   for (const a of applications) add(expected, a.uuid, amountCents(a.amount));
   for (const a of p.data.applications ?? []) {
+    if (a.rate != null) currencyRate(a.currency, a.rate);
     add(applied, a.currency + ':' + a.uuid, amountCents(a.applied));
   }
   const partials = new Set<string>();
@@ -62,6 +63,8 @@ export function checkRepApplications(c: CfdiDocument, p: Proposal, invoices?: re
     if (invoices && (!invoice || invoice.moneda !== drCurrency || invoice.libreCargaReversed || invoice.tipoCambioInvalido)) {
       fail('Revisa la moneda y vigencia de la factura aplicada en el REP.');
     }
+    // EquivalenciaDR puede ser fraccionaria. La paridad documental sí expresa pesos por unidad.
+    if (invoice) currencyRate(invoice.moneda, invoice.tipoCambio);
     const key = d.idDocumento.toUpperCase() + ':' + d.numParcialidad;
     if (d.numParcialidad != null) {
       if (!Number.isSafeInteger(d.numParcialidad) || d.numParcialidad < 1 || partials.has(key)) {

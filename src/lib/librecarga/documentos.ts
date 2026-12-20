@@ -38,15 +38,16 @@ export function documentMovements(
   }
   // En Pagos 2.0 el atributo MontoTotalPagos de Totales siempre está expresado en pesos.
   const repEnPesos = tipo === 'P' && c.moneda === 'MXN' && p.data.currency !== 'MXN';
+  const rate = currencyRate(p.data.currency, p.data.rate);
   const importeEsperadoCentavos = repEnPesos
-    ? mxnCents(p.data.amount, currencyRate(p.data.currency, p.data.rate))
+    ? mxnCents(p.data.amount, rate)
     : amountCents(p.data.amount);
   if (
     (!repEnPesos && c.moneda !== p.data.currency) || amountCents(c.total) !== importeEsperadoCentavos
   ) {
     fail('El importe o la moneda del CFDI difiere del origen.');
   }
-  if (c.moneda !== 'MXN' && (!p.data.rate || Math.abs(c.tipoCambio - p.data.rate) > 0.0001)) {
+  if (c.moneda !== 'MXN' && Math.abs(currencyRate(c.moneda, c.tipoCambio) - rate) > 0.0001) {
     fail('Los tipos de cambio del CFDI y del origen difieren.');
   }
   if (p.data.uuid && c.uuid.toUpperCase() !== p.data.uuid.toUpperCase()) {

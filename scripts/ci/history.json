@@ -98,5 +98,6 @@
   "supabase/migrations/20261229000008_integridad_costos_bajas.sql": "38d19434022738b6251c7f89d03f077377f2f3bda2b590d224a87c9c74dd5282",
   "supabase/migrations/20261229000009_librecarga_revision_historica.sql": "f6b430837d26bf44c165b1a405f4787a84fb173a0a046fcdb21ecc0308b147ee",
   "supabase/migrations/20261229000010_librecarga_reclasificacion.sql": "cfe8d671d56be9e6e8225338d691671641832aa4013aaad08664902ce7499530",
-  "supabase/migrations/20261229000011_librecarga_control_tesoreria.sql": "79c0861364b0de09710c11eb8d7806ba88dd34c80876aa6067e2da96f7a9633a"
+  "supabase/migrations/20261229000011_librecarga_control_tesoreria.sql": "79c0861364b0de09710c11eb8d7806ba88dd34c80876aa6067e2da96f7a9633a",
+  "supabase/migrations/20261229000012_librecarga_parcialidades_rep.sql": "6081813da3eb1e8fa8d4283ebbc19a813e791645e70919daecfb7791bb238bba"
 }

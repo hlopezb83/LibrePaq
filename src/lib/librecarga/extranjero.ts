@@ -2,7 +2,7 @@ import type { Account, Company, ThirdPartyRecord } from '../../shared/types';
 import type { TypedSupabaseClient } from '../supabase';
 import { normalizeForeignNoCfdiRecord } from '../../shared/cfdi-xml-foreign';
 import type { Proposal } from './types';
-import { fail } from './cuentas';
+import { currencyRate, fail } from './cuentas';
 import { sha256Hex, sourceDigest } from './huellaPdf';
 import { validDate } from './propuesta';
 import { downloadOriginalPdf } from './pdf';
@@ -36,6 +36,7 @@ export async function foreignRow(company: Company, p: Proposal, third?: ThirdPar
   if (!Number.isSafeInteger(p.version) || p.version <= 0 || p.company_id !== company.id) {
     fail('La identidad de la propuesta extranjera no corresponde a la empresa y versión.');
   }
+  currencyRate(d.currency, d.rate);
   const identity = JSON.stringify([p.company_id, p.kind, p.source, p.version]);
   const uuid = 'EXT-LC-' + (await sha256Hex(new TextEncoder().encode(identity).buffer)).toUpperCase();
   const n = normalizeForeignNoCfdiRecord({

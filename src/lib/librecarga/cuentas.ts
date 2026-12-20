@@ -26,7 +26,7 @@ export function fail(message: string): never {
 }
 export function currencyRate(currency: string, rate?: number | null): number {
   if (currency === 'MXN') return 1;
-  if (!['USD', 'EUR'].includes(currency) || !Number.isFinite(rate) || Number(rate) <= 0) {
+  if (!['USD', 'EUR'].includes(currency) || !Number.isFinite(rate) || Number(rate) <= 1) {
     fail('Falta un tipo de cambio válido para ' + currency + '.');
   }
   return Number(rate);

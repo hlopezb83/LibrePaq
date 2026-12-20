@@ -80,6 +80,11 @@ export async function preview(
       insertCfdi = source.row;
       cfdi = source.document;
     }
+    if (p.kind === 'rep' && cfdi) {
+      // La bóveda coteja otras parcialidades sin enviar sus XML al navegador.
+      const check = await db.rpc('lc_rep_check', { p_company: company.id, p_event: id, p_rep: cfdi.uuid });
+      if (check.error || check.data !== true) fail(reviewError(check.error?.message || 'LC_REP_UNVERIFIED', false));
+    }
   } else if (relevant && insertCfdi && d.foreign) {
     cfdi = await documentByUuid(company.id, String(insertCfdi.uuid), db);
     if (

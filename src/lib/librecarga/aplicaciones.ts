@@ -28,6 +28,7 @@ export function applicationGuard(p: Proposal, ctx: PlanContext, receipt: boolean
     }
     counterpart = other;
     if (a.currency !== doc.moneda) fail('La moneda aplicada difiere de la factura.');
+    if (a.rate != null) currencyRate(a.currency, a.rate);
     if (doc.tipoCambioInvalido || (a.rate != null && p.data.applications?.length &&
       (!Number.isFinite(a.rate) || Math.abs(a.rate - doc.tipoCambio) > 0.0001))) {
       fail('La paridad documental de la aplicación no corresponde a la factura.');

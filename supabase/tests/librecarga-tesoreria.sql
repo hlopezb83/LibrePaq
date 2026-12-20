@@ -84,9 +84,9 @@ BEGIN
   -- El CFDI de pago puede ser evidencia, nunca un segundo ingreso.
   fiscal:=upper(gen_random_uuid()::text);
   INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,emisor_rfc,emisor_nombre,
-    receptor_rfc,receptor_nombre,concepto_principal,moneda,tipo_cambio,total,xml_raw,uuid_relacionado)
+    receptor_rfc,receptor_nombre,concepto_principal,moneda,tipo_cambio,total,xml_raw,uuid_relacionado,related_docs)
     VALUES(fiscal,co,fiscal,'2026-02-03','P','EMITIDO','XAXX010101001','Empresa','CCC010101CC1','Cliente',
-      'Pago','MXN',1,60,'<qa-rep/>',payload#>>'{applications,0,uuid}');
+      'Pago','MXN',1,60,'<qa-rep/>',payload#>>'{applications,0,uuid}',jsonb_build_array(jsonb_build_object('idDocumento',payload#>>'{applications,0,uuid}','numParcialidad',1)));
   ev:=gen_random_uuid();
   PERFORM public.lc_receive(token,msg||jsonb_build_object('id',ev,'source','rep','kind','rep','data',common||
     jsonb_build_object('amount',60,'date','2026-02-03','uuid',fiscal,'relatedUuid',payload#>>'{applications,0,uuid}')));

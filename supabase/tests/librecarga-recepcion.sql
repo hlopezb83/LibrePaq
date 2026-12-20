@@ -94,9 +94,9 @@ BEGIN
   PERFORM pg_temp.ck((public.lc_balances(cob,day0+3)->>'banks')::numeric=0 AND NOT EXISTS(SELECT FROM public.lc_ledger(cob,day0+3)),'El libro de B queda vacío');
   -- La Bóveda guarda MontoTotalPagos en MXN y mantiene la divisa de cada Pago/DoctoRelacionado.
   INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,emisor_rfc,emisor_nombre,receptor_rfc,receptor_nombre,
-    concepto_principal,moneda,tipo_cambio,total,xml_raw,uuid_relacionado)
-    VALUES(rep::text,coa,upper(rep::text),day0+4,'P','EMITIDO','XEXX010101001','Empresa prueba A','CCC010101CC1','Cliente','Pago USD','MXN',1,500,'<qa-rep/>',upper(docuuid::text)),
-      (rep_b::text,coa,upper(rep_b::text),day0+4,'P','RECIBIDO','CCC010101CC1','Proveedor','XEXX010101001','Empresa prueba A','Pago proveedor','MXN',1,500,'<qa-proveedor/>',upper(docuuid::text));
+    concepto_principal,moneda,tipo_cambio,total,xml_raw,uuid_relacionado,related_docs)
+    VALUES(rep::text,coa,upper(rep::text),day0+4,'P','EMITIDO','XEXX010101001','Empresa prueba A','CCC010101CC1','Cliente','Pago USD','MXN',1,500,'<qa-rep/>',upper(docuuid::text),jsonb_build_array(jsonb_build_object('idDocumento',docuuid,'numParcialidad',1,'pagoMoneda','USD','pagoTipoCambio',20))),
+      (rep_b::text,coa,upper(rep_b::text),day0+4,'P','RECIBIDO','CCC010101CC1','Proveedor','XEXX010101001','Empresa prueba A','Pago proveedor','MXN',1,500,'<qa-proveedor/>',upper(docuuid::text),jsonb_build_array(jsonb_build_object('idDocumento',docuuid,'numParcialidad',1,'pagoMoneda','USD','pagoTipoCambio',20)));
   datum:=jsonb_build_object('date',day0+4,'currency','USD','rate',20,'amount',25,'state','active','uuid',upper(rep::text),'relatedUuid',docuuid,'reference','REP USD 25');
   chosen:=gen_random_uuid();
   ack:=public.lc_receive(hash_a,pg_temp.envelope(chosen,org_a,'rep','issued-rep',1,datum));

@@ -83,7 +83,7 @@ export function transfer(p: Proposal, ctx: PlanContext): Movement[] {
       destination,
       valuation,
       d.targetCurrency === 'MXN' ? undefined : target,
-      fromCents(valuation) / target,
+      currencyRate(d.targetCurrency, fromCents(valuation) / target),
       d.targetCurrency,
     ),
   ];
