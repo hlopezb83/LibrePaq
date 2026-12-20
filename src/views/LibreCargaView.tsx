@@ -13,6 +13,9 @@ import { Revision, type ReviewDraft } from './librecarga/Revision';
 import { message } from './librecarga/comun';
 import { Rentabilidad } from './librecarga/Rentabilidad';
 import { Bandeja } from './librecarga/Bandeja';
+import { Historico } from './librecarga/Historico';
+
+const sections = ['Bandeja', 'Histórico', 'Configuración', 'Rentabilidad'] as const;
 
 // Volver a abrir la fila en revisión conserva su borrador. Otra fila inicia una revisión limpia.
 export function selectProposal(current: string | undefined, next: string, focus: () => void,
@@ -26,7 +29,7 @@ export function selectProposal(current: string | undefined, next: string, focus:
 }
 
 export function Workspace({ company, manage }: { company: Company; manage: boolean }) {
-  const [area, setArea] = useState<'Bandeja' | 'Configuración' | 'Rentabilidad'>('Bandeja'),
+  const [area, setArea] = useState<(typeof sections)[number]>('Bandeja'),
     [page, setPage] = useState(0);
   const [filter, setFilter] = useState<Proposal['status'] | 'all'>('all'),
     [selected, setSelected] = useState<string>();
@@ -79,7 +82,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
         </div>
       </header>
       <nav aria-label='Secciones de LibreCarga' className='flex flex-wrap gap-2'>
-        {(['Bandeja', 'Configuración', 'Rentabilidad'] as const).map((a) => (
+        {sections.map((a) => (
           <Button
             key={a}
             ref={a === 'Configuración' ? configButton : undefined}
@@ -119,6 +122,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
         </>
       )}
       {area === 'Rentabilidad' && <Rentabilidad company={company.id} />}
+      {area === 'Histórico' && <Historico key={company.currentYear} company={company.id} year={company.currentYear} />}
       {area === 'Bandeja' && (
         <>
           <Bandeja

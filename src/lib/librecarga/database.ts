@@ -1,4 +1,5 @@
 import type { AdminAction, AdminPanel, AdminResult } from './admin';
+import type { HistoryQuery, HistoryResult } from './historico';
 import type { TableDef } from '../database-tables.types';
 import type { RpcDef } from '../database-rpcs.types';
 import type { Link, Mapping, Movement, Posting, Proposal, ReviewContext } from './types';
@@ -20,6 +21,7 @@ export type BridgeTables = {
   lc_proposals: TableDef<Proposal>;
 };
 export type BridgeFunctions = {
+  lc_history_report: RpcDef<HistoryQuery, HistoryResult>;
   lc_support_session: RpcDef<{ p_action: 'start' | 'end' | 'status'; p_company?: string }, string | null>;
   lc_admin_panel: RpcDef<{ p_query: string; p_state: string; p_page: number; p_company?: string }, AdminPanel>;
   lc_admin_action: RpcDef<AdminAction, AdminResult>;

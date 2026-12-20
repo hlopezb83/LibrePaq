@@ -10,6 +10,15 @@ El propietario o socio autorizado de la empresa activa elige **Configuración y 
 
 **Desactivar LibreCarga → Desactivar y desvincular** llama a `lc_set_enabled(p_company, false)`. Impide generar códigos, recibir movimientos y aprobar pendientes. La Bóveda conserva los originales ya contabilizados para usuarios con acceso. Volver a activar requiere una vinculación nueva. Para una interrupción temporal conviene pausar la sincronización en LibreCarga.
 
+## Cruce histórico del contador
+
+En **Integraciones → LibreCarga → Histórico**, elige el ejercicio activo, filtra por mes y resultado, o busca un UUID, una referencia o un folio de póliza. Los datos provienen de la última versión recibida por origen y de la Bóveda de la empresa. Una carga parcial también muestra documentos aún sin contraparte. El periodo corresponde a la fecha del origen y, para los registros exclusivos de Bóveda, a la fecha del CFDI.
+
+- Una coincidencia por serie y folio exige verificar RFC, XML y UUID en LibreCarga y reprocesar. El candidato sigue apareciendo por separado en la Bóveda hasta confirmar su identidad. Los conteos representan registros del cruce y pueden incluir ambos lados de una misma operación.
+- Antes de aprobar una baja, comprueba el estado registrado, la fecha de verificación y su evidencia. La papelera no acredita la cancelación. Una sustitución requiere la relación 04 con el UUID anterior y verificar que su baja y su reversión estén resueltas.
+- La consulta autenticada `lc_history_report(p_company, p_year, p_month, p_filter, p_page, p_search)` admite mes 0 para todo el año, filtro `all` y páginas de 25 filas desde cero. Devuelve `counts` por resultado antes del filtro de categoría, `total` filtrado, `uniqueUuids` para los UUID fiscales distintos en el filtro y `rows` sin archivos. No consulta el SAT ni modifica la cola o el diario. Requiere el módulo habilitado y permiso contable del cliente.
+- Si un UUID figura en varias fuentes, `activeUses` y `cancelledUses` cuentan todos los orígenes activos o de baja de la empresa para ese UUID, incluso de otros meses. Verifica la operación que sigue activa antes de decidir cualquier reversión.
+
 ## Supervisión técnica en LibrePaq
 
 La pestaña **Administración → Integraciones** (`/admin?tab=integrations`) está disponible para el superadmin de nube fuera de Modo Soporte. Desde **Empresas → Inspeccionar → Ver integración con LibreCarga** se abre el expediente técnico. Hay que guardar o descartar las ediciones de cuota antes de cambiar de sección.
@@ -48,6 +57,8 @@ Ruta base `https://<proyecto-librepaq>.supabase.co/functions/v1/librecarga`. Req
 El servicio responde 400 por cuerpo o cursor inválido, 401/403 por autenticación o vinculación, 404 por un recurso ausente, 409 por conflicto de identidad o de vínculo, 413 por exceso de tamaño, 422 por evento inválido y 503 si una dependencia falla. El cuerpo de error contiene la clave `error`. Para una entrega incierta se repiten la identidad, versión e instantánea originales.
 
 ## Originales de proveedores extranjeros
+
+Una compra o nota con UUID fiscal conserva el flujo de CFDI y su XML, aunque el proveedor esté registrado como extranjero. Reservar `foreign=true` para documentos extranjeros sin CFDI. Una entrega activa que mezcle ese indicador con UUID o XML recibe `LC_PDF_MISMATCH` y debe corregirse en origen.
 
 Para una compra o nota de crédito de proveedor activa con `data.foreign=true`, enviar `POST /v1/events` como `multipart/form-data`. Incluir exactamente dos partes.
 

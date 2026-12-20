@@ -64,6 +64,24 @@ test("Una referencia sola no acredita un original y la omisión sin huella requi
   await archivePdf(db, "a", event.org, event);
 });
 
+test("Una factura o nota con UUID sigue el flujo CFDI aunque el proveedor sea extranjero", async () => {
+  const db = {} as SupabaseClient;
+  for (const kind of ["purchase", "purchase_credit"] as const) {
+    const event = subject();
+    event.kind = kind;
+    event.data.uuid = crypto.randomUUID();
+    for (const pdf of [undefined, sample]) {
+      await assert.rejects(archivePdf(db, "a", event.org, event, pdf), (err: unknown) =>
+        rejects(422)(err) && err instanceof Error && err.message === "LC_PDF_MISMATCH");
+    }
+    event.data.foreign = false;
+    event.data.xml = "<Comprobante/>";
+    await archivePdf(db, "a", event.org, event);
+    assert.equal(event.data.issue, undefined);
+    await assert.rejects(archivePdf(db, "a", event.org, event, sample), rejects(422));
+  }
+});
+
 test("Una interrupción de Storage se reintenta y un conflicto no sustituye el PDF", async () => {
   const event = subject();
   event.data.support = (await pdfSupport(sample))!;
