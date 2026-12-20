@@ -1,4 +1,5 @@
 import { sourceDigest } from '../../lib/librecarga/huellaPdf';
+import { foreignSuppliers } from '../../lib/librecarga/extranjero';
 import { PolizaAnterior } from './PolizaAnterior';
 import { SelectorRep } from './SelectorRep';
 import { useId, useState } from 'react';
@@ -11,7 +12,7 @@ import { catalog, decide, preview, previousJournal, repCandidates } from '../../
 import { kindLabel, type Plan, type Proposal, type ReviewOptions } from '../../lib/librecarga/types';
 import { initialReviewDate, minimumReviewDate } from '../../lib/librecarga/propuesta';
 import { input, message } from './comun';
-import { DetallePropuesta, Relaciones } from './DetallePropuesta';
+import { DetallePropuesta, Relaciones, ProveedorExtranjero } from './DetallePropuesta';
 import { SaldoApertura } from './SaldoApertura';
 import { ConfirmarPropuesta } from './ConfirmarPropuesta';
 
@@ -44,10 +45,7 @@ export function Revision(
   const blockHint = !editable || !blocked || reviewSupplierChange ? undefined
     : canSelectRep ? 'Selecciona el REP de la bóveda para previsualizar la contabilización.'
     : 'Revisa el bloqueo en LibreCarga y actualiza la bandeja cuando se haya resuelto.';
-  const selectSupplier = !!data.foreign && p.kind.startsWith('purchase') && !data.opening &&
-    data.state === 'active';
-  const missingSupport = !!data.foreign && p.kind.startsWith('purchase') && data.state === 'active' &&
-    !sourceDigest(data.support);
+  const selectSupplier = !!data.foreign && p.kind.startsWith('purchase') && data.state === 'active';
   const reps = useQuery({
     queryKey: ['lc', company.id, 'rep', data.relatedUuid],
     queryFn: () => repCandidates(company.id, data.relatedUuid!),
@@ -64,6 +62,9 @@ export function Revision(
     enabled: editable && (selectSupplier || !!(data.opening && data.openingAccount)),
   });
   const openingAccount = parties.data?.accounts.find((account) => account.id === data.openingAccount);
+  const suppliers = selectSupplier && parties.isSuccess
+    ? foreignSuppliers(company.id, parties.data.parties, parties.data.accounts) : [];
+  const missingSupport = selectSupplier && (!sourceDigest(data.support) || !suppliers.some(t => t.id === options.thirdPartyId));
   const accountLabel = openingAccount ? `${openingAccount.code} · ${openingAccount.name}`
     : parties.isLoading ? 'Consultando…' : 'Pendiente de verificar';
   function change(part: Partial<ReviewOptions>) {
@@ -133,19 +134,8 @@ export function Revision(
                 select={(repUuid) => change({ repUuid })} />
             )}
             {selectSupplier && (
-              <label className='block'>
-                Proveedor extranjero del catálogo<select
-                  className={input}
-                  value={options.thirdPartyId || ''}
-                  onChange={(e) => change({ thirdPartyId: e.target.value })}
-                >
-                  <option value=''>Seleccionar tercero</option>
-                  {parties.data?.parties.filter((t) => t.rol !== 'CLIENTE' && t.pais && t.idFiscal).map(
-                    (t) => <option key={t.id} value={t.id}>{t.nombre} · {t.pais} · {t.idFiscal}</option>,
-                  )}
-                </select>
-                {parties.isError && message(parties.error)}
-              </label>
+              <ProveedorExtranjero suppliers={suppliers} loading={parties.isPending} error={parties.error}
+                value={options.thirdPartyId} select={thirdPartyId => change({ thirdPartyId })} />
             )}
             {data.opening && (
               <SaldoApertura p={p} accountLabel={accountLabel} error={parties.error} options={options} change={change} />
@@ -153,7 +143,7 @@ export function Revision(
             <Button
               variant='secondary'
               aria-describedby={blocked ? reasonId : undefined}
-              disabled={!options.date || early || blocked || missingSupport || (selectSupplier && !options.thirdPartyId)}
+              disabled={!options.date || early || blocked || missingSupport}
               onClick={() => {
                 setError(undefined);
                 setShown(undefined);
@@ -166,7 +156,7 @@ export function Revision(
             {shown && !blocked && (
               <ConfirmarPropuesta
                 shown={shown} data={data}
-                disabled={early || (!!p.previous_poliza_id && !prior.isSuccess)}
+                disabled={early || missingSupport || (!!p.previous_poliza_id && !prior.isSuccess)}
                 approve={() => review.mutate('approve')}
               />
             )}

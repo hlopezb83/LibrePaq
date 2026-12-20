@@ -20,7 +20,7 @@ export function supplierRepScope(p: Proposal, cfdi?: CfdiDocument): Proposal {
   return { ...p, data: { ...p.data, amount: total / 100, applications: rows } };
 }
 
-export function checkRepApplications(c: CfdiDocument, p: Proposal) {
+export function checkRepApplications(c: CfdiDocument, p: Proposal, invoices?: readonly CfdiDocument[]) {
   const docs = c.relatedDocs ?? [];
   if (!docs.length) fail('Falta el desglose de documentos y montos del REP.');
   const rate = currencyRate(p.data.currency, p.data.rate),
@@ -41,6 +41,7 @@ export function checkRepApplications(c: CfdiDocument, p: Proposal) {
   for (const a of p.data.applications ?? []) {
     add(applied, a.currency + ':' + a.uuid, amountCents(a.applied));
   }
+  const partials = new Set<string>();
   for (const d of docs) {
     if (p.source.startsWith('supplier:') && (d.fechaPago || c.fechaPago) !== p.data.date) {
       fail('La fecha de pago del REP de proveedor no coincide con el pago de LibreCarga.');
@@ -56,6 +57,22 @@ export function checkRepApplications(c: CfdiDocument, p: Proposal) {
       fail('El tipo de cambio del pago del REP no coincide con el del origen.');
     }
     const drCurrency = d.monedaDr || paymentCurrency;
+    const invoice = invoices?.find(doc => doc.companyId === p.company_id &&
+      doc.uuid.toUpperCase() === d.idDocumento.toUpperCase());
+    if (invoices && (!invoice || invoice.moneda !== drCurrency || invoice.libreCargaReversed || invoice.tipoCambioInvalido)) {
+      fail('Revisa la moneda y vigencia de la factura aplicada en el REP.');
+    }
+    const key = d.idDocumento.toUpperCase() + ':' + d.numParcialidad;
+    if (d.numParcialidad != null) {
+      if (!Number.isSafeInteger(d.numParcialidad) || d.numParcialidad < 1 || partials.has(key)) {
+        fail('El REP repite una parcialidad o indica un número inválido.');
+      }
+      partials.add(key);
+    }
+    if (d.impSaldoAnt != null && d.impSaldoInsoluto != null &&
+      (d.impSaldoInsoluto < 0 || amountCents(d.impSaldoAnt) - amountCents(d.impPagado) !== amountCents(d.impSaldoInsoluto))) {
+      fail('Los saldos de la parcialidad del REP no concilian al centavo.');
+    }
     add(reported, drCurrency + ':' + d.idDocumento, amountCents(d.impPagado));
     add(actual, d.idDocumento, drCurrency === paymentCurrency
       ? amountCents(d.impPagado)

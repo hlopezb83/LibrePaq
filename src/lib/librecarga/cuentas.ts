@@ -57,17 +57,22 @@ export function trade(ctx: PlanContext, p: Proposal, supplier: boolean): Account
   );
   const key = p.data.thirdParty && 'party:' + role + ':' + p.data.thirdParty;
   const mapped = key && ctx.mappings.some((m) => m.company_id === ctx.companyId && m.key === key);
-  if (p.data.foreign && ctx.options.thirdPartyId) {
+  if (p.data.foreign && p.kind.startsWith('purchase')) {
     const party = ctx.parties.find((t) =>
       t.id === ctx.options.thirdPartyId && t.companyId === ctx.companyId && t.rol !== 'CLIENTE'
     );
-    if (!party) fail('Selecciona un proveedor extranjero vigente de la empresa.');
+    if (!party || !party.pais?.trim() || !party.idFiscal?.trim() || !party.nombre.trim()) {
+      fail('Selecciona un proveedor extranjero vigente con país e identidad fiscal.');
+    }
     const account = ctx.accounts.find((a) =>
-      a.companyId === ctx.companyId && a.isAffectable && a.code === party.cuentaContrapartidaCode
+      a.companyId === ctx.companyId && a.isAffectable && a.type === 'PASIVO' &&
+      a.code === party.cuentaContrapartidaCode?.trim()
     );
-    // La equivalencia explícita de origen también es la que usa el pago sin XML.
-    if (key && mapped) return effectiveAccount(ctx, key);
-    if (account) return account;
+    if (!account) fail('Configura un auxiliar de pasivo afectable para el proveedor extranjero.');
+    if (key && mapped && effectiveAccount(ctx, key).id !== account.id) {
+      fail('La equivalencia de LibreCarga no coincide con el auxiliar del proveedor extranjero.');
+    }
+    return account;
   }
   if (key && mapped) {
     return effectiveAccount(ctx, key);

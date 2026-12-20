@@ -7,7 +7,22 @@ import { MAX_PDF, pdfSupport } from "./pdf.ts";
 
 type SupabaseClient = Parameters<typeof archivePdf>[0];
 
-const sample = new Blob(["%PDF-1.7\n", new Uint8Array([0, 255, 4, 0, 13, 10]), "%%EOF\n"], {
+function samplePdf(marker = "A") {
+  let body = "%PDF-1.7\n% " + marker + "\n";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+  ];
+  const offsets = objects.map((value, n) => {
+    const index = body.length;
+    body += (n + 1) + " 0 obj\n" + value + "\nendobj\n";
+    return String(index).padStart(10, "0") + " 00000 n \n";
+  });
+  return body + "xref\n0 4\n0000000000 65535 f \n" + offsets.join("") +
+    "trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n" + body.length + "\n%%EOF\n";
+}
+const sample = new Blob([new Uint8Array(Array.from(samplePdf("\x00\xff\x04"), (char) => char.charCodeAt(0)))], {
   type: "application/pdf",
 });
 const subject = (): BridgeEvent => ({
@@ -132,4 +147,43 @@ test("El receptor valida el evento completo antes de archivar o crear una propue
     ...[{ amount: "35" }, { bankAmount: Infinity }, { date: "2026-02-30" }, { xml: [] }, { foreign: "true" },
       { allocations: [null] }, { applications: [{ applied: "25" }] }, { priorMovement: "invalid" }]
       .map(fields => ({ ...event, data: { ...event.data, ...fields } }))]) assert.equal(validEvent(bad), false);
+});
+
+test("El alta de un PDF debe releer y cotejar bytes privados aun con acuse correcto de Storage", async () => {
+  const event = subject();
+  event.data.support = (await pdfSupport(sample))!;
+  let stored = new Blob([samplePdf("otro")], { type: "application/pdf" });
+  const db = {
+    from() {
+      const query = { select: () => query, eq: () => query, maybeSingle: () => ({ data: null }) };
+      return query;
+    },
+    storage: {
+      from: (name: string) => {
+        assert.equal(name, "librecarga-pdf");
+        return {
+          upload: () => ({ error: null }),
+          download: (path: string, _: unknown, options: RequestInit) => {
+            assert.equal(path, event.org + "/" + event.data.support!.slice(7) + ".pdf");
+            assert.equal(options.cache, "no-store");
+            return { data: stored };
+          },
+        };
+      },
+    },
+  } as unknown as SupabaseClient;
+  await assert.rejects(archivePdf(db, "a", event.org, event, sample), rejects(409));
+  stored = sample;
+  await archivePdf(db, "a", event.org, event, sample);
+});
+
+test("El receptor distingue tablas clásicas, referencias comprimidas e índices falsos", async () => {
+  const wrap = (s: string) => new Blob([s], { type: "application/pdf" });
+  assert.ok(await pdfSupport(wrap(samplePdf())));
+  assert.ok(await pdfSupport(wrap("%PDF-1.7\n1 0 obj\n<< /Type /XRef >>\nendobj\nstartxref\n9\n%%EOF")));
+  for (const body of [
+    "%PDF-1.7\ntexto sin objetos\n%%EOF",
+    samplePdf().replace(/startxref\n\d+/, "startxref\n99999"),
+    samplePdf().replace(/startxref\n\d+/, "startxref\n10"),
+  ]) assert.equal(await pdfSupport(wrap(body)), null);
 });

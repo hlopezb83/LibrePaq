@@ -26,6 +26,7 @@ export type BridgeTables = {
   lc_proposals: TableDef<Proposal>;
 };
 export type BridgeFunctions = {
+  lc_foreign_check: RpcDef<{ p_company: string; p_event: string; p_supplier: string }, boolean>;
   lc_reclass_report: RpcDef<ReclassQuery, ReclassReport>;
   lc_reclass_rules: RpcDef<{ p_company: string }, ClassificationRule[]>;
   lc_reclass_rule: RpcDef<{ p_company: string; p_rule: ChangeRule }, ClassificationRule>;

@@ -52,7 +52,10 @@ export function context(): PlanContext {
     let id = defaults[key];
     if (!id) {
       id = 'mapping-' + i;
-      accounts.push({ ...accounts[1]!, code: '110-90-' + String(i).padStart(3, '0'), id, name: key });
+      const major = key.startsWith('bank:') ? '102' : key.startsWith('cash:') ? '101'
+        : key === 'role:opening' ? '301' : '110';
+      accounts.push({ ...accounts[1]!, code: major + '-90-' + String(i).padStart(3, '0'), id, name: key,
+        type: key === 'role:opening' ? 'CAPITAL' : 'ACTIVO' });
     }
     return { company_id: company, key, account_id: id, segment_id: null };
   });

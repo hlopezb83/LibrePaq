@@ -99,7 +99,10 @@ export function documentMovements(
     ) {
       fail('El REP debe corresponder a facturas PPD de los mismos emisor y receptor.');
     }
-    checkRepApplications(c, p);
+    if (ctx.options.repUuid && c.uuid.toUpperCase() !== ctx.options.repUuid.toUpperCase()) {
+      fail('El REP seleccionado no corresponde al comprobante de la bóveda.');
+    }
+    checkRepApplications(c, p, ctx.documents);
   }
   assertRelatedCfdiAllowedForPoliza(c, ctx.overrides);
   const enEfectivo = tipo === 'P' ||

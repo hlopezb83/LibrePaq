@@ -4,6 +4,12 @@ const reviewMessages: Record<string, string> = {
   LC_RECLASS_TARGET: 'La cuenta de la regla debe ser de costos o gastos, afectable y en pesos.',
   LC_SETTLEMENT_MISMATCH: 'El importe, el sentido bancario o la aplicación no coinciden con el movimiento. Vuelve a calcular la propuesta.',
   LC_BANK_SHARED: 'Separa las cuentas bancarias que usan el mismo auxiliar.',
+  LC_BANK_ACCOUNT: 'Cada cuenta bancaria y caja requiere su propio auxiliar afectable en la empresa.',
+  LC_BANK_FISCAL: 'El complemento de pago o la aplicación del anticipo debe conservar los saldos bancarios.',
+  LC_DEBT_BALANCE: 'El pago se repite o supera el saldo de la factura. Coteja las aplicaciones registradas.',
+  LC_TRANSFER_MISMATCH: 'El traspaso no coincide con los auxiliares, los importes o la moneda del movimiento.',
+  LC_VERIFY_OPENING: 'Verifica el saldo faltante y el auxiliar a la fecha de corte antes de registrar la apertura.',
+  LC_VERIFY_BANK: 'Coteja la apertura con el auxiliar del banco y el saldo previo en ambas monedas.',
   LC_BANK_CURRENCY: 'La moneda del auxiliar no coincide con la cuenta bancaria.',
   LC_BANK_NOMINAL: 'Verifica el saldo nominal y la paridad del banco antes de abrir la cuenta.',
   LC_ADVANCE_PENDING: 'Aprueba primero el anticipo o su apertura y coteja el proveedor y la moneda.',
@@ -27,6 +33,9 @@ const reviewMessages: Record<string, string> = {
     'El cargo ya está aplicado a otra liquidación. Revisa la referencia en LibreCarga.',
 };
 const foreignMessages: Record<string, string> = {
+  LC_FOREIGN_IDENTITY: 'Coteja el folio, la identificación fiscal, el país y el auxiliar del proveedor extranjero.',
+  LC_FOREIGN_DUPLICATE:
+    'El PDF o el folio de este proveedor ya consta en la Bóveda. Compara moneda, fecha e importe antes de continuar.',
   LC_ALREADY_POSTED:
     'El folio, país y registro fiscal del proveedor ya tienen una póliza vigente para esta clase de documento.',
   LC_FOREIGN_SUPPLIER:

@@ -129,8 +129,20 @@ if (p.status !== 'approved') {
   assert.ifError(before.error);
   assert.deepEqual(before.data, []);
   assert.equal(countPosted(), '0');
+  const args = { p_company: company.id, p_event: id, p_supplier: options.thirdPartyId };
+  const checked = await db.rpc('lc_foreign_check', args);
+  assert.ifError(checked.error);
+  assert.equal(checked.data, true);
+  assert.ok((await db.rpc('lc_foreign_check', { ...args, p_supplier: 'sin-identidad' })).error);
+  assert.ok((await second.rpc('lc_foreign_check', args)).error);
   const shown = await preview(company, id, options, db);
   assert.equal(shown.cfdi?.third_party_id, options.thirdPartyId);
+  assert.equal(shown.cfdi?.foreign_country, 'USA');
+  assert.equal(shown.cfdi?.foreign_tax_id, 'US-PC-827');
+  assert.equal(shown.cfdi?.folio, folio);
+  assert.equal(shown.cfdi?.fecha, p.data.date);
+  assert.equal(shown.cfdi?.moneda, p.data.currency);
+  assert.equal(shown.cfdi?.total, p.data.amount);
   assert.equal(shown.cfdi?.is_foreign_no_cfdi, true);
   assert.deepEqual(
     shown.movements.map((m) => [m.accountId, m.cargo, m.abono, m.cargoMe, m.abonoMe, m.tipoCambio]).sort(),

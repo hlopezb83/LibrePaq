@@ -59,7 +59,7 @@ describe('P2-05 • aplicación de parcialidades al centavo', () => {
     ctx.options.thirdPartyId = 'tp';
     ctx.parties = [{
       id: 'tp', companyId, rfc: 'XEXX010101000', nombre: 'Proveedor', rol: 'PROVEEDOR',
-      cuentaOperacionCode: '', cuentaContrapartidaCode: '', tipoTerceroDiot: '05',
+      cuentaOperacionCode: '', cuentaContrapartidaCode: ctx.accounts.find(a => a.id === 'acc-proveedores')!.code, tipoTerceroDiot: '05',
       tipoOperacionDiot: '85', tasaIvaDefault: 0, estatus69B: 'LIMPIO', pais: 'USA',
       idFiscal: 'US-71', updatedAt: date,
     }];

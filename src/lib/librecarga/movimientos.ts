@@ -5,9 +5,8 @@ import { isUnappliedBankEvent } from './sinAplicacion';
 import { sourceDigest } from './huellaPdf';
 import { allocate } from './distribucion';
 import type { Movement, PlanContext, Proposal } from './types';
-import { addRounding, appliedValue, postedAccount, settlement } from './aplicaciones';
-import { bankLine, positive, transfer } from './traspasos';
-export { accountCurrency } from './traspasos';
+import { addRounding, applicationGuard, appliedValue, postedAccount, settlement } from './aplicaciones';
+import { bankLine, positive, transfer, treasuryAccount } from './traspasos';
 
 export function operationMovements(p: Proposal, ctx: PlanContext): Movement[] {
   if (isUnappliedBankEvent(p) && !['receipt', 'payment'].includes(p.kind)) {
@@ -35,8 +34,10 @@ export function operationMovements(p: Proposal, ctx: PlanContext): Movement[] {
     case 'advance_apply': {
       if (!d.applications?.length) fail('Falta la factura y su aplicación de anticipo.');
       let rounding = 0;
+      const document = applicationGuard(p, ctx, false);
       const appliedRows = d.applications.map((a, index) => {
-        const r = currencyRate(a.currency, a.rate), nominalApplied = positive(a.applied, 'aplicación');
+        const doc = document(a);
+        const r = currencyRate(a.currency, doc?.tipoCambio ?? a.rate), nominalApplied = positive(a.applied, 'aplicación');
         const expected = mxnCents(nominalApplied, r);
         const debt = appliedValue(expected, a.currency, a.appliedMxn);
         rounding += expected - debt;
@@ -92,7 +93,7 @@ export function operationMovements(p: Proposal, ctx: PlanContext): Movement[] {
           fail('Identifica primero el cargo bancario en la liquidación de LibreCarga.');
         }
         const payable = role('commission_payable'), clearing = role('unapplied_payment');
-        const cash = effectiveAccount(ctx, bank(p));
+        const cash = treasuryAccount(ctx, bank(p));
         if (clearing.type !== 'ACTIVO' || payable.type !== 'PASIVO' || [payable.id, cash.id].includes(clearing.id)) {
           fail('Asigna cuentas distintas para comisiones por pagar, pagos por identificar y banco.');
         }

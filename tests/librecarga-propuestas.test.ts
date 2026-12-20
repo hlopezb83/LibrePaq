@@ -20,11 +20,14 @@ describe('Bandeja LibreCarga y aprobación humana', () => {
         date: '2026-11-30',
         cutoff: day,
         openAmount: 93,
+        openingAccount: 'acc-clientes',
         existingBalance: 1200,
       }),
       c = context();
     expect(() => build(p, c)).toThrow('Verifica');
     c.options = { ...c.options, openingVerified: true, openingAmount: 60 };
+    expect(() => build(p, c)).toThrow('saldo faltante');
+    p.data.existingBalance = 33;
     expect(amount(build(p, c).movements, 'acc-clientes')).toBe(60);
     c.options.openingAmount = 94;
     expect(() => build(p, c)).toThrow('saldo');
@@ -40,6 +43,8 @@ describe('Bandeja LibreCarga y aprobación humana', () => {
         currency: 'USD',
         rate: 18,
         openAmount: 50,
+        amount: 50,
+        openingAccount: 'acc-bancos',
         existingBalance: -800,
       }),
       source: 'opening:bank-1',
@@ -374,7 +379,8 @@ describe('Bandeja LibreCarga y aprobación humana', () => {
         'role:payable',
       ]] as const
     ) {
-      const p = event(kind, { opening: true, openAmount: 60, date: '2026-11-30', cutoff: day });
+      const p = event(kind, { opening: true, openAmount: 60, date: '2026-11-30', cutoff: day,
+        openingAccount: id(c, key), existingBalance: kind === 'purchase_credit' ? -10 : 10 });
       const plan = build(p, c);
       expect(amount(plan.movements, id(c, key))).toBe(50);
       expect(amount(plan.movements, id(c, 'role:opening'))).toBe(-50);
@@ -457,6 +463,8 @@ describe('Bandeja LibreCarga y aprobación humana', () => {
     expect(() => build(p, c)).toThrow('proveedor');
     c.options.thirdPartyId='tp';c.parties=[{id:'tp',companyId:company,rfc:'XEXX010101000',nombre:'Proveedor',rol:'PROVEEDOR',cuentaOperacionCode:'',cuentaContrapartidaCode:'',tipoTerceroDiot:'05',tipoOperacionDiot:'85',tasaIvaDefault:0,estatus69B:'LIMPIO',pais:'USA',idFiscal:'US-71',updatedAt:day}];
     c.insertCfdi = { uuid: 'EXT-S-7',third_party_id:'tp', is_foreign_no_cfdi: true };
+    expect(() => build(p, c)).toThrow('pasivo');
+    c.parties[0]!.cuentaContrapartidaCode = c.accounts.find(a => a.id === 'acc-proveedores')!.code;
     const plan = build(p, c);
     expect(amount(plan.movements, id(c, 'role:cost'))).toBe(2088);
     expect(plan.poliza.cfdiUuid).toBe('EXT-S-7');

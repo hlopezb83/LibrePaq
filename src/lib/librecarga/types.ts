@@ -64,6 +64,9 @@ export type Movement = {
   cfdiUuid?: string | null;
 };
 export type Posting = {
+  foreignSupplierId?: string;
+  foreignTaxId?: string;
+  foreignCountry?: string;
   reclassRules?: NonNullable<Movement['reclassRule']>[];
   tipo: PolizaType;
   fecha: string;

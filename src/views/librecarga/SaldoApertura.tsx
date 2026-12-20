@@ -18,6 +18,9 @@ export function SaldoApertura({ p, accountLabel, error, options, change }: {
         {money(data.openAmount ?? 0, data.currency)}. Saldo contable de la cuenta{' '}
         {data.existingBalance == null ? 'pendiente de cotejo' : money(data.existingBalance)}.
       </p>
+      {p.source.startsWith('opening:') && (
+        <p>La apertura registra la diferencia de saldo. La conciliación queda pendiente hasta cotejar el extracto.</p>
+      )}
       {!p.source.startsWith('opening:') && (
         <label className='block'>
           Saldo documental faltante ({data.currency})<input

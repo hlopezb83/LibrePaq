@@ -3,6 +3,7 @@ import { fromCents } from '../../shared/engine/invariants-and-math';
 import { mxnCents, paymentCents } from './moneda';
 import { amountCents, bank, currencyRate, effectiveAccount, fail, line } from './cuentas';
 import { isUnappliedBankEvent } from './sinAplicacion';
+import { treasuryConflict } from './enlace';
 import type { Movement, PlanContext, Proposal } from './types';
 
 export function positive(value: number | undefined, label: string): number {
@@ -14,11 +15,17 @@ export function accountCurrency(a: Account, currency: string) {
     fail('La moneda de ' + a.code + ' no corresponde a ' + currency + '.');
   }
 }
+export function treasuryAccount(ctx: PlanContext, key: string) {
+  const account = effectiveAccount(ctx, key);
+  const conflict = treasuryConflict(ctx.companyId, key, account, ctx.mappings);
+  if (conflict) fail(conflict);
+  return account;
+}
 export function bankLine(p: Proposal, ctx: PlanContext, sign: number, amount = p.data.amount) {
   const { bankCurrency, bankAmount, bankRate, currency } = p.data;
   const converted = bankCurrency !== undefined || bankAmount !== undefined || bankRate !== undefined;
   if (converted && !p.data.bankId) fail('Falta identificar la cuenta del movimiento bancario.');
-  const a = effectiveAccount(ctx, bank(p)), rate = currencyRate(currency, p.data.rate);
+  const a = treasuryAccount(ctx, bank(p)), rate = currencyRate(currency, p.data.rate);
   if (converted) {
     if (
       !['receipt', 'payment'].includes(p.kind) || isUnappliedBankEvent(p) ||
@@ -52,13 +59,16 @@ export function transfer(p: Proposal, ctx: PlanContext): Movement[] {
   if (!d.bankId || !d.targetBankId || d.bankId === d.targetBankId || !d.targetCurrency) {
     fail('Define dos cuentas bancarias distintas y su moneda.');
   }
-  const destination = effectiveAccount(ctx, 'bank:' + d.targetBankId);
+  const destination = treasuryAccount(ctx, 'bank:' + d.targetBankId);
   const source = bankLine(p, ctx, -1);
   if (source.accountId === destination.id) {
     fail('Las cuentas de origen y destino usan la misma equivalencia.');
   }
   accountCurrency(destination, d.targetCurrency);
   const target = positive(d.targetAmount, 'destino');
+  if (!['USD', 'EUR', 'MXN'].includes(d.targetCurrency) || fromCents(amountCents(target)) !== target) {
+    fail('Verifica el importe y la moneda del banco de destino.');
+  }
   const valuation = d.targetCurrency === 'MXN'
     ? amountCents(target)
     : amountCents(source.abono) + amountCents(d.fx || 0);
@@ -78,6 +88,10 @@ export function transfer(p: Proposal, ctx: PlanContext): Movement[] {
     ),
   ];
   const difference = valuation - amountCents(source.abono);
+  if (d.currency === d.targetCurrency && difference ||
+    d.fx != null && amountCents(d.fx) !== difference) {
+    fail('El diferencial de la transferencia no concilia con los movimientos bancarios.');
+  }
   if (difference) {
     rows.push(line(p, effectiveAccount(ctx, difference > 0 ? 'role:fx_gain' : 'role:fx_loss'), -difference));
   }

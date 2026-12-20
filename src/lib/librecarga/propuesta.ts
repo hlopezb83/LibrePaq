@@ -1,10 +1,11 @@
 import { validateDoubleEntryMovements } from '../../shared/engine/invariants-and-math';
-import { amountCents, bank, currencyRate, effectiveAccount, fail, line, trade } from './cuentas';
+import { fail } from './cuentas';
 import { sourceDigest } from './huellaPdf';
 import { documentMovements } from './documentos';
-import { accountCurrency, operationMovements } from './movimientos';
+import { operationMovements } from './movimientos';
 import { supplierRepScope } from './rep';
-import { mxnCents } from './moneda';
+import { opening } from './apertura';
+import { checkCashLines } from './enlace';
 import { kindLabel, type Plan, type PlanContext, type Proposal } from './types';
 
 export const isFiscal = (p: Proposal) =>
@@ -34,64 +35,6 @@ export function minimumReviewDate(p: Proposal, previousJournalDate?: string) {
   if (p.kind === 'rep') return p.source.startsWith('supplier:') ? d.date : d.paymentOn ?? d.date;
   if (p.kind === 'accrual_cost' || p.kind === 'accrual_income') return d.date;
   return undefined;
-}
-function opening(p: Proposal, ctx: PlanContext, plan: Plan) {
-  const d = p.data,
-    opts = ctx.options,
-    isBank = p.source.startsWith('opening:') && (p.kind === 'receipt' || p.kind === 'payment');
-  if (!opts.openingVerified || !d.cutoff || d.date >= d.cutoff && !isBank || opts.date < d.cutoff) {
-    fail('Verifica el saldo faltante y el corte antes de registrar la apertura.');
-  }
-  if (d.openAmount === undefined || !Number.isFinite(d.openAmount)) {
-    fail('Falta el saldo documental al corte.');
-  }
-  if (!isBank && !['sale', 'purchase', 'sale_credit', 'purchase_credit', 'advance'].includes(p.kind)) {
-    fail('Tipo de apertura no reconocido.');
-  }
-  const rate = currencyRate(d.currency, d.rate);
-  const amount = isBank ? d.openAmount : opts.openingAmount;
-  if (
-    amount === undefined || !Number.isFinite(amount) ||
-    (!isBank && (amount < 0 || amountCents(amount) > amountCents(Math.abs(d.openAmount))))
-  ) fail('Indica el saldo documental faltante entre cero y el saldo de origen.');
-  const sign = p.kind === 'purchase' || p.kind === 'sale_credit' ? -1 : 1;
-  const exists = d.existingBalance;
-  if (isBank && (exists === undefined || !Number.isFinite(exists))) {
-    fail('Falta el saldo contable verificado de la cuenta bancaria.');
-  }
-  const diff = isBank
-    ? (p.kind === 'payment' ? -1 : 1) * mxnCents(amount, rate) - amountCents(exists!)
-    : sign * mxnCents(amount, rate);
-  plan.poliza.openingVerified = true;
-  plan.poliza.openingSourceAmount = amount;
-  let nominal = d.currency !== 'MXN' ? sign * amount : undefined;
-  if (isBank) {
-    accountCurrency(effectiveAccount(ctx, bank(p)), d.currency);
-    if (d.currency !== 'MXN') {
-      const prior = ctx.bankNominal ?? (exists === 0 ? 0 : fail('Verifica el saldo en moneda original del banco.'));
-      nominal = ((p.kind === 'payment' ? -1 : 1) * amountCents(amount) - amountCents(prior)) / 100;
-      if (Math.sign(nominal) * mxnCents(Math.abs(nominal), rate) !== diff) {
-        fail('La paridad y el saldo previo requieren conciliación en moneda original.');
-      }
-    }
-  }
-  if (!diff) {
-    plan.poliza.evidenceOnly = true;
-    return;
-  }
-  const account = isBank
-    ? effectiveAccount(ctx, bank(p))
-    : p.kind === 'advance'
-    ? effectiveAccount(ctx, 'role:advance_supplier')
-    : trade(ctx, p, p.kind.startsWith('purchase'));
-  if (d.openingAccount && d.openingAccount !== account.id) {
-    fail('Cambió el auxiliar de apertura. Reprocesa el movimiento para volver a cotejarlo.');
-  }
-  // El importe confirmado en moneda original corresponde al auxiliar, no al capital de apertura.
-  plan.movements = [
-    line(p, account, diff, nominal, rate, d.currency),
-    line(p, effectiveAccount(ctx, 'role:opening'), -diff),
-  ];
 }
 export function buildLibreCargaProposal(p: Proposal, ctx: PlanContext): Plan {
   const d = p.data, date = ctx.options.date;
@@ -152,8 +95,10 @@ export function buildLibreCargaProposal(p: Proposal, ctx: PlanContext): Plan {
   if (d.foreign && d.state === 'active' && p.kind.startsWith('purchase') && !sourceDigest(d.support)) {
     fail('Falta un PDF original acreditado con SHA-256.');
   }
-  if (d.opening) opening(p, ctx, plan);
-  else if (isFiscal(p)) {
+  if (d.opening) {
+    if (!d.cutoff || !validDate(d.cutoff)) fail('Falta una fecha de corte válida.');
+    opening(p, ctx, plan);
+  } else if (isFiscal(p)) {
     const scope = supplierRep ? supplierRepScope(p, ctx.cfdi) : p;
     if (scope !== p) plan.poliza.supplierBatchId = d.supplierBatch!.id;
     const fiscal = documentMovements(scope, ctx);
@@ -180,6 +125,7 @@ export function buildLibreCargaProposal(p: Proposal, ctx: PlanContext): Plan {
     }
   }
   if (plan.movements.length) {
+    checkCashLines(p, ctx, plan.movements);
     const refs = plan.movements.flatMap((m) => m.reclassRule ? [[m.reclassRule.id, m.reclassRule] as const] : []);
     if (refs.length) plan.poliza.reclassRules = [...new Map(refs).values()];
     if (new Set(plan.movements.map((m) => m.accountId)).size < 2) {
