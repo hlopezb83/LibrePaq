@@ -19,6 +19,8 @@ import { fail } from './cuentas';
 import { catalog } from './catalogos';
 import { FIELDS, journalHeader } from './consultas';
 import { reviewDecision } from './decisiones';
+import { classificationRules } from './reclasificacion';
+import { fetchAllRows } from '../supabase/supabase-pagination';
 export { catalog, mappingOptions, saveMapping } from './catalogos';
 export { companyLink, inbox, issueCode, pageSize, previousJournal, profit, repCandidates, revoke } from './consultas';
 
@@ -144,12 +146,37 @@ export async function preview(
     ? await db.rpc('lc_review_context', { p_company: company.id, p_event: id })
     : null;
   if (context?.error) throw Error(reviewError(context.error.message, !!d.foreign));
+  const reclassRules = relevant && !d.foreign && p.status === 'pending' && p.kind.startsWith('purchase')
+    ? await classificationRules(company.id, db) : [];
+  const original = documents.length === 1 && p.kind === 'purchase_credit' ? documents[0] : undefined;
+  const originalCosts = [];
+  if (original?.polizaId && reclassRules.some((r) => r.active)) {
+    const journal = await journalHeader(company.id, original.polizaId, db);
+    const rows = await fetchAllRows((from, to) =>
+      db.from('poliza_movements').select('id,account_id,business_segment_id,cfdi_uuid,cargo')
+        .eq('poliza_id', journal.id).order('id').range(from, to));
+    const shipments = new Map<string, string>();
+    for (let i = 0; i < rows.length; i += 50) {
+      const links = await db.from('lc_shipments').select('movement_id,shipment_id').eq('company_id', company.id)
+        .in('movement_id', rows.slice(i, i + 50).map((row) => row.id));
+      if (links.error) throw Error(links.error.message);
+      for (const link of links.data) shipments.set(link.movement_id, link.shipment_id);
+    }
+    for (const row of rows) {
+      if (row.cfdi_uuid?.toUpperCase() !== original.uuid.toUpperCase() || row.cargo <= 0) continue;
+      if (configuration.accounts.some(a => a.id === row.account_id && ['COSTOS','GASTOS'].includes(a.type))) {
+        originalCosts.push({ accountId: row.account_id, segmentId: row.business_segment_id, shipmentId: shipments.get(row.id) });
+      }
+    }
+  }
   return buildLibreCargaProposal(p, {
     ...context?.data,
     companyId: company.id,
     companyRfc: company.rfc,
     previousJournalDate,
     ...configuration,
+    classificationRules: reclassRules,
+    originalCosts,
     documents,
     cfdi,
     insertCfdi,

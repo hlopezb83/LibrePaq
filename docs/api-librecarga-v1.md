@@ -186,3 +186,26 @@ La vista previa de LibrePaq consulta la RPC interna `lc_review_context(p_company
 En la acción `status` de la función `librepaq-sync` de LibreCarga, `page` pagina movimientos y `historyPage` pagina el historial. Ambos índices comienzan en cero y cada página contiene hasta 50 filas.
 
 Ejecutar `node scripts/puente/regresion15/run.mjs` en el árbol hermano de LibreCarga después de A01–A17. La matriz y los límites están en `docs/librepaq/regresion-15.md` de ese repositorio.
+
+## Reclasificación de gastos
+
+En Integraciones → LibreCarga → Reclasificación, el contador del cliente puede revisar la cuenta de honorarios 601-01-003. El listado está disponible en empresas habilitadas con vínculo activo. Una línea representa una partida y una póliza puede tener varias. La lectura, las sugerencias y el guardado de reglas no generan asientos.
+
+1. Filtra por ejercicio, mes, estado o texto. Comprueba UUID, proveedor, fecha fiscal, fecha de póliza, importe y todos los conceptos del XML. El texto es un indicio. Verifica el contrato y el reparto del embarque.
+2. Para definir una regla usa la empresa, tipo de compra, vigencia y criterios de concepto, RFC o segmento. Elige una cuenta de costos o gastos afectable en MXN. Una nueva versión sustituye a la anterior para futuras revisiones. Resuelve coincidencias contradictorias antes de continuar.
+3. Selecciona hasta 25 partidas de la página. Comprueba el cargo, el abono y el efecto mensual. Registra el motivo y aprueba. El ajuste afecta al periodo original. Conserva el diario anterior, sus impuestos, bancos y auxiliares.
+4. Si cambia la evidencia o la versión, vuelve a consultar. Ante una interrupción, revisa el filtro Con ajuste antes de repetir la operación. Para corregir un ajuste, identifica su folio, indica el motivo de la reversión y confirma. Si llega una baja posterior, revierte primero el ajuste y revisa la cancelación por separado. Un periodo bloqueado requiere intervención del responsable del cierre.
+
+Las compras con baja o sustitución, notas históricas sin linaje, partidas con conceptos diferentes, gastos de terceros y operaciones de divisas detectadas requieren aclaración fuera del ajuste directo. El módulo no resuelve diferencias fiscales ni modifica el estado SAT. Para compras nuevas, el puente conserva las equivalencias explícitas. Reparte por concepto únicamente si cuenta con evidencia suficiente y exige que las notas con regla coincidan con el concepto, cuenta, segmento y embarque originales.
+
+### RPC internas de LibrePaq
+
+| Operación | Contrato |
+|---|---|
+| `lc_reclass_report` | Empresa, ejercicio, mes (0 para año), página desde cero, búsqueda y filtro. Devuelve totales, filas con huella, diagnóstico y reglas vigentes o desactivadas. |
+| `lc_reclass_rules` y `lc_reclass_rule` | Consultar las últimas versiones o registrar una nueva. Al editar envía identificador y versión leída. |
+| `lc_reclass_apply` | Lista de identificadores de partida, huella, cuenta destino, motivo y, cuando corresponda, identificador y versión de la regla. Una partida inválida cancela el lote completo. |
+| `lc_reclass_reverse` | Identificador de ajuste y motivo. Una repetición devuelve el mismo diario de reversión. |
+| `lc_review` | Las propuestas nuevas que usan reglas identifican las versiones en `reclassRules` de la cabecera y en `reclassRule` de cada partida afectada. |
+
+Estas operaciones usan la identidad autenticada del contador en LibrePaq. No amplían la API de entrega entre ERP. La migración `20261229000010` debe instalarse antes de usar esta interfaz. La regresión de base de datos está en `supabase/tests/librecarga-reclasificacion.sql`.

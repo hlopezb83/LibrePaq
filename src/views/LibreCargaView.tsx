@@ -14,8 +14,9 @@ import { message } from './librecarga/comun';
 import { Rentabilidad } from './librecarga/Rentabilidad';
 import { Bandeja } from './librecarga/Bandeja';
 import { Historico } from './librecarga/Historico';
+import { Reclasificacion } from './librecarga/Reclasificacion';
 
-const sections = ['Bandeja', 'Histórico', 'Configuración', 'Rentabilidad'] as const;
+const sections = ['Bandeja', 'Histórico', 'Reclasificación', 'Configuración', 'Rentabilidad'] as const;
 
 // Volver a abrir la fila en revisión conserva su borrador. Otra fila inicia una revisión limpia.
 export function selectProposal(current: string | undefined, next: string, focus: () => void,
@@ -82,7 +83,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
         </div>
       </header>
       <nav aria-label='Secciones de LibreCarga' className='flex flex-wrap gap-2'>
-        {sections.map((a) => (
+        {sections.filter(a => connected || a !== 'Reclasificación').map((a) => (
           <Button
             key={a}
             ref={a === 'Configuración' ? configButton : undefined}
@@ -123,6 +124,9 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
       )}
       {area === 'Rentabilidad' && <Rentabilidad company={company.id} />}
       {area === 'Histórico' && <Historico key={company.currentYear} company={company.id} year={company.currentYear} />}
+      {area === 'Reclasificación' && connected && (
+        <Reclasificacion key={company.currentYear} company={company.id} year={company.currentYear} />
+      )}
       {area === 'Bandeja' && (
         <>
           <Bandeja

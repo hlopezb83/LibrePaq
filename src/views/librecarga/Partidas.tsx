@@ -7,6 +7,12 @@ export function Partidas(
   const rows = shown.movements.map((m) => ({
     cuenta: m.accountCode + ' · ' + m.accountName,
     referencia: m.referencia,
+    regla: m.reclassRule && (
+      <p className='mt-1 text-xs'>
+        {m.concepto !== m.referencia && m.concepto + ' · '}
+        Regla {m.reclassRule.id} · v{m.reclassRule.version}
+      </p>
+    ),
     cargo: money(m.cargo),
     abono: money(m.abono),
     divisa: m.tipoCambio
@@ -31,6 +37,7 @@ export function Partidas(
                   <p className='text-xs text-slate-600'>Cuenta</p>
                   <p className='font-semibold'>{row.cuenta}</p>
                   <p className='mt-1 text-slate-600'>Referencia · {row.referencia}</p>
+                  {row.regla}
                   <dl className='mt-2 space-y-1 border-t border-slate-200 pt-2'>
                     {[
                       ['Cargo MXN', row.cargo],
@@ -61,7 +68,7 @@ export function Partidas(
                 {rows.map((row, i) => (
                   <tr key={i}>
                     <td>{row.cuenta}</td>
-                    <td>{row.referencia}</td>
+                    <td>{row.referencia}{row.regla}</td>
                     <td className='text-right whitespace-nowrap'>{row.cargo}</td>
                     <td className='text-right whitespace-nowrap'>{row.abono}</td>
                     <td>{row.divisa}</td>

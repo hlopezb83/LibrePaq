@@ -4,10 +4,8 @@ import { Button, SectionCard } from '../../components/ui';
 import { pageSize } from '../../lib/librecarga/consultas';
 import { historyLabels, historyReport, type HistoryFilter, type HistoryRow } from '../../lib/librecarga/historico';
 import { kindLabel } from '../../lib/librecarga/types';
-import { input, message, Pager, statuses } from './comun';
+import { input, message, months, Pager, statuses } from './comun';
 
-const months = ['Todo el año', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
-  'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const xmlLabels = {
   same: 'XML idéntico', different: 'El XML difiere', origin: 'XML solo en origen',
   vault: 'XML solo en Bóveda', none: 'Sin XML para cotejar',

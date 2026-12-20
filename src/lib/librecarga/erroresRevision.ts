@@ -1,4 +1,7 @@
 const reviewMessages: Record<string, string> = {
+  LC_RECLASS_STALE: 'Cambió una regla de clasificación. Vuelve a calcular la propuesta antes de aprobar.',
+  LC_RECLASS_RULE: 'Revisa la versión, las condiciones y la vigencia de la regla de clasificación.',
+  LC_RECLASS_TARGET: 'La cuenta de la regla debe ser de costos o gastos, afectable y en pesos.',
   LC_SETTLEMENT_MISMATCH: 'El importe, el sentido bancario o la aplicación no coinciden con el movimiento. Vuelve a calcular la propuesta.',
   LC_BANK_SHARED: 'Separa las cuentas bancarias que usan el mismo auxiliar.',
   LC_BANK_CURRENCY: 'La moneda del auxiliar no coincide con la cuenta bancaria.',

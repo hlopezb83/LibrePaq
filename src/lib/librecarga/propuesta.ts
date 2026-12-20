@@ -180,6 +180,8 @@ export function buildLibreCargaProposal(p: Proposal, ctx: PlanContext): Plan {
     }
   }
   if (plan.movements.length) {
+    const refs = plan.movements.flatMap((m) => m.reclassRule ? [[m.reclassRule.id, m.reclassRule] as const] : []);
+    if (refs.length) plan.poliza.reclassRules = [...new Map(refs).values()];
     if (new Set(plan.movements.map((m) => m.accountId)).size < 2) {
       fail('Revisa las equivalencias. Las partidas se compensan dentro de una sola cuenta.');
     }

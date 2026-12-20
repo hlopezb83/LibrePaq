@@ -1,5 +1,7 @@
 import type { AdminAction, AdminPanel, AdminResult } from './admin';
 import type { HistoryQuery, HistoryResult } from './historico';
+import type { ClassificationRule } from './clasificacion';
+import type { Adjustment, ChangeRule, ReclassQuery, ReclassReport } from './reclasificacion';
 import type { TableDef } from '../database-tables.types';
 import type { RpcDef } from '../database-rpcs.types';
 import type { Link, Mapping, Movement, Posting, Proposal, ReviewContext } from './types';
@@ -16,11 +18,21 @@ export type Profit = {
   profit: number;
 };
 export type BridgeTables = {
+  lc_shipments: TableDef<{
+    movement_id: string; company_id: string; event_id: string; shipment_id: string; reference: string; mode: string;
+  }>;
   lc_links: TableDef<Link>;
   lc_mappings: TableDef<Mapping>;
   lc_proposals: TableDef<Proposal>;
 };
 export type BridgeFunctions = {
+  lc_reclass_report: RpcDef<ReclassQuery, ReclassReport>;
+  lc_reclass_rules: RpcDef<{ p_company: string }, ClassificationRule[]>;
+  lc_reclass_rule: RpcDef<{ p_company: string; p_rule: ChangeRule }, ClassificationRule>;
+  lc_reclass_apply: RpcDef<
+    { p_company: string; p_items: Adjustment[] }, { movementId: string; adjustmentId: string; journalId: string }[]
+  >;
+  lc_reclass_reverse: RpcDef<{ p_company: string; p_adjustment: string; p_reason: string }, { journalId: string }>;
   lc_history_report: RpcDef<HistoryQuery, HistoryResult>;
   lc_support_session: RpcDef<{ p_action: 'start' | 'end' | 'status'; p_company?: string }, string | null>;
   lc_admin_panel: RpcDef<{ p_query: string; p_state: string; p_page: number; p_company?: string }, AdminPanel>;
