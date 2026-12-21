@@ -1,0 +1,24 @@
+rol,carga,ancho,accion,destino,ms,heap_bytes,peticiones,datos_bytes,recursos_bytes,control
+propietario,500,390,/,/,2084,11489536,50,1628591,2209629,correcto
+propietario,500,390,/add,/add,1552,14968356,20,217393,2478467,correcto
+propietario,500,390,Mayús+Espacio / XML / búsqueda,/add,,21384308,27,609102,,correcto
+propietario,500,390,/polizas,/polizas,1613,17105444,19,84788,2337863,correcto
+propietario,500,390,/cuentas,/cuentas,1492,13466940,17,81088,2202397,correcto
+propietario,500,390,/fiscal-bancos,/fiscal-bancos,1803,11453192,24,178942,2543478,correcto
+propietario,500,390,/reportes,/reportes,1562,9894064,17,10605,2470554,correcto
+propietario,500,390,/ajustes,/ajustes,1988,16434132,34,623534,2325082,correcto
+propietario,500,390,/despacho,/despacho,10557,8835520,254,102602893,2121373,correcto
+propietario,500,390,/integraciones/librecarga,/integraciones/librecarga,1465,8100320,14,9571,2279650,correcto
+propietario,500,390,/admin,/admin,1440,9188632,14,9247,2266070,correcto
+propietario,500,390,/landing,/landing,1592,8337572,6,8559,2105913,correcto
+propietario,500,390,/privacy,/privacy,1297,7578840,6,8559,2115132,correcto
+propietario,500,390,/terms,/terms,1266,7532676,6,8559,2112944,correcto
+propietario,500,390,/reset-password,/reset-password,1239,7634692,6,8559,2113888,correcto
+propietario,100000,1440,/add,/add,2669,29604940,20,4561638,2479660,correcto
+propietario,100000,1440,Mayús+Espacio / XML / búsqueda,/add,,29604940,26,7119011,,correcto
+propietario,500,390,/add,/add,1183,18892120,19,225173,2479660,correcto
+propietario,500,390,Mayús+Espacio / XML / búsqueda,/add,,24390144,23,426065,,correcto
+propietario,500,390,/polizas,/polizas,1508,17840656,19,84786,2339036,correcto
+lectura,500,1440,/despacho,/reportes,2046,8823336,16,4722,2471157,correcto
+lectura,500,1440,/polizas,/reportes,1563,8742064,16,4383,2471157,correcto
+lectura,500,1440,/add,/reportes,1609,8723976,16,4383,2471157,correcto
