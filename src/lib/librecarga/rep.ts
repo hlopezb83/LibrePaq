@@ -2,6 +2,7 @@ import type { CfdiDocument } from '../../shared/types';
 import { amountCents, currencyRate, fail } from './cuentas';
 import { paymentCents } from './moneda';
 import type { Proposal } from './types';
+import { checkApplicationIds } from './aplicaciones';
 
 // El evento individual sigue siendo válido si el proveedor emite un REP por factura.
 // Sólo cotejar el lote completo cuando el XML trae varios documentos relacionados.
@@ -21,6 +22,7 @@ export function supplierRepScope(p: Proposal, cfdi?: CfdiDocument): Proposal {
 }
 
 export function checkRepApplications(c: CfdiDocument, p: Proposal, invoices?: readonly CfdiDocument[]) {
+  checkApplicationIds(p);
   const docs = c.relatedDocs ?? [];
   if (!docs.length) fail('Falta el desglose de documentos y montos del REP.');
   const rate = currencyRate(p.data.currency, p.data.rate),
@@ -42,7 +44,7 @@ export function checkRepApplications(c: CfdiDocument, p: Proposal, invoices?: re
     if (a.rate != null) currencyRate(a.currency, a.rate);
     add(applied, a.currency + ':' + a.uuid, amountCents(a.applied));
   }
-  const partials = new Set<string>();
+  const partials = new Map<string, (typeof docs)[number]>();
   for (const d of docs) {
     if (p.source.startsWith('supplier:') && (d.fechaPago || c.fechaPago) !== p.data.date) {
       fail('La fecha de pago del REP de proveedor no coincide con el pago de LibreCarga.');
@@ -60,23 +62,37 @@ export function checkRepApplications(c: CfdiDocument, p: Proposal, invoices?: re
     const drCurrency = d.monedaDr || paymentCurrency;
     const invoice = invoices?.find(doc => doc.companyId === p.company_id &&
       doc.uuid.toUpperCase() === d.idDocumento.toUpperCase());
-    if (invoices && (!invoice || invoice.moneda !== drCurrency || invoice.libreCargaReversed || invoice.tipoCambioInvalido)) {
+    if (invoices && (!invoice || invoice.moneda !== drCurrency || invoice.libreCargaReversed ||
+      invoice.statusSat !== 'VIGENTE' || invoice.tipoCambioInvalido)) {
       fail('Revisa la moneda y vigencia de la factura aplicada en el REP.');
     }
     // EquivalenciaDR puede ser fraccionaria. La paridad documental sí expresa pesos por unidad.
     if (invoice) currencyRate(invoice.moneda, invoice.tipoCambio);
-    const key = d.idDocumento.toUpperCase() + ':' + d.numParcialidad;
+    const prefix = d.idDocumento.toUpperCase() + ':';
+    const key = prefix + d.numParcialidad;
     if (d.numParcialidad != null) {
       if (!Number.isSafeInteger(d.numParcialidad) || d.numParcialidad < 1 || partials.has(key)) {
         fail('El REP repite una parcialidad o indica un número inválido.');
       }
-      partials.add(key);
+      const previous = partials.get(prefix + (d.numParcialidad - 1));
+      const next = partials.get(prefix + (d.numParcialidad + 1));
+      if ((previous?.impSaldoInsoluto != null && d.impSaldoAnt != null &&
+        amountCents(previous.impSaldoInsoluto) !== amountCents(d.impSaldoAnt)) ||
+        (next?.impSaldoAnt != null && d.impSaldoInsoluto != null &&
+        amountCents(next.impSaldoAnt) !== amountCents(d.impSaldoInsoluto))) {
+        fail('El saldo final y el inicial de las parcialidades consecutivas del REP no coinciden.');
+      }
+      partials.set(key, d);
     }
     if (d.impSaldoAnt != null && d.impSaldoInsoluto != null &&
       (d.impSaldoInsoluto < 0 || amountCents(d.impSaldoAnt) - amountCents(d.impPagado) !== amountCents(d.impSaldoInsoluto))) {
       fail('Los saldos de la parcialidad del REP no concilian al centavo.');
     }
     add(reported, drCurrency + ':' + d.idDocumento, amountCents(d.impPagado));
+    const accumulated = reported.get((drCurrency + ':' + d.idDocumento).toUpperCase()) ?? 0;
+    if (invoice && Math.max(accumulated, amountCents(d.impSaldoAnt ?? 0)) > amountCents(invoice.total)) {
+      fail('El saldo o los pagos del REP exceden el total de la factura.');
+    }
     add(actual, d.idDocumento, drCurrency === paymentCurrency
       ? amountCents(d.impPagado)
       : paymentCents(d.impPagado, d.equivalenciaDr));

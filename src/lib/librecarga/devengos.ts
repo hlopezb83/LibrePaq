@@ -17,8 +17,9 @@ function cents(value?: number) {
 // La misma comprobación alimenta el diagnóstico de grupo y la propuesta individual.
 export function accrualIssue(kind: SourceKind, source: string, d: BridgeData) {
   if ((!accrual(kind) && kind !== 'commission_payment') || d.state === 'cancelled') return;
-  if (d.issue || d.opening) return 'LC_ACCRUAL_STALE';
-  if (d.currency === 'MXN' ? d.rate !== 1 : !['USD','EUR'].includes(d.currency) || !(Number(d.rate) > 1)) {
+  if (d.state !== 'active' || d.issue || d.opening) return 'LC_ACCRUAL_STALE';
+  if (d.currency === 'MXN' ? d.rate !== 1 : !['USD','EUR'].includes(d.currency) ||
+    !Number.isFinite(d.rate) || !(Number(d.rate) > 1)) {
     return 'LC_BANK_CURRENCY';
   }
   const total = cents(d.amount);
@@ -36,11 +37,11 @@ export function accrualIssue(kind: SourceKind, source: string, d: BridgeData) {
         : !['EFECTIVO','01'].includes(d.method?.toUpperCase() || '') || !!d.support) return 'LC_COMMISSION_BANK_PENDING';
       return;
     }
-    if (!uuid.test(d.support || '')) return 'LC_COMMISSION_SOURCE';
+    if (!uuid.test(d.support || '') || (d.paymentId != null && !uuid.test(d.paymentId))) return 'LC_COMMISSION_SOURCE';
   } else {
     const original = cents(d.originalAmount), covered = cents(d.coveredAmount);
     if (!uuid.test(source) || d.support !== source || !(covered >= 0) || original - covered !== total ||
-      (covered > 0 && !d.coveredOn)) return 'LC_ACCRUAL_SUPPORT';
+      (covered > 0 ? !d.coveredOn : !!d.coveredOn)) return 'LC_ACCRUAL_SUPPORT';
   }
   const parts = d.allocations;
   if (!parts?.length || parts.some(a => !uuid.test(a.shipmentId) || typeof a.mode !== 'string' || !a.mode.trim() ||

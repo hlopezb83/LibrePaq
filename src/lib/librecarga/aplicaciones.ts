@@ -5,8 +5,19 @@ import { isUnappliedBankEvent, unappliedCounterpart } from './sinAplicacion';
 import type { Movement, PlanContext, Proposal } from './types';
 import { bankLine, positive } from './traspasos';
 
+// Una factura puede recibir varias aplicaciones. Lo que no se repite es la aplicación de origen.
+export function checkApplicationIds(p: Proposal) {
+  const ids = new Set<string>();
+  for (const row of p.data.applications ?? []) {
+    const id = row.id?.trim().toLowerCase();
+    if (!id || ids.has(id)) fail('Falta el identificador de una aplicación o la aplicación está repetida.');
+    ids.add(id);
+  }
+}
+
 // El tope de este lote es la factura original. La RPC contrasta además el saldo entre lotes.
 export function applicationGuard(p: Proposal, ctx: PlanContext, receipt: boolean) {
+  checkApplicationIds(p);
   const totals = new Map<string, number>();
   let counterpart = p.data.rfc?.trim().toUpperCase();
   return (a: {uuid?: string | null; currency: string; amount: number; applied: number; rate?: number | null}) => {
