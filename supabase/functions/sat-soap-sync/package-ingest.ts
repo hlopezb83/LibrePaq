@@ -205,22 +205,28 @@ export async function ingestSatPackage(params: {
     });
   }
 
+  // Liberar XML descartados y objetos del parser antes de esperar las consultas y el guardado.
+  const totalParsed = parsedList.length;
+  parsedList.length = 0;
+  existingUuids.clear();
+  uuids.length = 0;
   // P0-03: service_role omite RLS/triggers → validar candados de periodo y cupo mensual.
   const guarded = await applyIngestGuards(supabase, companyId, toInsert);
+  if (guarded.allowed !== toInsert) toInsert.length = 0;
 
   let totalIngested = 0;
   let hadInsertErrors = false;
   // Mantener orden de recepción y acotar la memoria para XML voluminosos.
-  for (let i = 0; i < guarded.allowed.length;) {
-    const start = i;
+  while (guarded.allowed.length) {
+    let i = 0;
     let units = 0;
-    while (i < guarded.allowed.length && i - start < 250) {
+    while (i < guarded.allowed.length && i < 250) {
       const length = String(guarded.allowed[i]?.xml_raw ?? '').length;
-      if (i > start && units + length > 1024 * 1024) break;
+      if (i > 0 && units + length > 1024 * 1024) break;
       units += length;
       i++;
     }
-    const batch = guarded.allowed.slice(start, i);
+    const batch = guarded.allowed.splice(0, i);
     const { data: insertedRows, error: insErr } = await supabase
       .from('cfdi_documents')
       .upsert(batch, { onConflict: 'company_id,uuid', ignoreDuplicates: true })
@@ -237,7 +243,7 @@ export async function ingestSatPackage(params: {
   return {
     insertedCount: totalIngested,
     skippedDuplicates,
-    totalParsed: parsedList.length,
+    totalParsed,
     hadInsertErrors,
     truncatedAtLimit,
     downloadedZip,

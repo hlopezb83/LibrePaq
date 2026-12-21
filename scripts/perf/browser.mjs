@@ -75,7 +75,7 @@ try {
       } else if (path === '/despacho' && !process.env.PERF_LEGACY) {
         assert.equal(new URL(page.url()).pathname, '/despacho');
       }
-      if (path === '/add' && !reader && !process.env.PERF_LEGACY) {
+      if (path === '/add' && !reader && !process.env.PERF_LEGACY && process.env.PERF_NAV_ONLY !== '1') {
         const row = n => page.locator('tr[data-index="'+n+'"]');
         const viewport = page.locator('[role="region"]').filter({ has:row(0) }).first();
         await row(0).press('Space');
