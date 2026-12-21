@@ -16,7 +16,7 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
   } = estado;
 
   const accountHint = (
-    <span className="block sm:hidden text-left text-[11px] leading-tight mb-1 text-slate-700 break-words">
+    <span className="block lg:hidden text-left text-[11px] leading-tight mb-1 text-slate-700 break-words">
       {selectedAcc ? `${selectedAcc.code} · ${selectedAcc.name}` : `Partida ${idx + 1} sin cuenta`}
     </span>
   );
