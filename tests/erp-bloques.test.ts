@@ -1,3 +1,4 @@
+import { buildDespachoMonitorRowsFromSource } from '../src/lib/despacho-monitor-light';
 import { monitorBatches } from '../src/lib/supabase/supabase-monitor-batches';
 import { company as sample } from './fiscal-bancos-escenarios';
 import { expect, test, spyOn } from 'bun:test';
@@ -17,6 +18,29 @@ import { getPolizas } from '../src/server/repositories/polizas-read';
 import { supabase } from '../src/lib/supabase';
 import { supabaseVault } from '../src/lib/supabase/supabase-vault';
 import { fetchPolizaCfdisMap } from '../src/lib/supabase/supabase-polizas-mappers';
+
+test('Despacho calcula las alertas de la demo y respeta los conteos del servidor sin descargar la bóveda', async () => {
+  const company = (await guestDemoApi.getCompanies())[0]!;
+  const doc = (await guestDemoApi.getCfdis(company.id))[0]!;
+  const pending = { ...doc, polizaId: null, statusSat: 'VIGENTE' as const, tipoComprobante: 'I' as const, total: 100 };
+  let reads = 0;
+  const source = {
+    ...guestDemoApi,
+    async getCfdis() {
+      reads++;
+      return [pending, { ...pending, polizaId: 'p1' }, { ...pending, total: 0 },
+        { ...pending, statusSat: 'CANCELADO' as const }, { ...pending, tipoComprobante: 'T' as const }];
+    }
+  };
+  const [fallback] = await buildDespachoMonitorRowsFromSource([company], source);
+  expect(fallback?.pendingCfdisCount).toBe(1);
+  const [aggregate] = await buildDespachoMonitorRowsFromSource([company], {
+    ...source, getMonitorCounts: async () => ({ total: 500, pending: 496 })
+  });
+  expect(aggregate?.pendingCfdisCount).toBe(496);
+  expect(aggregate?.dia17Ready).toBe(true);
+  expect(reads).toBe(1);
+});
 
 const journal: JournalQuery = {year:2026,month:10,from:10,to:10,kind:'ALL',origin:'ALL',search:'',min:null,max:null,target:null};
 const filters=defaultVaultQuery(2026,10);

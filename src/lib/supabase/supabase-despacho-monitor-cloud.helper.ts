@@ -1,9 +1,6 @@
 import { monitorSummaries } from './query-contracts';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { accumulateCompanyCfdisForMonitor } from '../../shared/engine/despacho-monitor-cfdi.helper';
 import type { Company } from '../../shared/types';
-
-export { accumulateCompanyCfdisForMonitor };
 
 export interface RpcMonitorSummaryRow {
   company_id: string;
