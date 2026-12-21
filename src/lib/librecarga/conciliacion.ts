@@ -3,10 +3,11 @@ import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import { getLastDateForPeriod } from '../../shared/date-utils';
 import type { Proposal } from './types';
 
-export const concepts = {
+const metrics = ['cxc', 'cxp', 'banks', 'revenue', 'costs'] as const;
+type Metric = typeof metrics[number];
+export const concepts: Record<Metric,string> = {
   cxc: 'Cuentas por cobrar', cxp: 'Cuentas por pagar', banks: 'Bancos', revenue: 'Ingresos', costs: 'Costos',
 };
-type Metric = keyof typeof concepts;
 export type Breakdown = Metric | 'exceptions';
 type Amounts = Partial<Record<Metric, number | null>>;
 export type SharedCut = {
@@ -56,7 +57,7 @@ function exact(n?: number | null) {
 }
 export function compareClose(report: CloseReport, now: number) {
   const { coverage, origin } = report;
-  const rows = (Object.keys(concepts) as Metric[]).map(key => {
+  const rows = metrics.map(key => {
     const left = exact(origin?.expected?.[key]);
     const right = coverage.unmapped.includes(key) ? null : exact(report.actual?.[key]);
     const delta = exact(report.difference?.[key]);

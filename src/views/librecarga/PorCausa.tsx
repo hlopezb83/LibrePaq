@@ -4,25 +4,14 @@ import { Button, SectionCard } from '../../components/ui';
 import type { Company } from '../../shared/types';
 import type { Cause } from '../../lib/librecarga/causas';
 import { pageSize } from '../../lib/librecarga/consultas';
-import { batchLimit, eligibleForBatch } from '../../lib/librecarga/lotes';
-import { caseDetail, reviewGroups, revisionKey, type Pending } from '../../lib/librecarga/pendientes';
+import { batchKey, batchLimit, compatibleBatches, eligibleForBatch } from '../../lib/librecarga/lotes';
+import { caseDetail, reviewGroups, revisionKey, reviewSummary, type Pending } from '../../lib/librecarga/pendientes';
 import { kindLabel } from '../../lib/librecarga/types';
 import { input, message, money, Pager, statuses } from './comun';
 import { Equivalencias } from './Configuracion';
 import { Revision } from './Revision';
 import { ConfirmarLote } from './ConfirmarLote';
 
-const batchKey = (p: Pending) => [p.company_id, p.kind, p.currency, p.date.slice(0, 7)].join(':');
-function compatible(code: string, rows: Pending[]) {
-  const seen = new Set<string>(), repeated = new Set<string>();
-  if (code.startsWith('manual:')) for (const p of rows) {
-    if (!eligibleForBatch(p)) continue;
-    const key = batchKey(p);
-    if (seen.has(key)) repeated.add(key);
-    seen.add(key);
-  }
-  return repeated;
-}
 function heading(group: Cause, available: boolean) {
   return available ? 'Revisión individual o por lote · ' + kindLabel[group.rows[0]!.kind] : group.title;
 }
@@ -35,15 +24,6 @@ export function Caso({ company, item, close }: { company: Company; item: Pending
   if (detail.isError) return <p role='alert'>{message(detail.error)}</p>;
   if (detail.isFetching || !detail.data) return <p role='status'>Consultando propuesta…</p>;
   return <Revision company={company} p={detail.data} connected close={close} />;
-}
-
-function summary(snapshot: Cause, groups: Cause[], exceptions: Set<string>) {
-  const before = new Set(snapshot.rows.map(revisionKey).filter(k => !exceptions.has(k)));
-  const still = new Set(groups.find(g => g.code === snapshot.code)?.rows.map(revisionKey));
-  const changed = groups.filter(g => g.code !== snapshot.code).flatMap(g => g.rows)
-    .filter(p => before.has(revisionKey(p))).length;
-  const remaining = [...before].filter(k => still.has(k)).length;
-  return { changed, remaining, retired: before.size - changed - remaining };
 }
 
 export function PorCausa({ company }: { company: Company }) {
@@ -66,7 +46,7 @@ export function PorCausa({ company }: { company: Company }) {
     .join(' ').toUpperCase().includes(search.trim().toUpperCase()));
   const current = Math.min(page, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
   const item = rows.find(p => revisionKey(p) === selected);
-  const options = compatible(active?.code ?? '', cases);
+  const options = compatibleBatches(active?.code ?? '', cases);
   const available = !showExcluded && options.size > 0;
   const keys = available && batch?.stamp === q.dataUpdatedAt ? batch.keys : undefined;
   const picked = keys ? cases.filter(p => keys.has(revisionKey(p))) : [];
@@ -87,7 +67,7 @@ export function PorCausa({ company }: { company: Company }) {
       detail.current.scrollIntoView({ block: 'start' });
     }
   }, [selected]);
-  const counts = group && summary(group, groups, exceptions);
+  const counts = group && reviewSummary(group, groups, exceptions);
   const title = showExcluded ? 'Excepciones de esta revisión' : group && heading(group, available);
   function reset() {
     setPage(0); setSelected(undefined); setEdit(false); setSearch(''); setSavedKey(undefined);
@@ -133,7 +113,7 @@ export function PorCausa({ company }: { company: Company }) {
                 const included = g.rows.filter(p => !excluded(p)), example = included[0];
                 return <li key={g.code} className='flex flex-wrap gap-2 py-3 items-center' data-cause={g.code}>
                   <div className='grow'>
-                    <h3 className='font-semibold'>{heading(g, compatible(g.code, included).size > 0)}</h3>
+                    <h3 className='font-semibold'>{heading(g, compatibleBatches(g.code, included).size > 0)}</h3>
                     {g.mapping && <p>{g.mapping}</p>}
                     <p>{included.length} por revisar · {g.rows.length - included.length} excepciones</p>
                   </div>

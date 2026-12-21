@@ -11,6 +11,18 @@ import { preview } from './servicio';
 import type { Plan, Proposal } from './types';
 
 export const batchLimit = 20;
+export const batchKey = (p: Pending) => [p.company_id, p.kind, p.currency, p.date.slice(0, 7)].join(':');
+export function compatibleBatches(code: string, rows: Pending[]) {
+  const seen = new Set<string>(), repeated = new Set<string>();
+  if (code.startsWith('manual:')) for (const p of rows) {
+    if (!eligibleForBatch(p)) continue;
+    const key = batchKey(p);
+    if (seen.has(key)) repeated.add(key);
+    seen.add(key);
+  }
+  return repeated;
+}
+
 type Db = ReturnType<typeof getRequiredSupabase>;
 export type BatchPreview = {
   companyId: string;

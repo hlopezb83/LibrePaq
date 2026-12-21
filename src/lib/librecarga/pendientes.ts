@@ -2,7 +2,7 @@ import { getRequiredSupabase } from '../supabase';
 import { chunkArray, fetchAllRows } from '../supabase/supabase-pagination';
 import { FIELDS } from './consultas';
 import { catalog } from './catalogos';
-import { groupByCause } from './causas';
+import { groupByCause, type Cause } from './causas';
 import type { BridgeData, Proposal } from './types';
 
 export type Pending = Pick<Proposal, 'id' | 'company_id' | 'source' | 'kind' | 'status' | 'version' | 'updated_at' |
@@ -75,4 +75,13 @@ export async function caseDetail(company: string, item: Pending, db = getRequire
     throw Error('La propuesta cambió. Recalcula las causas antes de revisarla.');
   }
   return data;
+}
+
+export function reviewSummary(snapshot: Cause, groups: Cause[], exceptions: Set<string>) {
+  const before = new Set(snapshot.rows.map(revisionKey).filter(k => !exceptions.has(k)));
+  const still = new Set(groups.find(g => g.code === snapshot.code)?.rows.map(revisionKey));
+  const changed = groups.filter(g => g.code !== snapshot.code).flatMap(g => g.rows)
+    .filter(p => before.has(revisionKey(p))).length;
+  const remaining = [...before].filter(k => still.has(k)).length;
+  return { changed, remaining, retired: before.size - changed - remaining };
 }
