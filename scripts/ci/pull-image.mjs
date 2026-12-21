@@ -15,8 +15,9 @@ function runDocker(command, args, options) {
 
 // Una cola compartida. Si falla una descarga, terminar la otra sin iniciar más.
 export async function pullImages(images, pull = pullImage) {
-  const { db, gateway, ...rest } = images;
-  const pending = [db, gateway, ...Object.values(rest)];
+  // Storage y PostgreSQL concentran la mayor espera. Conservar dos descargas como máximo.
+  const { db, storage, ...rest } = images;
+  const pending = [db, storage, ...Object.values(rest)];
   async function worker() {
     while (pending.length) {
       try { await pull(pending.shift()); }
@@ -29,7 +30,7 @@ export async function pullImages(images, pull = pullImage) {
 
 // Sólo reintentar la adquisición de imágenes. Un error en las pruebas nunca pasa por aquí.
 export async function pullImage(image, run = runDocker, wait = sleep) {
-  assert.match(image, /^(?:public\.ecr\.aws\/supabase\/[a-z0-9-]+:v?\d+(?:\.\d+)+|node:26\.13\.0-bookworm)$/);
+  assert.match(image, /^(?:public\.ecr\.aws\/supabase\/[a-z0-9-]+:v?\d+(?:\.\d+)+|node:26\.13\.0-bookworm(?:-slim)?)$/);
   for (let attempt = 0; ; attempt++) {
     const result = await run('docker', ['pull', '--quiet', image], { encoding: 'utf8', windowsHide: true, timeout: 180000 });
     if (result.error) throw result.error;

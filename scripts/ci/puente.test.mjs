@@ -71,6 +71,10 @@ test('Reintento limitado a descargas transitorias, jamás ante errores permanent
   await assert.rejects(pullImage(image,()=>({status:1,stderr:'manifest unknown'}),async ms=>sleeps.push(ms)));
   assert.equal(sleeps.length,1);
   await assert.rejects(pullImage('otro:latest',()=>({status:0})));
+  for (const tag of ['bookworm', 'bookworm-slim']) {
+    await pullImage('node:26.13.0-' + tag, () => ({status:0}));
+  }
+  await assert.rejects(pullImage('node:26.13.0-bookworm-slim-extra', () => ({status:0})));
 });
 
 test('La transición sólo usa la rama inicial mientras falte el puente en main', async()=>{
@@ -167,6 +171,7 @@ test('Las seis imágenes se descargan una vez, como máximo dos simultáneas', a
     active--;
   });
   assert.equal(peak, 2);
+  assert.deepEqual(seen.slice(0, 2), [images.db, images.storage]);
   assert.deepEqual(seen.sort(), [1,2,3,4,5,6]);
   let settled = false;
   await assert.rejects(pullImages(images, async image => {
