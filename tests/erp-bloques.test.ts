@@ -1,8 +1,10 @@
+import { monitorBatches } from '../src/lib/supabase/supabase-monitor-batches';
+import { company as sample } from './fiscal-bancos-escenarios';
 import { expect, test, spyOn } from 'bun:test';
 import { afterTyping } from '../src/lib/search-request';
 import { api } from '../src/server/api';
 import { db, ensureDatabaseInitialized } from '../src/server/db';
-import { localVault } from '../src/lib/api/vault.api';
+import { getMonitorCounts, localVault } from '../src/lib/api/vault.api';
 import { setApiAuthUser } from '../src/lib/api/api-helpers';
 import { guestDemoApi } from '../src/lib/sandbox/guest-demo-api';
 import { defaultVaultQuery, orderVaultRows, vaultBlock } from '../src/shared/vault-query';
@@ -65,10 +67,11 @@ test('SQLite y HTTP concilian el resultado completo, las ventanas y la selecció
     expect(()=>orderJournal('otra',pol.ids,rows)).toThrow();
     const target={companyId:company,period:10,id:pol.ids[0]!};
     expect((await localVault.getJournalIndex(company,{...journal,target})).ids).toEqual([target.id]);
+    expect(await getMonitorCounts(company)).toEqual({total:500,pending:496});
     const metrics=await Promise.all(counts.map(k=>localVault.getWorkspaceCount(company,k,2026,10)));
     expect(metrics).toEqual([495,500,50,3,0]);
-    for(const url of ['vault/index','vault/rows','journal/index','journal/rows','workspace/count']){
-      expect((await fetch('/api/'+url+'?companyId='+company,{headers:{'X-User-Id':'perf'}})).status).toBe(400);
+    for(const url of ['vault/index','vault/rows','journal/index','journal/rows','workspace/monitor','workspace/count']){
+      expect((await fetch('/api/'+url+'?companyId='+company,{headers:{'X-User-Id':'perf'}})).status).toBe(url === 'workspace/monitor' ? 200 : 400);
       expect((await fetch('/api/'+url+'?companyId='+company,{headers:{'X-User-Id':'otra'}})).ok).toBe(false);
     }
     await expect(localVault.getVaultRows(company,['falta'])).rejects.toThrow();
@@ -130,4 +133,36 @@ test('Cambiar de búsqueda o empresa durante la espera evita solicitar datos obs
   ctrl.abort(new Error('Otra empresa'));
   await expect(previous).rejects.toThrow('Otra empresa');
   expect(await afterTyping('DEF', new AbortController().signal, load)).toBe(2);
+});
+
+test('Monitor avanza por identificador, acumula las páginas y rechaza un cursor estancado', async () => {
+  if (!supabase) throw Error('Falta el cliente local');
+  const docs = Array.from({length: 1000}, (_, i) => ({
+    id: 'id' + i, company_id: 'a', fecha: '2026-10-15', tipo_comprobante: 'I', direction: 'EMITIDO',
+    metodo_pago: 'PUE', subtotal: 100, total: 116, iva_trasladado: 16
+  }));
+  let repeat = false, foreign = false;
+  const cursors: string[] = [];
+  const from = spyOn(supabase,'from').mockImplementation((() => {
+    let cursor = '';
+    const query = {
+      select: () => query, in: () => query, gte: () => query, order: () => query,
+      gt: (_key: string, value: string) => { cursor = value; cursors.push(cursor); return query; },
+      range: () => ({ error: null, data: !cursor || repeat ? docs :
+        [{...docs[0],id:'z',company_id:foreign ? 'externa' : 'a'}] })
+    };
+    return query;
+  }) as never);
+  try {
+    const firms = [{...sample,id:'a',currentYear:2026,currentPeriod:10}];
+    const values = await monitorBatches(supabase,firms,2026);
+    expect(values.get('a')?.monthCfdisCount).toBe(1001);
+    expect(values.get('a')?.ivaTrasCents).toBe(1601600);
+    expect(cursors).toEqual(['id999']);
+    repeat = true;
+    await expect(monitorBatches(supabase,firms,2026)).rejects.toThrow('no avanzó');
+    repeat = false;
+    foreign = true;
+    await expect(monitorBatches(supabase,firms,2026)).rejects.toThrow('otra empresa');
+  } finally { from.mockRestore(); }
 });

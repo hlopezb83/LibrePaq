@@ -5,6 +5,12 @@ import { fetchWithTimeout, handleResponse } from './api-helpers';
 
 import { metricValue, type CountReader } from '../../shared/workspace-count';
 
+export async function getMonitorCounts(companyId: string) {
+  const response = await fetchWithTimeout('/api/workspace/monitor?' + new URLSearchParams({ companyId }));
+  const data = await handleResponse<{ total: unknown; pending: unknown }>(response);
+  return { total: metricValue.parse(data.total), pending: metricValue.parse(data.pending) };
+}
+
 export const localVault: VaultReader & JournalReader & CountReader = {
   async getWorkspaceCount(companyId, metric, y, m, account = '') {
     const qs = new URLSearchParams({ companyId, metric, year: String(y), month: String(m), account });

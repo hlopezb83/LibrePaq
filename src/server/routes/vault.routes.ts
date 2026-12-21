@@ -10,9 +10,17 @@ import { journalQuery, journalSummary } from '../../shared/journal-query';
 import { getPolizas } from '../repositories/polizas-read';
 
 import { metricName } from '../../shared/workspace-count';
-import { workspaceCount } from '../repositories/workspace-count';
+import { monitorCounts, workspaceCount } from '../repositories/workspace-count';
 
 export const vaultRoutes = new Hono();
+
+vaultRoutes.get('/workspace/monitor', c => {
+  const q = readQueryCompanyId(c);
+  if (!q.ok) return q.response;
+  const denied = assertRouteCompanyAccess(c, q.companyId);
+  if (denied) return denied;
+  return c.json(monitorCounts(q.companyId));
+});
 
 vaultRoutes.get('/workspace/count', c => {
   const q = readQueryCompanyId(c);

@@ -1,3 +1,4 @@
+import { monitorBatches } from './supabase-monitor-batches';
 import { supabase } from '../supabase';
 import { fromCents } from '../../shared/accounting-engine';
 import { computeFiscalWorkpaper } from '../../shared/engine/fiscal.engine';
@@ -9,7 +10,6 @@ import {
   type DespachoClientHealthRow
 } from '../despacho-monitor-light';
 import {
-  accumulateCompanyCfdisForMonitor,
   fetchRpcMonitorSummaryByPeriod
 } from './supabase-despacho-monitor-cloud.helper';
 
@@ -54,15 +54,7 @@ export async function fetchDespachoMonitorCloud(
   const { rpcMap, allRpcSucceeded } = await fetchRpcMonitorSummaryByPeriod(client, companies);
 
   const [cfdisData, taxData, locksData, bankData, fielData] = await Promise.all([
-    fetchAllRows<Record<string, unknown>>((from, to) =>
-      client
-        .from('cfdi_documents')
-        .select('id, company_id, fecha, fecha_pago, tipo_comprobante, direction, metodo_pago, status_sat, validacion_efos, poliza_id, total, iva_trasladado, isr_retenido, iva_retenido, subtotal, descuento, moneda, tipo_cambio, related_docs, tax_breakdown')
-        .in('company_id', ids)
-        .gte('fecha', `${minYear - 1}-12-01`)
-        .order('id', { ascending: true })
-        .range(from, to)
-    ),
+    monitorBatches(client, companies, minYear),
     fetchAllRows<Record<string, unknown>>((from, to) =>
       client
         .from('tax_parameters')
@@ -125,9 +117,7 @@ export async function fetchDespachoMonitorCloud(
     const rpcRow = rpcMap.get(comp.id);
     const isLocked = rpcRow ? Boolean(rpcRow.period_locked) : (lockMap.get(`${comp.id}:${ejercicio}:${periodo}`) ?? false);
     const periodLockStatus: 'ABIERTO' | 'BLOQUEADO_SAT' = isLocked ? 'BLOQUEADO_SAT' : 'ABIERTO';
-    const isCashBasis = comp.regimenFiscal.startsWith('626') || comp.rfc.trim().length === 13;
-
-    const cfdiAcc = accumulateCompanyCfdisForMonitor(cfdisData, comp.id, ejercicio, periodo, isCashBasis);
+    const cfdiAcc = cfdisData.get(comp.id)!;
     const pendingCfdisCount = rpcRow ? Number(rpcRow.pending_cfdis_count ?? cfdiAcc.pendingCfdisCount) : cfdiAcc.pendingCfdisCount;
     const monthCfdisCount = rpcRow ? Number(rpcRow.month_cfdis_count ?? cfdiAcc.monthCfdisCount) : cfdiAcc.monthCfdisCount;
     const efosAlertsCount = rpcRow ? Number(rpcRow.efos_alerts_count ?? cfdiAcc.efosAlertsCount) : cfdiAcc.efosAlertsCount;

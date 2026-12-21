@@ -2,6 +2,15 @@ import { db } from '../connection';
 import { resolveCfdiPaymentDate } from '../../shared/xml-utils';
 import { pendingInPeriod, type MetricName } from '../../shared/workspace-count';
 
+// El semáforo cubre toda la historia de la empresa y sigue su criterio propio.
+export function monitorCounts(company: string) {
+  const result = db.query<{total: number; pending: number}, [string]>(`
+    SELECT count(*) total, count(*) FILTER(WHERE nullif(poliza_id,'') IS NULL AND
+      coalesce(status_sat,'VIGENTE')<>'CANCELADO' AND tipo_comprobante<>'T' AND total>=0.005) pending
+    FROM cfdi_documents WHERE company_id=?`).get(company);
+  return result;
+}
+
 export function workspaceCount(company: string, metric: MetricName, year: number, month: number, account: string) {
   if (metric === 'pending') {
     const period = year + '-' + String(month).padStart(2, '0');
@@ -9,7 +18,7 @@ export function workspaceCount(company: string, metric: MetricName, year: number
       SELECT tipo_comprobante tipoComprobante, direction,status_sat statusSat,poliza_id polizaId,fecha,
         fecha_pago fechaPago, total,subtotal,descuento,
         CASE WHEN tipo_comprobante IN ('P','N') AND trim(coalesce(fecha_pago,''))='' THEN xml_raw END xml_raw
-      FROM cfdi_documents WHERE company_id=? AND poliza_id IS NULL`).all(company);
+      FROM cfdi_documents WHERE company_id=? AND poliza_id IS NULL`).iterate(company);
     let count = 0;
     for (const row of rows) {
       if (row.xml_raw) row.fechaPago = resolveCfdiPaymentDate({ tipo_comprobante: row.tipoComprobante, xml_raw: row.xml_raw });

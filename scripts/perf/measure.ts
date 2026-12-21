@@ -21,7 +21,7 @@ const { api } = await import('../../src/server/api');
 const { db, ensureDatabaseInitialized } = await import('../../src/server/db');
 if (!cloud) {
   ensureDatabaseInitialized();
-  if (process.argv[5] === 'repartido') {
+  if (process.argv[5] === 'repartido' || process.argv[5] === 'monitor') {
     for (let part = 1; part <= 4; part++) db.exec(monthSql(size, false, part));
   } else db.exec(monthSql(size,false));
   setApiAuthUser({ id: 'perf' });
@@ -75,6 +75,16 @@ async function backup() {
 }
 const cases = {
   boveda: vault,
+  monitor: async () => {
+    const firms = (await client.getCompanies()).filter(c => c.id.startsWith('split_' + size + '_'));
+    assert.equal(firms.length,4);
+    const rows = cloud
+      ? await (await import('../../src/lib/supabase/supabase-despacho-monitor-cloud')).fetchDespachoMonitorCloud(firms)
+      : await client.fetchDespachoMonitorRows(firms);
+    assert.equal(rows.length, firms.length);
+    return rows.map(c => [c.companyId,c.pendingCfdisCount,c.monthCfdisCount,c.efosAlertsCount,
+      c.ivaNetoAPagar,c.isrNetoAPagar,c.isrRetenidoPorPagar,c.ivaRetenidoPorPagar]).sort();
+  },
   repartido: async () => {
     let count = 0;
     const totals: number[] = [];
@@ -117,6 +127,7 @@ const cases = {
 };
 for (let round = 1; round <= rounds; round++) {
   for (const [name, run] of Object.entries(cases)) {
+    if (name === 'monitor' && process.argv[5] !== name) continue;
     if (name === 'repartido' && process.argv[5] !== name) continue;
     if (process.argv[5] && !process.argv[5].split(',').includes(name)) continue;
     Bun.gc(true);

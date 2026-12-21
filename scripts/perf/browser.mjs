@@ -11,7 +11,8 @@ const dir = resolve(process.env.PERF_DIST ?? '../LibreCarga/test-results/puente-
 const target = 'http://127.0.0.1:56892';
 assert.equal(JSON.parse(await readFile(resolve(dir, 'puente-local.json'))).origin, origin);
 projects.lp.gateway = 56892;
-const session = await login('lp', 'lp-owner');
+const reader = process.env.PERF_READER === '1';
+const session = await login('lp', reader ? 'lp-owner-b' : 'lp-owner');
 const browser = await chromium.launch({ args: ['--disable-background-networking',
   '--host-resolver-rules=MAP * ~NOTFOUND'] });
 const size = Number(process.argv[2] ?? 100000);
@@ -54,18 +55,27 @@ try {
     const page = await ctx.newPage();
     const cdp = await ctx.newCDPSession(page);
     const sample = async () => { peak = Math.max(peak,(await cdp.send('Runtime.getHeapUsage')).usedSize); };
-    page.setDefaultTimeout(35000);
+    page.setDefaultTimeout(path === '/despacho' ? 100000 : 35000);
     page.on('pageerror', e => errors.push(e.message.slice(0,120)));
     const start = performance.now();
     try {
       await page.goto(origin + path + '?companyId=' + company, {waitUntil:'domcontentloaded'});
-      if (path === '/add') await page.locator('tr[data-index="0"]').first().waitFor();
+      if (reader && ['/polizas','/add','/despacho'].includes(path)) await page.waitForURL(u => u.pathname === '/reportes');
+      if (path === '/despacho' && !reader && !process.env.PERF_LEGACY) {
+        await page.getByText('Contabilidad de prueba 100000', { exact: true }).filter({visible:true}).first().waitFor();
+      }
+      if (path === '/add' && !reader) await page.locator('tr[data-index="0"]').first().waitFor();
       else await page.waitForLoadState('networkidle');
       const ms = Math.round(performance.now()-start);
       await sample();
       console.log(JSON.stringify({path, landed:new URL(page.url()).pathname, size,width,ms,calls,bytes,assets,peak,failed,errors,
         head:await page.locator('h1,h2').allTextContents().then(a=>a.slice(0,4))}));
-      if (path === '/add' && !process.env.PERF_LEGACY) {
+      if (reader && ['/polizas','/add','/despacho'].includes(path)) {
+        assert.equal(new URL(page.url()).pathname, '/reportes');
+      } else if (path === '/despacho' && !process.env.PERF_LEGACY) {
+        assert.equal(new URL(page.url()).pathname, '/despacho');
+      }
+      if (path === '/add' && !reader && !process.env.PERF_LEGACY) {
         const row = n => page.locator('tr[data-index="'+n+'"]');
         const viewport = page.locator('[role="region"]').filter({ has:row(0) }).first();
         await row(0).press('Space');

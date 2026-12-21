@@ -14,7 +14,7 @@ import { polizasAndCfdiApi } from './polizas-and-cfdi.api';
 import { satFielApi } from './sat-fiel.api';
 import { templatesSegmentsApi } from './templates-segments.api';
 
-import { localVault } from './vault.api';
+import { localVault, getMonitorCounts } from './vault.api';
 
 const baseLocalClient = {
   ...localVault,
@@ -35,5 +35,5 @@ const baseLocalClient = {
 export const localApiClient = {
   ...baseLocalClient,
   fetchDespachoMonitorRows: (companies: readonly Company[]) =>
-    companies.length === 0 ? Promise.resolve([]) : buildDespachoMonitorRowsFromSource(companies, baseLocalClient)
+    companies.length === 0 ? Promise.resolve([]) : buildDespachoMonitorRowsFromSource(companies, { ...baseLocalClient, getMonitorCounts })
 } satisfies LibrePaqDataClient;
