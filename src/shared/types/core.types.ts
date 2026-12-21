@@ -45,6 +45,8 @@ export interface Poliza {
 }
 
 export interface DashboardSummary {
+  /** Solo el cliente de nube comparte el cálculo en memoria con la vista del mismo periodo. */
+  fiscalWorkpaper?: import('./workpaper.types').FiscalWorkpaperResponse;
   company: Company;
   kpis: {
     ingresosPeriodo: number;

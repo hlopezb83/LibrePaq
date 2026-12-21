@@ -57,6 +57,19 @@ try {
     const sample = async () => { peak = Math.max(peak,(await cdp.send('Runtime.getHeapUsage')).usedSize); };
     page.setDefaultTimeout(path === '/despacho' ? 100000 : 35000);
     page.on('pageerror', e => errors.push(e.message.slice(0,120)));
+    // La espera de Playwright incluye sondeo y, en el tablero, inactividad de red.
+    // Registrar también el primer cuadro con el resultado utilizable para el usuario.
+    const trackReady = !reader && (path === '/' || path === '/add');
+    if (trackReady) await page.addInitScript(() => {
+      function check() {
+        const target = location.pathname === '/add'
+          ? document.querySelector('tr[data-index="0"]')
+          : [...document.querySelectorAll('h1,h2')].find(h => h.textContent.includes('Resumen General de Operaciones'));
+        if (target?.getClientRects().length) performance.mark('lp-ready');
+        else requestAnimationFrame(check);
+      }
+      requestAnimationFrame(check);
+    });
     const start = performance.now();
     try {
       await page.goto(origin + path + '?companyId=' + company, {waitUntil:'domcontentloaded'});
@@ -66,9 +79,12 @@ try {
       }
       if (path === '/add' && !reader) await page.locator('tr[data-index="0"]').first().waitFor();
       else await page.waitForLoadState('networkidle');
+      if (trackReady) await page.waitForFunction(() => performance.getEntriesByName('lp-ready').length > 0);
       const ms = Math.round(performance.now()-start);
       await sample();
-      console.log(JSON.stringify({path, landed:new URL(page.url()).pathname, size,width,ms,calls,bytes,assets,peak,failed,errors,
+      const ready = trackReady ? await page.evaluate(() => performance.getEntriesByName('lp-ready')[0]?.startTime) : undefined;
+      if (trackReady) assert(ready > 0, 'No apareció el resultado de ' + path);
+      console.log(JSON.stringify({path, ready, landed:new URL(page.url()).pathname, size,width,ms,calls,bytes,assets,peak,failed,errors,
         head:await page.locator('h1,h2').allTextContents().then(a=>a.slice(0,4))}));
       if (reader && ['/polizas','/add','/despacho'].includes(path)) {
         assert.equal(new URL(page.url()).pathname, '/reportes');

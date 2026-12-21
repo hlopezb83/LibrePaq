@@ -139,6 +139,7 @@ export const supabaseReportsAndDashboard = {
       kpis,
       monthlyTrend,
       recentPolizas,
+      fiscalWorkpaper: fiscalWorkpaper ?? undefined,
       pendingCfdis: pendingCfdis.map(doc => ({ ...doc, xmlRaw: '' }))
     };
   },
