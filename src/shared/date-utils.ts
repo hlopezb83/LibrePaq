@@ -1,10 +1,5 @@
 export { getFirstDateForPeriod, getLastDateForPeriod, getDefaultDateForPeriod, formatBalanceCutoffLabel, formatIncomePeriodLabel } from './date-period-labels';
 
-/**
- * Utilidades deterministas de fechas calendario (sin desfase de huso horario UTC-6)
- * y neutralización de inyección de fórmulas en hojas de cálculo (CWE-1236).
- */
-
 export interface CalendarDateParts {
   year: number;
   month: number;
@@ -79,6 +74,20 @@ export function resolvePolizaYearPeriod(
 }
 
 export const MEXICO_TIMEZONE = 'America/Mexico_City';
+
+/** Las importaciones de fecha sin hora se guardan a medianoche UTC. Los demás
+ * instantes usan el día de Ciudad de México, como cfdi_fecha_candado. */
+export function cfdiCalendarDay(value: string): string {
+  const raw = value.trim();
+  if (/^\d{4}-\d\d-\d\d$/.test(raw)) return raw;
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+    const date = new Date(raw);
+    if (Number.isFinite(date.getTime())) {
+      return date.getTime() % 86400000 === 0 ? date.toISOString().slice(0, 10) : getTodayLocalIso(date);
+    }
+  }
+  return raw.split('T')[0] ?? '';
+}
 
 const MEXICO_PARTS_FORMATTER = new Intl.DateTimeFormat('en-CA', {
   timeZone: MEXICO_TIMEZONE,

@@ -88,6 +88,23 @@ async function verifyFocus(page: Page) {
   }
 }
 
+async function verifyAccountHint(page: Page) {
+  for (const side of ['Cargo', 'Abono']) {
+    for (const n of [1, 2]) {
+      const field = `input[aria-label="${side} partida ${n}"]`;
+      await page.focus(field);
+      const visible = await page.$eval(field, el => {
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const hint = el.closest('td')?.querySelector('span');
+        if (!hint?.innerText.includes(' · ')) return false;
+        const bounds = hint.getBoundingClientRect();
+        return bounds.width > 0 && bounds.left >= 0 && bounds.right <= innerWidth;
+      });
+      assert(visible, `La cuenta debe permanecer visible en ${side} de la partida ${n}`);
+    }
+  }
+}
+
 async function verifyIva(page: Page) {
   const cargo = (n: number) => `input[aria-label="Cargo partida ${n}"]`;
   for (const [n, amount] of [[2, 200], [1, 100]] as const) {
@@ -170,6 +187,7 @@ try {
     console.log('19 · Botón y totales visibles', w, h);
     await verifyFocus(page);
     console.log('20 · Foco restaurado al cancelar por teclado y por botón', w, h);
+    if (w < 1024) await verifyAccountHint(page);
     await verifyIva(page);
     await page.close();
   }

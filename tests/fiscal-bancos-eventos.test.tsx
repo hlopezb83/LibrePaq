@@ -62,7 +62,7 @@ test('La póliza dividida evita duplicar el IVA y bloquea un segundo envío',()=
   const entries=[{id:'a',accountCode:'601-01-001',side:'CARGO' as const,amount:200,concepto:'Costo'},
     {id:'b',accountCode:'601-01-002',side:'CARGO' as const,amount:50,concepto:'Comisión'}];
   const updates:unknown[]=[];
-  const tree=PolizaBancariaFormulario({...state,multiMode:true,multiRows:entries,isMultiBalanced:true,
+  const tree=PolizaBancariaFormulario({...state,multiMode:true,multiRows:entries,isMultiBalanced:true,accountWarning:'',
     setMultiRows:rows=>updates.push(rows),setMultiMode:flag=>updates.push(flag)});
   expect(render(tree)).toContain('Dividir en múltiples contracuentas');
   controls(tree,Checkbox).find(p=>p.id==='bank-poliza-multi-toggle')!.onChange?.(true);
@@ -72,4 +72,29 @@ test('La póliza dividida evita duplicar el IVA y bloquea un segundo envío',()=
   expect(sent).toEqual([['line-1',{counterAccountCode:'',desglosarIva:false,counterLines:entries.map(e=>({
     accountCode:e.accountCode,side:e.side,amount:e.amount,concepto:e.concepto,
   }))}]]);
+});
+
+test('Una nueva partida queda sin cuenta hasta que el operador elige una', () => {
+  const rows: string[] = [];
+  const tree = screenState(() => BankLinePolizaMultiLines({
+    rows: [], affectable: [SAMPLE_ACCOUNT], bankAmount: 200, isWithdrawal: true,
+    onChange: entries => rows.push(entries[0]!.accountCode)
+  }));
+  function clickAdd(node: ReactNode) {
+    if (!isValidElement<{ children?: ReactNode; onClick?: () => void }>(node)) return;
+    if (node.props.children === 'Agregar partida') node.props.onClick?.();
+    else Children.forEach(node.props.children, clickAdd);
+  }
+  clickAdd(tree);
+  expect(rows).toEqual(['']);
+});
+
+test('Una plantilla incompleta tampoco se envía con Enter', () => {
+  const sent: unknown[] = [];
+  const state = screenState(() => usePolizaBancaria({ ...shared, line: SAMPLE_RECON.statementLines[0]!,
+    currentBankAccountId: SAMPLE_ACCOUNT.id, onSubmit: (...args) => sent.push(args) }));
+  const tree = PolizaBancariaFormulario({ ...state, multiMode: true, isMultiBalanced: true });
+  expect(render(tree)).toContain('contracuenta compatible');
+  runHandler(tree, 'bank-line-poliza-form', 'onSubmit', { preventDefault: noop });
+  expect(sent).toEqual([]);
 });

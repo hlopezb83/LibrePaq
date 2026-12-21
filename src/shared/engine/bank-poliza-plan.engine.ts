@@ -106,22 +106,23 @@ export function buildBankLinePolizaPlan(params: {
   const counterAcc = isWithdrawal
     ? resolveFiscalAccount(accounts, 'COMISIONES_BANCARIAS', params.counterAccountCode)
     : resolveFiscalAccount(accounts, 'INGRESOS_TASA_16', params.counterAccountCode);
-  const ivaAcc = isWithdrawal
-    ? resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_PAGADO')
-    : resolveFiscalAccount(accounts, 'IVA_TRASLADADO_COBRADO');
+
   const subtotalCents = desglosarIva ? Math.round(amountCents / 1.16) : amountCents;
   const ivaCents = desglosarIva ? amountCents - subtotalCents : 0;
+  const ivaAcc = ivaCents > 0
+    ? resolveFiscalAccount(accounts, isWithdrawal ? 'IVA_ACREDITABLE_PAGADO' : 'IVA_TRASLADADO_COBRADO')
+    : null;
 
   const movements: BankLinePolizaMovementDraft[] = isWithdrawal
     ? [
         { accountId: counterAcc.id, accountCode: counterAcc.code, accountName: counterAcc.name, referencia: referencia || 'MOV-BANCO', concepto: descripcion || 'Gasto registrado desde banco', cargo: fromCents(subtotalCents), abono: 0, isBankMovement: false },
-        ...(ivaCents > 0 ? [{ accountId: ivaAcc.id, accountCode: ivaAcc.code, accountName: ivaAcc.name, referencia: referencia || 'IVA', concepto: 'IVA Acreditable Pagado 16% desglosado de banco', cargo: fromCents(ivaCents), abono: 0, isBankMovement: false }] : []),
+        ...(ivaAcc ? [{ accountId: ivaAcc.id, accountCode: ivaAcc.code, accountName: ivaAcc.name, referencia: referencia || 'IVA', concepto: 'IVA Acreditable Pagado 16% desglosado de banco', cargo: fromCents(ivaCents), abono: 0, isBankMovement: false }] : []),
         { accountId: bankAcc.id, accountCode: bankAcc.code, accountName: bankAcc.name, referencia: referencia || 'BANCO', concepto: descripcion || 'Salida de banco', cargo: 0, abono: fromCents(amountCents), isBankMovement: true }
       ]
     : [
         { accountId: bankAcc.id, accountCode: bankAcc.code, accountName: bankAcc.name, referencia: referencia || 'BANCO', concepto: descripcion || 'Entrada a banco', cargo: fromCents(amountCents), abono: 0, isBankMovement: true },
         { accountId: counterAcc.id, accountCode: counterAcc.code, accountName: counterAcc.name, referencia: referencia || 'INGRESO', concepto: descripcion || 'Ingreso cobrado en banco', cargo: 0, abono: fromCents(subtotalCents), isBankMovement: false },
-        ...(ivaCents > 0 ? [{ accountId: ivaAcc.id, accountCode: ivaAcc.code, accountName: ivaAcc.name, referencia: referencia || 'IVA', concepto: 'IVA Trasladado Cobrado 16% desglosado de banco', cargo: 0, abono: fromCents(ivaCents), isBankMovement: false }] : [])
+        ...(ivaAcc ? [{ accountId: ivaAcc.id, accountCode: ivaAcc.code, accountName: ivaAcc.name, referencia: referencia || 'IVA', concepto: 'IVA Trasladado Cobrado 16% desglosado de banco', cargo: 0, abono: fromCents(ivaCents), isBankMovement: false }] : [])
       ];
 
   validateDoubleEntryMovements(movements, accountsById);

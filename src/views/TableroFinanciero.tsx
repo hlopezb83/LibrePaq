@@ -76,6 +76,8 @@ export function TableroFinanciero({manager, derived}: {manager: Panel; derived: 
             companyYear={company.currentYear}
             currentPeriod={company.currentPeriod}
             monthlyTrend={monthlyTrend}
+            unavailable={derived.trendUnavailable}
+            onRetry={manager.refetch}
             maxBar={maxBar}
             onUpdatePeriod={updatePeriod}
           />
@@ -160,6 +162,8 @@ export function TableroFinanciero({manager, derived}: {manager: Panel; derived: 
               companyYear={company.currentYear}
               currentPeriod={company.currentPeriod}
               monthlyTrend={monthlyTrend}
+              unavailable={derived.trendUnavailable}
+              onRetry={manager.refetch}
               maxBar={maxBar}
               onUpdatePeriod={updatePeriod}
             />

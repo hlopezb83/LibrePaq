@@ -9,7 +9,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
     line, isSubmitting, onClose, onSubmit, dialogRef, submitLock, affectable, bankAcc,
     isWithdrawal, counterCode, setCounterCode, desglosarIva, setDesglosarIva, multiMode,
     setMultiMode, multiRows, setMultiRows, activePreset, setIsDirty, confirmDiscard,
-    setConfirmDiscard, handleSafeClose, amount, baseAmt, ivaAmt, isMultiBalanced, applyPreset
+    setConfirmDiscard, handleSafeClose, amount, baseAmt, ivaAmt, isMultiBalanced, accountWarning, applyPreset
   } = estado;
 
   return (
@@ -44,7 +44,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
               form="bank-line-poliza-form"
               variant="primary"
               loading={isSubmitting}
-              disabled={multiMode ? !isMultiBalanced : !counterCode}
+              disabled={Boolean(accountWarning) || !isMultiBalanced}
               title={
                 multiMode && !isMultiBalanced
                   ? 'La suma de cargos y abonos debe cuadrar antes de generar la póliza'
@@ -65,21 +65,16 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
           id="bank-line-poliza-form"
           onSubmit={(e) => {
             e.preventDefault();
-            if (isSubmitting || !submitLock.tryAcquire()) return;
+            if (isSubmitting || accountWarning || !isMultiBalanced || !submitLock.tryAcquire()) return;
             setConfirmDiscard(false);
             onSubmit(line.id, {
               counterAccountCode: counterCode,
               desglosarIva: multiMode ? false : desglosarIva,
-              ...(multiMode
-                ? {
-                    counterLines: multiRows.map(({ accountCode, side, amount: rowAmt, concepto }) => ({
-                      accountCode,
-                      side,
-                      amount: rowAmt,
-                      concepto
-                    }))
-                  }
-                : {})
+              ...(multiMode ? {
+                counterLines: multiRows.map(({ accountCode, side, amount, concepto }) => ({
+                  accountCode, side, amount, concepto
+                }))
+              } : {})
             });
           }}
           className="space-y-4 text-xs"
@@ -123,6 +118,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
             containerClassName="select-none"
           />
 
+          {accountWarning && <p role="alert" className="text-xs font-medium text-amber-900">{accountWarning}</p>}
           {multiMode ? (
             <BankLinePolizaMultiLines
               rows={multiRows}
@@ -148,6 +144,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
                   }}
                   className="font-mono"
                 >
+                  <option value="">Selecciona la contracuenta</option>
                   {affectable.map((a) => (
                     <option key={a.id} value={a.code}>
                       {a.code} — {a.name}

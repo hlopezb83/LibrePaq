@@ -54,7 +54,7 @@ export async function fetchDespachoMonitorCloud(
   const { rpcMap, allRpcSucceeded } = await fetchRpcMonitorSummaryByPeriod(client, companies);
 
   const [cfdisData, taxData, locksData, bankData, fielData] = await Promise.all([
-    monitorBatches(client, companies, minYear),
+    monitorBatches(client, companies, minYear, !allRpcSucceeded),
     fetchAllRows<Record<string, unknown>>((from, to) =>
       client
         .from('tax_parameters')

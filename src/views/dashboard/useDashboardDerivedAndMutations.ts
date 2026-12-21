@@ -150,7 +150,7 @@ export function useDashboardDerivedAndMutations(params: {
     ];
 
     return {
-      company, kpis, monthlyTrend, recentPolizas, pendingCfdis, mesActualNombre, maxBar,
+      company, kpis, monthlyTrend, trendUnavailable: data.trendUnavailable, recentPolizas, pendingCfdis, mesActualNombre, maxBar,
       proporcionGastoIngreso, margenOperativo, razonCoberturaBancos, isBankReconciled, isTrialBalanced,
       closingChecks, completedChecks: closingChecks.filter((c) => c.done).length,
       efosSummary: computeEfosDashboardSummary(thirdParties, pendingCfdis)

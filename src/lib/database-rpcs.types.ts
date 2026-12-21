@@ -9,6 +9,8 @@ export type RpcDef<
 };
 
 export type DatabaseFunctions = {
+  erp_post_bank_line: RpcDef<{ p_company: string; p_line: string; p_movements: unknown[] },
+    { id: string; reused: boolean; folio?: number }>;
   erp_journal_rows: RpcDef<{ p_company: string; ids: string[] }>;
   erp_journal_index: RpcDef<{ p_company: string; filters: import('../shared/journal-query').JournalQuery }>;
   erp_count: RpcDef<{ p_company: string; metric: string; y: number; m: number; account: string }>;

@@ -101,7 +101,7 @@ export const supabaseReportsAndDashboard = {
 
     const [fiscalWorkpaper, trendPolizas] = await Promise.all([
       supabaseFiscalWorkpaper.getFiscalWorkpaper(company.id, y, p, shared).catch(() => null),
-      fetchMonthlyTrendPolizas(company.id, y).catch(() => [])
+      fetchMonthlyTrendPolizas(company.id, y).catch(() => null)
     ]);
     const [cfdis, polizas] = shared.sources
       ? [shared.sources.cfdis, shared.sources.yearPolizas.filter(pol => pol.periodo === p)] as const
@@ -120,7 +120,7 @@ export const supabaseReportsAndDashboard = {
     });
 
     const months = Array.from({ length: 12 }, (_, i) => i + 1);
-    const monthlyTrend =
+    const monthlyTrend = trendPolizas === null ? [] :
       trendPolizas.length > 0
         ? buildMonthlyTrendFromPolizas(months, trendPolizas)
         : months.map((mIdx) => {
@@ -138,6 +138,7 @@ export const supabaseReportsAndDashboard = {
       company,
       kpis,
       monthlyTrend,
+      trendUnavailable: trendPolizas === null,
       recentPolizas,
       fiscalWorkpaper: fiscalWorkpaper ?? undefined,
       pendingCfdis: pendingCfdis.map(doc => ({ ...doc, xmlRaw: '' }))

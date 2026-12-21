@@ -1,3 +1,4 @@
+import { fetchDespachoMonitorCloud } from '../src/lib/supabase/supabase-despacho-monitor-cloud';
 import { buildDespachoMonitorRowsFromSource } from '../src/lib/despacho-monitor-light';
 import { monitorBatches } from '../src/lib/supabase/supabase-monitor-batches';
 import { company as sample } from './fiscal-bancos-escenarios';
@@ -28,7 +29,7 @@ test('Despacho calcula las alertas de la demo y respeta los conteos del servidor
     ...guestDemoApi,
     async getCfdis() {
       reads++;
-      return [pending, { ...pending, polizaId: 'p1' }, { ...pending, total: 0 },
+      return [pending, { ...pending, polizaId: 'p1' }, { ...pending, total: 0, subtotal: 0 }, { ...pending, tipoCambioInvalido: true },
         { ...pending, statusSat: 'CANCELADO' as const }, { ...pending, tipoComprobante: 'T' as const }];
     }
   };
@@ -93,9 +94,9 @@ test('SQLite y HTTP concilian el resultado completo, las ventanas y la selecció
     expect(()=>orderJournal('otra',pol.ids,rows)).toThrow();
     const target={companyId:company,period:10,id:pol.ids[0]!};
     expect((await localVault.getJournalIndex(company,{...journal,target})).ids).toEqual([target.id]);
-    expect(await getMonitorCounts(company)).toEqual({total:500,pending:496});
+    expect(await getMonitorCounts(company)).toEqual({total:500,pending:495});
     const metrics=await Promise.all(counts.map(k=>localVault.getWorkspaceCount(company,k,2026,10)));
-    expect(metrics).toEqual([495,500,50,3,0]);
+    expect(metrics).toEqual([494,500,50,3,0]);
     for(const url of ['vault/index','vault/rows','journal/index','journal/rows','workspace/monitor','workspace/count']){
       expect((await fetch('/api/'+url+'?companyId='+company,{headers:{'X-User-Id':'perf'}})).status).toBe(url === 'workspace/monitor' ? 200 : 400);
       expect((await fetch('/api/'+url+'?companyId='+company,{headers:{'X-User-Id':'otra'}})).ok).toBe(false);
@@ -180,11 +181,13 @@ test('Monitor avanza por identificador, acumula las páginas y rechaza un cursor
     metodo_pago: 'PUE', subtotal: 100, total: 116, iva_trasladado: 16
   }));
   let repeat = false, foreign = false;
+  let historical = '';
   const cursors: string[] = [];
   const from = spyOn(supabase,'from').mockImplementation((() => {
     let cursor = '';
     const query = {
       select: () => query, in: () => query, gte: () => query, order: () => query,
+      or: (filter: string) => { historical = filter; return query; },
       gt: (_key: string, value: string) => { cursor = value; cursors.push(cursor); return query; },
       range: () => ({ error: null, data: !cursor || repeat ? docs :
         [{...docs[0],id:'z',company_id:foreign ? 'externa' : 'a'}] })
@@ -197,10 +200,41 @@ test('Monitor avanza por identificador, acumula las páginas y rechaza un cursor
     expect(values.get('a')?.monthCfdisCount).toBe(1001);
     expect(values.get('a')?.ivaTrasCents).toBe(1601600);
     expect(cursors).toEqual(['id999']);
+    expect(historical).toBe('');
+    await monitorBatches(supabase, firms, 2026, true);
+    expect(historical).toContain('poliza_id.is.null');
+    expect(historical).toContain('validacion_efos.ilike.*DEFINITIVO*');
     repeat = true;
     await expect(monitorBatches(supabase,firms,2026)).rejects.toThrow('no avanzó');
     repeat = false;
     foreign = true;
     await expect(monitorBatches(supabase,firms,2026)).rejects.toThrow('otra empresa');
   } finally { from.mockRestore(); }
+});
+
+test('Monitor mantiene el histórico y el mes al faltar la RPC o la empresa en su respuesta', async () => {
+  if (!supabase) throw Error('Falta el cliente local');
+  const company = { ...sample, id: 'a', currentYear: 2026, currentPeriod: 10 };
+  const oldDoc = { id: '1', company_id: 'a', fecha: '2025-05-11', tipo_comprobante: 'I', direction: 'EMITIDO',
+    metodo_pago: 'PPD', subtotal: 100, total: 116, iva_trasladado: 16, validacion_efos: 'Estatus definitivo' };
+  const invalid = { ...oldDoc, id: '2', fecha: '2026-10-01', tipo_cambio_invalido: true, validacion_efos: null };
+  let failure = false;
+  const spy = spyOn(globalThis, 'fetch').mockImplementation(Object.assign(async (input: RequestInfo | URL) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.pathname.endsWith('/rpc/get_despacho_monitor_summary') && failure) {
+      return Response.json({ message: 'Fallo local' }, { status: 503 });
+    }
+    if (url.pathname.endsWith('/cfdi_documents')) {
+      return Response.json(url.searchParams.has('or') ? [oldDoc, invalid] : [invalid]);
+    }
+    return Response.json([]);
+  }, { preconnect: fetch.preconnect }));
+  try {
+    for (failure of [false, true]) {
+      const [row] = await fetchDespachoMonitorCloud([company], supabase);
+      expect(row).toMatchObject({ pendingCfdisCount: 1, monthCfdisCount: 1, efosAlertsCount: 1, ivaNetoAPagar: 0 });
+    }
+  } finally {
+    spy.mockRestore();
+  }
 });

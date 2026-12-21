@@ -54,6 +54,11 @@ export async function restoreFiscalRecords(client: SupabaseClient, companyId: st
       is_foreign_no_cfdi: Boolean(c.isForeignNoCfdi ?? false),
       tax_breakdown: c.taxBreakdown ?? null,
       related_docs: c.relatedDocs ?? null,
+      tipo_cambio_invalido: c.tipoCambioInvalido ?? false,
+      art5_iva_classification: c.art5IvaClassification ?? null,
+      exportacion: c.exportacion ?? null,
+      informacion_global: c.informacionGlobal ?? null,
+      carta_porte: c.cartaPorte ?? null,
       xml_raw: c.xmlRaw || '',
       created_at: c.createdAt || c.fecha || new Date().toISOString()
     }));

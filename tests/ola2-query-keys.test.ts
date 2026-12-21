@@ -103,7 +103,7 @@ describe('Ola 2 Paso 2.3: queryKeys, invalidation scopes y Cloud 69-B reactivo',
     const shellSrc = readSrc('src/components/shell/useAppShellData.ts');
     expect(shellSrc).toContain('queryKeys.periodLocksRoot(activeCompanyId)');
     expect(shellSrc).toContain("apiClient.getWorkspaceCount(activeCompanyId, 'pending', effectiveYear, effectivePeriod)");
-    expect(shellSrc).toContain("apiClient.getWorkspaceCount(activeCompanyId, 'bank', effectiveYear, effectivePeriod, primaryBankAccountId)");
+    expect(shellSrc).toContain("apiClient.getWorkspaceCount(activeCompanyId, 'bank', effectiveYear, effectivePeriod)");
     expect(shellSrc).not.toContain('apiClient.getCfdis(');
     expect(shellSrc).not.toContain('_102-01-001');
 

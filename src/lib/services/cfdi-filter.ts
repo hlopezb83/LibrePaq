@@ -1,4 +1,4 @@
-import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
+import { pendingForJournal } from '../../shared/workspace-count';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import { mxnCents } from '../librecarga/moneda';
 import type { CfdiDocument } from '../../shared/types';
@@ -72,15 +72,7 @@ export type VaultDocument = Pick<CfdiDocument, 'id' | 'uuid' | 'fecha' | 'fechaP
   'tipoCambioInvalido' | 'isForeignNoCfdi' | 'libreCargaReversed'>;
 
 export function isCfdiPendingForPoliza(doc: VaultDocument): boolean {
-  return (
-    doc.polizaId === null &&
-    !doc.libreCargaReversed &&
-    doc.statusSat !== 'CANCELADO' &&
-    doc.tipoCambioInvalido !== true &&
-    doc.tipoComprobante !== 'T' &&
-    !(doc.tipoComprobante === 'N' && doc.direction === 'RECIBIDO') &&
-    !isZeroNetCfdi(doc)
-  );
+  return pendingForJournal(doc);
 }
 
 export function filterCfdis<T extends VaultDocument>(

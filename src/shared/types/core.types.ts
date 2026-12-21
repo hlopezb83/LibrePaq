@@ -61,6 +61,7 @@ export interface DashboardSummary {
     cfdisPendientesContabilizar: number;
     cfdisTotalesPeriodo: number;
   };
+  trendUnavailable?: boolean;
   monthlyTrend: Array<{
     periodo: number;
     mesNombre: string;

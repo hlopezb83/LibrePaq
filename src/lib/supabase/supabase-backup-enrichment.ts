@@ -7,6 +7,8 @@ export function enrichBackupSupabaseCfdi(
 ): CfdiDocument {
   return {
     ...cfdi,
+    // La copia debe conservar el instante, aunque el listado muestre el día fiscal.
+    fecha: typeof raw.fecha === 'string' ? raw.fecha : cfdi.fecha,
     validacionEfos: raw.validacion_efos ? String(raw.validacion_efos) : null,
     esCancelable: raw.es_cancelable ? String(raw.es_cancelable) : null,
     estatusCancelacion: raw.estatus_cancelacion ? String(raw.estatus_cancelacion) : null,

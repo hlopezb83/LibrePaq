@@ -18,6 +18,7 @@ interface AppShellTopHeaderProps {
   isPeriodLocked: boolean;
   isTogglingLock: boolean;
   onTogglePeriodLock: (nextLocked: boolean) => void | Promise<unknown>;
+  preLockCheck?: import('./PeriodLockConfirmDialog').PreLockCheck;
   pendingCfdisCount?: number;
   unreconciledBankLinesCount?: number;
   isReadOnlyClient?: boolean;
@@ -39,6 +40,7 @@ export function useCabecera({
   isPeriodLocked,
   isTogglingLock,
   onTogglePeriodLock,
+  preLockCheck,
   pendingCfdisCount = 0,
   unreconciledBankLinesCount = 0,
   isReadOnlyClient = false,
@@ -72,7 +74,7 @@ export function useCabecera({
   return {
     workspaceName, activeCompany, currentTheme, onOpenCompanySwitcher, onOpenNewCompany,
     onOpenAuth, stepPeriod, updatePeriod, isPeriodLocked, isTogglingLock, onTogglePeriodLock,
-    pendingCfdisCount, unreconciledBankLinesCount, isReadOnlyClient, effectiveCompanyRole,
+    preLockCheck, pendingCfdisCount, unreconciledBankLinesCount, isReadOnlyClient, effectiveCompanyRole,
     user, onSignOut, isSigningOut, isReadOnlyBlocked, lockConfirmDialogRef, isLockConfirmOpen,
     setIsLockConfirmOpen, canTogglePeriodLock, companyInitials, isConnectedCloudUser, wsLabel,
     wsPrefixMatch, lockTitle
