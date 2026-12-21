@@ -1,12 +1,12 @@
 import { Hono } from 'hono';
 import { readQueryCompanyId } from '../auth-actor';
 import { getCfdiDocuments } from '../repositories/cfdi-documents';
-import { journalRows } from '../repositories/journal-index';
+import { readJournalIndex } from '../repositories/journal-index';
 import { readVaultIndex } from '../repositories/vault-index';
 import { vaultBlock, vaultQuery } from '../../shared/vault-query';
 import { assertRouteCompanyAccess } from './route-helpers';
 
-import { journalQuery, journalSummary } from '../../shared/journal-query';
+import { journalQuery } from '../../shared/journal-query';
 import { getPolizas } from '../repositories/polizas-read';
 
 import { metricName } from '../../shared/workspace-count';
@@ -47,7 +47,7 @@ vaultRoutes.get('/journal/index', c => {
   const request = journalQuery.safeParse(decode(c.req.query('filters')));
   if (!request.success) return c.json({ error: 'Filtros inválidos' }, 400);
   const f = request.data;
-  return c.json(journalSummary(journalRows(q.companyId, f), f));
+  return c.json(readJournalIndex(q.companyId, f));
 });
 
 vaultRoutes.get('/journal/rows', c => {

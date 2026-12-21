@@ -41,14 +41,15 @@ export function useVaultBlocks(company: string, year: number, month: number, act
   const count = data?.ids.length ?? 0;
   const block = position.key === key ? Math.min(position.block, Math.max(0, Math.ceil(count / vaultBlockSize) - 1)) : 0;
   const first = Math.max(0, block - 1);
+  const neighbors = data?.first && block >= 2 ? [block, block + 1] : [first, block, block + 1];
   const pages = useQueries({
-    queries: data ? [first, block, block + 1].filter((v, i, list) =>
+    queries: data ? neighbors.filter((v, i, list) =>
       list.indexOf(v) === i && v * vaultBlockSize < count
     ).map(page => {
       const ids = data.ids.slice(page * vaultBlockSize, (page + 1) * vaultBlockSize);
       return {
         queryKey: ['cfdis', company, 'window', key, page, index.dataUpdatedAt, ids],
-        queryFn: () => apiClient.getVaultRows(company, ids),
+        queryFn: () => page === 0 && data.first ? data.first : apiClient.getVaultRows(company, ids),
         retry: false, gcTime: 0
       };
     }) : []

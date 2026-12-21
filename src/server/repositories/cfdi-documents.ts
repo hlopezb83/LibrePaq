@@ -7,7 +7,7 @@ import type { CfdiDocument, Company } from '../../shared/types';
 import { assertPeriodOpen } from './period-locks.repo';
 import { deleteCfdiRecordHelper, mapCfdiRowWithExtras, type CfdiRowExtra } from './cfdi-repo-helpers';
 
-export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolean; backup?: boolean; ids?: string[]; portfolioOnly?: boolean; cancelledOnly?: boolean }): CfdiDocument[] {
+export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolean; vaultOrder?: boolean; backup?: boolean; ids?: string[]; portfolioOnly?: boolean; cancelledOnly?: boolean }): CfdiDocument[] {
   const projection = opts?.includeXml
     ? 'c.*'
     : `c.id, c.company_id, c.uuid, c.fecha, c.fecha_pago, c.tipo_comprobante, c.direction, c.serie, c.folio,
@@ -32,7 +32,7 @@ export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolea
       WHERE c.company_id = ? ${ids ? 'AND c.id IN (' + ids.map(() => '?').join(',') + ')' : ''}
       ${opts?.cancelledOnly ? "AND c.status_sat='CANCELADO'" : ''}
       ${opts?.portfolioOnly ? "AND (c.tipo_comprobante IN ('P','E') OR (c.tipo_comprobante='I' AND (c.metodo_pago='PPD' OR c.status_sat='CANCELADO')))" : ''}
-      ORDER BY c.fecha DESC, c.id DESC
+      ORDER BY c.fecha DESC, c.id ${opts?.vaultOrder ? 'ASC' : 'DESC'}
     `)
     .iterate(companyId, ...(ids ?? []));
 

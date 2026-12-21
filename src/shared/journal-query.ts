@@ -17,7 +17,7 @@ export const journalIndex = z.object({
   periods: z.record(z.string(), count), types: z.record(z.string(), count), last: z.record(z.string(), count)
 });
 export type JournalQuery = z.infer<typeof journalQuery>;
-export type JournalIndex = z.infer<typeof journalIndex>;
+export type JournalIndex = z.infer<typeof journalIndex> & { first?: Poliza[] };
 export type JournalReader = {
   getJournalIndex: (company: string, query: JournalQuery) => Promise<JournalIndex>;
   getJournalRows: (company: string, ids: string[]) => Promise<Poliza[]>;

@@ -2,15 +2,26 @@ import { db } from '../connection';
 import { getPolizas } from './polizas-read';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { JournalSource } from '../../shared/journal-filter';
-import type { JournalQuery } from '../../shared/journal-query';
+import { journalSummary, orderJournal, type JournalQuery } from '../../shared/journal-query';
 
 type Header = Omit<JournalSource, 'totalCargos' | 'totalAbonos' | 'movements'>;
 type Amounts = { id: string; cargo: number; abono: number; uuid: string | null };
 type Params = [string, number, number, number];
 
+export function readJournalIndex(company: string, q: JournalQuery) {
+  if (q.from === q.to && !db.query<{ id: string }, [string, number, number]>(
+    'SELECT id FROM polizas WHERE company_id=? AND ejercicio=? AND periodo=? LIMIT 1 OFFSET 50'
+  ).get(company, q.year, q.from)) {
+    const rows = getPolizas(company, q.year, q.from);
+    const index = journalSummary(rows, q);
+    return { ...index, first: orderJournal(company, index.ids, rows) };
+  }
+  return journalSummary(journalRows(company, q), q);
+}
+
 // La búsqueda libre requiere las descripciones de cada movimiento. Para el resto
 // sólo hace falta conocer sus importes y si hay un comprobante relacionado.
-export function journalRows(company: string, q: JournalQuery): JournalSource[] {
+function journalRows(company: string, q: JournalQuery): JournalSource[] {
   if (q.search.trim()) return getPolizas(company, q.year, q.from === q.to ? q.from : undefined);
   const where = ' WHERE p.company_id=? AND p.ejercicio=? AND p.periodo BETWEEN ? AND ?';
   const params: Params = [company, q.year, q.from, q.to];

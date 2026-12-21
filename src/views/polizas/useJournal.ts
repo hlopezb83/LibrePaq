@@ -37,7 +37,7 @@ export function useJournal(company: string, year: number, month: number, from: n
   const ids = summary?.ids.slice(block.start, block.end) ?? [];
   const page = useQuery({
     queryKey: [...base, 'page', key, ids, index.dataUpdatedAt],
-    queryFn: () => apiClient.getJournalRows(company, ids),
+    queryFn: () => block.start === 0 && summary?.first ? summary.first : apiClient.getJournalRows(company, ids),
     enabled: remote && ids.length > 0, gcTime: 0, retry: false
   });
   const readAll = async (fallback: Poliza[]) => {

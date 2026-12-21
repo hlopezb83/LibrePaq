@@ -53,7 +53,7 @@ if (cloud && auth) {
 async function vault() {
   if (!process.env.PERF_LEGACY) {
     const summary = await client.getVaultIndex(company, defaultVaultQuery(2026, 10));
-    const docs = await client.getVaultRows(company, summary.ids.slice(0, vaultBlockSize));
+    const docs = summary.first ?? await client.getVaultRows(company, summary.ids.slice(0, vaultBlockSize));
     assert.equal(docs.length, Math.min(size, vaultBlockSize));
     assert.equal(summary.ids.length, size);
     return { count: summary.ids.length, totals: summary.totals };
@@ -97,7 +97,7 @@ const cases = {
         totals.push(computeCfdiTotals(docs).total);
       } else {
         const result = await client.getVaultIndex(id, defaultVaultQuery(2026,10));
-        const docs = await client.getVaultRows(id,result.ids.slice(0,100));
+        const docs = result.first ?? await client.getVaultRows(id,result.ids.slice(0,100));
         assert(docs.every(d => d.companyId === id));
         assert(result.ids.every(k => k.startsWith(id + '-')));
         count += result.ids.length;
@@ -111,7 +111,7 @@ const cases = {
     if (process.env.PERF_LEGACY) return (await client.getPolizas(company, 2026, 10)).length;
     const index = await client.getJournalIndex(company, { year: 2026, month: 10, from: 10, to: 10,
       kind: 'ALL', origin: 'ALL', min: null, max: null, search: '', target: null });
-    const rows = await client.getJournalRows(company, index.ids.slice(0, 50));
+    const rows = index.first ?? await client.getJournalRows(company, index.ids.slice(0, 50));
     assert.equal(rows.length, Math.min(size / 10, 50));
     assert.equal(index.totals.cargos, size / 10 * 116);
     assert.equal(index.totals.abonos, index.totals.cargos);

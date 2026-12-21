@@ -37,7 +37,10 @@ BEGIN
   IF jsonb_array_length(public.erp_journal_rows('vault_1',ARRAY['vault_pol'])->0->'poliza_movements') IS DISTINCT FROM 1002
     OR public.erp_journal_rows('vault_1',array_fill('vault_pol'::text,ARRAY[101])) IS NOT NULL
     THEN RAISE EXCEPTION 'Partidas truncadas o límite incorrecto'; END IF;
-  res := public.erp_cfdi_index('vault_1',q);
+  res := public.erp_cfdi_index('vault_1',q||'{"preview":true}');
+  IF jsonb_array_length(res->'first') IS DISTINCT FROM 4 OR EXISTS (
+    SELECT FROM jsonb_array_elements(res->'first') d WHERE d ? 'xml_raw' OR d->>'company_id'<>'vault_1'
+  ) THEN RAISE EXCEPTION 'Primer bloque inválido'; END IF;
   IF res->'ids' IS DISTINCT FROM '["doc1","doc2","doc3","doc4"]'::jsonb OR res->'totals' IS DISTINCT FROM
      '{"subtotal":1850,"iva":296,"retenciones":0,"total":2146}'::jsonb OR jsonb_array_length(res->'pending')<>3
     THEN RAISE EXCEPTION 'Orden, impuestos o pendientes incorrectos %',res; END IF;

@@ -1,4 +1,5 @@
 import { db } from '../connection';
+import { getCfdiDocuments } from './cfdi-documents';
 import { computeCfdiTotals, filterCfdis, getCfdiEffectivePeriodDate, isCfdiPendingForPoliza } from '../../lib/services/cfdi-filter';
 import type { VaultIndex, VaultQuery } from '../../shared/vault-query';
 import type { VaultDocument } from '../../lib/services/cfdi-filter';
@@ -27,12 +28,20 @@ export function readVaultIndex(company: string, f: VaultQuery): VaultIndex {
     month: 0, year: 0, issued: 0, received: 0, invalid: 0, pending: [], ids: [], cancelled: [],
     totals: { subtotal: 0, iva: 0, retenciones: 0, total: 0 }
   };
+  // Para una empresa de hasta dos bloques, una sola lectura basta para el índice y la primera página.
+  const small = !f.sort && !db.query<{ id: string }, [string]>(
+    'SELECT id FROM cfdi_documents WHERE company_id=? LIMIT 1 OFFSET 200'
+  ).get(company);
+  if (small) result.first = [];
   function* matches() {
-    for (const doc of query.all(company, year)) {
-      doc.tipoCambioInvalido = Boolean(doc.invalid);
-      doc.isForeignNoCfdi = Boolean(doc.imported);
-      if (doc.tipoComprobante === 'P' || doc.tipoComprobante === 'N') {
-        doc.fechaPago = resolveCfdiPaymentDate({ tipo_comprobante: doc.tipoComprobante, fecha_pago: doc.fechaPago, xml_raw: doc.xml_raw });
+    const rows = small ? getCfdiDocuments(company, { vaultOrder: true }) : query.all(company, year);
+    for (const doc of rows) {
+      if ('invalid' in doc) {
+        doc.tipoCambioInvalido = Boolean(doc.invalid);
+        doc.isForeignNoCfdi = Boolean(doc.imported);
+        if (doc.tipoComprobante === 'P' || doc.tipoComprobante === 'N') {
+          doc.fechaPago = resolveCfdiPaymentDate({ tipo_comprobante: doc.tipoComprobante, fecha_pago: doc.fechaPago, xml_raw: doc.xml_raw });
+        }
       }
       const date = getCfdiEffectivePeriodDate(doc);
       if (!date.startsWith(year)) continue;
@@ -47,6 +56,7 @@ export function readVaultIndex(company: string, f: VaultQuery): VaultIndex {
         result.cancelled.push({ id: doc.id, uuid: doc.uuid, polizaId: doc.polizaId });
       }
       if (all || filterCfdis([doc], f.tab, f.kind, f.search, f.scope, period, f.method, f.status, f.payment).length) {
+        if (!('invalid' in doc) && result.ids.length < 100) result.first?.push(doc);
         result.ids.push(doc.id);
         yield doc;
       }

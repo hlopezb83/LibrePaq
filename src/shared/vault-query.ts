@@ -30,7 +30,7 @@ export const vaultIndex = z.object({
   totals: z.object({ subtotal: z.number(), iva: z.number(), retenciones: z.number(), total: z.number() })
 });
 export type VaultQuery = z.infer<typeof vaultQuery>;
-export type VaultIndex = z.infer<typeof vaultIndex>;
+export type VaultIndex = z.infer<typeof vaultIndex> & { first?: CfdiDocument[] };
 export type VaultReader = {
   getVaultIndex: (companyId: string, filters: VaultQuery) => Promise<VaultIndex>;
   getVaultRows: (companyId: string, ids: string[], xml?: boolean) => Promise<CfdiDocument[]>;

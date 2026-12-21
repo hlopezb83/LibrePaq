@@ -10,6 +10,14 @@ import { mapSupabasePoliza } from './supabase-polizas-mappers';
 
 import { metricValue, type CountReader } from '../../shared/workspace-count';
 
+async function mapPage(companyId: string, ids: string[], rows: Record<string, unknown>[], xml = false) {
+  const client = getRequiredSupabase();
+  if (!xml) await hydrateCfdiXml(client, companyId, rows);
+  const lookup = await fetchCfdiPolizaLookup(rows);
+  const docs = rows.map(row => mapSupabaseCfdi(row, lookup));
+  return markReversedForeign(client, companyId, orderVaultRows(companyId, ids, docs));
+}
+
 export const supabaseVault: VaultReader & JournalReader & CountReader = {
   async getWorkspaceCount(p_company, metric, y, m, account = '') {
     const { data, error } = await getRequiredSupabase().rpc('erp_count', { p_company, metric, y, m, account });
@@ -31,9 +39,16 @@ export const supabaseVault: VaultReader & JournalReader & CountReader = {
     return orderJournal(company, ids, rows);
   },
   async getVaultIndex(companyId, filters) {
-    const { data, error } = await getRequiredSupabase().rpc('erp_cfdi_index', { p_company: companyId, filters });
+    const { data, error } = await getRequiredSupabase().rpc('erp_cfdi_index', {
+      p_company: companyId, filters: { ...filters, preview: true }
+    });
     if (error) throw error;
-    return vaultIndex.parse(data);
+    const index = vaultIndex.parse(data);
+    const result: unknown = data;
+    if (!result || typeof result !== 'object' || !('first' in result)) return index;
+    const rows = readRows(result.first, companyId);
+    const first = await mapPage(companyId, index.ids.slice(0, 100), rows);
+    return { ...index, first };
   },
   async getVaultRows(companyId, ids, xml = false) {
     const client = getRequiredSupabase();
@@ -42,10 +57,6 @@ export const supabaseVault: VaultReader & JournalReader & CountReader = {
     const { data, error } = await (xml ? query.select('*') : query.select(fields))
       .eq('company_id', companyId).in('id', vaultBlock.parse(ids));
     if (error) throw error;
-    const rows: Record<string, unknown>[] = data;
-    if (!xml) await hydrateCfdiXml(client, companyId, rows);
-    const lookup = await fetchCfdiPolizaLookup(rows);
-    const docs = rows.map(row => mapSupabaseCfdi(row, lookup));
-    return markReversedForeign(client, companyId, orderVaultRows(companyId, ids, docs));
+    return mapPage(companyId, ids, readRows(data, companyId), xml);
   }
 };

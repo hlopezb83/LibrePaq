@@ -18,7 +18,9 @@ export const localVault: VaultReader & JournalReader & CountReader = {
   },
   async getJournalIndex(companyId, filters) {
     const qs = new URLSearchParams({ companyId, filters: JSON.stringify(filters) });
-    return journalIndex.parse(await handleResponse<unknown>(await fetchWithTimeout('/api/journal/index?' + qs)));
+    const data = await handleResponse<{ first?: Poliza[] }>(await fetchWithTimeout('/api/journal/index?' + qs));
+    const index = journalIndex.parse(data);
+    return data.first ? { ...index, first: orderJournal(companyId, index.ids.slice(0, 50), data.first) } : index;
   },
   async getJournalRows(companyId, ids) {
     const qs = new URLSearchParams({ companyId, ids: JSON.stringify(vaultBlock.parse(ids)) });
@@ -27,7 +29,9 @@ export const localVault: VaultReader & JournalReader & CountReader = {
   async getVaultIndex(companyId, filters) {
     const qs = new URLSearchParams({ companyId, filters: JSON.stringify(filters) });
     const response = await fetchWithTimeout('/api/vault/index?' + qs);
-    return vaultIndex.parse(await handleResponse<unknown>(response));
+    const data = await handleResponse<{ first?: CfdiDocument[] }>(response);
+    const index = vaultIndex.parse(data);
+    return data.first ? { ...index, first: orderVaultRows(companyId, index.ids.slice(0, 100), data.first) } : index;
   },
   async getVaultRows(companyId, ids, xml = false) {
     const qs = new URLSearchParams({ companyId, ids: JSON.stringify(vaultBlock.parse(ids)), xml: String(xml) });

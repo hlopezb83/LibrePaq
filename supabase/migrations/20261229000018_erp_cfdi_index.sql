@@ -25,7 +25,8 @@ WITH dates AS (
       THEN public.erp_cfdi_day(tipo_comprobante,fecha_pago,fecha,CASE WHEN nullif(btrim(fecha_pago),'') IS NULL THEN xml_raw END)
       WHEN (fecha AT TIME ZONE 'UTC')::time = time '00:00' THEN (fecha AT TIME ZONE 'UTC')::date
       ELSE (fecha AT TIME ZONE 'America/Mexico_City')::date END AS effective_date,
-    d.id = ANY((SELECT ids FROM reversed)::text[]) AS reversed_lc
+    CASE WHEN d.is_foreign_no_cfdi AND d.uuid LIKE 'EXT-LC-%'
+      THEN d.id = ANY((SELECT ids FROM reversed)::text[]) ELSE false END AS reversed_lc
   FROM public.cfdi_documents d CROSS JOIN dates
   WHERE d.company_id=p_company AND (tipo_comprobante IN ('P','N') OR
     (fecha>=start_year-interval '1 day' AND fecha<start_year+interval '1 year 1 day'))
@@ -62,6 +63,7 @@ WITH dates AS (
      AS matches
  FROM scoped
 )
+, summary AS MATERIALIZED (
 SELECT jsonb_build_object(
   'year', count(*), 'month', count(*) FILTER(WHERE in_month),
   'issued', count(*) FILTER(WHERE in_scope AND direction='EMITIDO'),
@@ -81,7 +83,26 @@ SELECT jsonb_build_object(
     'retenciones',coalesce(sum(sign*round((coalesce(isr_retenido,0)+coalesce(iva_retenido,0))*rate,2)) FILTER(WHERE matches),0),
     'total',coalesce(sum(sign*round(total*rate,2)) FILTER(WHERE matches),0)
   )
-) FROM filtered
+) AS result FROM filtered
+)
+-- Un bloque inicial evita un viaje a la base en listas cortas. Sólo proyectar campos del listado.
+SELECT result || CASE WHEN filters->>'preview' = 'true' AND jsonb_array_length(result->'ids') BETWEEN 1 AND 1000
+  THEN jsonb_build_object('first', (
+    SELECT coalesce(jsonb_agg(to_jsonb(doc)), '[]'::jsonb)
+    FROM (
+      SELECT id, company_id, uuid, fecha, fecha_pago, tipo_comprobante,
+             direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc,
+             receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal,
+             descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago,
+             forma_pago, uso_cfdi, uuid_relacionado, status_sat, validacion_efos, es_cancelable,
+             estatus_cancelacion, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs,
+             exportacion, informacion_global, carta_porte, tipo_cambio_invalido, art5_iva_classification
+      FROM public.cfdi_documents
+      WHERE company_id=p_company AND id = ANY(ARRAY(
+        SELECT result->'ids'->>n FROM generate_series(0,least(99,jsonb_array_length(result->'ids')-1)) n
+      ))
+    ) doc
+  )) ELSE '{}'::jsonb END FROM summary
 $$;
 REVOKE ALL ON FUNCTION public.erp_cfdi_index(text,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.erp_cfdi_index(text,jsonb) TO authenticated;
