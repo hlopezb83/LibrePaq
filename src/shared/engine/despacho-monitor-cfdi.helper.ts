@@ -124,15 +124,12 @@ export function accumulateCompanyCfdisForMonitor(
   for (const c of cfdisData) {
     if (c.company_id !== companyId) continue;
     if (c.status_sat === 'CANCELADO' || c.tipo_comprobante === 'T') continue;
-    const efos = String(c.validacion_efos ?? '');
-    if (efos === 'DEFINITIVO' || efos === 'PRESUNTO') acc.efosAlertsCount += 1;
+    const efos = String(c.validacion_efos ?? '').toUpperCase();
+    if (efos.includes('DEFINITIVO') || efos.includes('PRESUNTO')) acc.efosAlertsCount += 1;
 
-    if (c.tipo_cambio_invalido) continue;
     const doc = buildSyntheticCfdiForMonitor(c);
-    const tc = getCfdiExchangeRate(doc);
     const isRep = doc.tipoComprobante === 'P';
-    const repAmounts = isRep ? resolveRepAmountsCents(doc, tc) : null;
-    if (pendingForJournal(doc)) acc.pendingCfdisCount += 1;
+    if (!c.tipo_cambio_invalido && pendingForJournal(doc)) acc.pendingCfdisCount += 1;
 
     const effDate = (isRep || doc.tipoComprobante === 'N') ? doc.fechaPago || doc.fecha : doc.fecha;
     const cal = parseValidMonitorCalendarDate(effDate);
@@ -140,6 +137,10 @@ export function accumulateCompanyCfdisForMonitor(
 
     const isCurrentPeriod = cal.month === periodo;
     if (isCurrentPeriod) acc.monthCfdisCount += 1;
+    // El CFDI existe en el mes aunque aún no tenga equivalencia válida en MXN.
+    if (c.tipo_cambio_invalido) continue;
+    const tc = getCfdiExchangeRate(doc);
+    const repAmounts = isRep ? resolveRepAmountsCents(doc, tc) : null;
     const isFlow = doc.metodoPago === 'PUE' || isRep;
     const sign = doc.tipoComprobante === 'E' ? -1 : 1;
     const netBaseC = isRep

@@ -6,7 +6,7 @@ import { readRows, readRowId } from './validated-rows';
 // Mantener sólo los acumulados por cliente y el bloque en curso. El identificador
 // es único y el cursor evita volver a recorrer el inicio en cada página.
 export async function monitorBatches(
-  client: ReturnType<typeof getRequiredSupabase>, companies: readonly Company[], minYear: number
+  client: ReturnType<typeof getRequiredSupabase>, companies: readonly Company[], minYear: number, includeHistory = false
 ) {
   const ids = companies.map(c => c.id);
   const summarize = (c: Company, rows: Record<string, unknown>[], prev?: ReturnType<typeof accumulateCompanyCfdisForMonitor>) =>
@@ -18,7 +18,12 @@ export async function monitorBatches(
   for (;;) {
     let query = client.from('cfdi_documents')
       .select('id, company_id, fecha, fecha_pago, tipo_comprobante, direction, metodo_pago, status_sat, validacion_efos, poliza_id, total, iva_trasladado, isr_retenido, iva_retenido, subtotal, descuento, moneda, tipo_cambio, tipo_cambio_invalido, related_docs, tax_breakdown')
-      .in('company_id', ids).gte('fecha', `${minYear - 1}-12-01`);
+      .in('company_id', ids);
+    const start = `${minYear - 1}-12-01`;
+    // Sin el resumen, los pendientes y las alertas abarcan también ejercicios anteriores.
+    query = includeHistory
+      ? query.or(`fecha.gte.${start},poliza_id.is.null,validacion_efos.ilike.*PRESUNTO*,validacion_efos.ilike.*DEFINITIVO*`)
+      : query.gte('fecha', start);
     if (cursor) query = query.gt('id', cursor);
     const { data, error } = await query.order('id', { ascending: true }).range(0, 999);
     if (error) throw Error('No se pudo calcular el monitor del despacho. ' + error.message);

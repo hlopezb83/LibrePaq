@@ -52,5 +52,5 @@ export async function fetchRpcMonitorSummaryByPeriod(
     })
   );
 
-  return { rpcMap, allRpcSucceeded };
+  return { rpcMap, allRpcSucceeded: allRpcSucceeded && companies.every(c => rpcMap.has(c.id)) };
 }

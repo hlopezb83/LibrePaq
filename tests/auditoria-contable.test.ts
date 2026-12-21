@@ -56,7 +56,7 @@ test('L03 · el REP en otro bloque sólo reconoce el ingreso en flujo y liquida 
 test('L04 y L07 · un tipo de cambio inválido no acredita IVA ni agrega un pendiente', () => {
   const invalid = { ...sale, direction: 'RECIBIDO', metodo_pago: 'PUE', moneda: 'USD', tipo_cambio_invalido: true };
   const result = accumulateCompanyCfdisForMonitor([invalid, sale], 'local', 2026, 10, false);
-  expect(result).toMatchObject({ ivaAcredCents: 0, deduccionesAcumCents: 0, pendingCfdisCount: 1 });
+  expect(result).toMatchObject({ ivaAcredCents: 0, deduccionesAcumCents: 0, pendingCfdisCount: 1, monthCfdisCount: 2 });
   const doc = mapSupabaseCfdi(sale);
   expect(pendingForJournal(doc)).toBe(true);
   for (const changes of [{ tipoCambioInvalido: true }, { polizaId: 'asiento' }, { libreCargaReversed: true },
