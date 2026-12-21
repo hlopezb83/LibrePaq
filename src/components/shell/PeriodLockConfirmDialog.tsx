@@ -3,7 +3,10 @@ import type React from 'react';
 import { Lock, LockOpen, ShieldAlert } from 'lucide-react';
 import { AlertBanner, Button, ModalShell } from '../ui';
 
+export type PreLockCheck = { checking: boolean; failed: boolean; retry: () => void };
+
 export interface PeriodLockConfirmDialogProps {
+  preLockCheck?: PreLockCheck;
   dialogRef: React.RefObject<HTMLDialogElement | null>;
   isOpen: boolean;
   isPeriodLocked: boolean;
@@ -41,6 +44,7 @@ export function PeriodLockConfirmDialog({
   period,
   year,
   isPending,
+  preLockCheck,
   pendingCfdisCount = 0,
   unreconciledBankLinesCount = 0,
   onCancel,
@@ -49,7 +53,8 @@ export function PeriodLockConfirmDialog({
   const titleId = useId();
   const descriptionId = useId();
   const periodLabel = `P${String(period).padStart(2, '0')}/${year}`;
-  const preLockWarnings = !isPeriodLocked
+  const blocked = !isPeriodLocked && preLockCheck && (preLockCheck.checking || preLockCheck.failed);
+  const preLockWarnings = !isPeriodLocked && !blocked
     ? buildPreLockChecklistWarnings(pendingCfdisCount, unreconciledBankLinesCount)
     : [];
 
@@ -96,6 +101,7 @@ export function PeriodLockConfirmDialog({
           <Button
             variant="primary"
             loading={isPending}
+            disabled={Boolean(blocked) || isPending}
             title={isPending ? 'Actualizando candado de periodo...' : undefined}
             onClick={onConfirm}
           >
@@ -108,6 +114,14 @@ export function PeriodLockConfirmDialog({
         </>
       }
     >
+      {blocked && (preLockCheck.checking ? (
+        <p role="status">Verificando comprobantes y movimientos bancarios…</p>
+      ) : (
+        <AlertBanner tone="warning" icon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />}>
+          <p role="alert">No pudimos verificar los pendientes. Vuelve a consultar antes de bloquear el periodo.</p>
+          <Button variant="secondary" onClick={preLockCheck.retry}>Reintentar</Button>
+        </AlertBanner>
+      ))}
       {preLockWarnings.length > 0 && (
         <AlertBanner tone="warning" icon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />}>
           <div className="space-y-1">

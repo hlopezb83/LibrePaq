@@ -66,7 +66,7 @@ export function BankLinePolizaMultiLines({
       ...rows,
       {
         id: `bcl_${crypto.randomUUID().slice(0, 6)}`,
-        accountCode: affectable[0]?.code ?? '',
+        accountCode: '',
         side: isWithdrawal ? 'CARGO' : 'ABONO',
         amount: remaining,
         concepto: ''
@@ -96,6 +96,7 @@ export function BankLinePolizaMultiLines({
                 onChange={(e) => updateRow(r.id, { accountCode: e.target.value })}
                 className="font-mono text-[11px]"
               >
+                <option value="">Selecciona la contracuenta</option>
                 {affectable.map((a) => (
                   <option key={a.id} value={a.code}>
                     {a.code} — {a.name}

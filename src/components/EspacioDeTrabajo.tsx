@@ -21,7 +21,7 @@ export function EspacioDeTrabajo(estado: ReturnType<typeof useNavegacion>) {
     reopenDialogRef, isReopenConfirmOpen, setIsReopenConfirmOpen, user, supportSession,
     lastSwitchedCompany, setLastSwitchedCompany, isSigningOut, currentTheme,
     openCompanySwitcherModal, openShortcutsModal, openNewCompanyModal, openAuthModal,
-    accounts, periodLock, pendingCfdisCount, unreconciledBankLinesCount,
+    accounts, periodLock, pendingCfdisCount, unreconciledBankLinesCount, preLockCheck,
     togglePeriodLockMutation, togglePeriodLock, isOwner, isWorkspaceEmpty,
     canTogglePeriodLock, isExitingSupport, handleExitSupportMode, stepPeriod, handleSignOut
   } = estado;
@@ -52,6 +52,7 @@ export function EspacioDeTrabajo(estado: ReturnType<typeof useNavegacion>) {
               updatePeriod={updatePeriod}
               isPeriodLocked={Boolean(periodLock?.isLocked)}
               isTogglingLock={togglePeriodLockMutation.isPending}
+              preLockCheck={preLockCheck}
               pendingCfdisCount={pendingCfdisCount}
               unreconciledBankLinesCount={unreconciledBankLinesCount}
               onTogglePeriodLock={async (next) => {

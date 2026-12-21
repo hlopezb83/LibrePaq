@@ -6,7 +6,7 @@ import { findBankReconciliationMatches } from '../../shared/engine/bank-reconcil
 import type { BankReconciliationResponse } from '../../shared/types';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { chunkArray } from './supabase-pagination';
-import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
+import { assertSupabasePeriodOpen } from './supabase-polizas';
 import { upsertBankClosureBalance } from './supabase-bank-helpers';
 import { executeManualBankMatch, fetchAllMatchedMovementIdsAcrossPeriods } from './supabase-bank-validation';
 import { executeDeleteBankStatementLine, executeUnmatchBankLine } from './supabase-bank-unmatch';
@@ -123,7 +123,6 @@ export const supabaseBank = {
 
     if (fetchErr) throw new Error(fetchErr.message);
     if (!bLine) throw new Error('Movimiento bancario no encontrado');
-    if (bLine.matched_movement_id) throw new Error('El movimiento ya se encuentra conciliado');
 
     const companyId = String(bLine.company_id);
     const accountId = String(bLine.account_id);
@@ -144,36 +143,13 @@ export const supabaseBank = {
       counterLines: options?.counterLines
     });
 
-    const poliza = await supabasePolizas.createPoliza({
-      companyId,
-      tipo: plan.tipo,
-      fecha: String(bLine.fecha),
-      ejercicio,
-      periodo,
-      concepto: String(bLine.descripcion || 'Póliza generada desde estado de cuenta bancario'),
-      cfdiUuid: null,
-      movements: plan.movements.map((m) => ({
-        accountId: m.accountId, referencia: m.referencia, concepto: m.concepto, cargo: m.cargo, abono: m.abono
-      }))
+    const { data, error } = await supabase.rpc('erp_post_bank_line', {
+      p_company: companyId, p_line: lineId, p_movements: plan.movements
     });
-
-    const bankMov = poliza.movements.find((m) => m.accountId === plan.bankAcc.id);
-    if (bankMov) {
-      const { data: claimed, error: updErr } = await supabase
-        .from('bank_statement_lines')
-        .update({ matched_movement_id: bankMov.id })
-        .eq('id', lineId)
-        .eq('company_id', companyId)
-        .is('matched_movement_id', null)
-        .select('id');
-      if (updErr || !claimed || claimed.length === 0) {
-        await supabasePolizas.deletePoliza(poliza.id).catch(() => {});
-        throw new Error(updErr?.message || 'El movimiento bancario ya fue conciliado concurrentemente.');
-      }
-    }
-
+    if (error) throw new Error(error.message);
+    if (!data?.id) throw new Error('Falta la confirmación del asiento bancario.');
     const reconciliation = await this.getBankReconciliation(companyId, accountId, ejercicio, periodo);
-    return { createdPolizaId: poliza.id, reconciliation };
+    return { createdPolizaId: data.id, reconciliation };
   },
 
   async saveBankClosureBalance(

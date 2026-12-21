@@ -28,7 +28,7 @@ test('Despacho calcula las alertas de la demo y respeta los conteos del servidor
     ...guestDemoApi,
     async getCfdis() {
       reads++;
-      return [pending, { ...pending, polizaId: 'p1' }, { ...pending, total: 0 },
+      return [pending, { ...pending, polizaId: 'p1' }, { ...pending, total: 0, subtotal: 0 }, { ...pending, tipoCambioInvalido: true },
         { ...pending, statusSat: 'CANCELADO' as const }, { ...pending, tipoComprobante: 'T' as const }];
     }
   };
@@ -93,9 +93,9 @@ test('SQLite y HTTP concilian el resultado completo, las ventanas y la selecció
     expect(()=>orderJournal('otra',pol.ids,rows)).toThrow();
     const target={companyId:company,period:10,id:pol.ids[0]!};
     expect((await localVault.getJournalIndex(company,{...journal,target})).ids).toEqual([target.id]);
-    expect(await getMonitorCounts(company)).toEqual({total:500,pending:496});
+    expect(await getMonitorCounts(company)).toEqual({total:500,pending:495});
     const metrics=await Promise.all(counts.map(k=>localVault.getWorkspaceCount(company,k,2026,10)));
-    expect(metrics).toEqual([495,500,50,3,0]);
+    expect(metrics).toEqual([494,500,50,3,0]);
     for(const url of ['vault/index','vault/rows','journal/index','journal/rows','workspace/monitor','workspace/count']){
       expect((await fetch('/api/'+url+'?companyId='+company,{headers:{'X-User-Id':'perf'}})).status).toBe(url === 'workspace/monitor' ? 200 : 400);
       expect((await fetch('/api/'+url+'?companyId='+company,{headers:{'X-User-Id':'otra'}})).ok).toBe(false);

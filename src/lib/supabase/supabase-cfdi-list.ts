@@ -1,6 +1,6 @@
 import type { GetCfdisOptions } from './supabase-cfdi';
 import { supabase, getRequiredSupabase } from '../supabase';
-import { parseCalendarDate } from '../../shared/date-utils';
+import { cfdiCalendarDay, parseCalendarDate } from '../../shared/date-utils';
 import { resolveCfdiPaymentDate } from '../../shared/xml-utils';
 import type { CfdiDocument } from '../../shared/types';
 import { hydrateCfdiXml } from './supabase-cfdi-xml';
@@ -8,7 +8,6 @@ import { fetchAllRows } from './supabase-pagination';
 import { markReversedForeign } from '../librecarga/vigencia';
 import { fetchCfdiPolizaLookup, mapSupabaseCfdi } from './supabase-cfdi-mappers';
 
-const CDMX_PERIOD_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit' });
 
 /** Resuelve (ejercicio, periodo) efectivo de un CFDI: fecha_pago para P/N, o fecha en America/Mexico_City. */
 export function resolveCfdiEffectivePeriod(parsed: {
@@ -23,14 +22,7 @@ export function resolveCfdiEffectivePeriod(parsed: {
   }
   const clean = (parsed.fecha ?? '').trim();
   if (!clean) return null;
-  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(clean) && !/T00:00:00(?:\.0+)?(?:Z|[+-]00:?00)$/i.test(clean)) {
-    const d = new Date(clean);
-    if (!Number.isNaN(d.getTime())) {
-      const [y, m] = CDMX_PERIOD_FMT.format(d).split('-').map(Number);
-      if (y && m && m >= 1 && m <= 12) return { ejercicio: y, periodo: m };
-    }
-  }
-  const p = parseCalendarDate(clean);
+  const p = parseCalendarDate(cfdiCalendarDay(clean));
   return { ejercicio: p.year, periodo: p.month };
 }
 
@@ -84,7 +76,7 @@ export const cfdiList = {
             return q.order('fecha', { ascending: false }).order('id', { ascending: true }).range(from, to);
           })
         : await fetchAllRows(async (from, to) => {
-            let q = client.from('cfdi_documents').select('id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, validacion_efos, es_cancelable, estatus_cancelacion, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs, exportacion, informacion_global, carta_porte, tipo_cambio_invalido').eq('company_id', companyId);
+            let q = client.from('cfdi_documents').select('id, company_id, uuid, fecha, fecha_pago, tipo_comprobante, direction, serie, folio, emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal, clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, validacion_efos, es_cancelable, estatus_cancelacion, poliza_id, deductible_pct, is_foreign_no_cfdi, tax_breakdown, related_docs, exportacion, informacion_global, carta_porte, tipo_cambio_invalido, art5_iva_classification').eq('company_id', companyId);
             if (periodFilter) q = q.or(periodFilter);
             return q.order('fecha', { ascending: false }).order('id', { ascending: true }).range(from, to);
           });

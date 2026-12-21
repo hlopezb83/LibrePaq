@@ -1,4 +1,4 @@
-import { toCents } from '../shared/accounting-engine';
+import { pendingForJournal } from '../shared/workspace-count';
 import type {
   AccountWithBalance,
   BankReconciliationResponse,
@@ -98,8 +98,7 @@ export async function buildDespachoMonitorRowsFromSource(
         source.getPeriodLock(comp.id, ejercicio, periodo).catch(() => null),
         source.getMonitorCounts?.(comp.id) ?? source.getCfdis(comp.id).catch(() => []).then(cfdis => ({
           total: cfdis.length,
-          pending: cfdis.filter(c => !c.polizaId && c.statusSat !== 'CANCELADO' && c.tipoComprobante !== 'T' &&
-            toCents(c.total) > 0).length
+          pending: cfdis.filter(pendingForJournal).length
         })),
         source.getAccounts(comp.id, ejercicio, periodo).catch(() => []),
         source.getTaxParameters(comp.id, ejercicio, periodo).catch(() => null),

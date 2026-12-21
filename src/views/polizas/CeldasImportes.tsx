@@ -7,7 +7,7 @@ import { resolveMovementBlurAmount } from './importesMovimiento';
 
 export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>) {
   const {
-    isPeriodLocked, idx, mov, movementsCount, difference, cargoRefs, abonoRefs,
+    selectedAcc, isPeriodLocked, idx, mov, movementsCount, difference, cargoRefs, abonoRefs,
     applyBalanceToRow, onRowFocus, onDeleteRow, setCargoDraft, setAbonoDraft, cargoMeDraft,
     setCargoMeDraft, abonoMeDraft, setAbonoMeDraft, tcDraft, setTcDraft, isUsdAccount,
     advanceOnEnter, selectOnFocus, updateMeAmount, updateTipoCambio, handleFieldChange,
@@ -15,9 +15,16 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
     abonoMeDisplay, tcDisplay
   } = estado;
 
+  const accountHint = (
+    <span className="block sm:hidden text-left text-[11px] leading-tight mb-1 text-slate-700 break-words">
+      {selectedAcc ? `${selectedAcc.code} · ${selectedAcc.name}` : `Partida ${idx + 1} sin cuenta`}
+    </span>
+  );
+
   return (
     <>
       <td className="p-2 w-40 min-w-[144px] text-right align-top">
+        {accountHint}
         <Input
           ref={(el) => { cargoRefs.current[idx] = el; }}
           size="sm"
@@ -97,6 +104,7 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
       </td>
 
       <td className="p-2 w-40 min-w-[144px] text-right align-top">
+        {accountHint}
         <Input
           ref={(el) => { abonoRefs.current[idx] = el; }}
           size="sm"

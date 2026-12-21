@@ -13,7 +13,7 @@ export const demoVault: VaultReader & JournalReader & CountReader = {
     const state = getGuestDemoState();
     requireDemoCompany(company);
     if (metric === 'bank') return state.bankLines.filter(line => line.companyId === company &&
-      line.accountId === account && !line.matchedMovementId &&
+      (!account || line.accountId === account) && !line.matchedMovementId &&
       (line.ejercicio < year || (line.ejercicio === year && line.periodo <= month))).length;
     if (metric === 'accounts') return state.accounts.filter(a => a.companyId === company).length;
     if (metric === 'journals') return state.polizas.filter(p => p.companyId === company).length;

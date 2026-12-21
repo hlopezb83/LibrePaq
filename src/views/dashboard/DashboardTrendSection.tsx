@@ -1,7 +1,10 @@
+import { Button } from '../../components/ui';
 import type { DashboardSummary } from '../../shared/types';
 import { TendenciaDelEjercicio } from './TendenciaDelEjercicio';
 
 export interface DashboardTrendSectionProps {
+  unavailable?: boolean;
+  onRetry?: () => void;
   companyYear: number;
   currentPeriod: number;
   monthlyTrend: DashboardSummary['monthlyTrend'];
@@ -32,5 +35,11 @@ export function useEvolucionMensual({
 
 export function DashboardTrendSection(props: DashboardTrendSectionProps) {
   const estado = useEvolucionMensual(props);
+  if (props.unavailable) return (
+    <section role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+      <p className="mb-2">Tendencia no disponible. No se pudieron consultar los meses del ejercicio.</p>
+      <Button variant="secondary" onClick={props.onRetry}>Reintentar</Button>
+    </section>
+  );
   return <TendenciaDelEjercicio {...estado} />;
 }

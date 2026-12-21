@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { SAMPLE_RECON } from './fiscal-bancos-datos';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { polizasAndCfdiApi } from '../src/lib/api/polizas-and-cfdi.api';
 import { bankN1Api } from '../src/lib/api/bank-n1.api';
@@ -352,7 +353,7 @@ describe('Ronda 18 Ola 3: Cloud Atomicity, RPC Wiring, Segments & Bank N:M Parit
     }
   });
 
-  test('[CR-12] supabaseBank.createPolizaFromBankLine hace rollback si 0 filas fueron reclamadas', async () => {
+  test('[CR-12] la conciliación transaccional no crea ni borra asientos por separado ante una colisión', async () => {
     if (!supabase) return;
     const accSpy = spyOn(supabaseCompaniesAndAccounts, 'getAccounts').mockResolvedValue([
       { id: 'acc_bank', companyId: 'comp_1', code: '102-01-001', name: 'Bancos', parentCode: '102', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
@@ -398,10 +399,24 @@ describe('Ronda 18 Ola 3: Cloud Atomicity, RPC Wiring, Segments & Bank N:M Parit
       return builder as never;
     });
 
+    const recon = spyOn(supabaseBank, 'getBankReconciliation').mockResolvedValue(SAMPLE_RECON);
+    const rpc = spyOn(supabase, 'rpc').mockImplementationOnce(() => Promise.resolve({
+      data: null, error: { message: 'El movimiento fue conciliado concurrentemente.' }
+    }) as never).mockImplementation(() => Promise.resolve({
+      data: { id: 'pol_1', reused: true }, error: null
+    }) as never);
     try {
       await expect(supabaseBank.createPolizaFromBankLine('line_1', { counterAccountCode: '105-01-001', desglosarIva: false })).rejects.toThrow(/concurrentemente/i);
-      expect(delSpy).toHaveBeenCalledWith('pol_tmp');
+      expect(rpc.mock.calls[0]?.[0]).toBe('erp_post_bank_line');
+      expect(recon).not.toHaveBeenCalled();
+      const posted = await supabaseBank.createPolizaFromBankLine('line_1', { counterAccountCode: '105-01-001', desglosarIva: false });
+      expect(posted.createdPolizaId).toBe('pol_1');
+      expect(recon).toHaveBeenCalledWith('comp_1', 'acc_bank', 2026, 10);
+      expect(createSpy).not.toHaveBeenCalled();
+      expect(delSpy).not.toHaveBeenCalled();
     } finally {
+      rpc.mockRestore();
+      recon.mockRestore();
       accSpy.mockRestore();
       createSpy.mockRestore();
       delSpy.mockRestore();

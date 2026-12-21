@@ -16,7 +16,8 @@ export function PolizaEditorTitle({
 }) {
   return (
     <span className="inline-flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
-      <span className="truncate">
+      <span className="sm:hidden">{editingPolizaId ? 'Editar póliza' : 'Nueva póliza'}</span>
+      <span className="hidden sm:inline">
         {editingPolizaId ? 'Editar Póliza Contable' : 'Capturar Nueva Póliza Contable'}
       </span>
       <StatusBadge tone="blue" shape="tag" className="px-2 py-0.5 text-[11px]">

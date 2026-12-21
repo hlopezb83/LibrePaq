@@ -1,4 +1,5 @@
 import { readRelated, readBreakdown, readGlobal, readWaybill } from '../../shared/engine/cfdi-json';
+import { cfdiCalendarDay } from '../../shared/date-utils';
 import { resolveCfdiPaymentDate } from '../../shared/xml-utils';
 import type { CfdiDocument, CfdiExportacion } from '../../shared/types';
 
@@ -31,7 +32,7 @@ export function mapSupabaseCfdi(
     id: String(row.id),
     companyId: String(row.company_id),
     uuid: String(row.uuid),
-    fecha: typeof row.fecha === 'string' ? row.fecha.split('T')[0]! : String(row.fecha),
+    fecha: cfdiCalendarDay(String(row.fecha ?? '')),
     fechaPago: resolveCfdiPaymentDate(row),
     tipoComprobante: (row.tipo_comprobante as 'I' | 'E' | 'P' | 'N') || 'I',
     direction: (row.direction as 'EMITIDO' | 'RECIBIDO') || 'EMITIDO',

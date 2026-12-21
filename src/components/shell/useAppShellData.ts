@@ -48,18 +48,24 @@ export function useAppShellData({
     enabled: Boolean(activeCompanyId && activeYear && activePeriod && !isPublicPage)
   });
 
-  const { data: pendingCfdisCount = 0 } = useQuery({
+  const pendingDocs = useQuery({
     queryKey: [...queryKeys.cfdis(activeCompanyId, effectiveYear, effectivePeriod), 'pending'],
     queryFn: () => apiClient.getWorkspaceCount(activeCompanyId, 'pending', effectiveYear, effectivePeriod),
     enabled: Boolean(activeCompanyId && !isPublicPage)
   });
 
-  const primaryBankAccountId = accounts.find(a => a.isAffectable && a.code.startsWith('102'))?.id ?? '';
-  const { data: unreconciledBankLinesCount = 0 } = useQuery({
-    queryKey: [...queryKeys.bankReconciliation(activeCompanyId, primaryBankAccountId, activeYear, activePeriod), 'count'],
-    queryFn: () => apiClient.getWorkspaceCount(activeCompanyId, 'bank', effectiveYear, effectivePeriod, primaryBankAccountId),
-    enabled: Boolean(activeCompanyId && primaryBankAccountId && activeYear && activePeriod && !isPublicPage)
+  const pendingBank = useQuery({
+    queryKey: [...queryKeys.bankReconciliation(activeCompanyId, '', effectiveYear, effectivePeriod), 'count'],
+    queryFn: () => apiClient.getWorkspaceCount(activeCompanyId, 'bank', effectiveYear, effectivePeriod),
+    enabled: Boolean(activeCompanyId && !isPublicPage)
   });
+  const checking = pendingDocs.isFetching || pendingBank.isFetching;
+  const failed = pendingDocs.isError || pendingBank.isError || pendingDocs.isPaused || pendingBank.isPaused;
+  const preLockCheck = {
+    failed,
+    checking: checking || (!failed && (pendingDocs.isPending || pendingBank.isPending)),
+    retry: () => { void Promise.all([pendingDocs.refetch(), pendingBank.refetch()]); }
+  };
 
   const periodLockSubmitLock = useSubmitLock();
 
@@ -103,8 +109,9 @@ export function useAppShellData({
     accounts,
     polizas,
     periodLock,
-    pendingCfdisCount,
-    unreconciledBankLinesCount,
+    preLockCheck,
+    pendingCfdisCount: pendingDocs.data,
+    unreconciledBankLinesCount: pendingBank.data,
     togglePeriodLockMutation,
     togglePeriodLock
   };

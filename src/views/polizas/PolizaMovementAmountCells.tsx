@@ -165,7 +165,7 @@ export function useImportesMovimiento({
   const tcDisplay = tcDraft !== null ? tcDraft : mov.tipoCambio && mov.tipoCambio > 0 ? String(mov.tipoCambio) : '';
 
   return {
-    isPeriodLocked, idx, mov, movementsCount, difference, cargoRefs, abonoRefs,
+    selectedAcc, isPeriodLocked, idx, mov, movementsCount, difference, cargoRefs, abonoRefs,
     applyBalanceToRow, onRowFocus, onDeleteRow, setCargoDraft, setAbonoDraft, cargoMeDraft,
     setCargoMeDraft, abonoMeDraft, setAbonoMeDraft, tcDraft, setTcDraft, isUsdAccount,
     advanceOnEnter, selectOnFocus, updateMeAmount, updateTipoCambio, handleFieldChange,

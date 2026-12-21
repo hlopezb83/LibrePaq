@@ -7,7 +7,7 @@ import { ControlesDespacho } from './ControlesDespacho';
 export function Cabecera(estado: ReturnType<typeof useCabecera>) {
   const {
     workspaceName, activeCompany, currentTheme, onOpenCompanySwitcher, onOpenNewCompany,
-    isPeriodLocked, isTogglingLock, onTogglePeriodLock, pendingCfdisCount,
+    isPeriodLocked, isTogglingLock, onTogglePeriodLock, preLockCheck, pendingCfdisCount,
     unreconciledBankLinesCount, isReadOnlyBlocked, lockConfirmDialogRef, isLockConfirmOpen,
     setIsLockConfirmOpen, companyInitials, wsLabel, wsPrefixMatch
   } = estado;
@@ -114,6 +114,7 @@ export function Cabecera(estado: ReturnType<typeof useCabecera>) {
           period={activeCompany.currentPeriod}
           year={activeCompany.currentYear}
           isPending={isTogglingLock}
+          preLockCheck={preLockCheck}
           pendingCfdisCount={pendingCfdisCount}
           unreconciledBankLinesCount={unreconciledBankLinesCount}
           onCancel={() => setIsLockConfirmOpen(false)}

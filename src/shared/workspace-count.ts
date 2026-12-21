@@ -9,9 +9,16 @@ export interface CountReader {
   getWorkspaceCount(company: string, metric: MetricName, year: number, month: number, account?: string): Promise<number>;
 }
 
-export function pendingInPeriod(doc: Pick<CfdiDocument, 'tipoComprobante' | 'direction' | 'statusSat' | 'polizaId' |
-  'fechaPago' | 'fecha' | 'total' | 'subtotal' | 'descuento'>, target: string) {
-  if (doc.polizaId || doc.statusSat === 'CANCELADO' || doc.tipoComprobante === 'T' ||
-      (doc.tipoComprobante === 'N' && doc.direction === 'RECIBIDO') || isZeroNetCfdi(doc)) return false;
-  return (doc.fechaPago || doc.fecha || '').startsWith(target);
+type PendingDocument = Pick<CfdiDocument, 'tipoComprobante' | 'direction' | 'statusSat' | 'polizaId' |
+  'total' | 'subtotal' | 'descuento' | 'tipoCambioInvalido' | 'libreCargaReversed'>;
+
+export function pendingForJournal(doc: PendingDocument) {
+  return !doc.polizaId && !doc.libreCargaReversed && !doc.tipoCambioInvalido &&
+    doc.statusSat !== 'CANCELADO' && doc.tipoComprobante !== 'T' &&
+    !(doc.tipoComprobante === 'N' && doc.direction === 'RECIBIDO') && !isZeroNetCfdi(doc);
+}
+
+export function pendingInPeriod(doc: PendingDocument & Pick<CfdiDocument, 'fechaPago' | 'fecha'>, target: string) {
+  const paid = doc.tipoComprobante === 'P' || doc.tipoComprobante === 'N';
+  return pendingForJournal(doc) && ((paid && doc.fechaPago) || doc.fecha || '').startsWith(target);
 }

@@ -64,7 +64,7 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
 
 
   const isPublicPage = ['/landing', '/privacy', '/terms', '/reset-password'].includes(currentPath) || (!user && currentPath === '/');
-  const { accounts, polizas, periodLock, pendingCfdisCount, unreconciledBankLinesCount, togglePeriodLockMutation, togglePeriodLock } = useAppShellData({
+  const { accounts, polizas, periodLock, pendingCfdisCount, unreconciledBankLinesCount, preLockCheck, togglePeriodLockMutation, togglePeriodLock } = useAppShellData({
     activeCompanyId, activeYear, activePeriod, isPublicPage, hasOpenedCmd: isCommandPaletteOpen, toast
   });
   const hasPlatformRole = hasAdminAccess || checkIsSuperAdmin(user);
@@ -155,7 +155,7 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
     globalLedgerAccountId, openLedger, closeLedger, closeAllModals, currentTheme,
     openCompanySwitcherModal, openShortcutsModal, openNewCompanyModal, openAuthModal,
     openCommandPaletteModal, isPublicPage, accounts, polizas, periodLock, pendingCfdisCount,
-    unreconciledBankLinesCount, togglePeriodLockMutation, togglePeriodLock, isOwner, navItems,
+    unreconciledBankLinesCount, preLockCheck, togglePeriodLockMutation, togglePeriodLock, isOwner, navItems,
     isWorkspaceEmpty, canTogglePeriodLock, isExitingSupport, handleExitSupportMode,
     navigateTarget, stepPeriod, handleSignOut
   };

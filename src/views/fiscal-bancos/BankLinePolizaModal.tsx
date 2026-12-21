@@ -6,6 +6,25 @@ import type { AccountWithBalance, BankStatementLine } from '../../shared/types';
 import { type MultiCounterRow } from './BankLinePolizaMultiLines';
 import { PolizaBancariaFormulario } from './PolizaBancariaFormulario';
 
+type SuggestedAccount = Pick<AccountWithBalance, 'code' | 'name'>;
+
+export function suggestBankCounter(accounts: readonly SuggestedAccount[], prefixes: string[], keywords: string[]) {
+  const compatible = accounts.filter(a => {
+    const name = a.name.toLowerCase();
+    if (prefixes.includes('213') && /\b(isr|iva)\b/.test(name)) {
+      return keywords.some(k => name.includes(k)) && !(/\bisr\b/.test(name) && /\biva\b/.test(name));
+    }
+    return !prefixes.includes('119') || !name.includes('retenido');
+  });
+  const exact = prefixes.find(p => p.includes('-') && compatible.some(a => a.code === p));
+  if (exact) return exact;
+  const group = compatible.filter(a => prefixes.some(p => a.code.startsWith(p)));
+  const matches = group.filter(a => keywords.some(kw => a.name.toLowerCase().includes(kw)));
+  if (matches.length === 1) return matches[0]!.code;
+  // Una cuenta genérica de impuestos o un banco ajeno no sustituyen un rol fiscal.
+  return !prefixes.some(p => p.includes('-')) && group.length === 1 ? group[0]!.code : '';
+}
+
 interface BankLinePolizaModalProps {
   line: BankStatementLine | null;
   accounts: readonly AccountWithBalance[];
@@ -39,10 +58,8 @@ export function usePolizaBancaria({
   const [isDirty, setIsDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  const findByHints = (prefixes: string[], keywords: string[]): string => {
-    const byKw = affectable.find((a) => prefixes.some((p) => a.code.startsWith(p)) && keywords.some((kw) => a.name.toLowerCase().includes(kw)));
-    return byKw?.code ?? affectable.find((a) => prefixes.some((p) => a.code.startsWith(p)))?.code ?? affectable[0]?.code ?? '';
-  };
+  const findByHints = (prefixes: string[], keywords: string[]) =>
+    suggestBankCounter(affectable, prefixes, keywords);
 
   useEffect(() => {
     if (!isSubmitting) submitLock.release();
@@ -97,6 +114,12 @@ export function usePolizaBancaria({
     return c === a && multiRows.some((r) => toCents(r.amount) > 0);
   })();
 
+  const selectedCodes = multiMode ? multiRows.map(row => row.accountCode) : [counterCode];
+  const missing = selectedCodes.findIndex(code => !code || !affectable.some(a => a.code === code));
+  const repeatedRole = multiMode && (activePreset === 'IMPUESTOS' || activePreset === 'PPD_IVA') &&
+    new Set(selectedCodes).size !== selectedCodes.length;
+  const accountWarning = missing >= 0 ? `Selecciona una contracuenta compatible para la partida ${missing + 1}.`
+    : repeatedRole ? 'Selecciona cuentas distintas para los conceptos de la plantilla.' : '';
   const applyPreset = (preset: 'COMISION' | 'INTERES' | 'TRASPASO' | 'IMPUESTOS' | 'PPD_IVA') => {
     if (preset === 'COMISION') {
       setMultiMode(false);
@@ -111,8 +134,8 @@ export function usePolizaBancaria({
       setCounterCode(findByHints(['102'], ['banco']));
       setDesglosarIva(false);
     } else if (preset === 'IMPUESTOS') {
-      const isrCode = findByHints(['213-01-002', '213'], ['isr', 'impuesto']);
-      const ivaCode = findByHints(['213-01-001', '213'], ['iva', 'impuesto']);
+      const isrCode = findByHints(['213-01-002', '213'], ['isr']);
+      const ivaCode = findByHints(['213-01-001', '213'], ['iva']);
       const half = fromCents(Math.floor(totalCents / 2));
       const rem = fromCents(totalCents - Math.floor(totalCents / 2));
       const taxSide: 'CARGO' | 'ABONO' = isWithdrawal ? 'CARGO' : 'ABONO';
@@ -147,7 +170,7 @@ export function usePolizaBancaria({
     line, isSubmitting, onClose, onSubmit, dialogRef, submitLock, affectable, bankAcc,
     isWithdrawal, counterCode, setCounterCode, desglosarIva, setDesglosarIva, multiMode,
     setMultiMode, multiRows, setMultiRows, activePreset, setIsDirty, confirmDiscard,
-    setConfirmDiscard, handleSafeClose, amount, baseAmt, ivaAmt, isMultiBalanced, applyPreset
+    setConfirmDiscard, handleSafeClose, amount, baseAmt, ivaAmt, isMultiBalanced, accountWarning, applyPreset
   };
 }
 

@@ -1,5 +1,6 @@
 import { readBreakdown, readRelated } from './cfdi-json';
-import { parseCalendarDate } from '../date-utils';
+import { pendingForJournal } from '../workspace-count';
+import { cfdiCalendarDay, parseCalendarDate } from '../date-utils';
 import { resolveCfdiPaymentDate } from '../xml-utils';
 import type { CfdiDocument, CfdiRelatedDoc } from '../types';
 import {
@@ -32,7 +33,7 @@ function buildSyntheticCfdiForMonitor(row: Record<string, unknown>): CfdiDocumen
     id: String(row.id ?? ''),
     companyId: String(row.company_id ?? ''),
     uuid: '',
-    fecha: String(row.fecha ?? ''),
+    fecha: cfdiCalendarDay(String(row.fecha ?? '')),
     fechaPago: resolveCfdiPaymentDate(row),
     tipoComprobante: (row.tipo_comprobante as CfdiDocument['tipoComprobante']) || 'I',
     direction: (row.direction as CfdiDocument['direction']) || 'EMITIDO',
@@ -126,13 +127,12 @@ export function accumulateCompanyCfdisForMonitor(
     const efos = String(c.validacion_efos ?? '');
     if (efos === 'DEFINITIVO' || efos === 'PRESUNTO') acc.efosAlertsCount += 1;
 
+    if (c.tipo_cambio_invalido) continue;
     const doc = buildSyntheticCfdiForMonitor(c);
     const tc = getCfdiExchangeRate(doc);
     const isRep = doc.tipoComprobante === 'P';
     const repAmounts = isRep ? resolveRepAmountsCents(doc, tc) : null;
-    const totalCents = toCents(doc.total);
-    const effectiveTotalCents = isRep ? Math.max(totalCents, repAmounts?.paidCents ?? 0) : totalCents;
-    if (!c.poliza_id && effectiveTotalCents > 0) acc.pendingCfdisCount += 1;
+    if (pendingForJournal(doc)) acc.pendingCfdisCount += 1;
 
     const effDate = (isRep || doc.tipoComprobante === 'N') ? doc.fechaPago || doc.fecha : doc.fecha;
     const cal = parseValidMonitorCalendarDate(effDate);
@@ -150,7 +150,8 @@ export function accumulateCompanyCfdisForMonitor(
       : toCents(doc.ivaTrasladado * tc) * sign;
 
     if (doc.direction === 'EMITIDO') {
-      if (!isCashBasis || isFlow) {
+      // En devengo la venta ya se reconoció al emitir la factura. El REP sólo mueve impuestos de flujo.
+      if (isCashBasis ? isFlow : !isRep) {
         acc.ingresosAcumCents += netBaseC;
         if (isCurrentPeriod) acc.ingresosPeriodoCents += netBaseC;
       }

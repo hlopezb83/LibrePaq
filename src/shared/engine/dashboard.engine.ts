@@ -1,7 +1,7 @@
 import type { AccountWithBalance, CfdiDocument, DashboardSummary, FiscalWorkpaperResponse, Poliza } from '../types';
 import { classifyPnlBucket, getLeafIds, normalizePostCloseP13Accounts } from './financial-reports-helpers';
 import type { ClosingMovementCents } from './financial-reports-rollup';
-import { isZeroNetCfdi } from './auto-poliza-helpers';
+import { pendingForJournal } from '../workspace-count';
 import { fromCents, toCents } from './invariants-and-math';
 import { matchesSatGroup, sumGroupBySatPrefix } from './dashboard-series';
 export { computeDashboardCashCoverage, matchesSatGroup, sumGroupBySatPrefix, type DashboardTrendPolizaInput, buildMonthlyTrendFromPolizas } from './dashboard-series';
@@ -141,15 +141,7 @@ export function buildDashboardKpisFromTrialBalance(params: {
         : doc.fecha || '';
     return effectiveDate.startsWith(periodPrefix);
   });
-  const pendingCfdis = periodCfdis.filter(
-    (doc) =>
-      !doc.polizaId &&
-      doc.statusSat !== 'CANCELADO' &&
-      doc.tipoCambioInvalido !== true &&
-      (doc.tipoComprobante as string) !== 'T' &&
-      !(doc.tipoComprobante === 'N' && doc.direction === 'RECIBIDO') &&
-      !isZeroNetCfdi(doc)
-  );
+  const pendingCfdis = periodCfdis.filter(pendingForJournal);
 
   const cajaCents = sumGroupBySatPrefix(trialBalance, leafIds, '101', 'DEUDORA');
   const bancosCents = sumGroupBySatPrefix(trialBalance, leafIds, '102', 'DEUDORA');

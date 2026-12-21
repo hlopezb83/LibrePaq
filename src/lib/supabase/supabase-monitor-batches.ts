@@ -17,7 +17,7 @@ export async function monitorBatches(
   let cursor = '';
   for (;;) {
     let query = client.from('cfdi_documents')
-      .select('id, company_id, fecha, fecha_pago, tipo_comprobante, direction, metodo_pago, status_sat, validacion_efos, poliza_id, total, iva_trasladado, isr_retenido, iva_retenido, subtotal, descuento, moneda, tipo_cambio, related_docs, tax_breakdown')
+      .select('id, company_id, fecha, fecha_pago, tipo_comprobante, direction, metodo_pago, status_sat, validacion_efos, poliza_id, total, iva_trasladado, isr_retenido, iva_retenido, subtotal, descuento, moneda, tipo_cambio, tipo_cambio_invalido, related_docs, tax_breakdown')
       .in('company_id', ids).gte('fecha', `${minYear - 1}-12-01`);
     if (cursor) query = query.gt('id', cursor);
     const { data, error } = await query.order('id', { ascending: true }).range(0, 999);
