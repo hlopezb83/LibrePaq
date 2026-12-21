@@ -402,15 +402,22 @@ describe('Ronda 18 Ola 3: Cloud Atomicity, RPC Wiring, Segments & Bank N:M Parit
     const recon = spyOn(supabaseBank, 'getBankReconciliation').mockResolvedValue(SAMPLE_RECON);
     const rpc = spyOn(supabase, 'rpc').mockImplementationOnce(() => Promise.resolve({
       data: null, error: { message: 'El movimiento fue conciliado concurrentemente.' }
+    }) as never).mockImplementationOnce(() => Promise.resolve({
+      data: null, error: null
     }) as never).mockImplementation(() => Promise.resolve({
       data: { id: 'pol_1', reused: true }, error: null
     }) as never);
     try {
       await expect(supabaseBank.createPolizaFromBankLine('line_1', { counterAccountCode: '105-01-001', desglosarIva: false })).rejects.toThrow(/concurrentemente/i);
       expect(rpc.mock.calls[0]?.[0]).toBe('erp_post_bank_line');
+      await expect(supabaseBank.createPolizaFromBankLine('line_1', { counterAccountCode: '105-01-001',
+        desglosarIva: false })).rejects.toThrow(/confirmación/);
       expect(recon).not.toHaveBeenCalled();
       const posted = await supabaseBank.createPolizaFromBankLine('line_1', { counterAccountCode: '105-01-001', desglosarIva: false });
-      expect(posted.createdPolizaId).toBe('pol_1');
+      expect(posted).toEqual({ createdPolizaId: 'pol_1', reconciliation: SAMPLE_RECON });
+      recon.mockRejectedValueOnce(new Error('503'));
+      await expect(supabaseBank.createPolizaFromBankLine('line_1', { counterAccountCode: '105-01-001',
+        desglosarIva: false })).rejects.toThrow(/quedó conciliada/);
       expect(recon).toHaveBeenCalledWith('comp_1', 'acc_bank', 2026, 10);
       expect(createSpy).not.toHaveBeenCalled();
       expect(delSpy).not.toHaveBeenCalled();

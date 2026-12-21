@@ -148,8 +148,12 @@ export const supabaseBank = {
     });
     if (error) throw new Error(error.message);
     if (!data?.id) throw new Error('Falta la confirmación del asiento bancario.');
-    const reconciliation = await this.getBankReconciliation(companyId, accountId, ejercicio, periodo);
-    return { createdPolizaId: data.id, reconciliation };
+    try {
+      const reconciliation = await this.getBankReconciliation(companyId, accountId, ejercicio, periodo);
+      return { createdPolizaId: data.id, reconciliation };
+    } catch (cause) {
+      throw new Error('La póliza quedó conciliada. Actualiza la vista para consultar el saldo.', { cause });
+    }
   },
 
   async saveBankClosureBalance(
