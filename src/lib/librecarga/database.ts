@@ -1,4 +1,5 @@
 import type { AdminAction, AdminPanel, AdminResult } from './admin';
+import type { CaseList, CaseParams, Entry, Tracking } from './excepciones';
 import type { HistoryQuery, HistoryResult } from './historico';
 import type { ClassificationRule } from './clasificacion';
 import type { Adjustment, ChangeRule, ReclassQuery, ReclassReport } from './reclasificacion';
@@ -26,6 +27,9 @@ export type BridgeTables = {
   lc_proposals: TableDef<Proposal>;
 };
 export type BridgeFunctions = {
+  lc_exception_list: RpcDef<{ p_company: string }, CaseList>;
+  lc_exception_update: RpcDef<CaseParams, Tracking>;
+  lc_exception_history: RpcDef<{ p_company: string; p_event: string }, Entry[]>;
   lc_batch_fingerprint: RpcDef<{ p_company: string; p_events: string[] }, string>;
   lc_review_batch: RpcDef<{
     p_company: string;

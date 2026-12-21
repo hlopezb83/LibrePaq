@@ -102,5 +102,6 @@
   "supabase/migrations/20261229000012_librecarga_parcialidades_rep.sql": "6081813da3eb1e8fa8d4283ebbc19a813e791645e70919daecfb7791bb238bba",
   "supabase/migrations/20261229000013_librecarga_devengos.sql": "bbcc1848f6955887a579f47e71cc528d3892bfddcee4ce7c83e66a9b886fcc56",
   "supabase/migrations/20261229000014_librecarga_aprobacion_lotes.sql": "456accb9747e829cc32a5af86e1952c684340cf9f577b51d9941d803ffebc0c0",
-  "supabase/migrations/20261229000015_librecarga_recordar_clasificacion.sql": "752b7852ff729518b9be69098d592fe65e14e54c5dcbf982f68d6f18d98eeabb"
+  "supabase/migrations/20261229000015_librecarga_recordar_clasificacion.sql": "752b7852ff729518b9be69098d592fe65e14e54c5dcbf982f68d6f18d98eeabb",
+  "supabase/migrations/20261229000016_librecarga_excepciones.sql": "46660605e93f27addfb37e7b99df2b98ac98dd713dabab26bf0e6727fe2702c0"
 }

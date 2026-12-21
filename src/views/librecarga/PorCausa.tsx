@@ -27,7 +27,7 @@ function heading(group: Cause, available: boolean) {
   return available ? 'Revisión individual o por lote · ' + kindLabel[group.rows[0]!.kind] : group.title;
 }
 
-function Caso({ company, item, close }: { company: Company; item: Pending; close: () => void }) {
+export function Caso({ company, item, close }: { company: Company; item: Pending; close: () => void }) {
   const detail = useQuery({
     queryKey: ['lc', company.id, 'case', revisionKey(item)], queryFn: () => caseDetail(company.id, item),
     staleTime: 0, retry: false,
@@ -110,7 +110,8 @@ export function PorCausa({ company }: { company: Company }) {
     <SectionCard title='Revisión por causa' actions={<Button size='sm' variant='secondary' disabled={q.isFetching}
       onClick={recalculate}>Recalcular causas</Button>}>
       <div className='space-y-3 text-sm wrap-anywhere'>
-        <p>Se muestra la primera causa detectada por propuesta. Recalcular o excluir no aprueba ni rechaza movimientos.</p>
+        <p>Se muestra la primera causa detectada por propuesta. Excluir solo aparta el caso de esta revisión.
+          El seguimiento y los responsables se gestionan en la pestaña Excepciones.</p>
         {posted && <p role='status' className='rounded-lg bg-emerald-50 p-3 text-emerald-900'>
           Lote aprobado. Se registraron {posted} pólizas en {company.name}.
         </p>}
