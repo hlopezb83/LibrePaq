@@ -1,3 +1,4 @@
+import type { DashboardLoad } from './supabase-workpaper-year';
 import { supabase } from '../supabase';
 import { buildExchangeFluctuationMovements, buildTaxProvisionMovements, computeFiscalWorkpaperFromTrialBalance, fromCents, toCents } from '../../shared/accounting-engine';
 import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
@@ -18,9 +19,11 @@ export const supabaseFiscalWorkpaper = {
   async getFiscalWorkpaper(
     companyId: string,
     year?: number,
-    period?: number
+    period?: number,
+    shared?: DashboardLoad
   ): Promise<FiscalWorkpaperResponse> {
-    const companies = await supabaseCompaniesAndAccounts.getCompanies();
+    const companies = shared?.report?.company.id === companyId
+      ? [shared.report.company] : await supabaseCompaniesAndAccounts.getCompanies();
     const company = companyId ? companies.find((c) => c.id === companyId) : companies[0];
     if (!company) throw new Error(`Empresa no encontrada: ${companyId || 'sin ID'}`);
 
@@ -30,7 +33,7 @@ export const supabaseFiscalWorkpaper = {
 
     const [byPeriod, ctx] = await Promise.all([
       loadSupabaseTaxParamMap(company.id, ejercicio, periodo),
-      prefetchWorkpaperYearContext(company, ejercicio, cutoffPeriod)
+      prefetchWorkpaperYearContext(company, ejercicio, cutoffPeriod, shared)
     ]);
 
     const rawParameters = await resolveSupabaseTaxParamsWithContext(

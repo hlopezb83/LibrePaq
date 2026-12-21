@@ -11,6 +11,7 @@ export function TablaCfdiContenido(estado: ReturnType<typeof useTablaCfdi>) {
     props, filteredCfdis, isLoading, filteredTotals, wrapperRef, sortField, sortDir, columns,
     table, rows, rowVirtualizer, virtualRows, paddingTop, paddingBottom
   } = estado;
+  const count = props.vaultWindow?.count ?? filteredCfdis.length;
 
   return (
     <div ref={wrapperRef}>
@@ -20,7 +21,7 @@ export function TablaCfdiContenido(estado: ReturnType<typeof useTablaCfdi>) {
       <TableShell
         caption="Comprobantes fiscales digitales en Bóveda ADD"
         stickyHeader
-        isEmpty={!isLoading && rows.length === 0}
+        isEmpty={!isLoading && count === 0}
         emptyState={
           <TablaCfdiVacia estado={estado} />
         }
@@ -77,8 +78,14 @@ export function TablaCfdiContenido(estado: ReturnType<typeof useTablaCfdi>) {
                 <tr aria-hidden="true"><td data-spacer="true" style={{ height: `${paddingTop}px` }} colSpan={columns.length} /></tr>
               )}
               {virtualRows.map((virtualRow) => {
-                const row = rows[virtualRow.index];
-                if (!row) return null;
+                const row = props.vaultWindow
+                  ? estado.rowsById.get(props.vaultWindow.ids[virtualRow.index] ?? '')
+                  : rows[virtualRow.index];
+                if (!row) return (
+                  <tr key={virtualRow.index} aria-busy="true">
+                    <td style={{ height: 72 }} colSpan={columns.length}>Cargando comprobante…</td>
+                  </tr>
+                );
                 const doc = row.original;
                 const isSelected = props.selectedCfdiIds.has(doc.id);
                 const isCancelled = doc.statusSat === 'CANCELADO';
@@ -87,7 +94,7 @@ export function TablaCfdiContenido(estado: ReturnType<typeof useTablaCfdi>) {
                 const terceroLabel = doc.direction === 'EMITIDO' ? doc.receptorNombre : doc.emisorNombre;
                 return (
                   <tr
-                    key={row.id}
+                    key={doc.id}
                     ref={rowVirtualizer.measureElement}
                     data-index={virtualRow.index}
                     tabIndex={0}
@@ -123,14 +130,14 @@ export function TablaCfdiContenido(estado: ReturnType<typeof useTablaCfdi>) {
             </>
           )}
         </tbody>
-        {filteredCfdis.length > 0 && (
+        {count > 0 && (
           <tfoot className="sticky bottom-0 z-20 bg-slate-100 [&_td]:bg-slate-100">
             <tr className="border-t-2 border-slate-300 font-mono text-xs font-bold text-slate-900 shadow-xs">
               <td
                 colSpan={4}
                 className="py-2.5 px-1.5 xl:px-2 font-sans text-right uppercase tracking-wider text-slate-700"
               >
-                <div>Totales Visibles ({filteredCfdis.length} CFDIs):</div>
+                <div>Totales Visibles ({count} CFDIs):</div>
                 <span className="block text-[10px] font-normal normal-case tracking-normal text-slate-600">
                   Vigente convertido a MXN (resta Notas de Crédito E; excluye Cancelados, Tipo P y T)
                 </span>

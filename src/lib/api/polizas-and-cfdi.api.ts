@@ -15,7 +15,7 @@ function stripFalseEfosFlag<T extends { allowEfos69B?: boolean }>(options: T): T
 export const polizasAndCfdiApi = {
   ...polizasApi,
   getCfdis: async (companyId: string, opts?: GetCfdisOptions): Promise<CfdiDocument[]> => {
-    const list = await fetchWithTimeout(`/api/cfdis?companyId=${encodeURIComponent(companyId)}`).then((r) =>
+    const list = await fetchWithTimeout(`/api/cfdis?companyId=${encodeURIComponent(companyId)}${opts?.cancelledOnly ? '&cancelled=true' : ''}`).then((r) =>
       handleResponse<CfdiDocument[]>(r)
     );
     if (!opts?.ejercicio && !opts?.periodo) return list;

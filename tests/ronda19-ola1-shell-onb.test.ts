@@ -66,8 +66,8 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
       const src = readSrc('src/components/shell/useAppShellData.ts');
       expect(src).toContain('pendingCfdisCount');
       expect(src).toContain('unreconciledBankLinesCount');
-      expect(src).toContain('apiClient.getCfdis');
-      expect(src).toContain('apiClient.getBankReconciliation');
+      expect(src).toContain("apiClient.getWorkspaceCount(activeCompanyId, 'pending'");
+      expect(src).toContain("apiClient.getWorkspaceCount(activeCompanyId, 'bank'");
     });
 
     it('AppShellTopHeader espera resolución de onTogglePeriodLock antes de cerrar y pasa conteos', () => {

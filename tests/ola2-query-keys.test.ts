@@ -102,9 +102,9 @@ describe('Ola 2 Paso 2.3: queryKeys, invalidation scopes y Cloud 69-B reactivo',
   test('4. Shell, candados anuales, AccountingRulesCard y AuxiliaresDiarioTab eliminan fan-outs y claves desalineadas', () => {
     const shellSrc = readSrc('src/components/shell/useAppShellData.ts');
     expect(shellSrc).toContain('queryKeys.periodLocksRoot(activeCompanyId)');
-    expect(shellSrc).toContain('apiClient.getCfdis(activeCompanyId, {');
-    expect(shellSrc).toContain('ejercicio: effectiveYear');
-    expect(shellSrc).toContain('periodo: effectivePeriod');
+    expect(shellSrc).toContain("apiClient.getWorkspaceCount(activeCompanyId, 'pending', effectiveYear, effectivePeriod)");
+    expect(shellSrc).toContain("apiClient.getWorkspaceCount(activeCompanyId, 'bank', effectiveYear, effectivePeriod, primaryBankAccountId)");
+    expect(shellSrc).not.toContain('apiClient.getCfdis(');
     expect(shellSrc).not.toContain('_102-01-001');
 
     const ajustesSrc = readAjustesComponent('src/views/ajustes/useAjustesState.ts');

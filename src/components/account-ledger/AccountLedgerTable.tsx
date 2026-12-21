@@ -3,6 +3,7 @@ import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { AccountLedgerEntry, AccountLedgerResponse } from '../../shared/types';
 import { ClearFiltersButton, SectionCard, TableShell } from '../ui';
+import { useListBlock, ListBlocks } from '../ListBlocks';
 import { CopyableChip } from '../ui/CopyableChip';
 
 interface AccountLedgerTableProps {
@@ -84,12 +85,14 @@ export function AccountLedgerTable({
   onClearSearch,
   onGoToPoliza
 }: AccountLedgerTableProps) {
+  const block = useListBlock(filteredEntries.length, JSON.stringify([data.account.id, data.ejercicio, mesNombre, ledgerSearch]));
   const isFiltered = Boolean(ledgerSearch.trim());
   const filteredCharges = isFiltered ? fromCents(sumCents(filteredEntries.map((e) => e.cargo))) : 0;
   const filteredCredits = isFiltered ? fromCents(sumCents(filteredEntries.map((e) => e.abono))) : 0;
 
   return (
     <SectionCard as="div" className="p-0! rounded-xl! overflow-x-clip" bodyClassName="mt-0!">
+      <ListBlocks block={block} label="Movimientos del auxiliar" />
       <TableShell
         caption={`Movimientos auxiliares de la cuenta ${data.account.code} ${data.account.name} en ${mesNombre} ${data.ejercicio}`}
         stickyHeader
@@ -132,7 +135,7 @@ export function AccountLedgerTable({
               {formatCurrency(data.initialBalance)}
             </td>
           </tr>
-          {filteredEntries.map((entry) => (
+          {filteredEntries.slice(block.start, block.end).map((entry) => (
             <LedgerEntryRow
               key={entry.movementId}
               entry={entry}

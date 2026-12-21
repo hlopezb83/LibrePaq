@@ -13,7 +13,7 @@ const root = new URL("../../", import.meta.url);
 const read = file => readFileSync(new URL(file, root), "utf8").replace(/^\uFEFF/, "").replaceAll("\r\n", "\n");
 const files = (dir, pattern) => readdirSync(new URL(dir, root)).filter(name => pattern.test(name)).sort().map(name => dir + name);
 const migrations = files("supabase/migrations/", /\.sql$/);
-const tests = files("supabase/tests/", /^librecarga-[a-z0-9-]+\.sql$/);
+const tests = files("supabase/tests/", /^(?:librecarga|erp)-[a-z0-9-]+\.sql$/);
 assert.ok(migrations.length && tests.length, "Faltan migraciones o pruebas SQL de LibreCarga");
 for (const name of ["aislamiento-ci", "cierre-fiscal", "control-contable", "apertura", "documento", "fechas", "fechas-efectivas", "recepcion", "recepcion-segura", "rep-lote", "superadmin"]) {
   assert.ok(tests.includes("supabase/tests/librecarga-" + name + ".sql"), "Falta la prueba de " + name);

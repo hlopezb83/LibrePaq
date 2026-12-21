@@ -118,10 +118,10 @@ function renderPolizaSection(pol: Poliza, company?: Company | null): string {
 export function printPolizasFormalPdf(
   polizas: readonly Poliza[],
   company?: Company | null,
-  documentTitle = 'Pólizas Contables'
+  documentTitle = 'Pólizas Contables', reserved?: Window
 ): boolean {
   if (typeof window === 'undefined' || polizas.length === 0) return false;
-  const win = window.open('', '_blank', 'width=980,height=820');
+  const win = reserved ?? window.open('', '_blank', 'width=980,height=820');
   if (!win) return false;
 
   const sections = polizas.map((p) => renderPolizaSection(p, company)).join('');

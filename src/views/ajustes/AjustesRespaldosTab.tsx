@@ -13,9 +13,9 @@ interface PendingBackupRestore {
 
 export interface AjustesRespaldosTabProps {
   activeCompany: Company;
-  accountsList?: unknown[];
-  polizasData?: unknown[];
-  cfdisList?: unknown[];
+  accountsList?: { readonly length: number };
+  polizasData?: { readonly length: number };
+  cfdisList?: { readonly length: number };
   isLoadingMetrics?: boolean;
   isErrorMetrics?: boolean;
   refetchMetrics?: () => void;

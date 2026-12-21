@@ -124,20 +124,21 @@ export function computeNextCfdiSelection(
   filteredCfdis: readonly CfdiDocument[],
   id: string,
   lastSelectedId: string | null,
-  shiftKey: boolean
+  shiftKey: boolean,
+  orderedIds?: readonly string[]
 ): Set<string> {
   const next = new Set(prev);
   const shouldSelect = !prev.has(id);
   if (shiftKey && lastSelectedId) {
-    const startIdx = filteredCfdis.findIndex((c) => c.id === lastSelectedId);
-    const endIdx = filteredCfdis.findIndex((c) => c.id === id);
+    const startIdx = orderedIds?.indexOf(lastSelectedId) ?? filteredCfdis.findIndex((c) => c.id === lastSelectedId);
+    const endIdx = orderedIds?.indexOf(id) ?? filteredCfdis.findIndex((c) => c.id === id);
     if (startIdx !== -1 && endIdx !== -1) {
       const [from, to] = startIdx < endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
       for (let i = from; i <= to; i++) {
-        const doc = filteredCfdis[i];
-        if (!doc) continue;
-        if (shouldSelect) next.add(doc.id);
-        else next.delete(doc.id);
+        const key = orderedIds ? orderedIds[i] : filteredCfdis[i]?.id;
+        if (!key) continue;
+        if (shouldSelect) next.add(key);
+        else next.delete(key);
       }
       return next;
     }

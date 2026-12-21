@@ -9,6 +9,10 @@ export type RpcDef<
 };
 
 export type DatabaseFunctions = {
+  erp_journal_rows: RpcDef<{ p_company: string; ids: string[] }>;
+  erp_journal_index: RpcDef<{ p_company: string; filters: import('../shared/journal-query').JournalQuery }>;
+  erp_count: RpcDef<{ p_company: string; metric: string; y: number; m: number; account: string }>;
+  erp_cfdi_index: RpcDef<{ p_company: string; filters: import('../shared/vault-query').VaultQuery }>;
   admin_get_company_detail: RpcDef<{ p_company_id: string }, unknown>;
   admin_get_platform_summary: RpcDef<Record<string, never>, unknown>;
   sat_prepare_close: RpcDef<{ p_company: string; p_year: number; p_month: number }, number>;

@@ -1,6 +1,7 @@
 import type { AccountWithBalance, CfdiDocument, Company, FixedAssetRecord, Poliza, TaxParametersRecord, ThirdPartyRecord } from '../types';
 import type { AccountingRuleRecord } from '../types/accounting-rules.types';
 import { isBankIsrRetentionAccount, isPendingCollection113Account } from './annual-tax-inflation.helper';
+import { openInvoices } from './fiscal-pending-invoices';
 import { computeCashBasisFiscalSummary } from './cash-basis-fiscal.engine';
 import { hasUnpaidPpdInvoicesByDirection, isImss216Account, isIvaRetentionAccount, isPpdPendingRetentionAccount, resolveOpenUsdPpdCfdis } from './fiscal-trial-balance.helper';
 import type { CustomInpcInput } from './fiscal-trial-balance-assets.helper';
@@ -98,7 +99,8 @@ export function resolveFiscalPeriodBasis(params: PeriodWorkpaperInput) {
   );
   const accIvaFavor = trialBalance.find((a) => a.code === '113-01-002' && !isPendingCollection113Account(a));
 
-  const usdCfdis = resolveOpenUsdPpdCfdis(cfdis, ejercicio, periodo);
+  const portfolio = openInvoices(cfdis, ejercicio, periodo);
+  const usdCfdis = resolveOpenUsdPpdCfdis(cfdis, ejercicio, periodo, portfolio);
 
   const polizaIdsInPeriod = periodPolizas ? new Set(periodPolizas.map((p) => p.id)) : undefined;
 
@@ -109,7 +111,7 @@ export function resolveFiscalPeriodBasis(params: PeriodWorkpaperInput) {
   const {
     hasUnpaidEmitidos: hasUnpaidPpdEmitidos,
     hasUnpaidRecibidos: hasUnpaidPpdRecibidos
-  } = hasUnpaidPpdInvoicesByDirection(cfdis, ejercicio, periodo);
+  } = hasUnpaidPpdInvoicesByDirection(cfdis, ejercicio, periodo, portfolio);
   const useCashFlow =
     cfdis.length > 0 &&
     cashResult.isCashBasisRegime &&

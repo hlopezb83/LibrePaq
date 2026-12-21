@@ -38,7 +38,8 @@ export function usePolizasManager() {
   const [pendingCfdiOverwriteUuid, setPendingCfdiOverwriteUuid] = useState<string | null>(null);
   const cfdiUuid = cfdiUuids[0] || '';
 
-  const queries = usePolizasDataQueries(activeCompanyId, currentYear, currentPeriod, periodScope, periodFrom, periodTo);
+  const queries = usePolizasDataQueries({ linked, filterTipo, originFilter, searchQuery, parsedMin, parsedMax },
+    isEditorOpen, activeCompanyId, currentYear, currentPeriod, periodScope, periodFrom, periodTo);
   const {
     polizas, accounts, cfdis, isLoadingAccounts, isLoadingPeriodLock,
     isPeriodLocked, isPeriod13Locked, periodLocksMap, affectableAccounts
@@ -46,9 +47,10 @@ export function usePolizasManager() {
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
 
   const predictedNextFolio = useMemo(() => {
+    if (queries.summary) return (queries.summary.last[tipo] ?? 0) + 1;
     const existingSameType = polizas.filter((p) => p.tipo === tipo && (!currentPeriod || p.periodo === currentPeriod));
     return existingSameType.reduce((max, p) => Math.max(max, p.folio), 0) + 1;
-  }, [polizas, tipo, currentPeriod]);
+  }, [polizas, tipo, currentPeriod, queries.summary]);
 
   const draft = useDraftPolizaMovements(accounts, predictedNextFolio, setTipo, setConcepto);
   const { movements, setMovements, resetDraftMovements } = draft;
@@ -93,11 +95,11 @@ export function usePolizasManager() {
   });
 
   const filteredPolizas = useMemo(
-    () => filterPolizas(linked ? polizas.filter(p => matchLinkedPoliza(p, linked)) : polizas,
+    () => queries.summary ? polizas : filterPolizas(linked ? polizas.filter(p => matchLinkedPoliza(p, linked)) : polizas,
       filterTipo, originFilter, linked ? '' : searchQuery, { minAmount: parsedMin, maxAmount: parsedMax }),
-    [polizas, filterTipo, originFilter, searchQuery, parsedMin, parsedMax, linked]
+    [queries.summary, polizas, filterTipo, originFilter, searchQuery, parsedMin, parsedMax, linked]
   );
-  const filteredPolizasTotals = useMemo(() => computePolizasTotals(filteredPolizas), [filteredPolizas]);
+  const filteredPolizasTotals = useMemo(() => queries.summary?.totals ?? computePolizasTotals(filteredPolizas), [queries.summary, filteredPolizas]);
   const isAuxiliar = (effectiveCompanyRole || '').toUpperCase() === 'AUXILIAR';
 
   const editorActions = usePolizaEditorActions({
@@ -112,13 +114,18 @@ export function usePolizasManager() {
     await savePolizaTemplateMutation.mutateAsync(name);
   }, [savePolizaTemplateMutation]);
 
-  const handleExportPolizasCsv = () => {
+  const handleExportPolizasCsv = async () => {
     if (filteredPolizas.length === 0) {
       toast.info('Sin pólizas visibles para exportar', 'Ajusta los filtros o captura una póliza primero.');
       return;
     }
-    exportPolizasCsv(filteredPolizas, activeCompany?.rfc || activeCompanyId, currentYear, currentPeriod);
-    toast.success('Pólizas exportadas en CSV');
+    try {
+      const list = await queries.readAll(filteredPolizas);
+      exportPolizasCsv(list, activeCompany?.rfc || activeCompanyId, currentYear, currentPeriod);
+      toast.success('Pólizas exportadas en CSV');
+    } catch {
+      toast.error('No se pudo recuperar la lista completa de pólizas. Actualiza la consulta.');
+    }
   };
 
   const isDateDifferentPeriod = useMemo(() => isPolizaDateInDifferentPeriod(fecha, currentYear, currentPeriod), [fecha, currentYear, currentPeriod]);

@@ -35,7 +35,7 @@ export function exportCompanyBackupBundle(
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
   const accounts = getAccounts(company.id);
-  const cfdis = getCfdiDocuments(company.id, { includeXml: true });
+  const cfdis = getCfdiDocuments(company.id, { includeXml: true, backup: true });
   const polizas = getPolizas(company.id);
   const syncedThirdParties = syncThirdPartiesFromCfdis(company.id);
   const tpExtraRows = db

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { SectionCard, TableShell } from '../../components/ui';
+import { useListBlock, ListBlocks } from '../../components/ListBlocks';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { BankReconciliationResponse } from '../../shared/types';
@@ -70,6 +71,7 @@ export function BankStatementTable({
       l.abonoBanco
     ]);
   });
+  const block = useListBlock(visibleLines.length, JSON.stringify([reconData.account.id, reconData.ejercicio, reconData.periodo, searchQuery, showOnlyPending]));
   const totalCargos = fromCents(sumCents(visibleLines.map((l) => l.cargoBanco)));
   const totalAbonos = fromCents(sumCents(visibleLines.map((l) => l.abonoBanco)));
 
@@ -87,6 +89,7 @@ export function BankStatementTable({
       headerClassName="p-4 border-b border-slate-200"
       bodyClassName="mt-0!"
     >
+      <ListBlocks block={block} label="Movimientos bancarios" />
       <TableShell
         caption="Movimientos del estado de cuenta bancario"
         stickyHeader
@@ -122,7 +125,7 @@ export function BankStatementTable({
                 isUnmatchPending={isUnmatchPending} onUnmatchBankLine={onUnmatchBankLine}
                 onDeleteBankLine={onDeleteBankLine} isDeletePending={isDeletePending} selectedLineId={selectedLineId}
                 selectedLineIds={selectedLineIds} activeBankLineId={activeBankLineId} toggleLine={toggleLine}
-                isLocked={isLocked} lockReason={lockReason} visibleLines={visibleLines}
+                isLocked={isLocked} lockReason={lockReason} visibleLines={visibleLines.slice(block.start, block.end)}
                 confirmUnmatchId={confirmUnmatchId} confirmDeleteId={confirmDeleteId}
                 setConfirmDeleteId={setConfirmDeleteId} setConfirmUnmatchId={setConfirmUnmatchId}
               />

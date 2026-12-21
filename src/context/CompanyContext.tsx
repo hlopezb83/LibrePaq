@@ -15,6 +15,7 @@ export interface UserWorkspace {
 }
 
 interface CompanyContextValue {
+  actorId?: string;
   workspace: UserWorkspace | null;
   renameWorkspace: (nextName: string) => Promise<void>;
   companies: Company[];
@@ -118,12 +119,13 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
 
   const contextValue = useMemo<CompanyContextValue>(
     () => ({
+      actorId: user?.id,
       workspace, renameWorkspace, companies: effectiveCompanies, activeCompany, activeCompanyId: resolvedActiveCompanyId,
       setActiveCompanyId, updatePeriod, isUpdatingPeriod, isLoading: isSupportImpersonation ? supportLoading : isLoading,
       isRoleResolving, isReadOnlySupportMode, isReadOnlyClient, effectiveCompanyRole, canManageFiscalConfig
     }),
     [
-      workspace, renameWorkspace, effectiveCompanies, activeCompany, resolvedActiveCompanyId,
+      user?.id, workspace, renameWorkspace, effectiveCompanies, activeCompany, resolvedActiveCompanyId,
       setActiveCompanyId, updatePeriod, isUpdatingPeriod, isSupportImpersonation, isRoleResolving,
       isReadOnlySupportMode, isReadOnlyClient, effectiveCompanyRole, canManageFiscalConfig, supportLoading, isLoading
     ]

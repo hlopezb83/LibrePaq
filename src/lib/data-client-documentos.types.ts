@@ -5,6 +5,8 @@ import type { Efos69BStatus, PolizaType, SatBatchVerifyResult } from '../shared/
 export interface GetCfdisOptions {
   /** Incluye facturas PPD anteriores y sus aplicaciones para el corte fiscal. */
   includePortfolioHistory?: boolean;
+  portfolioOnly?: boolean;
+  cancelledOnly?: boolean;
   ejercicio?: number;
   periodo?: number;
   includeXml?: boolean;

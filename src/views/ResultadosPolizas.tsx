@@ -1,3 +1,4 @@
+import { ListBlocks } from '../components/ListBlocks';
 import { Fragment } from 'react';
 import { AlertCircle, FilePlus2, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
@@ -109,6 +110,7 @@ export function ResultadosPolizas({ m, openLedger, handlePrintPdf }: Props) {
     />
   ) : (
     <div className="space-y-4">
+      <ListBlocks block={m.block} label="Páginas de pólizas" />
       {(() => {
         const isMultiPeriod = m.periodScope !== 'CURRENT';
         const periodCounts = new Map<number, number>();
@@ -125,7 +127,7 @@ export function ResultadosPolizas({ m, openLedger, handlePrintPdf }: Props) {
             pol.periodo === 13
               ? 'Cierre Anual'
               : MESES_SAT.find((mes) => mes.periodo === pol.periodo)?.nombre || `Periodo ${pol.periodo}`;
-          const periodCount = periodCounts.get(pol.periodo) ?? 0;
+          const periodCount = m.summary?.periods[pol.periodo] ?? periodCounts.get(pol.periodo) ?? 0;
           const isExpanded = !m.compactMode || Boolean(m.expandedIds[pol.id]);
           const isExactMatch =
             Boolean(m.searchQuery.trim()) &&

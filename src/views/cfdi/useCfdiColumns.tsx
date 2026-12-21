@@ -14,6 +14,7 @@ import { columnasImportesCfdi } from './columnasImportesCfdi';
 export type { CfdiSortField };
 
 export interface UseCfdiColumnsProps {
+  selectionCount?: number;
   filteredCfdis: CfdiDocument[];
   selectedCfdiIds: Set<string>;
   toggleSelectAll: () => void;
@@ -38,7 +39,7 @@ export interface UseCfdiColumnsProps {
 }
 
 export function useCfdiColumns({
-  filteredCfdis,
+  filteredCfdis, selectionCount,
   selectedCfdiIds,
   toggleSelectAll,
   toggleSelectOne,
@@ -74,7 +75,7 @@ export function useCfdiColumns({
     () =>
       columnHelper.columns([
         ...columnasSeleccionCfdi({
-          filteredCfdis, selectedCfdiIds, toggleSelectOne, toggleSelectAll, onPreviewInvoice,
+          filteredCfdis, selectionCount, selectedCfdiIds, toggleSelectOne, toggleSelectAll, onPreviewInvoice,
           onToggleSort, shiftKeyRef, renderSortIcon
         }),
       columnHelper.accessor('direction', {
@@ -158,7 +159,7 @@ export function useCfdiColumns({
     ]),
     [
       copiedUuid, confirmDeleteCfdiId, isDeletePending, isVerifySatPending,
-      verifyingCfdiId, navigate, selectedCfdiIds, filteredCfdis, isPeriodLocked,
+      verifyingCfdiId, navigate, selectedCfdiIds, filteredCfdis, selectionCount, isPeriodLocked,
       isReadOnlyClient, handleCopyUuid, onConfirmDelete, onOpenContabilizarModal,
       onOpenXmlViewer, onPreviewInvoice, onVerifySat, setConfirmDeleteCfdiId,
       toggleSelectAll, toggleSelectOne, sortField, sortDir, onToggleSort

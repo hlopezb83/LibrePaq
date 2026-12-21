@@ -18,7 +18,7 @@ import { resolveRequestActor } from '../src/server/auth-actor';
 
 type Row = Record<string, unknown>;
 interface FakeTables {
-  [table: string]: { rows?: Row[]; single?: Row | null; count?: number };
+  [table: string]: { rows?: Row[]; single?: Row | null; count?: number; failed?: boolean };
 }
 
 function fakeSupabase(tables: FakeTables) {
@@ -34,7 +34,7 @@ function fakeSupabase(tables: FakeTables) {
           return chain();
         };
       }
-      builder.maybeSingle = async () => ({ data: cfg.single ?? null, error: null });
+      builder.maybeSingle = async () => ({ data: cfg.single ?? null, error: cfg.failed ? { message: "offline" } : null });
       builder.then = (resolve: (v: unknown) => unknown) =>
         resolve({ data: state.head ? null : cfg.rows ?? [], count: cfg.count ?? 0, error: null });
       return builder;
@@ -84,6 +84,13 @@ describe('P0-03 guardas de ingesta (period_locks + workspace_quotas)', () => {
     expect(effectivePeriodFromFecha('2026-03-31T23:59:59')).toEqual({ ejercicio: 2026, periodo: 3 });
     expect(effectivePeriodFromFecha('')).toBeNull();
     expect(cdmxMonthStartIso(new Date('2026-04-01T03:00:00Z'))).toBe('2026-03-01T00:00:00-06:00');
+  });
+
+  test('un error de organización o cuota detiene la ingesta antes de guardar', async () => {
+    for (const missing of ['companies', 'workspace_quotas']) {
+      const client = fakeSupabase({ companies: { single: { organization_id: 'w1' } }, [missing]: { failed: true } });
+      await expect(applyIngestGuards(client, 'c1', [{ fecha: '2026-03-15' }])).rejects.toThrow('verificar');
+    }
   });
 
   test('omite CFDIs en periodos cerrados', async () => {

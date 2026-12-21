@@ -65,20 +65,26 @@ export function getCfdiEffectivePeriodDate(
   return doc.fecha;
 }
 
-export function isCfdiPendingForPoliza(doc: CfdiDocument): boolean {
+export type VaultDocument = Pick<CfdiDocument, 'id' | 'uuid' | 'fecha' | 'fechaPago' | 'tipoComprobante' |
+  'direction' | 'serie' | 'folio' | 'emisorRfc' | 'emisorNombre' | 'receptorRfc' | 'receptorNombre' |
+  'conceptoPrincipal' | 'moneda' | 'tipoCambio' | 'subtotal' | 'descuento' | 'ivaTrasladado' |
+  'isrRetenido' | 'ivaRetenido' | 'total' | 'metodoPago' | 'formaPago' | 'statusSat' | 'polizaId' |
+  'tipoCambioInvalido' | 'isForeignNoCfdi' | 'libreCargaReversed'>;
+
+export function isCfdiPendingForPoliza(doc: VaultDocument): boolean {
   return (
     doc.polizaId === null &&
     !doc.libreCargaReversed &&
     doc.statusSat !== 'CANCELADO' &&
     doc.tipoCambioInvalido !== true &&
-    (doc.tipoComprobante as string) !== 'T' &&
+    doc.tipoComprobante !== 'T' &&
     !(doc.tipoComprobante === 'N' && doc.direction === 'RECIBIDO') &&
     !isZeroNetCfdi(doc)
   );
 }
 
-export function filterCfdis(
-  cfdis: CfdiDocument[],
+export function filterCfdis<T extends VaultDocument>(
+  cfdis: T[],
   tab: CfdiTabFilter,
   tipoFilter: CfdiTipoFilter,
   searchQuery: string,
@@ -87,7 +93,7 @@ export function filterCfdis(
   metodoFilter: CfdiMetodoFilter = 'ALL',
   statusSatFilter: CfdiStatusSatFilter = 'ALL',
   formaPagoFilter: CfdiFormaPagoFilter = 'ALL'
-): CfdiDocument[] {
+): T[] {
   const yearPrefix = currentPeriodPrefix.slice(0, 4);
 
   return cfdis.filter((doc) => {
@@ -139,7 +145,7 @@ export function filterCfdis(
 }
 
 /** Calcula totales visibles excluyendo CANCELADO, Traslados (T), Pagos (P) y TC inválido, convirtiendo FX a MXN y restando Notas de Crédito (E). */
-export function computeCfdiTotals(filteredCfdis: CfdiDocument[]) {
+export function computeCfdiTotals(filteredCfdis: Iterable<VaultDocument>) {
   let subtotalCents = 0;
   let ivaCents = 0;
   let retencionesCents = 0;

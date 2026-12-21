@@ -52,6 +52,11 @@ test('Conserva las rutas, métodos y orden de registro de los siete módulos de 
       "PUT /bank-reconciliation/closure-balance",
     ],
     [
+      "GET /workspace/count",
+      "GET /journal/index",
+      "GET /journal/rows",
+      "GET /vault/index",
+      "GET /vault/rows",
       "GET /cfdis",
       "POST /cfdis/upload",
       "POST /cfdis/batch-upload",

@@ -1,18 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { useIsFetching, useIsMutating } from '@tanstack/react-query';
-import { useAuth } from '../../context/AuthContext';
-import { scheduleRouteAndModalPrefetch } from '../../lib/route-prefetcher';
-
-/**
- * Barra superior de progreso estilo Linear/GitHub (3px) + Precarga silenciosa (Idle Prefetch)
- * de todos los módulos del ERP en segundo plano sin bloquear el render inicial.
- */
+// El router anticipa la navegación al enfocar un enlace. La barra sólo refleja trabajo real.
 export function TopLoadingBar() {
   const isRouteLoading = useRouterState({ select: (s) => s.isLoading });
   const activeFetches = useIsFetching();
   const activeMutations = useIsMutating();
-  const { user, loading: authLoading } = useAuth();
 
   const isBusy = isRouteLoading || activeFetches > 0 || activeMutations > 0;
   const [progress, setProgress] = useState(0);
@@ -43,12 +36,6 @@ export function TopLoadingBar() {
     }
     return undefined;
   }, [isBusy, visible]);
-
-  // Precarga silenciosa en segundo plano (Idle Prefetching)
-  useEffect(() => {
-    if (authLoading) return undefined;
-    return scheduleRouteAndModalPrefetch(Boolean(user));
-  }, [user, authLoading]);
 
   if (!visible && progress === 0) return null;
 

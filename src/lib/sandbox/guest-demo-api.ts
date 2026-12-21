@@ -6,6 +6,7 @@ import { requireDemoCompany, getGuestDemoState } from './guest-demo-store';
 import { guestDemoAnnualInventory } from './guest-demo-annual-inventory';
 import { guestDemoBankReconciliation } from './guest-demo-bank-reconciliation';
 import { guestDemoFiscalOps } from './guest-demo-fiscal-ops';
+import { demoVault } from './demo-vault';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
 import { createGuestDemoAccount, createGuestDemoCompany, deleteGuestDemoAccount, exportGuestDemoCompanyBackup, replaceGuestDemoCatalog, updateGuestDemoAccount } from './guest-demo-company';
 import { buildGuestDemoBankAndOps } from './guest-demo-bank-and-ops';
@@ -28,6 +29,7 @@ const baseGuestDemoApi = {
   ...guestDemoFiscalOps,
   ...guestDemoAnnualInventory,
   ...guestDemoPolizasCfdi,
+  ...demoVault,
   ...guestDemoBankAndOps,
   ...guestDemoFiscalAssets,
 

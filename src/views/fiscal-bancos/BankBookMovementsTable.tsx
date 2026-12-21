@@ -1,5 +1,6 @@
 import { ReceiptText } from 'lucide-react';
 import { ClearFiltersButton, EmptyState, SectionCard, TableShell } from '../../components/ui';
+import { useListBlock, ListBlocks } from '../../components/ListBlocks';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { BankReconciliationResponse } from '../../shared/types';
@@ -45,6 +46,7 @@ export function BankBookMovementsTable({
       bm.abonoContable
     ]);
   });
+  const block = useListBlock(visibleMovements.length, JSON.stringify([reconData.account.id, reconData.ejercicio, reconData.periodo, searchQuery, showOnlyPending]));
   const totalCargos = fromCents(sumCents(visibleMovements.map((bm) => bm.cargoContable)));
   const totalAbonos = fromCents(sumCents(visibleMovements.map((bm) => bm.abonoContable)));
 
@@ -62,6 +64,7 @@ export function BankBookMovementsTable({
       headerClassName="p-4 border-b border-slate-200"
       bodyClassName="mt-0!"
     >
+      <ListBlocks block={block} label="Partidas bancarias" />
       <TableShell
         caption="Movimientos contables en libros de la cuenta bancaria"
         stickyHeader
@@ -117,7 +120,7 @@ export function BankBookMovementsTable({
               <BankBookRows
                 highlightAmount={highlightAmount} selectedBankDirection={selectedBankDirection}
                 isWriteLocked={isWriteLocked} selectedBookMovementIds={selectedBookMovementIds}
-                selectedBookMovementId={selectedBookMovementId} visibleMovements={visibleMovements} toggleMov={toggleMov}
+                selectedBookMovementId={selectedBookMovementId} visibleMovements={visibleMovements.slice(block.start, block.end)} toggleMov={toggleMov}
               />
             )}
           </tbody>

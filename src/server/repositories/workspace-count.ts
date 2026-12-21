@@ -1,0 +1,26 @@
+import { db } from '../connection';
+import { resolveCfdiPaymentDate } from '../../shared/xml-utils';
+import { pendingInPeriod, type MetricName } from '../../shared/workspace-count';
+
+export function workspaceCount(company: string, metric: MetricName, year: number, month: number, account: string) {
+  if (metric === 'pending') {
+    const period = year + '-' + String(month).padStart(2, '0');
+    const rows = db.query<Parameters<typeof pendingInPeriod>[0] & { xml_raw?: string }, [string]>(`
+      SELECT tipo_comprobante tipoComprobante, direction,status_sat statusSat,poliza_id polizaId,fecha,
+        fecha_pago fechaPago, total,subtotal,descuento,
+        CASE WHEN tipo_comprobante IN ('P','N') AND trim(coalesce(fecha_pago,''))='' THEN xml_raw END xml_raw
+      FROM cfdi_documents WHERE company_id=? AND poliza_id IS NULL`).all(company);
+    let count = 0;
+    for (const row of rows) {
+      if (row.xml_raw) row.fechaPago = resolveCfdiPaymentDate({ tipo_comprobante: row.tipoComprobante, xml_raw: row.xml_raw });
+      if (pendingInPeriod(row, period)) count++;
+    }
+    return count;
+  }
+  const query = {
+    bank: "bank_statement_lines WHERE company_id=? AND account_id=? AND nullif(matched_movement_id,'') IS NULL AND (ejercicio,periodo)<=(?,?)",
+    accounts: 'accounts WHERE company_id=?', documents: 'cfdi_documents WHERE company_id=?', journals: 'polizas WHERE company_id=?'
+  }[metric];
+  const parameters = metric === 'bank' ? [company, account, year, month] : [company];
+  return db.query<{ n: number }, (string | number)[]>('SELECT count(*) n FROM ' + query).get(...parameters)?.n ?? 0;
+}

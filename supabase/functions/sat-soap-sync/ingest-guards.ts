@@ -83,19 +83,21 @@ async function loadLockedPeriods(supabase: SupabaseClient, companyId: string): P
 }
 
 async function resolveRemainingQuota(supabase: SupabaseClient, companyId: string): Promise<number | null> {
-  const { data: company } = await supabase
+  const { data: company, error: companyError } = await supabase
     .from('companies')
     .select('organization_id')
     .eq('id', companyId)
     .maybeSingle<{ organization_id?: string | null }>();
+  if (companyError) throw Error('No se pudo verificar la organización de la empresa.');
   const orgId = String(company?.organization_id || '').trim();
   if (!orgId) return null;
 
-  const { data: quota } = await supabase
+  const { data: quota, error: quotaError } = await supabase
     .from('workspace_quotas')
     .select('max_cfdis_per_month')
     .eq('workspace_id', orgId)
     .maybeSingle<{ max_cfdis_per_month?: number | string | null }>();
+  if (quotaError) throw Error('No se pudo verificar la cuota mensual de CFDI.');
   const max = Number(quota?.max_cfdis_per_month);
   if (!quota || !Number.isFinite(max) || max < 0) return null;
 
@@ -110,7 +112,8 @@ async function resolveRemainingQuota(supabase: SupabaseClient, companyId: string
     .in('company_id', companyIds)
     .gte('created_at', cdmxMonthStartIso());
   if (error) throw new Error(`No se pudo verificar el cupo mensual de CFDIs: ${error.message}`);
-  return Math.max(0, Math.trunc(max) - (count ?? 0));
+  if (count == null) throw Error('No se pudo obtener el número de CFDI del mes.');
+  return Math.max(0, Math.trunc(max) - count);
 }
 
 /** Descarta CFDIs en periodos cerrados y trunca al cupo mensual restante del workspace. */

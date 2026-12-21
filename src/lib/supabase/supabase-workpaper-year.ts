@@ -23,6 +23,12 @@ type YtdRetentionMovRow = Isr113MovementLike & {
   polizas: { periodo: number } | Array<{ periodo: number }> | null;
 };
 
+// Solo vive durante una petición del tablero. Nunca se almacena entre empresas.
+export interface DashboardLoad {
+  report?: Pick<WorkpaperYearContext, 'company' | 'ejercicio' | 'catalogAccounts' | 'movementSummary'>;
+  sources?: Pick<WorkpaperYearContext, 'cfdis' | 'yearPolizas'>;
+}
+
 export interface WorkpaperYearContext {
   company: Company;
   ejercicio: number;
@@ -64,17 +70,20 @@ export async function fetchSupabaseFiscalLosses(companyId: string): Promise<Fisc
 export async function prefetchWorkpaperYearContext(
   company: Company,
   ejercicio: number,
-  maxPeriod: number
+  maxPeriod: number,
+  shared?: DashboardLoad
 ): Promise<WorkpaperYearContext> {
   const cutoff = maxPeriod === 13 ? 12 : Math.max(1, Math.min(12, maxPeriod));
+  const report = shared?.report;
+  const reuse = report?.company.id === company.id && report.ejercicio === ejercicio ? report : undefined;
   const [rawAccounts, movementSummary, cfdis, yearPolizas, rules, thirdParties, fixedAssetsRes, customInpcEntries, losses] =
     await Promise.all([
-      supabase
+      supabase && !reuse
         ? fetchAllRows(async (from, to) =>
             getRequiredSupabase().from('accounts').select('*').eq('company_id', company.id).order('code', { ascending: true }).range(from, to)
           )
         : Promise.resolve([]),
-      supabase ? fetchCompanyMovementSummary(company.id, ejercicio) : Promise.resolve([]),
+      reuse?.movementSummary ?? (supabase ? fetchCompanyMovementSummary(company.id, ejercicio) : Promise.resolve([])),
       supabaseCfdi.getCfdis(company.id, { ejercicio, includePortfolioHistory: true }),
       supabasePolizas.getPolizas(company.id, ejercicio, 'ALL'),
       supabaseAccountingRules.listAccountingRules(company.id),
@@ -84,7 +93,8 @@ export async function prefetchWorkpaperYearContext(
       fetchSupabaseFiscalLosses(company.id)
     ]);
 
-  const catalogAccounts = rawAccounts.map(mapSupabaseAccount);
+  if (shared) shared.sources = { cfdis, yearPolizas };
+  const catalogAccounts = reuse?.catalogAccounts ?? rawAccounts.map(mapSupabaseAccount);
   const isrFavorIds = new Set(
     catalogAccounts
       .filter((a) => a.isAffectable && !isBankIsrRetentionAccount(a) && !isPendingCollection113Account(a) && (a.code === '113-02-001' || a.satGroupCode === '113.02'))

@@ -48,7 +48,8 @@ export function getFiscalWorkpaperReport(
   ejercicio: number,
   periodo: number,
   userId?: string | null,
-  userEmail?: string | null
+  userEmail?: string | null,
+  snapshot?: { trialBalance: ReturnType<typeof computeTrialBalance>; cfdis: ReturnType<typeof getCfdiDocuments>; polizas: ReturnType<typeof getPolizas> }
 ): FiscalWorkpaperResponse {
   const company = getCompanyById(companyId, userId, userEmail);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
@@ -58,11 +59,11 @@ export function getFiscalWorkpaperReport(
   const parameters = applyInpcFiscalLossesIfUnset(
     rawParameters, getFiscalLossesForWorkpaper(company.id), ejercicio, periodo, customInpcEntries
   );
-  const trialBalance = computeTrialBalance(company.id, ejercicio, periodo);
-  const cfdis = getCfdiDocuments(company.id);
+  const trialBalance = snapshot?.trialBalance ?? computeTrialBalance(company.id, ejercicio, periodo);
+  const cfdis = snapshot?.cfdis ?? getCfdiDocuments(company.id);
   const rules = listAccountingRulesRepo(company.id);
   const thirdParties = getThirdPartiesByCompany(company.id);
-  const periodPolizas = getPolizas(company.id, ejercicio, periodo);
+  const periodPolizas = snapshot?.polizas ?? getPolizas(company.id, ejercicio, periodo);
   const fixedAssets = (
     db.query<FixedAssetDbRow, [string]>('SELECT * FROM fixed_assets WHERE company_id = ?').all(company.id)
   ).map(mapFixedAssetRow);
@@ -86,7 +87,7 @@ export function getCxcCxpAgingRepo(
 ): CxcCxpAgingResponse {
   const company = getCompanyById(companyId, userId, userEmail);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
-  const cfdis = getCfdiDocuments(company.id);
+  const cfdis = getCfdiDocuments(company.id, { portfolioOnly: true });
   return computeCxcCxpAging({ companyId: company.id, cfdis, asOfIso });
 }
 

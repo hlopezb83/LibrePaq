@@ -7,6 +7,7 @@ import { FiltrosListado } from './FiltrosListado';
 export interface PolizasFilterBarProps {
   currentYear?: number;
   currentPeriod?: number;
+  summary?: import('../../shared/journal-query').JournalIndex;
   polizas: Poliza[];
   filteredPolizas: Poliza[];
   filterTipo: 'ALL' | PolizaType;
@@ -48,7 +49,7 @@ export interface PolizasFilterBarProps {
 export function useFiltrosListado({
   currentYear,
   currentPeriod,
-  polizas,
+  polizas, summary,
   filteredPolizas,
   filterTipo,
   setFilterTipo,
@@ -100,18 +101,18 @@ export function useFiltrosListado({
   }, [compactMode]);
 
   const tipoTabs: TabBarItem<'ALL' | PolizaType>[] = [
-    { id: 'ALL', label: 'Todas', count: polizas.length },
-    { id: 'INGRESO', label: 'Ingresos', count: polizas.filter((p) => p.tipo === 'INGRESO').length },
-    { id: 'EGRESO', label: 'Egresos', count: polizas.filter((p) => p.tipo === 'EGRESO').length },
-    { id: 'DIARIO', label: 'Diario', count: polizas.filter((p) => p.tipo === 'DIARIO').length },
-    { id: 'ORDEN', label: 'Orden', count: polizas.filter((p) => p.tipo === 'ORDEN').length }
+    { id: 'ALL', label: 'Todas', count: summary?.total ?? polizas.length },
+    { id: 'INGRESO', label: 'Ingresos', count: summary ? (summary.types.INGRESO ?? 0) : polizas.filter((p) => p.tipo === 'INGRESO').length },
+    { id: 'EGRESO', label: 'Egresos', count: summary ? (summary.types.EGRESO ?? 0) : polizas.filter((p) => p.tipo === 'EGRESO').length },
+    { id: 'DIARIO', label: 'Diario', count: summary ? (summary.types.DIARIO ?? 0) : polizas.filter((p) => p.tipo === 'DIARIO').length },
+    { id: 'ORDEN', label: 'Orden', count: summary ? (summary.types.ORDEN ?? 0) : polizas.filter((p) => p.tipo === 'ORDEN').length }
   ];
 
   const hasAnyFilter =
     hasAdvancedFilters || filterTipo !== 'ALL' || originFilter !== 'ALL' || searchQuery.trim() !== '';
 
   return {
-    currentYear, currentPeriod, polizas, filteredPolizas, filterTipo, setFilterTipo,
+    currentYear, currentPeriod, polizas, summary, filteredPolizas, filterTipo, setFilterTipo,
     originFilter, setOriginFilter, searchQuery, setSearchQuery, periodScope, setPeriodScope,
     periodFrom, setPeriodFrom, periodTo, setPeriodTo, minAmount, setMinAmount, maxAmount,
     setMaxAmount, onClearFilters, compactMode, setCompactMode, filteredTotals, isPeriodLocked,

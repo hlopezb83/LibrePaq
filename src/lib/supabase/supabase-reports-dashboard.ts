@@ -1,3 +1,4 @@
+import type { DashboardLoad } from './supabase-workpaper-year';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas } from '../../shared/engine/dashboard.engine';
 import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
@@ -18,7 +19,8 @@ export const supabaseReportsAndDashboard = {
     companyId: string,
     year?: number,
     period?: number,
-    options?: { ignoreCierreAnual?: boolean; ejercicio?: number; periodo?: number }
+    options?: { ignoreCierreAnual?: boolean; ejercicio?: number; periodo?: number },
+    shared?: DashboardLoad
   ): Promise<FinancialStatementsResponse> {
     if (!supabase) throw new Error('Supabase no disponible');
 
@@ -75,9 +77,11 @@ export const supabaseReportsAndDashboard = {
         })
       : typedMovs;
 
+    const catalogAccounts = rawAccounts.map(mapSupabaseAccount);
+    if (shared) shared.report = { company, ejercicio, catalogAccounts, movementSummary: typedMovs };
     return computeFinancialStatementsData(
       company,
-      rawAccounts.map(mapSupabaseAccount),
+      catalogAccounts,
       effectiveMovs,
       ejercicio,
       periodo
@@ -89,17 +93,22 @@ export const supabaseReportsAndDashboard = {
     year?: number,
     period?: number
   ): Promise<DashboardSummary> {
-    const report = await this.getReports(companyId, year, period);
+    const shared: DashboardLoad = {};
+    const report = await this.getReports(companyId, year, period, undefined, shared);
     const company = report.company;
     const y = year || company.currentYear;
     const p = period || company.currentPeriod;
 
-    const [cfdis, polizas, fiscalWorkpaper, trendPolizas] = await Promise.all([
-      supabaseCfdi.getCfdis(company.id, { ejercicio: y, periodo: p, includeXml: false }),
-      supabasePolizas.getPolizas(company.id, y, p),
-      supabaseFiscalWorkpaper.getFiscalWorkpaper(company.id, y, p).catch(() => null),
+    const [fiscalWorkpaper, trendPolizas] = await Promise.all([
+      supabaseFiscalWorkpaper.getFiscalWorkpaper(company.id, y, p, shared).catch(() => null),
       fetchMonthlyTrendPolizas(company.id, y).catch(() => [])
     ]);
+    const [cfdis, polizas] = shared.sources
+      ? [shared.sources.cfdis, shared.sources.yearPolizas.filter(pol => pol.periodo === p)] as const
+      : await Promise.all([
+          supabaseCfdi.getCfdis(company.id, { ejercicio: y, periodo: p, includeXml: false }),
+          supabasePolizas.getPolizas(company.id, y, p)
+        ]);
 
     const { kpis, recentPolizas, pendingCfdis } = buildDashboardKpisFromTrialBalance({
       trialBalance: report.trialBalance,
@@ -130,7 +139,7 @@ export const supabaseReportsAndDashboard = {
       kpis,
       monthlyTrend,
       recentPolizas,
-      pendingCfdis
+      pendingCfdis: pendingCfdis.map(doc => ({ ...doc, xmlRaw: '' }))
     };
   },
 

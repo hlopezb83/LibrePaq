@@ -28,6 +28,15 @@ export function PolizasView() {
     }
   };
 
+  const printAll = () => {
+    if (!m.summary || m.summary.ids.length === m.filteredPolizas.length) return handlePrintPdf(m.filteredPolizas);
+    const win = window.open('', '_blank', 'width=980,height=820');
+    if (!win) return toast.warning('Habilita las ventanas emergentes para imprimir.');
+    win.document.body.textContent = 'Cargando todas las pólizas…';
+    void m.readAll(m.filteredPolizas).then(list => printPolizasFormalPdf(list, m.activeCompany, undefined, win))
+      .catch(() => { win.close(); toast.error('No se pudo cargar la lista completa de pólizas.'); });
+  };
+
   const editor = buildPolizaEditorGroups({
     ...m,
     isPendingSave: m.savePolizaMutation.isPending,
@@ -50,6 +59,7 @@ export function PolizasView() {
       <PolizasFilterBar
         currentYear={m.currentYear}
         currentPeriod={m.currentPeriod}
+        summary={m.summary}
         polizas={m.polizas}
         filteredPolizas={m.filteredPolizas}
         filterTipo={m.filterTipo}
@@ -95,7 +105,7 @@ export function PolizasView() {
           if (!m.isWriteBlocked) m.setIsPedimentoModalOpen(true);
         }}
         onExportCsv={m.handleExportPolizasCsv}
-        onPrintPdf={() => handlePrintPdf(m.filteredPolizas)}
+        onPrintPdf={printAll}
         onCloseYear={() => m.closeYearMutation.mutateAsync().catch(() => undefined)}
         isCloseYearPending={m.closeYearMutation.isPending}
       />

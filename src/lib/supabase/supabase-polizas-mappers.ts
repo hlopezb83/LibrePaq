@@ -131,7 +131,7 @@ export function buildPolizaMovementInsertRows(
 }
 
 export async function fetchPolizaCfdisMap(
-  polizaIds: readonly string[]
+  polizaIds: readonly string[], strict = false
 ): Promise<Map<string, string[]>> {
   const map = new Map<string, string[]>();
   if (!supabase || polizaIds.length === 0) return map;
@@ -151,7 +151,8 @@ export async function fetchPolizaCfdisMap(
         list.push(row.cfdi_uuid);
         map.set(row.poliza_id, list);
       }
-    } catch {
+    } catch (error) {
+      if (strict) throw error;
       // Ignorar si poliza_cfdis no está disponible en instancias previas a Ronda 4
     }
   }

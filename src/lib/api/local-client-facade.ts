@@ -14,7 +14,10 @@ import { polizasAndCfdiApi } from './polizas-and-cfdi.api';
 import { satFielApi } from './sat-fiel.api';
 import { templatesSegmentsApi } from './templates-segments.api';
 
+import { localVault } from './vault.api';
+
 const baseLocalClient = {
+  ...localVault,
   ...companiesAndAccountsApi,
   ...polizasAndCfdiApi,
   ...bankOpsApi,

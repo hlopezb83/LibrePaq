@@ -1,3 +1,4 @@
+import { useJournal } from './useJournal';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
@@ -9,7 +10,7 @@ import type { PolizaPeriodScope } from './filterPolizas';
 export { usePolizaImportPeriodLocks };
 
 export function usePolizasDataQueries(
-  activeCompanyId: string,
+  options: Parameters<typeof useJournal>[6], editor: boolean, activeCompanyId: string,
   currentYear?: number,
   currentPeriod?: number,
   periodScope: PolizaPeriodScope = 'CURRENT',
@@ -18,14 +19,10 @@ export function usePolizasDataQueries(
 ) {
   const effectiveYear = currentYear ?? 2026;
   const effectivePeriod = currentPeriod ?? 10;
-  const queryPeriodParam: number | 'ALL' =
-    periodScope === 'CURRENT' ? effectivePeriod : 'ALL';
-
-  const { data: rawPolizas = [], isLoading, isError, error, refetch } = useQuery({
-    queryKey: queryKeys.polizas(activeCompanyId, effectiveYear, queryPeriodParam),
-    queryFn: () => apiClient.getPolizas(activeCompanyId, effectiveYear, queryPeriodParam),
-    enabled: Boolean(activeCompanyId && currentYear && currentPeriod)
-  });
+  const current = periodScope === 'CURRENT';
+  const from = current ? effectivePeriod : periodScope === 'YTD' ? 1 : Math.max(1, Math.min(13, periodFrom));
+  const to = current || periodScope === 'YTD' ? effectivePeriod : Math.max(from, Math.min(13, periodTo));
+  const { rawPolizas = [], ...journal } = useJournal(activeCompanyId, effectiveYear, effectivePeriod, from, to, current, options);
 
   const polizas = useMemo(() => {
     if (periodScope === 'CURRENT') return rawPolizas;
@@ -46,7 +43,7 @@ export function usePolizasDataQueries(
   const { data: cfdis = [] } = useQuery({
     queryKey: queryKeys.cfdis(activeCompanyId),
     queryFn: () => apiClient.getCfdis(activeCompanyId),
-    enabled: Boolean(activeCompanyId)
+    enabled: Boolean(activeCompanyId && editor)
   });
 
   const { data: periodLock, isLoading: isLoadingPeriodLock } = useQuery({
@@ -94,10 +91,7 @@ export function usePolizasDataQueries(
 
   return {
     polizas,
-    isLoading,
-    isError,
-    error,
-    refetch,
+    ...journal,
     accounts,
     isLoadingAccounts,
     cfdis,

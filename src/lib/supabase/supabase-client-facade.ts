@@ -25,7 +25,10 @@ import { segmentsTemplatesClient } from './supabase-segments-templates';
 
 const { getTaxParameters: getSupabaseTaxParameters, ...supabaseFiscalWorkpaperRest } = supabaseFiscalWorkpaper;
 
+import { supabaseVault } from './supabase-vault';
+
 export const supabaseCloudApi = {
+  ...supabaseVault,
   ...supabaseCompaniesAndAccounts,
   ...supabaseAccountLedger,
   ...supabasePolizas,

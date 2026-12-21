@@ -43,68 +43,38 @@ export function useCloud69BSync(activeCompanyId: string, cfdis: readonly CfdiDoc
  * - Deriva `visibleSelectedIds` contra `filteredCfdis` para erradicar acciones fantasma sobre filas ocultas.
  * - Poda `selectedCfdiIds` cuando cambian filtros, pestaña o periodo.
  */
-export function useCfdiSelection(filteredCfdis: readonly CfdiDocument[], activeCompanyId: string) {
+export function useCfdiSelection(
+  rows: readonly CfdiDocument[], activeCompanyId: string, allIds?: string[], loading = false
+) {
   const [selectedCfdiIds, setSelectedCfdiIds] = useState<Set<string>>(new Set());
   const lastSelectedIdRef = useRef<string | null>(null);
+  const company = useRef(activeCompanyId);
+  const ids = useMemo(() => allIds ?? rows.map(row => row.id), [allIds, rows]);
+  const visible = useMemo(() => {
+    if (company.current !== activeCompanyId || loading) return new Set<string>();
+    if (!selectedCfdiIds.size) return selectedCfdiIds;
+    const retained = ids.filter(id => selectedCfdiIds.has(id));
+    return retained.length === selectedCfdiIds.size ? selectedCfdiIds : new Set(retained);
+  }, [activeCompanyId, ids, loading, selectedCfdiIds]);
 
   useEffect(() => {
+    company.current = activeCompanyId;
     setSelectedCfdiIds(new Set());
     lastSelectedIdRef.current = null;
   }, [activeCompanyId]);
 
-  const visibleIdSet = useMemo(
-    () => new Set(filteredCfdis.map((c) => c.id)),
-    [filteredCfdis]
-  );
-
   useEffect(() => {
-    setSelectedCfdiIds((prev) => {
-      if (prev.size === 0) return prev;
-      let changed = false;
-      const next = new Set<string>();
-      for (const id of prev) {
-        if (visibleIdSet.has(id)) {
-          next.add(id);
-        } else {
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [visibleIdSet]);
-
-  const visibleSelectedIds = useMemo(() => {
-    if (selectedCfdiIds.size === 0) return selectedCfdiIds;
-    const next = new Set<string>();
-    for (const id of selectedCfdiIds) {
-      if (visibleIdSet.has(id)) next.add(id);
-    }
-    return next;
-  }, [selectedCfdiIds, visibleIdSet]);
+    if (!loading && visible !== selectedCfdiIds) setSelectedCfdiIds(visible);
+  }, [visible, selectedCfdiIds, loading]);
 
   const toggleSelectAll = useCallback(() => {
-    const allVisibleSelected =
-      filteredCfdis.length > 0 && filteredCfdis.every((c) => visibleSelectedIds.has(c.id));
-    if (allVisibleSelected) {
-      setSelectedCfdiIds(new Set());
-    } else {
-      setSelectedCfdiIds(new Set(filteredCfdis.map((c) => c.id)));
-    }
-  }, [filteredCfdis, visibleSelectedIds]);
+    setSelectedCfdiIds(visible.size === ids.length ? new Set() : new Set(ids));
+  }, [ids, visible]);
 
-  const toggleSelectOne = useCallback(
-    (id: string, shiftKey = false) => {
-      const lastId = lastSelectedIdRef.current;
-      lastSelectedIdRef.current = id;
-      setSelectedCfdiIds((prev) => computeNextCfdiSelection(prev, filteredCfdis, id, lastId, shiftKey));
-    },
-    [filteredCfdis]
-  );
-
-  return {
-    selectedCfdiIds: visibleSelectedIds,
-    setSelectedCfdiIds,
-    toggleSelectAll,
-    toggleSelectOne
-  };
+  const toggleSelectOne = useCallback((id: string, shiftKey = false) => {
+    const last = lastSelectedIdRef.current;
+    lastSelectedIdRef.current = id;
+    setSelectedCfdiIds(prev => computeNextCfdiSelection(prev, rows, id, last, shiftKey, ids));
+  }, [rows, ids]);
+  return { selectedCfdiIds: visible, setSelectedCfdiIds, toggleSelectAll, toggleSelectOne };
 }
