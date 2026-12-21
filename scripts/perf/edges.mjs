@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { jwt } from '../../../LibreCarga/scripts/puente/local-config.mjs';
-import { assertLocalDocker, sql, net, docker } from '../../../LibreCarga/scripts/puente/local-docker.mjs';
+import { loadBridge } from './bridge.mjs';
+
+const { jwt } = await loadBridge('config');
+const { assertLocalDocker, sql, net, docker } = await loadBridge('docker');
 
 assertLocalDocker();
 assert.match(net,/^replay-[a-f0-9]{32}-interno$/);

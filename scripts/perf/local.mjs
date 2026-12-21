@@ -1,11 +1,14 @@
-import {projects} from '../../../LibreCarga/scripts/puente/local-config.mjs'; projects.lp.gateway=56892;
 import fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import {startPlatform} from '../../../LibreCarga/scripts/puente/local-services.mjs';
-import {sql,service,containerName,waitUntil,assertLocalDocker,dir} from '../../../LibreCarga/scripts/puente/local-docker.mjs';
 import {createServer} from 'node:net';
 import {spawn} from 'node:child_process';
+import { loadBridge } from './bridge.mjs';
+
+const {projects} = await loadBridge('config');
+projects.lp.gateway=56892;
+const {startPlatform} = await loadBridge('services');
+const {sql,service,containerName,waitUntil,assertLocalDocker,dir} = await loadBridge('docker');
 const prefix = process.env.PUENTE_DIRECT_REPLAY_ID;
 if(!prefix?.startsWith('replay-')) throw Error('requiere namespace dedicado');
 assertLocalDocker();

@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 import { createRequire } from 'node:module';
-import { login } from '../../../LibreCarga/scripts/puente/local-fixtures.mjs';
-import { projects } from '../../../LibreCarga/scripts/puente/local-config.mjs';
+import { loadBridge } from './bridge.mjs';
+
+const { login } = await loadBridge('fixtures');
+const { projects } = await loadBridge('config');
 
 const { chromium } = createRequire(resolve('../LibreCarga/package.json'))('playwright');
 const origin = 'http://lp.localhost:56898';
