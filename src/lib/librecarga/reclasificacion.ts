@@ -48,6 +48,10 @@ export type ReclassRow = {
 };
 export type ReclassReport = { total: number; journals: number; rows: ReclassRow[]; rules: ClassificationRule[] };
 export type ChangeRule = Omit<ClassificationRule, 'id' | 'version'> & Partial<Pick<ClassificationRule, 'id' | 'version'>>;
+export type RuleOrigin = {
+  sourceEvent: string; companyId: string; kind: 'purchase'; date: string; rfc: string; supplier: string;
+  concept: string; satCode: string; segmentId: string | null; targetId: string; targetCode: string; targetName: string;
+};
 export type Adjustment = {
   movementId: string;
   fingerprint: string;
@@ -59,6 +63,8 @@ export type Adjustment = {
 export type Decision = { items: Adjustment[] } | { adjustment: string; reason: string };
 
 const errors: Record<string, string> = {
+  LC_RECLASS_ORIGIN: 'Verifica que exista un CFDI vigente con un único concepto y una sola cuenta de costo o gasto aprobada.',
+  LC_RECLASS_OVERLAP: 'Ya existe una regla aplicable. Revisa las reglas de clasificación y su vigencia en Reclasificación.',
   LC_RECLASS_STALE: 'Cambió la partida o la regla. Consulta de nuevo y revisa la versión actual.',
   LC_RECLASS_TARGET: 'Elige una cuenta afectable de costos o gastos en pesos distinta de la original.',
   LC_RECLASS_RULE: 'Revisa los criterios, la vigencia y la versión de la regla.',
@@ -78,6 +84,11 @@ export async function reclassReport(params: ReclassQuery, db = getRequiredSupaba
 }
 export async function classificationRules(company: string, db = getRequiredSupabase()) {
   return result(await db.rpc('lc_reclass_rules', { p_company: company }));
+}
+export async function ruleOrigin(company: string, source: string, db = getRequiredSupabase()) {
+  const proof = result(await db.rpc('lc_reclass_origin', { p_company: company, p_event: source }));
+  if (proof.companyId !== company || proof.sourceEvent !== source) throw Error(errors.LC_RECLASS_ORIGIN);
+  return proof;
 }
 export async function saveRule(company: string, rule: ChangeRule, db = getRequiredSupabase()) {
   return result(await db.rpc('lc_reclass_rule', { p_company: company, p_rule: rule }));

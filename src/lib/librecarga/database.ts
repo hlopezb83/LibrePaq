@@ -26,6 +26,17 @@ export type BridgeTables = {
   lc_proposals: TableDef<Proposal>;
 };
 export type BridgeFunctions = {
+  lc_batch_fingerprint: RpcDef<{ p_company: string; p_events: string[] }, string>;
+  lc_review_batch: RpcDef<{
+    p_company: string;
+    p_request: string;
+    p_fingerprint: string;
+    p_items: { id: string; poliza: Posting; movements: Movement[]; cfdi: Record<string, unknown> | null }[];
+  }, {
+    requestId: string;
+    count: number;
+    results: { id: string; status: string; poliza_id: string }[];
+  }>;
   lc_foreign_check: RpcDef<{ p_company: string; p_event: string; p_supplier: string }, boolean>;
   lc_rep_check: RpcDef<{ p_company: string; p_event: string; p_rep: string }, boolean>;
   lc_reclass_report: RpcDef<ReclassQuery, ReclassReport>;
@@ -61,4 +72,5 @@ export type BridgeFunctions = {
     },
     unknown
   >;
+  lc_reclass_origin: RpcDef<{ p_company: string; p_event: string }, import('./reclasificacion').RuleOrigin>;
 };

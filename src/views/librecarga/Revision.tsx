@@ -16,6 +16,7 @@ import { DetallePropuesta, Relaciones, ProveedorExtranjero } from './DetalleProp
 import { SaldoApertura } from './SaldoApertura';
 import { ConfirmarPropuesta } from './ConfirmarPropuesta';
 import { Soporte } from './Soporte';
+import { RecordarClasificacion } from './RecordarClasificacion';
 
 export type ReviewDraft = { key: string; options: ReviewOptions; reason: string };
 
@@ -113,6 +114,9 @@ export function Revision(
       <div className='space-y-4 wrap-anywhere'>
         <DetallePropuesta company={company} p={p} />
         <Soporte p={p} />
+        {connected && p.company_id === company.id && p.kind === 'purchase' && p.status === 'approved' &&
+          p.poliza_id && data.state === 'active' && !data.opening && !data.foreign &&
+          <RecordarClasificacion key={key} company={company.id} source={p.id} />}
         {p.previous_poliza_id && <PolizaAnterior prior={prior} registered={p.status === 'approved'} />}
         <Relaciones p={p} reasonId={reasonId} blockHint={blockHint} />
         {editable && (

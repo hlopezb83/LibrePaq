@@ -40,7 +40,7 @@ export function ReglasClasificacion({ company, year, rules, targets, segments, s
       </p>
       <form className='grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3' onSubmit={e => {
         e.preventDefault();
-        if (!invalid) save({ ...draft, concept, rfc });
+        if (!invalid && !draft.sourceEvent) save({ ...draft, concept, rfc });
       }}>
         <label className='sm:col-span-2 lg:col-span-3'>Regla
           <select className={input} value={draft.id ?? ''} onChange={e =>
@@ -48,11 +48,14 @@ export function ReglasClasificacion({ company, year, rules, targets, segments, s
             <option value=''>Nueva regla</option>
             {rules.map(r => (
               <option key={r.id} value={r.id}>
-                {classificationLabels[r.category]} · {r.rfc || r.concept || r.segmentId} · v{r.version} · {r.active ? 'Activa' : 'Inactiva'}
+                {classificationLabels[r.category]} · {r.rfc || r.concept || r.segmentId} {r.sourceEvent && '· ' + r.concept + ' · SAT ' + r.satCode} · v{r.version} · {r.active ? 'Activa' : 'Inactiva'}
               </option>
             ))}
           </select>
         </label>
+        {draft.sourceEvent && <p className='sm:col-span-2 lg:col-span-3'>Regla de compra aprobada.
+          Coincidencia exacta con clave SAT {draft.satCode}. Para cambiarla, desactívala y crea otra regla.</p>}
+        <fieldset className='contents' disabled={!!draft.sourceEvent}>
         <label>Documento
           <select className={input} value={draft.kind}
             onChange={e => update({ kind: e.target.value === 'purchase' ? 'purchase' : 'purchase_credit' })}>
@@ -67,7 +70,7 @@ export function ReglasClasificacion({ company, year, rules, targets, segments, s
           <input type='date' className={input} min={draft.validFrom} value={draft.validTo ?? ''}
             onChange={e => update({ validTo: e.target.value || null })} />
         </label>
-        <label>Concepto contiene
+        <label>{draft.sourceEvent ? 'Concepto exacto' : 'Concepto contiene'}
           <input className={input} minLength={3} maxLength={200} value={draft.concept ?? ''}
             onChange={e => update({ concept: e.target.value })} />
         </label>
@@ -93,10 +96,11 @@ export function ReglasClasificacion({ company, year, rules, targets, segments, s
             {targets.map(a => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
           </select>
         </label>
-        <label className='flex items-center gap-2'>
+        </fieldset>
+        {!draft.sourceEvent && <label className='flex items-center gap-2'>
           <input type='checkbox' checked={draft.active} onChange={e => update({ active: e.target.checked })} />
           Regla activa
-        </label>
+        </label>}
         <div className='sm:col-span-2 lg:col-span-3 space-y-2'>
           {missing && <p>Agrega al menos un concepto, RFC o segmento.</p>}
           {dates && <p role='alert'>Verifica la vigencia de la regla.</p>}
@@ -105,7 +109,11 @@ export function ReglasClasificacion({ company, year, rules, targets, segments, s
             <p role='alert'>Elige un segmento activo para la regla.</p>}
           {draft.targetId && !targetAvailable &&
             <p role='alert'>La cuenta de la regla ya no está disponible. Elige una cuenta vigente.</p>}
-          <Button type='submit' disabled={invalid}>{draft.id ? 'Guardar nueva versión' : 'Crear regla'}</Button>
+          {draft.sourceEvent
+            ? <Button type='button' disabled={!draft.active} onClick={() => save({ ...draft, active: false })}>
+              {draft.active ? 'Desactivar regla de compra' : 'Regla desactivada'}
+            </Button>
+            : <Button type='submit' disabled={invalid}>{draft.id ? 'Guardar nueva versión' : 'Crear regla'}</Button>}
         </div>
       </form>
     </details>

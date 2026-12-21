@@ -1,7 +1,7 @@
 import type { Account } from '../../shared/types';
-
 /** Sugerencias para la revisión. Sólo una equivalencia del contador puede elegir una cuenta. */
 export type ClassificationRule = {
+  sourceEvent?: string; satCode?: string;
   id: string;
   companyId: string;
   version: number;
@@ -65,12 +65,10 @@ export const classificationLabels: Record<string, string> = {
   gasto_propio: 'Gasto propio',
   agente_extranjero: 'Servicios de agente extranjero',
 };
-
 export function eligibleTargets(company: string, accounts: Account[]) {
   return accounts.filter(a => a.companyId === company && a.isAffectable && a.currency === 'MXN'
     && (a.type === 'COSTOS' || a.type === 'GASTOS') && /^[56]/.test(a.code) && a.code !== '601-01-003');
 }
-
 const review = (reason: string, category: string | null = null): ClassificationSuggestion => ({
   status: 'review', category, reason, accountId: null, ruleId: null, ruleVersion: null,
 });
@@ -91,10 +89,13 @@ export function currentClassificationRules(input: ClassificationInput, rules: re
 }
 
 // Mismo criterio de coincidencia literal que lc_reclass. La heurística sólo explica y alerta.
-export function matchesConcept(rule: ClassificationRule, concept?: string | null) {
+export function matchesConcept(rule: ClassificationRule, concept?: string | null, satCode?: string | null) {
+  if (rule.sourceEvent || rule.satCode) {
+    return !!(rule.sourceEvent && rule.rfc && rule.concept && rule.satCode) && rule.kind === 'purchase' &&
+      upper(concept) === upper(rule.concept) && rule.satCode === satCode;
+  }
   return !rule.concept || upper(concept).includes(upper(rule.concept));
 }
-
 function classifyOne(input: ClassificationInput, rules: readonly ClassificationRule[]): ClassificationSuggestion {
   const text = upper(input.concept);
   if (upper(input.satCode) === '84121603' &&
@@ -110,7 +111,7 @@ function classifyOne(input: ClassificationInput, rules: readonly ClassificationR
   if (/\b(?:HONORARIOS?|SERVICIOS PROFESIONALES)\b/.test(text) && /^(7814|8114)/.test(upper(input.satCode))) {
     return review('El texto de honorarios y la clave del comprobante requieren cotejo.');
   }
-  const matches = rules.filter((rule) => matchesConcept(rule, input.concept));
+  const matches = rules.filter((rule) => matchesConcept(rule, input.concept, input.satCode));
   if (matches.length > 1) return review('Coinciden varias reglas. Delimita sus condiciones.', category);
   const rule = matches[0];
   if (rule) {

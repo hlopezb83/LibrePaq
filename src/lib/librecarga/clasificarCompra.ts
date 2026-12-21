@@ -73,8 +73,13 @@ export function purchaseClassifier(p: Proposal, ctx: PlanContext): (row: Movemen
     if (!active.length) return [row];
     if (!doc?.xmlRaw) fail('Recupera el XML original para verificar el desglose de la compra.');
     lines ??= linesFromXml(doc);
-    if (!lines.some((line) => active.some((r) => matchesConcept(r, line.description)))) return [row];
+    const matching = active.filter(r => lines!.some(line => matchesConcept(r, line.description, line.satCode)));
+    if (!matching.length) return [row];
     const mixed = new Set(lines.map(identity)).size > 1;
+    if (matching.some(r => r.sourceEvent) && (mixed || doc.statusSat !== 'VIGENTE' ||
+      p.data.allocations?.some(a => a.thirdParty))) {
+      fail('La regla recordada requiere una compra propia vigente con un solo concepto fiscal.');
+    }
     if (mixed && (p.data.allocations?.length ?? 0) > 1) {
       fail('Identifica el importe de cada concepto por embarque antes de aplicar reglas a esta compra mixta.');
     }

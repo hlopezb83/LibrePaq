@@ -14,6 +14,7 @@ import {
 import { Workspace } from '../src/views/LibreCargaView';
 import { Reclasificacion } from '../src/views/librecarga/Reclasificacion';
 import { ReglasClasificacion } from '../src/views/librecarga/ReglasClasificacion';
+import { FormularioRegla, RecordarClasificacion } from '../src/views/librecarga/RecordarClasificacion';
 import { SeleccionAjustes } from '../src/views/librecarga/SeleccionAjustes';
 import { ConfirmarAjustes } from '../src/views/librecarga/ConfirmarAjustes';
 import { Partidas } from '../src/views/librecarga/Partidas';
@@ -84,6 +85,54 @@ const change = (tag: string, index: number, value: string, checked = true) => (t
 const submit = (tree: ReactNode) => fields(tree, 'form')[0]!.onSubmit({ preventDefault() {} });
 const click = (name: string) => (tree: ReactNode) =>
   controls(tree, Button).find(b => b.children === name)!.onClick!({} as React.MouseEvent<HTMLButtonElement>);
+
+test('recordar una clasificación exige categoría, vigencia y confirmación. Una regla guardada solo se desactiva', async () => {
+  const proof: rpc.RuleOrigin = {
+    sourceEvent: 'evento', companyId: co, kind: 'purchase', date: '2026-12-04', rfc: 'AAA010101AAA',
+    supplier: 'Fletes demo', concept: 'Flete nacional', satCode: '78101800', segmentId: null,
+    targetId: target.id, targetName: target.name, targetCode: target.code,
+  };
+  const savedRule: ClassificationRule = {
+    ...rule, kind: 'purchase', rfc: proof.rfc, segmentId: null, targetId: target.id, concept: proof.concept,
+    category: 'flete', sourceEvent: proof.sourceEvent, satCode: proof.satCode, active: true, validFrom: proof.date, validTo: null,
+  };
+  const q = client();
+  q.setQueryData(['lc', co, 'rule-origin', proof.sourceEvent], [proof, []]);
+  const opened = exercise(() => RecordarClasificacion({ company: co, source: proof.sourceEvent }),
+    [click('Recordar clasificación')], q);
+  expect(controls(opened[0], FormularioRegla)).toHaveLength(0);
+  expect(html(opened[1])).toContain('Verificando el CFDI');
+  const save = spyOn(rpc, 'saveRule').mockResolvedValue(savedRule);
+  try {
+    const again = exercise(() => FormularioRegla({ origin: proof, rules: [savedRule] }),
+      [change('select', 0, 'flete'), submit], q);
+    expect(html(again[0])).toContain('ya tiene una regla activa');
+    expect(controls(again[1], Button)[0]?.disabled).toBe(true);
+    expect(save).not.toHaveBeenCalled();
+    const done = new Promise<void>(resolve => {
+      spyOn(q, 'invalidateQueries').mockImplementation(async opt => {
+        if (opt?.queryKey?.[2] === 'reclassification') resolve();
+      });
+    });
+    const views = exercise(() => FormularioRegla({ origin: proof }), [
+      submit, change('select', 0, 'seguro'), submit, change('select', 0, 'flete'),
+      change('input', 0, '2026-11-01'), submit, change('input', 0, proof.date),
+      change('input', 1, '2026-12-31'), submit,
+    ], q);
+    expect(html(views[2])).toContain('requieren cotejo');
+    expect(html(views[5])).toContain('Revisa la vigencia');
+    await done;
+    expect(save).toHaveBeenCalledTimes(1);
+    const payload = save.mock.calls[0]![1];
+    expect(payload).toMatchObject({ sourceEvent: proof.sourceEvent, validTo: '2026-12-31', category: 'flete',
+      targetId: proof.targetId, concept: proof.concept, satCode: proof.satCode, rfc: proof.rfc });
+    expect(payload.id).toBeUndefined();
+  } finally { save.mockRestore(); }
+  const versions: ChangeRule[] = [];
+  exercise(() => ReglasClasificacion({ ...base, rules: [savedRule], year: 2026, save: r => versions.push(r) }),
+    [change('select', 0, savedRule.id), submit, click('Desactivar regla de compra')]);
+  expect(versions).toEqual([{ ...savedRule, active: false }]);
+});
 
 test('la consulta, reglas, aprobación y reversión usan RPC acotadas, con empresa y versión explícitas', async () => {
   const report = { total: 1, journals: 1, rows: [row], rules: [rule] };
