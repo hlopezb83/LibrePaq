@@ -85,6 +85,8 @@ test('SQLite y HTTP concilian el resultado completo, las ventanas y la selecció
     expect(getPolizas(company,2026,10,[])).toEqual([]);
     const pol=await localVault.getJournalIndex(company,{...journal,search:'Prueba 2'});
     expect(pol.ids).toHaveLength(11);
+    expect(pol.first?.map(row => row.id)).toEqual(pol.ids);
+    expect((await localVault.getJournalIndex(company, { ...journal, from: 1 })).ids).toHaveLength(50);
     expect(pol.totals).toEqual({cargos:1276,abonos:1276});
     const rows=await localVault.getJournalRows(company,pol.ids);
     expect(rows.map(p=>p.id)).toEqual(pol.ids);
@@ -99,6 +101,13 @@ test('SQLite y HTTP concilian el resultado completo, las ventanas y la selecció
       expect((await fetch('/api/'+url+'?companyId='+company,{headers:{'X-User-Id':'otra'}})).ok).toBe(false);
     }
     await expect(localVault.getVaultRows(company,['falta'])).rejects.toThrow();
+    expect(index.first).toBeUndefined();
+    db.exec(monthSql(500, false, 1).replace('BEGIN;', '').replace('COMMIT;', ''));
+    const short = await localVault.getVaultIndex('split_500_1', filters);
+    expect(short.ids).toHaveLength(125);
+    expect(short.first?.map(row => row.id)).toEqual(short.ids.slice(0, 100));
+    expect(short.first).toEqual(await localVault.getVaultRows('split_500_1', short.ids.slice(0, 100)));
+    expect(short.totals).toEqual(computeCfdiTotals(getCfdiDocuments('split_500_1')));
   } finally {
     globalThis.fetch=raw;setApiAuthUser(null);
     db.exec('ROLLBACK TO blocks;RELEASE blocks;');
@@ -124,9 +133,10 @@ test('El adaptador de nube valida la respuesta, identifica la empresa y falla si
     totals:{subtotal:10,iva:1.6,total:11.6,retenciones:0}};
   const pol={ids:['p'],total:1,linked:0,totals:{cargos:10,abonos:10},last:{},types:{},periods:{}};
   let fail=false;
+  let preview: object = {};
   const rpc=spyOn(supabase,'rpc').mockImplementation(((name:string)=>({data:name==='erp_count'?1:
     name==='erp_journal_rows'?[{id:'p',company_id:company,folio:1,tipo:'DIARIO',poliza_movements:[],poliza_cfdis:[]}]:
-    name==='erp_journal_index'?pol:index,error:fail?Error('rechazado'):null})) as never);
+    name==='erp_journal_index'?pol:{ ...index, ...preview },error:fail?Error('rechazado'):null})) as never);
   const from=spyOn(supabase,'from').mockImplementation(((table:string)=>{
     const data=table==='polizas'?[{id:'p',company_id:company,folio:1,tipo:'DIARIO',poliza_movements:[]}]:
       table==='poliza_cfdis'?[]:[{id:'v',uuid:'F',company_id:company,fecha:'2026-10-01',tipo_comprobante:'I',xml_raw:'<doc/>'}];
@@ -136,6 +146,10 @@ test('El adaptador de nube valida la respuesta, identifica la empresa y falla si
   try{
     expect(await supabaseVault.getWorkspaceCount(company,'pending',2026,10)).toBe(1);
     expect(await supabaseVault.getVaultIndex(company,filters)).toEqual(index);
+    preview = { first: [{id:'v',uuid:'F',company_id:company,fecha:'2026-10-01',tipo_comprobante:'I'}] };
+    expect((await supabaseVault.getVaultIndex(company,filters)).first?.[0]?.id).toBe('v');
+    preview = { first: [{id:'v',company_id:'otra'}] };
+    await expect(supabaseVault.getVaultIndex(company,filters)).rejects.toThrow('otra empresa');
     expect(await supabaseVault.getJournalIndex(company,journal)).toEqual(pol);
     expect((await supabaseVault.getJournalRows(company,['p']))[0]?.id).toBe('p');
     for(const xml of [true,false])expect((await supabaseVault.getVaultRows(company,['v'],xml))[0]?.id).toBe('v');
