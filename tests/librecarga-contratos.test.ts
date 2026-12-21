@@ -32,7 +32,12 @@ async function withQueries(work: () => Promise<void>, deny = false) {
         case 'lc_issue_code': return Response.json('codigo-local');
         case 'lc_revoke':
         case 'lc_mappings': return new Response(null,{status:204});
-        case 'polizas': return Response.json({ id:'p1', fecha:'2026-12-07T12:00:00Z' });
+        case 'polizas': {
+          const id = url.searchParams.get('id')?.slice(3);
+          const fecha = id === 'instant' ? '2026-01-01T00:00:00.000001+00:00' :
+            id === 'p1' ? '2026-12-07T12:00:00Z' : '2026-01-01T00:00:00+00:00';
+          return Response.json({ id, fecha, ejercicio: id === 'prior' ? 2025 : 2026, periodo: id === 'prior' ? 12 : 1 });
+        }
         case 'poliza_movements': return Response.json([{cargo:116,abono:0},{cargo:0,abono:116}]);
         case 'lc_profit': return Response.json([
           { shipment_id:'s', business_segment_id:'seg' }, { shipment_id:'t', business_segment_id:null },
@@ -48,6 +53,19 @@ async function withQueries(work: () => Promise<void>, deny = false) {
   try { await work(); } finally { from.mockRestore(); rpc.mockRestore(); }
   return calls;
 }
+
+test('la fecha de la póliza original coincide con el auxiliar y la fecha mínima de reversión', async()=>{
+  const calls = await withQueries(async()=>{
+    expect((await previousJournal(company,'civil')).pol.fecha).toBe('2026-01-01');
+    expect((await previousJournal(company,'prior')).pol.fecha).toBe('2025-12-31');
+    expect((await previousJournal(company,'instant')).pol.fecha).toBe('2025-12-31');
+    expect((await previousJournal(company,'p1')).pol.fecha).toBe('2026-12-07');
+  });
+  for (const {url} of calls.filter(c=>c.url.pathname.endsWith('/polizas'))) {
+    expect(url.searchParams.get('company_id')).toBe('eq.'+company);
+    expect(url.searchParams.get('select')?.split(',')).toEqual(expect.arrayContaining(['ejercicio','periodo','fecha']));
+  }
+});
 
 test('paginación, empresa, motivo, saldos y equivalencias conservan su alcance', async()=>{
   const calls = await withQueries(async()=>{
