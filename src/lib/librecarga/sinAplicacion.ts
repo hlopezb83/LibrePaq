@@ -11,7 +11,7 @@ export function unappliedCounterpart(p: Proposal, ctx: PlanContext, receipt: boo
   if (
     !p.source.startsWith(prefix) || !d.support?.trim() || d.support !== p.source.slice(prefix.length) ||
     d.category !== 'banco_sin_aplicacion' || !d.bankId || d.state !== 'active' || !(d.amount > 0) ||
-    d.applications?.length || d.relatedUuid || d.uuid || d.fx
+    d.applications?.length || d.supplierBatch || d.relatedUuid || d.paymentId || d.uuid || d.fx
   ) fail('La cartola requiere movimiento bancario vigente, soporte coincidente e importe sin aplicación.');
   const key = receipt ? 'role:unapplied_receipt' : 'role:unapplied_payment';
   const account = effectiveAccount(ctx, key);

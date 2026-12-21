@@ -1,8 +1,49 @@
+import { useState } from 'react';
 import { LibreCargaPdfButton } from '../../components/LibreCargaPdfButton';
 import { sourceDigest } from '../../lib/librecarga/huellaPdf';
-import type { Company } from '../../shared/types';
+import type { Company, ThirdPartyRecord } from '../../shared/types';
 import type { Proposal } from '../../lib/librecarga/types';
-import { money, statuses } from './comun';
+import { input, message, money, statuses } from './comun';
+
+export function ProveedorExtranjero({ suppliers, loading, error, value, select }: {
+  suppliers: ThirdPartyRecord[]; loading: boolean; error: unknown; value?: string; select: (id: string) => void;
+}) {
+  // La revisión sólo recibe un tercero después del cotejo. Cambiarlo invalida el cálculo anterior.
+  const [draft, setDraft] = useState<string>();
+  const chosen = draft ?? value ?? '';
+  const supplier = suppliers.find(t => t.id === chosen);
+  return (
+    <div className='space-y-1'>
+      <label className='block'>
+        Proveedor extranjero del catálogo
+        <select className={input} value={supplier?.id ?? ''} disabled={loading || !suppliers.length}
+          onChange={e => { setDraft(e.target.value); select(''); }}>
+          <option value=''>{loading ? 'Consultando proveedores…' : 'Seleccionar tercero'}</option>
+          {suppliers.map(t => (
+            <option key={t.id} value={t.id}>
+              {t.nombre} · {t.pais} · {t.idFiscal} · {t.cuentaContrapartidaCode}
+            </option>
+          ))}
+        </select>
+      </label>
+      {error ? <p role='alert'>{message(error)}</p>
+        : !loading && !suppliers.length
+        ? <p role='status'>Completa el país, la identificación fiscal y el auxiliar de pasivo del proveedor en Terceros.</p>
+        : <p className='text-sm'>Coteja proveedor, folio, fecha, moneda e importe con el PDF original antes de aprobar.</p>}
+      {supplier && !loading && !error && (
+        <div className='space-y-2 rounded-lg border p-3 text-sm'>
+          <p>{supplier.nombre} · {supplier.pais} · ID fiscal {supplier.idFiscal}</p>
+          <p>Si algún dato difiere, corrige el catálogo o solicita la corrección en LibreCarga antes de continuar.</p>
+          <label className='flex items-start gap-2'>
+            <input type='checkbox' checked={value === supplier.id} className='mt-1'
+              onChange={e => select(e.target.checked ? supplier.id : '')} />
+            Cotejé el proveedor, folio, fecha, moneda e importe con el PDF original
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function DetallePropuesta({ p, company }: { p: Proposal; company: Company }) {
   const data = p.data;
@@ -54,6 +95,11 @@ export function DetallePropuesta({ p, company }: { p: Proposal; company: Company
         )}
         {data.foreign && (p.kind === 'purchase' || p.kind === 'purchase_credit') && (
           <div>
+            <dt>Folio del proveedor</dt>
+            <dd className='break-all'>
+              {data.reference?.trim() && data.reference.trim().toUpperCase() !== p.source.toUpperCase()
+                ? data.reference : 'Sin folio identificado. Revísalo en LibreCarga.'}
+            </dd>
             <dt>PDF de origen</dt>
             <dd>
               {sourceDigest(data.support)

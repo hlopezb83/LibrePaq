@@ -21,12 +21,12 @@ BEGIN
   INSERT INTO public.accounts(id,company_id,code,name,type,nature,level,is_affectable,sat_group_code,initial_balance)
     VALUES(debit,co,'118.01','IVA','ACTIVO','DEUDORA',1,true,'118.01',0),
       (credit,co,'119.01','IVA pendiente','ACTIVO','DEUDORA',1,true,'119.01',0);
-  drs:=jsonb_build_array(jsonb_build_object('idDocumento',inv1,'impPagado',80,'monedaDr','MXN','fechaPago',day0),
-    jsonb_build_object('idDocumento',inv2,'impPagado',36,'monedaDr','MXN','fechaPago',day0));
+  drs:=jsonb_build_array(jsonb_build_object('idDocumento',inv1,'numParcialidad',1,'impPagado',80,'monedaDr','MXN','fechaPago',day0),
+    jsonb_build_object('idDocumento',inv2,'numParcialidad',1,'impPagado',36,'monedaDr','MXN','fechaPago',day0));
   INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,emisor_rfc,emisor_nombre,receptor_rfc,receptor_nombre,
     concepto_principal,moneda,tipo_cambio,total,xml_raw,uuid_relacionado,related_docs)
     VALUES(fiscal,co,fiscal,day0,'P','RECIBIDO','CCC010101CC1','Proveedor','XAXX010101001','Empresa','Pago','MXN',1,116,'<qa-rep/>',inv1,drs),
-      (standalone,co,standalone,day0,'P','RECIBIDO','CCC010101CC1','Proveedor','XAXX010101001','Empresa','Pago','MXN',1,80,'<qa-rep/>',inv1,jsonb_build_array(drs->0));
+      (standalone,co,standalone,day0,'P','RECIBIDO','CCC010101CC1','Proveedor','XAXX010101001','Empresa','Pago','MXN',1,80,'<qa-rep/>',inv1,jsonb_build_array((drs->0)||'{"numParcialidad":2}'));
   d:=jsonb_build_object('date',day0,'currency','MXN','rate',1,'state','pending','issue','Vincular el REP del proveedor desde la Bóveda',
     'thirdParty','proveedor','rfc','CCC010101CC1','reference','TP-1','supplierBatch',jsonb_build_object('id',batch,'applications',
       jsonb_build_array(jsonb_build_object('id',pay1,'uuid',inv1,'amount',80,'applied',80,'currency','MXN'),

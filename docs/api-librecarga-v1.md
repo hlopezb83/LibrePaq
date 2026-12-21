@@ -10,6 +10,15 @@ El propietario o socio autorizado de la empresa activa elige **Configuración y 
 
 **Desactivar LibreCarga → Desactivar y desvincular** llama a `lc_set_enabled(p_company, false)`. Impide generar códigos, recibir movimientos y aprobar pendientes. La Bóveda conserva los originales ya contabilizados para usuarios con acceso. Volver a activar requiere una vinculación nueva. Para una interrupción temporal conviene pausar la sincronización en LibreCarga.
 
+## Cruce histórico del contador
+
+En **Integraciones → LibreCarga → Histórico**, elige el ejercicio activo, filtra por mes y resultado, o busca un UUID, una referencia o un folio de póliza. Los datos provienen de la última versión recibida por origen y de la Bóveda de la empresa. Una carga parcial también muestra documentos aún sin contraparte. El periodo corresponde a la fecha del origen y, para los registros exclusivos de Bóveda, a la fecha del CFDI.
+
+- Una coincidencia por serie y folio exige verificar RFC, XML y UUID en LibreCarga y reprocesar. El candidato sigue apareciendo por separado en la Bóveda hasta confirmar su identidad. Los conteos representan registros del cruce y pueden incluir ambos lados de una misma operación.
+- Antes de aprobar una baja, comprueba el estado registrado, la fecha de verificación y su evidencia. La papelera no acredita la cancelación. Una sustitución requiere la relación 04 con el UUID anterior y verificar que su baja y su reversión estén resueltas.
+- La consulta autenticada `lc_history_report(p_company, p_year, p_month, p_filter, p_page, p_search)` admite mes 0 para todo el año, filtro `all` y páginas de 25 filas desde cero. Devuelve `counts` por resultado antes del filtro de categoría, `total` filtrado, `uniqueUuids` para los UUID fiscales distintos en el filtro y `rows` sin archivos. No consulta el SAT ni modifica la cola o el diario. Requiere el módulo habilitado y permiso contable del cliente.
+- Si un UUID figura en varias fuentes, `activeUses` y `cancelledUses` cuentan todos los orígenes activos o de baja de la empresa para ese UUID, incluso de otros meses. Verifica la operación que sigue activa antes de decidir cualquier reversión.
+
 ## Supervisión técnica en LibrePaq
 
 La pestaña **Administración → Integraciones** (`/admin?tab=integrations`) está disponible para el superadmin de nube fuera de Modo Soporte. Desde **Empresas → Inspeccionar → Ver integración con LibreCarga** se abre el expediente técnico. Hay que guardar o descartar las ediciones de cuota antes de cambiar de sección.
@@ -48,6 +57,8 @@ Ruta base `https://<proyecto-librepaq>.supabase.co/functions/v1/librecarga`. Req
 El servicio responde 400 por cuerpo o cursor inválido, 401/403 por autenticación o vinculación, 404 por un recurso ausente, 409 por conflicto de identidad o de vínculo, 413 por exceso de tamaño, 422 por evento inválido y 503 si una dependencia falla. El cuerpo de error contiene la clave `error`. Para una entrega incierta se repiten la identidad, versión e instantánea originales.
 
 ## Originales de proveedores extranjeros
+
+Una compra o nota con UUID fiscal conserva el flujo de CFDI y su XML, aunque el proveedor esté registrado como extranjero. Reservar `foreign=true` para documentos extranjeros sin CFDI. Una entrega activa que mezcle ese indicador con UUID o XML recibe `LC_PDF_MISMATCH` y debe corregirse en origen.
 
 Para una compra o nota de crédito de proveedor activa con `data.foreign=true`, enviar `POST /v1/events` como `multipart/form-data`. Incluir exactamente dos partes.
 
@@ -175,3 +186,26 @@ La vista previa de LibrePaq consulta la RPC interna `lc_review_context(p_company
 En la acción `status` de la función `librepaq-sync` de LibreCarga, `page` pagina movimientos y `historyPage` pagina el historial. Ambos índices comienzan en cero y cada página contiene hasta 50 filas.
 
 Ejecutar `node scripts/puente/regresion15/run.mjs` en el árbol hermano de LibreCarga después de A01–A17. La matriz y los límites están en `docs/librepaq/regresion-15.md` de ese repositorio.
+
+## Reclasificación de gastos
+
+En Integraciones → LibreCarga → Reclasificación, el contador del cliente puede revisar la cuenta de honorarios 601-01-003. El listado está disponible en empresas habilitadas con vínculo activo. Una línea representa una partida y una póliza puede tener varias. La lectura, las sugerencias y el guardado de reglas no generan asientos.
+
+1. Filtra por ejercicio, mes, estado o texto. Comprueba UUID, proveedor, fecha fiscal, fecha de póliza, importe y todos los conceptos del XML. El texto es un indicio. Verifica el contrato y el reparto del embarque.
+2. Para definir una regla usa la empresa, tipo de compra, vigencia y criterios de concepto, RFC o segmento. Elige una cuenta de costos o gastos afectable en MXN. Una nueva versión sustituye a la anterior para futuras revisiones. Resuelve coincidencias contradictorias antes de continuar.
+3. Selecciona hasta 25 partidas de la página. Comprueba el cargo, el abono y el efecto mensual. Registra el motivo y aprueba. El ajuste afecta al periodo original. Conserva el diario anterior, sus impuestos, bancos y auxiliares.
+4. Si cambia la evidencia o la versión, vuelve a consultar. Ante una interrupción, revisa el filtro Con ajuste antes de repetir la operación. Para corregir un ajuste, identifica su folio, indica el motivo de la reversión y confirma. Si llega una baja posterior, revierte primero el ajuste y revisa la cancelación por separado. Un periodo bloqueado requiere intervención del responsable del cierre.
+
+Las compras con baja o sustitución, notas históricas sin linaje, partidas con conceptos diferentes, gastos de terceros y operaciones de divisas detectadas requieren aclaración fuera del ajuste directo. El módulo no resuelve diferencias fiscales ni modifica el estado SAT. Para compras nuevas, el puente conserva las equivalencias explícitas. Reparte por concepto únicamente si cuenta con evidencia suficiente y exige que las notas con regla coincidan con el concepto, cuenta, segmento y embarque originales.
+
+### RPC internas de LibrePaq
+
+| Operación | Contrato |
+|---|---|
+| `lc_reclass_report` | Empresa, ejercicio, mes (0 para año), página desde cero, búsqueda y filtro. Devuelve totales, filas con huella, diagnóstico y reglas vigentes o desactivadas. |
+| `lc_reclass_rules` y `lc_reclass_rule` | Consultar las últimas versiones o registrar una nueva. Al editar envía identificador y versión leída. |
+| `lc_reclass_apply` | Lista de identificadores de partida, huella, cuenta destino, motivo y, cuando corresponda, identificador y versión de la regla. Una partida inválida cancela el lote completo. |
+| `lc_reclass_reverse` | Identificador de ajuste y motivo. Una repetición devuelve el mismo diario de reversión. |
+| `lc_review` | Las propuestas nuevas que usan reglas identifican las versiones en `reclassRules` de la cabecera y en `reclassRule` de cada partida afectada. |
+
+Estas operaciones usan la identidad autenticada del contador en LibrePaq. No amplían la API de entrega entre ERP. La migración `20261229000010` debe instalarse antes de usar esta interfaz. La regresión de base de datos está en `supabase/tests/librecarga-reclasificacion.sql`.

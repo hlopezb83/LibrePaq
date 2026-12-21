@@ -8,13 +8,31 @@ import { CfdiActionsCell } from '../src/views/cfdi/CfdiActionsCell';
 import { Revision } from '../src/views/librecarga/Revision';
 import { downloadOriginalPdf, resolveOriginalPdf } from '../src/lib/librecarga/pdf';
 import { sha256Hex, sourceDigest } from '../src/lib/librecarga/huellaPdf';
-import { foreignRow } from '../src/lib/librecarga/extranjero';
+import { foreignRow, foreignSuppliers } from '../src/lib/librecarga/extranjero';
+import { decide, preview } from '../src/lib/librecarga/servicio';
+import { ProveedorExtranjero } from '../src/views/librecarga/DetallePropuesta';
+import { SAMPLE_ACCOUNT } from './fiscal-bancos-datos';
 import { computeCfdiTotals, filterCfdis } from '../src/lib/services/cfdi-filter';
 import { mapSupabaseCfdi } from '../src/lib/supabase/supabase-cfdi-mappers';
 import type { Database } from '../src/lib/database.types';
 import type { Company, ThirdPartyRecord } from '../src/shared/types';
 import type { Proposal } from '../src/lib/librecarga/types';
-const pdf = '%PDF-1.7\nsoporte sintético\n%%EOF',
+function samplePdf(marker = 'A') {
+  let body = '%PDF-1.7\n% ' + marker + '\n';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>',
+  ];
+  const offsets = objects.map((value, n) => {
+    const index = body.length;
+    body += (n + 1) + ' 0 obj\n' + value + '\nendobj\n';
+    return String(index).padStart(10, '0') + ' 00000 n \n';
+  });
+  return body + 'xref\n0 4\n0000000000 65535 f \n' + offsets.join('') +
+    'trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n' + body.length + '\n%%EOF\n';
+}
+const pdf = samplePdf(),
   org = 'a0000000-0000-4000-8000-000000000001',
   day = '2027-04-10';
 const digest = await sha256Hex(new TextEncoder().encode(pdf).buffer),
@@ -38,7 +56,7 @@ const third: ThirdPartyRecord = {
   rfc: 'XEXX010101000',
   rol: 'PROVEEDOR',
   cuentaOperacionCode: '',
-  cuentaContrapartidaCode: '',
+  cuentaContrapartidaCode: '201-01-001',
   tipoTerceroDiot: '05',
   tipoOperacionDiot: '85',
   tasaIvaDefault: 0,
@@ -175,6 +193,96 @@ test('identidad extranjera idempotente por empresa, fuente, clase y versión con
   const nc = await foreignRow(company, { ...p, kind: 'purchase_credit' }, third);
   expect(nc.tipo_comprobante).toBe('E');
 });
+
+test('la apertura y la compra exigen proveedor identificable y auxiliar de pasivo propio y afectable', async () => {
+  const account = { ...SAMPLE_ACCOUNT, companyId: company.id, code: third.cuentaContrapartidaCode, type: 'PASIVO' as const };
+  const bad = [{ pais: 'MX' }, { pais: 'Otro' }, { pais: 'Sin país' }, { idFiscal: 'XEXX010101000' },
+    { idFiscal: 'N/A' }, { cuentaContrapartidaCode: '' }, { companyId: 'otra' }, { rol: 'CLIENTE' as const }];
+  const suppliers = foreignSuppliers(company.id, [third, ...bad.map(change => ({ ...third, ...change }))], [account]);
+  expect(suppliers).toEqual([third]);
+  expect(foreignSuppliers(company.id, [third], [{ ...account, isAffectable: false }, { ...account, type: 'ACTIVO' },
+    { ...account, companyId: 'otra' }])).toEqual([]);
+  const singleton = { loading: false, error: null, suppliers, select: () => {} };
+  const choice = renderToStaticMarkup(<ProveedorExtranjero {...singleton} />);
+  expect(choice).toContain('USA · X12345 · 201-01-001');
+  expect(choice).toContain('Coteja proveedor, folio, fecha, moneda e importe');
+  expect(renderToStaticMarkup(<ProveedorExtranjero {...singleton} suppliers={[]} />)).toContain('Completa el país');
+  for (const change of [{ date: '2026-02-30' }, { amount: 0 }, { amount: 10.005 }, { reference: p.source.toUpperCase() }]) {
+    await expect(foreignRow(company, { ...p, data: { ...p.data, ...change } }, third)).rejects.toThrow();
+  }
+  const fake = '%PDF-1.4\ntexto sin objetos\n%%EOF';
+  const fakePath = org + '/' + await sha256Hex(new TextEncoder().encode(fake).buffer) + '.pdf';
+  await expect(downloadOriginalPdf(company.id, { document: 'doc' }, mockDb(fakePath, fake).db))
+    .rejects.toThrow('archivo PDF');
+});
+
+test('previsualizar coteja cada folio, vuelve a leer el PDF al aprobar y distingue la repetición de un original', async () => {
+  const config = { event: p, file: pdf, duplicate: false, identity: 'X12345', approvals: 0, downloads: 0, existing: false };
+  const { id: company_id } = company;
+  const body = (file: string) => sha256Hex(new TextEncoder().encode(file).buffer);
+  const db = createClient<Database>('http://127.0.0.1:9', 'local', {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: Object.assign(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const route = new URL(String(url)).pathname, d = config.event.data;
+      if (route.startsWith('/storage/v1/object/librecarga-pdf/')) {
+        expect(route).toEndWith(org + '/' + sourceDigest(d.support) + '.pdf');
+        expect(init?.cache).toBe('no-store');
+        config.downloads++;
+        return new Response(config.file, { headers: { 'content-type': 'application/pdf' } });
+      }
+      switch (route.split('/').at(-1)) {
+        case 'lc_proposals': return Response.json(config.event);
+        case 'lc_mappings': return Response.json([{ key: 'role:cost', account_id: 'expense', segment_id: null, company_id }]);
+        case 'accounts': return Response.json([
+          { id: 'expense', code: '501-01-101', name: 'Fletes', company_id, currency: 'USD', type: 'COSTOS', is_affectable: true },
+          { id: 'debt', code: third.cuentaContrapartidaCode, name: 'Deuda', company_id, currency: 'USD', type: 'PASIVO', is_affectable: true },
+        ]);
+        case 'third_parties': return Response.json([{ ...third, company_id,
+          id_fiscal: config.identity, cuenta_contrapartida_code: third.cuentaContrapartidaCode }]);
+        case 'cfdi_documents': return Response.json(config.existing
+          ? [{ ...await foreignRow(company, config.event, third), company_id, id: 'previo', fecha: '2027-04-11' }] : []);
+        case 'business_segments':
+        case 'period_locks': return Response.json([]);
+        case 'lc_foreign_check':
+          expect(JSON.parse(String(init?.body))).toEqual({ p_company: company_id, p_event: config.event.id, p_supplier: third.id });
+          return config.duplicate ? Response.json({ message: 'LC_FOREIGN_DUPLICATE' }, { status: 400 }) : Response.json(true);
+        case 'lc_pdf': return Response.json(org + '/' + sourceDigest(d.support) + '.pdf');
+        case 'lc_review':
+          config.approvals++;
+          return Response.json({ status: 'approved' });
+        default: throw Error('Consulta inesperada en el escenario de proveedor extranjero.');
+      }
+    }, { preconnect() {} }) },
+  });
+  const options = { date: day, thirdPartyId: third.id, openingVerified: false };
+  const first = await preview(company, p.id, options, db);
+  expect(first.cfdi).toMatchObject({ foreign_country: 'USA', foreign_tax_id: 'X12345', fecha: day, folio: 'INV/4',
+    total: 200, moneda: 'USD', third_party_id: third.id });
+  expect(config.downloads).toBe(1);
+  config.file = samplePdf('B');
+  await expect(decide(company, p, options, 'approve', '', first, db)).rejects.toThrow('SHA-256');
+  expect(config.downloads).toBe(2);
+  config.file = pdf;
+  config.identity = 'CAMBIO';
+  await expect(decide(company, p, options, 'approve', '', first, db)).rejects.toThrow('Cambió');
+  expect(config.approvals).toBe(0);
+  config.identity = third.idFiscal!;
+  config.existing = true;
+  await expect(preview(company, p.id, options, db)).rejects.toThrow('otro documento');
+  config.existing = false;
+  await decide(company, p, options, 'approve', '', first, db);
+  config.file = samplePdf('B');
+  config.event = { ...p, id: 'segundo', source: 'foreign-invoice-5',
+    data: { ...p.data, reference: 'INV/5', support: 'sha256:' + await body(config.file) } };
+  const second = await preview(company, config.event.id, options, db);
+  expect(second.cfdi?.uuid).not.toBe(first.cfdi?.uuid);
+  expect(second.cfdi).toMatchObject({ folio: 'INV/5', fecha: day, total: 200, moneda: 'USD', third_party_id: third.id });
+  await decide(company, config.event, options, 'approve', '', second, db);
+  config.duplicate = true;
+  config.event = { ...p, id: 'repetido', source: 'foreign-invoice-copy', data: { ...p.data, reference: 'INV/6' } };
+  await expect(preview(company, config.event.id, options, db)).rejects.toThrow('ya consta');
+  expect(config.approvals).toBe(2);
+});
 const view = (child: React.ReactNode) =>
   renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
@@ -199,6 +307,12 @@ test('PDF en revisión pendiente y aprobada, y en el inspector real de Bóveda s
   const noSupport = view(
     <Revision company={company} p={{ ...p, data: { ...p.data, support: '' } }} connected close={() => {}} />,
   );
+  const opening = view(
+    <Revision company={company} p={{ ...p, data: { ...p.data, opening: true, cutoff: '2027-05-01' } }}
+      connected close={() => {}} />,
+  );
+  expect(opening).toContain('Proveedor extranjero del catálogo');
+  expect(opening).toContain('Coteja proveedor, folio, fecha, moneda e importe');
   expect(noSupport).toContain('Pendiente de respaldo');
   expect(noSupport).not.toContain('Descargar PDF original');
   const row = await foreignRow(company, p, third),

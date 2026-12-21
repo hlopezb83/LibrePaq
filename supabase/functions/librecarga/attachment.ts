@@ -76,15 +76,14 @@ export async function archivePdf(
   await beforeUpload?.();
   const bucket = db.storage.from("librecarga-pdf");
   const path = org + "/" + hash.slice(7) + ".pdf";
-  const { error } = await bucket.upload(path, new Uint8Array(await file.arrayBuffer()), {
+  await bucket.upload(path, new Uint8Array(await file.arrayBuffer()), {
     contentType: "application/pdf",
     cacheControl: "0",
     upsert: false,
   });
-  // Si se perdió el acuse o hubo entregas simultáneas sólo se reutiliza una copia idéntica.
-  if (error) {
-    const stored = await bucket.download(path);
-    if (stored.error || !stored.data) throw new AttachmentError("LC_PDF_STORAGE", 503);
-    if (await pdfSupport(stored.data) !== hash) throw new AttachmentError("LC_PDF_CONFLICT", 409);
-  }
+  // Confirmar los bytes privados incluso tras un alta exitosa. Una entrega simultánea
+  // o una respuesta perdida sólo se recupera si hay una copia idéntica en el destino.
+  const stored = await bucket.download(path, {}, { cache: "no-store" });
+  if (stored.error || !stored.data) throw new AttachmentError("LC_PDF_STORAGE", 503);
+  if (await pdfSupport(stored.data) !== hash) throw new AttachmentError("LC_PDF_CONFLICT", 409);
 }

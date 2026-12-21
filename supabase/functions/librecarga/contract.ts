@@ -61,6 +61,13 @@ export interface SourceData {
   // En compras extranjeras activas, sha256:<hex> del PDF binario adjunto a POST /v1/events.
   // La propuesta y los acuses nunca contienen los bytes ni el localizador privado del origen.
   support?: string;
+  // Provisiones expresadas en la moneda del concepto y ligadas a su soporte.
+  originalAmount?: number;
+  coveredAmount?: number;
+  coveredOn?: string;
+  // La comisión nace del cobro. La liquidación identifica los devengos íntegros.
+  paymentId?: string;
+  commissions?: Array<{ source: string; amount: number }>;
   applications?: Array<
     {
       id: string;

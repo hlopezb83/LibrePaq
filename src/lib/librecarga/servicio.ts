@@ -8,8 +8,7 @@ import {
 } from '../supabase/supabase-cfdi-mappers';
 import { assertSupabasePeriodOpen } from '../supabase/supabase-polizas-locks';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
-import { foreignRow } from './extranjero';
-import { resolveOriginalPdf } from './pdf';
+import { checkedForeignRow, foreignSuppliers } from './extranjero';
 import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
 import type { CfdiDocument, Company } from '../../shared/types';
 import { documentDirection } from './documentos';
@@ -19,6 +18,8 @@ import { fail } from './cuentas';
 import { catalog } from './catalogos';
 import { FIELDS, journalHeader } from './consultas';
 import { reviewDecision } from './decisiones';
+import { classificationRules } from './reclasificacion';
+import { fetchAllRows } from '../supabase/supabase-pagination';
 export { catalog, mappingOptions, saveMapping } from './catalogos';
 export { companyLink, inbox, issueCode, pageSize, previousJournal, profit, repCandidates, revoke } from './consultas';
 
@@ -63,7 +64,10 @@ export async function preview(
   let cfdi: CfdiDocument | undefined, insertCfdi: Record<string, unknown> | undefined;
   const relevant = !d.opening && !['cancelled', 'excluded'].includes(d.state);
   if (d.foreign && p.kind.startsWith('purchase') && d.state === 'active') {
-    await resolveOriginalPdf(company.id, { event: p.id, support: d.support ?? '' }, db);
+    const supplier = foreignSuppliers(company.id, configuration.parties, configuration.accounts)
+      .find(t => t.id === options.thirdPartyId);
+    const row = await checkedForeignRow(company, p, supplier, db);
+    if (!d.opening) insertCfdi = row;
   }
   const uuid = options.repUuid || d.uuid;
   if (relevant && isFiscal(p)) {
@@ -76,37 +80,18 @@ export async function preview(
       insertCfdi = source.row;
       cfdi = source.document;
     }
-  } else if (relevant && d.foreign && p.kind.startsWith('purchase')) {
-    insertCfdi = await foreignRow(
-      company,
-      p,
-      configuration.parties.find((t) => t.id === options.thirdPartyId),
-    );
-    const literal = (value: string) => value.replace(/[\\%_]/g, (c) => '\\' + c);
-    const manual = await db.from('cfdi_documents').select('id,folio,emisor_nombre,uuid').eq(
-      'company_id',
-      company.id,
-    )
-      .eq('is_foreign_no_cfdi', true).eq('tipo_comprobante', p.kind === 'purchase_credit' ? 'E' : 'I').eq(
-        'direction',
-        'RECIBIDO',
-      )
-      .ilike('folio', literal(d.reference.trim())).not('uuid', 'ilike', 'EXT-LC-%').ilike(
-        'emisor_nombre',
-        literal(String(insertCfdi.emisor_nombre)),
-      ).limit(1);
-    if (manual.error) throw Error(manual.error.message);
-    if (manual.data?.length) {
-      fail(
-        'Ya existe un documento extranjero de este proveedor con el mismo folio y clase en la bóveda. Coteja el registro existente.',
-      );
+    if (p.kind === 'rep' && cfdi) {
+      // La bóveda coteja otras parcialidades sin enviar sus XML al navegador.
+      const check = await db.rpc('lc_rep_check', { p_company: company.id, p_event: id, p_rep: cfdi.uuid });
+      if (check.error || check.data !== true) fail(reviewError(check.error?.message || 'LC_REP_UNVERIFIED', false));
     }
+  } else if (relevant && insertCfdi && d.foreign) {
     cfdi = await documentByUuid(company.id, String(insertCfdi.uuid), db);
     if (
       cfdi &&
       (!cfdi.isForeignNoCfdi || cfdi.polizaId && cfdi.polizaId !== p.previous_poliza_id ||
-        cfdi.moneda !== d.currency || cfdi.total !== d.amount ||
-        cfdi.emisorNombre !== insertCfdi.emisor_nombre)
+        cfdi.moneda !== d.currency || cfdi.total !== d.amount || cfdi.fecha.slice(0, 10) !== d.date ||
+        cfdi.folio !== insertCfdi.folio || cfdi.emisorNombre !== insertCfdi.emisor_nombre)
     ) fail('El folio extranjero ya identifica otro documento. Revisa la bóveda.');
   }
   const ids = new Set(
@@ -144,12 +129,37 @@ export async function preview(
     ? await db.rpc('lc_review_context', { p_company: company.id, p_event: id })
     : null;
   if (context?.error) throw Error(reviewError(context.error.message, !!d.foreign));
+  const reclassRules = relevant && !d.foreign && p.status === 'pending' && p.kind.startsWith('purchase')
+    ? await classificationRules(company.id, db) : [];
+  const original = documents.length === 1 && p.kind === 'purchase_credit' ? documents[0] : undefined;
+  const originalCosts = [];
+  if (original?.polizaId && reclassRules.some((r) => r.active)) {
+    const journal = await journalHeader(company.id, original.polizaId, db);
+    const rows = await fetchAllRows((from, to) =>
+      db.from('poliza_movements').select('id,account_id,business_segment_id,cfdi_uuid,cargo')
+        .eq('poliza_id', journal.id).order('id').range(from, to));
+    const shipments = new Map<string, string>();
+    for (let i = 0; i < rows.length; i += 50) {
+      const links = await db.from('lc_shipments').select('movement_id,shipment_id').eq('company_id', company.id)
+        .in('movement_id', rows.slice(i, i + 50).map((row) => row.id));
+      if (links.error) throw Error(links.error.message);
+      for (const link of links.data) shipments.set(link.movement_id, link.shipment_id);
+    }
+    for (const row of rows) {
+      if (row.cfdi_uuid?.toUpperCase() !== original.uuid.toUpperCase() || row.cargo <= 0) continue;
+      if (configuration.accounts.some(a => a.id === row.account_id && ['COSTOS','GASTOS'].includes(a.type))) {
+        originalCosts.push({ accountId: row.account_id, segmentId: row.business_segment_id, shipmentId: shipments.get(row.id) });
+      }
+    }
+  }
   return buildLibreCargaProposal(p, {
     ...context?.data,
     companyId: company.id,
     companyRfc: company.rfc,
     previousJournalDate,
     ...configuration,
+    classificationRules: reclassRules,
+    originalCosts,
     documents,
     cfdi,
     insertCfdi,

@@ -38,12 +38,16 @@ export async function revoke(company: string) {
   if (error) throw Error(error.message);
 }
 export async function journalHeader(company: string, id: string, db = getRequiredSupabase()) {
-  const { data: pol, error } = await db.from('polizas').select('id,folio,tipo,fecha').eq(
+  const { data: pol, error } = await db.from('polizas').select('id,folio,tipo,fecha,ejercicio,periodo').eq(
     'company_id',
     company,
   ).eq('id', id).single();
   if (error || !pol) fail(error?.message || 'Póliza original no disponible.');
-  return { ...pol, fecha: getTodayLocalIso(new Date(pol.fecha)) };
+  // Misma regla que lc_posting_day. Date trunca los microsegundos de PostgreSQL.
+  const stamp = new Date(pol.fecha);
+  const civil = stamp.getTime() % 86_400_000 === 0 && !/\.\d*[1-9]/.test(pol.fecha)
+    && stamp.getUTCFullYear() === pol.ejercicio && stamp.getUTCMonth() + 1 === pol.periodo;
+  return { ...pol, fecha: civil ? stamp.toISOString().slice(0, 10) : getTodayLocalIso(stamp) };
 }
 export async function previousJournal(company: string, id: string) {
   const db = getRequiredSupabase();

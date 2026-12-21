@@ -143,6 +143,24 @@ function view(element: React.ReactNode) {
     </QueryClientProvider>,
   );
 }
+test('solo se ofrece recordar al reabrir una compra aprobada propia con vínculo activo', () => {
+  const approved: Proposal = { ...p, kind: 'purchase', status: 'approved', poliza_id: 'diario',
+    data: { ...p.data, uuid, rfc: 'CCC010101CCC' } };
+  const show = (item: Proposal, connected = true) =>
+    view(<Revision company={company} p={item} connected={connected} close={() => {}} />);
+  const markup = show(approved);
+  expect(markup).toContain('Recordar clasificación');
+  expect(markup).not.toContain('Aprobar propuesta');
+  expect(markup).not.toContain('Guardar regla para próximas compras');
+  expect(show(approved, false)).not.toContain('Recordar clasificación');
+  const changes: Partial<Proposal>[] = [
+    { company_id: 'otra' }, { kind: 'purchase_credit' }, { status: 'pending' }, { status: 'linked' },
+    { poliza_id: null }, { data: { ...approved.data, foreign: true } }, { data: { ...approved.data, opening: true } },
+    { data: { ...approved.data, state: 'cancelled' } },
+  ];
+  for (const change of changes) expect(show({ ...approved, ...change })).not.toContain('Recordar clasificación');
+});
+
 test('el detalle presenta contexto, apertura con cotejo explícito y REP de proveedor de bóveda sólo al revisar', () => {
   const base = { p, company, connected: true, close: () => {} };
   const open = view(

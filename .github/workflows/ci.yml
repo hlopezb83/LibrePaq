@@ -316,6 +316,22 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$LC_SHA"
           test "$(git -C ../LibrePaq rev-parse HEAD)" = "$LP_SHA"
+          # Transición hasta que main de LibreCarga incluya el laboratorio v2.
+          # Los dos productos y el verificador de etapas siguen en los SHA de la matriz.
+          if [[ "$SLOT" == stable && ! -f drizzle/migrations/0210_librepaq_soporte_devengos.sql ]]; then
+            driver=5afd4d551ca5f8207bace933ec7b1a31593262e2
+            tests=(
+              scripts/puente/local-{capabilities,contract,correction,fixtures,foreign-integrity}.mjs
+              scripts/puente/local-{integration,legacy-accrual,review}.mjs
+              scripts/puente/browser/{foreign,cutoffs}.mjs
+            )
+            git archive "$driver" -- "${tests[@]}" | tar -x
+            git diff --exit-code HEAD -- src supabase drizzle scripts/ci scripts/puente/local-evidence.mjs
+            for file in "${tests[@]}"; do
+              git show "$driver:$file" | cmp - "$file"
+            done
+            echo "Pruebas de transición de LibreCarga en $driver. Origen anterior con rechazo de devengo sin soporte y segunda entrega sintética." >> "$GITHUB_STEP_SUMMARY"
+          fi
           node ../control/scripts/ci/pull-image.mjs &
           images=$!
           bash scripts/ci/install.sh

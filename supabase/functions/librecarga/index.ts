@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { validDay, validEvent, uuid } from "./event.ts";
 import { archivePdf, AttachmentError, readMultipart } from "./attachment.ts";
 import { validStatus } from "./status.ts";
+import { validMonthly } from "./monthly.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -164,6 +165,15 @@ async function handle(req: Request) {
       .eq("company_id", company).eq("id", id).maybeSingle();
     if (result.error) return failed(result.error);
     return result.data ? json(result.data) : invalid("LC_UNKNOWN_EVENT", 404);
+  }
+  if (path === "/v1/reconciliation" && req.method === "POST" && typeof body === "object" &&
+    ("monthly" in body || "origin" in body || "sources" in body)) {
+    if (!validMonthly(body, link.org_id)) return invalid("LC_MONTHLY_INVALID", 422);
+    const args = { p_hash: hash, p_org: link.org_id, p_period: body.period };
+    const result = body.sources
+      ? await db.rpc("lc_monthly_sources", { ...args, p_metric: body.metric, p_sources: body.sources })
+      : await db.rpc("lc_monthly_exchange", { ...args, p_origin: body.origin ?? null });
+    return result.error ? failed(result.error) : json(result.data);
   }
   if (path === "/v1/reconciliation" && req.method === "POST" && validDay(body.period)) {
     if (body.metric) return details(company, body.period, body.metric, body.page ?? 0);

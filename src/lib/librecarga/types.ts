@@ -7,6 +7,7 @@ import type {
   ThirdPartyRecord,
 } from '../../shared/types';
 import type { AutoPolizaOverrides } from '../../shared/engine/auto-poliza-types';
+import type { ClassificationRule } from './clasificacion';
 
 export type { SourceKind };
 export type BridgeData = SourceData & {
@@ -46,6 +47,7 @@ export type Link = {
   revoked_at: string | null;
 };
 export type Movement = {
+  reclassRule?: Pick<ClassificationRule, 'id' | 'version' | 'targetId'>;
   accountId: string;
   accountCode: string;
   accountName: string;
@@ -62,6 +64,10 @@ export type Movement = {
   cfdiUuid?: string | null;
 };
 export type Posting = {
+  foreignSupplierId?: string;
+  foreignTaxId?: string;
+  foreignCountry?: string;
+  reclassRules?: NonNullable<Movement['reclassRule']>[];
   tipo: PolizaType;
   fecha: string;
   ejercicio: number;
@@ -94,6 +100,8 @@ export interface ReviewContext {
   bankNominal?: number;
 }
 export interface PlanContext extends ReviewContext {
+  classificationRules?: readonly ClassificationRule[];
+  originalCosts?: { accountId: string; segmentId: string | null; shipmentId?: string }[];
   companyId: string;
   companyRfc: string;
   previousJournalDate?: string;

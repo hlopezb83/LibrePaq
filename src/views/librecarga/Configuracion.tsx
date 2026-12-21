@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, SectionCard } from '../../components/ui';
 import { roleKeys } from '../../lib/librecarga/cuentas';
-import { clearingConflict, incompatibleClearing } from '../../lib/librecarga/enlace';
+import { clearingConflict, incompatibleClearing, treasuryConflict } from '../../lib/librecarga/enlace';
 import { catalog, issueCode, mappingOptions, revoke, saveMapping } from '../../lib/librecarga/servicio';
 import type { Link } from '../../lib/librecarga/types';
 import { input, message } from './comun';
@@ -85,8 +85,10 @@ export function Conexion({ company, link }: { company: string; link: Link | null
     </SectionCard>
   );
 }
-export function Equivalencias({ company }: { company: string }) {
-  const [key, setKey] = useState(''),
+export function Equivalencias({ company, initialKey = '', onSaved }: {
+  company: string; initialKey?: string; onSaved?: (key: string) => void;
+}) {
+  const [key, setKey] = useState(initialKey),
     [value, setValue] = useState(''),
     [feedback, setFeedback] = useState('');
   const q = useQuery({ queryKey: ['lc', company, 'catalog'], queryFn: () => catalog(company) }),
@@ -97,8 +99,7 @@ export function Equivalencias({ company }: { company: string }) {
     ids = q.data,
     current = ids?.mappings.find((m) => m.key === key.trim()),
     selected = ids?.accounts.find((a) => a.id === value),
-    duplicateBank = key.trim().startsWith('bank:') && !!value && ids?.mappings.find(m =>
-      m.key.startsWith('bank:') && m.key !== key.trim() && m.account_id === value),
+    treasuryIssue = ids && selected && treasuryConflict(company, key.trim(), selected, ids.mappings),
     conflict = !segment && ids && selected && clearingConflict(company, key.trim(), selected, ids.mappings);
   const choose = (inputKey: string) => {
     const k = inputKey.trimStart();
@@ -116,7 +117,8 @@ export function Equivalencias({ company }: { company: string }) {
         segment_id: !del && segment ? value : null,
       }),
     onSuccess: () => {
-      setFeedback('Equivalencia actualizada.');
+      if (onSaved) onSaved(key.trim());
+      else setFeedback('Equivalencia actualizada.');
       void qc.invalidateQueries({ queryKey: ['lc', company] });
     },
     onError: (e) => setFeedback(message(e)),
@@ -128,7 +130,7 @@ export function Equivalencias({ company }: { company: string }) {
         <label className='block'>
           Clave de LibreCarga<input
             list='lc-claves'
-            disabled={loadingKeys}
+            disabled={loadingKeys || save.isPending}
             placeholder='bank:, party:, category:, segment: o mode:'
             className={input}
             value={key}
@@ -142,20 +144,15 @@ export function Equivalencias({ company }: { company: string }) {
         </label>
         <label className='block'>
           {segment ? 'Segmento de negocio' : 'Cuenta afectable de LibrePaq'}
-          <select className={input} value={value} onChange={(e) => setValue(e.target.value)}>
+          <select className={input} value={value} disabled={save.isPending} onChange={(e) => setValue(e.target.value)}>
             <option value=''>Seleccionar</option>
             {(segment ? ids?.segments.filter((a) => a.isActive) : ids?.accounts.filter((a) => a.isAffectable))
               ?.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
           </select>
         </label>
-        {duplicateBank && (
-          <p role='alert' className='break-words'>
-            El auxiliar {selected?.code} ya está asignado a {duplicateBank.key}. Elige otro auxiliar para {key.trim()}.
-          </p>
-        )}
-        {conflict && <p role='alert'>{incompatibleClearing}</p>}
+        {(treasuryIssue || conflict) && <p role='alert' className='break-words'>{treasuryIssue || incompatibleClearing}</p>}
         <Button
-          disabled={!value || !!duplicateBank || !!conflict || !/^(bank|cash|clearing|party|category|segment|mode|role):.+/.test(key.trim()) ||
+          disabled={!value || !!treasuryIssue || !!conflict || !/^(bank|cash|clearing|party|category|segment|mode|role):.+/.test(key.trim()) ||
             save.isPending}
           onClick={() => save.mutate(false)}
         >
@@ -179,7 +176,7 @@ export function Equivalencias({ company }: { company: string }) {
             <ul>
               {ids.mappings.map((m) => (
                 <li key={m.key}>
-                  <button type='button' className='text-blue-700 underline' onClick={() => choose(m.key)}>
+                  <button type='button' className='text-blue-700 underline' disabled={save.isPending} onClick={() => choose(m.key)}>
                     {m.key}
                   </button>{' '}
                   · {ids.accounts.find((a) => a.id === m.account_id)?.code ||

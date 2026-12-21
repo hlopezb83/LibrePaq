@@ -1,4 +1,5 @@
 import { sha256Hex, sourceDigest } from './huellaPdf';
+import { isPdfDocument, MAX_PDF } from '../../../supabase/functions/librecarga/pdf';
 import { getRequiredSupabase } from '../supabase';
 import type { TypedSupabaseClient } from '../supabase';
 export type PdfSource = { event: string; support: string } | { document: string };
@@ -44,11 +45,12 @@ export async function downloadOriginalPdf(
     cache: 'no-store',
   });
   if (error || !data) throw Error('No se pudo recuperar el PDF original. Vuelve a intentar.');
+  if (data.size > MAX_PDF) throw Error('El archivo PDF excede el límite de 10 MiB.');
   const bytes = await data.arrayBuffer();
   if ((await sha256Hex(bytes)) !== digest) {
     throw Error('El archivo recibido no coincide con la huella SHA-256 acreditada.');
   }
-  if (new TextDecoder().decode(bytes.slice(0, 5)) !== '%PDF-') {
+  if (!await isPdfDocument(data)) {
     throw Error('El contenido verificado no es un archivo PDF.');
   }
   signal?.throwIfAborted();
