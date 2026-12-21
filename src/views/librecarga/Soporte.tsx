@@ -43,7 +43,7 @@ function AccrualDetails({ p }: { p: Proposal }) {
     {d.coveredOn && ' al ' + d.coveredOn} · Pendiente {money(d.amount, d.currency)}</p>;
 }
 
-function Journal({ company, id }: { company: string; id: string }) {
+export function Journal({ company, id }: { company: string; id: string }) {
   const journal = useQuery({
     queryKey: ['lc', company, 'original', id], queryFn: () => previousJournal(company, id),
   });

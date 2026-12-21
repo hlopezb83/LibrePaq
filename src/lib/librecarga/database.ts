@@ -1,5 +1,6 @@
 import type { AdminAction, AdminPanel, AdminResult } from './admin';
 import type { CaseList, CaseParams, Entry, Tracking } from './excepciones';
+import type { Breakdown, ClosePage, CloseReport } from './conciliacion';
 import type { HistoryQuery, HistoryResult } from './historico';
 import type { ClassificationRule } from './clasificacion';
 import type { Adjustment, ChangeRule, ReclassQuery, ReclassReport } from './reclasificacion';
@@ -27,6 +28,10 @@ export type BridgeTables = {
   lc_proposals: TableDef<Proposal>;
 };
 export type BridgeFunctions = {
+  lc_monthly_close: RpcDef<{ p_company: string; p_period: string }, CloseReport>;
+  lc_monthly_detail: RpcDef<{
+    p_company: string; p_period: string; p_metric: Breakdown; p_page: number;
+  }, ClosePage>;
   lc_exception_list: RpcDef<{ p_company: string }, CaseList>;
   lc_exception_update: RpcDef<CaseParams, Tracking>;
   lc_exception_history: RpcDef<{ p_company: string; p_event: string }, Entry[]>;

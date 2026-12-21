@@ -18,8 +18,11 @@ import { Reclasificacion } from './librecarga/Reclasificacion';
 import { PorCausa } from './librecarga/PorCausa';
 import { Excepciones } from './librecarga/Excepciones';
 import { Bitacora } from './librecarga/Seguimiento';
+import { Conciliacion } from './librecarga/Conciliacion';
 
-const sections = ['Bandeja', 'Por causa', 'Excepciones', 'Histórico', 'Reclasificación', 'Configuración', 'Rentabilidad'] as const;
+const sections = [
+  'Bandeja', 'Por causa', 'Excepciones', 'Conciliación', 'Histórico', 'Reclasificación', 'Configuración', 'Rentabilidad',
+] as const;
 
 // Volver a abrir la fila en revisión conserva su borrador. Otra fila inicia una revisión limpia.
 export function selectProposal(current: string | undefined, next: string, focus: () => void,
@@ -86,7 +89,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
         </div>
       </header>
       <nav aria-label='Secciones de LibreCarga' className='flex flex-wrap gap-2'>
-        {sections.filter(a => connected || !['Reclasificación', 'Por causa', 'Excepciones'].includes(a)).map((a) => (
+        {sections.filter(a => connected || !['Reclasificación', 'Por causa', 'Excepciones', 'Conciliación'].includes(a)).map((a) => (
           <Button
             key={a}
             ref={a === 'Configuración' ? configButton : undefined}
@@ -128,6 +131,13 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
       {area === 'Rentabilidad' && <Rentabilidad company={company.id} />}
       {area === 'Por causa' && connected && <PorCausa company={company} />}
       {area === 'Excepciones' && connected && <Excepciones key={company.id} company={company} />}
+      {area === 'Conciliación' && connected && link.data && link.data.company_id === company.id && (
+        <Conciliacion key={[company.id,company.currentYear,company.currentPeriod,link.data.cutoff].join(':')}
+          company={company} cutoff={link.data.cutoff} navigate={next => {
+            if (next === 'Bandeja') { setFilter('all'); setPage(0); clearSelection(); }
+            setArea(next);
+          }} />
+      )}
       {area === 'Histórico' && <Historico key={company.currentYear} company={company.id} year={company.currentYear} />}
       {area === 'Reclasificación' && connected && (
         <Reclasificacion key={company.currentYear} company={company.id} year={company.currentYear} />
