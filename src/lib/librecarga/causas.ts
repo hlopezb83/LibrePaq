@@ -94,7 +94,7 @@ export function groupByCause(company: string, rows: Pending[], options: Options)
   for (const item of rows) {
     if (item.company_id !== company || !['pending','blocked','rejected'].includes(item.status)) continue;
     const cause = classify(item);
-    const group = groups.get(cause.code) || { ...cause, rows: [] as Pending[] };
+    const group: Cause = groups.get(cause.code) || { ...cause, rows: [] };
     group.rows.push(item);
     groups.set(cause.code, group);
   }
