@@ -131,6 +131,10 @@ describe('P0-6 batchUploadCfdiXmls pre-filter y resumen en UI helpers', () => {
       })
     ).toEqual({ ejercicio: 2026, periodo: 3 });
 
+    for (const fecha of ['2026-04-01T00:00:00Z', '2026-04-01T00:00:00.000+00:00']) {
+      expect(resolveCfdiEffectivePeriod({ tipoComprobante: 'I', fecha, fechaPago: null }))
+        .toEqual({ ejercicio: 2026, periodo: 4 });
+    }
     // Fecha SAT sin zona horaria se interpreta directo
     expect(
       resolveCfdiEffectivePeriod({

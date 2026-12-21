@@ -12,6 +12,7 @@ import {
   uploadXmlsInSequentialBatches,
   type UploadBatchProgress
 } from './cfdiXmlUploadHelpers';
+import { saveVaultFile } from './vaultFiles';
 import { exportCfdisCsv } from './exportCfdisCsv';
 import { exportCfdisZip } from './exportCfdisZip';
 import { useBeforeUnloadGuard } from './useCfdiSelection';
@@ -24,6 +25,7 @@ export function useCfdiUploadAndExport(params: {
   isReadOnlyClient: boolean;
   filteredCfdis: CfdiDocument[];
   selectedCfdiIds: Set<string>;
+  exportIds?: string[];
   uploadSingleXml: (payload: { companyId: string; xmlRaw: string }) => Promise<unknown>;
 }) {
   const {
@@ -108,12 +110,30 @@ export function useCfdiUploadAndExport(params: {
     }
   };
 
-  const handleExportCsv = () => {
+  const save = async (ids: string[], zip: boolean) => {
+    if (isExportingZip || !ids.length) return;
+    setIsExportingZip(true);
+    try {
+      const count = await saveVaultFile(activeCompanyId, companyRfc || 'Empresa', currentYear, currentPeriod, ids, zip);
+      if (count < ids.length) toast.warning(`Se descargaron ${count} XML. Faltan ${ids.length - count} en Bóveda.`);
+      else toast.success(`Se exportaron ${count} comprobantes en ${zip ? 'ZIP' : 'CSV'}.`);
+    } catch (error) {
+      toast.error('Exportación interrumpida', toFriendlyErrorMessage(error, 'Actualiza la Bóveda e inténtalo de nuevo.'));
+    } finally {
+      setIsExportingZip(false);
+    }
+  };
+  const handleExportCsv = async () => {
+    if (params.exportIds) { await save(params.exportIds, false); return; }
     exportCfdisCsv(filteredCfdis, companyRfc || 'Empresa', currentYear, currentPeriod, toast);
   };
 
   const handleExportZipSelected = async () => {
     if (isExportingZip) return;
+    if (params.exportIds) {
+      const ids = selectedCfdiIds.size ? params.exportIds.filter(id => selectedCfdiIds.has(id)) : params.exportIds;
+      return save(ids, true);
+    }
     const selected = filteredCfdis.filter((c) => selectedCfdiIds.has(c.id));
     const targets = selected.length > 0 ? selected : filteredCfdis;
     setIsExportingZip(true);

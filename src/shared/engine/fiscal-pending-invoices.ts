@@ -5,7 +5,7 @@ import type { UsdMonetaryItemInput } from './fiscal.engine';
 import { fromCents, toCents } from './invariants-and-math';
 
 // El papel de trabajo y la cartera aplican los mismos pagos por fecha, divisa y factura.
-function openInvoices(cfdis: readonly CfdiDocument[], year: number, period: number) {
+export function openInvoices(cfdis: readonly CfdiDocument[], year: number, period: number) {
   const cutoff = new Date(Date.UTC(year, Math.max(1, Math.min(12, period)), 0)).toISOString().slice(0, 10);
   const { ppdInvoices, cancelledRepTargets, parcialidadesByUuid } = indexPortfolioApplications('', cfdis, cutoff);
   const balances = ppdInvoices.map(doc => {
@@ -26,9 +26,10 @@ function openInvoices(cfdis: readonly CfdiDocument[], year: number, period: numb
 }
 
 export function resolveOpenUsdPpdCfdis(
-  cfdis: readonly CfdiDocument[], ejercicio: number, periodo: number
+  cfdis: readonly CfdiDocument[], ejercicio: number, periodo: number,
+  portfolio = openInvoices(cfdis, ejercicio, periodo)
 ): UsdMonetaryItemInput[] {
-  const { balances, cutoff } = openInvoices(cfdis, ejercicio, periodo);
+  const { balances, cutoff } = portfolio;
   const result: UsdMonetaryItemInput[] = [];
   for (const { doc, cents } of balances) {
     if (doc.moneda?.toUpperCase() === 'USD' && cents > 0) result.push({ ...doc, saldoInsolutoUsd: fromCents(cents) });
@@ -42,9 +43,10 @@ export function resolveOpenUsdPpdCfdis(
 }
 
 export function hasUnpaidPpdInvoicesByDirection(
-  cfdis: readonly CfdiDocument[], ejercicio: number, periodo: number
+  cfdis: readonly CfdiDocument[], ejercicio: number, periodo: number,
+  portfolio = openInvoices(cfdis, ejercicio, periodo)
 ): { hasUnpaidEmitidos: boolean; hasUnpaidRecibidos: boolean } {
-  const { balances } = openInvoices(cfdis, ejercicio, periodo);
+  const { balances } = portfolio;
   return {
     hasUnpaidEmitidos: balances.some(({ doc, cents }) => doc.direction === 'EMITIDO' && cents > 1),
     hasUnpaidRecibidos: balances.some(({ doc, cents }) => doc.direction === 'RECIBIDO' && cents > 1)

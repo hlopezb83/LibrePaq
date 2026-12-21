@@ -1,5 +1,6 @@
 import { FileSpreadsheet } from 'lucide-react';
 import { EmptyState, TableShell } from '../../components/ui';
+import { useListBlock, ListBlocks } from '../../components/ListBlocks';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -46,6 +47,7 @@ export function DiotSuppliersTable({
   onClassifySupplier
 }: DiotSuppliersTableProps) {
   const { copiedKey, copy: copyBatchLine } = useCopyToClipboard<string>(1800);
+  const block = useListBlock(rows.length, JSON.stringify([rows[0]?.rfc, rows.length]));
   const totalActosPagadosCents =
     rows.length > 0
       ? rows.reduce((acc, r) => acc + getRowActosPagadosCents(r), 0)
@@ -56,6 +58,7 @@ export function DiotSuppliersTable({
       <span className="visually-hidden" role="status" aria-live="polite">
         {copiedKey ? 'Línea batch DIOT copiada al portapapeles' : ''}
       </span>
+      <ListBlocks block={block} label="Proveedores DIOT" />
       <TableShell
         caption="Padrón de terceros para la declaración DIOT del SAT"
         stickyHeader
@@ -82,7 +85,7 @@ export function DiotSuppliersTable({
             <th scope="col" className="py-2.5 px-2.5">Línea Batch SAT (.txt)</th>
           </tr>
         </thead>
-        <DiotSupplierRows rows={rows} onClassifySupplier={onClassifySupplier} copyBatchLine={copyBatchLine} copiedKey={copiedKey} />
+        <DiotSupplierRows rows={rows.slice(block.start, block.end)} onClassifySupplier={onClassifySupplier} copyBatchLine={copyBatchLine} copiedKey={copiedKey} />
         {rows.length > 0 && (
           <tfoot className="sticky bottom-0 z-10 bg-slate-100 [&_td]:bg-slate-100">
             <tr className="border-t-2 border-slate-300 font-mono text-xs font-bold text-slate-900">

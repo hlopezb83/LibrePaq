@@ -18,6 +18,7 @@ try {
     windowsHide: true,
     env: {
       ...process.env,
+      LIBREPAQ_DB_PATH: ':memory:',
       // Mantener el nombre del proyecto de CI en la ruta para isCiMockSupabaseMode.
       VITE_SUPABASE_URL: 'http://127.0.0.1:' + server.address().port + '/ci-mock.supabase.co',
       VITE_SUPABASE_ANON_KEY: 'ci-mock-anon-key-for-unit-tests-only',

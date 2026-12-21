@@ -16,6 +16,9 @@ export function FiltrosListado(estado: ReturnType<typeof useFiltrosListado>) {
     onOpenImportModal, onOpenAsambleaModal, onOpenPedimentoModal, onExportCsv, onPrintPdf,
     onCloseYear, isCloseYearPending, compactStatusMessage, tipoTabs, hasAnyFilter
   } = estado;
+  const count = estado.summary?.ids.length ?? filteredPolizas.length;
+  const total = estado.summary?.total ?? polizas.length;
+  const linked = estado.summary?.linked ?? polizas.filter(hasPolizaCfdi).length;
 
   return (
     <>
@@ -73,8 +76,8 @@ export function FiltrosListado(estado: ReturnType<typeof useFiltrosListado>) {
               onChange={setOriginFilter}
               options={[
                 { id: 'ALL', label: 'Todas' },
-                { id: 'WITH_CFDI', label: 'Con CFDI', count: polizas.filter(hasPolizaCfdi).length },
-                { id: 'MANUAL', label: 'Manuales', count: polizas.filter((p) => !hasPolizaCfdi(p)).length }
+                { id: 'WITH_CFDI', label: 'Con CFDI', count: linked },
+                { id: 'MANUAL', label: 'Manuales', count: total - linked }
               ]}
             />
 
@@ -147,8 +150,8 @@ export function FiltrosListado(estado: ReturnType<typeof useFiltrosListado>) {
             }
           >
             <span className="font-medium">
-              Filtro activo: <strong>&quot;{searchQuery}&quot;</strong> (<span className="font-mono tabular-nums">{filteredPolizas.length}</span>{' '}
-              coincidencia{filteredPolizas.length === 1 ? '' : 's'})
+              Filtro activo: <strong>&quot;{searchQuery}&quot;</strong> (<span className="font-mono tabular-nums">{count}</span>{' '}
+              coincidencia{count === 1 ? '' : 's'})
             </span>
           </AlertBanner>
         )}
@@ -168,8 +171,8 @@ export function FiltrosListado(estado: ReturnType<typeof useFiltrosListado>) {
         />
 
         <PolizasTotalsBar
-          totalCount={polizas.length}
-          filteredCount={filteredPolizas.length}
+          totalCount={total}
+          filteredCount={count}
           totals={filteredTotals}
           periodScope={periodScope}
           currentPeriod={currentPeriod}

@@ -1,6 +1,6 @@
-import { db, mapCfdiRow, type CfdiDbRow } from '../connection';
+import { db } from '../connection';
 import { assertAccountingInvariant, inferExpenseAccountForCfdi, resolveFiscalAccount } from '../../shared/accounting-engine';
-import type { Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
+import type { CfdiDocument, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 import { getAccounts } from './accounts.repo';
 import { getCompanyById } from './companies.repo';
 import { type ThirdPartyFullRow, mapThirdPartyFullRow } from './third-parties-queries';
@@ -13,17 +13,13 @@ export function syncThirdPartiesFromCfdis(
   const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
   if (!company) return [];
 
-  const cfdiRows = db
-    .query<CfdiDbRow, [string]>(`
-      SELECT id, company_id, uuid, fecha, tipo_comprobante, direction, serie, folio,
-             emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre, concepto_principal,
-             clave_prod_serv, moneda, tipo_cambio, subtotal, descuento, iva_trasladado,
-             isr_retenido, iva_retenido, total, metodo_pago, forma_pago, uso_cfdi,
-             uuid_relacionado, status_sat, poliza_id, '' as xml_raw
-      FROM cfdi_documents WHERE company_id = ? ORDER BY fecha DESC
-    `)
-    .all(company.id);
-  const cfdis = cfdiRows.map(mapCfdiRow);
+  type Source = Pick<CfdiDocument, 'direction' | 'emisorRfc' | 'emisorNombre' | 'receptorRfc' |
+    'receptorNombre' | 'conceptoPrincipal'>;
+  const cfdis = db.query<Source, [string]>(`
+    SELECT direction, emisor_rfc emisorRfc, emisor_nombre emisorNombre, receptor_rfc receptorRfc,
+           receptor_nombre receptorNombre, concepto_principal conceptoPrincipal
+    FROM cfdi_documents WHERE company_id = ? ORDER BY fecha DESC
+  `).iterate(company.id);
   const accounts = getAccounts(company.id);
   const now = new Date().toISOString();
 

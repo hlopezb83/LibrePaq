@@ -80,18 +80,6 @@ export function enrichExtraSqliteExport(
   thirdParties: ThirdPartyRecord[];
   fixedAssets: FixedAssetRecord[];
 } {
-  const cfdiRows = db
-    .query<Record<string, unknown>, [string]>('SELECT id, validacion_efos, es_cancelable, estatus_cancelacion, deductible_pct, is_foreign_no_cfdi, created_at FROM cfdi_documents WHERE company_id = ?')
-    .all(companyId);
-  const cfdiExtra = new Map(cfdiRows.map((r) => [String(r.id), r]));
-
-  const movRows = db
-    .query<Record<string, unknown>, [string]>(`SELECT m.id, m.payment_method_sat, m.bank_code_ori, m.account_ori, m.bank_code_dest,
-                   m.account_dest, m.beneficiary_name, m.beneficiary_rfc, m.cheque_num, m.business_segment_id
-            FROM poliza_movements m INNER JOIN polizas p ON m.poliza_id = p.id WHERE p.company_id = ?`)
-    .all(companyId);
-  const movExtra = new Map(movRows.map((r) => [String(r.id), r]));
-
   const tpRows = db
     .query<Record<string, unknown>, [string]>('SELECT id, deductible_pct, region_fronteriza FROM third_parties WHERE company_id = ?')
     .all(companyId);
@@ -103,38 +91,9 @@ export function enrichExtraSqliteExport(
   const faExtra = new Map(faRows.map((r) => [String(r.id), r]));
 
   return {
-    cfdis: cfdis.map((c) => {
-      const ex = cfdiExtra.get(c.id);
-      if (!ex) return c;
-      return {
-        ...c,
-        validacionEfos: ex.validacion_efos ? String(ex.validacion_efos) : null,
-        esCancelable: ex.es_cancelable ? String(ex.es_cancelable) : null,
-        estatusCancelacion: ex.estatus_cancelacion ? String(ex.estatus_cancelacion) : null,
-        deductiblePct: Number(ex.deductible_pct ?? 100),
-        isForeignNoCfdi: Boolean(ex.is_foreign_no_cfdi),
-        createdAt: ex.created_at ? String(ex.created_at) : undefined
-      };
-    }),
-    polizas: polizas.map((p) => ({
-      ...p,
-      movements: p.movements.map((m) => {
-        const ex = movExtra.get(m.id);
-        if (!ex) return m;
-        return {
-          ...m,
-          paymentMethodSat: ex.payment_method_sat ? String(ex.payment_method_sat) : null,
-          bankCodeOri: ex.bank_code_ori ? String(ex.bank_code_ori) : null,
-          accountOri: ex.account_ori ? String(ex.account_ori) : null,
-          bankCodeDest: ex.bank_code_dest ? String(ex.bank_code_dest) : null,
-          accountDest: ex.account_dest ? String(ex.account_dest) : null,
-          beneficiaryName: ex.beneficiary_name ? String(ex.beneficiary_name) : null,
-          beneficiaryRfc: ex.beneficiary_rfc ? String(ex.beneficiary_rfc) : null,
-          chequeNum: ex.cheque_num ? String(ex.cheque_num) : null,
-          businessSegmentId: ex.business_segment_id ? String(ex.business_segment_id) : null
-        };
-      })
-    })),
+    // El lector del respaldo ya incluye datos de cancelación y campos SAT de los movimientos.
+    cfdis,
+    polizas,
     thirdParties: thirdParties.map((tp) => {
       const ex = tpExtra.get(tp.id);
       const region = String(ex?.region_fronteriza ?? tp.regionFronteriza ?? 'NORTE').toUpperCase();

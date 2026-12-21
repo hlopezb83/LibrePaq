@@ -1,12 +1,14 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Button, KpiCard, TableShell } from '../../components/ui';
+import { useListBlock, ListBlocks } from '../../components/ListBlocks';
 import type { PayrollExtendedAmarre } from '../../shared/engine/payroll-summary.engine';
 import { formatCurrency } from '../../lib/formatters';
 
 export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAmarre }) {
   const [expanded, setExpanded] = useState(false);
   const { exentosStats, receipts } = extended;
+  const block = useListBlock(receipts.length, JSON.stringify([receipts[0]?.cfdiId, receipts.length]));
 
   return (
     <div className="space-y-3 pt-2 border-t border-slate-200">
@@ -53,6 +55,7 @@ export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAma
 
           {expanded && (
             <div id="nomina-receipts-panel" className="mt-2">
+              <ListBlocks block={block} label="Recibos de nómina" />
               <TableShell
                 caption="Detalle por recibo de nómina CFDI Tipo N"
                 stickyHeader
@@ -73,7 +76,7 @@ export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAma
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
-                  {receipts.map((r) => (
+                  {receipts.slice(block.start, block.end).map((r) => (
                     <tr
                       key={r.cfdiId}
                       aria-label={`Recibo ${r.serieFolio} de ${r.nombre}, neto ${formatCurrency(r.netoPagado)}`}

@@ -79,22 +79,12 @@ export async function exportCfdisZip(
   const files: Record<string, Uint8Array> = {};
   const usedNames = new Set<string>();
   for (const { cfdi, xml } of resolvedXmls) {
-    const base = `CFDI_${(cfdi.serie || 'S').replace(/[^A-Za-z0-9_-]/g, '')}_${(cfdi.folio || '0').replace(/[^A-Za-z0-9_-]/g, '')}_${cfdi.uuid.slice(0, 8)}`;
-    let name = `${base}.xml`;
-    let idx = 2;
-    while (usedNames.has(name)) {
-      name = `${base}_${idx}.xml`;
-      idx += 1;
-    }
-    usedNames.add(name);
+    const name = vaultXmlName(cfdi, usedNames);
     files[name] = strToU8(xml);
   }
 
   const zipped = zipSync(files, { level: 6 });
-  const zipBuffer = zipped.buffer.slice(
-    zipped.byteOffset,
-    zipped.byteOffset + zipped.byteLength
-  ) as ArrayBuffer;
+  const zipBuffer = new Uint8Array(zipped);
   const zipName = `XML_ADD_${rfcOrId}_${year}_P${String(period).padStart(2, '0')}.zip`;
   downloadBlobFile(zipName, zipBuffer, 'application/zip');
   const omittedCount = cfdis.length - resolvedXmls.length;
@@ -103,4 +93,16 @@ export async function exportCfdisZip(
       ? `Descargado paquete .ZIP con ${resolvedXmls.length} XML(s) (${omittedCount} comprobante(s) sin XML en bóveda).`
       : `Descargado paquete .ZIP con ${resolvedXmls.length} XML(s).`
   );
+}
+
+export function vaultXmlName(cfdi: CfdiDocument, usedNames: Set<string>) {
+  const base = `CFDI_${(cfdi.serie || 'S').replace(/[^A-Za-z0-9_-]/g, '')}_${(cfdi.folio || '0').replace(/[^A-Za-z0-9_-]/g, '')}_${cfdi.uuid.slice(0, 8).replace(/[^A-Za-z0-9_-]/g, '')}`;
+  let name = `${base}.xml`;
+  let idx = 2;
+  while (usedNames.has(name)) {
+    name = `${base}_${idx}.xml`;
+    idx += 1;
+  }
+  usedNames.add(name);
+  return name;
 }

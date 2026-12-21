@@ -5,24 +5,24 @@ import { columnHelper } from './cfdiColumnasBase';
 import type { UseCfdiColumnsProps } from './useCfdiColumns';
 
 type Props = Pick<UseCfdiColumnsProps,
-  'filteredCfdis' | 'selectedCfdiIds' | 'toggleSelectOne' | 'toggleSelectAll' | 'onPreviewInvoice' | 'onToggleSort'
+  'selectionCount' | 'filteredCfdis' | 'selectedCfdiIds' | 'toggleSelectOne' | 'toggleSelectAll' | 'onPreviewInvoice' | 'onToggleSort'
 > & {
   shiftKeyRef: { current: boolean };
   renderSortIcon: (field: CfdiSortField) => React.ReactNode;
 };
 
 export function columnasSeleccionCfdi({
-  filteredCfdis, selectedCfdiIds, toggleSelectOne, toggleSelectAll, onPreviewInvoice,
+  filteredCfdis, selectionCount, selectedCfdiIds, toggleSelectOne, toggleSelectAll, onPreviewInvoice,
   onToggleSort, shiftKeyRef, renderSortIcon
 }: Props) {
   return columnHelper.columns([
       columnHelper.display({
       id: 'select',
       header: () => {
-        const allSelected =
+        const allSelected = selectionCount !== undefined ? selectionCount > 0 && selectedCfdiIds.size === selectionCount :
           filteredCfdis.length > 0 &&
           filteredCfdis.every((c) => selectedCfdiIds.has(c.id));
-        const someSelected = filteredCfdis.some((c) => selectedCfdiIds.has(c.id));
+        const someSelected = selectionCount !== undefined ? selectedCfdiIds.size > 0 : filteredCfdis.some((c) => selectedCfdiIds.has(c.id));
         return (
           <div className="flex items-center justify-center">
             <label className="erp-touch-target inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-lg hover:bg-slate-100 cursor-pointer">
@@ -36,7 +36,7 @@ export function columnasSeleccionCfdi({
                 }}
                 onChange={toggleSelectAll}
                 className="w-4 h-4 rounded border-slate-300 accent-blue-700 cursor-pointer"
-                aria-label="Seleccionar todos los comprobantes visibles"
+                aria-label="Seleccionar todos los comprobantes del resultado"
               />
             </label>
           </div>

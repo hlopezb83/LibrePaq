@@ -4,11 +4,12 @@ import { parseCalendarDate } from '../../shared/date-utils';
 import { resolveCfdiPaymentDate } from '../../shared/xml-utils';
 import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
 import { normalizeRfc69BKey } from '../../shared/sat-69b';
-import type { CfdiDocument, CfdiExportacion, ThirdPartyRecord } from '../../shared/types';
+import type { CfdiDocument, ThirdPartyRecord } from '../../shared/types';
 import type { AutoPolizaOverrides } from '../../shared/accounting-engine';
 import { assertPeriodOpen } from './period-locks.repo';
 
 export type CfdiRowExtra = CfdiDbRow & {
+  created_at?: string | null;
   validacion_efos?: string | null;
   es_cancelable?: string | null;
   estatus_cancelacion?: string | null;
@@ -23,24 +24,18 @@ export type CfdiRowExtra = CfdiDbRow & {
 
 export function mapCfdiRowWithExtras(r: CfdiRowExtra): CfdiDocument {
   const base = mapCfdiRow(r);
-  const exp = r.exportacion ? String(r.exportacion).trim() : '';
   const rawArt5 = r.art5_iva_classification ? String(r.art5_iva_classification).trim().toUpperCase() : '';
   const art5IvaClassification =
     rawArt5 === 'GRAVADO' || rawArt5 === 'EXENTO' || rawArt5 === 'MIXTO' ? rawArt5 : undefined;
-  return {
-    ...base,
-    validacionEfos: r.validacion_efos ? String(r.validacion_efos) : null,
-    esCancelable: r.es_cancelable ? String(r.es_cancelable) : null,
-    estatusCancelacion: r.estatus_cancelacion ? String(r.estatus_cancelacion) : null,
-    deductiblePct:
-      r.deductible_pct !== undefined && r.deductible_pct !== null
-        ? Number(r.deductible_pct)
-        : undefined,
-    ...(art5IvaClassification ? { art5IvaClassification } : {}),
-    isForeignNoCfdi: Boolean(r.is_foreign_no_cfdi ?? false),
-    ...(exp && ['01', '02', '03', '04'].includes(exp) ? { exportacion: exp as CfdiExportacion } : {}),
-    ...(r.tipo_cambio_invalido ? { tipoCambioInvalido: true } : {})
-  } as CfdiDocument;
+  // mapCfdiRow ya normalizó exportación y tipo de cambio. Completar la misma
+  // instancia evita copiar todos los campos de cada XML en los respaldos.
+  base.validacionEfos = r.validacion_efos ? String(r.validacion_efos) : null;
+  base.esCancelable = r.es_cancelable ? String(r.es_cancelable) : null;
+  base.estatusCancelacion = r.estatus_cancelacion ? String(r.estatus_cancelacion) : null;
+  base.deductiblePct = r.deductible_pct == null ? undefined : Number(r.deductible_pct);
+  if (art5IvaClassification) base.art5IvaClassification = art5IvaClassification;
+  base.isForeignNoCfdi = Boolean(r.is_foreign_no_cfdi ?? false);
+  return base;
 }
 
 export function deleteCfdiRecordHelper(cfdiId: string): {

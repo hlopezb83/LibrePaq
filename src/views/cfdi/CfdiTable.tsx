@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import type { VaultWindow } from './useVaultBlocks';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTable } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { sortCfdis, type CfdiSortDir, type CfdiSortField } from '../../lib/services/cfdi-display.helpers';
@@ -7,6 +8,7 @@ import { cfdiTableFeatures, useCfdiColumns, type UseCfdiColumnsProps } from './u
 import { TablaCfdiContenido } from './TablaCfdiContenido';
 
 export interface CfdiTableProps extends UseCfdiColumnsProps {
+  vaultWindow?: VaultWindow;
   isLoading: boolean;
   totalPeriodCfdisCount?: number;
   filteredTotals: {
@@ -55,14 +57,17 @@ export function useTablaCfdi(props: CfdiTableProps) {
     }
   };
 
+  const { vaultWindow } = props;
+  const remote = Boolean(vaultWindow);
   const sortedCfdis = useMemo(
-    () => sortCfdis(filteredCfdis, sortField, sortDir),
-    [filteredCfdis, sortField, sortDir]
+    () => remote ? filteredCfdis : sortCfdis(filteredCfdis, sortField, sortDir),
+    [filteredCfdis, sortField, sortDir, remote]
   );
 
   const columns = useCfdiColumns({
     filteredCfdis: sortedCfdis,
     ...columnProps,
+    selectionCount: vaultWindow?.count,
     sortField,
     sortDir,
     onToggleSort: handleToggleSort
@@ -77,7 +82,7 @@ export function useTablaCfdi(props: CfdiTableProps) {
   const rows = table.getRowModel().rows;
 
   const rowVirtualizer = useVirtualizer({
-    count: rows.length,
+    count: vaultWindow?.count ?? rows.length,
     getScrollElement: () =>
       wrapperRef.current?.querySelector<HTMLDivElement>('[role="region"]') ?? null,
     estimateSize: () => 72,
@@ -85,6 +90,11 @@ export function useTablaCfdi(props: CfdiTableProps) {
   });
 
   const virtualRows = rowVirtualizer.getVirtualItems();
+  const center = virtualRows[Math.floor(virtualRows.length / 2)]?.index;
+  useEffect(() => {
+    if (center !== undefined) vaultWindow?.locate(center);
+  }, [center, vaultWindow]);
+  const rowsById = useMemo(() => new Map(rows.map(row => [row.original.id, row])), [rows]);
   const totalSize = rowVirtualizer.getTotalSize();
   const paddingTop = virtualRows.length > 0 ? (virtualRows[0]?.start ?? 0) : 0;
   const paddingBottom =
@@ -95,7 +105,7 @@ export function useTablaCfdi(props: CfdiTableProps) {
   return {
     props, filteredCfdis, isLoading, filteredTotals, wrapperRef, sortField, sortDir,
     hasSecondaryFilters, columns, table, rows, rowVirtualizer, virtualRows, paddingTop,
-    paddingBottom
+    paddingBottom, rowsById
   };
 }
 

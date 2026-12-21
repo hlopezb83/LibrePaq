@@ -92,7 +92,7 @@ export async function ingestSatPackage(params: {
   let xmlEntryCount = 0;
   let totalUncompressedBytes = 0;
   let truncatedAtLimit = false;
-  const unzipped = fflateMod.unzipSync(new Uint8Array(zipBuf), {
+  const unzipped = fflateMod.unzipSync(zipBuf, {
     filter(file) {
       if (!file.name.toLowerCase().endsWith('.xml')) return false;
       xmlEntryCount += 1;
@@ -118,9 +118,11 @@ export async function ingestSatPackage(params: {
   if (!rfc) throw new Error('Falta el RFC de la empresa para validar el paquete.');
   let foreignRfc = 0;
   let invalidXml = 0;
+  const decoder = new TextDecoder();
   for (const fName of Object.keys(unzipped)) {
     if (!fName.toLowerCase().endsWith('.xml')) continue;
-    const xmlRaw = new TextDecoder('utf-8').decode(unzipped[fName]);
+    const xmlRaw = decoder.decode(unzipped[fName]);
+    delete unzipped[fName];
     try {
       const parsed = parseCfdiFull(xmlRaw);
       if (!parsed?.uuid) invalidXml++;
@@ -136,7 +138,14 @@ export async function ingestSatPackage(params: {
 
   const uuids = Array.from(new Set(parsedList.map((p) => p.parsed.uuid)));
   const existingUuids = new Set<string>();
-  for (let i = 0; i < uuids.length; i += 100) {
+  // Un único POST evita enlaces largos al validar miles de UUID.
+  if (uuids.length > 100 && typeof supabase.rpc === 'function') {
+    const { data, error } = await supabase.rpc('erp_existing_uuids', { p_company: companyId, ids: uuids });
+    if (error || !Array.isArray(data) || !data.every(id => typeof id === 'string')) {
+      throw new Error('No se pudo verificar si los comprobantes ya existen.');
+    }
+    for (const id of data) existingUuids.add(id);
+  } else for (let i = 0; i < uuids.length; i += 100) {
     const chunk = uuids.slice(i, i + 100);
     const { data: exRows, error } = await supabase
       .from('cfdi_documents')
@@ -196,13 +205,28 @@ export async function ingestSatPackage(params: {
     });
   }
 
+  // Liberar XML descartados y objetos del parser antes de esperar las consultas y el guardado.
+  const totalParsed = parsedList.length;
+  parsedList.length = 0;
+  existingUuids.clear();
+  uuids.length = 0;
   // P0-03: service_role omite RLS/triggers → validar candados de periodo y cupo mensual.
   const guarded = await applyIngestGuards(supabase, companyId, toInsert);
+  if (guarded.allowed !== toInsert) toInsert.length = 0;
 
   let totalIngested = 0;
   let hadInsertErrors = false;
-  for (let i = 0; i < guarded.allowed.length; i += 50) {
-    const batch = guarded.allowed.slice(i, i + 50);
+  // Mantener orden de recepción y acotar la memoria para XML voluminosos.
+  while (guarded.allowed.length) {
+    let i = 0;
+    let units = 0;
+    while (i < guarded.allowed.length && i < 250) {
+      const length = String(guarded.allowed[i]?.xml_raw ?? '').length;
+      if (i > 0 && units + length > 1024 * 1024) break;
+      units += length;
+      i++;
+    }
+    const batch = guarded.allowed.splice(0, i);
     const { data: insertedRows, error: insErr } = await supabase
       .from('cfdi_documents')
       .upsert(batch, { onConflict: 'company_id,uuid', ignoreDuplicates: true })
@@ -219,7 +243,7 @@ export async function ingestSatPackage(params: {
   return {
     insertedCount: totalIngested,
     skippedDuplicates,
-    totalParsed: parsedList.length,
+    totalParsed,
     hadInsertErrors,
     truncatedAtLimit,
     downloadedZip,

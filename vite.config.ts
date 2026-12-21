@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 
 function honoApiPlugin(): Plugin {
-  let apiInstance: { fetch: (req: Request) => Promise<Response> } | null = null;
+  let apiInstance: typeof import('./src/server/api').api | undefined;
 
   return {
     name: 'libre-contpaq-hono-api',
@@ -114,6 +114,7 @@ export default defineConfig(({ mode }) => {
                 return 'vendor-xml-utils';
               }
             }
+            return undefined;
           }
         }
       }

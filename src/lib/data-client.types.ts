@@ -40,7 +40,10 @@ export type {
 };
 
 /** Contrato único de acceso a datos para Cloud (Supabase), Servidor Local (REST) y Demo Sandbox. */
-export interface LibrePaqDataClient {
+import type { VaultReader } from '../shared/vault-query';
+import type { JournalReader } from '../shared/journal-query';
+import type { CountReader } from '../shared/workspace-count';
+export interface LibrePaqDataClient extends VaultReader, JournalReader, CountReader {
   getCompanies: () => Promise<Company[]>;
   createCompany: (payload: CreateCompanyPayload) => Promise<Company>;
   updateCompany: (companyId: string, payload: { name: string; rfc: string; regimenFiscal: string; codigoPostal: string }) => Promise<Company>;

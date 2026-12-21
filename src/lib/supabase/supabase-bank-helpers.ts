@@ -13,15 +13,19 @@ export { buildBankReconciliationViewRows, deduplicateBankLinesByOccurrence };
 export async function fetchPolizasUpToCutoffForBank(
   companyId: string,
   currentYear: number,
-  currentPeriod: number
+  currentPeriod: number,
+  account: { id: string; code: string }
 ): Promise<Poliza[]> {
+  // PostgREST requiere comillas y escapes para valores con comas o paréntesis.
+  const accountFilter = 'account_id.eq.' + JSON.stringify(account.id) + ',account_code.eq.' + JSON.stringify(account.code);
   const data = await fetchAllRows(async (from, to) =>
     getRequiredSupabase()
       .from('polizas')
       .select(
-        'id, company_id, tipo, folio, fecha, ejercicio, periodo, concepto, origin, created_at, poliza_movements(id, poliza_id, account_id, account_code, account_name, referencia, concepto, cargo, abono)'
+        'id, company_id, tipo, folio, fecha, ejercicio, periodo, concepto, origin, created_at, poliza_movements!inner(id, poliza_id, account_id, account_code, account_name, referencia, concepto, cargo, abono)'
       )
       .eq('company_id', companyId)
+      .or(accountFilter, { referencedTable: 'poliza_movements' })
       .lte('ejercicio', currentYear)
       .or(`ejercicio.lt.${currentYear},and(ejercicio.eq.${currentYear},periodo.lte.${currentPeriod})`)
       .order('ejercicio', { ascending: false })

@@ -21,46 +21,18 @@ export function useAjustesBackups(
   const currentPeriod = activeCompany?.currentPeriod ?? 10;
   const isEnabled = Boolean(activeCompanyId && options?.isTabActive !== false);
 
-  const {
-    data: accountsList = [],
-    isLoading: isLoadingAccounts,
-    isError: isErrorAccounts,
-    refetch: refetchAccounts
-  } = useQuery({
-    queryKey: ['accounts', activeCompanyId, currentYear, currentPeriod],
-    queryFn: () => apiClient.getAccounts(activeCompanyId, currentYear, currentPeriod),
+  const metric = (key: string, name: 'accounts' | 'journals' | 'documents') => ({
+    queryKey: [key, activeCompanyId, 'backup-count'],
+    queryFn: () => apiClient.getWorkspaceCount(activeCompanyId, name, currentYear, currentPeriod),
     enabled: isEnabled
   });
-
-  const {
-    data: polizasData = [],
-    isLoading: isLoadingPolizas,
-    isError: isErrorPolizas,
-    refetch: refetchPolizas
-  } = useQuery({
-    queryKey: ['polizas', activeCompanyId, currentYear, currentPeriod],
-    queryFn: () => apiClient.getPolizas(activeCompanyId, currentYear, currentPeriod),
-    enabled: isEnabled
-  });
-
-  const {
-    data: cfdisList = [],
-    isLoading: isLoadingCfdis,
-    isError: isErrorCfdis,
-    refetch: refetchCfdis
-  } = useQuery({
-    queryKey: ['cfdis', activeCompanyId],
-    queryFn: () => apiClient.getCfdis(activeCompanyId),
-    enabled: isEnabled
-  });
-
-  const isLoadingMetrics = isLoadingAccounts || isLoadingPolizas || isLoadingCfdis;
-  const isErrorMetrics = isErrorAccounts || isErrorPolizas || isErrorCfdis;
-  const refetchMetrics = () => {
-    void refetchAccounts();
-    void refetchPolizas();
-    void refetchCfdis();
-  };
+  const accounts = useQuery(metric('accounts', 'accounts'));
+  const journals = useQuery(metric('polizas', 'journals'));
+  const documents = useQuery(metric('cfdis', 'documents'));
+  const metrics = [accounts, journals, documents];
+  const isLoadingMetrics = metrics.some(m => m.isLoading);
+  const isErrorMetrics = metrics.some(m => m.isError);
+  const refetchMetrics = () => { for (const m of metrics) void m.refetch(); };
 
   const [isExportingBackup, setIsExportingBackup] = useState(false);
   const [isRestoringBackup, setIsRestoringBackup] = useState(false);
@@ -164,9 +136,9 @@ export function useAjustesBackups(
   };
 
   return {
-    accountsList,
-    polizasData,
-    cfdisList,
+    accountsList: { length: accounts.data ?? 0 },
+    polizasData: { length: journals.data ?? 0 },
+    cfdisList: { length: documents.data ?? 0 },
     isLoadingMetrics,
     isErrorMetrics,
     refetchMetrics,

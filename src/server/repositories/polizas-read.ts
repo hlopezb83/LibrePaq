@@ -35,7 +35,7 @@ function mapPolizaMovementRow(m: PolizaMovementDbRow & Record<string, unknown>):
   };
 }
 
-export function getPolizas(companyId: string, ejercicio?: number, periodo?: number): Poliza[] {
+export function getPolizas(companyId: string, ejercicio?: number, periodo?: number, ids?: string[]): Poliza[] {
   let sql = 'SELECT * FROM polizas WHERE company_id = ?';
   const params: Array<string | number> = [companyId];
   if (ejercicio) {
@@ -46,22 +46,26 @@ export function getPolizas(companyId: string, ejercicio?: number, periodo?: numb
     sql += ' AND periodo = ?';
     params.push(periodo);
   }
+  if (ids) {
+    if (!ids.length) return [];
+    sql += ' AND id IN (SELECT value FROM json_each(?))';
+    params.push(JSON.stringify(ids));
+  }
   sql += ' ORDER BY fecha DESC, folio DESC';
 
   const polizaRows = db.query<PolizaDbRow, (string | number)[]>(sql).all(...params);
   if (polizaRows.length === 0) return [];
 
-  const polizaIds = polizaRows.map((p) => p.id);
-  const placeholders = polizaIds.map(() => '?').join(',');
+  const polizaIds = JSON.stringify(polizaRows.map((p) => p.id));
   const allMovRows = db
-    .query<PolizaMovementDbRow, string[]>(`SELECT * FROM poliza_movements WHERE poliza_id IN (${placeholders}) ORDER BY poliza_id, line_position, rowid`)
-    .all(...polizaIds);
+    .query<PolizaMovementDbRow, string[]>(`SELECT * FROM poliza_movements WHERE poliza_id IN (SELECT value FROM json_each(?)) ORDER BY poliza_id, line_position, rowid`)
+    .all(polizaIds);
 
   const linkMap = new Map<string, string[]>();
   try {
     const linkRows = db
-      .query<{ poliza_id: string; cfdi_uuid: string }, string[]>(`SELECT poliza_id, cfdi_uuid FROM poliza_cfdis WHERE poliza_id IN (${placeholders})`)
-      .all(...polizaIds);
+      .query<{ poliza_id: string; cfdi_uuid: string }, string[]>(`SELECT poliza_id, cfdi_uuid FROM poliza_cfdis WHERE poliza_id IN (SELECT value FROM json_each(?))`)
+      .all(polizaIds);
     for (const lr of linkRows) {
       const list = linkMap.get(lr.poliza_id) ?? [];
       list.push(lr.cfdi_uuid);

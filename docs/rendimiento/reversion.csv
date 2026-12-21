@@ -1,0 +1,23 @@
+flujo,control,version_anterior,actual,resultado
+boveda,subtotal,49334011,49334011,igual
+boveda,iva,7893441.76,7893441.76,igual
+boveda,retenciones,0,0,igual
+boveda,total,57227452.76,57227452.76,igual
+polizas,conteo,10000,10000,igual
+auxiliar,conteo,2000,2000,igual
+bancos,conteo,2000,2000,igual
+cartera,conteo,16116,16116,igual
+reportes,conteo,3,3,igual
+panel,ingresosPeriodo,1160000,1160000,igual
+panel,egresosPeriodo,0,0,igual
+panel,utilidadNeta,1160000,1160000,igual
+panel,efectivoBancos,232000,232000,igual
+panel,cuentasPorCobrar,928000,928000,igual
+panel,cuentasPorPagar,0,0,igual
+panel,totalPasivo,0,0,igual
+panel,ivaPorPagarNeto,0,0,igual
+panel,totalPolizasPeriodo,10000,10000,igual
+panel,cfdisPendientesContabilizar,95576,99116,fecha efectiva corregida
+panel,cfdisTotalesPeriodo,95576,99116,fecha efectiva corregida
+respaldo,conteo,24,24,igual
+despacho,conteo,4,4,igual

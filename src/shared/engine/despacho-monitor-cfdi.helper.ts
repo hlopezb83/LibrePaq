@@ -109,9 +109,10 @@ export function accumulateCompanyCfdisForMonitor(
   companyId: string,
   ejercicio: number,
   periodo: number,
-  isCashBasis: boolean
+  isCashBasis: boolean,
+  previous?: MonitorCfdiAccumulated
 ): MonitorCfdiAccumulated {
-  const acc: MonitorCfdiAccumulated = {
+  const acc: MonitorCfdiAccumulated = previous ? { ...previous } : {
     pendingCfdisCount: 0, monthCfdisCount: 0, efosAlertsCount: 0,
     ivaTrasCents: 0, ivaAcredCents: 0, isrRetFavorCents: 0,
     isrRetPorPagarCents: 0, ivaRetPorPagarCents: 0,

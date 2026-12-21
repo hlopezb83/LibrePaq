@@ -9,7 +9,7 @@ export const dataDir = join(process.cwd(), 'data');
 mkdirSync(dataDir, { recursive: true });
 
 // NASA Power of 10 - Regla 6: Instancia SQLite encapsulada
-const sqlitePath = (process.env.LIBREPAQ_DB_PATH || '').trim() || join(dataDir, 'libre-contpaq.sqlite');
+const sqlitePath = process.env.NODE_ENV === 'test' ? ':memory:' : (process.env.LIBREPAQ_DB_PATH || '').trim() || join(dataDir, 'libre-contpaq.sqlite');
 export const db = new Database(sqlitePath, { create: true });
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA busy_timeout = 5000;');

@@ -16,12 +16,12 @@ import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
 import { useAddCfdiMutations } from './useAddCfdiMutations';
 import { useAddCfdiEscapeSelection, useSoapPanelUrlSync } from './useAddCfdiViewActions';
-import { useCfdiFilters } from './useCfdiFilters';
-import { useCfdiSelection, useCloud69BSync } from './useCfdiSelection';
+import { useVaultBlocks } from './useVaultBlocks';
+import { useCfdiSelection } from './useCfdiSelection';
 import { useCfdiUploadAndExport } from './useCfdiUploadAndExport';
 
 export function useAddCfdiManager() {
-  const { activeCompany, activeCompanyId, isReadOnlySupportMode, isReadOnlyClient: rawReadOnlyClient } = useCompany();
+  const { activeCompany, activeCompanyId, actorId, effectiveCompanyRole, isReadOnlySupportMode, isReadOnlyClient: rawReadOnlyClient } = useCompany();
   const isReadOnlyClient = Boolean(isReadOnlySupportMode || rawReadOnlyClient);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -60,7 +60,7 @@ export function useAddCfdiManager() {
 
   const currentYear = activeCompany?.currentYear ?? 2026;
   const currentPeriod = activeCompany?.currentPeriod ?? 10;
-  const currentPeriodPrefix = `${currentYear}-${String(currentPeriod).padStart(2, '0')}`;
+  const actor = [actorId, effectiveCompanyRole, isReadOnlyClient].join('/');
 
   const { data: periodLock } = useQuery({
     queryKey: ['period-lock', activeCompanyId, currentYear, currentPeriod],
@@ -70,12 +70,8 @@ export function useAddCfdiManager() {
   const isPeriodLocked = Boolean(periodLock?.isLocked);
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
 
-  const { data: cfdis = [], isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['cfdis', activeCompanyId],
-    queryFn: () => apiClient.getCfdis(activeCompanyId),
-    enabled: Boolean(activeCompanyId)
-  });
-  useCloud69BSync(activeCompanyId, cfdis);
+  const vault = useVaultBlocks(activeCompanyId, currentYear, currentPeriod, actor);
+  const { cfdis, isLoading, isError, error, refetch } = vault;
 
   const { data: accounts = [] } = useQuery({
     queryKey: ['accounts', activeCompanyId, currentYear, currentPeriod],
@@ -98,9 +94,9 @@ export function useAddCfdiManager() {
       countInCurrentPeriod, countInCurrentYear, scopedCfdis, emitidosCount, recibidosCount,
       filteredCfdis, sortedCfdis, filteredTotals
     }
-  } = useCfdiFilters(cfdis, currentPeriodPrefix);
+  } = vault;
 
-  const { selectedCfdiIds, setSelectedCfdiIds, toggleSelectAll, toggleSelectOne } = useCfdiSelection(sortedCfdis, activeCompanyId);
+  const { selectedCfdiIds, setSelectedCfdiIds, toggleSelectAll, toggleSelectOne } = useCfdiSelection(sortedCfdis, activeCompanyId, vault.data?.ids, vault.remote && !vault.data);
   const affectableAccounts = useMemo(() => accounts.filter((a) => a.isAffectable), [accounts]);
 
   const {
@@ -120,17 +116,26 @@ export function useAddCfdiManager() {
     handleExportCsv, handleExportZipSelected
   } = useCfdiUploadAndExport({
     activeCompanyId, companyRfc: activeCompany?.rfc, currentYear, currentPeriod,
-    isReadOnlyClient, filteredCfdis, selectedCfdiIds,
+    isReadOnlyClient, filteredCfdis, selectedCfdiIds, exportIds: vault.data?.ids,
     uploadSingleXml: (payload) => uploadXmlMutation.mutateAsync(payload)
   });
-
-  const openContabilizarModal = (cfdi: CfdiDocument) => {
+  const openContabilizarModal = async (cfdi: CfdiDocument) => {
     if (isWriteBlocked) return;
+    let related = cfdis;
+    if (vault.remote && (cfdi.tipoComprobante === 'E' || cfdi.tipoComprobante === 'P')) {
+      try {
+        related = await queryClient.fetchQuery({ queryKey: ['cfdis', activeCompanyId],
+          queryFn: () => apiClient.getCfdis(activeCompanyId), gcTime: 0 });
+      } catch (error) {
+        toast.error('No se pudieron comprobar las facturas relacionadas', toFriendlyErrorMessage(error));
+        return;
+      }
+    }
     setContabilizarCfdi(cfdi);
     let defaults: { operationAccountCode: string; counterAccountCode: string };
     try {
       defaults = resolveDefaultAccountsForCfdi(cfdi, accounts, {
-        relatedIsPpd: cfdi.tipoComprobante === 'E' ? detectRelatedIsPpd(cfdi, cfdis) : undefined
+        relatedIsPpd: cfdi.tipoComprobante === 'E' ? detectRelatedIsPpd(cfdi, related) : undefined
       });
     } catch {
       defaults = { operationAccountCode: '', counterAccountCode: '' };
@@ -138,11 +143,7 @@ export function useAddCfdiManager() {
     setOperationAccountCode(defaults.operationAccountCode);
     setCounterAccountCode(defaults.counterAccountCode);
   };
-
-  const handleCopyUuid = (uuid: string) => {
-    void copyUuid(uuid, uuid);
-  };
-
+  const handleCopyUuid = (uuid: string) => void copyUuid(uuid, uuid);
   const previewMovements = useMemo(
     () => buildContabilizarPreviewMovements(contabilizarCfdi, affectableAccounts, operationAccountCode, counterAccountCode),
     [contabilizarCfdi, operationAccountCode, counterAccountCode, affectableAccounts]
@@ -152,18 +153,14 @@ export function useAddCfdiManager() {
     tipoFilter !== 'ALL' || metodoFilter !== 'ALL' || statusSatFilter !== 'ALL' || formaPagoFilter !== 'ALL' || searchQuery.trim().length > 0;
   const hasActiveFilters = tab !== 'ALL' || hasSecondaryFilters;
   const isAnyBatchPending = batchContabilizarMutation.isPending || verifySatBatchMutation.isPending || isExportingZip || batchDeleteMutation.isPending;
-
   useAddCfdiEscapeSelection({ selectedCount: selectedCfdiIds.size, isAnyBatchPending, clearSelection: () => setSelectedCfdiIds(new Set()) });
-
   const resetFilters = () => {
     setTab('ALL'); setTipoFilter('ALL'); setMetodoFilter('ALL'); setStatusSatFilter('ALL'); setFormaPagoFilter('ALL'); setSearchQuery('');
   };
-
   const onSoapDownloadSuccess = (msg: string) => {
     invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard']);
     toast.success('Descarga SAT Exitosa', msg);
   };
-
   const handleSimulateSubmit = (payload: ForeignNoCfdiPayload) => {
     if (isReadOnlyClient) return;
     uploadXmlMutation.mutate(payload, {
@@ -172,6 +169,7 @@ export function useAddCfdiManager() {
   };
 
   return {
+    vaultIndex: vault.data, vaultWindow: vault.view,
     activeCompany, activeCompanyId, currentYear, currentPeriod, isPeriodLocked, isReadOnlyClient, isWriteBlocked,
     xmlModalRef, contabilizarModalRef, simModalRef, fileInputRef,
     tab, setTab, tipoFilter, setTipoFilter, metodoFilter, setMetodoFilter, statusSatFilter, setStatusSatFilter,

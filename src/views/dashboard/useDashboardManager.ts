@@ -1,5 +1,6 @@
 import { useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { loadDashboardSummary } from './loadDashboardSummary';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useUIModal } from '../../context/UIModalContext';
@@ -29,7 +30,7 @@ export function useDashboardManager() {
     refetch: refetchDashboard
   } = useQuery({
     queryKey: ['dashboard', activeCompanyId, currentYear, currentPeriod],
-    queryFn: () => apiClient.getDashboard(activeCompanyId, currentYear, currentPeriod),
+    queryFn: ({ client, signal }) => loadDashboardSummary(client, signal, activeCompanyId, currentYear, currentPeriod),
     enabled: Boolean(activeCompanyId)
   });
 
@@ -95,7 +96,7 @@ export function useDashboardManager() {
   const { data: fiscalWorkpaper } = useQuery({
     queryKey: ['fiscal-workpaper', activeCompanyId, currentYear, currentPeriod],
     queryFn: () => apiClient.getFiscalWorkpaper(activeCompanyId, currentYear, currentPeriod),
-    enabled: Boolean(activeCompanyId)
+    enabled: Boolean(activeCompanyId && data)
   });
 
   const refetch = useCallback(async () => {

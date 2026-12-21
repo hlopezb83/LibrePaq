@@ -40,8 +40,8 @@ export function useDatosReportes(opciones: ReturnType<typeof useOpcionesReportes
   });
 
   const { data: balanzaCfdis = [] } = useQuery({
-    queryKey: ['cfdis', activeCompanyId],
-    queryFn: () => apiClient.getCfdis(activeCompanyId),
+    queryKey: ['cfdis', activeCompanyId, 'cancelled'],
+    queryFn: () => apiClient.getCfdis(activeCompanyId, { cancelledOnly: true, includeXml: false }),
     enabled: Boolean(activeCompanyId && activeTab === 'BALANZA' && !isReadOnlyClient)
   });
 

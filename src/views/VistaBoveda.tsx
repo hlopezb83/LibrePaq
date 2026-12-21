@@ -30,6 +30,10 @@ export function VistaBoveda(estado: ReturnType<typeof useVistaBoveda>) {
     emitidosCount, recibidosCount, cancelledWithPolizaCfdis, handleDismissCancelledAlert,
     handleReverseCancelledPoliza, handleLocateCancelled, handleLocateInvalidExchangeRate
   } = estado;
+  const index = estado.vaultIndex;
+  const total = index ? (periodScope === 'ALL' ? index.year : index.month) : scopedCfdis.length;
+  const matches = index?.ids.length ?? filteredCfdis.length;
+  const pending = index?.pending ?? pendingCfdis.map(c => c.id);
 
   return (
     <div className="space-y-4">
@@ -47,7 +51,7 @@ export function VistaBoveda(estado: ReturnType<typeof useVistaBoveda>) {
         onDismissSatBatchAlert={dismissSatBatchAlert}
         batchPartialAlert={batchPartialAlert}
         onDismissBatchPartialAlert={dismissBatchPartialAlert}
-        invalidExchangeRateCount={scopedCfdis.filter((c) => c.tipoCambioInvalido === true).length}
+        invalidExchangeRateCount={index?.invalid ?? scopedCfdis.filter((c) => c.tipoCambioInvalido === true).length}
         onLocateInvalidExchangeRate={handleLocateInvalidExchangeRate}
       />
 
@@ -55,20 +59,20 @@ export function VistaBoveda(estado: ReturnType<typeof useVistaBoveda>) {
         isDragging={isDragging} setIsDragging={setIsDragging}
         isUploadingFiles={isUploadingFiles} uploadBatchProgress={uploadBatchProgress}
         handleDrop={handleDrop} fileInputRef={fileInputRef} handleFileUpload={handleFileUpload}
-        pendingCfdisCount={pendingCfdis.length} isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnlyClient}
+        pendingCfdisCount={pending.length} isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnlyClient}
         isBatchContabilizarPending={batchContabilizarMutation.isPending} batchProgress={batchProgress}
         batchGroupingMode={batchGroupingMode}
         onBatchContabilizarPending={() =>
-          batchContabilizarMutation.mutate({ ids: pendingCfdis.map((c) => c.id), groupingMode: batchGroupingMode })
+          batchContabilizarMutation.mutate({ ids: pending, groupingMode: batchGroupingMode })
         }
         showSoapFielPanel={showSoapFielPanel} setShowSoapFielPanel={setShowSoapFielPanel}
         onExportCsv={handleExportCsv} onExportZip={() => void handleExportZipSelected()}
-        isExportingZip={isExportingZip} hasVisibleCfdis={filteredCfdis.length > 0}
+        isExportingZip={isExportingZip} hasVisibleCfdis={matches > 0}
         onOpenSimulator={() => setIsSimulatorOpen(true)}
         onOpenSatMetadata={() => setIsSatMetadataOpen(true)}
         activeCompany={activeCompany} activeCompanyId={activeCompanyId}
         currentYear={currentYear} currentPeriod={currentPeriod} onSoapDownloadSuccess={onSoapDownloadSuccess}
-        tab={tab} setTab={setTab} totalCfdisCount={scopedCfdis.length}
+        tab={tab} setTab={setTab} totalCfdisCount={total}
         emitidosCount={emitidosCount} recibidosCount={recibidosCount}
       />
 
@@ -96,12 +100,12 @@ export function VistaBoveda(estado: ReturnType<typeof useVistaBoveda>) {
       <CfdiFilterBar
         periodScope={periodScope} setPeriodScope={setPeriodScope}
         currentPeriod={currentPeriod} currentYear={currentYear}
-        countInCurrentPeriod={countInCurrentPeriod} totalCfdisCount={scopedCfdis.length} allYearCount={countInCurrentYear}
+        countInCurrentPeriod={countInCurrentPeriod} totalCfdisCount={total} allYearCount={countInCurrentYear}
         tab={tab} searchQuery={searchQuery} setSearchQuery={setSearchQuery}
         tipoFilter={tipoFilter} setTipoFilter={setTipoFilter} metodoFilter={metodoFilter} setMetodoFilter={setMetodoFilter}
         statusSatFilter={statusSatFilter} setStatusSatFilter={setStatusSatFilter}
         formaPagoFilter={formaPagoFilter} setFormaPagoFilter={setFormaPagoFilter}
-        filteredCount={filteredCfdis.length} onResetFilters={resetFilters}
+        filteredCount={matches} onResetFilters={resetFilters}
       />
 
       <SectionCard id="cfdi-table-wrapper" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
@@ -120,9 +124,9 @@ export function VistaBoveda(estado: ReturnType<typeof useVistaBoveda>) {
             />
           </div>
         ) : (
-          <CfdiTable
+          <CfdiTable key={estado.vaultWindow?.key} vaultWindow={estado.vaultWindow}
             filteredCfdis={filteredCfdis}
-            totalPeriodCfdisCount={scopedCfdis.length}
+            totalPeriodCfdisCount={total}
             isLoading={isLoading}
             selectedCfdiIds={selectedCfdiIds}
             toggleSelectAll={toggleSelectAll}

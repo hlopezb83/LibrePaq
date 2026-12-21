@@ -77,11 +77,16 @@ export function useSeleccionEmpresa() {
     enabled: Boolean(isSupportImpersonation && supportSession?.companyId)
   });
 
-  const { data: companies = [], isLoading, isError } = useQuery({
+  const { data: companies = [], isLoading: companiesLoading, isError } = useQuery({
     queryKey: ['companies', userScope],
     queryFn: apiClient.getCompanies,
     enabled: Boolean(user) && !authLoading && !hasAdminAccess && !checkIsSuperAdmin(user) && invitesSettled
   });
+
+  // Una consulta deshabilitada mientras se aceptan invitaciones aún no ha
+  // determinado el acceso. Evita redirigir /despacho o borrar la selección.
+  const isLoading = companiesLoading ||
+    Boolean(user && !isOwner && !isSupportImpersonation && !invitesSettled);
 
   const supportCompany: Company | null = useMemo(
     () => buildSupportCompany(isSupportImpersonation, supportSession, supportDetail?.company),
@@ -143,7 +148,7 @@ export function useSeleccionEmpresa() {
   return {
     queryClient, user, hasAdminAccess, isSupportImpersonation, isOwner, userScope,
     viewedPeriods, setViewedPeriods, activeCompanyId, resolvedWsName, renameWorkspace,
-    supportLoading, companies, isLoading, supportCompany, effectiveCompanies,
+    supportLoading, companies, isLoading: authLoading || isLoading, supportCompany, effectiveCompanies,
     setActiveCompanyId, hasCompanyQueryParam
   };
 }

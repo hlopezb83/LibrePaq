@@ -20,6 +20,9 @@ export function DialogosDeComprobantes(estado: ReturnType<typeof useVistaBoveda>
     openContabilizarModal, handleDownloadSelectedXml, previewMovements, handleSimulateSubmit,
     batchGroupingMode, batchSegmentId, businessSegments
   } = estado;
+  const remote = Boolean(estado.vaultWindow);
+  const { preview, metadata, waiting } = estado.dialogs;
+  const selected = remote ? preview ?? [] : cfdis.filter(c => selectedCfdiIds.has(c.id));
   return (
     <>
       <CfdiInvoicePreviewModal
@@ -35,7 +38,7 @@ export function DialogosDeComprobantes(estado: ReturnType<typeof useVistaBoveda>
       <CfdiContabilizarModal
         dialogRef={contabilizarModalRef}
         selectedCfdi={contabilizarCfdi}
-        allCfdis={cfdis}
+        allCfdis={remote ? undefined : cfdis}
         operationAccountCode={operationAccountCode}
         setOperationAccountCode={setOperationAccountCode}
         counterAccountCode={counterAccountCode}
@@ -70,13 +73,20 @@ export function DialogosDeComprobantes(estado: ReturnType<typeof useVistaBoveda>
         isPending={uploadXmlMutation.isPending} onClose={() => setIsSimulatorOpen(false)}
       />
 
-      <SatMetadataReconcileModal isOpen={isSatMetadataOpen} cfdis={cfdis} company={activeCompany} onClose={() => setIsSatMetadataOpen(false)} />
+      {remote && waiting && !waiting.data && (
+        <div role="status" className="flex items-center gap-3 p-3">
+          {waiting.isError ? 'No se pudo cargar el conjunto completo.' : 'Consultando comprobantes…'}
+          {waiting.isError && <button type="button" onClick={() => void waiting.refetch()}>Reintentar</button>}
+          <button type="button" onClick={() => { setIsBatchPreviewOpen(false); setIsSatMetadataOpen(false); }}>Cancelar</button>
+        </div>
+      )}
+      <SatMetadataReconcileModal isOpen={isSatMetadataOpen && (!remote || !!metadata)} cfdis={metadata ?? cfdis} company={activeCompany} onClose={() => setIsSatMetadataOpen(false)} />
 
       <CfdiBatchPreviewModal
-        isOpen={isBatchPreviewOpen}
+        isOpen={isBatchPreviewOpen && selected.length > 0}
         onClose={() => setIsBatchPreviewOpen(false)}
         companyId={activeCompanyId}
-        selectedCfdis={cfdis.filter((c) => selectedCfdiIds.has(c.id))}
+        selectedCfdis={selected}
         groupingMode={batchGroupingMode}
         businessSegmentId={batchSegmentId}
         businessSegments={businessSegments}
@@ -85,7 +95,7 @@ export function DialogosDeComprobantes(estado: ReturnType<typeof useVistaBoveda>
         isReadOnlyClient={isReadOnlyClient}
         onConfirm={(opts) => {
           setIsBatchPreviewOpen(false);
-          const eligibleIds = cfdis
+          const eligibleIds = selected
             .filter((c) => selectedCfdiIds.has(c.id) && !c.polizaId && c.statusSat !== 'CANCELADO' && c.tipoComprobante !== 'T' && !isZeroNetCfdi(c))
             .map((c) => c.id);
           if (eligibleIds.length === 0) return;

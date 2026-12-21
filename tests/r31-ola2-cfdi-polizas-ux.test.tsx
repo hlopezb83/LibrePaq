@@ -97,7 +97,8 @@ describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
     const manager = readSrc('src/views/cfdi/useCfdiUploadAndExport.ts');
 
     expect(addView).toContain("toFriendlyErrorMessage(error, 'Error de conexión con el servidor contable.')");
-    expect(addView).toContain('totalPeriodCfdisCount={scopedCfdis.length}');
+    expect(addView).toContain('totalPeriodCfdisCount={total}');
+    expect(addView).toContain("index ? (periodScope === 'ALL' ? index.year : index.month) : scopedCfdis.length");
     expect(columns).toContain('focus-visible:outline-2 focus-visible:outline-blue-700');
     expect(manager).toContain('if (isExportingZip) return;');
     expect(manager).toContain("toast.error('Error al exportar ZIP'");

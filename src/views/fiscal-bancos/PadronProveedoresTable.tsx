@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Info, Pencil, ShieldAlert, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { Button, ClearFiltersButton, EmptyState, InlineConfirm, StatusBadge, TableShell } from '../../components/ui';
+import { useListBlock, ListBlocks } from '../../components/ListBlocks';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import type { Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
@@ -30,17 +31,15 @@ export interface PadronProveedoresTableProps {
 }
 
 export function PadronProveedoresTable({
-  thirdParties,
-  totalCount,
-  editingRfc,
-  isReadOnlyClient = false,
-  isDeleting = false,
-  onEditThirdParty,
-  onDeleteThirdParty,
-  onClearSearch
+  thirdParties, totalCount, editingRfc,
+  isReadOnlyClient = false, isDeleting = false,
+  onEditThirdParty, onDeleteThirdParty, onClearSearch
 }: PadronProveedoresTableProps) {
+  const block = useListBlock(thirdParties.length, JSON.stringify([thirdParties[0]?.id, thirdParties.length]));
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   return (
+    <>
+    <ListBlocks block={block} label="Padrón de proveedores" />
     <TableShell
       caption="Padrón fiscal de proveedores, clientes y verificación 69-B SAT"
       stickyHeader
@@ -80,7 +79,7 @@ export function PadronProveedoresTable({
               </td>
             </tr>
           ) : (
-            thirdParties.map((tp) => {
+            thirdParties.slice(block.start, block.end).map((tp) => {
               const tpCheck = validateRfcModulo11(tp.rfc);
               const isEditing = editingRfc === tp.rfc;
               return (
@@ -195,5 +194,6 @@ export function PadronProveedoresTable({
           )}
         </tbody>
     </TableShell>
+    </>
   );
 }

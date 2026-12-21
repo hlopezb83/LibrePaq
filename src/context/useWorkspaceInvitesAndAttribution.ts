@@ -19,7 +19,7 @@ export function useWorkspaceInvitesAndAttribution(params: {
   const provisionedUserRef = useRef<string | null>(null);
   const acceptedInvitesUserRef = useRef<string | null>(null);
   const inFlightInvitesUserRef = useRef<string | null>(null);
-  const [invitesSettled, setInvitesSettled] = useState(false);
+  const [settledUser, setSettledUser] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user || isOwner || isSupportImpersonation || hasAdminAccess || checkIsSuperAdmin(user)) return;
@@ -48,7 +48,7 @@ export function useWorkspaceInvitesAndAttribution(params: {
     if (!user) {
       acceptedInvitesUserRef.current = null;
       inFlightInvitesUserRef.current = null;
-      setInvitesSettled(false);
+      setSettledUser(null);
       return;
     }
     if (
@@ -59,17 +59,18 @@ export function useWorkspaceInvitesAndAttribution(params: {
       user.user_metadata?.is_guest ||
       acceptedInvitesUserRef.current === user.id
     ) {
-      setInvitesSettled(true);
+      inFlightInvitesUserRef.current = null;
+      setSettledUser(user.id);
       return;
     }
     if (inFlightInvitesUserRef.current === user.id) return;
     const targetUserId = user.id;
-    setInvitesSettled(false);
+    setSettledUser(null);
     inFlightInvitesUserRef.current = targetUserId;
     void workspaceRbacClient
       .acceptPendingInvites()
       .then((res) => {
-        if (inFlightInvitesUserRef.current === targetUserId) inFlightInvitesUserRef.current = null;
+        if (inFlightInvitesUserRef.current !== targetUserId) return;
         acceptedInvitesUserRef.current = targetUserId;
         if (res.acceptedCount > 0) {
           void queryClient.invalidateQueries({ queryKey: ['companies', userScope] });
@@ -77,11 +78,14 @@ export function useWorkspaceInvitesAndAttribution(params: {
         }
       })
       .catch(() => {
-        if (inFlightInvitesUserRef.current === targetUserId) inFlightInvitesUserRef.current = null;
-        acceptedInvitesUserRef.current = null;
+        if (inFlightInvitesUserRef.current === targetUserId) acceptedInvitesUserRef.current = null;
       })
-      .finally(() => setInvitesSettled(true));
+      .finally(() => {
+        if (inFlightInvitesUserRef.current !== targetUserId) return;
+        inFlightInvitesUserRef.current = null;
+        setSettledUser(targetUserId);
+      });
   }, [user, isOwner, isSupportImpersonation, hasAdminAccess, queryClient, userScope]);
 
-  return invitesSettled;
+  return settledUser === user?.id;
 }

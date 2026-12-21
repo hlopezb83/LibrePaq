@@ -23,7 +23,7 @@ export function resolveCfdiEffectivePeriod(parsed: {
   }
   const clean = (parsed.fecha ?? '').trim();
   if (!clean) return null;
-  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(clean) && !/T00:00:00(?:\.0+)?Z$/i.test(clean)) {
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(clean) && !/T00:00:00(?:\.0+)?(?:Z|[+-]00:?00)$/i.test(clean)) {
     const d = new Date(clean);
     if (!Number.isNaN(d.getTime())) {
       const [y, m] = CDMX_PERIOD_FMT.format(d).split('-').map(Number);
@@ -36,6 +36,10 @@ export function resolveCfdiEffectivePeriod(parsed: {
 
 
 function buildCfdiPeriodOrFilter(opts?: GetCfdisOptions): string | null {
+  if (opts?.cancelledOnly) return 'status_sat.eq.CANCELADO';
+  if (opts?.portfolioOnly) {
+    return 'tipo_comprobante.in.(P,E),and(tipo_comprobante.eq.I,or(metodo_pago.eq.PPD,status_sat.eq.CANCELADO))';
+  }
   if (opts?.ejercicio === undefined) return null;
   const y = opts.ejercicio;
   const p = opts.periodo !== undefined && opts.periodo >= 1 && opts.periodo <= 12 ? opts.periodo : null;
@@ -84,7 +88,7 @@ export const cfdiList = {
             if (periodFilter) q = q.or(periodFilter);
             return q.order('fecha', { ascending: false }).order('id', { ascending: true }).range(from, to);
           });
-      const rows: Array<Record<string, unknown>> = rawRows.map((r) => ({ ...r }));
+      const rows = rawRows;
       if (!opts?.includeXml) await hydrateCfdiXml(client, companyId, rows, opts?.includeXml !== false);
       const filteredRows = opts?.ejercicio !== undefined ? rows.filter((r) => matchesCfdiPeriodOpts(r, opts)) : rows;
       const polizaLookup = await fetchCfdiPolizaLookup(filteredRows);

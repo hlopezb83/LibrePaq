@@ -4,7 +4,6 @@ import { apiClient } from '../../lib/api-client';
 import { queryKeys } from '../../lib/query-keys';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
-import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import type { ToastContextType } from '../../context/ToastContext';
@@ -49,53 +48,18 @@ export function useAppShellData({
     enabled: Boolean(activeCompanyId && activeYear && activePeriod && !isPublicPage)
   });
 
-  const { data: cfdis = [] } = useQuery({
-    queryKey: queryKeys.cfdis(activeCompanyId, effectiveYear, effectivePeriod),
-    queryFn: () =>
-      apiClient.getCfdis(activeCompanyId, {
-        ejercicio: effectiveYear,
-        periodo: effectivePeriod
-      }),
+  const { data: pendingCfdisCount = 0 } = useQuery({
+    queryKey: [...queryKeys.cfdis(activeCompanyId, effectiveYear, effectivePeriod), 'pending'],
+    queryFn: () => apiClient.getWorkspaceCount(activeCompanyId, 'pending', effectiveYear, effectivePeriod),
     enabled: Boolean(activeCompanyId && !isPublicPage)
   });
 
-  const targetYm = `${effectiveYear}-${String(effectivePeriod).padStart(2, '0')}`;
-  const pendingCfdisCount = cfdis.filter((c) => {
-    if (
-      c.polizaId ||
-      c.statusSat === 'CANCELADO' ||
-      (c.tipoComprobante as string) === 'T' ||
-      (c.tipoComprobante === 'N' && c.direction === 'RECIBIDO') ||
-      isZeroNetCfdi(c)
-    ) {
-      return false;
-    }
-    const effectiveDate = c.fechaPago || c.fecha || '';
-    return effectiveDate.startsWith(targetYm);
-  }).length;
-
-  const primaryBankAccountId =
-    accounts.find((a) => a.isAffectable && a.code.startsWith('102'))?.id ?? '';
-
-  const { data: bankRecon } = useQuery({
-    queryKey: queryKeys.bankReconciliation(
-      activeCompanyId,
-      primaryBankAccountId,
-      activeYear,
-      activePeriod
-    ),
-    queryFn: () =>
-      apiClient.getBankReconciliation(
-        activeCompanyId,
-        primaryBankAccountId,
-        effectiveYear,
-        effectivePeriod
-      ),
+  const primaryBankAccountId = accounts.find(a => a.isAffectable && a.code.startsWith('102'))?.id ?? '';
+  const { data: unreconciledBankLinesCount = 0 } = useQuery({
+    queryKey: [...queryKeys.bankReconciliation(activeCompanyId, primaryBankAccountId, activeYear, activePeriod), 'count'],
+    queryFn: () => apiClient.getWorkspaceCount(activeCompanyId, 'bank', effectiveYear, effectivePeriod, primaryBankAccountId),
     enabled: Boolean(activeCompanyId && primaryBankAccountId && activeYear && activePeriod && !isPublicPage)
   });
-
-  const unreconciledBankLinesCount =
-    bankRecon?.statementLines?.filter((line) => !line.matchedMovementId).length ?? 0;
 
   const periodLockSubmitLock = useSubmitLock();
 

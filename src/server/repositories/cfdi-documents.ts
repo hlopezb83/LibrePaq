@@ -7,7 +7,7 @@ import type { CfdiDocument, Company } from '../../shared/types';
 import { assertPeriodOpen } from './period-locks.repo';
 import { deleteCfdiRecordHelper, mapCfdiRowWithExtras, type CfdiRowExtra } from './cfdi-repo-helpers';
 
-export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolean }): CfdiDocument[] {
+export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolean; vaultOrder?: boolean; backup?: boolean; ids?: string[]; portfolioOnly?: boolean; cancelledOnly?: boolean }): CfdiDocument[] {
   const projection = opts?.includeXml
     ? 'c.*'
     : `c.id, c.company_id, c.uuid, c.fecha, c.fecha_pago, c.tipo_comprobante, c.direction, c.serie, c.folio,
@@ -22,17 +22,30 @@ export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolea
           CASE WHEN json_valid(c.related_docs) THEN json_array_length(c.related_docs)>1 AND instr(c.related_docs,'"impuestosPago"')=0 ELSE 0 END))
          THEN c.xml_raw ELSE '' END as xml_raw`;
 
+  const ids = opts?.ids;
+  if (ids?.length === 0) return [];
   const rows = db
-    .query<CfdiRowExtra, [string]>(`
+    .query<CfdiRowExtra, string[]>(`
       SELECT ${projection}, (p.tipo || '-' || p.folio) as poliza_folio
       FROM cfdi_documents c
       LEFT JOIN polizas p ON c.poliza_id = p.id
-      WHERE c.company_id = ?
-      ORDER BY c.fecha DESC, c.id DESC
+      WHERE c.company_id = ? ${ids ? 'AND c.id IN (' + ids.map(() => '?').join(',') + ')' : ''}
+      ${opts?.cancelledOnly ? "AND c.status_sat='CANCELADO'" : ''}
+      ${opts?.portfolioOnly ? "AND (c.tipo_comprobante IN ('P','E') OR (c.tipo_comprobante='I' AND (c.metodo_pago='PPD' OR c.status_sat='CANCELADO')))" : ''}
+      ORDER BY c.fecha DESC, c.id ${opts?.vaultOrder ? 'ASC' : 'DESC'}
     `)
-    .all(companyId);
+    .iterate(companyId, ...(ids ?? []));
 
-  return rows.map(mapCfdiRowWithExtras);
+  const documents: CfdiDocument[] = [];
+  for (const row of rows) {
+    const doc = mapCfdiRowWithExtras(row);
+    if (opts?.backup) {
+      doc.deductiblePct ??= 100;
+      doc.createdAt = row.created_at || undefined;
+    }
+    documents.push(doc);
+  }
+  return documents;
 }
 
 export function getCfdiXml(cfdiId: string): string | null {

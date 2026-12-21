@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, Landmark } from 'lucide-react';
 import { IconButton, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
+import { useListBlock, ListBlocks } from '../../components/ListBlocks';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
@@ -34,6 +35,7 @@ export function CxcCxpTable({
   bankMatchesByCfdiId
 }: CxcCxpTableProps) {
   const { copiedKey, copy } = useCopyToClipboard<string>(2000);
+  const block = useListBlock(items.length, JSON.stringify([mode, items[0]?.cfdiId, items.length]));
   const totalOriginal = fromCents(sumCents(items.map((r) => r.totalOriginalMxn)));
   const totalPagado = fromCents(sumCents(items.map((r) => r.totalPagadoMxn)));
   const totalInsoluto = fromCents(sumCents(items.map((r) => r.saldoInsolutoMxn)));
@@ -43,6 +45,7 @@ export function CxcCxpTable({
       <span className="visually-hidden" role="status" aria-live="polite">
         {copiedKey ? 'UUID fiscal copiado al portapapeles' : ''}
       </span>
+      <ListBlocks block={block} label="Documentos de cartera" />
       <TableShell
         caption={mode === 'CXC' ? 'Documentos PPD por cobrar' : 'Documentos PPD por pagar'}
         stickyHeader
@@ -60,7 +63,7 @@ export function CxcCxpTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200 text-xs">
-          {items.map((row) => {
+          {items.slice(block.start, block.end).map((row) => {
             const isExpanded = expandedIds.has(row.cfdiId);
             const bucketInfo = bucketMeta.find((b) => b.key === row.bucket) ?? bucketMeta[0]!;
             const paidPct = row.totalOriginalMxn > 0

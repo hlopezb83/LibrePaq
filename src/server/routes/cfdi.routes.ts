@@ -11,14 +11,17 @@ import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } f
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarPolizasCfdi } from './cfdi-posting.routes';
 
+import { vaultRoutes } from './vault.routes';
+
 export const cfdiRoutes = new Hono();
+cfdiRoutes.route('/', vaultRoutes);
 
 cfdiRoutes.get('/cfdis', (c) => {
   const q = readQueryCompanyId(c);
   if (!q.ok) return q.response;
   const denied = assertRouteCompanyAccess(c, q.companyId);
   if (denied) return denied;
-  return c.json(getCfdiDocuments(q.companyId));
+  return c.json(getCfdiDocuments(q.companyId, { cancelledOnly: c.req.query('cancelled') === 'true' }));
 });
 
 cfdiRoutes.post('/cfdis/upload', async (c) => {

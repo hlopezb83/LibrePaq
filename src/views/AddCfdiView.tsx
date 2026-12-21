@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { collectCancelledWithPolizaTargets, reverseCancelledCfdiPolizas } from '../lib/services/cfdi-reversal.service';
+import { useVaultDialogs } from './cfdi/useVaultDialogs';
 import { useAddCfdiManager } from './cfdi/useAddCfdiManager';
 import { useAddCfdiKeyboardShortcuts } from './cfdi/useAddCfdiViewActions';
 import { useSubmitLock } from '../hooks/useSubmitLock';
@@ -12,8 +13,9 @@ import { toFriendlyErrorMessage } from '../lib/friendly-error';
 import { VistaBoveda } from './VistaBoveda';
 
 export function AddCfdiView() {
-  const { activeCompany } = useCompany();
-  return usePersonal605Mode(activeCompany).isPersonal605Active ? <AddCfdi605View /> : <AddCfdiFullView />;
+  const { activeCompany, actorId, effectiveCompanyRole, isReadOnlySupportMode } = useCompany();
+  const key = [activeCompany?.id, actorId, effectiveCompanyRole, isReadOnlySupportMode].join('/');
+  return usePersonal605Mode(activeCompany).isPersonal605Active ? <AddCfdi605View /> : <AddCfdiFullView key={key} />;
 }
 
 export function useVistaBoveda() {
@@ -55,13 +57,18 @@ export function useVistaBoveda() {
     scopedCfdis, emitidosCount, recibidosCount
   } = manager;
 
+  const dialogs = useVaultDialogs(activeCompanyId, manager.vaultWindow, selectedCfdiIds, isBatchPreviewOpen, isSatMetadataOpen);
   useAddCfdiKeyboardShortcuts({ fileInputRef, isReadOnlyClient: isReadOnlyClient || isPeriodLocked, setIsSimulatorOpen });
 
   useEffect(() => { setDismissedCancelledIds(new Set()); setIsBatchPreviewOpen(false); }, [activeCompanyId]);
 
-  const cancelledWithPolizaCfdis = collectCancelledWithPolizaTargets({
+  const alerts = collectCancelledWithPolizaTargets({
     scopedCfdis, allCfdis: cfdis, satBatchAlerts: satBatchAlert?.alerts, dismissedIds: dismissedCancelledIds
   });
+
+  const merged = new Map(alerts.map(c => [c.id, c]));
+  for (const c of manager.vaultIndex?.cancelled ?? []) if (!dismissedCancelledIds.has(c.id)) merged.set(c.id, c);
+  const cancelledWithPolizaCfdis = [...merged.values()];
 
   const handleDismissCancelledAlert = () => {
     setDismissedCancelledIds((prev) => {
@@ -128,6 +135,7 @@ export function useVistaBoveda() {
   };
 
   return {
+    dialogs, vaultIndex: manager.vaultIndex, vaultWindow: manager.vaultWindow,
     toast, isReversingCancelled, isSatMetadataOpen, setIsSatMetadataOpen, isBatchPreviewOpen,
     setIsBatchPreviewOpen, activeCompany, activeCompanyId, currentYear, currentPeriod,
     isPeriodLocked, isReadOnlyClient, xmlModalRef, contabilizarModalRef, simModalRef,

@@ -53,7 +53,7 @@ export const bankStatement = {
     const allLineIds = new Set(allMappedLines.filter((l) => Boolean(l.matchedMovementId)).map((l) => l.id));
     const [n1Map, allPolizas, saldoBancoCierre] = await Promise.all([
       fetchActiveN1MatchedMap(companyId, allLineIds),
-      fetchPolizasUpToCutoffForBank(companyId, currentYear, currentPeriod),
+      fetchPolizasUpToCutoffForBank(companyId, currentYear, currentPeriod, effectiveAcc),
       fetchBankClosureBalance(companyId, effectiveAcc.id, currentYear, currentPeriod).catch(() => null)
     ]);
 

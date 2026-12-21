@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { preloadRequestedPage } from '../lib/requested-page';
 import { GUEST_DEMO_KEY, useAuth } from '../context/AuthContext';
 import { LibrePaqLogo } from '../components/LibrePaqLogo';
 import { LandingPageView } from './LandingPageView';
@@ -26,6 +27,9 @@ function hasPotentialAuthSession(): boolean {
   }
   return false;
 }
+
+// Si falla la precarga, el router conserva su propio intento y su manejo de errores.
+if (hasPotentialAuthSession()) void preloadRequestedPage(window.location.pathname).catch(() => undefined);
 
 export function IndexView() {
   const { user, loading } = useAuth();

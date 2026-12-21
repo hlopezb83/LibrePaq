@@ -5,7 +5,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import puppeteer, { type Page } from 'puppeteer-core';
 
 const PREVIEW_PORT = Number(process.env.E2E_PORT || 4173);
-const BASE_URL = `http://localhost:${PREVIEW_PORT}`;
+const BASE_URL = `http://127.0.0.1:${PREVIEW_PORT}`;
 const STEP_TIMEOUT_MS = 20_000;
 
 function resolveBrowserExecutable(): string {
@@ -136,7 +136,7 @@ async function main(): Promise<void> {
     const isWin = process.platform === 'win32';
     previewProc = spawn(
       isWin ? 'bun.exe' : 'bun',
-      ['--bun', 'vite', 'preview', '--port', String(PREVIEW_PORT), '--strictPort'],
+      ['--bun', 'vite', 'preview', '--host', '127.0.0.1', '--port', String(PREVIEW_PORT), '--strictPort'],
       {
         cwd: process.cwd(),
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -189,12 +189,13 @@ async function main(): Promise<void> {
       await fileInput.uploadFile(cfdiXmlPath);
       await waitForText(page, 'PROVEEDOR E2E SA DE CV');
 
-      const contabilizarBtn = await page.waitForSelector(
-        'button[aria-label*="Contabilizar"][aria-label*="9001"], button[title*="Contabilizar CFDI"]',
-        { timeout: STEP_TIMEOUT_MS }
-      );
-      if (!contabilizarBtn) throw new Error('Contabilizar button not found for uploaded CFDI');
-      await contabilizarBtn.click();
+      // La tabla virtual puede reemplazar la fila mientras calcula las alturas.
+      // Esperar a que el botón de la factura importada esté visible y estable.
+      await page.locator('button[aria-label="Contabilizar E2E-9001"]')
+        .setTimeout(STEP_TIMEOUT_MS)
+        .setVisibility('visible')
+        .setWaitForStableBoundingBox(true)
+        .click();
       await clickButtonByText(page, 'Confirmar y Generar Póliza');
       await page.waitForFunction(
         () => !document.body.innerText.includes('Confirmar y Generar Póliza'),

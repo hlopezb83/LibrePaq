@@ -34,7 +34,7 @@ interface SatVerifyEdgeResponse {
 
 export const supabaseCxcSat = {
   async getCxcCxpAging(companyId: string, asOfIso?: string): Promise<CxcCxpAgingResponse> {
-    const cfdis = await supabaseCfdi.getCfdis(companyId, { includeXml: false });
+    const cfdis = await supabaseCfdi.getCfdis(companyId, { includeXml: false, portfolioOnly: true });
     return computeCxcCxpAging({ companyId, cfdis, asOfIso });
   },
 

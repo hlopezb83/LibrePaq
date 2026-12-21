@@ -104,5 +104,11 @@
   "supabase/migrations/20261229000014_librecarga_aprobacion_lotes.sql": "456accb9747e829cc32a5af86e1952c684340cf9f577b51d9941d803ffebc0c0",
   "supabase/migrations/20261229000015_librecarga_recordar_clasificacion.sql": "752b7852ff729518b9be69098d592fe65e14e54c5dcbf982f68d6f18d98eeabb",
   "supabase/migrations/20261229000016_librecarga_excepciones.sql": "46660605e93f27addfb37e7b99df2b98ac98dd713dabab26bf0e6727fe2702c0",
-  "supabase/migrations/20261229000017_librecarga_cierre_mensual.sql": "5b7f243e78b8bd5409407974c1a2ce21b77b2944e85db8a38ccd162e43d6ae83"
+  "supabase/migrations/20261229000017_librecarga_cierre_mensual.sql": "5b7f243e78b8bd5409407974c1a2ce21b77b2944e85db8a38ccd162e43d6ae83",
+  "supabase/migrations/20261229000018_erp_cfdi_index.sql": "5aa93bdf11666077aa27610374bebfe43f6d10d6dfe09cbec363cf679b99399e",
+  "supabase/migrations/20261229000019_erp_report_reads.sql": "c35616a9c58e52786b4ad725747fd917c90662dd98693ca7da34aa4c3498c8e5",
+  "supabase/migrations/20261229000020_erp_journal_index.sql": "37dfdfe1c947bf06af95ea4411b21441bdacba19a875d849e4f8ec39a92d6f52",
+  "supabase/migrations/20261229000021_erp_counts.sql": "7c4b63b1a1f7d4277b2b277aec37de2b4795546f9807c8f16003317d6783a253",
+  "supabase/migrations/20261229000022_erp_sat_duplicates.sql": "39e1079dd08df086519a5b9eb9581dd9af116d98513ad0aece9b1ccbf05d73a8",
+  "supabase/migrations/20261229000023_erp_journal_rows.sql": "5df015173f84df6e19bdc7df68cca69e559269e0fc4b93a845fbeb84a5c108a4"
 }
