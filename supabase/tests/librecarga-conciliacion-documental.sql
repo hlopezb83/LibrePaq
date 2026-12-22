@@ -22,6 +22,22 @@ BEGIN
    INSERT INTO public.bank_statement_lines(id,company_id,account_id,fecha,ejercicio,periodo,descripcion,referencia,abono_banco,cargo_banco)
    VALUES(co||l,co,co||'bank','2026-10-03',2026,10,'Prueba',CASE WHEN l='c' THEN 'unique' ELSE 'same' END,123,0);
  END LOOP;
+ -- Contraparte en divisa. El equivalente MXN no debe cruzarse con el saldo nominal en USD.
+ INSERT INTO public.accounts(id,company_id,code,name,type,nature,level,is_affectable,sat_group_code,initial_balance,currency)
+ VALUES(co||'usd',co,'102.02','Banco USD','ACTIVO','DEUDORA',1,true,'102.01',0,'USD');
+ INSERT INTO public.polizas(id,company_id,tipo,folio,fecha,ejercicio,periodo,concepto,review_status)
+ VALUES(co||'fx',co,'INGRESO',200,'2026-10-03',2026,10,'Ingreso USD','APROBADA');
+ INSERT INTO public.poliza_movements(id,poliza_id,account_id,account_code,account_name,referencia,cargo,abono,line_position,cargo_me,abono_me,tipo_cambio)
+ VALUES(co||'fx1',co||'fx',co||'usd','102.02','Banco USD','FX',123,0,1,6.15,0,20),
+       (co||'fx2',co||'fx',co||'ar','105.01','Clientes','',0,123,2,NULL,NULL,NULL);
+ INSERT INTO public.bank_statement_lines(id,company_id,account_id,fecha,ejercicio,periodo,descripcion,referencia,abono_banco,cargo_banco)
+ VALUES(co||'fx',co,co||'usd','2026-10-03',2026,10,'Prueba USD','FX',123,0);
+ IF public.erp27_bank(co,co||'usd',2026,10)<>'[]' THEN RAISE EXCEPTION 'Confundió equivalencia MXN con nominal USD'; END IF;
+ UPDATE public.bank_statement_lines SET abono_banco=6.15 WHERE company_id=co AND id=co||'fx';
+ IF (SELECT count(*) FROM jsonb_array_elements(public.erp27_bank(co,co||'usd',2026,10)) t WHERE t->>'exact'='true' AND t->>'currency'='USD')<>1
+ THEN RAISE EXCEPTION 'No reconoció importe en divisa'; END IF;
+ UPDATE public.bank_statement_lines SET abono_banco=0,cargo_banco=6.15 WHERE company_id=co AND id=co||'fx';
+ IF public.erp27_bank(co,co||'usd',2026,10)<>'[]' THEN RAISE EXCEPTION 'Aceptó signo opuesto'; END IF;
  plan:=public.erp27_bank(co,co||'bank',2026,10);
  IF (SELECT count(*) FROM jsonb_array_elements(plan) t WHERE (t->>'exact')::boolean)<>1 OR
    EXISTS(SELECT FROM public.bank_statement_lines WHERE company_id=co AND matched_movement_id IS NOT NULL)
