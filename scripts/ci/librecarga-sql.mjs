@@ -1,3 +1,4 @@
+import { isLocalDocker } from './docker-local.mjs';
 // PostgreSQL desechable, sin puertos publicados, red ni credenciales de proyecto.
 import { pullImage } from "./pull-image.mjs";
 import assert from "node:assert/strict";
@@ -38,8 +39,7 @@ if(base && /^[0-9a-f]{40}$/.test(base) && !/^0+$/.test(base)){
 }
 async function exercise(upgrade){
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", windowsHide: true }).trim();
-const endpoint = (process.env.DOCKER_HOST && !process.env.DOCKER_CONTEXT) || docker("context", "inspect", "--format", "{{.Endpoints.docker.Host}}");
-assert.match(endpoint, /^(unix:\/\/\/|npipe:\/\/\/\/\.\/pipe\/)/i, "Se necesita Docker local");
+assert.ok(isLocalDocker(() => docker("context", "inspect", "--format", "{{.Endpoints.docker.Host}}")), 'Se necesita Docker local');
 const image = "public.ecr.aws/supabase/postgres:17.12.0.002";
 if (spawnSync("docker", ["image", "inspect", image], { windowsHide: true }).status !== 0) await pullImage(image);
 const id = docker("run", "-d", "--network", "none", "--pull=never", "-e", "POSTGRES_PASSWORD=ci-local-test-only",

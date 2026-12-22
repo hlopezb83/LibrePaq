@@ -1,3 +1,4 @@
+import { isLocalDocker } from './docker-local.mjs';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -23,9 +24,7 @@ function command(program, args) {
 
 function inspectReplay(side, step) {
   const docker = (...args) => command('docker',args);
-  const endpoint = (process.env.DOCKER_HOST && !process.env.DOCKER_CONTEXT) ||
-    docker('context','inspect','--format','{{.Endpoints.docker.Host}}').stdout.trim();
-  if (!/^(unix:\/\/\/|npipe:\/\/\/\/\.\/pipe\/)/i.test(endpoint)) return null;
+  if (!isLocalDocker(() => docker('context','inspect','--format','{{.Endpoints.docker.Host}}').stdout.trim())) return null;
   const label = '{{index .Config.Labels "dev.librecarga.puente-contable"}} {{.HostConfig.NetworkMode}} {{.Id}}';
   const [scope,net,id] = docker('inspect','--format',label,'pc-'+side+'-db').stdout.trim().split(' ');
   if (scope!=='local-v1' || net!=='pc-puente-interno' || !/^[a-f0-9]{64}$/.test(id) ||
