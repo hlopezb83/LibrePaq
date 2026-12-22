@@ -1,4 +1,3 @@
-import { pilot2027 } from '../../shared/pilot2027';
 import { deriveReceiptPeriod, SIMULATOR_FIELD_IDS, SIMULATOR_FIELD_ORDER, validateSimulatorForm } from './cfdiSimulatorHelpers';
 import { useCapturaExtranjero, type UseCfdiSimulatorFormProps } from './useCapturaExtranjero';
 export type { ForeignReceiptPreset } from './cfdiSimulatorHelpers';
@@ -7,6 +6,7 @@ import { useMonedaExtranjera } from './useMonedaExtranjera';
 
 export function useCfdiSimulatorForm(params: UseCfdiSimulatorFormProps) {
   const datos = useCapturaExtranjero(params);
+  const pilot2027 = datos.requiresReview;
   const {
     activeCompanyId, currentYear, currentPeriod, onSubmit, defaultFecha, mode, numFactExt,
     taxId, country, setCountry, counterpartyName, concepto, moneda, setMoneda, tipoCambio,
@@ -99,7 +99,7 @@ export function useCfdiSimulatorForm(params: UseCfdiSimulatorFormProps) {
     ivaDraft !== null ? ivaDraft : ivaTrasladado > 0 ? ivaTrasladado.toFixed(2) : '';
 
   return {
-    mode, handleModeChange, numFactExt, setNumFactExt, taxId, setTaxId,
+    requiresReview: pilot2027, mode, handleModeChange, numFactExt, setNumFactExt, taxId, setTaxId,
     country, setCountry, counterpartyName, setCounterpartyName, concepto, setConcepto,
     moneda, setMoneda, handleMonedaChange, tipoCambio, setTipoCambio, tipoCambioDisplay,
     dofRateInfo, applyDofRate,

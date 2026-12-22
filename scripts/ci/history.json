@@ -139,5 +139,5 @@
   "supabase/migrations/20261229000049_erp_cierre_idempotente.sql": "0fd1027f2fd42efa41d0d21b90f330b19743c198c8a4273704a8a1e1f76b52dd",
   "supabase/migrations/20261229000050_erp_titular_expediente.sql": "f6103519a186e2dad29f874370941d2c35237c90aa1ae5030432d31656224823",
   "supabase/migrations/20261230000001_erp_conciliacion_documental.sql": "aaf0ce6683932c68bbde58e80bcb663ae730956ad4ef347fb49e548d6a35c405",
-  "supabase/migrations/20261230000002_erp_permisos_revision.sql": "efe823b6b1c41d9c45783a52852af7969fa5bbf83333eaedb00715c20ab5d389"
+  "supabase/migrations/20261230000002_erp_permisos_revision.sql": "898d713850d080005bb46c7c3f93ccc4904d0f6556016141fdd82313a9e9253c"
 }

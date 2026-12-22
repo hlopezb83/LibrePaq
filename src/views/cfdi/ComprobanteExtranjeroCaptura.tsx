@@ -1,4 +1,3 @@
-import { pilot2027 } from '../../shared/pilot2027';
 import { FormField, Input, Select } from '../../components/ui';
 import type { ForeignNoCfdiMode } from '../../shared/cfdi-xml-foreign';
 import { FOREIGN_COUNTRIES } from './cfdiSimulatorHelpers';
@@ -133,7 +132,7 @@ export function ComprobanteExtranjeroCaptura({
         {isForeign && (
           <FormField label="País (ISO-3)" htmlFor="foreign-country" required className="sm:col-span-3">
             <Select id="foreign-country" name="country" value={country} onChange={(e) => setCountry(e.target.value)}>
-              {pilot2027 && <option value="">Seleccionar país</option>}
+              {estado.requiresReview && <option value="">Seleccionar país</option>}
               {FOREIGN_COUNTRIES.map((c) => (
                 <option key={c.code} value={c.code}>{c.label}</option>
               ))}

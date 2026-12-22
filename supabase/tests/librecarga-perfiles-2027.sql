@@ -74,8 +74,8 @@ BEGIN
      END IF;
      PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated','email',r||'@example.test')::text,true);
      fiscal:=r='TITULAR' OR (trial=1 AND r IN ('SOCIO','CONTADOR'));
-     IF public.erp27_access('demo') IS DISTINCT FROM jsonb_build_object('bank',bank,'review',fiscal)
-        OR public.erp27_access('otro') IS DISTINCT FROM '{"bank":false,"review":false}'::jsonb
+     IF public.erp27_access('demo') IS DISTINCT FROM jsonb_build_object('bank',bank,'review',fiscal,'legacy',false)
+        OR public.erp27_access('otro') IS DISTINCT FROM '{"bank":false,"review":false,"legacy":false}'::jsonb
      THEN RAISE EXCEPTION 'Permisos de interfaz %',r; END IF;
      BEGIN
        proposed:=public.erp27_bank('demo','demobank',2026,10);

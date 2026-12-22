@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { getRequiredSupabase } from './supabase';
+import { isGuestDemoMode } from './sandbox/guest-demo-mode';
+import { getRequiredSupabase, isCiMockSupabaseMode, isSupabaseConfigured } from './supabase';
 import { pilot2027 } from '../shared/pilot2027';
 
 export interface Period {
@@ -39,14 +40,25 @@ const review = z.object({
   percentage: z.number().nullable(),
 });
 export type FiscalReview = z.infer<typeof review>;
+export function checkReviewMode() {
+  return pilot2027 || (isSupabaseConfigured && !isCiMockSupabaseMode() && !isGuestDemoMode());
+}
 function client() {
-  if (!pilot2027) throw Error('Piloto no habilitado');
+  if (!checkReviewMode()) throw Error('Piloto no habilitado');
   return getRequiredSupabase();
 }
 export async function reviewAccess(company: string) {
   const { data, error } = await client().rpc('erp27_access', { p_company: company });
   if (error) throw Error('No se pudieron verificar los permisos de conciliación.');
-  return z.object({ bank: z.boolean(), review: z.boolean() }).parse(data);
+  return z.object({ bank: z.boolean(), review: z.boolean(), legacy: z.boolean() }).parse(data);
+}
+// Volver a comprobar al escribir. No recurrir a la ruta que contabiliza si no hay autorización.
+export async function usesReview(company: string) {
+  if (pilot2027) return true;
+  if (!checkReviewMode()) return false;
+  const access = await reviewAccess(company);
+  if (access.bank === access.legacy) throw Error('No se puede operar con la empresa seleccionada.');
+  return access.bank;
 }
 async function bank(s: BankPeriod, selection: Record<string, string>[] | null) {
   const { data, error } = await client().rpc('erp27_bank', {

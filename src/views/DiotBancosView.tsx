@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useOptionalCompany } from '../context/CompanyContext';
 import { reviewAccess } from '../lib/bank-review';
-import { pilot2027 } from '../shared/pilot2027';
+import { checkReviewMode } from '../lib/bank-review';
 import { useUIModal } from '../context/UIModalContext';
 import { PARTNER_ALLOWED_FISCAL_TABS, type FiscalBancosTabId } from './fiscal-bancos/FiscalBancosTabBar';
 import { useDiotBancosManager } from './fiscal-bancos/useDiotBancosManager';
@@ -66,7 +66,7 @@ export function useVistaFiscal() {
   const access = useQuery({
     queryKey: ['erp27-access', activeCompanyId, session?.actorId, session?.effectiveCompanyRole],
     queryFn: () => reviewAccess(activeCompanyId),
-    enabled: pilot2027 && !!activeCompanyId && !!session?.actorId && !session.isRoleResolving &&
+    enabled: checkReviewMode() && !!activeCompanyId && !!session?.actorId && !session.isRoleResolving &&
       activeTab === 'CONCILIACION' && !isPartnerPortal && !isReadOnlyClient && !isPeriodLocked,
     retry: false,
     gcTime: 0,
@@ -105,7 +105,7 @@ export function useVistaFiscal() {
     unmatchBankLineMutation, addBankLineMutation, activeBankLineId, isCsvUploading,
     handleCsvFile, handleCsvUpload, handleDownloadDiotTxt, handleExportDiotCsv, reconFormula,
     handleAddBankLineSubmit, setIsActiveTabDirty, pendingTab, setPendingTab, safeActiveTab, preview, showBankPreview,
-    permissions, reviewActor: session?.actorId, accessError: access.isError,
+    verifyMode: checkReviewMode(), permissions, reviewActor: session?.actorId, accessError: access.isError,
     handleSelectTab
   };
 }

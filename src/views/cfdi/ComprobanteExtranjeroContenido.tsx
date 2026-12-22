@@ -1,4 +1,3 @@
-import { pilot2027 } from '../../shared/pilot2027';
 import { Globe2, Receipt } from 'lucide-react';
 import { AlertBanner, Button, ModalShell, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
@@ -88,6 +87,7 @@ export function ComprobanteExtranjeroContenido(estado: ReturnType<typeof useComp
         <ComprobanteExtranjeroCaptura estado={estado} />
 
         <CfdiSimulatorAmountsSection
+          requiresReview={estado.requiresReview}
           mode={mode}
           moneda={moneda}
           onMonedaChange={handleMonedaChange}
@@ -114,7 +114,7 @@ export function ComprobanteExtranjeroContenido(estado: ReturnType<typeof useComp
                 ? (!Number.isFinite(Number(tipoCambio)) || Number(tipoCambio) <= 0
                     ? 'Tipo de cambio requerido (> 0)'
                     : `${totalOrig.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda} · TC ${effectiveTc.toFixed(4)}`)
-                : pilot2027 ? 'Pendiente del despacho' : DEDUCTIBLE_LABELS[deductiblePct] ?? `${deductiblePct}% deducible`}
+                : estado.requiresReview ? 'Pendiente del despacho' : DEDUCTIBLE_LABELS[deductiblePct] ?? `${deductiblePct}% deducible`}
             </span>
           </div>
           <div className="sm:text-right">

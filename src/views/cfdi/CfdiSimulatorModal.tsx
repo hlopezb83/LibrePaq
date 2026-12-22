@@ -1,3 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
+import { checkReviewMode, usesReview } from '../../lib/bank-review';
+import { useOptionalCompany } from '../../context/CompanyContext';
 import React, { useEffect, useState } from 'react';
 import { isSandboxDemoCompany } from '../../lib/sandbox-demo-constants';
 import { isGuestDemoMode } from '../../lib/sandbox/guest-demo-mode';
@@ -11,6 +14,7 @@ export interface CfdiSimulatorModalProps {
   isOpen: boolean;
   activeCompany?: Company | null;
   activeCompanyId: string;
+  requiresReview?: boolean;
   currentYear: number;
   currentPeriod: number;
   onClose: () => void;
@@ -19,7 +23,7 @@ export interface CfdiSimulatorModalProps {
 }
 
 export function useComprobanteExtranjero({
-  dialogRef, isOpen, activeCompany, activeCompanyId, currentYear, currentPeriod, onClose, onSubmit, isPending
+  dialogRef, isOpen, activeCompany, requiresReview, activeCompanyId, currentYear, currentPeriod, onClose, onSubmit, isPending
 }: CfdiSimulatorModalProps) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const {
@@ -31,7 +35,7 @@ export function useComprobanteExtranjero({
     handleDecimalChange, handleDecimalBlur, deductiblePct, setDeductiblePct,
     metodoPago, setMetodoPago, fecha, setFecha,
     fieldErrors, derivedPeriod, isDirty, resetForm, applyPreset, handleSubmit
-  } = useCfdiSimulatorForm({ activeCompanyId, currentYear, currentPeriod, isOpen, onSubmit });
+  } = useCfdiSimulatorForm({ requiresReview, activeCompanyId, currentYear, currentPeriod, isOpen, onSubmit });
 
   useEffect(() => {
     if (!isOpen) {
@@ -55,7 +59,7 @@ export function useComprobanteExtranjero({
   const totalMxn = totalOrig * (effectiveTc > 0 ? effectiveTc : 0);
 
   return {
-    dialogRef, isOpen, isPending, confirmDiscard, setConfirmDiscard, mode, handleModeChange,
+    requiresReview, dialogRef, isOpen, isPending, confirmDiscard, setConfirmDiscard, mode, handleModeChange,
     numFactExt, setNumFactExt, taxId, setTaxId, country, setCountry, counterpartyName,
     setCounterpartyName, concepto, setConcepto, moneda, handleMonedaChange, tipoCambio,
     tipoCambioDisplay, dofRateInfo, applyDofRate, subtotalDisplay, ivaDisplay,
@@ -66,7 +70,31 @@ export function useComprobanteExtranjero({
   };
 }
 
-export function CfdiSimulatorModal(props: CfdiSimulatorModalProps) {
+function Capture(props: CfdiSimulatorModalProps) {
   const estado = useComprobanteExtranjero(props);
   return <ComprobanteExtranjeroContenido {...estado} />;
+}
+
+function VerifiedCapture(props: CfdiSimulatorModalProps) {
+  const session = useOptionalCompany();
+  const company = props.activeCompanyId;
+  const mode = useQuery({
+    queryKey: ['erp27-capture', company, session?.actorId, session?.effectiveCompanyRole],
+    queryFn: () => usesReview(company),
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  if (mode.isError) return <div role="alert">No se pudo verificar el acceso al comprobante.
+    <button onClick={() => void mode.refetch()}>Reintentar</button>
+    <button onClick={props.onClose}>Cerrar</button></div>;
+  if (!mode.isSuccess) return <p role="status">Verificando la empresa…</p>;
+  return <Capture key={company} {...props} requiresReview={mode.data} />;
+}
+
+export function CfdiSimulatorModal(props: CfdiSimulatorModalProps) {
+  if (props.isOpen && checkReviewMode() && !isSandboxDemoCompany(props.activeCompany)) {
+    return <VerifiedCapture {...props} />;
+  }
+  return <Capture {...props} />;
 }

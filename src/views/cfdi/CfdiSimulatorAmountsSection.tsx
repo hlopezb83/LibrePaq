@@ -5,6 +5,7 @@ import type { ForeignNoCfdiMode } from '../../shared/cfdi-xml-foreign';
 import type { SimulatorFieldErrors } from './cfdiSimulatorHelpers';
 
 interface CfdiSimulatorAmountsSectionProps {
+  requiresReview?: boolean;
   mode: ForeignNoCfdiMode;
   moneda: string;
   onMonedaChange: (cur: string) => void;
@@ -22,6 +23,7 @@ interface CfdiSimulatorAmountsSectionProps {
 }
 
 export function CfdiSimulatorAmountsSection({
+  requiresReview = pilot2027,
   mode,
   moneda,
   onMonedaChange,
@@ -57,7 +59,7 @@ export function CfdiSimulatorAmountsSection({
           />
         </FormField>
 
-        {pilot2027 ? <p>Dictamen fiscal pendiente del despacho</p> : <FormField label="% Deducible" htmlFor="foreign-deductible" className="sm:col-span-6">
+        {requiresReview ? <p>Dictamen fiscal pendiente del despacho</p> : <FormField label="% Deducible" htmlFor="foreign-deductible" className="sm:col-span-6">
           <Select
             id="foreign-deductible"
             name="deductiblePct"
@@ -165,7 +167,7 @@ export function CfdiSimulatorAmountsSection({
         />
       </FormField>
 
-      {pilot2027 ? <p>Dictamen fiscal pendiente del despacho</p> : <FormField label="% Deducible" htmlFor="foreign-deductible" className="col-span-2 sm:col-span-2">
+      {requiresReview ? <p>Dictamen fiscal pendiente del despacho</p> : <FormField label="% Deducible" htmlFor="foreign-deductible" className="col-span-2 sm:col-span-2">
         <Select
           id="foreign-deductible"
           name="deductiblePct"

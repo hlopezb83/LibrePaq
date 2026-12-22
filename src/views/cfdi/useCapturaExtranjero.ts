@@ -7,6 +7,7 @@ import type { ForeignNoCfdiMode, ForeignNoCfdiPayload } from '../../shared/cfdi-
 import { type SimulatorErrorField, type SimulatorFieldErrors } from './cfdiSimulatorHelpers';
 
 export interface UseCfdiSimulatorFormProps {
+  requiresReview?: boolean;
   activeCompanyId: string;
   currentYear: number;
   currentPeriod: number;
@@ -30,6 +31,7 @@ export function consultarDofCaptura(
 }
 
 export function useCapturaExtranjero({
+  requiresReview = pilot2027,
   activeCompanyId,
   currentYear,
   currentPeriod,
@@ -40,7 +42,7 @@ export function useCapturaExtranjero({
   const [mode, setMode] = useState<ForeignNoCfdiMode>('EXTRANJERO');
   const [numFactExt, setNumFactExtState] = useState('');
   const [taxId, setTaxIdState] = useState('');
-  const [country, setCountry] = useState(pilot2027 ? '' : 'USA');
+  const [country, setCountry] = useState(requiresReview ? '' : 'USA');
   const [counterpartyName, setCounterpartyNameState] = useState('');
   const [concepto, setConceptoState] = useState('');
   const [moneda, setMoneda] = useState('USD');
@@ -98,7 +100,7 @@ export function useCapturaExtranjero({
     setMode('EXTRANJERO');
     setNumFactExtState('');
     setTaxIdState('');
-    setCountry(pilot2027 ? '' : 'USA');
+    setCountry(requiresReview ? '' : 'USA');
     setCounterpartyNameState('');
     setConceptoState('');
     const nextFecha = getDefaultDateForPeriod(currentYear, currentPeriod);
@@ -116,7 +118,7 @@ export function useCapturaExtranjero({
     setMetodoPago('PUE');
     setFechaState(nextFecha);
     setFieldErrors({});
-  }, [currentYear, currentPeriod]);
+  }, [currentYear, currentPeriod, requiresReview]);
 
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
@@ -139,7 +141,7 @@ export function useCapturaExtranjero({
   }, [isOpen, mode, moneda, fecha, clearFieldError, client]);
 
   return {
-    activeCompanyId, currentYear, currentPeriod, onSubmit, defaultFecha, mode, setMode,
+    requiresReview, activeCompanyId, currentYear, currentPeriod, onSubmit, defaultFecha, mode, setMode,
     numFactExt, setNumFactExtState, taxId, setTaxIdState, country, setCountry,
     counterpartyName, setCounterpartyNameState, concepto, setConceptoState, moneda, setMoneda,
     tipoCambio, setTipoCambio, dofRateInfo, subtotal, setSubtotal, ivaTrasladado,

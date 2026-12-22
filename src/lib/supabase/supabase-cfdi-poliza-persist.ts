@@ -1,4 +1,4 @@
-import { pilot2027 } from '../../shared/pilot2027';
+import { usesReview } from '../bank-review';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CfdiDocument, Poliza, PolizaType } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
@@ -58,7 +58,7 @@ export async function persistAutoPolizaWithClient(params: {
   } = params;
 
   // El RPC heredado redondea porcentajes a enteros. El despacho resuelve por separado.
-  const keepReview = pilot2027 && cfdi.isForeignNoCfdi;
+  const keepReview = cfdi.isForeignNoCfdi && await usesReview(cfdi.companyId);
   let nextFolio = 1;
   let polizaData: {
     id: string; company_id: string; tipo: PolizaType; folio: number;

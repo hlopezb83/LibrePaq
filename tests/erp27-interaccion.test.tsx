@@ -53,7 +53,7 @@ test('el piloto solo envía confirmaciones humanas y conserva la versión del di
   let denied = false;
   const rpc=spyOn(getRequiredSupabase(),'rpc').mockImplementation(((name:string,args:Record<string, unknown>)=>{
     if(denied) return {error:Error('denegado')};
-    if(name==='erp27_access') return {data:{bank:true,review:false}};
+    if(name==='erp27_access') return {data:{bank:true,review:false,legacy:false,legacy:false}};
     if(name==='erp27_bank') {
       if(args.p_selection) writes.push(args.p_selection);
       return {data:args.p_selection ? {matchedCount:1} : [exact,manual]};

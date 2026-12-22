@@ -1,4 +1,3 @@
-import { pilot2027 } from '../shared/pilot2027';
 import { BankPreview, FiscalInbox } from './fiscal-bancos/RevisionDocumental';
 import { VALID_DIOT_OPERACIONES } from '../shared/engine/diot-txt';
 import type { DiotTipoOperacion } from '../shared/types/fiscal-annual.types';
@@ -7,6 +6,8 @@ import { DiotDeclaracionTab } from './fiscal-bancos/DiotDeclaracionTab';
 import type { useVistaFiscal } from './DiotBancosView';
 
 export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
+  const pilot2027 = !!estado.permissions?.bank;
+  const blocked = estado.verifyMode && !pilot2027 && !estado.permissions?.legacy;
   const { preview, showBankPreview } = estado;
   const scope={actor:estado.reviewActor,company:estado.activeCompanyId,year:estado.currentYear??estado.reconData?.ejercicio??0,month:estado.currentPeriod??estado.reconData?.periodo??0,account:estado.effectiveBankId};
   const identity=JSON.stringify(scope);
@@ -26,7 +27,7 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
       {/* PESTAÑA 1: CONCILIACIÓN BANCARIA */}
       {!isPartnerPortal && safeActiveTab === 'CONCILIACION' && (
         <div role="tabpanel" id="fb-panel-CONCILIACION" aria-labelledby="fb-tab-CONCILIACION" className="min-w-0 max-w-full">
-          {pilot2027 && estado.accessError && <p role="alert">No se pudo verificar el acceso a la revisión.</p>}
+          {estado.accessError && <p role="alert">No se pudo verificar el acceso a la revisión.</p>}
           {pilot2027 && estado.permissions?.bank && scope.year>0 && scope.month>=1 && scope.month<=12 && !isReadOnlyClient && !isPeriodLocked && <>
             {estado.permissions.review && <FiscalInbox key={'f'+identity} scope={scope} refresh={()=>void refetchRecon()}/>}
             {preview===identity&&effectiveBankId&&<BankPreview key={identity} scope={scope} refresh={()=>void refetchRecon()}/>}
@@ -41,9 +42,10 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
             onCsvFile={(file) => handleCsvFile(file)}
             isCsvUploading={isCsvUploading}
             isPeriodLocked={isPeriodLocked}
-            isReadOnlyClient={isReadOnlyClient || (pilot2027 && !estado.permissions?.bank)}
+            isReadOnlyClient={isReadOnlyClient || blocked}
             addBankModalRef={addBankModalRef}
-            onAutoMatch={() => pilot2027 ? showBankPreview(preview===identity?"":identity) : autoMatchMutation.mutate()}
+            requiresReview={pilot2027}
+            onAutoMatch={() => blocked ? undefined : pilot2027 ? showBankPreview(preview===identity?"":identity) : autoMatchMutation.mutate()}
             isAutoMatchPending={autoMatchMutation.isPending}
             isLoadingRecon={isLoadingRecon}
             isErrorRecon={isErrorRecon}

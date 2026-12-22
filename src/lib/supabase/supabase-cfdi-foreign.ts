@@ -1,4 +1,4 @@
-import { pilot2027 } from '../../shared/pilot2027';
+import { usesReview } from '../bank-review';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { normalizeForeignNoCfdiRecord, type ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import { assertSupabasePeriodOpen } from './supabase-polizas-mappers';
@@ -20,6 +20,7 @@ export async function insertForeignNoCfdiWithClient(
   payload: ForeignNoCfdiPayload,
   company: { rfc?: string | null; name?: string | null }
 ): Promise<CfdiDocument> {
+  const pilot2027 = await usesReview(payload.companyId);
   if (pilot2027 && payload.mode !== 'GASTO_SIN_CFDI' &&
     (!payload.taxId?.trim() || !payload.numFactExt?.trim() || !/^[A-Z]{3}$/.test(payload.country?.trim().toUpperCase() ?? '')
       || payload.country?.trim().toUpperCase() === 'MEX')) throw Error('Revisa folio, país y Tax ID del proveedor.');

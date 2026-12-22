@@ -17,7 +17,7 @@ import { ConciliacionSeleccion } from './ConciliacionSeleccion';
 export function ConciliacionContenido(estado: ReturnType<typeof usePanelConciliacion>) {
   const {
     props, effectiveBankId, setSelectedBankId, bankAccounts, onOpenLedger, csvInputRef,
-    isPeriodLocked, addBankModalRef, onAutoMatch, isAutoMatchPending, isLoadingRecon,
+    isPeriodLocked, addBankModalRef, requiresReview, onAutoMatch, isAutoMatchPending, isLoadingRecon,
     isErrorRecon, errorRecon, onRetryRecon, reconData, reconFormula, isCreatePolizaPending,
     onUnmatchBankLine, isUnmatchPending, activeBankLineId, navigate, isReadOnly,
     isWriteLocked, queryClient, bankPdfModalRef, showOnlyPending, setShowOnlyPending,
@@ -51,6 +51,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
         onProposeN1={() => void actions.handleProposeN1()}
         isSearchingN1={actions.isSearchingN1}
         isApplyingN1={actions.isApplyingN1}
+        requiresReview={requiresReview}
         onAutoMatch={onAutoMatch}
         isAutoMatchPending={isAutoMatchPending}
         isWriteLocked={isWriteLocked}

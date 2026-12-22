@@ -1,4 +1,4 @@
-import { pilot2027 } from '../../shared/pilot2027';
+import { usesReview } from '../bank-review';
 import { readRows } from './validated-rows';
 import { supabase } from '../supabase';
 import { buildBankLinePolizaPlan, type BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
@@ -19,7 +19,7 @@ export const supabaseBank = {
   async autoMatchBankReconciliation(
     companyId: string, accountId: string, year?: number, period?: number
   ): Promise<{ matchedCount: number; reconciliation: BankReconciliationResponse }> {
-    if(pilot2027) throw Error('Abre las propuestas y confirma los movimientos que revisaste.');
+    if(await usesReview(companyId)) throw Error('Abre las propuestas y confirma los movimientos que revisaste.');
     const comp = (await supabaseCompaniesAndAccounts.getCompanies()).find((c) => c.id === companyId);
     const effY = year || comp?.currentYear || 2026;
     const effP = period || comp?.currentPeriod || 10;

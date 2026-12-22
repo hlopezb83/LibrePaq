@@ -1,4 +1,3 @@
-import { pilot2027 } from '../../shared/pilot2027';
 import { FileSpreadsheet, Filter, GitMerge, Loader2, Lock, Plus, Printer, RefreshCw, Sparkles, UploadCloud } from 'lucide-react';
 import { Button, DropdownMenu, SearchInput, SectionCard, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
@@ -9,7 +8,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
     effectiveBankId, setSelectedBankId, bankAccounts, showOnlyPending, onTogglePending,
     searchQuery, onSearchChange, csvInputRef, isCsvUploading, onOpenPdfImport, onOpenAddLine,
     onExportExcel, isExportingExcel, onPrintPdf, canExport, onProposeN1, isSearchingN1,
-    isApplyingN1, onAutoMatch, isAutoMatchPending, isWriteLocked, isParsingXlsx, lockTitle,
+    isApplyingN1, requiresReview: pilot2027, onAutoMatch, isAutoMatchPending, isWriteLocked, isParsingXlsx, lockTitle,
     hasBankAccounts, isBusyUpload, csvDisabled, handleFileChange, secondaryMenuItems,
     renderLedgerBtn
   } = estado;
