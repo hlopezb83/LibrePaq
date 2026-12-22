@@ -12,7 +12,7 @@ type Statement = {
   to: string;
   support: string;
   version: number;
-  status: "received" | "review" | "verified";
+  status: "received" | "review" | "verified" | "withdrawn";
   opening?: number;
   closing?: number;
   lines?: Array<
@@ -92,11 +92,15 @@ export function validStatement(s: unknown, org: string): s is Statement {
   if (
     typeof s.version !== "number" || !Number.isInteger(s.version) ||
     s.version < 2 || s.version > 2147483647 ||
-    (s.status !== "review" && s.status !== "verified") ||
+    (s.status !== "review" && s.status !== "verified" &&
+      s.status !== "withdrawn") ||
     !Array.isArray(s.lines) || s.lines.length > 5000 ||
     ("opening" in s && !amount(s.opening)) ||
     ("closing" in s && !amount(s.closing))
   ) return false;
+  if (s.status === "withdrawn") {
+    return s.lines.length === 0 && !("opening" in s || "closing" in s);
+  }
   const ids = new Set<string>();
   let net = 0n;
   for (const line of s.lines) {

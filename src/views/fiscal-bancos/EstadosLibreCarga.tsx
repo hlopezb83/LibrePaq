@@ -5,7 +5,15 @@ import { Button, SectionCard } from '../../components/ui';
 import type { BankPeriod } from '../../lib/bank-review';
 import { monthCovered, statementHistory, statementLines, type StatementReceipt } from '../../lib/librecarga/estados';
 
-const labels = { received: 'PDF recibido', review: 'Revisar en LibreCarga', verified: 'Lectura verificada' };
+const labels = {
+  received: 'PDF recibido', review: 'Revisar en LibreCarga', verified: 'Lectura verificada', withdrawn: 'Retirado en LibreCarga',
+};
+const guidance = {
+  received: 'Aún falta la lectura. Consulta el procesamiento en LibreCarga.',
+  review: 'La lectura necesita revisión en LibreCarga. Hasta verificarla, las líneas están fuera de conciliación.',
+  verified: 'Los movimientos están disponibles para conciliar. Cada cruce requiere confirmación.',
+  withdrawn: 'El PDF y los acuses se conservan sólo para consulta. Consulta el motivo en LibreCarga y comprueba allí la carga del estado correcto.',
+};
 const options = { retry: false, retryOnMount: false, gcTime: 0, refetchOnWindowFocus: false };
 const pageSize = 25;
 const amount = (value: number | null, currency: string) => value === null ? 'Pendiente' :
@@ -68,11 +76,7 @@ function Receipt({ scope, item, previous }: Detail & { previous: StatementReceip
         {labels[item.status]} · Versión vigente {item.version}
       </span>
     </div>
-    <p>{item.status === 'received'
-      ? 'Aún falta la lectura. Consulta el procesamiento en LibreCarga.'
-      : item.status === 'review'
-        ? 'La lectura necesita revisión en LibreCarga. Hasta verificarla, las líneas están fuera de conciliación.'
-        : 'Los movimientos están disponibles para conciliar. Cada cruce requiere confirmación.'}</p>
+    <p>{guidance[item.status]}</p>
     <div className="flex flex-wrap items-center gap-3">
       <Button size="sm" variant="secondary" aria-expanded={showPdf} onClick={() => show(!showPdf)}>
         {showPdf ? 'Ocultar original' : 'Ver PDF original'}
@@ -91,7 +95,7 @@ function Receipt({ scope, item, previous }: Detail & { previous: StatementReceip
       {!current && <strong>Versión anterior, sólo consulta. </strong>}
       Recibida el {new Date(selected.receivedAt).toLocaleString('es-MX')} · {selected.count} movimientos
     </p>
-    {selected.status !== 'received' && <div className="flex flex-wrap items-center gap-3">
+    {(selected.status === 'review' || selected.status === 'verified') && <div className="flex flex-wrap items-center gap-3">
       <span>Saldo inicial {amount(selected.opening, selected.currency)}</span>
       <span>Saldo final {amount(selected.closing, selected.currency)}</span>
       {selected.count > 0 && <Button size="sm" variant="secondary" aria-expanded={expanded}

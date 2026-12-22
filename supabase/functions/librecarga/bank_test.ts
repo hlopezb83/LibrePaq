@@ -73,6 +73,43 @@ const rejects = (status: number) => (err: unknown) =>
   err instanceof AttachmentError && err.status === status;
 type Client = Parameters<typeof receiveBankStatement>[0];
 
+test("La retirada viaja sin PDF, motivo, saldos ni líneas. Sólo SQL decide el acuse", async () => {
+  const withdrawal = {
+    ...statement,
+    version: 5,
+    status: "withdrawn",
+    lines: [],
+  };
+  for (
+    const patch of [
+      { version: 1 },
+      { lines: null },
+      { lines: undefined },
+      { lines: [line] },
+      { reason: "otro" },
+      { opening: 0 },
+      { closing: 0 },
+      { closing: null },
+    ]
+  ) assert(!validStatement({ ...withdrawal, ...patch }, org));
+  const data = { ...withdrawal, receivedAt: "2026-12-20T09:00:00Z" };
+  const db = {
+    rpc(name: string, body: unknown) {
+      assert.equal(name, "erp27_receive_bank");
+      assert.deepEqual(body, {
+        p_hash: "h",
+        p_statement: withdrawal,
+        p_probe: false,
+      });
+      return { data };
+    },
+  } as unknown as Client;
+  const submit = (req: Request) => receiveBankStatement(db, "h", org, req);
+  await assert.rejects(submit(upload(withdrawal)), rejects(422));
+  assert.deepEqual((await submit(send(withdrawal))).data, data);
+  assert.deepEqual((await submit(send(withdrawal))).data, data);
+});
+
 test("La versión, huella, cuenta, fechas, moneda y centavos forman parte del contrato bancario", () => {
   assert(validStatement(statement, org));
   assert(validStatement(review, org));

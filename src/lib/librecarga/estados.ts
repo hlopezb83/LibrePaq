@@ -7,7 +7,7 @@ const date = z.iso.date();
 const receipt = z.object({
   id: z.guid(),
   version: z.number().int().positive(),
-  status: z.enum(['received', 'review', 'verified']),
+  status: z.enum(['received', 'review', 'verified', 'withdrawn']),
   support: z.string().regex(/^sha256:[0-9a-f]{64}$/),
   receivedAt: z.iso.datetime({ offset: true }),
   currency: z.enum(['MXN', 'USD']),
@@ -66,11 +66,14 @@ export async function statementPdf(item: StatementReceipt, signal: AbortSignal) 
 
 // Mientras sólo haya cobertura parcial, la importación manual sigue disponible fuera del rango recibido.
 export function monthCovered(scope: BankPeriod, records: StatementReceipt[]) {
+  // La retirada es terminal para ese identificador. Las versiones anteriores sólo sirven de historial.
+  const withdrawn = new Set(records.filter(row => row.status === 'withdrawn').map(row => row.id));
+  const active = records.filter(row => !withdrawn.has(row.id));
   const month = scope.year + '-' + String(scope.month).padStart(2, '0');
   const days = new Date(Date.UTC(scope.year, scope.month, 0)).getUTCDate();
   for (let day = 1; day <= days; day++) {
     const date = month + '-' + String(day).padStart(2, '0');
-    if (!records.some(row => row.from <= date && row.to >= date)) return false;
+    if (!active.some(row => row.from <= date && row.to >= date)) return false;
   }
   return true;
 }

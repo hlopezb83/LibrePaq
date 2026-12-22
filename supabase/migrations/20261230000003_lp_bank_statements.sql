@@ -14,9 +14,21 @@ CREATE TABLE public.erp27_bank_evidence (
   receipt jsonb NOT NULL,
   PRIMARY KEY(company_id,statement_id,version)
 );
-CREATE UNIQUE INDEX erp27_pdf_once ON public.erp27_bank_evidence(company_id,(payload->>'support')) WHERE version=1;
+-- lc_lock_delivery bloquea la única fila de la empresa. La huella sólo se reserva mientras siga vigente.
+CREATE INDEX erp27_pdf_support ON public.erp27_bank_evidence(company_id,(payload->>'support')) WHERE version=1;
 CREATE INDEX erp27_statements_period ON public.erp27_bank_evidence(company_id,account_id,starts,ends);
 CREATE INDEX erp27_statements_file ON public.erp27_bank_evidence(object_name) WHERE version=1;
+
+-- Retirada anterior a la recepción inicial. Impide una entrega tardía incluso sin equivalencia bancaria.
+CREATE TABLE public.erp27_bank_withdrawals (
+  company_id text NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
+  statement_id uuid NOT NULL,
+  payload jsonb NOT NULL CHECK(payload->>'status'='withdrawn'),
+  receipt jsonb NOT NULL,
+  PRIMARY KEY(company_id,statement_id)
+);
+ALTER TABLE public.erp27_bank_withdrawals ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.erp27_bank_withdrawals FROM PUBLIC,anon,authenticated,service_role;
 
 -- La línea sólo existe en conciliación mientras su versión vigente esté verificada.
 CREATE TABLE public.erp27_bank_origin (
@@ -63,7 +75,9 @@ BEGIN
   IF EXISTS(SELECT FROM public.erp27_pilot WHERE company_id=NEW.company_id) THEN
     PERFORM FROM public.accounts WHERE company_id=NEW.company_id AND id=NEW.account_id FOR UPDATE;
     IF EXISTS(SELECT FROM public.erp27_bank_evidence e WHERE e.company_id=NEW.company_id AND e.account_id=NEW.account_id
-      AND e.version=1 AND (NEW.fecha AT TIME ZONE 'UTC')::date BETWEEN e.starts AND e.ends)
+      AND e.version=1 AND (NEW.fecha AT TIME ZONE 'UTC')::date BETWEEN e.starts AND e.ends
+      AND (SELECT w.payload->>'status' FROM public.erp27_bank_evidence w WHERE w.company_id=e.company_id
+        AND w.statement_id=e.statement_id ORDER BY w.version DESC LIMIT 1)<>'withdrawn')
       THEN RAISE EXCEPTION 'LC_BANK_OVERLAP'; END IF;
   END IF;
   RETURN NEW;
@@ -78,6 +92,7 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $fn$
 DECLARE
   link public.lc_links%ROWTYPE;
   prior public.erp27_bank_evidence%ROWTYPE;
+  terminal public.erp27_bank_withdrawals%ROWTYPE;
   sid uuid:=(p_statement->>'id')::uuid;
   bank uuid:=(p_statement->>'bankId')::uuid;
   v int:=(p_statement->>'version')::int;
@@ -97,9 +112,37 @@ BEGIN
   IF sid IS NULL OR bank IS NULL OR v IS NULL OR v<1 OR s IS NULL OR t IS NULL OR t NOT BETWEEN s AND s+92
     OR support IS NULL OR support !~ '^sha256:[a-f0-9]{64}$' OR status IS NULL
     OR (v=1 AND (status<>'received' OR p_statement ?| ARRAY['opening','closing','lines']))
-    OR (v>1 AND (status NOT IN ('review','verified') OR jsonb_typeof(lines) IS DISTINCT FROM 'array'))
+    OR (v>1 AND (status NOT IN ('review','verified','withdrawn') OR jsonb_typeof(lines) IS DISTINCT FROM 'array'))
+    OR (status='withdrawn' AND (lines<>'[]'::jsonb OR coalesce(p_statement->>'currency','') NOT IN ('MXN','USD')
+      OR p_statement - ARRAY['org','id','bankId','version','status','support','from','to','currency','lines']<>'{}'::jsonb))
     OR p_probe IS NULL OR (p_probe AND v<>1)
     THEN RAISE EXCEPTION 'LC_INVALID_STATEMENT'; END IF;
+
+  SELECT * INTO terminal FROM public.erp27_bank_withdrawals w WHERE w.company_id=link.company_id AND w.statement_id=sid;
+  IF FOUND THEN
+    IF terminal.payload<>p_statement THEN RAISE EXCEPTION 'LC_BANK_CONFLICT'; END IF;
+    RETURN terminal.receipt;
+  END IF;
+  SELECT * INTO prior FROM public.erp27_bank_evidence e WHERE e.company_id=link.company_id
+    AND e.statement_id=sid ORDER BY e.version DESC LIMIT 1;
+  IF status='withdrawn' THEN
+    IF prior.payload=p_statement THEN RETURN prior.receipt; END IF;
+    result:=jsonb_build_object('id',sid,'version',v,'status',status,'support',support,'receivedAt',clock_timestamp());
+    IF prior.version IS NULL THEN
+      INSERT INTO public.erp27_bank_withdrawals(company_id,statement_id,payload,receipt)
+        VALUES(link.company_id,sid,p_statement,result);
+    ELSE
+      -- La retirada puede adelantar entregas pendientes, nunca cambiar la identidad ni retirar una lectura verificada.
+      IF v<=prior.version OR prior.payload->>'status'='withdrawn'
+        OR p_statement - ARRAY['version','status','lines']<>prior.payload - ARRAY['version','status','lines','opening','closing']
+        OR EXISTS(SELECT FROM public.erp27_bank_evidence e WHERE e.company_id=link.company_id
+          AND e.statement_id=sid AND e.payload->>'status'='verified')
+        THEN RAISE EXCEPTION 'LC_BANK_CONFLICT'; END IF;
+      INSERT INTO public.erp27_bank_evidence(company_id,account_id,statement_id,version,starts,ends,object_name,payload,receipt)
+        VALUES(link.company_id,prior.account_id,sid,v,s,t,prior.object_name,p_statement,result);
+    END IF;
+    RETURN result;
+  END IF;
 
   SELECT a.id INTO acct FROM public.lc_mappings m
     JOIN public.accounts a ON a.id=m.account_id AND a.company_id=m.company_id
@@ -111,22 +154,27 @@ BEGIN
     FOR UPDATE OF a FOR SHARE OF m;
   IF NOT FOUND THEN RAISE EXCEPTION 'LC_BANK_ACCOUNT'; END IF;
 
-  SELECT * INTO prior FROM public.erp27_bank_evidence e WHERE e.company_id=link.company_id
-    AND e.statement_id=sid AND e.version<=v ORDER BY e.version DESC LIMIT 1;
-  IF prior.version=v THEN
-    IF prior.payload<>p_statement OR prior.account_id<>acct THEN RAISE EXCEPTION 'LC_BANK_CONFLICT'; END IF;
-    RETURN prior.receipt;
+  IF prior.version>=v THEN
+    SELECT e.receipt INTO result FROM public.erp27_bank_evidence e WHERE e.company_id=link.company_id
+      AND e.statement_id=sid AND e.version=v AND e.account_id=acct AND e.payload=p_statement;
+    IF NOT FOUND THEN RAISE EXCEPTION 'LC_BANK_CONFLICT'; END IF;
+    RETURN result;
   END IF;
+  IF prior.payload->>'status'='withdrawn' THEN RAISE EXCEPTION 'LC_BANK_CONFLICT'; END IF;
   IF v<>coalesce(prior.version,0)+1 THEN RAISE EXCEPTION 'LC_BANK_VERSION'; END IF;
   IF v>1 AND (prior.account_id<>acct OR prior.starts<>s OR prior.ends<>t OR prior.payload->>'support'<>support
      OR prior.payload->>'bankId'<>p_statement->>'bankId' OR prior.payload->>'org'<>p_statement->>'org'
      OR prior.payload->>'currency'<>p_statement->>'currency')
     THEN RAISE EXCEPTION 'LC_BANK_CONFLICT'; END IF;
   IF v=1 AND EXISTS(SELECT FROM public.erp27_bank_evidence e WHERE e.company_id=link.company_id
-     AND e.version=1 AND e.payload->>'support'=support)
+     AND e.version=1 AND e.payload->>'support'=support
+     AND (SELECT w.payload->>'status' FROM public.erp27_bank_evidence w WHERE w.company_id=e.company_id
+       AND w.statement_id=e.statement_id ORDER BY w.version DESC LIMIT 1)<>'withdrawn')
     THEN RAISE EXCEPTION 'LC_BANK_DUPLICATE'; END IF;
   IF v=1 AND (EXISTS(SELECT FROM public.erp27_bank_evidence e WHERE e.company_id=link.company_id
-     AND e.version=1 AND e.account_id=acct AND e.starts<=t AND e.ends>=s)
+     AND e.version=1 AND e.account_id=acct AND e.starts<=t AND e.ends>=s
+     AND (SELECT w.payload->>'status' FROM public.erp27_bank_evidence w WHERE w.company_id=e.company_id
+       AND w.statement_id=e.statement_id ORDER BY w.version DESC LIMIT 1)<>'withdrawn')
      OR EXISTS(SELECT FROM public.bank_statement_lines b WHERE b.company_id=link.company_id AND b.account_id=acct
        AND (b.fecha AT TIME ZONE 'UTC')::date BETWEEN s AND t))
     THEN RAISE EXCEPTION 'LC_BANK_OVERLAP'; END IF;

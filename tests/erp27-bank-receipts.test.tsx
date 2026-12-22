@@ -106,6 +106,28 @@ test('Retirar la equivalencia requiere una segunda acción y mantiene la empresa
   }
 });
 
+test('Un PDF retirado conserva original e historial, libera el mes y admite su sustitución', () => {
+  const retired: StatementReceipt = { ...receipt, version: 5, status: 'withdrawn' };
+  const replacement = { ...receipt, id: crypto.randomUUID() };
+  expect(monthCovered(scope, [reading, retired, receipt])).toBe(false);
+  expect(monthCovered(scope, [reading, retired, replacement, receipt])).toBe(true);
+  const q = fiscalClient();
+  const key = ['erp27-statements', scope];
+  const screen = () => render(<ConciliacionBancosTab {...bankProps()} requiresReview statementScope={scope} />, false, q);
+  q.setQueryData(key, [retired, reading, receipt]);
+  const html = screen();
+  expect(html).toContain('Retirado en LibreCarga');
+  expect(html).toContain('Versión vigente 5');
+  expect(html).toContain('motivo en LibreCarga');
+  expect(html).toContain('Ver PDF original');
+  expect(html).toContain('Consultar versión');
+  expect(html).toContain('Importar CSV / TXT');
+  expect(html).not.toContain('Ver movimientos');
+  expect(html).not.toContain('Saldo inicial Pendiente');
+  q.setQueryData(key, [retired, reading, receipt, replacement]);
+  expect(screen()).not.toContain('Importar CSV / TXT');
+});
+
 test('Original, revisión y lectura verificada quedan separadas de la confirmación. Sin carga duplicada', async () => {
   const q = fiscalClient();
   const key = ['erp27-statements', scope];
