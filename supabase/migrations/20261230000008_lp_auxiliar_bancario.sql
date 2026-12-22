@@ -22,10 +22,13 @@ BEGIN
   RETURN NEW;
 END $$;
 REVOKE ALL ON FUNCTION public.erp27_protect_bank_account() FROM PUBLIC,anon,authenticated,service_role;
+-- Comparaciones explícitas para que pg_dump y pg_restore conserven la misma definición del disparador.
 CREATE TRIGGER erp27_bank_account_guard BEFORE UPDATE OF company_id,id,currency,type,is_affectable,code,parent_code
   ON public.accounts FOR EACH ROW
-  WHEN ((OLD.company_id,OLD.id,OLD.currency,OLD.type,OLD.is_affectable,OLD.code,OLD.parent_code) IS DISTINCT FROM
-        (NEW.company_id,NEW.id,NEW.currency,NEW.type,NEW.is_affectable,NEW.code,NEW.parent_code))
+  WHEN (OLD.company_id IS DISTINCT FROM NEW.company_id OR OLD.id IS DISTINCT FROM NEW.id
+    OR OLD.currency IS DISTINCT FROM NEW.currency OR OLD.type IS DISTINCT FROM NEW.type
+    OR OLD.is_affectable IS DISTINCT FROM NEW.is_affectable OR OLD.code IS DISTINCT FROM NEW.code
+    OR OLD.parent_code IS DISTINCT FROM NEW.parent_code)
   EXECUTE FUNCTION public.erp27_protect_bank_account();
 CREATE TRIGGER erp27_bank_subaccount_guard BEFORE INSERT ON public.accounts
   FOR EACH ROW WHEN (NEW.parent_code ~ '^102([.-]|$)') EXECUTE FUNCTION public.erp27_protect_bank_account();
