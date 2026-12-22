@@ -43,6 +43,11 @@ function client() {
   if (!pilot2027) throw Error('Piloto no habilitado');
   return getRequiredSupabase();
 }
+export async function reviewAccess(company: string) {
+  const { data, error } = await client().rpc('erp27_access', { p_company: company });
+  if (error) throw Error('No se pudieron verificar los permisos de conciliación.');
+  return z.object({ bank: z.boolean(), review: z.boolean() }).parse(data);
+}
 async function bank(s: BankPeriod, selection: Record<string, string>[] | null) {
   const { data, error } = await client().rpc('erp27_bank', {
     p_company: s.company,
