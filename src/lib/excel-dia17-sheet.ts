@@ -106,8 +106,9 @@ export function buildDia17SheetData(
     [dStr('IVA Trasladado Cobrado'), dStr('Art. 1 / 1-B LIVA'), dNum(iva?.ivaTrasladadoCobrado ?? 0)],
     [dStr('(-) IVA Acreditable Pagado'), dStr('Art. 4 / 5 LIVA'), dNum(negVal(iva?.ivaAcreditablePagado))],
     ...((iva?.ivaRetenidoEnteradoMesAnterior ?? 0) > 0
-      ? [[dStr('  Incluye IVA Ret. Enterado M-1 (Art. 5-IV LIVA)'), dStr('Art. 5-IV LIVA'), dNum(iva?.ivaRetenidoEnteradoMesAnterior ?? 0)] as SheetData[number]]
+      ? [[dStr('  Incluye IVA retenido con aplicación aprobada (Art. 5-IV LIVA)'), dStr('Art. 5-IV LIVA'), dNum(iva?.ivaRetenidoEnteradoMesAnterior ?? 0)] as SheetData[number]]
       : []),
+    ...(iva?.ivaBrutoPorRevisar ?? []).map(r => [dStr('REVISAR 118/216 · póliza '+r.folio), dStr(r.uuid), dNum(r.amount)] as SheetData[number]),
     [dStr('(-) IVA Retenido Acreditable (por Clientes)'), dStr('Art. 1-A / 5 LIVA'), dNum(negVal(iva?.ivaRetenidoAcreditable))],
     [dStr('(-) Saldo a Favor IVA Previo'), dStr('Art. 6 LIVA'), dNum(negVal(iva?.saldoFavorIvaAcreditable))],
     [dStr('(=) IVA Neto a Pagar', true), dStr('Liquidación Mensual LIVA'), dNum(ivaSat, true)],

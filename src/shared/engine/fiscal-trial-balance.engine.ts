@@ -1,3 +1,4 @@
+import { reviewGrossIva } from './iva-retention-review';
 import { normalizePostCloseP13Accounts } from './financial-reports-helpers';
 import type { FiscalWorkpaperResponse } from '../types';
 import { computeFiscalWorkpaper } from './fiscal.engine';
@@ -111,6 +112,11 @@ export function computeFiscalWorkpaperFromTrialBalance(params: PeriodWorkpaperIn
     resicoPmCapWarning?: string;
   };
   const alerts: string[] = [];
+  const gross = reviewGrossIva(cfdis, periodPolizas ?? []);
+  if (gross.length) {
+    wp.ivaDefinitivo.ivaBrutoPorRevisar = gross;
+    alerts.push('Conciliar IVA bruto en 118 y retención en 216 antes de provisionar. Consulte el detalle en Día 17.');
+  }
   if (cashResult.efos69bWarnings.length > 0) {
     wpExt.efos69bWarnings = cashResult.efos69bWarnings;
     alerts.push(...cashResult.efos69bWarnings.map((w) => w.message));

@@ -57,6 +57,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
 
     const fakeClient = {
       rpc: async (fn: string, params: Record<string, unknown>) => {
+        if (fn === 'fiscal_iva_monitor') return { data: { c_a:{ credit:20000, expense:0 } }, error:null };
         rpcCalls.push({ fn, params });
         if (params.p_ejercicio === 2026 && params.p_periodo === 10) {
           return {
@@ -154,7 +155,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     const rowB = rows.find((r) => r.companyId === 'c_b');
     expect(rowA?.pendingCfdisCount).toBe(1);
     expect(rowA?.periodLockStatus).toBe('ABIERTO');
-    expect(rowA?.ivaNetoAPagar).toBeCloseTo(1600, 2);
+    expect(rowA?.ivaNetoAPagar).toBeCloseTo(1400, 2);
     expect(rowB?.pendingCfdisCount).toBe(0);
     expect(rowB?.monthCfdisCount).toBe(2);
     expect(rowB?.periodLockStatus).toBe('ABIERTO');

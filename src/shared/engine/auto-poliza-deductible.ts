@@ -101,6 +101,7 @@ export function appendDeferredIvaRetenidoMovements(params: {
   accIvaRetPend: Account;
   ref: string;
   ivaRetPendCents: number;
+  ivaGrossCents: number;
   deductiblePct?: number;
 }): void {
   const { movements, accounts, accIvaRetPend, ref, ivaRetPendCents } = params;
@@ -111,7 +112,9 @@ export function appendDeferredIvaRetenidoMovements(params: {
     return;
   }
   const accNoDeducible = resolveNonDeductibleAccount(accounts);
-  const dedCents = Math.round((ivaRetPendCents * pct) / 100);
+  // El último componente absorbe el centavo residual. Coincide con el REP.
+  const dedCents = Math.round(params.ivaGrossCents * pct / 100)
+    - Math.round((params.ivaGrossCents - ivaRetPendCents) * pct / 100);
   const nonDedCents = ivaRetPendCents - dedCents;
   if (dedCents > 0) movements.push(createDraft(accIvaRetPend, ref, dedCents, 0, `IVA Retenido Pendiente de Entero (${pct}%) ${ref}`));
   if (nonDedCents > 0) movements.push(createDraft(accNoDeducible, ref, nonDedCents, 0, `IVA Retenido No Acreditable (${Number((100 - pct).toFixed(2))}%) ${ref}`));

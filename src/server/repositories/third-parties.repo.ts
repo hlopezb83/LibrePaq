@@ -1,3 +1,4 @@
+import { thirdPartyPercentage } from '../../shared/third-party-percentage';
 import { db } from '../connection';
 import { assertAccountingInvariant, inferExpenseAccountForCfdi, resolveFiscalAccount } from '../../shared/accounting-engine';
 import type { CfdiDocument, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
@@ -130,7 +131,7 @@ export function upsertThirdPartyRecord(
   const cleanJuris = cleanPais === 'ZZZ' ? (input.jurisdiccionFiscal?.trim() || null) : null;
   const cleanRegion = input.regionFronteriza === 'SUR' ? 'SUR' : 'NORTE';
   const cleanTipoOperacion = isGlobal15 ? '87' : input.tipoOperacionDiot;
-  const cleanDeductiblePct = Math.max(0, Math.min(100, Math.round(Number(input.deductiblePct ?? 100))));
+  const cleanDeductiblePct = thirdPartyPercentage(input.deductiblePct);
   const hasArt5 = input.art5IvaClassification !== undefined;
   const cleanArt5 =
     input.art5IvaClassification === 'GRAVADO' ||

@@ -370,7 +370,7 @@ describe('Ola 1 Critico 3: Client Atomicity, Lock Safety & Fiscal Persistence', 
     expect(invRes.poliza.id).toBe('pol_rpc_1');
 
     expect(rpcCalls.map((c) => c.fn)).toEqual([
-      'close_year_poliza_atomic',
+      'erp_close_year',
       'apply_depreciation_poliza_atomic',
       'apply_fixed_asset_baja_atomic',
       'save_inventory_period_with_poliza_atomic'

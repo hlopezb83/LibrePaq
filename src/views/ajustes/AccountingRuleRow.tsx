@@ -31,7 +31,9 @@ export function AccountingRuleRow({
       <div className="space-y-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="font-bold text-slate-900">{rule.name || rule.operationAccountCode}</span>
-          <StatusBadge tone="slate">{rule.direction}</StatusBadge>
+          <StatusBadge tone="slate">{rule.direction === 'ANY' ? 'Ambas direcciones' : rule.direction}</StatusBadge>
+          {rule.isActive === false && <StatusBadge tone="slate">Inactiva</StatusBadge>}
+          {rule.matchKeyword && <span>Concepto que contiene «{rule.matchKeyword}»</span>}
           {rule.autoLearned && (
             <StatusBadge tone="emerald" icon={<Sparkles className="w-3 h-3" aria-hidden="true" />}>
               Aprendida

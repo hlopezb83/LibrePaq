@@ -94,8 +94,8 @@ export type FiscalDatabaseTables = {
     last_auto_sync_at: string | null;
     last_auto_sync_end_date: string | null;
     next_auto_sync_at: string | null;
-    has_private_key: boolean | null;
-    encryption_version: number | null;
+    has_private_key: boolean;
+    encryption_version: string;
   }>;
   sat_download_requests: TableDef<{
     id: string;

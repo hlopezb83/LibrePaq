@@ -53,7 +53,9 @@ export async function fetchDespachoMonitorCloud(
   const minYear = Math.min(...companies.map((c) => c.currentYear || 2026));
   const { rpcMap, allRpcSucceeded } = await fetchRpcMonitorSummaryByPeriod(client, companies);
 
-  const [cfdisData, taxData, locksData, bankData, fielData] = await Promise.all([
+  const [releases, cfdisData, taxData, locksData, bankData, fielData] = await Promise.all([
+    client.rpc('fiscal_iva_monitor', { p_targets: Object.fromEntries(companies.map(c =>
+      [c.id, (c.currentYear || 2026)*100+(c.currentPeriod || 10)])) }),
     monitorBatches(client, companies, minYear, !allRpcSucceeded),
     fetchAllRows<Record<string, unknown>>((from, to) =>
       client
@@ -110,6 +112,7 @@ export async function fetchDespachoMonitorCloud(
     fielMap.set(String(r.company_id), r.valid_to ? String(r.valid_to) : null);
   }
 
+  if (releases.error) throw new Error('No se pudieron verificar los enteros de IVA del monitor.');
   const nowMs = Date.now();
   return companies.map((comp) => {
     const ejercicio = comp.currentYear || 2026;
@@ -130,6 +133,8 @@ export async function fetchDespachoMonitorCloud(
       ? Boolean(rpcRow.has_saved_tax_params)
       : taxSet.has(`${comp.id}:${ejercicio}:${periodo}`) || taxSet.has(`${comp.id}:${ejercicio}:0`);
     const resolvedParams = resolveMonitorTaxParams(taxMap, comp.id, ejercicio, periodo);
+    const release = releases.data?.[comp.id];
+    if (release) resolvedParams.verifiedIva = { [periodo]:release };
     const workpaper = computeFiscalWorkpaper({
       company: comp, ejercicio, periodo, parameters: resolvedParams,
       ingresosPeriodo: fromCents(cfdiAcc.ingresosPeriodoCents),

@@ -114,10 +114,11 @@ export function formatSatDypWorkpaperText(
     '2. DETERMINACIÓN DEFINITIVA DE IVA (Art. 5 LIVA - Flujo de Efectivo):',
     ...ivaBaseLines,
     `- IVA Trasladado Cobrado: ${fmtDypPesos(iva.ivaTrasladadoCobrado)}`,
-    `- IVA Acreditable Pagado en DIOT: -${fmtDypPesos(iva.ivaAcreditablePagado)}`,
-    ...((iva.ivaRetenidoEnteradoMesAnterior ?? workpaper.parameters?.ivaRetenidoEnteradoMesAnterior ?? 0) > 0
-      ? [`  * Incluye IVA Retenido Enterado Mes Anterior (Art. 5-IV LIVA): ${fmtDypPesos(iva.ivaRetenidoEnteradoMesAnterior ?? workpaper.parameters?.ivaRetenidoEnteradoMesAnterior ?? 0)}`]
+    `- IVA acreditable del periodo (incluye aplicaciones aprobadas): -${fmtDypPesos(iva.ivaAcreditablePagado)}`,
+    ...((iva.ivaRetenidoEnteradoMesAnterior ?? 0) > 0
+      ? [`  * Incluye IVA retenido con aplicación aprobada (Art. 5-IV LIVA): ${fmtDypPesos(iva.ivaRetenidoEnteradoMesAnterior ?? 0)}`]
       : []),
+    ...(iva.ivaBrutoPorRevisar ?? []).map(r => 'REVISAR IVA 118/216 · '+r.uuid+' · '+fmtDypPesos(r.amount)),
     `- IVA Retenido Acreditable (por Clientes): -${fmtDypPesos(iva.ivaRetenidoAcreditable ?? 0)}`,
     `- Saldo a Favor de IVA Anterior Acreditado: -${fmtDypPesos(iva.saldoFavorIvaAcreditable)}`,
     `>> ${iva.ivaNetoAPagar > 0 ? 'IVA A CARGO A ENTERAR' : 'SALDO A FAVOR DE IVA DEL MES'}: ${fmtDypPesos(iva.ivaNetoAPagar > 0 ? iva.ivaNetoAPagar : saldoFavorMes)}`,

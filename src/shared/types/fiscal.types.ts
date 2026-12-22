@@ -122,7 +122,7 @@ export interface ThirdPartyRecord {
   cuentaOperacionCode: string;
   cuentaContrapartidaCode: string;
   tipoTerceroDiot: '04' | '05' | '15';
-  tipoOperacionDiot: '03' | '06' | '85';
+  tipoOperacionDiot: '02' | '03' | '06' | '07' | '08' | '85' | '87';
   tasaIvaDefault: 16 | 8 | 0;
   estatus69B: Efos69BStatus;
   idFiscal?: string | null;

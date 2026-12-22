@@ -105,7 +105,6 @@ export function useAjustesFiscalParams(
       const ivaRetNum = parseNonNegative(ivaRetEnteradoAnt);
       const origParams = fiscalWp?.parameters;
       const perdidasChanged = origParams ? perdidasNum !== origParams.perdidasFiscalesPendientes : false;
-      const ivaRetChanged = origParams ? ivaRetNum !== (origParams.ivaRetenidoEnteradoMesAnterior ?? 0) : false;
 
       setCoefUtilidad(String(cuNum));
       setTcDof(String(tcNum));
@@ -125,8 +124,6 @@ export function useAjustesFiscalParams(
         pagosProvisionalesAnteriores: pagosNum,
         saldoFavorIvaAnterior: ivaNum,
         ptuPagadaEjercicio: ptuNum,
-        ivaRetenidoEnteradoMesAnterior: ivaRetNum,
-        overrideIvaRetenidoEnterado: ivaRetChanged ? true : Boolean(origParams?.overrideIvaRetenidoEnterado),
         overridePerdidasFiscales: perdidasChanged ? true : Boolean(origParams?.overridePerdidasFiscales)
       });
     },

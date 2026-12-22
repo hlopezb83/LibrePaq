@@ -31,6 +31,7 @@ export interface BankN1MatchRecord {
   movementId: string;
   polizaId: string;
   matchedAmount: number;
+  matchType?: 'AUTO' | 'MANUAL';
   createdAt: string;
 }
 

@@ -11,9 +11,9 @@ export type PlatformDatabaseTables = {
     email: string;
     full_name: string | null;
     provider: string | null;
-    is_superadmin: boolean | null;
+    is_superadmin: boolean;
     platform_role: string | null;
-    status: string | null;
+    status: string;
     workspace_id: string | null;
     workspace_name: string | null;
     acquisition_source: string | null;
@@ -26,7 +26,7 @@ export type PlatformDatabaseTables = {
     whatsapp_captured_at: string | null;
     whatsapp_prompt_dismissed_at: string | null;
     onboarding_followup_sent_at: string | null;
-    created_at: string | null;
+    created_at: string;
     last_sign_in_at: string | null;
   }>;
   workspace_members: TableDef<{

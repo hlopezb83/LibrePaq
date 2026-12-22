@@ -28,16 +28,12 @@ export function advanceCarryforwardTaxParameters(
   const nextPagosCents = isResicoPf
     ? 0
     : toCents(currentParams.pagosProvisionalesAnteriores) + priorIsrRoundedCents;
-  const priorIvaRetEnteradoCents = Math.max(
-    0,
-    toCents(priorWorkpaper.ivaDefinitivo.ivaRetenidoPorPagar ?? 0)
-  );
   return {
     ...currentParams,
     periodo: nextPeriodo,
     pagosProvisionalesAnteriores: fromCents(Math.max(0, nextPagosCents)),
     saldoFavorIvaAnterior: fromCents(Math.max(0, toCents(priorWorkpaper.ivaDefinitivo.saldoFavorIvaRemanente))),
-    ivaRetenidoEnteradoMesAnterior: fromCents(priorIvaRetEnteradoCents),
+    ivaRetenidoEnteradoMesAnterior: 0,
     overrideIvaRetenidoEnterado: false
   };
 }
@@ -59,13 +55,12 @@ export function computeFiscalWorkpaper(params: FiscalWorkpaperInput): FiscalWork
   // Determinación Definitiva de IVA (Art. 5-D LIVA) + IVA Retenido Enterado M-1 (Art. 5-IV LIVA)
   const ivaCobradoCents = toCents(ivaTrasladadoCobrado);
   const ivaPagadoBaseCents = toCents(ivaAcreditablePagado);
-  const rawIvaRetEnteradoAntCents = Math.max(0, toCents(parameters.ivaRetenidoEnteradoMesAnterior ?? 0));
-  const prorationFactor = Math.max(0, Math.min(1, params.ivaBreakdown?.prorationFactor ?? 1));
-  const ivaRetEnteradoAntCents =
-    prorationFactor < 1 && !parameters.overrideIvaRetenidoEnterado
-      ? Math.round(rawIvaRetEnteradoAntCents * prorationFactor)
-      : rawIvaRetEnteradoAntCents;
-  const ivaRetEnteradoNoAcredCents = rawIvaRetEnteradoAntCents - ivaRetEnteradoAntCents;
+  // La aprobación ya separó el importe acreditable del no acreditable en centavos.
+  // La obligación, el archivo adjunto y la captura histórica no acreditan el entero.
+  const release = parameters.companyId === company.id && parameters.ejercicio === ejercicio
+    && periodo >= 1 && periodo <= 12 ? parameters.verifiedIva?.[periodo] : undefined;
+  const ivaRetEnteradoAntCents = release?.credit ?? 0;
+  const ivaRetEnteradoNoAcredCents = release?.expense ?? 0;
   const ivaPagadoCents = ivaPagadoBaseCents + ivaRetEnteradoAntCents;
   const ivaRetenidoCents = toCents(ivaRetenidoPorPagar);
   const ivaRetenidoFavorCents = toCents(ivaRetenidoFavorPeriodo ?? 0);

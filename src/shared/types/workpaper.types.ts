@@ -16,6 +16,8 @@ export interface TaxParametersRecord {
   overridePerdidasFiscales?: boolean;
   ivaRetenidoEnteradoMesAnterior?: number;
   overrideIvaRetenidoEnterado?: boolean;
+  /** Proyección de solo lectura. Nunca se acepta desde la captura de parámetros. */
+  verifiedIva?: Record<number, { credit: number; expense: number }>;
 }
 
 export interface RetencionDesgloseItem {
@@ -55,6 +57,7 @@ export interface IvaDefinitivoSummary {
   ivaRetenidoAcreditable?: number;
   ivaRetenidoEnteradoMesAnterior?: number;
   ivaRetenidoEnteradoNoAcreditable?: number;
+  ivaBrutoPorRevisar?: { folio: number; uuid: string; amount: number }[];
   saldoFavorIvaAcreditable: number;
   saldoFavorIvaAnteriorDisponible?: number;
   saldoFavorIvaAplicado?: number;

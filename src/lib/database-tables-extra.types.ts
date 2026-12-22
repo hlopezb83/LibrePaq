@@ -23,6 +23,7 @@ export type ExtraDatabaseTables = {
     movement_id: string;
     poliza_id: string;
     matched_amount: number;
+    match_type: 'AUTO' | 'MANUAL';
     created_at: string;
   }>;
   bank_reconciliation_closures: TableDef<{

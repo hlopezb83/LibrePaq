@@ -25,6 +25,13 @@ const cfdiCartaPorte = z.looseObject({
 });
 
 export const cfdiDocument = z.looseObject({
+  fiscalColumns: z.object({
+    base_iva_0: z.number(), base_iva_8: z.number(), base_iva_16: z.number(), base_iva_exento: z.number(),
+    iva_8: z.number(), iva_16: z.number(), ieps_retenido: z.number(), ieps_trasladado: z.number(),
+    last_sat_check_at: z.string().nullable(), sat_es_cancelable: z.string().nullable(),
+    sat_estatus_cancelacion: z.string().nullable(), sat_validacion_efos: z.string().nullable(),
+    tax_breakdown_json: z.json(),
+  }).optional(),
   id: z.string().min(1), companyId: z.string().min(1), uuid: z.string(), fecha: z.string(),
   fechaPago: z.string().nullable().optional(), tipoComprobante: z.enum(['I', 'E', 'P', 'N', 'T']),
   direction: z.enum(['EMITIDO', 'RECIBIDO']), serie: z.string(), folio: z.string(),

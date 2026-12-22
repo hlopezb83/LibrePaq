@@ -75,20 +75,13 @@ function parseValidEfosSituacion(raw: unknown): {
 } | null {
   const upper = String(raw || '').trim().toUpperCase();
   if (!upper) return null;
-  if (upper.includes('DEFINITIV')) return { situacion: 'DEFINITIVO', estatus69b: 'DEFINITIVO_EFOS' };
-  if (upper.includes('PRESUNT')) return { situacion: 'PRESUNTO', estatus69b: 'PRESUNTO_EFOS' };
-  if (upper.includes('DESVIRTUAD')) return { situacion: 'DESVIRTUADO', estatus69b: 'DESVIRTUADO' };
-  if (upper.includes('SENTENCIA') || upper.includes('FAVORABLE')) {
+  if (/^DEFINITIV[OA]S?(?:_EFOS)?$/.test(upper)) return { situacion: 'DEFINITIVO', estatus69b: 'DEFINITIVO_EFOS' };
+  if (/^PRESUNT[OA]S?(?:_EFOS)?$/.test(upper)) return { situacion: 'PRESUNTO', estatus69b: 'PRESUNTO_EFOS' };
+  if (/^DESVIRTUAD[OA]S?$/.test(upper)) return { situacion: 'DESVIRTUADO', estatus69b: 'DESVIRTUADO' };
+  if (/^(?:SENTENCIAS?[\s_-]+)?FAVORABLES?$/.test(upper)) {
     return { situacion: 'SENTENCIA_FAVORABLE', estatus69b: 'LIMPIO' };
   }
   return null;
-}
-
-function mapEfosSituacion(raw: unknown): {
-  situacion: Sat69BSituacion;
-  estatus69b: ThirdParty69BStatus;
-} {
-  return parseValidEfosSituacion(raw) ?? { situacion: 'PRESUNTO', estatus69b: 'PRESUNTO_EFOS' };
 }
 
 /** Consulta RFCs en `public.sat_efos_69b` y sincroniza `third_parties.estatus_69b` de la empresa. */
@@ -158,7 +151,11 @@ export async function checkEfos69B(
     const rfc = normalizeRfc(String(row.rfc ?? ''));
     if (!rfc) continue;
     const prev = bestByRfc.get(rfc);
-    const situacion = normalizeSat69BSituacion(row.situacion ?? row.estatus ?? row.status) ?? 'PRESUNTO';
+    const label = row.situacion ?? row.estatus ?? row.status;
+    const situacion = normalizeSat69BSituacion(label);
+    if (!situacion || !parseValidEfosSituacion(label)) {
+      return { ok: false, status: 409, error: 'Registro 69-B sin clasificación válida. Revise el padrón antes de sincronizar.' };
+    }
     const publicacionDof = (row.fecha_publicacion ?? row.publicacion_dof ?? row.fecha_publicacion_dof ?? null) as
       | string
       | null;
@@ -170,7 +167,9 @@ export async function checkEfos69B(
     if (!rfc || seenMatchRfcs.has(rfc)) continue;
     seenMatchRfcs.add(rfc);
 
-    const { situacion, estatus69b } = mapEfosSituacion(row.situacion ?? row.estatus ?? row.status);
+    const parsed = parseValidEfosSituacion(row.situacion ?? row.estatus ?? row.status);
+    if (!parsed) return { ok: false, status: 409, error: 'Registro 69-B sin clasificación válida' };
+    const { situacion, estatus69b } = parsed;
     matches.push({
       rfc,
       nombre: (row.nombre ?? row.razon_social ?? row.contribuyente ?? null) as string | null,
@@ -235,20 +234,22 @@ export async function upsertEfos69BBatch(
   interface Deduped69BEntry {
     rfc: string;
     nombre: string;
-    situacion: Sat69BSituacion;
-    canonicalSituacion: CanonicalSat69BSituacion;
+    situacion: CanonicalSat69BSituacion;
+    status: ThirdParty69BStatus;
     publicacionDof: string | null;
     fecha_publicacion: string | null;
     updated_at: string;
   }
   const deduped = new Map<string, Deduped69BEntry>();
 
-  for (const raw of payload.records) {
+  for (const [index, raw] of payload.records.entries()) {
     const rfc = normalizeRfc(raw?.rfc || '');
     if (!RFC_69B_REGEX.test(rfc)) continue;
     const parsed = parseValidEfosSituacion(raw?.situacion);
     const canonicalSituacion = normalizeSat69BSituacion(raw?.situacion);
-    if (!parsed || !canonicalSituacion) continue;
+    if (!parsed || !canonicalSituacion) {
+      return { ok: false, status: 400, error: `Situación 69-B desconocida en la fila ${index + 1}. Revise el lote antes de cargarlo.` };
+    }
     const rawFechaPub = raw?.fechaPublicacion ?? raw?.publicacionDof ?? null;
     const fechaPub = rawFechaPub ? String(rawFechaPub).trim().slice(0, 60) : null;
     const prev = deduped.get(rfc);
@@ -256,21 +257,17 @@ export async function upsertEfos69BBatch(
       rfc,
       nombre: String(raw?.nombre || '').trim().slice(0, 300),
       situacion: canonicalSituacion,
-      dbSituacion: parsed.situacion,
-      canonicalSituacion,
+      status: parsed.estatus69b,
       publicacionDof: fechaPub,
       fecha_publicacion: fechaPub,
       updated_at: nowIso
     };
-    const prevItem = prev
-      ? { ...prev, situacion: prev.canonicalSituacion, dbSituacion: prev.situacion }
-      : undefined;
-    const winner = pickMostConclusive69B(prevItem, candidate);
+    const winner = pickMostConclusive69B(prev, candidate);
     deduped.set(rfc, {
       rfc,
       nombre: winner.nombre || prev?.nombre || '',
-      situacion: winner.dbSituacion,
-      canonicalSituacion: winner.canonicalSituacion,
+      situacion: winner.situacion,
+      status: winner.status,
       publicacionDof: winner.publicacionDof ?? prev?.publicacionDof ?? null,
       fecha_publicacion: winner.fecha_publicacion ?? prev?.fecha_publicacion ?? null,
       updated_at: nowIso
@@ -283,7 +280,7 @@ export async function upsertEfos69BBatch(
     situacion: entry.situacion,
     fecha_publicacion: entry.fecha_publicacion,
     updated_at: entry.updated_at,
-    _canonicalSituacion: entry.canonicalSituacion
+    status: entry.status
   }));
 
   let skippedConclusiveCount = 0;
@@ -298,21 +295,24 @@ export async function upsertEfos69BBatch(
       if (exErr) return { ok: false, status: 500, error: `Error consultando padrón 69-B existente: ${exErr.message}` };
       for (const ex of queryRows(existingRows)) {
         const canonical = normalizeSat69BSituacion(optionalText(ex.situacion));
-        if (canonical) {
-          existingByRfc.set(normalizeRfc(rowId(ex.rfc)), { situacion: canonical, publicacionDof: optionalText(ex.fecha_publicacion) });
+        if (!canonical || !parseValidEfosSituacion(ex.situacion)) {
+          return { ok: false, status: 409, error: 'Registro previo 69-B sin clasificación válida. Revise el padrón.' };
         }
+        existingByRfc.set(normalizeRfc(rowId(ex.rfc)), { situacion: canonical, publicacionDof: optionalText(ex.fecha_publicacion) });
       }
     }
     const kept = rows.filter((r) => {
       const existing = existingByRfc.get(r.rfc);
       if (!existing) return true;
-      const incoming = { situacion: r._canonicalSituacion, publicacionDof: r.fecha_publicacion };
-      return pickMostConclusive69B(existing, incoming, { tie: 'next' }) === incoming;
+      const incoming = { situacion: r.situacion, publicacionDof: r.fecha_publicacion };
+      if (pickMostConclusive69B(existing, incoming, { tie: 'next' }) !== incoming) return false;
+      if (existing.situacion === r.situacion && !r.fecha_publicacion) r.fecha_publicacion = existing.publicacionDof;
+      return true;
     });
     skippedConclusiveCount = rows.length - kept.length;
     rows = kept;
   }
-  const dbRows = rows.map(({ _canonicalSituacion: _drop, ...dbRow }) => dbRow);
+  const dbRows = rows;
 
   if (dbRows.length === 0) {
     return { ok: true, status: 200, action: 'UPSERT_69B_BATCH', upsertedCount: 0, skippedConclusiveCount };

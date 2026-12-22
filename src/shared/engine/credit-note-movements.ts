@@ -60,7 +60,7 @@ export function buildCreditNoteEgresoMovements(
       const deferredMovs: AutoPolizaMovementDraft[] = [];
       appendDeferredIvaRetenidoMovements({
         movements: deferredMovs, accounts, accIvaRetPend: resolveFiscalAccount(accounts, 'IVA_RETENIDO_PENDIENTE_ENTERO'),
-        ref, ivaRetPendCents: ivaPendEnteroCents, deductiblePct: overrides?.deductiblePct
+        ref, ivaRetPendCents: ivaPendEnteroCents, ivaGrossCents: bridgeIvaCents, deductiblePct: overrides?.deductiblePct
       });
       for (const m of deferredMovs) movements.push({ ...m, cargo: 0, abono: m.cargo, concepto: `Reverso ${m.concepto}` });
     }

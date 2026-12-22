@@ -29,7 +29,9 @@ export async function exportOptionalBackupTables(
     matchRfc: r.match_rfc ? String(r.match_rfc) : null,
     matchClaveProdServ: r.match_clave_prod_serv ? String(r.match_clave_prod_serv) : null,
     matchUsoCfdi: r.match_uso_cfdi ? String(r.match_uso_cfdi) : null,
-    direction: (r.direction === 'EMITIDO' ? 'EMITIDO' : 'RECIBIDO') as AccountingRuleDirection,
+    direction: r.direction === 'ANY' ? 'ANY' : (r.direction === 'EMITIDO' ? 'EMITIDO' : 'RECIBIDO') as AccountingRuleDirection,
+    isActive: r.is_active !== false,
+    matchKeyword: r.match_keyword ? String(r.match_keyword) : null,
     operationAccountCode: String(r.operation_account_code ?? ''),
     counterAccountCode: r.counter_account_code ? String(r.counter_account_code) : null,
     deductiblePct: Number(r.deductible_pct ?? 100),
@@ -88,6 +90,7 @@ export async function exportOptionalBackupTables(
     bankLineId: String(r.bank_line_id),
     movementId: String(r.movement_id),
     polizaId: String(r.poliza_id ?? ''),
+    ...(r.match_type === 'MANUAL' || r.match_type === 'AUTO' ? { matchType: r.match_type } : {}),
     matchedAmount: Number(r.matched_amount ?? 0),
     createdAt: String(r.created_at ?? new Date().toISOString())
   }));

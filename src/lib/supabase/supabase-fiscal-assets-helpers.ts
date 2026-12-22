@@ -1,3 +1,4 @@
+import { thirdPartyPercentage } from '../../shared/third-party-percentage';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
 import { logCompanyAuditEvent } from './audit-logger';
@@ -68,7 +69,7 @@ export async function saveThirdPartyWithClient(
       : `tp_${payload.companyId}_${cleanRfc}`;
   const now = new Date().toISOString();
   const resolvedEstatus69B = payload.estatus69B || payload.estatus69b || 'LIMPIO';
-  const resolvedDeductiblePct = Math.max(0, Math.min(100, Math.round(Number(payload.deductiblePct ?? 100))));
+  const resolvedDeductiblePct = thirdPartyPercentage(payload.deductiblePct);
   const resolvedRegion = payload.regionFronteriza === 'SUR' ? 'SUR' : 'NORTE';
   const rawArt5 = payload.art5IvaClassification ? String(payload.art5IvaClassification).trim().toUpperCase() : '';
   const resolvedArt5 =

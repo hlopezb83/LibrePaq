@@ -50,7 +50,7 @@ export const cuentasOperativas = {
     satGroupCode: '119.01',
     fallbackType: 'ACTIVO' as const
   },
-  IVA_RETENIDO_PENDIENTE_ENTERO: { code: '119-01-002', aliases: ['119-01-001'], satGroupCode: '119.01', fallbackType: 'ACTIVO' as const },
+  IVA_RETENIDO_PENDIENTE_ENTERO: { code: '119-01-002', aliases: [], satGroupCode: '119.01', fallbackType: 'ACTIVO' as const },
   PROVEEDORES_NACIONALES: {
     code: '201-01-099',
     aliases: ['201-01-001', '201-01-002'],

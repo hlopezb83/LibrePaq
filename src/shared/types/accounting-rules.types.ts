@@ -7,7 +7,9 @@ export interface AccountingRuleRecord {
   matchRfc: string | null;
   matchClaveProdServ: string | null;
   matchUsoCfdi: string | null;
-  direction: AccountingRuleDirection;
+  direction: AccountingRuleDirection | 'ANY';
+  isActive?: boolean;
+  matchKeyword?: string | null;
   operationAccountCode: string;
   counterAccountCode: string | null;
   deductiblePct: number;

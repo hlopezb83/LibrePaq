@@ -85,7 +85,6 @@ export function usePapelDia17(params: Parameters<typeof useDatosDia17>[0]) {
       if (hasValidationError) throw new Error(coefError || tcUsdError || 'Revisa los parámetros fiscales.');
       const origParams = workpaper?.parameters;
       const perdidasChanged = origParams ? parsedPerdidas !== origParams.perdidasFiscalesPendientes : false;
-      const ivaRetChanged = origParams ? parsedIvaRetEnterado !== (origParams.ivaRetenidoEnteradoMesAnterior ?? 0) : false;
       const normalized: Dia17DraftParams = {
         coefUtilidad: String(parsedCoef),
         perdidasAmortizar: String(parsedPerdidas),
@@ -104,8 +103,6 @@ export function usePapelDia17(params: Parameters<typeof useDatosDia17>[0]) {
         perdidasFiscalesPendientes: parsedPerdidas,
         pagosProvisionalesAnteriores: parsedPagosPrevios,
         saldoFavorIvaAnterior: parsedIvaFavor,
-        ivaRetenidoEnteradoMesAnterior: parsedIvaRetEnterado,
-        overrideIvaRetenidoEnterado: ivaRetChanged ? true : Boolean(origParams?.overrideIvaRetenidoEnterado),
         overridePerdidasFiscales: perdidasChanged ? true : Boolean(origParams?.overridePerdidasFiscales),
         tipoCambioDofCierre: parsedTcUsd,
         ptuPagadaEjercicio: parsedPtuPagada

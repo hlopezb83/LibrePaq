@@ -39,7 +39,7 @@ export function buildPaymentRepMovements(
     const accIvaPorAcreditar = resolveFiscalAccount(accounts, 'IVA_PENDIENTE_PAGO');
     const retMovs: AutoPolizaMovementDraft[] = [];
     const ret = appendRepRetentions(cfdi, accounts, retMovs, ref, totalCents, counterpartyCents, breakdown, overrides);
-    const ivaRetDeferredCents = Math.min(breakdown.deductiblePayIvaCents, Math.max(0, ret.rawPayIva));
+    const ivaRetDeferredCents = ret.deferredIva;
     const ivaImmediateCents = Math.max(0, breakdown.deductiblePayIvaCents - ivaRetDeferredCents);
 
     movements.push(

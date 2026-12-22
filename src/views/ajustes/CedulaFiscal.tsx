@@ -11,7 +11,7 @@ export function CedulaFiscal(estado: ReturnType<typeof useCedulaFiscal>) {
     coefUtilidad, setCoefUtilidad, tcDof, setTcDof, perdidasAnt, setPerdidasAnt, pagosAnt,
     setPagosAnt, saldoIvaAnt, setSaldoIvaAnt, isFiscalDirty, onResetFiscal,
     saveFiscalParamsMutation, isLoadingFiscalWp, isReadOnly, canSave, ptuPagada, setPtuPagada,
-    ivaRetEnteradoAnt, setIvaRetEnteradoAnt, isResicoPf, showCoefUtilidad, isCoefInvalid,
+    ivaRetEnteradoAnt, isResicoPf, showCoefUtilidad, isCoefInvalid,
     coefError, renderMxnField
   } = estado;
 
@@ -106,7 +106,7 @@ export function CedulaFiscal(estado: ReturnType<typeof useCedulaFiscal>) {
                 </>
               )}
               {renderMxnField('p-iva-ant', 'Saldo a Favor de IVA de Meses Anteriores por Acreditar', 'Acreditamiento directo contra el IVA a cargo del periodo.', saldoIvaAnt, setSaldoIvaAnt)}
-              {renderMxnField('p-iva-ret-enterado', 'IVA Retenido Enterado M-1 (Art. 5-IV LIVA)', 'Acreditable en el mes (sujeto a prorrateo Art. 5 LIVA si aplica).', ivaRetEnteradoAnt, setIvaRetEnteradoAnt)}
+              <p>IVA retenido histórico $ {ivaRetEnteradoAnt}. Sólo se acreditan aplicaciones aprobadas en el expediente fiscal.</p>
             </div>
           )}
 

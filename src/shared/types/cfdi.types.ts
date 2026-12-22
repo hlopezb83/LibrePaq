@@ -67,6 +67,8 @@ export interface CfdiRelatedDocMeta {
 }
 
 export interface CfdiDocument {
+  /** Exclusivo del respaldo. El motor sigue consultando taxBreakdown. */
+  fiscalColumns?: Record<string, unknown>;
   id: string;
   companyId: string;
   uuid: string;

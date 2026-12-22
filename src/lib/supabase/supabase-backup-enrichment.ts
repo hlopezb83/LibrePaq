@@ -1,3 +1,4 @@
+import { thirdPartyPercentage } from '../../shared/third-party-percentage';
 import { readRows } from './validated-rows';
 import type { CfdiDocument, FixedAssetRecord, Poliza, ThirdPartyRecord } from '../../shared/types';
 
@@ -7,6 +8,13 @@ export function enrichBackupSupabaseCfdi(
 ): CfdiDocument {
   return {
     ...cfdi,
+    ...(Object.hasOwn(raw, 'base_iva_0') ? {
+      fiscalColumns: Object.fromEntries([
+        'base_iva_0', 'base_iva_8', 'base_iva_16', 'base_iva_exento', 'iva_8', 'iva_16',
+        'ieps_retenido', 'ieps_trasladado', 'last_sat_check_at', 'sat_es_cancelable',
+        'sat_estatus_cancelacion', 'sat_validacion_efos', 'tax_breakdown_json',
+      ].map(key => [key, raw[key] ?? null])),
+    } : {}),
     // La copia debe conservar el instante, aunque el listado muestre el día fiscal.
     fecha: typeof raw.fecha === 'string' ? raw.fecha : cfdi.fecha,
     validacionEfos: raw.validacion_efos ? String(raw.validacion_efos) : null,
@@ -52,7 +60,7 @@ export function enrichBackupSupabaseThirdParty(
   return {
     ...tp,
     regionFronteriza: rawRegion === 'SUR' ? 'SUR' : 'NORTE',
-    deductiblePct: Math.round(Number(raw.deductible_pct ?? tp.deductiblePct ?? 100))
+    deductiblePct: thirdPartyPercentage(raw.deductible_pct ?? tp.deductiblePct)
   };
 }
 

@@ -46,13 +46,13 @@ export type AdminAuthResult =
 
 /** Verifica si la cuenta del usuario está marcada como SUSPENDIDO en `user_profiles`. */
 export async function isUserSuspended(supabase: SupabaseClient, userId: string): Promise<boolean> {
-  if (!userId) return false;
-  const { data: profile } = await supabase
+  if (!userId) return true;
+  const { data: profile, error: profileError } = await supabase
     .from('user_profiles')
     .select('status')
     .eq('id', userId)
     .maybeSingle();
-  return String(profile?.status || '').trim().toUpperCase() === 'SUSPENDIDO';
+  return Boolean(profileError) || profile?.status !== 'ACTIVO';
 }
 
 /** Autentica un Bearer JWT y valida que el usuario no esté suspendido y tenga rol administrativo. */
@@ -72,14 +72,15 @@ export async function authenticateAdminRequest(
   const user = authData.user;
   const actorEmail = (user.email || '').toLowerCase();
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('user_profiles')
     .select('status, platform_role, is_superadmin')
     .eq('id', user.id)
     .maybeSingle();
 
-  if (String(profile?.status || '').trim().toUpperCase() === 'SUSPENDIDO') {
-    return { ok: false, status: 403, error: 'Acceso denegado: cuenta suspendida' };
+  if (profileError) return { ok: false, status: 503, error: 'No se pudo verificar el perfil de acceso' };
+  if (profile?.status !== 'ACTIVO') {
+    return { ok: false, status: 403, error: 'Se requiere un perfil activo' };
   }
 
   const role: PlatformRole = resolvePlatformRole(profile?.platform_role, profile?.is_superadmin, actorEmail);
@@ -261,14 +262,15 @@ export async function authenticateActiveUser(
   const user = authData.user;
   const email = (user.email || '').trim().toLowerCase();
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('user_profiles')
     .select('status, platform_role, is_superadmin')
     .eq('id', user.id)
     .maybeSingle();
 
-  if (String(profile?.status || '').trim().toUpperCase() === 'SUSPENDIDO') {
-    return { ok: false, status: 403, error: 'Acceso denegado: cuenta suspendida' };
+  if (profileError) return { ok: false, status: 503, error: 'No se pudo verificar el perfil de acceso' };
+  if (profile?.status !== 'ACTIVO') {
+    return { ok: false, status: 403, error: 'Se requiere un perfil activo' };
   }
 
   const platformRole: PlatformRole =

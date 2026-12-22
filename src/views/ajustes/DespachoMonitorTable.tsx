@@ -34,7 +34,7 @@ export function DespachoMonitorTable({
           <th scope="col" className="py-2.5 px-2">Periodo / Candado</th>
           <th scope="col" className="py-2.5 px-2 text-center">CFDIs Pend.</th>
           <th scope="col" className="py-2.5 px-2 text-center">Bancos Pend.</th>
-          <th scope="col" className="py-2.5 px-2">Día 17 / DIOT</th>
+          <th scope="col" className="py-2.5 px-2">Día 17 estimado / DIOT</th>
           <th scope="col" className="py-2.5 px-2">e.firma SAT</th>
           <th scope="col" className="py-2.5 px-2 text-center">Semáforo</th>
           <th scope="col" className="py-2.5 pl-2 pr-4 text-right">Acciones</th>

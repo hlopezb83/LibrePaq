@@ -9,8 +9,7 @@ import type {
 } from '../../shared/types/accounting-rules.types';
 
 function mapSupabaseAccountingRule(row: Record<string, unknown>): AccountingRuleRecord {
-  const dir: AccountingRuleDirection =
-    row.direction === 'EMITIDO' ? 'EMITIDO' : 'RECIBIDO';
+  const dir = row.direction === 'ANY' || row.direction === 'EMITIDO' ? row.direction : 'RECIBIDO';
   return {
     id: String(row.id),
     companyId: String(row.company_id),
@@ -19,6 +18,8 @@ function mapSupabaseAccountingRule(row: Record<string, unknown>): AccountingRule
     matchClaveProdServ: row.match_clave_prod_serv ? String(row.match_clave_prod_serv) : null,
     matchUsoCfdi: row.match_uso_cfdi ? String(row.match_uso_cfdi) : null,
     direction: dir,
+    isActive: row.is_active !== false,
+    matchKeyword: row.match_keyword ? String(row.match_keyword) : null,
     operationAccountCode: String(row.operation_account_code ?? ''),
     counterAccountCode: row.counter_account_code ? String(row.counter_account_code) : null,
     deductiblePct: Number(row.deductible_pct ?? 100),
@@ -80,7 +81,9 @@ export const supabaseAccountingRules = {
         .from('accounting_rules')
         .select('id')
         .eq('company_id', payload.companyId)
-        .eq('direction', direction);
+        .eq('direction', direction)
+        .eq('is_active', true)
+        .is('match_keyword', null);
       existingQuery = matchRfc
         ? existingQuery.eq('match_rfc', matchRfc)
         : existingQuery.is('match_rfc', null);

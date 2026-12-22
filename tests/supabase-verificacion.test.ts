@@ -6,6 +6,23 @@ import { checkRfcsAgainstCloud69B, upsert69BBatchToCloud } from '../src/lib/supa
 
 const companyId = 'org-fiscal';
 
+test('el guardado local de una e.firma demo descarta sólo el certificado anterior de esa empresa', async () => {
+  const id = 'sandbox_cambio';
+  const other = 'sandbox_independiente';
+  clearFielStatusCache();
+  try {
+    await withLocalQueries(url => Response.json(url.pathname.endsWith('/sat-soap-sync') ? { ok: true } : []), async () => {
+      await fiscal.generateTestFiel(id);
+      await fiscal.generateTestFiel(other);
+      expect((await fiscal.getFielStatus(id)).hasCredentials).toBe(true);
+      const status = await fiscal.saveFielCredentials({ companyId: id, passphrase: 'prueba-local' });
+      expect(status).toMatchObject({ companyId: id, hasCredentials: true, certificateBase64: null });
+      expect((await fiscal.getFielStatus(id)).hasCredentials).toBe(false);
+      expect((await fiscal.getFielStatus(other)).hasCredentials).toBe(true);
+    });
+  } finally { clearFielStatusCache(); }
+});
+
 test('consulta de e.firma distingue vigencia, llave ausente y empresas independientes', async () => {
   clearFielStatusCache();
   try {

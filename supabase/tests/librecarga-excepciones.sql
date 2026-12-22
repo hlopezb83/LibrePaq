@@ -49,7 +49,9 @@ BEGIN
       (inactive::text,inactive||'@example.test','Inactivo','NONE','SUSPENDIDO'),
       (accountant::text,accountant||'@example.test','Contador QA','NONE','ACTIVO')
     ON CONFLICT (id) DO UPDATE SET full_name=excluded.full_name,platform_role=excluded.platform_role,status=excluded.status;
-  INSERT INTO public.organizations(id,name,owner_user_id) VALUES(ws,'Despacho',customer);
+  IF NOT EXISTS(SELECT FROM public.organizations WHERE id=ws AND owner_user_id::text=customer::text) THEN
+    RAISE EXCEPTION 'El alta de Auth no creó el despacho del propietario';
+  END IF;
   INSERT INTO public.companies(id,user_id,organization_id,name,rfc,regimen_fiscal,codigo_postal) VALUES
     (co,customer,ws,'Integrada','XAXX010101006','601','64000'),
     (co||'-other',customer,ws,'Independiente','XAXX010101007','601','64000');

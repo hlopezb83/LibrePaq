@@ -56,7 +56,9 @@ export function resolveRecibidoIsrRetentionAccount(
     return findByCodeOrSat('216-01-006', '216.02') ?? resolveFiscalAccount(accounts, 'ISR_RETENIDO_POR_PAGAR');
   }
   if (regimen === '626' || Math.abs(rate - 0.0125) < 0.0025 || /resico|r[eé]gimen simplificado/i.test(text)) {
-    return findByCodeOrSat('216-01-005', '216.09') ?? resolveFiscalAccount(accounts, 'ISR_RETENIDO_POR_PAGAR');
+    const resico = accounts.find(a => a.isAffectable && a.satGroupCode === '216.09' && a.type === 'PASIVO' && /isr/i.test(a.name) && !/imss/i.test(a.name));
+    if (!resico) throw new Error('Revise ISR RESICO 216-01-005, agrupador 216.09. No use la cuenta de IMSS.');
+    return resico;
   }
   if (regimen === '606' || /arrendamiento|renta|alquiler|inmueble|local comercial|oficina/i.test(text) || clave.startsWith('801315')) {
     return findByCodeOrSat('216-01-003', '216.03') ?? resolveFiscalAccount(accounts, 'ISR_RETENIDO_POR_PAGAR');
@@ -87,5 +89,8 @@ export function resolvePendingIsrRetentionAccount(cfdi: CfdiDocument, accounts: 
 }
 
 export function resolvePendingIvaRetentionAccount(accounts: readonly Account[]): Account {
-  return findPendingRetentionAccount(accounts, 'IVA') ?? resolveFiscalAccount(accounts, 'IVA_RETENIDO_POR_PAGAR');
+  const pending = accounts.find(a => a.isAffectable && a.code === '216-02-002' && a.type === 'PASIVO'
+    && a.satGroupCode === '216.10' && /iva/i.test(a.name) && /pendiente|ppd/i.test(a.name));
+  if (!pending) throw new Error('Revise o dé de alta 216-02-002, IVA retenido PPD pendiente de pago, agrupador 216.10.');
+  return pending;
 }

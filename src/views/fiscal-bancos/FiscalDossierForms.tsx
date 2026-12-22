@@ -1,0 +1,113 @@
+import { useState } from 'react';
+import { currentDocuments, kinds, nextMonth, summarizeFolio, validateApproval, validateEvidence,
+  type Dossier, type DossierCommand, type Evidence } from '../../shared/fiscal-dossier';
+import { readPdf } from '../../lib/fiscal-dossier';
+
+export const money = (n: number) => (n / 100).toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+const input = 'w-full rounded-md border bg-white p-2 text-slate-900';
+export const button = 'rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-100 disabled:opacity-50';
+const submit = 'rounded-md bg-blue-700 p-2 font-semibold text-white disabled:opacity-50';
+const grid = 'grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-3';
+const value = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
+function cents(raw: string) {
+  if (!/^\d{1,10}(\.\d{1,2})?$/.test(raw)) throw new Error('Indique importes positivos o cero, sin comas y con hasta dos decimales.');
+  return Math.round(Number(raw)*100);
+}
+export function parseConceptLine(line: string, declaration: boolean): Evidence['concepts'][number] {
+  const [code, amount, ...extras] = line.trim().split(/\s+/);
+  if (!code || !amount || (extras.length && (!declaration || extras.length !== 3)))
+    throw new Error('Use clave e importe. En la declaración puede agregar saldo a favor, actualización y recargos, en ese orden.');
+  const base = { code:code.toUpperCase(), cents:cents(amount) };
+  if (!extras.length) return base;
+  return { ...base, favor:cents(extras[0]!), update:cents(extras[1]!), surcharge:cents(extras[2]!) };
+}
+
+function field(label: string, name: string, defaultValue = '', type = 'text') {
+  return <label>{label}<input className={input} name={name} type={type} defaultValue={defaultValue} required /></label>;
+}
+type Props = { dossier: Dossier; month: number; run: (operation: () => Promise<DossierCommand>) => void };
+
+export function EvidenceForm({ dossier, rfc, run }: Props & { rfc: string }) {
+  const [kind,setKind] = useState<Evidence['kind']>('declaration');
+  const versions = currentDocuments(dossier.documents).filter(d => d.kind === kind);
+  const payment = kind === 'receipt';
+  return <form className={grid} onSubmit={event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    run(async () => {
+      const file = form.get('original') as File;
+      const concepts = value(form,'concepts').split(/\r?\n/).filter(line => line.trim())
+        .map(line => parseConceptLine(line,kind === 'declaration'));
+      const data: Evidence = {
+        kind, name:file.name, rfc:value(form,'rfc').toUpperCase(), folio:value(form,'folio').toUpperCase(),
+        replaces:value(form,'replaces'), reason:value(form,'reason'), concepts,
+        filedOn:value(form,'filedOn'), paidOn:value(form,'paidOn'), reference:value(form,'reference').toUpperCase(),
+        update:cents(value(form,'update') || '0'), surcharge:cents(value(form,'surcharge') || '0')
+      };
+      validateEvidence(data,rfc,dossier.documents);
+      return { action:'upload', data, pdf:await readPdf(file) };
+    });
+  }}>
+    <label>Tipo de documento<select className={input} value={kind} onChange={e => setKind(e.target.value as Evidence['kind'])}>
+      {Object.entries(kinds).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+    </select></label>
+    {field('RFC impreso en el documento','rfc')}
+    {field('Folio de la declaración','folio')}
+    {(kind === 'declaration' || kind === 'ack') && field('Fecha de presentación en el SAT','filedOn','','date')}
+    <label>Original PDF · hasta 6 MiB<input className={input} name="original" type="file" accept=".pdf,application/pdf" required /></label>
+    <label>Versión anterior<select className={input} key={kind} name="replaces">
+      <option value="">Documento adicional</option>
+      {versions.map(row => <option key={row.id} value={row.id}>{row.folio} · {row.name}</option>)}
+    </select></label>
+    {field('Motivo de la carga o sustitución','reason')}
+    {(payment || kind === 'declaration') && <label className="col-span-full">
+      {payment ? 'Principal pagado por obligación' : 'Importes declarados por obligación'} en MXN
+      <textarea className={input} rows={3} name="concepts" required
+        placeholder={payment ? 'IVA-RET 100.00\nISR 300.00' : 'IVA-RET 0.00\nIVA 0.00 1250.00 0.00 0.00\nISR 300.00 0.00 1.00 4.00'} />
+      Una línea por obligación con clave e importe a cargo. Use IVA-RET para retenciones e IVA para el impuesto propio.
+      {!payment && ' Para desglosar, agregue tres importes en orden de saldo a favor, actualización y recargos. Escriba 0 donde no aplique.'}
+    </label>}
+    {payment && <>
+      {field('Fecha efectiva de pago','paidOn','','date')}
+      {field('Referencia bancaria única','reference')}
+      {field('Actualización','update','0')}
+      {field('Recargos','surcharge','0')}
+    </>}
+    <p className="col-span-full">Coteje el original con los datos capturados. Adjuntar conserva el archivo y sus versiones. La validación del pago se hace por separado.</p>
+    <button className={submit}>Adjuntar al expediente</button>
+  </form>;
+}
+
+export function ApprovalForm({ dossier, month, folio, book, run }: Props & { folio: string; book: number }) {
+  const f = summarizeFolio(dossier.documents,folio,book);
+  const previous = dossier.reviews[0];
+  if (!dossier.canApprove || !f.ack || f.declaration?.filedOn !== f.ack.filedOn || f.declared === undefined) return null;
+  return <details>
+    <summary className="cursor-pointer font-medium text-blue-800">Revisar entero y aplicación del folio {folio}</summary>
+    <form className={grid} onSubmit={event => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      run(async () => {
+        const data = { folio, previous:previous?.id ?? '', documents:f.documents, book,
+          validated:cents(value(form,'validated')), deferred:cents(value(form,'deferred')), origins:value(form,'origins'), reason:value(form,'reason'),
+          credit:cents(value(form,'credit')), expense:cents(value(form,'expense')) };
+        validateApproval(data,dossier,month);
+        return { action:'approve',data };
+      });
+    }}>
+      <p className="col-span-full">Destino {nextMonth(month)} · Retención en libros {money(book)} · Principal documentado {money(f.paid)}.
+        {previous && ' Esta revisión sustituye la aplicación completa del mes de origen, incluida la de otro folio.'}
+        {' '}En caso de diferencia, pago parcial o extemporáneo, documente el criterio fiscal. Deje en cero lo pendiente de resolver.</p>
+      {field('Principal validado en banco','validated')}
+      {field('Saldo disponible del origen en 119-01-002','deferred')}
+      {field('Aplicar como acreditable','credit','0')}
+      {field('Llevar a no acreditable','expense','0')}
+      <label className="col-span-full">UUID, póliza, complemento y movimiento bancario de origen
+        <textarea required className={input} name="origins" minLength={5} maxLength={4000} /></label>
+      <label className="col-span-full">Dictamen, diferencias y procedencia del periodo
+        <textarea required className={input} name="reason" minLength={12} maxLength={500} /></label>
+      <label className="col-span-full"><input required type="checkbox" /> Cotejé declaración, acuse, banco y saldo por origen. Confirmo que el importe procede en el destino y que no se acreditó antes.</label>
+      <button className={submit}>Aprobar revisión y aplicación</button>
+    </form>
+  </details>;
+}

@@ -36,7 +36,9 @@ Deno.serve(async (req: Request) => {
       if (authErr || !authData?.user) return jsonResponse({ ok: false, error: 'Sesión inválida' }, 401, headers);
 
       const ctx = await getCallerContext(supabase, authData.user);
-      if (ctx.suspended) return jsonResponse({ ok: false, error: 'Cuenta suspendida' }, 403, headers);
+      if (ctx.rejected) return jsonResponse({
+        ok: false, error: ctx.rejected === 503 ? 'No se pudo verificar el perfil' : 'Se requiere un perfil activo'
+      }, ctx.rejected, headers);
 
       const body = (await req.json().catch(() => ({}))) as WorkspaceInvitesReqBody;
       action = String(body.action || '').trim().toUpperCase();

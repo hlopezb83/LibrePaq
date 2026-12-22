@@ -485,12 +485,16 @@ describe('Importes fiscales recibidos de LibreCarga', () => {
       total: 100,
       taxBreakdown: { base16: 50, iva16: 8, base8: 0, iva8: 0, base0: 50, baseExento: 0, ieps: 0 },
     });
+    expect(() => build(p,c)).toThrow('216-02-002');
+    c.accounts.push({ ...c.accounts.find(a => a.code === '216-01-002')!, id:'acc-iva-ppd',
+      code:'216-02-002', name:'IVA retenido pendiente PPD' });
     const { movements } = build(p, c);
     expect(amount(movements, 'acc-proveedores')).toBe(-100);
     expect(amount(movements, 'acc-costo-cloud')).toBe(100);
     expect(amount(movements, 'acc-iva-pend-acred')).toBe(8);
     expect(amount(movements, 'acc-ret-isr')).toBe(-5);
-    expect(amount(movements, 'acc-ret-iva')).toBe(-3);
+    expect(amount(movements, 'acc-iva-ppd')).toBe(-3);
+    expect(amount(movements, 'acc-ret-iva')).toBe(0);
     expect(amount(movements, 'acc-bancos')).toBe(0);
   });
   test('sustitución sólo con el UUID anterior acreditado y comprobante vigente', () => {

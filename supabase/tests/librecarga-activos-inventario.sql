@@ -7,7 +7,9 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
   INSERT INTO auth.users(id,email) VALUES(owner_id,owner_id||'@example.test');
-  INSERT INTO public.organizations(id,name,owner_user_id) VALUES(ws,'Prueba inventario',owner_id);
+  IF NOT EXISTS(SELECT FROM public.organizations WHERE id=ws AND owner_user_id::text=owner_id::text) THEN
+    RAISE EXCEPTION 'El alta de Auth no creó el despacho del propietario';
+  END IF;
   INSERT INTO public.companies(id,user_id,organization_id,name,rfc,regimen_fiscal,codigo_postal)
     VALUES(co,owner_id,ws,co,'XAXX010101012','605','64000');
   INSERT INTO public.fixed_assets(id,company_id,codigo,nombre,categoria,fecha_adquisicion,monto_original_inversion,tasa_anual_pct)
