@@ -1,3 +1,4 @@
+import { pilot2027 } from '../../shared/pilot2027';
 import { FormField, Input, Select } from '../../components/ui';
 import type { DofRateLookupResult } from '../../lib/dof-rates';
 import type { ForeignNoCfdiMode } from '../../shared/cfdi-xml-foreign';
@@ -56,7 +57,7 @@ export function CfdiSimulatorAmountsSection({
           />
         </FormField>
 
-        <FormField label="% Deducible" htmlFor="foreign-deductible" className="sm:col-span-6">
+        {pilot2027 ? <p>Dictamen fiscal pendiente del despacho</p> : <FormField label="% Deducible" htmlFor="foreign-deductible" className="sm:col-span-6">
           <Select
             id="foreign-deductible"
             name="deductiblePct"
@@ -68,7 +69,7 @@ export function CfdiSimulatorAmountsSection({
             <option value={50}>50%</option>
             <option value={100}>100%</option>
           </Select>
-        </FormField>
+        </FormField>}
       </div>
     );
   }
@@ -164,7 +165,7 @@ export function CfdiSimulatorAmountsSection({
         />
       </FormField>
 
-      <FormField label="% Deducible" htmlFor="foreign-deductible" className="col-span-2 sm:col-span-2">
+      {pilot2027 ? <p>Dictamen fiscal pendiente del despacho</p> : <FormField label="% Deducible" htmlFor="foreign-deductible" className="col-span-2 sm:col-span-2">
         <Select
           id="foreign-deductible"
           name="deductiblePct"
@@ -176,7 +177,7 @@ export function CfdiSimulatorAmountsSection({
           <option value={50}>50%</option>
           <option value={0}>0% (No Ded.)</option>
         </Select>
-      </FormField>
+      </FormField>}
     </div>
   );
 }

@@ -32,6 +32,7 @@ export function computeSatAddPillar(
   const paidUuidsUpToPeriod = new Set<string>();
   const paidAfterPeriodUuids = new Set<string>();
   for (const doc of cfdis) {
+    if (doc.excludedFromFiscalCalculation) continue;
     if (doc.statusSat === 'CANCELADO') continue;
     const upper = (doc.uuid || '').trim().toUpperCase();
     if (doc.metodoPago === 'PPD' && doc.tipoComprobante !== 'E' && upper) {
@@ -57,6 +58,7 @@ export function computeSatAddPillar(
   }
 
   for (const doc of cfdis) {
+    if (doc.excludedFromFiscalCalculation) continue;
     if (doc.statusSat === 'CANCELADO' || doc.tipoComprobante === 'T') continue;
     const inPeriodCash = isInTargetPeriod(doc, ejercicio, periodo, false);
     const inPeriodAccrual = isInTargetPeriod(doc, ejercicio, periodo, true);

@@ -58,6 +58,7 @@ export function useVistaFiscal() {
     handleAddBankLineSubmit
   } = useDiotBancosManager();
 
+  const [preview, showBankPreview] = useState('');
   const [isActiveTabDirty, setIsActiveTabDirty] = useState(false);
   const [pendingTab, setPendingTab] = useState<FiscalBancosTabId | null>(null);
 
@@ -89,7 +90,7 @@ export function useVistaFiscal() {
     isPartnerPortal, isReadOnlyClient, autoMatchMutation, createPolizaFromBankMutation,
     unmatchBankLineMutation, addBankLineMutation, activeBankLineId, isCsvUploading,
     handleCsvFile, handleCsvUpload, handleDownloadDiotTxt, handleExportDiotCsv, reconFormula,
-    handleAddBankLineSubmit, setIsActiveTabDirty, pendingTab, setPendingTab, safeActiveTab,
+    handleAddBankLineSubmit, setIsActiveTabDirty, pendingTab, setPendingTab, safeActiveTab, preview, showBankPreview,
     handleSelectTab
   };
 }

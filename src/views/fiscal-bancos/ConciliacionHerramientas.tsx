@@ -1,3 +1,4 @@
+import { pilot2027 } from '../../shared/pilot2027';
 import { FileSpreadsheet, Filter, GitMerge, Loader2, Lock, Plus, Printer, RefreshCw, Sparkles, UploadCloud } from 'lucide-react';
 import { Button, DropdownMenu, SearchInput, SectionCard, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
@@ -174,11 +175,11 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
             loading={isAutoMatchPending}
             disabled={isWriteLocked || !hasBankAccounts}
             onClick={onAutoMatch}
-            title={isWriteLocked ? lockTitle : !hasBankAccounts ? 'Sin cuenta bancaria 102-*' : 'Emparejar automáticamente movimientos coincidentes'}
+            title={isWriteLocked ? lockTitle : !hasBankAccounts ? 'Sin cuenta bancaria 102-*' : pilot2027 ? 'Mostrar propuestas sin aplicar' : 'Emparejar automáticamente movimientos coincidentes'}
             leftIcon={<RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />}
             className="order-1 flex-1 sm:flex-initial min-w-0"
           >
-            <span className="truncate">Conciliar Automáticamente</span>
+            <span className="truncate">{pilot2027?'Revisar coincidencias':'Conciliar Automáticamente'}</span>
           </Button>
 
           <div className="lg:hidden order-2 shrink-0">

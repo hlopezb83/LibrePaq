@@ -1,3 +1,4 @@
+import { pilot2027 } from '../../shared/pilot2027';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { getDefaultDateForPeriod } from '../../lib/formatters';
 import { resolveDofMonthlyFallback } from '../../lib/dof-rates';
@@ -55,7 +56,7 @@ export function useMonedaExtranjera(datos: ReturnType<typeof useCapturaExtranjer
         setMoneda('USD');
         setTipoCambio(dofRateInfo?.rate ?? resolveDofMonthlyFallback(fecha).rate);
       }
-      if (country === 'MEX') setCountry('USA');
+      if (country === 'MEX') setCountry(pilot2027 ? '' : 'USA');
       setDeductiblePct(100);
     }
   };

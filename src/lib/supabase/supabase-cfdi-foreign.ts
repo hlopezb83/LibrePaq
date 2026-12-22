@@ -1,3 +1,4 @@
+import { pilot2027 } from '../../shared/pilot2027';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { normalizeForeignNoCfdiRecord, type ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import { assertSupabasePeriodOpen } from './supabase-polizas-mappers';
@@ -19,6 +20,9 @@ export async function insertForeignNoCfdiWithClient(
   payload: ForeignNoCfdiPayload,
   company: { rfc?: string | null; name?: string | null }
 ): Promise<CfdiDocument> {
+  if (pilot2027 && payload.mode !== 'GASTO_SIN_CFDI' &&
+    (!payload.taxId?.trim() || !payload.numFactExt?.trim() || !/^[A-Z]{3}$/.test(payload.country?.trim().toUpperCase() ?? '')
+      || payload.country?.trim().toUpperCase() === 'MEX')) throw Error('Revisa folio, país y Tax ID del proveedor.');
   const norm = normalizeForeignNoCfdiRecord(payload, company);
   const { year, month } = parseCalendarDate(norm.fecha);
   await assertSupabasePeriodOpen(payload.companyId, year, month, client);
@@ -83,7 +87,7 @@ export async function insertForeignNoCfdiWithClient(
       uso_cfdi: norm.usoCfdi,
       uuid_relacionado: null,
       status_sat: 'VIGENTE',
-      deductible_pct: norm.deductiblePct,
+      ...(pilot2027 ? {review_origin:{country:norm.country,taxId:norm.taxId,mode:norm.mode},deductible_pct:null} : {deductible_pct:norm.deductiblePct}),
       is_foreign_no_cfdi: true,
       tax_breakdown: norm.taxBreakdown,
       related_docs: null,
@@ -120,7 +124,7 @@ export async function insertForeignNoCfdiWithClient(
           estatus_69b: 'LIMPIO',
           id_fiscal: norm.taxId || null,
           pais: norm.country || null,
-          deductible_pct: norm.deductiblePct,
+          ...(!pilot2027 && { deductible_pct: norm.deductiblePct }),
           updated_at: new Date().toISOString()
         });
       }

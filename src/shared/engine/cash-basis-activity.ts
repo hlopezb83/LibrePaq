@@ -10,7 +10,8 @@ import { classifyReceivedCfdiArt5 } from './cash-basis-article5';
 import { type Efos69bWarning, type CashBasisFiscalParams } from './cash-basis-contracts';
 
 export function accumulateCashFlows(params: CashBasisFiscalParams, esResicoPf: boolean, targetPeriod: number) {
-  const { company, ejercicio, cfdis, polizaIdsInPeriod, rules, thirdParties } = params;
+  const { company, ejercicio, cfdis: sourceDocuments, polizaIdsInPeriod, rules, thirdParties } = params;
+  const cfdis = sourceDocuments.filter(doc => !doc.excludedFromFiscalCalculation);
   const thirdPartyByRfc = new Map<string, ThirdPartyRecord>();
   for (const tp of thirdParties ?? []) {
     if (tp.rfc) thirdPartyByRfc.set(tp.rfc.trim().toUpperCase(), tp);

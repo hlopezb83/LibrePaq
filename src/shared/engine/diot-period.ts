@@ -17,7 +17,8 @@ export interface DiotComputationParams {
 }
 
 export function indexPaidDocuments(params: DiotComputationParams) {
-  const { ejercicio, periodo, cfdis, polizaIdsInPeriod } = params;
+  const { ejercicio, periodo, cfdis: sourceDocuments, polizaIdsInPeriod } = params;
+  const cfdis = sourceDocuments.filter(doc => !doc.excludedFromFiscalCalculation);
   const targetPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
   const ppdInvoiceUuids = new Set<string>();
   const paidDocUuidsAllUpToPeriod = new Set<string>();

@@ -1,3 +1,4 @@
+import { pilot2027 } from '../../shared/pilot2027';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDefaultDateForPeriod } from '../../lib/formatters';
 import { apiClient } from '../../lib/api-client';
@@ -39,7 +40,7 @@ export function useCapturaExtranjero({
   const [mode, setMode] = useState<ForeignNoCfdiMode>('EXTRANJERO');
   const [numFactExt, setNumFactExtState] = useState('');
   const [taxId, setTaxIdState] = useState('');
-  const [country, setCountry] = useState('USA');
+  const [country, setCountry] = useState(pilot2027 ? '' : 'USA');
   const [counterpartyName, setCounterpartyNameState] = useState('');
   const [concepto, setConceptoState] = useState('');
   const [moneda, setMoneda] = useState('USD');
@@ -97,7 +98,7 @@ export function useCapturaExtranjero({
     setMode('EXTRANJERO');
     setNumFactExtState('');
     setTaxIdState('');
-    setCountry('USA');
+    setCountry(pilot2027 ? '' : 'USA');
     setCounterpartyNameState('');
     setConceptoState('');
     const nextFecha = getDefaultDateForPeriod(currentYear, currentPeriod);

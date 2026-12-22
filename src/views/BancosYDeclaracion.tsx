@@ -1,3 +1,5 @@
+import { pilot2027 } from '../shared/pilot2027';
+import { BankPreview, FiscalInbox } from './fiscal-bancos/RevisionDocumental';
 import { VALID_DIOT_OPERACIONES } from '../shared/engine/diot-txt';
 import type { DiotTipoOperacion } from '../shared/types/fiscal-annual.types';
 import { ConciliacionBancosTab } from './fiscal-bancos/ConciliacionBancosTab';
@@ -5,6 +7,9 @@ import { DiotDeclaracionTab } from './fiscal-bancos/DiotDeclaracionTab';
 import type { useVistaFiscal } from './DiotBancosView';
 
 export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
+  const { preview, showBankPreview } = estado;
+  const scope={company:estado.activeCompanyId,year:estado.currentYear??estado.reconData?.ejercicio??0,month:estado.currentPeriod??estado.reconData?.periodo??0,account:estado.effectiveBankId};
+  const identity=JSON.stringify(scope);
   const {
     openLedger, addBankModalRef, csvInputRef, setActiveTab, setClassifySupplierRequest,
     setSelectedBankId, copiedBatch, setCopiedBatch, bFecha, setBFecha, bRef, setBRef, bDesc,
@@ -21,6 +26,10 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
       {/* PESTAÑA 1: CONCILIACIÓN BANCARIA */}
       {!isPartnerPortal && safeActiveTab === 'CONCILIACION' && (
         <div role="tabpanel" id="fb-panel-CONCILIACION" aria-labelledby="fb-tab-CONCILIACION" className="min-w-0 max-w-full">
+          {pilot2027 && scope.year>0 && scope.month>=1 && scope.month<=12 && !isReadOnlyClient && !isPeriodLocked && <>
+            <FiscalInbox key={'f'+identity} scope={scope} refresh={()=>void refetchRecon()}/>
+            {preview===identity&&effectiveBankId&&<BankPreview key={identity} scope={scope} refresh={()=>void refetchRecon()}/>}
+          </>}
           <ConciliacionBancosTab
             effectiveBankId={effectiveBankId}
             setSelectedBankId={setSelectedBankId}
@@ -33,7 +42,7 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
             isPeriodLocked={isPeriodLocked}
             isReadOnlyClient={isReadOnlyClient}
             addBankModalRef={addBankModalRef}
-            onAutoMatch={() => autoMatchMutation.mutate()}
+            onAutoMatch={() => pilot2027 ? showBankPreview(preview===identity?"":identity) : autoMatchMutation.mutate()}
             isAutoMatchPending={autoMatchMutation.isPending}
             isLoadingRecon={isLoadingRecon}
             isErrorRecon={isErrorRecon}

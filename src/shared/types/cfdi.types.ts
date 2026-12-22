@@ -106,6 +106,8 @@ export interface CfdiDocument {
   deductiblePct?: number;
   art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO';
   isForeignNoCfdi?: boolean;
+  /** Pendiente o no aplicable. Se conserva íntegro para contabilidad. */
+  excludedFromFiscalCalculation?: boolean;
   /** Reversión contable sin cambio en la situación fiscal del documento. */
   libreCargaReversed?: boolean;
   xmlRaw: string;
