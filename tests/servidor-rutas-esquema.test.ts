@@ -83,6 +83,8 @@ test('Conserva las rutas, métodos y orden de registro de los siete módulos de 
     [
       "POST /fiscal-dossier", // Límite del cuerpo antes de interpretar el PDF
       "POST /fiscal-dossier",
+      "POST /fiscal-dossier-team", // Mismo límite antes del control de titularidad
+      "POST /fiscal-dossier-team",
       "GET /third-parties",
       "POST /third-parties",
       "DELETE /third-parties/:id",
