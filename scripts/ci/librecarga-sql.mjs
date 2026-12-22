@@ -77,7 +77,13 @@ try {
       SET ROLE postgres;
     `;
     if (upgrade) {
-      writeFileSync(script,[bootstrap,...sql.slice(0,boundary)].join('\n'));
+      // Reproducir el usuario de conexión de local-replay.mjs del puente.
+      const bridge = read('scripts/ci/librecarga-bootstrap.sql') + `
+        ALTER TABLE storage.buckets OWNER TO postgres;
+        ALTER TABLE storage.objects OWNER TO postgres;
+        CREATE SCHEMA puente_test;
+      `;
+      writeFileSync(script,[bridge,...sql.slice(0,boundary)].join('\n'));
       docker('cp',script,id+':/tmp/replay.sql');
       psql(undefined, true);
       assert.equal(psql("SELECT to_regclass('public.lc_links') IS NULL"),'t');
@@ -85,7 +91,7 @@ try {
     const fiscal = migrations.findIndex(name => name.includes('/20261229000037_'));
     assert(fiscal>boundary);
     if (upgrade) {
-      writeFileSync(script,['SET ROLE postgres;',...sql.slice(boundary,fiscal)].join('\n'));
+      writeFileSync(script,sql.slice(boundary,fiscal).join('\n'));
       docker('cp',script,id+':/tmp/replay.sql');
       psql(undefined,true);
       const legacy = read("scripts/ci/erp-fiel-heredada.sql");
@@ -119,7 +125,7 @@ try {
       expectRollback('_erp_funciones_heredadas.sql',
         "CREATE FUNCTION public.role_rank(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1';", /funciones sin revisar/);
     }
-    writeFileSync(script,(upgrade ? ['SET ROLE postgres;', ...sql.slice(fiscal)] : [bootstrap,cleanInstall(plan)]).join('\n'));
+    writeFileSync(script,(upgrade ? sql.slice(fiscal) : [bootstrap,cleanInstall(plan)]).join('\n'));
     docker("cp", script, id + ":/tmp/replay.sql");
     psql(undefined, true);
   } finally {

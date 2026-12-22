@@ -51,5 +51,18 @@ export function prepareMigration(file, body) {
     }
     body += "\n" + guard;
   }
-  return { pre, body };
+  // El puente arranca psql como supabase_admin. Las RPC deben nacer con el
+  // mismo propietario y privilegios por defecto que en la instalación normal.
+  // El libro de pruebas del puente vive fuera de public y lo crea su ejecutor.
+  const bridge = file === 'supabase/migrations/20261022000000_init_librepaq.sql' ? `
+    DO $local$ BEGIN
+      IF current_user='supabase_admin' AND to_regnamespace('puente_test') IS NOT NULL THEN
+        GRANT USAGE ON SCHEMA supabase_migrations TO postgres;
+        GRANT SELECT,INSERT ON supabase_migrations.schema_migrations TO postgres;
+        CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;
+        CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+      END IF;
+    END $local$;
+  ` : '';
+  return { pre: bridge + 'SET LOCAL ROLE postgres;\n' + pre, body };
 }
