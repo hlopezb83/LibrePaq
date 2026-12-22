@@ -276,6 +276,8 @@ test('conexión expone código temporal únicamente por acción y permite revoca
       }}
     />,
   );
+  expect(active).toContain('Inicio de la integración ' + day + ' (inclusive)');
+  expect(active).toContain('los envíos se activan en LibreCarga');
   expect(active).toContain('Revocar conexión');
   expect(active).toContain(company.rfc);
   expect(active).not.toContain('Generar código');

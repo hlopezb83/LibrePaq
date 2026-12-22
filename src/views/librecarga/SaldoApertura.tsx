@@ -14,7 +14,7 @@ export function SaldoApertura({ p, accountLabel, error, options, change }: {
       <p>Auxiliar de cotejo <strong>{accountLabel}</strong></p>
       {error && <p role='alert'>{message(error)}</p>}
       <p>
-        Saldo al corte {data.cutoff} ·{' '}
+        Saldo al inicio de la integración ({data.cutoff}) ·{' '}
         {money(data.openAmount ?? 0, data.currency)}. Saldo contable de la cuenta{' '}
         {data.existingBalance == null ? 'pendiente de cotejo' : money(data.existingBalance)}.
       </p>
@@ -40,7 +40,7 @@ export function SaldoApertura({ p, accountLabel, error, options, change }: {
           checked={options.openingVerified}
           onChange={(e) => change({ openingVerified: e.target.checked })}
         />{' '}
-        Verifiqué en bóveda, pólizas y saldos el importe faltante al corte.
+        Verifiqué en bóveda, pólizas y saldos el importe faltante al inicio de la integración.
       </label>
     </div>
   );

@@ -45,8 +45,12 @@ export function Conexion({ company, link }: { company: string; link: Link | null
     <SectionCard title='Conexión'>
       <div className='space-y-3'>
         {link
-          ? <p>{link.active ? 'Conectada' : 'Revocada'} · RFC {link.rfc} · corte {link.cutoff}</p>
+          ? <p>{link.active ? 'Conectada' : 'Revocada'} · RFC {link.rfc} · Inicio de la integración {link.cutoff} (inclusive)</p>
           : <p>La empresa aún no tiene conexión.</p>}
+        <p className='text-sm text-slate-600'>
+          En LibreCarga eliges desde qué día incluir movimientos. Los saldos anteriores pendientes se revisan
+          como saldos iniciales. La conexión inicia en pausa y los envíos se activan en LibreCarga.
+        </p>
         {!link?.active && (
           <Button
             variant='secondary'

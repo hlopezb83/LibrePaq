@@ -73,7 +73,7 @@ export function ResumenCierre({ company, report, navigate }: {
           {c.unmapped.length > 0 && <li>Revisa las cuentas de {c.unmapped.map(k => concepts[k]).join(', ')}.</li>}
           {summary.different > 0 && <li>Compara las pólizas del auxiliar con los movimientos de origen en cada rubro con diferencia.</li>}
           {summary.pending > 0 && <li>Comprueba las propuestas pendientes, bloqueadas o rechazadas al corte.</li>}
-          {summary.partialStart ? <li>La vinculación comenzó durante el mes. Comprueba por separado los días anteriores al {report.cutoff}.</li>
+          {summary.partialStart ? <li>La fecha de inicio no cubre todo el mes. Comprueba por separado los días anteriores al {report.cutoff}.</li>
             : summary.partial && <li>Para revisar el mes completo elige su último día.</li>}
           <li>Contrasta la balanza y la evidencia del periodo. Esta consulta no genera pólizas ni cambia el cierre.</li>
         </ul>
@@ -102,9 +102,12 @@ export function Conciliacion({ company, cutoff, navigate }: { company: Company; 
   });
   return (
     <SectionCard title='Conciliación y cierre mensual'>
+      <p id='lc-dia-comparacion' className='mb-2 text-sm text-slate-600'>
+        Compara los saldos al cierre del día elegido. Esta consulta no modifica la fecha de inicio ni detiene los envíos.
+      </p>
       <div className='flex flex-wrap items-end gap-3 mb-4'>
         <label>Fecha de corte
-          <input type='date' className={input} min={cutoff} max={today} value={period}
+          <input type='date' aria-describedby='lc-dia-comparacion' className={input} min={cutoff} max={today} value={period}
             onChange={e => setPeriod(e.target.value)} />
         </label>
         <Button size='sm' variant='secondary' disabled={!valid || q.isFetching} onClick={() => void q.refetch()}>

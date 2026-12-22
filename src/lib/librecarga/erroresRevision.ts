@@ -15,7 +15,7 @@ const reviewMessages: Record<string, string> = {
   LC_BANK_FISCAL: 'El complemento de pago o la aplicación del anticipo debe conservar los saldos bancarios.',
   LC_DEBT_BALANCE: 'El pago se repite o supera el saldo de la factura. Coteja las aplicaciones registradas.',
   LC_TRANSFER_MISMATCH: 'El traspaso no coincide con los auxiliares, los importes o la moneda del movimiento.',
-  LC_VERIFY_OPENING: 'Verifica el saldo faltante y el auxiliar a la fecha de corte antes de registrar la apertura.',
+  LC_VERIFY_OPENING: 'Verifica el saldo faltante y el auxiliar al inicio de la integración antes de registrar la apertura.',
   LC_VERIFY_BANK: 'Coteja la apertura con el auxiliar del banco y el saldo previo en ambas monedas.',
   LC_BANK_CURRENCY: 'Verifica la moneda del auxiliar bancario y el tipo de cambio. En USD y EUR debe ser mayor que 1.',
   LC_BANK_NOMINAL: 'Verifica el saldo nominal y la paridad del banco antes de abrir la cuenta.',
