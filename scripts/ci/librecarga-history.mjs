@@ -49,7 +49,18 @@ export function prepareMigration(file, body) {
           AND tgname='trg_enforce_poliza_movements_double_entry') THEN ${statement} END IF;
         END $parity$;`);
     }
-    body += "\n" + guard;
+    // El puente agrega documentos ficticios entre la base y la actualización.
+    // La base publicada ya tenía las ocho columnas fiscales fuera del historial.
+    // Reproducirlas sólo en el laboratorio vacío, nunca rellenar CFDI existentes.
+    const fiscal = fs.readFileSync(path.join(paq,'supabase/migrations/20261229000031_erp_paridad_contable.sql'),'utf8');
+    const columns = fiscal.match(/^  ADD COLUMN IF NOT EXISTS \w+ numeric\(14,2\) NOT NULL DEFAULT 0,/gm);
+    if (columns?.length !== 8) throw Error('Revisar el desglose fiscal de la base del puente');
+    body += "\n" + guard + `
+      DO $base$ BEGIN
+        IF to_regnamespace('puente_test') IS NOT NULL AND NOT EXISTS (SELECT FROM public.cfdi_documents) THEN
+          ALTER TABLE public.cfdi_documents ${columns.join('\n').slice(0,-1)};
+        END IF;
+      END $base$;`;
   }
   // El puente arranca psql como supabase_admin. Las RPC deben nacer con el
   // mismo propietario y privilegios por defecto que en la instalación normal.

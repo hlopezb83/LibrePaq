@@ -1,3 +1,4 @@
+import { reportFailure } from './puente-diagnostico.mjs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, readFileSync } from 'node:fs';
@@ -28,6 +29,7 @@ export async function prepareLab(out, execute = run) {
   }
   const api = execute('local-evidence.mjs', '--run', '--out', out).finally(() => { finished = true; });
   const results = await Promise.allSettled([api, build()]);
+  if (results[0].status === 'rejected') reportFailure(report);
   for (const result of results) if (result.status === 'rejected') throw result.reason;
 }
 

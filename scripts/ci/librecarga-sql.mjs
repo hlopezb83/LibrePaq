@@ -87,6 +87,16 @@ try {
       docker('cp',script,id+':/tmp/replay.sql');
       psql(undefined, true);
       assert.equal(psql("SELECT to_regclass('public.lc_links') IS NULL"),'t');
+      // Igual que el puente, crear un documento antes de la actualización.
+      // La migración 31 debe conservarlo y detenerse si falta una columna fiscal.
+      const legacyDoc = read('scripts/ci/erp-cfdi-base.sql');
+      const parity = read(migrations.find(file=>file.includes('/20261229000031_')));
+      assert.doesNotMatch(legacyDoc+parity,/^\s*COMMIT\s*;/im);
+      const before = 'BEGIN; SET LOCAL ROLE postgres;\n'+legacyDoc;
+      assert.throws(()=>psql(before+'ALTER TABLE public.cfdi_documents DROP COLUMN iva_16;\n'+parity+'\nROLLBACK;'),
+        /Falta desglose de CFDI históricos/);
+      assert.equal(psql(before+parity+"\nSELECT iva_16 FROM public.cfdi_documents WHERE id='qa-base';ROLLBACK;")
+        .split(/\r?\n/).at(-2),'16.00');
     }
     const fiscal = migrations.findIndex(name => name.includes('/20261229000037_'));
     assert(fiscal>boundary);
