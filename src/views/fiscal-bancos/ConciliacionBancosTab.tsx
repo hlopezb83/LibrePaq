@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
+import type { BankPeriod } from '../../lib/bank-review';
 import { apiClient } from '../../lib/api-client';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance, BankReconciliationResponse, ReconciliationFormulaData } from '../../shared/types';
@@ -12,6 +13,7 @@ import { useConciliacionTabActions } from './useConciliacionTabActions';
 import { ConciliacionContenido } from './ConciliacionContenido';
 
 export interface ConciliacionBancosTabProps {
+  statementScope?: BankPeriod;
   effectiveBankId: string;
   setSelectedBankId: (id: string) => void;
   bankAccounts: AccountWithBalance[];

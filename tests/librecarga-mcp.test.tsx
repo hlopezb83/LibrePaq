@@ -1,0 +1,160 @@
+import { expect, spyOn, test } from 'bun:test';
+import { Children, isValidElement, type ReactNode } from 'react';
+import { Button } from '../src/components/ui';
+import { mcpDecide, mcpDetail, mcpIssue, mcpRevoke, mcpStatus, requestError,
+  type McpDetail, type McpReceipt, type McpStatus } from '../src/lib/librecarga/mcp';
+import { getRequiredSupabase } from '../src/lib/supabase';
+import { McpKeys, McpPanel, McpReview, McpView } from '../src/views/librecarga/McpView';
+import * as auth from '../src/context/AuthContext';
+import * as router from '@tanstack/react-router';
+import { fiscalClient } from './fiscal-bancos-escenarios';
+import { controls } from './fiscal-bancos-elementos';
+import { render } from './fiscal-bancos-render';
+import { exercise } from './fiscal-bancos-transiciones';
+
+const context = { company: 'comp-1', actor: crypto.randomUUID() };
+const id = crypto.randomUUID(), version = crypto.randomUUID(), expiresAt = '2099-11-01T11:00:00Z';
+const detail: McpDetail = {
+  id, version, expiresAt, changed: false, error: null, current: null, receipt: null,
+  snapshot: {
+    bankId: 'acct', bankCode: '102.01', last4: '0101', amount: 80, currency: 'MXN', date: '2026-10-04',
+    month: 10, year: 2026, reference: 'A4', description: '<script>orden()</script>', intent: 'journal', reason: null,
+    receipt: { id: crypto.randomUUID(), version: 3, support: 'sha256:' + 'b'.repeat(64) }, page: 2,
+    movements: [{ code: '102.01', cargo: 80, abono: 0 }, { code: '105.01', name: 'Clientes', cargo: 0, abono: 80 }],
+    balances: [{ code: '102.01', currency: 'MXN', initial_balance: 0, net: 120, movements: 4 }],
+    journals: [], documents: [], proposals: [],
+  },
+};
+const receipt: McpReceipt = { id, version, decision: 'approve', intent: 'journal', actor: context.actor,
+  at: '2026-10-31T18:00:00Z', journal: 'pol_1' };
+const status: McpStatus = { keys: [{ id, scope: 'read', issuedAt: receipt.at, expiresAt }],
+  requests: [{ id, expiresAt, intent: 'journal', bankCode: '102.01', date: detail.snapshot.date, decision: null }] };
+const link: McpDetail['snapshot'] = { ...detail.snapshot, intent: 'link', movements: [], currency: 'USD',
+  journals: [{ id: 'p2', type: 'INGRESO', folio: 7, date: '2026-10-04', status: 'APROBADA',
+    reference: 'A4', debit: 1600, credit: 0, rate: 20 }] };
+const refresh = () => {};
+test('El enlace de otra sesión espera la identidad y bloquea soporte sin consultar el expediente', () => {
+  const search = spyOn(router, 'useSearch').mockReturnValue({ mcp: id } as never);
+  const session = spyOn(auth, 'useAuth').mockReturnValue({ loading: true } as never);
+  const rpc = spyOn(getRequiredSupabase(), 'rpc').mockImplementation((() => { throw Error('No consultar'); }) as never);
+  try {
+    expect(render(<McpView/>)).toContain('Verificando tu autorización');
+    session.mockReturnValue({ loading: false, hasAdminAccess: true } as never);
+    expect(render(<McpView/>)).toContain('vigencia del enlace');
+    expect(rpc).not.toHaveBeenCalled();
+  } finally {
+    rpc.mockRestore();
+    session.mockRestore();
+    search.mockRestore();
+  }
+});
+const button = (tree: ReactNode, label: string) => controls(tree, Button).find(b => b.children === label)!;
+function check(nodes: ReactNode) {
+  Children.forEach(nodes, child => {
+    if (!isValidElement<{ children?: ReactNode; onChange?: (e: { target: { checked: boolean } }) => void }>(child)) return;
+    if (child.type === 'input') child.props.onChange?.({ target: { checked: true } });
+    else check(child.props.children);
+  });
+}
+
+test('Un enlace recupera su versión sin ejecutar el asiento. La confirmación exige revisión expresa', () => {
+  const client = fiscalClient();
+  client.setQueryDefaults(['lp-mcp'], { staleTime: Infinity });
+  client.setQueryData(['lp-mcp', context, id], detail);
+  const panel = { context, name: 'Prueba', rfc: 'AAA010101AAA' };
+  const html = render(<McpPanel {...panel} mcp={id}/>, false, client);
+  expect(html).toContain('LibrePaq · Revisión de solicitud MCP');
+  expect(html).toContain('terminación 0101');
+  expect(html).toContain('Versión 3');
+  expect(html).toContain('Página 2');
+  expect(html).toContain('Movimientos propuestos en MXN');
+  expect(html).toContain('Clientes');
+  expect(html).toContain('200.00');
+  expect(html).not.toContain('<script>');
+  expect(html).toContain('Devolver para corrección');
+  expect(html).toContain('Rechazar solicitud');
+  const steps = exercise(() => McpReview({ context, detail, refresh }), [
+    tree => {
+      expect(button(tree, 'Aprobar y registrar póliza').disabled).toBe(true);
+      check(tree);
+    },
+    tree => {
+      expect(button(tree, 'Aprobar y registrar póliza').disabled).toBe(false);
+      button(tree, 'Ver soporte bancario').onClick?.({} as React.MouseEvent<HTMLButtonElement>);
+    },
+  ]);
+  expect(render(steps.at(-1))).toContain('Consultando el original');
+  client.setQueryData(['lp-mcp', context], status);
+  const keys = render(<McpPanel {...panel}/>, false, client);
+  expect(keys).toContain('Revocar clave');
+  expect(keys).toContain('Generar clave por 24 horas');
+  expect(keys).toContain('mcp=' + id);
+  expect(keys).not.toContain('lp_mcp_');
+});
+
+test('Equivalentes, conflictos, divisas, vencimiento y acuses no habilitan una nueva póliza', () => {
+  const screen = (change: Partial<McpDetail>) => render(<McpReview context={context} detail={{ ...detail, ...change }} refresh={refresh}/>);
+  const existing = screen({ snapshot: link });
+  expect(existing).toContain('Confirmar vínculo');
+  expect(existing).toContain('Tipo de cambio 20');
+  expect(existing).not.toContain('Aprobar y registrar');
+  const changed = screen({ changed: true, current: link });
+  expect(changed).toContain('Situación actual');
+  expect(changed).not.toContain('Aprobar y registrar');
+  expect(screen({ changed: true, error: 'MCP_PERIOD' })).toContain('periodo está cerrado');
+  const review = screen({ snapshot: { ...link, intent: 'review', reason: 'existing',
+    documents: [{ uuid: 'doc', folio: 'F1' }], proposals: [{ status: 'pending' }] } });
+  expect(review).toContain('Documento F1');
+  expect(review).toContain('propuestas previas');
+  expect(review).not.toContain('Confirmar vínculo');
+  expect(screen({ snapshot: { ...link, intent: 'review', reason: 'currency' } })).toContain('tipo de cambio documentado');
+  expect(screen({ expiresAt: '2020-10-31T11:00:00Z' })).toContain('venció');
+  expect(screen({ receipt })).toContain('Abrir póliza');
+  expect(screen({ receipt })).not.toContain('Aprobar y registrar');
+});
+
+test('La sesión humana usa sólo la RPC de empresa y la versión leída para cada decisión', async () => {
+  const actions: string[] = [];
+  let deny = false;
+  const rpc = spyOn(getRequiredSupabase(), 'rpc').mockImplementation(((name: string, input: Record<string,string>) => {
+    expect(name).toBe('erp27_mcp_user');
+    expect(input.p_company).toBe(context.company);
+    actions.push(input.p_action!);
+    if (deny) return { error: { message: 'privado' } };
+    if (input.p_action === 'get') return { data: detail };
+    if (input.p_action === 'status') return { data: status };
+    if (input.p_action === 'issue') return { data: { id, expiresAt, secret: 'lp_mcp_' + 'a'.repeat(64) } };
+    if (input.p_action === 'revoke') return { data: { revoked: true } };
+    expect(input.p_id).toBe(id);
+    expect(input.p_version).toBe(version);
+    return { data: receipt };
+  }) as never);
+  try {
+    expect(await mcpStatus(context.company)).toEqual(status);
+    const loaded = await mcpDetail(context.company, id);
+    expect(loaded).toEqual(detail);
+    expect(actions).toEqual(['status', 'get']);
+    expect(await mcpDecide(context.company, loaded, 'approve')).toEqual(receipt);
+    await expect(mcpDecide(context.company, loaded, 'reject')).rejects.toThrow('cambió');
+    expect((await mcpIssue(context.company, 'read')).id).toBe(id);
+    expect((await mcpRevoke(context.company, id)).revoked).toBe(true);
+    await expect(mcpDetail(context.company, crypto.randomUUID())).rejects.toThrow('cambió');
+    for (const code of ['MCP_LINE', 'MCP_ACCOUNT', 'MCP_EVIDENCE', 'MCP_ACCESS', 'MCP_LIMIT']) {
+      expect(requestError(code)).not.toContain(code);
+    }
+    exercise(() => McpKeys({ company: context.company, status, refresh }), [tree => {
+      button(tree, 'Generar clave por 24 horas').onClick?.({} as React.MouseEvent<HTMLButtonElement>);
+    }]);
+    exercise(() => McpKeys({ company: context.company, status, refresh }), [tree => {
+      button(tree, 'Revocar clave').onClick?.({} as React.MouseEvent<HTMLButtonElement>);
+    }]);
+    exercise(() => McpReview({ context, detail, refresh }), [check, tree =>
+      button(tree, 'Aprobar y registrar póliza').onClick?.({} as React.MouseEvent<HTMLButtonElement>)]);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(actions.slice(-3)).toEqual(['issue','revoke','approve']);
+    deny = true;
+    await expect(mcpStatus(context.company)).rejects.toThrow('recuperar el acuse');
+  } finally {
+    rpc.mockRestore();
+  }
+});

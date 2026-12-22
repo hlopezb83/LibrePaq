@@ -102,7 +102,7 @@ export function BankStatementRows({
           >
             {!line.matchedMovementId ? (
               <div className="inline-flex items-center gap-1.5">
-                <Button
+                {onCreatePolizaFromBank ? <Button
                   size="sm"
                   variant={isLocked ? 'secondary' : 'primary'}
                   disabled={isCreatePolizaPending || isLocked}
@@ -120,7 +120,7 @@ export function BankStatementRows({
                   }
                 >
                   {isCreatePolizaPending && isRowMutating ? 'Creando…' : 'Crear Póliza'}
-                </Button>
+                </Button> : <span>Revisar coincidencias</span>}
                 {onDeleteBankLine && (
                   confirmDeleteId === line.id ? (
                     <InlineConfirm

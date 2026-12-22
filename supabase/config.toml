@@ -443,3 +443,6 @@ enabled = true
 
 [functions.librecarga]
 verify_jwt = false
+
+[functions.mcp-librepaq]
+verify_jwt = false

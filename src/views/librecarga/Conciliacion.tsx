@@ -103,7 +103,8 @@ export function Conciliacion({ company, cutoff, navigate }: { company: Company; 
   return (
     <SectionCard title='Conciliación y cierre mensual'>
       <p id='lc-dia-comparacion' className='mb-2 text-sm text-slate-600'>
-        Compara los saldos al cierre del día elegido. Esta consulta no modifica la fecha de inicio ni detiene los envíos.
+        El corte es el último día que deseas comparar. La integración incluye movimientos desde el {cutoff}.
+        Esta consulta no modifica la fecha de inicio ni detiene los envíos.
       </p>
       <div className='flex flex-wrap items-end gap-3 mb-4'>
         <label>Fecha de corte

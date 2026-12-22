@@ -139,5 +139,10 @@
   "supabase/migrations/20261229000049_erp_cierre_idempotente.sql": "0fd1027f2fd42efa41d0d21b90f330b19743c198c8a4273704a8a1e1f76b52dd",
   "supabase/migrations/20261229000050_erp_titular_expediente.sql": "f6103519a186e2dad29f874370941d2c35237c90aa1ae5030432d31656224823",
   "supabase/migrations/20261230000001_erp_conciliacion_documental.sql": "aaf0ce6683932c68bbde58e80bcb663ae730956ad4ef347fb49e548d6a35c405",
-  "supabase/migrations/20261230000002_erp_permisos_revision.sql": "898d713850d080005bb46c7c3f93ccc4904d0f6556016141fdd82313a9e9253c"
+  "supabase/migrations/20261230000002_erp_permisos_revision.sql": "898d713850d080005bb46c7c3f93ccc4904d0f6556016141fdd82313a9e9253c",
+  "supabase/migrations/20261230000003_lp_bank_statements.sql": "a60fe4b1829f23e17d86890a8d4fdb9eebf49aec8aed12653bac778910cf38e8",
+  "supabase/migrations/20261230000004_lp_bank_catalog.sql": "8227495fb6220cd8aee94cd1925c1d40388e1db8d742d2a0e36dde43a1b6c2c1",
+  "supabase/migrations/20261230000005_lp_mcp.sql": "72f1702a3a702440510b832c9e4ac90ccbac15af6da6e26766e39d48d356853c",
+  "supabase/migrations/20261230000006_lp_invoice_cobertura.sql": "21fdc6ffcfbc5b408e51803f53d3489c5b7113169bab37d725aeab09e3cb6efd",
+  "supabase/migrations/20261230000007_lp_paridad_bancaria.sql": "232a5b199009bce1717c9a2f432173f9bc8d8b4c3589fd302465e9aa9df1bf9e"
 }

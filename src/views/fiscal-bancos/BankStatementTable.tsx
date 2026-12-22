@@ -13,7 +13,7 @@ export interface BankStatementTableProps {
   isPeriodLocked: boolean;
   isReadOnlyClient?: boolean;
   isCreatePolizaPending: boolean;
-  onCreatePolizaFromBank: (lineId: string) => void;
+  onCreatePolizaFromBank?: (lineId: string) => void;
   isUnmatchPending: boolean;
   onUnmatchBankLine: (lineId: string, options?: { onSettled?: () => void }) => void;
   onDeleteBankLine?: (lineId: string, options?: { onSettled?: () => void }) => void;
@@ -79,7 +79,7 @@ export function BankStatementTable({
     <SectionCard
       as="div"
       title={`1. Estado de Cuenta Bancario (${reconData.account.name})`}
-      subtitle="Marca una o varias partidas pendientes para cruce manual 1:1, N:1 o N:M con Libros Contables"
+      subtitle={onCreatePolizaFromBank ? 'Marca una o varias partidas pendientes para cruce manual 1:1, N:1 o N:M con Libros Contables' : 'Importes originales en USD. Consulta las pólizas en Libro Mayor.'}
       actions={
         <span className="text-[11px] font-mono tabular-nums text-slate-600">
           {visibleLines.length} de {reconData.statementLines.length} movimientos

@@ -32,7 +32,7 @@ export function Bandeja({ q, connected, relocating, selected, filter, page, refr
         </Button>
       }
     >
-      <div className='space-y-3'>
+      <div className='space-y-3' aria-busy={q.isFetching || relocating}>
         <label className='block'>
           Estado<select
             className={input}
@@ -47,13 +47,14 @@ export function Bandeja({ q, connected, relocating, selected, filter, page, refr
           </select>
         </label>
         {q.isError
-          ? <p role='alert'>{message(q.error)}</p>
+          ? <p role='alert'>No se pudo consultar la bandeja. Pulsa Actualizar para volver a consultar. {message(q.error)}</p>
           : q.isPending || relocating
-          ? <p>Cargando propuestas…</p>
+          ? <p role='status'>Cargando propuestas…</p>
           : q.data.rows.length
           ? (
             <>
               <div className='overflow-x-auto'>
+                {q.isFetching && <p role="status">Actualizando la lista. Se muestran los resultados de la consulta anterior.</p>}
                 <table className='block w-full text-left text-sm sm:table'>
                   <thead className='sr-only sm:not-sr-only'>
                     <tr>
@@ -78,7 +79,10 @@ export function Bandeja({ q, connected, relocating, selected, filter, page, refr
                         <td className='text-right sm:text-left'>{kindLabel[r.kind]}</td>
                         <td className='break-all font-medium sm:font-normal'>{r.data.reference}</td>
                         <td className='text-right tabular-nums'>{money(r.data.amount, r.data.currency)}</td>
-                        <td className='font-medium sm:px-2'>{statuses[r.status]}</td>
+                        <td className='font-medium sm:px-2'>
+                          {statuses[r.status]}
+                          <span className="block text-xs font-normal text-slate-600">Versión {r.version}</span>
+                        </td>
                         <td className='text-right'>
                           <Button
                             size='sm'
@@ -105,8 +109,9 @@ export function Bandeja({ q, connected, relocating, selected, filter, page, refr
               />
             </>
           )
-          : <p>{filter !== 'all' ? 'No hay propuestas para este estado.'
-            : connected ? 'Aún no hay propuestas.' : 'No hay propuestas en el historial.'}</p>}
+          : <p role="status">{filter !== 'all' ? 'No hay propuestas para este estado. Selecciona Todos los estados para consultar la bandeja completa.'
+            : connected ? 'Aún no hay propuestas. Revisa la última comunicación de LibreCarga. Los estados de cuenta se consultan en Conciliación bancaria.'
+            : 'No hay propuestas en el historial.'}</p>}
       </div>
     </SectionCard>
   );

@@ -81,7 +81,7 @@ export function Soporte({ p }: { p: Proposal }) {
           Abrir en LibreCarga
         </a>}
       </div>
-      {open && <section className='space-y-1 rounded-lg border p-3' aria-label='Soporte del movimiento'>
+      {open && <section className='min-w-0 space-y-1 wrap-anywhere rounded-lg border p-3' aria-label='Soporte del movimiento'>
         <h4 className='font-semibold'>{d.reference} · {d.date} · versión {p.version}</h4>
         <p>Origen · {p.source}</p>
         {d.support && <p>Respaldo · {d.support}</p>}

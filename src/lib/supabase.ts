@@ -28,6 +28,7 @@ if (supabase) {
 }
 
 export const isSupabaseConfigured = Boolean(supabaseAnonKey && supabaseAnonKey.trim().length > 10);
+export const librePaqMcpUrl = supabaseUrl.replace(/\/+$/, '') + '/functions/v1/mcp-librepaq';
 
 export function isCiMockSupabaseMode(): boolean {
   const activeUrl =

@@ -1,6 +1,8 @@
 BEGIN;
 DO $test$
 DECLARE actor uuid:='11110000-1000-4000-8000-000000000001'; co text:='demo'; l text;
+ org uuid:='21210000-1000-4000-8000-000000000001'; bank_id uuid:=gen_random_uuid();
+ pdf jsonb; object_path text; token_hash text:=repeat('b',64);
 BEGIN
  INSERT INTO auth.users(id,email) VALUES(actor,actor||'@example.test');
  INSERT INTO public.organizations(id,name,owner_user_id) VALUES(co,'Prueba',actor::text);
@@ -31,6 +33,19 @@ BEGIN
  UPDATE public.cfdi_documents SET poliza_id=co||'a' WHERE id=co||'doc';
  INSERT INTO public.fiscal_firms(workspace_id,owner_user_id,verification_ref,verified_at)
  VALUES(co,actor::text,'TEST',statement_timestamp()-interval '1 minute');
+ -- Noviembre llega sin intervención del cliente, con los envíos contables en pausa.
+ PERFORM public.lc_set_enabled(co,true);
+ INSERT INTO public.lc_links(company_id,org_id,rfc,cutoff,token_hash,source_paused)
+   VALUES(co,org,'AAA010101AAA','2026-01-01',token_hash,true);
+ PERFORM public.erp27_publish_banks(token_hash,org,jsonb_build_array(jsonb_build_object(
+   'bankId',bank_id,'currency','MXN','bank','BBVA','last4','0001')));
+ INSERT INTO public.lc_mappings(company_id,key,account_id) VALUES(co,'bank:'||bank_id,co||'bank');
+ pdf:=jsonb_build_object('org',org,'bankId',bank_id,'id','21210000-1000-4000-8000-000000000002',
+   'version',1,'status','received','currency','MXN','from','2026-11-01','to','2026-11-30',
+   'support','sha256:'||repeat('a',64));
+ object_path:=public.erp27_receive_bank(token_hash,pdf,true)->>'objectName';
+ INSERT INTO storage.objects(bucket_id,name,metadata) VALUES('librecarga-bank',object_path,'{"mimetype":"application/pdf","size":500}');
+ PERFORM public.erp27_receive_bank(token_hash,pdf,false);
 END $test$;
 
 -- Matriz por empresa. En solicitudes reales el rol de PostgreSQL es authenticated.
@@ -65,6 +80,7 @@ SET LOCAL ROLE authenticated;
 DO $roles$
 DECLARE r text; actor text; owner_id text:='11110000-1000-4000-8000-000000000001';
  bank boolean; fiscal boolean; trial int; proposed jsonb; current_review jsonb;
+ object_path text:='21210000-1000-4000-8000-000000000001/21210000-1000-4000-8000-000000000002/'||repeat('a',64)||'.pdf';
 BEGIN
  FOREACH r IN ARRAY ARRAY['TITULAR','SOCIO','CONTADOR','AUXILIAR','CLIENTE_LECTURA','RESTRINGIDO','REVOCADO','INVITADO','SUSPENDIDO','AJENO','SUPERADMIN','SUPPORT_READONLY','BILLING_OPS'] LOOP
    actor:=CASE WHEN r='TITULAR' THEN owner_id ELSE md5('qa27-'||r)::uuid::text END;
@@ -79,6 +95,22 @@ BEGIN
      IF public.erp27_access('demo') IS DISTINCT FROM jsonb_build_object('bank',bank,'review',fiscal,'legacy',false)
         OR public.erp27_access('otro') IS DISTINCT FROM '{"bank":false,"review":false,"legacy":false}'::jsonb
      THEN RAISE EXCEPTION 'Permisos de interfaz %',r; END IF;
+     IF public.erp27_read_pdf(object_path) IS DISTINCT FROM bank THEN RAISE EXCEPTION 'Acceso a PDF %',r; END IF;
+     BEGIN
+       proposed:=public.erp27_statements('demo','demobank',2026,11,NULL,NULL);
+       IF NOT bank OR proposed->0->>'objectName' IS DISTINCT FROM object_path
+         THEN RAISE EXCEPTION 'Acuse bancario %',r; END IF;
+     EXCEPTION WHEN OTHERS THEN IF bank OR SQLERRM<>'BANK_ACCESS' THEN RAISE; END IF; END;
+     BEGIN
+       proposed:=public.erp27_mcp_user('demo','issue',NULL,NULL,'prepare');
+       IF NOT fiscal OR proposed->>'secret' IS NULL THEN RAISE EXCEPTION 'Credencial MCP %',r; END IF;
+     EXCEPTION WHEN OTHERS THEN IF fiscal OR SQLERRM<>'MCP_ACCESS' THEN RAISE; END IF; END;
+     IF NOT fiscal AND NOT (trial=1 AND r='AUXILIAR') THEN
+       BEGIN
+         PERFORM public.fiscal_dossier('demo',202611,'{"action":"upload"}'::jsonb);
+         RAISE EXCEPTION 'Carga al expediente fiscal indebida %',r;
+       EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+     END IF;
      BEGIN
        proposed:=public.erp27_bank('demo','demobank',2026,10);
        IF NOT bank OR jsonb_array_length(proposed)=0 THEN RAISE EXCEPTION 'Banco inesperado %',r; END IF;

@@ -13,6 +13,7 @@ import { ConciliacionN1Panel } from './ConciliacionN1Panel';
 import { ConciliacionToolbar } from './ConciliacionToolbar';
 import type { usePanelConciliacion } from './ConciliacionBancosTab';
 import { ConciliacionSeleccion } from './ConciliacionSeleccion';
+import { EstadosLibreCarga, useEstadosLibreCarga } from './EstadosLibreCarga';
 
 export function ConciliacionContenido(estado: ReturnType<typeof usePanelConciliacion>) {
   const {
@@ -26,10 +27,16 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
     selectedBookIdSet, hasMixedBankDirections, isDepositLine, highlightAmount, searchQuery,
     setSearchQuery
   } = estado;
+  const scope = isReadOnly ? undefined : props.statementScope;
+  const statements = useEstadosLibreCarga(scope);
+  const shared = !!scope && statements.covered;
+  const usd = requiresReview && bankAccounts.some(a => a.id === effectiveBankId && a.currency === 'USD');
 
   return (
     <div className="space-y-5 min-w-0 max-w-full">
       <ConciliacionToolbar
+        hasReceipt={shared}
+        nominalUsd={usd}
         effectiveBankId={effectiveBankId}
         setSelectedBankId={setSelectedBankId}
         bankAccounts={bankAccounts}
@@ -58,6 +65,14 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
         isReadOnly={isReadOnly}
       />
 
+      {scope && <EstadosLibreCarga key={JSON.stringify(scope)} scope={scope} statements={statements}
+        refresh={onRetryRecon} />}
+
+      {usd ? <p className="rounded-lg bg-sky-50 p-3 text-sm">
+        Estado en USD y libros en MXN. Usa Revisar coincidencias para comparar el importe original con la póliza
+        aprobada y su tipo de cambio. Registra las pólizas de divisas desde Pólizas. Revisa por separado cualquier
+        comisión o diferencia cambiaria. La cédula en MXN y los cruces agrupados quedan fuera de esta cuenta.
+      </p> : <>
       <ConciliacionN1Panel
         proposals={actions.n1Proposals}
         isApplying={actions.isApplyingN1}
@@ -68,6 +83,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
       />
 
       <ConciliacionSeleccion estado={estado} />
+      </>}
 
       {isErrorRecon ? (
         <div role="alert" className="max-w-lg mx-auto my-8">
@@ -101,31 +117,31 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
         <LoadingState title="Cargando estado de cuenta bancario y movimientos contables..." />
       ) : (
         <>
-          <ConciliacionArithmeticCard reconData={reconData} reconFormula={reconFormula} bankStatementFinalBalance={actions.bankStatementBalance} bankBalanceDraft={actions.bankBalanceDraft} hasCapturedBankBalance={actions.hasCapturedBankBalance} closureSaveStatus={actions.closureSaveStatus} onBankBalanceDraftChange={actions.handleBankBalanceChange} isLocked={isWriteLocked} />
+          {!usd && <ConciliacionArithmeticCard reconData={reconData} reconFormula={reconFormula} bankStatementFinalBalance={actions.bankStatementBalance} bankBalanceDraft={actions.bankBalanceDraft} hasCapturedBankBalance={actions.hasCapturedBankBalance} closureSaveStatus={actions.closureSaveStatus} onBankBalanceDraftChange={actions.handleBankBalanceChange} isLocked={isWriteLocked} />}
           <BankStatementTable
             reconData={reconData} isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnly}
             isCreatePolizaPending={isCreatePolizaPending || actions.customCreatePolizaMutation.isPending}
-            onCreatePolizaFromBank={(lineId) => actions.setPolizaModalLine(reconData.statementLines.find((l) => l.id === lineId) ?? null)}
+            onCreatePolizaFromBank={usd ? undefined : (lineId) => actions.setPolizaModalLine(reconData.statementLines.find((l) => l.id === lineId) ?? null)}
             isUnmatchPending={isUnmatchPending} onUnmatchBankLine={onUnmatchBankLine}
-            onDeleteBankLine={(lineId, options) => actions.deleteBankLineMutation.mutate(lineId, options)}
+            onDeleteBankLine={shared ? undefined : (lineId, options) => actions.deleteBankLineMutation.mutate(lineId, options)}
             isDeletePending={actions.deleteBankLineMutation.isPending} showOnlyPending={showOnlyPending}
             searchQuery={searchQuery} onClearSearch={() => setSearchQuery('')}
-            selectedLineIds={selectedLineIdSet} onToggleLine={actions.toggleLineId}
+            selectedLineIds={selectedLineIdSet} onToggleLine={usd ? undefined : actions.toggleLineId}
             activeBankLineId={actions.customCreatePolizaMutation.isPending ? (actions.customCreatePolizaMutation.variables?.lineId ?? null) : activeBankLineId}
-            onTriggerCsvImport={() => csvInputRef.current?.click()} onOpenPdfImport={() => setIsPdfModalOpen(true)}
-            onOpenAddLine={() => setIsAddLineOpen(true)} onClearPendingFilter={() => setShowOnlyPending(false)}
+            onTriggerCsvImport={shared ? undefined : () => csvInputRef.current?.click()} onOpenPdfImport={shared ? undefined : () => setIsPdfModalOpen(true)}
+            onOpenAddLine={shared ? undefined : () => setIsAddLineOpen(true)} onClearPendingFilter={() => setShowOnlyPending(false)}
           />
-          <BankBookMovementsTable
+          {!usd && <BankBookMovementsTable
             reconData={reconData} showOnlyPending={showOnlyPending} highlightAmount={highlightAmount}
             searchQuery={searchQuery} onClearSearch={() => setSearchQuery('')}
             selectedBankDirection={selectedLines.length > 0 && !hasMixedBankDirections ? (isDepositLine ? 'DEPOSIT' : 'WITHDRAWAL') : null}
             isWriteLocked={isWriteLocked} selectedBookMovementIds={selectedBookIdSet} onToggleBookMovement={actions.toggleBookMovId}
-          />
+          />}
         </>
       )}
 
       <BankLinePolizaModal
-        line={actions.polizaModalLine} accounts={allAccounts.length > 0 ? allAccounts : bankAccounts}
+        line={usd ? null : actions.polizaModalLine} accounts={allAccounts.length > 0 ? allAccounts : bankAccounts}
         currentBankAccountId={effectiveBankId} isSubmitting={actions.customCreatePolizaMutation.isPending}
         onClose={() => actions.setPolizaModalLine(null)} onSubmit={(lineId, options) => actions.customCreatePolizaMutation.mutate({ lineId, options })}
       />

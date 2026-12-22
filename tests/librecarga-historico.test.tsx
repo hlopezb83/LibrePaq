@@ -1,4 +1,5 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
+import * as support from '../src/views/librecarga/Soporte';
 import { createClient } from '@supabase/supabase-js';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Children, isValidElement, type ReactNode } from 'react';
@@ -33,7 +34,26 @@ function render(rows?: HistoryRow[], id = co) {
   } finally { client.clear(); }
 }
 
+test('el histórico permite llegar al origen y distingue un error de una consulta sin resultados', async () => {
+  const link = spyOn(support,'originLink').mockReturnValue('http://localhost/contabilidad/librepaq?evento=s1');
+  try {
+    const html = render([row]);
+    expect(html).toContain('Abrir F-002 en LibreCarga en otra pestaña');
+    expect(html).toContain('evento=s1');
+  } finally { link.mockRestore(); }
+  const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
+  await client.prefetchQuery({ queryKey:key, queryFn:async()=>{throw Error('sin conexión');} });
+  const failed = renderToStaticMarkup(<QueryClientProvider client={client}>
+    <Historico company={co} year={2026}/>
+  </QueryClientProvider>);
+  expect(failed).toContain('Vuelve a pulsar Consultar');
+  client.clear();
+});
+
 test('el cruce distingue el candidato, la evidencia fiscal y el estado no verificado sin aprobar', () => {
+  const conflict = render([{ ...row, sat: 'VIGENTE', verified: 'CANCELADO', checkedAt: '2026-11-05T00:00:00Z' }]);
+  expect(conflict).toContain('La Bóveda y la última verificación del SAT difieren');
+  expect(conflict).not.toContain('Aprobar');
   expect(render()).toContain('Comparando documentos');
   expect(render([])).toContain('Sin registros para este filtro');
   expect(render([row], 'otra')).not.toContain('F-002');

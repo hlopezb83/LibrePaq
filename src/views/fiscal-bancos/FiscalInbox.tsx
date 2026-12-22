@@ -24,6 +24,11 @@ export function FiscalInbox({ scope, refresh }: { scope: Period; refresh: () => 
         Una póliza puede estar contabilizada con dictamen pendiente. El cierre fiscal requiere resolverlos todos.
       </p>
       {(q.error || save.error) && <p role="alert">{(q.error ?? save.error)?.message}</p>}
+      {q.isPending && <p role="status">Consultando documentos y dictámenes…</p>}
+      {q.data?.length === 0 && <p role="status">Sin documentos para dictaminar en este periodo.</p>}
+      {!!pendiente && <p className="mb-2 text-sm font-medium text-amber-900">
+        Cierre fiscal bloqueado. El contador del despacho debe resolver los dictámenes pendientes.
+      </p>}
       <div className="max-h-56 divide-y overflow-auto">
         {q.data?.map((x) => (
           <button key={x.document} onClick={() => setRow(x)} className="block w-full py-2 text-left text-sm">
@@ -52,6 +57,9 @@ export function FiscalInbox({ scope, refresh }: { scope: Period; refresh: () => 
           <p className="w-full">
             {row.emisor_nombre} · {row.folio} · {row.reason}
           </p>
+          <p className="w-full break-words text-sm">{row.poliza_id
+            ? 'Póliza vinculada ' + row.poliza_id + '. Coteja el soporte y evita registrar dos veces la compra.'
+            : 'Sin póliza vinculada. Busca el documento y los asientos previos antes de capturar la compra.'}</p>
           <label>
             Naturaleza{' '}
             <select

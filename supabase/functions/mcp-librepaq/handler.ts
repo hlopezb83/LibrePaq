@@ -1,0 +1,206 @@
+import { listTools, toolCall, withLinks } from "./tools.ts";
+
+type Data = Record<string, unknown>;
+type Result = { data: Data | null; error?: string };
+export type Invoke = (
+  hash: string,
+  action: string,
+  args: Data,
+) => Promise<Result>;
+const modern = "2026-07-28";
+const legacy = "2025-11-25";
+const versions = [modern, legacy, "2025-06-18", "2025-03-26"];
+const serverInfo = { name: "librepaq", version: "1.0.0" };
+const capabilities = { tools: {} };
+const MAX_BYTES = 16_384;
+
+function object(value: unknown): value is Data {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+async function body(req: Request) {
+  const reader = req.body?.getReader();
+  if (!reader) return null;
+  const buffer = new Uint8Array(MAX_BYTES);
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (size + value.byteLength > MAX_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    buffer.set(value, size);
+    size += value.byteLength;
+  }
+  return JSON.parse(
+    new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, size)),
+  );
+}
+
+async function hash(token: string) {
+  const bytes = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(token),
+  );
+  return Array.from(
+    new Uint8Array(bytes),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+function safeError(code?: string) {
+  switch (code) {
+    case "MCP_PERIOD":
+      return "El periodo está cerrado.";
+    case "MCP_LINE":
+      return "La partida bancaria cambió o ya está conciliada.";
+    case "MCP_ACCOUNT":
+      return "Comprueba la cuenta bancaria y el código de la contracuenta.";
+    case "MCP_EVIDENCE":
+      return "Comprueba el estado verificado y el PDF en LibrePaq.";
+    case "MCP_VERSION":
+      return "La clave corresponde a otra solicitud o la versión venció.";
+    case "MCP_LIMIT":
+      return "Alcanzaste el límite de solicitudes pendientes. Revisa las existentes.";
+    default:
+      return "No se completó la solicitud. Verifica el acceso y los datos en LibrePaq.";
+  }
+}
+
+/** HTTP sin sesiones ni SSE. El Bearer sólo sirve para este recurso. */
+export async function mcp(
+  req: Request,
+  invoke: Invoke,
+  base = "https://librepaq.com",
+) {
+  const origin = req.headers.get("Origin");
+  if (origin !== null && origin !== base) {
+    return new Response(null, { status: 403 });
+  }
+  const headers = {
+    "Access-Control-Allow-Origin": base,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers":
+      "Authorization, Content-Type, MCP-Protocol-Version, Mcp-Method, Mcp-Name",
+    "Cache-Control": "no-store",
+    "Vary": "Origin",
+  };
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers });
+  }
+  if (req.method !== "POST") {
+    return new Response(null, {
+      status: 405,
+      headers: { ...headers, Allow: "POST, OPTIONS" },
+    });
+  }
+  const unauthorized = () =>
+    new Response(null, {
+      status: 401,
+      headers: { ...headers, "WWW-Authenticate": 'Bearer realm="LibrePaq"' },
+    });
+  const token = /^Bearer (lp_mcp_[a-f0-9]{64})$/i.exec(
+    req.headers.get("Authorization") ?? "",
+  )?.[1];
+  if (!token) return unauthorized();
+  if (
+    !/^application\/json(?:;|$)/i.test(req.headers.get("Content-Type") ?? "")
+  ) return new Response(null, { status: 415, headers });
+  if (Number(req.headers.get("Content-Length")) > MAX_BYTES) {
+    return new Response(null, { status: 413, headers });
+  }
+  const digest = await hash(token);
+  const ctx = await invoke(digest, "access", {});
+  if (
+    ctx.error || (ctx.data?.scope !== "read" && ctx.data?.scope !== "prepare")
+  ) return unauthorized();
+  const write = ctx.data.scope === "prepare";
+  const q: unknown = await body(req).catch(() => null);
+  const id =
+    object(q) && (typeof q.id === "string" || Number.isSafeInteger(q.id))
+      ? q.id
+      : null;
+  const fail = (code: number, message: string, status = 400, data?: Data) =>
+    Response.json({ jsonrpc: "2.0", id, error: { code, message, data } }, {
+      status,
+      headers,
+    });
+  if (!object(q) || q.jsonrpc !== "2.0" || typeof q.method !== "string") {
+    return fail(-32600, "Mensaje inválido");
+  }
+  const params = object(q.params) ? q.params : {};
+  const protocol = req.headers.get("MCP-Protocol-Version");
+  const meta = object(params._meta) ? params._meta : {};
+  const current = protocol === modern;
+  if (protocol && !versions.includes(protocol)) {
+    return fail(-32022, "Versión no admitida", 400, { supported: versions });
+  }
+  if (
+    (current ||
+      meta["io.modelcontextprotocol/protocolVersion"] !== undefined) &&
+    (!current || meta["io.modelcontextprotocol/protocolVersion"] !== modern ||
+      !object(meta["io.modelcontextprotocol/clientInfo"]) ||
+      !object(meta["io.modelcontextprotocol/clientCapabilities"]) ||
+      req.headers.get("Mcp-Method") !== q.method ||
+      (q.method === "tools/call" &&
+        req.headers.get("Mcp-Name") !== params.name))
+  ) {
+    return fail(-32020, "Cabeceras y solicitud incompatibles");
+  }
+  const result = (payload: Data) =>
+    Response.json({
+      jsonrpc: "2.0",
+      id,
+      result: current
+        ? {
+          ...payload,
+          resultType: "complete",
+          _meta: { "io.modelcontextprotocol/serverInfo": serverInfo },
+        }
+        : payload,
+    }, { headers });
+  if (!("id" in q) && q.method.startsWith("notifications/")) {
+    return new Response(null, { status: 202, headers });
+  }
+  if (id === null) return fail(-32600, "Se requiere id de solicitud");
+  switch (q.method) {
+    case "initialize": {
+      const version = typeof params.protocolVersion === "string" &&
+          versions.slice(1).includes(params.protocolVersion)
+        ? params.protocolVersion
+        : legacy;
+      return result({ protocolVersion: version, capabilities, serverInfo });
+    }
+    case "server/discover":
+      return result({ supportedVersions: versions, capabilities });
+    case "ping":
+      return result({});
+    case "tools/list":
+      return result({ tools: listTools(write) });
+    case "tools/call": {
+      const call = toolCall(params.name, params.arguments, write);
+      if (!call) {
+        return fail(-32602, "Herramienta o argumentos no permitidos", 200);
+      }
+      const response = await invoke(digest, call.action, call.data);
+      const code = response.error ?? response.data?.error;
+      if (code || !response.data) {
+        return result({
+          isError: true,
+          content: [{
+            type: "text",
+            text: safeError(typeof code === "string" ? code : undefined),
+          }],
+        });
+      }
+      const output = withLinks(response.data, base);
+      return result({
+        structuredContent: output,
+        content: [{ type: "text", text: JSON.stringify(output) }],
+      });
+    }
+    default:
+      return fail(-32601, "Método no admitido", 200);
+  }
+}
