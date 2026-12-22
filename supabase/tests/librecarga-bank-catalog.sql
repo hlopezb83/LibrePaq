@@ -10,6 +10,8 @@ BEGIN
   IF has_function_privilege('authenticated','public.erp27_publish_banks(text,uuid,jsonb)','execute')
     OR has_function_privilege('anon','public.erp27_bank_catalog(text)','execute')
     OR has_table_privilege('authenticated','public.erp27_bank_catalogs','select')
+    OR EXISTS(SELECT FROM unnest(ARRAY['anon','authenticated','service_role']) r
+      WHERE has_function_privilege(r,'public.erp27_protect_bank_account()','execute'))
     OR NOT has_function_privilege('service_role','public.erp27_publish_banks(text,uuid,jsonb)','execute')
     THEN RAISE EXCEPTION 'Privilegios de catálogo'; END IF;
   INSERT INTO auth.users(id,email) VALUES(actor,actor||'@example.test');
@@ -28,6 +30,12 @@ BEGIN
       (co||'ar',co,'105.01','Clientes','ACTIVO','DEUDORA',1,true,'105.01','USD');
   IF public.erp27_bank_catalog(co)->>'lastContactAt' IS NOT NULL
     OR public.lc_status(h,org,true,false,0,0,NULL) ? 'bankCatalog' THEN RAISE EXCEPTION 'Contacto sin piloto'; END IF;
+  -- Un vínculo fuera del piloto sigue usando el contrato previo.
+  INSERT INTO public.lc_mappings(company_id,key,account_id) VALUES(co,k,acct);
+  UPDATE public.accounts SET currency='MXN' WHERE id=acct;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Cambio fuera del piloto'; END IF;
+  UPDATE public.accounts SET currency='USD' WHERE id=acct;
+  DELETE FROM public.lc_mappings WHERE company_id=co AND key=k;
   INSERT INTO public.erp27_pilot VALUES(co);
   IF public.lc_status(h,org,true,true,0,0,NULL) ? 'bankCatalog' THEN RAISE EXCEPTION 'Contacto suspendido'; END IF;
   BEGIN
@@ -73,6 +81,44 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANK_CATALOG' THEN RAISE; END IF; END;
   PERFORM public.erp27_publish_banks(h,org,body);
   SET LOCAL ROLE authenticated;
+  INSERT INTO public.lc_mappings(company_id,key,account_id) VALUES(co,k,acct);
+  -- El titular puede seguir editando otros auxiliares y los datos compatibles de un banco asignado.
+  UPDATE public.accounts SET currency='USD' WHERE id=co||'mx';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Cambio del auxiliar libre'; END IF;
+  UPDATE public.accounts SET currency='MXN' WHERE id=co||'mx';
+  UPDATE public.accounts SET name='Nombre revisado',code='102-99',currency='USD',type='ACTIVO',is_affectable=true WHERE id=acct;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Edición compatible del auxiliar'; END IF;
+  UPDATE public.accounts SET code='102.02' WHERE id=acct;
+  BEGIN
+    UPDATE public.accounts SET currency='MXN' WHERE id=acct;
+    RAISE EXCEPTION 'Cambio de divisa con equivalencia';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Este auxiliar de LibreCarga debe conservar%' THEN RAISE; END IF; END;
+  BEGIN
+    UPDATE public.accounts SET type='PASIVO' WHERE id=acct;
+    RAISE EXCEPTION 'Cambio de rubro con equivalencia';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Este auxiliar de LibreCarga debe conservar%' THEN RAISE; END IF; END;
+  BEGIN
+    UPDATE public.accounts SET code='1029' WHERE id=acct;
+    RAISE EXCEPTION 'Cambio a otra agrupación';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Este auxiliar de LibreCarga debe conservar%' THEN RAISE; END IF; END;
+  BEGIN
+    UPDATE public.accounts SET is_affectable=false WHERE id=acct;
+    RAISE EXCEPTION 'Conversión a cuenta acumulativa';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Este auxiliar de LibreCarga debe conservar%' THEN RAISE; END IF; END;
+  BEGIN
+    INSERT INTO public.accounts(id,company_id,code,parent_code,name,type,nature,level,is_affectable,sat_group_code,currency)
+      VALUES(co||'sub',co,'102.02.01','102.02','Hija','ACTIVO','DEUDORA',2,true,'102.01','USD');
+    RAISE EXCEPTION 'Subcuenta bajo el banco asignado';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Este auxiliar de LibreCarga debe seguir%' THEN RAISE; END IF; END;
+  BEGIN
+    UPDATE public.accounts SET parent_code='102.02' WHERE id=co||'mx';
+    RAISE EXCEPTION 'Cambio de cuenta padre';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Este auxiliar de LibreCarga debe seguir%' THEN RAISE; END IF; END;
+  -- Mientras no haya originales puede retirarse deliberadamente la equivalencia.
+  DELETE FROM public.lc_mappings WHERE company_id=co AND key=k;
+  UPDATE public.accounts SET currency='MXN' WHERE id=acct;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Cuenta liberada'; END IF;
+  UPDATE public.accounts SET currency='USD' WHERE id=acct;
   INSERT INTO public.lc_mappings(company_id,key,account_id) VALUES(co,k,acct);
   BEGIN
     INSERT INTO public.lc_mappings(company_id,key,account_id) VALUES(co,'bank:'||(row2->>'bankId'),acct);

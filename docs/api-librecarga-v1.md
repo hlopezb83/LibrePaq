@@ -18,6 +18,8 @@ El acuse de `POST /v1/status` incluye `bankCatalog: true` cuando el vínculo adm
 
 `POST /v1/bank-accounts` recibe JSON `{org, accounts: [{bankId, bank, last4, currency}]}`. Usa UUID de organización y cuentas, 0 a 100 cuentas únicas, `BBVA` o `BASE`, cuatro dígitos de terminación y `MXN` o `USD`. El acuse es `{"accepted":true}`. Se reemplazan sólo sugerencias. El despacho elige por empresa una equivalencia `bank:<bankId>` a un auxiliar 102 afectable y exclusivo de igual divisa. Se protege la equivalencia usada por los estados recibidos.
 
+El auxiliar asignado conserva empresa, moneda, grupo 102 de Activo y condición de cuenta afectable aunque todavía no existan pólizas. Puede renombrarse. Para crear una subcuenta elige otro padre. Si la equivalencia fue incorrecta y ningún original llegó a destino, corrígela en Configuración. Con evidencia recibida conserva el historial y solicita revisión del despacho.
+
 ### Estado, lectura y reintentos
 
 `POST /v1/bank-statements` usa los campos comunes `org`, `bankId`, `id` (UUID estable del estado), `currency`, `from`, `to`, `support`, `version` y `status`. Las fechas son días ISO incluidos en la cobertura, con inicio igual o posterior al inicio del vínculo y una diferencia máxima de 92 días entre extremos. La huella tiene el formato `sha256:<64 caracteres hexadecimales en minúsculas>`.
@@ -27,10 +29,11 @@ El acuse de `POST /v1/status` incluye `bankCatalog: true` cuando el vínculo adm
 | 1, `received` | `multipart/form-data`, exactamente `statement` con los campos comunes en texto JSON y `file` con PDF original de hasta 10 MiB. | Preautoriza la recepción, verifica estructura y huella, almacena en el contenedor privado `librecarga-bank` sin sobrescribir. Vuelve a validar el enlace al registrar el acuse. |
 | 2 en adelante, `review` | JSON con `lines`. Omite `opening` o `closing` si no están disponibles. | Conserva la versión para consulta y mantiene las líneas fuera de conciliación. |
 | 2 en adelante, `verified` | JSON con `lines`, `opening` y `closing`. | Exige apertura más suma de importes firmados igual a cierre. Habilita la revisión de movimientos sin aplicar cruces. |
+| 2 en adelante, `withdrawn` | JSON con `lines: []`, sin saldos ni motivo. | Retiro definitivo de un borrador jamás verificado. Conserva los originales y acuses recibidos. Si el PDF nunca llegó, registra sólo el retiro sin exigir equivalencia. |
 
 La lectura en JSON admite hasta 7,000,000 bytes y 5,000 renglones. Cada renglón contiene `{id,date,reference,description,amount,page}`. Se exige UUID único, día dentro del estado, referencia de hasta 512 caracteres, descripción de hasta 2,048, importe distinto de cero en unidades monetarias con hasta dos decimales y página desde 1. Un importe positivo representa abono bancario y uno negativo, cargo.
 
-El acuse devuelve `{id,version,status,support,receivedAt}`. Repetir el envío idéntico devuelve el mismo acuse, incluso para una versión anterior. Las versiones son consecutivas y conservan identidad, cuenta, divisa, fechas y huella. Si se interrumpe una respuesta, repite el mismo paquete antes de preparar otra versión.
+El acuse devuelve `{id,version,status,support,receivedAt}`. Repetir el envío idéntico devuelve el mismo acuse, incluso para una versión anterior. Las versiones conservan identidad, cuenta, divisa, fechas y huella. Son consecutivas salvo el retiro, que puede adelantar versiones aún pendientes. Tras el retiro usa un identificador nuevo para una sustitución. Si se interrumpe una respuesta, repite el mismo paquete antes de preparar otra versión.
 
 | Código | Recuperación |
 |---|---|

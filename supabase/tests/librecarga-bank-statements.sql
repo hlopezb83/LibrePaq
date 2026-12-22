@@ -94,6 +94,16 @@ BEGIN
   INSERT INTO storage.objects(bucket_id,name,metadata) VALUES('librecarga-bank',path,'{"mimetype":"application/pdf","size":500}');
   IF public.erp27_read_pdf(path) THEN RAISE EXCEPTION 'Archivo suelto visible'; END IF;
   ack:=public.erp27_receive_bank(h,first_pdf,false);
+  -- Entre el primer acuse y la primera póliza no hay movimientos que protejan la moneda.
+  BEGIN
+    UPDATE public.accounts SET currency='MXN' WHERE id=acct;
+    RAISE EXCEPTION 'Se reclasificó el auxiliar de un PDF recibido';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Este auxiliar de LibreCarga debe conservar%' THEN RAISE; END IF; END;
+  UPDATE public.accounts SET name='Auxiliar en dólares',currency='USD' WHERE id=acct;
+  IF NOT FOUND OR public.erp27_receive_bank(h,first_pdf,true) IS DISTINCT FROM ack
+    OR public.erp27_receive_bank(h,first_pdf,false) IS DISTINCT FROM ack
+    OR (SELECT count(*) FROM public.erp27_bank_evidence WHERE company_id=co AND statement_id=sid)<>1
+    THEN RAISE EXCEPTION 'No se recuperó el acuse original tras revisar el auxiliar'; END IF;
   BEGIN
     DELETE FROM public.lc_mappings WHERE company_id=co;
     RAISE EXCEPTION 'Se borró la equivalencia de un estado recibido';
@@ -242,6 +252,10 @@ BEGIN
   PERFORM pg_temp.reject_statement(h,withdrawn||'{"version":6}','LC_BANK_CONFLICT');
   IF EXISTS(SELECT FROM public.bank_statement_lines WHERE company_id=co) THEN RAISE EXCEPTION 'Revisión expuesta'; END IF;
   UPDATE public.lc_links SET active=false,revoked_at=now() WHERE company_id=co;
+  BEGIN
+    UPDATE public.accounts SET is_affectable=false WHERE id=acct;
+    RAISE EXCEPTION 'La revocación desprotegió el historial bancario';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Este auxiliar de LibreCarga debe conservar%' THEN RAISE; END IF; END;
   PERFORM pg_temp.reject_statement(h,unseen,'LC_NOT_CONNECTED');
   PERFORM pg_temp.reject_statement(h,first_pdf,'LC_NOT_CONNECTED');
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',gen_random_uuid(),'role','authenticated')::text,true);
