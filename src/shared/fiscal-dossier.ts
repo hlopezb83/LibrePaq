@@ -119,3 +119,9 @@ export function validateApproval(a: Approval, dossier: Dossier, month: number) {
     throw new Error('El principal pagado y declarado no respalda la aplicación.');
   return nextMonth(month);
 }
+
+export type FiscalChange = { id: string; userId: string; allow: boolean };
+export type FiscalTeam = {
+  verified: boolean;
+  members: { id: string; userId: string; authorized: boolean; canApprove: boolean }[];
+};

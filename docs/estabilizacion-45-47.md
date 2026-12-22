@@ -29,7 +29,7 @@ node scripts/ci/erp-cierre-volumen.mjs
 
 ## Integración posterior
 
-- **Expediente**. El paso 48 requiere [acreditación independiente](expediente-fiscal-iva.md) en el mismo despacho y una membresía activa. La invitación y el rol de propietario no acreditan al personal.
+- **Expediente**. En despachos sin registro de titular, el paso 48 requiere [acreditación independiente](expediente-fiscal-iva.md) en el mismo despacho y una membresía activa. La invitación y el rol de propietario no acreditan al personal.
 - **Cierre**. El paso 49 conserva las partidas si coinciden exactamente y mantiene la bitácora. Consultar [mediciones y límites](cierre-volumen.md). Los cambios simultáneos de candados de periodo siguen sujetos a espera.
 - **Historial**. Los pasos 27 a 49 forman una unidad de publicación. En una actualización, cotejar las huellas anteriores y posteriores y rechazar escrituras en tablas de negocio. Conservar el historial previo. Evitar publicar estados intermedios entre los pasos 38 y 41.
 - **Saldos y declaraciones**. Las pruebas del software no sustituyen la conciliación de bancos, pólizas, CFDI y declaraciones de cada empresa.

@@ -165,6 +165,8 @@ export function useEquipoDespacho({ activeCompany, companies, toast }: AjustesEq
 
   return {
     activeCompany, isSupportImpersonation, effectiveCompanyRole, copiedKey,
+    fiscalOwner: isAuthenticated && !isGuest && !hasAdminAccess && canManageTeam &&
+      !isReadOnlyClientRole && effectiveCompanyRole==='OWNER' ? user?.id : undefined,
     workspaceCompanies, isReadOnlyClientRole, canManageTeam, inviteEmail, setInviteEmail,
     inviteRole, setInviteRole, inviteCompanyIds, setInviteCompanyIds, editingMemberId,
     lastAuthorized, members, membersLoading, membersIsError, membersError, refetchMembers,

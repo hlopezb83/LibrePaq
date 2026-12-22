@@ -124,7 +124,7 @@ test('Consultar el expediente limita el alcance, permite descargar versiones y o
   const p=panel();
   try {
     const first=p.draw();
-    expect(first.markup).toContain('acreditación del despacho');
+    expect(first.markup).toContain('el titular tiene acceso automático');
     expect(p.request).not.toHaveBeenCalled();
     p.request.mockResolvedValueOnce({...dossier,documents:[]});
     await click(first.tree,'Consultar documentos');

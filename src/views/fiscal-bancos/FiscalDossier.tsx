@@ -69,7 +69,7 @@ function Month({ companyId,year,period,rfc }: Scope & { rfc: string }) {
     ? Math.round(data.ivaDefinitivo.ivaRetenidoPorPagar*100) : undefined;
   const last = state?.reviews[0];
   return <fieldset disabled={busy} className="min-w-0 space-y-3">
-    <p>Para consultar o adjuntar documentos necesitas acreditación del despacho y acceso a esta empresa.</p>
+    <p>En un despacho verificado, el titular tiene acceso automático. Para adjuntar o consultar documentos como colaborador, pide al titular que te autorice para esta empresa en Equipo y Bitácora.</p>
     <div className="flex flex-wrap items-center gap-3">
       <button type="button" className={button} onClick={() => perform(async () => {
         await Promise.all([refetch(), reload()]);

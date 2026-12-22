@@ -98,13 +98,16 @@ test('Los catálogos distinguen ausencia de datos, carga, fallo y registros exis
 test('Equipo oculta los miembros al cliente y evita ediciones desde soporte',()=>{
   const [team]=exercise(()=>useEquipoDespacho({companies:[company],activeCompany:company,toast:useToast()}),[]);
   const memberView={...team!,members:[member],membersLoading:false,workspaceCompanies:[company],inviteRole:'CLIENTE_LECTURA' as const};
-  const owner=render(<EquipoDespacho {...memberView} canManageTeam lastAuthorized={{email,role:member.role}}/>);
+  const owner=render(<EquipoDespacho {...memberView} fiscalOwner="owner" canManageTeam lastAuthorized={{email,role:member.role}}/>);
   expect(owner).toContain('Acceso autorizado');
+  expect(owner).toContain('Permisos del expediente fiscal');
   expect(owner).toContain('obligatorio seleccionar');
   const clientView=render(<EquipoDespacho {...memberView} isReadOnlyClientRole canManageTeam={false}/>);
   expect(clientView).not.toContain(email);
   expect(clientView).toContain('no está visible');
   const support=render(<EquipoDespacho {...memberView} isSupportImpersonation canManageTeam={false}/>);
   expect(support).toContain('Modo soporte de solo lectura');
+  expect(support).not.toContain('Permisos del expediente fiscal');
+  expect(clientView).not.toContain('Permisos del expediente fiscal');
   expect(support).not.toContain('obligatorio seleccionar');
 });

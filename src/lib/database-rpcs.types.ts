@@ -16,6 +16,8 @@ export type DatabaseFunctions = {
   fiscal_iva_monitor: RpcDef<{ p_targets: Record<string,number> }, Record<string,{ credit:number; expense:number }>>;
   fiscal_iva_projection: RpcDef<{ p_company: string; p_year: number; p_period: number },
     Record<number, { credit: number; expense: number }>>;
+  fiscal_manage_staff: RpcDef<{ p_company: string; p_member: string|null; p_user: string|null; p_allow: boolean|null },
+    import('../shared/fiscal-dossier').FiscalTeam>;
   fiscal_dossier: RpcDef<{ p_company: string; p_month: number; p_cmd: import('../shared/fiscal-dossier').DossierCommand }>;
   erp_post_bank_line: RpcDef<{ p_company: string; p_line: string; p_movements: unknown[] },
     { id: string; reused: boolean; folio?: number }>;

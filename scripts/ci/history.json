@@ -136,5 +136,6 @@
   "supabase/migrations/20261229000046_erp_trazabilidad_cfdi.sql": "6ce981de3f9cac009736c3549e04f9c40540d744823e0f3888821c72b1a10b9a",
   "supabase/migrations/20261229000047_erp_personal_expediente.sql": "9acd0a693571b8595c553d3e9f6673754d4c2b9cfbe04c9131e020674d8f81ea",
   "supabase/migrations/20261229000048_erp_acreditacion_despacho.sql": "301216e05aaf60e6e46eac70ecfd9279f210c38d69441a3dcfb9b528a83a2e17",
-  "supabase/migrations/20261229000049_erp_cierre_idempotente.sql": "0fd1027f2fd42efa41d0d21b90f330b19743c198c8a4273704a8a1e1f76b52dd"
+  "supabase/migrations/20261229000049_erp_cierre_idempotente.sql": "0fd1027f2fd42efa41d0d21b90f330b19743c198c8a4273704a8a1e1f76b52dd",
+  "supabase/migrations/20261229000050_erp_titular_expediente.sql": "f6103519a186e2dad29f874370941d2c35237c90aa1ae5030432d31656224823"
 }

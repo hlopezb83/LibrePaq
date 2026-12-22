@@ -1,8 +1,18 @@
 # IVA retenido y expediente fiscal del despacho
 
-Guía de validación de la rama aislada. El expediente usa una captura manual de los datos que figuran en cada PDF. La presentación de declaraciones, la conciliación bancaria y los ajustes de pólizas siguen siendo tareas independientes.
+El expediente usa una captura manual de los datos que figuran en cada PDF. La presentación de declaraciones, la conciliación bancaria y los ajustes de pólizas siguen siendo tareas independientes.
 
 ## Alta y baja del personal del despacho
+
+La plataforma verifica una vez la identidad del titular y el despacho. El custodio contrasta la cuenta confirmada con el propietario de la organización y registra ambos identificadores, la fecha y el respaldo de la comprobación en `fiscal_firms`. Una empresa que lleva su propia contabilidad no obtiene este permiso por crear una cuenta, invitarse o tener varios RFC.
+
+1. **Titular.** Selecciona la empresa. Si tu despacho está verificado y la empresa está bajo tu titularidad, ya puedes consultar, adjuntar, descargar y aprobar revisiones. No hace falta invitarte.
+2. **Equipo.** En **Ajustes → Equipo y Bitácora** invita al colaborador con su correo individual, rol y empresas. Espera a que inicie sesión con ese correo y aparezca activo. El acceso general a la empresa es independiente del permiso fiscal.
+3. **Permiso fiscal.** En **Permisos del expediente fiscal → Consultar permisos**, confirma el RFC y pulsa **Autorizar expediente** junto al correo. Repite para cada cliente que corresponda. Los auxiliares trabajan con documentos. Los contadores y socios también pueden aprobar si su rol en la empresa lo permite. Sólo el titular delega. Los clientes de lectura y el personal de plataforma quedan excluidos.
+4. **Baja.** Pulsa **Retirar acceso** en cada cliente o revoca la membresía del despacho. Los cambios de rol, identidad o asignación pueden requerir una nueva autorización. El servidor valida cada operación. Cierra sesiones y controla las copias ya descargadas. El historial de altas y bajas se conserva en `fiscal_company_grants`.
+5. **Cambio de titular o baja de despacho.** El custodio registra la revocación en `revoked_at`, conserva el respaldo y verifica de nuevo antes de activar con nueva fecha. El registro revocado bloquea el acceso. Al activar un despacho hay que conceder los permisos individuales por cliente, incluidos los empleados que ya tenían acreditación independiente.
+
+### Compatibilidad para despachos sin registro de titular
 
 El padrón inicia vacío. La invitación, el acceso del propietario y los permisos de soporte por sí solos no habilitan documentos. La autorización se comprueba en el servidor en cada operación.
 

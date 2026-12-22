@@ -5,6 +5,7 @@ import { DESPACHO_ROLE_LABELS } from '../../shared/types/despacho-rbac.types';
 import { AjustesBitacoraCard } from './AjustesBitacoraCard';
 import { AjustesEquipoMemberRow, AjustesEquipoRoleGuide, resolveActiveRoleLabel } from './AjustesEquipoMemberRow';
 import type { useEquipoDespacho } from './AjustesEquipoTab';
+import { PermisosExpediente } from './PermisosExpediente';
 import { InvitacionMiembro } from './InvitacionMiembro';
 
 export function EquipoDespacho(estado: ReturnType<typeof useEquipoDespacho>) {
@@ -147,6 +148,9 @@ export function EquipoDespacho(estado: ReturnType<typeof useEquipoDespacho>) {
         )}
       </SectionCard>
 
+      {estado.fiscalOwner && activeCompany && !membersLoading && !membersIsError &&
+        <PermisosExpediente key={JSON.stringify([estado.fiscalOwner,activeCompany.id,members])}
+          company={activeCompany} members={members} />}
       <AjustesBitacoraCard activeCompany={activeCompany} auditLogs={visibleAuditLogs} isLoading={auditLoading} isError={auditIsError} error={auditError} onRefresh={() => void refetchAudit()} />
     </section>
   );

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { firmAccess } from './fiscal-team.repo';
 import { db } from '../connection';
 import { isUserSuspended } from '../auth-actor';
 import { resolveCallerPlatformRoleRepo, tableColumns } from './admin-company-schema';
@@ -88,12 +89,14 @@ function execute(company: string, rfc: string, author: string, month: number, cm
 }
 
 // En SQLite sólo existen los dos identificadores de despacho de workspace-permissions.
-// La propiedad sólo identifica el despacho. Se necesita también la acreditación independiente.
+// Sólo un despacho sin registro conserva el flujo previo de acreditación independiente.
 function dossierAccess(company: string, author: string, email: string) {
   if (isUserSuspended(author,email) || resolveCallerPlatformRoleRepo(author,email) !== 'NONE') return null;
   if (tableColumns('user_profiles').has('status') &&
     !db.query("SELECT 1 FROM user_profiles WHERE id=? AND status='ACTIVO'").get(author)) return null;
 
+  const access = firmAccess(company,author);
+  if (access !== undefined) return access;
   const members = db.query<{
     rfc: string; role: DespachoRole; effective: DespachoRole; assigned: number; accredited: number;
   }, [string,string]>(`

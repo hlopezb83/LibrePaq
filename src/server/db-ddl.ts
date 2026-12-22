@@ -1,5 +1,6 @@
 import { ensureOptionalColumnMigrations, type SqliteDdlTarget } from './db-migrations';
 import { ensureSegmentsTemplatesTablesAndMigrations } from './db-ddl-segments-templates';
+import { FISCAL_FIRM_DDL } from './db-ddl-firm';
 import { CORE_TABLES_DDL } from './db-ddl-core';
 import { FISCAL_TABLES_DDL } from './db-ddl-fiscal';
 
@@ -12,6 +13,7 @@ export function ensureBaseTables(database: SqliteDdlTarget): void {
   database.exec(CREATE_TABLES_DDL);
   ensureOptionalColumnMigrations(database);
   ensureSegmentsTemplatesTablesAndMigrations(database);
+  database.exec(FISCAL_FIRM_DDL);
   migratedSchemaDbs.add(database);
 }
 

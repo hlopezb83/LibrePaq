@@ -1,7 +1,7 @@
 import { getRequiredSupabase, isCloudBackendActive } from './supabase';
 import { fetchWithTimeout, handleResponse } from './api/api-helpers';
 import { isGuestDemoMode } from './sandbox/guest-demo-mode';
-import { maxPdfBytes, type DossierCommand, type DocumentRow, type Dossier } from '../shared/fiscal-dossier';
+import { maxPdfBytes, type FiscalChange, type FiscalTeam, type DossierCommand, type DocumentRow, type Dossier } from '../shared/fiscal-dossier';
 
 export async function dossierRequest<T>(companyId: string, month: number, cmd: DossierCommand): Promise<T> {
   if (isGuestDemoMode()) throw new Error('Expediente no disponible en demo.');
@@ -17,6 +17,20 @@ export async function dossierRequest<T>(companyId: string, month: number, cmd: D
     body: JSON.stringify({ companyId,month,...cmd })
   }));
 }
+export async function manageFiscalTeam(companyId: string, change?: FiscalChange): Promise<FiscalTeam> {
+  if (isGuestDemoMode()) throw new Error('Expediente no disponible en demo.');
+  if (isCloudBackendActive()) {
+    const { data, error } = await getRequiredSupabase().rpc('fiscal_manage_staff',{
+      p_company:companyId, p_member:change?.id ?? null, p_user:change?.userId ?? null, p_allow:change?.allow ?? null
+    });
+    if (error || !data) throw new Error('Verifica tu acceso y la asignación del colaborador.');
+    return data;
+  }
+  return handleResponse<FiscalTeam>(await fetchWithTimeout('/api/fiscal-dossier-team',{
+    method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({companyId,change})
+  }));
+}
+
 export async function readPdf(file: File) {
   if (!file || !file.size || file.size > maxPdfBytes || !/\.pdf$/i.test(file.name))
     throw new Error('Seleccione un PDF de hasta 6 MiB.');
