@@ -22,7 +22,8 @@ export function BankPreview({ scope, refresh }: { scope: BankPeriod; refresh: ()
     [reason, setReason] = useState('');
   const [single, setSingle] = useState<BankProposal>();
   const confirm = useMutation({
-    mutationFn: (rows: BankProposal[]) => confirmBankReconciliation(scope, rows, rows.length === 1 ? reason : ''),
+    mutationFn: (input: { rows: BankProposal[]; reason: string }) =>
+      confirmBankReconciliation(scope, input.rows, input.reason),
     onSettled: async () => {
       select([]);
       setReason('');
@@ -66,7 +67,7 @@ export function BankPreview({ scope, refresh }: { scope: BankPeriod; refresh: ()
         <button
           className={btn}
           disabled={disabled || !selected.length || selected.length > 500}
-          onClick={() => confirm.mutate(selected)}
+          onClick={() => confirm.mutate({ rows: selected, reason: '' })}
         >
           Confirmar selección ({selected.length})
         </button>
@@ -122,7 +123,7 @@ export function BankPreview({ scope, refresh }: { scope: BankPeriod; refresh: ()
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
-          <button className={btn} disabled={disabled || !reason.trim()} onClick={() => confirm.mutate([single])}>
+          <button className={btn} disabled={disabled || !reason.trim()} onClick={() => confirm.mutate({ rows: [single], reason })}>
             Confirmar este vínculo
           </button>
         </div>

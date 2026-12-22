@@ -97,6 +97,22 @@ test('rentabilidad sólo con el segmento del embarque activo en tabla y tarjetas
   expect(loss.match(/-MXN\s40\.00/g)).toHaveLength(2);
 });
 
+test('la compra conserva fecha efectiva y la aplicación bancaria muestra moneda y línea', () => {
+  const purchase = event('purchase', { foreign:true, invoiceReview:{
+    serviceEnd:'2026-10-19', capturedOn:'2026-11-03', documentState:'supported', version:'4',
+  } });
+  const payment = event('payment', { bankEvidence:[
+    {line:'bank-07', allocation:'app-2', date:'2026-11-05', currency:'USD', amount:120},
+  ] });
+  const html = renderToStaticMarkup(<>
+    <DetallePropuesta p={purchase} company={firm}/>
+    <DetallePropuesta p={payment} company={firm}/>
+  </>);
+  for(const label of ['2026-10-19 · 2026-11-03', 'PDF registrado en origen', '120.00 USD · bank-07']) {
+    expect(html).toContain(label);
+  }
+});
+
 test('trazabilidad de baja, soporte, partidas de terceros y REP agrupado',()=>{
   const applications = [{id:'invoice-1',uuid,amount:116,applied:116,currency:'MXN' as const,rate:1}];
   const p = { ...event('rep',{ state:'cancelled', cancelledOn:day, reclassifiedOn:day, paymentOn:day,
