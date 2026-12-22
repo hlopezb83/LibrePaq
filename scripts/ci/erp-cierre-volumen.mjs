@@ -1,3 +1,4 @@
+import { isLocalDocker } from './docker-local.mjs';
 // Ensayo local independiente de PostgreSQL. No descarga imágenes ni acepta destinos de base de datos.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -9,9 +10,7 @@ const read = name => readFileSync(new URL(name, import.meta.url), 'utf8').replac
 const plan = installPlan();
 const image = 'public.ecr.aws/supabase/postgres:17.12.0.002';
 const docker = (...args) => execFileSync('docker', args, { encoding:'utf8', windowsHide:true }).trim();
-const endpoint = (process.env.DOCKER_HOST && !process.env.DOCKER_CONTEXT)
-  || docker('context','inspect','--format','{{.Endpoints.docker.Host}}');
-assert.match(endpoint, /^(unix:\/\/\/|npipe:\/\/\/\/\.\/pipe\/)/i, 'Se necesita Docker local');
+assert.ok(isLocalDocker(() => docker('context','inspect','--format','{{.Endpoints.docker.Host}}')), 'Se necesita Docker local');
 console.log('Migraciones',plan.length,'imagen',docker('image','inspect',image,'--format','{{.Id}}'));
 console.log('Procesadores y memoria de Docker en bytes',docker('info','--format','{{.NCPU}} {{.MemTotal}}'));
 const bootstrap = read('./librecarga-bootstrap.sql') + `

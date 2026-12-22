@@ -1,5 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { isLocalDocker } from './docker-local.mjs';
+
+test('El laboratorio sólo acepta sockets locales y respeta el contexto de Docker', () => {
+  const unexpected = () => assert.fail('No se debe consultar otro destino');
+  for (const host of ['unix:///run/ci/docker.sock', 'npipe:////./pipe/docker_engine']) {
+    assert.equal(isLocalDocker(unexpected, { DOCKER_HOST: host }), true);
+  }
+  for (const host of ['tcp://127.0.0.1:2375', 'ssh://remote', 'unix://remote/socket']) {
+    assert.equal(isLocalDocker(unexpected, { DOCKER_HOST: host }), false);
+  }
+  const context = { DOCKER_CONTEXT: 'explicit', DOCKER_HOST: 'unix:///var/run/docker.sock' };
+  assert.equal(isLocalDocker(() => 'ssh://remote', context), false);
+  assert.equal(isLocalDocker(() => 'unix:///var/run/docker.sock', {}), true);
+});
 import { companion, relevant, resolvePlan, stableRevision } from './puente-plan.mjs';
 import { gate, latestSuccessfulRun, validate } from './puente-verify.mjs';
 const lc='1'.repeat(40),lp='2'.repeat(40),base='3'.repeat(40);

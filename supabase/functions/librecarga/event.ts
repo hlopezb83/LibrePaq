@@ -63,6 +63,15 @@ export function validEvent(event: unknown): event is BridgeEvent {
     (event.recoveryId != null && (typeof event.recoveryId !== "string" || !uuid.test(event.recoveryId)))) return false;
   const d = event.data;
   if (!record(d) || !validData(d)) return false;
+  const review = d.invoiceReview;
+  if (review != null && (event.kind !== "purchase" || !d.foreign || !record(review) ||
+    !validDay(review.serviceEnd) || !validDay(review.capturedOn) || typeof review.version !== "string" ||
+    !/^\d+$/.test(review.version) || !["pending","supported"].includes(String(review.documentState)))) return false;
+  if (d.bankEvidence != null && (!["receipt","payment"].includes(event.kind) ||
+    !Array.isArray(d.bankEvidence) || !d.bankEvidence.every(x=>record(x) &&
+      typeof x.line==="string" && uuid.test(x.line) && typeof x.allocation==="string" && uuid.test(x.allocation)
+      && validDay(x.date) && typeof x.amount==="number" && Number.isFinite(x.amount) && x.amount>0 &&
+      typeof x.currency==="string" && ["USD","MXN","EUR"].includes(x.currency)))) return false;
   const prior = d.priorMovement;
   return prior == null || (["advance","transfer"].includes(event.kind) && d.state === "cancelled" &&
     record(prior) && prior.state === "active" && !("priorMovement" in prior) && !prior.xml && validData(prior));

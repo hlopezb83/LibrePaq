@@ -87,6 +87,15 @@ export function DetallePropuesta({ p, company }: { p: Proposal; company: Company
             <dd>{data.rfc}</dd>
           </div>
         )}
+        {data.invoiceReview && <div>
+          <dt>Fin del servicio y captura</dt>
+          <dd>{data.invoiceReview.serviceEnd} · {data.invoiceReview.capturedOn}</dd>
+          <dd>{data.invoiceReview.documentState==='supported'?'PDF registrado en origen':'Falta PDF en origen'} · revisión {data.invoiceReview.version}</dd>
+        </div>}
+        {data.bankEvidence?.map(x=><div key={x.allocation}>
+          <dt>Aplicación bancaria · {x.date}</dt>
+          <dd className='break-all'>{x.amount.toFixed(2)} {x.currency} · {x.line}</dd>
+        </div>)}
         {data.bankId && (
           <div>
             <dt>Cuenta de origen</dt>

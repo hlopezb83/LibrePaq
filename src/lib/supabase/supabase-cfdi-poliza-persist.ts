@@ -1,3 +1,4 @@
+import { usesReview } from '../bank-review';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CfdiDocument, Poliza, PolizaType } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
@@ -40,7 +41,7 @@ export interface AutoPolizaMovementInsertRow {
 export async function persistAutoPolizaWithClient(params: {
   client: SupabaseClient;
   cfdiId: string;
-  cfdi: Pick<CfdiDocument, 'companyId' | 'uuid' | 'tipoComprobante'> & { deductiblePct?: number };
+  cfdi: Pick<CfdiDocument, 'companyId' | 'uuid' | 'tipoComprobante' | 'isForeignNoCfdi'> & { deductiblePct?: number };
   polizaId: string;
   polizaType: PolizaType;
   polizaConcept: string;
@@ -56,6 +57,8 @@ export async function persistAutoPolizaWithClient(params: {
     accountingDate, year, period, now, movementsToInsert, persistedDeductiblePct
   } = params;
 
+  // El RPC heredado redondea porcentajes a enteros. El despacho resuelve por separado.
+  const keepReview = cfdi.isForeignNoCfdi && await usesReview(cfdi.companyId);
   let nextFolio = 1;
   let polizaData: {
     id: string; company_id: string; tipo: PolizaType; folio: number;
@@ -81,7 +84,7 @@ export async function persistAutoPolizaWithClient(params: {
       p_movements: movementsToInsert,
       p_cfdi_uuids: [cfdi.uuid],
       p_cfdi_ids: [cfdiId],
-      p_deductible_pct: persistedDeductiblePct
+      p_deductible_pct: keepReview ? null : persistedDeductiblePct
     });
     if (!rpcErr && rpcData) {
       usedAtomicRpc = true;
@@ -147,7 +150,7 @@ export async function persistAutoPolizaWithClient(params: {
       .from('cfdi_documents')
       .update({
         poliza_id: polizaId,
-        ...(cfdi.tipoComprobante !== 'P' ? { deductible_pct: persistedDeductiblePct } : {})
+        ...(!keepReview && cfdi.tipoComprobante !== 'P' ? { deductible_pct: persistedDeductiblePct } : {})
       })
       .eq('id', cfdiId)
       .eq('company_id', cfdi.companyId)

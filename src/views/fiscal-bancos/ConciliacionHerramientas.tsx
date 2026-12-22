@@ -8,7 +8,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
     effectiveBankId, setSelectedBankId, bankAccounts, showOnlyPending, onTogglePending,
     searchQuery, onSearchChange, csvInputRef, isCsvUploading, onOpenPdfImport, onOpenAddLine,
     onExportExcel, isExportingExcel, onPrintPdf, canExport, onProposeN1, isSearchingN1,
-    isApplyingN1, onAutoMatch, isAutoMatchPending, isWriteLocked, isParsingXlsx, lockTitle,
+    isApplyingN1, requiresReview: pilot2027, onAutoMatch, isAutoMatchPending, isWriteLocked, isParsingXlsx, lockTitle,
     hasBankAccounts, isBusyUpload, csvDisabled, handleFileChange, secondaryMenuItems,
     renderLedgerBtn
   } = estado;
@@ -174,11 +174,11 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
             loading={isAutoMatchPending}
             disabled={isWriteLocked || !hasBankAccounts}
             onClick={onAutoMatch}
-            title={isWriteLocked ? lockTitle : !hasBankAccounts ? 'Sin cuenta bancaria 102-*' : 'Emparejar automáticamente movimientos coincidentes'}
+            title={isWriteLocked ? lockTitle : !hasBankAccounts ? 'Sin cuenta bancaria 102-*' : pilot2027 ? 'Mostrar propuestas sin aplicar' : 'Emparejar automáticamente movimientos coincidentes'}
             leftIcon={<RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />}
             className="order-1 flex-1 sm:flex-initial min-w-0"
           >
-            <span className="truncate">Conciliar Automáticamente</span>
+            <span className="truncate">{pilot2027?'Revisar coincidencias':'Conciliar Automáticamente'}</span>
           </Button>
 
           <div className="lg:hidden order-2 shrink-0">

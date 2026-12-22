@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useOptionalCompany } from '../context/CompanyContext';
+import { reviewAccess } from '../lib/bank-review';
+import { checkReviewMode } from '../lib/bank-review';
 import { useUIModal } from '../context/UIModalContext';
 import { PARTNER_ALLOWED_FISCAL_TABS, type FiscalBancosTabId } from './fiscal-bancos/FiscalBancosTabBar';
 import { useDiotBancosManager } from './fiscal-bancos/useDiotBancosManager';
@@ -58,6 +62,17 @@ export function useVistaFiscal() {
     handleAddBankLineSubmit
   } = useDiotBancosManager();
 
+  const session = useOptionalCompany();
+  const access = useQuery({
+    queryKey: ['erp27-access', activeCompanyId, session?.actorId, session?.effectiveCompanyRole],
+    queryFn: () => reviewAccess(activeCompanyId),
+    enabled: checkReviewMode() && !!activeCompanyId && !!session?.actorId && !session.isRoleResolving &&
+      activeTab === 'CONCILIACION' && !isPartnerPortal && !isReadOnlyClient && !isPeriodLocked,
+    retry: false,
+    gcTime: 0,
+  });
+  const permissions = access.isSuccess && !access.isFetching ? access.data : undefined;
+  const [preview, showBankPreview] = useState('');
   const [isActiveTabDirty, setIsActiveTabDirty] = useState(false);
   const [pendingTab, setPendingTab] = useState<FiscalBancosTabId | null>(null);
 
@@ -89,7 +104,8 @@ export function useVistaFiscal() {
     isPartnerPortal, isReadOnlyClient, autoMatchMutation, createPolizaFromBankMutation,
     unmatchBankLineMutation, addBankLineMutation, activeBankLineId, isCsvUploading,
     handleCsvFile, handleCsvUpload, handleDownloadDiotTxt, handleExportDiotCsv, reconFormula,
-    handleAddBankLineSubmit, setIsActiveTabDirty, pendingTab, setPendingTab, safeActiveTab,
+    handleAddBankLineSubmit, setIsActiveTabDirty, pendingTab, setPendingTab, safeActiveTab, preview, showBankPreview,
+    verifyMode: checkReviewMode(), permissions, reviewActor: session?.actorId, accessError: access.isError,
     handleSelectTab
   };
 }

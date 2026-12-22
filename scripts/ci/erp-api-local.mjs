@@ -1,3 +1,4 @@
+import { isLocalDocker } from './docker-local.mjs';
 // Ensayo HTTP autocontenido de LibrePaq. Ningún puerto publicado, volumen o credencial del proyecto.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -21,9 +22,7 @@ function docker(args,input) {
   if (r.status!==0) throw Error('Error de Docker '+args[0]+' '+(r.error?.code ?? r.stderr?.slice(-450)));
   return r.stdout.trim();
 }
-const endpoint = (process.env.DOCKER_HOST && !process.env.DOCKER_CONTEXT) ||
-  docker(['context','inspect','--format','{{.Endpoints.docker.Host}}']);
-assert.match(endpoint,/^(unix:\/\/\/|npipe:\/\/\/\/\.\/pipe\/)/i,'Solo Docker local');
+assert.ok(isLocalDocker(() => docker(['context','inspect','--format','{{.Endpoints.docker.Host}}'])), 'Se necesita Docker local');
 assert.equal(process.argv.length,2,'El ensayo usa las migraciones integradas');
 for (const img of Object.values(images)) docker(['image','inspect','--format','{{.Id}}',img]);
 const plan = installPlan();

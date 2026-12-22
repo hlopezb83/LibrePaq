@@ -41,6 +41,9 @@ export interface SourceData {
   thirdParty?: string | null;
   rfc?: string | null;
   foreign?: boolean;
+  // Evidencia operativa informativa. No autoriza pagos ni decisiones fiscales.
+  invoiceReview?: { serviceEnd: string; capturedOn: string; documentState: "pending" | "supported"; version: string };
+  bankEvidence?: Array<{ line: string; allocation: string; date: string; currency: string; amount: number }>;
   bankId?: string | null;
   // Si el banco liquida en otra divisa, importe real de la cartola y paridad en MXN.
   bankCurrency?: "USD" | "MXN";

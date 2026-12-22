@@ -55,7 +55,7 @@ export function useMonedaExtranjera(datos: ReturnType<typeof useCapturaExtranjer
         setMoneda('USD');
         setTipoCambio(dofRateInfo?.rate ?? resolveDofMonthlyFallback(fecha).rate);
       }
-      if (country === 'MEX') setCountry('USA');
+      if (country === 'MEX') setCountry(datos.requiresReview ? '' : 'USA');
       setDeductiblePct(100);
     }
   };

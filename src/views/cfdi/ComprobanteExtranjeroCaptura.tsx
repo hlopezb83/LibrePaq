@@ -132,6 +132,7 @@ export function ComprobanteExtranjeroCaptura({
         {isForeign && (
           <FormField label="País (ISO-3)" htmlFor="foreign-country" required className="sm:col-span-3">
             <Select id="foreign-country" name="country" value={country} onChange={(e) => setCountry(e.target.value)}>
+              {estado.requiresReview && <option value="">Seleccionar país</option>}
               {FOREIGN_COUNTRIES.map((c) => (
                 <option key={c.code} value={c.code}>{c.label}</option>
               ))}

@@ -9,6 +9,9 @@ export type RpcDef<
 };
 
 export type DatabaseFunctions = {
+  erp27_access: RpcDef<{p_company:string}>;
+  erp27_bank: RpcDef<{p_company:string;p_account:string;p_year:number;p_month:number;p_selection:Record<string,string>[]|null}>;
+  erp27_fiscal: RpcDef<{p_company:string;p_year:number;p_month:number;p_decision:Record<string,string>|null}>;
   erp_close_year: RpcDef<{
     p_company_id: string; p_ejercicio: number; p_poliza: Record<string, unknown>;
     p_movements: unknown[]; p_switch_to_period_13: boolean;

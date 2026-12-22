@@ -67,6 +67,7 @@ export function mapSupabaseCfdi(
         ? Number(row.deductible_pct)
         : undefined,
     ...(art5IvaClassification ? { art5IvaClassification } : {}),
+    ...(row.is_foreign_no_cfdi && row.deductible_pct === null ? { excludedFromFiscalCalculation: true } : {}),
     isForeignNoCfdi: Boolean(row.is_foreign_no_cfdi ?? false),
     taxBreakdown: readBreakdown(row.tax_breakdown),
     relatedDocs: readRelated(row.related_docs, row),

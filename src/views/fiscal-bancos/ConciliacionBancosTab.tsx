@@ -23,6 +23,7 @@ export interface ConciliacionBancosTabProps {
   isPeriodLocked: boolean;
   isReadOnlyClient?: boolean;
   addBankModalRef: React.RefObject<HTMLDialogElement | null>;
+  requiresReview?: boolean;
   onAutoMatch: () => void;
   isAutoMatchPending: boolean;
   isLoadingRecon: boolean;
@@ -54,7 +55,7 @@ export function usePanelConciliacion(props: ConciliacionBancosTabProps) {
   const {
     effectiveBankId, setSelectedBankId, bankAccounts, onOpenLedger,
     csvInputRef, isPeriodLocked, isReadOnlyClient: isReadOnlyClientProp = false, addBankModalRef,
-    onAutoMatch, isAutoMatchPending, isLoadingRecon, isErrorRecon,
+    requiresReview, onAutoMatch, isAutoMatchPending, isLoadingRecon, isErrorRecon,
     errorRecon, onRetryRecon, reconData, reconFormula,
     isCreatePolizaPending, onUnmatchBankLine, isUnmatchPending, activeBankLineId = null
   } = props;
@@ -137,7 +138,7 @@ export function usePanelConciliacion(props: ConciliacionBancosTabProps) {
 
   return {
     props, effectiveBankId, setSelectedBankId, bankAccounts, onOpenLedger, csvInputRef,
-    isPeriodLocked, addBankModalRef, onAutoMatch, isAutoMatchPending, isLoadingRecon,
+    isPeriodLocked, addBankModalRef, requiresReview, onAutoMatch, isAutoMatchPending, isLoadingRecon,
     isErrorRecon, errorRecon, onRetryRecon, reconData, reconFormula, isCreatePolizaPending,
     onUnmatchBankLine, isUnmatchPending, activeBankLineId, navigate, isReadOnly,
     isWriteLocked, queryClient, toast, bankPdfModalRef, showOnlyPending, setShowOnlyPending,

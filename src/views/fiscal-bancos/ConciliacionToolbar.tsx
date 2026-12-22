@@ -31,6 +31,7 @@ interface ConciliacionToolbarProps {
   onProposeN1: () => void;
   isSearchingN1: boolean;
   isApplyingN1: boolean;
+  requiresReview?: boolean;
   onAutoMatch: () => void;
   isAutoMatchPending: boolean;
   isWriteLocked: boolean;
@@ -42,7 +43,7 @@ export function useHerramientasBanco({
   showOnlyPending, onTogglePending, searchQuery = '', onSearchChange,
   csvInputRef, onCsvUpload, onCsvFile, isCsvUploading = false,
   onOpenPdfImport, onOpenAddLine, onExportExcel, isExportingExcel = false, onPrintPdf, canExport,
-  onProposeN1, isSearchingN1, isApplyingN1, onAutoMatch, isAutoMatchPending,
+  onProposeN1, isSearchingN1, isApplyingN1, requiresReview, onAutoMatch, isAutoMatchPending,
   isWriteLocked, isReadOnly
 }: ConciliacionToolbarProps) {
   const toast = useToast();
@@ -143,7 +144,7 @@ export function useHerramientasBanco({
     effectiveBankId, setSelectedBankId, bankAccounts, showOnlyPending, onTogglePending,
     searchQuery, onSearchChange, csvInputRef, isCsvUploading, onOpenPdfImport, onOpenAddLine,
     onExportExcel, isExportingExcel, onPrintPdf, canExport, onProposeN1, isSearchingN1,
-    isApplyingN1, onAutoMatch, isAutoMatchPending, isWriteLocked, isParsingXlsx, lockTitle,
+    isApplyingN1, requiresReview, onAutoMatch, isAutoMatchPending, isWriteLocked, isParsingXlsx, lockTitle,
     hasBankAccounts, isBusyUpload, csvDisabled, handleFileChange, secondaryMenuItems,
     renderLedgerBtn
   };
