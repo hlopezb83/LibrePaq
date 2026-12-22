@@ -4,7 +4,8 @@ import { sueldos605ManualInputs, polizaTemplateMovement } from './accounting-jso
 export const accountingRuleRecord = z.looseObject({
   id: z.string().min(1), companyId: z.string().min(1), name: z.string(), matchRfc: z.string().nullable(),
   matchClaveProdServ: z.string().nullable(), matchUsoCfdi: z.string().nullable(),
-  direction: z.enum(['EMITIDO', 'RECIBIDO']), operationAccountCode: z.string(),
+  direction: z.enum(['EMITIDO', 'RECIBIDO', 'ANY']), operationAccountCode: z.string(),
+  isActive: z.boolean().optional(), matchKeyword: z.string().nullable().optional(),
   counterAccountCode: z.string().nullable(), deductiblePct: z.number(), priority: z.number(),
   autoLearned: z.boolean(), createdAt: z.string(), updatedAt: z.string(),
 });
@@ -28,6 +29,7 @@ export const inventoryPeriodRecord = z.looseObject({
 
 export const bankN1MatchRecord = z.looseObject({
   id: z.string().min(1), companyId: z.string().min(1), bankLineId: z.string(), movementId: z.string(),
+  matchType: z.enum(['AUTO','MANUAL']).optional(),
   polizaId: z.string(), matchedAmount: z.number(), createdAt: z.string(),
 });
 

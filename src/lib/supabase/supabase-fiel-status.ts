@@ -80,14 +80,15 @@ export const statusReader = {
             autoSyncConsecutiveErrors: Number(data.auto_sync_consecutive_errors) || 0,
             autoSyncPausedReason: data.auto_sync_paused_reason ?? null
           };
-          fielStatusCache.set(companyId, s);
+          fielStatusCache.delete(companyId);
           return s;
         }
       } catch {
-        // Fallback a caché en memoria
+        // La ausencia de acceso nunca permite reutilizar un certificado consultado anteriormente.
       }
     }
 
+    // Solo generateTestFiel deposita aquí un ejemplo local. Las lecturas remotas no se almacenan.
     const cached = fielStatusCache.get(companyId);
     if (cached) {
       return cached;

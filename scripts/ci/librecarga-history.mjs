@@ -49,7 +49,31 @@ export function prepareMigration(file, body) {
           AND tgname='trg_enforce_poliza_movements_double_entry') THEN ${statement} END IF;
         END $parity$;`);
     }
-    body += "\n" + guard;
+    // El puente agrega documentos ficticios entre la base y la actualización.
+    // La base publicada ya tenía las ocho columnas fiscales fuera del historial.
+    // Reproducirlas sólo en el laboratorio vacío, nunca rellenar CFDI existentes.
+    const fiscal = fs.readFileSync(path.join(paq,'supabase/migrations/20261229000031_erp_paridad_contable.sql'),'utf8');
+    const columns = fiscal.match(/^  ADD COLUMN IF NOT EXISTS \w+ numeric\(14,2\) NOT NULL DEFAULT 0,/gm);
+    if (columns?.length !== 8) throw Error('Revisar el desglose fiscal de la base del puente');
+    body += "\n" + guard + `
+      DO $base$ BEGIN
+        IF to_regnamespace('puente_test') IS NOT NULL AND NOT EXISTS (SELECT FROM public.cfdi_documents) THEN
+          ALTER TABLE public.cfdi_documents ${columns.join('\n').slice(0,-1)};
+        END IF;
+      END $base$;`;
   }
-  return { pre, body };
+  // El puente arranca psql como supabase_admin. Las RPC deben nacer con el
+  // mismo propietario y privilegios por defecto que en la instalación normal.
+  // El libro de pruebas del puente vive fuera de public y lo crea su ejecutor.
+  const bridge = file === 'supabase/migrations/20261022000000_init_librepaq.sql' ? `
+    DO $local$ BEGIN
+      IF current_user='supabase_admin' AND to_regnamespace('puente_test') IS NOT NULL THEN
+        GRANT USAGE ON SCHEMA supabase_migrations TO postgres;
+        GRANT SELECT,INSERT ON supabase_migrations.schema_migrations TO postgres;
+        CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;
+        CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+      END IF;
+    END $local$;
+  ` : '';
+  return { pre: bridge + 'SET LOCAL ROLE postgres;\n' + pre, body };
 }

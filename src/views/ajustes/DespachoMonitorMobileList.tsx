@@ -72,7 +72,7 @@ export function DespachoMonitorMobileList({
                 <strong className="font-mono tabular-nums text-slate-900">{row.pendingBankLinesCount}</strong>
               </div>
               <div>
-                <span className="text-slate-600 block">Día 17</span>
+                <span className="text-slate-600 block">Día 17 estimado</span>
                 {row.dia17Ready ? (
                   <strong className="font-mono tabular-nums text-emerald-800 inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" aria-hidden="true" />

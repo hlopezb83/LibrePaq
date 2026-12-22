@@ -1,3 +1,4 @@
+import { thirdPartyPercentage } from '../../shared/third-party-percentage';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CompanyBackupBundle } from '../../shared/types';
 import { chunkArray } from './supabase-pagination';
@@ -100,7 +101,7 @@ export async function restoreFiscalRecords(client: SupabaseClient, companyId: st
     const tpToUpsert = bundle.thirdParties.map((tp) => {
       const ext: typeof tp & { estatus69b?: string } = tp;
       const estatus = (tp.estatus69B || ext.estatus69b || 'LIMPIO') as string;
-      const deductiblePct = Math.max(0, Math.min(100, Math.round(Number(ext.deductiblePct ?? 100))));
+      const deductiblePct = thirdPartyPercentage(ext.deductiblePct);
       const cleanPais = tp.pais?.trim().toUpperCase() || null;
       const regionFronteriza = String(tp.regionFronteriza ?? 'NORTE').toUpperCase() === 'SUR' ? 'SUR' : 'NORTE';
       return {
@@ -119,6 +120,7 @@ export async function restoreFiscalRecords(client: SupabaseClient, companyId: st
         id_fiscal: tp.idFiscal?.trim() || null,
         pais: cleanPais,
         jurisdiccion_fiscal: cleanPais === 'ZZZ' ? (tp.jurisdiccionFiscal?.trim() || null) : null,
+        art5_iva_classification: tp.art5IvaClassification ?? null,
         region_fronteriza: regionFronteriza
       };
     });

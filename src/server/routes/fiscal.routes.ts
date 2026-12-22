@@ -9,7 +9,10 @@ import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarActivosFijos } from './fixed-assets.routes';
 import { resolveQueryCompany, resolveBodyCompany, routeErr } from './fiscal-context';
 
+import { dossierRoutes } from './fiscal-dossier.routes';
+
 export const fiscalRoutes = new Hono();
+fiscalRoutes.route('/', dossierRoutes);
 fiscalRoutes.route('/', fiscalParamsTpRoutes);
 
 // Period Locks

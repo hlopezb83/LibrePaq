@@ -1,3 +1,4 @@
+import { thirdPartyPercentage } from '../../shared/third-party-percentage';
 import { db } from '../connection';
 import type { CfdiDocument, CompanyBackupBundle } from '../../shared/types';
 import { assertNoCrossTenantRowId } from './backup-restore-guards';
@@ -68,13 +69,13 @@ export function restoreSqliteThirdPartiesAndBank(
       INSERT OR REPLACE INTO third_parties (
         id, company_id, rfc, nombre, rol, cuenta_operacion_code, cuenta_contrapartida_code,
         tipo_tercero_diot, tipo_operacion_diot, tasa_iva_default, deductible_pct, estatus_69b,
-        id_fiscal, pais, jurisdiccion_fiscal, region_fronteriza, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id_fiscal, pais, jurisdiccion_fiscal, region_fronteriza, art5_iva_classification, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const tp of bundle.thirdParties) {
       assertNoCrossTenantRowId('third_parties', tp.id, companyId);
       const legacyStatus = 'estatus69b' in tp && typeof tp.estatus69b === 'string' ? tp.estatus69b : '';
-      const deductiblePct = Math.max(0, Math.min(100, Math.round(Number(tp.deductiblePct ?? 100))));
+      const deductiblePct = thirdPartyPercentage(tp.deductiblePct);
       const cleanPais = tp.pais?.trim().toUpperCase() || null;
       const region = String(tp.regionFronteriza ?? 'NORTE').toUpperCase() === 'SUR' ? 'SUR' : 'NORTE';
       insertTp.run(
@@ -94,6 +95,7 @@ export function restoreSqliteThirdPartiesAndBank(
         cleanPais,
         cleanPais === 'ZZZ' ? (tp.jurisdiccionFiscal?.trim() || null) : null,
         region,
+        tp.art5IvaClassification ?? null,
         tp.updatedAt || new Date().toISOString()
       );
     }

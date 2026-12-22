@@ -61,6 +61,15 @@ function loadTaxParamMap(companyId: string, ejercicio: number, periodo: number):
     const p = Number(r.periodo ?? 0);
     byPeriod.set(p, mapTaxParamRow(companyId, ejercicio, p, r));
   }
+  const verifiedIva: TaxParametersRecord['verifiedIva'] = {};
+  const entries = db.query<{target: number; payload: string}, [string, number, number]>(
+    'SELECT target,payload FROM fiscal_evidence WHERE company_id=? AND target BETWEEN ? AND ? ORDER BY seq DESC'
+  ).all(companyId, ejercicio * 100 + 1, ejercicio * 100 + Math.min(periodo,12));
+  for (const row of entries) {
+    const { credit, expense } = JSON.parse(row.payload);
+    verifiedIva[row.target % 100] ??= { credit, expense };
+  }
+  byPeriod.set(0, { ...(byPeriod.get(0) ?? mapTaxParamRow(companyId, ejercicio, 0)), verifiedIva });
   return byPeriod;
 }
 

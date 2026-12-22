@@ -161,7 +161,26 @@ describe('Ronda 16 Ola 2 — sat-status-verify', () => {
     const saved = db.upserts.flatMap((u) => u.rows);
     expect(saved.find((r) => r.rfc === 'AAA010101AAA')).toBeUndefined();
     expect(saved.find((r) => r.rfc === 'BBB010101BBB')?.situacion).toBe('DEFINITIVO');
-    expect(saved.find((r) => r.rfc === 'CCC010101CCC')?.situacion).toBe('SENTENCIA_FAVORABLE');
+    expect(saved.find((r) => r.rfc === 'CCC010101CCC')).toMatchObject({ situacion: 'FAVORABLE', status: 'LIMPIO' });
+    expect(saved.find((r) => r.rfc === 'BBB010101BBB')?.status).toBe('DEFINITIVO_EFOS');
+  });
+
+  test('Un estado ambiguo no clasifica al tercero ni deja un lote parcial', async () => {
+    const { client, db } = makeFakeSupabase({ sat_efos_69b: [
+      { rfc: 'AAA010101AAA', situacion: 'Sentencia desfavorable' }
+    ] });
+    const check = await handleCheck69B(client, { action: 'CHECK_69B', companyId: 'c', rfcs: ['AAA010101AAA'] }, {});
+    expect(check.status).toBe(409);
+    expect(db.updates).toHaveLength(0);
+    const upload = await handleUpsert69BBatch(client, {
+      action: 'UPSERT_69B_BATCH', records: [
+        { rfc: 'BBB010101BBB', situacion: 'Definitivo' },
+        { rfc: 'CCC010101CCC', situacion: 'Sentencia desfavorable' }
+      ]
+    }, {});
+    expect(upload.status).toBe(400);
+    expect(await upload.text()).toContain('fila 2');
+    expect(db.upserts).toHaveLength(0);
   });
 
   test('3. cliente: dedupe 69-B por precedencia', () => {

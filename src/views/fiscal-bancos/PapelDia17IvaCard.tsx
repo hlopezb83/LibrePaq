@@ -20,12 +20,12 @@ export function PapelDia17IvaCard({ workpaper }: { workpaper: FiscalWorkpaperRes
           <dd className="font-semibold text-slate-900">{formatCurrency(workpaper.ivaDefinitivo.ivaTrasladadoCobrado)}</dd>
         </div>
         <div className="flex justify-between">
-          <dt className="font-sans text-slate-600">(-) IVA Acreditable Pagado DIOT:</dt>
+          <dt className="font-sans text-slate-600">(-) IVA acreditable del periodo (incluye enteros aprobados)</dt>
           <dd className="text-emerald-700">-{formatCurrency(workpaper.ivaDefinitivo.ivaAcreditablePagado)}</dd>
         </div>
         {ivaRetEnterado > 0 && (
           <div className="flex justify-between text-[11px] text-emerald-800 pl-3">
-            <dt className="font-sans">Incluye IVA Ret. Enterado M-1 (Art. 5-IV):</dt>
+            <dt className="font-sans">Incluye IVA retenido con aplicación aprobada (Art. 5-IV):</dt>
             <dd className="font-semibold">{formatCurrency(ivaRetEnterado)}</dd>
           </div>
         )}

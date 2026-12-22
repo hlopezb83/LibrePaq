@@ -3,7 +3,6 @@ import { Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { BankLinePolizaMultiLines, BankLineSinglePreviewTable } from './BankLinePolizaMultiLines';
 import type { usePolizaBancaria } from './BankLinePolizaModal';
-
 export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBancaria>) {
   const {
     line, isSubmitting, onClose, onSubmit, dialogRef, submitLock, affectable, bankAcc,
@@ -11,7 +10,6 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
     setMultiMode, multiRows, setMultiRows, activePreset, setIsDirty, confirmDiscard,
     setConfirmDiscard, handleSafeClose, amount, baseAmt, ivaAmt, isMultiBalanced, accountWarning, applyPreset
   } = estado;
-
   return (
     <ModalShell
       dialogRef={dialogRef}
@@ -82,7 +80,6 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700">
             <span className="font-semibold text-slate-900">Concepto bancario:</span> {line.descripcion}
           </div>
-
           <div className="space-y-1.5">
             <span className="block text-[11px] font-bold uppercase text-slate-600">Atajos Rápidos</span>
             <div className="flex flex-wrap gap-1.5">
@@ -91,7 +88,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
                 { id: 'INTERES', label: 'Intereses s/IVA', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' },
                 { id: 'TRASPASO', label: 'Traspaso entre Cuentas', cls: 'bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200' },
                 { id: 'IMPUESTOS', label: 'Pago Impuestos SAT (DyP)', cls: 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100' },
-                { id: 'PPD_IVA', label: 'PPD con IVA', cls: 'bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100' }
+                { id: 'PPD_IVA', label: 'PPD con IVA 16% sin retenciones', cls: 'bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100' }
               ] as const).map((p) => (
                 <Button
                   key={p.id}
@@ -105,8 +102,13 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
                 </Button>
               ))}
             </div>
+            {activePreset === 'PPD_IVA' && <p className="text-xs text-amber-900" role="status">
+              Sólo para pagos sin retenciones a tasa única del 16%. Si hay retenciones, concilie el banco con el complemento de pago por UUID.
+            </p>}
+            {activePreset === 'IMPUESTOS' && <p className="text-xs text-amber-900" role="status">
+              Separe principal, recargos y actualización. El entero de IVA requiere cotejo en el expediente fiscal.
+            </p>}
           </div>
-
           <Checkbox
             id="bank-poliza-multi-toggle"
             checked={multiMode}
@@ -117,7 +119,6 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
             label="Dividir en múltiples contracuentas"
             containerClassName="select-none"
           />
-
           {accountWarning && <p role="alert" className="text-xs font-medium text-amber-900">{accountWarning}</p>}
           {multiMode ? (
             <BankLinePolizaMultiLines
@@ -152,7 +153,6 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
                   ))}
                 </Select>
               </FormField>
-
               <Checkbox
                 id="bank-poliza-iva-toggle"
                 checked={desglosarIva}
@@ -166,7 +166,6 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
               />
             </>
           )}
-
           {!multiMode && (
             <BankLineSinglePreviewTable
               isWithdrawal={isWithdrawal}
@@ -178,7 +177,6 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
               desglosarIva={desglosarIva}
             />
           )}
-
           {confirmDiscard && (
             <InlineConfirm
               tone="warning"

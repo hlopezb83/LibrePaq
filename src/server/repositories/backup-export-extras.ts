@@ -1,3 +1,4 @@
+import { thirdPartyPercentage } from '../../shared/third-party-percentage';
 import { readTemplateMovements } from '../../shared/accounting-json';
 import { db } from '../connection';
 import type { BusinessSegment, CfdiDocument, CustomInpcEntry, FiscalLossCarryforward, FixedAssetRecord, Poliza, PolizaTemplate, PolizaType, ThirdPartyRecord } from '../../shared/types';
@@ -99,7 +100,7 @@ export function enrichExtraSqliteExport(
       const region = String(ex?.region_fronteriza ?? tp.regionFronteriza ?? 'NORTE').toUpperCase();
       return {
         ...tp,
-        deductiblePct: Math.round(Number(ex?.deductible_pct ?? tp.deductiblePct ?? 100)),
+        deductiblePct: thirdPartyPercentage(ex?.deductible_pct ?? tp.deductiblePct),
         regionFronteriza: region === 'SUR' ? 'SUR' : 'NORTE'
       };
     }),

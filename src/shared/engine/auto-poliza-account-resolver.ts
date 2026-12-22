@@ -19,6 +19,16 @@ export function resolveFiscalAccount(
     'El catálogo de cuentas está vacío para la empresa activa.'
   );
 
+  if (roleKey === 'IVA_RETENIDO_PENDIENTE_ENTERO' || roleKey === 'IVA_RETENIDO_POR_PAGAR' || roleKey === 'IVA_PENDIENTE_PAGO') {
+    const spec = FISCAL_ACCOUNT_ROLES[roleKey];
+    const dedicated = accounts.find(a => a.code === spec.code && a.isAffectable && a.type === spec.fallbackType &&
+      a.satGroupCode === spec.satGroupCode && /iva/i.test(a.name) &&
+      (roleKey === 'IVA_PENDIENTE_PAGO' ? !/reten/i.test(a.name) : /reten/i.test(a.name)) &&
+      (roleKey !== 'IVA_RETENIDO_POR_PAGAR' || !/ppd|pendiente de pago/i.test(a.name)));
+    if (!dedicated) throw new Error('Revise o dé de alta la cuenta exclusiva ' + spec.code + ' con agrupador ' + spec.satGroupCode + ' antes de contabilizar.');
+    return dedicated;
+  }
+
   if (explicitIdOrCode) {
     const explicit = accounts.find(
       (a) => a.id === explicitIdOrCode || a.code === explicitIdOrCode

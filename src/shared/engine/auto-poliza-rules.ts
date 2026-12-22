@@ -40,6 +40,7 @@ export function buildStandardIngresoMovements(
       ? resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_PAGADO')
       : resolveFiscalAccount(accounts, 'IVA_PENDIENTE_PAGO');
 
+    if (ivaRetCents > ivaCents) throw new Error('La retención supera el IVA trasladado. Revise el CFDI.');
     const ivaPendEnteroCents = esPagado && ivaRetCents > 0 ? Math.min(ivaCents, ivaRetCents) : 0;
     appendRecibidoDeductibleMovements({
       movements,
@@ -55,7 +56,7 @@ export function buildStandardIngresoMovements(
     if (ivaPendEnteroCents > 0) {
       appendDeferredIvaRetenidoMovements({
         movements, accounts, accIvaRetPend: resolveFiscalAccount(accounts, 'IVA_RETENIDO_PENDIENTE_ENTERO'),
-        ref, ivaRetPendCents: ivaPendEnteroCents, deductiblePct: overrides?.deductiblePct
+        ref, ivaRetPendCents: ivaPendEnteroCents, ivaGrossCents: ivaCents, deductiblePct: overrides?.deductiblePct
       });
     }
     if (isrRetCents > 0) {

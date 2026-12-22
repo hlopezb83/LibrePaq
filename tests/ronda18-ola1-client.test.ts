@@ -142,7 +142,7 @@ describe('Ronda 18 Ola 1: Client Security & Deliverable Branding [ME-06]', () =>
     expect(failOrgResult).toEqual({ savedToCloud: false });
   });
 
-  test('FIEL credentials are cached in memory only and never persisted to localStorage', async () => {
+  test('FIEL remota no se conserva tras perder acceso ni se persiste en localStorage', async () => {
     if (supabase) {
       fromSpy = spyOn(supabase, 'from').mockImplementation((() => ({
         select: () => ({
@@ -196,7 +196,8 @@ describe('Ronda 18 Ola 1: Client Security & Deliverable Branding [ME-06]', () =>
     expect(mockStorage.getItem('librepaq_fiel_credentials_comp-fiel-1')).toBeNull();
 
     const fetched = await supabaseFielAndSoap.getFielStatus('comp-fiel-1');
-    expect(fetched.hasCredentials).toBe(true);
+    expect(fetched.hasCredentials).toBe(false);
+    expect(fetched.rfcTitular).toBeNull();
     expect(fetched.companyId).toBe('comp-fiel-1');
     expect(mockStorage.getItem('librepaq_fiel_credentials_comp-fiel-1')).toBeNull();
 

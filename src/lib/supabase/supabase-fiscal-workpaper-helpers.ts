@@ -136,16 +136,25 @@ export async function loadSupabaseTaxParamMap(
 ): Promise<Map<number, TaxParametersRecord>> {
   const byPeriod = new Map<number, TaxParametersRecord>();
   if (!supabase) return byPeriod;
-  const { data: rows } = await supabase
+  const { data: rows, error: paramsError } = await supabase
     .from('tax_parameters')
     .select('*')
     .eq('company_id', companyId)
     .eq('ejercicio', ejercicio)
     .lte('periodo', Math.max(0, periodo))
     .order('periodo', { ascending: true });
+  if (paramsError) throw new Error('No se pudieron cargar los parámetros fiscales.');
   for (const r of rows ?? []) {
     const p = Number((r as { periodo?: number }).periodo ?? 0);
     byPeriod.set(p, mapSupabaseTaxParamRow(companyId, ejercicio, p, r as Record<string, unknown>));
   }
+  const { data, error } = await supabase.rpc('fiscal_iva_projection', {
+    p_company: companyId, p_year: ejercicio, p_period: periodo
+  });
+  if (error) throw new Error('No se pudieron verificar los enteros aprobados. Revise la migración fiscal y los permisos.');
+  byPeriod.set(0, {
+    ...(byPeriod.get(0) ?? mapSupabaseTaxParamRow(companyId, ejercicio, 0, null)),
+    verifiedIva: data ?? {}
+  });
   return byPeriod;
 }

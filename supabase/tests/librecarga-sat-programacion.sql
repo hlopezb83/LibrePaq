@@ -15,8 +15,8 @@ BEGIN
     VALUES(co,actor,co,'Prueba','XEXX010101001','601','64000'),
           (other_co,actor,co,'Otra empresa','AAA010101AAA','601','64000');
   INSERT INTO public.fiel_credentials(company_id,rfc_titular,nombre_titular,numero_serie,valid_from,valid_to,
-    sha1_fingerprint,cer_base64,key_base64,private_key_pem,has_private_key,auto_sync_enabled)
-    VALUES(co,'XEXX010101001','QA','0000','2020-01-01','2099-01-01','qa','qa','qa','qa',true,true);
+    sha1_fingerprint,cer_base64,key_base64,private_key_pem,has_private_key,auto_sync_enabled,encryption_version)
+    VALUES(co,'XEXX010101001','QA','0000','2020-01-01','2099-01-01','qa','qa','qa','ENC:v1:AAAAAAAAAAAAAAAA:AAAA',true,true,'aes-256-gcm-v1');
   INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,emisor_rfc,emisor_nombre,
     receptor_rfc,receptor_nombre,concepto_principal,moneda,tipo_cambio,total,xml_raw,status_sat)
     VALUES(co,co,cfdi,make_date(yr,1,1),'I','RECIBIDO','CCC010101CC1','Prueba','XEXX010101001',

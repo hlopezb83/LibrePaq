@@ -9,6 +9,14 @@ export type RpcDef<
 };
 
 export type DatabaseFunctions = {
+  erp_close_year: RpcDef<{
+    p_company_id: string; p_ejercicio: number; p_poliza: Record<string, unknown>;
+    p_movements: unknown[]; p_switch_to_period_13: boolean;
+  }, { closed: boolean; polizaId: string; folio: number; ejercicio: number; periodo: number }>;
+  fiscal_iva_monitor: RpcDef<{ p_targets: Record<string,number> }, Record<string,{ credit:number; expense:number }>>;
+  fiscal_iva_projection: RpcDef<{ p_company: string; p_year: number; p_period: number },
+    Record<number, { credit: number; expense: number }>>;
+  fiscal_dossier: RpcDef<{ p_company: string; p_month: number; p_cmd: import('../shared/fiscal-dossier').DossierCommand }>;
   erp_post_bank_line: RpcDef<{ p_company: string; p_line: string; p_movements: unknown[] },
     { id: string; reused: boolean; folio?: number }>;
   erp_journal_rows: RpcDef<{ p_company: string; ids: string[] }>;

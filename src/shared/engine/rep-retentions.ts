@@ -3,8 +3,9 @@ import { parseXmlRetencionDrByDocUuid } from './auto-poliza-rep-retention-xml';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import { computeRepDocBreakdown } from './auto-poliza-related';
 import type { AutoPolizaMovementDraft, AutoPolizaOverrides } from './auto-poliza-types';
+import { clampDeductiblePct } from './auto-poliza-deductible';
 import { toCents } from './invariants-and-math';
-import { makeDraft, toMxnCents, resolveRecibidoIsrRetentionAccount, findPendingRetentionAccount } from './rep-accounting-lines';
+import { makeDraft, toMxnCents, resolveRecibidoIsrRetentionAccount, resolvePendingIvaRetentionAccount, findPendingRetentionAccount } from './rep-accounting-lines';
 
 export function appendRepRetentions(
   cfdi: CfdiDocument,
@@ -15,13 +16,13 @@ export function appendRepRetentions(
   counterpartyCents: number,
   breakdown: ReturnType<typeof computeRepDocBreakdown>,
   overrides?: AutoPolizaOverrides
-): { histIsr: number; payIsr: number; histIva: number; payIva: number; rawPayIva: number } {
+): { histIsr: number; payIsr: number; histIva: number; payIva: number; deferredIva: number } {
   const esRecibido = cfdi.direction === 'RECIBIDO';
   let histIsr = 0;
   let payIsr = 0;
   let histIva = 0;
   let payIva = 0;
-  let rawPayIva = 0;
+  let deferredIva = 0;
 
   const pushPair = (
     resolvePend: () => Account | undefined,
@@ -29,10 +30,15 @@ export function appendRepRetentions(
     hCents: number,
     pCents: number,
     label: string,
-    isIsr: boolean
+    isIsr: boolean,
+    paidIva = 0,
+    pct = 100
   ) => {
     if (hCents <= 0 && pCents <= 0) return;
-    if (!isIsr) rawPayIva += pCents;
+    if (esRecibido && !isIsr) {
+      if (pCents > paidIva) throw new Error('La retención excede el IVA asignado al comprobante. Revise el REP.');
+      deferredIva += Math.round(paidIva * pct / 100) - Math.round((paidIva - pCents) * pct / 100);
+    }
     const pend = resolvePend();
     if (!pend) return;
     const payAcc = resolveTarget();
@@ -63,7 +69,7 @@ export function appendRepRetentions(
       : accounts.find((a) => a.isAffectable && a.code === '113-02-003');
   const getPendIva = () =>
     esRecibido
-      ? findPendingRetentionAccount(accounts, 'IVA')
+      ? resolvePendingIvaRetentionAccount(accounts)
       : accounts.find((a) => a.isAffectable && a.code === '113-01-003');
 
   const headerCur = (cfdi.moneda || 'MXN').toUpperCase();
@@ -107,11 +113,13 @@ export function appendRepRetentions(
         pushPair(
           getPendIva,
           () => resolveFiscalAccount(accounts, esRecibido ? 'IVA_RETENIDO_POR_PAGAR' : 'IVA_ACREDITABLE_RETENIDO'),
-          h, p, 'IVA', false
+          h, p, 'IVA', false, e.payIvaCents, e.deductiblePct
         );
       }
     }
-    return { histIsr, payIsr, histIva, payIva, rawPayIva };
+    if (esRecibido && !singleDoc && cfdi.ivaRetenido > 0 && Math.abs(payIva - toMxnCents(cfdi.ivaRetenido,cfdi)) > 1)
+      throw new Error('La retención de IVA por UUID no coincide con el total del REP.');
+    return { histIsr, payIsr, histIva, payIva, deferredIva };
   }
 
   const singleMeta =
@@ -134,10 +142,14 @@ export function appendRepRetentions(
     () => (esRecibido ? resolveRecibidoIsrRetentionAccount(cfdi, accounts, singleMeta) : resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO')),
     hIsr, pIsr, 'ISR', true
   );
+  if (esRecibido && pIva > 0 && breakdown.entries.length > 1) {
+    throw new Error('Falta el desglose de IVA retenido por UUID del REP múltiple.');
+  }
   pushPair(
     getPendIva,
     () => resolveFiscalAccount(accounts, esRecibido ? 'IVA_RETENIDO_POR_PAGAR' : 'IVA_ACREDITABLE_RETENIDO'),
-    hIva, pIva, 'IVA', false
+    hIva, pIva, 'IVA', false, breakdown.totalPayIvaCents,
+    clampDeductiblePct(overrides?.deductiblePct ?? singleMeta?.deductiblePct)
   );
-  return { histIsr, payIsr, histIva, payIva, rawPayIva };
+  return { histIsr, payIsr, histIva, payIva, deferredIva };
 }

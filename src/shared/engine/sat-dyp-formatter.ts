@@ -111,11 +111,11 @@ export function buildSatDypCasillas(
   } else {
     push('iva-b16', 'IVA', 'Valor de actos gravados tasa 16%', 'DyP IVA · Actos 16%', iva.actosGravadosCobrado16);
   }
-  const ivaRetEnteradoAnt = iva.ivaRetenidoEnteradoMesAnterior ?? workpaper.parameters?.ivaRetenidoEnteradoMesAnterior ?? 0;
+  const ivaRetEnteradoAnt = iva.ivaRetenidoEnteradoMesAnterior ?? 0;
   push('iva-tras', 'IVA', 'IVA trasladado cobrado', 'DyP IVA · IVA a cargo', iva.ivaTrasladadoCobrado);
   push('iva-acred', 'IVA', 'IVA acreditable pagado', 'DyP IVA · IVA acreditable', iva.ivaAcreditablePagado);
   if (ivaRetEnteradoAnt > 0) {
-    push('iva-acred-ret-ent', 'IVA', 'IVA retenido enterado mes anterior acreditable (Art. 5-IV LIVA)', 'DyP IVA · IVA ret. enterado M-1', ivaRetEnteradoAnt);
+    push('iva-acred-ret-ent', 'IVA', 'IVA retenido con aplicación aprobada (Art. 5-IV LIVA)', 'DyP IVA · IVA retenido con aplicación aprobada', ivaRetEnteradoAnt);
   }
   push('iva-ret-acred', 'IVA', 'IVA retenido por clientes acreditable', 'DyP IVA · IVA retenido', iva.ivaRetenidoAcreditable ?? 0);
   push('iva-favor-ant', 'IVA', 'Acreditamiento saldo a favor anterior', 'DyP IVA · Saldo a favor aplicado', iva.saldoFavorIvaAcreditable);

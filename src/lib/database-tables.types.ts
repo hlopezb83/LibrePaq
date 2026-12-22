@@ -90,7 +90,7 @@ export type CoreDatabaseTables = {
     patente: string;
     ejercicio: number;
     fecha_pedimento: string;
-    rfc_agente_aduanal: string;
+    rfc_agente_aduanal: string | null;
     valor_aduanal: number;
     igi: number;
     dta: number;
@@ -136,6 +136,8 @@ export type CoreDatabaseTables = {
     match_rfc: string | null;
     match_clave_prod_serv: string | null;
     match_uso_cfdi: string | null;
+    match_keyword: string | null;
+    is_active: boolean;
     direction: string;
     operation_account_code: string;
     counter_account_code: string | null;

@@ -96,13 +96,13 @@ export function mapAudit(r: Record<string, unknown>) {
 
 export async function getCallerContext(supabase: SupabaseClient, user: User) {
   const email = (user.email || '').trim().toLowerCase();
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from('user_profiles')
     .select('status, platform_role, is_superadmin, workspace_id')
     .eq('id', user.id)
     .maybeSingle();
 
-  const suspended = String(profile?.status || '').toUpperCase() === 'SUSPENDIDO';
+  if (error || profile?.status !== 'ACTIVO') return { rejected: error ? 503 : 403 } as const;
   const isSuper =
     isSuperAdminEmail(email) ||
     user.app_metadata?.role === 'superadmin' ||
@@ -112,7 +112,7 @@ export async function getCallerContext(supabase: SupabaseClient, user: User) {
   return {
     userId: user.id,
     email,
-    suspended,
+    rejected: null,
     isSuper,
     isSupport,
     profileWorkspaceId: profile?.workspace_id ? String(profile.workspace_id) : null,
@@ -120,7 +120,7 @@ export async function getCallerContext(supabase: SupabaseClient, user: User) {
   };
 }
 
-export type CallerContext = Awaited<ReturnType<typeof getCallerContext>>;
+export type CallerContext = Extract<Awaited<ReturnType<typeof getCallerContext>>, { rejected: null }>;
 
 export async function isWorkspaceSocio(
   supabase: SupabaseClient,

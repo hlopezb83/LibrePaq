@@ -1,3 +1,4 @@
+import { FiscalDossier } from './fiscal-bancos/FiscalDossier';
 import { MESES_SAT } from '../shared/sat-constants';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { Button, EmptyState, InlineConfirm, SectionCard } from '../components/ui';
@@ -91,6 +92,7 @@ export function EstadoDeReportes(estado: ReturnType<typeof useVistaReportes>) {
         </div>
       )}
 
+      {safeActiveTab === 'ENTREGABLES' && <FiscalDossier companyId={data.company.id} year={data.ejercicio} period={data.periodo} />}
       <InformesContables {...estado} mesNombre={mesNombre} />
     </div>
   );

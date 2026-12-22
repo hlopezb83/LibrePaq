@@ -20,7 +20,7 @@ export function mapSupabaseThirdParty(t: Record<string, unknown>): ThirdPartyWit
     cuentaOperacionCode: String(t.cuenta_operacion_code || '201-01-001'),
     cuentaContrapartidaCode: String(t.cuenta_contrapartida_code || '601-01-001'),
     tipoTerceroDiot: ((t.tipo_tercero_diot as '04' | '05' | '15') || '04'),
-    tipoOperacionDiot: (t.tipo_operacion_diot as '03' | '06' | '85') || '85',
+    tipoOperacionDiot: (t.tipo_operacion_diot as ThirdPartyRecord['tipoOperacionDiot']) || '85',
     tasaIvaDefault: (t.tasa_iva_default === 8 ? 8 : t.tasa_iva_default === 0 ? 0 : 16) as 16 | 8 | 0,
     regionFronteriza: rawRegion === 'SUR' ? 'SUR' : 'NORTE',
     deductiblePct: Number(t.deductible_pct ?? t.deductiblePct ?? 100),

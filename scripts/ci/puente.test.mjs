@@ -218,3 +218,34 @@ test('El build espera la plataforma y el navegador exige éxito de ambos proceso
     await assert.rejects(prepareLab(out), /nuevo/);
   }
 });
+
+test('El diagnóstico muestra exclusivamente el primer archivo sin confirmar y la categoría de la causa', async()=>{
+  const {diagnosis} = await import('./puente-diagnostico.mjs');
+  const first='supabase/migrations/20261229000038_erp_rutas_de_acceso.sql';
+  const next='supabase/migrations/20261229000039_erp_funciones_heredadas.sql';
+  const secret='secreto-ficticio';
+  const step={estado:'fallido',nombre:secret,comando:['node','scripts/puente/local-replay.mjs','lp',secret]};
+  const sample={etapas:[{estado:'aprobado'},step,{estado:'pendiente'}]};
+  const data={applied:first+'\n',tracked:[first,next].join('\n'),
+    script:[first,next].map(f=>'\\echo APLICANDO '+f).join('\r\n'),
+    log:'[local] 2026-12-22 06:25:40.500 UTC [16] supabase_admin@postgres ERROR:  Firma, propietario, cuerpo o acceso a funciones sin revisar '+secret+'\nDETAIL: '+secret};
+  const text=diagnosis(sample,(side,stage)=>{assert.equal(side,'lp');assert.equal(stage,step);return data;});
+  assert.ok(text.includes('Etapa 2 de 3') && text.includes(next) && text.includes('propietario'));
+  assert.ok(!text.includes(secret) && !text.includes(first));
+  const missing=diagnosis(sample,()=>({...data,log:data.log.replace('Firma, propietario, cuerpo o acceso a funciones sin revisar','Falta desglose de CFDI históricos')}));
+  assert.match(missing,/columnas de desglose fiscal/);
+  assert.ok(!missing.includes(secret));
+  const unknown=diagnosis(sample,()=>({...data,tracked:'',log:'ERROR: '+secret}));
+  assert.ok(!unknown.includes(next) && !unknown.includes(secret) && unknown.includes('sin clasificar'));
+  assert.match(diagnosis(sample,()=>{throw Error(secret);}),/^Puente · Etapa 2 de 3 · Migraciones de LibrePaq · Causa sin clasificar$/);
+  assert.equal(diagnosis({etapas:[]}),null);
+});
+
+test('Un comando de diagnóstico inesperado no consulta Docker ni expone contenido de la etapa',async()=>{
+  const {diagnosis} = await import('./puente-diagnostico.mjs');
+  let queries=0;
+  const text=diagnosis({etapas:[{estado:'fallido',comando:['node','scripts/puente/local-replay.mjs','lp\n::error::privado'],
+    errorEjecucion:'ENOENT'}]},()=>{queries++;});
+  assert.equal(queries,0);
+  assert.equal(text,'Puente · Etapa 1 de 1 · Ejecutable local no disponible');
+});

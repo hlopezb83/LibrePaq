@@ -144,6 +144,7 @@ function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
 describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 17', () => {
   const createdCompanyIds: string[] = [];
   let fetchSpy: ReturnType<typeof spyOn> | null = null;
+  let rpcSpy: ReturnType<typeof spyOn> | null = null;
   let fromSpy: ReturnType<typeof spyOn> | null = null;
 
   initDatabase();
@@ -151,6 +152,7 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
   afterEach(() => {
     fetchSpy?.mockRestore();
     fetchSpy = null;
+    rpcSpy?.mockRestore();
     fromSpy?.mockRestore();
     fromSpy = null;
   });
@@ -170,7 +172,7 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
       company: makeCompany(),
       ejercicio: 2026,
       periodo: 4,
-      parameters: makeParams({ ivaRetenidoEnteradoMesAnterior: 800 }),
+      parameters: makeParams({ verifiedIva: { 4: { credit: 60000, expense: 0 } } }),
       ingresosPeriodo: 10000,
       ingresosAcumuladosEjercicio: 10000,
       deduccionesAutorizadasPeriodo: 5000,
@@ -234,7 +236,7 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
       company: makeCompany(),
       ejercicio: 2026,
       periodo: 4,
-      parameters: makeParams({ ivaRetenidoEnteradoMesAnterior: 800, overrideIvaRetenidoEnterado: true }),
+      parameters: makeParams({ verifiedIva: { 4: { credit: 40000, expense: 0 } } }),
       ingresosPeriodo: 0,
       ingresosAcumuladosEjercicio: 0,
       deduccionesAutorizadasPeriodo: 0,
@@ -262,13 +264,15 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
 
     // Direct helper check
     const helperMovs: ReturnType<typeof buildTaxProvisionMovements> = [];
-    const credited = creditIva119RetenidoAccount(helperMovs, accountsCap119, 80000, 'IVA-M4');
+    expect(() => creditIva119RetenidoAccount(helperMovs, accountsCap119, 80000, 'IVA-M4')).toThrow('Saldo insuficiente');
+    expect(helperMovs).toHaveLength(0);
+    const credited = creditIva119RetenidoAccount(helperMovs, accountsCap119, 40000, 'IVA-M4');
     expect(credited).toBe(40000);
     expect(helperMovs[0]?.accountCode).toBe('119-01-002');
     expect(helperMovs[0]?.abono).toBe(400);
   });
 
-  test('CR-02: prorationFactor < 1 aplica sobre ivaRetenidoEnteradoMesAnterior solo si !overrideIvaRetenidoEnterado; UI/PDF/Excel lo muestran', () => {
+  test('CR-02: UI, PDF y Excel respetan la aplicación aprobada sin prorratear por segunda vez', () => {
     const bd = {
       base16: 10000,
       base8: 0,
@@ -283,7 +287,7 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
       company: makeCompany(),
       ejercicio: 2026,
       periodo: 4,
-      parameters: makeParams({ ivaRetenidoEnteradoMesAnterior: 1000, overrideIvaRetenidoEnterado: false }),
+      parameters: makeParams({ verifiedIva: { 4: { credit: 50000, expense: 50000 } } }),
       ingresosPeriodo: 20000,
       ingresosAcumuladosEjercicio: 20000,
       deduccionesAutorizadasPeriodo: 0,
@@ -302,7 +306,7 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
       company: makeCompany(),
       ejercicio: 2026,
       periodo: 4,
-      parameters: makeParams({ ivaRetenidoEnteradoMesAnterior: 1000, overrideIvaRetenidoEnterado: true }),
+      parameters: makeParams({ ivaRetenidoEnteradoMesAnterior: 3500, overrideIvaRetenidoEnterado: true, verifiedIva: { 4: { credit: 100000, expense: 0 } } }),
       ingresosPeriodo: 20000,
       ingresosAcumuladosEjercicio: 20000,
       deduccionesAutorizadasPeriodo: 0,
@@ -348,11 +352,11 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
         onReset: () => undefined
       })
     );
-    expect(formHtml).toContain('IVA Ret. Enterado M-1 (Art. 5-IV)');
-    expect(formHtml).toContain('dia17-iva-ret-enterado');
+    expect(formHtml).toContain('sin efecto fiscal');
+    expect(formHtml).not.toContain('dia17-iva-ret-enterado');
 
     const cardHtml = renderToStaticMarkup(React.createElement(PapelDia17IvaCard, { workpaper: wpOverride }));
-    expect(cardHtml).toContain('Incluye IVA Ret. Enterado M-1 (Art. 5-IV)');
+    expect(cardHtml).toContain('Incluye IVA retenido con aplicación aprobada (Art. 5-IV)');
     expect(cardHtml).toContain('IVA 100% Gravado (Intacto Art. 5-V)');
     expect(cardHtml).toContain('IVA Mixto Prorrateado');
     expect(cardHtml).toContain('IVA Exento No Acreditable');
@@ -374,14 +378,14 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
         legalRepTitle: 'Director'
       })
     );
-    expect(docHtml).toContain('IVA ret. enterado M-1 (Art. 5-IV LIVA)');
+    expect(docHtml).toContain('IVA retenido con aplicación aprobada (Art. 5-IV LIVA)');
 
     const sheet = buildDia17SheetData(wpOverride, makeCompany(), 2026, 4, 'Abril');
     expect(
       sheet.some((row) =>
         row.some((c) => {
           const val = c && typeof c === 'object' && 'value' in c ? c.value : null;
-          return typeof val === 'string' && val.includes('IVA Ret. Enterado M-1');
+          return typeof val === 'string' && val.includes('IVA retenido con aplicación aprobada');
         })
       )
     ).toBe(true);
@@ -424,6 +428,7 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
 
     if (supabase) {
       const upsertPayloads: Array<Record<string, unknown>> = [];
+      rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async () => ({ data:{},error:null })) as never);
       fromSpy = spyOn(supabase, 'from').mockImplementation(((table: string) => {
         if (table === 'period_locks') {
           return {
@@ -547,9 +552,9 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
     });
     expect(putParamsRes.status).toBe(200);
     const putJson = (await putParamsRes.json()) as TaxParametersRecord;
-    expect(putJson.ivaRetenidoEnteradoMesAnterior).toBe(750);
-    expect(putJson.overrideIvaRetenidoEnterado).toBe(true);
-    expect(getTaxParameters(comp.id, 2026, 4).ivaRetenidoEnteradoMesAnterior).toBe(750);
+    expect(putJson.ivaRetenidoEnteradoMesAnterior).toBe(0);
+    expect(putJson.overrideIvaRetenidoEnterado).toBe(false);
+    expect(getTaxParameters(comp.id, 2026, 4).ivaRetenidoEnteradoMesAnterior).toBe(0);
 
     // Supabase saveThirdPartyWithClient persists art5_iva_classification
     let savedSupaRow: Record<string, unknown> = {};

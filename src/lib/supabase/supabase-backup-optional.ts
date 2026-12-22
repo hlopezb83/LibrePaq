@@ -41,7 +41,9 @@ export async function restoreOptionalBackupTables(
       match_rfc: r.matchRfc ?? null,
       match_clave_prod_serv: r.matchClaveProdServ ?? null,
       match_uso_cfdi: r.matchUsoCfdi ?? null,
-      direction: r.direction === 'EMITIDO' ? 'EMITIDO' : 'RECIBIDO',
+      direction: r.direction === 'ANY' || r.direction === 'EMITIDO' ? r.direction : 'RECIBIDO',
+      is_active: r.isActive !== false,
+      match_keyword: r.matchKeyword ?? null,
       operation_account_code: r.operationAccountCode,
       counter_account_code: r.counterAccountCode ?? null,
       deductible_pct: Number(r.deductiblePct ?? 100),
@@ -96,6 +98,7 @@ export async function restoreOptionalBackupTables(
       bank_line_id: m.bankLineId,
       movement_id: m.movementId,
       poliza_id: m.polizaId || '',
+      match_type: m.matchType ?? 'AUTO',
       matched_amount: Number(m.matchedAmount ?? 0),
       created_at: m.createdAt || new Date().toISOString()
     }));

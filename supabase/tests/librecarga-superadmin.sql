@@ -29,7 +29,9 @@ BEGIN
   INSERT INTO public.user_profiles(id,email,platform_role,status)
     VALUES(tech::text,tech||'@example.test','SUPERADMIN','ACTIVO')
     ON CONFLICT (id) DO UPDATE SET platform_role='SUPERADMIN',status='ACTIVO';
-  INSERT INTO public.organizations(id,name,owner_user_id) VALUES(ws,'Despacho de prueba',owner_id);
+  IF NOT EXISTS(SELECT FROM public.organizations WHERE id=ws AND owner_user_id::text=owner_id::text) THEN
+    RAISE EXCEPTION 'El alta de Auth no creó el despacho del propietario';
+  END IF;
   INSERT INTO public.companies(id,user_id,organization_id,name,rfc,regimen_fiscal,codigo_postal) VALUES
     (co,owner_id,ws,co,rfc,'601','64000'),(co||'_independiente',owner_id,ws,co||'_independiente','XAXX010101003','601','64000');
   INSERT INTO public.workspace_members(id,workspace_id,user_id,email,role,status,invited_by)

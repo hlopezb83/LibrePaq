@@ -1,3 +1,4 @@
+import { FiscalDossier } from './FiscalDossier';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, LoadingState, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
@@ -78,6 +79,14 @@ export function PapelDia17Contenido(estado: ReturnType<typeof usePanelDia17>) {
         hasUnsavedParams={hasUnsavedParams} onCopyFullGuide={handleCopySatDyp} copiedFullGuide={copiedSatDyp}
       />
 
+      <FiscalDossier companyId={workpaper.company.id} year={year} period={period} />
+      {!!workpaper.ivaDefinitivo.ivaBrutoPorRevisar?.length && <div role="alert" className="rounded-md bg-amber-50 p-3 text-amber-950">
+        <strong>Importes provisionales. Revise IVA bruto en 118 con retención en 216.</strong>
+        <p>El importe de libros se conserva hasta la corrección autorizada. La provisión está bloqueada.</p>
+        {workpaper.ivaDefinitivo.ivaBrutoPorRevisar.map(row => <p key={row.uuid + row.folio}>
+          Póliza {row.folio} · {row.uuid} · retención por revisar $ {row.amount.toFixed(2)}
+        </p>)}
+      </div>}
       <ResicoCashBasisBanner workpaper={workpaper} />
 
       {(() => {

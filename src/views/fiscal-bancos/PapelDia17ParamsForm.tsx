@@ -84,20 +84,10 @@ export function PapelDia17ParamsForm({
         />
       </FormField>
 
-      <FormField label="IVA Ret. Enterado M-1 (Art. 5-IV)" htmlFor="dia17-iva-ret-enterado">
-        <Input
-          id="dia17-iva-ret-enterado"
-          size="sm"
-          type="text"
-          inputMode="decimal"
-          disabled={isWriteLocked}
-          title={isWriteLocked ? lockTitle : 'IVA retenido enterado en el mes anterior acreditable en este periodo (Art. 5 fracc. IV LIVA)'}
-          value={draftParams.ivaRetEnteradoAnt}
-          onChange={(e) => updateDraftField('ivaRetEnteradoAnt', e.target.value)}
-          onBlur={() => normalizeDraftField('ivaRetEnteradoAnt')}
-          className="font-mono tabular-nums text-right"
-        />
-      </FormField>
+      <p className="text-xs text-muted-foreground">
+        Captura histórica de IVA retenido (sin efecto fiscal) $ {draftParams.ivaRetEnteradoAnt}.
+        Revise y apruebe el entero en el expediente fiscal del mes de origen.
+      </p>
 
       <FormField label="TC Cierre USD (DOF)" htmlFor="dia17-tc-cierre-usd" error={tcUsdError}>
         <Input

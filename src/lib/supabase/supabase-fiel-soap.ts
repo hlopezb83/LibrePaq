@@ -52,7 +52,7 @@ export const supabaseFielAndSoap = {
 
       if (edgeData?.fielStatus) {
         const s = edgeData.fielStatus;
-        fielStatusCache.set(payload.companyId, s);
+        fielStatusCache.delete(payload.companyId);
         return s;
       }
 
@@ -95,7 +95,7 @@ export const supabaseFielAndSoap = {
       updatedAt: nowIso
     };
 
-    fielStatusCache.set(payload.companyId, status);
+    fielStatusCache.delete(payload.companyId);
 
     return status;
   },

@@ -11,7 +11,7 @@ import type { AccountingRuleRecord } from '../types/accounting-rules.types';
  */
 export function resolveMatchingAccountingRule(
   cfdi: Pick<CfdiDocument, 'direction' | 'emisorRfc' | 'receptorRfc' | 'claveProdServ' | 'usoCfdi'> &
-    Partial<Pick<CfdiDocument, 'tipoComprobante' | 'metodoPago' | 'formaPago'>>,
+    Partial<Pick<CfdiDocument, 'conceptoPrincipal' | 'tipoComprobante' | 'metodoPago' | 'formaPago'>>,
   rules?: readonly AccountingRuleRecord[] | null,
   opts?: { relatedIsPpd?: boolean }
 ): AccountingRuleRecord | null {
@@ -37,7 +37,9 @@ export function resolveMatchingAccountingRule(
 
   for (let i = 0; i < rules.length; i += 1) {
     const rule = rules[i];
-    if (!rule || rule.direction !== cfdi.direction) continue;
+    if (!rule || rule.isActive === false || (rule.direction !== 'ANY' && rule.direction !== cfdi.direction)) continue;
+    const keyword = rule.matchKeyword?.trim().toUpperCase();
+    if (keyword && !cfdi.conceptoPrincipal?.toUpperCase().includes(keyword)) continue;
     if (
       cfdi.tipoComprobante === 'E' &&
       cfdi.direction === 'EMITIDO' &&
@@ -49,7 +51,7 @@ export function resolveMatchingAccountingRule(
     const ruleRfc = rule.matchRfc?.trim().toUpperCase() || '';
     const ruleClave = rule.matchClaveProdServ?.trim().toUpperCase() || '';
     const ruleUso = rule.matchUsoCfdi?.trim().toUpperCase() || '';
-    if (!ruleRfc && !ruleClave && !ruleUso) continue;
+    if (!ruleRfc && !ruleClave && !ruleUso && !keyword) continue;
 
     if (ruleRfc && ruleRfc !== counterpartyRfc) continue;
     let exactClave = false;
@@ -63,7 +65,7 @@ export function resolveMatchingAccountingRule(
     if (ruleUso && ruleUso !== cfdiUso) continue;
 
     const specificity =
-      (ruleRfc ? 40 : 0) + (ruleClave ? (exactClave ? 25 : 20) : 0) + (ruleUso ? 10 : 0);
+      (ruleRfc ? 40 : 0) + (ruleClave ? (exactClave ? 25 : 20) : 0) + (ruleUso ? 10 : 0) + (keyword ? 1 : 0);
 
     if (
       bestRule === null ||

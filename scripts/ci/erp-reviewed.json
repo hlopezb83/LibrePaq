@@ -1,0 +1,100 @@
+{
+  "format": {
+    "admin_get_company_detail(text)": [
+      "18e49f6babf962b8b128d086eaeab4e5",
+      "9bba20ee164993f9e46dc3c41604d052"
+    ],
+    "admin_get_platform_summary()": [
+      "5823005e7e2c8f4efd5d331c996b02d4",
+      "25541703a78332324d066492bf067937"
+    ],
+    "admin_get_sat_health()": [
+      "a5ca1b7999c607eefc835ecfe461e70f",
+      "c2f3955ed53752439dad59a731867fce"
+    ],
+    "admin_list_audit_logs_paginated(integer, integer, text, text, text)": [
+      "ec03fbd8a9e8f37008fc4dade4b434b9",
+      "0352cdaa77fd28428cf2aaa6a5cd23ef"
+    ],
+    "admin_list_companies_paginated(integer, integer, text, text, text, text, text)": [
+      "4a2a4112c3a243f33bcb918dd4ef5a6f",
+      "7b67e7230a501618d6cfd8763a14c6a8"
+    ],
+    "apply_depreciation_poliza_atomic(text, integer, integer, jsonb, jsonb, jsonb, jsonb)": [
+      "4d2399e3048933fc0f41a01f0524a985",
+      "e532c0a8cf3c8fd79fe4f11e4ec85738"
+    ],
+    "ensure_company_organization_exists()": [
+      "391001798afa6adc69dcec0c90afb635",
+      "da15a12f81ea919dd6f1c4d06000cd8f"
+    ],
+    "escape_like_pattern(text)": [
+      "3d001300278ed12b3fc28813128e5ddc",
+      "62b0a655ef71865349657d7a0d09472c"
+    ],
+    "get_platform_role()": [
+      "58cbeb983e350b422496cbb4927ed3a3",
+      "dfa7daf08178549570c4b4a2d6c4a976"
+    ],
+    "has_platform_access()": [
+      "e53f092ae122b8edaf92dcbddcd22364",
+      "b599aa81a018ad4279b0a1ef359c8595"
+    ],
+    "is_period_locked(text, integer, integer)": [
+      "bd0a50494669b2f6bd3c1b78df09c694",
+      "52de37fc7f49f89b5ba3e5934abf6ca7"
+    ],
+    "is_platform_superadmin()": [
+      "0fee870fd084cd2c7e4ca8c7853dbeda",
+      "94ba494dcf8dcec162b0071e1de7be73"
+    ],
+    "protect_user_profiles_privileged_cols()": [
+      "0c4f5077c4b104a82ef97d2f7ea7a320",
+      "b65d96c71945a448e41edde629a5e0ac"
+    ],
+    "reclassify_account_movements_atomic(text, text, text, integer, integer, integer)": [
+      "77d5ad7dc19a7deec3f90d90c55be259",
+      "a3ecbdfc083668b8c05dfe037e5cf7ed"
+    ],
+    "sync_cfdi_sat_external_status(text, text, text, text, text, text)": [
+      "1bd49880956ba57fb98ff4cd41264f36",
+      "48e3501924e553259a5f04b182c5dba9"
+    ],
+    "try_timestamptz(text)": [
+      "5c206cade4638aac58b03ad5ecbbd6fe",
+      "fae6023b152531857c6f5a2d6ee20894"
+    ]
+  },
+  "replica": {
+    "admin_delete_company_cascade(text)": {
+      "functions": "13b0f74da42ff3176ffcf835bfdf9351",
+      "function_owners": "e8a48653851e28c69d0506508fb27fc5",
+      "exec": "f00068b8f300f48a79ae65fde566da37"
+    },
+    "admin_delete_workspace_data(text)": {
+      "functions": "5cdb9f1928af9b079d465f9e9d6e7cc2",
+      "function_owners": "e8a48653851e28c69d0506508fb27fc5",
+      "exec": "f00068b8f300f48a79ae65fde566da37"
+    },
+    "assert_period_unlocked(text, integer, integer)": {
+      "functions": "fcb7ecbd3b7645461b20c3b99db7200b",
+      "function_owners": "e8a48653851e28c69d0506508fb27fc5",
+      "exec": "36a781f352e74800bd092f3940bcc7d7"
+    },
+    "create_organization_for_company(text, text, text, text, text)": {
+      "functions": "a5d6b8ae9d58d576d26c7b5af6ceb6e6",
+      "function_owners": "e8a48653851e28c69d0506508fb27fc5",
+      "exec": "36a781f352e74800bd092f3940bcc7d7"
+    },
+    "create_poliza_atomic(jsonb, jsonb, text)": {
+      "functions": "18a07f1a74f36ba08ea3955326e09fe7",
+      "function_owners": "e8a48653851e28c69d0506508fb27fc5",
+      "exec": "36a781f352e74800bd092f3940bcc7d7"
+    },
+    "rls_auto_enable()": {
+      "functions": "846ec2fbff751d24b890656d63c3a9bf",
+      "function_owners": "e8a48653851e28c69d0506508fb27fc5",
+      "exec": "f00068b8f300f48a79ae65fde566da37"
+    }
+  }
+}

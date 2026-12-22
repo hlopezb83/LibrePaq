@@ -159,7 +159,10 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
       plan50.movements.reduce((s, m) => s + toCents(m.abono), 0)
     );
     const abono119Half = plan50.movements.find((m) => m.accountCode === '119-01-002');
-    expect(abono119Half?.abono).toBe(53.34);
+    const abono118Half = plan50.movements.find(m => m.accountCode === '118-01-001');
+    expect(abono118Half?.abono).toBe(26.67);
+    expect(abono119Half?.abono).toBe(53.33);
+    expect(toCents(abono118Half!.abono) + toCents(abono119Half!.abono)).toBe(8000);
 
     // PPD no debe tocar 119-01-002 (usa 119-01-001 IVA pendiente de acreditar)
     const ncPpd = makeCfdi({ ...ncRecibidaPue, metodoPago: 'PPD', formaPago: '99' });
@@ -288,7 +291,7 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
       company: makeCompany(),
       ejercicio: 2026,
       periodo: 4,
-      parameters: makeParams({ ivaRetenidoEnteradoMesAnterior: 1000, overrideIvaRetenidoEnterado: false }),
+      parameters: makeParams({ verifiedIva: { 4: { credit: 60000, expense: 40000 } } }),
       ingresosPeriodo: 10000,
       ingresosAcumuladosEjercicio: 10000,
       deduccionesAutorizadasPeriodo: 0,
@@ -312,16 +315,20 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
     expect(wp.ivaDefinitivo.ivaRetenidoEnteradoMesAnterior).toBe(600);
     expect(wp.ivaDefinitivo.ivaRetenidoEnteradoNoAcreditable).toBe(400);
 
-    // 119-01-002 con saldo 900: acredita 600, y el remanente (300 < 400) se manda a 601-01-012
+    // Una aplicación indivisible de 1000 requiere saldo completo en 119-01-002.
     const accounts = makeAccounts({
       '208-01-001': { finalBalance: 1600, periodCredits: 1600 },
       '119-01-002': { finalBalance: 900, periodCharges: 900 }
     });
-    const movs = buildTaxProvisionMovements(wp, accounts, 4, 2026);
+    expect(() => buildTaxProvisionMovements(wp, accounts, 4, 2026)).toThrow('Saldo insuficiente');
+    const movs = buildTaxProvisionMovements(wp, makeAccounts({
+      '208-01-001': { finalBalance: 1600, periodCredits: 1600 },
+      '119-01-002': { finalBalance: 1000, periodCharges: 1000 }
+    }), 4, 2026);
     const abonos119 = movs.filter((m) => m.accountCode === '119-01-002').reduce((s, m) => s + toCents(m.abono), 0);
     const cargos601 = movs.filter((m) => m.accountCode === '601-01-012').reduce((s, m) => s + toCents(m.cargo), 0);
-    expect(abonos119).toBe(90000);
-    expect(cargos601).toBe(30000);
+    expect(abonos119).toBe(100000);
+    expect(cargos601).toBe(40000);
     expect(movs.reduce((s, m) => s + toCents(m.cargo), 0)).toBe(movs.reduce((s, m) => s + toCents(m.abono), 0));
 
     // Prorrateo 0%: solo existe porción no acreditable y también cuadra contra 119-01-002 -> 601-01-012
@@ -329,7 +336,7 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
       company: makeCompany(),
       ejercicio: 2026,
       periodo: 4,
-      parameters: makeParams({ ivaRetenidoEnteradoMesAnterior: 500, overrideIvaRetenidoEnterado: false }),
+      parameters: makeParams({ verifiedIva: { 4: { credit: 0, expense: 50000 } } }),
       ingresosPeriodo: 10000,
       ingresosAcumuladosEjercicio: 10000,
       deduccionesAutorizadasPeriodo: 0,
@@ -351,7 +358,7 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
       }
     });
     expect(wpZero.ivaDefinitivo.ivaRetenidoEnteradoNoAcreditable).toBe(500);
-    const movsZero = buildTaxProvisionMovements(wpZero, makeAccounts(), 4, 2026);
+    const movsZero = buildTaxProvisionMovements(wpZero, makeAccounts({ '119-01-002': { finalBalance: 500 } }), 4, 2026);
     expect(movsZero.find((m) => m.accountCode === '119-01-002')?.abono).toBe(500);
     expect(movsZero.find((m) => m.accountCode === '601-01-012')?.cargo).toBe(500);
 
@@ -410,7 +417,7 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
 
     const hookSrc = readText('src/views/ajustes/useAjustesFiscalParams.ts');
     expect(hookSrc).toContain('overridePerdidasFiscales: perdidasChanged ? true : Boolean(origParams?.overridePerdidasFiscales)');
-    expect(hookSrc).toContain('overrideIvaRetenidoEnterado: ivaRetChanged ? true : Boolean(origParams?.overrideIvaRetenidoEnterado)');
+    expect(hookSrc).not.toContain('overrideIvaRetenidoEnterado:');
 
     expect(
       hasFiscalParamsUserEdits(
@@ -432,8 +439,8 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
     expect(getSharedIvaRetDraft('comp_other', 2026, 4, 0)).toBe('0');
 
     const ajustesSrc = readAjustesComponent('src/views/ajustes/AjustesFiscalTab.tsx');
-    expect(ajustesSrc).toContain('p-iva-ret-enterado');
-    expect(ajustesSrc).toContain('IVA Retenido Enterado M-1 (Art. 5-IV LIVA)');
+    expect(ajustesSrc).not.toContain('p-iva-ret-enterado');
+    expect(ajustesSrc).toContain('Sólo se acreditan aplicaciones aprobadas');
     expect(ajustesSrc).toContain('useSharedIvaRetDraft(');
   });
 

@@ -64,6 +64,11 @@ export function createMockCatalog(): { accounts: Account[]; byId: Map<string, Ac
       isAffectable: true
     },
     {
+      id: 'acc-iva-diferido',
+      code: '119-01-002', name: 'IVA retenido pendiente de entero', satGroupCode: '119.01',
+      type: 'ACTIVO', nature: 'DEUDORA', level: 3, parentCode: '119-00-000', isAffectable: true
+    },
+    {
       id: 'acc-proveedores',
       code: FISCAL_ACCOUNT_ROLES.PROVEEDORES_NACIONALES.code,
       name: 'Proveedores Nacionales General',

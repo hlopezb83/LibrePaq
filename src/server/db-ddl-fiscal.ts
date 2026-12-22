@@ -1,4 +1,23 @@
 export const FISCAL_TABLES_DDL = `
+  CREATE TABLE IF NOT EXISTS fiscal_evidence (
+    seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE RESTRICT,
+    month INTEGER NOT NULL, target INTEGER, payload TEXT NOT NULL, digest TEXT, pdf BLOB,
+    bank_ref TEXT, UNIQUE(company_id,digest), UNIQUE(company_id,bank_ref)
+  );
+  CREATE INDEX IF NOT EXISTS evidence_month ON fiscal_evidence(company_id,month,seq);
+  CREATE INDEX IF NOT EXISTS evidence_application ON fiscal_evidence(company_id,target,seq);
+
+  -- Padrón de mantenimiento independiente. Ninguna invitación o alta de empresa lo alimenta.
+  CREATE TABLE IF NOT EXISTS fiscal_staff_accreditations (
+    workspace_id TEXT NOT NULL CHECK (trim(workspace_id)<>''),
+    user_id TEXT NOT NULL CHECK (trim(user_id)<>''),
+    approved_by TEXT NOT NULL CHECK (approved_by<>'' AND trim(approved_by,char(9,10,11,12,13,32))=approved_by),
+    approved_at TEXT NOT NULL CHECK (julianday(approved_at) IS NOT NULL),
+    revoked_at TEXT,
+    reason TEXT NOT NULL CHECK (trim(reason,char(9,10,11,12,13,32))<>''),
+    PRIMARY KEY (workspace_id,user_id)
+  );
+
   CREATE TABLE IF NOT EXISTS period_locks (
     company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
     ejercicio INTEGER NOT NULL,

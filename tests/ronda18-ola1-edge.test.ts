@@ -125,7 +125,7 @@ describe('Ronda 18 Ola 1 — Security Edge Functions (CR-01, ME-06)', () => {
     const socioCtx: CallerContext = {
       userId: 'usr_socio',
       email: 'socio@despacho.mx',
-      suspended: false,
+      rejected: null,
       isSuper: false,
       isSupport: false,
       profileWorkspaceId: 'ws_target',

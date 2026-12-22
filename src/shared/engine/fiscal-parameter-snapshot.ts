@@ -14,8 +14,10 @@ export function mergeSavedTaxParamsOntoCarryforward(
   saved: TaxParametersRecord | undefined,
   targetPeriod: number
 ): TaxParametersRecord {
-  if (!saved) return { ...carried, periodo: targetPeriod };
-  if (targetPeriod <= 1) return { ...saved, periodo: targetPeriod };
+  if (!saved) return {
+    ...carried, periodo: targetPeriod, ivaRetenidoEnteradoMesAnterior: 0, overrideIvaRetenidoEnterado: false
+  };
+  if (targetPeriod <= 1) return { ...saved, periodo: targetPeriod, verifiedIva: carried.verifiedIva };
 
   const pagosOverrideCents = toCents(saved.pagosProvisionalesAnteriores);
   const ivaOverrideCents = toCents(saved.saldoFavorIvaAnterior);
@@ -43,7 +45,7 @@ export function mergeSavedTaxParamsOntoCarryforward(
       : carried.saldoFavorIvaAnterior,
     ivaRetenidoEnteradoMesAnterior: hasIvaRetEntOverride
       ? fromCents(Math.max(0, ivaRetEntOverrideCents))
-      : (carried.ivaRetenidoEnteradoMesAnterior ?? 0),
+      : 0,
     overridePagosAnteriores: Boolean(saved.overridePagosAnteriores),
     overrideSaldoFavorIva: Boolean(saved.overrideSaldoFavorIva),
     overridePerdidasFiscales: hasPerdidasOverride,
@@ -105,13 +107,11 @@ export function buildPersistableTaxParams(params: {
     existingSaved?.overrideSaldoFavorIva,
     input.overrideSaldoFavorIva
   );
-  const ivaRetEntField = resolveCarryField(
-    input.ivaRetenidoEnteradoMesAnterior,
-    autoCarried.ivaRetenidoEnteradoMesAnterior ?? 0,
-    existingSaved?.ivaRetenidoEnteradoMesAnterior,
-    existingSaved?.overrideIvaRetenidoEnterado,
-    input.overrideIvaRetenidoEnterado
-  );
+  // Mantener el antecedente histórico sin permitir nuevas autorizaciones por esta vía.
+  const ivaRetEntField = {
+    value: existingSaved?.ivaRetenidoEnteradoMesAnterior ?? 0,
+    override: Boolean(existingSaved?.overrideIvaRetenidoEnterado)
+  };
 
   let perdidasValue: number;
   let overridePerdidas: boolean;

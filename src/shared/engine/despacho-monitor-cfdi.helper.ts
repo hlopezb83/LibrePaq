@@ -164,7 +164,7 @@ export function accumulateCompanyCfdisForMonitor(
       acc.deduccionesAcumCents += netBaseC;
       if (isCurrentPeriod) {
         acc.deduccionesPeriodoCents += netBaseC;
-        acc.ivaAcredCents += ivaC;
+        acc.ivaAcredCents += ivaC - toCents(doc.ivaRetenido * tc) * sign;
         acc.isrRetPorPagarCents += toCents(doc.isrRetenido * tc) * sign;
         acc.ivaRetPorPagarCents += toCents(doc.ivaRetenido * tc) * sign;
       }

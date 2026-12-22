@@ -145,7 +145,7 @@ export function computeThreeWayTieout({
       code: 'DISCREPANCIA_DIOT_LIBROS',
       severity: 'MEDIUM',
       title: 'Diferencia entre IVA Acreditable (118) y DIOT',
-      detail: 'El IVA acreditable en libros difiere de la DIOT por pólizas sin CFDI, CFDIs sin póliza o tasas no desglosadas.',
+      detail: 'Revise el IVA bruto en 118, las retenciones en 216, tasas y CFDI sin póliza. Las aplicaciones aprobadas desde 119 se muestran por separado en Día 17.',
       amountImpact: fromCents(Math.abs(deltaIvaDiotCents)),
       targetRoute: '/fiscal-bancos'
     });

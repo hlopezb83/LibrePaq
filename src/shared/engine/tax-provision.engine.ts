@@ -20,6 +20,8 @@ export function buildTaxProvisionMovements(
   ejercicio: number,
   options?: TaxProvisionOptions
 ): AutoPolizaMovementDraft[] {
+  if (wp.ivaDefinitivo.ivaBrutoPorRevisar?.length)
+    throw new Error('Hay IVA bruto en 118 con retención en 216. Concilie los CFDI señalados antes de provisionar.');
   const provision = prepareProvision(wp, accounts, options);
   const movements: AutoPolizaMovementDraft[] = [];
 

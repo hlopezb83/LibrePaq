@@ -250,14 +250,14 @@ describe('Ronda 27 Ola 2 — Blindaje Fiscal SAT 2026 (CR-03..CR-06, AL-09)', ()
       usdCfdis: []
     });
     const carriedM4 = advanceCarryforwardTaxParameters(makeParams({ periodo: 3 }), wpM3, 4);
-    expect(carriedM4.ivaRetenidoEnteradoMesAnterior).toBe(1_200);
+    expect(carriedM4.ivaRetenidoEnteradoMesAnterior).toBe(0);
     expect(carriedM4.overrideIvaRetenidoEnterado).toBe(false);
 
     const wpM4 = computeFiscalWorkpaper({
       company,
       ejercicio: 2026,
       periodo: 4,
-      parameters: carriedM4,
+      parameters: { ...carriedM4, verifiedIva: { 4: { credit: 120000, expense: 0 } } },
       ingresosPeriodo: 10_000,
       ingresosAcumuladosEjercicio: 60_000,
       deduccionesAutorizadasPeriodo: 0,
@@ -274,7 +274,7 @@ describe('Ronda 27 Ola 2 — Blindaje Fiscal SAT 2026 (CR-03..CR-06, AL-09)', ()
 
     const casillas = buildSatDypCasillas(wpM4, 2026, 4);
     expect(casillas.some((c) => c.id === 'iva-acred-ret-ent' && c.valuePesos === 1200)).toBe(true);
-    expect(formatSatDypWorkpaperText(wpM4, 2026, 4)).toContain('IVA Retenido Enterado Mes Anterior');
+    expect(formatSatDypWorkpaperText(wpM4, 2026, 4)).toContain('IVA retenido con aplicación aprobada');
 
     // Override a $0 y fallback mock sin columnas
     const persistedZero = buildPersistableTaxParams({
@@ -284,7 +284,7 @@ describe('Ronda 27 Ola 2 — Blindaje Fiscal SAT 2026 (CR-03..CR-06, AL-09)', ()
       input: { ivaRetenidoEnteradoMesAnterior: 0 },
       autoCarried: carriedM4
     });
-    expect(persistedZero.overrideIvaRetenidoEnterado).toBe(true);
+    expect(persistedZero.overrideIvaRetenidoEnterado).toBe(false);
     expect(mergeSavedTaxParamsOntoCarryforward(carriedM4, persistedZero, 4).ivaRetenidoEnteradoMesAnterior).toBe(0);
     const legacyRow = mapSupabaseTaxParamRow('comp_r27', 2026, 4, { coeficiente_utilidad: 0.2 });
     expect(legacyRow.ivaRetenidoEnteradoMesAnterior).toBe(0);
