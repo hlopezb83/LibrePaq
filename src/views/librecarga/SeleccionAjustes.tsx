@@ -23,7 +23,7 @@ const blocked = {
   mixed: 'El comprobante combina conceptos sin desglose contable. Revisa cada uno por separado.',
   third_party: 'Verifica el soporte y la cuenta de balance del gasto por cuenta de terceros.',
   cancelled: 'Existe una baja pendiente en LibreCarga. Verifica la vigencia del CFDI.',
-  cutoff: 'Verifica la conexión y la fecha de corte de LibreCarga.',
+  cutoff: 'Verifica la conexión y la fecha de inicio de la integración en LibreCarga.',
   fx_trade: 'Compra o venta de divisas. Verifica la operación y su contrapartida bancaria.',
 };
 

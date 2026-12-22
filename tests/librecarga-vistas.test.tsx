@@ -56,6 +56,7 @@ test('la bandeja distingue la conexión pendiente, activa, ausente y revocada se
   expect(loading).not.toContain('Ir a Configuración');
   const connected = render(owner, key, empty, link);
   expect(connected).toContain('Conectada');
+  expect(connected).toContain('Movimientos desde el ' + day);
   expect(connected).toContain('Aún no hay propuestas.');
   const detached = render(owner, key, empty, null);
   expect(detached).toContain('Sin conexión con LibreCarga');
