@@ -1,3 +1,8 @@
+// Lista cerrada de campos. Nunca serializar la fila del vínculo ni sus relaciones.
+export function connectionReceipt(link: { company_id: string; org_id: string; cutoff: string; rfc: string }) {
+  return { company: link.company_id, org: link.org_id, cutoff: link.cutoff, rfc: link.rfc };
+}
+
 type SourceStatus = {
   org: string;
   paused: boolean;

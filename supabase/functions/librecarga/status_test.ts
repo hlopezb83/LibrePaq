@@ -1,8 +1,16 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { validStatus } from "./status.ts";
+import { connectionReceipt, validStatus } from "./status.ts";
 
 const org = crypto.randomUUID();
+test("El acuse sólo expone la identidad y la fecha del vínculo autenticado", () => {
+  const link = { company_id: "cliente", org_id: org, rfc: "AAA010101AAA", cutoff: "2026-01-01",
+    token_hash: "privado", companies: { rfc: "otro" }, receive_suspended: true };
+  assert.deepEqual(connectionReceipt(link), {
+    company: "cliente", org, rfc: "AAA010101AAA", cutoff: "2026-01-01",
+  });
+});
+
 const first = { org, paused: false, suspended: true, queued: 0, failed: 0, lastSuccessAt: null };
 
 test("Un contacto admite pausas independientes y fechas de PostgreSQL y de JavaScript", () => {
