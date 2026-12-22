@@ -96,6 +96,8 @@ try {
   sql("SET erp.fixture='isolated-26';\n"+read('erp-roles-fixture.sql'));
   sql(read('erp-cierre-contencion.sql'));
   js('erp-roles.mjs','--access','--dossier');
+  sql("SET erp.fixture='isolated-26';\n"+read('erp-firm-fixture.sql'));
+  js('erp-firm-api.mjs');
 } finally {
   for(const id of containers.reverse()) {
     const r=run(['rm','-f','-v',id]);
