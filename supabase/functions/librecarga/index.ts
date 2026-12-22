@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { validDay, validEvent, uuid } from "./event.ts";
 import { archivePdf, AttachmentError, readMultipart } from "./attachment.ts";
-import { validStatus } from "./status.ts";
+import { connectionReceipt, validStatus } from "./status.ts";
 import { validMonthly } from "./monthly.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -108,7 +108,7 @@ async function handle(req: Request) {
     return error ? failed(error) : json({ company: data });
   }
   const { data: link, error } = await db.from("lc_links")
-    .select("company_id,org_id,rfc,receive_suspended,companies!inner(rfc,librecarga_enabled)")
+    .select("company_id,org_id,rfc,cutoff,receive_suspended,companies!inner(rfc,librecarga_enabled)")
     .eq("token_hash", hash).eq("active", true).eq("companies.librecarga_enabled", true).maybeSingle();
   if (error) return failed(error);
   if (!link) return invalid("LC_NOT_CONNECTED", 403);
@@ -119,6 +119,8 @@ async function handle(req: Request) {
     return result.error ? failed(result.error) : json({ revoked: true });
   }
   if (record?.rfc?.trim().toUpperCase() !== link.rfc) return invalid("LC_RFC_CHANGED", 403);
+  // Sólo el vínculo activo autenticado puede recuperar su propio acuse.
+  if (path === "/v1/connections" && req.method === "GET") return json(connectionReceipt(link));
   if (path === "/v1/status" && req.method === "POST") {
     if (!validStatus(body, link.org_id)) return invalid("LC_INVALID_REQUEST", 422);
     const result = await db.rpc("lc_status", {
