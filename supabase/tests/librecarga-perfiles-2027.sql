@@ -9,6 +9,8 @@ BEGIN
  INSERT INTO public.user_profiles(id,email,platform_role,status) VALUES(actor::text,actor||'@example.test','NONE','ACTIVO')
  ON CONFLICT(id) DO UPDATE SET platform_role='NONE',status='ACTIVO';
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
+ IF public.erp27_access(co) IS DISTINCT FROM '{"bank":false,"review":false,"legacy":true}'::jsonb
+ THEN RAISE EXCEPTION 'Empresa sin piloto no conserva su flujo anterior'; END IF;
  INSERT INTO public.erp27_pilot VALUES(co);
  INSERT INTO public.accounts(id,company_id,code,name,type,nature,level,is_affectable,sat_group_code,initial_balance)
  VALUES(co||'ar',co,'105.01','Clientes','ACTIVO','DEUDORA',1,true,'105.01',0),

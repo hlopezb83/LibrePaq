@@ -3,7 +3,11 @@ import { Children, isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { getRequiredSupabase } from '../src/lib/supabase';
 import { pilot2027 } from '../src/shared/pilot2027';
-import { reviewAccess, fiscalReviews, previewBankReconciliation } from '../src/lib/bank-review';
+import * as guest from '../src/lib/sandbox/guest-demo-mode';
+import * as supabase from '../src/lib/supabase';
+import { CfdiSimulatorModal } from '../src/views/cfdi/CfdiSimulatorModal';
+import { render } from './fiscal-bancos-render';
+import { usesReview, reviewAccess, fiscalReviews, previewBankReconciliation } from '../src/lib/bank-review';
 import { BankPreview, FiscalInbox } from '../src/views/fiscal-bancos/RevisionDocumental';
 import { CfdiSimulatorAmountsSection } from '../src/views/cfdi/CfdiSimulatorAmountsSection';
 import { useCfdiSimulatorForm } from '../src/views/cfdi/useCfdiSimulatorForm';
@@ -46,6 +50,42 @@ const click = (tree:ReactNode,label:string) => {
   button.onClick!();
 };
 const noop=()=>{};
+
+test('cada empresa verifica el permiso antes de capturar una invoice y al guardar', async () => {
+  const previous=pilot2027;
+  const ci=spyOn(supabase,'isCiMockSupabaseMode').mockReturnValue(true);
+  const demo=spyOn(guest,'isGuestDemoMode').mockReturnValue(false);
+  const allowed={bank:false,review:false,legacy:true};
+  const rpc=spyOn(getRequiredSupabase(),'rpc').mockImplementation((()=>({data:allowed})) as never);
+  try {
+    mock.module('../src/shared/pilot2027',()=>({pilot2027:false}));
+    expect(await usesReview('qa')).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+    ci.mockReturnValue(false);
+    expect(await usesReview('qa')).toBe(false);
+    allowed.legacy=false;
+    await expect(usesReview('qa')).rejects.toThrow('empresa seleccionada');
+    allowed.bank=true;
+    expect(await usesReview('qa')).toBe(true);
+    expect(rpc).toHaveBeenCalledTimes(3);
+    const modal=<CfdiSimulatorModal activeCompanyId="qa" currentPeriod={10} currentYear={2026}
+      dialogRef={{current:null}} isOpen onClose={noop} onSubmit={noop} isPending={false}/>;
+    expect(render(modal)).toContain('Verificando');
+    const client=fiscalClient();
+    const key=['erp27-capture','qa',undefined,undefined];
+    client.setQueryData(key,true);
+    expect(render(modal,false,client)).toContain('dialog');
+    const failed=fiscalClient();
+    await failed.prefetchQuery({queryKey:key,queryFn:async()=>{throw Error('denied')},retry:false});
+    expect(render(modal,false,failed)).toContain('Reintentar');
+  } finally {
+    rpc.mockRestore();
+    demo.mockRestore();
+    ci.mockRestore();
+    mock.module('../src/shared/pilot2027',()=>({pilot2027:previous}));
+  }
+});
+
 test('el piloto solo envía confirmaciones humanas y conserva la versión del dictamen', async () => {
   const previous = pilot2027;
   const writes:unknown[] = [];
@@ -53,7 +93,7 @@ test('el piloto solo envía confirmaciones humanas y conserva la versión del di
   let denied = false;
   const rpc=spyOn(getRequiredSupabase(),'rpc').mockImplementation(((name:string,args:Record<string, unknown>)=>{
     if(denied) return {error:Error('denegado')};
-    if(name==='erp27_access') return {data:{bank:true,review:false,legacy:false,legacy:false}};
+    if(name==='erp27_access') return {data:{bank:true,review:false,legacy:false}};
     if(name==='erp27_bank') {
       if(args.p_selection) writes.push(args.p_selection);
       return {data:args.p_selection ? {matchedCount:1} : [exact,manual]};
@@ -64,7 +104,8 @@ test('el piloto solo envía confirmaciones humanas y conserva la versión del di
   }) as never);
   try {
     mock.module('../src/shared/pilot2027',()=>({pilot2027:true}));
-    expect(await reviewAccess(scope.company)).toEqual({bank:true,review:false});
+    expect(await reviewAccess(scope.company)).toEqual({bank:true,review:false,legacy:false});
+    expect(await usesReview(scope.company)).toBe(true);
     const rows=await previewBankReconciliation(scope);
     const client=fiscalClient();
     client.setQueryData(['erp27-bank',scope],[...rows,{...manual,line_id:'b3',book_date:exact.book_date,bank_ref:null},
