@@ -127,6 +127,18 @@ async function handle(req: Request) {
     if (result.error) return failed(result.error);
     return result.data ? json(result.data) : invalid("LC_NOT_CONNECTED", 403);
   }
+  if (path === "/v1/bank-preflight" && req.method === "POST") {
+    if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
+    const { org, from, to, ...bankInfo } = body;
+    if (!validCatalog({ org, accounts: [bankInfo] }, link.org_id) || !validDay(from) || !validDay(to)) {
+      return invalid("LC_INVALID_CATALOG", 422);
+    }
+    const result = await db.rpc("erp27_bank_preflight", {
+      p_hash: hash, p_org: link.org_id, p_bank: bankInfo.bankId, p_bank_name: bankInfo.bank,
+      p_last4: bankInfo.last4, p_currency: bankInfo.currency, p_from: from, p_to: to,
+    });
+    return result.error ? failed(result.error) : json(result.data);
+  }
   if (path === "/v1/bank-accounts" && req.method === "POST") {
     if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
     if (!validCatalog(body, link.org_id)) return invalid("LC_INVALID_CATALOG", 422);

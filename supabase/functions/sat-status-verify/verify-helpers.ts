@@ -214,7 +214,9 @@ export interface VerifyBatchItemResult {
   polizaId: string | null;
   cancelledWithPoliza: boolean;
   updated: boolean;
-  /** true si el mes efectivo del CFDI está cerrado: se consultó al SAT pero NO se mutó `status_sat`. */
+  /** Confirmación transaccional de la escritura en sat_checks. */
+  evidenceSaved?: boolean;
+  /** La vigencia se puede actualizar sin abrir el periodo efectivo. */
   periodLocked?: boolean;
   error?: string;
 }

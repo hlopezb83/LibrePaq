@@ -29,7 +29,7 @@ export function prepareDeductionUpdate(
   return updateDeductiblePcts;
 }
 
-export function buildConcentratedEntries(companyId: string, grp: ConcentratedPolizaGroup, businessSegmentId?: string | null) {
+export function buildConcentratedEntries(companyId: string, grp: ConcentratedPolizaGroup, businessSegmentId?: string | null, pilot = true) {
 
   const polizaId = `pol_${crypto.randomUUID().slice(0, 12)}`;
   const now = new Date().toISOString();
@@ -45,6 +45,9 @@ export function buildConcentratedEntries(companyId: string, grp: ConcentratedPol
     concepto: m.concepto || grp.concepto,
     cargo: Number(m.cargo || 0),
     abono: Number(m.abono || 0),
+    ...(pilot && m.cargoMe !== undefined ? { cargo_me: m.cargoMe } : {}),
+    ...(pilot && m.abonoMe !== undefined ? { abono_me: m.abonoMe } : {}),
+    ...(pilot && m.tipoCambio !== undefined ? { tipo_cambio: m.tipoCambio } : {}),
     cfdi_uuid: m.cfdiUuid,
     business_segment_id: segmentId
   }));

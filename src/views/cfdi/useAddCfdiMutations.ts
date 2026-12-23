@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useCfdiSatVerification } from './useCfdiSatVerification';
 import { wrapMutationWithLock } from '../../hooks/useSubmitLock';
 import { apiClient } from '../../lib/api-client';
 import { invalidatePolizaRelatedQueries } from '../../lib/poliza-invalidation-scopes';
@@ -76,7 +77,7 @@ export function useAddCfdiMutations(params: UseAddCfdiMutationsParams) {
       } else if (failedCount > 0) {
         toast.warning('Contabilización parcial', `${res.count} póliza(s) generada(s) y ${failedCount} bloqueado(s) o fallido(s).`);
       } else {
-        toast.success('Contabilización en lote completada', `Se generaron ${res.count} pólizas cuadradas en la Bóveda ADD.`);
+        toast.success('Contabilización en lote completada', `Se generaron ${res.count} pólizas.${res.createdPolizas.some(p => p.reviewStatus === 'BORRADOR') ? ' Revisa y aprueba los borradores en Pólizas.' : ''}`);
       }
     },
     onError: (err: Error) => toast.error(formatCfdiFriendlyError(err, 'No se pudo completar la contabilización en lote.'))
@@ -128,19 +129,7 @@ export function useAddCfdiMutations(params: UseAddCfdiMutationsParams) {
     onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudieron eliminar los comprobantes seleccionados.'))
   });
 
-  const verifySatMutation = useMutation({
-    mutationFn: async (cfdiId: string) => {
-      if (isReadOnlyClient) throw new Error('Acceso de solo lectura: validación SAT deshabilitada.');
-      const targetCompanyId = activeCompanyId;
-      const res = await apiClient.verifyCfdiSatStatus(cfdiId);
-      return { res, targetCompanyId };
-    },
-    onSuccess: ({ res, targetCompanyId }) => {
-      invalidateCfdiRelatedQueries(queryClient, targetCompanyId);
-      toast.info(`Estatus SAT (${res.uuid.slice(0, 8)}...)`, `Estatus: ${res.estadoSat} · Lista 69-B: ${res.validacionEfos}.`);
-    },
-    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo consultar el estatus ante el SAT.'))
-  });
+  const verifySatMutation = useCfdiSatVerification(datos);
 
   const [satBatchAlert, setSatBatchAlert] = useState<{
     cancelledWithPolizaCount: number; checkedCount: number; alerts: Array<{ cfdiId: string; uuid: string }>;
@@ -165,14 +154,14 @@ export function useAddCfdiMutations(params: UseAddCfdiMutationsParams) {
       if (res.cancelledWithPolizaCount > 0) {
         const alerts = res.items.filter((i) => i.cancelledWithPoliza).map((i) => ({ cfdiId: i.cfdiId, uuid: i.uuid }));
         setSatBatchAlert({ cancelledWithPolizaCount: res.cancelledWithPolizaCount, checkedCount: res.checkedCount, alerts });
-        toast.error('CFDIs cancelados con póliza', `${res.cancelledWithPolizaCount} de ${res.checkedCount} CFDI(s) cancelados aún tienen póliza.${failedCount > 0 ? ` (${failedCount} sin respuesta del SAT)` : ''}`);
+        toast.error('CFDIs cancelados con póliza', `${res.cancelledWithPolizaCount} de ${res.checkedCount} CFDI(s) cancelados aún tienen póliza.${failedCount > 0 ? ` (${failedCount} sin verificar)` : ''}`);
       } else if (failedCount > 0 && res.updatedCount === 0 && res.checkedCount === 0) {
         setSatBatchAlert(null);
         const firstSatErr = errs[0]?.error ? formatCfdiBatchError(errs[0].error) : '';
-        toast.error('No se pudo verificar ningún CFDI', `${failedCount} sin respuesta del SAT.${firstSatErr ? ` ${firstSatErr}` : ''}`);
+        toast.error('No se pudo verificar ningún CFDI', `${failedCount} sin verificar.${firstSatErr ? ` ${firstSatErr}` : ''}`);
       } else if (failedCount > 0) {
         setSatBatchAlert(null);
-        toast.warning('Validación SAT parcial', `${res.checkedCount} verificados (${res.updatedCount} actualizados) y ${failedCount} sin respuesta del SAT.`);
+        toast.warning('Validación SAT parcial', `${res.checkedCount} verificados (${res.updatedCount} actualizados) y ${failedCount} sin verificar.`);
       } else {
         setSatBatchAlert(null);
         toast.success('Validación SAT en lote completada', `${res.checkedCount} comprobantes verificados (${res.updatedCount} actualizados).`);

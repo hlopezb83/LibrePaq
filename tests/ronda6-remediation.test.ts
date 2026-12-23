@@ -153,7 +153,7 @@ describe('Ronda 6 — Remediation & Architectural Integrity Suite', () => {
       xmlRaw: '<cfdi:Comprobante/>'
     });
 
-    const autoPol = generateAutoPolizaFromCfdiId(cfdi.id);
+    const autoPol = generateAutoPolizaFromCfdiId(cfdi.id, { counterAccountCode: '102-01-001' });
     expect(autoPol.ejercicio).toBe(2026);
     expect(autoPol.periodo).toBe(5);
 

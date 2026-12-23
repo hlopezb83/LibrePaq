@@ -51,6 +51,7 @@ export async function persistAutoPolizaWithClient(params: {
   now: string;
   movementsToInsert: AutoPolizaMovementInsertRow[];
   persistedDeductiblePct: number;
+  pilot?: boolean;
 }): Promise<Poliza> {
   const {
     client, cfdiId, cfdi, polizaId, polizaType, polizaConcept,
@@ -58,7 +59,8 @@ export async function persistAutoPolizaWithClient(params: {
   } = params;
 
   // El RPC heredado redondea porcentajes a enteros. El despacho resuelve por separado.
-  const keepReview = cfdi.isForeignNoCfdi && await usesReview(cfdi.companyId);
+  const pilot = params.pilot ?? await usesReview(cfdi.companyId);
+  const keepReview = cfdi.isForeignNoCfdi && pilot;
   let nextFolio = 1;
   let polizaData: {
     id: string; company_id: string; tipo: PolizaType; folio: number;
@@ -79,6 +81,7 @@ export async function persistAutoPolizaWithClient(params: {
         concepto: polizaConcept,
         cfdiUuid: cfdi.uuid,
         origin: 'ADD_AUTO',
+        ...(pilot && { reviewStatus: 'BORRADOR' }),
         createdAt: now
       },
       p_movements: movementsToInsert,
@@ -120,7 +123,7 @@ export async function persistAutoPolizaWithClient(params: {
       const candidate = {
         id: polizaId, company_id: cfdi.companyId, tipo: polizaType, folio: nextFolio,
         fecha: accountingDate, ejercicio: year, periodo: period,
-        concepto: polizaConcept, cfdi_uuid: cfdi.uuid, origin: 'ADD_AUTO' as const, created_at: now
+        concepto: polizaConcept, cfdi_uuid: cfdi.uuid, origin: 'ADD_AUTO' as const, ...(pilot && { review_status: 'BORRADOR' }), created_at: now
       };
       const { error: polErr } = await client.from('polizas').insert(candidate);
       if (!polErr) {
@@ -186,5 +189,5 @@ export async function persistAutoPolizaWithClient(params: {
     metadata: { origin: 'ADD_AUTO', cfdiUuid: cfdi.uuid, folio: nextFolio, ejercicio: year, periodo: period }
   });
 
-  return mapSupabasePoliza(polizaData, movementsToInsert);
+  return mapSupabasePoliza(pilot ? { ...polizaData, review_status: 'BORRADOR' } : polizaData, movementsToInsert);
 }

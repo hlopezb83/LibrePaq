@@ -18,6 +18,7 @@ export const insertPolizaStmt = {
       : args.length === 13
         ? [...args.slice(0, 13), 'APROBADA']
         : args.length >= 14 ? args.slice(0, 14) : [...args, ...Array(13 - args.length).fill(null), 'APROBADA'];
+    if (normalized[9] === 'ADD_AUTO') normalized[13] = 'BORRADOR';
     return _insertPolizaStmt.run(...normalized);
   }
 };

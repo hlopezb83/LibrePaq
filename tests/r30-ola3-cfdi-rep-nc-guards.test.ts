@@ -326,7 +326,7 @@ describe('Ronda 30 Ola 3 — REP 2.0, NC Guards, CFDI 4.0 & Verify Handlers', ()
         }
         return {};
       },
-      rpc: async () => ({ error: { message: 'RPC failed' } })
+      rpc: async (fn: string) => fn === 'sat_prepare_manual' ? { data: 'manual' } : { error: { message: 'RPC failed' } }
     };
 
     const originalFetch = globalThis.fetch;

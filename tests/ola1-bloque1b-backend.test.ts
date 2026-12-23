@@ -111,7 +111,7 @@ describe('Ola 1 Bloque 1B — SQLite, Hono Routes & Supabase Adapters', () => {
     insertParsedCfdiRecord(company, parseCfdiXmlString(ppdXml));
     insertParsedCfdiRecord(company, parseCfdiXmlString(repXml));
     const gastoDoc = insertParsedCfdiRecord(company, parseCfdiXmlString(gastoXml));
-    generateAutoPolizaFromCfdiId(gastoDoc.id);
+    generateAutoPolizaFromCfdiId(gastoDoc.id, { counterAccountCode: '102-01-001' });
 
     const list = getCfdiDocuments(company.id, { includeXml: false });
     const ppd = list.find((c) => c.uuid === '1B111111-1111-4111-8111-111111111111');

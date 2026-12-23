@@ -1,5 +1,6 @@
+import { buildAddPosting } from '../../shared/engine/add-posting';
 import { db } from '../connection';
-import { assertAccountingInvariant, buildAutoPolizaPlan, validateDoubleEntryMovements, type AutoPolizaOverrides } from '../../shared/accounting-engine';
+import { assertAccountingInvariant, validateDoubleEntryMovements, type AutoPolizaOverrides } from '../../shared/accounting-engine';
 import { buildConcentratedBatchGroups, getCfdiAccountingDate, getCfdiCounterpartyRfc, type BatchPreparedCfdiPlan } from '../../shared/engine/auto-poliza-batch';
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
 import { buildRelatedCfdiOverridesFromRows, type RelatedCfdiDbRowLike } from '../../shared/engine/auto-poliza-related';
@@ -108,7 +109,7 @@ export function batchGenerateAutoPolizasFromCfdiIds(
           );
         }
       }
-      const plan = buildAutoPolizaPlan(cfdi, accounts, { ...derivedRelated, ...cleanOverrides, rules, thirdParty: effTp });
+      const plan = buildAddPosting(cfdi, accounts, { ...derivedRelated, ...cleanOverrides, rules, thirdParty: effTp });
       validateDoubleEntryMovements(plan.movements, new Map(accounts.map((a) => [a.id, a])));
       if (cfdi.tipoComprobante === 'I' || cfdi.tipoComprobante === 'E') {
         const isGastoSinCfdi = Boolean(cfdi.isForeignNoCfdi && cfdi.emisorRfc.trim().toUpperCase() === 'XAXX010101000');

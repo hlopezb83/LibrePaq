@@ -83,6 +83,9 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
           )}
           {(() => {
             const st = pol.reviewStatus ?? 'APROBADA';
+            if (pol.origin === 'ADD_AUTO' && st === 'APROBADA' && (!pol.approvedBy || !pol.approvedAt)) {
+              return <StatusBadge tone="amber">Aprobación sin constancia</StatusBadge>;
+            }
             const tone = st === 'BORRADOR' ? 'amber' : st === 'REVISADA' ? 'blue' : 'emerald';
             const label = st === 'BORRADOR' ? 'Borrador' : st === 'REVISADA' ? 'Revisada' : 'Aprobada';
             return <StatusBadge tone={tone}>{label}</StatusBadge>;

@@ -472,10 +472,10 @@ describe('Ronda 27 Ola 3 — SAT Soap Sync Edge, AL-02 Edge y Metadata REP 2.0',
     expect(direct?.tipoCambioInvalido).toBe(true);
   });
 
-  test('4. [AL-02 Edge] sat-status-verify invoca sync_cfdi_sat_external_status en periodo cerrado cuando SAT difiere y cae seguro si RPC falla', async () => {
+  test('4. [AL-02 Edge] sat-status-verify guarda evidencia vía sat_confirm_manual en periodo cerrado cuando SAT difiere y cae seguro si RPC falla', async () => {
     globalThis.fetch = (async () =>
       new Response(
-        '<s:Envelope><a:Estado>Cancelado</a:Estado><a:EstatusCancelacion>Cancelado sin aceptación</a:EstatusCancelacion><a:EsCancelable>Cancelable sin aceptación</a:EsCancelable><a:ValidacionEFOS>200</a:ValidacionEFOS></s:Envelope>',
+        '<s:Envelope><a:CodigoEstatus>S - OK</a:CodigoEstatus><a:Estado>Cancelado</a:Estado><a:EstatusCancelacion>Cancelado sin aceptación</a:EstatusCancelacion><a:EsCancelable>Cancelable sin aceptación</a:EsCancelable><a:ValidacionEFOS>200</a:ValidacionEFOS></s:Envelope>',
         { status: 200 }
       )) as unknown as typeof fetch;
 
@@ -521,11 +521,12 @@ describe('Ronda 27 Ola 3 — SAT Soap Sync Edge, AL-02 Edge y Metadata REP 2.0',
           return builder;
         },
         async rpc(fn: string, params: Record<string, unknown>) {
+          if (fn === 'sat_prepare_manual') return { data:'manual', error:null };
           rpcCalls.push({ fn, params });
           if (rpcShouldFail) {
             return { data: null, error: { message: 'function public.sync_cfdi_sat_external_status does not exist' } };
           }
-          return { data: null, error: null };
+          return { data: true, error: null };
         }
       } as unknown as SupabaseClient;
     }
@@ -542,14 +543,12 @@ describe('Ronda 27 Ola 3 — SAT Soap Sync Edge, AL-02 Edge y Metadata REP 2.0',
     };
     expect(rpcCalls).toHaveLength(1);
     expect(rpcCalls[0]).toEqual({
-      fn: 'sync_cfdi_sat_external_status',
+      fn: 'sat_confirm_manual',
       params: {
-        p_company_id: 'cmp-1',
-        p_cfdi_id: 'cfdi-locked-1',
-        p_status_sat: 'CANCELADO',
-        p_validacion_efos: '200_LIMPIO',
-        p_es_cancelable: 'Cancelable sin aceptación',
-        p_estatus_cancelacion: 'Cancelado sin aceptación'
+        p_company: 'cmp-1', p_doc: 'cfdi-locked-1', p_uuid: 'AAAAAAAA-1111-4111-8111-111111111111',
+        p_ticket: 'manual',
+        p_result: { status: 'CANCELADO', code: 'S - OK', efos: '200_LIMPIO',
+          cancelable: 'Cancelable sin aceptación', cancellation: 'Cancelado sin aceptación' }
       }
     });
     expect(okBody.results[0]).toMatchObject({

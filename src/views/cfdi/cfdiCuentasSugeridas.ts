@@ -1,3 +1,4 @@
+import { ambiguousBank, isBankCode } from '../../shared/engine/add-posting';
 import { buildAutoPolizaPlan, inferExpenseAccountForCfdi, resolveFiscalAccount } from '../../shared/accounting-engine';
 import type { AccountWithBalance, CfdiDocument } from '../../shared/types';
 import { isCashOrBankAccountCode, sanitizeCounterAccountCode } from './cfdiContabilizarOptions';
@@ -7,7 +8,8 @@ export function buildContabilizarPreviewMovements(
   cfdi: CfdiDocument | null,
   affectableAccounts: AccountWithBalance[],
   operationAccountCode: string,
-  counterAccountCode: string
+  counterAccountCode: string,
+  pilot = true
 ) {
   if (!cfdi || affectableAccounts.length === 0) return [];
   try {
@@ -15,6 +17,7 @@ export function buildContabilizarPreviewMovements(
       operationAccountCode: operationAccountCode || undefined,
       counterAccountCode: counterAccountCode || undefined
     });
+    if (pilot && !counterAccountCode && ambiguousBank(affectableAccounts) && plan.movements.some(m => isBankCode(m.accountCode))) return [];
     return plan.movements.map((m) => ({
       code: m.accountCode,
       name: m.accountName,
@@ -44,10 +47,12 @@ function findMovementByPrefixes(
 export function resolveDefaultAccountsForCfdi(
   cfdi: CfdiDocument,
   accounts: AccountWithBalance[],
-  opts?: { relatedIsPpd?: boolean }
+  opts?: { relatedIsPpd?: boolean; pilot?: boolean }
 ): { operationAccountCode: string; counterAccountCode: string } {
   const base = resolveDefaultAccountsRaw(cfdi, accounts);
-  if (!base.counterAccountCode || sanitizeCounterAccountCode(cfdi, opts?.relatedIsPpd, base.counterAccountCode)) return base;
+  if (!base.counterAccountCode || sanitizeCounterAccountCode(cfdi, opts?.relatedIsPpd, base.counterAccountCode)) {
+    return opts?.pilot !== false && isBankCode(base.counterAccountCode) && ambiguousBank(accounts) ? { ...base, counterAccountCode: '' } : base;
+  }
   const kind = cfdi.direction === 'EMITIDO' ? 'CLIENTES_NACIONALES' : 'PROVEEDORES_NACIONALES';
   try {
     const code = resolveFiscalAccount(accounts, kind).code;

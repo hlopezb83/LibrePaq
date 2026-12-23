@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
+import * as bankReview from '../src/lib/bank-review';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ConcentratedPolizaGroup } from '../src/shared/engine/auto-poliza-batch';
 import {
@@ -232,6 +233,30 @@ describe('Ronda 20 - bd-polizas', () => {
     expect(pPoliza.fecha).toBe(normalizeMexicoAccountingDate(cfdiRow.fecha));
     const pMovs = rpcCalls[0]!.args.p_movements as Array<{ business_segment_id?: string | null }>;
     expect(pMovs.every((m) => m.business_segment_id === 'seg_centro')).toBe(true);
+    expect(pPoliza).not.toHaveProperty('reviewStatus');
+
+    const scope=spyOn(bankReview,'usesReview');
+    try {
+      for (const groupingMode of ['BY_DAY','PER_CFDI'] as const) {
+        for (const active of [true,false]) {
+          scope.mockResolvedValue(active);
+          const batch = makeMockSupabaseForBatch({ cfdiRows: [cfdiRow], accountRows });
+          const saved = await runBatchAutoPolizaWithClient(batch.client, ['cfdi_b1'], {
+            groupingMode,operationAccountCode:'601-01-001',counterAccountCode:'201-01-001'
+          });
+          expect(saved.errors).toEqual([]);
+          expect(saved.createdPolizas[0]?.reviewStatus).toBe(active ? 'BORRADOR' : 'APROBADA');
+          const sent=batch.rpcCalls[0]!.args.p_poliza;
+          if (active) expect(sent).toMatchObject({reviewStatus:'BORRADOR'});
+          else expect(sent).not.toHaveProperty('reviewStatus');
+        }
+      }
+      expect(scope).toHaveBeenCalledTimes(4);
+      scope.mockRejectedValueOnce(Error('Acceso sin verificar'));
+      const blocked = makeMockSupabaseForBatch({ cfdiRows: [cfdiRow], accountRows });
+      await expect(runBatchAutoPolizaWithClient(blocked.client,['cfdi_b1'])).rejects.toThrow('Acceso sin verificar');
+      expect(blocked.rpcCalls).toHaveLength(0);
+    } finally {scope.mockRestore();}
   });
 
   test('buildCostOfSalesPolizaPayload incluye id si previousPolizaId existe y systemJobKey COSTO_VENTAS:year:period', () => {

@@ -11,6 +11,9 @@ export type RpcDef<
 export type DatabaseFunctions = {
   erp27_access: RpcDef<{p_company:string}>;
   erp27_invoice_history: RpcDef<{p_company:string;p_event:string}>;
+  erp27_reassign_bank: RpcDef<{
+    p_company: string; p_bank: string; p_previous: string; p_next: string; p_reason: string;
+  }>;
   erp27_bank_catalog: RpcDef<{p_company:string}>;
   erp27_mcp_user: RpcDef<{
     p_company: string; p_action: string; p_id: string | null; p_version: string | null; p_scope: string | null;

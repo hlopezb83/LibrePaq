@@ -77,11 +77,18 @@ function makeFakeSupabase(tables: Record<string, Row[]>): { client: SupabaseClie
     };
     return builder;
   }
-  return { client: { from } as unknown as SupabaseClient, db };
+  async function rpc(name:string, input:Row) {
+    if (name==='sat_prepare_manual') return { data: 'manual', error: null };
+    if (name!=='sat_confirm_manual') throw Error('RPC inesperada');
+    db.updates.push({table:'sat_checks',values:input.p_result as Row,
+      filters:[['company_id',input.p_company],['doc',input.p_doc]]});
+    return {data:true,error:null};
+  }
+  return { client: { from, rpc } as unknown as SupabaseClient, db };
 }
 
-const SAT_VIGENTE = '<s:Envelope><a:Estado>Vigente</a:Estado><a:EstatusCancelacion/></s:Envelope>';
-const SAT_CANCELADO = '<s:Envelope><a:Estado>Cancelado</a:Estado></s:Envelope>';
+const SAT_VIGENTE = '<s:Envelope><a:CodigoEstatus>S - OK</a:CodigoEstatus><a:Estado>Vigente</a:Estado><a:EstatusCancelacion/></s:Envelope>';
+const SAT_CANCELADO = '<s:Envelope><a:CodigoEstatus>S - OK</a:CodigoEstatus><a:Estado>Cancelado</a:Estado></s:Envelope>';
 const realFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = realFetch;
@@ -251,16 +258,17 @@ describe('Ronda 16 Ola 2 — sat-status-verify', () => {
     expect(sent[0]).toContain('tt=0.000000');
   });
 
-  test('7. VERIFY_BATCH no muta status_sat en periodo bloqueado', async () => {
+  test('7. VERIFY_BATCH confirma el resultado por RPC sin escritura directa en un periodo bloqueado', async () => {
     mockSat(SAT_CANCELADO);
     const { client, db } = makeFakeSupabase({
       cfdi_documents: [cfdiRow({ poliza_id: 'pol-1' })],
       period_locks: [{ company_id: 'comp-A', ejercicio: 2026, periodo: 3, is_locked: true }]
     });
     const out = await runVerify(client, { companyId: 'comp-A', items: [{ cfdiId: 'cfdi-1' }] });
-    expect(db.updates).toHaveLength(0);
+    expect(db.updates).toHaveLength(1);
+    expect(db.updates[0]).toMatchObject({table:'sat_checks',values:{status:'CANCELADO'}});
     expect(out.results[0]?.periodLocked).toBe(true);
-    expect(out.results[0]?.updated).toBe(false);
+    expect(out.results[0]?.evidenceSaved).toBe(true);
     expect(out.results[0]?.statusSat).toBe('CANCELADO');
     expect(out.results[0]?.previousStatusSat).toBe('VIGENTE');
     expect(out.summary.periodLocked).toBe(1);

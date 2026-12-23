@@ -1,3 +1,4 @@
+import { usesReview } from '../bank-review';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ConcentratedPolizaGroup } from '../../shared/engine/auto-poliza-batch';
 import type { Poliza } from '../../shared/types';
@@ -14,11 +15,13 @@ export async function persistConcentratedPolizaGroupWithClient(params: {
   companyId: string;
   grp: ConcentratedPolizaGroup;
   groupingMode: string;
+  pilot?: boolean;
   effectiveDedByCfdiId: ReadonlyMap<string, number>;
   businessSegmentId?: string | null;
 }): Promise<Poliza> {
   const { client, companyId, grp, groupingMode, effectiveDedByCfdiId, businessSegmentId } = params;
-  const { polizaId, now, movRows, pcRows } = buildConcentratedEntries(companyId, grp, businessSegmentId);
+  const pilot = params.pilot ?? await usesReview(companyId);
+  const { polizaId, now, movRows, pcRows } = buildConcentratedEntries(companyId, grp, businessSegmentId, pilot);
 
   let polRow: {
     id: string;
@@ -48,6 +51,7 @@ export async function persistConcentratedPolizaGroupWithClient(params: {
         concepto: grp.concepto,
         cfdiUuid: grp.primaryUuid || null,
         origin: 'ADD_AUTO',
+        ...(pilot && { reviewStatus: 'BORRADOR' }),
         createdAt: now
       },
       p_movements: movRows,
@@ -105,7 +109,7 @@ export async function persistConcentratedPolizaGroupWithClient(params: {
         periodo: grp.period,
         concepto: grp.concepto,
         cfdi_uuid: grp.primaryUuid || null,
-        origin: 'ADD_AUTO' as const,
+        origin: 'ADD_AUTO' as const, ...(pilot && { review_status: 'BORRADOR' }),
         created_at: now
       };
       const { error: polErr } = await client.from('polizas').insert(candidate);
@@ -183,5 +187,5 @@ export async function persistConcentratedPolizaGroupWithClient(params: {
     metadata: { origin: 'ADD_AUTO', groupingMode, cfdiUuids: grp.cfdiUuids, folio: nextFolio }
   });
 
-  return mapSupabasePoliza(polRow, movRows, pcRows);
+  return mapSupabasePoliza(pilot ? { ...polRow, review_status: 'BORRADOR' } : polRow, movRows, pcRows);
 }

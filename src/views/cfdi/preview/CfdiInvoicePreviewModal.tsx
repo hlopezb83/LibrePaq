@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiClient } from '../../../lib/api-client';
-import { buildAutoPolizaPlan, validateRfcModulo11 } from '../../../shared/accounting-engine';
+import { buildAddPosting } from '../../../shared/engine/add-posting';
+import { validateRfcModulo11 } from '../../../shared/accounting-engine';
 import { parseCfdiPreview } from '../../../shared/cfdi-preview-parser';
 import type { Account, CfdiDocument } from '../../../shared/types';
 import { buildCfdiSatVerifUrl, getCfdiContabilizarDisabledReason, getCfdiTipoLabel, isCfdiNonContabilizable } from '../../../lib/services/cfdi-display.helpers';
@@ -8,6 +9,7 @@ import { hasLibreCargaPdf } from '../../../lib/librecarga/acceso';
 import { InspectorCfdiContenido } from './InspectorCfdiContenido';
 
 interface CfdiInvoicePreviewModalProps {
+  pilot?: boolean;
   cfdi: CfdiDocument | null;
   accounts?: readonly Account[];
   isPeriodLocked?: boolean;
@@ -20,7 +22,7 @@ interface CfdiInvoicePreviewModalProps {
 export type PreviewTabId = 'FACTURA' | 'POLIZA' | 'XML';
 
 export function useInspectorCfdi({
-  cfdi,
+  cfdi, pilot = true,
   accounts = [],
   isPeriodLocked = false,
   isReadOnlyClient = false,
@@ -110,14 +112,14 @@ export function useInspectorCfdi({
     [effectiveCfdi]
   );
 
-  const autoPlan = useMemo(() => {
-    if (!effectiveCfdi || !accounts || accounts.length === 0) return null;
+  const { autoPlan, projectionError } = useMemo(() => {
+    if (!effectiveCfdi || !accounts || accounts.length === 0) return { autoPlan: null };
     try {
-      return buildAutoPolizaPlan(effectiveCfdi, accounts);
-    } catch {
-      return null;
+      return { autoPlan: buildAddPosting(effectiveCfdi, accounts, {}, pilot) };
+    } catch (error) {
+      return { autoPlan: null, projectionError: error instanceof Error ? error.message : undefined };
     }
-  }, [effectiveCfdi, accounts]);
+  }, [effectiveCfdi, accounts, pilot]);
 
   const tipoLabel = effectiveCfdi ? getCfdiTipoLabel(effectiveCfdi.tipoComprobante) : '';
   const satVerifUrl = buildCfdiSatVerifUrl({
@@ -139,7 +141,7 @@ export function useInspectorCfdi({
     cfdi, isReadOnlyClient, onClose, onContabilizar, onDownloadXml, isWriteBlocked,
     fromLibreCarga, dialogRef, activeTab, setActiveTab, copiedText, isLoadingXml, xmlError,
     setXmlRetryCount, isDownloadingXml, setIsDownloadingXml, effectiveCfdi, copyToClipboard,
-    emisorRfcCheck, receptorRfcCheck, autoPlan, tipoLabel, satVerifUrl,
+    emisorRfcCheck, receptorRfcCheck, autoPlan, projectionError, tipoLabel, satVerifUrl,
     isContabilizarDisabled, contabilizarTitle
   };
 }

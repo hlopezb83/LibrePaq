@@ -1,5 +1,6 @@
+import { buildAddPosting } from '../../shared/engine/add-posting';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { buildAutoPolizaPlan, type AutoPolizaOverrides } from '../../shared/engine/auto-poliza.engine';
+import { type AutoPolizaOverrides } from '../../shared/engine/auto-poliza.engine';
 import { buildConcentratedBatchGroups, checkCfdi69BBlock, getCfdiAccountingDate, getCfdiCounterpartyRfc, type BatchPreparedCfdiPlan } from '../../shared/engine/auto-poliza-batch';
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
 import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
@@ -64,7 +65,7 @@ export async function runBatchAutoPolizaWithClient(
   if (!client) return { createdPolizas, count: 0, failedCount: 0, errors };
 
   const cleanOptions = stripUndefinedKeys(options as AutoPolizaOverrides);
-  const preparedByCompany = new Map<string, BatchPreparedCfdiPlan[]>();
+  const preparedByCompany = new Map<string, { pilot: boolean; items: BatchPreparedCfdiPlan[] }>();
   const effectiveDedByCfdiId = new Map<string, number>();
 
   for (let i = 0; i < cfdiIds.length; i++) {
@@ -94,12 +95,14 @@ export async function runBatchAutoPolizaWithClient(
         relatedOverrides as RelatedCfdiGuardOverrides,
         { allowOverAppliedCredit: options?.allowOverAppliedCredit === true }
       );
-      const plan = buildAutoPolizaPlan(cfdi, accounts, {
+      const pilot = batchCtx?.reviewScope?.active;
+      if (pilot === undefined) throw Error('No se pudo verificar el alcance contable de la empresa.');
+      const plan = buildAddPosting(cfdi, accounts, {
         ...relatedOverrides,
         ...cleanOptions,
         rules: batchCtx?.rules ?? [],
         thirdParty: tp
-      });
+      }, pilot);
       if (!plan.isBalanced) {
         if (plan.movements.length === 0 || (plan.totalCargo === 0 && plan.totalAbono === 0)) {
           throw new Error(`El comprobante ${cfdi.uuid} tiene importe neto de $0.00 y no genera póliza contable.`);
@@ -120,7 +123,7 @@ export async function runBatchAutoPolizaWithClient(
         await assertSupabasePeriodOpen(cfdi.companyId, year, period, client);
       }
 
-      if (cfdi.tipoComprobante === 'I' || cfdi.tipoComprobante === 'E') {
+      if (!(pilot && cfdi.isForeignNoCfdi) && (cfdi.tipoComprobante === 'I' || cfdi.tipoComprobante === 'E')) {
         const isGastoSinCfdi = Boolean(
           cfdi.isForeignNoCfdi && cfdi.emisorRfc.trim().toUpperCase() === 'XAXX010101000'
         );
@@ -135,8 +138,8 @@ export async function runBatchAutoPolizaWithClient(
         );
       }
 
-      const list = preparedByCompany.get(cfdi.companyId) ?? [];
-      list.push({ cfdi, plan, accountingDate, year, period, counterpartyRfc: rfc });
+      const list = preparedByCompany.get(cfdi.companyId) ?? { pilot, items: [] };
+      list.items.push({ cfdi, plan, accountingDate, year, period, counterpartyRfc: rfc });
       preparedByCompany.set(cfdi.companyId, list);
     } catch (e) {
       errors.push({ cfdiId: id, uuid: cfdi.uuid, error: e instanceof Error ? e.message : String(e) });
@@ -144,15 +147,15 @@ export async function runBatchAutoPolizaWithClient(
   }
 
   let processedCount = errors.length;
-  for (const [companyId, items] of preparedByCompany.entries()) {
-    const groups = buildConcentratedBatchGroups(items, groupingMode);
+  for (const [companyId, { pilot, items }] of preparedByCompany.entries()) {
+    const groups = buildConcentratedBatchGroups(items, groupingMode, pilot);
     for (const grp of groups) {
       try {
         const pol = await persistConcentratedPolizaGroupWithClient({
           client,
           companyId,
           grp,
-          groupingMode,
+          groupingMode, pilot,
           effectiveDedByCfdiId,
           businessSegmentId: options?.businessSegmentId
         });

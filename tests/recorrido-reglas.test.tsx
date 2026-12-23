@@ -14,7 +14,7 @@ import {modal,common,doc,accounts,previewMovements,makeCfdi} from './cfdi-escena
 import {replace} from './recorrido-archivos';
 
 const {current,bank}=reportData();
-const affectableAccounts=current.trialBalance.filter(a=>a.isAffectable);
+const affectableAccounts=current.trialBalance.filter(a=>a.isAffectable).map(a=>({...a,companyId:doc.companyId}));
 const operationAccountCode=affectableAccounts.find(a=>a.code.startsWith('601-'))!.code;
 const counterAccountCode=bank.code;
 const options={...accounts,affectableAccounts,counterAccountCode,operationAccountCode,
@@ -23,14 +23,14 @@ const rule={id:'regla',companyId:doc.companyId,name:'Proveedor',matchRfc:doc.emi
   matchUsoCfdi:null,direction:doc.direction,operationAccountCode,counterAccountCode,deductiblePct:50,
   priority:17,autoLearned:false,createdAt:doc.fecha,updatedAt:doc.fecha};
 
-test('La regla del proveedor precarga cuentas vigentes y conserva la partida doble tras editar el porcentaje',async()=>{
+test('La regla del proveedor precarga el gasto y respeta la selección bancaria explícita al editar el porcentaje',async()=>{
   const q=fiscalClient();
   q.setQueryData(['accounting-rules',doc.companyId],[rule]);
   const onRuleApplied=mock(()=>{});
   const [first,loaded,edited]=exercise(()=>useCfdiContabilizarRules({...options,selectedCfdi:doc,onRuleApplied}),[
     ()=>{},s=>{s.setDeductiblePct(25);s.setRememberRule(true);}
   ],q,deps=>deps[0]===doc||deps[0]===doc.id);
-  expect(onRuleApplied).toHaveBeenCalledWith({operationAccountCode,counterAccountCode});
+  expect(onRuleApplied).toHaveBeenCalledWith({operationAccountCode});
   expect(loaded!.deductiblePct).toBe(50);
   expect(edited!.deductiblePct).toBe(25);
   const rows=edited!.effectivePreviewMovements;

@@ -91,7 +91,7 @@ describe('Ola 3 — PyME Parity, Multi-CFDI, Rules, REP Divisas, Catalog & Repor
       accounts
     );
     expect(emPue.operationAccountCode.startsWith('401-')).toBe(true);
-    expect(emPue.counterAccountCode.startsWith('102-')).toBe(true);
+    expect(emPue.counterAccountCode).toBe('');
 
     const emPpd = resolveDefaultAccountsForCfdi(
       makeCfdi({ direction: 'EMITIDO', tipoComprobante: 'I', metodoPago: 'PPD' }),
@@ -119,14 +119,14 @@ describe('Ola 3 — PyME Parity, Multi-CFDI, Rules, REP Divisas, Catalog & Repor
       accounts
     );
     expect(repRec.operationAccountCode.startsWith('201-')).toBe(true);
-    expect(repRec.counterAccountCode.startsWith('102-')).toBe(true);
+    expect(repRec.counterAccountCode).toBe('');
 
     const nomina = resolveDefaultAccountsForCfdi(
       makeCfdi({ direction: 'EMITIDO', tipoComprobante: 'N', metodoPago: 'PUE', ivaTrasladado: 0, isrRetenido: 100, total: 900 }),
       accounts
     );
     expect(nomina.operationAccountCode).toBe('601-01-001');
-    expect(nomina.counterAccountCode.startsWith('102-')).toBe(true);
+    expect(nomina.counterAccountCode).toBe('');
   });
 
   test('P0-8: accounting rules respect PUE/PPD, ignore P, use priority ASC, IEPS liability & 402 NC', () => {

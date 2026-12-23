@@ -291,7 +291,7 @@ describe('Ronda 27 / Ola 1 — Integridad SQL, RPCs Atómicas y Paridad SQLite',
       usoCfdi: 'G03'
     });
     const cfdi = insertParsedCfdiRecord(comp, parseCfdiXmlString(xml));
-    const pol = generateAutoPolizaFromCfdiId(cfdi.id, { businessSegmentId: 'seg_norte_27' } as never);
+    const pol = generateAutoPolizaFromCfdiId(cfdi.id, { counterAccountCode: '102-01-001', businessSegmentId: 'seg_norte_27' } as never);
     const movRows = db
       .query('SELECT payment_method_sat, business_segment_id FROM poliza_movements WHERE poliza_id = ?')
       .all(pol.id) as Array<{ payment_method_sat: string | null; business_segment_id: string | null }>;

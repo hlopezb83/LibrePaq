@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import { useAddCfdiScope } from './useAddCfdiScope';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
@@ -62,27 +63,11 @@ export function useAddCfdiManager() {
   const currentPeriod = activeCompany?.currentPeriod ?? 10;
   const actor = [actorId, effectiveCompanyRole, isReadOnlyClient].join('/');
 
-  const { data: periodLock } = useQuery({
-    queryKey: ['period-lock', activeCompanyId, currentYear, currentPeriod],
-    queryFn: () => apiClient.getPeriodLock(activeCompanyId, currentYear, currentPeriod),
-    enabled: Boolean(activeCompanyId)
+  const { addPilot, isPeriodLocked, isWriteBlocked, accounts, affectableAccounts, businessSegments } = useAddCfdiScope({
+    activeCompanyId, currentYear, currentPeriod, actor, isReadOnlyClient
   });
-  const isPeriodLocked = Boolean(periodLock?.isLocked);
-  const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
-
   const vault = useVaultBlocks(activeCompanyId, currentYear, currentPeriod, actor);
   const { cfdis, isLoading, isError, error, refetch } = vault;
-
-  const { data: accounts = [] } = useQuery({
-    queryKey: ['accounts', activeCompanyId, currentYear, currentPeriod],
-    queryFn: () => apiClient.getAccounts(activeCompanyId, currentYear, currentPeriod),
-    enabled: Boolean(activeCompanyId)
-  });
-  const { data: businessSegments = [] } = useQuery({
-    queryKey: ['business-segments', activeCompanyId],
-    queryFn: () => apiClient.listBusinessSegments(activeCompanyId),
-    enabled: Boolean(activeCompanyId)
-  });
 
   const {
     pendingCfdis,
@@ -97,7 +82,6 @@ export function useAddCfdiManager() {
   } = vault;
 
   const { selectedCfdiIds, setSelectedCfdiIds, toggleSelectAll, toggleSelectOne } = useCfdiSelection(sortedCfdis, activeCompanyId, vault.data?.ids, vault.remote && !vault.data);
-  const affectableAccounts = useMemo(() => accounts.filter((a) => a.isAffectable), [accounts]);
 
   const {
     uploadXmlMutation, autoPolizaMutation, deleteCfdiMutation,
@@ -119,8 +103,11 @@ export function useAddCfdiManager() {
     isReadOnlyClient, filteredCfdis, selectedCfdiIds, exportIds: vault.data?.ids,
     uploadSingleXml: (payload) => uploadXmlMutation.mutateAsync(payload)
   });
+  const openRequest = useRef(0);
+  useEffect(() => { openRequest.current += 1; }, [activeCompanyId, isWriteBlocked]);
   const openContabilizarModal = async (cfdi: CfdiDocument) => {
-    if (isWriteBlocked) return;
+    if (isWriteBlocked || cfdi.companyId !== activeCompanyId) return;
+    const request = ++openRequest.current;
     let related = cfdis;
     if (vault.remote && (cfdi.tipoComprobante === 'E' || cfdi.tipoComprobante === 'P')) {
       try {
@@ -131,11 +118,21 @@ export function useAddCfdiManager() {
         return;
       }
     }
+    if (addPilot && cfdi.tipoComprobante === 'P' && !cfdi.xmlRaw) {
+      try {
+        const xmlRaw = related.find(c => c.id === cfdi.id)?.xmlRaw || await apiClient.getCfdiXml(cfdi.id);
+        cfdi = { ...cfdi, xmlRaw };
+      } catch {
+        if (request === openRequest.current) toast.error('Falta el XML del REP', 'Verifica el comprobante en la Bóveda.');
+        return;
+      }
+    }
+    if (request !== openRequest.current) return;
     setContabilizarCfdi(cfdi);
     let defaults: { operationAccountCode: string; counterAccountCode: string };
     try {
       defaults = resolveDefaultAccountsForCfdi(cfdi, accounts, {
-        relatedIsPpd: cfdi.tipoComprobante === 'E' ? detectRelatedIsPpd(cfdi, related) : undefined
+        pilot: addPilot, relatedIsPpd: cfdi.tipoComprobante === 'E' ? detectRelatedIsPpd(cfdi, related) : undefined
       });
     } catch {
       defaults = { operationAccountCode: '', counterAccountCode: '' };
@@ -145,8 +142,8 @@ export function useAddCfdiManager() {
   };
   const handleCopyUuid = (uuid: string) => void copyUuid(uuid, uuid);
   const previewMovements = useMemo(
-    () => buildContabilizarPreviewMovements(contabilizarCfdi, affectableAccounts, operationAccountCode, counterAccountCode),
-    [contabilizarCfdi, operationAccountCode, counterAccountCode, affectableAccounts]
+    () => buildContabilizarPreviewMovements(contabilizarCfdi, affectableAccounts, operationAccountCode, counterAccountCode, addPilot),
+    [addPilot, contabilizarCfdi, operationAccountCode, counterAccountCode, affectableAccounts]
   );
 
   const hasSecondaryFilters =
@@ -169,7 +166,7 @@ export function useAddCfdiManager() {
   };
 
   return {
-    vaultIndex: vault.data, vaultWindow: vault.view,
+    addPilot, vaultIndex: vault.data, vaultWindow: vault.view,
     activeCompany, activeCompanyId, currentYear, currentPeriod, isPeriodLocked, isReadOnlyClient, isWriteBlocked,
     xmlModalRef, contabilizarModalRef, simModalRef, fileInputRef,
     tab, setTab, tipoFilter, setTipoFilter, metodoFilter, setMetodoFilter, statusSatFilter, setStatusSatFilter,

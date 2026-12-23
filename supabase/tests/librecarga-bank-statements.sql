@@ -70,6 +70,15 @@ BEGIN
   PERFORM public.erp27_publish_banks(h,org,jsonb_build_array(jsonb_build_object(
     'bankId',bank,'currency','USD','bank','BASE','last4','0001')));
   INSERT INTO public.lc_mappings(company_id,key,account_id) VALUES(co,'bank:'||bank,acct);
+  IF has_function_privilege('authenticated','public.erp27_bank_preflight(text,uuid,uuid,text,text,text,date,date)','execute')
+     OR has_function_privilege('anon','public.erp27_reassign_bank(text,uuid,text,text,text)','execute')
+     OR has_table_privilege('authenticated','public.erp27_bank_reassignments','select,insert,update,delete')
+     OR public.erp27_bank_preflight(h,org,bank,'BASE','0001','USD','2026-10-01','2026-10-31')->>'ready' IS DISTINCT FROM 'true'
+    THEN RAISE EXCEPTION 'Prevalidación del destino'; END IF;
+  BEGIN
+    PERFORM public.erp27_bank_preflight(h,org,bank,'BASE','9999','USD','2026-10-01','2026-10-31');
+    RAISE EXCEPTION 'Terminación distinta';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANK_CATALOG' THEN RAISE; END IF; END;
   PERFORM pg_temp.reject_statement(h,review||jsonb_build_object('id',unseen->>'id'),'LC_BANK_CONFLICT');
   BEGIN
     PERFORM public.erp27_receive_bank(h,first_pdf||jsonb_build_object('id',unseen->>'id'),true);
@@ -197,6 +206,29 @@ BEGIN
     THEN RAISE EXCEPTION 'Reentrega, cargos o abonos'; END IF;
   SELECT id INTO STRICT current_line FROM public.bank_statement_lines WHERE company_id=co AND abono_banco=50.01;
   BEGIN
+    PERFORM public.erp27_bank_preflight(h,org,bank,'BASE','0001','USD','2026-10-01','2026-10-31');
+    RAISE EXCEPTION 'Prevalidación de solape';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANK_OVERLAP' THEN RAISE; END IF; END;
+  INSERT INTO public.accounts(id,company_id,code,name,type,nature,level,is_affectable,sat_group_code,currency)
+    VALUES(co||'-new',co,'102.88','Otro auxiliar','ACTIVO','DEUDORA',1,true,'102.01','USD');
+  BEGIN
+    PERFORM public.erp27_reassign_bank(co,bank,acct,co||'-new','');
+    RAISE EXCEPTION 'Sin motivo';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANK_REASON' THEN RAISE; END IF; END;
+  SET LOCAL ROLE authenticated;
+  list:=public.erp27_reassign_bank(co,bank,acct,co||'-new','Corrección de la cuenta');
+  RESET ROLE;
+  IF list->>'lines'<>'2' OR NOT EXISTS(SELECT FROM public.bank_statement_lines WHERE id=current_line AND account_id=co||'-new')
+    OR public.erp27_receive_bank(h,first_pdf,true)<>ack
+    OR NOT EXISTS(SELECT FROM public.erp27_bank_reassignments r WHERE r.company_id=co AND r.actor=auth.uid()
+      AND previous_account=acct AND next_account=co||'-new' AND statements->>sid::text='3')
+    THEN RAISE EXCEPTION 'Reasignación sin preservar origen o acuse'; END IF;
+  BEGIN
+    PERFORM public.erp27_reassign_bank(co,bank,acct,co||'-new','Cambio concurrente');
+    RAISE EXCEPTION 'Se permitió sobrescribir otra revisión';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANK_CONFLICT' THEN RAISE; END IF; END;
+  PERFORM public.erp27_reassign_bank(co,bank,co||'-new',acct,'Restituir el banco original');
+  BEGIN
     UPDATE public.bank_statement_lines SET descripcion='Cambio externo' WHERE id=current_line;
     RAISE EXCEPTION 'Se alteró el origen';
   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANK_SOURCE' THEN RAISE; END IF; END;
@@ -233,6 +265,10 @@ BEGIN
   UPDATE public.poliza_movements SET tipo_cambio=20 WHERE id=co||'-human';
   list:=public.erp27_bank(co,acct,2026,10);
   PERFORM public.erp27_bank(co,acct,2026,10,list);
+  BEGIN
+    PERFORM public.erp27_reassign_bank(co,bank,acct,co||'-new','Cambio con cruce activo');
+    RAISE EXCEPTION 'Se movió una línea conciliada';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANK_MATCHED' THEN RAISE; END IF; END;
   PERFORM pg_temp.reject_statement(h,review||'{"version":4}','LC_BANK_MATCHED');
   next_revision:=verified||'{"version":4}';
   PERFORM pg_temp.reject_statement(h,jsonb_set(next_revision,'{lines,0,reference}','"XY"'),'LC_BANK_MATCHED');

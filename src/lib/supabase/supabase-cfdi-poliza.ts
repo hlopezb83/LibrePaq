@@ -1,6 +1,7 @@
+import { usesReview } from '../bank-review';
+import { buildAddPosting } from '../../shared/engine/add-posting';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
-import { buildAutoPolizaPlan } from '../../shared/engine/auto-poliza.engine';
 import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
 import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
@@ -90,12 +91,14 @@ export async function runAutoPolizaFromCfdiWithClient(
   );
   const cleanOptions = stripUndefinedKeys(options);
 
-  const plan = buildAutoPolizaPlan(cfdi, accounts, {
+  const scope = batchContext?.reviewScope;
+  const pilot = scope?.company === cfdi.companyId ? scope.active : await usesReview(cfdi.companyId);
+  const plan = buildAddPosting(cfdi, accounts, {
     ...relatedOverrides,
     ...cleanOptions,
     rules,
     thirdParty: tpFetched
-  });
+  }, pilot);
 
   if (!plan.isBalanced) {
     if (plan.movements.length === 0 || (plan.totalCargo === 0 && plan.totalAbono === 0)) {
@@ -168,7 +171,7 @@ export async function runAutoPolizaFromCfdiWithClient(
     period,
     now,
     movementsToInsert,
-    persistedDeductiblePct
+    persistedDeductiblePct, pilot
   });
 }
 

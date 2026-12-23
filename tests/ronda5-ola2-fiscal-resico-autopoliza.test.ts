@@ -520,6 +520,8 @@ describe('Ronda 5 Ola 2 — Día 17 PyME/RESICO, Anual en Flujo, Auto-Póliza FX
       subtotal: 1000, descuento: 0, ivaTrasladado: 160, isrRetenido: 0, ivaRetenido: 0, total: 1160,
       metodoPago: 'PPD', formaPago: '99', usoCfdi: 'G03', uuidRelacionado: null, xmlRaw: '<x/>'
     });
+    const { db } = require('../src/server/connection') as typeof import('../src/server/connection');
+    db.prepare("UPDATE accounts SET currency='USD' WHERE company_id=? AND code='102-01-002'").run(compFx.id);
     const rep1 = insertParsedCfdiRecord(compFx, {
       uuid: 'USD-REP-TC20', fecha: '2026-06-20', tipoComprobante: 'P', serie: 'P', folio: '1',
       emisorRfc: compFx.rfc, emisorNombre: compFx.name, receptorRfc: 'CLI010101AA1', receptorNombre: 'Cliente FX',
@@ -530,10 +532,11 @@ describe('Ronda 5 Ola 2 — Día 17 PyME/RESICO, Anual en Flujo, Auto-Póliza FX
         idDocumento: inv1.uuid, numParcialidad: 1, impSaldoAnt: 1160, impPagado: 1160, impSaldoInsoluto: 0,
         monedaDr: 'USD', equivalenciaDr: 1, pagoMoneda: 'USD', pagoTipoCambio: 20
       }],
-      xmlRaw: '<x/>'
+      fechaPago: '2026-06-20',
+      xmlRaw: '<Comprobante><Pago FechaPago="2026-06-20" MonedaP="USD" Monto="1160" TipoCambioP="20"/></Comprobante>'
     });
     const invPol = generateAutoPolizaFromCfdiId(inv1.id);
-    const repPol = generateAutoPolizaFromCfdiId(rep1.id);
+    const repPol = generateAutoPolizaFromCfdiId(rep1.id, { counterAccountCode: '102-01-002' });
     expect(repPol.isBalanced).toBe(true);
     // 209: Abono original 3040, Cargo en REP 3040 => saldo 0 (NO -160 rojo!)
     const abono209 = invPol.movements.find((m) => m.accountCode === '209-01-001')?.abono ?? 0;

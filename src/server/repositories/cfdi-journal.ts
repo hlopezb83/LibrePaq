@@ -1,5 +1,6 @@
+import { buildAddPosting } from '../../shared/engine/add-posting';
 import { db } from '../connection';
-import { assertAccountingInvariant, buildAutoPolizaPlan, validateDoubleEntryMovements, type AutoPolizaOverrides } from '../../shared/accounting-engine';
+import { assertAccountingInvariant, validateDoubleEntryMovements, type AutoPolizaOverrides } from '../../shared/accounting-engine';
 import { buildRelatedCfdiOverridesFromRows, type RelatedCfdiDbRowLike } from '../../shared/engine/auto-poliza-related';
 import { assertRelatedCfdiAllowedForPoliza, type RelatedCfdiGuardOverrides } from '../../shared/engine/auto-poliza-related-guard';
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
@@ -16,7 +17,7 @@ import { getCfdiById } from './cfdi-documents';
 
 /**
  * H-01, H-04, H-05:
- * Genera una póliza contable desde un CFDI usando el motor compartido `buildAutoPolizaPlan`
+ * Genera una póliza contable desde un CFDI usando el motor compartido `buildAddPosting`
  * y verificando invariantes de partida doble antes de insertar en SQLite.
  */
 export function generateAutoPolizaFromCfdiId(
@@ -95,7 +96,7 @@ export function generateAutoPolizaFromCfdiId(
   }
 
   const cleanOverrides = stripUndefinedAutoPolizaOverrides(overrides);
-  const plan = buildAutoPolizaPlan(cfdi, accounts, {
+  const plan = buildAddPosting(cfdi, accounts, {
     ...derivedRelated,
     ...cleanOverrides,
     rules,

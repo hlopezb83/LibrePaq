@@ -14,7 +14,7 @@ export function CuentasCfdi({
   const {
     setOperationAccountCode, setCounterAccountCode, affectableAccounts, isWriteBlocked,
     userEditedOpRef, userEditedCounterRef, selectedOpAccountId, counterAccounts,
-    selectedCounterAccountId, opLabel, counterLabel
+    selectedCounterAccountId, opLabel, counterLabel, previewError
   } = estado;
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -53,6 +53,7 @@ export function CuentasCfdi({
           }}
         />
       </FormField>
+      {previewError && <p role="alert" className="sm:col-span-2 text-sm text-amber-900">{previewError}</p>}
     </div>
   );
 }

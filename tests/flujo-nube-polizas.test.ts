@@ -1,11 +1,39 @@
-import {expect,test} from 'bun:test';
+import {expect,spyOn,test} from 'bun:test';
+import * as bankReview from '../src/lib/bank-review';
 import {cleanupDeletedPolizaLinks,reconcileRemovedPolizaCfdiLinks} from '../src/lib/supabase/supabase-polizas-cfdi-helpers';
 import {revertSupabaseAssetLinksForDeletedPoliza} from '../src/lib/supabase/supabase-polizas-asset-links';
 import {supabaseClosingAndVerification as closing} from '../src/lib/supabase/supabase-closing-verification';
+import {supabasePolizas} from '../src/lib/supabase/supabase-polizas';
 import {withLocalQueries} from './supabase-lecturas-locales';
 
 const companyId='empresa-prueba';
 const polizaId='poliza-1';
+
+for(const pilot of [false,true])test('El borrador de la solicitud automática respeta el alcance de la empresa. Piloto '+pilot,async()=>{
+  let sent:unknown;
+  const reviewStatus=pilot?'BORRADOR':'APROBADA';
+  const scope=spyOn(bankReview,'usesReview').mockResolvedValue(pilot);
+  try {
+  await withLocalQueries((url,init)=>{
+    if(url.pathname.endsWith('/accounts'))return Response.json(['102-01-001','105-01-001'].map(code=>({
+      id:code,code,name:'Cuenta '+code,company_id:companyId,is_affectable:true,currency:'MXN',type:'ACTIVO',nature:'DEUDORA'
+    })));
+    if(url.pathname.endsWith('/rpc/upsert_poliza_atomic')){
+      sent=JSON.parse(String(init?.body));
+      return Response.json({folio:7,reviewStatus});
+    }
+    return Response.json([]);
+  },async()=>{
+    const pol=await supabasePolizas.createPoliza({companyId,fecha:'2026-10-02',concepto:'Cobro',tipo:'INGRESO',
+      ejercicio:2026,periodo:10,origin:'ADD_AUTO',reviewStatus:'APROBADA',movements:[
+        {accountId:'102-01-001',cargo:100,abono:0},{accountId:'105-01-001',cargo:0,abono:100}
+      ]});
+    expect(scope).toHaveBeenCalledWith(companyId);
+    expect(sent).toMatchObject({p_company_id:companyId,p_poliza:{origin:'ADD_AUTO',reviewStatus}});
+    expect(pol).toMatchObject({reviewStatus,folio:7});
+  });
+  } finally {scope.mockRestore();}
+});
 
 test('Al retirar la póliza los UUID compartidos conservan su otra referencia y solo se liberan los únicos',async()=>{
   const patches:unknown[]=[];
@@ -88,7 +116,9 @@ test('La consulta individual omite comprobantes extranjeros y no confunde un SAT
     }
     calls.push(JSON.parse(String(init?.body)));
     if(calls.length===1)return Response.json({ok:true,results:[{ok:false,error:'Timeout',uuid:row.uuid}]});
-    if(calls.length===2)return Response.json({ok:true,results:[{ok:true,statusSat:'CANCELADO',validacionEfos:'100'}]});
+    if(calls.length===2)return Response.json({ok:true,results:[{ok:true,evidenceSaved:true,cfdiId:row.id,uuid:row.uuid,codigoEstatus:'S - OK',statusSat:'CANCELADO',validacionEfos:'100'}]});
+    if(calls.length<=4)return Response.json({ok:true,results:[{ok:true,evidenceSaved:true,cfdiId:row.id,
+      uuid:row.uuid,codigoEstatus:'S - OK',statusSat:'VIGENTE',validacionEfos:calls.length===3?'200':null}]});
     return Response.json({error:'No se pudo consultar el SAT'},{status:503});
   },async()=>{
     const foreign=await closing.verifyCfdiSatStatus('exterior');
@@ -101,6 +131,8 @@ test('La consulta individual omite comprobantes extranjeros y no confunde un SAT
     const confirmed=await closing.verifyCfdiSatStatus('pago');
     expect(confirmed).toMatchObject({modoConsulta:'SAT_LIVE',cancelledWithPoliza:true,
       validacionEfos:'100_PRESUNTO_O_DEFINITIVO_69B'});
+    expect(await closing.verifyCfdiSatStatus('pago')).toMatchObject({modoConsulta:'SAT_LIVE',validacionEfos:'200_LIMPIO'});
+    expect(await closing.verifyCfdiSatStatus('pago')).toMatchObject({modoConsulta:'SAT_LIVE',validacionEfos:'NO_VERIFICADO_TIMEOUT_SAT'});
     await expect(closing.verifyCfdiSatStatus('pago')).rejects.toThrow('No se pudo consultar el SAT');
   });
 });

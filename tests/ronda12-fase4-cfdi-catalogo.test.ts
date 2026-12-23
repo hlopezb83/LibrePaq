@@ -1,5 +1,6 @@
 import { readVaultComponent } from './cfdi-codigo';
 import './setup-test-db';
+import { db } from '../src/server/connection';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -162,7 +163,7 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
       fecha: '2026-06-10'
     });
     expect(inserted.deductiblePct).toBe(0);
-    const pol = generateAutoPolizaFromCfdiId(inserted.id);
+    const pol = generateAutoPolizaFromCfdiId(inserted.id, { counterAccountCode: '102-01-001' });
     expect(pol.movements.some((m) => m.accountCode === '801-01-002' && m.cargo === 500)).toBe(true);
     const afterDoc = getCfdiDocuments(comp.id).find((c) => c.id === inserted.id);
     expect(afterDoc?.deductiblePct).toBe(0);
@@ -667,7 +668,7 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
     const partialRes = await runBatchAutoPolizaWithClient(
       mockPartialClaimClient,
       ['c_b_1', 'c_b_2'],
-      { groupingMode: 'BY_DAY' }
+      { groupingMode: 'BY_DAY', counterAccountCode: '102-01-001' }
     );
     expect(partialRes.count).toBe(0);
     expect(partialRes.failedCount).toBe(2);
@@ -740,8 +741,9 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
       fecha: '2026-06-15'
     });
 
-    const polAws = generateAutoPolizaFromCfdiId(extAws.id);
-    const polGh = generateAutoPolizaFromCfdiId(extGh.id);
+    db.prepare("UPDATE accounts SET currency='USD' WHERE company_id=? AND code='102-01-002'").run(comp.id);
+    const polAws = generateAutoPolizaFromCfdiId(extAws.id, { counterAccountCode: '102-01-002' });
+    const polGh = generateAutoPolizaFromCfdiId(extGh.id, { counterAccountCode: '102-01-002' });
     expect(polAws.movements.some((m) => m.accountCode === '601-01-002')).toBe(true);
     expect(polGh.movements.some((m) => m.accountCode === '601-01-003')).toBe(true);
 

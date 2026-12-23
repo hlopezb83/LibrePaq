@@ -1,3 +1,4 @@
+import { Children, isValidElement, type ReactNode } from 'react';
 import { expect, spyOn, test } from 'bun:test';
 import { render, bankProps } from './fiscal-bancos-render';
 import { SAMPLE_ACCOUNT, SAMPLE_RECON } from './fiscal-bancos-datos';
@@ -15,7 +16,7 @@ import { Button } from '../src/components/ui';
 import { controls } from './fiscal-bancos-elementos';
 import * as catalog from '../src/lib/librecarga/catalogos';
 import { exercise } from './fiscal-bancos-transiciones';
-import { availableAccounts, bankCatalog, mappingError, type SourceStatus } from '../src/lib/librecarga/bancos';
+import { availableAccounts, bankCatalog, mappingError, reassignBank, type SourceStatus } from '../src/lib/librecarga/bancos';
 import { statementHistory, statementLines, statementPdf, monthCovered, type StatementReceipt } from '../src/lib/librecarga/estados';
 import { pdfSupport } from '../supabase/functions/librecarga/pdf';
 import * as review from '../src/lib/bank-review';
@@ -104,6 +105,59 @@ test('Retirar la equivalencia requiere una segunda acción y mantiene la empresa
   } finally {
     save.mockRestore();
   }
+});
+
+function changeField(tree: ReactNode, tag: string, kind: string | undefined, value: string, checked = false) {
+  let found = false;
+  function scan(children: ReactNode) {
+    Children.forEach(children, item => {
+      if (!isValidElement<{children?: ReactNode; type?: string;
+        onChange?: (event:{ target:{ value:string; checked:boolean } }) => void}>(item)) return;
+      if (item.type === tag && item.props.type === kind && item.props.onChange) {
+        item.props.onChange({ target: { value, checked } });
+        found = true;
+      } else scan(item.props.children);
+    });
+  }
+  scan(tree);
+  expect(found).toBe(true);
+}
+
+test('El despacho confirma el destino y el motivo antes de reasignar evidencia', async () => {
+  const current = SAMPLE_ACCOUNT.id, mapping = 'bank:' + source.bankId;
+  const chosen = { ...SAMPLE_ACCOUNT, id: 'another', code: '102.08', name: 'Banco dos' };
+  const multiple = { ...local, accounts: [SAMPLE_ACCOUNT, chosen] };
+  const button = (tree: ReactNode) => controls(tree, Button).find(b => b.children === 'Confirmar cambio de auxiliar');
+  const db = getRequiredSupabase();
+  const rpc = spyOn(db, 'rpc').mockImplementation((() =>
+    Promise.resolve({ data: { revision: 2, lines: 2, documents: 1 }, error: null })) as never);
+  try {
+    exercise(() => BankMapping({company, source, local: multiple, mapping, current}), [
+      t => changeField(t, 'select', undefined, chosen.id),
+      t => {
+        expect(button(t)?.disabled).toBe(true);
+        changeField(t, 'input', undefined, '  Cotejado contra el estado  ');
+      },
+      t => {
+        expect(button(t)?.disabled).toBe(true);
+        changeField(t, 'input', 'checkbox', '', true);
+      },
+      t => {
+        const action = button(t);
+        expect(action?.disabled).toBe(false);
+        action?.onClick?.({} as React.MouseEvent<HTMLButtonElement>);
+      },
+    ]);
+    await new Promise(resolve => setTimeout(resolve, 15));
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith('erp27_reassign_bank', { p_company: company, p_bank: source.bankId,
+      p_previous: current, p_next: chosen.id, p_reason: 'Cotejado contra el estado' });
+    rpc.mockImplementation((() => Promise.resolve({ data: null, error: { message:'LC_BANK_MATCHED' } })) as never);
+    await expect(reassignBank(company, source.bankId, current, chosen.id, 'Mi motivo')).rejects.toThrow('LC_BANK_MATCHED');
+    for (const code of ['LC_BANK_MATCHED','LC_BANK_LOCKED','LC_BANK_OVERLAP','LC_BANK_CONFLICT']) {
+      expect(mappingError(Error(code))).not.toContain('No se guardó');
+    }
+  } finally { rpc.mockRestore(); }
 });
 
 test('Un PDF retirado conserva original e historial, libera el mes y admite su sustitución', () => {

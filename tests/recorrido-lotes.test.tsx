@@ -93,6 +93,15 @@ test('Las confirmaciones del SAT distinguen cancelados con póliza, timeout tota
     p.verify.mockResolvedValueOnce(base);
     await p.state.verifySatBatchMutation.mutateAsync(ids);
     expect(p.success.mock.calls[0]?.[0]).toContain('completada');
+    const cancelled = {estadoSat:'CANCELADO',validacionEfos:'NO_VERIFICADO_TIMEOUT_SAT',uuid:doc.uuid,
+      cancelledWithPoliza:true,codigoEstatus:'S',estatusCancelacion:'Cancelado',esCancelable:'No',soapEnvelopeXml:''} as const;
+    p.verifyOne.mockResolvedValueOnce({...cancelled,modoConsulta:'OFFLINE_UNVERIFIED'});
+    await p.state.verifySatMutation.mutateAsync(doc.id);
+    expect(p.warning.mock.calls.at(-1)?.[0]).toBe('Sin verificar');
+    p.verifyOne.mockResolvedValueOnce({...cancelled,modoConsulta:'SAT_LIVE'});
+    await p.state.verifySatMutation.mutateAsync(doc.id);
+    expect(p.error.mock.calls.at(-1)?.[0]).toBe('Comprobante cancelado con póliza');
+    expect(p.info).not.toHaveBeenCalled();
     p.verifyOne.mockResolvedValueOnce({estadoSat:'VIGENTE',validacionEfos:'200_LIMPIO',uuid:doc.uuid,modoConsulta:'SAT_LIVE',
       codigoEstatus:'S',estatusCancelacion:'Ninguno',esCancelable:'Sí',soapEnvelopeXml:''});
     await p.state.verifySatMutation.mutateAsync(doc.id);
