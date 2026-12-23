@@ -1,0 +1,154 @@
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+import { type Invoke, mcp } from "../mcp-librepaq/handler.ts";
+
+const token = "lp_mcp_" + "f".repeat(64);
+const endpoint = "https://local.invalid/functions/v1/mcp-librepaq";
+const headers = {
+  authorization: "Bearer " + token,
+  "content-type": "application/json",
+};
+const invoke: Invoke = (digest, action) => {
+  assert.match(digest, /^[a-f0-9]{64}$/);
+  assert.notEqual(digest, token.slice(7));
+  return Promise.resolve({
+    data: action === "access" ? { scope: "prepare" } : { lines: [] },
+  });
+};
+const request = (method: string, params = {}, other = {}) =>
+  new Request(endpoint, {
+    method: "POST",
+    headers: { ...headers, ...other },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 11,
+      method,
+      params,
+    }),
+  });
+
+test("MCP exige el Bearer de LibrePaq, verifica origen, versión y sólo permite POST", async () => {
+  assert.equal((await mcp(new Request(endpoint), invoke)).status, 405);
+  assert.equal(
+    (await mcp(
+      request("ping", {}, { authorization: "Bearer " + "f".repeat(64) }),
+      invoke,
+    )).status,
+    401,
+  );
+  assert.equal(
+    (await mcp(
+      request("ping", {}, { origin: "https://other.invalid" }),
+      invoke,
+    )).status,
+    403,
+  );
+  assert.equal(
+    (await mcp(request("ping", {}, { "content-length": "9999999" }), invoke))
+      .status,
+    413,
+  );
+  assert.equal(
+    (await mcp(
+      request("ping"),
+      () => Promise.resolve({ data: null, error: "MCP_ACCESS" }),
+    )).status,
+    401,
+  );
+  assert.equal(
+    (await mcp(
+      request("ping", {}, { "MCP-Protocol-Version": "wrong" }),
+      invoke,
+    )).status,
+    400,
+  );
+  assert.equal(
+    (await mcp(request("initialize", { protocolVersion: "2025-11-25" }), invoke)
+      .then((r) => r.json())).result.serverInfo.name,
+    "librepaq",
+  );
+  const meta = {
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientInfo": {},
+    "io.modelcontextprotocol/clientCapabilities": {},
+  };
+  const discovery = await mcp(
+    request("server/discover", { _meta: meta }, {
+      "MCP-Protocol-Version": "2026-07-28",
+      "Mcp-Method": "server/discover",
+    }),
+    invoke,
+  );
+  assert.equal((await discovery.json()).result.resultType, "complete");
+  const note = new Request(endpoint, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      method: "notifications/initialized",
+    }),
+  });
+  assert.equal((await mcp(note, invoke)).status, 202);
+});
+
+test("Las herramientas nunca aprueban, resuelven dictámenes ni aceptan datos de otra empresa", async () => {
+  let list = await mcp(request("tools/list"), invoke);
+  assert.equal((await list.json()).result.tools.length, 4);
+  const read: Invoke = () => Promise.resolve({ data: { scope: "read" } });
+  list = await mcp(request("tools/list"), read);
+  assert.equal((await list.json()).result.tools.length, 3);
+  const args = {
+    lineId: crypto.randomUUID(),
+    requestId: crypto.randomUUID(),
+    counterCode: "105.01",
+  };
+  const call = (name: string, fields: unknown) =>
+    request("tools/call", { name, arguments: fields });
+  for (
+    const name of [
+      "lp_aprobar",
+      "lp_cerrar",
+      "lp_dictaminar",
+      "lp_declarar",
+      "lp_preparar_poliza",
+    ]
+  ) {
+    const response = await mcp(
+      call(name, { ...args, company: "other" }),
+      invoke,
+    );
+    assert.equal((await response.json()).error.code, -32602);
+  }
+  const denied = await mcp(call("lp_preparar_poliza", args), read);
+  assert.equal((await denied.json()).error.code, -32602);
+  const report = await mcp(
+    call("lp_consultar_estados", { year: 2026, fromMonth: 1, toMonth: 11 }),
+    invoke,
+  );
+  assert.deepEqual((await report.json()).result.structuredContent.lines, []);
+  const id = crypto.randomUUID();
+  const prepared = await mcp(
+    call("lp_preparar_poliza", args),
+    (hash, action, fields) => {
+      if (action === "access") return invoke(hash, action, fields);
+      assert.equal(action, "preparar_poliza");
+      assert.deepEqual(fields, args);
+      return Promise.resolve({ data: { id } });
+    },
+  );
+  const link = (await prepared.json()).result.structuredContent.url;
+  assert.equal(
+    link,
+    "https://librepaq.com/integraciones/librecarga/mcp?mcp=" + id,
+  );
+  const failed = await mcp(
+    call("lp_preparar_poliza", args),
+    (hash, action, fields) =>
+      action === "access"
+        ? invoke(hash, action, fields)
+        : Promise.resolve({ data: null, error: "privado" }),
+  );
+  const result = (await failed.json()).result;
+  assert(result.isError);
+  assert(!JSON.stringify(result).includes("privado"));
+});

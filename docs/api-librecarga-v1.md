@@ -8,6 +8,42 @@ Las empresas nuevas y existentes comienzan con `companies.librecarga_enabled = f
 
 El propietario o socio autorizado de la empresa activa elige **Configuración y Empresa → Integraciones → Activar LibreCarga**. La acción llama a `lc_set_enabled(p_company, true)` con la sesión del usuario. Un cambio ordinario de los datos de la empresa no permite activar el módulo. La activación permite vincular y por sí sola no envía documentos.
 
+## Evidencia bancaria del piloto
+
+Antes de transferir documentos, `GET /v1/document-capabilities` permite cotejar `company`, `org`, `rfc`, `cutoff` e indicador `suspended` del vínculo autenticado sin enviar el PDF. Las capacidades `bankStatements: 1` y `costCoverage: 1` identifican las versiones disponibles para estados y cobertura de costos, respectivamente. Ante incompatibilidad o suspensión, detén la transferencia y conserva el pendiente en origen.
+
+El acuse de `POST /v1/status` incluye `bankCatalog: true` cuando el vínculo admite el piloto y ambos extremos están libres de suspensión técnica. Si falta la capacidad, conserva los pendientes en origen y comprueba versiones antes de enviar. La pausa contable se mantiene al compartir evidencia. Un enlace revocado, un RFC distinto, una organización ajena, la suspensión o una cuenta incompatible impiden la recepción. Estas rutas no generan propuestas de diario ni pólizas.
+
+### Catálogo y equivalencias
+
+`POST /v1/bank-accounts` recibe JSON `{org, accounts: [{bankId, bank, last4, currency}]}`. Usa UUID de organización y cuentas, 0 a 100 cuentas únicas, `BBVA` o `BASE`, cuatro dígitos de terminación y `MXN` o `USD`. El acuse es `{"accepted":true}`. Se reemplazan sólo sugerencias. El despacho elige por empresa una equivalencia `bank:<bankId>` a un auxiliar 102 afectable y exclusivo de igual divisa. Se protege la equivalencia usada por los estados recibidos.
+
+El auxiliar asignado conserva empresa, moneda, grupo 102 de Activo y condición de cuenta afectable aunque todavía no existan pólizas. Puede renombrarse. Para crear una subcuenta elige otro padre. Si la equivalencia fue incorrecta y ningún original llegó a destino, corrígela en Configuración. Con evidencia recibida conserva el historial y solicita revisión del despacho.
+
+### Estado, lectura y reintentos
+
+`POST /v1/bank-statements` usa los campos comunes `org`, `bankId`, `id` (UUID estable del estado), `currency`, `from`, `to`, `support`, `version` y `status`. Las fechas son días ISO incluidos en la cobertura, con inicio igual o posterior al inicio del vínculo y una diferencia máxima de 92 días entre extremos. La huella tiene el formato `sha256:<64 caracteres hexadecimales en minúsculas>`.
+
+| Versión y estado | Cuerpo de la solicitud | Efecto en LibrePaq |
+|---|---|---|
+| 1, `received` | `multipart/form-data`, exactamente `statement` con los campos comunes en texto JSON y `file` con PDF original de hasta 10 MiB. | Preautoriza la recepción, verifica estructura y huella, almacena en el contenedor privado `librecarga-bank` sin sobrescribir. Vuelve a validar el enlace al registrar el acuse. |
+| 2 en adelante, `review` | JSON con `lines`. Omite `opening` o `closing` si no están disponibles. | Conserva la versión para consulta y mantiene las líneas fuera de conciliación. |
+| 2 en adelante, `verified` | JSON con `lines`, `opening` y `closing`. | Exige apertura más suma de importes firmados igual a cierre. Habilita la revisión de movimientos sin aplicar cruces. |
+| 2 en adelante, `withdrawn` | JSON con `lines: []`, sin saldos ni motivo. | Retiro definitivo de un borrador jamás verificado. Conserva los originales y acuses recibidos. Si el PDF nunca llegó, registra sólo el retiro sin exigir equivalencia. |
+
+La lectura en JSON admite hasta 7,000,000 bytes y 5,000 renglones. Cada renglón contiene `{id,date,reference,description,amount,page}`. Se exige UUID único, día dentro del estado, referencia de hasta 512 caracteres, descripción de hasta 2,048, importe distinto de cero en unidades monetarias con hasta dos decimales y página desde 1. Un importe positivo representa abono bancario y uno negativo, cargo.
+
+El acuse devuelve `{id,version,status,support,receivedAt}`. Repetir el envío idéntico devuelve el mismo acuse, incluso para una versión anterior. Las versiones conservan identidad, cuenta, divisa, fechas y huella. Son consecutivas salvo el retiro, que puede adelantar versiones aún pendientes. Tras el retiro usa un identificador nuevo para una sustitución. Si se interrumpe una respuesta, repite el mismo paquete antes de preparar otra versión.
+
+| Código | Recuperación |
+|---|---|
+| `LC_BANK_ACCOUNT`, `LC_BANK_CUTOFF` | Verifica catálogo, equivalencia y fecha de inicio. |
+| `LC_BANK_DUPLICATE`, `LC_BANK_OVERLAP` | Busca la huella, el estado anterior o la importación manual solapada. Detén los reenvíos automáticos de esa diferencia. |
+| `LC_BANK_CONFLICT`, `LC_BANK_VERSION`, `LC_BANK_BALANCE` | Compara la versión aceptada, conserva su identidad y corrige la secuencia o la lectura en origen. |
+| `LC_BANK_LOCKED`, `LC_BANK_MATCHED` | Conserva el estado anterior. El responsable del cierre o de la conciliación debe revisar la corrección. |
+
+Los cruces humanos individuales y agrupados se protegen ante cambios en las líneas que los sustentan. Se aplican los permisos bancarios de la empresa para leer el original. Esto no habilita la carga al expediente fiscal. Véanse la [guía del despacho](conciliacion-2027.md) y la [guía de MCP](mcp-librepaq.md).
+
 **Desactivar LibreCarga → Desactivar y desvincular** llama a `lc_set_enabled(p_company, false)`. Impide generar códigos, recibir movimientos y aprobar pendientes. La Bóveda conserva los originales ya contabilizados para usuarios con acceso. Volver a activar requiere una vinculación nueva. Para una interrupción temporal conviene pausar la sincronización en LibreCarga.
 
 ## Cruce histórico del contador

@@ -67,7 +67,7 @@ export function useVistaFiscal() {
     queryKey: ['erp27-access', activeCompanyId, session?.actorId, session?.effectiveCompanyRole],
     queryFn: () => reviewAccess(activeCompanyId),
     enabled: checkReviewMode() && !!activeCompanyId && !!session?.actorId && !session.isRoleResolving &&
-      activeTab === 'CONCILIACION' && !isPartnerPortal && !isReadOnlyClient && !isPeriodLocked,
+      activeTab === 'CONCILIACION' && !isPartnerPortal && !isReadOnlyClient,
     retry: false,
     gcTime: 0,
   });

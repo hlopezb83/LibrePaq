@@ -6,6 +6,7 @@ import { clearingConflict, incompatibleClearing, treasuryConflict } from '../../
 import { catalog, issueCode, mappingOptions, revoke, saveMapping } from '../../lib/librecarga/servicio';
 import type { Link } from '../../lib/librecarga/types';
 import { input, message } from './comun';
+import { useBankSettings } from './BancosOrigen';
 
 const commonKeys = [
   'clearing:payment', 'clearing:receipt', 'cash:MXN', 'cash:USD', 'cash:EUR',
@@ -52,11 +53,7 @@ export function Conexion({ company, link }: { company: string; link: Link | null
           como saldos iniciales. La conexión inicia en pausa y los envíos se activan en LibreCarga.
         </p>
         {!link?.active && (
-          <Button
-            variant='secondary'
-            disabled={issue.isPending}
-            onClick={() => issue.mutate()}
-          >
+          <Button variant='secondary' disabled={issue.isPending} onClick={() => issue.mutate()}>
             Generar código de vinculación
           </Button>
         )}
@@ -98,6 +95,7 @@ export function Equivalencias({ company, initialKey = '', onSaved }: {
   const q = useQuery({ queryKey: ['lc', company, 'catalog'], queryFn: () => catalog(company) }),
     qc = useQueryClient();
   const options = useQuery({ queryKey: ['lc', company, 'mapping-options'], queryFn: () => mappingOptions(company) });
+  const { banking, showKey, bankOnly, panel } = useBankSettings(company, initialKey, q, onSaved);
   const loadingKeys = options.isPending || q.isPending;
   const segment = /^(segment|mode):/.test(key),
     ids = q.data,
@@ -127,15 +125,18 @@ export function Equivalencias({ company, initialKey = '', onSaved }: {
     },
     onError: (e) => setFeedback(message(e)),
   });
-  const keys = [...new Set([...commonKeys, ...(options.data ?? []), ...(ids?.mappings.map((m) => m.key) || [])])].sort();
-  return (
+  const mappings = ids?.mappings.filter(m => showKey(m.key));
+  const keys = [...new Set([...commonKeys, ...(options.data ?? []), ...(mappings?.map((m) => m.key) || [])])].filter(showKey).sort();
+  if (bankOnly) return panel;
+  return (<>
+    {panel}
     <SectionCard title='Equivalencias contables'>
       <div className='space-y-3'>
         <label className='block'>
           Clave de LibreCarga<input
             list='lc-claves'
             disabled={loadingKeys || save.isPending}
-            placeholder='bank:, party:, category:, segment: o mode:'
+            placeholder={banking ? 'party:, category:, segment: o mode:' : 'bank:, party:, category:, segment: o mode:'}
             className={input}
             value={key}
             maxLength={240}
@@ -156,13 +157,13 @@ export function Equivalencias({ company, initialKey = '', onSaved }: {
         </label>
         {(treasuryIssue || conflict) && <p role='alert' className='break-words'>{treasuryIssue || incompatibleClearing}</p>}
         <Button
-          disabled={!value || !!treasuryIssue || !!conflict || !/^(bank|cash|clearing|party|category|segment|mode|role):.+/.test(key.trim()) ||
+          disabled={!value || !showKey(key.trim()) || !!treasuryIssue || !!conflict || !/^(bank|cash|clearing|party|category|segment|mode|role):.+/.test(key.trim()) ||
             save.isPending}
           onClick={() => save.mutate(false)}
         >
           Guardar equivalencia
         </Button>{' '}
-        {current && (
+        {current && showKey(current.key) && (
           <Button
             variant='danger-outline'
             disabled={save.isPending}
@@ -174,11 +175,11 @@ export function Equivalencias({ company, initialKey = '', onSaved }: {
         {options.isError && <p role='alert'>No se pudieron consultar las claves de esta empresa. <button type='button' className='underline' onClick={() => void options.refetch()}>Reintentar</button></p>}
         {q.error && <p role='alert'>{message(q.error)}</p>}
         {feedback && <p role='status'>{feedback}</p>}
-        {!!ids?.mappings.length && (
+        {!!mappings?.length && ids && (
           <details>
-            <summary>Equivalencias configuradas ({ids.mappings.length})</summary>
+            <summary>Equivalencias configuradas ({mappings.length})</summary>
             <ul>
-              {ids.mappings.map((m) => (
+              {mappings.map((m) => (
                 <li key={m.key}>
                   <button type='button' className='text-blue-700 underline' disabled={save.isPending} onClick={() => choose(m.key)}>
                     {m.key}
@@ -192,5 +193,5 @@ export function Equivalencias({ company, initialKey = '', onSaved }: {
         )}
       </div>
     </SectionCard>
-  );
+  </>);
 }

@@ -10,6 +10,8 @@ import { ConciliacionHerramientas } from './ConciliacionHerramientas';
 export { parseBankXlsxRows, parseBankXlsxToCsv };
 
 interface ConciliacionToolbarProps {
+  nominalUsd?: boolean;
+  hasReceipt?: boolean;
   effectiveBankId: string;
   setSelectedBankId: (id: string) => void;
   bankAccounts: AccountWithBalance[];
@@ -44,7 +46,7 @@ export function useHerramientasBanco({
   csvInputRef, onCsvUpload, onCsvFile, isCsvUploading = false,
   onOpenPdfImport, onOpenAddLine, onExportExcel, isExportingExcel = false, onPrintPdf, canExport,
   onProposeN1, isSearchingN1, isApplyingN1, requiresReview, onAutoMatch, isAutoMatchPending,
-  isWriteLocked, isReadOnly
+  isWriteLocked, isReadOnly, hasReceipt = false, nominalUsd = false
 }: ConciliacionToolbarProps) {
   const toast = useToast();
   const [isParsingXlsx, setIsParsingXlsx] = useState(false);
@@ -145,7 +147,11 @@ export function useHerramientasBanco({
     searchQuery, onSearchChange, csvInputRef, isCsvUploading, onOpenPdfImport, onOpenAddLine,
     onExportExcel, isExportingExcel, onPrintPdf, canExport, onProposeN1, isSearchingN1,
     isApplyingN1, requiresReview, onAutoMatch, isAutoMatchPending, isWriteLocked, isParsingXlsx, lockTitle,
-    hasBankAccounts, isBusyUpload, csvDisabled, handleFileChange, secondaryMenuItems,
+    hasBankAccounts, isBusyUpload, csvDisabled, handleFileChange, hasReceipt,
+    nominalUsd,
+    secondaryMenuItems: secondaryMenuItems.filter(item =>
+      !(hasReceipt && (item.id === 'import-pdf' || item.id === 'add-line'))
+      && !(nominalUsd && ['propose-n1', 'export-excel', 'print-pdf'].includes(item.id))),
     renderLedgerBtn
   };
 }

@@ -1,6 +1,6 @@
 import { FileSpreadsheet, Filter, GitMerge, Loader2, Lock, Plus, Printer, RefreshCw, Sparkles, UploadCloud } from 'lucide-react';
-import { Button, DropdownMenu, SearchInput, SectionCard, Select } from '../../components/ui';
-import { formatCurrency } from '../../lib/formatters';
+import { Button, DropdownMenu, SearchInput, SectionCard } from '../../components/ui';
+import { SelectorCuentaBancaria } from './SelectorCuentaBancaria';
 import type { useHerramientasBanco } from './ConciliacionToolbar';
 
 export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramientasBanco>) {
@@ -22,24 +22,8 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
           </label>
           <div className="sm:hidden">{renderLedgerBtn(true)}</div>
         </div>
-        <Select
-          id="bank-acc-select"
-          value={effectiveBankId}
-          disabled={bankAccounts.length === 0}
-          onChange={(e) => setSelectedBankId(e.target.value)}
-          containerClassName="w-full min-w-0 sm:min-w-[220px] sm:flex-1"
-          className="font-mono font-semibold pr-9"
-        >
-          {bankAccounts.length === 0 ? (
-            <option value="">Sin cuentas bancarias 102-* configuradas en el catálogo</option>
-          ) : (
-            bankAccounts.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.code} — {b.name} (Saldo: {formatCurrency(b.finalBalance)})
-              </option>
-            ))
-          )}
-        </Select>
+        <SelectorCuentaBancaria effectiveBankId={effectiveBankId} bankAccounts={bankAccounts}
+          setSelectedBankId={setSelectedBankId} />
 
         <div className="hidden sm:contents">{renderLedgerBtn(false)}</div>
 
@@ -75,7 +59,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
             Solo Pendientes
           </Button>
 
-          <label
+          {!estado.hasReceipt && <label
             htmlFor="bank-csv-upload"
             aria-busy={isBusyUpload}
             title={
@@ -108,9 +92,10 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
               <UploadCloud className="w-4 h-4 text-slate-600" aria-hidden="true" />
             )}
             <span>{isParsingXlsx ? 'Procesando Excel...' : isCsvUploading ? 'Importando...' : 'Importar CSV / TXT / XLSX'}</span>
-          </label>
+          </label>}
 
           <div className="hidden lg:contents">
+            {!estado.hasReceipt && <>
             <Button
               variant="secondary"
               disabled={isWriteLocked || !hasBankAccounts}
@@ -131,7 +116,9 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
             >
               Agregar Línea
             </Button>
+            </>}
 
+            {!estado.nominalUsd && <>
             <Button
               variant="export-outline"
               loading={isExportingExcel}
@@ -152,11 +139,12 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
             >
               PDF
             </Button>
+            </>}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <div className="hidden lg:contents">
+          {!estado.nominalUsd && <div className="hidden lg:contents">
             <Button
               variant="export-outline"
               loading={isSearchingN1}
@@ -167,7 +155,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
             >
               {isSearchingN1 ? 'Buscando grupos...' : 'Conciliar Múltiples Pólizas'}
             </Button>
-          </div>
+          </div>}
 
           <Button
             variant="primary"
@@ -181,7 +169,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
             <span className="truncate">{pilot2027?'Revisar coincidencias':'Conciliar Automáticamente'}</span>
           </Button>
 
-          <div className="lg:hidden order-2 shrink-0">
+          {secondaryMenuItems.length > 0 && <div className="lg:hidden order-2 shrink-0">
             <DropdownMenu
               triggerLabel="Más acciones"
               triggerVariant="secondary"
@@ -190,7 +178,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
               popoverClassName="w-60 max-w-[calc(100vw-2rem)]"
               items={secondaryMenuItems}
             />
-          </div>
+          </div>}
         </div>
       </div>
     </SectionCard>

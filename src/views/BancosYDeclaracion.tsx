@@ -33,6 +33,8 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
             {preview===identity&&effectiveBankId&&<BankPreview key={identity} scope={scope} refresh={()=>void refetchRecon()}/>}
           </>}
           <ConciliacionBancosTab
+            statementScope={pilot2027 && scope.year>0 && scope.month>=1 && scope.month<=12 && !isReadOnlyClient &&
+              effectiveBankId ? scope : undefined}
             effectiveBankId={effectiveBankId}
             setSelectedBankId={setSelectedBankId}
             bankAccounts={bankAccounts}

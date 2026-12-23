@@ -1,4 +1,5 @@
 const reviewMessages: Record<string, string> = {
+  LC_COST_COVERAGE: 'Coteja el costo en LibreCarga. Revisa la reducción o reversión de la provisión anterior antes de aprobar.',
   LC_PERIOD_LOCKED: 'El periodo está cerrado o se está actualizando. Verifica el cierre antes de volver a calcular.',
   LC_ACCRUAL_SUPPORT: 'Expediente, soporte o saldo incompleto. Verifica el devengo y reenvíalo desde LibreCarga.',
   LC_ACCRUAL_ACCOUNT: 'Revisa la cuenta de provisión, la contrapartida y el segmento del expediente.',

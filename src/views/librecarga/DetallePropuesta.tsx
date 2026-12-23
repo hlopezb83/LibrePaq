@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CoberturaPrevia } from './CoberturaPrevia';
 import { LibreCargaPdfButton } from '../../components/LibreCargaPdfButton';
 import { sourceDigest } from '../../lib/librecarga/huellaPdf';
 import type { Company, ThirdPartyRecord } from '../../shared/types';
@@ -87,6 +88,7 @@ export function DetallePropuesta({ p, company }: { p: Proposal; company: Company
             <dd>{data.rfc}</dd>
           </div>
         )}
+        {!!data.costCoverage?.length && <CoberturaPrevia company={company.id} event={p.id} coverage={data.costCoverage} />}
         {data.invoiceReview && <div>
           <dt>Fin del servicio y captura</dt>
           <dd>{data.invoiceReview.serviceEnd} · {data.invoiceReview.capturedOn}</dd>

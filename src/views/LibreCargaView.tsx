@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useAuth } from '../context/AuthContext';
 import { useCompany } from '../context/CompanyContext';
 import { canManageLibreCarga } from '../lib/librecarga/acceso';
@@ -13,6 +14,7 @@ import { Revision, type ReviewDraft } from './librecarga/Revision';
 import { message } from './librecarga/comun';
 import { Rentabilidad } from './librecarga/Rentabilidad';
 import { Bandeja } from './librecarga/Bandeja';
+import { useBankCatalog, UltimoContacto } from './librecarga/BancosOrigen';
 import { Historico } from './librecarga/Historico';
 import { Reclasificacion } from './librecarga/Reclasificacion';
 import { PorCausa } from './librecarga/PorCausa';
@@ -57,6 +59,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
   }
   const link = useQuery({ queryKey: ['lc', company.id, 'link'], queryFn: () => companyLink(company.id) });
   const connected = link.isSuccess && !!link.data?.active;
+  const contact = useBankCatalog(company.id, connected);
   const connectionHint = link.isPending ? 'Verificando conexión con LibreCarga…'
     : link.isError ? 'No se pudo verificar la conexión con LibreCarga.'
     : connected ? undefined
@@ -84,6 +87,8 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
         <div className='mt-1 flex flex-wrap items-center gap-x-3 gap-y-1'>
           <p>{company.name} · {company.rfc}</p>
           {connected && link.data && <p>Movimientos desde el {link.data.cutoff} (inclusive)</p>}
+          {connected && contact.data?.authorized && <Link to="/integraciones/librecarga/mcp"
+            className="text-sm font-medium text-blue-800 underline">Accesos y solicitudes MCP</Link>}
           {connected && (
             <span className='rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800'>Conectada</span>
           )}
@@ -145,9 +150,11 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
       )}
       {area === 'Bandeja' && (
         <>
+          {connected && contact.data && <UltimoContacto status={contact.data} />}
+          {connected && contact.isError && <p role="alert">No se pudo consultar la última comunicación. Actualiza la bandeja.</p>}
           <Bandeja
             q={q} connected={connected} relocating={relocating} page={page} filter={filter} selected={p?.id}
-            refresh={() => { void q.refetch(); void link.refetch(); }}
+            refresh={() => { void q.refetch(); void link.refetch(); if (connected) void contact.refetch(); }}
             onFilter={(next) => { setFilter(next); setPage(0); clearSelection(); }}
             onSelect={(id) => selectProposal(selected, id, focusReview, setDraft, setSelected)}
             onPage={(n) => { clearSelection(); setPage(n); }}

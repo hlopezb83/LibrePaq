@@ -64,6 +64,14 @@ export function validEvent(event: unknown): event is BridgeEvent {
   const d = event.data;
   if (!record(d) || !validData(d)) return false;
   const review = d.invoiceReview;
+  if (d.costCoverage != null && (event.kind !== "purchase" || !d.foreign || !Array.isArray(d.costCoverage) ||
+    d.costCoverage.length > 5000 || new Set(d.costCoverage.map(x => x?.source)).size !== d.costCoverage.length ||
+    !d.costCoverage.every(x => record(x) && typeof x.source === "string" && uuid.test(x.source) &&
+      typeof x.review === "boolean" && ["MXN", "USD", "EUR"].includes(String(x.currency)) &&
+      numericFields(x, ["original", "covered", "remaining"]) && (x.review ||
+        [x.original, x.covered, x.remaining].every(n => typeof n === "number" && n >= 0 && n === Number(n.toFixed(2))) &&
+        Math.round(Number(x.original) * 100) === Math.round(Number(x.covered) * 100) + Math.round(Number(x.remaining) * 100)))
+  )) return false;
   if (review != null && (event.kind !== "purchase" || !d.foreign || !record(review) ||
     !validDay(review.serviceEnd) || !validDay(review.capturedOn) || typeof review.version !== "string" ||
     !/^\d+$/.test(review.version) || !["pending","supported"].includes(String(review.documentState)))) return false;

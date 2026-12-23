@@ -3,6 +3,7 @@ import { validDay, validEvent, uuid } from "./event.ts";
 import { archivePdf, AttachmentError, readMultipart } from "./attachment.ts";
 import { connectionReceipt, validStatus } from "./status.ts";
 import { validMonthly } from "./monthly.ts";
+import { receiveBankStatement, validCatalog } from "./bank.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -91,9 +92,11 @@ async function handle(req: Request) {
   const hash = await hashSecret(token);
   const multipart = path === "/v1/events" && req.method === "POST" &&
     /^multipart\/form-data;/i.test(req.headers.get("content-type") ?? "");
-  if (!multipart && Number(req.headers.get("content-length")) > 7_000_000) return invalid("LC_SIZE", 413);
-  const body = !multipart && req.method === "POST" ? await req.json().catch(() => null) : null;
-  if (!multipart && req.method === "POST" && !body) return invalid("LC_BODY");
+  const bank = path === "/v1/bank-statements" && req.method === "POST";
+  const parseJson = !multipart && !bank && req.method === "POST";
+  if (parseJson && Number(req.headers.get("content-length")) > 7_000_000) return invalid("LC_SIZE", 413);
+  const body = parseJson ? await req.json().catch(() => null) : null;
+  if (parseJson && !body) return invalid("LC_BODY");
   if (path === "/v1/connections" && req.method === "POST") {
     if (!uuid.test(body.org) || !validDay(body.cutoff) || !/^[a-f0-9]{32}$/.test(body.code)) {
       return invalid("LC_LINK");
@@ -119,6 +122,24 @@ async function handle(req: Request) {
     return result.error ? failed(result.error) : json({ revoked: true });
   }
   if (record?.rfc?.trim().toUpperCase() !== link.rfc) return invalid("LC_RFC_CHANGED", 403);
+  if (path === "/v1/document-capabilities" && req.method === "GET") {
+    const result = await db.rpc("erp27_document_capabilities", { p_hash: hash, p_org: link.org_id });
+    if (result.error) return failed(result.error);
+    return result.data ? json(result.data) : invalid("LC_NOT_CONNECTED", 403);
+  }
+  if (path === "/v1/bank-accounts" && req.method === "POST") {
+    if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
+    if (!validCatalog(body, link.org_id)) return invalid("LC_INVALID_CATALOG", 422);
+    const result = await db.rpc("erp27_publish_banks", {
+      p_hash: hash, p_org: link.org_id, p_accounts: body.accounts,
+    });
+    return result.error ? failed(result.error) : json(result.data);
+  }
+  if (bank) {
+    if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
+    const result = await receiveBankStatement(db, hash, link.org_id, req);
+    return result.error ? failed(result.error) : json(result.data);
+  }
   // Sólo el vínculo activo autenticado puede recuperar su propio acuse.
   if (path === "/v1/connections" && req.method === "GET") return json(connectionReceipt(link));
   if (path === "/v1/status" && req.method === "POST") {

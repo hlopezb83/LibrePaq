@@ -1,4 +1,5 @@
 import type { SourceData, SourceKind } from '../../../supabase/functions/librecarga/contract';
+import type { DocumentFields } from '../../../supabase/functions/librecarga/documentContract';
 import type {
   Account,
   BusinessSegment,
@@ -10,7 +11,7 @@ import type { AutoPolizaOverrides } from '../../shared/engine/auto-poliza-types'
 import type { ClassificationRule } from './clasificacion';
 
 export type { SourceKind };
-export type BridgeData = SourceData & {
+export type BridgeData = SourceData & DocumentFields & {
   opening?: boolean;
   cancelledOn?: string;
   cutoff?: string;

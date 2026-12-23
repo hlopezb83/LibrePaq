@@ -4,6 +4,7 @@ import { IndexView } from './views/IndexView';
 import { DespachoMonitorRoutePage } from './views/despacho/DespachoMonitorRoutePage';
 import { addSearchSchema, adminSearchSchema, ajustesSearchSchema, cuentasSearchSchema, fiscalBancosSearchSchema, polizasSearchSchema, reportesSearchSchema } from './routerSearchSchemas';
 import { rootRoute, withOperationalRouteGuard, NotFoundRouteFallback } from './routerShell';
+import { z } from 'zod';
 
 // H-22: Carga diferida (Code-Splitting) por ruta con lazyRouteComponent (IndexView síncrono para evitar salto extra en /)
 const indexRoute = createRoute({
@@ -40,6 +41,13 @@ const libreCargaRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/integraciones/librecarga',
   component: withOperationalRouteGuard(lazyRouteComponent(() => import('./views/LibreCargaView'), 'LibreCargaView'))
+});
+
+const mcpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/integraciones/librecarga/mcp',
+  validateSearch: z.object({ mcp: z.guid().optional().catch(undefined) }),
+  component: withOperationalRouteGuard(lazyRouteComponent(() => import('./views/librecarga/McpView'), 'McpView'))
 });
 
 const cuentasRoute = createRoute({
@@ -150,6 +158,7 @@ const routeTree = rootRoute.addChildren([
   reportesRoute,
   ajustesRoute,
   libreCargaRoute,
+  mcpRoute,
   despachoRoute,
   adminRoute,
   resetPasswordRoute

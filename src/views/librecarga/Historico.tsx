@@ -5,6 +5,7 @@ import { pageSize } from '../../lib/librecarga/consultas';
 import { historyLabels, historyReport, type HistoryFilter, type HistoryRow } from '../../lib/librecarga/historico';
 import { kindLabel } from '../../lib/librecarga/types';
 import { input, message, months, Pager, statuses } from './comun';
+import { originLink } from './Soporte';
 
 const xmlLabels = {
   same: 'XML idéntico', different: 'El XML difiere', origin: 'XML solo en origen',
@@ -25,6 +26,8 @@ const nextStep = {
 };
 
 function HistoricalRecord({ row }: { row: HistoryRow }) {
+  const origin = row.id && originLink(row.id);
+  const differs = row.sat && row.checkedAt && row.verified && row.sat.toUpperCase() !== row.verified.toUpperCase();
   return (
     <li className='grid items-start gap-3 py-4 text-sm wrap-anywhere md:grid-cols-[1fr_1.25fr_1.4fr]'>
       <div>
@@ -32,6 +35,10 @@ function HistoricalRecord({ row }: { row: HistoryRow }) {
         <p>{row.kind ? kindLabel[row.kind] : 'CFDI en Bóveda'} · {row.date}</p>
         {row.status && <p>{statuses[row.status]} · versión {row.version}</p>}
         {row.journalFolio != null && <p>Póliza {row.journalType} {row.journalFolio}</p>}
+        {origin && <a className="inline-block py-1 text-blue-800 underline" target="_blank" rel="noopener noreferrer"
+          href={origin} aria-label={'Abrir ' + (row.reference || row.uuid) + ' en LibreCarga en otra pestaña'}>
+          Abrir origen en LibreCarga
+        </a>}
       </div>
       <div className='space-y-1'>
         {row.uuid && <p className='font-mono text-xs'>{row.uuid}</p>}
@@ -46,6 +53,9 @@ function HistoricalRecord({ row }: { row: HistoryRow }) {
         {row.checkedAt && row.verified
           ? <p>Verificación SAT · {row.verified} · {row.checkedAt.slice(0, 10)}</p>
           : row.sat && <p>Sin verificación SAT registrada</p>}
+        {differs && <p className="rounded-md bg-amber-50 p-2 text-amber-950">
+          La Bóveda y la última verificación del SAT difieren. Actualiza la vigencia antes de decidir sobre la póliza.
+        </p>}
         {row.confirmed !== null && (
           <p>{row.confirmed ? 'Origen confirmó la baja fiscal' : 'Baja sin confirmar. La papelera no acredita una cancelación.'}</p>
         )}
@@ -118,7 +128,7 @@ export function Historico({ company, year }: { company: string; year: number }) 
         <Button type='submit' variant='primary' disabled={q.isFetching}>Consultar</Button>
       </form>
       {q.isError
-        ? <p role='alert'>{message(q.error)}</p>
+        ? <p role='alert'>{message(q.error)} Vuelve a pulsar Consultar para actualizar el cruce.</p>
         : q.isPending
         ? <p role='status'>Comparando documentos…</p>
         : (
