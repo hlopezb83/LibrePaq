@@ -14,21 +14,23 @@ interface AddCfdiScope {
 export function useAddCfdiScope({
   activeCompanyId, currentYear, currentPeriod, actor, isReadOnlyClient
 }: AddCfdiScope) {
-  // La vista previa conserva las comprobaciones mientras se resuelven permisos.
-  // Las escrituras vuelven a verificar la empresa en Supabase.
-  const { data: addPilot = true } = useQuery({
+  const requiresScope = checkReviewMode();
+  const scope = useQuery({
     queryKey: ['erp27-add', activeCompanyId, actor],
     queryFn: () => usesReview(activeCompanyId),
-    enabled: Boolean(activeCompanyId) && checkReviewMode() && !isReadOnlyClient,
+    enabled: Boolean(activeCompanyId) && requiresScope && !isReadOnlyClient,
     retry: false, gcTime: 0
   });
+  // En la nube sólo se proyecta el piloto confirmado. El motor local conserva sus reglas.
+  const scopeUnknown = requiresScope && (!activeCompanyId || !scope.isSuccess || scope.fetchStatus !== 'idle');
+  const addPilot = !isReadOnlyClient && !scopeUnknown && (scope.data ?? !requiresScope);
   const { data: periodLock } = useQuery({
     queryKey: ['period-lock', activeCompanyId, currentYear, currentPeriod],
     queryFn: () => apiClient.getPeriodLock(activeCompanyId, currentYear, currentPeriod),
     enabled: Boolean(activeCompanyId)
   });
   const isPeriodLocked = Boolean(periodLock?.isLocked);
-  const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
+  const isWriteBlocked = isPeriodLocked || isReadOnlyClient || scopeUnknown;
 
   const { data: accounts = [] } = useQuery({
     queryKey: ['accounts', activeCompanyId, currentYear, currentPeriod],

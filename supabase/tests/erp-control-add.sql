@@ -32,6 +32,16 @@ BEGIN
       OR has_function_privilege('anon','public.sat_confirm_manual(text,text,text,text,jsonb)','execute')
     THEN RAISE EXCEPTION 'Acceso a escritura de evidencia'; END IF;
   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+  -- Sin ninguno de los dos pilotos, validar el comprobante no crea historial ni vigilancia.
+  DELETE FROM public.erp27_pilot WHERE company_id=co;
+  token:=public.sat_prepare_manual(co,doc,u);
+  IF token<>'manual' OR NOT public.sat_confirm_manual(co,doc,u,token,receipt)
+    OR NOT EXISTS(SELECT FROM public.cfdi_documents d WHERE d.id=doc AND d.status_sat='VIGENTE')
+    OR EXISTS(SELECT FROM public.sat_watch w WHERE w.company_id=co)
+    OR EXISTS(SELECT FROM public.sat_checks s WHERE s.company_id=co) THEN
+    RAISE EXCEPTION 'La consulta manual cambió el alcance de una empresa ajena al piloto';
+  END IF;
+  INSERT INTO public.erp27_pilot VALUES(co);
   token:=public.sat_prepare_manual(co,doc,u);
   IF token<>'manual' OR NOT public.sat_confirm_manual(co,doc,u,token,receipt)
     OR EXISTS(SELECT FROM public.sat_watch w WHERE w.doc=co||'d') THEN RAISE EXCEPTION 'Se habilitó vigilancia fuera de alcance'; END IF;

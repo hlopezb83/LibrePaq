@@ -1,6 +1,6 @@
 -- La aprobación humana de altas ADD se activa por empresa, independientemente de la vigilancia programada SAT.
 -- Las pólizas ya guardadas y el flujo de las empresas ajenas al piloto conservan su estado.
-CREATE OR REPLACE FUNCTION public.add_guard_review() RETURNS trigger
+CREATE FUNCTION public.add_guard_review() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
   IF TG_OP='UPDATE' AND OLD.company_id IS DISTINCT FROM NEW.company_id
@@ -42,6 +42,5 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.add_guard_review() FROM PUBLIC,anon,authenticated,service_role;
 
-DROP TRIGGER add_guard_review ON public.polizas;
 CREATE TRIGGER add_guard_review BEFORE INSERT OR UPDATE OF company_id,origin,review_status,approved_by,approved_at
 ON public.polizas FOR EACH ROW EXECUTE FUNCTION public.add_guard_review();

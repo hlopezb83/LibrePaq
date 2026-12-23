@@ -1,10 +1,12 @@
 import { expect, mock, spyOn, test } from 'bun:test';
 import { toast } from 'sonner';
 import { localApiClient } from '../src/lib/api-client';
+import * as review from '../src/lib/bank-review';
 import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
 import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
 import type { AccountWithBalance } from '../src/shared/types';
 import { useAddCfdiManager } from '../src/views/cfdi/useAddCfdiManager';
+import { useAddCfdiScope } from '../src/views/cfdi/useAddCfdiScope';
 import { makeCfdi } from './cfdi-escenarios';
 import { company, fiscalClient } from './fiscal-bancos-escenarios';
 import { exercise } from './fiscal-bancos-transiciones';
@@ -56,10 +58,53 @@ test('Una empresa ajena al piloto conserva la contracuenta original sin recibir 
   expect(legacy?.addPilot).toBe(false);
   expect(legacy?.counterAccountCode).toStartWith('102-');
   expect(legacy?.previewMovements.length).toBeGreaterThan(1);
-  client.setQueryData(['erp27-add', company.id, '/OWNER/false'], true);
-  const [, scoped] = exercise(useAddCfdiManager, [s => s.openContabilizarModal(expense)], client);
+  const pilot = accountingClient();
+  pilot.setQueryData(['erp27-add', company.id, '/OWNER/false'], true);
+  const [, scoped] = exercise(useAddCfdiManager, [s => s.openContabilizarModal(expense)], pilot);
   expect(scoped?.counterAccountCode).toBe('');
   expect(scoped?.previewMovements).toEqual([]);
+});
+
+test('La vista en nube espera la autorización y descarta un permiso anterior si falla la consulta', async () => {
+  const mode = spyOn(review, 'checkReviewMode').mockReturnValue(true);
+  const queryKey = ['erp27-add', company.id, '/OWNER/false'];
+  const open = (client = accountingClient()) => {
+    client.setQueryDefaults(queryKey, { staleTime: Infinity });
+    return exercise(useAddCfdiManager, [s => s.openContabilizarModal(expense)], client)[1]!;
+  };
+  try {
+    expect(open()).toMatchObject({ addPilot: false, isWriteBlocked: true, contabilizarCfdi: null });
+    const legacy = accountingClient();
+    legacy.setQueryData(queryKey, false);
+    expect(open(legacy)).toMatchObject({ addPilot: false, isWriteBlocked: false, counterAccountCode: expect.stringMatching(/^102-/) });
+    const pilot = accountingClient();
+    pilot.setQueryData(queryKey, true);
+    expect(open(pilot)).toMatchObject({ addPilot: true, isWriteBlocked: false, counterAccountCode: '' });
+    const failed = accountingClient();
+    failed.setQueryData(queryKey, true);
+    await expect(failed.fetchQuery({ queryKey, staleTime: 0, queryFn: async () => { throw Error('Sin acceso'); } }))
+      .rejects.toThrow('Sin acceso');
+    expect(open(failed)).toMatchObject({ addPilot: false, isWriteBlocked: true, contabilizarCfdi: null });
+  } finally {
+    mode.mockRestore();
+  }
+});
+
+test('El inspector de solo lectura nunca hereda la vista del piloto y el motor local sigue operativo', () => {
+  const mode = spyOn(review, 'checkReviewMode').mockReturnValue(true);
+  const client = accountingClient();
+  const scope = (isReadOnlyClient: boolean) => exercise(() => useAddCfdiScope({
+    activeCompanyId: company.id, currentYear: company.currentYear, currentPeriod: company.currentPeriod,
+    actor: 'consulta', isReadOnlyClient
+  }), [], client)[0]!;
+  try {
+    client.setQueryData(['erp27-add', company.id, 'consulta'], true);
+    expect(scope(true)).toMatchObject({ addPilot: false, isWriteBlocked: true });
+    mode.mockReturnValue(false);
+    expect(exercise(useAddCfdiManager, [], client)[0]).toMatchObject({ addPilot: true, isWriteBlocked: false });
+  } finally {
+    mode.mockRestore();
+  }
 });
 
 test('Al cambiar de una compra de contado a una nota parcial sobre PPD se abona al gasto sin mover bancos', () => {
