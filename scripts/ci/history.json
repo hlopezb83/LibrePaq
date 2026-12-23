@@ -145,5 +145,8 @@
   "supabase/migrations/20261230000005_lp_mcp.sql": "72f1702a3a702440510b832c9e4ac90ccbac15af6da6e26766e39d48d356853c",
   "supabase/migrations/20261230000006_lp_invoice_cobertura.sql": "21fdc6ffcfbc5b408e51803f53d3489c5b7113169bab37d725aeab09e3cb6efd",
   "supabase/migrations/20261230000007_lp_paridad_bancaria.sql": "232a5b199009bce1717c9a2f432173f9bc8d8b4c3589fd302465e9aa9df1bf9e",
-  "supabase/migrations/20261230000008_lp_auxiliar_bancario.sql": "b36733d246ca939302caa62d2d0d056464e6ffbd0525e58006a11b5176b8dc2e"
+  "supabase/migrations/20261230000008_lp_auxiliar_bancario.sql": "b36733d246ca939302caa62d2d0d056464e6ffbd0525e58006a11b5176b8dc2e",
+  "supabase/migrations/20261230000009_lp_control_add.sql": "274df27fa16a75c9edf5b6537b30e056aeaeb39998d9cefb3849bc311125249e",
+  "supabase/migrations/20261230000010_lp_revision_bancaria.sql": "5f745426e2525a471f0a1d6339b38c2c698f7994aadd56d5b1611b37992cb12c",
+  "supabase/migrations/20261230000011_lp_add_pilot.sql": "f8287bed7f0a46f1e0b9cab9e87d15a0abfc5aad242041fae4a2deaa6fc87ef1"
 }

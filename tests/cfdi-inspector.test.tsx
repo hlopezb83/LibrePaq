@@ -69,8 +69,16 @@ test('Pestañas del inspector separan la proyección del asiento registrado y el
     ...a, id: 'id-' + a.code, companyId: invoice.companyId, initialBalance: 0, initialBalanceComputed: 0,
     periodCharges: 0, periodCredits: 0, finalBalance: 0,
   }));
-  const props = screenState(() => useInspectorCfdi({
+  const ambiguous = screenState(() => useInspectorCfdi({
     cfdi: invoice, accounts, onClose: noop, onContabilizar: noop, onDownloadXml: noop,
+  }));
+  expect(ambiguous.autoPlan).toBeNull();
+  const blocked = render(<InspectorCfdiContenido {...ambiguous} activeTab="POLIZA"/>);
+  expect(blocked).toContain('selecciona el banco');
+  expect(blocked).not.toContain('Aplicar en Libros');
+  const props = screenState(() => useInspectorCfdi({
+    cfdi: invoice, accounts: accounts.filter(a => a.code !== '102-01-002'),
+    onClose: noop, onContabilizar: noop, onDownloadXml: noop,
   }));
   const plan = props.autoPlan;
   if (!plan) throw Error('Falta propuesta de póliza');

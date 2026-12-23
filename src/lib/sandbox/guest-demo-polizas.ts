@@ -36,7 +36,7 @@ export const guestDemoPolizas = {
       totalCargos: totC,
       totalAbonos: totA,
       isBalanced: toCents(totC) === toCents(totA),
-      reviewStatus: payload.reviewStatus ?? 'APROBADA',
+      reviewStatus: payload.origin === 'ADD_AUTO' ? 'BORRADOR' : payload.reviewStatus ?? 'APROBADA',
       createdAt: new Date().toISOString(),
       movements: payload.movements.map((m, i) => {
         const acc = accMap.get(m.accountId);

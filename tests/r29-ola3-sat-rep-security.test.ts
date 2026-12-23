@@ -365,12 +365,12 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
     expect(warnBomb.some((m) => m.includes('truncado'))).toBe(true);
   }, 15_000); // El procesamiento de ambos archivos con cobertura compite con el build en CI.
 
-  test('4. [AL-09 VERIFY_BATCH] omite SOAP en extranjeros/no-CFDI y compara 4 campos en periodo cerrado antes de RPC', async () => {
+  test('4. [AL-09 VERIFY_BATCH] omite SOAP en extranjeros y confirma la vigencia en periodo cerrado incluso sin cambios', async () => {
     let fetchCalls = 0;
     globalThis.fetch = (async () => {
       fetchCalls++;
       return new Response(
-        '<s:Envelope><a:Estado>Vigente</a:Estado><a:EstatusCancelacion>Ninguno</a:EstatusCancelacion><a:EsCancelable>Cancelable con aceptación</a:EsCancelable><a:ValidacionEFOS>200</a:ValidacionEFOS></s:Envelope>',
+        '<s:Envelope><a:CodigoEstatus>S - OK</a:CodigoEstatus><a:Estado>Vigente</a:Estado><a:EstatusCancelacion>Ninguno</a:EstatusCancelacion><a:EsCancelable>Cancelable con aceptación</a:EsCancelable><a:ValidacionEFOS>200</a:ValidacionEFOS></s:Envelope>',
         { status: 200 }
       );
     }) as unknown as typeof fetch;
@@ -454,8 +454,9 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
         return builder;
       },
       async rpc(fn: string, params: Record<string, unknown>) {
+        if (fn === 'sat_prepare_manual') return { data: 'manual', error: null };
         rpcCalls.push({ fn, params });
-        return { data: null, error: null };
+        return { data: true, error: null };
       }
     } as unknown as SupabaseClient;
 
@@ -474,10 +475,14 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
     expect(selectCols[0]).toContain('estatus_cancelacion');
     expect(fetchCalls).toBe(2); // cfdi-ext omitido en SOAP
     expect(body.results[0]?.ok).toBe(false);
-    expect(body.results[1]?.updated).toBe(false); // 4 campos iguales -> sin RPC
-    expect(body.results[2]?.updated).toBe(true);  // validacion_efos difería -> sí invocó RPC
-    expect(rpcCalls).toHaveLength(1);
-    expect(rpcCalls[0]?.params.p_cfdi_id).toBe('cfdi-efos-diff');
+    expect(body.results[1]?.evidenceSaved).toBe(true);
+    expect(body.results[2]?.evidenceSaved).toBe(true);
+    expect(rpcCalls.map(r=>r.params.p_doc)).toEqual(['cfdi-same','cfdi-efos-diff']);
+    for (const call of rpcCalls) {
+      expect(call.fn).toBe('sat_confirm_manual');
+      expect(call.params.p_result).toMatchObject({status:'VIGENTE',efos:'200_LIMPIO',
+        cancellation:'Ninguno',cancelable:'Cancelable con aceptación'});
+    }
   });
 
   test('5. [AL-10] sat-soap-sync baja p_limit=10, valida rfcMismatch (400 sin llamar SAT) y marca ERROR si numCfdis>0 y parsedList=0', async () => {

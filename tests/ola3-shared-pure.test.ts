@@ -294,9 +294,10 @@ describe('Ola 3 Worker 3 — Extracted Engines, Purification & Demo Parity', () 
     const up = await guestDemoApi.batchUploadCfdiXmls(comp.id, [xml1, xml2]);
     const batchDay = await guestDemoApi.batchAutoPolizaFromCfdis(
       up.uploaded.map((c) => c.id),
-      { groupingMode: 'BY_DAY' }
+      { groupingMode: 'BY_DAY', counterAccountCode: '102-01-001' }
     );
     expect(batchDay.count).toBe(1);
+    expect(batchDay.createdPolizas[0]?.reviewStatus).toBe('BORRADOR');
     expect(batchDay.createdPolizas[0]?.cfdiUuids).toHaveLength(2);
     expect(batchDay.createdPolizas[0]?.movements.some((m) => m.accountCode === customExpenseAcc.code)).toBe(true);
 
@@ -321,7 +322,7 @@ describe('Ola 3 Worker 3 — Extracted Engines, Purification & Demo Parity', () 
     s.cfdis.push(nomina1, nomina2);
     const nomRes = await guestDemoApi.batchAutoPolizaFromCfdis(
       ['cfdi_nom_1', 'cfdi_nom_2'],
-      { groupingMode: 'CONCENTRATED_NOMINA' as never }
+      { groupingMode: 'CONCENTRATED_NOMINA' as never, counterAccountCode:'102-01-002' }
     );
     expect(nomRes.count).toBe(1);
 

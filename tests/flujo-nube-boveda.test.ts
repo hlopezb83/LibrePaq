@@ -57,14 +57,14 @@ test('La verificación del SAT reporta cancelados con póliza, periodos cerrados
     if(url.pathname.endsWith('/cfdi_documents')){
       calls.push(Object.fromEntries(url.searchParams));
       return Response.json([
-        {id:'a',poliza_id:'p-1',status_sat:'VIGENTE'},{id:'b',poliza_id:null,status_sat:'VIGENTE'},
-        {id:'c',poliza_id:null,status_sat:'VIGENTE'},{id:'d',poliza_id:null,status_sat:null}
+        {id:'a',uuid:stamp(1),poliza_id:'p-1',status_sat:'VIGENTE'},{id:'b',uuid:stamp(2),poliza_id:null,status_sat:'VIGENTE'},
+        {id:'c',uuid:stamp(3),poliza_id:null,status_sat:'VIGENTE'},{id:'d',uuid:stamp(4),poliza_id:null,status_sat:null}
       ]);
     }
     calls.push(JSON.parse(String(init?.body)));
     return Response.json({ok:true,results:[
-      {cfdiId:'a',uuid:stamp(1),ok:true,statusSat:'CANCELADO',updated:true},
-      {cfdiId:'b',uuid:stamp(2),ok:true,statusSat:'VIGENTE',periodLocked:true,updated:false,validacionEfos:'SIN_RIESGO'},
+      {cfdiId:'a',uuid:stamp(1),ok:true,codigoEstatus:'S - OK',evidenceSaved:true,statusSat:'CANCELADO',updated:true},
+      {cfdiId:'b',uuid:stamp(2),ok:true,codigoEstatus:'S - OK',evidenceSaved:true,statusSat:'VIGENTE',periodLocked:true,updated:false,validacionEfos:'SIN_RIESGO'},
       {cfdiId:'c',uuid:stamp(3),ok:false,error:'Servicio no disponible'},
       {cfdiId:'d',uuid:stamp(4),ok:false}
     ]});
@@ -73,17 +73,17 @@ test('La verificación del SAT reporta cancelados con póliza, periodos cerrados
     expect(calls).toHaveLength(2);
     expect(calls[0]).toMatchObject({company_id:'eq.'+companyId,id:'in.(a,b,c,d,ajeno)'});
     expect(calls[1]).toEqual({action:'VERIFY_BATCH',companyId,items:['a','b','c','d'].map(cfdiId=>({cfdiId}))});
-    expect(result).toMatchObject({updatedCount:1,cancelledWithPolizaCount:1,periodLockedCount:1,failedCount:2});
-    expect(result.errors?.map(item=>item.cfdiId)).toEqual(['c','d']);
+    expect(result).toMatchObject({updatedCount:1,cancelledWithPolizaCount:1,periodLockedCount:1,checkedCount:2,failedCount:3});
+    expect(result.errors?.map(item=>item.cfdiId)).toEqual(['ajeno','c','d']);
     expect(result.items).toMatchObject([
       {cfdiId:'a',hadPoliza:true,cancelledWithPoliza:true,statusSat:'CANCELADO'},
-      {cfdiId:'b',validacionEfos:'SIN_RIESGO'},{cfdiId:'c',statusSat:'VIGENTE'}
+      {cfdiId:'b',validacionEfos:'SIN_RIESGO'}
     ]);
   });
 });
 
 test('Los lotes grandes consultan de 100 en 100 y solo envían grupos de 50 al verificador',async()=>{
-  const rows=Array.from({length:101},(_,index)=>({id:'doc'+index,status_sat:'VIGENTE',poliza_id:null}));
+  const rows=Array.from({length:101},(_,index)=>({id:'doc'+index,uuid:'uuid-doc'+index,status_sat:'VIGENTE',poliza_id:null}));
   const batchSizes:number[]=[];
   let reads=0;
   await withLocalQueries((url,init)=>{
@@ -93,7 +93,7 @@ test('Los lotes grandes consultan de 100 en 100 y solo envían grupos de 50 al v
     }
     const body=JSON.parse(String(init?.body));
     batchSizes.push(body.items.length);
-    return Response.json({ok:true,results:body.items.map((item:{cfdiId:string})=>({...item,ok:true,statusSat:'VIGENTE'}))});
+    return Response.json({ok:true,results:body.items.map((item:{cfdiId:string})=>({...item,uuid:'uuid-'+item.cfdiId,ok:true,codigoEstatus:'S - OK',evidenceSaved:true,statusSat:'VIGENTE'}))});
   },async()=>{
     expect((await sat.verifyCfdisSatBatch(companyId,['','   '])).items).toEqual([]);
     expect(reads).toBe(0);

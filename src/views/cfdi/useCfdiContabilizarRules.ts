@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { accountingRulesClient } from '../../lib/accounting-rules-client';
-import { buildAutoPolizaPlan } from '../../shared/engine/auto-poliza.engine';
+import { ambiguousBank, buildAddPosting, isBankCode } from '../../shared/engine/add-posting';
 import { isCashOrBankAccountCode } from './cfdiContabilizarOptions';
 import { useCfdiEfosState } from './useCfdiEfosState';
 import { useReglasDelDocumento } from './useReglasDelDocumento';
 import type { PreviewMovementRow } from './useReglasDelDocumento';
 export type { PreviewMovementRow } from './useReglasDelDocumento';
 
-export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelDocumento>[0]) {
+export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelDocumento>[0] & { pilot?: boolean }) {
+  const pilot = params.pilot !== false;
   const datos = useReglasDelDocumento(params);
   const {
     selectedCfdi, affectableAccounts, operationAccountCode, setOperationAccountCode,
@@ -60,6 +61,7 @@ export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelD
       }
       if (
         matchedRule.counterAccountCode &&
+        !(pilot && isBankCode(matchedRule.counterAccountCode) && ambiguousBank(affectableAccounts)) &&
         affectableAccounts.some((a) => a.code === matchedRule.counterAccountCode)
       ) {
         setCounterAccountCode(matchedRule.counterAccountCode);
@@ -75,7 +77,7 @@ export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelD
   }, [
     selectedCfdi,
     isRep,
-    matchedRule,
+    matchedRule, pilot,
     relatedOverrides.deductiblePct,
     relatedCreditNoteDedPct,
     affectableAccounts,
@@ -84,12 +86,12 @@ export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelD
     onRuleApplied
   ]);
 
-  const effectivePreviewMovements = useMemo<PreviewMovementRow[]>(() => {
+  const { effectivePreviewMovements, previewError } = useMemo<{ effectivePreviewMovements: PreviewMovementRow[]; previewError?: string }>(() => {
     if (!selectedCfdi || affectableAccounts.length === 0) {
-      return fallbackPreviewMovements;
+      return { effectivePreviewMovements: fallbackPreviewMovements };
     }
     try {
-      const plan = buildAutoPolizaPlan(selectedCfdi, affectableAccounts, {
+      const plan = buildAddPosting(selectedCfdi, affectableAccounts, {
         ...(isRep || isCreditNote ? relatedOverrides : {}),
         operationAccountCode: operationAccountCode || undefined,
         counterAccountCode:
@@ -99,16 +101,16 @@ export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelD
         rules,
         thirdParty: matchedThirdParty,
         ...(isRep && !hasExplicitDeductibleEdit ? {} : { deductiblePct })
-      });
-      return plan.movements.map((m) => ({
+      }, pilot);
+      return { effectivePreviewMovements: plan.movements.map((m) => ({
         code: m.accountCode,
         name: m.accountName,
         concepto: m.concepto,
         cargo: m.cargo,
         abono: m.abono
-      }));
-    } catch {
-      return [];
+      })) };
+    } catch (error) {
+      return { effectivePreviewMovements: [], previewError: error instanceof Error ? error.message : 'Revisa los datos del comprobante.' };
     }
   }, [
     selectedCfdi,
@@ -123,7 +125,7 @@ export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelD
     matchedThirdParty,
     hasExplicitDeductibleEdit,
     deductiblePct,
-    fallbackPreviewMovements
+    fallbackPreviewMovements, pilot
   ]);
 
   const saveLearnedRuleIfEnabled = async () => {
@@ -191,7 +193,7 @@ export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelD
     rememberRule,
     setRememberRule,
     isSavingRule,
-    effectivePreviewMovements,
+    effectivePreviewMovements, previewError,
     saveLearnedRuleIfEnabled
   };
 }

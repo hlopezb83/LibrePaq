@@ -240,7 +240,7 @@ describe('Ronda 7 — Ola 2: Core, ADD/CFDI 4.0, CxC/CxP, Nómina, Catálogos y 
     const { db } = require('../src/server/connection') as typeof import('../src/server/connection');
     db.prepare("UPDATE cfdi_documents SET status_sat = 'CANCELADO' WHERE id = ?").run(badDoc.id);
 
-    const polBatch = batchGenerateAutoPolizasFromCfdiIds([badDoc.id, validDoc.id]);
+    const polBatch = batchGenerateAutoPolizasFromCfdiIds([badDoc.id, validDoc.id], { counterAccountCode: '102-01-001' });
     expect(polBatch.created).toBe(1);
     expect(polBatch.failed).toBe(1);
     expect(polBatch.skipped).toBe(0);

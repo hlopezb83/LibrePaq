@@ -228,9 +228,9 @@ describe('Ronda 16 Ola 4 — 69-B SQLite (individual, lote, padrón)', () => {
     const blockedBatch = batchGenerateAutoPolizasFromCfdiIds([b.id]);
     expect(blockedBatch.failedCount).toBe(1);
 
-    const pol = generateAutoPolizaFromCfdiId(a.id, { allowEfos69B: true });
+    const pol = generateAutoPolizaFromCfdiId(a.id, { allowEfos69B: true, counterAccountCode: '102-01-001' });
     expect(pol.id).toBeTruthy();
-    const okBatch = batchGenerateAutoPolizasFromCfdiIds([b.id], { allowEfos69B: true });
+    const okBatch = batchGenerateAutoPolizasFromCfdiIds([b.id], { allowEfos69B: true, counterAccountCode: '102-01-001' });
     expect(okBatch.count).toBe(1);
     expect(okBatch.failedCount).toBe(0);
   });
@@ -255,7 +255,7 @@ describe('Ronda 16 Ola 4 — 69-B SQLite (individual, lote, padrón)', () => {
     const comp = makeCompany('Emisora SA', 'EMS260101AA1');
     upsertSat69BBatchRepo([{ rfc: 'CLI210101AA1', nombre: 'CLIENTE EFOS', situacion: 'DEFINITIVO' }]);
     const a = insertCfdi(comp, 'D4444444-4444-4444-8444-444444444444', 'CLI210101AA1', 'EMITIDO');
-    const pol = generateAutoPolizaFromCfdiId(a.id);
+    const pol = generateAutoPolizaFromCfdiId(a.id, { counterAccountCode: '102-01-001' });
     expect(pol.id).toBeTruthy();
   });
 
@@ -272,13 +272,13 @@ describe('Ronda 16 Ola 4 — 69-B SQLite (individual, lote, padrón)', () => {
       situacion: string;
     };
     expect(row.situacion).toBe('DESVIRTUADO');
-    expect(generateAutoPolizaFromCfdiId(a.id).id).toBeTruthy();
+    expect(generateAutoPolizaFromCfdiId(a.id, { counterAccountCode: '102-01-001' }).id).toBeTruthy();
   });
 
   test('P2-01: IDs duplicados en lote concentrado no fallan por claim concurrente', () => {
     const comp = makeCompany('Dedup SA', 'DDP260101AA1');
     const a = insertCfdi(comp, 'F6666666-6666-4666-8666-666666666666', 'ZZZ210101AA1', 'RECIBIDO');
-    const res = batchGenerateAutoPolizasFromCfdiIds([a.id, a.id, a.id], { groupingMode: 'BY_DAY' });
+    const res = batchGenerateAutoPolizasFromCfdiIds([a.id, a.id, a.id], { groupingMode: 'BY_DAY', counterAccountCode: '102-01-001' });
     expect(res.failedCount).toBe(0);
     expect(res.count).toBe(1);
     const movs = res.createdPolizas[0]?.movements ?? [];

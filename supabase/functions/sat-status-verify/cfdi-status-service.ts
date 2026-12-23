@@ -67,6 +67,18 @@ async function verifySingleCfdiItem(params: {
   const eff = resolveCfdiEffectivePeriod(existing);
   const periodLocked = eff ? lockedPeriods.has(periodKey(eff.ejercicio, eff.periodo)) : false;
 
+  const identity = { p_company: companyId, p_doc: cfdiId, p_uuid: uuid };
+  let ticket: string;
+  try {
+    const attempt = await supabase.rpc('sat_prepare_manual', identity);
+    if (attempt.error || typeof attempt.data !== 'string' || !attempt.data) throw Error();
+    ticket = attempt.data;
+  } catch {
+    return failedVerifyResult(cfdiId, existing, {
+      periodLocked, error: 'Sin verificar. No se pudo iniciar la consulta o ya está en curso. Reintenta en unos minutos.'
+    });
+  }
+
   const soapBody = buildConsultaCfdiSoapEnvelope({ emisorRfc, receptorRfc, total, uuid });
   let xmlText = '';
   try {
@@ -91,7 +103,12 @@ async function verifySingleCfdiItem(params: {
     });
   }
 
-  const parsedSoap = parseSatStatusSoapResponse(xmlText);
+  let parsedSoap: ReturnType<typeof parseSatStatusSoapResponse>;
+  try {
+    parsedSoap = parseSatStatusSoapResponse(xmlText);
+  } catch {
+    return failedVerifyResult(cfdiId, existing, { error: 'Sin verificar. Respuesta SAT ilegible.' });
+  }
   if (parsedSoap.fault) {
     const detail = parsedSoap.fault.message || parsedSoap.fault.code || 'SOAP Fault del SAT';
     return failedVerifyResult(cfdiId, existing, {
@@ -104,6 +121,11 @@ async function verifySingleCfdiItem(params: {
   const isVigente = Boolean(estadoRaw && /^vigente$/i.test(estadoRaw));
   const isCancelado = Boolean(estadoRaw && /^cancelado$/i.test(estadoRaw));
 
+  if (!/^S\s*-/.test(codigoEstatus ?? '')) {
+    return failedVerifyResult(cfdiId, existing, {
+      codigoEstatus, error: 'Sin verificar. El SAT no confirmó la consulta del comprobante.'
+    });
+  }
   if (!isVigente && !isCancelado) {
     return failedVerifyResult(cfdiId, existing, {
       estado: estadoRaw,
@@ -117,62 +139,31 @@ async function verifySingleCfdiItem(params: {
     });
   }
 
-  const validacionEfos = normalizeValidacionEfos(validacionEfosRaw);
+  const validacionEfos = /^(100|200)\b/.test(validacionEfosRaw ?? '') ? normalizeValidacionEfos(validacionEfosRaw) : null;
   const newStatusSat: 'VIGENTE' | 'CANCELADO' = isCancelado ? 'CANCELADO' : 'VIGENTE';
   const polizaId = existing.poliza_id ?? null;
   const cancelledWithPoliza = newStatusSat === 'CANCELADO' && Boolean(polizaId);
   const estadoLabel = isCancelado ? 'Cancelado' : 'Vigente';
 
-  if (periodLocked) {
-    const differs =
-      String(existing.status_sat || '').toUpperCase() !== newStatusSat ||
-      (existing.validacion_efos ?? null) !== (validacionEfos ?? null) ||
-      (existing.es_cancelable ?? null) !== (esCancelable ?? null) ||
-      (existing.estatus_cancelacion ?? null) !== (estatusCancelacion ?? null);
-    if (differs && typeof supabase.rpc === 'function') {
-      try {
-        const { error: rpcErr } = await supabase.rpc('sync_cfdi_sat_external_status', {
-          p_company_id: companyId, p_cfdi_id: cfdiId, p_status_sat: newStatusSat,
-          p_validacion_efos: validacionEfos, p_es_cancelable: esCancelable, p_estatus_cancelacion: estatusCancelacion
-        });
-        if (!rpcErr) {
-          return {
-            cfdiId, uuid, ok: true, estado: estadoLabel, statusSat: newStatusSat,
-            previousStatusSat: existing.status_sat ?? null, estatusCancelacion, codigoEstatus,
-            esCancelable, validacionEfos, polizaId, cancelledWithPoliza, updated: true, periodLocked: true
-          };
-        }
-      } catch {
-        // Fallback seguro si la RPC aún no existe o falla en runtime
-      }
-    }
-    return {
-      cfdiId, uuid, ok: !differs, estado: estadoLabel, statusSat: newStatusSat,
-      previousStatusSat: existing.status_sat ?? null, estatusCancelacion, codigoEstatus,
-      esCancelable, validacionEfos, polizaId, cancelledWithPoliza, updated: false, periodLocked: true,
-      error: differs
-        ? `Periodo ${eff?.periodo}/${eff?.ejercicio} cerrado: el SAT reporta ${newStatusSat} pero el estado local no se modificó.`
-        : undefined
-    };
-  }
-
-  const { error: updErr } = await supabase
-    .from('cfdi_documents')
-    .update({ status_sat: newStatusSat, validacion_efos: validacionEfos, es_cancelable: esCancelable, estatus_cancelacion: estatusCancelacion })
-    .eq('id', cfdiId)
-    .eq('company_id', companyId);
-
-  if (updErr) {
+  const response = {
+    estado: estadoLabel, statusSat: newStatusSat, estatusCancelacion, codigoEstatus,
+    esCancelable, validacionEfos, cancelledWithPoliza, periodLocked
+  };
+  try {
+    const saved = await supabase.rpc('sat_confirm_manual', {
+      ...identity, p_ticket: ticket,
+      p_result: { status: newStatusSat, code: codigoEstatus, efos: validacionEfos,
+        cancelable: esCancelable, cancellation: estatusCancelacion }
+    });
+    if (saved.error || saved.data !== true) throw Error();
+  } catch {
     return failedVerifyResult(cfdiId, existing, {
-      estado: estadoLabel, estatusCancelacion, codigoEstatus, esCancelable, validacionEfos,
-      cancelledWithPoliza, error: `Error al actualizar cfdi_documents: ${updErr.message}`
+      ...response,
+      error: 'Sin verificar. No se pudo guardar la respuesta del SAT' + (periodLocked ? ' en el periodo cerrado.' : '.')
     });
   }
-
   return {
-    cfdiId, uuid, ok: true, estado: estadoLabel, statusSat: newStatusSat,
-    previousStatusSat: existing.status_sat ?? null, estatusCancelacion, codigoEstatus,
-    esCancelable, validacionEfos, polizaId, cancelledWithPoliza, updated: true
+    cfdiId, uuid, ok: true, evidenceSaved: true, ...response, previousStatusSat: existing.status_sat ?? null, polizaId, updated: true
   };
 }
 

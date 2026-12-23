@@ -10,6 +10,7 @@ import { PolizaComprobanteContenido } from './PolizaComprobanteContenido';
 interface CfdiPolizaTabProps {
   cfdi: CfdiDocument;
   autoPlan: ReturnType<typeof buildAutoPolizaPlan> | null;
+  projectionError?: string;
   isWriteBlocked?: boolean;
   onContabilizar?: (cfdi: CfdiDocument) => void;
   onClose: () => void;
@@ -18,6 +19,7 @@ interface CfdiPolizaTabProps {
 export function usePolizaComprobante({
   cfdi,
   autoPlan,
+  projectionError,
   isWriteBlocked = false,
   onContabilizar,
   onClose
@@ -64,7 +66,7 @@ export function usePolizaComprobante({
   };
 
   return {
-    cfdi, onContabilizar, onClose, isDisabled, disabledReason, headingLabel, savedPoliza,
+    cfdi, onContabilizar, onClose, isDisabled, disabledReason, projectionError, headingLabel, savedPoliza,
     isLoadingSavedPoliza, activeMovements, activeConcept, activeType, hasMovements,
     showEstimatedNotice, handleOpenPolizaInBooks
   };

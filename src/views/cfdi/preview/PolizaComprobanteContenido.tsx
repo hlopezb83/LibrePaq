@@ -164,7 +164,7 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
               ? 'Los CFDI Tipo T únicamente acreditan la propiedad o traslado de mercancías y no generan cargos ni abonos en resultados.'
               : cfdi.statusSat === 'CANCELADO'
               ? 'Las facturas canceladas ante el SAT no producen efectos fiscales deducibles ni acreditables.'
-              : 'Verifica que el catálogo de cuentas contables del periodo esté cargado para generar la vista previa.'
+              : estado.projectionError || 'Verifica que el catálogo de cuentas contables del periodo esté cargado para generar la vista previa.'
           }
         />
       )}

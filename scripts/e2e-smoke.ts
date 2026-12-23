@@ -196,6 +196,13 @@ async function main(): Promise<void> {
         .setVisibility('visible')
         .setWaitForStableBoundingBox(true)
         .click();
+      const bankInput = await page.waitForSelector('input#auto-counter-account', { visible: true, timeout: STEP_TIMEOUT_MS });
+      if (!bankInput) throw Error('Falta la contracuenta bancaria del CFDI');
+      if (await bankInput.evaluate(input => input.value !== '')) throw Error('Se eligió un banco sin confirmación');
+      await bankInput.click();
+      await bankInput.type('102-01-001');
+      await bankInput.press('Enter');
+      await page.waitForFunction(() => document.querySelector<HTMLInputElement>('#auto-counter-account')?.value.startsWith('102-01-001 —'), {timeout: STEP_TIMEOUT_MS});
       await clickButtonByText(page, 'Confirmar y Generar Póliza');
       await page.waitForFunction(
         () => !document.body.innerText.includes('Confirmar y Generar Póliza'),

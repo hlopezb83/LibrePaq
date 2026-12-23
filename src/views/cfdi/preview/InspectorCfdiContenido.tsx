@@ -166,6 +166,7 @@ export function InspectorCfdiContenido(estado: ReturnType<typeof useInspectorCfd
           <CfdiPolizaTab
             cfdi={effectiveCfdi}
             autoPlan={autoPlan}
+            projectionError={estado.projectionError}
             isWriteBlocked={isWriteBlocked}
             onContabilizar={isWriteBlocked ? undefined : onContabilizar}
             onClose={onClose}

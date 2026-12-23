@@ -79,6 +79,7 @@ describe('Ola 3 Edge Modularization, fast-xml-parser SOAP & Shared Security', ()
 
     const updates: unknown[] = [];
     const mockSb = {
+      rpc: async () => ({data:'manual',error:null}),
       from(table: string) {
         const b = {
           select: () => b,

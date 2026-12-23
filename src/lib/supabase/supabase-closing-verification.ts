@@ -6,6 +6,7 @@ interface SatVerifySingleEdgeItem {
   cfdiId: string;
   uuid: string;
   ok: boolean;
+  evidenceSaved?: boolean;
   statusSat: string | null;
   codigoEstatus: string | null;
   esCancelable: string | null;
@@ -101,14 +102,16 @@ export const supabaseClosingAndVerification = {
 
     const hadPoliza = Boolean(item.polizaId ?? cfdi.poliza_id);
 
-    if (!item.ok) {
+    if (!item.ok || item.evidenceSaved !== true || item.cfdiId !== cfdi.id ||
+        item.uuid?.toUpperCase() !== String(cfdi.uuid).toUpperCase() || edgeData.results?.length !== 1 ||
+        !/^S\s*-/.test(item.codigoEstatus ?? '') || !['VIGENTE', 'CANCELADO'].includes(item.statusSat ?? '')) {
       const offlineEstado: 'VIGENTE' | 'CANCELADO' =
-        String(item.statusSat || cfdi.status_sat || 'VIGENTE').toUpperCase() === 'CANCELADO'
+        String(cfdi.status_sat || 'VIGENTE').toUpperCase() === 'CANCELADO'
           ? 'CANCELADO'
           : 'VIGENTE';
       return {
         uuid: item.uuid || String(cfdi.uuid || ''),
-        codigoEstatus: item.codigoEstatus || item.error || 'N - No verificable ante el SAT.',
+        codigoEstatus: item.error || 'N - Sin verificar ante el SAT.',
         estadoSat: offlineEstado,
         esCancelable: item.esCancelable || 'No verificable sin conexión',
         estatusCancelacion: item.estatusCancelacion || 'Sin respuesta del SAT',
@@ -125,13 +128,13 @@ export const supabaseClosingAndVerification = {
     const validacionEfos: SatCfdiStatusCheckResult['validacionEfos'] =
       String(item.validacionEfos || '').includes('100')
         ? '100_PRESUNTO_O_DEFINITIVO_69B'
-        : '200_LIMPIO';
+        : item.validacionEfos?.startsWith('200') ? '200_LIMPIO' : 'NO_VERIFICADO_TIMEOUT_SAT';
 
     return {
       uuid: item.uuid || String(cfdi.uuid || ''),
-      codigoEstatus: item.codigoEstatus || 'S - Comprobante obtenido satisfactoriamente.',
+      codigoEstatus: item.codigoEstatus!,
       estadoSat,
-      esCancelable: item.esCancelable || 'Cancelable con aceptación',
+      esCancelable: item.esCancelable || 'Sin información',
       estatusCancelacion: item.estatusCancelacion || 'Ninguno',
       validacionEfos,
       soapEnvelopeXml: '',

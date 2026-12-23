@@ -1,3 +1,4 @@
+import { usesReview } from '../bank-review';
 import { lockStates, thirdParties as thirdPartyRows } from './query-contracts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
@@ -30,6 +31,7 @@ export function normalizeMexicoAccountingDate(rawDate: string | null | undefined
 }
 
 export interface AutoPolizaBatchContext {
+  reviewScope?: { company: string; active: boolean };
   accounts?: AccountWithBalance[];
   rules?: AccountingRuleRecord[];
   thirdParties?: Map<
@@ -73,7 +75,7 @@ export async function preloadAutoPolizaBatchContext(
   const client = clientOverride ?? supabase;
   if (!client || !companyId) return {};
 
-  const [accounts, rules, tpRows, lockRes] = await Promise.all([
+  const [accounts, rules, tpRows, lockRes, active] = await Promise.all([
     fetchCompanyAccountsForPoliza(companyId, clientOverride),
     supabaseAccountingRules.listAccountingRules(companyId, clientOverride),
     fetchAllRows(async (from, to) =>
@@ -88,7 +90,8 @@ export async function preloadAutoPolizaBatchContext(
     client
       .from('period_locks')
       .select('ejercicio, periodo, is_locked')
-      .eq('company_id', companyId)
+      .eq('company_id', companyId),
+    usesReview(companyId)
   ]);
 
   const thirdParties: NonNullable<AutoPolizaBatchContext['thirdParties']> = new Map();
@@ -110,5 +113,5 @@ export async function preloadAutoPolizaBatchContext(
     periodLocks.set(`${l.ejercicio}-${l.periodo}`, Boolean(l.is_locked));
   }
 
-  return { accounts, rules, thirdParties, thirdPartiesByRfc, periodLocks };
+  return { accounts, rules, thirdParties, thirdPartiesByRfc, periodLocks, reviewScope: { company: companyId, active } };
 }

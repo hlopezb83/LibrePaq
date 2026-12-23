@@ -16,7 +16,8 @@ import {reportData} from './reportes-escenarios';
 import {replace} from './recorrido-archivos';
 
 const {current,polizas}=reportData();
-const accounts=current.trialBalance.filter(a=>a.isAffectable);
+const accounts=current.trialBalance.filter(a=>a.isAffectable && a.code!=='102-01-002')
+  .map(a=>({...a,companyId:invoice.companyId}));
 const original={cfdi:invoice,accounts,onClose:noop};
 
 test('El inspector dirige a la contabilización con el documento visible y bloquea la acción en consulta',async()=>{

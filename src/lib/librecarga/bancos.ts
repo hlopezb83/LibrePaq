@@ -39,7 +39,20 @@ export function availableAccounts(company: string, row: SourceBank, accounts: Ac
     a.currency === row.currency && /^102([.-]|$)/.test(a.code) &&
     !mappings.some(m => m.company_id === company && m.account_id === a.id && m.key !== key));
 }
+export async function reassignBank(company: string, bank: string, previous: string, next: string, reason: string) {
+  const { data, error } = await getRequiredSupabase().rpc('erp27_reassign_bank', {
+    p_company: company, p_bank: bank, p_previous: previous, p_next: next, p_reason: reason.trim(),
+  });
+  if (error) throw Error(error.message);
+  return z.object({ revision: z.number().positive(), lines: z.number().int().nonnegative(),
+    documents: z.number().int().nonnegative() }).parse(data);
+}
+
 export function mappingError(error: Error) {
+  if (error.message.includes('LC_BANK_MATCHED')) return 'Hay cruces confirmados. Revisa su reversión autorizada antes de cambiar el auxiliar.';
+  if (error.message.includes('LC_BANK_LOCKED')) return 'Hay un periodo cerrado. Consulta al responsable del cierre.';
+  if (error.message.includes('LC_BANK_OVERLAP')) return 'Ya existe evidencia en el destino para el mismo periodo. Revisa los originales.';
+  if (error.message.includes('LC_BANK_CONFLICT')) return 'La asignación cambió. Actualiza el catálogo antes de volver a elegir.';
   if (error.message.includes('LC_BANK_IN_USE')) return 'Ya hay estados recibidos en este auxiliar. Revisa el historial antes de cambiarlo.';
   if (error.message.includes('LC_BANK_STAFF')) return 'Se requiere autorización del titular del despacho.';
   if (error.message.includes('LC_BANK_OCCUPIED') || error.message.includes('LC_BANK_SHARED')) return 'El auxiliar ya tiene otra equivalencia.';

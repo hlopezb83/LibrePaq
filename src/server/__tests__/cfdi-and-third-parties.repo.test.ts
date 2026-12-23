@@ -143,7 +143,9 @@ describe('repositories — CFDI 4.0 Bóveda ADD & Terceros / EFOS 69-B', () => {
     const cfdis = getCfdiDocuments(testCompanyId);
     const cfdi = cfdis.find((c) => !c.polizaId)!;
 
-    const poliza = generateAutoPolizaFromCfdiId(cfdi.id);
+    expect(() => generateAutoPolizaFromCfdiId(cfdi.id)).toThrow(/selecciona el banco/);
+    const poliza = generateAutoPolizaFromCfdiId(cfdi.id, { counterAccountCode: '102-01-001' });
+    expect(poliza.reviewStatus).toBe('BORRADOR');
     expect(poliza.isBalanced).toBe(true);
     expect(poliza.origin).toBe('ADD_AUTO');
 

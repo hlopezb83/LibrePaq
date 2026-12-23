@@ -80,11 +80,11 @@ describe('PyME GUI Audit Fixes — Multi-Tenant, Invites, Audit Log & RBAC', () 
     const autoRes = await api.fetch(new Request(`http://localhost/api/cfdis/${cfdi1.id}/auto-poliza`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-User-Id': ownerId },
-      body: JSON.stringify({})
+      body: JSON.stringify({ counterAccountCode: '102-01-001' })
     }));
     expect(autoRes.status).toBe(201);
 
-    const batchRes = batchGenerateAutoPolizasFromCfdiIds([cfdi2.id], undefined, { userId: ownerId });
+    const batchRes = batchGenerateAutoPolizasFromCfdiIds([cfdi2.id], { counterAccountCode: '102-01-001' }, { userId: ownerId });
     expect(batchRes.created).toBe(1);
     expect(batchRes.failed).toBe(0);
 

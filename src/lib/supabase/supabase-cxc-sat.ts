@@ -17,11 +17,13 @@ interface SatVerifyEdgeItemResult {
   uuid: string;
   ok: boolean;
   statusSat: string | null;
+  evidenceSaved?: boolean;
+  codigoEstatus?: string | null;
   validacionEfos: string | null;
   polizaId: string | null;
   cancelledWithPoliza: boolean;
   updated: boolean;
-  /** El mes efectivo del CFDI está cerrado: el servidor consultó al SAT pero NO mutó `status_sat`. */
+  /** El periodo puede permanecer cerrado al sincronizar la vigencia. */
   periodLocked?: boolean;
   error?: string;
 }
@@ -56,27 +58,24 @@ export const supabaseCxcSat = {
     const cfdiRows: Array<{
       id: string;
       poliza_id: string | null;
-      status_sat?: string | null;
+      uuid: string;
     }> = [];
 
     for (const idChunk of chunkArray(uniqueIds, 100)) {
       const { data, error } = await supabase
         .from('cfdi_documents')
-        .select('id, poliza_id, status_sat')
+        .select('id, poliza_id, uuid')
         .eq('company_id', companyId)
         .in('id', idChunk);
       if (error) throw new Error(error.message);
       if (data) cfdiRows.push(...(data as typeof cfdiRows));
     }
 
-    if (cfdiRows.length === 0) {
-      return { checkedCount: 0, updatedCount: 0, cancelledWithPolizaCount: 0, failedCount: 0, errors: [], items: [] };
-    }
-
-    const polizaById = new Map(cfdiRows.map((r) => [r.id, Boolean(r.poliza_id)]));
-    const existingStatusById = new Map(cfdiRows.map((r) => [r.id, String(r.status_sat || '').toUpperCase()]));
+    const returnedIds = new Set(cfdiRows.map(r => r.id));
     const allItems: SatBatchVerifyResultWithErrors['items'] = [];
-    const errors: Array<{ cfdiId: string; uuid: string; error: string }> = [];
+    const errors: Array<{ cfdiId: string; uuid: string; error: string }> = uniqueIds
+      .filter(id => !returnedIds.has(id))
+      .map(cfdiId => ({ cfdiId, uuid: '', error: 'Sin verificar. No se encontró el comprobante en la empresa.' }));
     let updatedCount = 0;
     let periodLockedCount = 0;
 
@@ -98,29 +97,17 @@ export const supabaseCxcSat = {
         throw new Error(edgeData.error || 'Error verificando CFDIs ante el SAT');
       }
 
-      for (const res of edgeData?.results ?? []) {
-        const hadPoliza = polizaById.get(res.cfdiId) ?? Boolean(res.polizaId);
-        const rawStatus = String(res.statusSat || existingStatusById.get(res.cfdiId) || '').toUpperCase();
-        if (!res.ok) {
-          errors.push({
-            cfdiId: res.cfdiId,
-            uuid: res.uuid,
-            error: res.error || 'Timeout o error consultando al SAT'
-          });
-          if (rawStatus === 'CANCELADO' || rawStatus === 'VIGENTE') {
-            allItems.push({
-              cfdiId: res.cfdiId,
-              uuid: res.uuid,
-              statusSat: rawStatus,
-              hadPoliza,
-              cancelledWithPoliza: rawStatus === 'CANCELADO' && hadPoliza,
-              validacionEfos: res.validacionEfos || 'NO_VERIFICADO'
-            });
-          }
+      for (const row of batchRows) {
+        const matches = edgeData?.results?.filter(item => item.cfdiId === row.id) ?? [];
+        const res = matches.length === 1 ? matches[0] : undefined;
+        const statusSat = res?.statusSat;
+        if (!edgeData?.ok || !res?.ok || res.evidenceSaved !== true || !/^S\s*-/.test(res.codigoEstatus ?? '') ||
+            !row.uuid || res.uuid?.toUpperCase() !== row.uuid.toUpperCase() ||
+            (statusSat !== 'CANCELADO' && statusSat !== 'VIGENTE')) {
+          errors.push({ cfdiId: row.id, uuid: row.uuid, error: res?.error || 'Sin verificar. Falta la confirmación del SAT o de su registro.' });
           continue;
         }
-        const statusSat: 'VIGENTE' | 'CANCELADO' =
-          rawStatus === 'CANCELADO' ? 'CANCELADO' : 'VIGENTE';
+        const hadPoliza = Boolean(row.poliza_id || res.polizaId);
         const cancelledWithPoliza =
           Boolean(res.cancelledWithPoliza) || (statusSat === 'CANCELADO' && hadPoliza);
         if (res.updated) updatedCount += 1;

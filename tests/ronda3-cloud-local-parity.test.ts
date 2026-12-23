@@ -240,7 +240,7 @@ describe('Ronda 3 — Paridad Cloud-Local & Seguridad Cliente (BUG-12, BUG-20, B
     });
     const cfdi1 = insertParsedCfdiRecord(company, parseCfdiXmlString(xml1));
 
-    const poliza1 = generateAutoPolizaFromCfdiId(cfdi1.id);
+    const poliza1 = generateAutoPolizaFromCfdiId(cfdi1.id, { counterAccountCode: '102-01-001' });
     expect(poliza1.isBalanced).toBe(true);
     expect(poliza1.totalCargos).toBe(1160);
     expect(poliza1.totalAbonos).toBe(1160);
@@ -290,7 +290,7 @@ describe('Ronda 3 — Paridad Cloud-Local & Seguridad Cliente (BUG-12, BUG-20, B
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        cfdiIds: [cfdi2.id],
+        cfdiIds: [cfdi2.id], counterAccountCode: '102-01-001',
         operationAccountCode: expenseAcc!.code,
         deductiblePct: 50
       })
@@ -332,6 +332,7 @@ describe('Ronda 3 — Paridad Cloud-Local & Seguridad Cliente (BUG-12, BUG-20, B
     });
     const cfdi3 = insertParsedCfdiRecord(company, parseCfdiXmlString(xml3));
     const directBatch = batchGenerateAutoPolizasFromCfdiIds([cfdi3.id], {
+      counterAccountCode: '102-01-001',
       operationAccountCode: expenseAcc!.code,
       deductiblePct: 50
     });

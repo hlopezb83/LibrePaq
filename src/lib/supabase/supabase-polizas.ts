@@ -1,3 +1,4 @@
+import { usesReview } from '../bank-review';
 import { getRequiredSupabase, isCiMockSupabaseMode, supabase } from '../supabase';
 import type { Poliza, PolizaType } from '../../shared/types';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
@@ -68,11 +69,12 @@ export const supabasePolizas = {
       polizaId, payload.movements, accMap, payload.concepto, primaryUuid
     );
 
+    const draft = payload.origin === 'ADD_AUTO' && await usesReview(payload.companyId);
     const rpcRes = await callUpsertPolizaAtomicRpc(payload.companyId, {
       id: polizaId, tipo: payload.tipo, fecha: payload.fecha, ejercicio: year, periodo: period,
       concepto: payload.concepto.trim(), cfdiUuid: primaryUuid, origin: payload.origin || 'MANUAL',
       reversedPolizaId: payload.reversedPolizaId ?? null, systemJobKey: payload.systemJobKey ?? null,
-      ...(payload.reviewStatus ? { reviewStatus: payload.reviewStatus } : {}), createdAt: now
+      ...(draft ? { reviewStatus: 'BORRADOR' } : payload.reviewStatus ? { reviewStatus: payload.reviewStatus } : {}), createdAt: now
     }, movementsToInsert, allUuids);
     let nextFolio = rpcRes.folio ?? 1;
 
@@ -96,7 +98,7 @@ export const supabasePolizas = {
     logCompanyAuditEvent({ companyId: payload.companyId, action: 'POLIZA_CREATE', entityType: 'poliza', entityId: polizaId, metadata: { tipo: payload.tipo, folio: nextFolio, ejercicio: year, periodo: period } });
 
     return mapSupabasePoliza(
-      { id: polizaId, company_id: payload.companyId, tipo: payload.tipo, folio: nextFolio, fecha: payload.fecha, ejercicio: year, periodo: period, concepto: payload.concepto, cfdi_uuid: primaryUuid, origin: payload.origin || 'MANUAL', reversed_poliza_id: payload.reversedPolizaId ?? null, system_job_key: payload.systemJobKey ?? null, review_status: rpcRes.reviewStatus ?? payload.reviewStatus ?? 'APROBADA', created_at: now },
+      { id: polizaId, company_id: payload.companyId, tipo: payload.tipo, folio: nextFolio, fecha: payload.fecha, ejercicio: year, periodo: period, concepto: payload.concepto, cfdi_uuid: primaryUuid, origin: payload.origin || 'MANUAL', reversed_poliza_id: payload.reversedPolizaId ?? null, system_job_key: payload.systemJobKey ?? null, review_status: draft ? 'BORRADOR' : rpcRes.reviewStatus ?? payload.reviewStatus ?? 'APROBADA', created_at: now },
       movementsToInsert,
       allUuids.map((u) => ({ cfdi_uuid: u }))
     );

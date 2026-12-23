@@ -101,7 +101,8 @@ const MAX_GROUP_MOVEMENTS = Math.max(50, SAFETY_BOUNDS.MAX_POLIZA_MOVEMENTS - 50
  */
 export function buildConcentratedBatchGroups(
   items: readonly BatchPreparedCfdiPlan[],
-  mode: BatchPolizaGroupingMode = 'PER_CFDI'
+  mode: BatchPolizaGroupingMode = 'PER_CFDI',
+  splitBankFlows = true
 ): ConcentratedPolizaGroup[] {
   const buckets = new Map<string, BatchPreparedCfdiPlan[]>();
   const seenCfdiIds = new Set<string>();
@@ -109,7 +110,10 @@ export function buildConcentratedBatchGroups(
     // P2-01: un mismo CFDI nunca debe duplicarse dentro de un lote/póliza concentrada.
     if (seenCfdiIds.has(item.cfdi.id)) continue;
     seenCfdiIds.add(item.cfdi.id);
-    const key = buildGroupKey(item, mode);
+    // Un RFC puede liquidar en distintos bancos, monedas y días. Separar grupos incompatibles.
+    const bank = splitBankFlows && item.plan.movements.find(m => /^102([.-]|$)/.test(m.accountCode));
+    const flow = bank ? [bank.accountId, item.accountingDate, item.cfdi.moneda] : [];
+    const key = buildGroupKey(item, mode) + (flow.length ? '::' + JSON.stringify(flow) : '');
     const list = buckets.get(key);
     if (list) list.push(item);
     else buckets.set(key, [item]);

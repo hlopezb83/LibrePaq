@@ -13,8 +13,11 @@ for(const direction of ['EMITIDO','RECIBIDO'] as const){
       const doc=makeCfdi({direction,metodoPago});
       const {operationAccountCode,counterAccountCode}=resolveDefaultAccountsForCfdi(doc,accounts);
       expect(operationAccountCode).toStartWith(direction==='EMITIDO'?'401-':'601-');
-      expect(counterAccountCode).toStartWith(metodoPago==='PUE'?'102-':direction==='EMITIDO'?'105-':'201-');
-      const rows=buildContabilizarPreviewMovements(doc,accounts,operationAccountCode,counterAccountCode);
+      if (metodoPago==='PUE') {
+        expect(counterAccountCode).toBe('');
+        expect(buildContabilizarPreviewMovements(doc,accounts,operationAccountCode,'')).toEqual([]);
+      } else expect(counterAccountCode).toStartWith(direction==='EMITIDO'?'105-':'201-');
+      const rows=buildContabilizarPreviewMovements(doc,accounts,operationAccountCode,counterAccountCode||'102-01-001');
       expect(rows.reduce((sum,row)=>sum+Math.round(row.cargo*100),0)).toBe(116000);
       expect(rows.reduce((sum,row)=>sum+Math.round(row.abono*100),0)).toBe(116000);
       expect(rows.some(row=>row.cargo+row.abono===160)).toBe(true);

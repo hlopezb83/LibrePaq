@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { Button, SectionCard } from '../../components/ui';
 import { useOptionalCompany } from '../../context/CompanyContext';
-import { availableAccounts, bankCatalog, mappingError, sourceName, type SourceBank, type SourceStatus } from '../../lib/librecarga/bancos';
+import { availableAccounts, bankCatalog, mappingError, reassignBank, sourceName, type SourceBank, type SourceStatus } from '../../lib/librecarga/bancos';
 import { saveMapping, type catalog } from '../../lib/librecarga/catalogos';
 import { input } from './comun';
 
@@ -54,6 +54,8 @@ type RowProps = {
 };
 
 export function BankMapping({ company, source, mapping, current, local, ambiguous, onSaved }: RowProps) {
+  const [reason, setReason] = useState('');
+  const [verified, setVerified] = useState(false);
   const [choice, setChoice] = useState(current ?? '');
   const [confirm, setConfirm] = useState(false);
   const qc = useQueryClient();
@@ -61,14 +63,22 @@ export function BankMapping({ company, source, mapping, current, local, ambiguou
   const options = source && !ambiguous ? availableAccounts(company, source, local.accounts, local.mappings) : [];
   const chosen = options.find(option => option.id === choice);
   const valid = !!chosen;
+  const changing = valid && !!current && choice !== current;
   const title = source ? sourceName(source) : 'Banco ausente del catálogo vigente';
   const save = useMutation({
-    mutationFn: (accountId: string | null) =>
-      saveMapping({ company_id: company, key: mapping, account_id: accountId, segment_id: null }),
+    mutationFn: async ({ accountId, reason }: { accountId: string | null; reason: string }) => {
+      if (accountId && current && source) {
+        return reassignBank(company, source.bankId, current, accountId, reason);
+      }
+      await saveMapping({ company_id: company, key: mapping, account_id: accountId, segment_id: null });
+      return null;
+    },
     onSuccess: async (_, value) => {
       setConfirm(false);
+      setVerified(false);
+      setReason('');
       await qc.invalidateQueries({ queryKey: ['lc', company] });
-      if (value) onSaved?.(mapping);
+      if (value.accountId) onSaved?.(mapping);
     },
   });
   return <div className="space-y-2 border-t border-slate-200 py-3">
@@ -84,7 +94,7 @@ export function BankMapping({ company, source, mapping, current, local, ambiguou
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-0 basis-full text-sm sm:flex-1">Auxiliar de LibrePaq
           <select className={input} aria-label={'Auxiliar para ' + title} disabled={save.isPending}
-            value={valid ? choice : ''} onChange={e => { setChoice(e.target.value); setConfirm(false); save.reset(); }}>
+            value={valid ? choice : ''} onChange={e => { setChoice(e.target.value); setConfirm(false); setVerified(false); setReason(''); save.reset(); }}>
             <option value="">Seleccionar auxiliar</option>
             {options.map(a => <option key={a.id} value={a.id}>{a.code} · {a.name} · {a.currency}</option>)}
           </select>
@@ -92,15 +102,27 @@ export function BankMapping({ company, source, mapping, current, local, ambiguou
             {chosen.code} · {chosen.name} · {chosen.currency}
           </span>}
         </label>
-        <Button size="sm" disabled={save.isPending || !valid || choice === current} onClick={() => save.mutate(choice)}>
-          Guardar equivalencia bancaria
+        {chosen && choice !== current && <div className="basis-full space-y-2 text-sm">
+          {changing && <label className="block">Motivo del cambio de auxiliar (8 a 300 caracteres)
+            <input className={input} maxLength={300} value={reason} disabled={save.isPending}
+              onChange={e => { setReason(e.target.value); setVerified(false); }} />
+            El cambio reasigna los estados y sus líneas sin modificar las pólizas. Los cruces confirmados y periodos cerrados lo impiden.
+          </label>}
+          <label className="flex items-start gap-2">
+            <input type="checkbox" checked={verified} disabled={save.isPending} onChange={e => setVerified(e.target.checked)} />
+            Verifiqué que {title} corresponde a {chosen.code} · {chosen.name} · {chosen.currency}.
+          </label>
+        </div>}
+        <Button size="sm" disabled={save.isPending || !valid || choice === current || !verified ||
+          (changing && reason.trim().length < 8)} onClick={() => save.mutate({ accountId: choice, reason })}>
+          {changing ? 'Confirmar cambio de auxiliar' : 'Guardar equivalencia bancaria'}
         </Button>
       </div>}
     {current && source && !options.some(a => a.id === current) &&
       <p role="alert">El auxiliar actual no coincide con la moneda, está ocupado o dejó de ser afectable.</p>}
     {current && (confirm ? <div className="flex flex-wrap items-center gap-2 text-sm">
       <span>Quitar la equivalencia detiene nuevas recepciones de esta cuenta.</span>
-      <Button variant="danger" size="sm" disabled={save.isPending} onClick={() => save.mutate(null)}>Confirmar retiro</Button>
+      <Button variant="danger" size="sm" disabled={save.isPending} onClick={() => save.mutate({ accountId: null, reason: '' })}>Confirmar retiro</Button>
       <Button variant="secondary" size="sm" disabled={save.isPending} onClick={() => setConfirm(false)}>Cancelar</Button>
     </div> : <Button variant="danger-outline" size="sm" disabled={save.isPending}
       onClick={() => setConfirm(true)}>Quitar equivalencia bancaria</Button>)}
@@ -132,7 +154,7 @@ export function BancosOrigen({ company, status, local, initialKey, onSaved, refr
           const source = sources.get(key);
           const current = mapped.get(key) ?? undefined;
           const ambiguous = !!source && status.accounts.filter(a => sourceName(a) === sourceName(source)).length > 1;
-          return <BankMapping key={key + ':' + current + ':' + (source ? sourceName(source) : 'ausente')} mapping={key}
+          return <BankMapping key={company + ':' + key + ':' + current + ':' + (source ? sourceName(source) : 'ausente')} mapping={key}
             {...{ company, source, current, ambiguous, local, onSaved }} />;
         })}
       </>}

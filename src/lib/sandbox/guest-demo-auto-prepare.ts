@@ -1,4 +1,5 @@
-import { buildAutoPolizaPlan, validateDoubleEntryMovements } from '../../shared/accounting-engine';
+import { buildAddPosting } from '../../shared/engine/add-posting';
+import { validateDoubleEntryMovements } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { checkCfdi69BBlock, getCfdiAccountingDate, getCfdiCounterpartyRfc, type BatchPreparedCfdiPlan } from '../../shared/engine/auto-poliza-batch';
 import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
@@ -99,7 +100,7 @@ export function prepareDemoCfdiAutoPoliza(
 
   const companyRules = s.accountingRules.filter((r) => r.companyId === comp.id);
   const derivedRelated = buildDemoRelatedCfdiOverrides(cfdi, s.cfdis);
-  const plan = buildAutoPolizaPlan(cfdi, trialBalance, {
+  const plan = buildAddPosting(cfdi, trialBalance, {
     ...derivedRelated,
     ...options,
     rules: companyRules,

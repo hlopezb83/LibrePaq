@@ -26,6 +26,7 @@ export function DialogosDeComprobantes(estado: ReturnType<typeof useVistaBoveda>
   return (
     <>
       <CfdiInvoicePreviewModal
+        pilot={estado.addPilot}
         cfdi={previewInvoiceCfdi}
         accounts={accounts}
         isPeriodLocked={isPeriodLocked}
@@ -36,6 +37,7 @@ export function DialogosDeComprobantes(estado: ReturnType<typeof useVistaBoveda>
       />
 
       <CfdiContabilizarModal
+        pilot={estado.addPilot}
         dialogRef={contabilizarModalRef}
         selectedCfdi={contabilizarCfdi}
         allCfdis={remote ? undefined : cfdis}

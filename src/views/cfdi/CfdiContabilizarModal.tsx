@@ -11,6 +11,7 @@ import { ContabilizarCfdiContenido } from './ContabilizarCfdiContenido';
 export type CfdiPreviewMovement = PreviewMovementRow;
 
 export interface CfdiContabilizarModalProps {
+  pilot?: boolean;
   dialogRef: React.RefObject<HTMLDialogElement | null>;
   selectedCfdi: CfdiDocument | null;
   allCfdis?: readonly CfdiDocument[];
@@ -29,7 +30,7 @@ export interface CfdiContabilizarModalProps {
 }
 
 export function useContabilizarCfdi({
-  dialogRef, selectedCfdi, allCfdis, onClose, operationAccountCode, setOperationAccountCode,
+  dialogRef, selectedCfdi, pilot = true, allCfdis, onClose, operationAccountCode, setOperationAccountCode,
   counterAccountCode, setCounterAccountCode, affectableAccounts, businessSegments,
   previewMovements, isPending, isPeriodLocked = false, isReadOnlyClient = false, onConfirm
 }: CfdiContabilizarModalProps) {
@@ -82,11 +83,11 @@ export function useContabilizarCfdi({
     matchedRule, companyCfdis, isEfosWarning, isEfosBlocked, efosLevel, canOverrideEfos,
     efosConfirmed, setEfosConfirmed, allowEfos69B, dropBankCounter, relatedIsPpd,
     efosSituacionLabel, deductiblePct, hasExplicitDeductibleEdit, setDeductiblePct,
-    rememberRule, setRememberRule, isSavingRule, effectivePreviewMovements, saveLearnedRuleIfEnabled
+    rememberRule, setRememberRule, isSavingRule, effectivePreviewMovements, previewError, saveLearnedRuleIfEnabled
   } = useCfdiContabilizarRules({
     selectedCfdi, affectableAccounts, operationAccountCode, setOperationAccountCode,
     counterAccountCode, setCounterAccountCode, fallbackPreviewMovements: previewMovements,
-    onRuleApplied: handleRuleApplied
+    pilot, onRuleApplied: handleRuleApplied
   });
   const effectiveCfdis = allCfdis ?? companyCfdis;
 
@@ -144,7 +145,7 @@ export function useContabilizarCfdi({
     userEditedOpRef, userEditedCounterRef, activeSegments, matchedRule, isEfosWarning,
     isEfosBlocked, efosLevel, canOverrideEfos, efosConfirmed, setEfosConfirmed, allowEfos69B,
     dropBankCounter, efosSituacionLabel, deductiblePct, hasExplicitDeductibleEdit,
-    setDeductiblePct, rememberRule, setRememberRule, isSavingRule, effectivePreviewMovements,
+    setDeductiblePct, rememberRule, setRememberRule, isSavingRule, effectivePreviewMovements, previewError,
     saveLearnedRuleIfEnabled, selectedOpAccountId, counterAccounts, selectedCounterAccountId,
     totalCargos, totalAbonos, diffCents, isBalanced, isCancelled, isCancelEnProceso,
     relatedCancelledPpd, overApplied, needsCancelConfirm, isCancelConfirmBlocked,
