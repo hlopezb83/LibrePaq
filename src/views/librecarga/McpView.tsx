@@ -10,7 +10,10 @@ import { librePaqMcpUrl, mcpDecide, mcpDetail, mcpIssue, mcpRevoke, mcpStatus, r
   type Decision, type McpDetail, type McpReceipt, type McpScope, type McpStatus } from '../../lib/librecarga/mcp';
 import { McpEvidence, McpPlan } from './McpPlan';
 
-const title = { journal: 'Póliza bancaria', link: 'Vínculo con póliza existente', review: 'Revisión de antecedentes' };
+const title = {
+  journal: 'Póliza bancaria', link: 'Vínculo con póliza existente', review: 'Revisión de antecedentes',
+  rebuild: 'Distribución en el libro reconstruido',
+};
 const action = { approve: 'Aprobada', reject: 'Rechazada', return: 'Devuelta para corrección' };
 const when = (value: string) => new Date(value).toLocaleString('es-MX');
 const settings = { retry: false, gcTime: 0, refetchOnWindowFocus: false };
@@ -126,8 +129,11 @@ function McpRequest({ context, id }: { context: Context; id: string }) {
 
 function McpResult({ receipt }: { receipt: McpReceipt }) {
   return <div className="space-y-2" role="status">
-    <p>{action[receipt.decision]} · {when(receipt.at)}</p>
+    <p>{receipt.group ? 'Enviada a revisión en Reconstrucción' : action[receipt.decision]} · {when(receipt.at)}</p>
     <p className="break-all">Acuse {receipt.id}</p>
+    {receipt.group && <Link to="/integraciones/librecarga" className="text-blue-800 underline">
+      Abrir Reconstrucción
+    </Link>}
     {receipt.journal && <Link to="/polizas" search={{ polizaId: receipt.journal }}
       className="text-blue-800 underline">Abrir póliza</Link>}
   </div>;
@@ -154,7 +160,8 @@ export function McpReview({ context, detail, refresh }: { context: Context; deta
     onError: () => { setConfirmed(false); },
   });
   const resolved = detail.receipt ?? decide.data;
-  const possible = detail.snapshot.intent !== 'review' && !detail.changed;
+  const possible = detail.snapshot.intent !== 'review' && !detail.changed &&
+    (detail.snapshot.intent !== 'rebuild' || !!detail.snapshot.rebuild);
   if (expired && !resolved) return <p role="alert">La solicitud venció. Prepara una nueva desde el asistente.</p>;
   return <SectionCard title={title[detail.snapshot.intent]} bodyClassName="space-y-4">
     {resolved ? <McpResult receipt={resolved}/> : <p>Vence {when(detail.expiresAt)}. La revisión mantiene intactos los saldos.</p>}
@@ -176,7 +183,8 @@ export function McpReview({ context, detail, refresh }: { context: Context; deta
       </label>}
       <div className="flex flex-wrap gap-3">
         {possible && <Button disabled={!confirmed || decide.isPending || decide.isError} onClick={() => decide.mutate('approve')}>
-          {detail.snapshot.intent === 'link' ? 'Confirmar vínculo' : 'Aprobar y registrar póliza'}
+          {detail.snapshot.intent === 'rebuild' ? 'Confirmar y enviar a revisión' :
+            detail.snapshot.intent === 'link' ? 'Confirmar vínculo' : 'Aprobar y registrar póliza'}
         </Button>}
         <Button variant="secondary" disabled={decide.isPending || decide.isError} onClick={() => decide.mutate('return')}>Devolver para corrección</Button>
         <Button variant="danger-outline" disabled={decide.isPending || decide.isError} onClick={() => decide.mutate('reject')}>Rechazar solicitud</Button>

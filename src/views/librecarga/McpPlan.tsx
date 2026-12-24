@@ -18,6 +18,24 @@ export function McpEvidence({ detail, context }: { detail: McpDetail; context: C
 }
 
 export function McpPlan({ plan }: { plan: McpDetail['snapshot'] }) {
+  if (plan.intent === 'rebuild' && plan.rebuild) return <div className="space-y-3 wrap-anywhere text-sm">
+    <p className="font-medium">Auxiliar {plan.bankCode} · terminación {plan.last4} · {plan.currency}</p>
+    <p>Borrador {plan.rebuild.bookId} · Revisión {plan.rebuild.revision} · Versión bancaria {plan.receipt.version}</p>
+    <p>Confirma la distribución para enviarla a revisión en Reconstrucción. Otra persona autorizada decide su aplicación.</p>
+    <div className="overflow-x-auto">
+      <table className="w-full text-left">
+        <caption className="text-left font-semibold">Distribución propuesta</caption>
+        <thead><tr><th>Fecha y partida original</th><th>Importe aplicado</th><th>Tipo de cambio</th>
+          <th>Equivalente en MXN</th><th>Saldo bancario pendiente</th><th>Saldo de partida en MXN</th></tr></thead>
+        <tbody>{plan.rebuild.preview.map(row => <tr className="border-t" key={row.line + '/' + row.movement}>
+          <td>{row.date} · {row.journalId} · {row.movement}</td>
+          <td>{money(Number(row.nominal), plan.currency)}</td><td>{row.rate}</td><td>{money(Number(row.mxn))}</td>
+          <td>{money(Number(row.bankRemainingBefore), plan.currency)} → {money(Number(row.bankRemainingAfter), plan.currency)}</td>
+          <td>{money(Number(row.journalRemainingMxn))}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+  </div>;
   return <div className="space-y-3 wrap-anywhere text-sm">
     <p className="font-medium">{plan.date} · {plan.bankCode} · terminación {plan.last4} · {money(plan.amount, plan.currency)}</p>
     <p>Referencia bancaria {plan.reference || 'sin referencia'}. Texto del estado de cuenta <q>{plan.description}</q></p>

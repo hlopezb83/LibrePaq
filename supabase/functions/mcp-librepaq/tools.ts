@@ -1,6 +1,12 @@
 type Field =
   | { type: "string"; pattern: string; description?: string }
-  | { type: "integer"; minimum: number; maximum: number };
+  | { type: "integer"; minimum: number; maximum: number }
+  | {
+    type: "array";
+    minItems: number;
+    maxItems: number;
+    items: ReturnType<typeof schema>;
+  };
 const uuid = {
   type: "string",
   pattern: "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
@@ -33,12 +39,27 @@ function valid(
   return Object.entries(input).every(([key, value]) => {
     if (!Object.hasOwn(rule.properties, key)) return false;
     const field = rule.properties[key];
-    return field.type === "integer"
-      ? typeof value === "number" && Number.isSafeInteger(value) &&
-        value >= field.minimum && value <= field.maximum
-      : typeof value === "string" && new RegExp(field.pattern).test(value);
+    switch (field.type) {
+      case "integer":
+        return typeof value === "number" && Number.isSafeInteger(value) &&
+          value >= field.minimum && value <= field.maximum;
+      case "array":
+        return Array.isArray(value) && value.length >= field.minItems &&
+          value.length <= field.maxItems &&
+          value.every((item) => valid(item, field.items));
+      case "string":
+        return typeof value === "string" &&
+          new RegExp(field.pattern).test(value);
+    }
   });
 }
+const rebuildStatement = {
+  year,
+  bookId: uuid,
+  statementId: uuid,
+  version: { type: "integer", minimum: 1, maximum: 999999999 },
+} as const;
+const rebuildRequired = ["year", "bookId", "statementId", "version"];
 
 const tools = [
   {
@@ -123,16 +144,48 @@ const tools = [
     }, ["requestId", "lineId"]),
     action: "preparar_poliza",
   },
+  {
+    name: "lp_candidatos_reconstruccion",
+    description:
+      "Busca partidas originales aprobadas y soportes vigentes del expediente para el libro reconstruido y la versión del estado seleccionados. Los candidatos requieren cotejo.",
+    schema: schema(rebuildStatement, rebuildRequired),
+    action: "candidatos_reconstruccion",
+  },
+  {
+    name: "lp_preparar_cruce_reconstruido",
+    description:
+      "Prepara aplicaciones parciales o agrupadas en un borrador reconstruido. Usa líneas incorporadas del estado vigente, partidas originales y un soporte confirmado. MXN usa tipo de cambio 1. Para USD solicita el tipo de cambio documentado. La reserva sólo se crea al confirmar en LibrePaq y requiere revisión de otra persona.",
+    schema: schema({
+      ...rebuildStatement,
+      requestId: uuid,
+      revision: { type: "integer", minimum: 0, maximum: 999999999 },
+      supportId: uuid,
+      parts: {
+        type: "array",
+        minItems: 1,
+        maxItems: 40,
+        items: schema({
+          lineId: uuid,
+          movement: { type: "string", pattern: "^[a-zA-Z0-9._:-]{1,120}$" },
+          nominal: { type: "string", pattern: "^[0-9]{1,12}(\\.[0-9]{1,2})?$" },
+          rate: { type: "string", pattern: "^[0-9]{1,8}(\\.[0-9]{1,8})?$" },
+        }, ["lineId", "movement", "nominal", "rate"]),
+      },
+    }, [...rebuildRequired, "requestId", "revision", "supportId", "parts"]),
+    action: "preparar_cruce_reconstruido",
+  },
 ] as const;
 
+const writes = new Set(["preparar_poliza", "preparar_cruce_reconstruido"]);
+
 export function listTools(write: boolean) {
-  return tools.filter((t) => write || t.action !== "preparar_poliza").map(
+  return tools.filter((t) => write || !writes.has(t.action)).map(
     (t) => ({
       name: t.name,
       description: t.description,
       inputSchema: t.schema,
       annotations: {
-        readOnlyHint: t.action !== "preparar_poliza",
+        readOnlyHint: !writes.has(t.action),
         destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,
@@ -142,7 +195,7 @@ export function listTools(write: boolean) {
 }
 export function toolCall(name: unknown, args: unknown, write: boolean) {
   const tool = tools.find((t) =>
-    t.name === name && (write || t.action !== "preparar_poliza")
+    t.name === name && (write || !writes.has(t.action))
   );
   if (!tool) return null;
   const data = args ?? {};

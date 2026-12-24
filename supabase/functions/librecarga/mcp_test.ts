@@ -93,10 +93,10 @@ test("MCP exige el Bearer de LibrePaq, verifica origen, versión y sólo permite
 
 test("Las herramientas nunca aprueban, resuelven dictámenes ni aceptan datos de otra empresa", async () => {
   let list = await mcp(request("tools/list"), invoke);
-  assert.equal((await list.json()).result.tools.length, 7);
+  assert.equal((await list.json()).result.tools.length, 9);
   const read: Invoke = () => Promise.resolve({ data: { scope: "read" } });
   list = await mcp(request("tools/list"), read);
-  assert.equal((await list.json()).result.tools.length, 6);
+  assert.equal((await list.json()).result.tools.length, 7);
   const args = {
     lineId: crypto.randomUUID(),
     requestId: crypto.randomUUID(),
