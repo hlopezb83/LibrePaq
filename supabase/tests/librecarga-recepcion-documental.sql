@@ -11,6 +11,10 @@ DECLARE
     'lines',jsonb_build_array(line));
   corrected jsonb:=verified||'{"version":3}';
   storage_path text; ack jsonb; listing jsonb; posted jsonb; prior_line text;
+  preparer uuid:=gen_random_uuid(); draft_account uuid:=gen_random_uuid(); draft uuid;
+  state jsonb; import_command jsonb;
+  pending_reason constant text:='En LibrePaq, abre Integraciones → LibreCarga → Estados bancarios. Un contador debe elegir «Incorporar a conciliación».';
+  link_reason constant text:='Revisa la vinculación y la equivalencia bancaria del estado.';
 BEGIN
   IF has_function_privilege('authenticated','public.erp27_receive_document(text,jsonb,boolean)','execute')
      OR has_function_privilege('service_role','public.erp27_import_statement(text,uuid,int,text,text)','execute')
@@ -81,6 +85,85 @@ BEGIN
     RAISE EXCEPTION 'Se incorporó en un periodo cerrado';
   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANK_LOCKED' THEN RAISE; END IF; END;
   DELETE FROM public.period_locks WHERE company_id=co AND ejercicio=2026 AND periodo=10;
+
+  -- Separar custodia, equivalencia e incorporación con los permisos del ERP.
+  BEGIN
+    INSERT INTO auth.users(id,email) VALUES(preparer,preparer||'@example.test');
+    INSERT INTO public.user_profiles(id,email,platform_role,status)
+      VALUES(preparer::text,preparer||'@example.test','NONE','ACTIVO')
+      ON CONFLICT(id) DO UPDATE SET platform_role='NONE',status='ACTIVO';
+    INSERT INTO public.workspace_members(id,workspace_id,user_id,email,role,invited_by,status,access_scope)
+      VALUES(co||'-prepare',co,preparer,preparer||'@example.test','AUXILIAR',who,'ACTIVO','ALL_COMPANIES');
+    PERFORM public.fiscal_manage_staff(co,co||'-prepare',preparer::text,true);
+    INSERT INTO public.rebuild_access VALUES(co,2026,preparer,'prepare');
+    SET LOCAL ROLE authenticated;
+    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',preparer,'role','authenticated')::text,true);
+    state:=public.rebuild_exercise(co,2026,'start',jsonb_build_object('request',gen_random_uuid()));
+    RESET ROLE;
+    draft:=(state#>>'{books,draft,id}')::uuid;
+    INSERT INTO public.rebuild_accounts(id,book_id,code,name,currency,nature,sat_group,postable,is_bank,bank_id,bank_source,valid_from,opening)
+      VALUES(draft_account,draft,'102-01-001','Cuenta de ensayo en borrador','USD','DEUDORA','102.01',true,true,bank,
+        jsonb_build_object('bankId',bank,'currency','USD','bank','BASE','last4','0042'),'2026-01-01',2000);
+    INSERT INTO public.rebuild_openings(book_id,account_id,proposal,opening_date,currency,nominal,bank_balance,mxn,rate,
+      transit,evidence,proposed_by,status,decided_by,decided_at,decision_evidence)
+      VALUES(draft,draft_account,gen_random_uuid(),'2026-01-01','USD',100,100,2000,20,'[]',original->>'support',preparer,
+        'approved',who,clock_timestamp(),original->>'support');
+    import_command:=jsonb_build_object('request',gen_random_uuid(),'run',state->'run','revision',state->'revision',
+      'statement',sid,'version',2,'evidence',original->>'support','accountId',draft_account,'lines',jsonb_build_array(line->'id'));
+
+    SET LOCAL ROLE authenticated;
+    listing:=public.rebuild_exercise(co,2026,'workspace')#>'{workspace,statements,0}';
+    IF listing->>'reason' IS DISTINCT FROM pending_reason OR listing->>'canImport' IS DISTINCT FROM 'false'
+      OR NOT EXISTS(SELECT FROM jsonb_array_elements(listing->'lines') item WHERE item->'imported'='false'::jsonb)
+      THEN RAISE EXCEPTION 'El borrador no explicó la incorporación pendiente'; END IF;
+    BEGIN
+      PERFORM public.rebuild_exercise(co,2026,'importBridge',import_command);
+      RAISE EXCEPTION 'Se omitió la incorporación autorizada al auxiliar';
+    EXCEPTION WHEN invalid_parameter_value THEN
+      IF SQLERRM<>'Actualiza el estado y revisa la verificación, versión y cuenta.' THEN RAISE; END IF;
+    END;
+    BEGIN
+      PERFORM public.erp27_import_statement(co,sid,2,original->>'support',acct);
+      RAISE EXCEPTION 'El preparador incorporó el documento al auxiliar tradicional';
+    EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANK_STAFF' THEN RAISE; END IF; END;
+
+    BEGIN
+      RESET ROLE;
+      PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',who,'role','authenticated')::text,true);
+      DELETE FROM public.lc_mappings m WHERE m.company_id=co AND m.key='bank:'||bank;
+      SET LOCAL ROLE authenticated;
+      PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',preparer,'role','authenticated')::text,true);
+      listing:=public.rebuild_exercise(co,2026,'workspace')#>'{workspace,statements,0}';
+      IF listing->>'reason' IS DISTINCT FROM link_reason OR listing->>'canImport' IS DISTINCT FROM 'false'
+        THEN RAISE EXCEPTION 'Se ocultó la equivalencia faltante'; END IF;
+      RAISE SQLSTATE 'Z0092';
+    EXCEPTION WHEN SQLSTATE 'Z0092' THEN NULL; END;
+    BEGIN
+      RESET ROLE;
+      PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',who,'role','authenticated')::text,true);
+      UPDATE public.lc_links l SET receive_suspended=true WHERE l.company_id=co;
+      SET LOCAL ROLE authenticated;
+      PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',preparer,'role','authenticated')::text,true);
+      listing:=public.rebuild_exercise(co,2026,'workspace')#>'{workspace,statements,0}';
+      IF listing->>'reason' IS DISTINCT FROM link_reason THEN RAISE EXCEPTION 'Se ocultó la suspensión'; END IF;
+      RAISE SQLSTATE 'Z0092';
+    EXCEPTION WHEN SQLSTATE 'Z0092' THEN NULL; END;
+
+    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',who,'role','authenticated')::text,true);
+    posted:=public.erp27_import_statement(co,sid,2,original->>'support',acct);
+    IF posted->>'count' IS DISTINCT FROM '1' THEN RAISE EXCEPTION 'El contador no incorporó el renglón'; END IF;
+    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',preparer,'role','authenticated')::text,true);
+    listing:=public.rebuild_exercise(co,2026,'workspace')#>'{workspace,statements,0}';
+    IF listing->>'reason' IS NOT NULL OR listing->>'canImport' IS DISTINCT FROM 'true'
+      THEN RAISE EXCEPTION 'El borrador mantuvo un requisito satisfecho'; END IF;
+    PERFORM public.rebuild_exercise(co,2026,'importBridge',import_command);
+    RESET ROLE;
+    IF (SELECT count(*) FROM public.rebuild_bridge_origins o WHERE o.book_id=draft AND o.statement_id=sid)<>1
+      OR NOT EXISTS(SELECT FROM public.lc_links WHERE company_id=co AND source_paused)
+      OR EXISTS(SELECT FROM public.polizas WHERE company_id=co)
+      THEN RAISE EXCEPTION 'La incorporación al borrador cambió la pausa o produjo una póliza'; END IF;
+    RAISE SQLSTATE 'Z0091';
+  EXCEPTION WHEN SQLSTATE 'Z0091' THEN NULL; END;
 
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',gen_random_uuid(),'role','authenticated')::text,true);
   BEGIN
