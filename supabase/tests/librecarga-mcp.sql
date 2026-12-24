@@ -12,12 +12,17 @@ DECLARE
     'lines',jsonb_build_array(item,second_line));
   path text; access jsonb; key_hash text; report jsonb; args jsonb; proposal jsonb; detail jsonb; ack jsonb;
   first_id uuid; version_id uuid; before_change uuid; old_key text; old_id uuid; november jsonb;
+  oauth_id uuid;
+  issuer text:='https://id.example.test';
 BEGIN
   IF has_function_privilege('authenticated','public.erp27_mcp_call(text,text,jsonb)','execute')
     OR has_function_privilege('service_role','public.erp27_mcp_user(text,text,uuid,uuid,text)','execute')
     OR has_function_privilege('anon','public.erp27_mcp_user(text,text,uuid,uuid,text)','execute')
     OR has_table_privilege('authenticated','public.erp27_mcp_keys','select')
     OR has_table_privilege('service_role','public.erp27_mcp_requests','update')
+    OR has_table_privilege('service_role','public.erp27_mcp_oauth_keys','select')
+    OR has_function_privilege('authenticated','public.erp27_mcp_oauth_call(text,text,text,boolean,text,jsonb)','execute')
+    OR has_function_privilege('anon','public.erp27_mcp_oauth_issue(text,uuid,text,text,text,boolean,timestamptz)','execute')
     THEN RAISE EXCEPTION 'Privilegios de MCP'; END IF;
   INSERT INTO auth.users(id,email) VALUES(actor,actor||'@example.test');
   INSERT INTO public.organizations(id,name,owner_user_id) VALUES(co,'Prueba',actor::text);
@@ -63,6 +68,26 @@ BEGIN
     THEN RAISE EXCEPTION 'Se volvió a mostrar la clave'; END IF;
   RESET ROLE;
   SET LOCAL ROLE service_role;
+  oauth_id:=public.erp27_mcp_oauth_issue(co,actor,issuer,'contador','cliente-lp',true,clock_timestamp()+interval '7 days');
+  IF public.erp27_mcp_oauth_call(issuer,'contador','cliente-lp',false,'access','{}')<>
+    jsonb_build_object('profileId',oauth_id,'scope','read')
+    OR public.erp27_mcp_oauth_call(issuer,'contador','cliente-lp',true,'access','{}')->>'scope'<>'prepare'
+    THEN RAISE EXCEPTION 'Concesión OAuth distinta'; END IF;
+  BEGIN
+    PERFORM public.erp27_mcp_oauth_call(issuer,'contador','cliente-lp',false,'preparar_poliza','{}');
+    RAISE EXCEPTION 'OAuth elevó lectura';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN
+    PERFORM public.erp27_mcp_oauth_call(issuer,'contador','cliente-lc',true,'access','{}');
+    RAISE EXCEPTION 'OAuth intercambió clientes';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  SET LOCAL ROLE authenticated;
+  PERFORM public.erp27_mcp_user(co,'revoke',oauth_id,NULL,NULL);
+  SET LOCAL ROLE service_role;
+  BEGIN
+    PERFORM public.erp27_mcp_oauth_call(issuer,'contador','cliente-lp',true,'access','{}');
+    RAISE EXCEPTION 'OAuth ignoró revocación';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   report:=public.erp27_mcp_call(old_key,'consultar_estados','{"year":2026,"fromMonth":9,"toMonth":11}');
   IF report->>'total'<>'3' OR report->'periods'->0->>'credits'<>'50.01' OR report->'periods'->0->>'pending'<>'2'
     OR report->'lines'->0->>'reference'<>'AB' OR report->'lines'->2->>'reference' IS DISTINCT FROM 'NOV'

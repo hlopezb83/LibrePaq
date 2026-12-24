@@ -1,4 +1,5 @@
 import { listTools, toolCall, withLinks } from "./tools.ts";
+import type { OAuthAccess } from "./oauth.ts";
 
 type Data = Record<string, unknown>;
 type Result = { data: Data | null; error?: string };
@@ -7,6 +8,9 @@ export type Invoke = (
   action: string,
   args: Data,
 ) => Promise<Result>;
+type OAuthSession = OAuthAccess & {
+  tools: (tools: ReturnType<typeof listTools>) => unknown[];
+};
 const modern = "2026-07-28";
 const legacy = "2025-11-25";
 const versions = [modern, legacy, "2025-06-18", "2025-03-26"];
@@ -60,7 +64,7 @@ function safeError(code?: string) {
     case "MCP_EVIDENCE":
       return "Comprueba el estado verificado y el PDF en LibrePaq.";
     case "MCP_VERSION":
-      return "La clave corresponde a otra solicitud o la versión venció.";
+      return "La versión cambió o venció. Actualiza el estado o recupera la solicitud original.";
     case "MCP_LIMIT":
       return "Alcanzaste el límite de solicitudes pendientes. Revisa las existentes.";
     default:
@@ -73,6 +77,7 @@ export async function mcp(
   req: Request,
   invoke: Invoke,
   base = "https://librepaq.com",
+  oauth?: OAuthSession,
 ) {
   const origin = req.headers.get("Origin");
   if (origin !== null && origin !== base) {
@@ -103,19 +108,22 @@ export async function mcp(
   const token = /^Bearer (lp_mcp_[a-f0-9]{64})$/i.exec(
     req.headers.get("Authorization") ?? "",
   )?.[1];
-  if (!token) return unauthorized();
+  if (!token && !oauth) return unauthorized();
   if (
     !/^application\/json(?:;|$)/i.test(req.headers.get("Content-Type") ?? "")
   ) return new Response(null, { status: 415, headers });
   if (Number(req.headers.get("Content-Length")) > MAX_BYTES) {
     return new Response(null, { status: 413, headers });
   }
-  const digest = await hash(token);
-  const ctx = await invoke(digest, "access", {});
-  if (
-    ctx.error || (ctx.data?.scope !== "read" && ctx.data?.scope !== "prepare")
-  ) return unauthorized();
-  const write = ctx.data.scope === "prepare";
+  const digest = token && !oauth ? await hash(token) : "";
+  let write = oauth?.write ?? false;
+  if (!oauth) {
+    const ctx = await invoke(digest, "access", {});
+    if (
+      ctx.error || (ctx.data?.scope !== "read" && ctx.data?.scope !== "prepare")
+    ) return unauthorized();
+    write = ctx.data.scope === "prepare";
+  }
   const q: unknown = await body(req).catch(() => null);
   const id =
     object(q) && (typeof q.id === "string" || Number.isSafeInteger(q.id))
@@ -156,7 +164,10 @@ export async function mcp(
         ? {
           ...payload,
           resultType: "complete",
-          _meta: { "io.modelcontextprotocol/serverInfo": serverInfo },
+          _meta: {
+            ...(object(payload._meta) ? payload._meta : {}),
+            "io.modelcontextprotocol/serverInfo": serverInfo,
+          },
         }
         : payload,
     }, { headers });
@@ -176,9 +187,23 @@ export async function mcp(
       return result({ supportedVersions: versions, capabilities });
     case "ping":
       return result({});
-    case "tools/list":
-      return result({ tools: listTools(write) });
+    case "tools/list": {
+      const tools = listTools(write);
+      return result({ tools: oauth?.tools(tools) ?? tools });
+    }
     case "tools/call": {
+      if (
+        params.name === "lp_perfil" && oauth &&
+        (params.arguments === undefined ||
+          object(params.arguments) &&
+            Object.keys(params.arguments).length === 0)
+      ) {
+        const profile = { id: oauth.profileId };
+        return result({
+          structuredContent: profile,
+          content: [{ type: "text", text: JSON.stringify(profile) }],
+        });
+      }
       const call = toolCall(params.name, params.arguments, write);
       if (!call) {
         return fail(-32602, "Herramienta o argumentos no permitidos", 200);
@@ -188,6 +213,9 @@ export async function mcp(
       if (code || !response.data) {
         return result({
           isError: true,
+          ...(oauth && code === "MCP_OAUTH_ACCESS"
+            ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } }
+            : {}),
           content: [{
             type: "text",
             text: safeError(typeof code === "string" ? code : undefined),

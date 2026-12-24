@@ -1,0 +1,217 @@
+import { createRemoteJWKSet, customFetch, jwtVerify } from "npm:jose@6.2.18";
+
+type Data = Record<string, unknown>;
+type Reply = { data: Data | null; error?: string };
+export type OAuthAccess = {
+  profileId: string;
+  write: boolean;
+  challenge: string;
+};
+export type OAuthIdentity = {
+  issuer: string;
+  subject: string;
+  client: string;
+  prepare: boolean;
+};
+
+type OAuthConfig = {
+  resource: string;
+  issuer: string;
+  jwks: string;
+  client: string;
+  prepareEnabled: boolean;
+};
+
+function secureUrl(value: string) {
+  const url = new URL(value);
+  if (
+    url.protocol !== "https:" || url.username || url.password || url.search ||
+    url.hash
+  ) {
+    throw new Error("Invalid OAuth URL");
+  }
+  return url;
+}
+
+function nonEmpty(value: unknown): value is string {
+  return typeof value === "string" && value.trim() === value &&
+    value.length > 0 && value.length <= 400;
+}
+
+export function createOAuth(
+  config: OAuthConfig,
+  prefix: string,
+  fetchKeys: typeof fetch = fetch,
+) {
+  const resource = secureUrl(config.resource);
+  secureUrl(config.issuer);
+  const keys = createRemoteJWKSet(secureUrl(config.jwks), {
+    [customFetch]: fetchKeys,
+  });
+  if (!nonEmpty(config.client) || !resource.pathname.endsWith("/oauth/mcp")) {
+    throw new Error("Invalid OAuth configuration");
+  }
+
+  const proofPath = resource.pathname + "/.well-known/oauth-protected-resource";
+  const metadata = resource.origin + proofPath;
+  const standardPath = "/.well-known/oauth-protected-resource" +
+    resource.pathname;
+  const readScope = prefix + ".read";
+  const prepareScope = prefix + ".prepare";
+  const challenge = 'Bearer resource_metadata="' + metadata + '"';
+  const scopes = config.prepareEnabled
+    ? [readScope, prepareScope]
+    : [readScope];
+
+  return {
+    matches(path: string) {
+      return path === resource.pathname || path === proofPath ||
+        path === standardPath;
+    },
+    async route(
+      req: Request,
+      call: (
+        identity: OAuthIdentity,
+        action: string,
+        args: Data,
+      ) => Promise<Reply>,
+      context: string,
+      serve: (
+        grant: OAuthAccess,
+        invoke: (action: string, args: Data) => Promise<Reply>,
+      ) => Promise<Response>,
+    ) {
+      const path = new URL(req.url).pathname;
+      if (path === proofPath || path === standardPath) {
+        if (req.method !== "GET") {
+          return new Response(null, { status: 405, headers: { Allow: "GET" } });
+        }
+        return Response.json({
+          resource: config.resource,
+          authorization_servers: [config.issuer],
+          bearer_methods_supported: ["header"],
+          scopes_supported: [readScope],
+        }, { headers: { "Cache-Control": "public, max-age=60" } });
+      }
+      if (req.method !== "POST") {
+        return new Response(null, { status: 405, headers: { Allow: "POST" } });
+      }
+
+      const denied = (value: string, status = 401) =>
+        new Response(null, {
+          status,
+          headers: { "Cache-Control": "no-store", "WWW-Authenticate": value },
+        });
+      const token = /^Bearer ([\w.-]{1,8192})$/i.exec(
+        req.headers.get("Authorization") ?? "",
+      )?.[1];
+      if (!token) return denied(challenge);
+      let identity: OAuthIdentity;
+      try {
+        const { payload } = await jwtVerify(token, keys, {
+          algorithms: ["RS256", "ES256"],
+          audience: config.resource,
+          issuer: config.issuer,
+          requiredClaims: ["sub", "exp", "iat"],
+          maxTokenAge: "1 hour",
+          clockTolerance: 5,
+        });
+        const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+        const client = payload.client_id ?? payload.azp;
+        if (
+          !nonEmpty(payload.sub) || client !== config.client ||
+          (payload.azp !== undefined && payload.azp !== config.client) ||
+          aud.length !== 1 || aud[0] !== config.resource ||
+          !nonEmpty(payload.scope)
+        ) {
+          return denied(challenge + ', error="invalid_token"');
+        }
+        const granted = payload.scope.split(/\s+/);
+        if (!granted.includes(readScope)) {
+          return denied(
+            challenge + ', error="insufficient_scope", scope="' + readScope +
+              '"',
+            403,
+          );
+        }
+        identity = {
+          issuer: config.issuer,
+          subject: payload.sub,
+          client: config.client,
+          prepare: config.prepareEnabled && granted.includes(prepareScope),
+        };
+      } catch {
+        return denied(challenge + ', error="invalid_token"');
+      }
+      const invoke = (action: string, args: Data) =>
+        call(identity, action, args);
+      const access = await invoke(context, {});
+      if (
+        access.error || !nonEmpty(access.data?.profileId) ||
+        (access.data.scope !== "read" && access.data.scope !== "prepare")
+      ) {
+        return denied(challenge + ', error="invalid_token"');
+      }
+
+      return serve({
+        profileId: access.data.profileId,
+        write: identity.prepare && access.data.scope === "prepare",
+        challenge: challenge +
+          ', error="invalid_token", error_description="Verifica el acceso en el ERP"',
+      }, invoke);
+    },
+    toolDescriptors(
+      tools: { annotations: { readOnlyHint: boolean }; _meta?: Data }[],
+    ) {
+      const profile = {
+        name: prefix + "_perfil",
+        description: "Identifica la cuenta autorizada para esta conexión.",
+        inputSchema: {
+          type: "object",
+          properties: {},
+          additionalProperties: false,
+        },
+        outputSchema: {
+          type: "object",
+          properties: { id: { type: "string" } },
+          required: ["id"],
+        },
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
+        _meta: { "openai/profile": true },
+      };
+      return [...tools, profile].map((tool) => {
+        const securitySchemes = [{
+          type: "oauth2",
+          scopes: tool.annotations.readOnlyHint ? [readScope] : scopes,
+        }];
+        return {
+          ...tool,
+          securitySchemes,
+          _meta: { ...tool._meta, securitySchemes },
+        };
+      });
+    },
+  };
+}
+
+export function loadMcpOAuth(prefix: string) {
+  const env = (key: string) =>
+    Deno.env.get(prefix.toUpperCase() + "_MCP_OAUTH_" + key);
+  const resource = env("RESOURCE");
+  const issuer = env("ISSUER");
+  const jwks = env("JWKS");
+  const client = env("CLIENT_ID");
+  if (!resource || !issuer || !jwks || !client) return null;
+  return createOAuth({
+    resource,
+    issuer,
+    jwks,
+    client,
+    prepareEnabled: env("PREPARE") === "true",
+  }, prefix);
+}

@@ -1,0 +1,137 @@
+import { exportJWK, generateKeyPair, SignJWT } from "npm:jose@6.2.18";
+import { createOAuth } from "./oauth.ts";
+import { mcp } from "./handler.ts";
+
+const issuer = "https://id.example.test";
+const client = "chatgpt-erp-lab";
+const resource = "https://mcp.example.test/functions/v1/mcp-librepaq/oauth/mcp";
+const profileId = "4fd5183d-01ac-488f-9b84-d7a015923aad";
+const context = "access";
+
+function equal(actual: unknown, expected: unknown) {
+  if (actual !== expected) {
+    throw new Error("Esperado " + expected + ", recibido " + actual);
+  }
+}
+
+Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión y permisos", async () => {
+  const { publicKey, privateKey } = await generateKeyPair("ES256");
+  const publicJwk = {
+    ...await exportJWK(publicKey),
+    kid: "test-only",
+    alg: "ES256",
+    use: "sig",
+  };
+  const keys = () => Promise.resolve(Response.json({ keys: [publicJwk] }));
+  const oauth = createOAuth(
+    { resource, issuer, jwks: issuer + "/jwks", client, prepareEnabled: false },
+    "lp",
+    keys,
+  );
+  const token = (
+    audience: string | string[],
+    scope: string,
+    subject = "operator",
+    clientId = client,
+    exp = "10m",
+  ) =>
+    new SignJWT({ client_id: clientId, scope })
+      .setProtectedHeader({ alg: "ES256", kid: "test-only", typ: "at+jwt" })
+      .setIssuer(issuer).setAudience(audience).setSubject(subject).setIssuedAt()
+      .setExpirationTime(exp).sign(privateKey);
+  let calls = 0;
+  let revoked = false;
+  async function hit(req: Request) {
+    return await oauth.route(
+      req,
+      async (user, action) => {
+        calls++;
+        if (revoked || user.subject !== "operator") {
+          return {
+            data: null,
+            error: "MCP_OAUTH_ACCESS",
+          };
+        }
+        equal(user.prepare, false);
+        equal(action, context);
+        return { data: { profileId, scope: "prepare" } };
+      },
+      context,
+      (grant, invoke) =>
+        mcp(
+          req,
+          (_digest, action, args) => invoke(action, args),
+          "https://erp.example.test",
+          {
+            ...grant,
+            tools: oauth.toolDescriptors,
+          },
+        ),
+    );
+  }
+  const post = (bearer?: string, method = "tools/list", params = {}) => {
+    const headers = new Headers({ "Content-Type": "application/json" });
+    if (bearer) headers.set("Authorization", "Bearer " + bearer);
+    return hit(
+      new Request(resource, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      }),
+    );
+  };
+
+  const challenge = await post();
+  equal(challenge.status, 401);
+  const metadata = /resource_metadata="([^"]+)"/.exec(
+    challenge.headers.get("WWW-Authenticate") ?? "",
+  )?.[1];
+  if (!metadata) throw new Error("Falta el recurso protegido");
+  equal(oauth.matches(new URL(metadata).pathname), true);
+  const proof = await (await hit(new Request(metadata))).json();
+  equal(proof.resource, resource);
+  equal(proof.authorization_servers[0], issuer);
+  equal(proof.scopes_supported[0], "lp.read");
+
+  for (
+    const wrong of [
+      await token("https://other-erp.example.test/oauth/mcp", "lp.read"),
+      await token(
+        [resource, "https://other-erp.example.test/oauth/mcp"],
+        "lp.read",
+      ),
+      await token(resource, "lp.read", "operator", "other-client"),
+    await token(resource, "lp.read", "operator", client, "30 seconds ago"),
+    ]
+  ) equal((await post(wrong)).status, 401);
+  equal((await post(await token(resource, "lp.prepare"))).status, 403);
+  equal(calls, 0);
+  equal(
+    (await post(await token(resource, "lp.read", "other-operator"))).status,
+    401,
+  );
+
+  const valid = await token(resource, "lp.read lp.prepare");
+  const listed = await post(valid);
+  equal(listed.status, 200);
+  const result = await listed.json();
+  equal(result.result.tools.length > 1, true);
+  for (const tool of result.result.tools) {
+    equal(tool.securitySchemes[0].type, "oauth2");
+    equal(tool._meta.securitySchemes[0].scopes[0], "lp.read");
+    equal(tool.annotations.readOnlyHint, true);
+  }
+  equal(
+    result.result.tools.find((tool: { name: string }) =>
+      tool.name === "lp_perfil"
+    )._meta["openai/profile"],
+    true,
+  );
+  const params = { name: "lp_perfil", arguments: {} };
+  for (const grant of [valid, await token(resource, "lp.read")]) {
+    const response = await (await post(grant, "tools/call", params)).json();
+    equal(response.result.structuredContent.id, profileId);
+  }
+  revoked = true;
+  equal((await post(valid, "tools/call", params)).status, 401);
+});
