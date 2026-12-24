@@ -33,7 +33,7 @@ export function McpConnections({ context }: { context: McpContext }) {
   </>;
 }
 
-export function McpKeys({ connections, company, refresh }: { connections: McpConnection[]; company: string; refresh: () => void }) {
+function McpKeys({ connections, company, refresh }: { connections: McpConnection[]; company: string; refresh: () => void }) {
   const [scope, setScope] = useState<McpScope>('read');
   const [name, setName] = useState('Codex');
   const [issued, setIssued] = useState<{ secret: string; expiresAt: string } | null>(null);
@@ -172,3 +172,4 @@ function ConnectionSummary({ connection, now }: { connection: McpConnection; now
     {connection.revokedAt && <p>Revocada {mcpWhen(connection.revokedAt)}</p>}
   </>;
 }
+
