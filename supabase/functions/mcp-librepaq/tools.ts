@@ -97,7 +97,7 @@ const tools = [
   {
     name: "lp_control_periodo",
     description:
-      "Compara lo recibido con el libro seleccionado para un mes, por cuenta, signo y moneda. Reporta faltantes de cobertura y diferencias de aplicación. Carece de acceso al inventario en vivo de LibreCarga y al cierre fiscal.",
+      "Compara lo recibido con el libro seleccionado para un mes, por cuenta, signo y moneda. Reporta faltantes de cobertura, aperturas pendientes del borrador y diferencias de aplicación. Carece de acceso al inventario en vivo de LibreCarga y al cierre fiscal.",
     schema: schema({ year, month, bankId: uuid, ...book }, [
       "year",
       "month",

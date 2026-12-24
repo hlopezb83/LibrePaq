@@ -1,5 +1,6 @@
 BEGIN;
 DO $test$
+<<mcp_opening_case>>
 DECLARE
   who uuid:=gen_random_uuid(); auditor uuid:=gen_random_uuid(); org uuid:=gen_random_uuid(); bank uuid:=gen_random_uuid();
   co text:='mcp-rebuilt'; acct text:='mcp-rebuilt-bank'; ct text:='mcp-rebuilt-offset'; sid uuid:=gen_random_uuid();
@@ -73,6 +74,17 @@ BEGIN
     bank_source,valid_from,opening)
     VALUES(bank_account,b,'102.001','Banco reconstruido','USD','DEUDORA','102.01',true,true,
       bank,bank_data,'2026-01-01',100);
+  SET LOCAL ROLE service_role;
+  PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+  result:=public.erp27_mcp_call(read_key,'control_periodo',jsonb_build_object('year',2026,'month',1,'book','reconstructed','bookId',b));
+  IF result#>>'{documents,0,reason}' IS DISTINCT FROM 'Aprueba la apertura de la cuenta antes de importar al borrador.'
+    OR result#>>'{documents,0,hasMapping}' IS DISTINCT FROM 'true'
+    OR result#>>'{documents,0,monthTotals,integrated}' IS DISTINCT FROM '0'
+    THEN RAISE EXCEPTION 'No explicó el requisito de apertura del borrador'; END IF;
+  result:=public.erp27_mcp_call(read_key,'control_periodo','{"year":2026,"month":1,"book":"traditional"}');
+  IF (result#>'{documents,0}')?'reason' THEN RAISE EXCEPTION 'El auxiliar tradicional heredó el requisito del borrador'; END IF;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',who,'role','authenticated')::text,true);
   INSERT INTO public.rebuild_openings(book_id,account_id,proposal,opening_date,currency,nominal,bank_balance,mxn,
     rate,transit,evidence,proposed_by,status,decided_by,decided_at,decision_evidence)
     VALUES(b,bank_account,gen_random_uuid(),'2026-01-01','USD',100,100,2000,20,'[]',proof,opening_actor,
@@ -91,6 +103,13 @@ BEGIN
 
   SET LOCAL ROLE service_role;
   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+  result:=public.erp27_mcp_call(read_key,'control_periodo',jsonb_build_object('year',2026,'month',1,'book','reconstructed','bookId',b));
+  IF (result#>'{documents,0}')?'reason' OR result#>>'{documents,0,monthTotals,integrated}' IS DISTINCT FROM '1'
+    THEN RAISE EXCEPTION 'El informe conservó un requisito de apertura resuelto'; END IF;
+  BEGIN
+    PERFORM public.erp27_mcp_call(prep_key,'preparar_cruce_reconstruido',jsonb_set(selected,'{parts,0,movement}','"ausente"'));
+    RAISE EXCEPTION 'Aceptó una partida ausente';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_LINE' THEN RAISE; END IF; END;
   result:=public.erp27_mcp_call(read_key,'candidatos_reconstruccion',candidate_args||'{"toMonth":2}');
   IF jsonb_array_length(result->'candidates')<>2 OR result#>>'{acceptedSupport,0,id}' IS DISTINCT FROM support_id::text
     OR result::text LIKE '%Texto reservado%' THEN RAISE EXCEPTION 'Candidatos del libro incorrectos %',result; END IF;
@@ -124,6 +143,23 @@ BEGIN
     RAISE EXCEPTION 'Duplicó el cruce pendiente';
   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_LINE' THEN RAISE; END IF; END;
   RESET ROLE;
+  BEGIN
+    UPDATE public.rebuild_accounts a SET currency='EUR' FROM public.rebuild_books k
+      WHERE a.book_id=k.id AND k.run_id=mcp_opening_case.run_id AND k.kind='snapshot' AND a.source_id=acct;
+    SET LOCAL ROLE service_role;
+    PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+    BEGIN
+      PERFORM public.erp27_mcp_call(prep_key,'preparar_cruce_reconstruido',selected||jsonb_build_object('requestId',gen_random_uuid()));
+      RAISE EXCEPTION 'Aceptó otra moneda de origen';
+    EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_CURRENCY' THEN RAISE; END IF; END;
+    SET LOCAL ROLE authenticated;
+    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',who,'role','authenticated')::text,true);
+    result:=public.erp27_mcp_user(co,'get',req,NULL,NULL);
+    IF result->>'error' IS DISTINCT FROM 'MCP_CURRENCY' OR result->>'changed' IS DISTINCT FROM 'true'
+      THEN RAISE EXCEPTION 'La solicitud vigente omitió el motivo de moneda en la revisión'; END IF;
+    RAISE SQLSTATE 'Z0090';
+  EXCEPTION WHEN SQLSTATE 'Z0090' THEN NULL;
+  END;
   IF EXISTS(SELECT FROM public.rebuild_groups g WHERE g.book_id=b)
     OR EXISTS(SELECT FROM public.rebuild_journals j WHERE j.book_id=b)
     THEN RAISE EXCEPTION 'La preparación cambió el libro'; END IF;

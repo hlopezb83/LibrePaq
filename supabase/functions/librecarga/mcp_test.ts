@@ -185,3 +185,65 @@ test("La recepción funciona con lectura y el libro reconstruido exige identific
     assert.equal((await denied.json()).error.code, -32602);
   }
 });
+
+test("MCP distingue la apertura pendiente y una moneda incompatible", async () => {
+  const bookId = crypto.randomUUID();
+  const read = await mcp(
+    request("tools/call", {
+      name: "lp_control_periodo",
+      arguments: { year: 2026, month: 10, book: "reconstructed", bookId },
+    }),
+    (digest, action, fields) => {
+      if (action === "access") return invoke(digest, action, fields);
+      assert.equal(action, "control_periodo");
+      return Promise.resolve({
+        data: {
+          view: "reconstruction",
+          documents: [{
+            reason: "Aprueba la apertura de la cuenta antes de importar al borrador.",
+          }],
+        },
+      });
+    },
+  );
+  const report = (await read.json()).result;
+  assert.equal(
+    report.structuredContent.documents[0].reason,
+    "Aprueba la apertura de la cuenta antes de importar al borrador.",
+  );
+  assert.equal(
+    report.structuredContent.url,
+    "https://librepaq.com/integraciones/librecarga",
+  );
+  assert.deepEqual(JSON.parse(report.content[0].text), report.structuredContent);
+
+  const denied = await mcp(
+    request("tools/call", {
+      name: "lp_preparar_cruce_reconstruido",
+      arguments: {
+        year: 2026,
+        bookId,
+        statementId: crypto.randomUUID(),
+        version: 2,
+        requestId: crypto.randomUUID(),
+        revision: 10,
+        supportId: crypto.randomUUID(),
+        parts: [{
+          lineId: crypto.randomUUID(),
+          movement: "origen-lab",
+          nominal: "60.00",
+          rate: "1",
+        }],
+      },
+    }),
+    (digest, action, fields) => {
+      if (action === "access") return invoke(digest, action, fields);
+      assert.equal(action, "preparar_cruce_reconstruido");
+      return Promise.resolve({ data: null, error: "MCP_CURRENCY" });
+    },
+  );
+  const result = (await denied.json()).result;
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /moneda de la partida contable es incompatible/);
+  assert.doesNotMatch(result.content[0].text, /ya está conciliada/);
+});

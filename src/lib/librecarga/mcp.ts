@@ -72,6 +72,7 @@ export function requestError(code: string) {
   if (code === 'MCP_LIMIT') return 'Ya tienes cinco accesos. Revoca uno antes de generar otro.';
   if (code === 'MCP_PERIOD') return 'El periodo está cerrado.';
   if (code === 'MCP_LINE') return 'La partida ya se concilió o cambió en Bancos.';
+  if (code === 'MCP_CURRENCY') return 'La moneda de la partida contable es incompatible con la del estado bancario. Revisa la cuenta de origen.';
   if (code === 'MCP_ACCOUNT') return 'Cambió el auxiliar o su equivalencia. Revisa Configuración.';
   if (code === 'MCP_EVIDENCE') return 'Comprueba la última lectura del PDF en Bancos.';
   if (code === 'MCP_ACCESS') return 'Verifica la empresa, tu autorización y la vigencia del enlace.';

@@ -105,6 +105,8 @@ function safeError(code?: string) {
       return "El periodo está cerrado.";
     case "MCP_LINE":
       return "La partida bancaria cambió o ya está conciliada.";
+    case "MCP_CURRENCY":
+      return "La moneda de la partida contable es incompatible con la del estado bancario. Revisa la cuenta de origen.";
     case "MCP_ACCOUNT":
       return "Comprueba la cuenta bancaria y el código de la contracuenta.";
     case "MCP_EVIDENCE":

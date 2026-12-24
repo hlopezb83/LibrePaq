@@ -102,6 +102,7 @@ test('Equivalentes, conflictos, divisas, vencimiento y acuses no habilitan una n
   expect(changed).toContain('Situación actual');
   expect(changed).not.toContain('Aprobar y registrar');
   expect(screen({ changed: true, error: 'MCP_PERIOD' })).toContain('periodo está cerrado');
+  expect(screen({ changed: true, error: 'MCP_CURRENCY' })).toContain('moneda de la partida contable es incompatible');
   const review = screen({ snapshot: { ...link, intent: 'review', reason: 'existing',
     documents: [{ uuid: 'doc', folio: 'F1' }], proposals: [{ status: 'pending' }] } });
   expect(review).toContain('Documento F1');
