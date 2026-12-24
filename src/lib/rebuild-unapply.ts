@@ -11,16 +11,27 @@ const currency=z.enum(['MXN','USD']);
 const status=z.enum(['pending','approved','rejected']);
 const timestamp=z.iso.datetime({offset:true});
 const record=z.object({proposal:z.guid(),line:z.guid(),status,date:z.iso.date(),amount:signed});
-const plan=z.object({
+const planFields=z.object({
   statement:z.guid(),version:z.int().positive(),support:digest,account:z.string(),currency,signature,
   changes:z.array(z.object({line:z.guid(),version:z.int().positive(),date:z.iso.date(),amount:signed,
-    reference:z.string(),nextDate:z.iso.date().nullable(),nextAmount:signed.nullable()})).min(1),
+    reference:z.string(),nextDate:z.iso.date().nullable(),nextAmount:signed.nullable()})),
   parts:z.array(record.extend({currency,journal:z.string(),movement:z.string(),nominal:amount,
     rate:z.string().regex(/^\d+\.\d{8}$/),mxn:amount})),
   transit:z.array(record.extend({transit:z.string()})),journals:z.array(z.string())
-}).refine(p=>p.parts.length+p.transit.length>0 &&
+});
+const documentPlan=planFields.extend({kind:z.undefined().optional()}).refine(p=>
+  p.changes.length>0 && p.parts.length+p.transit.length>0 &&
   p.changes.every(c=>c.version<p.version && (c.nextDate===null)===(c.nextAmount===null)) &&
   p.journals.every(j=>p.parts.some(r=>r.journal===j && r.status==='approved')));
+const groupPlan=planFields.extend({kind:z.literal('allocation_group'),targetGroup:z.guid(),bookId:z.guid(),
+  impact:z.array(z.object({line:z.guid(),date:z.iso.date(),amount:signed,currency,appliedBefore:amount,
+    appliedAfter:amount,remainingBefore:amount,remainingAfter:amount})).min(1)
+}).refine(p=>p.changes.length===0 && p.transit.length===0 && p.parts.length>0 &&
+  p.parts.every(part=>part.proposal===p.targetGroup && part.status==='approved') &&
+  p.impact.every(item=>item.currency===p.currency && p.parts.some(part=>part.line===item.line)) &&
+  p.parts.every(part=>p.impact.some(item=>item.line===part.line)) &&
+  new Set(p.impact.map(item=>item.line)).size===p.impact.length);
+const plan=z.union([documentPlan,groupPlan]);
 const scope=z.object({company:z.string(),year:z.int(),run:z.guid(),revision:z.int().nonnegative(),
   permission:z.enum(['prepare','review','read'])});
 const report=scope.extend({
@@ -36,7 +47,7 @@ const receipt=scope.extend({
 });
 export type UnapplyPlan=z.infer<typeof plan>;
 export type UnapplyReport=z.infer<typeof report>;
-export type UnapplyAction={request:string;signature:string;reason:string;evidence:string} &
+export type UnapplyAction={request:string;signature:string;reason:string;evidence:string;targetGroup?:string} &
   ({action:'prepare'} | {action:'approve'|'reject';proposal:string});
 const invalid='Actualiza el ejercicio y verifica la propuesta, la versión y tu autorización.';
 function context(w:RebuildWorkspace,info:z.infer<typeof scope>,step:number) {
@@ -51,7 +62,8 @@ export function readUnapply(data:unknown,w:RebuildWorkspace) {
   if (!q.success) throw Error(invalid);
   const r=q.data;
   context(w,r,0);
-  if (r.stop && r.options.length) throw Error(invalid);
+  if ((r.stop && r.options.length) || r.options.some(p=>p.kind==='allocation_group' &&
+    p.bookId!==w.model?.books.draft.id)) throw Error(invalid);
   for (const h of r.history) {
     const pending=h.status==='pending';
     if ([h.decision,h.reviewReason,h.reviewedBy,h.reviewedAt].some(x=>pending!==(x===null)) ||
@@ -61,15 +73,19 @@ export function readUnapply(data:unknown,w:RebuildWorkspace) {
   return r;
 }
 
-async function call(w:RebuildWorkspace,cmd?:UnapplyAction) {
+async function call(w:RebuildWorkspace,cmd?:UnapplyAction,targetGroup?:string) {
   if (!w.model || w.frozen || !isCloudBackendActive() || isGuestDemoMode()) throw Error(invalid);
   context(w,w.model,0);
   const payload:Record<string,unknown>={run:w.model.run,revision:w.model.revision};
+  const group=cmd?.targetGroup??targetGroup;
+  if (group!==undefined && !z.guid().safeParse(group).success) throw Error(invalid);
+  if (group!==undefined && (!cmd || cmd.action==='prepare')) payload.targetGroup=group;
   if (cmd) {
     // En workspace, sourceChanged también incluye el propio bloqueo de la lectura.
     // La RPC distingue un cambio del diario de una corrección bancaria verificable.
-    if (!w.blocked || !z.guid().safeParse(cmd.request).success || !signature.safeParse(cmd.signature).success ||
+    if ((!w.blocked && !group) || !z.guid().safeParse(cmd.request).success || !signature.safeParse(cmd.signature).success ||
       !digest.safeParse(cmd.evidence).success) throw Error(invalid);
+    if (group && cmd.action!=='reject' && (w.blocked || w.model.sourceChanged)) throw Error(invalid);
     if (cmd.action==='prepare') {
       if (w.permission!=='prepare' || !w.documents.some(d=>d.digest===cmd.evidence && Math.floor(d.month/100)===w.year))
         throw Error(invalid);
@@ -90,8 +106,11 @@ async function call(w:RebuildWorkspace,cmd?:UnapplyAction) {
   return data;
 }
 
-export async function listUnapply(w:RebuildWorkspace) {
-  return readUnapply(await call(w),w);
+export async function listUnapply(w:RebuildWorkspace,targetGroup?:string) {
+  const result=readUnapply(await call(w,undefined,targetGroup),w);
+  if (targetGroup && result.options.some(option=>option.kind!=='allocation_group' || option.targetGroup!==targetGroup))
+    throw Error(invalid);
+  return result;
 }
 export async function confirmUnapply(w:RebuildWorkspace,cmd:UnapplyAction) {
   const result=receipt.safeParse(await call(w,cmd));

@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as cloud from '../src/lib/supabase';
 import * as demo from '../src/lib/sandbox/guest-demo-mode';
 import { readRectifications, rectify, type Rectification, type RectificationReport } from '../src/lib/rebuild-rectify';
+import { confirmUnapply, listUnapply, readUnapply } from '../src/lib/rebuild-unapply';
 import type { RebuildWorkspace } from '../src/lib/rebuild-workspace';
+import { DesaplicarEjercicio, ListaReversiones } from '../src/views/reconstruccion/DesaplicarEjercicio';
 import { ListaRectificaciones, RectificarEjercicio } from '../src/views/reconstruccion/RectificarEjercicio';
 import { withLocalQueries } from './supabase-lecturas-locales';
 
@@ -108,6 +110,62 @@ test('La RPC usa la firma de la propuesta sin reenviar importes y evita escritur
       guest.mockReturnValue(true);
       await expect(rectify(w)).rejects.toThrow('Actualiza');
       expect(calls.length).toBe(3);
+    });
+  } finally {active.mockRestore();guest.mockRestore();}
+});
+
+test('Un grupo aprobado se consulta y prepara por su identificador, con el impacto del mismo borrador',async()=>{
+  const active=spyOn(cloud,'isCloudBackendActive').mockReturnValue(true);
+  const guest=spyOn(demo,'isGuestDemoMode').mockReturnValue(false);
+  const group=uuid(), request=uuid(), cashLine=uuid(), evidence='sha256:'+'e'.repeat(64);
+  const w={...sample(),blocked:false,documents:[{id:uuid(),month:202610,name:'soporte.pdf',
+    label:'Soporte',digest:evidence,kind:'support'}]};
+  w.model!.sourceChanged=false;
+  const signature='f'.repeat(64);
+  const date='2026-10-02';
+  w.model!.cash={
+    openings:[],movements:[],lines:[{id:cashLine,accountId:uuid(),date,currency:'USD',sourceKey:'fixture',
+      amount:'10000.00',reserved:'0.00',applied:'10000.00',remaining:'0.00'}],
+    groups:['3000.00','7000.00'].map((nominal,index)=>({proposal:index===0?group:uuid(),status:'approved',
+      parts:[{line:cashLine,movement:'M-1',nominal,rate:'20.00000000',mxn:nominal==='3000.00'?'60000.00':'140000.00'}]})),
+  };
+  const selector=renderToStaticMarkup(<DesaplicarEjercicio workspace={w} busy={false} refresh={async()=>{}}/>);
+  expect(selector).toContain('3,000.00 USD · 2026-10-02 · Grupo');
+  expect(selector).toContain('7,000.00 USD · 2026-10-02 · Grupo');
+  const details={kind:'allocation_group',targetGroup:group,bookId:w.model!.books.draft.id,
+    statement:uuid(),version:3,support:evidence,account:'BBVA · Cuenta sintética',currency:'USD',signature,
+    parts:[{proposal:group,line:cashLine,status:'approved',date:'2026-10-02',amount:'10000.00',
+      currency:'USD',journal:'P-1',movement:'M-1',nominal:'3000.00',rate:'20.00000000',mxn:'60000.00'}],
+    journals:['P-1'],transit:[],changes:[],impact:[{line:cashLine,date:'2026-10-02',amount:'10000.00',
+      appliedBefore:'10000.00',appliedAfter:'7000.00',remainingBefore:'0.00',remainingAfter:'3000.00',currency:'USD'}]};
+  const groupReport={...scope,run,revision:8,permission:'prepare',stop:null,options:[details],history:[]};
+  const cmd={action:'prepare' as const,request,signature,evidence,reason:'Aplicación duplicada',targetGroup:group};
+  const calls:unknown[]=[];
+  try {
+    await withLocalQueries((url,init)=>{
+      expect(url.pathname).toBe('/rest/v1/rpc/unapply_exercise');
+      const body=JSON.parse(String(init?.body));
+      calls.push(body);
+      return Response.json(body.p_action==='list'?groupReport:
+        {...scope,run,revision:9,permission:'prepare',action:'prepare',proposal:request,request,signature,evidence});
+    },async()=>{
+      const parsed=await listUnapply(w,group);
+      const html=renderToStaticMarkup(<ListaReversiones report={parsed} blocked={false} choose={()=>{}}/>);
+      expect(html).toContain('Aplicado · 10,000.00 → 7,000.00 USD');
+      expect(html).toContain('Pendiente · 0.00 → 3,000.00 USD');
+      expect(html).toContain('Proponer reversión');
+      expect(renderToStaticMarkup(<ListaReversiones report={{...parsed,permission:'read'}} blocked={false} choose={()=>{}}/>))
+        .not.toContain('Proponer reversión');
+      expect(()=>readUnapply({...groupReport,options:[{...details,bookId:uuid()}]},w)).toThrow('Actualiza');
+      expect(()=>readUnapply({...groupReport,options:[{...details,parts:[{...details.parts[0],proposal:uuid()}]}]},w))
+        .toThrow('Actualiza');
+      await expect(confirmUnapply(w,{...cmd,targetGroup:undefined})).rejects.toThrow('Actualiza');
+      expect((await confirmUnapply(w,cmd)).proposal).toBe(request);
+      expect(calls).toEqual([
+        {p_company:scope.company,p_year:2026,p_action:'list',p_data:{run,revision:8,targetGroup:group}},
+        {p_company:scope.company,p_year:2026,p_action:'prepare',p_data:{run,revision:8,targetGroup:group,
+          evidence,signature,request,reason:cmd.reason}},
+      ]);
     });
   } finally {active.mockRestore();guest.mockRestore();}
 });
