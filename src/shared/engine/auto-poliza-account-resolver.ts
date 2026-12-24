@@ -1,4 +1,6 @@
 import type { Account, CfdiDocument } from '../types';
+import { isBankAccount } from '../bank-registry';
+import { bankChoiceRequired, selectableBank } from './add-posting-bank-choice';
 import { FISCAL_ACCOUNT_ROLES, type FiscalAccountRoleKey } from '../sat-constants';
 import { assertAccountingInvariant } from './invariants-and-math';
 import { findAccountByRoleMajor, satMajorOf, STRICT_FISCAL_MAJOR_GROUPS } from './auto-poliza-account-matching';
@@ -29,12 +31,18 @@ export function resolveFiscalAccount(
     return dedicated;
   }
 
+  const bankRole = roleKey === 'BANCO_PRINCIPAL' || roleKey === 'BANCO_SECUNDARIO';
   if (explicitIdOrCode) {
     const explicit = accounts.find(
       (a) => a.id === explicitIdOrCode || a.code === explicitIdOrCode
     );
+    if (explicit && isBankAccount(explicit) && bankChoiceRequired(accounts) &&
+        (!bankRole || !selectableBank(explicit))) {
+      throw Error('Revisa el auxiliar bancario y su uso en la póliza.');
+    }
     if (explicit && explicit.isAffectable) return explicit;
   }
+  if (bankRole && bankChoiceRequired(accounts)) throw Error('Selecciona explícitamente el banco de la operación.');
 
   const role = FISCAL_ACCOUNT_ROLES[roleKey];
   const byExactCode = accounts.find((a) => a.code === role.code && a.isAffectable);

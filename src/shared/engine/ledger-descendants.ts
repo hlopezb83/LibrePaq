@@ -6,17 +6,6 @@ export interface LedgerDescendants {
 }
 
 /**
- * Filtro PostgREST `or` que consulta movimientos por `account_id` (primario) y, como respaldo
- * para movimientos legados, por `account_code`.
- */
-export function buildLedgerAccountFilter(ids: readonly string[], codes: readonly string[]): string {
-  const quote = (v: string): string => `"${v.replace(/"/g, '')}"`;
-  const parts = [`account_id.in.(${ids.map(quote).join(',')})`];
-  if (codes.length > 0) parts.push(`account_code.in.(${codes.map(quote).join(',')})`);
-  return parts.join(',');
-}
-
-/**
  * Prefijo de respaldo (catálogos legados sin parentCode) para una cuenta padre.
  * Paridad con account-ledger.repo.ts (SQLite): `XXX-00-000` agrega todo el rubro
  * y `XXX-YY-000` agrega sus subcuentas `XXX-YY-`.

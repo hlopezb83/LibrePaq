@@ -27,7 +27,7 @@ export function useDatosEntregables(opciones: ReturnType<typeof useOpcionesEntre
   const selectedSegmentLabel = selectedSegment ? `${selectedSegment.code} — ${selectedSegment.name}` : null;
 
   const {
-    data: reportsData, isLoading: isLoadingReports, isError: isErrorReports,
+    data: currentReports, isLoading: isLoadingReports, isError: isErrorReports,
     error: reportsError, refetch: refetchReports
   } = useQuery({
     queryKey: ['reports', company.id, year, period, ...(selectedSegmentId ? [selectedSegmentId] : [])],
@@ -43,7 +43,7 @@ export function useDatosEntregables(opciones: ReturnType<typeof useOpcionesEntre
     [year, period]
   );
 
-  const { data: prevMonthReportsData, isLoading: isLoadingPrevMonthReports,
+  const { data: priorMonth, isLoading: isLoadingPrevMonthReports,
     isError: failedPrevMonthReports, refetch: retryPrevMonthReports } = useQuery({
     queryKey: ['reports', company.id, prevMonthTarget.year, prevMonthTarget.period, ...(selectedSegmentId ? [selectedSegmentId] : [])],
     queryFn: () =>
@@ -63,6 +63,10 @@ export function useDatosEntregables(opciones: ReturnType<typeof useOpcionesEntre
     enabled: isOpen && year > 2000
   });
 
+  // Los tres cortes alimentan el dossier. Una simulación no puede convertirse en un comparativo oficial.
+  const wrongBook = Boolean(currentReports?.simulation || priorMonth?.simulation || prevReportsData?.simulation);
+  const reportsData = wrongBook ? undefined : currentReports;
+  const prevMonthReportsData = wrongBook ? undefined : priorMonth;
   const asOfIso = useMemo(() => getLastDateForPeriod(year, period), [year, period]);
 
   const { data: agingData, isLoading: isLoadingAging,
@@ -125,16 +129,16 @@ export function useDatosEntregables(opciones: ReturnType<typeof useOpcionesEntre
   const missingNif = includeNifAging && (failedAging || failedPrevReports || failedBankRecons);
   const missingComparison = (includeResultados || activeTab === 'RESULTADOS') && failedPrevMonthReports;
   const partial = Boolean(missingNif || missingComparison);
-  const isErrorData = isErrorReports || partial;
-  const dataError = reportsError ?? (partial
+  const isErrorData = isErrorReports || partial || wrongBook;
+  const dataError = wrongBook ? new Error('El expediente incluye una simulación. Actualiza los informes operativos antes de descargar.') : reportsError ?? (partial
     ? new Error('Faltan datos del periodo. Reintenta la consulta antes de exportar el expediente.')
     : null);
   const refetchData = () => {
-    if (isErrorReports) void refetchReports();
+    if (isErrorReports || currentReports?.simulation) void refetchReports();
     if (isErrorFiscal) void refetchFiscal();
     if (failedAging) void retryAging();
-    if (failedPrevReports) void retryPrevReports();
-    if (failedPrevMonthReports) void retryPrevMonthReports();
+    if (failedPrevReports || prevReportsData?.simulation) void retryPrevReports();
+    if (failedPrevMonthReports || priorMonth?.simulation) void retryPrevMonthReports();
     if (failedBankRecons) void retryBankRecons();
   };
 
@@ -161,7 +165,7 @@ export function useDatosEntregables(opciones: ReturnType<typeof useOpcionesEntre
   );
 
   return {
-    segments, selectedSegmentLabel, reportsData, isErrorReports, prevMonthReportsData,
+    segments, selectedSegmentLabel, reportsData, isErrorReports, prevMonthReportsData, wrongBook,
     agingData, bankReconciliations, extendedStatements, fiscalData, isLoadingFiscal,
     isErrorFiscal, fiscalError, refetchFiscal, isLoadingData, isLoadingSecondary, isErrorData,
     dataError, refetchData, mesNombre, formatVerticalPct, isrSaldoNoAplicado,

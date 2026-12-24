@@ -12,9 +12,18 @@ assert.equal(strict.status,2,'Se esperaban diferencias conocidas en dos manifies
 const read = f => JSON.parse(readFileSync(f,'utf8').replace(/^\uFEFF/,''));
 const catalog = f => new Map(read(f).map(({kind,manifest})=>[kind,new Map(manifest)]));
 const a = catalog(replica), b = catalog(git);
-const {format,replica:only} = read(new URL('./erp-reviewed.json',import.meta.url));
+const {format,replica:only,bankRegistry} = read(new URL('./erp-reviewed.json',import.meta.url));
 assert.equal(Object.keys(format).length,16);
 assert.equal(Object.keys(only).length,6);
+// La migración 20261230000015 añade la misma validación a las dos formas
+// revisadas. Exigir el padrón completo en ambos lados o su ausencia en ambos.
+const { marker, digest, name: target, pair: guarded } = bankRegistry;
+const witnesses = [a, b].map(catalog => catalog.get('functions').get(marker));
+if (witnesses.some(value => value !== undefined)) {
+  assert.deepEqual(witnesses, [digest, digest], 'Padrón bancario incompleto o inesperado');
+  assert(Object.hasOwn(format, target));
+  format[target] = guarded;
+}
 const expected = [];
 for (const [name,pair] of Object.entries(format)) {
   assert.deepEqual([a.get('functions').get(name),b.get('functions').get(name)],pair,name);

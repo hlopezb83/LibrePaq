@@ -1,3 +1,4 @@
+import { inactiveRegistry } from './padron-fixture';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -145,7 +146,11 @@ describe('Ronda 18 Ola 3: Cloud Atomicity, RPC Wiring, Segments & Bank N:M Parit
       return builder;
     };
 
-    const mockClient = { from: (t: string) => makeBuilder(t) } as unknown as SupabaseClient;
+    const mockClient = {
+      rpc: async (fn: string) => fn === 'bank_registry' ? { data: inactiveRegistry, error: null }
+        : { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } },
+      from: (t: string) => makeBuilder(t)
+    } as unknown as SupabaseClient;
 
     await expect(
       runAutoPolizaFromCfdiWithClient(mockClient, 'cfdi_utc', { businessSegmentId: 'seg_mx' })

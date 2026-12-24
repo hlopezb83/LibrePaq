@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { accountingRulesClient } from '../../lib/accounting-rules-client';
+import { isBankAccount } from '../../shared/bank-registry';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import { ambiguousBank, buildAddPosting, isBankCode } from '../../shared/engine/add-posting';
 import { isCashOrBankAccountCode } from './cfdiContabilizarOptions';
 import { useCfdiEfosState } from './useCfdiEfosState';
 import { useReglasDelDocumento } from './useReglasDelDocumento';
 import type { PreviewMovementRow } from './useReglasDelDocumento';
 export type { PreviewMovementRow } from './useReglasDelDocumento';
-
 export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelDocumento>[0] & { pilot?: boolean }) {
   const pilot = params.pilot !== false;
   const datos = useReglasDelDocumento(params);
@@ -55,12 +56,13 @@ export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelD
 
     if (matchedRule) {
       const applied: { operationAccountCode?: string; counterAccountCode?: string } = {};
-      if (affectableAccounts.some((a) => a.code === matchedRule.operationAccountCode)) {
+      const registered = bankChoiceRequired(affectableAccounts);
+      if (affectableAccounts.some((a) => a.code === matchedRule.operationAccountCode && (!registered || !isBankAccount(a)))) {
         setOperationAccountCode(matchedRule.operationAccountCode);
         applied.operationAccountCode = matchedRule.operationAccountCode;
       }
       if (
-        matchedRule.counterAccountCode &&
+        !registered && matchedRule.counterAccountCode &&
         !(pilot && isBankCode(matchedRule.counterAccountCode) && ambiguousBank(affectableAccounts)) &&
         affectableAccounts.some((a) => a.code === matchedRule.counterAccountCode)
       ) {
@@ -141,7 +143,6 @@ export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelD
         : selectedCfdi.emisorNombre
     ).trim();
     if (!counterpartyRfc) return;
-
     setIsSavingRule(true);
     try {
       const existingRfcRuleId =
@@ -161,7 +162,7 @@ export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelD
         matchUsoCfdi: null,
         direction: selectedCfdi.direction,
         operationAccountCode,
-        counterAccountCode: counterAccountCode || null,
+        counterAccountCode: bankChoiceRequired(affectableAccounts) ? null : counterAccountCode || null,
         deductiblePct: selectedCfdi.direction === 'RECIBIDO' ? deductiblePct : 100,
         priority: matchedRule?.priority ?? 20,
         autoLearned: true

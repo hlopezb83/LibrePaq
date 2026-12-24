@@ -1,4 +1,6 @@
 import { Sparkles } from 'lucide-react';
+import { isCloudBackendActive } from '../../lib/cloud-session';
+import { isGuestDemoMode } from '../../lib/sandbox/guest-demo-mode';
 import { AlertBanner, Button, ModalShell } from '../ui';
 import { WIZARD_STEP_SUBTITLES, WizardHeader } from './WizardHeader';
 import { WizardFooterNav } from './WizardFooterNav';
@@ -130,6 +132,7 @@ export function AsistenteDeAlta(estado: ReturnType<typeof useAsistenteDeAlta>) {
 
       {step === 3 && (
         <WizardStep3Banking
+          deferOpening={!isCloudBackendActive() && !isGuestDemoMode()}
           initialBankName={initialBankName}
           setInitialBankName={setInitialBankName}
           initialBankAccount={initialBankAccount}

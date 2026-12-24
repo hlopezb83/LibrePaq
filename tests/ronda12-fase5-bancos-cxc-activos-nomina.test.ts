@@ -595,9 +595,9 @@ describe('Ronda 12 Fase 5 — Bancos, CxC/CxP, Activos Fijos + INPC, Nómina/SUA
     expect(xexxGroups).toHaveLength(2);
 
     const bankLines: BankStatementLine[] = [
-      { id: 'bl_old', companyId: 'c_cxc', accountId: 'b1', fecha: '2026-09-25', ejercicio: 2026, periodo: 9, referencia: 'OLD', descripcion: 'CLIENT BETA', cargoBanco: 0, abonoBanco: 2500, matchedMovementId: null, matchedPolizaFolio: null },
-      { id: 'bl_name', companyId: 'c_cxc', accountId: 'b1', fecha: '2026-10-12', ejercicio: 2026, periodo: 10, referencia: 'SPEI', descripcion: 'CLIENT BETA SERVICIOS MEXICO', cargoBanco: 0, abonoBanco: 999, matchedMovementId: null, matchedPolizaFolio: null },
-      { id: 'bl_exact', companyId: 'c_cxc', accountId: 'b1', fecha: '2026-10-18', ejercicio: 2026, periodo: 10, referencia: 'SPEI-2', descripcion: 'ABONO', cargoBanco: 0, abonoBanco: 2500, matchedMovementId: null, matchedPolizaFolio: null }
+      { id: 'bl_old', companyId: 'c_cxc', accountId: 'b1', currency: 'MXN', fecha: '2026-09-25', ejercicio: 2026, periodo: 9, referencia: 'OLD', descripcion: 'CLIENT BETA', cargoBanco: 0, abonoBanco: 2500, matchedMovementId: null, matchedPolizaFolio: null },
+      { id: 'bl_name', companyId: 'c_cxc', accountId: 'b1', currency: 'MXN', fecha: '2026-10-12', ejercicio: 2026, periodo: 10, referencia: 'SPEI', descripcion: 'CLIENT BETA SERVICIOS MEXICO', cargoBanco: 0, abonoBanco: 999, matchedMovementId: null, matchedPolizaFolio: null },
+      { id: 'bl_exact', companyId: 'c_cxc', accountId: 'b1', currency: 'MXN', fecha: '2026-10-18', ejercicio: 2026, periodo: 10, referencia: 'SPEI-2', descripcion: 'ABONO', cargoBanco: 0, abonoBanco: 2500, matchedMovementId: null, matchedPolizaFolio: null }
     ];
     const matches = findPossibleBankPaymentsForCxcCxp(aging.cxcItems, bankLines, 'CXC');
     const betaMatches = matches.get('f_xexx2') ?? [];

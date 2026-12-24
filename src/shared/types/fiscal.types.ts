@@ -41,6 +41,7 @@ export interface DiotReportResponse {
 }
 
 export interface BankStatementLine {
+  currency?: 'MXN' | 'USD';
   id: string;
   companyId: string;
   accountId: string;

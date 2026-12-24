@@ -5,6 +5,7 @@ import {
   type SatXmlType
 } from '../../shared/sat-anexo24';
 import type { ThirdPartyRecord } from '../../shared/types';
+import { assertOperationalExercise } from '../rebuild-protection';
 import { supabaseCfdi } from './supabase-cfdi';
 import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
 import { supabasePolizas } from './supabase-polizas';
@@ -17,7 +18,9 @@ export async function getSatXml(
   period?: number,
   options?: Omit<SatAnexo24Options, 'cfdiLookup'>
 ): Promise<{ filename: string; type: string; xml: string; warnings?: string[] }> {
+  if (year !== undefined) await assertOperationalExercise(companyId,year);
   const reportData = await supabaseReportsAndDashboard.getReports(companyId, year, period);
+  if (reportData.simulation) throw Error('No se permite generar XML con una simulación.');
   const needsPolizas =
     type === 'polizas' ||
     type === 'auxiliar_folios' ||
@@ -81,6 +84,7 @@ export async function getSatXml(
     }
   }
 
+  await assertOperationalExercise(companyId,reportData.ejercicio);
   return buildSatAnexo24Xml(
     reportData.company,
     reportData.ejercicio,

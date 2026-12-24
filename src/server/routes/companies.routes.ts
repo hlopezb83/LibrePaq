@@ -40,7 +40,7 @@ companiesRoutes.post('/companies', async (c) => {
     const blocked = assertCanCreateOrRestoreNewCompany(c, actor);
     if (blocked) return blocked;
     const payload = validateCompanyPayload(await c.req.json());
-    const created = createCompanyRecord({ ...payload, userId: actor.userId });
+    const created = createCompanyRecord({ ...payload, userId: actor.userId }, 'onboarding');
     return c.json(created, 201);
   } catch (err) {
     const { message, status } = errorStatus(err);

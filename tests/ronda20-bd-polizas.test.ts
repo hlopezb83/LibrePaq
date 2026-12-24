@@ -1,3 +1,4 @@
+import { inactiveRegistry } from './padron-fixture';
 import { describe, expect, spyOn, test } from 'bun:test';
 import * as bankReview from '../src/lib/bank-review';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -21,6 +22,7 @@ function makeMockSupabaseForBatch(options?: {
 
   const client = {
     rpc: async (fn: string, args: Record<string, unknown>) => {
+      if (fn === 'bank_registry') return { data: inactiveRegistry, error: null };
       rpcCalls.push({ fn, args });
       options?.onRpc?.(fn, args);
       return { data: { id: (args.p_poliza as { id?: string })?.id ?? 'pol_mock', folio: 7 }, error: null };

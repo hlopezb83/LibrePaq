@@ -1,5 +1,7 @@
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
 import { FormField } from '../../components/ui';
+import { isBankAccount } from '../../shared/bank-registry';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import type { useContabilizarCfdi } from './CfdiContabilizarModal';
 
 type Estado = ReturnType<typeof useContabilizarCfdi>;
@@ -22,7 +24,7 @@ export function CuentasCfdi({
         <AccountPickerCombobox
           id="auto-op-account"
           disabled={isWriteBlocked}
-          accounts={affectableAccounts}
+          accounts={bankChoiceRequired(affectableAccounts) ? affectableAccounts.filter(a => !isBankAccount(a)) : affectableAccounts}
           value={selectedOpAccountId}
           ariaLabel={opLabel}
           onChange={(accountId) => {

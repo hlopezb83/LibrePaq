@@ -1,4 +1,6 @@
 import type { Account, CfdiDocument } from '../types';
+import { isBankAccount } from '../bank-registry';
+import { bankChoiceRequired } from './add-posting-bank-choice';
 import { fromCents, sumCents, toCents } from './invariants-and-math';
 import { buildCreditNoteEgresoMovements, buildPaymentRepMovements, buildPayrollNominaMovements, buildStandardIngresoMovements } from './auto-poliza-rules';
 import { resolveFiscalAccount, inferExpenseAccountForCfdi, resolveMatchingAccountingRule, resolveNonDeductibleAccount } from './auto-poliza-account-resolver';
@@ -33,6 +35,11 @@ export function buildAutoPolizaPlan(
   validatePostingDocument(cfdi, accounts);
 
   const { matchedRule, effectiveOverrides } = resolvePostingOverrides(cfdi, overrides);
+  const registered = bankChoiceRequired(accounts);
+  if (registered && !overrides?.counterAccountCode && !overrides?.bankOrCounterpartyAccountId &&
+      accounts.some(a => isBankAccount(a) && a.code === effectiveOverrides?.counterAccountCode)) {
+    throw Error('Verifica el banco del comprobante antes de aplicar la regla.');
+  }
 
   const built =
     cfdi.tipoComprobante === 'P'
@@ -54,9 +61,12 @@ export function buildAutoPolizaPlan(
   const maxRoundingCents = isForeign ? Math.max(5, Math.ceil((cfdi.tipoCambio || 1) * 2)) : 5;
   if (diffCents !== 0 && Math.abs(diffCents) <= maxRoundingCents && built.movements.length > 0) {
     // P1-03: el redondeo nunca se absorbe en Caja/Bancos (101/102), Clientes (105) ni Proveedores (201).
+    const candidates = registered
+      ? built.movements.filter(m => !accounts.some(a => a.id === m.accountId && isBankAccount(a)))
+      : built.movements;
     const resultLine =
-      built.movements.find((m) => /^[45678]/.test(m.accountCode)) ??
-      built.movements.find((m) => !/^(101|102|105|201)/.test(m.accountCode));
+      candidates.find((m) => /^[45678]/.test(m.accountCode)) ??
+      candidates.find((m) => !/^(101|102|105|201)/.test(m.accountCode));
     if (resultLine) {
       if (resultLine.cargo > 0 && toCents(resultLine.cargo) > diffCents) {
         resultLine.cargo = fromCents(toCents(resultLine.cargo) - diffCents);

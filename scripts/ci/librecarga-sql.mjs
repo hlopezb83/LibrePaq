@@ -42,9 +42,12 @@ const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", win
 assert.ok(isLocalDocker(() => docker("context", "inspect", "--format", "{{.Endpoints.docker.Host}}")), 'Se necesita Docker local');
 const image = "public.ecr.aws/supabase/postgres:17.12.0.002";
 if (spawnSync("docker", ["image", "inspect", image], { windowsHide: true }).status !== 0) await pullImage(image);
+// Los escenarios con ROLLBACK y LOCK NOWAIT requieren controlar qué sesiones
+// compiten por tablas. Aislar el mantenimiento sólo en este contenedor efímero.
+// La prueba de cierre concurrente conserva las sesiones que crea explícitamente.
 const id = docker("run", "-d", "--network", "none", "--pull=never", "-e", "POSTGRES_PASSWORD=ci-local-test-only",
   image, "postgres", "-D", "/etc/postgresql",
-  "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "cron.launch_active_jobs=off");
+  "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "cron.launch_active_jobs=off", "-c", "autovacuum=off");
 assert.match(id, /^[0-9a-f]{64}$/);
 function psql(input, file = false, db = "postgres") {
   const result = spawnSync("docker", ["exec", "-i", id, "psql", "-U", "supabase_admin", "-d", db,
@@ -59,7 +62,7 @@ try {
     if (spawnSync("docker", ["exec", id, "pg_isready", "-h", "127.0.0.1", "-U", "supabase_admin"], { windowsHide: true }).status === 0) break;
     await sleep(1000);
   }
-  assert.equal(psql("SELECT current_setting('server_version_num')::int/10000, current_setting('cron.launch_active_jobs');"), "17|off");
+  assert.equal(psql("SELECT current_setting('server_version_num')::int/10000, current_setting('cron.launch_active_jobs'), current_setting('autovacuum');"), "17|off|off");
   const sql = plan.map(item => item.sql);
   const dir = mkdtempSync(path.join(tmpdir(), "lp-ci-"));
   try {

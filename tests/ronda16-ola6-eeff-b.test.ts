@@ -3,7 +3,6 @@ import { buildDashboardKpisFromTrialBalance, matchesSatGroup } from '../src/shar
 import { getCodePrefixNumber } from '../src/shared/engine/financial-reports-helpers';
 import { computeExecutiveFinancialRatios } from '../src/shared/engine/financial-ratios.engine';
 import {
-  buildLedgerAccountFilter,
   collectLedgerDescendants,
   legacyLedgerPrefix
 } from '../src/shared/engine/ledger-descendants';
@@ -97,10 +96,8 @@ describe('P1-13 auxiliar por account_id y subcuentas -000', () => {
     expect([...collectLedgerDescendants(tb, tb[2]!).ids]).toEqual(['l1']);
   });
 
-  test('filtro PostgREST consulta por account_id y código', () => {
-    expect(buildLedgerAccountFilter(['a', 'b'], ['1-1'])).toBe(
-      'account_id.in.("a","b"),account_code.in.("1-1")'
-    );
-    expect(buildLedgerAccountFilter(['a'], [])).toBe('account_id.in.("a")');
+  test('dos auxiliares con el mismo código conservan sus identificadores independientes', () => {
+    const rebuilt = { ...tb[2]!, id: 'nuevo-001' };
+    expect([...collectLedgerDescendants([...tb, rebuilt], rebuilt).ids]).toEqual(['nuevo-001']);
   });
 });

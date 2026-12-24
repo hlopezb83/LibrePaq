@@ -1,3 +1,5 @@
+import { bankEligible } from '../../shared/bank-registry';
+import { bankChoiceRequired, selectableBank } from '../../shared/engine/add-posting-bank-choice';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
@@ -20,7 +22,7 @@ export function useBancosTabState(params: {
   enabled: boolean;
 }) {
   const { activeCompanyId, currentYear, currentPeriod, accounts, isPeriodLocked, isReadOnlyClient = false, enabled } = params;
-  const isWriteLocked = isPeriodLocked || isReadOnlyClient;
+  const registryActive = bankChoiceRequired(accounts);
   const lockMsg = isReadOnlyClient
     ? 'Modo solo lectura: no es posible modificar la conciliación bancaria.'
     : 'Periodo bloqueado ante el SAT. No es posible alterar la conciliación.';
@@ -28,16 +30,24 @@ export function useBancosTabState(params: {
   const toast = useToast();
   const defaultPeriodDate = getDefaultDateForPeriod(currentYear, currentPeriod);
 
-  const [selectedBankId, setSelectedBankId] = useState<string>('');
+  const selectionKey = JSON.stringify([activeCompanyId, currentYear, currentPeriod, registryActive]);
+  const [selection, setSelection] = useState({ key: selectionKey, id: '' });
+  const setSelectedBankId = (id: string) => setSelection({ key: selectionKey, id });
+  const selectedBankId = selection.key === selectionKey ? selection.id : '';
   useEffect(() => {
-    setSelectedBankId('');
-  }, [activeCompanyId, defaultPeriodDate]);
+    setSelection({ key: selectionKey, id: '' });
+  }, [selectionKey]);
 
   const bankAccounts = useMemo(
-    () => accounts.filter((a) => a.isAffectable && a.code.startsWith('102')),
-    [accounts]
+    () => accounts.filter(a => a.companyId === activeCompanyId && bankEligible(a) && (registryActive || /^102[.-]/.test(a.code)) &&
+      (!registryActive || (selectableBank(a) &&
+        (!a.bankValidFrom || a.bankValidFrom.slice(0, 7) <= defaultPeriodDate.slice(0, 7)) &&
+        (!a.bankValidTo || a.bankValidTo.slice(0, 7) >= defaultPeriodDate.slice(0, 7))))),
+    [accounts, activeCompanyId, registryActive, defaultPeriodDate]
   );
-  const effectiveBankId = selectedBankId || bankAccounts[0]?.id || '';
+  const effectiveBankId = bankAccounts.find(a => a.id === selectedBankId)?.id ??
+    (registryActive ? '' : bankAccounts[0]?.id ?? '');
+  const isWriteLocked = isPeriodLocked || isReadOnlyClient || !effectiveBankId;
 
   const {
     data: reconData,
@@ -54,6 +64,7 @@ export function useBancosTabState(params: {
   const autoMatchMutation = useMutation({
     mutationFn: () => {
       if (isWriteLocked) throw new Error(lockMsg);
+      if (registryActive) throw Error('Revisa y confirma las propuestas de conciliación.');
       return apiClient.autoMatchBankReconciliation(activeCompanyId, effectiveBankId, currentYear, currentPeriod);
     },
     onSuccess: (res) => {

@@ -2,6 +2,10 @@ import { getRequiredSupabase, isCiMockRpcFallbackError } from '../supabase';
 import { type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
 import { fetchAllRows } from './supabase-pagination';
 
+// PostgREST filtra antes de paginar y conserva RLS. Las aprobadas siempre
+// cuentan, por lo que sólo las demás necesitan comprobar el padrón por fila.
+export const POLIZAS_EN_SALDOS = 'review_status.eq.APROBADA,poliza_en_saldos.eq.true';
+
 interface MovementSummaryRpcRow {
   account_id: string;
   ejercicio: number;
@@ -89,6 +93,7 @@ export async function fetchCompanyMovementSummary(
       .from('poliza_movements')
       .select('account_id, cargo, abono, polizas!inner(company_id, ejercicio, periodo, origin)')
       .eq('polizas.company_id', companyId)
+      .or(POLIZAS_EN_SALDOS, { referencedTable: 'polizas' })
       .lte('polizas.ejercicio', maxEjercicio)
       .order('id', { ascending: true })
       .range(from, to)

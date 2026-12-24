@@ -26,7 +26,7 @@ export async function insertForeignNoCfdiWithClient(
       || payload.country?.trim().toUpperCase() === 'MEX')) throw Error('Revisa folio, país y Tax ID del proveedor.');
   const norm = normalizeForeignNoCfdiRecord(payload, company);
   const { year, month } = parseCalendarDate(norm.fecha);
-  await assertSupabasePeriodOpen(payload.companyId, year, month, client);
+  await assertSupabasePeriodOpen(payload.companyId, year, month, client, 'document');
 
   const hashSeed = [
     payload.companyId,

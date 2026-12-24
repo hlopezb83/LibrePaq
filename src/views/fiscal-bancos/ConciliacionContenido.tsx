@@ -108,11 +108,13 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
             variant="card"
             tone="blue"
             icon={<Landmark className="w-6 h-6" aria-hidden="true" />}
-            title="No hay cuentas bancarias (102-*) registradas"
-            description="Da de alta al menos una cuenta bancaria afectable en el Catálogo de Cuentas para iniciar la conciliación."
+            title="Sin cuentas bancarias disponibles para este periodo"
+            description="Revisa los auxiliares, su acreditación y la vigencia en el Catálogo de Cuentas."
             actions={<Button variant="primary" onClick={() => void navigate({ to: '/cuentas' })}>Ir a Catálogo de Cuentas</Button>}
           />
         </div>
+      ) : !effectiveBankId ? (
+        <p role="status" className="p-4">Elige una cuenta para ver su estado y revisar las posibles coincidencias.</p>
       ) : isLoadingRecon || !reconData || !reconFormula ? (
         <LoadingState title="Cargando estado de cuenta bancario y movimientos contables..." />
       ) : (

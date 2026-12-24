@@ -39,6 +39,14 @@ export interface Account {
   satGroupCode: string;
   currency: 'MXN' | 'USD';
   initialBalance: number;
+  /** Present only when this company enforces its bank registry. */
+  bankEligibility?: 'verified' | 'unverified' | 'suspended';
+  bankValidFrom?: string;
+  bankValidTo?: string;
+  bankSourceId?: string;
+  bankRegistered?: boolean;
+  /** Local first use requires an explicit choice, without certifying an account. */
+  bankChoiceRequired?: boolean;
 }
 
 export interface AccountWithBalance extends Account {

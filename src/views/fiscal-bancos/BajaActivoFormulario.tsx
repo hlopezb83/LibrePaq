@@ -35,6 +35,7 @@ export function BajaActivoFormulario(estado: ReturnType<typeof useBajaActivo>) {
   const ivaCents = saleCents > 0 && ivaRatePct === 16 ? Math.round(saleCents * 0.16) : 0;
   const ivaAmount = fromCents(ivaCents);
   const totalCobro = fromCents(saleCents + ivaCents);
+  const missingAccount = generatePoliza && saleCents > 0 && !cuentaCobroCode;
   const isFechaBajaInvalid = Boolean(fechaBaja && asset.fechaAdquisicion && fechaBaja < asset.fechaAdquisicion);
   const disposal = computeFixedAssetDisposalSummary(asset, fechaBaja, parsedSale, undefined, effectiveCustomInpc);
 
@@ -59,7 +60,7 @@ export function BajaActivoFormulario(estado: ReturnType<typeof useBajaActivo>) {
             form="fa-baja-form"
             variant="danger"
             loading={isSubmitting}
-            disabled={isSubmitting || isFechaBajaInvalid}
+            disabled={isSubmitting || missingAccount || isFechaBajaInvalid}
             leftIcon={<ArchiveX className="w-3.5 h-3.5" aria-hidden="true" />}
           >
             {isSubmitting ? 'Procesando Baja...' : 'Confirmar Baja'}
@@ -71,7 +72,7 @@ export function BajaActivoFormulario(estado: ReturnType<typeof useBajaActivo>) {
         id="fa-baja-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (isSubmitting || isFechaBajaInvalid || !submitLock.tryAcquire()) return;
+          if (isSubmitting || missingAccount || isFechaBajaInvalid || !submitLock.tryAcquire()) return;
           onConfirm({ assetId: asset.id, fechaBaja, precioVenta: parsedSale, generatePoliza, cuentaCobroCode, ivaRatePct });
           setTimeout(() => submitLock.release(), 400);
         }}
@@ -117,15 +118,13 @@ export function BajaActivoFormulario(estado: ReturnType<typeof useBajaActivo>) {
           <div className="space-y-2">
             {cobroAccounts.length === 0 && (
               <AlertBanner tone="warning">
-                No hay cuentas afectables de Bancos (102-*) o Deudores (107-*) en el catálogo; se usará la cuenta {cuentaCobroCode} por defecto.
+                Revisa las cuentas disponibles de Bancos o Deudores para la fecha de baja.
               </AlertBanner>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
               <FormField label="Cuenta de Cobro (Bancos / Deudores)" htmlFor="baja-cuenta-cobro">
                 <Select id="baja-cuenta-cobro" size="sm" value={cuentaCobroCode} onChange={(e) => setCuentaCobroCode(e.target.value)} className="font-mono">
-                  {cobroAccounts.length === 0 && (
-                    <option value={cuentaCobroCode}>{cuentaCobroCode} — Bancos / Deudores (por defecto)</option>
-                  )}
+                  {!cuentaCobroCode && <option value="">Elige una cuenta de cobro</option>}
                   {cobroAccounts.map((a) => (
                     <option key={a.id} value={a.code}>{a.code} — {a.name}</option>
                   ))}

@@ -1,3 +1,4 @@
+import { bankEligible } from '../../shared/bank-registry';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -68,6 +69,7 @@ export function usePanelCartera({ activeCompanyId, currentYear, currentPeriod, i
 
   const {
     data: reportsData,
+    isError: failedReports,
     isLoading: loadingReports
   } = useQuery({
     queryKey: ['reports', activeCompanyId, reportYear, reportPeriod],
@@ -86,17 +88,24 @@ export function usePanelCartera({ activeCompanyId, currentYear, currentPeriod, i
     () => (needsAsOfPolizaAlignment ? alignTrialBalanceToAsOfDate(rawTrialBalance, asOfPolizas, asOfIso) : rawTrialBalance),
     [needsAsOfPolizaAlignment, rawTrialBalance, asOfPolizas, asOfIso]
   );
-  const bankAccountIds = useMemo(() => rawTrialBalance.filter((a) => a.isAffectable && a.code.startsWith('102')).map((a) => a.id), [rawTrialBalance]);
-
-  const { data: bankLines = [] } = useQuery<BankStatementLine[]>({
-    queryKey: ['cxc-cxp-bank-lines', activeCompanyId, currentYear, currentPeriod, bankAccountIds.join(',')],
+  const bankAccounts = rawTrialBalance.filter(a => a.companyId === activeCompanyId && bankEligible(a));
+  const bankQuery = useQuery<BankStatementLine[]>({
+    queryKey: ['cxc-cxp-bank-lines', activeCompanyId, currentYear, currentPeriod, asOfIso,
+      bankAccounts.map(a => [a.id, a.currency, a.bankEligibility, a.bankValidFrom, a.bankValidTo])],
     queryFn: async () => {
-      const targetIds = bankAccountIds.length > 0 ? bankAccountIds : [`${activeCompanyId}_102-01-001`];
-      const results = await Promise.all(targetIds.map((accId) => apiClient.getBankReconciliation(activeCompanyId, accId, currentYear, currentPeriod).catch(() => null)));
-      return results.flatMap((r) => r?.statementLines ?? []);
+      const results = await Promise.all(bankAccounts.map(async a => {
+        const r = await apiClient.getBankReconciliation(activeCompanyId, a.id, currentYear, currentPeriod);
+        if (r.account.id !== a.id || r.account.companyId !== activeCompanyId || r.account.currency !== a.currency ||
+            r.statementLines.some(l => l.accountId !== a.id || l.companyId !== activeCompanyId ||
+              (l.currency && l.currency !== a.currency))) throw Error('Cuenta bancaria inconsistente.');
+        return r.statementLines.filter(l => l.fecha.slice(0, 10) <= asOfIso && bankEligible(a, l.fecha.slice(0, 10)))
+          .map(l => ({ ...l, currency: a.currency }));
+      }));
+      return results.flat();
     },
-    enabled: Boolean(activeCompanyId) && !isPartnerReadOnly
+    enabled: Boolean(activeCompanyId) && !isPartnerReadOnly && bankAccounts.length > 0
   });
+  const bankLines = failedReports || bankQuery.isError ? [] : bankQuery.data ?? [];
 
   const toggleExpanded = (cfdiId: string) => {
     setExpandedIds((prev) => { const next = new Set(prev); if (next.has(cfdiId)) next.delete(cfdiId); else next.add(cfdiId); return next; });
@@ -124,7 +133,7 @@ export function usePanelCartera({ activeCompanyId, currentYear, currentPeriod, i
     bucketFilter, setBucketFilter, searchQuery, setSearchQuery, expandedIds,
     usePeriodEndCutoff, setUsePeriodEndCutoff, isExportingXlsx, setIsExportingXlsx, todayIso,
     periodEndIso, hasCutoffToggle, data, isLoading, isError, error, refetch,
-    needsAsOfPolizaAlignment, loadingReports, loadingAsOfPolizas, trialBalance, bankLines,
+    needsAsOfPolizaAlignment, loadingReports, loadingAsOfPolizas, trialBalance, bankLines, bankError: bankQuery.isError || failedReports,
     toggleExpanded, items, filteredItems, bucketCounts
   };
 }

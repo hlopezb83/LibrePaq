@@ -1,3 +1,5 @@
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
+import { disposalAccount } from '../../shared/engine/fixed-assets-disposal';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
@@ -38,8 +40,10 @@ export function useBajaActivo({
   const [precioVenta, setPrecioVenta] = useState('0');
   const [ivaRatePct, setIvaRatePct] = useState<BajaIvaRatePct>(16);
   const [generatePoliza, setGeneratePoliza] = useState(true);
-  const cobroAccounts = accounts.filter((a) => a.isAffectable && (a.code.startsWith('102') || a.code.startsWith('107')));
-  const defaultCuentaCobro = cobroAccounts[0]?.code ?? '102-01-001';
+  const strict = bankChoiceRequired(accounts);
+  const cobroAccounts = strict ? accounts.filter(a => disposalAccount(a, asset?.companyId ?? '', fechaBaja))
+    : accounts.filter((a) => a.isAffectable && (a.code.startsWith('102') || a.code.startsWith('107')));
+  const defaultCuentaCobro = strict ? '' : cobroAccounts[0]?.code ?? '';
   const [cuentaCobroCode, setCuentaCobroCode] = useState(defaultCuentaCobro);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
@@ -62,12 +66,13 @@ export function useBajaActivo({
     setGeneratePoliza(true);
     setCuentaCobroCode(defaultCuentaCobro);
     setConfirmDiscard(false);
-  }, [asset?.id, defaultDate]);
+  }, [asset?.id, asset?.companyId, defaultDate, strict]);
 
   return {
     asset, defaultDate, isSubmitting, onClose, onConfirm, dialogRef, submitLock, fechaBaja,
     setFechaBaja, precioVenta, setPrecioVenta, ivaRatePct, setIvaRatePct, generatePoliza,
-    setGeneratePoliza, cobroAccounts, defaultCuentaCobro, cuentaCobroCode, setCuentaCobroCode,
+    setGeneratePoliza, cobroAccounts, defaultCuentaCobro,
+    cuentaCobroCode: cobroAccounts.some(a => a.code === cuentaCobroCode) ? cuentaCobroCode : '', setCuentaCobroCode,
     confirmDiscard, setConfirmDiscard, effectiveCustomInpc
   };
 }

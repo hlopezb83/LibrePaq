@@ -49,7 +49,6 @@ function buildDemoBankReconciliationResponse(params: {
     n1MatchedIds,
     n1MovsByLineId,
     accountId: resolvedBankAcc.id,
-    accountCode: resolvedBankAcc.code,
     currentYear: y,
     currentPeriod: p
   });

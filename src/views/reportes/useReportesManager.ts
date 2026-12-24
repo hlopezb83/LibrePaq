@@ -3,6 +3,7 @@ import { exportActiveReportCsv } from './reportesCsvExport';
 import { computeMonthlyIncomeStatement12Col } from '../../shared/engine/income-statement-12m.engine';
 import { useOpcionesReportes } from './useOpcionesReportes';
 import { useDatosReportes } from './useDatosReportes';
+import { useEntregaOperativa } from '../../hooks/useEntregaOperativa';
 
 export function useReportesManager() {
   const opciones = useOpcionesReportes();
@@ -17,14 +18,18 @@ export function useReportesManager() {
     cancelledCfdisWithPoliza, satXmlData, isLoadingXml, isErrorXml, xmlError, refetchXml
   } = useDatosReportes(opciones);
 
+  const { deliver } = useEntregaOperativa(opciones.activeCompanyId, opciones.currentYear, opciones.currentPeriod,
+    activeTab === 'ANEXO24' ? satXmlData : data, activeTab);
   const handleDownloadXml = () => {
-    if (!satXmlData) return;
-    downloadBlobFile(satXmlData.filename, satXmlData.xml, 'application/xml;charset=utf-8');
-    toast.success(`XML Anexo 24 descargado: ${satXmlData.filename}`);
+    if (!satXmlData || isLoadingXml || isErrorXml || !data || data.simulation || isReadOnlyClient || activeTab !== 'ANEXO24') return;
+    return deliver(() => {
+      downloadBlobFile(satXmlData.filename, satXmlData.xml, 'application/xml;charset=utf-8');
+      toast.success(`XML Anexo 24 descargado: ${satXmlData.filename}`);
+    });
   };
 
   const handleExportBalanzaCsv = () => {
-    if (!data) return;
+    if (!data || data.simulation || (activeTab === 'RESULTADOS' && (resultadosExportContext.comparisonBlocked || resultadosExportContext.data?.simulation))) return;
     if (isReadOnlyClient && activeTab !== 'RESULTADOS' && activeTab !== 'BALANCE') return;
     if (activeTab === 'ANUAL' && !annualTaxData) {
       toast.info('Calculando Declaración Anual', 'Intenta exportar nuevamente en un segundo.');
@@ -103,6 +108,6 @@ export function useReportesManager() {
     setBalanzaExportOptions,
     setResultadosExportContext,
     handleDownloadXml,
-    handleExportBalanzaCsv
+    handleExportBalanzaCsv: () => deliver(handleExportBalanzaCsv)
   };
 }

@@ -17,6 +17,7 @@ const COMMON_BANKS = [
 ];
 
 interface WizardStep3BankingProps {
+  deferOpening?: boolean;
   initialBankName: string;
   setInitialBankName: (name: string) => void;
   initialBankAccount: string;
@@ -29,6 +30,7 @@ interface WizardStep3BankingProps {
 }
 
 export function WizardStep3Banking({
+  deferOpening = false,
   initialBankName,
   setInitialBankName,
   initialBankAccount,
@@ -53,10 +55,9 @@ export function WizardStep3Banking({
         <Button
           variant={isBankingOmitted ? 'warning' : 'secondary'}
           size="sm"
-          aria-pressed={isBankingOmitted}
           onClick={() => {
             if (isBankingOmitted) {
-              setInitialBankName(COMMON_BANKS[0] ?? 'BBVA México');
+              document.getElementById('wizard-bank-name')?.focus();
             } else {
               setInitialBankName('');
               setInitialBankAccount('');
@@ -65,7 +66,7 @@ export function WizardStep3Banking({
             }
           }}
         >
-          {isBankingOmitted ? 'Omitir por ahora (Activo)' : 'Omitir por ahora'}
+          {isBankingOmitted ? 'Elegir banco' : 'Omitir por ahora'}
         </Button>
       </div>
 
@@ -94,7 +95,7 @@ export function WizardStep3Banking({
           </Select>
         </FormField>
 
-        <FormField label="Número de Cuenta o CLABE" htmlFor="wizard-bank-account">
+        <FormField label={deferOpening ? 'Últimos cuatro dígitos de la cuenta' : 'Número de Cuenta o CLABE'} htmlFor="wizard-bank-account">
           <Input
             id="wizard-bank-account"
             name="bank_account_number_no_autofill"
@@ -102,18 +103,23 @@ export function WizardStep3Banking({
             autoComplete="off"
             disabled={isBankingOmitted}
             value={initialBankAccount}
-            onChange={(e) => setInitialBankAccount(e.target.value)}
+            onChange={(e) => setInitialBankAccount(deferOpening ? e.target.value.replace(/\D/g, '').slice(-4) : e.target.value)}
             placeholder={
               isBankingOmitted
                 ? 'Selecciona un banco primero'
-                : 'Ej. últimos 4 dígitos o cuenta (opcional)'
+                : deferOpening ? 'Ej. 1234' : 'Ej. últimos 4 dígitos o cuenta (opcional)'
             }
             className="py-2.5 text-sm font-mono"
           />
         </FormField>
       </div>
 
-      {!isBankingOmitted ? (
+      {!isBankingOmitted && deferOpening ? (
+        <AlertBanner tone="warning" liveMode="none">
+          El auxiliar MXN se creará con saldo cero. Registra la apertura en Pólizas después de verificar el saldo y
+          su contrapartida con el contador.
+        </AlertBanner>
+      ) : !isBankingOmitted ? (
         <>
           <FormField
             label="Saldo Inicial en Bancos (MXN)"
@@ -145,7 +151,7 @@ export function WizardStep3Banking({
               id="wizard-create-opening-entry"
               checked={createOpeningEntry}
               onChange={setCreateOpeningEntry}
-              label="Generar Asiento de Apertura Automático (Póliza de Diario #1)"
+              label="Confirmo una aportación de capital social y quiero generar el asiento de apertura"
             />
             {createOpeningEntry && initialBankBalance > 0 ? (
               <p className="text-[11px] text-blue-900 pl-6">
@@ -164,7 +170,7 @@ export function WizardStep3Banking({
         </>
       ) : (
         <AlertBanner tone="warning" liveMode="none">
-          Omitiste la cuenta bancaria inicial. Podrás registrar cuentas bancarias y conciliar estados de cuenta en cualquier momento desde <strong>Bancos, DIOT y Fiscal</strong>.
+          Puedes registrar los auxiliares después en <strong>Catálogo de cuentas</strong> y seleccionarlos al conciliar.
         </AlertBanner>
       )}
     </div>

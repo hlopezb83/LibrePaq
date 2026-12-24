@@ -83,7 +83,7 @@ export interface LibrePaqDataClient extends VaultReader, JournalReader, CountRea
   checkRfcsAgainstCloud69B: (rfcs: string[], companyId?: string) => Promise<{ checkedCount: number; matches: Cloud69BMatch[] }>;
   upsert69BBatchToCloud: (records: Sat69BRecord[], opts?: { companyId?: string; onProgress?: (done: number, total: number) => void }) => Promise<{ upsertedCount: number }>;
 
-  getReports: (companyId: string, year?: number, period?: number, options?: { ignoreCierreAnual?: boolean }) => Promise<FinancialStatementsResponse>;
+  getReports: (companyId: string, year?: number, period?: number, options?: { ignoreCierreAnual?: boolean; activeExercise?: true }) => Promise<FinancialStatementsResponse>;
   getSegmentFinancialStatements: (companyId: string, year: number, period: number, segmentId: string) => Promise<FinancialStatementsResponse>;
   getSatXml: (companyId: string, type: SatXmlType, year?: number, period?: number, options?: Omit<SatAnexo24Options, 'cfdiLookup'>) => Promise<{ filename: string; type: string; xml: string }>;
   getDiotReport: (companyId: string, year?: number, period?: number) => Promise<DiotReportResponse>;

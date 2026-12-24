@@ -65,7 +65,7 @@ export const cfdiUpload = {
       fechaPago: parsed?.fechaPago ?? null,
       fecha: parsed?.fecha || payload.fecha || getTodayLocalIso()
     });
-    if (effPeriod) await assertSupabasePeriodOpen(payload.companyId, effPeriod.ejercicio, effPeriod.periodo);
+    if (effPeriod) await assertSupabasePeriodOpen(payload.companyId, effPeriod.ejercicio, effPeriod.periodo, undefined, 'document');
     const direction: 'EMITIDO' | 'RECIBIDO' =
       parsed && companyRfc
         ? parsed.emisorRfc.trim().toUpperCase() === companyRfc

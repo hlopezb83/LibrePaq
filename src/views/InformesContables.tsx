@@ -17,7 +17,8 @@ export function InformesContables(estado: ReturnType<typeof useVistaReportes> & 
     setBalanzaExportOptions, handleDownloadXml, setIsAnualDirty, safeActiveTab,
     handleResultadosExportContextChange
   } = estado;
-  if (!data) return null;
+  // Antes de separar las cuentas de los metadatos del libro, verificar su origen.
+  if (!data || data.simulation) return null;
   return (
     <>
       {/* PESTAÑA 1: BALANZA DE COMPROBACIÓN */}

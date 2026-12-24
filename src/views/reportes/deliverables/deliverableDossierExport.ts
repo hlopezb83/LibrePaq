@@ -1,6 +1,8 @@
 import { strToU8, zipSync } from 'fflate';
 import { exportDeliverablesXlsx, type ExportDeliverablesXlsxParams } from '../../../lib/excel-export';
 import { downloadBlobFile } from '../../../lib/formatters';
+import { assertOperationalExercise } from '../../../lib/rebuild-protection';
+import { canReadExerciseReports } from '../../../lib/rebuild-year';
 import { validateAnexo24XmlXsd } from '../../../shared/sat-anexo24-zip';
 import { buildSatAnexo24Xml } from '../../../shared/sat-anexo24';
 import type {
@@ -26,10 +28,23 @@ export interface DossierClosingZipResult {
   entryNames: string[];
 }
 
+function validateSource({ company,year,period,reportsData,fiscalData,includeDia17 = true }:
+  DossierClosingZipParams | ExportDeliverablesXlsxParams) {
+  if (!reportsData || reportsData.simulation || reportsData.company.id !== company.id ||
+      reportsData.ejercicio !== year || reportsData.periodo !== period ||
+      (includeDia17 && fiscalData && (fiscalData.company.id !== company.id ||
+        fiscalData.ejercicio !== year || fiscalData.periodo !== Math.min(period,12)))) {
+    throw Error('Verifica la empresa, el periodo y el diario operativo antes de generar el dossier.');
+  }
+}
+
 /** Exporta en 1 clic el libro Excel multi-hoja del Dossier (Resumen/Ratios, Balanza, Resultados, Balance, Día 17). */
 export async function exportDossierExcelWorkbook(
-  params: ExportDeliverablesXlsxParams
+  params: ExportDeliverablesXlsxParams, current: () => boolean = () => true
 ): Promise<boolean> {
+  validateSource(params);
+  if (canReadExerciseReports()) await assertOperationalExercise(params.company.id,params.year);
+  if (!current()) return false;
   return exportDeliverablesXlsx({
     includeCoverRatios: true,
     includeBalanza: true,
@@ -50,6 +65,7 @@ export function buildDossierClosingZipBytes({
   fiscalData,
   includeDia17 = true
 }: DossierClosingZipParams): DossierClosingZipResult {
+  validateSource({company,year,period,reportsData,fiscalData,includeDia17});
   if (reportsData.businessSegmentId) {
     throw new Error('Selecciona toda la empresa para descargar la carpeta de cierre con Anexo 24.');
   }
@@ -127,7 +143,11 @@ export function buildDossierClosingZipBytes({
 }
 
 /** Descarga en 1 clic la Carpeta de Cierre (.zip) con CSVs + XMLs Anexo 24 (CT y BN). */
-export function downloadDossierClosingZip(params: DossierClosingZipParams): string {
+export async function downloadDossierClosingZip(
+  params: DossierClosingZipParams, current: () => boolean = () => true
+): Promise<string | undefined> {
+  if (canReadExerciseReports()) await assertOperationalExercise(params.company.id,params.year);
+  if (!current()) return;
   const { bytes, fileName } = buildDossierClosingZipBytes(params);
   downloadBlobFile(fileName, bytes as BlobPart, 'application/zip');
   return fileName;

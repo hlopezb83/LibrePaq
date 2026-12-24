@@ -10,6 +10,7 @@ import { parseCalendarDate } from '../../shared/date-utils';
 import { isPolizaPeriodLockedForScope } from './polizaEditorHelpers';
 import { buildPedimentoMovementsForAccounts } from './pedimentoMovements';
 import { type useContextoOperaciones } from './useContextoOperaciones';
+import { validarBancosDePoliza } from './bancosDePoliza';
 
 export function useBajasCierresYPedimentos(contexto: ReturnType<typeof useContextoOperaciones>) {
   const {
@@ -96,6 +97,7 @@ export function useBajasCierresYPedimentos(contexto: ReturnType<typeof useContex
         );
       }
       const mappedMovements = buildPedimentoMovementsForAccounts(pedimentoData.movements, accounts);
+      validarBancosDePoliza(activeCompanyId, pedimentoData.fecha, accounts, mappedMovements);
       return apiClient.createPoliza({
         companyId: activeCompanyId,
         tipo: pedimentoData.tipo,

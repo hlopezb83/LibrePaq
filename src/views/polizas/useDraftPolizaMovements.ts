@@ -3,6 +3,7 @@ import { fromCents, resolveFiscalAccount, toCents } from '../../shared/accountin
 import type { PolizaTemplate } from '../../shared/types';
 import type { DraftMovement } from './PolizaEditorModal';
 import { useCuadrePartidas } from './useCuadrePartidas';
+import { cuentasSinBanco } from './bancosDePoliza';
 import { useEstadoPartidas } from './useEstadoPartidas';
 
 export function useDraftPolizaMovements(...args: Parameters<typeof useEstadoPartidas>) {
@@ -58,7 +59,7 @@ export function useDraftPolizaMovements(...args: Parameters<typeof useEstadoPart
   }, [predictedNextFolio, tryResolveAccount, setTipo, setConcepto, toast]);
 
   const applySavedTemplate = useCallback((tpl: PolizaTemplate, baseAmount = 1000) => {
-    const affectable = accounts.filter((a) => a.isAffectable);
+    const affectable = cuentasSinBanco(accounts.filter((a) => a.isAffectable));
     const affectableByCode = new Map(affectable.map((a) => [a.code, a]));
     const missingCodes: string[] = [];
     setTipo(tpl.tipo);

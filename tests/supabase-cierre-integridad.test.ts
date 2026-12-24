@@ -1,3 +1,4 @@
+import { inactiveRegistry } from './padron-fixture';
 import { expect, test } from 'bun:test';
 import { annualClosing } from '../src/lib/supabase/supabase-annual-closing';
 import { withLocalQueries } from './supabase-lecturas-locales';
@@ -23,6 +24,7 @@ function fixture(response: () => Response, locked = false) {
   const respond = (url: URL, init?: RequestInit) => {
     const op = url.pathname.split('/').at(-1)!;
     calls.push(op);
+    if (op === 'bank_registry') return Response.json(inactiveRegistry);
     if (op === 'companies') return Response.json([company]);
     if (op === 'period_locks') {
       expect(url.searchParams.get('periodo')).toBe('eq.13');

@@ -1,3 +1,4 @@
+import { PadronBancario } from './catalogo/PadronBancario';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Button, EmptyState, SectionCard } from '../components/ui';
 import { toFriendlyErrorMessage } from '../lib/friendly-error';
@@ -43,6 +44,7 @@ export function CatalogoPrincipal(estado: ReturnType<typeof useVistaCatalogo>) {
         onOpenCreateModal={openCreateModal}
       />
 
+      <PadronBancario company={manager.activeCompanyId} name={activeCompany?.name} readOnly={isWriteBlocked} />
       <CatalogoFilterBar
         globalFilter={globalFilter}
         setGlobalFilter={setGlobalFilter}

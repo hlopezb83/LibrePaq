@@ -1,3 +1,4 @@
+import { bankEligible, bankRegistryEnabled } from '../../shared/bank-registry';
 import { z } from 'zod';
 import type { Account } from '../../shared/types';
 import { getRequiredSupabase } from '../supabase';
@@ -35,7 +36,9 @@ export const sourceName = (row: SourceBank) => (row.bank === 'BASE' ? 'Banco Bas
 
 export function availableAccounts(company: string, row: SourceBank, accounts: Account[], mappings: Mapping[]) {
   const key = 'bank:' + row.bankId;
-  return accounts.filter(a => a.companyId === company && a.type === 'ACTIVO' && a.isAffectable &&
+  const active = bankRegistryEnabled(accounts);
+  return accounts.filter(a => (!active || (a.bankEligibility === 'verified' && bankEligible(a) && a.bankSourceId === row.bankId)) &&
+    a.companyId === company && a.type === 'ACTIVO' && a.isAffectable &&
     a.currency === row.currency && /^102([.-]|$)/.test(a.code) &&
     !mappings.some(m => m.company_id === company && m.account_id === a.id && m.key !== key));
 }

@@ -47,6 +47,7 @@ export interface AutoPolizaOverrides {
 }
 
 export interface AutoPolizaPlan {
+  selectedBankId?: string;
   polizaType: PolizaType;
   polizaConcept: string;
   movements: AutoPolizaMovementDraft[];

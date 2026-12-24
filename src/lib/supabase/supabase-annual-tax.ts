@@ -1,4 +1,5 @@
 import { readRows, readDbAmount, readRowId } from './validated-rows';
+import { assertOperationalExercise } from '../rebuild-protection';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { resolveAnnualInpcPair } from '../../shared/engine/annual-tax.engine';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -94,6 +95,7 @@ export const supabaseAnnualTax = {
     if (!cRow) throw new Error(`Empresa no encontrada: ${companyId}`);
     const company = mapSupabaseCompany(cRow as Record<string, unknown>);
     const targetYear = ejercicio && ejercicio >= 2000 ? ejercicio : company.currentYear;
+    await assertOperationalExercise(companyId,targetYear);
 
     const annual = await loadAnnualInputs(sb, company, targetYear, id => this.listFiscalLosses(id));
     if (annual.snapRes.error || annual.taxRes.error) throw Error('No se pudieron consultar los datos del cierre fiscal.');

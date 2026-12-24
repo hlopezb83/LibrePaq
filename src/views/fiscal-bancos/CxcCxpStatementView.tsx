@@ -137,10 +137,10 @@ export function CxcCxpStatementView({
                             <div className="flex flex-wrap items-center gap-2">
                               {bMatches.length > 0 && (
                                 <span
-                                  title={bMatches.map((m) => `${m.fecha} ${m.referencia} (${formatCurrency(m.amount)}): ${m.descripcion}`).join(' | ')}
+                                  title={bMatches.map((m) => `${m.fecha} ${m.referencia} (${formatCurrency(m.amount)} ${m.currency}): ${m.descripcion}`).join(' | ')}
                                 >
                                   <StatusBadge tone="amber">
-                                    Posible pago en banco sin REP: {bMatches[0]!.fecha} · {formatCurrency(bMatches[0]!.amount)}
+                                    Posible pago en banco sin REP: {bMatches[0]!.fecha} · {formatCurrency(bMatches[0]!.amount)} {bMatches[0]!.currency}
                                   </StatusBadge>
                                 </span>
                               )}

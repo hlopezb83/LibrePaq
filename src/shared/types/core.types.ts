@@ -84,6 +84,8 @@ export interface DashboardTrialBalanceSummary {
 export type ClosingMovementsRecord = Record<string, { cargoCents: number; abonoCents: number }>;
 
 export interface FinancialStatementsResponse {
+  /** Sólo la vista de laboratorio. Catálogo y movimientos proceden de una única lectura. */
+  simulation?: { book: string; generation: number; revision?: number };
   businessSegmentId?: string;
   company: Company;
   ejercicio: number;

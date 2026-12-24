@@ -96,5 +96,14 @@
       "function_owners": "e8a48653851e28c69d0506508fb27fc5",
       "exec": "f00068b8f300f48a79ae65fde566da37"
     }
+  },
+  "bankRegistry": {
+    "marker": "bank_registry_bridge(text, text, text, date, date)",
+    "digest": "a4a5eefa46f6c4c94fc71a5bd9c5b4ea",
+    "name": "reclassify_account_movements_atomic(text, text, text, integer, integer, integer)",
+    "pair": [
+      "2c2b4bb2645696f50851170f71f69449",
+      "8b6a888fac06c1e61f4a8f0e89db3599"
+    ]
   }
 }

@@ -14,8 +14,9 @@ export function SelectorCuentaBancaria({ effectiveBankId, bankAccounts, setSelec
       containerClassName="w-full min-w-0 sm:min-w-[220px] sm:flex-1"
       className="font-mono font-semibold pr-9"
     >
+      {!effectiveBankId && bankAccounts.length > 0 && <option value="">Elige una cuenta bancaria</option>}
       {bankAccounts.length === 0 ? (
-        <option value="">Sin cuentas bancarias 102-* configuradas en el catálogo</option>
+        <option value="">Sin cuentas disponibles. Revisa el catálogo y la vigencia.</option>
       ) : (
         bankAccounts.map((b) => (
           <option key={b.id} value={b.id}>

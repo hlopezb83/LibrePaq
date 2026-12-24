@@ -11,6 +11,8 @@ import {
 } from './polizaDirtyCheck';
 import { isPolizaPeriodLockedForScope } from './polizaEditorHelpers';
 import type { DraftMovement } from './PolizaEditorModal';
+import { limpiarBancosDeCopia } from './bancosDePoliza';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 
 export function usePolizaEditorActions(params: {
   accounts: AccountWithBalance[];
@@ -106,7 +108,8 @@ export function usePolizaEditorActions(params: {
     openEditorWithDraft({
       editId: null, editPeriodo: null, nextTipo: pol.tipo,
       nextFecha: periodScope !== 'CURRENT' && isPeriodLocked ? pol.fecha : defaultPeriodDate,
-      nextConcepto: `${pol.concepto} (Copia)`, nextUuids: [], nextMovements: mapPolizaMovementsToDraft(pol, false)
+      nextConcepto: `${pol.concepto} (Copia)`, nextUuids: [],
+      nextMovements: limpiarBancosDeCopia(mapPolizaMovementsToDraft(pol, false), accounts)
     });
     toast.info('Póliza Duplicada', 'Revisa los importes y fecha antes de guardar.');
   };
@@ -141,16 +144,19 @@ export function usePolizaEditorActions(params: {
     if (!options?.confirmed && isDraftDirtyRef.current) { setPendingCfdiOverwriteUuid(clean); return; }
     const target = cfdis.find((c) => c.uuid.toUpperCase() === clean);
     setPendingCfdiOverwriteUuid(null);
-    setCfdiUuids((prev) => (prev.includes(clean) ? prev : [...prev, clean]));
+    const attach = () => setCfdiUuids((prev) => (prev.includes(clean) ? prev : [...prev, clean]));
+    const registered = bankChoiceRequired(accounts);
+    if (!registered || !target) attach();
     if (!target) return;
     try {
       const built = buildPlanDraftsFromCfdi(target, accounts);
+      if (registered) attach();
       setTipo(built.tipo); setFecha(built.fecha); setConcepto(built.concepto);
       setMovements(built.movements); setFormError(null);
       toast.info('Asiento Pre-Llenado desde CFDI', 'Cuentas e IVA sugeridos por el ADD.');
     } catch (err: unknown) {
       const msg = toFriendlyErrorMessage(err, 'No fue posible pre-llenar el asiento desde el CFDI.');
-      setFormError(msg);
+      setFormError(registered ? `${msg} Abre el comprobante en la Bóveda para revisar la contracuenta.` : msg);
     }
   };
 

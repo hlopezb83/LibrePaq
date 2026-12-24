@@ -1,3 +1,4 @@
+import { loadBankEligibility } from '../bank-registry';
 import type { DashboardLoad } from './supabase-workpaper-year';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas } from '../../shared/engine/dashboard.engine';
@@ -13,13 +14,15 @@ import { getSatXml as getSatAnexo24Xml } from './supabase-sat-xml';
 import { fetchCompanyMovementSummary } from './supabase-movement-summary';
 export { fetchCompanyMovementSummary } from './supabase-movement-summary';
 import { fetchMonthlyTrendPolizas } from './supabase-dashboard-trend';
+import { canReadExerciseReports } from '../rebuild-year';
+import { loadExerciseReport } from '../rebuild-reports';
 
 export const supabaseReportsAndDashboard = {
   async getReports(
     companyId: string,
     year?: number,
     period?: number,
-    options?: { ignoreCierreAnual?: boolean; ejercicio?: number; periodo?: number },
+    options?: { ignoreCierreAnual?: boolean; ejercicio?: number; periodo?: number; activeExercise?: true },
     shared?: DashboardLoad
   ): Promise<FinancialStatementsResponse> {
     if (!supabase) throw new Error('Supabase no disponible');
@@ -37,17 +40,20 @@ export const supabaseReportsAndDashboard = {
       );
 
     let companyRow: Record<string, unknown> | null;
-    let rawAccounts: Record<string, unknown>[];
+    let catalogAccounts: FinancialStatementsResponse['trialBalance'];
     let typedMovs: JoinedPolizaMovementInput[];
+    let simulation: FinancialStatementsResponse['simulation'];
 
-    if (requestedYear) {
+    // El tablero, cierre, XML y demás consumidores operativos no solicitan esta opción.
+    const preview = !shared && options?.activeExercise && canReadExerciseReports();
+    if (requestedYear && !preview) {
       const [compRes, accs, movs] = await Promise.all([
         getRequiredSupabase().from('companies').select('*').eq('id', companyId).maybeSingle(),
         fetchAccounts(),
         fetchCompanyMovementSummary(companyId, requestedYear)
       ]);
       companyRow = compRes.data as Record<string, unknown> | null;
-      rawAccounts = accs;
+      catalogAccounts = await loadBankEligibility(companyId, accs.map(mapSupabaseAccount));
       typedMovs = movs;
     } else {
       const { data: cRow } = await getRequiredSupabase()
@@ -57,11 +63,16 @@ export const supabaseReportsAndDashboard = {
         .maybeSingle();
       companyRow = cRow as Record<string, unknown> | null;
       const mappedForYear = companyRow ? mapSupabaseCompany(companyRow) : null;
-      if (!mappedForYear) throw new Error(`Empresa no encontrada: ${companyId}`);
-      [rawAccounts, typedMovs] = await Promise.all([
-        fetchAccounts(),
-        fetchCompanyMovementSummary(mappedForYear.id, mappedForYear.currentYear)
-      ]);
+      if (!mappedForYear || mappedForYear.id !== companyId) throw new Error(`Empresa no encontrada: ${companyId}`);
+      const reportYear = requestedYear ?? mappedForYear.currentYear;
+      const version = preview && await loadExerciseReport(companyId, reportYear, requestedPeriod ?? mappedForYear.currentPeriod);
+      if (version) {
+        ({ accounts: catalogAccounts, movements: typedMovs, simulation } = version);
+      } else {
+        const [rawAccounts, movs] = await Promise.all([fetchAccounts(), fetchCompanyMovementSummary(companyId, reportYear)]);
+        catalogAccounts = await loadBankEligibility(companyId, rawAccounts.map(mapSupabaseAccount));
+        typedMovs = movs;
+      }
     }
 
     const company = companyRow ? mapSupabaseCompany(companyRow) : null;
@@ -77,15 +88,15 @@ export const supabaseReportsAndDashboard = {
         })
       : typedMovs;
 
-    const catalogAccounts = rawAccounts.map(mapSupabaseAccount);
     if (shared) shared.report = { company, ejercicio, catalogAccounts, movementSummary: typedMovs };
-    return computeFinancialStatementsData(
+    const report = computeFinancialStatementsData(
       company,
       catalogAccounts,
       effectiveMovs,
       ejercicio,
       periodo
     );
+    return simulation ? { ...report, simulation } : report;
   },
 
   async getDashboard(

@@ -344,6 +344,7 @@ describe('Ronda 30 Ola 4 — SQL RBAC, Integridad Cloud, Rutas Locales y Concurr
       saldoBancoCierre: 1000,
       unmatchedBankCount: 1,
       unmatchedBookCount: 1,
+      account: { id: 'acc_bank_1', companyId: 'comp_race', currency: 'MXN' },
       statementLines: [
         {
           id: 'bsl_race_1',

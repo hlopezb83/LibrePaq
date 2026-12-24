@@ -1,3 +1,4 @@
+import { inactiveRegistry } from './padron-fixture';
 import { expect, test } from 'bun:test';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../src/lib/database.types';
@@ -41,6 +42,7 @@ test('la vista previa de una nota consulta el origen de cada partida y revalida 
       const url = new URL(String(input)), params = url.searchParams;
       switch (url.pathname.split('/').at(-1)) {
         case 'lc_proposals': return Response.json(p);
+        case 'bank_registry': return Response.json(inactiveRegistry);
         case 'accounts': return Response.json(c.accounts.map(a => ({
           ...a, company_id: company, is_affectable: true, sat_group_code: a.satGroupCode,
         })));

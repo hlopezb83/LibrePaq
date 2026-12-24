@@ -9,6 +9,13 @@ import {exercise} from './fiscal-bancos-transiciones';
 import {reportData} from './reportes-escenarios';
 import {noop} from './cfdi-escenarios';
 import {download} from './recorrido-archivos';
+import * as rebuild from '../src/lib/rebuild-year';
+import * as format from '../src/lib/formatters';
+import * as clipboard from '../src/hooks/useCopyToClipboard';
+import { withLocalQueries } from './supabase-lecturas-locales';
+import { descartarArchivosFiscales } from '../src/views/reportes/useDatosReportes';
+import { buildDossierClosingZipBytes, downloadDossierClosingZip, exportDossierExcelWorkbook } from '../src/views/reportes/deliverables/deliverableDossierExport';
+import { QueryClient } from '@tanstack/react-query';
 
 const {common,current}=reportData();
 const company={...common.company,rfc:'AAA010101AAA'};
@@ -21,6 +28,77 @@ const args={
   anexo24Options:{tipoEnvio:'N' as const,fechaModBal:'',tipoSolicitud:'AF' as const,numOrden:'',numTramite:''},
   setAnexo24Options:noop,satXmlData:balance,isLoadingXml:false,onDownloadXml:noop
 };
+
+test('Una activación purga las salidas fiscales en caché solo para el ejercicio de esa empresa',async()=>{
+  const client=new QueryClient();
+  const stale=[['sat-xml',company.id,'balanza',2026,1],['sat-xml',company.id,'catalogo',2026,13],
+    ['annual-tax',company.id,2026],['diot',company.id,2026,12],['fiscal-workpaper',company.id,2026,11]];
+  const keep=[['sat-xml','ajena','balanza',2026,1],['sat-xml',company.id,'catalogo',2025,13],
+    ['annual-tax',company.id,2027],['fiscal-workpaper','ajena',2026,11],['cfdis',company.id,2026]];
+  try {
+    for(const key of [...stale,...keep]) client.setQueryData(key,'prueba');
+    await descartarArchivosFiscales(client,company.id,2026);
+    for(const key of stale) expect(client.getQueryData(key)).toBeUndefined();
+    for(const key of keep) expect(client.getQueryData(key)).toBe('prueba');
+  }finally{client.clear();}
+});
+
+test('Anexo 24 y dossier vuelven a verificar el ejercicio incluso si ya tienen el archivo listo',async()=>{
+  const gate=spyOn(rebuild,'canReadExerciseReports').mockReturnValue(true);
+  const blob=spyOn(format,'downloadBlobFile').mockImplementation(()=>{});
+  const copy=mock(async()=>true);
+  const hook=spyOn(clipboard,'useCopyToClipboard').mockReturnValue({copy,copiedKey:null,isCopied:false,reset:noop});
+  const error=spyOn(toast,'error').mockReturnValue('error');
+  const success=spyOn(toast,'success').mockReturnValue('ok');
+  const onDownloadXml=mock(noop),onDownloadCombinedZip=mock(noop);
+  const params={company,year:2026,period:10,reportsData:current,includeDia17:false};
+  let protectedYear:boolean|null=false;
+  const calls:unknown[]=[];
+  try {
+    const [panel]=exercise(()=>useAnexo24({...args,onDownloadXml,onDownloadCombinedZip}),[]);
+    await withLocalQueries((url,init)=>{
+      expect(url.pathname).toEndWith('/rpc/exercise_protected');
+      calls.push(JSON.parse(String(init?.body)));
+      return Response.json(protectedYear);
+    },async()=>{
+      const actions=async()=>{
+        await panel!.handleCopy();
+        await panel!.handleDownloadFilteredXml();
+        await panel!.handleDownloadZip();
+        await panel!.handleDownloadCombinedZip();
+      };
+      await actions();
+      await downloadDossierClosingZip(params);
+      for(const status of [true,null]){
+        protectedYear=status;
+        await actions();
+        await expect(downloadDossierClosingZip(params)).rejects.toThrow();
+        await expect(exportDossierExcelWorkbook({...params,fiscalData:null,formatVerticalPct:()=>''})).rejects.toThrow();
+      }
+      protectedYear=false;
+      expect(await downloadDossierClosingZip(params,()=>false)).toBeUndefined();
+    });
+    expect(calls).toEqual(Array(18).fill({p_company:company.id,p_year:2026}));
+    expect(blob).toHaveBeenCalledTimes(2);
+    expect(onDownloadXml).toHaveBeenCalledTimes(1);
+    expect(onDownloadCombinedZip).toHaveBeenCalledTimes(1);
+    expect(copy).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(8);
+  }finally{gate.mockRestore();blob.mockRestore();hook.mockRestore();error.mockRestore();success.mockRestore();}
+});
+
+test('Los errores de actualización ocultan el XML anterior y el dossier rechaza datos ajenos o simulados',async()=>{
+  for(const status of [{isLoadingXml:true},{isErrorXml:true}]){
+    const [panel]=exercise(()=>useAnexo24({...args,...status}),[]);
+    expect(panel?.effectiveXml).toBe('');
+    expect(panel?.isDownloadBlocked).toBe(true);
+  }
+  for(const changes of [{simulation:{book:crypto.randomUUID(),generation:1}}, {periodo:9},
+     {ejercicio:2025}, {company:{...company,id:'otra'}}]){
+    expect(()=>buildDossierClosingZipBytes({company,year:2026,period:10,reportsData:{...current,...changes},
+      includeDia17:false})).toThrow('diario operativo');
+  }
+});
 
 test('La descarga de balanza individual preserva el XML revisado y no duplica advertencias',async()=>{
   const onDownloadXml=mock(noop);

@@ -66,6 +66,7 @@ export function useOpcionesReportes() {
   });
   const [resultadosExportContext, setResultadosExportContext] = useState<{
     data?: FinancialStatementsResponse | null;
+    comparisonBlocked?: boolean;
     prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null;
     segmentLabel?: string | null;
     viewMode?: '7COL' | '12COL';

@@ -25,6 +25,7 @@ export const supabaseBank = {
     const effP = period || comp?.currentPeriod || 10;
     await assertSupabasePeriodOpen(companyId, effY, effP);
     const current = await this.getBankReconciliation(companyId, accountId, effY, effP);
+    if (current.account.bankEligibility !== undefined) throw Error('Revisa las propuestas y confirma las coincidencias.');
     if (!supabase) return { matchedCount: 0, reconciliation: current };
 
     const { data: lockRows, error: lockErr } = await supabase
@@ -136,6 +137,7 @@ export const supabaseBank = {
     const plan = buildBankLinePolizaPlan({
       accounts,
       accountId,
+      fecha: String(bLine.fecha).slice(0, 10),
       cargoBanco: Number(bLine.cargo_banco),
       abonoBanco: Number(bLine.abono_banco),
       referencia: String(bLine.referencia || ''),

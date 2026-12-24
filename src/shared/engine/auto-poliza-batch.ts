@@ -111,8 +111,9 @@ export function buildConcentratedBatchGroups(
     if (seenCfdiIds.has(item.cfdi.id)) continue;
     seenCfdiIds.add(item.cfdi.id);
     // Un RFC puede liquidar en distintos bancos, monedas y días. Separar grupos incompatibles.
-    const bank = splitBankFlows && item.plan.movements.find(m => /^102([.-]|$)/.test(m.accountCode));
-    const flow = bank ? [bank.accountId, item.accountingDate, item.cfdi.moneda] : [];
+    const bankId = item.plan.selectedBankId ??
+      (splitBankFlows ? item.plan.movements.find(m => /^102([.-]|$)/.test(m.accountCode))?.accountId : undefined);
+    const flow = bankId ? [bankId, item.accountingDate, item.cfdi.moneda] : [];
     const key = buildGroupKey(item, mode) + (flow.length ? '::' + JSON.stringify(flow) : '');
     const list = buckets.get(key);
     if (list) list.push(item);

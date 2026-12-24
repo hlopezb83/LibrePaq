@@ -8,7 +8,7 @@ import { DatosPedimento } from './DatosPedimento';
 
 export function FormularioPedimento(estado: ReturnType<typeof useEditorPedimento>) {
   const {
-    isOpen, onClose, currentYear, currentPeriod, accounts, isSaving, f, confirmDiscard,
+    isOpen, onClose, currentYear, currentPeriod, isSaving, f, confirmDiscard,
     setConfirmDiscard, handleSafeClose, isSubmitDisabled, disabledTitle
   } = estado;
 
@@ -141,7 +141,7 @@ export function FormularioPedimento(estado: ReturnType<typeof useEditorPedimento
             <FormField htmlFor="ped-cuenta-iva" label="Cuenta IVA Aduanal">
               <AccountPickerCombobox
                 id="ped-cuenta-iva"
-                accounts={accounts}
+                accounts={f.taxAccounts}
                 value={f.cuentaIvaId}
                 onChange={f.setCuentaIvaId}
                 ariaLabel="Cuenta IVA Aduanal"
@@ -151,7 +151,7 @@ export function FormularioPedimento(estado: ReturnType<typeof useEditorPedimento
             <FormField htmlFor="ped-cuenta-gasto" label="Cuenta DTA y Gastos">
               <AccountPickerCombobox
                 id="ped-cuenta-gasto"
-                accounts={accounts}
+                accounts={f.taxAccounts}
                 value={f.cuentaGastoId}
                 onChange={f.setCuentaGastoId}
                 ariaLabel="Cuenta DTA y Gastos"
@@ -161,7 +161,7 @@ export function FormularioPedimento(estado: ReturnType<typeof useEditorPedimento
             <FormField htmlFor="ped-cuenta-banco" label="Cuenta Banco / Agente">
               <AccountPickerCombobox
                 id="ped-cuenta-banco"
-                accounts={accounts}
+                accounts={f.bankAccounts}
                 value={f.cuentaBancoId}
                 onChange={f.setCuentaBancoId}
                 ariaLabel="Cuenta Banco o Agente Aduanal"
@@ -180,7 +180,7 @@ export function FormularioPedimento(estado: ReturnType<typeof useEditorPedimento
               <span className="font-bold text-slate-800">{formatCurrency(f.dta + f.prv)}</span>
             </div>
             <div className="flex justify-between py-0.5 text-blue-950 font-bold">
-              <span>[Abono] Bancos / Agente ({f.cuentaBancoCode})</span>
+              <span>[Abono] Bancos / Agente ({f.cuentaBancoCode || 'selecciona la cuenta'})</span>
               <span className="text-red-700">-{formatCurrency(f.totalDesembolso)}</span>
             </div>
           </div>

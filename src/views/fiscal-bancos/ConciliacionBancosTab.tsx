@@ -57,7 +57,7 @@ export function usePanelConciliacion(props: ConciliacionBancosTabProps) {
   const {
     effectiveBankId, setSelectedBankId, bankAccounts, onOpenLedger,
     csvInputRef, isPeriodLocked, isReadOnlyClient: isReadOnlyClientProp = false, addBankModalRef,
-    requiresReview, onAutoMatch, isAutoMatchPending, isLoadingRecon, isErrorRecon,
+    requiresReview: pilotReview, onAutoMatch, isAutoMatchPending, isLoadingRecon, isErrorRecon,
     errorRecon, onRetryRecon, reconData, reconFormula,
     isCreatePolizaPending, onUnmatchBankLine, isUnmatchPending, activeBankLineId = null
   } = props;
@@ -65,7 +65,8 @@ export function usePanelConciliacion(props: ConciliacionBancosTabProps) {
   const { activeCompanyId, activeCompany, isReadOnlyClient, isReadOnlySupportMode } = useCompany();
   const navigate = useNavigate();
   const isReadOnly = Boolean(isReadOnlyClientProp) || isReadOnlyClient || isReadOnlySupportMode;
-  const isWriteLocked = isPeriodLocked || isReadOnly;
+  const requiresReview = pilotReview || bankAccounts.some(a => a.bankEligibility !== undefined || a.bankChoiceRequired);
+  const isWriteLocked = isPeriodLocked || isReadOnly || !effectiveBankId;
   const queryClient = useQueryClient();
   const toast = useToast();
   const bankPdfModalRef = useRef<HTMLDialogElement | null>(null);

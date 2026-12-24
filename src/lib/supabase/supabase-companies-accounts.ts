@@ -1,3 +1,4 @@
+import { loadBankEligibility } from '../bank-registry';
 import { deleteAccount } from './supabase-delete-account';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { assertAccountingInvariant, normalizeAccountInitialBalance, toCents, validateAccountHierarchy } from '../../shared/accounting-engine';
@@ -41,7 +42,7 @@ export const supabaseCompaniesAndAccounts = {
         .order('id', { ascending: true })
         .range(from, to)
     );
-    return data.map(mapSupabaseAccount);
+    return loadBankEligibility(companyId, data.map(mapSupabaseAccount));
   },
 
   async createAccount(payload: {

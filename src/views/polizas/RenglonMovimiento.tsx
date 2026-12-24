@@ -6,6 +6,7 @@ import { PolizaMovementBankFields } from './PolizaMovementBankFields';
 import { shouldTriggerDittoKey } from './polizaDirtyCheck';
 import type { useRenglonMovimiento } from './PolizaMovementRow';
 import { ReferenciaMovimiento } from './ReferenciaMovimiento';
+import { cambiarCuentaDePartida } from './bancosDePoliza';
 
 export function RenglonMovimiento(estado: ReturnType<typeof useRenglonMovimiento>) {
   const {
@@ -37,7 +38,7 @@ export function RenglonMovimiento(estado: ReturnType<typeof useRenglonMovimiento
           }}
           onChange={(val) => {
             setMovements((prev) =>
-              prev.map((item, i) => (i === idx ? { ...item, accountId: val } : item))
+              prev.map((item, i) => (i === idx ? cambiarCuentaDePartida(item, val, affectableAccounts) : item))
             );
           }}
           onAdvance={() => {

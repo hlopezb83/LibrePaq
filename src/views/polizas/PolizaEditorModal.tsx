@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cuentasParaPoliza } from './bancosDePoliza';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import type { PolizaTemplate } from '../../shared/types';
@@ -25,9 +26,10 @@ export function useEditorPoliza({
   } = draftState;
   const {
     activeCompany, currentYear, currentPeriod, isPeriodLocked, predictedNextFolio,
-    pendingCfdis, allCfdis, accounts, affectableAccounts,
+    pendingCfdis, allCfdis, accounts, affectableAccounts: available,
     businessSegments = [], polizaTemplates = [], isSavingTemplate = false, isPendingSave
   } = context;
+  const affectableAccounts = useMemo(() => cuentasParaPoliza(available, fecha), [available, fecha]);
   const {
     onClose, setTipo, setFecha, setConcepto,
     handleSelectCfdiForForm, handleAddCfdiUuid, handleRemoveCfdiUuid,

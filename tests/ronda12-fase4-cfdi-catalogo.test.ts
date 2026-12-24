@@ -1,3 +1,4 @@
+import { inactiveRegistry } from './padron-fixture';
 import { readVaultComponent } from './cfdi-codigo';
 import './setup-test-db';
 import { db } from '../src/server/connection';
@@ -226,6 +227,8 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
     // Cloud 1-a-1 selecciona estatus_69b e invoca checkCfdi69BBlock
     let selectedTpColumns = '';
     const mockClient = {
+      rpc: async (fn: string) => fn === 'bank_registry' ? { data: inactiveRegistry, error: null }
+        : { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } },
       from(table: string) {
         const b = {
           select: (cols: string) => {
@@ -611,6 +614,8 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
     let deletedPolizas = 0;
     let releasedClaims = 0;
     const mockPartialClaimClient = {
+      rpc: async (fn: string) => fn === 'bank_registry' ? { data: inactiveRegistry, error: null }
+        : { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } },
       from(table: string) {
         let op = 'select';
         let updPayload: Record<string, unknown> | null = null;

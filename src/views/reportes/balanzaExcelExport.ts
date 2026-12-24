@@ -1,6 +1,6 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
 import { sanitizeSpreadsheetText } from '../../shared/date-utils';
-import type { AccountWithBalance, Company } from '../../shared/types';
+import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
 import { filterBalanzaAccounts, type BalanzaExportFilterOptions } from './reportesCsvExport';
 
 const sCell = (val: string, bold = false) => ({
@@ -18,6 +18,7 @@ const nCell = (val: number, bold = false) => ({
 
 /** Exporta la Balanza de Comprobación filtrada (Nivel N2/Todos y Omitir $0.00) a Excel nativo .xlsx. */
 export async function exportBalanzaXlsx(params: {
+  simulation?: FinancialStatementsResponse['simulation'];
   company: Company;
   ejercicio: number;
   periodo: number;
@@ -25,6 +26,7 @@ export async function exportBalanzaXlsx(params: {
   trialBalance: readonly AccountWithBalance[];
   options?: BalanzaExportFilterOptions;
 }): Promise<number> {
+  if (params.simulation) throw Error('Usa el CSV del laboratorio para una simulación.');
   const { company, ejercicio, periodo, mesNombre, trialBalance, options } = params;
   const filtered = filterBalanzaAccounts(trialBalance, options);
   const periodCode = `P${String(periodo).padStart(2, '0')}`;

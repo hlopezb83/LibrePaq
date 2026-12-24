@@ -7,6 +7,7 @@ import { getEntityCompanyIdRepo, upsertBankClosureBalanceRepo } from '../reposit
 import { counterLinesInput } from './accounting-import';
 import { resolveYearAndPeriod } from '../validators';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { localBankAccountId } from '../repositories/local-bank-choice';
 
 export function registrarOperacionesBancarias(bankRoutes: Hono) {
   bankRoutes.post('/bank-reconciliation/:lineId/create-poliza', async (c) => {
@@ -117,7 +118,8 @@ export function registrarOperacionesBancarias(bankRoutes: Hono) {
       const company = getAuthorizedCompanyForRoute(c, cid.companyId);
       if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
-      const accountId = String(body.accountId ?? `${company.id}_102-01-001`);
+      const accountId = localBankAccountId(company.id, body.accountId);
+      if (!accountId) return c.json({ error: 'Selecciona una cuenta bancaria de la empresa.' }, 400);
       const { year, period } = resolveYearAndPeriod(
         body.ejercicio !== undefined ? String(body.ejercicio) : undefined,
         body.periodo !== undefined ? String(body.periodo) : undefined,

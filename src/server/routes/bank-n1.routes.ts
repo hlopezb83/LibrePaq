@@ -7,6 +7,7 @@ import { applyManyToOneMatchesRepo, proposeManyToOneMatchesRepo } from '../repos
 import { applyManyToManyMatchesRepo } from '../repositories/bank-nm.repo';
 import { resolveYearAndPeriod } from '../validators';
 import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { localBankAccountId } from '../repositories/local-bank-choice';
 
 export const bankN1Routes = new Hono();
 
@@ -19,7 +20,8 @@ bankN1Routes.get('/companies/:companyId/bank-reconciliation/n-to-1', (c) => {
   if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
   const { year, period } = resolveYearAndPeriod(c.req.query('year'), c.req.query('period'), company);
-  const accountId = c.req.query('accountId') || `${company.id}_102-01-001`;
+  const accountId = localBankAccountId(company.id, c.req.query('accountId'));
+  if (!accountId) return c.json({ error: 'Selecciona una cuenta bancaria de la empresa.' }, 400);
   const maxGroupSize = c.req.query('maxGroupSize') ? Number(c.req.query('maxGroupSize')) : 5;
   const toleranceCents = c.req.query('toleranceCents') ? Number(c.req.query('toleranceCents')) : 5;
 
@@ -43,7 +45,8 @@ bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-1', async (c) 
       period?: number;
       proposals?: Array<BankN1ApplyItem | BankN1MatchProposal>;
     };
-    const accountId = body.accountId || `${company.id}_102-01-001`;
+    const accountId = localBankAccountId(company.id, body.accountId);
+    if (!accountId) return c.json({ error: 'Selecciona una cuenta bancaria de la empresa.' }, 400);
     const actor = resolveRequestActor(c);
     const items = Array.isArray(body.proposals) && body.proposals.length > 0
       ? body.proposals
@@ -73,7 +76,8 @@ bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-m', async (c) 
       period?: number;
       items?: Array<{ bankLineIds: string[]; movementIds: string[] }>;
     };
-    const accountId = body.accountId || `${company.id}_102-01-001`;
+    const accountId = localBankAccountId(company.id, body.accountId);
+    if (!accountId) return c.json({ error: 'Selecciona una cuenta bancaria de la empresa.' }, 400);
     const result = applyManyToManyMatchesRepo({
       companyId: company.id,
       accountId,
@@ -102,7 +106,8 @@ bankN1Routes.post('/companies/:companyId/bank-reconciliation/import-pdf-lines', 
       accountId?: string;
       lines?: Array<Record<string, unknown>>;
     };
-    const accountId = body.accountId || `${company.id}_102-01-001`;
+    const accountId = localBankAccountId(company.id, body.accountId);
+    if (!accountId) return c.json({ error: 'Selecciona una cuenta bancaria de la empresa.' }, 400);
     const rawLines = Array.isArray(body.lines) ? body.lines : [];
     const normalized = rawLines.map((l) => ({
       fecha: typeof l.fecha === 'string' ? l.fecha : undefined,

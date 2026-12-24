@@ -97,6 +97,7 @@ export function CarteraContenido(estado: ReturnType<typeof usePanelCartera>) {
 
   return (
     <div className="space-y-4">
+      {estado.bankError && <p role="alert">No fue posible verificar todas las cuentas. Se ocultaron las sugerencias de pago. Actualiza la cartera.</p>}
       <CxcCxpHeaderBuckets
         mode={mode}
         onModeChange={handleModeChange}

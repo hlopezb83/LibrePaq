@@ -1,5 +1,7 @@
 import { getCfdiAccountingDate } from '../../shared/engine/auto-poliza-batch';
 import { buildAutoPolizaPlan } from '../../shared/accounting-engine';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
+import { buildAddPosting } from '../../shared/engine/add-posting';
 import type { AccountWithBalance, CfdiDocument, Poliza, PolizaType } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
 
@@ -11,7 +13,7 @@ export function buildPlanDraftsFromCfdi(
   cfdi: CfdiDocument,
   accounts: AccountWithBalance[]
 ): { tipo: PolizaType; fecha: string; concepto: string; movements: DraftMovement[] } {
-  const plan = buildAutoPolizaPlan(cfdi, accounts);
+  const plan = bankChoiceRequired(accounts) ? buildAddPosting(cfdi, accounts, {}) : buildAutoPolizaPlan(cfdi, accounts);
   const cleanUuid = cfdi.uuid.trim().toUpperCase();
   return {
     tipo: plan.polizaType,

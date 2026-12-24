@@ -1,3 +1,4 @@
+import { loadBankEligibility } from '../bank-registry';
 import { getRequiredSupabase, supabase } from '../supabase';
 import type { AccountNature, AccountType, AccountWithBalance, Company } from '../../shared/types';
 import { fetchAllRows } from './supabase-pagination';
@@ -53,5 +54,5 @@ export async function fetchCompanyAccountsFromDb(companyId: string): Promise<Acc
       .order('id', { ascending: true })
       .range(from, to)
   );
-  return data.map(mapSupabaseAccount);
+  return loadBankEligibility(companyId, data.map(mapSupabaseAccount));
 }

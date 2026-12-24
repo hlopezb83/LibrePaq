@@ -127,6 +127,7 @@ export function DiotContenido(estado: ReturnType<typeof useDeclaracionDiot>) {
         />
 
         <DiotSuppliersTable
+          verifyCopy={estado.verifyCopy}
           rows={rowsWithEfos}
           mesName={mesName}
           ejercicio={diotData.ejercicio}
@@ -150,7 +151,7 @@ export function DiotContenido(estado: ReturnType<typeof useDeclaracionDiot>) {
               disabled={!hasRows || !diotData.batchTxtContent.trim()}
               title={!hasRows ? noRowsTitle : 'Copiar contenido del archivo batch .TXT al portapapeles'}
               onClick={() => {
-                void copyDiotText(diotData.batchTxtContent, 'diot');
+                void copyDiotText();
               }}
               leftIcon={
                 isCopied

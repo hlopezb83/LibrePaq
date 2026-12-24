@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAddCfdiScope } from './useAddCfdiScope';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
@@ -118,7 +119,7 @@ export function useAddCfdiManager() {
         return;
       }
     }
-    if (addPilot && cfdi.tipoComprobante === 'P' && !cfdi.xmlRaw) {
+    if ((addPilot || bankChoiceRequired(accounts)) && cfdi.tipoComprobante === 'P' && !cfdi.xmlRaw) {
       try {
         const xmlRaw = related.find(c => c.id === cfdi.id)?.xmlRaw || await apiClient.getCfdiXml(cfdi.id);
         cfdi = { ...cfdi, xmlRaw };

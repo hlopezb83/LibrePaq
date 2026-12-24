@@ -1,6 +1,9 @@
-import { ambiguousBank, isBankCode } from '../../shared/engine/add-posting';
+import { ambiguousBank, buildAddPosting, isBankCode, readAddPayments } from '../../shared/engine/add-posting';
+import { acceptsCounter, settlementKind } from '../../shared/engine/add-posting-bank';
+import { isBankAccount } from '../../shared/bank-registry';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import { buildAutoPolizaPlan, inferExpenseAccountForCfdi, resolveFiscalAccount } from '../../shared/accounting-engine';
-import type { AccountWithBalance, CfdiDocument } from '../../shared/types';
+import type { Account, AccountWithBalance, CfdiDocument } from '../../shared/types';
 import { isCashOrBankAccountCode, sanitizeCounterAccountCode } from './cfdiContabilizarOptions';
 
 /** Builds preview poliza movements for the contabilizar modal. */
@@ -13,10 +16,13 @@ export function buildContabilizarPreviewMovements(
 ) {
   if (!cfdi || affectableAccounts.length === 0) return [];
   try {
-    const plan = buildAutoPolizaPlan(cfdi, affectableAccounts, {
+    const options = {
       operationAccountCode: operationAccountCode || undefined,
       counterAccountCode: counterAccountCode || undefined
-    });
+    };
+    const plan = bankChoiceRequired(affectableAccounts)
+      ? buildAddPosting(cfdi, affectableAccounts, options, pilot)
+      : buildAutoPolizaPlan(cfdi, affectableAccounts, options);
     if (pilot && !counterAccountCode && ambiguousBank(affectableAccounts) && plan.movements.some(m => isBankCode(m.accountCode))) return [];
     return plan.movements.map((m) => ({
       code: m.accountCode,
@@ -50,6 +56,11 @@ export function resolveDefaultAccountsForCfdi(
   opts?: { relatedIsPpd?: boolean; pilot?: boolean }
 ): { operationAccountCode: string; counterAccountCode: string } {
   const base = resolveDefaultAccountsRaw(cfdi, accounts);
+  if (bankChoiceRequired(accounts)) {
+    const nonBank = (code: string) => accounts.some(a => a.code === code && !isBankAccount(a)) ? code : '';
+    const credit = cfdi.tipoComprobante !== 'P' && settlementKind(cfdi, opts?.relatedIsPpd) === 'credit';
+    return { operationAccountCode: nonBank(base.operationAccountCode), counterAccountCode: credit ? nonBank(base.counterAccountCode) : '' };
+  }
   if (!base.counterAccountCode || sanitizeCounterAccountCode(cfdi, opts?.relatedIsPpd, base.counterAccountCode)) {
     return opts?.pilot !== false && isBankCode(base.counterAccountCode) && ambiguousBank(accounts) ? { ...base, counterAccountCode: '' } : base;
   }
@@ -59,6 +70,23 @@ export function resolveDefaultAccountsForCfdi(
     return { ...base, counterAccountCode: isCashOrBankAccountCode(code) ? '' : code };
   } catch {
     return { ...base, counterAccountCode: '' };
+  }
+}
+
+export function registeredCounters(cfdi: CfdiDocument, accounts: Account[], relatedIsPpd?: boolean) {
+  try {
+    const payments = cfdi.tipoComprobante === 'P' ? readAddPayments(cfdi) : [];
+    const kind = settlementKind(cfdi, relatedIsPpd, payments);
+    const currency = payments[0]?.currency ?? cfdi.moneda;
+    const label = {
+      bank: `Banco del pago en ${currency}`, cash: `Caja en ${currency}`,
+      other: 'Contracuenta del medio de pago',
+      credit: cfdi.direction === 'EMITIDO' ? 'Cuenta por cobrar' : 'Cuenta por pagar'
+    }[kind];
+    return { label, accounts: accounts.filter(a => acceptsCounter(kind, a, cfdi, currency)) };
+  } catch {
+    // La vista previa muestra el motivo exacto del rechazo del REP.
+    return { label: 'Contracuenta del pago', accounts: [] };
   }
 }
 

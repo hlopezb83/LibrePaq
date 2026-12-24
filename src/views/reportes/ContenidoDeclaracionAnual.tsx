@@ -12,6 +12,7 @@ import { DeclaracionAnualIsrCard, DeclaracionAnualKpiGrid } from './DeclaracionA
 import { DeclaracionAnualLossesCard, exportDeclaracionAnualXlsx } from './DeclaracionAnualLossesCard';
 import { DeclaracionAnualConciliationCards, DeclaracionAnualPfBaseCard } from './DeclaracionAnualWorkpapers';
 import type { useDeclaracionAnual } from './DeclaracionAnualTab';
+import { useEntregaOperativa } from '../../hooks/useEntregaOperativa';
 
 const REGIME_LABELS: Record<AnnualTaxRegimeType, string> = {
   PM_GENERAL: 'Persona Moral Régimen General (30%)',
@@ -27,6 +28,7 @@ export function ContenidoDeclaracionAnual(estado: ReturnType<typeof useDeclaraci
     yearEndAccounts, saveMutation
   } = estado;
 
+  const { deliver } = useEntregaOperativa(targetCompanyId,targetYear,12,data);
   if (!targetCompanyId) {
     return (
       <EmptyState
@@ -103,8 +105,10 @@ export function ContenidoDeclaracionAnual(estado: ReturnType<typeof useDeclaraci
         queryKey: ['annual-tax-losses', targetCompanyId],
         queryFn: () => annualTaxClient.listFiscalLosses(targetCompanyId)
       });
-      await exportDeclaracionAnualXlsx(data, losses);
-      toast.success(`Declaración Anual ${data.ejercicio} exportada a Excel (.XLSX)`);
+      await deliver(async () => {
+        await exportDeclaracionAnualXlsx(data, losses);
+        toast.success(`Declaración Anual ${data.ejercicio} exportada a Excel (.XLSX)`);
+      });
     } catch (err: unknown) {
       toast.error(toFriendlyErrorMessage(err, 'No se pudo exportar la Declaración Anual a Excel.'));
     } finally {

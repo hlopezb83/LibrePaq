@@ -1,7 +1,7 @@
 import { getRequiredSupabase } from '../supabase';
 import { type DashboardTrendPolizaInput } from '../../shared/engine/dashboard.engine';
 import { fetchAllRows } from './supabase-pagination';
-import { isMissingSummaryRpc, fetchRpcPaginated } from './supabase-movement-summary';
+import { isMissingSummaryRpc, fetchRpcPaginated, POLIZAS_EN_SALDOS } from './supabase-movement-summary';
 
 interface MonthlyTrendRpcRow {
   periodo: number;
@@ -50,6 +50,7 @@ export async function fetchMonthlyTrendPolizas(
       .from('poliza_movements')
       .select('cargo, abono, polizas!inner(company_id, ejercicio, periodo), accounts!inner(type, code, sat_group_code)')
       .eq('polizas.company_id', companyId)
+      .or(POLIZAS_EN_SALDOS, { referencedTable: 'polizas' })
       .eq('polizas.ejercicio', ejercicio)
       .gte('polizas.periodo', 1)
       .lte('polizas.periodo', 12)

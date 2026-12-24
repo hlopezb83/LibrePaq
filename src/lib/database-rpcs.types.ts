@@ -9,11 +9,33 @@ export type RpcDef<
 };
 
 export type DatabaseFunctions = {
+  exercise_next_access: RpcDef<{p_company:string;p_year:number;p_action:'status'|'list'|'set';p_data:Record<string,unknown>}>;
+  exercise_mixed_services: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
+  exercise_fees: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
+  exercise_fee_vat: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
+  exercise_fee_issuers: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
+  exercise_journals: RpcDef<{p_company:string;p_year:number;p_action:'preview'|'confirm';p_data:Record<string,unknown>}>;
+  rectify_exercise: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
+  exercise_version: RpcDef<{p_company:string;p_year:number;p_action:'preview'|'seal'|'review'|'reject'|'activate';p_data:Record<string,unknown>}>;
+  exercise_ledger: RpcDef<{p_company:string;p_year:number;p_generation?:number|null;p_book?:string|null}>;
+  unapply_exercise: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
+  exercise_posting: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'review'|'reject'|'approve';p_data:Record<string,unknown>}>;
+  exercise_protected: RpcDef<{p_company:string;p_year:number}>;
+  exercise_documents: RpcDef<{p_company:string;p_year:number;p_data:Record<string,unknown>}>;
+  exercise_document_open: RpcDef<{p_company:string;p_year:number}>;
+  exercise_next: RpcDef<{p_company:string;p_year:number;p_action:'access'|'list'|'preview'|'prepare'|'review'|'approve'|'reject';p_data:Record<string,unknown>}>;
+  rebuild_exercise: RpcDef<{
+    p_company: string; p_year: number;
+    p_action: 'read' | 'start' | 'bank' | 'propose' | 'opening' | 'reviewOpening' | 'record'
+      | 'allocate' | 'reviewGroup' | 'clearTransit' | 'reviewTransit' | 'access' | 'workspace' | 'importBridge';
+    p_data: Record<string, unknown>;
+  }>;
   erp27_access: RpcDef<{p_company:string}>;
   erp27_invoice_history: RpcDef<{p_company:string;p_event:string}>;
   erp27_reassign_bank: RpcDef<{
     p_company: string; p_bank: string; p_previous: string; p_next: string; p_reason: string;
   }>;
+  bank_registry: RpcDef<{ p_company: string; p_action: string; p_payload: Record<string, unknown> }>;
   erp27_bank_catalog: RpcDef<{p_company:string}>;
   erp27_mcp_user: RpcDef<{
     p_company: string; p_action: string; p_id: string | null; p_version: string | null; p_scope: string | null;

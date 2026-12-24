@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
-import { downloadCsvFile } from '../../lib/formatters';
+import { downloadBlobFile, downloadCsvFile } from '../../lib/formatters';
+import { canReadExerciseReports } from '../../lib/rebuild-year';
+import { useEntregaOperativa } from '../../hooks/useEntregaOperativa';
 
 /**
  * Encapsula la consulta y exportación de la cédula DIOT (TXT Batch SAT y CSV).
@@ -17,22 +19,24 @@ export function useDiotTabState(params: {
   const [copiedBatch, setCopiedBatch] = useState(false);
   const toast = useToast();
 
-  const { data: diotData, isLoading: isLoadingDiot, isError: isErrorDiot, refetch: refetchDiot } =
+  const pilot = canReadExerciseReports();
+  const { data, isLoading, isFetching, isError, refetch: refetchDiot } =
     useQuery({
       queryKey: ['diot', activeCompanyId, currentYear, currentPeriod],
       queryFn: () => apiClient.getDiotReport(activeCompanyId, currentYear, currentPeriod),
-      enabled: Boolean(activeCompanyId) && enabled
+      enabled: Boolean(activeCompanyId) && enabled,
+      ...(pilot ? { gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always' as const, refetchOnMount: 'always' as const } : {})
     });
+  const isLoadingDiot = isLoading || (pilot && isFetching);
+  const isErrorDiot = isError || Boolean(data && (data.company.id !== activeCompanyId ||
+    (currentYear !== undefined && data.ejercicio !== currentYear) ||
+    (currentPeriod !== undefined && data.periodo !== currentPeriod)));
+  const diotData = enabled && !isLoadingDiot && !isErrorDiot ? data : undefined;
+  const { deliver } = useEntregaOperativa(activeCompanyId, diotData?.ejercicio, diotData?.periodo, diotData);
 
   const handleDownloadDiotTxt = () => {
     if (!diotData || diotData.rows.length === 0) return;
-    const blob = new Blob([diotData.batchTxtContent], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = diotData.filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlobFile(diotData.filename,diotData.batchTxtContent,'text/plain;charset=utf-8');
     toast.success(`Archivo ${diotData.filename} descargado para carga batch SAT.`);
   };
 
@@ -86,7 +90,7 @@ export function useDiotTabState(params: {
     isLoadingDiot,
     isErrorDiot,
     refetchDiot,
-    handleDownloadDiotTxt,
-    handleExportDiotCsv
+    handleDownloadDiotTxt: () => diotData && deliver(handleDownloadDiotTxt),
+    handleExportDiotCsv: () => diotData && deliver(handleExportDiotCsv)
   };
 }

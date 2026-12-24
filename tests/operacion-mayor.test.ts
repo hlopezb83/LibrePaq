@@ -45,8 +45,8 @@ test('El auxiliar normaliza el rango, ordena por periodo y folio y cuadra al cen
   for(const q of queries){
     expect(q.get('polizas.company_id')).toBe('eq.empresa');
     expect(q.get('polizas.ejercicio')).toBe('eq.2026');
-    expect(q.get('or')).toContain(account.id);
-    expect(q.get('or')).toContain(account.code);
+    expect(q.get('account_id')).toBe('in.('+account.id+')');
+    expect(q.has('or')).toBe(false);
   }
 });
 

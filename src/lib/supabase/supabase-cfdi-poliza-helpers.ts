@@ -1,3 +1,4 @@
+import { loadBankEligibility } from '../bank-registry';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AccountWithBalance, CfdiDocument, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 import { fetchCompanyAccountsFromDb, mapSupabaseAccount } from './supabase-mappers';
@@ -17,7 +18,7 @@ export async function fetchCompanyAccountsForPoliza(
       .order('id', { ascending: true })
       .range(from, to)
   );
-  return rows.map((r) => mapSupabaseAccount(r));
+  return loadBankEligibility(companyId, rows.map(mapSupabaseAccount), clientOverride);
 }
 
 export interface ThirdPartyBatchEntry {

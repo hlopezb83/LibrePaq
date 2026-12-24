@@ -32,7 +32,7 @@ export function FiscalInbox({ scope, refresh }: { scope: Period; refresh: () => 
       <div className="max-h-56 divide-y overflow-auto">
         {q.data?.map((x) => (
           <button key={x.document} onClick={() => setRow(x)} className="block w-full py-2 text-left text-sm">
-            {x.emisor_nombre} · {x.folio} · {x.total} {x.moneda} · {x.poliza_id ? 'Contabilizada' : 'Sin póliza'} ·{' '}
+            {x.emisor_nombre} · {x.folio} · {x.total} {x.moneda} · {x.versioned ? 'Contabilizada en libro de prueba' : x.poliza_id ? 'Contabilizada' : 'Sin póliza'} ·{' '}
             {x.decision} {x.percentage === null ? '' : x.percentage + '%'}
           </button>
         ))}
@@ -57,7 +57,9 @@ export function FiscalInbox({ scope, refresh }: { scope: Period; refresh: () => 
           <p className="w-full">
             {row.emisor_nombre} · {row.folio} · {row.reason}
           </p>
-          <p className="w-full break-words text-sm">{row.poliza_id
+          <p className="w-full break-words text-sm">{row.versioned
+            ? 'Póliza del libro de prueba ' + row.poliza_id + '. Revisa el dictamen sin volver a registrar la compra.'
+            : row.poliza_id
             ? 'Póliza vinculada ' + row.poliza_id + '. Coteja el soporte y evita registrar dos veces la compra.'
             : 'Sin póliza vinculada. Busca el documento y los asientos previos antes de capturar la compra.'}</p>
           <label>

@@ -1,5 +1,5 @@
 import { readView } from './vistas-codigo';
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Breadcrumb, ErrorEvent } from '@sentry/react';
@@ -150,4 +150,49 @@ describe('Sentry — Privacidad Fiscal Estricta y Cableado Seguro', () => {
     expect(viteSrc).toContain("vendor-sentry");
     expect(privacySrc).toContain('anonimizada');
   });
+});
+
+test('el módulo diferido conserva captura, contexto y trazas sin inicializar el cliente', async () => {
+  const sdk = await import('../src/lib/sentry-client');
+  expect(Object.keys(sdk).sort()).toEqual([
+    'browserTracingIntegration', 'captureException', 'init', 'setTag', 'setUser',
+    'tanstackRouterBrowserTracingIntegration', 'withScope'
+  ]);
+  for (const method of Object.values(sdk)) expect(typeof method).toBe('function');
+  expect(isSentryActive()).toBe(false);
+});
+
+test('la carga diferida inicializa una sola vez y sin datos personales', async () => {
+  const env = await import('../src/lib/sentry-env');
+  const sdk = await import('../src/lib/sentry-client');
+  const config = spyOn(env, 'resolveSentryEnvConfig').mockReturnValue({
+    isProd: true, isTestRuntime: false, dsn: 'mock-invalido', enableInDev: false,
+    environment: 'prueba', tracesSampleRate: 0
+  });
+  const init = spyOn(sdk, 'init').mockReturnValue(undefined);
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  let start: (() => void) | undefined;
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: {
+    requestIdleCallback: (callback: () => void) => { start = callback; }
+  } });
+  try {
+    const name = '../src/lib/sentry.ts?prueba-aislada';
+    const isolated: typeof import('../src/lib/sentry') = await import(name);
+    expect(isolated.initSentry()).toBe(true);
+    expect(isolated.initSentry()).toBe(true);
+    expect(init).not.toHaveBeenCalled();
+    start?.();
+    await Bun.sleep(0);
+    expect(init).toHaveBeenCalledTimes(1);
+    expect(init.mock.calls[0]?.[0]).toMatchObject({
+      dataCollection: { userInfo: false, cookies: false, httpBodies: [], urlQueryParams: false },
+      replaysSessionSampleRate: 0, replaysOnErrorSampleRate: 0
+    });
+    expect(isSentryActive()).toBe(false);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else Reflect.deleteProperty(globalThis, 'window');
+    config.mockRestore();
+    init.mockRestore();
+  }
 });

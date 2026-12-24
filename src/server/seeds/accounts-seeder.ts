@@ -1,4 +1,5 @@
 import type { Database } from 'bun:sqlite';
+import { isBankAccount } from '../../shared/bank-registry';
 import {
   getSeedAccountsForPreset,
   type CatalogPreset
@@ -8,7 +9,8 @@ export function seedAccountsForCompanyOnDb(
   db: Database,
   companyId: string,
   scale = 1,
-  preset: CatalogPreset = 'SAT_STANDARD'
+  preset: CatalogPreset = 'SAT_STANDARD',
+  onboarding?: { bankLabel?: string }
 ): Map<string, string> {
   const insertAcc = db.prepare(`
     INSERT OR IGNORE INTO accounts (
@@ -17,7 +19,12 @@ export function seedAccountsForCompanyOnDb(
   `);
 
   const codeToId = new Map<string, string>();
-  for (const acc of getSeedAccountsForPreset(preset)) {
+  for (const template of getSeedAccountsForPreset(preset)) {
+    let acc = template;
+    if (onboarding && template.isAffectable && isBankAccount(template)) {
+      if (template.code !== '102-01-001' || !onboarding.bankLabel) continue;
+      acc = { ...template, code: '102-01-003', name: onboarding.bankLabel, initialBalance: 0 };
+    }
     const id = `${companyId}_${acc.code}`;
     codeToId.set(acc.code, id);
     insertAcc.run(

@@ -1,3 +1,4 @@
+import { bankRegistryEnabled } from '../../shared/bank-registry';
 import { usesReview } from '../bank-review';
 import { buildAddPosting } from '../../shared/engine/add-posting';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -171,7 +172,7 @@ export async function runAutoPolizaFromCfdiWithClient(
     period,
     now,
     movementsToInsert,
-    persistedDeductiblePct, pilot
+    persistedDeductiblePct, pilot, bankReview: bankRegistryEnabled(accounts)
   });
 }
 

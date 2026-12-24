@@ -148,7 +148,7 @@ export function CxcCxpTable({
                       <div
                         className="mt-1"
                         title={(bankMatchesByCfdiId?.get(row.cfdiId) ?? [])
-                          .map((m) => `${m.fecha} ${m.referencia} (${formatCurrency(m.amount)}): ${m.descripcion}`)
+                          .map((m) => `${m.fecha} ${m.referencia} (${formatCurrency(m.amount)} ${m.currency}): ${m.descripcion}`)
                           .join(' | ')}
                       >
                         <StatusBadge tone="amber" icon={<Landmark className="w-3 h-3" aria-hidden="true" />}>
