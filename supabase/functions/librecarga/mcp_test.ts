@@ -139,7 +139,7 @@ test("Las herramientas nunca aprueban, resuelven dictámenes ni aceptan datos de
   const link = (await prepared.json()).result.structuredContent.url;
   assert.equal(
     link,
-    "https://librepaq.com/integraciones/librecarga/mcp?mcp=" + id,
+    "https://librepaq.com/propuestas-mcp?mcp=" + id,
   );
   const failed = await mcp(
     call("lp_preparar_poliza", args),

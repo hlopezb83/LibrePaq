@@ -24,10 +24,13 @@ export function McpConnections({ context }: { context: McpContext }) {
     queryKey: ['lp-mcp-connections', context], queryFn: () => mcpConnections(context.company),
     retry: false, gcTime: 0, refetchInterval: 30_000,
   });
-  if (q.isError) return <p role="alert">No se pudieron consultar las conexiones. <button type="button"
+  if (q.isError && !q.data) return <p role="alert">No se pudieron consultar las conexiones. <button type="button"
     className="underline" onClick={() => void q.refetch()}>Volver a consultar</button></p>;
   if (!q.data) return <p role="status">Consultando accesos…</p>;
-  return <McpKeys connections={q.data} company={context.company} refresh={() => void q.refetch()} />;
+  return <>
+    {q.isError && <p role="alert">No se pudo actualizar la lista. La última consulta sigue visible.</p>}
+    <McpKeys connections={q.data} company={context.company} refresh={() => void q.refetch()} />
+  </>;
 }
 
 export function McpKeys({ connections, company, refresh }: { connections: McpConnection[]; company: string; refresh: () => void }) {

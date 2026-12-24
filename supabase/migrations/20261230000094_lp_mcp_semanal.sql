@@ -122,6 +122,7 @@ BEGIN
    OR p_expires>clock_timestamp()+interval '90 days'
  THEN RAISE EXCEPTION 'MCP_OAUTH_INPUT'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(jsonb_build_array(p_issuer,p_subject,p_client)::text,0));
+ PERFORM pg_advisory_xact_lock(hashtextextended('mcp:'||p_company||':'||p_actor,0));
  SELECT o.key_id INTO v_current FROM public.erp27_mcp_oauth_keys o
    WHERE o.issuer=p_issuer AND o.subject=p_subject AND o.client_id=p_client FOR UPDATE;
  SELECT k.* INTO v_prev FROM public.erp27_mcp_keys k WHERE k.id=v_current FOR UPDATE;
@@ -130,7 +131,6 @@ BEGIN
  THEN RAISE EXCEPTION 'MCP_OAUTH_VINCULADO'; END IF;
  v_binding:=public.erp27_mcp_binding(p_company,p_actor);
  IF v_binding IS NULL THEN RAISE EXCEPTION 'MCP_OAUTH_ACCESS' USING ERRCODE='42501'; END IF;
- PERFORM pg_advisory_xact_lock(hashtextextended('mcp:'||p_company||':'||p_actor,0));
  IF (SELECT count(*) FROM public.erp27_mcp_keys WHERE company_id=p_company AND actor=p_actor AND binding=v_binding
       AND revoked_at IS NULL AND expires_at>clock_timestamp())>=5 THEN RAISE EXCEPTION 'MCP_LIMIT'; END IF;
  v_issued:=clock_timestamp();
@@ -144,4 +144,26 @@ BEGIN
  ON CONFLICT(issuer,subject,client_id) DO UPDATE SET key_id=excluded.key_id;
  RETURN v_id;
 END $$;
+-- Las integraciones que aún usen la RPC anterior comparten la misma emisión semanal.
+DO $migration$
+DECLARE
+  ddl text:=pg_get_functiondef('public.erp27_mcp_user(text,text,uuid,uuid,text)'::regprocedure);
+  old_branch text:=$old$  ELSIF p_action='issue' THEN
+    IF p_scope IS NULL OR p_scope NOT IN ('read','prepare') THEN RAISE EXCEPTION 'MCP_INPUT'; END IF;
+    PERFORM pg_advisory_xact_lock(hashtextextended('mcp:'||p_company||':'||actor_id,0));
+    IF (SELECT count(*) FROM public.erp27_mcp_keys WHERE company_id=p_company AND actor=actor_id
+        AND binding=binding_now AND revoked_at IS NULL AND expires_at>clock_timestamp())>=5
+      THEN RAISE EXCEPTION 'MCP_LIMIT'; END IF;
+    secret:='lp_mcp_'||encode(sha256(convert_to(gen_random_uuid()::text||gen_random_uuid()::text||gen_random_uuid()::text,'UTF8')),'hex');
+    INSERT INTO public.erp27_mcp_keys(company_id,actor,permission,binding,digest)
+      VALUES(p_company,actor_id,p_scope,binding_now,encode(sha256(convert_to(secret,'UTF8')),'hex')) RETURNING * INTO k;
+    RETURN jsonb_build_object('secret',secret,'expiresAt',k.expires_at,'id',k.id);
+$old$;
+BEGIN
+  IF strpos(ddl,old_branch)=0 THEN RAISE EXCEPTION 'Falta la emisión anterior de MCP'; END IF;
+  EXECUTE replace(ddl,old_branch,$new$  ELSIF p_action='issue' THEN
+    RETURN public.erp27_mcp_connections(p_company,'issue',NULL,p_scope,'Asistente MCP');
+$new$);
+END $migration$;
+
 NOTIFY pgrst,'reload schema';
