@@ -9,6 +9,45 @@ const resource = "https://mcp.example.test/functions/v1/mcp-librepaq/oauth/mcp";
 const profileId = "4fd5183d-01ac-488f-9b84-d7a015923aad";
 const secondProfile = "72499df9-9a3c-46eb-8138-aafef52128c2";
 const context = "access";
+const noteFromBank = "Referencia del banco con datos reservados";
+const technicalLine = {
+  lineId: "11111111-1234-1234-1234-111111111111",
+  bankCode: "102.42",
+  currency: "MXN",
+  month: 1,
+  year: 2026,
+  date: "2026-01-05",
+  credit: 80.12,
+  debit: 0,
+  matched: false,
+  statementId: "22222222-1234-1234-1234-222222222222",
+  page: 1,
+};
+const technicalPeriod = {
+  year: 2026,
+  month: 1,
+  bankCode: "102.42",
+  currency: "MXN",
+  credits: 80.12,
+  debits: 0,
+  lines: 1,
+  pending: 1,
+};
+const bankReport = {
+  periods: [{ ...technicalPeriod, description: noteFromBank }],
+  lines: [{
+    ...technicalLine,
+    reference: noteFromBank,
+    description: noteFromBank,
+    undocumented: { details: noteFromBank },
+  }],
+  total: 1,
+  unreviewed: noteFromBank,
+};
+const bankParams = {
+  name: "lp_consultar_estados",
+  arguments: { year: 2026, fromMonth: 1, toMonth: 1 },
+};
 
 function equal(actual: unknown, expected: unknown) {
   if (actual !== expected) {
@@ -61,6 +100,7 @@ Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión
           };
         }
         equal(user.prepare, false);
+        if (action === "consultar_estados") return { data: bankReport };
         equal(action, context);
         return {
           data: {
@@ -159,8 +199,48 @@ Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión
     params,
   );
   equal((await second.json()).result.structuredContent.id, secondProfile);
+  const safe = (await (await post(valid, "tools/call", bankParams)).json())
+    .result;
+  equal(
+    safe.content[0].text,
+    JSON.stringify({
+      periods: [technicalPeriod],
+      lines: [technicalLine],
+      total: 1,
+      url: "https://erp.example.test/fiscal-bancos?tab=CONCILIACION",
+    }),
+  );
+  equal(JSON.stringify(safe.structuredContent), safe.content[0].text);
+  equal(JSON.stringify(safe).includes(noteFromBank), false);
   revoked = true;
   equal((await post(valid, "tools/call", params)).status, 401);
+});
+
+Deno.test("El lector con clave manual conserva el contrato de referencias", async () => {
+  const reply = await mcp(
+    new Request(resource.replace("/oauth/mcp", ""), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer lp_mcp_" + "f".repeat(64),
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: bankParams,
+      }),
+    }),
+    (_digest, action) =>
+      Promise.resolve(
+        action === context ? { data: { scope: "read" } } : { data: bankReport },
+      ),
+  );
+  equal(reply.status, 200);
+  const { result } = await reply.json();
+  equal(result.structuredContent.lines[0].reference, noteFromBank);
+  equal(result.structuredContent.total, 1);
+  equal(JSON.stringify(result.structuredContent), result.content[0].text);
 });
 
 Deno.test("La ruta interna de Supabase conserva el recurso OAuth público", async () => {

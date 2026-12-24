@@ -22,6 +22,52 @@ function object(value: unknown): value is Data {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function reportRows(value: unknown, columns: readonly string[]): Data[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(object).map((row) => {
+    const projected: Data = {};
+    for (const column of columns) {
+      const cell = row[column];
+      if (
+        cell === null || typeof cell === "string" ||
+        typeof cell === "number" || typeof cell === "boolean"
+      ) projected[column] = cell;
+    }
+    return projected;
+  });
+}
+
+function oauthBankReport(data: Data): Data {
+  // El lector histórico conserva sus referencias para los clientes de clave.
+  // OAuth recibe sólo las columnas contables y de identificación.
+  return {
+    periods: reportRows(data.periods, [
+      "year",
+      "month",
+      "bankCode",
+      "currency",
+      "credits",
+      "debits",
+      "lines",
+      "pending",
+    ]),
+    lines: reportRows(data.lines, [
+      "lineId",
+      "bankCode",
+      "currency",
+      "month",
+      "year",
+      "date",
+      "credit",
+      "debit",
+      "matched",
+      "statementId",
+      "page",
+    ]),
+    ...(typeof data.total === "number" ? { total: data.total } : {}),
+  };
+}
+
 async function body(req: Request) {
   const reader = req.body?.getReader();
   if (!reader) return null;
@@ -222,7 +268,10 @@ export async function mcp(
           }],
         });
       }
-      const output = withLinks(response.data, base);
+      const data = oauth && call.action === "consultar_estados"
+        ? oauthBankReport(response.data)
+        : response.data;
+      const output = withLinks(data, base);
       return result({
         structuredContent: output,
         content: [{ type: "text", text: JSON.stringify(output) }],
