@@ -2,7 +2,8 @@ BEGIN;
 DO $test$
 DECLARE
   who uuid:=gen_random_uuid(); org uuid:=gen_random_uuid(); bank_id uuid:=gen_random_uuid();
-  co text:='mcp-verified-'||who; h text:=repeat('a',64); k text;
+  co text:='mcp-verified-'||who;
+  h text:=encode(sha256(convert_to(org::text,'UTF8')),'hex'); k text;
   original jsonb:=jsonb_build_object('org',org,'bankId',bank_id,'id',gen_random_uuid(),'version',1,
     'status','received','currency','MXN','from','2026-01-01','to','2026-01-31',
     'support','sha256:'||repeat('d',64));
@@ -56,7 +57,9 @@ BEGIN
     OR (doc#>>'{monthTotals,credits}')::numeric IS DISTINCT FROM 25::numeric
     THEN RAISE EXCEPTION 'Importes nominales cambiaron'; END IF;
 
-  DELETE FROM storage.objects WHERE bucket_id='librecarga-bank' AND name=path;
+  -- Dejar el objeto ficticio por debajo del tamaño mínimo sin quitarlo de Storage.
+  UPDATE storage.objects SET metadata=jsonb_set(metadata,'{size}','1'::jsonb)
+    WHERE bucket_id='librecarga-bank' AND name=path;
   SET LOCAL ROLE service_role;
   doc:=public.erp27_mcp_call(k,'recepcion_bancaria','{"year":2026,"month":1}')#>'{documents,0}';
   report:=public.erp27_mcp_call(k,'recepcion_bancaria','{"year":2026,"month":3}');
