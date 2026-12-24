@@ -92,8 +92,8 @@ BEGIN
   page_next:=public.erp27_mcp_call(k,'conciliacion_libro',selected||jsonb_build_object('cursor',cursor_value));
   IF cursor_value IS NULL OR jsonb_array_length(report->'lines')<>100
     OR jsonb_array_length(page_next->'lines')<>7 OR page_next->>'nextCursor' IS NOT NULL
-    OR jsonb_array_length(report->'lines'||page_next->'lines')<>(SELECT count(DISTINCT v->>'sourceId')
-      FROM jsonb_array_elements(report->'lines'||page_next->'lines') v)
+    OR (SELECT count(DISTINCT v->>'sourceId')
+      FROM jsonb_array_elements((report->'lines')||(page_next->'lines')) v)<>107
     OR report#>>'{lines,0,incorporated}' IS DISTINCT FROM 'false'
     OR report#>'{lines,0,applied}' IS DISTINCT FROM 'null'::jsonb
     THEN RAISE EXCEPTION 'Cobertura sin importar o paginación'; END IF;
