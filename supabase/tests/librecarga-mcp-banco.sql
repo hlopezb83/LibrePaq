@@ -14,9 +14,12 @@ DECLARE
   run_id uuid:=gen_random_uuid(); draft uuid:=gen_random_uuid(); draft_acc uuid:=gen_random_uuid();
   draft_line uuid:=gen_random_uuid(); source_book uuid:=gen_random_uuid(); source_acc uuid:=gen_random_uuid();
   group_id uuid:=gen_random_uuid(); maker uuid:=gen_random_uuid();
+  fiscal jsonb; fiscal_cursor text; assistant_id uuid:=gen_random_uuid();
 BEGIN
   IF has_function_privilege('authenticated','public.erp27_mcp_bank_read(text,uuid,text,jsonb)','execute')
     OR has_function_privilege('service_role','public.erp27_mcp_bank_read(text,uuid,text,jsonb)','execute')
+    OR EXISTS(SELECT FROM unnest(ARRAY['anon','authenticated','authenticator','service_role']) x
+      WHERE has_function_privilege(x,'public.erp27_mcp_journal_fiscal(text,integer,uuid,text)','execute'))
     OR has_function_privilege('anon','public.erp27_mcp_bank_rows(erp27_bank_evidence,uuid,date,date)','execute')
     THEN RAISE EXCEPTION 'Consulta bancaria sin la clave MCP'; END IF;
 
@@ -121,6 +124,82 @@ BEGIN
     PERFORM public.erp27_mcp_call(k,'conciliacion_libro',selected||jsonb_build_object('cursor',cursor_value));
     RAISE EXCEPTION 'Se leyó un corte anterior a la incorporación';
   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_VERSION' THEN RAISE; END IF; END;
+
+  IF report#>'{lines,0,journalFiscal}' IS DISTINCT FROM
+     jsonb_build_array(jsonb_build_object('journalId',co||'-voucher','status','unknown'))
+    THEN RAISE EXCEPTION 'Sin dictamen acreditado debe indicar desconocido'; END IF;
+  fiscal_cursor:=report->>'nextCursor';
+
+  INSERT INTO auth.users(id,email) VALUES(assistant_id,assistant_id||'@example.test');
+  INSERT INTO public.user_profiles(id,email,platform_role,status)
+    VALUES(assistant_id::text,assistant_id||'@example.test','NONE','ACTIVO')
+    ON CONFLICT(id) DO UPDATE SET platform_role='NONE',status='ACTIVO';
+  INSERT INTO public.workspace_members(id,workspace_id,user_id,email,role,invited_by,status,access_scope)
+    VALUES(co||'-aux',co,assistant_id,assistant_id||'@example.test','AUXILIAR',who,'ACTIVO','ALL_COMPANIES');
+  PERFORM public.fiscal_manage_staff(co,co||'-aux',assistant_id::text,true);
+  SET LOCAL ROLE service_role;
+  BEGIN
+    PERFORM public.erp27_mcp_oauth_issue(co,assistant_id,'https://qa92.example.test','assistant','test92',false,now()+interval '1 hour');
+    RAISE EXCEPTION 'Un auxiliar pudo adquirir el lector fiscal MCP';
+  EXCEPTION WHEN insufficient_privilege THEN IF SQLERRM<>'MCP_OAUTH_ACCESS' THEN RAISE; END IF; END;
+  BEGIN
+    PERFORM public.erp27_mcp_oauth_issue(co||'-other',who,'https://qa92.example.test','wrong-company','test92',false,now()+interval '1 hour');
+    RAISE EXCEPTION 'La concesión fiscal admitió otra empresa';
+  EXCEPTION WHEN insufficient_privilege THEN IF SQLERRM<>'MCP_OAUTH_ACCESS' THEN RAISE; END IF; END;
+  PERFORM public.erp27_mcp_oauth_issue(co,who,'https://qa92.example.test','owner','test92',false,now()+interval '1 hour');
+  RESET ROLE;
+  INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,serie,folio,emisor_rfc,
+    emisor_nombre,receptor_rfc,receptor_nombre,concepto_principal,xml_raw,moneda,tipo_cambio,subtotal,total,
+    metodo_pago,is_foreign_no_cfdi,review_origin,poliza_id)
+    VALUES(co||'-qa-first',co,'EXT-LC-'||co||'-1','2026-01-03','I','RECIBIDO','EXT','FOLIO-RESERVADO-92',
+      'XEXX010101000','PROVEEDOR-RESERVADO-92','AAA010101AAA','Laboratorio','CONCEPTO-RESERVADO-92','', 'USD',20,500,500,
+      'PPD',true,'{"country":"USA","taxId":"ID-RESERVADO-92"}',co||'-voucher');
+  SET LOCAL ROLE service_role;
+  report:=public.erp27_mcp_oauth_call('https://qa92.example.test','owner','test92',false,'conciliacion_libro',selected);
+  IF report#>'{lines,0,journalFiscal}' IS DISTINCT FROM
+     jsonb_build_array(jsonb_build_object('journalId',co||'-voucher','status','pending'))
+    THEN RAISE EXCEPTION 'Se omitió la decisión pendiente'; END IF;
+  BEGIN
+    PERFORM public.erp27_mcp_oauth_call('https://qa92.example.test','owner','test92',false,'conciliacion_libro',
+      selected||jsonb_build_object('cursor',fiscal_cursor));
+    RAISE EXCEPTION 'Se conservó un cursor anterior al cambio fiscal';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_VERSION' THEN RAISE; END IF; END;
+  RESET ROLE;
+
+  SET LOCAL ROLE authenticated;
+  SELECT d INTO STRICT fiscal FROM jsonb_array_elements(public.erp27_fiscal(co,2026,1)) d
+    WHERE d->>'document'=co||'-qa-first';
+  PERFORM public.erp27_fiscal(co,2026,1,fiscal||
+    '{"nature":"Costo","decision":"Parcial","percentage":"45","reason":"CRITERIO-RESERVADO-92"}');
+  RESET ROLE;
+  report:=public.erp27_mcp_call(k,'conciliacion_libro',selected);
+  IF report#>>'{lines,0,journalFiscal,0,status}' IS DISTINCT FROM 'resolved' OR report::text LIKE '%RESERVADO-92%'
+    THEN RAISE EXCEPTION 'No se preservó el contrato agregado del dictamen'; END IF;
+
+  INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,serie,folio,emisor_rfc,
+    emisor_nombre,receptor_rfc,receptor_nombre,concepto_principal,xml_raw,moneda,tipo_cambio,subtotal,total,
+    metodo_pago,is_foreign_no_cfdi,review_origin,poliza_id)
+    VALUES(co||'-qa-second',co,'EXT-LC-'||co||'-2','2026-01-03','I','RECIBIDO','EXT','FOLIO-RESERVADO-92',
+      'XEXX010101000','PROVEEDOR-RESERVADO-92','AAA010101AAA','Laboratorio','CONCEPTO-RESERVADO-92','', 'USD',20,500,500,
+      'PPD',true,'{"country":"USA","taxId":"ID-RESERVADO-92"}',co||'-voucher');
+  IF public.erp27_mcp_call(k,'conciliacion_libro',selected)#>>'{lines,0,journalFiscal,0,status}' IS DISTINCT FROM 'pending'
+    THEN RAISE EXCEPTION 'Se ocultó un segundo comprobante pendiente'; END IF;
+  SET LOCAL ROLE authenticated;
+  FOR fiscal IN SELECT d FROM jsonb_array_elements(public.erp27_fiscal(co,2026,1)) d LOOP
+    PERFORM public.erp27_fiscal(co,2026,1,fiscal||'{"nature":"Costo","decision":"No aplica","reason":"CRITERIO-RESERVADO-92"}');
+  END LOOP;
+  RESET ROLE;
+
+  INSERT INTO public.erp27_reviews(company_id,document_id,document_uuid,period_date,decision,reason,nature)
+    VALUES(co||'-other',co||'-qa-first','EXT-LC-'||co||'-1',DATE '2026-01-03','Pendiente','Q','Por identificar'),
+      (co,co||'-qa-first','wrong-uuid',DATE '2026-01-03','Pendiente','Q','Por identificar');
+  IF public.erp27_mcp_call(k,'conciliacion_libro',selected)#>>'{lines,0,journalFiscal,0,status}' IS DISTINCT FROM 'not_applicable'
+    THEN RAISE EXCEPTION 'El dictamen se mezcló entre empresas, UUID o versiones'; END IF;
+  INSERT INTO public.poliza_cfdis(id,company_id,poliza_id,cfdi_uuid)
+    VALUES(co||'-unknown',co,co||'-voucher','EXT-LC-UNKNOWN-92');
+  IF public.erp27_mcp_call(k,'conciliacion_libro',selected)#>>'{lines,0,journalFiscal,0,status}' IS DISTINCT FROM 'unknown'
+    THEN RAISE EXCEPTION 'Se dio una conclusión sobre una segunda referencia sin documento'; END IF;
+  DELETE FROM public.poliza_cfdis WHERE id=co||'-unknown';
   DELETE FROM public.bank_statement_matches WHERE id=co||'-match';
   IF (public.erp27_mcp_call(k,'conciliacion_libro',selected)#>>'{lines,0,remaining}')::numeric IS DISTINCT FROM 10000::numeric
     THEN RAISE EXCEPTION 'El reverso no restauró el saldo'; END IF;

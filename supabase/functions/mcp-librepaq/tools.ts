@@ -84,7 +84,7 @@ const tools = [
   {
     name: "lp_conciliacion_libro",
     description:
-      "Lee los renglones de la versión vigente de un estado verificado. Distingue evidencia, incorporación, importe aplicado, remanente y contabilización. Usa nextCursor para páginas posteriores.",
+      "Lee los renglones de la versión vigente de un estado verificado. Distingue evidencia, incorporación, importe aplicado, remanente y contabilización. Reporta el estado fiscal vigente de las pólizas con vínculo verificable o unknown si no puede comprobarlo. Usa nextCursor para páginas posteriores.",
     schema: schema({
       year,
       ...book,

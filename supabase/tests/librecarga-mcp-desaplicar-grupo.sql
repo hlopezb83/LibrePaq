@@ -64,6 +64,12 @@ BEGIN
     FROM (VALUES ('shared',200000,10000,20),('round-a',.19,.01,19.125),('round-b',.19,.01,19.125),('round-c',.77,.04,19.125)) v(name,mxn,nominal,fx)
     CROSS JOIN LATERAL (VALUES ('deposit-',acct,'102.42','Banco',v.mxn,0,v.nominal,0,1),
       ('counter-',ct,'105.42','Contrapartida',0,v.mxn,0,v.nominal,2)) row(prefix,account,code,label,debit,credit,debit_usd,credit_usd,position);
+  INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,serie,folio,emisor_rfc,
+    emisor_nombre,receptor_rfc,receptor_nombre,concepto_principal,xml_raw,moneda,tipo_cambio,subtotal,total,
+    metodo_pago,is_foreign_no_cfdi,review_origin,poliza_id)
+    VALUES(co||'-doc-fx',co,'EXT-LC-QA92-B','2026-01-03','I','RECIBIDO','EXT','FOLIO-RESERVADO-92',
+      'XEXX010101000','PROVEEDOR-RESERVADO-92','AAA010101AAA','Laboratorio','Flete','', 'USD',20,7000,7000,
+      'PPD',true,'{"country":"USA","taxId":"QA-92"}','mcp-voucher-1');
   path:=public.erp27_receive_bank(h,original,true)->>'objectName';
   INSERT INTO storage.objects(bucket_id,name,metadata) VALUES('librecarga-bank',path,
     '{"mimetype":"application/pdf","size":512}');
@@ -147,8 +153,21 @@ BEGIN
     IF (observation#>>'{lines,0,remaining}')::numeric IS DISTINCT FROM (CASE WHEN i=3 THEN 0 ELSE 3000 END)::numeric
       OR (observation#>>'{lines,0,reserved}')::numeric IS DISTINCT FROM 0::numeric
       THEN RAISE EXCEPTION 'QA09_REVIEW'; END IF;
+    IF i=1 AND observation#>'{lines,0,journalFiscal}' IS DISTINCT FROM
+       '[{"journalId":"mcp-voucher-1","status":"pending"}]'::jsonb
+      THEN RAISE EXCEPTION 'QA92_RECONSTRUCTED_LINK'; END IF;
+    IF i=3 AND observation#>'{lines,0,journalFiscal}' IS DISTINCT FROM
+       '[{"journalId":"mcp-voucher-1","status":"pending"},{"journalId":"mcp-voucher-2","status":"unknown"}]'::jsonb
+      THEN RAISE EXCEPTION 'QA92_RECONSTRUCTED_STATUS_PER_JOURNAL'; END IF;
+    IF observation::text LIKE '%RESERVADO-92%' THEN RAISE EXCEPTION 'QA92_RECONSTRUCTED_PRIVACY'; END IF;
     RESET ROLE;
   END LOOP;
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',who,'role','authenticated')::text,true);
+  result:=public.erp27_fiscal(co,2026,1)->0;
+  PERFORM public.erp27_fiscal(co,2026,1,result||'{"nature":"Costo","decision":"No aplica","reason":"Prueba fiscal independiente de la rectificación"}');
+  RESET ROLE;
 
   -- Los dos cruces cubrieron pólizas diferentes y completas en B.
   IF (SELECT count(*) FROM public.rebuild_journals j WHERE j.book_id=b)<>2
