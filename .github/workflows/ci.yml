@@ -53,8 +53,8 @@ jobs:
           test "${#sources[@]}" -gt 0
           deno check --no-config --node-modules-dir=none "${sources[@]}"
 
-      - name: Pruebas de la Edge de LibreCarga
-        run: deno test --no-config --node-modules-dir=none --sanitize-ops --sanitize-resources supabase/functions/librecarga supabase/functions/mcp-librepaq
+      - name: Pruebas de la Edge de LibreCarga y de MCP OAuth
+        run: deno test --no-config --node-modules-dir=none --sanitize-ops --sanitize-resources supabase/functions/librecarga supabase/functions/mcp-librepaq/oauth.deno.ts
 
   librecarga-sql:
     name: LibreCarga · PostgreSQL 17
