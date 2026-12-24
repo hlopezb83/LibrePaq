@@ -18,7 +18,7 @@ type OAuthConfig = {
   resource: string;
   issuer: string;
   jwks: string;
-  client: string;
+  client: string | string[];
   prepareEnabled: boolean;
 };
 
@@ -38,6 +38,52 @@ function nonEmpty(value: unknown): value is string {
     value.length > 0 && value.length <= 400;
 }
 
+function deny(challenge: string, status = 401) {
+  return new Response(null, {
+    status,
+    headers: { "Cache-Control": "no-store", "WWW-Authenticate": challenge },
+  });
+}
+
+async function verifyToken(
+  token: string,
+  keys: ReturnType<typeof createRemoteJWKSet>,
+  config: OAuthConfig,
+  clients: ReadonlySet<string>,
+) {
+  try {
+    const { payload } = await jwtVerify(token, keys, {
+      algorithms: ["RS256", "ES256"],
+      audience: config.resource,
+      issuer: config.issuer,
+      requiredClaims: ["sub", "exp", "iat"],
+      maxTokenAge: "1 hour",
+      clockTolerance: 5,
+    });
+    const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+    const client = payload.client_id ?? payload.azp;
+    if (
+      !nonEmpty(payload.sub) || !nonEmpty(client) || !clients.has(client) ||
+      (payload.azp !== undefined && payload.azp !== client) ||
+      aud.length !== 1 || aud[0] !== config.resource || !nonEmpty(payload.scope)
+    ) return null;
+    return { client, subject: payload.sub, scopes: payload.scope.split(/\s+/) };
+  } catch {
+    return null;
+  }
+}
+
+function authorizedProfile(access: Reply) {
+  if (
+    access.error || !nonEmpty(access.data?.profileId) ||
+    (access.data.scope !== "read" && access.data.scope !== "prepare")
+  ) return null;
+  return {
+    id: access.data.profileId,
+    prepare: access.data.scope === "prepare",
+  };
+}
+
 export function createOAuth(
   config: OAuthConfig,
   prefix: string,
@@ -48,7 +94,13 @@ export function createOAuth(
   const keys = createRemoteJWKSet(secureUrl(config.jwks), {
     [customFetch]: fetchKeys,
   });
-  if (!nonEmpty(config.client) || !resource.pathname.endsWith("/oauth/mcp")) {
+  const clients = new Set(
+    Array.isArray(config.client) ? config.client : [config.client],
+  );
+  if (
+    !clients.size || ![...clients].every(nonEmpty) ||
+    !resource.pathname.endsWith("/oauth/mcp")
+  ) {
     throw new Error("Invalid OAuth configuration");
   }
 
@@ -59,6 +111,7 @@ export function createOAuth(
   const readScope = prefix + ".read";
   const prepareScope = prefix + ".prepare";
   const challenge = 'Bearer resource_metadata="' + metadata + '"';
+  const invalid = challenge + ', error="invalid_token"';
   const scopes = config.prepareEnabled
     ? [readScope, prepareScope]
     : [readScope];
@@ -97,67 +150,34 @@ export function createOAuth(
         return new Response(null, { status: 405, headers: { Allow: "POST" } });
       }
 
-      const denied = (value: string, status = 401) =>
-        new Response(null, {
-          status,
-          headers: { "Cache-Control": "no-store", "WWW-Authenticate": value },
-        });
       const token = /^Bearer ([\w.-]{1,8192})$/i.exec(
         req.headers.get("Authorization") ?? "",
       )?.[1];
-      if (!token) return denied(challenge);
-      let identity: OAuthIdentity;
-      try {
-        const { payload } = await jwtVerify(token, keys, {
-          algorithms: ["RS256", "ES256"],
-          audience: config.resource,
-          issuer: config.issuer,
-          requiredClaims: ["sub", "exp", "iat"],
-          maxTokenAge: "1 hour",
-          clockTolerance: 5,
-        });
-        const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-        const client = payload.client_id ?? payload.azp;
-        if (
-          !nonEmpty(payload.sub) || client !== config.client ||
-          (payload.azp !== undefined && payload.azp !== config.client) ||
-          aud.length !== 1 || aud[0] !== config.resource ||
-          !nonEmpty(payload.scope)
-        ) {
-          return denied(challenge + ', error="invalid_token"');
-        }
-        const granted = payload.scope.split(/\s+/);
-        if (!granted.includes(readScope)) {
-          return denied(
-            challenge + ', error="insufficient_scope", scope="' + readScope +
-              '"',
-            403,
-          );
-        }
-        identity = {
-          issuer: config.issuer,
-          subject: payload.sub,
-          client: config.client,
-          prepare: config.prepareEnabled && granted.includes(prepareScope),
-        };
-      } catch {
-        return denied(challenge + ', error="invalid_token"');
+      if (!token) return deny(challenge);
+      const verified = await verifyToken(token, keys, config, clients);
+      if (!verified) return deny(invalid);
+      if (!verified.scopes.includes(readScope)) {
+        return deny(
+          challenge + ', error="insufficient_scope", scope="' + readScope + '"',
+          403,
+        );
       }
+      const identity = {
+        issuer: config.issuer,
+        subject: verified.subject,
+        client: verified.client,
+        prepare: config.prepareEnabled &&
+          verified.scopes.includes(prepareScope),
+      };
       const invoke = (action: string, args: Data) =>
         call(identity, action, args);
-      const access = await invoke(context, {});
-      if (
-        access.error || !nonEmpty(access.data?.profileId) ||
-        (access.data.scope !== "read" && access.data.scope !== "prepare")
-      ) {
-        return denied(challenge + ', error="invalid_token"');
-      }
-
+      const profile = authorizedProfile(await invoke(context, {}));
+      if (!profile) return deny(invalid);
       return serve({
-        profileId: access.data.profileId,
-        write: identity.prepare && access.data.scope === "prepare",
-        challenge: challenge +
-          ', error="invalid_token", error_description="Verifica el acceso en el ERP"',
+        profileId: profile.id,
+        write: identity.prepare && profile.prepare,
+        challenge: invalid +
+          ', error_description="Verifica el acceso en el ERP"',
       }, invoke);
     },
     toolDescriptors(
@@ -205,13 +225,19 @@ export function loadMcpOAuth(prefix: string) {
   const resource = env("RESOURCE");
   const issuer = env("ISSUER");
   const jwks = env("JWKS");
-  const client = env("CLIENT_ID");
+  const client = env("CLIENT_IDS")?.split(",").map((id) => id.trim()) ??
+    env("CLIENT_ID");
   if (!resource || !issuer || !jwks || !client) return null;
-  return createOAuth({
-    resource,
-    issuer,
-    jwks,
-    client,
-    prepareEnabled: env("PREPARE") === "true",
-  }, prefix);
+  try {
+    return createOAuth({
+      resource,
+      issuer,
+      jwks,
+      client,
+      prepareEnabled: env("PREPARE") === "true",
+    }, prefix);
+  } catch {
+    console.warn("Configuración MCP OAuth inválida");
+    return null;
+  }
 }

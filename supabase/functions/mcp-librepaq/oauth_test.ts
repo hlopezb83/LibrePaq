@@ -4,8 +4,10 @@ import { mcp } from "./handler.ts";
 
 const issuer = "https://id.example.test";
 const client = "chatgpt-erp-lab";
+const secondClient = "codex-erp-lab";
 const resource = "https://mcp.example.test/functions/v1/mcp-librepaq/oauth/mcp";
 const profileId = "4fd5183d-01ac-488f-9b84-d7a015923aad";
+const secondProfile = "72499df9-9a3c-46eb-8138-aafef52128c2";
 const context = "access";
 
 function equal(actual: unknown, expected: unknown) {
@@ -24,7 +26,13 @@ Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión
   };
   const keys = () => Promise.resolve(Response.json({ keys: [publicJwk] }));
   const oauth = createOAuth(
-    { resource, issuer, jwks: issuer + "/jwks", client, prepareEnabled: false },
+    {
+      resource,
+      issuer,
+      jwks: issuer + "/jwks",
+      client: [client, secondClient],
+      prepareEnabled: false,
+    },
     "lp",
     keys,
   );
@@ -54,7 +62,12 @@ Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión
         }
         equal(user.prepare, false);
         equal(action, context);
-        return { data: { profileId, scope: "prepare" } };
+        return {
+          data: {
+            profileId: user.client === client ? profileId : secondProfile,
+            scope: "prepare",
+          },
+        };
       },
       context,
       (grant, invoke) =>
@@ -101,7 +114,7 @@ Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión
         "lp.read",
       ),
       await token(resource, "lp.read", "operator", "other-client"),
-    await token(resource, "lp.read", "operator", client, "30 seconds ago"),
+      await token(resource, "lp.read", "operator", client, "30 seconds ago"),
     ]
   ) equal((await post(wrong)).status, 401);
   equal((await post(await token(resource, "lp.prepare"))).status, 403);
@@ -132,6 +145,12 @@ Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión
     const response = await (await post(grant, "tools/call", params)).json();
     equal(response.result.structuredContent.id, profileId);
   }
+  const second = await post(
+    await token(resource, "lp.read", "operator", secondClient),
+    "tools/call",
+    params,
+  );
+  equal((await second.json()).result.structuredContent.id, secondProfile);
   revoked = true;
   equal((await post(valid, "tools/call", params)).status, 401);
 });
