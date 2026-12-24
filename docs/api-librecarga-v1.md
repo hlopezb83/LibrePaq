@@ -14,6 +14,10 @@ Antes de transferir documentos, `GET /v1/document-capabilities` permite cotejar 
 
 El acuse de `POST /v1/status` incluye `bankCatalog: true` cuando el vínculo admite el piloto y ambos extremos están libres de suspensión técnica. Si falta la capacidad, conserva los pendientes en origen y comprueba versiones antes de enviar. La pausa contable se mantiene al compartir evidencia. Un enlace revocado, un RFC distinto, una organización ajena, la suspensión o una cuenta incompatible impiden la recepción. Estas rutas no generan propuestas de diario ni pólizas.
 
+Para recepción documental comprueba también `bankDocuments: 1` en las capacidades y envía `x-lc-bank-mode: document` en `POST /v1/bank-preflight` y `POST /v1/bank-statements`. La primera ruta valida organización, empresa vinculada, fechas y cuenta del catálogo por identidad, banco, terminación y moneda. `ready: true` con `documentOnly: true` permite entregar el original aunque falte equivalencia. La comprobación se repite al recibirlo. Ante una incompatibilidad conserva el pendiente en origen.
+
+La primera recepción fija la modalidad por empresa e identificador de estado. Una versión posterior conserva la modalidad del original, aun si el emisor cambia el encabezado. Los originales anteriores mantienen el flujo histórico con auxiliar y proyección de la lectura verificada. Los originales en modo documental guardan PDF, acuses y versiones sin proyectar líneas al recibir, generar pólizas ni tocar libros. El inicio de la vinculación es inclusivo. El permiso de consulta del historial de una empresa no concede facultades sobre otra organización ni sobre el expediente fiscal.
+
 ### Catálogo y equivalencias
 
 `POST /v1/bank-accounts` recibe JSON `{org, accounts: [{bankId, bank, last4, currency}]}`. Usa UUID de organización y cuentas, 0 a 100 cuentas únicas, `BBVA` o `BASE`, cuatro dígitos de terminación y `MXN` o `USD`. El acuse es `{"accepted":true}`. Se reemplazan sólo sugerencias. El despacho elige por empresa una equivalencia `bank:<bankId>` a un auxiliar 102 afectable y exclusivo de igual divisa. Se protege la equivalencia usada por los estados recibidos.
@@ -37,12 +41,18 @@ El acuse devuelve `{id,version,status,support,receivedAt}`. Repetir el envío id
 
 | Código | Recuperación |
 |---|---|
-| `LC_BANK_ACCOUNT`, `LC_BANK_CUTOFF` | Verifica catálogo, equivalencia y fecha de inicio. |
+| `LC_BANK_CATALOG`, `LC_BANK_ACCOUNT`, `LC_BANK_CUTOFF` | Verifica catálogo, identidad de la cuenta y fecha de inicio. Comprueba además la equivalencia al incorporar o al entregar versiones del flujo histórico. |
 | `LC_BANK_DUPLICATE`, `LC_BANK_OVERLAP` | Busca la huella, el estado anterior o la importación manual solapada. Detén los reenvíos automáticos de esa diferencia. |
 | `LC_BANK_CONFLICT`, `LC_BANK_VERSION`, `LC_BANK_BALANCE` | Compara la versión aceptada, conserva su identidad y corrige la secuencia o la lectura en origen. |
 | `LC_BANK_LOCKED`, `LC_BANK_MATCHED` | Conserva el estado anterior. El responsable del cierre o de la conciliación debe revisar la corrección. |
 
 Los cruces humanos individuales y agrupados se protegen ante cambios en las líneas que los sustentan. Se aplican los permisos bancarios de la empresa para leer el original. Esto no habilita la carga al expediente fiscal. Véanse la [guía del despacho](conciliacion-2027.md) y la [guía de MCP](mcp-librepaq.md).
+
+### Consulta e incorporación desde LibrePaq
+
+`erp27_inbox_statements(p_company,p_year,p_month,p_id,p_version)` devuelve los acuses de la empresa y mes sin requerir auxiliar. Para consultar movimientos se indican juntos el identificador y la versión. `hasMapping` indica existencia de una equivalencia y `canImport` permite ofrecer la confirmación. El servidor revalida antes de escribir. `integrated` distingue lectura incorporada y `posted` cuenta renglones con vínculo a movimientos de pólizas aprobadas en Bancos.
+
+Después de la confirmación del contador, `erp27_import_statement(p_company,p_id,p_version,p_support,p_account)` comprueba la empresa, identidad de origen, permisos vigentes, versión, huella, auxiliar y periodos. Devuelve `{company,id,version,support,accountId,count}`. La interfaz compara el acuse con la selección. Ante pérdida o contradicción de respuesta, actualiza primero el historial. La incorporación tampoco realiza cruces ni genera pólizas.
 
 **Desactivar LibreCarga → Desactivar y desvincular** llama a `lc_set_enabled(p_company, false)`. Impide generar códigos, recibir movimientos y aprobar pendientes. La Bóveda conserva los originales ya contabilizados para usuarios con acceso. Volver a activar requiere una vinculación nueva. Para una interrupción temporal conviene pausar la sincronización en LibreCarga.
 

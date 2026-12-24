@@ -1,4 +1,5 @@
 import { BankPreview, FiscalInbox } from './fiscal-bancos/RevisionDocumental';
+import { ConsultaDocumental } from './librecarga/RecepcionBancaria';
 import { VALID_DIOT_OPERACIONES } from '../shared/engine/diot-txt';
 import type { DiotTipoOperacion } from '../shared/types/fiscal-annual.types';
 import { ConciliacionBancosTab } from './fiscal-bancos/ConciliacionBancosTab';
@@ -28,6 +29,8 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
       {!isPartnerPortal && safeActiveTab === 'CONCILIACION' && (
         <div role="tabpanel" id="fb-panel-CONCILIACION" aria-labelledby="fb-tab-CONCILIACION" className="min-w-0 max-w-full">
           {estado.accessError && <p role="alert">No se pudo verificar el acceso a la revisión.</p>}
+          {pilot2027 && !isReadOnlyClient && scope.actor && scope.year > 0 && scope.month > 0 &&
+            <ConsultaDocumental scope={{ company: scope.company, actor: scope.actor, year: scope.year, month: scope.month }} />}
           {pilot2027 && estado.permissions?.bank && scope.year>0 && scope.month>=1 && scope.month<=12 && !isReadOnlyClient && !isPeriodLocked && <>
             {estado.permissions.review && <FiscalInbox key={'f'+identity} scope={scope} refresh={()=>void refetchRecon()}/>}
             {preview===identity&&effectiveBankId&&<BankPreview key={identity} scope={scope} refresh={()=>void refetchRecon()}/>}

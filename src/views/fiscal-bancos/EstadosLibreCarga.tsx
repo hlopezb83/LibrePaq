@@ -3,6 +3,8 @@ import { OriginalBancario } from '../../components/OriginalBancario';
 import { useQuery } from '@tanstack/react-query';
 import { Button, SectionCard } from '../../components/ui';
 import type { BankPeriod } from '../../lib/bank-review';
+import { downloadBlobFile } from '../../lib/formatters';
+import { receivedLines, type InboxScope, type BankDocument } from '../../lib/librecarga/recepcion-bancaria';
 import { monthCovered, statementHistory, statementLines, type StatementReceipt } from '../../lib/librecarga/estados';
 
 const labels = {
@@ -11,7 +13,7 @@ const labels = {
 const guidance = {
   received: 'Aún falta la lectura. Consulta el procesamiento en LibreCarga.',
   review: 'La lectura necesita revisión en LibreCarga. Hasta verificarla, las líneas están fuera de conciliación.',
-  verified: 'Los movimientos están disponibles para conciliar. Cada cruce requiere confirmación.',
+  verified: 'Revisa la incorporación en Integraciones → LibreCarga → Estados bancarios. Cada cruce requiere confirmación.',
   withdrawn: 'El PDF y los acuses se conservan sólo para consulta. Consulta el motivo en LibreCarga y comprueba allí la carga del estado correcto.',
 };
 const options = { retry: false, retryOnMount: false, gcTime: 0, refetchOnWindowFocus: false };
@@ -31,16 +33,24 @@ export function useEstadosLibreCarga(scope?: BankPeriod) {
 
 type Detail = { scope: BankPeriod; item: StatementReceipt };
 
-export function LineasRecibidas({ scope, item }: Detail) {
+type InboxDetail = { inbox: true; scope: InboxScope; item: BankDocument };
+export function LineasRecibidas(props: (Detail & { inbox?: false }) | InboxDetail) {
+  const { scope, item } = props;
   const [page, setPage] = useState(0);
   const rows = useQuery({
-    ...options, queryKey: ['erp27-lines', scope, item.id, item.version],
-    queryFn: ({ signal }) => statementLines(scope, item, signal),
+    ...options, queryKey: props.inbox ? ['erp27-inbox-lines', scope, item.id, item.version, item.support] :
+      ['erp27-lines', scope, item.id, item.version],
+    queryFn: ({ signal }) => props.inbox ? receivedLines(props.scope, props.item, signal) :
+      statementLines(props.scope, props.item, signal),
   });
   if (rows.isError) return <p role="alert">No se pudieron comprobar las líneas de esta versión.{' '}
     <button type="button" className="underline" onClick={() => void rows.refetch()}>Reintentar</button></p>;
   if (!rows.data) return <p role="status">Consultando las líneas…</p>;
   return <>
+    {props.inbox && <Button size="sm" variant="secondary" onClick={() => downloadBlobFile(
+      'Movimientos-' + item.from + '-v' + item.version + '.json',
+      JSON.stringify({ id: item.id, version: item.version, currency: item.currency, support: item.support, lines: rows.data }),
+      'application/json')}>Descargar movimientos</Button>}
     <div className="overflow-x-auto">
       <table className="w-full text-left">
         <caption className="sr-only">Movimientos del estado bancario, versión {item.version}</caption>
@@ -125,7 +135,7 @@ export function EstadosLibreCarga({ scope, statements, refresh }: {
     </div>
     {query.isError ? <p role="alert">No se pudo comprobar la recepción. Revisa tus permisos y vuelve a actualizar.</p> :
       query.isPending ? <p role="status">Consultando estados de cuenta…</p> :
-      groups.size === 0 ? <p className="text-sm">Sin acuse para esta cuenta y mes. Revisa el envío en LibreCarga y la equivalencia bancaria en Configuración de LibreCarga en LibrePaq.</p> :
+      groups.size === 0 ? <p className="text-sm">Sin acuse asociado a este auxiliar y mes. Consulta los originales en Integraciones → LibreCarga → Estados bancarios antes de importar.</p> :
       Array.from(groups.values(), ([item, ...previous]) => item &&
         <Receipt key={item.id + ':' + item.version} scope={scope} item={item} previous={previous} />)}
   </SectionCard>;

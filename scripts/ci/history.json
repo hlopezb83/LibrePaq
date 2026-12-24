@@ -221,5 +221,6 @@
   "supabase/migrations/20261230000081_lp_rebuild_mandate_capture.sql": "476d894be50e99bccb73044bb01730c07fcb1cbe134947972c10683b3bdcbfaa",
   "supabase/migrations/20261230000082_lp_rebuild_cancelled_vat.sql": "465a11987c766fcd1dd7444cb8ad5feacd563e3c90e3ee2648fb562684d093ad",
   "supabase/migrations/20261230000083_lp_rebuild_diary_reads.sql": "1e3ea1f059841d6b368768c06356a2856890856c7bdcc61038dc30e17a4594bd",
-  "supabase/migrations/20261230000084_lp_rebuild_pilot.sql": "43a4cbd10e0d0e5b4e41c6632e4d1ad034fb5ea01e13e101d3b2385573755f1a"
+  "supabase/migrations/20261230000084_lp_rebuild_pilot.sql": "43a4cbd10e0d0e5b4e41c6632e4d1ad034fb5ea01e13e101d3b2385573755f1a",
+  "supabase/migrations/20261230000085_lp_recepcion_documental.sql": "f51cbc14b40a8dc3a96aec7a610c853b5b5927be6707b902bf70b1828f64c7c9"
 }

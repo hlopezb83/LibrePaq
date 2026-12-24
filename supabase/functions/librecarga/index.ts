@@ -125,7 +125,7 @@ async function handle(req: Request) {
   if (path === "/v1/document-capabilities" && req.method === "GET") {
     const result = await db.rpc("erp27_document_capabilities", { p_hash: hash, p_org: link.org_id });
     if (result.error) return failed(result.error);
-    return result.data ? json(result.data) : invalid("LC_NOT_CONNECTED", 403);
+    return result.data ? json({ ...result.data, bankDocuments: 1 }) : invalid("LC_NOT_CONNECTED", 403);
   }
   if (path === "/v1/bank-preflight" && req.method === "POST") {
     if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
@@ -133,7 +133,10 @@ async function handle(req: Request) {
     if (!validCatalog({ org, accounts: [bankInfo] }, link.org_id) || !validDay(from) || !validDay(to)) {
       return invalid("LC_INVALID_CATALOG", 422);
     }
-    const result = await db.rpc("erp27_bank_preflight", {
+    const preflight = req.headers.get("x-lc-bank-mode") === "document"
+      ? "erp27_document_preflight"
+      : "erp27_bank_preflight";
+    const result = await db.rpc(preflight, {
       p_hash: hash, p_org: link.org_id, p_bank: bankInfo.bankId, p_bank_name: bankInfo.bank,
       p_last4: bankInfo.last4, p_currency: bankInfo.currency, p_from: from, p_to: to,
     });
@@ -149,7 +152,7 @@ async function handle(req: Request) {
   }
   if (bank) {
     if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
-    const result = await receiveBankStatement(db, hash, link.org_id, req);
+    const result = await receiveBankStatement(db, hash, link.org_id, req, req.headers.get("x-lc-bank-mode") === "document");
     return result.error ? failed(result.error) : json(result.data);
   }
   // Sólo el vínculo activo autenticado puede recuperar su propio acuse.
