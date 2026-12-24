@@ -229,5 +229,6 @@
   "supabase/migrations/20261230000089_lp_desaplicar_grupo.sql": "698628aa3bf4c5da5bfc479955ef50300d19fea1c8929820294c069443468ec0",
   "supabase/migrations/20261230000090_lp_mcp_motivos_bancarios.sql": "287f4cb2edcd30dc12bd11fc55fce770ca1e0a1b763ee24def2b82c0029cba6a",
   "supabase/migrations/20261230000091_lp_reconstruccion_incorporacion_pendiente.sql": "19e83a18e825d8ce65d85b97e994521fc1f637cdae2ec47d421248660512bd9d",
-  "supabase/migrations/20261230000092_lp_mcp_dictamen_poliza.sql": "4341f1d1cd37887e61edf735f8a553b889b3f8b484c2f7e958d128b6373f332e"
+  "supabase/migrations/20261230000092_lp_mcp_dictamen_poliza.sql": "4341f1d1cd37887e61edf735f8a553b889b3f8b484c2f7e958d128b6373f332e",
+  "supabase/migrations/20261230000093_lp_mcp_filas_verificadas.sql": "58f4aef5b8c073060f75bcdcb64258993204d701e840c2dc7f3f80177c231945"
 }
