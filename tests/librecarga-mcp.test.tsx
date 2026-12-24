@@ -102,6 +102,7 @@ test('Equivalentes, conflictos, divisas, vencimiento y acuses no habilitan una n
   expect(changed).toContain('Situación actual');
   expect(changed).not.toContain('Aprobar y registrar');
   expect(screen({ changed: true, error: 'MCP_PERIOD' })).toContain('periodo está cerrado');
+  expect(screen({ changed: true, error: 'MCP_CURRENCY' })).toContain('moneda de la partida contable es incompatible');
   const review = screen({ snapshot: { ...link, intent: 'review', reason: 'existing',
     documents: [{ uuid: 'doc', folio: 'F1' }], proposals: [{ status: 'pending' }] } });
   expect(review).toContain('Documento F1');
@@ -111,6 +112,38 @@ test('Equivalentes, conflictos, divisas, vencimiento y acuses no habilitan una n
   expect(screen({ expiresAt: '2020-10-31T11:00:00Z' })).toContain('venció');
   expect(screen({ receipt })).toContain('Abrir póliza');
   expect(screen({ receipt })).not.toContain('Aprobar y registrar');
+});
+
+test('Una distribución reconstruida muestra el remanente y pide revisión independiente', () => {
+  const rebuild: McpDetail = {
+    ...detail,
+    snapshot: {
+      ...detail.snapshot, intent: 'rebuild', currency: 'USD', amount: 7000,
+      movements: [], balances: [],
+      rebuild: {
+        bookId: crypto.randomUUID(), revision: 3,
+        preview: [{
+          line: crypto.randomUUID(), date: detail.snapshot.date, movement: 'mov-1', journalId: 'pol-1',
+          nominal: '7000', rate: '20', mxn: '140000', bankAmount: '10000',
+          bankRemainingBefore: '10000', bankRemainingAfter: '3000', journalRemainingMxn: '60000',
+        }],
+      },
+    },
+  };
+  const screen = (change: Partial<McpDetail>) => render(<McpReview context={context}
+    detail={{ ...rebuild, ...change }} refresh={refresh}/>);
+  expect(screen({})).toContain('3,000.00');
+  exercise(() => McpReview({ context, detail: rebuild, refresh }), [
+    tree => {
+      expect(button(tree, 'Confirmar y enviar a revisión').disabled).toBe(true);
+      check(tree);
+    },
+    tree => expect(button(tree, 'Confirmar y enviar a revisión').disabled).toBe(false),
+  ]);
+  expect(screen({ changed: true })).not.toContain('Confirmar y enviar a revisión');
+  const result = screen({ receipt: { ...receipt, intent: 'rebuild', journal: null, group: id } });
+  expect(result).toContain('Enviada a revisión en Reconstrucción');
+  expect(result).not.toContain('Aprobar y registrar póliza');
 });
 
 test('La sesión humana usa sólo la RPC de empresa y la versión leída para cada decisión', async () => {

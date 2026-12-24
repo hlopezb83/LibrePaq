@@ -19,6 +19,7 @@ type Statement = {
     {
       id: string;
       date: string;
+      settlementDate?: string;
       reference: string;
       description: string;
       amount: number;
@@ -108,6 +109,7 @@ export function validStatement(s: unknown, org: string): s is Statement {
       !onlyKeys(line, [
         "id",
         "date",
+        "settlementDate",
         "reference",
         "description",
         "amount",
@@ -115,6 +117,7 @@ export function validStatement(s: unknown, org: string): s is Statement {
       ]) ||
       !id(line.id) || ids.has(line.id.toLowerCase()) || !validDay(line.date) ||
       line.date < s.from || line.date > s.to ||
+      (line.settlementDate !== undefined && !validDay(line.settlementDate)) ||
       !text(line.reference, 512) || !text(line.description, 2048) ||
       !amount(line.amount) || line.amount === 0 ||
       typeof line.page !== "number" ||

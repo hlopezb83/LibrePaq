@@ -1,0 +1,14 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "SHA-256 verificados de dos versiones de la migración 87; sólo esta entrada del inventario"
+condition = "AND"
+paths = ['''^scripts/ci/history\.json$''']
+regexTarget = "line"
+# Se usan clases de un carácter para preservar los literales sin que el patrón
+# se confunda a su vez con una clave. La regla exige ruta, nombre y huella.
+regexes = ['''^(?:\r?\n)?[ \t]*"supabase/migrations/20261230000087_lp_mcp_oauth\.sql": "(?:[5]6803af0[b]bea44c7[3]fcb5bc7[7]d3d4500[8]e5835ff[e]79b4cb1[3]09d60ee[c]cb074ce|[e]1e3415e[1]689c954[2]7108780[8]66f6d49[3]994fd1d[8]648f801[c]98b615a[0]8a17935)",?[ \t]*(?:\r?\n)?$''']

@@ -4,14 +4,16 @@ export { librePaqMcpUrl } from '../supabase';
 
 const id = z.guid();
 const time = z.iso.datetime({ offset: true });
-const intent = z.enum(['journal', 'link', 'review']);
+const intent = z.enum(['journal', 'link', 'review', 'rebuild']);
 const decision = z.enum(['approve', 'reject', 'return']);
 const scope = z.enum(['read', 'prepare']);
 const status = z.object({
   keys: z.array(z.object({ id, issuedAt: time, expiresAt: time, scope })),
   requests: z.array(z.object({ id, expiresAt: time, intent, bankCode: z.string(), date: z.iso.date(), decision: decision.nullable() })),
 });
-const receipt = z.object({ id, version: id, decision, at: time, actor: id, journal: z.string().nullable(), intent });
+const receipt = z.object({
+  id, version: id, decision, at: time, actor: id, journal: z.string().nullable(), intent, group: id.nullish(),
+});
 const snapshot = z.object({
   intent,
   reason: z.enum(['currency', 'existing']).nullable(),
@@ -37,6 +39,23 @@ const snapshot = z.object({
   })),
   documents: z.array(z.object({ uuid: z.string(), folio: z.string().nullable() })),
   proposals: z.array(z.object({ status: z.string() })),
+  rebuild: z.object({
+    bookId: id,
+    revision: z.number().int().nonnegative(),
+    preview: z.array(z.object({
+      line: id,
+      movement: z.string(),
+      journalId: z.string(),
+      date: z.iso.date(),
+      nominal: z.string(),
+      rate: z.string(),
+      mxn: z.string(),
+      bankAmount: z.string(),
+      bankRemainingBefore: z.string(),
+      bankRemainingAfter: z.string(),
+      journalRemainingMxn: z.string(),
+    })).min(1).max(40),
+  }).optional(),
 });
 const detail = z.object({
   id, version: id, expiresAt: time, changed: z.boolean(), snapshot,
@@ -53,6 +72,7 @@ export function requestError(code: string) {
   if (code === 'MCP_LIMIT') return 'Ya tienes cinco accesos. Revoca uno antes de generar otro.';
   if (code === 'MCP_PERIOD') return 'El periodo está cerrado.';
   if (code === 'MCP_LINE') return 'La partida ya se concilió o cambió en Bancos.';
+  if (code === 'MCP_CURRENCY') return 'La moneda de la partida contable es incompatible con la del estado bancario. Revisa la cuenta de origen.';
   if (code === 'MCP_ACCOUNT') return 'Cambió el auxiliar o su equivalencia. Revisa Configuración.';
   if (code === 'MCP_EVIDENCE') return 'Comprueba la última lectura del PDF en Bancos.';
   if (code === 'MCP_ACCESS') return 'Verifica la empresa, tu autorización y la vigencia del enlace.';

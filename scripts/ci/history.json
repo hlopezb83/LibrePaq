@@ -222,5 +222,13 @@
   "supabase/migrations/20261230000082_lp_rebuild_cancelled_vat.sql": "465a11987c766fcd1dd7444cb8ad5feacd563e3c90e3ee2648fb562684d093ad",
   "supabase/migrations/20261230000083_lp_rebuild_diary_reads.sql": "1e3ea1f059841d6b368768c06356a2856890856c7bdcc61038dc30e17a4594bd",
   "supabase/migrations/20261230000084_lp_rebuild_pilot.sql": "43a4cbd10e0d0e5b4e41c6632e4d1ad034fb5ea01e13e101d3b2385573755f1a",
-  "supabase/migrations/20261230000085_lp_recepcion_documental.sql": "00c920e2c3ab82be95329b2461b2727e45a3849a6250d965bd0a19a5b4871341"
+  "supabase/migrations/20261230000085_lp_recepcion_documental.sql": "00c920e2c3ab82be95329b2461b2727e45a3849a6250d965bd0a19a5b4871341",
+  "supabase/migrations/20261230000086_lp_mcp_banco.sql": "2b46c33ce320a4ecc29e22d89e5cee948b32c2665d66ad06d090cf9817bd62a1",
+  "supabase/migrations/20261230000087_lp_mcp_oauth.sql": "e1e3415e1689c95427108780866f6d493994fd1d8648f801c98b615a08a17935",
+  "supabase/migrations/20261230000088_lp_mcp_rebuild.sql": "3cd2e4fa0517de141b4073030e18f5fdfaacd6d1c3cc97db204a70af0f716d9b",
+  "supabase/migrations/20261230000089_lp_desaplicar_grupo.sql": "698628aa3bf4c5da5bfc479955ef50300d19fea1c8929820294c069443468ec0",
+  "supabase/migrations/20261230000090_lp_mcp_motivos_bancarios.sql": "287f4cb2edcd30dc12bd11fc55fce770ca1e0a1b763ee24def2b82c0029cba6a",
+  "supabase/migrations/20261230000091_lp_reconstruccion_incorporacion_pendiente.sql": "19e83a18e825d8ce65d85b97e994521fc1f637cdae2ec47d421248660512bd9d",
+  "supabase/migrations/20261230000092_lp_mcp_dictamen_poliza.sql": "4341f1d1cd37887e61edf735f8a553b889b3f8b484c2f7e958d128b6373f332e",
+  "supabase/migrations/20261230000093_lp_mcp_filas_verificadas.sql": "58f4aef5b8c073060f75bcdcb64258993204d701e840c2dc7f3f80177c231945"
 }

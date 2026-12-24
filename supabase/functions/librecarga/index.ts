@@ -125,7 +125,7 @@ async function handle(req: Request) {
   if (path === "/v1/document-capabilities" && req.method === "GET") {
     const result = await db.rpc("erp27_document_capabilities", { p_hash: hash, p_org: link.org_id });
     if (result.error) return failed(result.error);
-    return result.data ? json({ ...result.data, bankDocuments: 1 }) : invalid("LC_NOT_CONNECTED", 403);
+    return result.data ? json({ ...result.data, bankDocuments: 1, bankSettlementDate: 1 }) : invalid("LC_NOT_CONNECTED", 403);
   }
   if (path === "/v1/bank-preflight" && req.method === "POST") {
     if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
