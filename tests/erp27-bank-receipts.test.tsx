@@ -9,7 +9,7 @@ import { useVistaFiscal } from '../src/views/DiotBancosView';
 import * as companyContext from '../src/context/CompanyContext';
 import { screenState } from './fiscal-bancos-render';
 import { ConciliacionBancosTab } from '../src/views/fiscal-bancos/ConciliacionBancosTab';
-import { LineasRecibidas } from '../src/views/fiscal-bancos/EstadosLibreCarga';
+import { LineasRecibidas } from '../src/components/LineasRecibidas';
 import { OriginalBancario } from '../src/components/OriginalBancario';
 import { BankMapping, BancosOrigen, UltimoContacto } from '../src/views/librecarga/BancosOrigen';
 import { Button } from '../src/components/ui';

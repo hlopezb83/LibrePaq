@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useAuth } from '../context/AuthContext';
-import { useCompany } from '../context/CompanyContext';
+import { useCompany, useOptionalCompany } from '../context/CompanyContext';
 import { canManageLibreCarga } from '../lib/librecarga/acceso';
 import { showBridge } from '../lib/librecarga/configuracion';
 import { Button } from '../components/ui';
@@ -21,10 +21,11 @@ import { PorCausa } from './librecarga/PorCausa';
 import { Excepciones } from './librecarga/Excepciones';
 import { Bitacora } from './librecarga/Seguimiento';
 import { Conciliacion } from './librecarga/Conciliacion';
+import { RecepcionBancaria } from './librecarga/RecepcionBancaria';
 import { ReconstruccionEjercicio } from './reconstruccion/ReconstruccionEjercicio';
 
 const sections = [
-  'Bandeja', 'Por causa', 'Excepciones', 'Conciliación', 'Histórico', 'Reclasificación', 'Configuración', 'Rentabilidad',
+  'Bandeja', 'Estados bancarios', 'Por causa', 'Excepciones', 'Conciliación', 'Histórico', 'Reclasificación', 'Configuración', 'Rentabilidad',
 ] as const;
 
 // Volver a abrir la fila en revisión conserva su borrador. Otra fila inicia una revisión limpia.
@@ -61,6 +62,8 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
   const link = useQuery({ queryKey: ['lc', company.id, 'link'], queryFn: () => companyLink(company.id) });
   const connected = link.isSuccess && !!link.data?.active;
   const contact = useBankCatalog(company.id, connected);
+  const actor = useOptionalCompany()?.actorId;
+  const bankActor = connected && contact.isSuccess && contact.data.pilot && actor;
   const connectionHint = link.isPending ? 'Verificando conexión con LibreCarga…'
     : link.isError ? 'No se pudo verificar la conexión con LibreCarga.'
     : connected ? undefined
@@ -97,18 +100,16 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
       </header>
       <ReconstruccionEjercicio companyId={company.id} year={company.currentYear} period={company.currentPeriod} />
       <nav aria-label='Secciones de LibreCarga' className='flex flex-wrap gap-2'>
-        {sections.filter(a => connected || !['Reclasificación', 'Por causa', 'Excepciones', 'Conciliación'].includes(a)).map((a) => (
-          <Button
-            key={a}
-            ref={a === 'Configuración' ? configButton : undefined}
-            variant={a === area ? 'primary' : 'secondary'}
-            aria-pressed={a === area}
-            onClick={() => setArea(a)}
-          >
-            {a}
-          </Button>
+        {sections.filter(a => a === 'Estados bancarios' ? bankActor :
+          connected || !['Reclasificación', 'Por causa', 'Excepciones', 'Conciliación'].includes(a)).map((a) => (
+          <Button key={a} ref={a === 'Configuración' ? configButton : undefined}
+            variant={a === area ? 'primary' : 'secondary'} aria-pressed={a === area}
+            onClick={() => setArea(a)}>{a}</Button>
         ))}
       </nav>
+      {area === 'Estados bancarios' && bankActor && <RecepcionBancaria
+        scope={{ company: company.id, actor: bankActor, year: company.currentYear, month: company.currentPeriod }}
+        configure={contact.data?.authorized ? () => setArea('Configuración') : undefined} />}
       {link.isPending && <p role='status'>{connectionHint}</p>}
       {link.isError && (
         <div role='alert' className='flex flex-wrap items-center gap-2 text-red-800'>

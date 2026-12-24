@@ -2,12 +2,12 @@
 
 **Una carga por cuenta y periodo.** Tesorería sube el PDF original a LibreCarga. En LibrePaq, el despacho verifica la recepción, concilia y decide qué registrar. La entrega del PDF conserva la pausa contable. Tampoco crea una póliza, reconoce un ingreso ni determina una deducción.
 
-## 1. Preparar la empresa y las cuatro cuentas
+## 1. Preparar la empresa y sus cuentas
 
 1. Comprueba nombre y RFC. En **Integraciones → LibreCarga → Configuración** verifica el vínculo. El **inicio de la integración** incluye ese día. Para revisar lo disponible de Elogistix se solicitó el 1 de enero de 2026. En **Conciliación**, la fecha de corte indica el último día de la comparación. Cambiarla sólo cambia la consulta.
 2. Anota la **última comunicación**. Los conteos de pendientes y errores corresponden a esa hora. La pausa alcanza los envíos contables. Una suspensión técnica detiene también catálogo y PDF. El responsable de LibreCarga revisa la cola y sus reintentos. Evita reactivar envíos para obtener un PDF.
-3. En **Equivalencias bancarias → Actualizar catálogo** coteja banco, terminación y divisa con el original. Asigna a cada cuenta un auxiliar afectable exclusivo del grupo 102 de la misma moneda. Pulsa **Guardar equivalencia bancaria**. Comprueba por separado BBVA MXN, BBVA USD, Banco BASE MXN y Banco BASE USD. Si faltan auxiliares, créalos en el catálogo de cuentas sólo tras comprobar que no existan con otro nombre.
-4. Si dos cuentas comparten banco, terminación y moneda, detente y solicita la aclaración a Tesorería. Si existe evidencia recibida, el sistema protege la equivalencia. Escala un mapeo erróneo antes de intentar mover documentos.
+3. En **Equivalencias bancarias → Actualizar catálogo** coteja banco, terminación y divisa con el original. Controla cada cuenta por separado, incluso si hay dos del mismo banco en pesos. Para recibir documentos nuevos basta un banco válido en el catálogo de la empresa vinculada. Si dos cuentas comparten banco, terminación y moneda, solicita una aclaración a Tesorería.
+4. Para incorporar movimientos, asigna un auxiliar afectable exclusivo del grupo 102, de naturaleza deudora y de la misma moneda. Evita las cuentas genéricas del catálogo histórico. Si el padrón está activo, verifica que la acreditación cubra todas las fechas. Pulsa **Guardar equivalencia bancaria**. Si falta el auxiliar, descarta que ya exista con otro nombre antes de solicitar el alta. Revisa las asignaciones equivocadas con el despacho sin borrar el historial.
 
 | Persona | Alcance del piloto en LibrePaq |
 |---|---|
@@ -20,20 +20,36 @@ Al dar de baja a alguien, revisa tanto la autorización del despacho como la mem
 
 ## 2. Revisar el estado de cuenta
 
-Abre **Bancos y declaración → Conciliación**. Selecciona ejercicio, mes y auxiliar. En **Estados de cuenta de LibreCarga** pulsa **Actualizar recepción** y compara el acuse con el de Tesorería.
+En LibrePaq abre **Integraciones → LibreCarga → Estados bancarios**. Elige **Mes de consulta** y pulsa **Actualizar recepción**. Este filtro conserva el periodo contable de la empresa. Compara el acuse con el de Tesorería. El personal con acceso bancario también puede usar **Bancos y declaración → Conciliación → Consultar originales de LibreCarga sin elegir auxiliar** para consultar los mismos documentos en modo lectura.
+
+**Ver PDF original** comprueba la huella y permite abrir o descargar el archivo. **Consultar versión** cambia el acuse, los saldos y los movimientos que se muestran. **Descargar acuse** y **Descargar movimientos** guardan el detalle en JSON. La consulta abarca los estados de esa empresa que cubren algún día del mes elegido. Si el documento abarca varios meses, revisa el intervalo completo antes de incorporarlo una sola vez.
 
 | Lo que aparece | Siguiente paso |
 |---|---|
-| Sin acuse | Comprueba cuenta, equivalencia, periodo, última comunicación y entrega en LibreCarga. Ante una interrupción, reintenta allí el mismo envío. |
+| Sin acuse | Comprueba empresa, cuenta, periodo, última comunicación y entrega en LibreCarga. Ante una interrupción, recupera allí el mismo envío. Evita cargar otro PDF o CSV. |
 | PDF recibido | Abre **Ver PDF original** y coteja titular, terminación, moneda y páginas. La lectura aún está pendiente. |
 | Revisar en LibreCarga | Avisa a Tesorería. Debe comparar la lectura con el PDF y corregir en origen. Las líneas pendientes quedan fuera de la conciliación. |
-| Lectura verificada | Comprueba **Ver movimientos** contra el PDF, incluyendo página, fecha, referencia, signo e importe. Usa **Consultar versión** para ver qué cambió. Sólo la vigente entra a conciliación. |
+| Lectura verificada | Comprueba **Ver movimientos** contra el PDF, incluyendo página, fecha, referencia, signo e importe. Si falta equivalencia, **Revisar equivalencias** lleva a la configuración de LibrePaq. |
 | Retirado en LibreCarga | Tesorería corrigió una carga antes de comprobar cifras. Conserva las versiones recibidas para consulta. Revisa con Tesorería el motivo y el acuse del estado correcto. Si el retiro llegó antes del original, el despacho sólo acusa el retiro y no recibe el PDF. |
 | Duplicado, periodo solapado o diferencia de huella | Detente. Localiza el estado o importación manual anterior, conserva ambos comprobantes y solicita el cotejo. Evita una segunda carga o borrar la evidencia para forzar el envío. |
 
 Lleva un control por banco, terminación, divisa y mes. Registra versión, páginas, número de movimientos, apertura, abonos, cargos, cierre, diferencias, responsable y fecha de revisión. Verifica **saldo inicial + abonos − cargos = saldo final** y compara con el cierre bancario anterior. Después contrasta el auxiliar de LibreCarga cuando exista y los libros de LibrePaq. Conserva la diferencia inicial para investigarla. Distingue un mes sin movimientos comprobado de un PDF faltante.
 
+### Qué significa cada estado
+
+- **Recibido** confirma la entrega documental. La verificación de la lectura por sí sola deja la nueva versión fuera de conciliación.
+- **Por conciliar** indica que la lectura ya se incorporó y hay renglones sin vínculo comprobado a pólizas aprobadas. El contador de vínculos incluye los comprobados en Bancos. Si el año procede de un traslado, revisa también el diario de apertura correspondiente.
+- **Contabilizado** indica que cada renglón tiene un vínculo con una póliza aprobada. Todavía hay que comprobar saldos, diferencias y tratamiento fiscal. **Sin movimientos** identifica una lectura incorporada sin renglones.
+
+### Incorporar una lectura verificada
+
+Con el titular o un contador acreditado, abre la versión vigente y pulsa **Incorporar a conciliación**. Verifica el banco, terminación, moneda, intervalo, versión y auxiliar. Marca **Confirmo el auxiliar y la versión** y pulsa **Confirmar incorporación**. LibrePaq vuelve a comprobar permisos, vigencia, destino, candados y solapamientos. La incorporación deja los cruces y las pólizas para revisión posterior. Si falta respuesta, actualiza la recepción y comprueba el resultado antes de volver a intentarlo.
+
+**Versiones anteriores y alcance del vínculo.** Cada original conserva la modalidad con que llegó. Los documentos recibidos por la ruta anterior mantienen su equivalencia y el tratamiento anterior de las lecturas verificadas. Evita incorporarlos otra vez. La nueva recepción documental exige confirmación para cada versión verificada vigente. Si llega una corrección, compara los cambios y revisa los cruces previos. El sistema puede bloquear cruces o sustituciones hasta resolver la diferencia. La nueva consulta conserva el historial de la empresa. La incorporación requiere el vínculo activo con la organización que envió el original, el RFC correcto y fechas admitidas desde el inicio del vínculo. Una nueva vinculación no autoriza documentos de otra organización.
+
 ## 3. Conciliar sin duplicar
+
+Abre **Bancos y declaración → Conciliación**. Selecciona ejercicio, mes y auxiliar. En **Estados de cuenta de LibreCarga** comprueba la versión asociada.
 
 - Abre **Revisar coincidencias**. Compara la línea con una póliza aprobada. Confirma en lote sólo cruces únicos en ambos sentidos, de igual fecha, importe, sentido y referencia presente. Si cambia la fecha hasta tres días o la referencia exige revisión, coteja el soporte e indica el motivo individual. Una correspondencia de varias partidas requiere revisión aparte.
 - **USD.** Contrasta el nominal con la partida en moneda extranjera y el tipo de cambio documentado de la operación. Por ejemplo, USD 50.01 a 20.00 corresponden a MXN 1,000.20. Si no coincide al centavo, verifica la paridad, la póliza y el desglose. Separa comisiones y diferencias cambiarias. Registra una póliza faltante en **Pólizas** y comprueba su aprobación antes de volver a buscar el cruce. Usa **Libro Mayor** para consultar pesos y el estado para dólares. La cédula, la creación rápida desde el renglón y los cruces agrupados heredados en pesos quedan fuera del flujo USD del piloto.

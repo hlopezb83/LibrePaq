@@ -31,6 +31,12 @@ export type DatabaseFunctions = {
     p_data: Record<string, unknown>;
   }>;
   erp27_access: RpcDef<{p_company:string}>;
+  erp27_inbox_statements: RpcDef<{
+    p_company: string; p_year: number; p_month: number; p_id: string | null; p_version: number | null;
+  }>;
+  erp27_import_statement: RpcDef<{
+    p_company: string; p_id: string; p_version: number; p_support: string; p_account: string;
+  }>;
   erp27_invoice_history: RpcDef<{p_company:string;p_event:string}>;
   erp27_reassign_bank: RpcDef<{
     p_company: string; p_bank: string; p_previous: string; p_next: string; p_reason: string;

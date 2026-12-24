@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { BankPeriod } from '../lib/bank-review';
+import type { Period } from '../lib/bank-review';
 import { statementPdf, type StatementReceipt } from '../lib/librecarga/estados';
 
-type Detail = { scope: BankPeriod; item: StatementReceipt };
+type Detail = { scope: Period & { account?: string }; item: StatementReceipt };
 export function OriginalBancario({ scope, item }: Detail) {
   const file = useQuery({
     retry: false, retryOnMount: false, gcTime: 0, refetchOnWindowFocus: false,

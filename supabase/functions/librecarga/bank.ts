@@ -193,10 +193,11 @@ export async function receiveBankStatement(
   hash: string,
   org: string,
   req: Request,
+  documentary = false,
 ) {
   const { statement, file } = await readStatement(req, org);
   const receive = (probe: boolean) =>
-    db.rpc("erp27_receive_bank", {
+    db.rpc(documentary ? "erp27_receive_document" : "erp27_receive_bank", {
       p_hash: hash,
       p_statement: statement,
       p_probe: probe,

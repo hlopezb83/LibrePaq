@@ -121,7 +121,7 @@ export function BankMapping({ company, source, mapping, current, local, ambiguou
     {current && source && !options.some(a => a.id === current) &&
       <p role="alert">El auxiliar actual no coincide con la moneda, está ocupado o dejó de ser afectable.</p>}
     {current && (confirm ? <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span>Quitar la equivalencia detiene nuevas recepciones de esta cuenta.</span>
+      <span>Sin equivalencia puedes recibir originales. Para incorporar movimientos a conciliación se requiere un auxiliar válido.</span>
       <Button variant="danger" size="sm" disabled={save.isPending} onClick={() => save.mutate({ accountId: null, reason: '' })}>Confirmar retiro</Button>
       <Button variant="secondary" size="sm" disabled={save.isPending} onClick={() => setConfirm(false)}>Cancelar</Button>
     </div> : <Button variant="danger-outline" size="sm" disabled={save.isPending}
