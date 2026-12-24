@@ -108,6 +108,18 @@ export function createOAuth(
   const metadata = resource.origin + proofPath;
   const standardPath = "/.well-known/oauth-protected-resource" +
     resource.pathname;
+  // El gateway público de Supabase puede entregar sólo el nombre de la función
+  // y la ruta interna. El identificador OAuth siempre conserva la URL pública.
+  const routeMethods = new Map([
+    [resource.pathname, "POST"],
+    [proofPath, "GET"],
+    [standardPath, "GET"],
+  ]);
+  const gatewayPrefix = "/functions/v1";
+  if (resource.pathname.startsWith(gatewayPrefix + "/")) {
+    routeMethods.set(resource.pathname.slice(gatewayPrefix.length), "POST");
+    routeMethods.set(proofPath.slice(gatewayPrefix.length), "GET");
+  }
   const readScope = prefix + ".read";
   const prepareScope = prefix + ".prepare";
   const challenge = 'Bearer resource_metadata="' + metadata + '"';
@@ -118,8 +130,7 @@ export function createOAuth(
 
   return {
     matches(path: string) {
-      return path === resource.pathname || path === proofPath ||
-        path === standardPath;
+      return routeMethods.has(path);
     },
     async route(
       req: Request,
@@ -135,10 +146,19 @@ export function createOAuth(
       ) => Promise<Response>,
     ) {
       const path = new URL(req.url).pathname;
-      if (path === proofPath || path === standardPath) {
-        if (req.method !== "GET") {
-          return new Response(null, { status: 405, headers: { Allow: "GET" } });
-        }
+      const method = routeMethods.get(path);
+      if (!method) return new Response(null, { status: 404 });
+      const allow = {
+        Allow: method + ", OPTIONS",
+        "Cache-Control": "no-store",
+      };
+      if (req.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: allow });
+      }
+      if (req.method !== method) {
+        return new Response(null, { status: 405, headers: allow });
+      }
+      if (method === "GET") {
         return Response.json({
           resource: config.resource,
           authorization_servers: [config.issuer],
@@ -146,10 +166,6 @@ export function createOAuth(
           scopes_supported: [readScope],
         }, { headers: { "Cache-Control": "public, max-age=60" } });
       }
-      if (req.method !== "POST") {
-        return new Response(null, { status: 405, headers: { Allow: "POST" } });
-      }
-
       const token = /^Bearer ([\w.-]{1,8192})$/i.exec(
         req.headers.get("Authorization") ?? "",
       )?.[1];

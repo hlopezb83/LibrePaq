@@ -82,11 +82,16 @@ Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión
         ),
     );
   }
-  const post = (bearer?: string, method = "tools/list", params = {}) => {
+  const post = (
+    bearer?: string,
+    method = "tools/list",
+    params = {},
+    url = resource,
+  ) => {
     const headers = new Headers({ "Content-Type": "application/json" });
     if (bearer) headers.set("Authorization", "Bearer " + bearer);
     return hit(
-      new Request(resource, {
+      new Request(url, {
         method: "POST",
         headers,
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
@@ -141,6 +146,9 @@ Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión
     true,
   );
   const params = { name: "lp_perfil", arguments: {} };
+  const pathInterno = resource.replace("/functions/v1/", "/");
+  const tokenInterno = await post(valid, "tools/call", params, pathInterno);
+  equal((await tokenInterno.json()).result.structuredContent.id, profileId);
   for (const grant of [valid, await token(resource, "lp.read")]) {
     const response = await (await post(grant, "tools/call", params)).json();
     equal(response.result.structuredContent.id, profileId);
@@ -153,4 +161,52 @@ Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión
   equal((await second.json()).result.structuredContent.id, secondProfile);
   revoked = true;
   equal((await post(valid, "tools/call", params)).status, 401);
+});
+
+Deno.test("La ruta interna de Supabase conserva el recurso OAuth público", async () => {
+  const oauth = createOAuth({
+    resource,
+    issuer,
+    jwks: issuer + "/jwks",
+    client,
+    prepareEnabled: false,
+  }, "lp");
+  const url = new URL(resource);
+  const nested = url.pathname.replace(/^\/functions\/v1/, "");
+  const suffix = "/.well-known/oauth-protected-resource";
+  const verification = async (path: string, method: string) =>
+    oauth.route(
+      new Request(url.origin + path, { method }),
+      () =>
+        Promise.reject(
+          new Error("La ruta de descubrimiento no debe consultar permisos"),
+        ),
+      context,
+      () =>
+        Promise.reject(
+          new Error("La ruta de descubrimiento no debe llamar MCP"),
+        ),
+    );
+
+  equal(oauth.matches(nested), true);
+  equal(oauth.matches(nested + suffix), true);
+  equal(oauth.matches("/unexpected" + nested), false);
+  const challenge = await verification(nested, "POST");
+  equal(challenge.status, 401);
+  equal(
+    challenge.headers.get("WWW-Authenticate"),
+    'Bearer resource_metadata="' + resource + suffix + '"',
+  );
+  const metadata = await verification(nested + suffix, "GET");
+  equal(metadata.status, 200);
+  equal((await metadata.json()).resource, resource);
+  const preflight = await verification(nested, "OPTIONS");
+  equal(preflight.status, 204);
+  equal(preflight.headers.get("Allow"), "POST, OPTIONS");
+  equal(
+    (await verification(nested + suffix, "OPTIONS")).headers.get("Allow"),
+    "GET, OPTIONS",
+  );
+  equal((await verification(nested + suffix, "POST")).status, 405);
+  equal((await verification("/unexpected" + nested, "POST")).status, 404);
 });
