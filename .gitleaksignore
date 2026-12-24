@@ -14,3 +14,6 @@ a58462cab18da69b02cab20e07153b41cc6a98e0:tests/r28-ola3-sat-cfdi-rep.test.ts:gen
 fe3404037edc69121099c11ec20d35a4e4152eca:src/lib/supabase/supabase-fiel-soap.ts:generic-api-key:205
 # Nombre del almacenamiento local SAT 69-B antes de moverlo de archivo.
 fe3404037edc69121099c11ec20d35a4e4152eca:src/shared/sat-69b.ts:generic-api-key:58
+# Huellas SHA-256 verificadas de 20261230000087_lp_mcp_oauth.sql en sus dos revisiones históricas.
+fe86dc8b54bd99ffa5ffa7eafaab75f85dbb26e0:scripts/ci/history.json:generic-api-key:227
+408d9ff260ef781c319fd1441c989f27ec6671b8:scripts/ci/history.json:generic-api-key:227
