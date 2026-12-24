@@ -93,10 +93,10 @@ test("MCP exige el Bearer de LibrePaq, verifica origen, versión y sólo permite
 
 test("Las herramientas nunca aprueban, resuelven dictámenes ni aceptan datos de otra empresa", async () => {
   let list = await mcp(request("tools/list"), invoke);
-  assert.equal((await list.json()).result.tools.length, 4);
+  assert.equal((await list.json()).result.tools.length, 7);
   const read: Invoke = () => Promise.resolve({ data: { scope: "read" } });
   list = await mcp(request("tools/list"), read);
-  assert.equal((await list.json()).result.tools.length, 3);
+  assert.equal((await list.json()).result.tools.length, 6);
   const args = {
     lineId: crypto.randomUUID(),
     requestId: crypto.randomUUID(),
@@ -151,4 +151,37 @@ test("Las herramientas nunca aprueban, resuelven dictámenes ni aceptan datos de
   const result = (await failed.json()).result;
   assert(result.isError);
   assert(!JSON.stringify(result).includes("privado"));
+});
+
+test("La recepción funciona con lectura y el libro reconstruido exige identificación", async () => {
+  const args = { year: 2026, month: 1 };
+  const call = (name: string, fields: unknown) =>
+    request("tools/call", { name, arguments: fields });
+  const read: Invoke = (_, action, fields) => {
+    if (action === "access") {
+      return Promise.resolve({ data: { scope: "read" } });
+    }
+    assert.equal(action, "recepcion_bancaria");
+    assert.deepEqual(fields, args);
+    return Promise.resolve({
+      data: {
+        view: "reception",
+        documents: [{ verifiedRows: 45, integrated: false }],
+      },
+    });
+  };
+  const response = await mcp(call("lp_recepcion_bancaria", args), read);
+  const result = (await response.json()).result.structuredContent;
+  assert.deepEqual(result.documents, [{ verifiedRows: 45, integrated: false }]);
+  assert.equal(result.url, "https://librepaq.com/integraciones/librecarga");
+  for (
+    const invalid of [
+      { ...args, book: "reconstructed" },
+      { ...args, book: "traditional", bookId: crypto.randomUUID() },
+      { ...args, book: "traditional", company: "otra" },
+    ]
+  ) {
+    const denied = await mcp(call("lp_control_periodo", invalid), read);
+    assert.equal((await denied.json()).error.code, -32602);
+  }
 });
