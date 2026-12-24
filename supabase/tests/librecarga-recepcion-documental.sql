@@ -35,6 +35,7 @@ BEGIN
   INSERT INTO public.erp27_pilot VALUES(co);
   PERFORM public.erp27_publish_banks(h,org,jsonb_build_array(jsonb_build_object(
     'bankId',bank,'currency','USD','bank','BASE','last4','0042')));
+  INSERT INTO public.period_locks(company_id,ejercicio,periodo,is_locked) VALUES(co,2026,10,true);
 
   IF public.erp27_document_preflight(h,org,bank,'BASE','0042','USD','2026-10-01','2026-10-31')
     ->>'documentOnly' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Se exigió un auxiliar'; END IF;
@@ -75,6 +76,11 @@ BEGIN
   IF EXISTS(SELECT FROM public.bank_statement_lines WHERE company_id=co)
     OR public.erp27_inbox_statements(co,2026,10,sid,2)->0->>'canImport' IS DISTINCT FROM 'true'
     THEN RAISE EXCEPTION 'La equivalencia incorporó líneas automáticamente'; END IF;
+  BEGIN
+    PERFORM public.erp27_import_statement(co,sid,2,original->>'support',acct);
+    RAISE EXCEPTION 'Se incorporó en un periodo cerrado';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANK_LOCKED' THEN RAISE; END IF; END;
+  DELETE FROM public.period_locks WHERE company_id=co AND ejercicio=2026 AND periodo=10;
 
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',gen_random_uuid(),'role','authenticated')::text,true);
   BEGIN
@@ -105,6 +111,10 @@ BEGIN
     RAISE EXCEPTION 'La recepción nueva cambió líneas incorporadas';
   END IF;
   BEGIN
+    UPDATE public.bank_statement_lines SET matched_movement_id=gen_random_uuid()::text WHERE id=prior_line;
+    RAISE EXCEPTION 'Se confirmó un cruce de una versión anterior';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'BANK_REVIEW_CHANGED' THEN RAISE; END IF; END;
+  BEGIN
     PERFORM public.erp27_import_statement(co,sid,2,original->>'support',acct);
     RAISE EXCEPTION 'Se incorporó una versión anterior';
   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANK_CONFLICT' THEN RAISE; END IF; END;
@@ -113,5 +123,22 @@ BEGIN
     OR (SELECT count(*) FROM public.erp27_bank_imports WHERE company_id=co)<>2
     OR EXISTS(SELECT FROM public.polizas WHERE company_id=co)
     THEN RAISE EXCEPTION 'Cambió el renglón o se duplicó el asiento'; END IF;
+
+  -- Una póliza aprobada parcialmente ligada no acredita todo el renglón.
+  INSERT INTO public.accounts(id,company_id,code,name,type,nature,level,is_affectable,sat_group_code,currency)
+    VALUES(co||'-ar',co,'105.42','Cartera','ACTIVO','DEUDORA',1,true,'105.01','USD');
+  INSERT INTO public.polizas(id,company_id,tipo,folio,fecha,ejercicio,periodo,concepto,review_status)
+    VALUES(co||'-voucher',co,'INGRESO',1,'2026-10-04 12:00Z',2026,10,'Cobro ficticio','APROBADA');
+  INSERT INTO public.poliza_movements(id,poliza_id,account_id,account_code,account_name,cargo,abono,
+    cargo_me,abono_me,tipo_cambio,line_position) VALUES
+      (co||'-credit',co||'-voucher',acct,'102.42','Banco en dólares',1000.20,0,50.01,0,20,1),
+      (co||'-offset',co||'-voucher',co||'-ar','105.42','Cartera',0,1000.20,0,50.01,20,2);
+  INSERT INTO public.bank_statement_matches(id,company_id,bank_line_id,movement_id,poliza_id,matched_amount)
+    VALUES(co||'-match',co,prior_line,co||'-credit',co||'-voucher',25);
+  IF public.erp27_inbox_statements(co,2026,10,sid,3)->0->>'posted' IS DISTINCT FROM '0'
+    THEN RAISE EXCEPTION 'Un cruce parcial apareció como contabilizado'; END IF;
+  UPDATE public.bank_statement_matches SET matched_amount=50.01 WHERE id=co||'-match';
+  IF public.erp27_inbox_statements(co,2026,10,sid,3)->0->>'posted' IS DISTINCT FROM '1'
+    THEN RAISE EXCEPTION 'No se identificó el importe nominal completo'; END IF;
 END $test$;
 ROLLBACK;

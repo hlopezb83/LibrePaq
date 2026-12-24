@@ -302,10 +302,17 @@ BEGIN
           WHERE v.company_id=e.company_id AND v.statement_id=e.statement_id) AND e.account_id IS NOT NULL
         THEN (SELECT count(*) FROM public.erp27_bank_origin o JOIN public.bank_statement_lines b ON b.id=o.line_id
           WHERE o.company_id=e.company_id AND o.statement_id=e.statement_id
-            AND EXISTS(SELECT FROM public.poliza_movements pm JOIN public.polizas p ON p.id=pm.poliza_id
-              WHERE p.company_id=e.company_id AND p.review_status='APROBADA' AND (pm.id=b.matched_movement_id
-                OR EXISTS(SELECT FROM public.bank_statement_matches bm WHERE bm.company_id=e.company_id
-                  AND bm.bank_line_id=b.id AND bm.movement_id=pm.id))))
+            AND (EXISTS(SELECT FROM public.poliza_movements pm JOIN public.polizas p ON p.id=pm.poliza_id
+              WHERE p.company_id=e.company_id AND p.review_status='APROBADA' AND pm.account_id=b.account_id
+                AND pm.id=b.matched_movement_id
+                AND CASE e.payload->>'currency' WHEN 'USD' THEN
+                  public.erp27_usd_amount(pm.cargo_me,pm.abono_me,pm.tipo_cambio,pm.cargo,pm.abono)
+                  ELSE pm.cargo-pm.abono END=b.abono_banco-b.cargo_banco)
+              OR abs(b.abono_banco-b.cargo_banco)=(SELECT sum(bm.matched_amount)
+                FROM public.bank_statement_matches bm JOIN public.poliza_movements pm ON pm.id=bm.movement_id
+                JOIN public.polizas p ON p.id=pm.poliza_id AND p.id=bm.poliza_id
+                WHERE bm.company_id=e.company_id AND bm.bank_line_id=b.id AND pm.account_id=b.account_id
+                  AND p.company_id=e.company_id AND p.review_status='APROBADA')))
         ELSE 0 END)
     || CASE WHEN p_id IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('lines',coalesce(e.payload->'lines','[]'::jsonb)) END
     ORDER BY e.starts DESC,e.statement_id,e.version DESC),'[]'::jsonb)
@@ -349,7 +356,7 @@ BEGIN
 END $version$;
 CREATE TRIGGER erp27_bank_line_current BEFORE INSERT OR UPDATE OF matched_movement_id ON public.bank_statement_lines
   FOR EACH ROW EXECUTE FUNCTION public.erp27_check_current_bank_line();
-CREATE TRIGGER erp27_bank_group_current BEFORE INSERT OR UPDATE OF bank_line_id,movement_id ON public.bank_statement_matches
+CREATE TRIGGER erp27_bank_group_current BEFORE INSERT OR UPDATE OF bank_line_id,movement_id,matched_amount ON public.bank_statement_matches
   FOR EACH ROW EXECUTE FUNCTION public.erp27_check_current_bank_line();
 
 REVOKE ALL ON FUNCTION public.erp27_project_document(text,uuid,text,jsonb),public.erp27_check_current_bank_line(),

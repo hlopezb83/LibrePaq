@@ -84,6 +84,30 @@ test('La bandeja rechaza respuestas ajenas, repetidas o fuera de mes y detalles 
   });
 });
 
+test('El detalle compartido permite recuperar la versión correcta y revisar las páginas sin perder movimientos',async()=>{
+  await operate(async(p,f)=>{
+    const current = {...verified,count:26};
+    f.rows=[current];
+    f.detail=[{...verified,version:1,lines:[line]}];
+    await p.render(<RecepcionBancaria scope={scope}/>);
+    await visible(p,'Ver movimientos');
+    await p.click(button(p,'Ver movimientos'));
+    await visible(p,'No se pudieron comprobar las líneas');
+    const lines=Array.from({length:26},(_,i)=>({...line,id:crypto.randomUUID(),description:'Movimiento '+(i+1)}));
+    f.detail=[{...current,lines}];
+    await p.click(button(p,'Reintentar'));
+    await visible(p,'Página 1 de 2');
+    expect(button(p,'Anterior').disabled).toBe(true);
+    expect(p.root.textContent).not.toContain('Movimiento 26');
+    await p.click(button(p,'Siguiente'));
+    expect(p.root.textContent).toContain('Movimiento 26');
+    expect(button(p,'Siguiente').disabled).toBe(true);
+    await p.click(button(p,'Anterior'));
+    expect(p.root.textContent).toContain('Página 1 de 2');
+    expect(f.writes).toHaveLength(0);
+  });
+});
+
 test('El acuse debe confirmar el auxiliar, la empresa, la versión, la huella y el número de movimientos',async()=>{
   await operate(async(_,f)=>{
     for(const item of [integrated,original,verified,{...valid,canImport:false},{...valid,bank:null}]){

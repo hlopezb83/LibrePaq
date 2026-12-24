@@ -4,7 +4,7 @@ import { Button } from '../../components/ui';
 import { downloadBlobFile } from '../../lib/formatters';
 import { sourceName } from '../../lib/librecarga/bancos';
 import { canIncorporate, type BankDocument, type InboxScope } from '../../lib/librecarga/recepcion-bancaria';
-import { LineasRecibidas } from '../fiscal-bancos/EstadosLibreCarga';
+import { LineasRecibidas } from '../../components/LineasRecibidas';
 
 const labels = {
   received: 'PDF recibido', review: 'Revisar en LibreCarga', verified: 'Lectura verificada', withdrawn: 'Retirado en LibreCarga',
