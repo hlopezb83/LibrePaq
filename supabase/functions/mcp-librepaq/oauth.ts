@@ -187,7 +187,7 @@ export function createOAuth(
       };
       const invoke = (action: string, args: Data) =>
         call(identity, action, args);
-      const profile = authorizedProfile(await invoke(context, {}));
+      const profile = authorizedProfile(await invoke(context, { seen: true }));
       if (!profile) return deny(invalid);
       return serve({
         profileId: profile.id,

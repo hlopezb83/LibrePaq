@@ -215,7 +215,7 @@ export function withLinks(data: Record<string, unknown>, base: string) {
   if (typeof data.id === "string" && new RegExp(uuid.pattern).test(data.id)) {
     return {
       ...data,
-      url: base + "/integraciones/librecarga/mcp?mcp=" + data.id,
+      url: base + "/propuestas-mcp?mcp=" + data.id,
     };
   }
   if (data.view === "reception" || data.view === "reconstruction") {

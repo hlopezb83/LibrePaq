@@ -4,10 +4,18 @@ El asistente consulta estados bancarios verificados y puede preparar una propues
 
 ## Conectar
 
-1. Selecciona el cliente y comprueba razón social y RFC. En **Integraciones → LibreCarga → Accesos y solicitudes MCP** necesitas vínculo activo, empresa piloto y facultad contable acreditada. Si falta el acceso, revisa con el titular del despacho la autorización para ese cliente.
-2. Copia **Servidor MCP** del ERP en un cliente autorizado que admita HTTP y token Bearer manual. La ruta termina en `/functions/v1/mcp-librepaq`. El cliente debe permitir configurar el token directamente. Esta versión carece de inicio OAuth automático.
-3. Elige **Sólo consulta** o **Consulta y preparación de pólizas**. Pulsa **Generar clave por 24 horas**. Guárdala únicamente en el campo seguro de tu cliente MCP. La pantalla la oculta tras un minuto y el servidor guarda sólo la huella. Nunca la pegues en el chat, enlaces, correos ni capturas.
-4. Puedes mantener cinco claves activas por usuario y empresa. Al terminar, pulsa **Revocar clave** y comprueba que desaparezca. La revocación corta el acceso a las solicitudes asociadas y conserva las pólizas registradas. La pausa contable permite trabajar sobre información recibida. Una suspensión técnica bloquea MCP.
+1. Selecciona el cliente y comprueba razón social y RFC. En **Integraciones → Asistentes de IA y MCP** necesitas vínculo activo con LibreCarga, empresa piloto y facultad contable acreditada. Si falta el acceso, revisa con el titular del despacho la autorización para ese cliente.
+2. Asigna un nombre, por ejemplo Codex. Elige **Solo consulta** o **Consulta y preparación de pólizas**. Pulsa **Generar clave por 7 días**. La vigencia es de 168 horas desde su emisión. Las claves existentes conservan su vencimiento original.
+3. Copia **Servidor MCP** y la clave en tu cliente HTTP. La ruta termina en `/functions/v1/mcp-librepaq`. **Copiar clave** funciona sin exponerla en pantalla y queda disponible durante un minuto. Usa el campo seguro de token Bearer del cliente. Evita pegar la clave en conversaciones, enlaces, correos o capturas.
+4. Comprueba que la conexión figure como **Conectada** y muestre su último uso. La pantalla anuncia que la clave vence cuando faltan 24 horas o menos. **Historial de conexiones** conserva los accesos vencidos o revocados más recientes.
+
+## Renovar o revocar
+
+Puedes mantener hasta cinco claves vigentes por persona y empresa. **Renovar acceso** genera una clave con el mismo nombre y permiso y ocupa un lugar hasta completar el cambio. Sustituye la clave en tu cliente, verifica su conexión y pulsa **Completar renovación**. La confirmación revoca la clave anterior al instante. Si la clave anterior vence antes del cambio, el reemplazo vigente puede seguir utilizándose.
+
+**Revocar clave** indica el impacto en las solicitudes pendientes y requiere confirmación. Las pólizas registradas se conservan. La pausa contable permite trabajar con la información recibida. Una suspensión técnica bloquea el MCP.
+
+El panel incluye instrucciones para configurar una conexión HTTP nueva en Codex. Si ya usas el adaptador local de Codex en Windows, actualiza su credencial protegida con DPAPI.
 
 ## Consultar o preparar
 
@@ -22,7 +30,7 @@ El resumen incluye los movimientos verificados enviados por LibreCarga. Un mes a
 
 ## Tomar una decisión
 
-Abre el enlace `/integraciones/librecarga/mcp?mcp=<id>` o entra en **Solicitudes vigentes** con la misma persona y empresa. Hay un máximo de 50 solicitudes pendientes vigentes por clave. Cada solicitud dura hasta 30 minutos y vence antes si expira la clave. Abrir el enlace o responder al asistente conserva los saldos.
+Abre **Bancos → Propuestas de IA** o **Pólizas → Solicitudes pendientes de IA** con la misma persona y empresa. Los enlaces existentes de solicitud siguen funcionando. Hay un máximo de 50 solicitudes pendientes vigentes por clave. Cada solicitud dura hasta 30 minutos y vence antes si expira la clave. Abrir el enlace o responder al asistente conserva los saldos.
 
 1. Pulsa **Ver soporte bancario**. Comprueba cuenta, terminación, fecha, referencia, página, importe y divisa contra el original. Revisa los documentos, las propuestas y las pólizas previas. El neto mostrado es el movimiento de cargos menos abonos del mes, no el saldo final de la cuenta.
 2. En una **Póliza bancaria** nueva verifica las dos partidas balanceadas en MXN y la naturaleza de la operación. Si requieren desglose, impuestos, comisiones, traspasos o divisas, utiliza el circuito contable completo. Esta vía simple no decide la deducibilidad.
@@ -33,3 +41,11 @@ Abre el enlace `/integraciones/librecarga/mcp?mcp=<id>` o entra en **Solicitudes
 Si se interrumpe la respuesta, pulsa **Recuperar acuse** y revisa Bancos y Pólizas antes de repetir. La misma decisión sobre la misma solicitud vigente recupera el acuse. Si venció el enlace, cambió la empresa o se retiró el acceso, comprueba el resultado en libros con el encargado autorizado antes de preparar otra operación.
 
 MCP carece de herramientas para pagar al banco, emitir dictámenes, cerrar periodos, presentar declaraciones o activar envíos. La entrega de evidencia y la aprobación contable tienen responsables y acuses independientes.
+
+## Cambios de esta versión
+
+- Vigencia de siete días, conexiones con nombre, última actividad e historial de accesos.
+- Renovación verificada y confirmación de revocación.
+- Administración en Integraciones y propuestas en Bancos y Pólizas.
+
+Las nuevas autorizaciones OAuth duran como máximo 168 horas y se renuevan con el cliente que las configuró. La pantalla muestra su vigencia, actividad y revocación.

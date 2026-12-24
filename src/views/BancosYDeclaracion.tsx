@@ -1,3 +1,4 @@
+import { McpProposalsLink } from './librecarga/McpProposalsLink';
 import { BankPreview, FiscalInbox } from './fiscal-bancos/RevisionDocumental';
 import { ConsultaDocumental } from './librecarga/RecepcionBancaria';
 import { VALID_DIOT_OPERACIONES } from '../shared/engine/diot-txt';
@@ -28,6 +29,7 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
       {/* PESTAÑA 1: CONCILIACIÓN BANCARIA */}
       {!isPartnerPortal && safeActiveTab === 'CONCILIACION' && (
         <div role="tabpanel" id="fb-panel-CONCILIACION" aria-labelledby="fb-tab-CONCILIACION" className="min-w-0 max-w-full">
+          <McpProposalsLink label="Propuestas de IA" />
           {estado.accessError && <p role="alert">No se pudo verificar el acceso a la revisión.</p>}
           {pilot2027 && !isReadOnlyClient && scope.actor && scope.year > 0 && scope.month > 0 &&
             <ConsultaDocumental scope={{ company: scope.company, actor: scope.actor, year: scope.year, month: scope.month }} />}

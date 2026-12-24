@@ -43,6 +43,9 @@ export type DatabaseFunctions = {
   }>;
   bank_registry: RpcDef<{ p_company: string; p_action: string; p_payload: Record<string, unknown> }>;
   erp27_bank_catalog: RpcDef<{p_company:string}>;
+  erp27_mcp_connections: RpcDef<{
+    p_company: string; p_action: string; p_id: string | null; p_scope: string | null; p_name: string | null;
+  }>;
   erp27_mcp_user: RpcDef<{
     p_company: string; p_action: string; p_id: string | null; p_version: string | null; p_scope: string | null;
   }>;

@@ -24,7 +24,7 @@ test('el menú normal permanece idéntico al volver de una empresa integrada a o
   for (const role of roles) {
     expect(canManageLibreCarga(role)).toBe(role === 'OWNER' || role === 'SOCIO');
     const visible = role === 'OWNER' || role === 'SOCIO' || role === 'CONTADOR';
-    expect(nav(enabled, role).some((item) => item.to === '/integraciones/librecarga')).toBe(visible);
+    expect(nav(enabled, role).some((item) => item.to === '/integraciones')).toBe(visible);
     expect(nav(enabled, role, true)).toBe(APP_SHELL_NAV_ITEMS);
     expect(nav(null, role)).toBe(APP_SHELL_NAV_ITEMS);
     for (const flag of [undefined, null, 'true', false]) {

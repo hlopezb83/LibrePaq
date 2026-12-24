@@ -85,7 +85,7 @@ test('Configuración muestra el catálogo del piloto sin exponer claves internas
   workspace.setQueryData(['lc',company,'link'],{ active:true, cutoff:'2026-01-01' });
   await workspace.prefetchQuery({ queryKey:['lc',company,'inbox',0,'all'],queryFn:async()=>{throw Error('denegada');},retry:false });
   const dashboard = render(<Workspace company={firm} manage={true}/>,false,workspace);
-  expect(dashboard).toContain('Accesos y solicitudes MCP');
+  expect(dashboard).toContain('Administrar asistentes MCP');
   expect(dashboard).toContain('No se pudo consultar la bandeja');
 });
 

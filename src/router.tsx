@@ -37,6 +37,25 @@ const polizasRoute = createRoute({
   )
 });
 
+const integracionesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/integraciones',
+  component: withOperationalRouteGuard(lazyRouteComponent(() => import('./views/IntegracionesView'), 'IntegracionesView'))
+});
+
+const mcpSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/integraciones/asistentes-mcp',
+  component: withOperationalRouteGuard(lazyRouteComponent(() => import('./views/librecarga/McpView'), 'McpSettingsView'))
+});
+
+const mcpProposalsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/propuestas-mcp',
+  validateSearch: z.object({ mcp: z.guid().optional().catch(undefined) }),
+  component: withOperationalRouteGuard(lazyRouteComponent(() => import('./views/librecarga/McpView'), 'McpProposalsView'))
+});
+
 const libreCargaRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/integraciones/librecarga',
@@ -158,6 +177,9 @@ const routeTree = rootRoute.addChildren([
   reportesRoute,
   ajustesRoute,
   libreCargaRoute,
+  integracionesRoute,
+  mcpSettingsRoute,
+  mcpProposalsRoute,
   mcpRoute,
   despachoRoute,
   adminRoute,
