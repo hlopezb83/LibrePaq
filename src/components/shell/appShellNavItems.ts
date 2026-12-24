@@ -139,7 +139,7 @@ export const APP_SHELL_NAV_ITEMS: CommandPaletteNavItem[] = [
 ];
 
 const LIBRECARGA_NAV_ITEM: CommandPaletteNavItem = {
-  to: '/integraciones/librecarga', label: 'Integraciones', sublabel: 'LibreCarga', icon: Plug, shortcut: ''
+  to: '/integraciones', label: 'Integraciones', sublabel: 'LibreCarga y asistentes MCP', icon: Plug, shortcut: ''
 };
 
 export function companyNavItems(showLibreCarga: boolean) {

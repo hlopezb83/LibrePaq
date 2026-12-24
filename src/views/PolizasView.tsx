@@ -1,3 +1,4 @@
+import { McpProposalsLink } from './librecarga/McpProposalsLink';
 import { countMovementsMissingAccount } from './polizas/polizaEditorHelpers';
 import { Button } from '../components/ui';
 import { useToast } from '../context/ToastContext';
@@ -49,6 +50,7 @@ export function PolizasView() {
 
   return (
     <div className="space-y-4">
+      <McpProposalsLink label="Solicitudes pendientes de IA" />
       {m.linked && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
           <span>Póliza vinculada al CFDI · P{m.linked.period}/{m.linked.year}{m.historical ? ' · Consulta histórica de solo lectura' : ''}</span>

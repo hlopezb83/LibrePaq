@@ -91,8 +91,8 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
         <div className='mt-1 flex flex-wrap items-center gap-x-3 gap-y-1'>
           <p>{company.name} · {company.rfc}</p>
           {connected && link.data && <p>Movimientos desde el {link.data.cutoff} (inclusive)</p>}
-          {connected && contact.data?.authorized && <Link to="/integraciones/librecarga/mcp"
-            className="text-sm font-medium text-blue-800 underline">Accesos y solicitudes MCP</Link>}
+          {connected && contact.data?.authorized && <Link to="/integraciones/asistentes-mcp"
+            className="text-sm font-medium text-blue-800 underline">Administrar asistentes MCP</Link>}
           {connected && (
             <span className='rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800'>Conectada</span>
           )}

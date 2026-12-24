@@ -4,7 +4,7 @@ import { Button } from '../src/components/ui';
 import { mcpDecide, mcpDetail, mcpIssue, mcpRevoke, mcpStatus, requestError,
   type McpDetail, type McpReceipt, type McpStatus } from '../src/lib/librecarga/mcp';
 import { getRequiredSupabase } from '../src/lib/supabase';
-import { McpKeys, McpPanel, McpReview, McpView } from '../src/views/librecarga/McpView';
+import { McpPanel, McpReview, McpView } from '../src/views/librecarga/McpView';
 import * as auth from '../src/context/AuthContext';
 import * as router from '@tanstack/react-router';
 import { fiscalClient } from './fiscal-bancos-escenarios';
@@ -86,8 +86,8 @@ test('Un enlace recupera su versión sin ejecutar el asiento. La confirmación e
   expect(render(steps.at(-1))).toContain('Consultando el original');
   client.setQueryData(['lp-mcp', context], status);
   const keys = render(<McpPanel {...panel}/>, false, client);
-  expect(keys).toContain('Revocar clave');
-  expect(keys).toContain('Generar clave por 24 horas');
+  expect(keys).toContain('Propuestas de IA');
+  expect(keys).toContain('Administrar conexiones');
   expect(keys).toContain('mcp=' + id);
   expect(keys).not.toContain('lp_mcp_');
 });
@@ -175,19 +175,14 @@ test('La sesión humana usa sólo la RPC de empresa y la versión leída para ca
     for (const code of ['MCP_LINE', 'MCP_ACCOUNT', 'MCP_EVIDENCE', 'MCP_ACCESS', 'MCP_LIMIT']) {
       expect(requestError(code)).not.toContain(code);
     }
-    exercise(() => McpKeys({ company: context.company, status, refresh }), [tree => {
-      button(tree, 'Generar clave por 24 horas').onClick?.({} as React.MouseEvent<HTMLButtonElement>);
-    }]);
-    exercise(() => McpKeys({ company: context.company, status, refresh }), [tree => {
-      button(tree, 'Revocar clave').onClick?.({} as React.MouseEvent<HTMLButtonElement>);
-    }]);
     exercise(() => McpReview({ context, detail, refresh }), [check, tree =>
       button(tree, 'Aprobar y registrar póliza').onClick?.({} as React.MouseEvent<HTMLButtonElement>)]);
     await new Promise(resolve => setTimeout(resolve, 10));
-    expect(actions.slice(-3)).toEqual(['issue','revoke','approve']);
+    expect(actions.slice(-4)).toEqual(['issue','revoke','get','approve']);
     deny = true;
     await expect(mcpStatus(context.company)).rejects.toThrow('recuperar el acuse');
   } finally {
     rpc.mockRestore();
   }
 });
+

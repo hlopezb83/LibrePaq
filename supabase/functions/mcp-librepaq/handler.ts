@@ -165,15 +165,6 @@ export async function mcp(
   if (Number(req.headers.get("Content-Length")) > MAX_BYTES) {
     return new Response(null, { status: 413, headers });
   }
-  const digest = token && !oauth ? await hash(token) : "";
-  let write = oauth?.write ?? false;
-  if (!oauth) {
-    const ctx = await invoke(digest, "access", {});
-    if (
-      ctx.error || (ctx.data?.scope !== "read" && ctx.data?.scope !== "prepare")
-    ) return unauthorized();
-    write = ctx.data.scope === "prepare";
-  }
   const q: unknown = await body(req).catch(() => null);
   const id =
     object(q) && (typeof q.id === "string" || Number.isSafeInteger(q.id))
@@ -205,6 +196,17 @@ export async function mcp(
         req.headers.get("Mcp-Name") !== params.name))
   ) {
     return fail(-32020, "Cabeceras y solicitud incompatibles");
+  }
+  const digest = token && !oauth ? await hash(token) : "";
+  let write = oauth?.write ?? false;
+  if (!oauth) {
+    const ctx = await invoke(digest, "access", {
+      seen: id !== null && ["initialize", "server/discover", "tools/list", "tools/call", "ping"].includes(q.method),
+    });
+    if (
+      ctx.error || (ctx.data?.scope !== "read" && ctx.data?.scope !== "prepare")
+    ) return unauthorized();
+    write = ctx.data.scope === "prepare";
   }
   const result = (payload: Data) =>
     Response.json({

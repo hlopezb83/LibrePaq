@@ -7,6 +7,11 @@ const time = z.iso.datetime({ offset: true });
 const intent = z.enum(['journal', 'link', 'review', 'rebuild']);
 const decision = z.enum(['approve', 'reject', 'return']);
 const scope = z.enum(['read', 'prepare']);
+const connections = z.object({ connections: z.array(z.object({
+  id, scope, name: z.string(), issuedAt: time, expiresAt: time, lastUsedAt: time.nullable(),
+  revokedAt: time.nullable(), method: z.enum(['oauth', 'bearer']), replacesId: id.nullable(), pendingCount: z.number().int().nonnegative(),
+})) });
+const issued = z.object({ id, secret: z.string().regex(/^lp_mcp_[a-f0-9]{64}$/), expiresAt: time });
 const status = z.object({
   keys: z.array(z.object({ id, issuedAt: time, expiresAt: time, scope })),
   requests: z.array(z.object({ id, expiresAt: time, intent, bankCode: z.string(), date: z.iso.date(), decision: decision.nullable() })),
@@ -61,6 +66,7 @@ const detail = z.object({
   id, version: id, expiresAt: time, changed: z.boolean(), snapshot,
   current: snapshot.nullable(), receipt: receipt.nullable(), error: z.string().nullable(),
 });
+export type McpConnection = z.infer<typeof connections>['connections'][number];
 export type McpStatus = z.infer<typeof status>;
 export type McpDetail = z.infer<typeof detail>;
 export type McpReceipt = z.infer<typeof receipt>;
@@ -70,6 +76,8 @@ export type Decision = z.infer<typeof decision>;
 export function requestError(code: string) {
   if (code === 'MCP_VERSION') return 'La solicitud cambió. Actualiza los datos y pide una nueva revisión.';
   if (code === 'MCP_LIMIT') return 'Ya tienes cinco accesos. Revoca uno antes de generar otro.';
+  if (code === 'MCP_REPLACEMENT') return 'Verifica la actividad del reemplazo y el estado de la clave anterior.';
+  if (code === 'MCP_INPUT') return 'Revisa el nombre y el permiso del asistente.';
   if (code === 'MCP_PERIOD') return 'El periodo está cerrado.';
   if (code === 'MCP_LINE') return 'La partida ya se concilió o cambió en Bancos.';
   if (code === 'MCP_CURRENCY') return 'La moneda de la partida contable es incompatible con la del estado bancario. Revisa la cuenta de origen.';
@@ -96,6 +104,31 @@ export async function mcpIssue(company: string, permission: McpScope) {
 export async function mcpRevoke(company: string, key: string) {
   return z.object({ revoked: z.literal(true) }).parse(await run(company, 'revoke', key));
 }
+async function connectionAction(company: string, action: string, key: string | null = null,
+  permission: McpScope | null = null, name: string | null = null) {
+  const { data, error } = await getRequiredSupabase().rpc('erp27_mcp_connections', {
+    p_company: company, p_action: action, p_id: key, p_scope: permission, p_name: name,
+  });
+  if (error) throw Error(error.message.startsWith('MCP_') ? requestError(error.message) : 'No se pudo verificar el acceso. Actualiza la lista antes de intentarlo de nuevo.');
+  return data;
+}
+
+export async function mcpConnections(company: string) {
+  return connections.parse(await connectionAction(company, 'status')).connections;
+}
+
+export async function mcpConnect(company: string, permission: McpScope, name: string) {
+  return issued.parse(await connectionAction(company, 'issue', null, permission, name));
+}
+
+export async function mcpRenew(company: string, key: string) {
+  return issued.parse(await connectionAction(company, 'renew', key));
+}
+
+export async function mcpCloseConnection(company: string, key: string, action: 'finish' | 'revoke') {
+  return z.object({ revoked: z.literal(true) }).parse(await connectionAction(company, action, key));
+}
+
 export async function mcpDetail(company: string, requestId: string) {
   const result = detail.parse(await run(company, 'get', requestId));
   if (result.id !== requestId) throw Error(requestError('MCP_VERSION'));
