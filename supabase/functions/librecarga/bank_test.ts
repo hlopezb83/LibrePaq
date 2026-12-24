@@ -73,6 +73,22 @@ const rejects = (status: number) => (err: unknown) =>
   err instanceof AttachmentError && err.status === status;
 type Client = Parameters<typeof receiveBankStatement>[0];
 
+test("Conserva la liquidación impresa al entregar el documento, incluso tras el fin del periodo", async () => {
+  const doc = { ...checked, lines: [{ ...line, date: "2026-11-30", settlementDate: "2026-12-01" }] };
+  assert(validStatement(doc, org));
+  for (const settlementDate of ["2026-02-30", "", "01/12", null]) {
+    assert(!validStatement({ ...doc, lines: [{ ...doc.lines[0], settlementDate }] }, org));
+  }
+  const db = {
+    rpc(name: string, body: unknown) {
+      assert.equal(name, "erp27_receive_document");
+      assert.deepEqual(body, { p_hash: "h", p_statement: doc, p_probe: false });
+      return { data: { accepted: true } };
+    },
+  } as unknown as Client;
+  assert.deepEqual(await receiveBankStatement(db, "h", org, send(doc), true), { data: { accepted: true } });
+});
+
 test("La retirada viaja sin PDF, motivo, saldos ni líneas. Sólo SQL decide el acuse", async () => {
   const withdrawal = {
     ...statement,
