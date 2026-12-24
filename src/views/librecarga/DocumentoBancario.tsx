@@ -12,6 +12,9 @@ const labels = {
 function titleBank({ bank, last4, currency, bankId }: BankDocument) {
   return bank && last4 ? sourceName({ bank, last4, currency, bankId }) : 'Banco o terminación sin verificar · ' + currency;
 }
+export function totalMovimientos(count: number) {
+  return count === 1 ? '1 movimiento' : count + ' movimientos';
+}
 function status(item: BankDocument) {
   if (item.status === 'withdrawn') return 'Retirado';
   if (!item.integrated) return 'Recibido';
@@ -21,7 +24,7 @@ function status(item: BankDocument) {
 function guidance(item: BankDocument) {
   if (item.status === 'withdrawn') return 'Conserva el acuse y solicita a Tesorería el estado correcto.';
   if (item.integrated) return item.count ?
-    item.posted + ' de ' + item.count + ' movimientos con póliza aprobada vinculada en Bancos. Si hubo traslado, consulta también el diario de apertura.' :
+    item.posted + ' de ' + totalMovimientos(item.count) + ' con póliza aprobada vinculada en Bancos. Si hubo traslado, consulta también el diario de apertura.' :
     'El estado no contiene movimientos para conciliar.';
   if (item.status === 'received') return 'Lectura pendiente en LibreCarga. Ya puedes consultar el PDF.';
   if (item.status === 'review') return 'Pide a Tesorería revisar la lectura en LibreCarga.';
@@ -60,7 +63,7 @@ function Confirmar({ item, submit, disabled }: Pick<Props, 'submit' | 'disabled'
   return <fieldset className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3" disabled={disabled}>
     <legend className="font-semibold">Confirma la incorporación</legend>
     <p>{titleBank(item)} · {item.from} al {item.to} · Versión {item.version} · Auxiliar {item.accountCode}</p>
-    <p>Se enviarán {item.count} movimientos a conciliación sin generar pólizas ni confirmar cruces. LibrePaq comprobará
+    <p>{item.count === 1 ? 'Se enviará' : 'Se enviarán'} {totalMovimientos(item.count)} a conciliación sin generar pólizas ni confirmar cruces. LibrePaq comprobará
       de nuevo el permiso, la versión, el auxiliar, los periodos abiertos y posibles duplicados.</p>
     <label className="flex items-center gap-2">
       <input type="checkbox" checked={checked} onChange={e => check(e.target.checked)} />
@@ -114,7 +117,7 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
     {(selected.status === 'review' || selected.status === 'verified') && <div className="flex flex-wrap items-center gap-3">
       <span>Saldo inicial {balance(selected.opening, selected.currency)}</span>
       <span>Saldo final {balance(selected.closing, selected.currency)}</span>
-      <span>{selected.count} movimientos</span>
+      <span>{totalMovimientos(selected.count)}</span>
       {selected.count > 0 && <Button variant="secondary" size="sm" aria-expanded={expanded} onClick={() => expand(!expanded)}>
         {expanded ? 'Ocultar movimientos' : 'Ver movimientos'}
       </Button>}

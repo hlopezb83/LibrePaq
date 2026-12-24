@@ -4,7 +4,7 @@ import { Button, SectionCard } from '../../components/ui';
 import { invalidateAccountingQueries } from '../../lib/api-client';
 import { checkReviewMode, reviewAccess } from '../../lib/bank-review';
 import { incorporateStatement, receivedStatements, type BankDocument, type InboxScope } from '../../lib/librecarga/recepcion-bancaria';
-import { DocumentoBancario } from './DocumentoBancario';
+import { DocumentoBancario, totalMovimientos } from './DocumentoBancario';
 
 type Props = { scope: InboxScope; readOnly?: boolean; configure?: () => void };
 
@@ -71,7 +71,7 @@ function Bandeja({ scope: initial, readOnly, configure }: Props) {
     <p className="text-xs text-slate-600">Cambiar el mes aquí conserva el periodo contable seleccionado.</p>
     {readOnly && <p className="text-sm">Solo consulta. La incorporación se confirma en Integraciones → LibreCarga → Estados bancarios.</p>}
     {submit.isPending && <p role="status">Verificando la incorporación…</p>}
-    {submit.isSuccess && <p role="status">Incorporación confirmada · {submit.data.count} movimientos.
+    {submit.isSuccess && <p role="status">Incorporación confirmada · {totalMovimientos(submit.data.count)}.
       Consulta Bancos o, si hubo traslado, el diario de apertura. No se crearon pólizas ni cruces.</p>}
     {submit.isError && <p role="alert">No se pudo confirmar el resultado. Actualiza la recepción antes de reintentar.
       Revisa la versión vigente, el auxiliar, los periodos abiertos y posibles duplicados.</p>}

@@ -47,6 +47,8 @@ test('El contador confirma el destino y la versión una vez, incluso con doble c
     await p.click(button(p,'Incorporar a conciliación'));
     expect(button(p,'Confirmar incorporación').disabled).toBe(true);
     expect(p.root.textContent).toContain('Auxiliar 102-01-005');
+    expect(p.root.textContent).toContain('Se enviará 1 movimiento a conciliación');
+    expect(p.root.textContent).not.toContain('1 movimientos');
     await p.click(p.root.querySelector('input[type="checkbox"]')!);
     await p.click(button(p,'Cancelar'));
     await p.click(button(p,'Incorporar a conciliación'));
@@ -59,23 +61,28 @@ test('El contador confirma el destino y la versión una vez, incluso con doble c
     expect(f.writes).toEqual([{p_company:scope.company,p_account:valid.accountId,p_id:valid.id,p_version:2,p_support:valid.support}]);
     await act(async()=>finish());
     await visible(p,'Por conciliar');
+    expect(p.root.textContent).toContain('Incorporación confirmada · 1 movimiento.');
+    expect(p.root.textContent).toContain('0 de 1 movimiento con póliza');
     expect(p.root.textContent).toContain('No se crearon pólizas ni cruces');
     expect(p.root.textContent).not.toContain('Incorporar a conciliación');
     f.rows=[{...integrated,posted:1}];
     await p.click(button(p,'Actualizar recepción'));
     await visible(p,'Contabilizado');
+    expect(p.root.textContent).toContain('1 de 1 movimiento con póliza');
     expect(f.writes).toHaveLength(1);
   });
 });
 
 test('Actualizar una versión descarta la confirmación anterior y el destino obsoleto', async () => {
   await operate(async (p,f) => {
-    f.rows=[valid];
+    const multiple={...valid,count:3};
+    f.rows=[multiple];
     await p.render(<RecepcionBancaria scope={scope}/>);
     await visible(p,'Incorporar a conciliación');
     await p.click(button(p,'Incorporar a conciliación'));
+    expect(p.root.textContent).toContain('Se enviarán 3 movimientos a conciliación');
     await p.click(p.root.querySelector('input[type="checkbox"]')!);
-    f.rows=[valid,{ ...verified,version:3,status:'review' }];
+    f.rows=[multiple,{ ...verified,version:3,status:'review' }];
     await p.click(button(p,'Actualizar recepción'));
     await visible(p,'Versión vigente 3');
     expect(p.root.textContent).toContain('Pide a Tesorería');
