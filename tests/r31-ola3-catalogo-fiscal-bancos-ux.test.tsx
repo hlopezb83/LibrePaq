@@ -20,7 +20,7 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
   it('[UX-AL-02] useBancosTabState elimina fallback ficticio 102-01-001 y ConciliacionBancosTab muestra EmptyState hacia /cuentas', () => {
     const hookSrc = readSrc('src/views/fiscal-bancos/useBancosTabState.ts');
     expect(hookSrc).not.toContain('_102-01-001');
-    expect(hookSrc).toContain("selectedBankId || bankAccounts[0]?.id || ''");
+    expect(hookSrc).toContain("registryActive ? '' : bankAccounts[0]?.id ?? ''");
 
     const tabSrc = readFiscalPanel('ConciliacionBancosTab');
     expect(tabSrc).toContain('bankAccounts.length === 0 && !isLoadingRecon');
@@ -82,7 +82,9 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
     const bajaSrc = readFiscalPanel('ActivosFijosBajaModal');
     expect(bajaSrc).toContain('InlineConfirm');
     expect(bajaSrc).toContain('cobroAccounts.length === 0');
-    expect(bajaSrc).toContain('Bancos / Deudores (por defecto)');
+    expect(bajaSrc).not.toContain('Bancos / Deudores (por defecto)');
+    expect(bajaSrc).toContain('Elige una cuenta de cobro');
+    expect(bajaSrc).toContain('generatePoliza && saleCents > 0 && !cuentaCobroCode');
 
     const inpcSrc = readFiscalPanel('InpcCatalogModal');
     expect(inpcSrc).toContain('InlineConfirm');

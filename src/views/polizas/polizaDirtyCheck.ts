@@ -1,4 +1,5 @@
 import type { Account, Poliza, PolizaType } from '../../shared/types';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import type { DraftMovement } from './poliza-editor.types';
 
 export interface PolizaEditorSnapshot {
@@ -140,8 +141,9 @@ export function isValidSatUuid(raw: string): boolean {
 }
 
 export function buildInitialPolizaMovements(affectableAccounts: Account[]): DraftMovement[] {
-  const defaultAcc1 = affectableAccounts[0]?.id || '';
-  const defaultAcc2 = affectableAccounts[1]?.id || defaultAcc1;
+  const blank = bankChoiceRequired(affectableAccounts);
+  const defaultAcc1 = blank ? '' : affectableAccounts[0]?.id || '';
+  const defaultAcc2 = blank ? '' : affectableAccounts[1]?.id || defaultAcc1;
   return [
     { _rowId: crypto.randomUUID(), accountId: defaultAcc1, referencia: 'REF-01', concepto: '', cargo: 0, abono: 0 },
     { _rowId: crypto.randomUUID(), accountId: defaultAcc2, referencia: 'REF-01', concepto: '', cargo: 0, abono: 0 }
@@ -161,7 +163,7 @@ export function appendBlankDraftMovement(
     ...prev,
     {
       _rowId: crypto.randomUUID(),
-      accountId: affectableAccounts[0]?.id || '',
+      accountId: bankChoiceRequired(affectableAccounts) ? '' : affectableAccounts[0]?.id || '',
       referencia: last?.referencia || 'REF',
       concepto: inheritedConcept,
       cargo: 0,

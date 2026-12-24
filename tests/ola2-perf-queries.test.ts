@@ -1,3 +1,4 @@
+import { inactiveRegistry } from './padron-fixture';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -229,6 +230,7 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
     const rpcCalls: Array<{ fn: string; params: unknown }> = [];
     const rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async (fn: string, params: unknown) => {
       rpcCalls.push({ fn, params });
+      if (fn === 'bank_registry') return { data: inactiveRegistry, error: null };
       if (fn === 'get_company_movement_summary_rpc') {
         return {
           data: [
@@ -382,7 +384,9 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
     if (!supabase) return;
     const ops: QueryOp[] = [];
     const getPolSpy = spyOn(supabasePolizas, 'getPolizas');
-    const rpcSpy = spyOn(supabase, 'rpc').mockResolvedValue({ data: [], error: null } as never);
+    const rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async (fn: string) => ({
+      data: fn === 'bank_registry' ? inactiveRegistry : [], error: null
+    })) as never);
     const fromSpy = spyOn(supabase, 'from').mockImplementation((t: string) =>
       makeQueryMock(t, ops, (table) => {
         if (table === 'companies') return { data: SAMPLE_COMPANY_ROW, error: null };
@@ -411,7 +415,9 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
   test('8. getSatXml skips redundant enrichPolizaBankFields poliza_movements query', async () => {
     if (!supabase) return;
     const ops: QueryOp[] = [];
-    const rpcSpy = spyOn(supabase, 'rpc').mockResolvedValue({ data: [], error: null } as never);
+    const rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async (fn: string) => ({
+      data: fn === 'bank_registry' ? inactiveRegistry : [], error: null
+    })) as never);
     const getPolSpy = spyOn(supabasePolizas, 'getPolizas').mockResolvedValue([]);
     const fromSpy = spyOn(supabase, 'from').mockImplementation((t: string) =>
       makeQueryMock(t, ops, (table) => {
@@ -507,7 +513,7 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
           }
           return { data: [], error: null };
         }),
-      rpc: async () => ({ data: { folio: 1 }, error: null })
+      rpc: async (fn: string) => ({ data: fn === 'bank_registry' ? inactiveRegistry : { folio: 1 }, error: null })
     } as unknown as NonNullable<typeof supabase>;
 
     await runBatchAutoPolizaWithClient(fakeClient, ['c1', 'c2'], { groupingMode: 'PER_CFDI' });

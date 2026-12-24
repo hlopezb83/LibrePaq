@@ -4,11 +4,57 @@ import { exercise } from './fiscal-bancos-transiciones';
 import { company } from './fiscal-bancos-escenarios';
 import { reportData } from './reportes-escenarios';
 import { buildAuxiliarAccountBlocks, printReportHtmlDocument, printDiarioOrAuxiliarReport } from '../src/views/reportes/auxiliaresDiarioExport';
-import { exportActiveReportCsv } from '../src/views/reportes/reportesCsvExport';
+import { exportActiveReportCsv, exportBalanzaCsvOnly } from '../src/views/reportes/reportesCsvExport';
+import { exportarResultadosCsv } from '../src/views/reportes/exportarResultadosCsv';
+import { exportarDeclaracionCsv } from '../src/views/reportes/exportarDeclaracionCsv';
+import { exportBalanzaXlsx } from '../src/views/reportes/balanzaExcelExport';
 import { useReportesManager } from '../src/views/reportes/useReportesManager';
 import * as format from '../src/lib/formatters';
 
 const { common, current, polizas, annual, client } = reportData();
+
+test('Los exportadores operativos rechazan el libro del laboratorio antes de separar los datos', async () => {
+  const data = {...current, simulation:{book:crypto.randomUUID(),generation:0}};
+  for (const activeTab of ['BALANZA','RESULTADOS','BALANCE','ANUAL'] as const) {
+    expect(()=>exportActiveReportCsv({activeTab,data,annualTaxData:annual})).toThrow('laboratorio');
+  }
+  expect(()=>exportBalanzaCsvOnly(data)).toThrow('laboratorio');
+  expect(()=>exportarResultadosCsv(data,'P10')).toThrow('laboratorio');
+  expect(()=>exportarDeclaracionCsv(data,annual)).toThrow('laboratorio');
+  await expect(exportBalanzaXlsx({...data,mesNombre:'Octubre'})).rejects.toThrow('laboratorio');
+});
+
+test('El gestor operativo bloquea la simulación desde la vista, el segmento y el XML', () => {
+  const download = spyOn(format, 'downloadCsvFile').mockImplementation(() => {});
+  const blob = spyOn(format, 'downloadBlobFile').mockImplementation(() => {});
+  const nav = spyOn(router,'useNavigate').mockReturnValue(async () => {});
+  const data = {...current,simulation:{book:crypto.randomUUID(),generation:1}};
+  const id = company.id;
+  try {
+    for (const lab of [true,false]) {
+      const q = client();
+      q.setQueryData(['reports',id,2025,10], lab ? data : current);
+      q.setQueryData(['sat-xml',id,'balanza',2025,10,'N','2026-01-05',undefined,undefined,'AF',undefined,undefined],
+        {filename:'anexo.xml',xml:'<xml />'});
+      const [initial, segment, xml] = exercise(useReportesManager, [
+        s => {
+          s.setActiveTab('RESULTADOS');
+          s.setResultadosExportContext({selectedSegmentId:'segmento',data});
+        },
+        s => {
+          s.setAnexo24Options({...s.anexo24Options,fechaModBal:'2026-01-05'});
+          s.setActiveTab('ANEXO24');
+        }
+      ], q, deps => deps.length === 1 && deps[0] === id || deps.length === 3 && deps[1] === false);
+      expect(xml?.satXmlData?.filename).toBe('anexo.xml');
+      if (lab) initial!.handleExportBalanzaCsv();
+      segment!.handleExportBalanzaCsv();
+      xml!.handleDownloadXml();
+      expect(download).not.toHaveBeenCalled();
+      expect(blob).toHaveBeenCalledTimes(lab ? 0 : 1);
+    }
+  } finally { nav.mockRestore(); download.mockRestore(); blob.mockRestore(); }
+});
 
 test('La declaración en CSV separa la base de cada régimen', () => {
   const download = spyOn(format, 'downloadCsvFile').mockImplementation(() => {});

@@ -7,6 +7,7 @@ import type { SatXmlType } from '../../shared/sat-anexo24';
 import { buildSatAnexo24CombinedMonthlyZip, buildSatAnexo24Zip, validateAnexo24XmlXsd } from '../../shared/sat-anexo24-zip';
 import { type Anexo24UiOptions } from './Anexo24OptionsBar';
 import { PanelAnexo24 } from './PanelAnexo24';
+import { useEntregaOperativa } from '../../hooks/useEntregaOperativa';
 
 interface Anexo24TabProps {
   companyId?: string;
@@ -49,7 +50,9 @@ export function useAnexo24({
   const [downloadingCombined, setDownloadingCombined] = useState(false);
 
   // El servidor ya aplica balanzaLevel/omitZeroAccounts al generar BN/BC; no se re-filtra el XML en cliente.
-  const effectiveXml = satXmlData?.xml ?? '';
+  const { deliver } = useEntregaOperativa(companyId, ejercicio, periodo, satXmlData,
+    [satXmlType,isLoadingXml,isErrorXml].join('/'));
+  const effectiveXml = isLoadingXml || isErrorXml ? '' : satXmlData?.xml ?? '';
 
   const xsdValidation = satXmlData
     ? validateAnexo24XmlXsd(satXmlType, effectiveXml, anexo24Options)
@@ -58,45 +61,47 @@ export function useAnexo24({
     new Set([...(satXmlData?.warnings ?? []), ...xsdValidation.warnings])
   );
 
-  const isDownloadBlocked = !satXmlData || !xsdValidation.isValid;
+  const isDownloadBlocked = !effectiveXml || !xsdValidation.isValid;
   const blockedDownloadTitle = !satXmlData
     ? 'Esperando generación del archivo XML Anexo 24...'
     : xsdValidation.errors[0] || 'Corrige los errores de pre-validación XSD antes de descargar.';
 
   const handleCopy = () => {
     if (!effectiveXml) return;
-    void copy(effectiveXml, 'xml');
+    return deliver(() => { void copy(effectiveXml, 'xml'); });
   };
 
   const handleDownloadFilteredXml = () => {
-    if (!satXmlData) return;
-    onDownloadXml();
+    if (isDownloadBlocked) return;
+    return deliver(onDownloadXml);
   };
 
   const handleDownloadZip = () => {
-    if (!satXmlData || !effectiveXml || !satXmlData.filename) return;
-    try {
-      const zipRes = buildSatAnexo24Zip({
-        company: { rfc: companyRfc },
-        year: ejercicio,
-        period: periodo,
-        type: satXmlType,
-        xmlResult: { ...satXmlData, xml: effectiveXml },
-        tipoEnvio: anexo24Options.tipoEnvio
-      });
-      const zipBuffer = zipRes.zipBytes.buffer.slice(
-        zipRes.zipBytes.byteOffset,
-        zipRes.zipBytes.byteOffset + zipRes.zipBytes.byteLength
-      ) as ArrayBuffer;
-      downloadBlobFile(zipRes.zipFilename, zipBuffer, 'application/zip');
-      toast.success(`Paquete ZIP SAT descargado: ${zipRes.zipFilename}`);
-    } catch {
-      toast.error('No se pudo empaquetar el archivo .ZIP para el SAT');
-    }
+    if (!satXmlData || isDownloadBlocked || !satXmlData.filename) return;
+    return deliver(() => {
+      try {
+        const zipRes = buildSatAnexo24Zip({
+          company: { rfc: companyRfc },
+          year: ejercicio,
+          period: periodo,
+          type: satXmlType,
+          xmlResult: { ...satXmlData, xml: effectiveXml },
+          tipoEnvio: anexo24Options.tipoEnvio
+        });
+        const zipBuffer = zipRes.zipBytes.buffer.slice(
+          zipRes.zipBytes.byteOffset,
+          zipRes.zipBytes.byteOffset + zipRes.zipBytes.byteLength
+        ) as ArrayBuffer;
+        downloadBlobFile(zipRes.zipFilename, zipBuffer, 'application/zip');
+        toast.success(`Paquete ZIP SAT descargado: ${zipRes.zipFilename}`);
+      } catch {
+        toast.error('No se pudo empaquetar el archivo .ZIP para el SAT');
+      }
+    });
   };
 
   const handleDownloadCombinedZip = async () => {
-    if (onDownloadCombinedZip) return onDownloadCombinedZip();
+    if (onDownloadCombinedZip) return deliver(onDownloadCombinedZip);
     if (!companyId) return;
     setDownloadingCombined(true);
     try {
@@ -122,8 +127,10 @@ export function useAnexo24({
         combined.zipBytes.byteOffset,
         combined.zipBytes.byteOffset + combined.zipBytes.byteLength
       ) as ArrayBuffer;
-      downloadBlobFile(combined.zipFilename, buf, 'application/zip');
-      toast.success(`Paquete SAT mensual descargado: ${combined.zipFilename}`);
+      await deliver(() => {
+        downloadBlobFile(combined.zipFilename, buf, 'application/zip');
+        toast.success(`Paquete SAT mensual descargado: ${combined.zipFilename}`);
+      });
     } catch {
       toast.error('No se pudieron descargar los paquetes mensuales CT y BN.');
     } finally {

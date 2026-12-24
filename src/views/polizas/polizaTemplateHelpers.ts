@@ -1,5 +1,6 @@
 import { fromCents, sumCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { Account, PolizaTemplateMovement } from '../../shared/types';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 
 export interface TemplateDraftRow extends PolizaTemplateMovement {
   id: string;
@@ -21,14 +22,15 @@ export function createBlankTemplateDraftRow(
 }
 
 export function createInitialTemplateDraftRows(affectable: readonly Account[]): TemplateDraftRow[] {
+  const blank = bankChoiceRequired(affectable);
   return [
     createBlankTemplateDraftRow({
-      accountCode: affectable[0]?.code || '601-01-003',
+      accountCode: blank ? '' : affectable[0]?.code || '601-01-003',
       cargoFixed: 1000,
       abonoFixed: 0
     }),
     createBlankTemplateDraftRow({
-      accountCode: affectable[1]?.code || '102-01-001',
+      accountCode: blank ? '' : affectable[1]?.code || '102-01-001',
       cargoFixed: 0,
       abonoFixed: 1000
     })

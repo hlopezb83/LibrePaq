@@ -47,17 +47,21 @@ function saveFile(name: string, type: string, data: Uint8Array) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
-export async function downloadEvidence(companyId: string, month: number, dossier: Dossier, single?: DocumentRow) {
+export async function downloadEvidence(companyId: string, month: number, dossier: Dossier, single?: DocumentRow,
+  stillActive: () => boolean = () => true) {
   const files: Record<string,Uint8Array> = {};
   const { strToU8, zipSync } = await import('fflate');
   for (const row of single ? [single] : dossier.documents) {
+    if (!stillActive()) return;
     const result = await dossierRequest<{ pdf: string }>(companyId,month,{ action:'download', id:row.id });
     const bytes = Uint8Array.from(atob(result.pdf), c => c.charCodeAt(0));
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)), b => b.toString(16).padStart(2,'0')).join('');
+    if (!stillActive()) return;
     if (hash !== row.hash) throw new Error('La huella del archivo no coincide con el original.');
     if (single) return saveFile(row.name,'application/pdf',bytes);
     files[row.folio + '/' + row.kind + '-' + row.id + '.pdf'] = bytes;
   }
+  if (!stillActive()) return;
   files['indice.json'] = strToU8(JSON.stringify({ companyId, month, documents:dossier.documents, reviews:dossier.reviews, journal:dossier.journal },null,2));
   saveFile('Expediente-' + month + '.zip','application/zip',zipSync(files,{level:0}));
 }

@@ -1,4 +1,5 @@
 import { thirdPartyPercentage } from '../../shared/third-party-percentage';
+import { assertOperationalExercise } from '../rebuild-protection';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
 import { logCompanyAuditEvent } from './audit-logger';
@@ -122,9 +123,8 @@ export async function fetchPeriodLockRecord(
 ): Promise<PeriodLock> {
   const currentYear = year || 2026;
   const currentPeriod = period || 10;
-  if (!supabase) {
-    return { companyId, ejercicio: currentYear, periodo: currentPeriod, isLocked: false, lockedAt: null, notes: '' };
-  }
+  const unlocked = { companyId, ejercicio: currentYear, periodo: currentPeriod, isLocked: false, lockedAt: null, notes: '' };
+  if (!supabase) return unlocked;
   const { data } = await supabase
     .from('period_locks')
     .select('*')
@@ -132,9 +132,7 @@ export async function fetchPeriodLockRecord(
     .eq('ejercicio', currentYear)
     .eq('periodo', currentPeriod)
     .maybeSingle();
-  if (!data) {
-    return { companyId, ejercicio: currentYear, periodo: currentPeriod, isLocked: false, lockedAt: null, notes: '' };
-  }
+  if (!data) return unlocked;
   return {
     companyId: String(data.company_id || companyId),
     ejercicio: Number(data.ejercicio || currentYear),
@@ -153,6 +151,7 @@ export async function upsertPeriodLockRecord(payload: {
   notes?: string;
 }): Promise<PeriodLock> {
   if (!supabase) throw new Error('Supabase no disponible');
+  await assertOperationalExercise(payload.companyId,payload.ejercicio);
   if (payload.isLocked) {
     const { data: pending, error: checkError } = await supabase.rpc('sat_prepare_close', {
       p_company: payload.companyId, p_year: payload.ejercicio, p_month: payload.periodo

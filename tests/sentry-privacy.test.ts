@@ -151,3 +151,13 @@ describe('Sentry — Privacidad Fiscal Estricta y Cableado Seguro', () => {
     expect(privacySrc).toContain('anonimizada');
   });
 });
+
+test('el módulo diferido conserva captura, contexto y trazas sin inicializar el cliente', async () => {
+  const sdk = await import('../src/lib/sentry-client');
+  expect(Object.keys(sdk).sort()).toEqual([
+    'browserTracingIntegration', 'captureException', 'init', 'setTag', 'setUser',
+    'tanstackRouterBrowserTracingIntegration', 'withScope'
+  ]);
+  for (const method of Object.values(sdk)) expect(typeof method).toBe('function');
+  expect(isSentryActive()).toBe(false);
+});

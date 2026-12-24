@@ -5,6 +5,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { buildSavePolizaPayload, isPolizaPeriodLockedForScope, resolveDraftTargetPeriod } from './polizaEditorHelpers';
 import { type useContextoOperaciones } from './useContextoOperaciones';
+import { validarBancosDePoliza } from './bancosDePoliza';
 
 export function useGuardadoAsiento(contexto: ReturnType<typeof useContextoOperaciones>) {
   const {
@@ -36,6 +37,7 @@ export function useGuardadoAsiento(contexto: ReturnType<typeof useContextoOperac
             : `El periodo P${String(targetPeriod ?? currentPeriod).padStart(2, '0')}/${currentYear} se encuentra bloqueado ante el SAT. No se pueden registrar o modificar pólizas.`
         );
       }
+      validarBancosDePoliza(activeCompanyId, fecha, contexto.accounts, movements);
       const built = buildSavePolizaPayload({
         companyId: activeCompanyId,
         editingPolizaId,

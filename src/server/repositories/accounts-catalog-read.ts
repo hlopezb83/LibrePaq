@@ -21,9 +21,12 @@ export function assertNoLockedPeriodsSqlite(companyId: string): void {
 
 export function getAccounts(companyId: string): Account[] {
   const rows = db
-    .query<AccountDbRow, [string]>('SELECT * FROM accounts WHERE company_id = ? ORDER BY code ASC')
+    .query<AccountDbRow & { explicit_choice: number }, [string]>(`
+      SELECT a.*, b.company_id IS NOT NULL AS explicit_choice
+      FROM accounts a LEFT JOIN local_bank_choice b ON b.company_id = a.company_id
+      WHERE a.company_id = ? ORDER BY a.code ASC`)
     .all(companyId);
-  return rows.map(mapAccountRow);
+  return rows.map(row => row.explicit_choice ? { ...mapAccountRow(row), bankChoiceRequired: true } : mapAccountRow(row));
 }
 
 export function batchImportAccountsCatalog(

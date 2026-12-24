@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import { annualTaxClient } from '../../lib/annual-tax-client';
+import { canReadExerciseReports } from '../../lib/rebuild-year';
 import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
@@ -24,11 +25,14 @@ export function useDeclaracionAnual({ companyId, ejercicio, onDirtyChange }: Dec
   const targetCompanyId = companyId ?? activeCompanyId;
   const targetYear = ejercicio ?? activeCompany?.currentYear ?? 2026;
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const pilot = canReadExerciseReports();
+  const { data, isLoading: loading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ['annual-tax', targetCompanyId, targetYear],
     queryFn: () => annualTaxClient.getAnnualTaxSummary(targetCompanyId, targetYear),
-    enabled: Boolean(targetCompanyId)
+    enabled: Boolean(targetCompanyId),
+    ...(pilot ? { gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always' as const, refetchOnMount: 'always' as const } : {})
   });
+  const isLoading = loading || (pilot && isFetching);
 
   const dia17Period = 12;
   const { data: dia17Workpaper } = useQuery({

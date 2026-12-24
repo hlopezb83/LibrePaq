@@ -1,4 +1,5 @@
 import { supabase } from '../supabase';
+import { assertOperationalExercise } from '../rebuild-protection';
 import { computeDiotReportData } from '../../shared/engine/diot.engine';
 import type { DiotReportResponse } from '../../shared/types';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
@@ -19,6 +20,7 @@ export const supabaseDiot = {
 
     const currentYear = year || company.currentYear;
     const currentPeriod = period || company.currentPeriod;
+    await assertOperationalExercise(company.id,currentYear);
 
     const [cfdis, polizas, trialBalance, thirdParties] = await Promise.all([
       supabaseCfdi.getCfdis(company.id),
@@ -27,6 +29,8 @@ export const supabaseDiot = {
       supabaseFiscalAndAssets.getThirdParties(company.id)
     ]);
 
+    // La apertura puede activarse mientras se consultan pólizas, proveedores y CFDI.
+    await assertOperationalExercise(company.id,currentYear);
     return computeDiotReportData({
       company,
       ejercicio: currentYear,

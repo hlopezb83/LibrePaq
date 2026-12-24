@@ -8,6 +8,7 @@ import { queryKeys } from '../../lib/query-keys';
 import type { DiotReportResponse } from '../../shared/types';
 import { type DiotSupplierRowWithEfos } from './DiotSuppliersTable';
 import { DiotContenido } from './DiotContenido';
+import { useEntregaOperativa } from '../../hooks/useEntregaOperativa';
 
 export interface DiotDeclaracionTabProps {
   isLoadingDiot: boolean;
@@ -36,7 +37,7 @@ export function useDeclaracionDiot({
   const isReadOnly = isReadOnlyClient || isReadOnlySupportMode;
   const toast = useToast();
   const [is69BModalOpen, setIs69BModalOpen] = useState(false);
-  const { copiedKey, copy: copyDiotText } = useCopyToClipboard<'diot'>(2000);
+  const { copiedKey, copy } = useCopyToClipboard<'diot'>(2000);
   const isCopied = copiedKey === 'diot' || copiedBatch;
 
   useEffect(() => {
@@ -44,6 +45,13 @@ export function useDeclaracionDiot({
   }, [copiedKey, setCopiedBatch]);
 
   const diotCompanyId = diotData?.company.id ?? '';
+  const { deliver } = useEntregaOperativa(diotCompanyId, diotData?.ejercicio, diotData?.periodo,
+    diotData, [isLoadingDiot,isErrorDiot].join('/'));
+  const verifyCopy = async (action: () => Promise<boolean>) => {
+    if (!diotData || isErrorDiot || isLoadingDiot) return false;
+    return await deliver(action) ?? false;
+  };
+  const copyDiotText = () => verifyCopy(() => copy(diotData!.batchTxtContent, 'diot'));
   const currentRfcs = useMemo(
     () =>
       Array.from(
@@ -67,7 +75,7 @@ export function useDeclaracionDiot({
   return {
     isLoadingDiot, diotData, isErrorDiot, onRetryDiot, onExportDiotCsv, onDownloadDiotTxt,
     onClassifySupplier, isReadOnly, toast, is69BModalOpen, setIs69BModalOpen, copyDiotText,
-    isCopied, currentRfcs, cloud69BRes
+    isCopied, currentRfcs, cloud69BRes, verifyCopy
   };
 }
 

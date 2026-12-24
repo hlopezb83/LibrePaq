@@ -3,6 +3,7 @@ import type { FinancialStatementsResponse } from '../../shared/types';
 import type { AnnualTaxSummaryResponse } from '../../shared/types/annual-tax.types';
 
 export function exportarDeclaracionCsv(data: FinancialStatementsResponse, annualTaxData: AnnualTaxSummaryResponse) {
+  if (data.simulation) throw Error('Usa el CSV del laboratorio para una simulación.');
   const { reconciliation: rec, determination: det, inflation: inf } = annualTaxData;
   const isPersonaFisica =
     det.tipoRegimenAnual === 'PF_RESICO' || det.tipoRegimenAnual === 'PF_ART152';

@@ -1,0 +1,112 @@
+import { useState, type FormEvent } from 'react';
+import type { RebuildDocument, RebuildWorkspace, WorkspaceCommand } from '../../lib/rebuild-workspace';
+import { PuenteEjercicio } from './PuenteEjercicio';
+
+type Preview = { command: WorkspaceCommand; description: string; items?: string[] };
+type Props = {
+  workspace: RebuildWorkspace;
+  supports: RebuildDocument[];
+  send: (command: WorkspaceCommand) => Promise<unknown>;
+};
+type Bank = RebuildWorkspace['banks'][number];
+
+function bankLabel(bank: Bank) {
+  return bank.bank + ' •' + bank.last4 + ' · ' + bank.currency;
+}
+
+export function OperacionesEjercicio({ workspace, supports, send }: Props) {
+  const [preview,setPreview] = useState<Preview>();
+  const [error,setError] = useState('');
+  const { model, year, permission } = workspace;
+  const editable = !workspace.blocked && !workspace.frozen && !model?.sourceChanged && permission !== 'read';
+  async function confirm() {
+    if (!preview) return;
+    setError('');
+    try {
+      await send(preview.command);
+      setPreview(undefined);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Actualiza el ejercicio para revisar la operación.');
+    }
+  }
+  return <section className="space-y-2 rounded-xl border p-4" aria-label="Preparación del ejercicio">
+    <div className="space-y-2" hidden={!!preview}>
+      {!model && editable && permission === 'prepare' && <>
+        <h3 className="font-semibold">Iniciar reconstrucción</h3>
+        <p>El corte conserva las pólizas y el catálogo del ejercicio en A. B tendrá auxiliares bancarios propios.</p>
+        <button type="button" onClick={() => setPreview({
+          command:{action:'start',request:crypto.randomUUID()},
+          description:'Crear el corte de ' + year + ' y su borrador independiente.'
+        })}>Preparar corte del ejercicio</button>
+      </>}
+      {model && <PuenteEjercicio workspace={workspace} prepare={setPreview} />}
+      {model && editable && permission === 'review' && <Catalogo workspace={workspace} supports={supports} prepare={setPreview} />}
+      {model && editable && !supports.length && <p>Para acreditar cuentas, aperturas o distribuciones agrega un soporte
+        vigente al expediente fiscal. Para incorporar líneas verificadas usa el estado recibido de LibreCarga sin volver a cargarlo.</p>}
+    </div>
+    {editable && preview && <div className="rounded-lg bg-blue-50 p-3">
+      <h3 className="font-semibold">Confirmar en el borrador · {year}</h3>
+      <p>{preview.description}</p>
+      {preview.items && <ol className="max-h-72 list-inside list-decimal overflow-auto">
+        {preview.items.map((item,index) => <li key={index}>{item}</li>)}
+      </ol>}
+      <button type="button" onClick={() => {setPreview(undefined);setError('');}}>Volver</button>
+      <button type="button" onClick={() => void confirm()}>Confirmar en el borrador</button>
+      {error && <p role="alert">{error}</p>}
+    </div>}
+  </section>;
+}
+
+function Catalogo({ workspace, supports, prepare }: Omit<Props,'send'> & { prepare: (p: Preview) => void }) {
+  const { banks, model, year } = workspace;
+  const [since,setSince] = useState('');
+  if (!model) return null;
+  const accounts = model.books.draft.accounts;
+  const pending = banks.filter(b => !accounts.some(a => a.bankId === b.bankId));
+  const available = pending.filter(b => banks.filter(other =>
+    other.bankId === b.bankId || bankLabel(other).toUpperCase() === bankLabel(b).toUpperCase()).length === 1);
+  // La identidad del auxiliar es propia de B. Los números de A no reservan códigos.
+  const codes = Array.from({length:Math.max(5,banks.length)},(_,i) => '102-01-' + String(i+1).padStart(3,'0'))
+    .filter(code => !accounts.some(a => a.code === code));
+  function review(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const bank = available.find(b => b.bankId === data.get('bankId'));
+    const code = codes.find(c => c === data.get('code'));
+    const proof = supports.find(d => d.id === data.get('document'));
+    const until = String(data.get('validTo') || '');
+    if (!proof || !code || !bank || !since || (until && until < since)) return;
+    prepare({
+      command: { action:'bank',request:crypto.randomUUID(),code,bankId:bank.bankId,validFrom:since,
+        ...(until ? {validTo:until} : {}),evidence:proof.digest },
+      description:[code,bankLabel(bank),'Desde ' + since,until ? 'Hasta ' + until : 'Sin fecha final',proof.label].join(' · ')
+    });
+  }
+  return <>
+    <h3 className="border-t pt-3 font-semibold">Catálogo bancario del borrador</h3>
+    {!banks.length ? <p>Sin cuentas vigentes de LibreCarga. Verifica el enlace y el catálogo de origen.</p> :
+      !pending.length && <p>Ya se incorporaron todas las cuentas disponibles.</p>}
+    {available.length !== pending.length && <p role="alert">Solicita a Tesorería aclarar las identidades duplicadas en LibreCarga.</p>}
+    {available.length > 0 && supports.length > 0 && <form onSubmit={review} className="space-y-2">
+      <p>Verifica el titular, la cuenta completa y la moneda en el original. Los códigos se asignan de nuevo en B.</p>
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <label>Cuenta de LibreCarga<select name="bankId" defaultValue="" required>
+          <option value="" disabled>Selecciona una cuenta real</option>
+          {available.map(b => <option key={b.bankId} value={b.bankId}>{bankLabel(b)}</option>)}
+        </select></label>
+        <label>Código en B<select name="code" defaultValue="" required>
+          <option value="" disabled>Selecciona un código</option>
+          {codes.map(code => <option key={code}>{code}</option>)}
+        </select></label>
+        <label>Vigente desde<input name="validFrom" type="date" required max={year+'-12-31'} value={since}
+          onChange={e => setSince(e.target.value)} /></label>
+        <label>Vigente hasta (opcional)<input name="validTo" type="date" min={since > year+'-01-01' ? since : year+'-01-01'} /></label>
+      </div>
+      <label>Soporte de la cuenta<select name="document" defaultValue="" required>
+        <option value="" disabled>Selecciona un original del expediente</option>
+        {supports.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+      </select></label>
+      <button type="submit">Revisar alta de cuenta</button>
+    </form>}
+  </>;
+}

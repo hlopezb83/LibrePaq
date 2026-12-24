@@ -35,12 +35,14 @@ export function filterBalanzaAccounts(
 }
 
 export function exportBalanzaCsvOnly(params: {
+  simulation?: FinancialStatementsResponse['simulation'];
   company: FinancialStatementsResponse['company'];
   ejercicio: number;
   periodo: number;
   trialBalance: readonly AccountWithBalance[];
   balanzaOptions?: BalanzaExportFilterOptions;
 }): string {
+  if (params.simulation) throw Error('Usa el CSV del laboratorio para una simulación.');
   const { company, ejercicio, periodo, trialBalance, balanzaOptions } = params;
   const periodCode = `P${String(periodo).padStart(2, '0')}`;
   const headers = [
@@ -65,6 +67,7 @@ export function exportActiveReportCsv(params: {
   segmentLabel?: string | null;
   incomeStatement12Col?: IncomeStatement12ColData | null;
 }): string {
+  if (params.data.simulation) throw Error('Usa el CSV del laboratorio para una simulación.');
   const { activeTab, data, annualTaxData, balanzaOptions, prevMonthIncomeStatement, segmentLabel, incomeStatement12Col } = params;
   const periodCode = `P${String(data.periodo).padStart(2, '0')}`;
 

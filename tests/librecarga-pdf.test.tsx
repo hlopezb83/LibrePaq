@@ -1,3 +1,4 @@
+import { inactiveRegistry } from './padron-fixture';
 import { expect, test } from 'bun:test';
 import { createClient } from '@supabase/supabase-js';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -233,6 +234,7 @@ test('previsualizar coteja cada folio, vuelve a leer el PDF al aprobar y disting
       switch (route.split('/').at(-1)) {
         case 'lc_proposals': return Response.json(config.event);
         case 'lc_mappings': return Response.json([{ key: 'role:cost', account_id: 'expense', segment_id: null, company_id }]);
+        case 'bank_registry': return Response.json(inactiveRegistry);
         case 'accounts': return Response.json([
           { id: 'expense', code: '501-01-101', name: 'Fletes', company_id, currency: 'USD', type: 'COSTOS', is_affectable: true },
           { id: 'debt', code: third.cuentaContrapartidaCode, name: 'Deuda', company_id, currency: 'USD', type: 'PASIVO', is_affectable: true },

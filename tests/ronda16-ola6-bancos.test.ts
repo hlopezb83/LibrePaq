@@ -135,11 +135,15 @@ describe('P1-07 corte histórico <= (ejercicio, periodo)', () => {
         movements: [{ id: `m_${id}`, accountId: 'a', accountCode: '102-01-001', cargo: 10, abono: 0, referencia: '', concepto: '' }]
       }) as unknown as Poliza;
     const res = buildBankReconciliationViewRows({
-      allMappedLines: [line('l1', 2026, 3), line('l2', 2026, 4)],
-      allPolizas: [mkPoliza('p1', 2026, 3), mkPoliza('p2', 2026, 4), mkPoliza('p3', 2025, 12)],
+      allMappedLines: [line('l1', 2026, 3), line('l2', 2026, 4), { ...line('otro', 2026, 3), accountId: 'otro-001' }],
+      allPolizas: [
+        mkPoliza('p1', 2026, 3), mkPoliza('p2', 2026, 4), mkPoliza('p3', 2025, 12),
+        { ...mkPoliza('p4', 2026, 3), movements: mkPoliza('p4', 2026, 3).movements.map(
+          m => ({ ...m, accountId: 'otro-001' })
+        ) }
+      ],
       n1MatchedIds: new Set(),
       accountId: 'a',
-      accountCode: '102-01-001',
       currentYear: 2026,
       currentPeriod: 3
     });

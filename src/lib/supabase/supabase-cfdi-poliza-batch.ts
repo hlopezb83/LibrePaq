@@ -1,3 +1,4 @@
+import { bankRegistryEnabled } from '../../shared/bank-registry';
 import { buildAddPosting } from '../../shared/engine/add-posting';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { type AutoPolizaOverrides } from '../../shared/engine/auto-poliza.engine';
@@ -148,14 +149,15 @@ export async function runBatchAutoPolizaWithClient(
 
   let processedCount = errors.length;
   for (const [companyId, { pilot, items }] of preparedByCompany.entries()) {
-    const groups = buildConcentratedBatchGroups(items, groupingMode, pilot);
+    const needsReview = pilot || bankRegistryEnabled(contextByCompanyId.get(companyId)?.accounts ?? []);
+    const groups = buildConcentratedBatchGroups(items, groupingMode, needsReview);
     for (const grp of groups) {
       try {
         const pol = await persistConcentratedPolizaGroupWithClient({
           client,
           companyId,
           grp,
-          groupingMode, pilot,
+          groupingMode, pilot: needsReview,
           effectiveDedByCfdiId,
           businessSegmentId: options?.businessSegmentId
         });

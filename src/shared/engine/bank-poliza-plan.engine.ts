@@ -1,3 +1,5 @@
+import { isBankAccount } from '../bank-registry';
+import { bankChoiceRequired, selectableBank } from './add-posting-bank-choice';
 import type { Account, PolizaType } from '../types';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import {
@@ -41,6 +43,7 @@ export interface BankCounterLineInput {
 export function buildBankLinePolizaPlan(params: {
   accounts: Account[];
   accountId: string;
+  fecha?: string;
   cargoBanco: number;
   abonoBanco: number;
   referencia: string;
@@ -50,8 +53,17 @@ export function buildBankLinePolizaPlan(params: {
   counterLines?: ReadonlyArray<BankCounterLineInput>;
 }): BankLinePolizaPlan {
   const { accounts, accountId, cargoBanco, abonoBanco, referencia, descripcion, counterLines } = params;
-  const bankAcc =
-    accounts.find((a) => a.id === accountId) ?? resolveFiscalAccount(accounts, 'BANCO_PRINCIPAL');
+  const bankAcc = accounts.find(a => a.id === accountId);
+  assertAccountingInvariant(bankAcc !== undefined && isBankAccount(bankAcc), 'BANK_ACCOUNT_REQUIRED',
+    'Verifica el auxiliar de origen. No se encontró la cuenta bancaria del movimiento.');
+  if (bankChoiceRequired(accounts)) {
+    assertAccountingInvariant((bankAcc.bankEligibility === undefined || !!params.fecha) && !!selectableBank(bankAcc, params.fecha),
+      'BANK_NOT_VERIFIED', 'Elige una cuenta acreditada y vigente el día de la operación.');
+    assertAccountingInvariant(bankAcc.currency === 'MXN', 'BANK_NOMINAL_REQUIRED',
+      'Para USD registra el nominal y la paridad en una póliza revisada por el despacho.');
+    assertAccountingInvariant(!!counterLines?.length || (!!params.counterAccountCode && params.desglosarIva !== undefined),
+      'BANK_REVIEW_REQUIRED', 'Determina la naturaleza de la operación, la contracuenta y el tratamiento del IVA.');
+  }
   assertAccountingInvariant(
     bankAcc.isAffectable,
     'NON_AFFECTABLE_ACCOUNT',

@@ -12,6 +12,10 @@ export const CORE_TABLES_DDL = `
     user_id TEXT
   );
 
+  CREATE TABLE IF NOT EXISTS local_bank_choice (
+    company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE
+  );
+
   CREATE TABLE IF NOT EXISTS accounts (
     id TEXT PRIMARY KEY,
     company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,

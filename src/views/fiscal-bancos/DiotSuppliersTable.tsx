@@ -26,6 +26,7 @@ export interface DiotSupplierRowWithEfos {
 }
 
 export interface DiotSuppliersTableProps {
+  verifyCopy?: (action: () => Promise<boolean>) => Promise<boolean>;
   rows: DiotSupplierRowWithEfos[];
   mesName: string;
   ejercicio: number;
@@ -40,13 +41,15 @@ export interface DiotSuppliersTableProps {
 }
 
 export function DiotSuppliersTable({
+  verifyCopy,
   rows,
   mesName,
   ejercicio,
   totals,
   onClassifySupplier
 }: DiotSuppliersTableProps) {
-  const { copiedKey, copy: copyBatchLine } = useCopyToClipboard<string>(1800);
+  const { copiedKey, copy } = useCopyToClipboard<string>(1800);
+  const copyBatchLine: typeof copy = (...args) => verifyCopy ? verifyCopy(() => copy(...args)) : copy(...args);
   const block = useListBlock(rows.length, JSON.stringify([rows[0]?.rfc, rows.length]));
   const totalActosPagadosCents =
     rows.length > 0

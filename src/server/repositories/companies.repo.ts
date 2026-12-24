@@ -31,7 +31,7 @@ export function getCompanies(
         regimenFiscal: '601 - General de Ley Personas Morales',
         codigoPostal: '06000',
         userId
-      });
+      }, 'onboarding');
       return [cleanCompany];
     }
     return allRows.map(mapCompanyRow);

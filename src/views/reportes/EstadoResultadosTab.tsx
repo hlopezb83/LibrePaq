@@ -20,6 +20,7 @@ interface EstadoResultadosTabProps {
     data: FinancialStatementsResponse | null;
     prevMonthIncomeStatement: FinancialStatementsResponse['incomeStatement'] | null;
     segmentLabel: string | null;
+    comparisonBlocked?: boolean;
     viewMode?: '7COL' | '12COL';
     selectedSegmentId?: string;
   }) => void;
@@ -53,7 +54,7 @@ export function useResultadosComparativos({
   });
 
   const {
-    data: segmentReports,
+    data: currentSegment,
     isLoading: isLoadingSegment,
     isError: isSegmentError,
     error: segmentError
@@ -72,9 +73,11 @@ export function useResultadosComparativos({
     enabled: Boolean(company.id && prevTarget.year > 2000)
   });
 
+  const comparisonBlocked = Boolean((selectedSegmentId && currentSegment?.simulation) || prevMonthReports?.simulation);
+  const segmentReports = comparisonBlocked ? undefined : currentSegment;
   const isWaitingSegment = Boolean(selectedSegmentId && (isLoadingSegment || !segmentReports));
   const er = selectedSegmentId ? (segmentReports?.incomeStatement ?? incomeStatement) : incomeStatement;
-  const prevEr = !isLoadingPrevMonth ? (prevMonthReports?.incomeStatement ?? null) : null;
+  const prevEr = !isLoadingPrevMonth && !comparisonBlocked ? (prevMonthReports?.incomeStatement ?? null) : null;
   const p = er.periodTotals;
   const pm = prevEr?.periodTotals;
   const mesSales = p?.totalIngresos ?? 0;
@@ -105,15 +108,16 @@ export function useResultadosComparativos({
       data: selectedSegmentId ? (segmentReports ?? null) : null,
       prevMonthIncomeStatement: prevEr,
       segmentLabel: activeSegmentLabel,
+      comparisonBlocked,
       viewMode,
       selectedSegmentId
     });
-  }, [onExportContextChange, selectedSegmentId, segmentReports, prevEr, activeSegmentLabel, viewMode]);
+  }, [onExportContextChange, selectedSegmentId, segmentReports, prevEr, activeSegmentLabel, viewMode, comparisonBlocked]);
 
   return {
     company, ejercicio, onSelectAccount, toast, effectivePeriod, sig, selectedSegmentId,
     setSelectedSegmentId, viewMode, setViewMode, periodLabel, segments, segmentReports,
-    isSegmentError, segmentError, isLoadingPrevMonth, isWaitingSegment, er, prevEr, p, pm,
+    isSegmentError, segmentError, comparisonBlocked, isLoadingPrevMonth, isWaitingSegment, er, prevEr, p, pm,
     mesSales, utilidadOperativa, pUtilidadOperativa, pmUtilOp, rifProductos, rifGastos,
     rifNeto, pRifNeto, pmRifNeto, uai, pUai, pmUai, totalIsr, pIsr, pmIsr, isLoss, prevAccMap,
     activeSeg, activeSegmentLabel
@@ -122,5 +126,6 @@ export function useResultadosComparativos({
 
 export function EstadoResultadosTab(props: EstadoResultadosTabProps) {
   const estado = useResultadosComparativos(props);
+  if (estado.comparisonBlocked) return <p role="alert">El comparativo requiere datos operativos. Actualiza los informes.</p>;
   return <ContenidoResultadosComparativos {...estado} />;
 }

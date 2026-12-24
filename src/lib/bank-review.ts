@@ -34,6 +34,7 @@ const review = z.object({
   total: z.number(),
   moneda: z.string(),
   poliza_id: z.string().nullable(),
+  versioned: z.boolean().optional(),
   decision: z.string(),
   nature: z.string(),
   reason: z.string(),

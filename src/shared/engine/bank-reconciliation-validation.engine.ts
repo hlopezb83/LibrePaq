@@ -100,17 +100,16 @@ export function buildBankReconciliationViewRows(params: {
   n1MatchedIds: ReadonlySet<string>;
   n1MovsByLineId?: ReadonlyMap<string, string[]>;
   accountId: string;
-  accountCode: string;
   currentYear: number;
   currentPeriod: number;
 }): {
   statementLines: BankStatementLine[];
   bookMovements: BankReconciliationResponse['bookMovements'];
 } {
-  const { allPolizas, n1MatchedIds, n1MovsByLineId, accountId, accountCode, currentYear, currentPeriod } = params;
+  const { allPolizas, n1MatchedIds, n1MovsByLineId, accountId, currentYear, currentPeriod } = params;
   // Corte histórico `<= (ejercicio, periodo)` para arrastrar partidas en tránsito no conciliadas.
   const allMappedLines = params.allMappedLines.filter((l) =>
-    isOnOrBeforeCutoff(l.ejercicio, l.periodo, currentYear, currentPeriod)
+    l.accountId === accountId && isOnOrBeforeCutoff(l.ejercicio, l.periodo, currentYear, currentPeriod)
   );
   const isCurrent = (y: number, p: number) => y === currentYear && p === currentPeriod;
 
@@ -128,6 +127,7 @@ export function buildBankReconciliationViewRows(params: {
     const pFolio = `${p.tipo} #${p.folio}`;
     const inCurrent = isCurrent(p.ejercicio, p.periodo);
     for (const m of p.movements) {
+      if (m.accountId !== accountId) continue;
       movementFolioMap.set(m.id, pFolio);
       if (inCurrent) currentPeriodMovIds.add(m.id);
     }
@@ -152,7 +152,7 @@ export function buildBankReconciliationViewRows(params: {
     const pFolio = `${p.tipo} #${p.folio}`;
     const inCurrent = isCurrent(p.ejercicio, p.periodo);
     for (const m of p.movements) {
-      if (m.accountId !== accountId && m.accountCode !== accountCode) continue;
+      if (m.accountId !== accountId) continue;
       const isMatched = matchedMovementIds.has(m.id);
       if (!inCurrent && isMatched && !matchedInCurrentLineMovIds.has(m.id)) continue;
       bookMovements.push({

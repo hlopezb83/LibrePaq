@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { assertDocumentIntake, assertOperationalExercise } from '../rebuild-protection';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { Account, PolizaType } from '../../shared/types';
 import { getRequiredSupabase, supabase } from '../supabase';
@@ -9,10 +10,13 @@ export async function assertSupabasePeriodOpen(
   companyId: string,
   year: number,
   period: number,
-  clientOverride?: SupabaseClient | null
+  clientOverride?: SupabaseClient | null,
+  purpose: 'ledger' | 'document' = 'ledger'
 ): Promise<void> {
   const db = clientOverride ?? supabase;
   if (!db) return;
+  if(purpose==='document') await assertDocumentIntake(companyId,year);
+  else await assertOperationalExercise(companyId,year);
   const { data, error } = await db
     .from('period_locks')
     .select('is_locked')

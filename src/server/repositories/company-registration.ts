@@ -56,7 +56,16 @@ export function createCompanyRecord(input: {
   fielKeyBase64?: string;
   fielPassword?: string;
   userId?: string | null;
-}): Company {
+}, mode: 'legacy' | 'onboarding' = 'legacy'): Company {
+  const onboarding = mode === 'onboarding';
+  const bank = input.initialBankName?.trim();
+  const number = input.initialBankAccount?.replace(/[ -]/g, '');
+  if (onboarding && (input.createOpeningEntry || Number(input.initialBankBalance ?? 0) !== 0)) {
+    throw Error('Registra la apertura en Pólizas después de revisar el saldo y su contrapartida con el contador.');
+  }
+  if (onboarding && (bank || number) && (!bank || !number || !/^\d{4,18}$/.test(number))) {
+    throw Error('Selecciona el banco e indica al menos los últimos cuatro dígitos de la cuenta, u omite ambos datos.');
+  }
   const id = `comp_${crypto.randomUUID().slice(0, 8)}`;
   const now = new Date().toISOString();
   const year = input.currentYear ?? 2026;
@@ -70,6 +79,13 @@ export function createCompanyRecord(input: {
     `).run(id, input.name, input.rfc, input.regimenFiscal, input.codigoPostal, year, period, now, userId);
 
     // 1. Inicializar el catálogo contable base (Anexo 24 del SAT)
+    if (onboarding) {
+      db.prepare('INSERT INTO local_bank_choice(company_id) VALUES (?)').run(id);
+      seedAccountsForCompanyOnDb(db, id, 0, input.catalogPreset, {
+        bankLabel: bank && number ? `${bank} · ${number.slice(-4)} MXN` : undefined
+      });
+      return;
+    }
     seedAccountsForCompanyOnDb(db, id, 0, input.catalogPreset);
 
     // 2. Personalizar cuenta bancaria principal si se especificó

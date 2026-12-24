@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient } from '../../lib/api-client';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
+import { registeredCounters } from './cfdiCuentasSugeridas';
 import type { Account, BusinessSegment, CfdiDocument } from '../../shared/types';
 import { formatSerieFolio } from '../../lib/services/cfdi-display.helpers';
 import { detectCreditNoteOverApplied, filterCounterAccounts, resolveContabilizarLabels } from './cfdiContabilizarOptions';
@@ -92,8 +94,11 @@ export function useContabilizarCfdi({
   const effectiveCfdis = allCfdis ?? companyCfdis;
 
   const selectedOpAccountId = useMemo(() => affectableAccounts.find((a) => a.code === operationAccountCode)?.id ?? '', [affectableAccounts, operationAccountCode]);
-  const counterAccounts = useMemo(() => filterCounterAccounts(selectedCfdi, relatedIsPpd, affectableAccounts), [selectedCfdi, relatedIsPpd, affectableAccounts]);
-  const selectedCounterAccountId = useMemo(() => affectableAccounts.find((a) => a.code === counterAccountCode)?.id ?? '', [affectableAccounts, counterAccountCode]);
+  const choices = useMemo(() => selectedCfdi && bankChoiceRequired(affectableAccounts)
+    ? registeredCounters(selectedCfdi, affectableAccounts, relatedIsPpd)
+    : null, [selectedCfdi, relatedIsPpd, affectableAccounts]);
+  const counterAccounts = choices?.accounts ?? filterCounterAccounts(selectedCfdi, relatedIsPpd, affectableAccounts);
+  const selectedCounterAccountId = (choices?.accounts ?? affectableAccounts).find(a => a.code === counterAccountCode)?.id ?? '';
 
   const totalCargos = effectivePreviewMovements.reduce((acc, m) => acc + (m.cargo || 0), 0);
   const totalAbonos = effectivePreviewMovements.reduce((acc, m) => acc + (m.abono || 0), 0);
@@ -113,7 +118,9 @@ export function useContabilizarCfdi({
   const counterpartyRfc = selectedCfdi ? (selectedCfdi.direction === 'EMITIDO' ? selectedCfdi.receptorRfc : selectedCfdi.emisorRfc) : '';
   const folioDisplay = selectedCfdi ? formatSerieFolio(selectedCfdi.serie, selectedCfdi.folio) : 'S/F';
 
-  const { opLabel, counterLabel } = resolveContabilizarLabels(selectedCfdi);
+  const labels = resolveContabilizarLabels(selectedCfdi);
+  const opLabel = choices && selectedCfdi?.tipoComprobante === 'N' ? 'Cuenta de nómina' : labels.opLabel;
+  const counterLabel = choices?.label ?? labels.counterLabel;
   const isBusy = isPending || isSavingRule;
   const isDirty = Boolean(
     selectedCfdi &&

@@ -58,6 +58,10 @@ export function restoreCompanyBackupBundle(bundle: CompanyBackupBundle, actorUse
     db.prepare('DELETE FROM accounts WHERE company_id = ?').run(comp.id);
 
     if (Array.isArray(bundle.accounts) && bundle.accounts.length > 0) {
+      // Restaurar en otro equipo conserva la selección obligatoria, nunca acredita bancos del respaldo.
+      if (!existingCompany && bundle.accounts.some(a => a.bankChoiceRequired === true)) {
+        db.prepare('INSERT INTO local_bank_choice(company_id) VALUES (?)').run(comp.id);
+      }
       restoreSqliteAccounts(comp.id, bundle.accounts);
     }
 

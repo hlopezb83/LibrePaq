@@ -57,7 +57,7 @@ export function exportAllDeliverablesCsv({
   ratios?: ExecutiveFinancialRatios | null;
   selectedSegmentLabel?: string | null;
 }): boolean {
-  if (!reportsData) return false;
+  if (!reportsData || reportsData.simulation) return false;
   const files: Record<string, Uint8Array> = {};
   const addCsv = (
     name: string,

@@ -1,4 +1,4 @@
-import type * as SentrySdk from '@sentry/react';
+import type * as SentrySdk from './sentry-client';
 import { sanitizeSentryBreadcrumb, sanitizeSentryEvent, sanitizeSentryString, sanitizeSentryUrl, sanitizeSentryValue } from './sentry-sanitizer';
 import { type SentryEnvConfig, resolveSentryEnvConfig } from './sentry-env';
 let sentryEnabled = false;
@@ -27,7 +27,7 @@ function loadAndInitSentry(cfg: SentryEnvConfig): Promise<typeof SentrySdk | nul
   if (sentrySdk) return Promise.resolve(sentrySdk);
   if (sentryLoadPromise) return sentryLoadPromise;
 
-  sentryLoadPromise = import('@sentry/react')
+  sentryLoadPromise = import('./sentry-client')
     .then((Sentry) => {
       const integrations =
         cfg.tracesSampleRate > 0 && pendingRouterInstance

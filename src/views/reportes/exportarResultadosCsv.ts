@@ -12,6 +12,7 @@ export function exportarResultadosCsv(
   prevMonthIncomeStatement?: FinancialStatementsResponse["incomeStatement"] | null,
   segmentLabel?: string | null
 ) {
+  if (data.simulation) throw Error('Usa el CSV del laboratorio para una simulación.');
   const er = data.incomeStatement;
   const p = er.periodTotals;
   const pm = prevMonthIncomeStatement?.periodTotals;

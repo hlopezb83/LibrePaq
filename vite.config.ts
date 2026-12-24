@@ -1,4 +1,5 @@
 process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING = 'true';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -75,7 +76,7 @@ export default defineConfig(({ mode }) => {
   const enableSentrySourcemaps =
     mode === 'production' && Boolean(sentryAuthToken && sentryOrg && sentryProject);
 
-  const plugins = [react(), tailwindcss(), honoApiPlugin()];
+  const plugins = [react({ jsxImportSource: mode === 'production' ? 'librepaq-react' : 'react' }), tailwindcss(), honoApiPlugin()];
   if (enableSentrySourcemaps) {
     plugins.push(
       sentryVitePlugin({
@@ -92,6 +93,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins,
+    resolve: { alias: {
+      'librepaq-react/jsx-runtime': fileURLToPath(new URL('./src/lib/jsx-runtime.ts', import.meta.url)),
+      'librepaq-react': 'react'
+    } },
     build: {
       sourcemap: enableSentrySourcemaps ? 'hidden' : false,
       rollupOptions: {

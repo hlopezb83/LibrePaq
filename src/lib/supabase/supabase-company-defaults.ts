@@ -1,4 +1,5 @@
 import { getSeedAccountsForPreset, type CatalogPreset } from '../../shared/catalogs/base-accounts.seed';
+import { isBankAccount } from '../../shared/bank-registry';
 
 export interface CreateCompanyDefaultsInput {
   companyId: string;
@@ -27,10 +28,14 @@ export function buildCompanySeedPayloads(input: CreateCompanyDefaultsInput): {
     ? `${input.initialBankName} Cta ${input.initialBankAccount || 'Principal'}`
     : null;
 
+  const omitted = !input.initialBankName?.trim() && !input.initialBankAccount?.trim() &&
+    !input.createOpeningEntry && !input.initialBankBalance;
   const accounts =
     input.replaceBaseCatalog && input.catalogPreset === 'CUSTOM'
       ? []
-      : getSeedAccountsForPreset(input.catalogPreset ?? 'SAT_STANDARD').map((base) => ({
+      : getSeedAccountsForPreset(input.catalogPreset ?? 'SAT_STANDARD')
+        .filter(base => !omitted || !base.isAffectable || !isBankAccount(base))
+        .map((base) => ({
           id: `${companyId}_${base.code}`,
           company_id: companyId,
           code: base.code,

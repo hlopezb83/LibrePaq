@@ -1,3 +1,4 @@
+import { inactiveRegistry } from './padron-fixture';
 import { expect, test, spyOn } from 'bun:test';
 import { supabaseBankN1 } from '../src/lib/supabase/supabase-bank-n1';
 import { supabaseBank } from '../src/lib/supabase/supabase-bank';
@@ -56,6 +57,10 @@ test('la consulta de nómina completa el XML sólo en la vista que lo necesita',
 test('las coincidencias existentes se respetan al proponer una conciliación', async () => {
   await withLocalQueries(url => {
     if (url.pathname.endsWith('companies')) return Response.json([{ id: companyId, current_year: 2026, current_period: 12 }]);
+    if (url.pathname.endsWith('bank_registry')) return Response.json(inactiveRegistry);
+    if (url.pathname.endsWith('accounts')) return Response.json([{
+      id: accountId, company_id: companyId, code: '102-03-010', type: 'ACTIVO', is_affectable: true, currency: 'MXN'
+    }]);
     if (url.pathname.endsWith('bank_statement_matches')) {
       return Response.json([{ id:'m', company_id: companyId, bank_line_id:'b', movement_id:'v', matched_amount: 11.11 }]);
     }

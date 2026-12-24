@@ -51,6 +51,7 @@ export async function persistAutoPolizaWithClient(params: {
   now: string;
   movementsToInsert: AutoPolizaMovementInsertRow[];
   persistedDeductiblePct: number;
+  bankReview?: boolean;
   pilot?: boolean;
 }): Promise<Poliza> {
   const {
@@ -189,5 +190,5 @@ export async function persistAutoPolizaWithClient(params: {
     metadata: { origin: 'ADD_AUTO', cfdiUuid: cfdi.uuid, folio: nextFolio, ejercicio: year, periodo: period }
   });
 
-  return mapSupabasePoliza(pilot ? { ...polizaData, review_status: 'BORRADOR' } : polizaData, movementsToInsert);
+  return mapSupabasePoliza((pilot || params.bankReview) ? { ...polizaData, review_status: 'BORRADOR' } : polizaData, movementsToInsert);
 }

@@ -11,6 +11,19 @@ import type {ThirdPartyRecord} from '../src/shared/types';
 import {exercise} from './fiscal-bancos-transiciones';
 import {render} from './fiscal-bancos-render';
 import {base,company,diot,fiscalClient} from './fiscal-bancos-escenarios';
+import * as rebuild from '../src/lib/rebuild-year';
+import * as clipboard from '../src/hooks/useCopyToClipboard';
+import {withLocalQueries} from './supabase-lecturas-locales';
+import {supabaseDiot} from '../src/lib/supabase/supabase-diot';
+import {supabaseCompaniesAndAccounts} from '../src/lib/supabase/supabase-companies-accounts';
+import {supabasePolizas} from '../src/lib/supabase/supabase-polizas';
+import {supabaseCfdi} from '../src/lib/supabase/supabase-cfdi';
+import {supabaseFiscalAndAssets} from '../src/lib/supabase/supabase-fiscal-assets';
+import {useDeclaracionDiot} from '../src/views/fiscal-bancos/DiotDeclaracionTab';
+import {DiotContenido} from '../src/views/fiscal-bancos/DiotContenido';
+import {DiotSuppliersTable} from '../src/views/fiscal-bancos/DiotSuppliersTable';
+import {DiotSupplierRows} from '../src/views/fiscal-bancos/DiotSupplierRows';
+import {controls} from './fiscal-bancos-elementos';
 
 function manage(route:string,locked=false){
   const client=fiscalClient();
@@ -22,6 +35,75 @@ function manage(route:string,locked=false){
   render(<Probe/>,locked,client,'/fiscal-bancos?tab='+route);
   return states[0]!;
 }
+
+test('La DIOT protege TXT, CSV, portapapeles y cada renglón incluso con datos en caché',async()=>{
+  // Vista ya cargada. La verificación se activa después de renderizar y antes de pulsar.
+  const gate=spyOn(rebuild,'canReadExerciseReports').mockReturnValue(false);
+  const csv=spyOn(formatters,'downloadCsvFile').mockImplementation(()=>{});
+  const txt=spyOn(formatters,'downloadBlobFile').mockImplementation(()=>{});
+  const copy=mock(async()=>true);
+  const hook=spyOn(clipboard,'useCopyToClipboard').mockReturnValue({copy,copiedKey:null,isCopied:false,reset:()=>{}});
+  const error=spyOn(toast,'error').mockReturnValue('error');
+  const success=spyOn(toast,'success').mockReturnValue('ok');
+  let protectedYear:boolean|null=false;
+  const calls:unknown[]=[];
+  try{
+    const state=manage('DIOT');
+    const [panel]=exercise(()=>useDeclaracionDiot({diotData:diot,isLoadingDiot:false,
+      onExportDiotCsv:state.handleExportDiotCsv,onDownloadDiotTxt:state.handleDownloadDiotTxt}),[]);
+    const table=controls(DiotContenido(panel!),DiotSuppliersTable)[0]!;
+    const [tree]=exercise(()=>DiotSuppliersTable(table),[]);
+    const row=controls(tree,DiotSupplierRows)[0]!;
+    gate.mockReturnValue(true);
+    await withLocalQueries((url,init)=>{
+      expect(url.pathname).toEndWith('/rpc/exercise_protected');
+      calls.push(JSON.parse(String(init?.body)));
+      return Response.json(protectedYear);
+    },async()=>{
+      for(const protection of [false,true,null]){
+        protectedYear=protection;
+        await state.handleExportDiotCsv();
+        await state.handleDownloadDiotTxt();
+        expect(await panel!.copyDiotText()).toBe(protection===false);
+        expect(await row.copyBatchLine(diot.rows[0]!.batchLine,'0')).toBe(protection===false);
+      }
+    });
+    expect(calls).toEqual(Array(12).fill({p_company:company.id,p_year:company.currentYear}));
+    expect(csv).toHaveBeenCalledTimes(1);
+    expect(txt).toHaveBeenCalledTimes(1);
+    expect(copy).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalledTimes(8);
+  }finally{
+    gate.mockRestore();csv.mockRestore();txt.mockRestore();hook.mockRestore();error.mockRestore();success.mockRestore();
+  }
+});
+
+test('El lector DIOT detecta una activación entre la lectura de fuentes y la entrega del resultado',async()=>{
+  const gate=spyOn(rebuild,'canReadExerciseReports').mockReturnValue(true);
+  const sources=[
+    spyOn(supabaseCompaniesAndAccounts,'getCompanies').mockResolvedValue([company]),
+    spyOn(supabaseCompaniesAndAccounts,'getAccounts').mockResolvedValue([]),
+    spyOn(supabasePolizas,'getPolizas').mockResolvedValue([]),
+    spyOn(supabaseCfdi,'getCfdis').mockResolvedValue([]),
+    spyOn(supabaseFiscalAndAssets,'getThirdParties').mockResolvedValue([])
+  ];
+  const statuses=[true,false,true,false,false];
+  try{
+    await withLocalQueries((url,init)=>{
+      expect(url.pathname).toEndWith('/rpc/exercise_protected');
+      expect(JSON.parse(String(init?.body))).toEqual({p_company:company.id,p_year:company.currentYear});
+      return Response.json(statuses.shift());
+    },async()=>{
+      const get=()=>supabaseDiot.getDiotReport(company.id);
+      await expect(get()).rejects.toThrow('laboratorio');
+      expect(sources[3]).not.toHaveBeenCalled();
+      await expect(get()).rejects.toThrow('laboratorio');
+      expect(sources[3]).toHaveBeenCalledTimes(1);
+      expect((await get()).ejercicio).toBe(company.currentYear);
+      expect(statuses).toHaveLength(0);
+    });
+  }finally{for(const spy of sources)spy.mockRestore();gate.mockRestore();}
+});
 
 test('La navegación fiscal respeta los permisos efectivos y los candados del periodo',async()=>{
   const partner=manage('BANCOS',true);

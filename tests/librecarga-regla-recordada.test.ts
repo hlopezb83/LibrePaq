@@ -1,3 +1,4 @@
+import { inactiveRegistry } from './padron-fixture';
 import { expect, test } from 'bun:test';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../src/lib/database.types';
@@ -37,6 +38,7 @@ test('la misma previsualización que usa el lote exige empresa, RFC, tipo, conce
         case 'lc_reclass_origin': return Response.json(evidence);
         case 'lc_reclass_rule': return Response.json({ message: 'LC_RECLASS_OVERLAP' }, { status: 400 });
         case 'lc_proposals': return Response.json(p);
+        case 'bank_registry': return Response.json(inactiveRegistry);
         case 'accounts': return Response.json(c.accounts.map(a => ({
           ...a, company_id: company, is_affectable: true, sat_group_code: a.satGroupCode,
         })));

@@ -382,7 +382,9 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
 
     const mgrSrc = readReportComponent('src/views/reportes/useReportesManager.ts');
     expect(mgrSrc).toContain("enabled: Boolean(activeCompanyId && activeTab === 'ANUAL' && !isReadOnlyClient)");
-    expect(mgrSrc).toContain("enabled: Boolean(activeCompanyId && activeTab === 'BALANZA' && !isReadOnlyClient)");
+    // Las consultas operativas de CFDI y pólizas tampoco se activan sobre la balanza simulada.
+    expect(mgrSrc.split("enabled: Boolean(operational && activeCompanyId && activeTab === 'BALANZA' && !isReadOnlyClient)").length - 1).toBe(2);
+    expect(mgrSrc).toContain("const preview = !isReadOnlyClient && ['BALANZA','BALANCE','RESULTADOS'].includes(activeTab)");
 
     const accs: Account[] = [
       makeAcc({ id: 'ing', code: '401-01-001', name: 'Ventas', type: 'INGRESOS', nature: 'ACREEDORA', satGroupCode: '401.01' }),

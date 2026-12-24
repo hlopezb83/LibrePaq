@@ -21,6 +21,7 @@ import { PorCausa } from './librecarga/PorCausa';
 import { Excepciones } from './librecarga/Excepciones';
 import { Bitacora } from './librecarga/Seguimiento';
 import { Conciliacion } from './librecarga/Conciliacion';
+import { ReconstruccionEjercicio } from './reconstruccion/ReconstruccionEjercicio';
 
 const sections = [
   'Bandeja', 'Por causa', 'Excepciones', 'Conciliación', 'Histórico', 'Reclasificación', 'Configuración', 'Rentabilidad',
@@ -94,6 +95,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
           )}
         </div>
       </header>
+      <ReconstruccionEjercicio companyId={company.id} year={company.currentYear} period={company.currentPeriod} />
       <nav aria-label='Secciones de LibreCarga' className='flex flex-wrap gap-2'>
         {sections.filter(a => connected || !['Reclasificación', 'Por causa', 'Excepciones', 'Conciliación'].includes(a)).map((a) => (
           <Button

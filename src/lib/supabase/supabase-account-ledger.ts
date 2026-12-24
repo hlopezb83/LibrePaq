@@ -76,7 +76,6 @@ export const supabaseAccountLedger = {
       reportsStart.trialBalance,
       targetAcc
     );
-    const ledgerAccountCodeById = new Map(reportsStart.trialBalance.map((a) => [a.id, a.code]));
 
     const idsArray = Array.from(descendantIds);
     if (idsArray.length === 0) {
@@ -93,7 +92,7 @@ export const supabaseAccountLedger = {
     }
 
     const rows = await fetchLedgerRows(
-      company.id, idsArray, ledgerAccountCodeById, ejercicio, periodo, effectiveTo, isRange
+      company.id, idsArray, ejercicio, periodo, effectiveTo, isRange
     );
 
     rows.sort((a, b) => {

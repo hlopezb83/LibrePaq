@@ -27,6 +27,7 @@ const lines = z.array(z.object({
   page: z.number().int().positive(),
 })).max(5000);
 export type StatementReceipt = z.infer<typeof receipt>;
+export { receipt as statementReceiptSchema };
 
 async function read(scope: BankPeriod, signal: AbortSignal, item?: StatementReceipt) {
   if (!checkReviewMode()) throw Error('No se pudo confirmar el permiso de lectura.');

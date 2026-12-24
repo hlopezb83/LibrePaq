@@ -1,9 +1,9 @@
 import { getRequiredSupabase } from '../supabase';
-import { buildLedgerAccountFilter } from '../../shared/engine/ledger-descendants';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
+import { POLIZAS_EN_SALDOS } from './supabase-movement-summary';
 
 export async function fetchLedgerRows(
-  companyId: string, idsArray: string[], ledgerAccountCodeById: ReadonlyMap<string, string>,
+  companyId: string, idsArray: string[],
   ejercicio: number, periodo: number, effectiveTo: number, isRange: boolean
 ) {
 
@@ -31,10 +31,6 @@ export async function fetchLedgerRows(
 
   const rows: SupabasePolizaMovementRow[] = [];
   for (const idChunk of chunkArray(idsArray, 100)) {
-    const codeChunk = idChunk
-      .map((id) => ledgerAccountCodeById.get(id))
-      .filter((c): c is string => Boolean(c));
-    const orFilter = buildLedgerAccountFilter(idChunk, codeChunk);
     const chunkRows = await fetchAllRows(async (from, to) => {
       let query = getRequiredSupabase()
         .from('poliza_movements')
@@ -52,12 +48,13 @@ export async function fetchLedgerRows(
           polizas!inner(id, company_id, ejercicio, periodo, tipo, folio, fecha)
         `)
         .eq('polizas.company_id', companyId)
+        .or(POLIZAS_EN_SALDOS, { referencedTable: 'polizas' })
         .eq('polizas.ejercicio', ejercicio);
       query = isRange
         ? query.gte('polizas.periodo', periodo).lte('polizas.periodo', effectiveTo)
         : query.eq('polizas.periodo', periodo);
       return query
-        .or(orFilter)
+        .in('account_id', idChunk)
         .order('id', { ascending: true })
         .range(from, to);
     });

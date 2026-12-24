@@ -3,6 +3,8 @@ import { useToast } from '../../context/ToastContext';
 import { fromCents, resolveFiscalAccount, sumCents } from '../../shared/accounting-engine';
 import type { Account, PolizaType } from '../../shared/types';
 import type { DraftMovement } from './PolizaEditorModal';
+import { isBankAccount } from '../../shared/bank-registry';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 
 export function useEstadoPartidas(
   accounts: Account[],
@@ -27,7 +29,8 @@ export function useEstadoPartidas(
   const tryResolveAccount = useCallback(
     (roleKey: Parameters<typeof resolveFiscalAccount>[1]): Account | null => {
       try {
-        return resolveFiscalAccount(accounts, roleKey);
+        const suggested = resolveFiscalAccount(accounts, roleKey);
+        return bankChoiceRequired(accounts) && isBankAccount(suggested) ? null : suggested;
       } catch {
         return null;
       }

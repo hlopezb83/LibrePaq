@@ -1,3 +1,4 @@
+import { isBankAccount } from '../../shared/bank-registry';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { fromCents, sumCents } from '../../shared/engine/invariants-and-math';
 import { parseCalendarDate } from '../../shared/date-utils';
@@ -26,24 +27,18 @@ export const bankStatement = {
       currentPeriod = currentPeriod || Number(comp?.current_period) || 10;
     }
     const accounts = await supabaseCompaniesAndAccounts.getAccounts(companyId, currentYear, currentPeriod);
-    const effectiveAcc = accounts.find((a) => a.id === accountId) ||
-      accounts.find((a) => a.code.startsWith('102')) || {
-        id: accountId || 'acc_bancos', companyId, code: '102-01-001',
-        name: 'Bancos Nacionales Moneda Nacional', parentCode: '102-00-000',
-        type: 'ACTIVO' as const, nature: 'DEUDORA' as const, level: 3,
-        isAffectable: true, satGroupCode: '102.01', currency: 'MXN' as const,
-        initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0
-      };
+    // Admitir consulta histórica de suspendidas, sin inventar un auxiliar si falta la cuenta.
+    const effectiveAcc = accounts.find(a => a.id === accountId && a.companyId === companyId && a.isAffectable && isBankAccount(a));
+    if (!effectiveAcc) throw Error('Selecciona una cuenta bancaria de esta empresa.');
 
     const lines = await fetchAllRows(async (from, to) => {
-      let query = getRequiredSupabase()
+      const query = getRequiredSupabase()
         .from('bank_statement_lines')
         .select('*')
         .eq('company_id', companyId)
         .lte('ejercicio', currentYear);
 
-      if (accountId) query = query.eq('account_id', accountId);
-      return query.order('fecha', { ascending: true }).order('id', { ascending: true }).range(from, to);
+      return query.eq('account_id', effectiveAcc.id).order('fecha', { ascending: true }).order('id', { ascending: true }).range(from, to);
     });
 
     const allMappedLines = lines
@@ -63,7 +58,6 @@ export const bankStatement = {
       n1MatchedIds: n1Map.matchedIds,
       n1MovsByLineId: n1Map.byLineId,
       accountId: effectiveAcc.id,
-      accountCode: effectiveAcc.code,
       currentYear,
       currentPeriod
     });
@@ -74,7 +68,7 @@ export const bankStatement = {
       account: effectiveAcc,
       ejercicio: currentYear,
       periodo: currentPeriod,
-      statementLines,
+      statementLines: statementLines.map(line => ({ ...line, currency: effectiveAcc.currency })),
       bookMovements,
       summary: {
         saldoInicialLibros: effectiveAcc.initialBalanceComputed,

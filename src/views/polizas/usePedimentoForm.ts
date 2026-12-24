@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDefaultDateForPeriod } from '../../lib/formatters';
 import { getOfficialDofExchangeRate } from '../../shared/sat-inpc-catalog';
 import type { Account } from '../../shared/types';
+import { isBankAccount } from '../../shared/bank-registry';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
+import { cuentasParaPoliza, cuentasSinBanco } from './bancosDePoliza';
 import { isPolizaDateInDifferentPeriod } from './filterPolizas';
 import { buildPedimentoDraftMovements, pickDefaultAffectableAccount } from './pedimentoMovements';
 
@@ -44,17 +47,19 @@ export function usePedimentoForm({
   onSavePoliza
 }: UsePedimentoFormParams) {
   const isWriteBlocked = isPeriodLocked || isReadOnlyClient;
+  const registered = bankChoiceRequired(accounts);
+  const taxAccounts = useMemo(() => cuentasSinBanco(accounts), [accounts]);
   const defaultIvaAcc = useMemo(
-    () => pickDefaultAffectableAccount(accounts, '118-01-001', '118'),
-    [accounts]
+    () => pickDefaultAffectableAccount(taxAccounts, '118-01-001', '118'),
+    [taxAccounts]
   );
   const defaultGastoAcc = useMemo(
-    () => pickDefaultAffectableAccount(accounts, '601-01-005', '601'),
-    [accounts]
+    () => pickDefaultAffectableAccount(taxAccounts, '601-01-005', '601'),
+    [taxAccounts]
   );
   const defaultBancoAcc = useMemo(
-    () => pickDefaultAffectableAccount(accounts, '102-01-001', '102'),
-    [accounts]
+    () => registered ? undefined : pickDefaultAffectableAccount(accounts, '102-01-001', '102'),
+    [accounts, registered]
   );
 
   const [aduana, setAduana] = useState('');
@@ -106,7 +111,10 @@ export function usePedimentoForm({
 
   const cuentaIvaCode = accounts.find((a) => a.id === cuentaIvaId)?.code || defaultIvaAcc?.code || '118-01-001';
   const cuentaGastoCode = accounts.find((a) => a.id === cuentaGastoId)?.code || defaultGastoAcc?.code || '601-01-005';
-  const cuentaBancoCode = accounts.find((a) => a.id === cuentaBancoId)?.code || defaultBancoAcc?.code || '102-01-001';
+  const bankAccounts = registered ? cuentasParaPoliza(accounts, fecha).filter(a =>
+    a.isAffectable && (isBankAccount(a) ? a.currency === 'MXN' : /^201([.-]|$)/.test(a.satGroupCode))) : accounts;
+  const cuentaBancoCode = bankAccounts.find(a => a.id === cuentaBancoId)?.code ||
+    (registered ? '' : defaultBancoAcc?.code || '102-01-001');
 
   const totalDesembolso = Math.round((ivaPagado + dta + prv) * 100) / 100;
   const isPedimentoIdComplete =
@@ -119,7 +127,7 @@ export function usePedimentoForm({
   const conceptoPoliza = `Pago Pedimento Aduanal ${clave} ${pedimentoCompleto} - Aduana ${aduana}`;
 
   const handleConfirm = () => {
-    if (isWriteBlocked || !isPedimentoIdComplete || !Number.isFinite(totalDesembolso) || totalDesembolso <= 0) {
+    if (isWriteBlocked || !cuentaBancoCode || !isPedimentoIdComplete || !Number.isFinite(totalDesembolso) || totalDesembolso <= 0) {
       return;
     }
     onSavePoliza({
@@ -163,7 +171,7 @@ export function usePedimentoForm({
     dta,
     prv,
     ivaPagado,
-    cuentaBancoId,
+    cuentaBancoId, bankAccounts, taxAccounts,
     setCuentaBancoId,
     cuentaIvaId,
     setCuentaIvaId,

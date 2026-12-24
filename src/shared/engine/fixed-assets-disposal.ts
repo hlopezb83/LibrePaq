@@ -1,3 +1,5 @@
+import { bankChoiceRequired, selectableBank } from './add-posting-bank-choice';
+import { isBankAccount } from '../bank-registry';
 import type { Account, CustomInpcEntry, FixedAssetRecord } from '../types';
 import { parseCalendarDate } from '../date-utils';
 import { calculateInpcFactor, getInpcMedioPeriodo } from '../sat-inpc-catalog';
@@ -119,6 +121,11 @@ function resolveFixedAssetAccount(affectable: readonly Account[], asset: FixedAs
   return found;
 }
 
+export function disposalAccount(a: Account, company: string, day: string) {
+  return a.companyId === company && a.isAffectable && a.currency === 'MXN' &&
+    (isBankAccount(a) ? selectableBank(a, day) : /^107[.-]/.test(a.code));
+}
+
 export function buildFixedAssetDisposalPolizaPlan(params: {
   asset: FixedAssetRecord;
   accounts: readonly Account[];
@@ -145,9 +152,6 @@ export function buildFixedAssetDisposalPolizaPlan(params: {
   const affectable = accounts.filter((a) => a.isAffectable);
   const accActivo = resolveFixedAssetAccount(affectable, asset);
   const accDepAcum = resolveFiscalAccount(accounts, 'DEPRECIACION_ACUMULADA', asset.cuentaDepAcumCode);
-  const accCobro = cuentaCobroCode
-    ? affectable.find((a) => a.code === cuentaCobroCode) ?? resolveFiscalAccount(accounts, 'BANCO_PRINCIPAL')
-    : resolveFiscalAccount(accounts, 'BANCO_PRINCIPAL');
   const accIva = ivaCents > 0 ? resolveFiscalAccount(accounts, 'IVA_TRASLADADO_COBRADO') : null;
   const accPerdida = affectable.find((a) => a.code.startsWith('601') && a.name.toLowerCase().includes('perdida'))
     ?? affectable.find((a) => a.code === '701-01-001') ?? resolveFiscalAccount(accounts, 'GASTO_DEPRECIACION');
@@ -157,6 +161,11 @@ export function buildFixedAssetDisposalPolizaPlan(params: {
   const ref = `BAJA-${asset.codigo}`;
   const movements: AutoPolizaMovementDraft[] = [];
   if (cobroCents > 0) {
+    const choice = affectable.find(a => a.code === cuentaCobroCode);
+    const strict = bankChoiceRequired(accounts);
+    const accCobro = strict ? choice : choice ?? resolveFiscalAccount(accounts, 'BANCO_PRINCIPAL');
+    assertAccountingInvariant(!!accCobro && (!strict || !!disposalAccount(accCobro, asset.companyId, fechaBaja)),
+      'BANK_ACCOUNT_REQUIRED', 'Selecciona un banco vigente o un deudor en pesos para la enajenación.');
     movements.push({ accountId: accCobro.id, accountCode: accCobro.code, accountName: accCobro.name, referencia: ref, cargo: fromCents(cobroCents), abono: 0, concepto: `Enajenación activo ${asset.codigo} (${asset.nombre})` });
   }
   if (depAcumCents > 0) {

@@ -1,4 +1,7 @@
 import { leerEncabezadoCfdi } from '../cfdi-xml-encabezado';
+import { isBankAccount } from '../bank-registry';
+import { bankChoiceRequired } from './add-posting-bank-choice';
+import { validateSettlement } from './add-posting-bank';
 import { findNodes, getAttr } from '../cfdi-xml-nodes';
 import type { Account, CfdiDocument } from '../types';
 import { buildAutoPolizaPlan, type AutoPolizaOverrides, type AutoPolizaMovementDraft } from './auto-poliza.engine';
@@ -10,6 +13,7 @@ export function ambiguousBank(accounts: readonly Account[]) {
 }
 
 interface Payment {
+  form: string;
   day: string;
   currency: string;
   amount: number;
@@ -44,7 +48,7 @@ export function readAddPayments(cfdi: CfdiDocument): Payment[] {
     const amount = decimal(getAttr(node, 'Monto'), 2);
     const rate = decimal(getAttr(node, 'TipoCambioP') || (currency === 'MXN' ? '1' : ''), 6);
     if (currency === 'MXN' && rate !== 1) throw Error('La paridad de un pago en pesos debe ser 1.');
-    return { day, currency, amount, rate, mxn: Math.round(toCents(amount) * rate) };
+    return { day, currency, amount, rate, form: getAttr(node, 'FormaDePagoP').trim(), mxn: Math.round(toCents(amount) * rate) };
   });
   if (new Set(payments.map(p => p.currency)).size > 1) {
     throw Error('El REP contiene varias monedas de pago. Separa las cuentas bancarias antes de contabilizar.');
@@ -73,19 +77,23 @@ export function buildAddPosting(
   options: AutoPolizaOverrides & { businessSegmentId?: string | null },
   pilot = true
 ) {
-  if (!pilot) return buildAutoPolizaPlan(cfdi, accounts, options);
+  const registered = bankChoiceRequired(accounts);
+  if (!pilot && !registered) return buildAutoPolizaPlan(cfdi, accounts, options);
   const chosen = (options.counterAccountCode || options.bankOrCounterpartyAccountId)?.trim();
-  if (chosen && !accounts.some(a => a.isAffectable && (a.id === chosen || a.code === chosen))) {
+  const counter = chosen ? accounts.find(a => a.isAffectable && (a.id === chosen || a.code === chosen)) : undefined;
+  if (chosen && !counter) {
     throw Error('La contracuenta seleccionada no está disponible. Selecciona una cuenta afectable.');
   }
-  const plan = buildAutoPolizaPlan(cfdi, accounts, options);
   const payments = cfdi.tipoComprobante === 'P' ? readAddPayments(cfdi) : [];
-  const banks = plan.movements.filter(m => isBankCode(m.accountCode));
+  if (registered) validateSettlement(cfdi, counter, payments, options.relatedIsPpd);
+  const plan = buildAutoPolizaPlan(cfdi, accounts, options);
+  const banks = plan.movements.filter(m => registered
+    ? accounts.some(a => a.id === m.accountId && isBankAccount(a)) : isBankCode(m.accountCode));
   if (!banks.length) return plan;
   const m = banks[0]!;
   const bank = accounts.find(a => a.id === m.accountId);
   if (banks.length !== 1 || !bank || bank.companyId !== cfdi.companyId || bank.type !== 'ACTIVO' ||
-      (ambiguousBank(accounts) && !chosen) || (chosen && chosen !== bank.code && chosen !== bank.id)) {
+      ((registered || ambiguousBank(accounts)) && !chosen) || (chosen && chosen !== bank.code && chosen !== bank.id)) {
     throw Error('Abre el comprobante individual y selecciona el banco que aparece en el estado de cuenta.');
   }
   const currency = payments[0]?.currency ?? cfdi.moneda;
@@ -93,13 +101,13 @@ export function buildAddPosting(
     throw Error(`El pago está en ${currency} y el auxiliar en ${bank.currency || 'MXN'}. Verifica el banco o registra por separado la conversión.`);
   }
   if (!payments.length) {
-    if (currency === 'MXN') return plan;
-    payments.push({ day: cfdi.fecha, amount: cfdi.total, currency, rate: cfdi.tipoCambio,
+    if (currency === 'MXN') return registered ? { ...plan, selectedBankId: bank.id } : plan;
+    payments.push({ day: cfdi.fecha, form: cfdi.formaPago, amount: cfdi.total, currency, rate: cfdi.tipoCambio,
       mxn: Math.round(toCents(cfdi.total) * cfdi.tipoCambio) });
   }
   if (payments.reduce((sum,p) => sum + p.mxn, 0) !== toCents(m.cargo || m.abono)) {
     throw Error('El importe bancario difiere del documento. Revisa el pago antes de preparar la póliza.');
   }
-  return { ...plan, movements: plan.movements.flatMap(row =>
+  return { ...plan, ...(registered && { selectedBankId: bank.id }), movements: plan.movements.flatMap(row =>
     row === m ? payments.map((p,i) => bankPart(m,p,i,payments.length)) : [row]) };
 }

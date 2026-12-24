@@ -8,6 +8,7 @@ export interface CxcCxpBankMatchInfo {
   referencia: string;
   descripcion: string;
   amount: number;
+  currency: 'MXN' | 'USD';
   matchReason: 'MONTO_EXACTO' | 'RFC_O_NOMBRE';
 }
 
@@ -38,7 +39,7 @@ export function findPossibleBankPaymentsForCxcCxp(
 
   for (const doc of items) {
     const targetCents = toCents(doc.saldoInsolutoMxn);
-    const origCents = toCents(doc.totalOriginalMxn);
+    if (targetCents <= 0) continue;
     const rfcUpper = doc.rfc.trim().toUpperCase();
     const docDateIso = parseCalendarDate(doc.fecha).isoDate;
     const nameTokens = normalizeTextTokens(doc.nombre)
@@ -48,13 +49,15 @@ export function findPossibleBankPaymentsForCxcCxp(
 
     const matches: CxcCxpBankMatchInfo[] = [];
     for (const line of pendingLines) {
+      if (!line.currency || line.currency !== doc.moneda || (line.abonoBanco > 0 && line.cargoBanco > 0)) continue;
       const lineDateIso = parseCalendarDate(line.fecha).isoDate;
       if (lineDateIso < docDateIso) continue;
       const bankAmt = mode === 'CXC' ? line.abonoBanco : line.cargoBanco;
       const bankCents = toCents(bankAmt);
       if (bankCents <= 0) continue;
 
-      const exactAmt = Math.abs(bankCents - targetCents) <= 5 || Math.abs(bankCents - origCents) <= 5;
+      // La cartera sólo acredita saldos en pesos. No reconstruir nominales USD con un tipo de cambio supuesto.
+      const exactAmt = line.currency === 'MXN' && bankCents === targetCents;
       const text = normalizeTextTokens(`${line.referencia} ${line.descripcion}`);
       const textHit =
         (!GENERIC_RFCS.has(rfcUpper) && rfcUpper.length >= 12 && text.includes(rfcUpper)) ||
@@ -67,6 +70,7 @@ export function findPossibleBankPaymentsForCxcCxp(
           referencia: line.referencia,
           descripcion: line.descripcion,
           amount: bankAmt,
+          currency: line.currency,
           matchReason: exactAmt ? 'MONTO_EXACTO' : 'RFC_O_NOMBRE'
         });
       }

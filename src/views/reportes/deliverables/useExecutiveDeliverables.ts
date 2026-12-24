@@ -7,6 +7,7 @@ import { generateDeliverableSummaryText } from './deliverableSummaryText';
 import { DEFAULT_DELIVERABLE_CONFIG, hasAnyDefaultSignature } from './useDeliverableBranding';
 import { useOpcionesEntregables } from './useOpcionesEntregables';
 import { useDatosEntregables } from './useDatosEntregables';
+import { useEntregaOperativa } from '../../../hooks/useEntregaOperativa';
 
 export { DEFAULT_DELIVERABLE_CONFIG, hasAnyDefaultSignature };
 export type { DeliverableTabId } from './useOpcionesEntregables';
@@ -22,7 +23,7 @@ export function useExecutiveDeliverables(params: Parameters<typeof useOpcionesEn
     selectedDocsCount, copySummaryToClipboard, copiedSummary, setActiveTab
   } = opciones;
   const {
-    segments, selectedSegmentLabel, reportsData, isErrorReports, prevMonthReportsData,
+    segments, selectedSegmentLabel, reportsData, isErrorReports, prevMonthReportsData, wrongBook,
     agingData, bankReconciliations, extendedStatements, fiscalData, isLoadingFiscal,
     isErrorFiscal, fiscalError, refetchFiscal, isLoadingData, isLoadingSecondary, isErrorData,
     dataError, refetchData, mesNombre, formatVerticalPct, isrSaldoNoAplicado,
@@ -41,13 +42,15 @@ export function useExecutiveDeliverables(params: Parameters<typeof useOpcionesEn
     accountantNotes: branding.accountantNotes
   };
 
+  const { current, deliver } = useEntregaOperativa(company.id,year,period,reportsData,
+    [opciones.isOpen,isReadOnly,selectedSegmentId].join('/'));
   const fiscalUnavailable = isErrorFiscal || !fiscalData;
-  const exportBlocked = !reportsData || isErrorData || isLoadingSecondary ||
+  const exportBlocked = !reportsData || isErrorData || isLoadingSecondary || wrongBook ||
     ((includeDia17 || includeCoverRatios) && fiscalUnavailable);
-  const handleClosingZip = () => {
-    if (!reportsData || selectedSegmentId || isErrorReports || (includeDia17 && fiscalUnavailable)) return;
+  const handleClosingZip = async () => {
+    if (!reportsData || wrongBook || selectedSegmentId || isErrorReports || (includeDia17 && fiscalUnavailable)) return;
     try {
-      downloadDossierClosingZip({ company, year, period, reportsData, fiscalData, includeDia17 });
+      await downloadDossierClosingZip({ company, year, period, reportsData, fiscalData, includeDia17 },current);
     } catch (err) {
       toast.error(toFriendlyErrorMessage(err, 'No se pudo generar la carpeta de cierre.'));
     }
@@ -113,15 +116,15 @@ export function useExecutiveDeliverables(params: Parameters<typeof useOpcionesEn
       else toast.warning('Sin cédulas para descargar', 'No hay cédulas con datos seleccionadas.');
     } catch (err) {
       console.warn('[Deliverables] Falló exportación XLSX, usando respaldo CSV:', err);
-      toast.warning('No se pudo generar el Excel (.XLSX); se descargó el Paquete .ZIP (CSV).');
-      handleExportAllCsv();
+      toast.warning('No se pudo generar el Excel. Se verificará el ejercicio para ofrecer el paquete CSV.');
+      await deliver(handleExportAllCsv);
     } finally {
       setIsExporting(false);
     }
   };
 
   const handleCopyExecutiveSummary = async () => {
-    if (!reportsData || isErrorData) return;
+    if (!reportsData || wrongBook || isErrorData) return;
     if (fiscalUnavailable) {
       toast.warning('Reintenta la carga de Día 17 antes de copiar el resumen fiscal.');
       return;
@@ -160,6 +163,10 @@ export function useExecutiveDeliverables(params: Parameters<typeof useOpcionesEn
     isLoadingFiscal, isErrorFiscal, fiscalError, refetchFiscal,
     mesNombre, formatVerticalPct,
     isrSaldoNoAplicado, fechaVencimientoDia17,
-    handleClosingZip, exportBlocked, fiscalUnavailable, handlePrint, handleExportAllCsv, handleExportAllXlsx, handleCopyExecutiveSummary
+    handleClosingZip, exportBlocked, fiscalUnavailable,
+    handlePrint: () => deliver(handlePrint),
+    handleExportAllCsv: () => deliver(handleExportAllCsv),
+    handleExportAllXlsx: () => deliver(handleExportAllXlsx),
+    handleCopyExecutiveSummary: () => deliver(handleCopyExecutiveSummary)
   };
 }

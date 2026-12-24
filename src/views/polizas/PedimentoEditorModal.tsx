@@ -77,7 +77,7 @@ export function useEditorPedimento({
   };
 
   const isInvalidTotal = !Number.isFinite(f.totalDesembolso) || f.totalDesembolso <= 0;
-  const isSubmitDisabled = isSaving || isWriteBlocked || !f.isPedimentoIdComplete || isInvalidTotal;
+  const isSubmitDisabled = isSaving || isWriteBlocked || !f.isPedimentoIdComplete || isInvalidTotal || !f.cuentaBancoCode;
   const disabledTitle = isReadOnlyClient
     ? 'Modo solo lectura: no se pueden generar pólizas'
     : isPeriodLocked
@@ -86,6 +86,8 @@ export function useEditorPedimento({
     ? 'Completa los 15 dígitos oficiales del pedimento (2+2+4+7)'
     : isInvalidTotal
     ? 'Captura los importes de DTA, PRV o IVA Aduanal mayores a $0.00'
+    : !f.cuentaBancoCode
+    ? 'Selecciona un banco habilitado en pesos o el agente aduanal'
     : 'Generar póliza contable de pedimento';
 
   return {

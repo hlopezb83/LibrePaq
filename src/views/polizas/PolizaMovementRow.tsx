@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { Account, BusinessSegment, CfdiDocument } from '../../shared/types';
 import type { DraftMovement } from './poliza-editor.types';
 import { RenglonMovimiento } from './RenglonMovimiento';
+import { isBankAccount } from '../../shared/bank-registry';
 
 export interface PolizaMovementRowProps {
   isPeriodLocked?: boolean;
@@ -62,7 +63,7 @@ export function useRenglonMovimiento({
     ? accountsById.get(mov.accountId)
     : accounts?.find((a) => a.id === mov.accountId);
   const isBank102 = Boolean(
-    currentAcc && (currentAcc.code.startsWith('102') || currentAcc.satGroupCode?.startsWith('102'))
+    currentAcc && (isBankAccount(currentAcc) || currentAcc.code.startsWith('102') || currentAcc.satGroupCode?.startsWith('102'))
   );
 
   return {
