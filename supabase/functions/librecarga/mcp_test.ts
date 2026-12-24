@@ -67,19 +67,6 @@ test("MCP exige el Bearer de LibrePaq, verifica origen, versión y sólo permite
       .then((r) => r.json())).result.serverInfo.name,
     "librepaq",
   );
-  const meta = {
-    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-    "io.modelcontextprotocol/clientInfo": {},
-    "io.modelcontextprotocol/clientCapabilities": {},
-  };
-  const discovery = await mcp(
-    request("server/discover", { _meta: meta }, {
-      "MCP-Protocol-Version": "2026-07-28",
-      "Mcp-Method": "server/discover",
-    }),
-    invoke,
-  );
-  assert.equal((await discovery.json()).result.resultType, "complete");
   const note = new Request(endpoint, {
     method: "POST",
     headers,
@@ -89,6 +76,33 @@ test("MCP exige el Bearer de LibrePaq, verifica origen, versión y sólo permite
     }),
   });
   assert.equal((await mcp(note, invoke)).status, 202);
+});
+
+test("MCP 2026 incluye caché privada sin vigencia sólo en descubrimiento y listado", async () => {
+  const meta = {
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientInfo": {},
+    "io.modelcontextprotocol/clientCapabilities": {},
+  };
+  for (const method of ["server/discover", "tools/list", "ping"]) {
+    const modern = await mcp(
+      request(method, { _meta: meta }, {
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": method,
+      }),
+      invoke,
+    );
+    const { result } = await modern.json();
+    assert.equal(result.resultType, "complete");
+    assert.equal(result.ttlMs, method === "ping" ? undefined : 0);
+    assert.equal(result.cacheScope, method === "ping" ? undefined : "private");
+    assert.equal(modern.headers.get("Cache-Control"), "no-store");
+
+    const legacy = await mcp(request(method), invoke);
+    const legacyResult = (await legacy.json()).result;
+    assert.equal(legacyResult.ttlMs, undefined);
+    assert.equal(legacyResult.cacheScope, undefined);
+  }
 });
 
 test("Las herramientas nunca aprueban, resuelven dictámenes ni aceptan datos de otra empresa", async () => {

@@ -215,6 +215,9 @@ export async function mcp(
       result: current
         ? {
           ...payload,
+          ...(q.method === "server/discover" || q.method === "tools/list"
+            ? { ttlMs: 0, cacheScope: "private" }
+            : {}),
           resultType: "complete",
           _meta: {
             ...(object(payload._meta) ? payload._meta : {}),
