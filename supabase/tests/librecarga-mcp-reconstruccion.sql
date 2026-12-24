@@ -43,7 +43,7 @@ BEGIN
   INSERT INTO public.lc_mappings(company_id,key,account_id) VALUES(co,'bank:'||bank,acct);
   INSERT INTO public.polizas(id,company_id,tipo,folio,fecha,ejercicio,periodo,concepto,review_status)
     VALUES('mcp-voucher-1',co,'INGRESO',1,'2026-01-03 12:00Z',2026,1,'Cobro ficticio 1','APROBADA'),
-      ('mcp-voucher-2',co,'INGRESO',2,'2026-01-03 12:00Z',2026,1,'Cobro ficticio 2','APROBADA');
+      ('mcp-voucher-2',co,'INGRESO',2,'2026-02-01 12:00Z',2026,2,'Cobro ficticio 2','APROBADA');
   INSERT INTO public.poliza_movements(id,poliza_id,account_id,account_code,account_name,cargo,abono,
     cargo_me,abono_me,tipo_cambio,line_position) VALUES
       ('mcp-source-1','mcp-voucher-1',acct,'102.42','Banco',200000,0,10000,0,20,1),
@@ -57,7 +57,7 @@ BEGIN
   PERFORM public.erp27_receive_bank(h,verified,false);
 
   SET LOCAL ROLE authenticated;
-  PERFORM public.fiscal_dossier(co,202601,jsonb_build_object('action','upload','pdf',encode(pdf,'base64'),
+  PERFORM public.fiscal_dossier(co,202602,jsonb_build_object('action','upload','pdf',encode(pdf,'base64'),
     'data','{"kind":"support","rfc":"AAA010101AAA","name":"Comprobante.pdf","folio":"S-1","reason":"Ensayo de control",
       "replaces":"","reference":"","paidOn":"","update":0,"surcharge":0,"concepts":[]}'::jsonb));
   state:=public.rebuild_exercise(co,2026,'start',jsonb_build_object('request',gen_random_uuid()));
@@ -91,7 +91,7 @@ BEGIN
 
   SET LOCAL ROLE service_role;
   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
-  result:=public.erp27_mcp_call(read_key,'candidatos_reconstruccion',candidate_args);
+  result:=public.erp27_mcp_call(read_key,'candidatos_reconstruccion',candidate_args||'{"toMonth":2}');
   IF jsonb_array_length(result->'candidates')<>2 OR result#>>'{acceptedSupport,0,id}' IS DISTINCT FROM support_id::text
     OR result::text LIKE '%Texto reservado%' THEN RAISE EXCEPTION 'Candidatos del libro incorrectos %',result; END IF;
   BEGIN
@@ -156,5 +156,18 @@ BEGIN
     OR (SELECT count(*) FROM public.polizas j WHERE j.company_id=co)<>2
     OR NOT EXISTS(SELECT FROM public.lc_links WHERE company_id=co AND source_paused)
     THEN RAISE EXCEPTION 'Aplicación parcial agrupada o afectación del libro original'; END IF;
+
+  IF public.erp27_mcp_call(prep_key,'consultar_solicitud',jsonb_build_object('id',req))->>'groupState'
+    IS DISTINCT FROM 'approved' THEN RAISE EXCEPTION 'El acuse no recuperó la revisión humana'; END IF;
+  DELETE FROM public.rebuild_access WHERE company_id=co AND fiscal_year=2026 AND actor=who;
+  BEGIN
+    PERFORM public.erp27_mcp_call(prep_key,'consultar_solicitud',jsonb_build_object('id',req));
+    RAISE EXCEPTION 'Se recuperó el acuse tras revocar acceso al libro';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_ACCESS' THEN RAISE; END IF; END;
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',who,'role','authenticated')::text,true);
+  IF public.erp27_mcp_user(co,'status',NULL,NULL,NULL)->'requests' IS DISTINCT FROM '[]'::jsonb
+    THEN RAISE EXCEPTION 'La lista retuvo información del libro revocado'; END IF;
+  RESET ROLE;
 END $test$;
 ROLLBACK;

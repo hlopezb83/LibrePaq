@@ -2,13 +2,16 @@
 -- interactiva crea la reserva nativa y el segundo operador conserva su revisión.
 CREATE FUNCTION public.erp27_mcp_rebuild_candidates(c text,u uuid,args jsonb) RETURNS jsonb
 LANGUAGE plpgsql STABLE SET search_path='' SET timezone='UTC' AS $fn$
-DECLARE yr int; book jsonb; doc public.erp27_bank_evidence; link public.lc_links; result jsonb;
+DECLARE yr int; first_month int; last_month int; book jsonb; doc public.erp27_bank_evidence;
+  link public.lc_links; result jsonb;
 BEGIN
-  IF args-ARRAY['year','bookId','statementId','version']<>'{}' OR
+  IF args-ARRAY['year','bookId','statementId','version','fromMonth','toMonth']<>'{}' OR
     jsonb_typeof(args->'year') IS DISTINCT FROM 'number' OR args->>'year' !~ '^(20[0-9]{2}|21[0-9]{2}|2200)$'
     OR jsonb_typeof(args->'statementId') IS DISTINCT FROM 'string'
     OR args->>'statementId' !~ '^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$'
     OR jsonb_typeof(args->'version') IS DISTINCT FROM 'number' OR args->>'version' !~ '^[1-9][0-9]{0,8}$'
+    OR EXISTS(SELECT FROM unnest(ARRAY['fromMonth','toMonth']) m WHERE args?m
+      AND (jsonb_typeof(args->m)<>'number' OR args->>m !~ '^([1-9]|1[0-2])$'))
     THEN RAISE EXCEPTION 'MCP_INPUT'; END IF;
   IF public.erp27_mcp_binding(c,u) IS NULL THEN RAISE EXCEPTION 'MCP_ACCESS'; END IF;
   yr:=(args->>'year')::int;
@@ -21,6 +24,9 @@ BEGIN
   IF NOT FOUND OR doc.version<>(args->>'version')::int THEN RAISE EXCEPTION 'MCP_VERSION'; END IF;
   IF doc.payload->>'status' IS DISTINCT FROM 'verified' OR NOT public.erp27_mcp_document_current(doc)
     THEN RAISE EXCEPTION 'MCP_EVIDENCE'; END IF;
+  first_month:=coalesce((args->>'fromMonth')::int,extract(month FROM doc.starts)::int);
+  last_month:=coalesce((args->>'toMonth')::int,extract(month FROM doc.ends)::int);
+  IF last_month<first_month THEN RAISE EXCEPTION 'MCP_INPUT'; END IF;
 
   WITH original AS (
     SELECT m.source_id AS movement,j.source_id AS journal,a.currency,m.debit-m.credit AS signed,
@@ -39,7 +45,8 @@ BEGIN
       AND a.currency IN ('USD','MXN') AND (doc.payload->>'currency'='USD' OR a.currency='MXN')
       AND NOT EXISTS(SELECT FROM public.rebuild_journals q WHERE q.book_id=selected.id AND q.source_id=j.source_id)
   ), bounded AS (
-    SELECT * FROM original WHERE remaining>0 AND day BETWEEN doc.starts AND doc.ends
+    SELECT * FROM original WHERE remaining>0 AND day>=make_date(yr,first_month,1)
+      AND day<make_date(yr,last_month,1)+interval '1 month'
     ORDER BY day,movement LIMIT 101
   )
   SELECT jsonb_build_object('book',book,'statementId',doc.statement_id,'version',doc.version,
@@ -51,7 +58,7 @@ BEGIN
     'acceptedSupport',coalesce((SELECT jsonb_agg(jsonb_build_object('id',x->>'id','month',x->>'month')
       ORDER BY x->>'month',x->>'id')
       FROM (SELECT x FROM jsonb_array_elements(public.rebuild_documents(c,yr)) x
-        WHERE (x->>'month')::int=yr*100+extract(month FROM doc.starts)::int LIMIT 100) available),'[]'),
+        WHERE (x->>'month')::int BETWEEN yr*100+1 AND yr*100+12 LIMIT 100) available),'[]'),
     'view','reconstruction') INTO result;
   RETURN result;
 END $fn$;
@@ -62,7 +69,7 @@ DECLARE yr int; b uuid; a uuid; state jsonb; batch public.rebuild_runs; doc publ
   link public.lc_links; proof text; bank_currency text; part jsonb; raw jsonb; line_id uuid; source text;
   row_data record; old_line public.rebuild_lines; original public.rebuild_journals;
   amount numeric; fx numeric; mxn numeric; line_rest numeric; move_rest numeric;
-  parts jsonb:='[]'; preview jsonb:='[]'; first_month int; value_date date; bank_code text;
+  parts jsonb:='[]'; preview jsonb:='[]'; first_month int; value_date date; bank_code text; last4 text;
 BEGIN
   IF jsonb_typeof(args) IS DISTINCT FROM 'object' OR args-ARRAY[
       'requestId','year','bookId','revision','statementId','version','supportId','parts'
@@ -95,7 +102,7 @@ BEGIN
   bank_currency:=doc.payload->>'currency';
   first_month:=extract(month FROM doc.starts)::int;
   SELECT d->>'digest' INTO proof FROM jsonb_array_elements(public.rebuild_documents(c,yr)) d
-    WHERE d->'id'=args->'supportId' AND (d->>'month')::int=yr*100+first_month;
+    WHERE d->'id'=args->'supportId' AND (d->>'month')::int BETWEEN yr*100+1 AND yr*100+12;
   IF proof IS NULL THEN RAISE EXCEPTION 'MCP_EVIDENCE'; END IF;
   IF public.is_period_locked(c,yr,13) OR EXISTS(
     SELECT FROM generate_series(date_trunc('month',doc.starts::timestamp),doc.ends::timestamp,interval '1 month') day
@@ -123,7 +130,8 @@ BEGIN
     mxn:=round(amount*fx,2);
     IF mxn<=0 OR mxn>=1e15 THEN RAISE EXCEPTION 'MCP_LINE'; END IF;
 
-    SELECT r.*,acc.code INTO row_data FROM public.erp27_mcp_bank_rows(doc,b,doc.starts,doc.ends) r
+    SELECT r.*,acc.code,acc.bank_source->>'last4' AS last4 INTO row_data
+      FROM public.erp27_mcp_bank_rows(doc,b,doc.starts,doc.ends) r
       JOIN public.rebuild_cash_lines cl ON cl.book_id=b AND cl.id::text=r.local_id
       JOIN public.rebuild_accounts acc ON acc.book_id=b AND acc.id=cl.account_id AND acc.is_bank AND acc.postable
       WHERE cl.id=line_id AND EXISTS(SELECT FROM public.rebuild_openings o
@@ -138,7 +146,7 @@ BEGIN
       AND j.original->>'review_status'='APROBADA'
       AND NOT EXISTS(SELECT FROM public.rebuild_journals copied WHERE copied.book_id=b AND copied.source_id=j.source_id);
     IF NOT FOUND OR public.is_period_locked(c,yr,original.period)
-      OR (original.original->>'fecha')::timestamptz::date NOT BETWEEN doc.starts AND doc.ends
+      OR extract(year FROM (original.original->>'fecha')::timestamptz::date)<>yr
       THEN RAISE EXCEPTION 'MCP_LINE'; END IF;
     IF jsonb_typeof(old_line.original->'tipo_cambio')='number' AND bank_currency='USD'
       AND round(fx,6) IS DISTINCT FROM (old_line.original->>'tipo_cambio')::numeric
@@ -160,6 +168,7 @@ BEGIN
       THEN RAISE EXCEPTION 'MCP_LINE'; END IF;
 
     bank_code:=coalesce(bank_code,row_data.code);
+    last4:=coalesce(last4,row_data.last4);
     value_date:=coalesce(least(value_date,row_data.value_date),row_data.value_date);
     raw:=jsonb_build_object('line',line_id,'movement',source,'nominal',amount::text,'rate',fx::text,'mxn',mxn::text);
     parts:=parts||jsonb_build_array(raw);
@@ -172,7 +181,7 @@ BEGIN
   RETURN jsonb_build_object('intent','rebuild','reason',NULL,'bankId',doc.account_id,'bankCode',bank_code,
     'currency',bank_currency,'date',value_date,'year',yr,'month',first_month,
     'amount',(SELECT sum((item->>'nominal')::numeric) FROM jsonb_array_elements(parts) item),
-    'reference','','description','','page',1,'last4',coalesce(doc.receipt->>'last4','0000'),
+    'reference','','description','','page',1,'last4',coalesce(doc.receipt->>'last4',last4),
     'receipt',jsonb_build_object('id',doc.statement_id,'version',doc.version,'support',doc.payload->>'support'),
     'proposals','[]'::jsonb,'balances','[]'::jsonb,'journals','[]'::jsonb,'movements','[]'::jsonb,'documents','[]'::jsonb,
     'rebuild',jsonb_build_object('bookId',b,'run',batch.id,'revision',batch.revision,'support',proof,
@@ -255,9 +264,11 @@ DECLARE ddl text:=pg_get_functiondef('public.erp27_mcp_user(text,text,uuid,uuid,
   decide text:=$a$    IF plan->>'intent'='link' THEN$a$;
   receipt text:=$a$    'actor',actor_id,'journal',result->>'id','intent',r.snapshot->>'intent');$a$;
   detail text:=$a$  IF p_action='get' THEN$a$;
+  request_list text:=$a$        AND t.revoked_at IS NULL AND a.expires_at>clock_timestamp()),'[]'));$a$;
 BEGIN
   IF cardinality(string_to_array(ddl,make_plan))<>3 OR cardinality(string_to_array(ddl,decide))<>2
     OR cardinality(string_to_array(ddl,receipt))<>2 OR cardinality(string_to_array(ddl,detail))<>2
+    OR cardinality(string_to_array(ddl,request_list))<>2
     THEN RAISE EXCEPTION 'Revisa la autorización interactiva de MCP.'; END IF;
   ddl:=replace(ddl,make_plan,$b$plan:=CASE WHEN r.snapshot->>'intent'='rebuild'
     THEN public.erp27_mcp_rebuild_plan(p_company,actor_id,r.args) ELSE public.erp27_mcp_plan(p_company,r.args) END;$b$);
@@ -270,6 +281,10 @@ BEGIN
     PERFORM public.erp27_mcp_bank_book(p_company,actor_id,(r.args->>'year')::int,r.args||'{"book":"reconstructed"}');
   END IF;
 $b$||detail);
+  ddl:=replace(ddl,request_list,$b$        AND t.revoked_at IS NULL AND a.expires_at>clock_timestamp()
+        AND (a.snapshot->>'intent'<>'rebuild' OR EXISTS(SELECT FROM public.rebuild_access entitled
+          WHERE entitled.actor=actor_id AND entitled.company_id=p_company
+            AND entitled.fiscal_year=(a.args->>'year')::int))),'[]'));$b$);
   EXECUTE replace(ddl,receipt,$b$    'actor',actor_id,'journal',result->>'id','intent',r.snapshot->>'intent','group',result->>'group');$b$);
 END $interactive$;
 NOTIFY pgrst,'reload schema';

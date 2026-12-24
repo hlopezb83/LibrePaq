@@ -148,7 +148,10 @@ const tools = [
     name: "lp_candidatos_reconstruccion",
     description:
       "Busca partidas originales aprobadas y soportes vigentes del expediente para el libro reconstruido y la versión del estado seleccionados. Los candidatos requieren cotejo.",
-    schema: schema(rebuildStatement, rebuildRequired),
+    schema: schema(
+      { ...rebuildStatement, fromMonth: month, toMonth: month },
+      rebuildRequired,
+    ),
     action: "candidatos_reconstruccion",
   },
   {
