@@ -99,8 +99,9 @@ export function DesaplicarEjercicio({workspace:w,busy,refresh}:Props) {
   const lock=useRef(false);
   const active=useRef(false);
   useLayoutEffect(()=>{active.current=true;return ()=>{active.current=false;};},[]);
-  if (!w.model || w.frozen || (!w.blocked && !w.model.simulation && !w.links.some(l=>l.operation==='prepareUnapply'))) return null;
+  if (!w.model || w.frozen) return null;
   const groups=w.model.cash?.groups.filter(group=>group.status==='approved')??[];
+  if (!w.blocked && !groups.length && !w.links.some(l=>l.operation==='prepareUnapply')) return null;
   const documents=w.documents.filter(d=>Math.floor(d.month/100)===w.year);
   function reset() {choose(undefined);setReason('');setEvidence('');}
   async function request(cmd?:UnapplyAction,target?:string) {
