@@ -99,7 +99,7 @@ async function hash(token: string) {
   ).join("");
 }
 
-function safeError(code?: string) {
+function safeError(code?: string, pagedBankReading = false) {
   switch (code) {
     case "MCP_PERIOD":
       return "El periodo está cerrado.";
@@ -112,7 +112,9 @@ function safeError(code?: string) {
     case "MCP_EVIDENCE":
       return "Comprueba el estado verificado y el PDF en LibrePaq.";
     case "MCP_VERSION":
-      return "La versión cambió o venció. Actualiza el estado o recupera la solicitud original.";
+      return pagedBankReading
+        ? "La página quedó obsoleta. Vuelve a consultar la cobertura bancaria para identificar la versión vigente. Solicita la primera página de esa versión sin cursor."
+        : "La versión cambió o venció. Actualiza el estado o recupera la solicitud original.";
     case "MCP_LIMIT":
       return "Alcanzaste el límite de solicitudes pendientes. Revisa las existentes.";
     default:
@@ -259,6 +261,8 @@ export async function mcp(
       const response = await invoke(digest, call.action, call.data);
       const code = response.error ?? response.data?.error;
       if (code || !response.data) {
+        const pagedBankReading = call.action === "conciliacion_libro" &&
+          typeof call.data.cursor === "string";
         return result({
           isError: true,
           ...(oauth && code === "MCP_OAUTH_ACCESS"
@@ -266,7 +270,10 @@ export async function mcp(
             : {}),
           content: [{
             type: "text",
-            text: safeError(typeof code === "string" ? code : undefined),
+            text: safeError(
+              typeof code === "string" ? code : undefined,
+              pagedBankReading,
+            ),
           }],
         });
       }

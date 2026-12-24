@@ -186,6 +186,66 @@ test("La recepción funciona con lectura y el libro reconstruido exige identific
   }
 });
 
+test("MCP explica cómo reiniciar la conciliación cuando vence un cursor", async () => {
+  const page = {
+    year: 2026,
+    book: "traditional",
+    statementId: crypto.randomUUID(),
+    version: 4,
+  };
+  const paged = { ...page, cursor: "a".repeat(64) + ":100" };
+  const generic =
+    "La versión cambió o venció. Actualiza el estado o recupera la solicitud original.";
+  const cases = [
+    {
+      name: "lp_conciliacion_libro",
+      action: "conciliacion_libro",
+      args: paged,
+      error: "MCP_VERSION",
+      text:
+        "La página quedó obsoleta. Vuelve a consultar la cobertura bancaria para identificar la versión vigente. Solicita la primera página de esa versión sin cursor.",
+    },
+    {
+      name: "lp_conciliacion_libro",
+      action: "conciliacion_libro",
+      args: page,
+      error: "MCP_VERSION",
+      text: generic,
+    },
+    {
+      name: "lp_consultar_solicitud",
+      action: "consultar_solicitud",
+      args: { id: crypto.randomUUID() },
+      error: "MCP_VERSION",
+      text: generic,
+    },
+    {
+      name: "lp_conciliacion_libro",
+      action: "conciliacion_libro",
+      args: paged,
+      error: "MCP_EVIDENCE",
+      text: "Comprueba el estado verificado y el PDF en LibrePaq.",
+    },
+  ];
+
+  for (const { name, action, args, error, text } of cases) {
+    const response = await mcp(
+      request("tools/call", { name, arguments: args }),
+      (digest, calledAction, fields) => {
+        if (calledAction === "access") {
+          return invoke(digest, calledAction, fields);
+        }
+        assert.equal(calledAction, action);
+        assert.deepEqual(fields, args);
+        return Promise.resolve({ data: null, error });
+      },
+    );
+    const { result } = await response.json();
+    assert.equal(result.isError, true);
+    assert.deepEqual(result.content, [{ type: "text", text }]);
+  }
+});
+
 test("MCP distingue la apertura pendiente y una moneda incompatible", async () => {
   const bookId = crypto.randomUUID();
   const read = await mcp(
