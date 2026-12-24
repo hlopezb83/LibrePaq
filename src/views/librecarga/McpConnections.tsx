@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, ModalShell, SectionCard } from '../../components/ui';
+import { Button, ModalShell, SectionCard, StatusBadge, type BadgeTone } from '../../components/ui';
 import {
   librePaqMcpUrl, mcpCloseConnection, mcpConnect, mcpConnections, mcpRenew,
   type McpConnection, type McpScope,
@@ -11,12 +11,15 @@ export const mcpWhen = (value: string) => new Date(value).toLocaleString('es-MX'
 const hour = 60 * 60 * 1_000;
 
 type Change = { action: 'issue' } | { action: 'renew' | 'finish' | 'revoke'; key: string };
-function statusOf(connection: McpConnection, now: number) {
-  if (connection.revokedAt) return 'Revocada';
+function statusOf(connection: McpConnection, now: number): { tone: BadgeTone; text: string } {
+  if (connection.revokedAt) return { tone: 'slate', text: 'Revocada' };
   const remaining = Date.parse(connection.expiresAt) - now;
-  if (remaining <= 0) return 'Vencida';
-  if (!connection.lastUsedAt) return remaining <= 24 * hour ? 'Pendiente de conexión · Vence en menos de 24 horas' : 'Pendiente de conexión';
-  return remaining <= 24 * hour ? 'Vence en menos de 24 horas' : 'Conectada';
+  if (remaining <= 0) return { tone: 'red', text: 'Vencida' };
+  if (remaining <= 24 * hour) return {
+    tone: 'orange',
+    text: connection.lastUsedAt ? 'Vence en menos de 24 horas' : 'Pendiente de conexión · Vence en menos de 24 horas',
+  };
+  return connection.lastUsedAt ? { tone: 'emerald', text: 'Conectada' } : { tone: 'slate', text: 'Pendiente de conexión' };
 }
 
 export function McpConnections({ context }: { context: McpContext }) {
@@ -164,8 +167,12 @@ function McpKeys({ connections, company, refresh }: { connections: McpConnection
 }
 
 function ConnectionSummary({ connection, now }: { connection: McpConnection; now: number }) {
+  const status = statusOf(connection, now);
   return <>
-    <p className="break-words"><strong>{connection.name}</strong> · {statusOf(connection, now)}</p>
+    <div className="flex flex-wrap items-center gap-2">
+      <strong className="min-w-0 break-words">{connection.name}</strong>
+      <StatusBadge tone={status.tone} dot className="max-w-full whitespace-normal">{status.text}</StatusBadge>
+    </div>
     <p>{connection.scope === 'read' ? 'Solo consulta' : 'Consulta y preparación'}</p>
     <p>Emitida {mcpWhen(connection.issuedAt)} · Vence {mcpWhen(connection.expiresAt)}</p>
     {connection.lastUsedAt && <p>Último uso {mcpWhen(connection.lastUsedAt)}</p>}
