@@ -1,6 +1,6 @@
 -- Concesión individual y acotada al cliente, reutiliza la bandeja y la revocación del ERP.
 CREATE TABLE public.erp27_mcp_oauth_keys (
- issuer text NOT NULL CHECK(length(issuer) BETWEEN 9 AND 400 AND issuer LIKE 'https://%'),
+ issuer text NOT NULL CHECK(length(issuer)>=9 AND length(issuer)<=400 AND issuer LIKE 'https://%'),
  subject text NOT NULL CHECK(length(subject) BETWEEN 1 AND 400),
  client_id text NOT NULL CHECK(length(client_id) BETWEEN 1 AND 400),
  key_id uuid NOT NULL UNIQUE REFERENCES public.erp27_mcp_keys ON DELETE CASCADE,
