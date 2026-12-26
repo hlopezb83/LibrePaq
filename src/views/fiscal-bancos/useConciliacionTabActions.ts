@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
 import { bankN1Client } from '../../lib/bank-n1-client';
@@ -32,7 +33,14 @@ export function useConciliacionTabActions(params: Parameters<typeof useSeleccion
     handleExportExcel, handlePrintPdf
   } = useExportarConciliacion(datos);
 
+  const [lastMatch, setLastMatch] = useState<{
+    key: string;
+    line: NonNullable<typeof params.reconData>['statementLines'][number];
+    book: NonNullable<typeof params.reconData>['bookMovements'][number];
+  }>();
+  useEffect(() => setLastMatch(undefined), [companyId, effectiveBankId, year, period]);
   const manualMatchMutation = useMutation({
+    onMutate: () => ({ key: contextKeyRef.current, data: params.reconData }),
     mutationFn: async ({ lineId, lineIds, movementIds }: { lineId?: string; lineIds?: string[]; movementIds: string[] }) => {
       if (isWriteLocked) throw new Error('Periodo bloqueado o modo solo lectura.');
       const resolvedLineIds = lineIds?.length ? lineIds : lineId ? [lineId] : selectedLineIds;
@@ -69,10 +77,17 @@ export function useConciliacionTabActions(params: Parameters<typeof useSeleccion
       if (!movementIds[0]) {
         throw new Error('El emparejamiento manual no está disponible.');
       }
-      return apiClient.manualMatchBankLine(singleLineId, movementIds[0]);
+      const result = await apiClient.manualMatchBankLine(singleLineId, movementIds[0]);
+      if (!result.matched) throw Error('No se confirmó el cruce. Actualiza el estado antes de volver a intentarlo.');
+      return result;
     },
-    onSuccess: (_data, vars) => {
+    onSuccess: (_data, vars, previous) => {
+      if (!previous || previous.key !== contextKeyRef.current) return;
+      const line = previous.data?.statementLines.find(l => l.id === (vars.lineIds?.[0] ?? vars.lineId));
+      const book = previous.data?.bookMovements.find(m => m.movementId === vars.movementIds[0]);
       const lineCount = vars.lineIds?.length ?? (vars.lineId ? 1 : selectedLineIds.length);
+      setLastMatch(lineCount === 1 && vars.movementIds.length === 1 && line && book
+        ? { key: previous.key, line, book } : undefined);
       setSelectedLineIds([]);
       setSelectedBookMovIds([]);
       invalidateAccountingQueries(queryClient, RECON_INVALIDATION_SCOPES, companyId);
@@ -173,6 +188,8 @@ export function useConciliacionTabActions(params: Parameters<typeof useSeleccion
     selectedBookMovIds, toggleBookMovId, clearBookMovIds,
     polizaModalLine, setPolizaModalLine, n1Proposals, setN1Proposals,
     isSearchingN1, isApplyingN1, isExportingExcel, bankStatementBalance, bankBalanceDraft, hasCapturedBankBalance, closureSaveStatus, handleBankBalanceChange,
+    lastMatch: lastMatch?.key === contextKeyRef.current ? lastMatch : undefined,
+    clearLastMatch: () => setLastMatch(undefined),
     manualMatchMutation: wrapMutationWithLock(manualMatchMutation, matchLock),
     deleteBankLineMutation: wrapMutationWithLock(deleteBankLineMutation, deleteLock),
     customCreatePolizaMutation: wrapMutationWithLock(customCreatePolizaMutation, polizaLock),

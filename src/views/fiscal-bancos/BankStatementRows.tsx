@@ -1,3 +1,4 @@
+import type { possibleMatches } from './posiblesCruces';
 import { DetalleMovimiento } from './DetalleMovimiento';
 import { CheckCircle2, FileCheck2, Lock, Trash2, Unlink } from 'lucide-react';
 import { Button, Checkbox, IconButton, InlineConfirm, StatusBadge } from '../../components/ui';
@@ -10,6 +11,7 @@ type BankStatementRowsProps = Pick<BankStatementTableProps,
   'onUnmatchBankLine' | 'onDeleteBankLine' | 'isDeletePending' | 'selectedLineId' |
   'selectedLineIds' | 'activeBankLineId'
 > & {
+  candidates?: ReturnType<typeof possibleMatches>;
   viewOnly?: boolean;
   toggleLine: ((lineId: string) => void) | undefined;
   isLocked: boolean;
@@ -25,10 +27,12 @@ export function BankStatementRows({
   isCreatePolizaPending, onCreatePolizaFromBank, isUnmatchPending, onUnmatchBankLine,
   onDeleteBankLine, isDeletePending, selectedLineId, selectedLineIds, activeBankLineId,
   toggleLine, isLocked, lockReason, visibleLines, confirmUnmatchId, confirmDeleteId,
-  setConfirmDeleteId, setConfirmUnmatchId, evidence, viewOnly
+  setConfirmDeleteId, setConfirmUnmatchId, evidence, viewOnly, candidates
 }: BankStatementRowsProps) {
   return (
     visibleLines.map((line) => {
+      const possible = candidates?.get(line.id);
+      const first = possible?.[0];
       const needsReview = evidence?.failed || evidence?.entries.has(line.id);
       const isSelected = selectedLineIds ? selectedLineIds.has(line.id) : selectedLineId === line.id;
       const isRowMutating = activeBankLineId === line.id;
@@ -83,6 +87,11 @@ export function BankStatementRows({
           </td>
           <td className="py-2.5 px-4 text-slate-800 font-medium max-w-[280px] align-top">
             <div className="max-w-[280px] truncate max-md:max-w-none max-md:whitespace-normal wrap-anywhere" title={line.descripcion}>{line.descripcion}</div>
+            {possible && first && <div className="mt-1 text-blue-900 text-xs whitespace-normal wrap-anywhere">
+              <strong>{possible.length === 1 ? 'Posible cruce · ' + first.polizaFolio : possible.length + ' posibles cruces'}</strong>
+              {possible.length === 1 && <p>{first.concepto} · Ref. {first.referencia || '—'}</p>}
+              {isSelected ? 'Revisa la contrapartida en Libros.' : 'Marca esta fila para revisar en Libros.'}
+            </div>}
             {evidence && <DetalleMovimiento id={line.id} evidence={evidence} compact />}
           </td>
           <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
@@ -105,10 +114,14 @@ export function BankStatementRows({
             onClick={(e) => e.stopPropagation()}
           >
             {!line.matchedMovementId ? (
-              <div className="inline-flex items-center gap-1.5">
+              <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                {possible && first && canSelect && !isSelected && <Button size="sm" variant="primary"
+                  onClick={() => toggleLine?.(line.id)}>
+                  {possible.length === 1 ? 'Revisar ' + first.polizaFolio : 'Revisar posibles cruces'}
+                </Button>}
                 {onCreatePolizaFromBank ? <Button
                   size="sm"
-                  variant={isLocked || needsReview ? 'secondary' : 'primary'}
+                  variant={isLocked || needsReview || first || isSelected ? 'secondary' : 'primary'}
                   disabled={isCreatePolizaPending || isLocked || evidence?.checking}
                   aria-busy={isCreatePolizaPending && isRowMutating}
                   onClick={() => onCreatePolizaFromBank(line.id)}
@@ -123,7 +136,7 @@ export function BankStatementRows({
                       : <FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
                   }
                 >
-                  {isCreatePolizaPending && isRowMutating ? 'Creando…' : needsReview ? 'Revisar antes de crear' : 'Crear Póliza'}
+                  {isCreatePolizaPending && isRowMutating ? 'Creando…' : first || isSelected ? 'Crear otra póliza' : needsReview ? 'Revisar antes de crear' : 'Crear Póliza'}
                 </Button> : <span>Revisar coincidencias</span>}
                 {onDeleteBankLine && (
                   confirmDeleteId === line.id ? (

@@ -1,3 +1,5 @@
+import { EnlaceAcuse } from './EnlaceAcuse';
+import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { verifiedMonth } from './evidenciaBancaria';
 import { useEvidenciaBancaria } from './useEvidenciaBancaria';
 import { AlertCircle, Landmark, RefreshCw } from 'lucide-react';
@@ -34,6 +36,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
   const verified = scope && reconData && statements.query.isSuccess && !statements.query.isFetching
     ? verifiedMonth(scope, reconData, statements.query.data) : undefined;
   const evidence = useEvidenciaBancaria(isReadOnly ? undefined : reconData ?? undefined, scope, verified, props.actor);
+  const last = !isReadOnly && !isErrorRecon && actions.lastMatch;
   const shared = !!scope && statements.covered;
   const usd = requiresReview && bankAccounts.some(a => a.id === effectiveBankId && a.currency === 'USD');
 
@@ -78,8 +81,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
         aprobada y su tipo de cambio. Registra las pólizas de divisas desde Pólizas. Revisa por separado cualquier
         comisión o diferencia cambiaria. La cédula en MXN y los cruces agrupados quedan fuera de esta cuenta.
       </p> : <>
-      <ConciliacionN1Panel
-        proposals={actions.n1Proposals}
+      <ConciliacionN1Panel proposals={actions.n1Proposals}
         isApplying={actions.isApplyingN1}
         isLocked={isWriteLocked}
         onDiscardAll={() => actions.setN1Proposals([])}
@@ -87,7 +89,6 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
         onApplyAll={() => void actions.handleApplyN1()}
       />
 
-      <ConciliacionSeleccion estado={estado} />
       </>}
 
       {isErrorRecon ? (
@@ -125,11 +126,15 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
       ) : (
         <>
           {!usd && <ConciliacionArithmeticCard verified={verified} reconData={reconData} reconFormula={reconFormula} bankStatementFinalBalance={actions.bankStatementBalance} bankBalanceDraft={actions.bankBalanceDraft} hasCapturedBankBalance={actions.hasCapturedBankBalance} closureSaveStatus={actions.closureSaveStatus} onBankBalanceDraftChange={actions.handleBankBalanceChange} isLocked={isWriteLocked} />}
+          {(searchQuery.trim() || showOnlyPending) && <p className="text-xs text-slate-600">Los filtros solo afectan las tablas. La cédula incluye todos los movimientos al cierre del mes.</p>}
           <BankStatementTable evidence={evidence}
             reconData={reconData} isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnly}
             isCreatePolizaPending={isCreatePolizaPending || actions.customCreatePolizaMutation.isPending}
             onCreatePolizaFromBank={usd ? undefined : (lineId) => actions.setPolizaModalLine(reconData.statementLines.find((l) => l.id === lineId) ?? null)}
-            isUnmatchPending={isUnmatchPending} onUnmatchBankLine={onUnmatchBankLine}
+            isUnmatchPending={isUnmatchPending} onUnmatchBankLine={(id, options) => {
+              if (last && last.line.id === id) actions.clearLastMatch();
+              onUnmatchBankLine(id, options);
+            }}
             onDeleteBankLine={shared ? undefined : (lineId, options) => actions.deleteBankLineMutation.mutate(lineId, options)}
             isDeletePending={actions.deleteBankLineMutation.isPending} showOnlyPending={showOnlyPending}
             searchQuery={searchQuery} onClearSearch={() => setSearchQuery('')}
@@ -146,6 +151,15 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
           />}
         </>
       )}
+
+      {last && !selectedLines.length && !selectedBookIdSet.size && <div role="status"
+        className="sticky bottom-3 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950 shadow-md">
+        <strong>Conciliado · {last.book.polizaFolio} · {formatCurrency(last.line.cargoBanco || last.line.abonoBanco)}</strong>
+        <span>{formatShortDate(last.line.fecha)} · Ref. {last.line.referencia}</span>
+        {scope && props.actor && <EnlaceAcuse scope={scope} actor={props.actor} line={last.line} movement={last.book.movementId} />}
+        <button type="button" className="ml-auto underline" onClick={actions.clearLastMatch}>Ocultar aviso</button>
+      </div>}
+      {!usd && !isErrorRecon && !isLoadingRecon && reconData && <ConciliacionSeleccion estado={estado} />}
 
       <BankLinePolizaModal
         evidence={evidence} line={usd || isWriteLocked ? null : actions.polizaModalLine} accounts={allAccounts.length > 0 ? allAccounts : bankAccounts}

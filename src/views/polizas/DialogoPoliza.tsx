@@ -1,3 +1,5 @@
+import { RevisionCambios } from './RevisionCambios';
+import { formatShortDate } from '../../lib/formatters';
 import { ReceiptText } from 'lucide-react';
 import { ModalShell } from '../../components/ui';
 import { computeManualIvaControlSummary } from './polizaEditorHelpers';
@@ -25,6 +27,11 @@ export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
     handleRequestPrimaryCfdi, handleSafeClose
   } = estado;
 
+  const { editingFolio, editingPolizaPeriodo, initialSnapshot } = estado;
+  const editing = !!editingPolizaId && editingFolio != null;
+  const month = Number(fecha.slice(5, 7));
+  const target = editingPolizaPeriodo === 13 && month === 12 ? 13 : month;
+  const period = (n: number) => 'P' + String(n).padStart(2, '0');
   return (
     <ModalShell
       dialogRef={dialogRef}
@@ -32,7 +39,10 @@ export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
       onClose={handleSafeClose}
       titleId="modal-poliza-title"
       title={
-        <PolizaEditorTitle
+        editing ? <span className="block whitespace-normal text-sm font-bold">
+          Editar {(initialSnapshot?.tipo ?? tipo).toLowerCase()} {editingFolio}
+          {fecha && ' · ' + formatShortDate(fecha) + ' · ' + period(target)}
+        </span> : <PolizaEditorTitle
           editingPolizaId={editingPolizaId}
           isPeriodLocked={isPeriodLocked}
           predictedNextFolio={predictedNextFolio}
@@ -40,7 +50,9 @@ export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
         />
       }
       subtitle={
-        <PolizaEditorSubtitle
+        editing && isDateDifferentPeriod && currentPeriod ? <span className="block whitespace-normal text-xs text-amber-900">
+          Periodo activo {period(currentPeriod)}/{currentYear} · {fecha ? 'Asiento ' + period(target) + '/' + fecha.slice(0, 4) : 'Falta la fecha'}
+        </span> : <PolizaEditorSubtitle
           activeCompany={activeCompany}
           currentYear={currentYear}
           currentPeriod={currentPeriod}
@@ -57,6 +69,9 @@ export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
       bodyClassName="p-3! sm:p-4! space-y-3 overflow-x-hidden scrollable-panel"
       footerJustify="between"
       footer={
+        <>
+        {editingPolizaId && initialSnapshot && <RevisionCambios original={initialSnapshot} movements={movements}
+          accounts={accounts} fecha={fecha} pending={isPendingSave} />}
         <PolizaEditorFooter
           isBalanced={isBalanced}
           totalCargos={totalCargos}
@@ -78,6 +93,7 @@ export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
           }}
           onCancel={handleSafeClose}
         />
+        </>
       }
     >
       <PolizaEditorHeader
@@ -103,8 +119,8 @@ export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
         handleAddCfdiUuid={handleAddCfdiUuid}
         handleRemoveCfdiUuid={handleRemoveCfdiUuid}
         formError={formError}
-        isDateDifferentPeriod={isDateDifferentPeriod}
-        onUseActivePeriodDate={onUseActivePeriodDate}
+        isDateDifferentPeriod={!editing && isDateDifferentPeriod}
+        onUseActivePeriodDate={editingPolizaId ? undefined : onUseActivePeriodDate}
         applyQuickTemplate={handleRequestQuickTemplate}
         polizaTemplates={polizaTemplates}
         applySavedTemplate={applySavedTemplate ? handleRequestSavedTemplate : undefined}

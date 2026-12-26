@@ -82,6 +82,7 @@ export function TablaMovimientos(estado: ReturnType<typeof useTablaMovimientos>)
       <TableShell
         caption="Partidas del asiento contable en captura"
         stickyHeader
+        tableClassName="journal-rows journal-inputs"
         className="w-full min-w-0 max-w-full"
       >
         <thead>

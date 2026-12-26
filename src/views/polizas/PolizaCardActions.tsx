@@ -2,6 +2,7 @@ import type { Poliza, PolizaReviewStatus } from '../../shared/types';
 import { AccionesPoliza } from './AccionesPoliza';
 
 interface PolizaCardActionsProps {
+  grouped?: boolean;
   pol: Poliza;
   isWriteBlocked: boolean;
   isReadOnlyClient: boolean;
@@ -30,6 +31,7 @@ interface PolizaCardActionsProps {
 }
 
 export function prepararAccionesPoliza({
+  grouped,
   pol,
   isWriteBlocked,
   isReadOnlyClient,
@@ -74,7 +76,7 @@ export function prepararAccionesPoliza({
     onRequestReverse, onEdit, onConfirmDelete, onCancelDelete, onRequestDelete,
     onTransitionReviewStatus, canReverse, reverseTargetPeriod, isReversePeriodLocked,
     reviewStatus, isAuxiliar, canApproveOrReturn, isApprovalLockedForActor, integrated,
-    isEditDeleteBlocked, isReverseBlocked
+    isEditDeleteBlocked, isReverseBlocked, grouped
   };
 }
 

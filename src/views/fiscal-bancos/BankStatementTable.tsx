@@ -7,6 +7,7 @@ import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { BankReconciliationResponse } from '../../shared/types';
 import { matchesConciliacionQuery } from './useConciliacionFilters';
 import { BankStatementEmptyRow } from './BankStatementEmptyRow';
+import { possibleMatches } from './posiblesCruces';
 import { BankStatementRows } from './BankStatementRows';
 
 export interface BankStatementTableProps {
@@ -64,6 +65,7 @@ export function BankStatementTable({
   const isLocked = isPeriodLocked || isReadOnlyClient;
   const lockReason = isReadOnlyClient ? 'Modo solo lectura' : 'Periodo bloqueado ante el SAT';
   const hasSearch = searchQuery.trim().length > 0;
+  const candidates = toggleLine && onCreatePolizaFromBank && !isLocked ? possibleMatches(reconData) : undefined;
   const visibleLines = reconData.statementLines.filter((l) => {
     if (showOnlyPending && l.matchedMovementId) return false;
     return matchesConciliacionQuery(searchQuery, [
@@ -130,7 +132,7 @@ export function BankStatementTable({
                 isLocked={isLocked} searchQuery={searchQuery}
               />
             ) : (
-              <BankStatementRows evidence={evidence} viewOnly={isReadOnlyClient}
+              <BankStatementRows candidates={candidates} evidence={evidence} viewOnly={isReadOnlyClient}
                 isCreatePolizaPending={isCreatePolizaPending} onCreatePolizaFromBank={onCreatePolizaFromBank}
                 isUnmatchPending={isUnmatchPending} onUnmatchBankLine={onUnmatchBankLine}
                 onDeleteBankLine={onDeleteBankLine} isDeletePending={isDeletePending} selectedLineId={selectedLineId}

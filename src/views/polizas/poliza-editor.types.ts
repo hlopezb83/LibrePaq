@@ -34,6 +34,8 @@ export interface DraftMovement {
 
 export interface PolizaEditorDraftState {
   editingPolizaId: string | null;
+  editingFolio?: number;
+  editingPolizaPeriodo?: number | null;
   tipo: PolizaType;
   fecha: string;
   concepto: string;
@@ -114,6 +116,8 @@ export function buildPolizaEditorGroups(
   return {
     draftState: {
       editingPolizaId: m.editingPolizaId,
+      editingFolio: m.editingFolio,
+      editingPolizaPeriodo: m.editingPolizaPeriodo,
       tipo: m.tipo,
       fecha: m.fecha,
       concepto: m.concepto,

@@ -23,7 +23,6 @@ export function ResultadosPolizas({ m, openLedger, handlePrintPdf }: Props) {
     : m.isPeriodLocked
     ? 'Periodo fiscal bloqueado ante el SAT'
     : undefined;
-
   return m.isError ? (
     <div role="alert">
       <EmptyState
@@ -49,6 +48,8 @@ export function ResultadosPolizas({ m, openLedger, handlePrintPdf }: Props) {
     </div>
   ) : m.isLoading ? (
     <PolizasLoadingSkeleton />
+  ) : m.linked && !m.filteredPolizas.length ? (
+    <p role="status">No se encontró la póliza vinculada en esta empresa y periodo. Verifica el enlace o vuelve al listado.</p>
   ) : m.filteredPolizas.length === 0 ? (
     <EmptyState
       variant="card"
@@ -128,7 +129,7 @@ export function ResultadosPolizas({ m, openLedger, handlePrintPdf }: Props) {
               ? 'Cierre Anual'
               : MESES_SAT.find((mes) => mes.periodo === pol.periodo)?.nombre || `Periodo ${pol.periodo}`;
           const periodCount = m.summary?.periods[pol.periodo] ?? periodCounts.get(pol.periodo) ?? 0;
-          const isExpanded = !m.compactMode || Boolean(m.expandedIds[pol.id]);
+          const isExpanded = !!m.linked || !m.compactMode || Boolean(m.expandedIds[pol.id]);
           const isExactMatch =
             Boolean(m.searchQuery.trim()) &&
             (String(pol.folio) === m.searchQuery.trim() ||
@@ -150,7 +151,7 @@ export function ResultadosPolizas({ m, openLedger, handlePrintPdf }: Props) {
                 pol={pol}
                 showPeriodPrefix={isMultiPeriod}
                 isExpanded={isExpanded}
-                compactMode={m.compactMode}
+                compactMode={!m.linked && m.compactMode}
                 isExactMatch={isExactMatch}
                 isPeriodLocked={
                   m.periodScope !== 'CURRENT'

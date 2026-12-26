@@ -153,7 +153,7 @@ export function ConciliacionArithmeticCard({
             <span role="status" aria-live="polite">
               {!hasCapturedBankBalance ? (
                 <StatusBadge tone="slate" icon={<Info className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />} className="font-mono tabular-nums py-1 px-3">
-                  Diferencia: Por capturar
+                  Saldo final del estado · Por capturar
                 </StatusBadge>
               ) : proof.isCuadrada ? (
                 <StatusBadge tone={allMatched ? "emerald" : "amber"} icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />} className="font-mono tabular-nums py-1 px-3">

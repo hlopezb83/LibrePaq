@@ -26,9 +26,9 @@ export function PolizaCardMovementsTable({
         <span className="font-mono tabular-nums">
           {pol.movements.length} partida{pol.movements.length === 1 ? '' : 's'}
         </span>
-        <span aria-hidden="true">Desliza horizontalmente para ver Cargo y Abono →</span>
+
       </div>
-      <TableShell caption={`Partidas de la póliza ${pol.tipo} #${pol.folio}`}>
+      <TableShell tableClassName="journal-rows journal-read" caption={`Partidas de la póliza ${pol.tipo} #${pol.folio}`}>
         <thead>
           <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600 bg-slate-50/90">
             <th scope="col" className="py-2 px-2.5 sm:px-3.5 w-32 sm:w-40 whitespace-nowrap">
@@ -73,7 +73,7 @@ export function PolizaCardMovementsTable({
               </td>
               <td className="py-2 px-2.5 sm:px-3.5 font-medium text-slate-800">{mov.accountName}</td>
               <td className="py-2 px-2.5 sm:px-3.5 font-mono tabular-nums text-slate-600 whitespace-nowrap">
-                {mov.referencia}
+                {mov.referencia && <span className="lg:hidden">Referencia </span>}{mov.referencia}
               </td>
               <td className="py-2 px-2.5 sm:px-3.5 text-slate-600">
                 <div>{mov.concepto}</div>

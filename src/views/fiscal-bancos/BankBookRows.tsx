@@ -79,11 +79,12 @@ export function BankBookRows({
           </td>
           <td className="py-2.5 px-4 font-mono font-bold text-blue-800 w-[130px] whitespace-nowrap">
             {bm.polizaFolio}
+            {bm.isMatched && <span className="hidden md:block xl:hidden text-emerald-800 text-xs">Banco conciliado</span>}
           </td>
           <td className="py-2.5 px-4 font-mono text-slate-600 w-[130px] whitespace-nowrap">
             {bm.referencia && <span className="md:hidden">Ref. </span>}{bm.referencia}
           </td>
-          <td className="py-2.5 px-4 text-slate-800 max-w-[280px] truncate" title={bm.concepto}>{bm.concepto}</td>
+          <td className="py-2.5 px-4 text-slate-800 max-w-[280px] whitespace-normal wrap-anywhere" title={bm.concepto}>{bm.concepto}</td>
           <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
             {bm.cargoContable > 0 ? <><span className="md:hidden">Cargo </span>{formatCurrency(bm.cargoContable)}</> : <span className="hidden md:inline">—</span>}
           </td>

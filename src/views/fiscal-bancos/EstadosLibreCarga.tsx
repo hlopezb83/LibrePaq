@@ -93,7 +93,7 @@ export function EstadosLibreCarga({ scope, statements, refresh }: {
     </div>
     {query.isError ? <p role="alert">No se pudo comprobar la recepción. Revisa tus permisos y vuelve a actualizar.</p> :
       query.isPending ? <p role="status">Consultando estados de cuenta…</p> :
-      groups.size === 0 ? <p className="text-sm">Sin acuse asociado a este auxiliar y mes. Consulta los originales en Integraciones → LibreCarga → Estados bancarios antes de importar.</p> :
+      groups.size === 0 ? <p className="text-sm">Sin acuse para este auxiliar en P{String(scope.month).padStart(2, '0')}/{scope.year}. Para partidas anteriores, consulta el estado del mes del movimiento.</p> :
       Array.from(groups.values(), ([item, ...previous]) => item &&
         <Receipt key={item.id + ':' + item.version} scope={scope} item={item} previous={previous} />)}
   </SectionCard>;

@@ -456,6 +456,57 @@ html [data-sonner-toaster][data-sonner-theme='light'] {
 }
 
 /* La misma fila conserva foco, selección y acciones en los dos tamaños. */
+/* Las mismas celdas, etiquetas y controles se conservan al cambiar de ancho. */
+@media screen and (width < 64rem) {
+  table.journal-rows, .journal-rows :is(tbody, tfoot) {
+    display: block;
+    position: static;
+    min-width: 0;
+    width: 100%;
+  }
+  .journal-rows thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .journal-rows tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: .75rem;
+    gap: .5rem;
+    contain-intrinsic-size: auto 248px;
+  }
+  .journal-rows tr > td {
+    grid-column: 1 / -1;
+    min-width: 0;
+    width: auto;
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .journal-inputs tbody td:is(:nth-child(4), :nth-child(5)),
+  .journal-read tbody td:nth-last-child(-n+2),
+  .journal-rows tfoot td:is(:nth-child(2), :nth-child(3)) {
+    grid-column: auto;
+    text-align: left;
+  }
+  .journal-rows td::before {
+    display: block;
+    color: var(--color-slate-600);
+    font: 600 .75rem/1.5 var(--font-sans);
+  }
+  .journal-inputs tbody td:nth-child(2)::before { content: "Referencia"; }
+  .journal-inputs tbody td:nth-child(3)::before { content: "Concepto"; }
+  .journal-inputs tbody td:nth-child(4)::before, .journal-read tbody td:nth-child(5)::before,
+  .journal-rows tfoot td:nth-child(2)::before { content: "Cargo"; }
+  .journal-inputs tbody td:nth-child(5)::before, .journal-read tbody td:nth-child(6)::before,
+  .journal-rows tfoot td:nth-child(3)::before { content: "Abono"; }
+  .journal-inputs td:nth-child(6) { justify-self: end; }
+  .journal-rows tfoot td:empty { display: none; }
+}
+
 @media screen and (width < 48rem) {
   .cfdi-preview-tabs .erp-tab-scroller { flex-wrap: wrap; mask: none; }
   .cfdi-preview-tabs [role="tab"] { flex-grow: 1; padding-inline: .5rem; min-height: 36px; }

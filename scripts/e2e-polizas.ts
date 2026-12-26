@@ -63,6 +63,20 @@ async function verifyLayout(page: Page) {
       return el.scrollWidth <= el.clientWidth && bounds.left >= 0 && bounds.right <= innerWidth;
     });
   });
+  if (page.viewport()!.width < 1024) {
+    const usable = await page.evaluate(() => {
+      const editor = document.querySelector('dialog[open]')!;
+      const table = editor.querySelector('.journal-inputs');
+      const row = table?.querySelector('tbody tr');
+      if (!row || !editor.querySelector('#modal-poliza-title')?.textContent?.match(/Editar .+ \d+.*P\d\d/)) return false;
+      const fields = Array.from(row.querySelectorAll('input[aria-label]'));
+      return fields.length >= 3 && fields.every(field => {
+        const r = field.getBoundingClientRect();
+        return !r.width || (r.left >= 0 && r.right <= innerWidth);
+      });
+    });
+    assert(usable, 'Cuenta, importes y periodo visibles sin desplazamiento horizontal');
+  }
   assert(fits, '19 · El resumen debe mostrar los tres importes completos');
   await page.keyboard.press('Escape');
   await page.waitForSelector('dialog[open]', { hidden: true });
@@ -177,6 +191,10 @@ async function verifyPendingCfdi(page: Page) {
   await page.waitForFunction(() => document.body.innerText.includes('Póliza vinculada al CFDI') &&
     document.body.innerText.includes('ARR-312'));
   assert(new URL(page.url()).searchParams.get('polizaId'));
+  await page.waitForSelector('button[aria-label^="Editar póliza"]', {visible: true});
+  assert(await page.evaluate(() => !document.querySelector('#polizas-search') &&
+    document.body.innerText.includes('Ver todas las pólizas del periodo activo') &&
+    document.body.innerText.includes('Más acciones')), 'La liga exacta debe priorizar la ficha');
   console.log('11 · La liga del CFDI abre su póliza exacta en Libros');
 }
 

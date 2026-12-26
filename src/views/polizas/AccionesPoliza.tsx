@@ -14,8 +14,8 @@ export function AccionesPoliza(estado: ReturnType<typeof prepararAccionesPoliza>
     isEditDeleteBlocked, isReverseBlocked
   } = estado;
 
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 no-print">
+  const other = (
+    <div className="flex flex-wrap items-center gap-1.5">
       {onPrintPoliza && (
         <Button
           variant="secondary"
@@ -122,32 +122,7 @@ export function AccionesPoliza(estado: ReturnType<typeof prepararAccionesPoliza>
       )}
       <RevisionDeAsiento estado={estado} />
 
-      {integrated ? (
-        <LibreCargaConcept key={pol.id} pol={pol}
-          disabled={isWriteBlocked || isPeriodLocked || isReadOnlyClient || isAuxiliar} />
-      ) : (
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={isEditDeleteBlocked}
-        onClick={() => onEdit(pol)}
-        title={
-          isReadOnlyClient
-            ? 'Tu rol Cliente (Solo lectura) no permite editar pólizas'
-            : isPeriodLocked
-            ? 'Periodo bloqueado ante el SAT'
-            : isApprovalLockedForActor
-            ? 'Póliza aprobada: solo un Contador o Socio puede editarla'
-            : 'Editar póliza'
-        }
-        aria-label={`Editar póliza ${pol.tipo} #${pol.folio}`}
-        leftIcon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
-        className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0"
-      >
-        <span>Editar</span>
-      </Button>
-      )}
-
+      <div className="border-l border-slate-300 pl-2">
       {confirmDeleteId === pol.id ? (
         <InlineConfirm
           tone="danger"
@@ -180,6 +155,41 @@ export function AccionesPoliza(estado: ReturnType<typeof prepararAccionesPoliza>
           icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
         />
       )}
+      </div>
+    </div>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 no-print">
+      {integrated ? (
+        <LibreCargaConcept key={pol.id} pol={pol}
+          disabled={isWriteBlocked || isPeriodLocked || isReadOnlyClient || isAuxiliar} />
+      ) : (
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={isEditDeleteBlocked}
+        onClick={() => onEdit(pol)}
+        title={
+          isReadOnlyClient
+            ? 'Tu rol Cliente (Solo lectura) no permite editar pólizas'
+            : isPeriodLocked
+            ? 'Periodo bloqueado ante el SAT'
+            : isApprovalLockedForActor
+            ? 'Póliza aprobada: solo un Contador o Socio puede editarla'
+            : 'Editar póliza'
+        }
+        aria-label={`Editar póliza ${pol.tipo} #${pol.folio}`}
+        leftIcon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
+        className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0"
+      >
+        <span>Editar</span>
+      </Button>
+      )}
+
+      {estado.grouped ? <details className="min-w-0">
+        <summary className="cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700">Más acciones</summary>
+        <div className="mt-2">{other}</div>
+      </details> : other}
     </div>
   );
 }

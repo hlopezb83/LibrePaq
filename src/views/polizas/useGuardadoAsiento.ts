@@ -56,12 +56,17 @@ export function useGuardadoAsiento(contexto: ReturnType<typeof useContextoOperac
       if (result?.updated !== true) throw Error('No se confirmó la actualización de la póliza.');
       return result;
     },
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
       setConfirmReverseId?.(null);
       invalidatePolizaRelatedQueries(
         queryClient,
         'companyId' in saved ? saved.companyId : activeCompanyId
       );
+      if (editingPolizaId) {
+        // Esperar las lecturas ya iniciadas por la invalidación sin duplicar peticiones.
+        await queryClient.refetchQueries({ queryKey: ['polizas', activeCompanyId], type: 'active', fetchStatus: 'fetching' },
+          { cancelRefetch: false });
+      }
       onSaveSuccess?.();
       dialogRef?.current?.close();
       if ('tipo' in saved) {
@@ -70,8 +75,9 @@ export function useGuardadoAsiento(contexto: ReturnType<typeof useContextoOperac
           `Sumas iguales cuadradas por ${formatCurrency(saved.totalCargos)}.`
         );
       } else {
+        const edited = contexto.polizas.find(p => p.id === editingPolizaId);
         toast.success(
-          'Póliza Actualizada',
+          edited ? `Póliza Actualizada · ${tipo} #${edited.folio}` : 'Póliza Actualizada',
           'Los cambios en el asiento contable se guardaron correctamente.'
         );
       }

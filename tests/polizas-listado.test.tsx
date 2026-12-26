@@ -145,5 +145,5 @@ test('La navegación desde un CFDI conserva el periodo y protege las pólizas de
   const url = '/polizas?' + new URLSearchParams(linkedPolizaSearch(p));
   const html = render(<PolizasView/>,false,client(),url);
   expect(html.replace(/<[^>]+>/g,' ')).toContain('Póliza vinculada al CFDI · P10/2024 · Consulta histórica de solo lectura');
-  expect(html).toContain('Ver periodo activo');
+  expect(html).toContain('Ver todas las pólizas del periodo activo');
 });

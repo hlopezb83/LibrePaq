@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
-import { currentDocument, parseBankTarget, validBankView, type BankTarget } from '../../lib/consulta-bancaria';
+import { focusedMatch, currentDocument, parseBankTarget, validBankView, type BankTarget } from '../../lib/consulta-bancaria';
 import { receivedStatements } from '../../lib/librecarga/recepcion-bancaria';
 import { bankEligible } from '../../shared/bank-registry';
 import { formatCurrency } from '../../lib/formatters';
@@ -14,13 +14,16 @@ import { verifiedMonth } from './evidenciaBancaria';
 import { ConciliacionArithmeticCard } from './ConciliacionArithmeticCard';
 import { formulaBanco } from './formulaBanco';
 
-type Props = { raw: string; company: string; actor?: string; allowed: boolean; accessError: boolean };
+type Props = { activeMonth?: number; activeYear?: number; raw: string; company: string; actor?: string; allowed: boolean; accessError: boolean };
 
-export function ConsultaEstado({ raw, company, actor, allowed, accessError }: Props) {
+export function ConsultaEstado({ raw, company, actor, allowed, accessError, activeMonth, activeYear }: Props) {
   const target = parseBankTarget(raw, company);
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center gap-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-950">
       <strong>Consulta bancaria · Solo lectura</strong>
+      {target && <span>Consultando {periodLabel(target.year, target.month)}
+        {activeYear && activeMonth && (activeMonth !== target.month || activeYear !== target.year)
+          ? ' · Periodo activo ' + periodLabel(activeYear, activeMonth) : ''}</span>}
       {target && <Link to="/integraciones/librecarga"
         search={{ empresaBanco: target.company, mesBanco: target.year + '-' + String(target.month).padStart(2, '0'), acuse: target.id, cuentaOrigen: target.originBank }}
         className="font-semibold underline">Volver al acuse</Link>}
@@ -34,6 +37,11 @@ export function ConsultaEstado({ raw, company, actor, allowed, accessError }: Pr
   </div>;
 }
 
+function periodLabel(year: number, month: number) {
+  if (month === 13) return 'ajuste ' + year;
+  return new Date(year, month - 1, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+}
+
 function Unavailable() {
   return <p role="alert">No se pudo validar la empresa, el acceso, el auxiliar o la versión vigente.
     Vuelve a Integraciones → LibreCarga → Estados bancarios y abre el acuse actualizado.</p>;
@@ -41,6 +49,7 @@ function Unavailable() {
 
 // No se monta la pantalla de captura ni sus mutaciones en una consulta histórica.
 function Review({ target, actor }: { target: BankTarget; actor: string }) {
+  const [focused, focus] = useState(!!target.cruce);
   const [search, change] = useState('');
   const { company, year, month, account } = target;
   const scope = { company, year, month, account, actor };
@@ -65,21 +74,27 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
   if (q.isError) return <Unavailable />;
   if (!view) return <p role="status">Verificando el acuse y el auxiliar del mes…</p>;
   const { data, doc } = view;
+  const visible = focused ? focusedMatch(data, target.cruce) : data;
   const closing = data.summary.saldoBancoCierre;
   return <>
     <SectionCard title={data.account.name + ' · ' + year + '-' + String(month).padStart(2, '0')}>
       <p className="text-sm">Auxiliar {doc.accountCode} · {doc.currency} · {doc.count} movimientos del estado
         {doc.closing != null && ' · Saldo final ' + formatCurrency(doc.closing) + ' ' + doc.currency}
         {' · '}{data.summary.movimientosPendientesBanco} pendientes en banco (incluye meses anteriores)</p>
-      <label className="mt-3 grid gap-1 text-sm font-semibold">Buscar en el estado y en Libros
+      {focused ? <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+        {visible ? <strong>Mostrando el cruce seleccionado</strong> :
+          <span role="alert">No se pudo confirmar este cruce en el estado vigente.</span>}
+        <button type="button" className="font-semibold text-blue-800 underline" onClick={() => focus(false)}>Ver todo el estado</button>
+      </div> : <label className="mt-3 grid gap-1 text-sm font-semibold">Buscar en el estado y en Libros
         <input type="search" className="min-w-0 rounded-lg border border-slate-300 p-2 font-normal"
           value={search} onChange={e => change(e.target.value)} placeholder="Referencia, importe, concepto o CFDI…" />
-      </label>
+      </label>}
+      {(focused || search.trim()) && <p className="mt-2 text-xs text-slate-600">El filtro solo afecta las tablas. Los saldos y pendientes corresponden a toda la cuenta al cierre del mes.</p>}
     </SectionCard>
-    <BankStatementTable reconData={data} evidence={evidence} isPeriodLocked={false} isReadOnlyClient
+    {visible && <BankStatementTable reconData={visible} evidence={evidence} isPeriodLocked={false} isReadOnlyClient
       searchQuery={search} onClearSearch={() => change('')} isCreatePolizaPending={false}
-      isUnmatchPending={false} onUnmatchBankLine={() => undefined} />
-    {doc.currency === 'MXN' && <BankBookMovementsTable reconData={data} searchQuery={search}
+      isUnmatchPending={false} onUnmatchBankLine={() => undefined} />}
+    {visible && doc.currency === 'MXN' && <BankBookMovementsTable reconData={visible} searchQuery={search}
       onClearSearch={() => change('')} isWriteLocked />}
     {doc.currency === 'MXN' && <ConciliacionArithmeticCard compact reconData={data} reconFormula={formulaBanco(data)}
       verified={verified} bankBalanceDraft={closing?.toFixed(2) ?? ''} hasCapturedBankBalance={closing != null}

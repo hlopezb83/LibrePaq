@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Sparkles } from 'l
 import { IconButton, SectionCard, StatusBadge } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
+import { CruceDePoliza } from './CruceDePoliza';
 import { PolizaCardActions } from './PolizaCardActions';
 import { PolizaCardMovementsTable } from './PolizaCardMovementsTable';
 import type { useFichaPoliza } from './PolizaCardItem';
@@ -84,7 +85,11 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
           {(() => {
             const st = pol.reviewStatus ?? 'APROBADA';
             if (pol.origin === 'ADD_AUTO' && st === 'APROBADA' && (!pol.approvedBy || !pol.approvedAt)) {
-              return <StatusBadge tone="amber">Aprobación sin constancia</StatusBadge>;
+              return <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-amber-950">
+                <StatusBadge tone="amber">Aprobación sin constancia</StatusBadge>
+                <span>Figura como aprobada. {!pol.approvedBy && !pol.approvedAt ? 'Faltan el responsable y la fecha.' :
+                  !pol.approvedBy ? 'Falta el responsable.' : 'Falta la fecha.'} Revisa la constancia con Contabilidad.</span>
+              </span>;
             }
             const tone = st === 'BORRADOR' ? 'amber' : st === 'REVISADA' ? 'blue' : 'emerald';
             const label = st === 'BORRADOR' ? 'Borrador' : st === 'REVISADA' ? 'Revisada' : 'Aprobada';
@@ -119,7 +124,7 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
             </StatusBadge>
           )}
 
-          <PolizaCardActions
+          <PolizaCardActions grouped={isExactMatch}
             pol={pol}
             isWriteBlocked={isWriteBlocked}
             isReadOnlyClient={isReadOnlyClient}
@@ -151,6 +156,7 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
 
       {isExpanded && (
         <div id={`poliza-movements-${pol.id}`}>
+          {isExactMatch && !isReadOnlyClient && <CruceDePoliza pol={pol} />}
           <PolizaCardMovementsTable
             pol={pol}
             businessSegments={businessSegments}

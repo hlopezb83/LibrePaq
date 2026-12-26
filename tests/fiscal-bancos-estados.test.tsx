@@ -47,9 +47,9 @@ test('la selección bancaria distingue las dos etapas, importes iguales, sentido
   const selected = {...panel,selectedLine:line,selectedLines:[line],selectedLinesTotalCents:25000,highlightAmount:250};
   const both = {...selected,selectedBookMov:movement,selectedBookMovs:[movement],selectedBooksSum:250,manualDiff:0};
   expect(render(<ConciliacionContenido {...selected}/>)).toContain('Paso 1 de 2');
-  expect(render(<ConciliacionContenido {...both}/>)).toContain('Conciliar Seleccionados');
+  expect(render(<ConciliacionContenido {...both}/>)).toContain('Conciliar $250.00');
   expect(render(<ConciliacionContenido {...both} hasMixedBankDirections/>)).toContain('No mezcles cargos y abonos bancarios');
-  expect(render(<ConciliacionContenido {...both} isWriteLocked/>)).not.toContain('Conciliar Seleccionados');
+  expect(render(<ConciliacionContenido {...both} isWriteLocked/>)).not.toContain('Conciliar $250.00');
 });
 
 test('la cartera permite exportar los pendientes y avisa cuando la consulta no está disponible', () => {
