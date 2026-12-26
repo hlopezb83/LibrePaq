@@ -1,4 +1,4 @@
-import { EnlaceAcuse } from './EnlaceAcuse';
+import { EnlaceAcuse } from '../../components/EnlaceAcuse';
 import { Link2 } from 'lucide-react';
 import { AlertBanner, Button, Kbd } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
@@ -26,7 +26,7 @@ export function ConciliacionSeleccion({
           tone={hasMixedBankDirections ? 'warning' : 'blue'}
           liveMode="status"
           icon={<Link2 className="w-4 h-4" aria-hidden="true" />}
-          className="sticky bottom-3 z-20 shadow-md max-sm:p-2! max-lg:[&>div]:flex-col max-lg:[&>div]:items-stretch max-lg:[&>div>div]:max-w-full max-lg:[&>div>div]:flex-wrap"
+          className="sticky bottom-3 z-20 shadow-md max-sm:p-2! max-lg:[&>div]:flex-col max-lg:[&>div]:items-stretch max-lg:[&>div>div]:max-w-full max-lg:[&>div>div]:flex-wrap max-sm:[&>div>div:first-child>div:first-child]:hidden"
           action={
             <div className="flex items-center flex-wrap gap-2">
               <Button
@@ -66,7 +66,7 @@ export function ConciliacionSeleccion({
               (<span className="font-mono tabular-nums">{formatCurrency(highlightAmount ?? fromCents(selectedLinesTotalCents))}</span>) ↔ Libros{' '}
               <span className="font-mono">{selectedBookMovs.length === 1 ? selectedBookMov?.polizaFolio : `${selectedBookMovs.length} pólizas`}</span>{' '}
               (<span className="font-mono tabular-nums">{formatCurrency(selectedBooksSum)}</span>)
-              {selectedBookMovs.length === 1 && <span className="block wrap-anywhere">{selectedBookMov?.concepto}</span>}
+              {selectedBookMovs.length === 1 && <span className="block max-h-14 overflow-auto wrap-anywhere">{selectedBookMov?.concepto}</span>}
               {hasMixedBankDirections ? (
                 <span className="ml-2 font-semibold text-red-700">· No mezcles cargos y abonos bancarios</span>
               ) : manualDiff > 0.05 ? (
@@ -77,16 +77,16 @@ export function ConciliacionSeleccion({
             <>
               <strong>Paso 1 de 2:</strong>{' '}
               {selectedLines.length === 1 ? `Partida bancaria ${selectedLine?.referencia}` : `${selectedLines.length} partidas bancarias`}{' '}
-              (<span className="font-mono tabular-nums">{formatCurrency(fromCents(selectedLinesTotalCents))}</span>) seleccionada(s).
+              (<span className="font-mono tabular-nums">{formatCurrency(fromCents(selectedLinesTotalCents))}</span>).
               {hasMixedBankDirections ? (
                 <span className="ml-2 font-semibold text-red-700">No mezcles cargos y abonos bancarios en una misma selección.</span>
               ) : (
-                <> Ahora selecciona una o varias partidas en <strong>2. Movimientos Contables en Libros</strong>.</>
+                <> Marca la contrapartida en <strong>Libros</strong>.</>
               )}
             </>
           ) : (
             <>
-              <strong>Paso 1 de 2:</strong> {selectedBookMovs.length === 1 ? `Movimiento ${selectedBookMov?.polizaFolio}` : `${selectedBookMovs.length} movimientos en libros`} (<span className="font-mono tabular-nums">{formatCurrency(selectedBooksSum)}</span>) seleccionado(s). Ahora haz clic en la partida bancaria correspondiente en <strong>1. Estado de Cuenta Bancario</strong>.
+              <strong>Paso 1 de 2:</strong> {selectedBookMovs.length === 1 ? `Movimiento ${selectedBookMov?.polizaFolio}` : `${selectedBookMovs.length} movimientos en libros`} (<span className="font-mono tabular-nums">{formatCurrency(selectedBooksSum)}</span>) · Marca la partida correspondiente en <strong>Banco</strong>.
             </>
           )}
         </AlertBanner>

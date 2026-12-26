@@ -82,6 +82,7 @@ export function useConciliacionTabActions(params: Parameters<typeof useSeleccion
       return result;
     },
     onSuccess: (_data, vars, previous) => {
+      invalidateAccountingQueries(queryClient, RECON_INVALIDATION_SCOPES, companyId);
       if (!previous || previous.key !== contextKeyRef.current) return;
       const line = previous.data?.statementLines.find(l => l.id === (vars.lineIds?.[0] ?? vars.lineId));
       const book = previous.data?.bookMovements.find(m => m.movementId === vars.movementIds[0]);
@@ -90,7 +91,6 @@ export function useConciliacionTabActions(params: Parameters<typeof useSeleccion
         ? { key: previous.key, line, book } : undefined);
       setSelectedLineIds([]);
       setSelectedBookMovIds([]);
-      invalidateAccountingQueries(queryClient, RECON_INVALIDATION_SCOPES, companyId);
       toast.success(
         lineCount >= 2
           ? `Conciliación manual N:M aplicada (${lineCount} partidas bancarias con ${vars.movementIds.length} movimientos).`

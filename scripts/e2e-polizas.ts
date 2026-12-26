@@ -89,6 +89,7 @@ async function verifyFocus(page: Page) {
   await page.click(field);
   await page.keyboard.type('Prueba');
   const value = await page.$eval(field, el => el.value);
+  assert(value.includes('Prueba'), 'La fila no debe interceptar el clic en Referencia');
   for (const cancel of ['Escape', 'Seguir editando']) {
     await page.keyboard.press('Escape');
     const confirm = 'dialog[open] [role="alertdialog"]';

@@ -476,7 +476,7 @@ html [data-sonner-toaster][data-sonner-theme='light'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: .75rem;
     gap: .5rem;
-    contain-intrinsic-size: auto 248px;
+    content-visibility: visible;
   }
   .journal-rows tr > td {
     grid-column: 1 / -1;

@@ -26,7 +26,6 @@ export function PolizaCardMovementsTable({
         <span className="font-mono tabular-nums">
           {pol.movements.length} partida{pol.movements.length === 1 ? '' : 's'}
         </span>
-
       </div>
       <TableShell tableClassName="journal-rows journal-read" caption={`Partidas de la póliza ${pol.tipo} #${pol.folio}`}>
         <thead>

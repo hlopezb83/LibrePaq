@@ -61,6 +61,7 @@ export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
       icon={<ReceiptText className="w-4 h-4" aria-hidden="true" />}
       iconTone="blue"
       maxWidth="6xl"
+      dialogClassName="max-sm:[&>header>div>div>div:first-child]:min-w-0 max-sm:[&>header]:py-2"
       busy={isPendingSave}
       deferClose={true}
       closeLabel="Cerrar captura de póliza"

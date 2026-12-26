@@ -85,11 +85,12 @@ test('La póliza exacta enfoca su concepto y permite revisar el cruce autorizado
 
 test('Seleccionar no registra nada. Solo la confirmación manual muestra el resultado',async()=>{
   const ctx = company();
+  function previousData() { return {...data,periodo:11,statementLines:[line],bookMovements:[book]}; }
   const matches = [localApiClient,supabaseCloudApi].map(api=>spyOn(api,'manualMatchBankLine')
-    .mockResolvedValue({matched:true,reconciliation:posted}));
+    .mockResolvedValueOnce({matched:false,reconciliation:previousData()}).mockResolvedValue({matched:true,reconciliation:posted}));
   const spies = [...matches,spyOn(session,'useCompany').mockReturnValue(ctx),
     ...[localApiClient,supabaseCloudApi].map(api=>spyOn(api,'getAccounts').mockResolvedValue([]))];
-  const previous = {...data,periodo:11,statementLines:[line],bookMovements:[book]};
+  const previous = previousData();
   try {
     await conPantalla(async p=>{
       await p.render(<RouterContextProvider router={router()}><ToastProvider>
@@ -103,8 +104,11 @@ test('Seleccionar no registra nada. Solo la confirmación manual muestra el resu
       expect(matches.flatMap(s=>s.mock.calls)).toHaveLength(0);
       expect(p.root.textContent).toContain('Diferencia del cruce $0.00');
       await p.click(button(p,'Conciliar $250.00'));
+      await p.esperar(()=>p.client.isMutating()===0);
+      expect(p.root.textContent).not.toContain('Conciliado · EGRESO #9');
+      await p.click(button(p,'Conciliar $250.00'));
       await visible(p,'Conciliado · EGRESO #9');
-      expect(matches.flatMap(s=>s.mock.calls)).toEqual([[line.id,book.movementId]]);
+      expect(matches.flatMap(s=>s.mock.calls)).toEqual([[line.id,book.movementId],[line.id,book.movementId]]);
       await p.click(button(p,'Ocultar aviso'));
       expect(p.root.textContent).not.toContain('Conciliado · EGRESO #9');
       let requested = '';

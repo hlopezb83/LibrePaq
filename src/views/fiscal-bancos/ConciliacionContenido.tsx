@@ -1,4 +1,4 @@
-import { EnlaceAcuse } from './EnlaceAcuse';
+import { EnlaceAcuse } from '../../components/EnlaceAcuse';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { verifiedMonth } from './evidenciaBancaria';
 import { useEvidenciaBancaria } from './useEvidenciaBancaria';

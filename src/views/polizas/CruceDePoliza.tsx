@@ -3,7 +3,7 @@ import { useOptionalCompany } from '../../context/CompanyContext';
 import { checkReviewMode, reviewAccess } from '../../lib/bank-review';
 import { apiClient } from '../../lib/api-client';
 import type { Poliza } from '../../shared/types';
-import { EnlaceAcuse } from '../fiscal-bancos/EnlaceAcuse';
+import { EnlaceAcuse } from '../../components/EnlaceAcuse';
 
 export function CruceDePoliza({ pol }: { pol: Poliza }) {
   const session = useOptionalCompany();
