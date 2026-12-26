@@ -18,6 +18,10 @@ test('El enlace usa la empresa y el mes del acuse y falla cerrado si cambian ver
   expect(parseBankTarget('v1:malformado', scope.company)).toBeNull();
   expect(parseBankTarget(bankTargetSearch({...scope, month:13}, receipt).consultaBanco, scope.company)).toBeNull();
   expect(currentDocument(t, [[receipt]])).toBe(receipt);
+  const linked = parseBankTarget(bankTargetSearch(scope, receipt, receipt.bankId).consultaBanco, scope.company)!;
+  expect(linked.originBank).toBe(receipt.bankId);
+  expect(currentDocument(linked, [[receipt]])).toBe(receipt);
+  expect(currentDocument(linked, [[{...receipt, bankId: crypto.randomUUID()}]])).toBeNull();
   expect(currentDocument(t, [[{ ...receipt, version: 4 }, receipt]])).toBeNull();
   expect(currentDocument(t, [[{ ...receipt, integrated: false }]])).toBeNull();
   expect(currentDocument(t, [[{ ...receipt, accountId: 'otro' }]])).toBeNull();

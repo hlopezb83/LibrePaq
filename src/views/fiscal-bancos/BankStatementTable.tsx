@@ -83,7 +83,7 @@ export function BankStatementTable({
     <SectionCard
       as="div"
       title={`1. Estado de Cuenta Bancario (${reconData.account.name})`}
-      subtitle={isReadOnlyClient ? 'Consulta de movimientos y documentos. Los vínculos contables requieren revisión.' : onCreatePolizaFromBank ? 'Marca una o varias partidas pendientes para cruce manual 1:1, N:1 o N:M con Libros Contables' : 'Importes originales en USD. Consulta las pólizas en Libro Mayor.'}
+      subtitle={isReadOnlyClient ? undefined : onCreatePolizaFromBank ? 'Marca una o varias partidas pendientes para cruce manual 1:1, N:1 o N:M con Libros Contables' : 'Importes originales en USD. Consulta las pólizas en Libro Mayor.'}
       actions={
         <span className="text-[11px] font-mono tabular-nums text-slate-600">
           {visibleLines.length} de {reconData.statementLines.length} movimientos
@@ -96,7 +96,7 @@ export function BankStatementTable({
       {evidence?.checking && <p role="status" className="p-3 text-sm">Buscando pólizas de facturas del mes…</p>}
       {evidence?.failed && <p role="alert" className="bg-amber-50 p-3 text-sm">No se pudieron comprobar las pólizas del mes. Revisa la Bóveda antes de crear una nueva.</p>}
       {evidence && evidence.entries.size > 0 && <p className="border-b bg-blue-50 px-4 py-2 text-xs text-blue-900">
-        Busca por nombre o folio de los CFDI sugeridos. Coinciden en fecha e importe. Verifica el beneficiario en el PDF antes de conciliar.
+        Las sugerencias coinciden en fecha e importe. Verifica el beneficiario en el PDF antes de conciliar.
       </p>}
       <ListBlocks block={block} label="Movimientos bancarios" />
       <TableShell
@@ -118,12 +118,12 @@ export function BankStatementTable({
               <th scope="col" className="py-2.5 px-4 w-[130px] text-right">Retiro (Cargo)</th>
               <th scope="col" className="py-2.5 px-4 w-[130px] text-right">Depósito (Abono)</th>
               <th scope="col" className="py-2.5 px-4 w-[150px] text-center">Estado Conciliación</th>
-              <th scope="col" className="py-2.5 px-4 w-[210px] text-right">Acción Contable</th>
+              {!isReadOnlyClient && <th scope="col" className="py-2.5 px-4 w-[210px] text-right">Acción Contable</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 text-xs">
             {visibleLines.length === 0 ? (
-              <BankStatementEmptyRow
+              <BankStatementEmptyRow viewOnly={isReadOnlyClient}
                 reconData={reconData} showOnlyPending={showOnlyPending} onClearSearch={onClearSearch}
                 onTriggerCsvImport={onTriggerCsvImport} onOpenPdfImport={onOpenPdfImport} onOpenAddLine={onOpenAddLine}
                 onClearPendingFilter={onClearPendingFilter} toggleLine={toggleLine} hasSearch={hasSearch}
@@ -153,7 +153,7 @@ export function BankStatementTable({
                 <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
                   <span className="md:hidden">Depósitos </span>{formatCurrency(totalAbonos)}
                 </td>
-                <td colSpan={2} />
+                <td colSpan={isReadOnlyClient ? 1 : 2} />
               </tr>
             </tfoot>
           )}

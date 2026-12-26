@@ -1,6 +1,7 @@
+import { selectProposal } from './librecarga/seleccionPropuesta';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useSearch } from '@tanstack/react-router';
 import { useAuth } from '../context/AuthContext';
 import { useCompany, useOptionalCompany } from '../context/CompanyContext';
 import { canManageLibreCarga } from '../lib/librecarga/acceso';
@@ -21,27 +22,15 @@ import { PorCausa } from './librecarga/PorCausa';
 import { Excepciones } from './librecarga/Excepciones';
 import { Bitacora } from './librecarga/Seguimiento';
 import { Conciliacion } from './librecarga/Conciliacion';
-import { RecepcionBancaria } from './librecarga/RecepcionBancaria';
+import { useConsultaOrigen } from './librecarga/useConsultaOrigen';
 import { ReconstruccionEjercicio } from './reconstruccion/ReconstruccionEjercicio';
 
 const sections = [
   'Bandeja', 'Estados bancarios', 'Por causa', 'Excepciones', 'Conciliación', 'Histórico', 'Reclasificación', 'Configuración', 'Rentabilidad',
 ] as const;
 
-// Volver a abrir la fila en revisión conserva su borrador. Otra fila inicia una revisión limpia.
-export function selectProposal(current: string | undefined, next: string, focus: () => void,
-  setDraft: (value: ReviewDraft | undefined) => void, setSelected: (value: string) => void) {
-  if (current === next) {
-    focus();
-    return;
-  }
-  setDraft(undefined);
-  setSelected(next);
-}
-
 export function Workspace({ company, manage }: { company: Company; manage: boolean }) {
-  const [area, setArea] = useState<(typeof sections)[number]>('Bandeja'),
-    [page, setPage] = useState(0);
+  const [page, setPage] = useState(0);
   const [filter, setFilter] = useState<Proposal['status'] | 'all'>('all'),
     [selected, setSelected] = useState<string>();
   const [draft, setDraft] = useState<ReviewDraft>();
@@ -68,9 +57,14 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
     : link.isError ? 'No se pudo verificar la conexión con LibreCarga.'
     : connected ? undefined
     : link.data ? 'Conexión revocada.' : 'Sin conexión con LibreCarga.';
+  const accessHint = contact.isPending ? 'Verificando acceso bancario…' : 'La recepción bancaria no está disponible para este usuario.';
+  const { receipt, focusedView, bankPanel } = useConsultaOrigen(company, bankActor, connectionHint ?? accessHint,
+    contact.data?.authorized ? () => setArea('Configuración') : undefined);
+  const [area, setArea] = useState<(typeof sections)[number]>(receipt ? 'Estados bancarios' : 'Bandeja');
   const q = useQuery({
     queryKey: ['lc', company.id, 'inbox', page, filter],
     queryFn: () => inbox(company.id, page, filter),
+    enabled: !receipt?.bank,
     staleTime: 0,
   });
   const p = q.data?.rows.find((r) => r.id === selected);
@@ -84,6 +78,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
   useEffect(() => {
     if (area === 'Bandeja' && p?.id) focusReview();
   }, [area, p?.id]);
+  if (focusedView) return focusedView;
   return (
     <main className='p-4 sm:p-6 space-y-4 max-w-7xl mx-auto'>
       <header>
@@ -98,7 +93,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
           )}
         </div>
       </header>
-      <ReconstruccionEjercicio companyId={company.id} year={company.currentYear} period={company.currentPeriod} />
+      {area !== 'Estados bancarios' && <ReconstruccionEjercicio companyId={company.id} year={company.currentYear} period={company.currentPeriod} />}
       <nav aria-label='Secciones de LibreCarga' className='flex flex-wrap gap-2'>
         {sections.filter(a => a === 'Estados bancarios' ? bankActor :
           connected || !['Reclasificación', 'Por causa', 'Excepciones', 'Conciliación'].includes(a)).map((a) => (
@@ -107,9 +102,9 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
             onClick={() => setArea(a)}>{a}</Button>
         ))}
       </nav>
-      {area === 'Estados bancarios' && bankActor && <RecepcionBancaria
-        scope={{ company: company.id, actor: bankActor, year: company.currentYear, month: company.currentPeriod }}
-        configure={contact.data?.authorized ? () => setArea('Configuración') : undefined} />}
+      {area === 'Estados bancarios' && !bankActor && connected &&
+        <p role="status">{accessHint}</p>}
+      {area === 'Estados bancarios' && bankPanel}
       {link.isPending && <p role='status'>{connectionHint}</p>}
       {link.isError && (
         <div role='alert' className='flex flex-wrap items-center gap-2 text-red-800'>
@@ -188,11 +183,16 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
 }
 export function LibreCargaView() {
   const { hasAdminAccess, loading } = useAuth();
+  const { empresaBanco: origin, mesBanco, cuentaOrigen, acuse } = useSearch({ from: '/integraciones/librecarga' });
   const { activeCompany, effectiveCompanyRole, isRoleResolving, isLoading, isReadOnlySupportMode, isReadOnlyClient } =
     useCompany();
   if (loading || isLoading || isRoleResolving) return <p className='p-5'>Verificando empresa y permisos…</p>;
   if (hasAdminAccess || !activeCompany || !showBridge(activeCompany, effectiveCompanyRole, isReadOnlySupportMode || isReadOnlyClient)) {
     return <p role='status' className='p-5'>Esta integración no está disponible para la empresa seleccionada.</p>;
   }
-  return <Workspace key={activeCompany.id} company={activeCompany} manage={canManageLibreCarga(effectiveCompanyRole)} />;
+  if ((origin || mesBanco || cuentaOrigen || acuse) && (origin !== activeCompany.id || !mesBanco)) return <p role="alert" className="p-5">
+    La empresa activa no corresponde al enlace bancario. Selecciona la empresa de origen y vuelve a abrir el enlace.
+    {' '}<Link to="/integraciones/librecarga" search={{}} className="underline">Salir de la consulta</Link>
+  </p>;
+  return <Workspace key={JSON.stringify([activeCompany.id, cuentaOrigen])} company={activeCompany} manage={canManageLibreCarga(effectiveCompanyRole)} />;
 }

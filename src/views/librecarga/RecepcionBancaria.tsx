@@ -6,7 +6,9 @@ import { checkReviewMode, reviewAccess } from '../../lib/bank-review';
 import { incorporateStatement, receivedStatements, type BankDocument, type InboxScope } from '../../lib/librecarga/recepcion-bancaria';
 import { DocumentoBancario, totalMovimientos } from './DocumentoBancario';
 
-type Props = { scope: InboxScope; readOnly?: boolean; configure?: () => void };
+type Props = {
+  originBank?: string; initialMonth?: string; focusReceipt?: string; remember?: (month: string, id?: string) => void;
+  scope: InboxScope; readOnly?: boolean; configure?: () => void };
 
 export function ConsultaDocumental({ scope }: Pick<Props, 'scope'>) {
   const [open, show] = useState(false);
@@ -24,11 +26,15 @@ export function RecepcionBancaria(props: Props) {
   return <Bandeja key={JSON.stringify([actor, company, year, month, props.readOnly])} {...props} />;
 }
 
-function Bandeja({ scope: initial, readOnly, configure }: Props) {
+function validPeriod(period: string) {
+  return /^(19\d\d|[2-9]\d\d\d)-(0[1-9]|1[0-2])$/.test(period) && Number(period.slice(0, 4)) <= 9998;
+}
+
+function Bandeja({ scope: initial, readOnly, configure, initialMonth, focusReceipt, remember, originBank }: Props) {
   const client = useQueryClient();
-  const [period, change] = useState(initial.year + '-' + String(Math.min(initial.month, 12)).padStart(2, '0'));
+  const [period, change] = useState(initialMonth ?? initial.year + '-' + String(Math.min(initial.month, 12)).padStart(2, '0'));
   const scope = { actor: initial.actor, company: initial.company, year: Number(period.slice(0, 4)), month: Number(period.slice(5)) };
-  const valid = /^(19\d\d|[2-9]\d\d\d)-(0[1-9]|1[0-2])$/.test(period) && scope.year <= 9998;
+  const valid = validPeriod(period);
   const key = ['erp27-inbox', scope];
   const query = useQuery({
     queryKey: key, enabled: valid, gcTime: 0, retry: false, refetchOnWindowFocus: false,
@@ -51,6 +57,7 @@ function Bandeja({ scope: initial, readOnly, configure }: Props) {
       pending.current = false;
     },
   });
+  const receipts = query.data?.filter(([current]) => !originBank || current?.bankId === originBank);
   const disabled = submit.isPending || submit.isError || query.isFetching;
   function confirm(item: BankDocument) {
     if (pending.current || disabled || readOnly) return;
@@ -58,18 +65,19 @@ function Bandeja({ scope: initial, readOnly, configure }: Props) {
     submit.mutate(item);
   }
   return <SectionCard title="Estados bancarios de LibreCarga" bodyClassName="min-w-0 space-y-3">
-    <p className="text-sm">La recepción del PDF es independiente de los envíos contables. Puedes consultarlo sin auxiliar.
-      La incorporación a conciliación requiere la confirmación de un contador acreditado.</p>
+    {!originBank && <p className="text-sm">La recepción del PDF es independiente de los envíos contables. Puedes consultarlo sin auxiliar.
+      La incorporación a conciliación requiere la confirmación de un contador acreditado.</p>}
     <div className="flex flex-wrap items-end gap-3 text-sm">
       <label className="grid gap-1">Mes de consulta
         <input type="month" min="1900-01" max="9998-12" value={period} disabled={submit.isPending}
-          className="rounded-lg border border-slate-300 p-2" onChange={e => { change(e.target.value); submit.reset(); }} />
+          className="rounded-lg border border-slate-300 p-2" onChange={e => { change(e.target.value); submit.reset(); if (validPeriod(e.target.value)) remember?.(e.target.value); }} />
       </label>
       <Button variant="secondary" size="sm" disabled={!valid || query.isFetching || submit.isPending}
         onClick={() => { submit.reset(); void query.refetch(); }}>Actualizar recepción</Button>
     </div>
     <p className="text-xs text-slate-600">Cambiar el mes aquí conserva el periodo contable seleccionado.</p>
-    {readOnly && <p className="text-sm">Solo consulta. La incorporación se confirma en Integraciones → LibreCarga → Estados bancarios.</p>}
+    {originBank && <p className="text-sm font-medium">Cuenta seleccionada en LibreCarga · Solo lectura</p>}
+    {readOnly && !originBank && <p className="text-sm">Solo consulta. La incorporación se confirma en Integraciones → LibreCarga → Estados bancarios.</p>}
     {submit.isPending && <p role="status">Verificando la incorporación…</p>}
     {submit.isSuccess && <p role="status">Incorporación confirmada · {totalMovimientos(submit.data.count)}.
       Consulta Bancos o, si hubo traslado, el diario de apertura. No se crearon pólizas ni cruces.</p>}
@@ -77,10 +85,11 @@ function Bandeja({ scope: initial, readOnly, configure }: Props) {
       Revisa la versión vigente, el auxiliar, los periodos abiertos y posibles duplicados.</p>}
     {!valid ? <p role="alert">Elige un mes de consulta válido.</p> :
       query.isError ? <p role="alert">No se pudieron consultar los acuses. Comprueba la empresa y el permiso bancario.</p> :
-      query.isFetching || !query.data ? <p role="status">Verificando los estados recibidos…</p> :
-      !query.data.length ? <p role="status">Sin estados recibidos para este mes. Comprueba la entrega y el acuse en LibreCarga.</p> :
-      query.data.map(versions => <DocumentoBancario
+      query.isFetching || !receipts ? <p role="status">Verificando los estados recibidos…</p> :
+      !receipts.length ? <p role="status">Sin estados recibidos para este mes. Comprueba la entrega y el acuse en LibreCarga.</p> :
+      receipts.map(versions => <DocumentoBancario
         key={JSON.stringify([period, versions[0]?.id, versions[0]?.version, versions[0]?.accountId, query.dataUpdatedAt])}
-        scope={scope} versions={versions} submit={readOnly ? undefined : confirm} configure={configure} disabled={disabled} />)}
+        scope={scope} versions={versions} originBank={originBank} focusReceipt={period === initialMonth ? focusReceipt : undefined}
+        remember={remember ? id => remember(period, id) : undefined} submit={readOnly ? undefined : confirm} configure={configure} disabled={disabled} />)}
   </SectionCard>;
 }

@@ -9,6 +9,7 @@ import { hasLibreCargaPdf } from '../../../lib/librecarga/acceso';
 import { InspectorCfdiContenido } from './InspectorCfdiContenido';
 
 interface CfdiInvoicePreviewModalProps {
+  bankTab?: PreviewTabId;
   pilot?: boolean;
   cfdi: CfdiDocument | null;
   accounts?: readonly Account[];
@@ -22,7 +23,7 @@ interface CfdiInvoicePreviewModalProps {
 export type PreviewTabId = 'FACTURA' | 'POLIZA' | 'XML';
 
 export function useInspectorCfdi({
-  cfdi, pilot = true,
+  cfdi, bankTab, pilot = true,
   accounts = [],
   isPeriodLocked = false,
   isReadOnlyClient = false,
@@ -34,7 +35,7 @@ export function useInspectorCfdi({
   const fromLibreCarga = hasLibreCargaPdf(cfdi);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [activeTab, setActiveTab] = useState<PreviewTabId>('FACTURA');
+  const [activeTab, setActiveTab] = useState<PreviewTabId>(bankTab ?? 'FACTURA');
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [fetchedXml, setFetchedXml] = useState<{ id: string; xml: string } | null>(null);
   const [isLoadingXml, setIsLoadingXml] = useState(false);
@@ -50,9 +51,9 @@ export function useInspectorCfdi({
 
   useEffect(() => {
     if (cfdi) {
-      setActiveTab('FACTURA');
+      setActiveTab(bankTab ?? 'FACTURA');
     }
-  }, [cfdi]);
+  }, [cfdi, bankTab]);
 
   useEffect(() => {
     if (!cfdi || cfdi.xmlRaw || fromLibreCarga) {
@@ -138,7 +139,7 @@ export function useInspectorCfdi({
     : undefined;
 
   return {
-    cfdi, isReadOnlyClient, onClose, onContabilizar, onDownloadXml, isWriteBlocked,
+    cfdi, bankTab, isReadOnlyClient, onClose, onContabilizar, onDownloadXml, isWriteBlocked,
     fromLibreCarga, dialogRef, activeTab, setActiveTab, copiedText, isLoadingXml, xmlError,
     setXmlRetryCount, isDownloadingXml, setIsDownloadingXml, effectiveCfdi, copyToClipboard,
     emisorRfcCheck, receptorRfcCheck, autoPlan, projectionError, tipoLabel, satVerifUrl,

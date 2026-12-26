@@ -10,6 +10,7 @@ import { PolizaComprobanteContenido } from './PolizaComprobanteContenido';
 interface CfdiPolizaTabProps {
   cfdi: CfdiDocument;
   autoPlan: ReturnType<typeof buildAutoPolizaPlan> | null;
+  bankReview?: boolean;
   projectionError?: string;
   isWriteBlocked?: boolean;
   onContabilizar?: (cfdi: CfdiDocument) => void;
@@ -17,7 +18,7 @@ interface CfdiPolizaTabProps {
 }
 
 export function usePolizaComprobante({
-  cfdi,
+  cfdi, bankReview,
   autoPlan,
   projectionError,
   isWriteBlocked = false,
@@ -37,7 +38,7 @@ export function usePolizaComprobante({
     queryFn: async () => {
       if (!cfdi.polizaId) return null;
       const list = await apiClient.getPolizas(cfdi.companyId, undefined, 'ALL', cfdi.polizaId);
-      return list.find((p) => p.id === cfdi.polizaId) ?? null;
+      return list.find((p) => p.id === cfdi.polizaId && p.companyId === cfdi.companyId) ?? null;
     },
     enabled: Boolean(cfdi.companyId && cfdi.polizaId)
   });
@@ -57,7 +58,7 @@ export function usePolizaComprobante({
   const hasMovements = Boolean(savedPoliza || autoPlan);
   const showEstimatedNotice = Boolean(cfdi.polizaId && !isLoadingSavedPoliza && !savedPoliza);
   const handleOpenPolizaInBooks = () => {
-    if (!savedPoliza) return;
+    if (!savedPoliza || bankReview) return;
     onClose();
     void navigate({
       to: '/polizas',
@@ -66,7 +67,7 @@ export function usePolizaComprobante({
   };
 
   return {
-    cfdi, onContabilizar, onClose, isDisabled, disabledReason, projectionError, headingLabel, savedPoliza,
+    cfdi, bankReview, onContabilizar, onClose, isDisabled, disabledReason, projectionError, headingLabel, savedPoliza,
     isLoadingSavedPoliza, activeMovements, activeConcept, activeType, hasMovements,
     showEstimatedNotice, handleOpenPolizaInBooks
   };

@@ -1,3 +1,4 @@
+import { ConsultaEnLibros } from './ConsultaEnLibros';
 import { pendingClassification } from '../../fiscal-bancos/evidenciaBancaria';
 import { CheckCircle2, ExternalLink, Scale } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge, TableShell } from '../../../components/ui';
@@ -14,27 +15,31 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
 
   return (
     <SectionCard as="div" bodyClassName="mt-0! space-y-4">
+      {estado.bankReview && <p className="font-medium text-blue-900">Consulta bancaria · Solo lectura</p>}
+      {estado.bankReview && savedPoliza?.origin === 'ADD_AUTO' && (savedPoliza.reviewStatus ?? 'APROBADA') === 'APROBADA'
+        && (!savedPoliza.approvedBy || !savedPoliza.approvedAt) &&
+        <StatusBadge tone="amber">Aprobación sin constancia</StatusBadge>}
       {savedPoliza && pendingClassification(savedPoliza) && <p role="status"
         className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-        <strong>Clasificación pendiente.</strong> Hay partidas en 999-99-999. Revisa la póliza en Libros con Contabilidad antes de generar otro asiento o conciliar.
+        <strong>Clasificación pendiente.</strong> {savedPoliza.movements.filter(m => m.accountCode === '999-99-999').length} de {savedPoliza.movements.length} partidas en 999-99-999. Revisa la póliza en Libros con Contabilidad antes de generar otro asiento o conciliar.
       </p>}
       <div className="flex items-center justify-between border-b border-slate-200 pb-3 flex-wrap gap-2">
         <div>
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Scale className="w-4 h-4 text-blue-700" aria-hidden="true" />
-            {headingLabel}
+            {estado.bankReview && savedPoliza ? `Póliza ${savedPoliza.tipo}-${savedPoliza.folio}` : headingLabel}
           </h3>
-          <p className="text-xs text-slate-600">
-            Reglas fiscales NIF A-2 y Anexo 24: cargos y abonos balanceados al centavo.
-          </p>
+          {estado.bankReview && savedPoliza ? <p className="text-xs text-slate-600">{savedPoliza.fecha.slice(0, 10)} · Periodo {savedPoliza.periodo} de {savedPoliza.ejercicio}</p> :
+            <p className="text-xs text-slate-600">Reglas fiscales NIF A-2 y Anexo 24: cargos y abonos balanceados al centavo.</p>}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {activeType && (
+          {activeType && !estado.bankReview && (
             <StatusBadge tone="blue" className="font-mono">
               {cfdi.polizaId ? `Póliza ${activeType}` : `Tipo Sugerido: ${activeType}`}
             </StatusBadge>
           )}
-          {cfdi.polizaId && (
+          {estado.bankReview && savedPoliza && <ConsultaEnLibros poliza={savedPoliza} />}
+          {!estado.bankReview && cfdi.polizaId && (
             <Button
               variant="secondary"
               size="sm"

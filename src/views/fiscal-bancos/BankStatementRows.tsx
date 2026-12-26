@@ -100,11 +100,11 @@ export function BankStatementRows({
               <StatusBadge tone="amber">Sin Conciliar</StatusBadge>
             )}
           </td>
-          <td
+          {!viewOnly && <td
             className={`py-2.5 px-4 text-right w-[210px] ${confirmDeleteId === line.id || confirmUnmatchId === line.id ? 'whitespace-normal' : 'whitespace-nowrap'}`}
             onClick={(e) => e.stopPropagation()}
           >
-            {viewOnly ? <span className="text-slate-600">Solo consulta</span> : !line.matchedMovementId ? (
+            {!line.matchedMovementId ? (
               <div className="inline-flex items-center gap-1.5">
                 {onCreatePolizaFromBank ? <Button
                   size="sm"
@@ -176,7 +176,7 @@ export function BankStatementRows({
                 {isUnmatchPending && isRowMutating ? 'Desvinculando...' : 'Desconciliar'}
               </Button>
             )}
-          </td>
+          </td>}
         </tr>
       );
     })

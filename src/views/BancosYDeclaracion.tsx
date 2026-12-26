@@ -26,7 +26,7 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
     safeActiveTab
   } = estado;
   if (estado.localBank && !isPartnerPortal && safeActiveTab === 'CONCILIACION') {
-    return <div role="tabpanel" id="fb-panel-CONCILIACION" aria-labelledby="fb-tab-CONCILIACION">
+    return <div role="region" aria-label="Consulta bancaria" className="min-w-0 max-w-full">
       <ConsultaEstado key={JSON.stringify([estado.localBank, scope.company, scope.actor])}
         raw={estado.localBank} company={scope.company} actor={scope.actor}
         allowed={pilot2027 && !isReadOnlyClient} accessError={estado.accessError || (!!estado.permissions && !pilot2027) || isReadOnlyClient || !estado.verifyMode} />

@@ -21,7 +21,9 @@ export function ConsultaEstado({ raw, company, actor, allowed, accessError }: Pr
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center gap-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-950">
       <strong>Consulta bancaria · Solo lectura</strong>
-      <span>El periodo compartido de la empresa se conserva.</span>
+      {target && <Link to="/integraciones/librecarga"
+        search={{ empresaBanco: target.company, mesBanco: target.year + '-' + String(target.month).padStart(2, '0'), acuse: target.id, cuentaOrigen: target.originBank }}
+        className="font-semibold underline">Volver al acuse</Link>}
       <Link to="/fiscal-bancos" search={{ tab: 'CONCILIACION' }} className="font-semibold underline">
         Volver al periodo activo
       </Link>
@@ -66,20 +68,21 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
   const closing = data.summary.saldoBancoCierre;
   return <>
     <SectionCard title={data.account.name + ' · ' + year + '-' + String(month).padStart(2, '0')}>
-      <p className="text-sm">Auxiliar {doc.accountCode} · {doc.currency} · Versión {doc.version} · {doc.count} movimientos del estado
-        {doc.closing != null && ' · Saldo final ' + formatCurrency(doc.closing) + ' ' + doc.currency}</p>
+      <p className="text-sm">Auxiliar {doc.accountCode} · {doc.currency} · {doc.count} movimientos del estado
+        {doc.closing != null && ' · Saldo final ' + formatCurrency(doc.closing) + ' ' + doc.currency}
+        {' · '}{data.summary.movimientosPendientesBanco} pendientes en banco (incluye meses anteriores)</p>
       <label className="mt-3 grid gap-1 text-sm font-semibold">Buscar en el estado y en Libros
         <input type="search" className="min-w-0 rounded-lg border border-slate-300 p-2 font-normal"
           value={search} onChange={e => change(e.target.value)} placeholder="Referencia, importe, concepto o CFDI…" />
       </label>
     </SectionCard>
-    {doc.currency === 'MXN' && <ConciliacionArithmeticCard reconData={data} reconFormula={formulaBanco(data)}
-      verified={verified} bankBalanceDraft={closing?.toFixed(2) ?? ''} hasCapturedBankBalance={closing != null}
-      bankStatementFinalBalance={closing ?? 0} isLocked />}
     <BankStatementTable reconData={data} evidence={evidence} isPeriodLocked={false} isReadOnlyClient
       searchQuery={search} onClearSearch={() => change('')} isCreatePolizaPending={false}
       isUnmatchPending={false} onUnmatchBankLine={() => undefined} />
     {doc.currency === 'MXN' && <BankBookMovementsTable reconData={data} searchQuery={search}
       onClearSearch={() => change('')} isWriteLocked />}
+    {doc.currency === 'MXN' && <ConciliacionArithmeticCard compact reconData={data} reconFormula={formulaBanco(data)}
+      verified={verified} bankBalanceDraft={closing?.toFixed(2) ?? ''} hasCapturedBankBalance={closing != null}
+      bankStatementFinalBalance={closing ?? 0} isLocked />}
   </>;
 }
