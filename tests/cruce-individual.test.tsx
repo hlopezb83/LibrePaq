@@ -99,7 +99,7 @@ test('Seleccionar no registra nada. Solo la confirmación manual muestra el resu
       await visible(p,'Posible cruce · EGRESO #9');
       const select=p.root.querySelectorAll('tbody input[type=checkbox]');
       expect(select).toHaveLength(2);
-      await p.click(button(p,'Revisar EGRESO #9'));
+      await p.click(button(p,'Marcar para cruce'));
       await p.click(select[1]!);
       expect(matches.flatMap(s=>s.mock.calls)).toHaveLength(0);
       expect(p.root.textContent).toContain('Diferencia del cruce $0.00');

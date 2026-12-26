@@ -55,7 +55,7 @@ export function BankBookMovementsTable({
       as="div"
       title={`2. Movimientos Contables Registrados en Libros (${reconData.account.code})`}
       subtitle={isWriteLocked ? undefined
-        : 'Marca una partida para cruce 1:1 o varias partidas con casilla para cruce manual N:1 o N:M sin tope'}
+        : 'Marca las partidas que corresponden al movimiento del banco.'}
       actions={
         <span className="text-[11px] font-mono tabular-nums text-slate-600">
           {visibleMovements.length} de {reconData.bookMovements.length} partidas
@@ -67,7 +67,7 @@ export function BankBookMovementsTable({
     >
       <ListBlocks block={block} label="Partidas bancarias" />
       <TableShell
-        tableClassName="bank-cards"
+        tableClassName="bank-cards bank-matching"
         caption="Movimientos contables en libros de la cuenta bancaria"
         stickyHeader
         maxHeightClassName="max-h-[380px]"
@@ -133,10 +133,10 @@ export function BankBookMovementsTable({
                   Totales Libros ({visibleMovements.length}):
                 </td>
                 <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
-                  <span className="md:hidden">Cargos </span>{formatCurrency(totalCargos)}
+                  <span className="xl:hidden">Cargos </span>{formatCurrency(totalCargos)}
                 </td>
                 <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
-                  <span className="md:hidden">Abonos </span>{formatCurrency(totalAbonos)}
+                  <span className="xl:hidden">Abonos </span>{formatCurrency(totalAbonos)}
                 </td>
                 <td />
               </tr>

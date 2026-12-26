@@ -133,7 +133,8 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
     expect(stmtSrc).not.toContain('aria-selected=');
     expect(bookSrc).not.toContain('aria-selected=');
     expect(bookSrc).toContain('selectedBankDirection');
-    expect(bookSrc).toContain('N:M');
+    expect(bookSrc).toContain('Marca las partidas que corresponden al movimiento del banco.');
+    expect(concilSrc).toContain('Conciliar N:M');
   });
 
   test('5. [UI-17/18/20/22] SuperAdmin RBAC, IDs únicos, Dashboard P13 y aislamiento de errores en Dossier', () => {

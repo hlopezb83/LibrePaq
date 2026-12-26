@@ -85,7 +85,7 @@ export function BankStatementTable({
     <SectionCard
       as="div"
       title={`1. Estado de Cuenta Bancario (${reconData.account.name})`}
-      subtitle={isReadOnlyClient ? undefined : onCreatePolizaFromBank ? 'Marca una o varias partidas pendientes para cruce manual 1:1, N:1 o N:M con Libros Contables' : 'Importes originales en USD. Consulta las pólizas en Libro Mayor.'}
+      subtitle={isReadOnlyClient ? undefined : onCreatePolizaFromBank ? 'Selecciona los movimientos del banco y después sus contrapartidas en Libros.' : 'Importes originales en USD. Consulta las pólizas en Libro Mayor.'}
       actions={
         <span className="text-[11px] font-mono tabular-nums text-slate-600">
           {visibleLines.length} de {reconData.statementLines.length} movimientos
@@ -102,7 +102,7 @@ export function BankStatementTable({
       </p>}
       <ListBlocks block={block} label="Movimientos bancarios" />
       <TableShell
-        tableClassName="bank-cards"
+        tableClassName="bank-cards bank-matching"
         caption="Movimientos del estado de cuenta bancario"
         stickyHeader
         className="max-h-[380px] overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
@@ -150,10 +150,10 @@ export function BankStatementTable({
                   Totales Banco ({visibleLines.length}):
                 </td>
                 <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
-                  <span className="md:hidden">Retiros </span>{formatCurrency(totalCargos)}
+                  <span className="xl:hidden">Retiros </span>{formatCurrency(totalCargos)}
                 </td>
                 <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
-                  <span className="md:hidden">Depósitos </span>{formatCurrency(totalAbonos)}
+                  <span className="xl:hidden">Depósitos </span>{formatCurrency(totalAbonos)}
                 </td>
                 <td colSpan={isReadOnlyClient ? 1 : 2} />
               </tr>
