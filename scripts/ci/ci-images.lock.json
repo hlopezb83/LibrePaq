@@ -1,0 +1,30 @@
+{
+  "node:26.13.0-bookworm-slim": {
+    "digest": "sha256:51d24d08800f352afae68628d883e63db3f2c4dd807b7ddb6f805dc6b9ef8c0e",
+    "id": "sha256:10daa1cb106f2ee2d173d3d9a11d83ecd67582e4c7ac69b08afb109521f39dc3"
+  },
+  "node:26.13.0-bookworm": {
+    "digest": "sha256:1d9e3c29bf8eae6becc330e2546d461b23c1a86ac9207d015b5ea8ba26cbe210",
+    "id": "sha256:a79f71d8a4d8469abee141385715ad9f55538cc97ce98bfc06e8bc7031d124f7"
+  },
+  "public.ecr.aws/supabase/postgres:17.12.0.002": {
+    "digest": "sha256:3049c3a081fcc259894ee962edbe2331901fbf7eb0e46c2930c61649a5a7b64a",
+    "id": "sha256:90680c610997c57803361b2eeb8750806e09d1dd4c22cc3e3215d7f78d202d38"
+  },
+  "public.ecr.aws/supabase/gotrue:v2.198.0": {
+    "digest": "sha256:5e9ee59d7406d21412b35e6b524a1f2004ff518a0b49fa3cc08dee75811af09d",
+    "id": "sha256:68f9d8079dbfc35e784a97faeb39e36918aa662e3f1b5ea326cdda5c4b042993"
+  },
+  "public.ecr.aws/supabase/postgrest:v16.6": {
+    "digest": "sha256:42326384c775620de7a505b62fb27e90916dc0879f070b0441a960a1ffc6c684",
+    "id": "sha256:e58a8520c6a74b78db98a1e7bbe9cc578ea500009c81ff68b9cc2b7eff4987db"
+  },
+  "public.ecr.aws/supabase/storage-api:v1.98.8": {
+    "digest": "sha256:18db24f029e090511c6f48f5b2b28a84feca19eabd30c22f303199f5951fe821",
+    "id": "sha256:762ca56205ad39a63b97036d1ce214b2acd5c1de2a5e7ce8b5140d9d7f98b2c0"
+  },
+  "public.ecr.aws/supabase/edge-runtime:v1.81.0": {
+    "digest": "sha256:bf2db6a6a1924ed3d5d56ea884387736bc563037402df06b5e724cfc894368e9",
+    "id": "sha256:8ffacc001ced2752e694a9dc074decc6f5983b4857ac3a5703b1aa49a3786bf4"
+  }
+}

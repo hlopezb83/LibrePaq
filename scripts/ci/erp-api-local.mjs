@@ -1,3 +1,4 @@
+import { pin } from './image-lock.mjs';
 import { isLocalDocker } from './docker-local.mjs';
 // Ensayo HTTP autocontenido de LibrePaq. Ningún puerto publicado, volumen o credencial del proyecto.
 import assert from 'node:assert/strict';
@@ -24,7 +25,7 @@ function docker(args,input) {
 }
 assert.ok(isLocalDocker(() => docker(['context','inspect','--format','{{.Endpoints.docker.Host}}'])), 'Se necesita Docker local');
 assert.equal(process.argv.length,2,'El ensayo usa las migraciones integradas');
-for (const img of Object.values(images)) docker(['image','inspect','--format','{{.Id}}',img]);
+for (const img of Object.values(images)) assert.equal(docker(['image','inspect','--format','{{.Id}}',img]), pin(img).id);
 const plan = installPlan();
 const install = cleanInstall(plan);
 for (const id of ['27','47','48']) {
