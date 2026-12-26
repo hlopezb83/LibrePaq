@@ -1,3 +1,5 @@
+import { verifiedMonth } from './evidenciaBancaria';
+import { useEvidenciaBancaria } from './useEvidenciaBancaria';
 import { AlertCircle, Landmark, RefreshCw } from 'lucide-react';
 import { Button, EmptyState, LoadingState } from '../../components/ui';
 import { invalidateAccountingQueries } from '../../lib/api-client';
@@ -29,6 +31,9 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
   } = estado;
   const scope = isReadOnly ? undefined : props.statementScope;
   const statements = useEstadosLibreCarga(scope);
+  const verified = scope && reconData && statements.query.isSuccess && !statements.query.isFetching
+    ? verifiedMonth(scope, reconData, statements.query.data) : undefined;
+  const evidence = useEvidenciaBancaria(isReadOnly ? undefined : reconData ?? undefined, scope, verified, props.actor);
   const shared = !!scope && statements.covered;
   const usd = requiresReview && bankAccounts.some(a => a.id === effectiveBankId && a.currency === 'USD');
 
@@ -119,8 +124,8 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
         <LoadingState title="Cargando estado de cuenta bancario y movimientos contables..." />
       ) : (
         <>
-          {!usd && <ConciliacionArithmeticCard reconData={reconData} reconFormula={reconFormula} bankStatementFinalBalance={actions.bankStatementBalance} bankBalanceDraft={actions.bankBalanceDraft} hasCapturedBankBalance={actions.hasCapturedBankBalance} closureSaveStatus={actions.closureSaveStatus} onBankBalanceDraftChange={actions.handleBankBalanceChange} isLocked={isWriteLocked} />}
-          <BankStatementTable
+          {!usd && <ConciliacionArithmeticCard verified={verified} reconData={reconData} reconFormula={reconFormula} bankStatementFinalBalance={actions.bankStatementBalance} bankBalanceDraft={actions.bankBalanceDraft} hasCapturedBankBalance={actions.hasCapturedBankBalance} closureSaveStatus={actions.closureSaveStatus} onBankBalanceDraftChange={actions.handleBankBalanceChange} isLocked={isWriteLocked} />}
+          <BankStatementTable evidence={evidence}
             reconData={reconData} isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnly}
             isCreatePolizaPending={isCreatePolizaPending || actions.customCreatePolizaMutation.isPending}
             onCreatePolizaFromBank={usd ? undefined : (lineId) => actions.setPolizaModalLine(reconData.statementLines.find((l) => l.id === lineId) ?? null)}
@@ -143,7 +148,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
       )}
 
       <BankLinePolizaModal
-        line={usd ? null : actions.polizaModalLine} accounts={allAccounts.length > 0 ? allAccounts : bankAccounts}
+        evidence={evidence} line={usd || isWriteLocked ? null : actions.polizaModalLine} accounts={allAccounts.length > 0 ? allAccounts : bankAccounts}
         currentBankAccountId={effectiveBankId} isSubmitting={actions.customCreatePolizaMutation.isPending}
         onClose={() => actions.setPolizaModalLine(null)} onSubmit={(lineId, options) => actions.customCreatePolizaMutation.mutate({ lineId, options })}
       />

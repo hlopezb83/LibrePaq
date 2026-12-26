@@ -59,6 +59,9 @@ export function useDiotBancosManager() {
     tipoOperacion?: DiotTipoOperacion;
   } | null>(null);
 
+  const localBank = useRouterState({
+    select: (s) => readSearchParam(s.location.search, 'consultaBanco')
+  });
   const urlTab = useRouterState({
     select: (s) => readSearchParam(s.location.search, 'tab')
   });
@@ -113,7 +116,7 @@ export function useDiotBancosManager() {
     accounts,
     isPeriodLocked,
     isReadOnlyClient: isReadOnly,
-    enabled: activeTab === 'CONCILIACION' && !isReadOnlyClient
+    enabled: activeTab === 'CONCILIACION' && !isReadOnlyClient && !localBank
   });
 
   const diot = useDiotTabState({
@@ -138,6 +141,7 @@ export function useDiotBancosManager() {
     isPartnerPortal: isReadOnlyClient,
     isReadOnlyClient: isReadOnly,
     isReadOnlySupportMode,
+    localBank,
     ...bancos,
     ...diot
   };

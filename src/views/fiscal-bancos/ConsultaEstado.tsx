@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '../../lib/api-client';
+import { currentDocument, parseBankTarget, validBankView, type BankTarget } from '../../lib/consulta-bancaria';
+import { receivedStatements } from '../../lib/librecarga/recepcion-bancaria';
+import { bankEligible } from '../../shared/bank-registry';
+import { formatCurrency } from '../../lib/formatters';
+import { SectionCard } from '../../components/ui';
+import { BankStatementTable } from './BankStatementTable';
+import { BankBookMovementsTable } from './BankBookMovementsTable';
+import { useEvidenciaBancaria } from './useEvidenciaBancaria';
+import { verifiedMonth } from './evidenciaBancaria';
+import { ConciliacionArithmeticCard } from './ConciliacionArithmeticCard';
+import { formulaBanco } from './formulaBanco';
+
+type Props = { raw: string; company: string; actor?: string; allowed: boolean; accessError: boolean };
+
+export function ConsultaEstado({ raw, company, actor, allowed, accessError }: Props) {
+  const target = parseBankTarget(raw, company);
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-950">
+      <strong>Consulta bancaria · Solo lectura</strong>
+      <span>El periodo compartido de la empresa se conserva.</span>
+      <Link to="/fiscal-bancos" search={{ tab: 'CONCILIACION' }} className="font-semibold underline">
+        Volver al periodo activo
+      </Link>
+    </div>
+    {!target || accessError ? <Unavailable /> : !allowed || !actor ?
+      <p role="status">Comprobando el acceso al estado bancario…</p> :
+      <Review target={target} actor={actor} />}
+  </div>;
+}
+
+function Unavailable() {
+  return <p role="alert">No se pudo validar la empresa, el acceso, el auxiliar o la versión vigente.
+    Vuelve a Integraciones → LibreCarga → Estados bancarios y abre el acuse actualizado.</p>;
+}
+
+// No se monta la pantalla de captura ni sus mutaciones en una consulta histórica.
+function Review({ target, actor }: { target: BankTarget; actor: string }) {
+  const [search, change] = useState('');
+  const { company, year, month, account } = target;
+  const scope = { company, year, month, account, actor };
+  const q = useQuery({
+    queryKey: ['bank-reconciliation', company, 'receipt', actor, target],
+    retry: false, gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const documents = await receivedStatements({ company, year, month, actor }, signal);
+      const doc = currentDocument(target, documents);
+      if (!doc) throw Error('Acuse desactualizado');
+      const data = await apiClient.getBankReconciliation(company, account, year, month);
+      signal.throwIfAborted();
+      if (!validBankView(target, doc, data) || !bankEligible(data.account) ||
+        (data.account.bankValidFrom && data.account.bankValidFrom > doc.to) ||
+        (data.account.bankValidTo && data.account.bankValidTo < doc.from)) throw Error('Auxiliar no disponible');
+      return { data, doc, history: documents.flat().filter(item => item.accountId === account) };
+    },
+  });
+  const view = q.isSuccess && !q.isFetching ? q.data : undefined;
+  const verified = view && verifiedMonth(scope, view.data, view.history);
+  const evidence = useEvidenciaBancaria(view?.data, scope, verified, actor);
+  if (q.isError) return <Unavailable />;
+  if (!view) return <p role="status">Verificando el acuse y el auxiliar del mes…</p>;
+  const { data, doc } = view;
+  const closing = data.summary.saldoBancoCierre;
+  return <>
+    <SectionCard title={data.account.name + ' · ' + year + '-' + String(month).padStart(2, '0')}>
+      <p className="text-sm">Auxiliar {doc.accountCode} · {doc.currency} · Versión {doc.version} · {doc.count} movimientos del estado
+        {doc.closing != null && ' · Saldo final ' + formatCurrency(doc.closing) + ' ' + doc.currency}</p>
+      <label className="mt-3 grid gap-1 text-sm font-semibold">Buscar en el estado y en Libros
+        <input type="search" className="min-w-0 rounded-lg border border-slate-300 p-2 font-normal"
+          value={search} onChange={e => change(e.target.value)} placeholder="Referencia, importe, concepto o CFDI…" />
+      </label>
+    </SectionCard>
+    {doc.currency === 'MXN' && <ConciliacionArithmeticCard reconData={data} reconFormula={formulaBanco(data)}
+      verified={verified} bankBalanceDraft={closing?.toFixed(2) ?? ''} hasCapturedBankBalance={closing != null}
+      bankStatementFinalBalance={closing ?? 0} isLocked />}
+    <BankStatementTable reconData={data} evidence={evidence} isPeriodLocked={false} isReadOnlyClient
+      searchQuery={search} onClearSearch={() => change('')} isCreatePolizaPending={false}
+      isUnmatchPending={false} onUnmatchBankLine={() => undefined} />
+    {doc.currency === 'MXN' && <BankBookMovementsTable reconData={data} searchQuery={search}
+      onClearSearch={() => change('')} isWriteLocked />}
+  </>;
+}

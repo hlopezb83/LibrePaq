@@ -1,3 +1,4 @@
+import { ConsultaEstado } from './fiscal-bancos/ConsultaEstado';
 import { McpProposalsLink } from './librecarga/McpProposalsLink';
 import { BankPreview, FiscalInbox } from './fiscal-bancos/RevisionDocumental';
 import { ConsultaDocumental } from './librecarga/RecepcionBancaria';
@@ -24,6 +25,13 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
     handleDownloadDiotTxt, handleExportDiotCsv, reconFormula, handleAddBankLineSubmit,
     safeActiveTab
   } = estado;
+  if (estado.localBank && !isPartnerPortal && safeActiveTab === 'CONCILIACION') {
+    return <div role="tabpanel" id="fb-panel-CONCILIACION" aria-labelledby="fb-tab-CONCILIACION">
+      <ConsultaEstado key={JSON.stringify([estado.localBank, scope.company, scope.actor])}
+        raw={estado.localBank} company={scope.company} actor={scope.actor}
+        allowed={pilot2027 && !isReadOnlyClient} accessError={estado.accessError || (!!estado.permissions && !pilot2027) || isReadOnlyClient || !estado.verifyMode} />
+    </div>;
+  }
   return (
     <>
       {/* PESTAÑA 1: CONCILIACIÓN BANCARIA */}
@@ -37,7 +45,7 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
             {estado.permissions.review && <FiscalInbox key={'f'+identity} scope={scope} refresh={()=>void refetchRecon()}/>}
             {preview===identity&&effectiveBankId&&<BankPreview key={identity} scope={scope} refresh={()=>void refetchRecon()}/>}
           </>}
-          <ConciliacionBancosTab
+          <ConciliacionBancosTab key={identity} actor={scope.actor}
             statementScope={pilot2027 && scope.year>0 && scope.month>=1 && scope.month<=12 && !isReadOnlyClient &&
               effectiveBankId ? scope : undefined}
             effectiveBankId={effectiveBankId}

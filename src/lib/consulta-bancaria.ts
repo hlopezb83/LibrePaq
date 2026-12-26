@@ -1,0 +1,40 @@
+import { z } from 'zod';
+import type { BankDocument, InboxScope } from './librecarga/recepcion-bancaria';
+import type { BankReconciliationResponse } from '../shared/types';
+
+const target = z.object({
+  company: z.string().min(1), account: z.string().min(1),
+  year: z.int().min(1900).max(9998), month: z.int().min(1).max(12),
+  id: z.guid(), version: z.int().positive(),
+});
+export type BankTarget = z.infer<typeof target>;
+
+// TanStack Router puede deserializar JSON de la URL. El prefijo mantiene un único parámetro de texto.
+export function bankTargetSearch(scope: InboxScope, item: BankDocument) {
+  const { company, year, month } = scope;
+  return { tab: 'CONCILIACION', consultaBanco: 'v1:' + JSON.stringify({
+    company, year, month, account: item.accountId, id: item.id, version: item.version,
+  }) };
+}
+
+export function parseBankTarget(raw: string, company: string) {
+  if (!raw.startsWith('v1:') || raw.length > 1024) return null;
+  try {
+    const result = target.safeParse(JSON.parse(raw.slice(3)));
+    return result.success && result.data.company === company ? result.data : null;
+  } catch { return null; }
+}
+
+export function currentDocument(t: BankTarget, docs: BankDocument[][]) {
+  const doc = docs.find(([first]) => first?.id === t.id)?.[0];
+  const month = t.year + '-' + String(t.month).padStart(2, '0');
+  return doc?.integrated && doc.status === 'verified' && doc.version === t.version &&
+    doc.company === t.company && doc.accountId === t.account && doc.accountCode &&
+    doc.from.slice(0, 7) <= month && doc.to.slice(0, 7) >= month ? doc : null;
+}
+
+export function validBankView(t: BankTarget, doc: BankDocument, data: BankReconciliationResponse) {
+  return data.account.companyId === t.company && data.account.id === t.account &&
+    data.account.code === doc.accountCode && data.account.currency === doc.currency &&
+    data.ejercicio === t.year && data.periodo === t.month;
+}

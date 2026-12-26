@@ -31,10 +31,10 @@ export function BankStatementEmptyRow({
           }
           description={
             hasSearch && reconData.statementLines.length > 0
-              ? 'Ajusta el texto o monto de búsqueda para ver otras partidas del estado de cuenta.'
+              ? 'Prueba con la referencia o el importe. Revisa el PDF si el concepto bancario omite al beneficiario.'
               : showOnlyPending && reconData.statementLines.length > 0
                 ? 'Todos los movimientos del estado de cuenta ya están cruzados.'
-                : 'Importa un CSV o registra un movimiento manual para iniciar la conciliación.'
+                : isLocked ? 'Comprueba la cuenta y el mes en la recepción bancaria.' : 'Importa un CSV o registra un movimiento manual para iniciar la conciliación.'
           }
           actions={
             <>

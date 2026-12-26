@@ -1,3 +1,4 @@
+import { DetalleMovimiento } from './DetalleMovimiento';
 import { Sparkles } from 'lucide-react';
 import { Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
@@ -10,6 +11,12 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
     setMultiMode, multiRows, setMultiRows, activePreset, setIsDirty, confirmDiscard,
     setConfirmDiscard, handleSafeClose, amount, baseAmt, ivaAmt, isMultiBalanced, accountWarning, applyPreset
   } = estado;
+  const { acknowledged, acknowledge } = estado;
+  const evidence = estado.evidence;
+  const entries = line && evidence?.entries.get(line.id);
+  const needsReview = !!(entries?.length || evidence?.failed);
+  const reviewKey = JSON.stringify([line?.id, entries?.map(e => [e.poliza.id, e.folio]), evidence?.failed]);
+  const blocked = evidence?.checking || (needsReview && acknowledged !== reviewKey);
   return (
     <ModalShell
       dialogRef={dialogRef}
@@ -42,7 +49,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
               form="bank-line-poliza-form"
               variant="primary"
               loading={isSubmitting}
-              disabled={Boolean(accountWarning) || !isMultiBalanced}
+              disabled={blocked || Boolean(accountWarning) || !isMultiBalanced}
               title={
                 multiMode && !isMultiBalanced
                   ? 'La suma de cargos y abonos debe cuadrar antes de generar la póliza'
@@ -63,7 +70,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
           id="bank-line-poliza-form"
           onSubmit={(e) => {
             e.preventDefault();
-            if (isSubmitting || accountWarning || !isMultiBalanced || !submitLock.tryAcquire()) return;
+            if (blocked || isSubmitting || accountWarning || !isMultiBalanced || !submitLock.tryAcquire()) return;
             setConfirmDiscard(false);
             onSubmit(line.id, {
               counterAccountCode: counterCode,
@@ -77,6 +84,13 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
           }}
           className="space-y-4 text-xs"
         >
+          {needsReview && evidence && <div className="space-y-2">
+            <strong>Evita duplicar el asiento</strong>
+            {evidence.failed ? <p role="alert">No se pudieron consultar los asientos. Revisa el CFDI en Bóveda y la póliza en Libros.</p>
+              : <DetalleMovimiento id={line.id} evidence={evidence} />}
+            <Checkbox label="Revisé las pólizas existentes y necesito un asiento distinto"
+              checked={acknowledged === reviewKey} onChange={v => acknowledge(v ? reviewKey : '')} />
+          </div>}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700">
             <span className="font-semibold text-slate-900">Concepto bancario:</span> {line.descripcion}
           </div>

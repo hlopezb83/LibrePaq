@@ -1,3 +1,4 @@
+import type { BankEvidence } from './evidenciaBancaria';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
@@ -26,6 +27,7 @@ export function suggestBankCounter(accounts: readonly SuggestedAccount[], prefix
 }
 
 interface BankLinePolizaModalProps {
+  evidence?: BankEvidence;
   line: BankStatementLine | null;
   accounts: readonly AccountWithBalance[];
   currentBankAccountId: string;
@@ -38,7 +40,7 @@ interface BankLinePolizaModalProps {
 }
 
 export function usePolizaBancaria({
-  line,
+  line, evidence,
   accounts,
   currentBankAccountId,
   isSubmitting,
@@ -50,6 +52,7 @@ export function usePolizaBancaria({
   const affectable = accounts.filter((a) => a.isAffectable && a.id !== currentBankAccountId);
   const bankAcc = accounts.find((a) => a.id === currentBankAccountId);
   const isWithdrawal = Boolean(line && line.cargoBanco > 0);
+  const [acknowledged, acknowledge] = useState('');
   const [counterCode, setCounterCode] = useState('');
   const [desglosarIva, setDesglosarIva] = useState(true);
   const [multiMode, setMultiMode] = useState(false);
@@ -66,6 +69,7 @@ export function usePolizaBancaria({
   }, [isSubmitting, line?.id, submitLock]);
 
   useEffect(() => {
+    acknowledge('');
     if (!line) {
       setIsDirty(false);
       setConfirmDiscard(false);
@@ -167,7 +171,7 @@ export function usePolizaBancaria({
   };
 
   return {
-    line, isSubmitting, onClose, onSubmit, dialogRef, submitLock, affectable, bankAcc,
+    evidence, acknowledged, acknowledge, line, isSubmitting, onClose, onSubmit, dialogRef, submitLock, affectable, bankAcc,
     isWithdrawal, counterCode, setCounterCode, desglosarIva, setDesglosarIva, multiMode,
     setMultiMode, multiRows, setMultiRows, activePreset, setIsDirty, confirmDiscard,
     setConfirmDiscard, handleSafeClose, amount, baseAmt, ivaAmt, isMultiBalanced, accountWarning, applyPreset

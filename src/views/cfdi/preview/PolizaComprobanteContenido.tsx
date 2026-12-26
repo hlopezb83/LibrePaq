@@ -1,3 +1,4 @@
+import { pendingClassification } from '../../fiscal-bancos/evidenciaBancaria';
 import { CheckCircle2, ExternalLink, Scale } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge, TableShell } from '../../../components/ui';
 import { formatCurrency } from '../../../lib/formatters';
@@ -13,6 +14,10 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
 
   return (
     <SectionCard as="div" bodyClassName="mt-0! space-y-4">
+      {savedPoliza && pendingClassification(savedPoliza) && <p role="status"
+        className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+        <strong>Clasificación pendiente.</strong> Hay partidas en 999-99-999. Revisa la póliza en Libros con Contabilidad antes de generar otro asiento o conciliar.
+      </p>}
       <div className="flex items-center justify-between border-b border-slate-200 pb-3 flex-wrap gap-2">
         <div>
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">

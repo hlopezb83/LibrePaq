@@ -46,6 +46,7 @@ export const cuentasSearchSchema = z.object({
 });
 
 export const fiscalBancosSearchSchema = z.object({
+  consultaBanco: optionalSearchString,
   tab: optionalSearchString,
   companyId: optionalSearchString
 });

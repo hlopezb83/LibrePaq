@@ -1,3 +1,4 @@
+import { formulaBanco } from './formulaBanco';
 import { bankEligible } from '../../shared/bank-registry';
 import { bankChoiceRequired, selectableBank } from '../../shared/engine/add-posting-bank-choice';
 import { useEffect, useMemo, useState } from 'react';
@@ -30,7 +31,7 @@ export function useBancosTabState(params: {
   const toast = useToast();
   const defaultPeriodDate = getDefaultDateForPeriod(currentYear, currentPeriod);
 
-  const selectionKey = JSON.stringify([activeCompanyId, currentYear, currentPeriod, registryActive]);
+  const selectionKey = JSON.stringify([activeCompanyId]);
   const [selection, setSelection] = useState({ key: selectionKey, id: '' });
   const setSelectedBankId = (id: string) => setSelection({ key: selectionKey, id });
   const selectedBankId = selection.key === selectionKey ? selection.id : '';
@@ -45,8 +46,11 @@ export function useBancosTabState(params: {
         (!a.bankValidTo || a.bankValidTo.slice(0, 7) >= defaultPeriodDate.slice(0, 7))))),
     [accounts, activeCompanyId, registryActive, defaultPeriodDate]
   );
-  const effectiveBankId = bankAccounts.find(a => a.id === selectedBankId)?.id ??
-    (registryActive ? '' : bankAccounts[0]?.id ?? '');
+  // Sólo se permite el valor inicial automático antes de elegir una cuenta en el catálogo clásico.
+  const initialBankId = registryActive ? '' : bankAccounts[0]?.id ?? '';
+  const effectiveBankId = selectedBankId
+    ? bankAccounts.find(a => a.id === selectedBankId)?.id ?? ''
+    : initialBankId;
   const isWriteLocked = isPeriodLocked || isReadOnlyClient || !effectiveBankId;
 
   const {
@@ -138,21 +142,7 @@ export function useBancosTabState(params: {
     lockMsg
   });
 
-  const reconFormula = useMemo(() => {
-    if (!reconData) return null;
-    const cargosBancoNoRegistrados = reconData.statementLines.filter((l) => !l.matchedMovementId).reduce((s: number, l) => s + l.cargoBanco, 0);
-    const depositosBancoNoRegistrados = reconData.statementLines.filter((l) => !l.matchedMovementId).reduce((s: number, l) => s + l.abonoBanco, 0);
-    const cargosContablesEnTransito = reconData.bookMovements.filter((b) => !b.isMatched).reduce((s: number, b) => s + b.cargoContable, 0);
-    const abonosContablesEnTransito = reconData.bookMovements.filter((b) => !b.isMatched).reduce((s: number, b) => s + b.abonoContable, 0);
-    const saldoConciliadoEstimado = reconData.summary.saldoFinalLibros + depositosBancoNoRegistrados - cargosBancoNoRegistrados;
-    return {
-      cargosBancoNoRegistrados,
-      depositosBancoNoRegistrados,
-      cargosContablesEnTransito,
-      abonosContablesEnTransito,
-      saldoConciliadoEstimado
-    };
-  }, [reconData]);
+  const reconFormula = useMemo(() => reconData ? formulaBanco(reconData) : null, [reconData]);
 
   const activeBankLineId = createPolizaFromBankMutation.isPending
     ? (typeof createPolizaFromBankMutation.variables === 'string'
