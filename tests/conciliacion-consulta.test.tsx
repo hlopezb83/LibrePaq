@@ -27,6 +27,7 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
   const spies = [localApiClient, supabaseCloudApi].flatMap(api => [
     spyOn(api, 'getBankReconciliation').mockResolvedValue(data),
     spyOn(api, 'getCfdis').mockResolvedValue([invoice]),
+    spyOn(api, 'getCfdiXml').mockResolvedValue(''),
     spyOn(api, 'getPolizas').mockResolvedValue([entry]),
   ]);
   try {
@@ -50,6 +51,16 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
       await visible(p, 'Por capturar');
       const search = p.root.querySelector('input[type=search]')!;
       await p.cambiar(search, 'F123');
+      expect(p.root.textContent).toContain('00001234');
+      await p.click(button(p, 'CFDI F123'));
+      await p.esperar(() => !!document.querySelector('#cfdi-prev-tab-POLIZA'));
+      expect(document.body.textContent).toContain('Póliza vinculada');
+      await p.click(document.querySelector('#cfdi-prev-tab-POLIZA')!);
+      await p.esperar(() => !!document.body.textContent?.includes('Clasificación pendiente'));
+      expect(document.body.textContent).toContain('999-99-999');
+      expect(document.body.textContent).not.toContain('Contabilizar comprobante');
+      await p.click(document.querySelector('[aria-label="Cerrar vista previa"]')!);
+      await p.esperar(() => !document.querySelector('#cfdi-prev-tab-POLIZA'));
       expect(p.root.textContent).toContain('00001234');
       await p.click(button(p, 'Ver detalle del banco · PDF pág. 3'));
       await visible(p, 'Abrir PDF en otra pestaña');

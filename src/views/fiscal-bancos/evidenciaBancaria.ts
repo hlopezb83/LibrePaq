@@ -4,7 +4,7 @@ import type { BankPeriod } from '../../lib/bank-review';
 import type { StatementReceipt, statementLines } from '../../lib/librecarga/estados';
 
 export type PossibleEntry = {
-  poliza: Poliza; folio: string; name: string; temporary: boolean; beneficiary?: string;
+  poliza: Poliza; cfdi: CfdiDocument; folio: string; name: string; temporary: boolean; beneficiary?: string;
 };
 export type BankEvidence = {
   entries: Map<string, PossibleEntry[]>;
@@ -90,13 +90,14 @@ export function possibleEntries(data: BankReconciliationResponse, polizas: Poliz
     const k = key(p.fecha, debit, doc.total);
     const list = index.get(k) ?? [];
     const beneficiary = matching.length === 1 && debit ? matching[0]?.beneficiaryName?.trim() : undefined;
-    list.push({ poliza: p, beneficiary, folio: [doc.serie, doc.folio].filter(Boolean).join('-') || doc.uuid,
+    list.push({ poliza: p, cfdi: doc, beneficiary, folio: [doc.serie, doc.folio].filter(Boolean).join('-') || doc.uuid,
       name: debit ? doc.emisorNombre : doc.receptorNombre,
       temporary: matching.some(m => m.accountCode === '999-99-999') });
     index.set(k, list);
   }
   for (const line of data.statementLines) {
-    if (line.matchedMovementId || line.companyId !== account.companyId || line.accountId !== account.id ||
+    if (line.matchedMovementId || line.ejercicio !== ejercicio || line.periodo !== periodo ||
+      line.companyId !== account.companyId || line.accountId !== account.id ||
       (line.currency && line.currency !== account.currency) || (line.cargoBanco > 0) === (line.abonoBanco > 0)) continue;
     const entries = index.get(key(line.fecha, line.cargoBanco > 0, line.cargoBanco || line.abonoBanco));
     if (entries) result.set(line.id, entries);

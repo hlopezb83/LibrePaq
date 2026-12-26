@@ -74,13 +74,15 @@ test('Presenta todas las pólizas posibles sin asociar automáticamente el CFDI 
   expect(entries.get('line-1')?.[0]).toMatchObject({name:'Servicios Litoral', folio:'F123', temporary:true});
   expect(pendingClassification(entry)).toBe(true);
   const second = {...entry, id:'otro', folio:10, cfdiUuid:null, movements:entry.movements.map(m=>({...m, cfdiUuid:null}))};
-  expect(possibleEntries(data, [entry, second], [invoice, {...invoice, polizaId:'otro', uuid:'otro'}]).get('line-1')).toHaveLength(2);
+  expect(possibleEntries(data, [entry, second], [invoice, {...invoice, id:'otro', polizaId:'otro', uuid:'otro'}]).get('line-1')).toHaveLength(2);
   for (const doc of [{...invoice, companyId:'otra'}, {...invoice, moneda:'USD'}, {...invoice, uuid:'ajeno'},
     {...invoice, total:250.01}, {...invoice, fecha:'2026-10-01'}, {...invoice, statusSat:'CANCELADO' as const},
     {...invoice, direction:'EMITIDO' as const}, {...invoice, polizaId:null}]) {
     expect(possibleEntries(data, [entry], [doc]).size).toBe(0);
   }
   expect(possibleEntries(data, [entry, {...entry, id:'rev', reversedPolizaId:entry.id}], [invoice]).size).toBe(0);
+  const carried = { ...data, statementLines: data.statementLines.map(l => ({...l, periodo: 9})) };
+  expect(possibleEntries(carried, [entry], [invoice]).size).toBe(0);
   expect(data.statementLines[4]?.matchedMovementId).toBeNull();
   const view = renderToStaticMarkup(<BankStatementTable reconData={data} isPeriodLocked={false}
     isReadOnlyClient isCreatePolizaPending={false} isUnmatchPending={false} onUnmatchBankLine={()=>{}} />);

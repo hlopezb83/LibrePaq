@@ -34,6 +34,6 @@ export function useEvidenciaBancaria(data?: BankReconciliationResponse, scope?: 
     [enabled, data, books.data, docs.data, books.isError, docs.isError]);
   const pages = useMemo(() => data && item && lines.data && !lines.isError
     ? sourcePages(data, lines.data) : new Map<string, number>(), [data, item, lines.data, lines.isError]);
-  return { entries, pages, document: item, scope, checking: enabled && (books.isFetching || docs.isFetching),
+  return { entries, pages, document: item, scope, checking: enabled && (books.fetchStatus !== 'idle' || docs.fetchStatus !== 'idle'),
     failed: enabled && (books.isError || docs.isError) };
 }

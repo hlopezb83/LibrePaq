@@ -1,15 +1,21 @@
 import { Checkbox } from '../../components/ui';
 import type { usePolizaBancaria } from './BankLinePolizaModal';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { OriginalBancario } from '../../components/OriginalBancario';
 import { linkedPolizaSearch } from '../../lib/linked-poliza';
 import type { BankEvidence } from './evidenciaBancaria';
 
+const Visor = lazy(async () => ({
+  default: (await import('../cfdi/preview/CfdiInvoicePreviewModal')).CfdiInvoicePreviewModal,
+}));
+
 export function DetalleMovimiento({ id, evidence, compact }: { id: string; evidence: BankEvidence; compact?: boolean }) {
   const [showPdf, setShowPdf] = useState(false);
+  const [selected, select] = useState('');
   const page = evidence.pages.get(id);
   const entries = evidence.entries.get(id);
+  const preview = selected && entries?.find(e => e.cfdi.id === selected)?.cfdi;
   if (!entries && !page) return null;
   return <div className="mt-1.5 space-y-2 whitespace-normal text-xs leading-5 wrap-anywhere" onClick={e => e.stopPropagation()}>
     {page && evidence.document && evidence.scope && <div>
@@ -22,8 +28,10 @@ export function DetalleMovimiento({ id, evidence, compact }: { id: string; evide
     {entries && <div className={compact ? 'border-l-2 border-amber-500 pl-2' : 'rounded-lg border border-amber-300 bg-amber-50 p-2 text-amber-950'}>
       <strong className="text-amber-900">{entries.length > 1 ? 'Varias pólizas posibles' : 'Posible póliza existente'}</strong>
       {!compact && <p>Coinciden fecha e importe. Verifica el original antes de registrar otra póliza.</p>}
-      {entries.map(({ poliza, folio, name, temporary, beneficiary }, i) => <div key={poliza.id + ':' + i} className="not-first-of-type:mt-1">
-        <p>{name} · CFDI {folio}</p>
+      {entries.map(({ poliza, cfdi, folio, name, temporary, beneficiary }) => <div key={poliza.id + ':' + cfdi.id} className="not-first-of-type:mt-1">
+        <p>{name} · {compact ? <button type="button" aria-haspopup="dialog" aria-label={'Ver CFDI ' + folio}
+          className="font-medium text-blue-800 underline underline-offset-2" onClick={() => select(cfdi.id)}>
+          CFDI {folio}</button> : 'CFDI ' + folio}</p>
         {beneficiary && beneficiary !== name && <p>Beneficiario en póliza · {beneficiary}</p>}
         {temporary && <p className="text-amber-900">{compact ? 'Sin clasificar · 999-99-999' :
           'Partida en 999-99-999. Solicita a Contabilidad revisar la clasificación.'}</p>}
@@ -31,6 +39,9 @@ export function DetalleMovimiento({ id, evidence, compact }: { id: string; evide
           className="font-semibold text-blue-800 underline underline-offset-2">Revisar {poliza.tipo}-{poliza.folio}</Link>
       </div>)}
     </div>}
+    {preview && <Suspense fallback={<p role="status">Abriendo comprobante…</p>}>
+      <Visor cfdi={preview} isReadOnlyClient onClose={() => select('')} />
+    </Suspense>}
   </div>;
 }
 
@@ -40,7 +51,7 @@ export function revisarDuplicado(estado: ReturnType<typeof usePolizaBancaria>) {
   const evidence = estado.evidence;
   const entries = line && evidence?.entries.get(line.id);
   const needsReview = !!(entries?.length || evidence?.failed);
-  const reviewKey = JSON.stringify([line?.id, entries?.map(e => [e.poliza.id, e.folio]), evidence?.failed]);
+  const reviewKey = JSON.stringify([line?.id, entries?.map(e => [e.poliza.id, e.cfdi.uuid, e.folio, e.temporary]), evidence?.failed]);
   const blocked = evidence?.checking || (needsReview && acknowledged !== reviewKey);
   const notice = line && needsReview && evidence && <div className="space-y-2">
     <strong>Evita duplicar el asiento</strong>
