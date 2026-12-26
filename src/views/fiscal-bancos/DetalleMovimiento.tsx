@@ -1,3 +1,5 @@
+import { Checkbox } from '../../components/ui';
+import type { usePolizaBancaria } from './BankLinePolizaModal';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { OriginalBancario } from '../../components/OriginalBancario';
@@ -30,4 +32,22 @@ export function DetalleMovimiento({ id, evidence, compact }: { id: string; evide
       </div>)}
     </div>}
   </div>;
+}
+
+export function revisarDuplicado(estado: ReturnType<typeof usePolizaBancaria>) {
+  const { line } = estado;
+  const { acknowledged, acknowledge } = estado;
+  const evidence = estado.evidence;
+  const entries = line && evidence?.entries.get(line.id);
+  const needsReview = !!(entries?.length || evidence?.failed);
+  const reviewKey = JSON.stringify([line?.id, entries?.map(e => [e.poliza.id, e.folio]), evidence?.failed]);
+  const blocked = evidence?.checking || (needsReview && acknowledged !== reviewKey);
+  const notice = line && needsReview && evidence && <div className="space-y-2">
+    <strong>Evita duplicar el asiento</strong>
+    {evidence.failed ? <p role="alert">No se pudieron consultar los asientos. Revisa el CFDI en Bóveda y la póliza en Libros.</p>
+      : <DetalleMovimiento id={line.id} evidence={evidence} />}
+    <Checkbox label="Revisé las pólizas existentes y necesito un asiento distinto"
+      checked={acknowledged === reviewKey} onChange={v => acknowledge(v ? reviewKey : '')} />
+  </div>;
+  return { blocked, notice };
 }
