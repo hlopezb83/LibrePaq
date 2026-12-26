@@ -12,6 +12,7 @@ export function useVistaFiscal() {
   const { openLedger, openDeliverables } = useUIModal();
   const {
     activeCompanyId,
+    localBank,
     currentYear,
     currentPeriod,
     addBankModalRef,
@@ -95,7 +96,7 @@ export function useVistaFiscal() {
   };
 
   return {
-    openLedger, openDeliverables, activeCompanyId, currentYear, currentPeriod,
+    openLedger, openDeliverables, activeCompanyId, localBank, currentYear, currentPeriod,
     addBankModalRef, csvInputRef, setActiveTab, classifySupplierRequest,
     setClassifySupplierRequest, setSelectedBankId, copiedBatch, setCopiedBatch, bFecha,
     setBFecha, bRef, setBRef, bDesc, setBDesc, bTipo, setBTipo, bMonto, setBMonto, accounts,

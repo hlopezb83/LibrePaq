@@ -1,3 +1,4 @@
+import { revisarDuplicado } from './DetalleMovimiento';
 import { Sparkles } from 'lucide-react';
 import { Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
@@ -10,6 +11,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
     setMultiMode, multiRows, setMultiRows, activePreset, setIsDirty, confirmDiscard,
     setConfirmDiscard, handleSafeClose, amount, baseAmt, ivaAmt, isMultiBalanced, accountWarning, applyPreset
   } = estado;
+  const { blocked, notice } = revisarDuplicado(estado);
   return (
     <ModalShell
       dialogRef={dialogRef}
@@ -42,7 +44,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
               form="bank-line-poliza-form"
               variant="primary"
               loading={isSubmitting}
-              disabled={Boolean(accountWarning) || !isMultiBalanced}
+              disabled={blocked || Boolean(accountWarning) || !isMultiBalanced}
               title={
                 multiMode && !isMultiBalanced
                   ? 'La suma de cargos y abonos debe cuadrar antes de generar la póliza'
@@ -63,7 +65,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
           id="bank-line-poliza-form"
           onSubmit={(e) => {
             e.preventDefault();
-            if (isSubmitting || accountWarning || !isMultiBalanced || !submitLock.tryAcquire()) return;
+            if (blocked || isSubmitting || accountWarning || !isMultiBalanced || !submitLock.tryAcquire()) return;
             setConfirmDiscard(false);
             onSubmit(line.id, {
               counterAccountCode: counterCode,
@@ -77,6 +79,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
           }}
           className="space-y-4 text-xs"
         >
+          {notice}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700">
             <span className="font-semibold text-slate-900">Concepto bancario:</span> {line.descripcion}
           </div>

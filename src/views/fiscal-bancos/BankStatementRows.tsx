@@ -1,3 +1,4 @@
+import { DetalleMovimiento } from './DetalleMovimiento';
 import { CheckCircle2, FileCheck2, Lock, Trash2, Unlink } from 'lucide-react';
 import { Button, Checkbox, IconButton, InlineConfirm, StatusBadge } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
@@ -5,10 +6,11 @@ import type { BankReconciliationResponse } from '../../shared/types';
 import type { BankStatementTableProps } from './BankStatementTable';
 
 type BankStatementRowsProps = Pick<BankStatementTableProps,
-  'isCreatePolizaPending' | 'onCreatePolizaFromBank' | 'isUnmatchPending' |
+  'evidence' | 'isCreatePolizaPending' | 'onCreatePolizaFromBank' | 'isUnmatchPending' |
   'onUnmatchBankLine' | 'onDeleteBankLine' | 'isDeletePending' | 'selectedLineId' |
   'selectedLineIds' | 'activeBankLineId'
 > & {
+  viewOnly?: boolean;
   toggleLine: ((lineId: string) => void) | undefined;
   isLocked: boolean;
   lockReason: string;
@@ -23,10 +25,11 @@ export function BankStatementRows({
   isCreatePolizaPending, onCreatePolizaFromBank, isUnmatchPending, onUnmatchBankLine,
   onDeleteBankLine, isDeletePending, selectedLineId, selectedLineIds, activeBankLineId,
   toggleLine, isLocked, lockReason, visibleLines, confirmUnmatchId, confirmDeleteId,
-  setConfirmDeleteId, setConfirmUnmatchId
+  setConfirmDeleteId, setConfirmUnmatchId, evidence, viewOnly
 }: BankStatementRowsProps) {
   return (
     visibleLines.map((line) => {
+      const needsReview = evidence?.failed || evidence?.entries.has(line.id);
       const isSelected = selectedLineIds ? selectedLineIds.has(line.id) : selectedLineId === line.id;
       const isRowMutating = activeBankLineId === line.id;
       const canSelect = !isLocked && !line.matchedMovementId && Boolean(toggleLine);
@@ -76,16 +79,17 @@ export function BankStatementRows({
             {isSelected && <span className="visually-hidden"> (Partida seleccionada para cruce)</span>}
           </td>
           <td className="py-2.5 px-4 font-mono font-bold text-slate-900 w-[130px] whitespace-nowrap">
-            {line.referencia}
+            <span className="md:hidden">Ref. </span>{line.referencia}
           </td>
-          <td className="py-2.5 px-4 text-slate-800 font-medium max-w-[280px] truncate" title={line.descripcion}>
-            {line.descripcion}
-          </td>
-          <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
-            {line.cargoBanco > 0 ? formatCurrency(line.cargoBanco) : '—'}
+          <td className="py-2.5 px-4 text-slate-800 font-medium max-w-[280px] align-top">
+            <div className="max-w-[280px] truncate max-md:max-w-none max-md:whitespace-normal wrap-anywhere" title={line.descripcion}>{line.descripcion}</div>
+            {evidence && <DetalleMovimiento id={line.id} evidence={evidence} compact />}
           </td>
           <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
-            {line.abonoBanco > 0 ? formatCurrency(line.abonoBanco) : '—'}
+            {line.cargoBanco > 0 ? <><span className="md:hidden">Retiro </span>{formatCurrency(line.cargoBanco)}</> : <span className="hidden md:inline">—</span>}
+          </td>
+          <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
+            {line.abonoBanco > 0 ? <><span className="md:hidden">Depósito </span>{formatCurrency(line.abonoBanco)}</> : <span className="hidden md:inline">—</span>}
           </td>
           <td className="py-2.5 px-4 text-center w-[150px]">
             {line.matchedMovementId ? (
@@ -100,12 +104,12 @@ export function BankStatementRows({
             className={`py-2.5 px-4 text-right w-[210px] ${confirmDeleteId === line.id || confirmUnmatchId === line.id ? 'whitespace-normal' : 'whitespace-nowrap'}`}
             onClick={(e) => e.stopPropagation()}
           >
-            {!line.matchedMovementId ? (
+            {viewOnly ? <span className="text-slate-600">Solo consulta</span> : !line.matchedMovementId ? (
               <div className="inline-flex items-center gap-1.5">
                 {onCreatePolizaFromBank ? <Button
                   size="sm"
-                  variant={isLocked ? 'secondary' : 'primary'}
-                  disabled={isCreatePolizaPending || isLocked}
+                  variant={isLocked || needsReview ? 'secondary' : 'primary'}
+                  disabled={isCreatePolizaPending || isLocked || evidence?.checking}
                   aria-busy={isCreatePolizaPending && isRowMutating}
                   onClick={() => onCreatePolizaFromBank(line.id)}
                   title={
@@ -119,7 +123,7 @@ export function BankStatementRows({
                       : <FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
                   }
                 >
-                  {isCreatePolizaPending && isRowMutating ? 'Creando…' : 'Crear Póliza'}
+                  {isCreatePolizaPending && isRowMutating ? 'Creando…' : needsReview ? 'Revisar antes de crear' : 'Crear Póliza'}
                 </Button> : <span>Revisar coincidencias</span>}
                 {onDeleteBankLine && (
                   confirmDeleteId === line.id ? (

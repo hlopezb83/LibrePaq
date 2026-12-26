@@ -142,6 +142,7 @@ export function InspectorCfdiContenido(estado: ReturnType<typeof useInspectorCfd
             tabs={fromLibreCarga ? PREVIEW_TABS.filter(t=>t.id!=='XML').map(t=>t.id==='FACTURA'?{...t,label:'Documento'}:t) : PREVIEW_TABS}
             activeId={activeTab}
             onSelect={setActiveTab}
+            className="cfdi-preview-tabs"
             idPrefix="cfdi-prev-tab-"
             ariaLabel="Vistas del comprobante CFDI"
             panelId={`cfdi-prev-panel-${activeTab}`}

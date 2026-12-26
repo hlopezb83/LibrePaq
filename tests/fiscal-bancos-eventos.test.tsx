@@ -1,4 +1,6 @@
 import { test, expect } from 'bun:test';
+import { data, entry, invoice } from './conciliacion-contexto-datos';
+import { possibleEntries } from '../src/views/fiscal-bancos/evidenciaBancaria';
 import { Children, isValidElement, type ReactNode } from 'react';
 import { controls } from './fiscal-bancos-elementos';
 import { screenState, render } from './fiscal-bancos-render';
@@ -53,6 +55,30 @@ test('El importe capturado descarta signos y separadores adicionales y vacía el
   runHandler(view('3.21'),'bank-line-amount','onBlur',{});
   runHandler(view('0'),'bank-line-amount','onBlur',{});
   expect(changes).toEqual(['3.21',3.21,'3.21',3.21,'',0]);
+});
+
+test('La advertencia de póliza previa también bloquea Enter y se renueva si cambia el candidato', () => {
+  const sent: string[] = [];
+  const line = data.statementLines[4]!;
+  const state = screenState(() => usePolizaBancaria({ ...shared, line, currentBankAccountId: data.account.id,
+    onSubmit: id => sent.push(id) }));
+  const entries = possibleEntries(data, [entry], [invoice]);
+  const evidence = { entries, pages: new Map<string, number>() };
+  let acknowledged = '';
+  const view = (extra = {}) => PolizaBancariaFormulario({ ...state, accountWarning: '', counterCode: '601-01-003',
+    evidence: { ...evidence, ...extra }, acknowledged, acknowledge: value => {
+      if (typeof value === 'string') acknowledged = value;
+    } });
+  const submit = (tree: ReturnType<typeof view>) => runHandler(tree, 'bank-line-poliza-form', 'onSubmit', { preventDefault: noop });
+  submit(view());
+  submit(view({ failed: true, entries: new Map() }));
+  submit(view({ checking: true, entries: new Map() }));
+  expect(sent).toHaveLength(0);
+  controls(view(), Checkbox).find(c => String(c.label).includes('Revisé las pólizas'))!.onChange?.(true);
+  submit(view({ entries: possibleEntries(data, [entry], [{ ...invoice, folio: 'F999' }]) }));
+  expect(sent).toHaveLength(0);
+  submit(view());
+  expect(sent).toEqual([line.id]);
 });
 
 test('La póliza dividida evita duplicar el IVA y bloquea un segundo envío',()=>{

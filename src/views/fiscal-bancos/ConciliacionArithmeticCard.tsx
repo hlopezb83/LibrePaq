@@ -1,3 +1,5 @@
+import { useComparacionSaldo } from './useComparacionSaldo';
+import type { StatementReceipt } from '../../lib/librecarga/estados';
 import { AlertTriangle, Calculator, CheckCircle2, Clock, Info } from 'lucide-react';
 import { Input, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
@@ -5,6 +7,7 @@ import type { BankReconciliationResponse, ReconciliationFormulaData } from '../.
 import { computeBankReconciliationProof } from './BankReconciliationExport';
 
 interface ConciliacionArithmeticCardProps {
+  verified?: StatementReceipt;
   reconData: BankReconciliationResponse;
   reconFormula: ReconciliationFormulaData | null;
   bankStatementFinalBalance: number;
@@ -18,13 +21,16 @@ interface ConciliacionArithmeticCardProps {
 export function ConciliacionArithmeticCard({
   reconData,
   reconFormula,
-  bankStatementFinalBalance,
-  bankBalanceDraft,
-  hasCapturedBankBalance,
+  verified,
+  bankStatementFinalBalance: captured,
+  bankBalanceDraft: draft,
+  hasCapturedBankBalance: hasDraft,
   closureSaveStatus = 'idle',
   onBankBalanceDraftChange,
   isLocked = false
 }: ConciliacionArithmeticCardProps) {
+  const { notice, bankStatementFinalBalance, bankBalanceDraft, hasCapturedBankBalance, usingPdf } =
+    useComparacionSaldo(reconData, verified, captured, draft, hasDraft);
   const pendingTotal =
     reconData.summary.movimientosPendientesBanco +
     reconData.summary.movimientosPendientesLibros;
@@ -70,6 +76,7 @@ export function ConciliacionArithmeticCard({
         </div>
       </div>
 
+      {notice}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard
           label="1. Saldo Final en Libros"
@@ -114,7 +121,7 @@ export function ConciliacionArithmeticCard({
                 inputMode="decimal"
                 placeholder="0.00"
                 aria-describedby={!hasCapturedBankBalance ? 'bank-balance-help' : undefined}
-                disabled={isLocked || !onBankBalanceDraftChange}
+                disabled={usingPdf || isLocked || !onBankBalanceDraftChange}
                 value={bankBalanceDraft}
                 onChange={(e) => {
                   const cleaned = e.target.value.replace(/[^0-9.-]/g, '');
@@ -122,7 +129,7 @@ export function ConciliacionArithmeticCard({
                 }}
                 className="w-36 font-mono tabular-nums text-right"
               />
-              {closureSaveStatus !== 'idle' && (
+              {!usingPdf && closureSaveStatus !== 'idle' && (
                 <span
                   aria-live="polite"
                   className={`text-[11px] font-sans ${
@@ -143,7 +150,7 @@ export function ConciliacionArithmeticCard({
             </div>
             {!hasCapturedBankBalance && (
               <span id="bank-balance-help" className="text-[11px] text-slate-600 font-sans">
-                Captura el saldo final real de tu estado de cuenta bancario para validar el cuadre.
+                {isLocked ? 'Consulta del saldo registrado en el periodo.' : 'Captura el saldo final real de tu estado de cuenta bancario para validar el cuadre.'}
               </span>
             )}
           </div>

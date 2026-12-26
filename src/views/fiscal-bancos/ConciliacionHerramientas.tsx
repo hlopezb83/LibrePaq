@@ -40,7 +40,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
-            placeholder="Filtrar ref., póliza, concepto o monto..."
+            placeholder="Referencia, importe, concepto o CFDI…"
             containerClassName="w-full md:w-72 shrink-0"
           />
         )}

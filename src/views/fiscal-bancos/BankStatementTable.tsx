@@ -1,3 +1,4 @@
+import type { BankEvidence } from './evidenciaBancaria';
 import { useState } from 'react';
 import { SectionCard, TableShell } from '../../components/ui';
 import { useListBlock, ListBlocks } from '../../components/ListBlocks';
@@ -10,6 +11,7 @@ import { BankStatementRows } from './BankStatementRows';
 
 export interface BankStatementTableProps {
   reconData: BankReconciliationResponse;
+  evidence?: BankEvidence;
   isPeriodLocked: boolean;
   isReadOnlyClient?: boolean;
   isCreatePolizaPending: boolean;
@@ -34,6 +36,7 @@ export interface BankStatementTableProps {
 
 export function BankStatementTable({
   reconData,
+  evidence,
   isPeriodLocked,
   isReadOnlyClient = false,
   isCreatePolizaPending,
@@ -67,6 +70,7 @@ export function BankStatementTable({
       l.referencia,
       l.descripcion,
       l.matchedPolizaFolio,
+      ...(evidence?.entries.get(l.id) ?? []).flatMap(e => [e.name, e.beneficiary, e.folio, e.poliza.tipo + '-' + e.poliza.folio]),
       l.cargoBanco,
       l.abonoBanco
     ]);
@@ -79,7 +83,7 @@ export function BankStatementTable({
     <SectionCard
       as="div"
       title={`1. Estado de Cuenta Bancario (${reconData.account.name})`}
-      subtitle={onCreatePolizaFromBank ? 'Marca una o varias partidas pendientes para cruce manual 1:1, N:1 o N:M con Libros Contables' : 'Importes originales en USD. Consulta las pólizas en Libro Mayor.'}
+      subtitle={isReadOnlyClient ? 'Consulta de movimientos y documentos. Los vínculos contables requieren revisión.' : onCreatePolizaFromBank ? 'Marca una o varias partidas pendientes para cruce manual 1:1, N:1 o N:M con Libros Contables' : 'Importes originales en USD. Consulta las pólizas en Libro Mayor.'}
       actions={
         <span className="text-[11px] font-mono tabular-nums text-slate-600">
           {visibleLines.length} de {reconData.statementLines.length} movimientos
@@ -89,8 +93,14 @@ export function BankStatementTable({
       headerClassName="p-4 border-b border-slate-200"
       bodyClassName="mt-0!"
     >
+      {evidence?.checking && <p role="status" className="p-3 text-sm">Buscando pólizas de facturas del mes…</p>}
+      {evidence?.failed && <p role="alert" className="bg-amber-50 p-3 text-sm">No se pudieron comprobar las pólizas del mes. Revisa la Bóveda antes de crear una nueva.</p>}
+      {evidence && evidence.entries.size > 0 && <p className="border-b bg-blue-50 px-4 py-2 text-xs text-blue-900">
+        Busca por nombre o folio de los CFDI sugeridos. Coinciden en fecha e importe. Verifica el beneficiario en el PDF antes de conciliar.
+      </p>}
       <ListBlocks block={block} label="Movimientos bancarios" />
       <TableShell
+        tableClassName="bank-cards"
         caption="Movimientos del estado de cuenta bancario"
         stickyHeader
         className="max-h-[380px] overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
@@ -120,7 +130,7 @@ export function BankStatementTable({
                 isLocked={isLocked} searchQuery={searchQuery}
               />
             ) : (
-              <BankStatementRows
+              <BankStatementRows evidence={evidence} viewOnly={isReadOnlyClient}
                 isCreatePolizaPending={isCreatePolizaPending} onCreatePolizaFromBank={onCreatePolizaFromBank}
                 isUnmatchPending={isUnmatchPending} onUnmatchBankLine={onUnmatchBankLine}
                 onDeleteBankLine={onDeleteBankLine} isDeletePending={isDeletePending} selectedLineId={selectedLineId}
@@ -138,10 +148,10 @@ export function BankStatementTable({
                   Totales Banco ({visibleLines.length}):
                 </td>
                 <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
-                  {formatCurrency(totalCargos)}
+                  <span className="md:hidden">Retiros </span>{formatCurrency(totalCargos)}
                 </td>
                 <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
-                  {formatCurrency(totalAbonos)}
+                  <span className="md:hidden">Depósitos </span>{formatCurrency(totalAbonos)}
                 </td>
                 <td colSpan={2} />
               </tr>

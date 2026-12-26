@@ -13,6 +13,7 @@ import { useConciliacionTabActions } from './useConciliacionTabActions';
 import { ConciliacionContenido } from './ConciliacionContenido';
 
 export interface ConciliacionBancosTabProps {
+  actor?: string;
   statementScope?: BankPeriod;
   effectiveBankId: string;
   setSelectedBankId: (id: string) => void;

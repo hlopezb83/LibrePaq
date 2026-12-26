@@ -31,13 +31,13 @@ export function LineasRecibidas(props: (Detail & { inbox?: false }) | InboxDetai
       JSON.stringify({ id: item.id, version: item.version, currency: item.currency, support: item.support, lines: rows.data }),
       'application/json')}>Descargar movimientos</Button>}
     <div className="overflow-x-auto">
-      <table className="w-full text-left">
+      <table className="bank-cards w-full text-left">
         <caption className="sr-only">Movimientos del estado bancario, versión {item.version}</caption>
         <thead><tr><th>Fecha</th><th>Página PDF</th><th>Referencia</th><th>Descripción</th><th className="text-right">Importe</th></tr></thead>
         <tbody>{rows.data.slice(page * pageSize, (page + 1) * pageSize).map(line =>
           <tr key={line.id} className="border-t border-slate-200">
-            <td className="whitespace-nowrap py-2 pr-3">{line.date}</td><td>{line.page}</td>
-            <td className="max-w-40 wrap-anywhere pr-3">{line.reference || 'Sin referencia'}</td>
+            <td className="whitespace-nowrap py-2 pr-3">{line.date}</td><td><span className="md:hidden">PDF pág. </span>{line.page}</td>
+            <td className="max-w-40 wrap-anywhere pr-3">{line.reference && <span className="md:hidden">Ref. </span>}{line.reference || 'Sin referencia'}</td>
             <td className="max-w-72 wrap-anywhere pr-3">{line.description}</td>
             <td className="whitespace-nowrap text-right tabular-nums">{amount(line.amount, item.currency)}</td>
           </tr>)}</tbody>

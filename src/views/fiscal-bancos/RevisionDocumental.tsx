@@ -47,7 +47,7 @@ export function BankPreview({ scope, refresh }: { scope: BankPeriod; refresh: ()
       {(q.isError || confirm.isError) && <p role="alert">{(q.error ?? confirm.error)?.message}</p>}
       {confirm.isSuccess && <p role="status">Vínculos confirmados · {confirm.data.matchedCount}</p>}
       {!q.isError && !q.isFetching && !rows.length && (
-        <p>Sin candidatos. Revisa movimientos pendientes y moneda de la cuenta.</p>
+        <p>Sin candidatos en esta cuenta. Revisa en el estado bancario si hay pólizas pendientes de clasificación antes de crear otra.</p>
       )}
       <div className="flex flex-wrap gap-2">
         <button
@@ -61,7 +61,7 @@ export function BankPreview({ scope, refresh }: { scope: BankPeriod; refresh: ()
         >
           Actualizar
         </button>
-        <button className={btn} disabled={disabled} onClick={() => select(rows.filter((r) => r.exact).map(key))}>
+        <button className={btn} disabled={disabled || q.isError || !rows.some(r => r.exact)} onClick={() => select(rows.filter((r) => r.exact).map(key))}>
           Seleccionar exactas
         </button>
         <button

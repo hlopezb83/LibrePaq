@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useRouter } from '@tanstack/react-router';
+import { bankTargetSearch } from '../../lib/consulta-bancaria';
 import { OriginalBancario } from '../../components/OriginalBancario';
 import { Button } from '../../components/ui';
 import { downloadBlobFile } from '../../lib/formatters';
@@ -58,15 +60,25 @@ function Confirmar({ item, submit, disabled }: Pick<Props, 'submit' | 'disabled'
   const [review, setReview] = useState(false);
   const [checked, check] = useState(false);
   const sent = useRef(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const checkbox = useRef<HTMLInputElement>(null);
+  const returning = useRef(false);
+  useEffect(() => {
+    if (review) checkbox.current?.focus();
+    else if (returning.current) {
+      returning.current = false;
+      trigger.current?.focus();
+    }
+  }, [review]);
   if (!submit || !canIncorporate(item)) return null;
-  if (!review) return <Button disabled={disabled} size="sm" onClick={() => setReview(true)}>Incorporar a conciliación</Button>;
-  return <fieldset className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3" disabled={disabled}>
+  if (!review) return <Button ref={trigger} disabled={disabled} size="sm" onClick={() => setReview(true)}>Incorporar a conciliación</Button>;
+  return <fieldset className="min-w-0 space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3" disabled={disabled}>
     <legend className="font-semibold">Confirma la incorporación</legend>
     <p>{titleBank(item)} · {item.from} al {item.to} · Versión {item.version} · Auxiliar {item.accountCode}</p>
     <p>{item.count === 1 ? 'Se enviará' : 'Se enviarán'} {totalMovimientos(item.count)} a conciliación sin generar pólizas ni confirmar cruces. LibrePaq comprobará
       de nuevo el permiso, la versión, el auxiliar, los periodos abiertos y posibles duplicados.</p>
     <label className="flex items-center gap-2">
-      <input type="checkbox" checked={checked} onChange={e => check(e.target.checked)} />
+      <input ref={checkbox} type="checkbox" className="size-5 shrink-0" checked={checked} onChange={e => check(e.target.checked)} />
       Confirmo el auxiliar y la versión
     </label>
     <div className="flex flex-wrap gap-2">
@@ -75,12 +87,13 @@ function Confirmar({ item, submit, disabled }: Pick<Props, 'submit' | 'disabled'
         sent.current = true;
         submit(item);
       }}>Confirmar incorporación</Button>
-      <Button variant="secondary" size="sm" onClick={() => { check(false); setReview(false); }}>Cancelar</Button>
+      <Button variant="secondary" size="sm" onClick={() => { returning.current = true; check(false); setReview(false); }}>Cancelar</Button>
     </div>
   </fieldset>;
 }
 
 export function DocumentoBancario({ scope, versions, submit, disabled, configure }: Props) {
+  const router = useRouter({ warn: false });
   const [version, select] = useState<number>();
   const [pdf, show] = useState(false);
   const [expanded, expand] = useState(false);
@@ -96,6 +109,14 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
     </header>
     <p>{guidance(item)}</p>
     {item.accountCode && <p>Auxiliar {item.accountCode}</p>}
+    {current && router && !disabled && item.integrated && item.status === 'verified' && item.accountId && item.accountCode &&
+      <div className="flex flex-wrap items-center gap-2">
+        <Link to="/fiscal-bancos" search={bankTargetSearch(scope, item)}
+          className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white hover:bg-blue-800">
+          Revisar {titleBank(item)} · {scope.year}-{String(scope.month).padStart(2, '0')} en Bancos
+        </Link>
+        <span className="text-xs text-slate-600">Solo consulta · Conserva el periodo compartido.</span>
+      </div>}
     {!item.integrated && !item.hasMapping && configure && item.status !== 'withdrawn' &&
       <Button variant="secondary" size="sm" disabled={disabled} onClick={configure}>Revisar equivalencias</Button>}
     <div className="flex flex-wrap items-center gap-3">
@@ -123,6 +144,6 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
       </Button>}
     </div>}
     {expanded && <LineasRecibidas key={selected.version} inbox scope={scope} item={selected} />}
-    {current && <Confirmar item={item} submit={submit} disabled={disabled} />}
+    {current && <Confirmar key={item.id + ':' + item.version} item={item} submit={submit} disabled={disabled} />}
   </article>;
 }
