@@ -2,9 +2,8 @@ import { createRoute, createRouter, lazyRouteComponent } from '@tanstack/react-r
 import { RootErrorFallback } from './components/RootErrorFallback';
 import { IndexView } from './views/IndexView';
 import { DespachoMonitorRoutePage } from './views/despacho/DespachoMonitorRoutePage';
-import { addSearchSchema, adminSearchSchema, ajustesSearchSchema, cuentasSearchSchema, fiscalBancosSearchSchema, polizasSearchSchema, reportesSearchSchema } from './routerSearchSchemas';
+import { libreCargaSearchSchema, mcpSearchSchema, addSearchSchema, adminSearchSchema, ajustesSearchSchema, cuentasSearchSchema, fiscalBancosSearchSchema, polizasSearchSchema, reportesSearchSchema } from './routerSearchSchemas';
 import { rootRoute, withOperationalRouteGuard, NotFoundRouteFallback } from './routerShell';
-import { z } from 'zod';
 
 // H-22: Carga diferida (Code-Splitting) por ruta con lazyRouteComponent (IndexView síncrono para evitar salto extra en /)
 const indexRoute = createRoute({
@@ -52,26 +51,21 @@ const mcpSettingsRoute = createRoute({
 const mcpProposalsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/propuestas-mcp',
-  validateSearch: z.object({ mcp: z.guid().optional().catch(undefined) }),
+  validateSearch: mcpSearchSchema,
   component: withOperationalRouteGuard(lazyRouteComponent(() => import('./views/librecarga/McpView'), 'McpProposalsView'))
 });
 
 const libreCargaRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/integraciones/librecarga',
-  validateSearch: z.object({
-    empresaBanco: z.string().min(1).max(128).optional().catch(undefined),
-    mesBanco: z.string().regex(/^(19\d\d|[2-9]\d\d\d)-(0[1-9]|1[0-2])$/).optional().catch(undefined),
-    cuentaOrigen: z.guid().optional(),
-    acuse: z.guid().optional(),
-  }),
+  validateSearch: libreCargaSearchSchema,
   component: withOperationalRouteGuard(lazyRouteComponent(() => import('./views/LibreCargaView'), 'LibreCargaView'))
 });
 
 const mcpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/integraciones/librecarga/mcp',
-  validateSearch: z.object({ mcp: z.guid().optional().catch(undefined) }),
+  validateSearch: mcpSearchSchema,
   component: withOperationalRouteGuard(lazyRouteComponent(() => import('./views/librecarga/McpView'), 'McpView'))
 });
 

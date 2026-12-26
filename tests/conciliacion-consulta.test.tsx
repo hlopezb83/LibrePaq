@@ -5,7 +5,7 @@ import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
 import * as inbox from '../src/lib/librecarga/recepcion-bancaria';
 import * as files from '../src/lib/librecarga/estados';
 import { bankTargetSearch } from '../src/lib/consulta-bancaria';
-import { BancosYDeclaracion } from '../src/views/BancosYDeclaracion';
+import { VistaFiscal } from '../src/views/VistaFiscal';
 import { useVistaFiscal } from '../src/views/DiotBancosView';
 import { screenState } from './fiscal-bancos-render';
 import { conPantalla } from './piloto-dom';
@@ -17,7 +17,7 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
   const raw = bankTargetSearch(scope, receipt).consultaBanco;
   const router = createRouter({routeTree:createRootRoute(),history:createMemoryHistory({initialEntries:['/']})});
   const view = (bank: boolean) => <RouterContextProvider router={router}>
-    <BancosYDeclaracion {...model} verifyMode activeCompanyId={scope.company} currentYear={2026} currentPeriod={2}
+    <VistaFiscal {...model} verifyMode activeCompanyId={scope.company} currentYear={2026} currentPeriod={2}
       localBank={raw} safeActiveTab="CONCILIACION" permissions={{bank,review:false,legacy:false}}
       isPartnerPortal={false} reviewActor={scope.actor} isReadOnlyClient={false} />
   </RouterContextProvider>;

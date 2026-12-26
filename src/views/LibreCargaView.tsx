@@ -1,6 +1,7 @@
+import { selectProposal } from './librecarga/seleccionPropuesta';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useRouter, useSearch } from '@tanstack/react-router';
+import { Link, useSearch } from '@tanstack/react-router';
 import { useAuth } from '../context/AuthContext';
 import { useCompany, useOptionalCompany } from '../context/CompanyContext';
 import { canManageLibreCarga } from '../lib/librecarga/acceso';
@@ -21,34 +22,15 @@ import { PorCausa } from './librecarga/PorCausa';
 import { Excepciones } from './librecarga/Excepciones';
 import { Bitacora } from './librecarga/Seguimiento';
 import { Conciliacion } from './librecarga/Conciliacion';
-import { RecepcionBancaria } from './librecarga/RecepcionBancaria';
+import { useConsultaOrigen } from './librecarga/useConsultaOrigen';
 import { ReconstruccionEjercicio } from './reconstruccion/ReconstruccionEjercicio';
 
 const sections = [
   'Bandeja', 'Estados bancarios', 'Por causa', 'Excepciones', 'Conciliación', 'Histórico', 'Reclasificación', 'Configuración', 'Rentabilidad',
 ] as const;
 
-// Volver a abrir la fila en revisión conserva su borrador. Otra fila inicia una revisión limpia.
-export function selectProposal(current: string | undefined, next: string, focus: () => void,
-  setDraft: (value: ReviewDraft | undefined) => void, setSelected: (value: string) => void) {
-  if (current === next) {
-    focus();
-    return;
-  }
-  setDraft(undefined);
-  setSelected(next);
-}
-
 export function Workspace({ company, manage }: { company: Company; manage: boolean }) {
-  const router = useRouter({ warn: false });
-  const [receipt] = useState(() => {
-    const params = router?.state.location.search;
-    return params?.empresaBanco === company.id && params.mesBanco && Number(params.mesBanco.slice(0, 4)) < 9999
-      ? { month: params.mesBanco, id: params.acuse, bank: params.cuentaOrigen } : undefined;
-  });
-  const [bankMonth, setBankMonth] = useState(receipt?.month);
-  const [area, setArea] = useState<(typeof sections)[number]>(receipt ? 'Estados bancarios' : 'Bandeja'),
-    [page, setPage] = useState(0);
+  const [page, setPage] = useState(0);
   const [filter, setFilter] = useState<Proposal['status'] | 'all'>('all'),
     [selected, setSelected] = useState<string>();
   const [draft, setDraft] = useState<ReviewDraft>();
@@ -75,6 +57,10 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
     : link.isError ? 'No se pudo verificar la conexión con LibreCarga.'
     : connected ? undefined
     : link.data ? 'Conexión revocada.' : 'Sin conexión con LibreCarga.';
+  const accessHint = contact.isPending ? 'Verificando acceso bancario…' : 'La recepción bancaria no está disponible para este usuario.';
+  const { receipt, focusedView, bankPanel } = useConsultaOrigen(company, bankActor, connectionHint ?? accessHint,
+    contact.data?.authorized ? () => setArea('Configuración') : undefined);
+  const [area, setArea] = useState<(typeof sections)[number]>(receipt ? 'Estados bancarios' : 'Bandeja');
   const q = useQuery({
     queryKey: ['lc', company.id, 'inbox', page, filter],
     queryFn: () => inbox(company.id, page, filter),
@@ -92,25 +78,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
   useEffect(() => {
     if (area === 'Bandeja' && p?.id) focusReview();
   }, [area, p?.id]);
-  const bankPanel = bankActor && <RecepcionBancaria
-        initialMonth={bankMonth} focusReceipt={receipt?.month === bankMonth ? receipt?.id : undefined}
-        originBank={receipt?.bank} readOnly={!!receipt?.bank}
-        remember={(mesBanco, acuse) => {
-          setBankMonth(mesBanco);
-          if (router) void router.navigate({ to: '/integraciones/librecarga', replace: true, resetScroll: false,
-            search: { empresaBanco: company.id, mesBanco, acuse, cuentaOrigen: receipt?.bank } });
-        }}
-        scope={{ company: company.id, actor: bankActor, year: company.currentYear, month: company.currentPeriod }}
-        configure={!receipt?.bank && contact.data?.authorized ? () => setArea('Configuración') : undefined} />;
-  if (receipt?.bank) return <main className="mx-auto max-w-5xl space-y-3 p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="font-semibold">{company.name} · {company.rfc}</h1>
-      <Link to="/integraciones/librecarga" search={{ empresaBanco: company.id, mesBanco: bankMonth }}
-        className="py-2 text-sm font-medium text-blue-800 underline">Ver todas las cuentas</Link>
-    </div>
-    {bankPanel || <p role="status">{connectionHint ?? (contact.isPending ? 'Verificando acceso bancario…'
-      : 'La recepción bancaria no está disponible para este usuario.')}</p>}
-  </main>;
+  if (focusedView) return focusedView;
   return (
     <main className='p-4 sm:p-6 space-y-4 max-w-7xl mx-auto'>
       <header>
@@ -135,7 +103,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
         ))}
       </nav>
       {area === 'Estados bancarios' && !bankActor && connected &&
-        <p role="status">{contact.isPending ? 'Verificando acceso bancario…' : 'La recepción bancaria no está disponible para este usuario.'}</p>}
+        <p role="status">{accessHint}</p>}
       {area === 'Estados bancarios' && bankPanel}
       {link.isPending && <p role='status'>{connectionHint}</p>}
       {link.isError && (
