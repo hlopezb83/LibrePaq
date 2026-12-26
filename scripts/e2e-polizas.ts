@@ -76,6 +76,17 @@ async function verifyLayout(page: Page) {
       });
     });
     assert(usable, 'Cuenta, importes y periodo visibles sin desplazamiento horizontal');
+    const toggle = 'dialog[open] .journal-inputs button[aria-expanded][aria-label^="CFDI"]';
+    const aux = 'dialog[open] select[aria-label="UUID CFDI partida 1"]';
+    const value = await page.$eval(aux, el => el.value);
+    await page.waitForSelector(aux, { hidden: true });
+    await page.click(toggle);
+    await page.waitForSelector(aux, { visible: true });
+    await page.keyboard.press('Space');
+    await page.waitForSelector(aux, { hidden: true });
+    assert.equal(await page.$eval(aux, el => el.value), value);
+  } else {
+    await page.waitForSelector('dialog[open] select[aria-label="UUID CFDI partida 1"]', { visible: true });
   }
   assert(fits, '19 · El resumen debe mostrar los tres importes completos');
   await page.keyboard.press('Escape');

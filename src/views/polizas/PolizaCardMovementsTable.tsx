@@ -1,3 +1,4 @@
+import { DatosPartida } from './DatosPartida';
 import { useMemo } from 'react';
 import { BookOpen } from 'lucide-react';
 import { StatusBadge, TableShell } from '../../components/ui';
@@ -51,7 +52,7 @@ export function PolizaCardMovementsTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 text-xs">
-          {pol.movements.map((mov) => (
+          {pol.movements.map((mov, idx) => (
             <tr key={mov.id} className="hover:bg-blue-50/30 transition">
               <td className="py-2 px-2.5 sm:px-3.5">
                 <button
@@ -76,26 +77,28 @@ export function PolizaCardMovementsTable({
               </td>
               <td className="py-2 px-2.5 sm:px-3.5 text-slate-600">
                 <div>{mov.concepto}</div>
-                <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                  {mov.cfdiUuid && (
-                    <CopyableChip
-                      value={mov.cfdiUuid}
-                      label={`UUID: ${mov.cfdiUuid.slice(0, 12)}...`}
-                      ariaLabel={`Copiar UUID CFDI ${mov.cfdiUuid}`}
-                      title={`Copiar UUID CFDI vinculado: ${mov.cfdiUuid}`}
-                    />
-                  )}
-                  {(mov.paymentMethodSat || mov.chequeNum || mov.accountDest) && (
-                    <StatusBadge tone="blue" shape="tag">
-                      {mov.chequeNum ? `Cheque ${mov.chequeNum}` : mov.paymentMethodSat ? `SAT ${mov.paymentMethodSat}` : 'Banco Anexo 24'}
-                    </StatusBadge>
-                  )}
-                  {mov.businessSegmentId && (() => {
-                    const seg = segmentsById.get(mov.businessSegmentId);
-                    const label = seg ? `${seg.code} — ${seg.name}` : `Segmento (${mov.businessSegmentId.slice(0, 8)})`;
-                    return <StatusBadge tone="amber" shape="tag">{label}</StatusBadge>;
-                  })()}
-                </div>
+                {(mov.cfdiUuid || mov.paymentMethodSat || mov.chequeNum || mov.accountDest || mov.businessSegmentId) && (
+                  <DatosPartida number={idx + 1} label="Datos adicionales" className="flex-wrap items-center gap-1 mt-0.5">
+                    {mov.cfdiUuid && (
+                      <CopyableChip
+                        value={mov.cfdiUuid}
+                        label={`UUID: ${mov.cfdiUuid.slice(0, 12)}...`}
+                        ariaLabel={`Copiar UUID CFDI ${mov.cfdiUuid}`}
+                        title={`Copiar UUID CFDI vinculado: ${mov.cfdiUuid}`}
+                      />
+                    )}
+                    {(mov.paymentMethodSat || mov.chequeNum || mov.accountDest) && (
+                      <StatusBadge tone="blue" shape="tag">
+                        {mov.chequeNum ? `Cheque ${mov.chequeNum}` : mov.paymentMethodSat ? `SAT ${mov.paymentMethodSat}` : 'Banco Anexo 24'}
+                      </StatusBadge>
+                    )}
+                    {mov.businessSegmentId && (() => {
+                      const seg = segmentsById.get(mov.businessSegmentId);
+                      const label = seg ? `${seg.code} — ${seg.name}` : `Segmento (${mov.businessSegmentId.slice(0, 8)})`;
+                      return <StatusBadge tone="amber" shape="tag">{label}</StatusBadge>;
+                    })()}
+                  </DatosPartida>
+                )}
               </td>
               <td className="py-2 px-2.5 sm:px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
                 {mov.cargo > 0 ? formatCurrency(mov.cargo) : '—'}
