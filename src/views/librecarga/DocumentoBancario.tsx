@@ -26,7 +26,7 @@ function status(item: BankDocument) {
 function guidance(item: BankDocument) {
   if (item.status === 'withdrawn') return 'Conserva el acuse y solicita a Tesorería el estado correcto.';
   if (item.integrated) return item.count ?
-    item.posted + ' de ' + totalMovimientos(item.count) + ' con póliza aprobada vinculada en Bancos. Si hubo traslado, consulta también el diario de apertura.' :
+    item.posted + ' de ' + totalMovimientos(item.count) + ' con póliza aprobada vinculada en Bancos.' :
     'El estado no contiene movimientos para conciliar.';
   if (item.status === 'received') return 'Lectura pendiente en LibreCarga. Ya puedes consultar el PDF.';
   if (item.status === 'review') return 'Pide a Tesorería revisar la lectura en LibreCarga.';
@@ -51,6 +51,9 @@ function Acuse({ item }: { item: BankDocument }) {
 type Props = {
   scope: InboxScope;
   versions: BankDocument[];
+  originBank?: string;
+  focusReceipt?: string;
+  remember?: (id: string) => void;
   submit?: (item: BankDocument) => void;
   disabled: boolean;
   configure?: () => void;
@@ -92,33 +95,47 @@ function Confirmar({ item, submit, disabled }: Pick<Props, 'submit' | 'disabled'
   </fieldset>;
 }
 
-export function DocumentoBancario({ scope, versions, submit, disabled, configure }: Props) {
+export function DocumentoBancario({ scope, versions, submit, disabled, configure, focusReceipt, remember, originBank }: Props) {
   const router = useRouter({ warn: false });
   const [version, select] = useState<number>();
   const [pdf, show] = useState(false);
   const [expanded, expand] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const item = versions[0];
+  useEffect(() => {
+    if (focusReceipt && item?.id === focusReceipt) {
+      heading.current?.focus({ preventScroll: true });
+      heading.current?.scrollIntoView?.({ block: 'center' });
+    }
+  }, [focusReceipt, item?.id]);
   if (!item) return null;
   const selected = versions.find(v => v.version === version) ?? item;
   const current = selected.version === item.version;
   const title = titleBank(item) + ' · ' + item.from + ' al ' + item.to;
   return <article aria-label={'Estado de cuenta ' + title} className="min-w-0 space-y-3 border-t border-slate-200 py-4 text-sm">
     <header className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-semibold">{title}</h3>
+      <h3 tabIndex={-1} ref={heading} className="font-semibold">{title}</h3>
       <strong className="rounded-lg bg-slate-100 px-3 py-1">{status(item)}</strong>
     </header>
     <p>{guidance(item)}</p>
-    {item.accountCode && <p>Auxiliar {item.accountCode}</p>}
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+      {item.accountCode && <span>Auxiliar {item.accountCode}</span>}
+      {item.integrated && item.status === 'verified' && <span>Saldo final {balance(item.closing, item.currency)}</span>}
+    </div>
     {current && router && !disabled && item.integrated && item.status === 'verified' && item.accountId && item.accountCode &&
       <div className="flex flex-wrap items-center gap-2">
-        <Link to="/fiscal-bancos" search={bankTargetSearch(scope, item)}
+        <Link to="/fiscal-bancos" search={bankTargetSearch(scope, item, originBank)} onFocus={() => remember?.(item.id)}
           className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white hover:bg-blue-800">
-          Revisar {titleBank(item)} · {scope.year}-{String(scope.month).padStart(2, '0')} en Bancos
+          Revisar en Bancos<span className="sr-only"> · {titleBank(item)} · {scope.year}-{String(scope.month).padStart(2, '0')}</span>
         </Link>
-        <span className="text-xs text-slate-600">Solo consulta · Conserva el periodo compartido.</span>
+
       </div>}
     {!item.integrated && !item.hasMapping && configure && item.status !== 'withdrawn' &&
       <Button variant="secondary" size="sm" disabled={disabled} onClick={configure}>Revisar equivalencias</Button>}
+    {!current && <p role="status">Versión anterior · Solo consulta. Vuelve a la versión vigente para continuar.</p>}
+    <details className="space-y-2" open={!item.integrated || undefined}>
+      <summary className="cursor-pointer py-1 font-medium text-blue-800">Original, movimientos y acuse</summary>
+      {item.integrated && item.count > 0 && item.status === 'verified' && <p>Si hubo traslado, consulta también el diario de apertura.</p>}
     <div className="flex flex-wrap items-center gap-3">
       <Button variant="secondary" size="sm" aria-expanded={pdf} onClick={() => show(!pdf)}>
         {pdf ? 'Ocultar original' : 'Ver PDF original'}
@@ -144,6 +161,7 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
       </Button>}
     </div>}
     {expanded && <LineasRecibidas key={selected.version} inbox scope={scope} item={selected} />}
+    </details>
     {current && <Confirmar key={item.id + ':' + item.version} item={item} submit={submit} disabled={disabled} />}
   </article>;
 }

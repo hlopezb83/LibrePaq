@@ -6,6 +6,7 @@ type BankStatementEmptyRowProps = Pick<BankStatementTableProps,
   'reconData' | 'showOnlyPending' | 'onClearSearch' | 'onTriggerCsvImport' |
   'onOpenPdfImport' | 'onOpenAddLine' | 'onClearPendingFilter'
 > & {
+  viewOnly?: boolean;
   toggleLine: ((lineId: string) => void) | undefined;
   hasSearch: boolean;
   isLocked: boolean;
@@ -14,11 +15,11 @@ type BankStatementEmptyRowProps = Pick<BankStatementTableProps,
 
 export function BankStatementEmptyRow({
   reconData, showOnlyPending, onClearSearch, onTriggerCsvImport, onOpenPdfImport,
-  onOpenAddLine, onClearPendingFilter, toggleLine, hasSearch, isLocked, searchQuery
+  onOpenAddLine, onClearPendingFilter, viewOnly, toggleLine, hasSearch, isLocked, searchQuery
 }: BankStatementEmptyRowProps) {
   return (
     <tr>
-      <td colSpan={toggleLine ? 8 : 7}>
+      <td colSpan={(toggleLine ? 8 : 7) - (viewOnly ? 1 : 0)}>
         <EmptyState
           icon={<Landmark className="w-6 h-6" aria-hidden="true" />}
           tone="blue"

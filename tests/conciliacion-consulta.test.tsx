@@ -47,11 +47,25 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
       await p.click(button(p, 'Usar saldo del PDF para comparar'));
       await visible(p, 'Comparación temporal activa');
       expect(p.root.textContent).not.toContain('Por capturar');
+      expect(p.root.textContent).toContain('Saldos coinciden · 5 movimientos por conciliar');
+      expect(p.root.textContent).toContain('Este auxiliar aún no tiene partidas');
+      expect(p.root.querySelector('details')?.open).toBe(false);
+      expect(p.root.querySelector('a[href*="mesBanco"]')?.getAttribute('href')).toContain('2026-10');
       await p.click(button(p, 'Terminar comparación'));
       await visible(p, 'Por capturar');
       const search = p.root.querySelector('input[type=search]')!;
       await p.cambiar(search, 'F123');
       expect(p.root.textContent).toContain('00001234');
+      await p.click(button(p, 'Revisar EGRESO-9'));
+      await p.esperar(() => !!document.querySelector('#cfdi-prev-panel-POLIZA table.bank-cards'));
+      expect(document.body.textContent).toContain('Aprobación sin constancia');
+      expect(document.body.textContent).toContain('2 de 2 partidas en 999-99-999');
+      expect(document.querySelector('a[href*="/polizas"]')).toBeNull();
+      for (const label of ['Duplicar', 'Editar', 'Eliminar', 'Revertir', 'Devolver a borrador']) {
+        expect(document.body.textContent).not.toContain(label);
+      }
+      await p.click(document.querySelector('[aria-label="Cerrar vista previa"]')!);
+      expect((search as HTMLInputElement).value).toBe('F123');
       await p.click(button(p, 'CFDI F123'));
       await p.esperar(() => !!document.querySelector('#cfdi-prev-tab-POLIZA'));
       expect(document.body.textContent).toContain('Póliza vinculada');

@@ -17,6 +17,9 @@ export function VistaFiscal(estado: ReturnType<typeof useVistaFiscal>) {
     safeActiveTab, handleSelectTab
   } = estado;
 
+  if (estado.localBank && !isPartnerPortal && safeActiveTab === 'CONCILIACION') {
+    return <BancosYDeclaracion {...estado} />;
+  }
   return (
     <div className="space-y-4 min-w-0 max-w-full">
       {/* Encabezado del Módulo y Pestañas */}

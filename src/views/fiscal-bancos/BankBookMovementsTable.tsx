@@ -54,7 +54,7 @@ export function BankBookMovementsTable({
     <SectionCard
       as="div"
       title={`2. Movimientos Contables Registrados en Libros (${reconData.account.code})`}
-      subtitle={isWriteLocked ? 'Solo consulta · Partidas contables de este auxiliar.'
+      subtitle={isWriteLocked ? undefined
         : 'Marca una partida para cruce 1:1 o varias partidas con casilla para cruce manual N:1 o N:M sin tope'}
       actions={
         <span className="text-[11px] font-mono tabular-nums text-slate-600">
@@ -101,14 +101,14 @@ export function BankBookMovementsTable({
                         ? `Sin movimientos en libros que coincidan con "${searchQuery.trim()}"`
                         : showOnlyPending && reconData.bookMovements.length > 0
                           ? 'Sin partidas contables pendientes en libros'
-                          : 'No se encontraron pólizas en esta cuenta bancaria'
+                          : 'Este auxiliar aún no tiene partidas'
                     }
                     description={
                       hasSearch && reconData.bookMovements.length > 0
                         ? 'Ajusta el texto o monto de búsqueda para ver otras pólizas del periodo.'
                         : showOnlyPending && reconData.bookMovements.length > 0
                           ? 'Todas las partidas contables coinciden con movimientos bancarios.'
-                          : 'Las pólizas registradas con afectación a esta cuenta contable aparecerán aquí automáticamente.'
+                          : 'Revisa las pólizas sugeridas y su clasificación antes de registrar otra en este auxiliar.'
                     }
                     actions={
                       hasSearch && reconData.bookMovements.length > 0 && onClearSearch ? (

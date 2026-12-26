@@ -3,6 +3,24 @@ import { expect, test } from 'bun:test';
 import { RecepcionBancaria, ConsultaDocumental } from '../src/views/librecarga/RecepcionBancaria';
 import { ack, button, integrated, line, operate, original, scope, valid, verified, visible } from './recepcion-bancaria-datos';
 
+test('El enlace de LibreCarga conserva la cuenta y el mes en consulta sin incorporar ni mostrar otras cuentas', async () => {
+  await operate(async (p, f) => {
+    f.rows = [integrated];
+    await p.render(<RecepcionBancaria scope={{...scope, month: 2}} readOnly originBank={integrated.bankId}
+      initialMonth="2026-09" focusReceipt={integrated.id} />);
+    await visible(p, 'Banco Base');
+    expect(f.calls[0]).toMatchObject({p_company:scope.company, p_year:2026, p_month:9});
+    expect(p.root.querySelector('details')?.open).toBe(false);
+    expect(p.root.textContent).not.toContain('Incorporar a conciliación');
+    expect(p.root.textContent).toContain('Saldo final');
+    await p.render(<RecepcionBancaria scope={{...scope, month: 2}} readOnly originBank={crypto.randomUUID()}
+      initialMonth="2026-09" />);
+    await visible(p, 'Sin estados recibidos');
+    expect(p.root.textContent).not.toContain('0123');
+    expect(f.writes).toHaveLength(0);
+  });
+});
+
 test('Original, versión, detalle y acuse quedan disponibles sin auxiliar durante la pausa', async () => {
   await operate(async (p,f) => {
     let configuration = 0;

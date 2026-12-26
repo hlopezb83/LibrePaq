@@ -7,6 +7,7 @@ import type { BankReconciliationResponse, ReconciliationFormulaData } from '../.
 import { computeBankReconciliationProof } from './BankReconciliationExport';
 
 interface ConciliacionArithmeticCardProps {
+  compact?: boolean;
   verified?: StatementReceipt;
   reconData: BankReconciliationResponse;
   reconFormula: ReconciliationFormulaData | null;
@@ -21,6 +22,7 @@ interface ConciliacionArithmeticCardProps {
 export function ConciliacionArithmeticCard({
   reconData,
   reconFormula,
+  compact = false,
   verified,
   bankStatementFinalBalance: captured,
   bankBalanceDraft: draft,
@@ -34,13 +36,19 @@ export function ConciliacionArithmeticCard({
   const pendingTotal =
     reconData.summary.movimientosPendientesBanco +
     reconData.summary.movimientosPendientesLibros;
-  const isFullyReconciled = pendingTotal === 0 && reconData.statementLines.length > 0;
+  const allMatched = pendingTotal === 0 && reconData.statementLines.length > 0;
   const proof = reconFormula
     ? computeBankReconciliationProof(reconData, reconFormula, bankStatementFinalBalance)
     : null;
 
-  return (
-    <SectionCard as="div" className="text-slate-900" bodyClassName="space-y-3.5">
+  const matchedBalance = hasCapturedBankBalance && !!proof?.isCuadrada;
+  const pendingLabel = pendingTotal === 1 ? '1 movimiento por conciliar' : pendingTotal + ' movimientos por conciliar';
+  const summary = <p role="status" className={allMatched && matchedBalance ? 'text-emerald-800' : 'text-amber-900'}>
+    <strong>{!hasCapturedBankBalance || !proof ? 'Saldo por comparar' : matchedBalance
+      ? 'Saldos coinciden' : 'Diferencia de saldos ' + formatCurrency(proof.diferenciaCuadre)}</strong>
+    {' · '}{pendingTotal ? pendingLabel : allMatched ? 'Todos los movimientos vinculados' : 'Sin movimientos bancarios'}
+  </p>;
+  const breakdown = <>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
         <div className="flex items-center gap-2 text-xs font-bold text-blue-800 uppercase tracking-wider">
           <Calculator className="w-4 h-4 text-blue-700" aria-hidden="true" />
@@ -48,17 +56,17 @@ export function ConciliacionArithmeticCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isFullyReconciled ? (
+          {allMatched ? (
             <span
               role="status"
-              aria-label="Conciliación Cuadrada: todas las partidas del estado de cuenta y libros contables están emparejadas"
+              aria-label="Todos los vínculos confirmados: todas las partidas del estado de cuenta y libros contables están emparejadas"
               title="Todas las partidas del estado de cuenta y libros contables están debidamente emparejadas"
             >
               <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>
-                Conciliación Cuadrada (0 pendientes)
+                Movimientos vinculados (0 pendientes)
               </StatusBadge>
             </span>
-          ) : (
+          ) : pendingTotal > 0 && (
             <span
               role="status"
               aria-label={`Pendientes de conciliar: ${reconData.summary.movimientosPendientesBanco} en banco y ${reconData.summary.movimientosPendientesLibros} en libros`}
@@ -76,7 +84,6 @@ export function ConciliacionArithmeticCard({
         </div>
       </div>
 
-      {notice}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard
           label="1. Saldo Final en Libros"
@@ -182,7 +189,7 @@ export function ConciliacionArithmeticCard({
                   Diferencia: Por capturar
                 </StatusBadge>
               ) : proof.isCuadrada ? (
-                <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />} className="font-mono tabular-nums py-1 px-3">
+                <StatusBadge tone={allMatched ? "emerald" : "amber"} icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />} className="font-mono tabular-nums py-1 px-3">
                   Diferencia: {formatCurrency(proof.diferenciaCuadre)}
                 </StatusBadge>
               ) : (
@@ -194,6 +201,13 @@ export function ConciliacionArithmeticCard({
           </div>
         </div>
       )}
-    </SectionCard>
-  );
+  </>;
+  return <SectionCard as="div" className="text-slate-900" bodyClassName="space-y-3 text-sm">
+    {summary}
+    {notice}
+    {compact ? <details>
+      <summary className="cursor-pointer py-2 font-semibold text-blue-800">Ver cálculo y saldos de conciliación</summary>
+      <div className="space-y-3">{breakdown}</div>
+    </details> : breakdown}
+  </SectionCard>;
 }

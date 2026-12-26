@@ -164,7 +164,7 @@ export function InspectorCfdiContenido(estado: ReturnType<typeof useInspectorCfd
 
       {effectiveCfdi && activeTab === 'POLIZA' && (
         <div role="tabpanel" id="cfdi-prev-panel-POLIZA" aria-labelledby="cfdi-prev-tab-POLIZA">
-          <CfdiPolizaTab
+          <CfdiPolizaTab bankReview={!!estado.bankTab}
             cfdi={effectiveCfdi}
             autoPlan={autoPlan}
             projectionError={estado.projectionError}
