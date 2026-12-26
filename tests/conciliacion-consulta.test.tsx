@@ -7,10 +7,19 @@ import * as files from '../src/lib/librecarga/estados';
 import { bankTargetSearch } from '../src/lib/consulta-bancaria';
 import { VistaFiscal } from '../src/views/VistaFiscal';
 import { useVistaFiscal } from '../src/views/DiotBancosView';
-import { screenState } from './fiscal-bancos-render';
+import { EstadoPartidas } from '../src/views/fiscal-bancos/EstadoPartidas';
+import { render, screenState } from './fiscal-bancos-render';
 import { conPantalla } from './piloto-dom';
 import { button, visible } from './recepcion-bancaria-datos';
 import { data, entry, invoice, receipt, scope, source } from './conciliacion-contexto-datos';
+
+test('La cédula distingue un estado totalmente conciliado de un estado sin movimientos', () => {
+  const label = 'Movimientos vinculados (0 pendientes)';
+  const summary = { ...data.summary, movimientosPendientesBanco:0, movimientosPendientesLibros:0,
+    movimientosConciliados:data.statementLines.length };
+  expect(render(<EstadoPartidas reconData={{...data,summary}} pendingTotal={0} allMatched/>)).toContain(label);
+  expect(render(<EstadoPartidas reconData={{...data,statementLines:[]}} pendingTotal={0} allMatched={false}/>)).not.toContain(label);
+});
 
 test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con búsqueda por CFDI y comparación reversible', async () => {
   const model = screenState(useVistaFiscal);
