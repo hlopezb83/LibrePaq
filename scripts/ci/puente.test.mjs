@@ -70,26 +70,7 @@ test('No acepta informes de cobertura vacíos o por debajo del mínimo', async()
   assert.equal(verify(data,[],50),50);
 });
 
-test('Reintento limitado a descargas transitorias, jamás ante errores permanentes', async()=>{
-  const {pullImage}=await import('./pull-image.mjs');
-  const image='public.ecr.aws/supabase/storage-api:v1.98.8';
-  const busy={status:1,stderr:'toomanyrequests: Rate exceeded'};
-  const sleeps=[];
-  let count=0;
-  await pullImage(image,()=>++count===2?{status:0}:busy,async ms=>sleeps.push(ms));
-  assert.equal(count,2);
-  assert.equal(sleeps.length,1);
-  let tries=0;
-  await assert.rejects(pullImage(image,()=>{tries++;return busy},async()=>{}));
-  assert.equal(tries,5);
-  await assert.rejects(pullImage(image,()=>({status:1,stderr:'manifest unknown'}),async ms=>sleeps.push(ms)));
-  assert.equal(sleeps.length,1);
-  await assert.rejects(pullImage('otro:latest',()=>({status:0})));
-  for (const tag of ['bookworm', 'bookworm-slim']) {
-    await pullImage('node:26.13.0-' + tag, () => ({status:0}));
-  }
-  await assert.rejects(pullImage('node:26.13.0-bookworm-slim-extra', () => ({status:0})));
-});
+import './images.test.mjs';
 
 test('La transición sólo usa la rama inicial mientras falte el puente en main', async()=>{
   const bootstrap='codex/puente-contable';

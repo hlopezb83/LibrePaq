@@ -41,7 +41,7 @@ async function exercise(upgrade){
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", windowsHide: true }).trim();
 assert.ok(isLocalDocker(() => docker("context", "inspect", "--format", "{{.Endpoints.docker.Host}}")), 'Se necesita Docker local');
 const image = "public.ecr.aws/supabase/postgres:17.12.0.002";
-if (spawnSync("docker", ["image", "inspect", image], { windowsHide: true }).status !== 0) await pullImage(image);
+await pullImage(image);
 // Los escenarios con ROLLBACK y LOCK NOWAIT requieren controlar qué sesiones
 // compiten por tablas. Aislar el mantenimiento sólo en este contenedor efímero.
 // La prueba de cierre concurrente conserva las sesiones que crea explícitamente.

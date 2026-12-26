@@ -1,3 +1,4 @@
+import { pin } from './image-lock.mjs';
 import { isLocalDocker } from './docker-local.mjs';
 // Ensayo local independiente de PostgreSQL. No descarga imágenes ni acepta destinos de base de datos.
 import assert from 'node:assert/strict';
@@ -11,7 +12,8 @@ const plan = installPlan();
 const image = 'public.ecr.aws/supabase/postgres:17.12.0.002';
 const docker = (...args) => execFileSync('docker', args, { encoding:'utf8', windowsHide:true }).trim();
 assert.ok(isLocalDocker(() => docker('context','inspect','--format','{{.Endpoints.docker.Host}}')), 'Se necesita Docker local');
-console.log('Migraciones',plan.length,'imagen',docker('image','inspect',image,'--format','{{.Id}}'));
+assert.equal(docker('image','inspect',image,'--format','{{.Id}}'),pin(image).id);
+console.log('Migraciones',plan.length,'imagen',pin(image).id);
 console.log('Procesadores y memoria de Docker en bytes',docker('info','--format','{{.NCPU}} {{.MemTotal}}'));
 const bootstrap = read('./librecarga-bootstrap.sql') + `
   GRANT USAGE ON SCHEMA supabase_migrations TO postgres;

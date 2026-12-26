@@ -57,6 +57,7 @@ jobs:
         run: deno test --no-config --node-modules-dir=none --sanitize-ops --sanitize-resources supabase/functions/librecarga supabase/functions/mcp-librepaq/oauth.deno.ts
 
   librecarga-sql:
+    needs: images
     name: LibreCarga · PostgreSQL 17
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -69,6 +70,15 @@ jobs:
         with:
           node-version: "26.13.0"
           package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ci-images-${{ github.run_id }}
+          path: ${{ runner.temp }}/ci-images
+      - name: Validar lote sin acceso a registros
+        run: |
+          set -euo pipefail
+          zstd -dc "$RUNNER_TEMP/ci-images/images.tar.zst" | docker load --quiet
+          node scripts/ci/pull-image.mjs offline sql
       - name: Migraciones y regresiones transaccionales de LibreCarga
         run: node scripts/ci/librecarga-sql.mjs
 
@@ -262,9 +272,48 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/puente-plan.mjs
+  images:
+    name: Imágenes verificadas
+    needs: bridge-plan
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      SCOPE: ${{ needs.bridge-plan.outputs.matrix != '[]' && 'both' || 'sql' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - name: Verificar Docker y obtener el lote por digest
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/reader-auth
+          READER_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
+        run: |
+          set -euo pipefail
+          docker version --format '{{.Server.Version}}'
+          command -v zstd
+          if [[ -n "$READER_TOKEN" ]]; then
+            echo "$READER_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin || echo 'GHCR sin sesión. Se permite el origen fijado.'
+          fi
+          unset READER_TOKEN
+          node scripts/ci/pull-image.mjs prepare "$SCOPE"
+          list="$(node scripts/ci/pull-image.mjs list "$SCOPE")"
+          mapfile -t tags <<< "$list"
+          docker save "${tags[@]}" | zstd -T2 -1 -o "$RUNNER_TEMP/images.tar.zst"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ci-images-${{ github.run_id }}
+          path: ${{ runner.temp }}/images.tar.zst
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 1
   bridge:
     name: Puente · ${{ matrix.slot }}
-    needs: bridge-plan
+    needs: [bridge-plan, images]
     if: needs.bridge-plan.outputs.matrix != '[]'
     strategy:
       fail-fast: false
@@ -300,6 +349,15 @@ jobs:
         with:
           node-version-file: LibreCarga/.node-version
           package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ci-images-${{ github.run_id }}
+          path: ${{ runner.temp }}/ci-images
+      - name: Validar lote sin acceso a registros
+        run: |
+          set -euo pipefail
+          zstd -dc "$RUNNER_TEMP/ci-images/images.tar.zst" | docker load --quiet
+          node control/scripts/ci/pull-image.mjs offline both
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.9.8
@@ -334,13 +392,11 @@ jobs:
             done
             echo "Pruebas de transición de LibreCarga en $driver. Origen anterior con rechazo de devengo sin soporte y segunda entrega sintética." >> "$GITHUB_STEP_SUMMARY"
           fi
-          node ../control/scripts/ci/pull-image.mjs &
-          images=$!
+          node ../control/scripts/ci/pull-image.mjs
           bash scripts/ci/install.sh
           # ubuntu-24.04 incluye las bibliotecas del sistema. Evitar actualizar fuentes APT ajenas al navegador.
           node node_modules/playwright/cli.js install chromium
           node --input-type=module -e "import { chromium } from 'playwright'; const browser = await chromium.launch({ headless: true }); await browser.close()"
-          wait "$images"
           node scripts/puente/local-loopback.mjs &
           proxy=$!
           trap 'kill "$proxy" 2>/dev/null || true' EXIT
@@ -357,7 +413,7 @@ jobs:
           retention-days: 7
   result:
     name: CI
-    needs: [deno-edge-check, librecarga-sql, quality-gate, quality-policy, secrets, bridge-plan, bridge]
+    needs: [deno-edge-check, images, librecarga-sql, quality-gate, quality-policy, secrets, bridge-plan, bridge]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 3
