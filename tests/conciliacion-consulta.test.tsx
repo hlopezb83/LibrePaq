@@ -58,6 +58,9 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
       await p.click(document.querySelector('#cfdi-prev-tab-POLIZA')!);
       await p.esperar(() => !!document.body.textContent?.includes('Clasificación pendiente'));
       expect(document.body.textContent).toContain('999-99-999');
+      const rows = document.querySelectorAll('#cfdi-prev-panel-POLIZA table.bank-cards tbody tr');
+      expect(rows[0]?.textContent).toContain('Cargo $250.00');
+      expect(rows[1]?.textContent).toContain('Abono $250.00');
       expect(document.body.textContent).not.toContain('Contabilizar comprobante');
       await p.click(document.querySelector('[aria-label="Cerrar vista previa"]')!);
       await p.esperar(() => !document.querySelector('#cfdi-prev-tab-POLIZA'));

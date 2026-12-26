@@ -457,6 +457,9 @@ html [data-sonner-toaster][data-sonner-theme='light'] {
 
 /* La misma fila conserva foco, selección y acciones en los dos tamaños. */
 @media screen and (width < 48rem) {
+  .cfdi-preview-tabs .erp-tab-scroller { flex-wrap: wrap; mask: none; }
+  .cfdi-preview-tabs [role="tab"] { flex-grow: 1; padding-inline: .5rem; min-height: 36px; }
+  .cfdi-preview-tabs [role="tab"] svg { display: none; }
   table.bank-cards, table.bank-cards :is(tbody, tfoot) {
     display: block;
     width: 100%;

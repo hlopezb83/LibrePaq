@@ -70,7 +70,7 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
             <TableShell
               caption="Detalle de movimientos de la póliza contable"
               className="scrollable-panel"
-              tableClassName="text-xs"
+              tableClassName="bank-cards text-xs"
             >
               <thead>
                 <tr className="bg-slate-100 border-b border-slate-300 text-[11px] font-bold uppercase text-slate-600">
@@ -100,10 +100,10 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
                     <td className="py-2.5 px-3 font-medium text-slate-800">{m.accountName}</td>
                     <td className="py-2.5 px-3 text-slate-600 text-[11px]">{m.concepto}</td>
                     <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 tabular-nums">
-                      {m.cargo > 0 ? formatCurrency(m.cargo) : '—'}
+                      {m.cargo > 0 ? <><span className="md:hidden">Cargo </span>{formatCurrency(m.cargo)}</> : <span className="hidden md:inline">—</span>}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 tabular-nums">
-                      {m.abono > 0 ? formatCurrency(m.abono) : '—'}
+                      {m.abono > 0 ? <><span className="md:hidden">Abono </span>{formatCurrency(m.abono)}</> : <span className="hidden md:inline">—</span>}
                     </td>
                   </tr>
                 ))}
@@ -114,12 +114,12 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
                     Sumas Iguales Verificadas:
                   </td>
                   <td className="py-2.5 px-3 text-right text-blue-900 tabular-nums">
-                    {formatCurrency(
+                    <span className="md:hidden">Cargos </span>{formatCurrency(
                       fromCents(sumCents(activeMovements.map((m) => m.cargo)))
                     )}
                   </td>
                   <td className="py-2.5 px-3 text-right text-blue-900 tabular-nums">
-                    {formatCurrency(
+                    <span className="md:hidden">Abonos </span>{formatCurrency(
                       fromCents(sumCents(activeMovements.map((m) => m.abono)))
                     )}
                   </td>
