@@ -48,6 +48,7 @@ export function useImportesMovimiento({
   onDeleteRow,
   onLastRowSubmitFocus
 }: PolizaMovementAmountCellsProps) {
+  const hintId = React.useId();
   const [cargoDraft, setCargoDraft] = useState<string | null>(null);
   const [abonoDraft, setAbonoDraft] = useState<string | null>(null);
   const [cargoMeDraft, setCargoMeDraft] = useState<string | null>(null);
@@ -165,7 +166,7 @@ export function useImportesMovimiento({
   const tcDisplay = tcDraft !== null ? tcDraft : mov.tipoCambio && mov.tipoCambio > 0 ? String(mov.tipoCambio) : '';
 
   return {
-    selectedAcc, isPeriodLocked, idx, mov, movementsCount, difference, cargoRefs, abonoRefs,
+    hintId, selectedAcc, isPeriodLocked, idx, mov, movementsCount, difference, cargoRefs, abonoRefs,
     applyBalanceToRow, onRowFocus, onDeleteRow, setCargoDraft, setAbonoDraft, cargoMeDraft,
     setCargoMeDraft, abonoMeDraft, setAbonoMeDraft, tcDraft, setTcDraft, isUsdAccount,
     advanceOnEnter, selectOnFocus, updateMeAmount, updateTipoCambio, handleFieldChange,

@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { Trash2, Zap } from 'lucide-react';
 import { Button, IconButton, Input } from '../../components/ui';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
@@ -8,7 +7,7 @@ import { resolveMovementBlurAmount } from './importesMovimiento';
 
 export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>) {
   const {
-    selectedAcc, isPeriodLocked, idx, mov, movementsCount, difference, cargoRefs, abonoRefs,
+    hintId, selectedAcc, isPeriodLocked, idx, mov, movementsCount, difference, cargoRefs, abonoRefs,
     applyBalanceToRow, onRowFocus, onDeleteRow, setCargoDraft, setAbonoDraft, cargoMeDraft,
     setCargoMeDraft, abonoMeDraft, setAbonoMeDraft, tcDraft, setTcDraft, isUsdAccount,
     advanceOnEnter, selectOnFocus, updateMeAmount, updateTipoCambio, handleFieldChange,
@@ -16,17 +15,18 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
     abonoMeDisplay, tcDisplay
   } = estado;
 
-  const hintId = useId();
-  const accountHint = (
-    <span id={hintId} className="sr-only">
+  // Reservar el mismo espacio en ambas celdas evita saltos al cambiar de campo.
+  const accountHint = (side: 'cargo' | 'abono') => (
+    <span id={hintId + side} className={`block lg:hidden text-left text-[11px] leading-tight mb-1 text-slate-700 break-words
+      ${(side === 'abono') === (mov.abono > 0) ? '' : 'invisible group-focus-within/amount:visible'}`}>
       {selectedAcc ? `${selectedAcc.code} · ${selectedAcc.name}` : `Partida ${idx + 1} sin cuenta`}
     </span>
   );
 
   return (
     <>
-      <td className="p-2 w-40 min-w-[144px] text-right align-top">
-        {accountHint}
+      <td className="group/amount peer p-2 w-40 min-w-[144px] text-right align-top [&:has(+td:focus-within)>span:first-child]:invisible">
+        {accountHint('cargo')}
         <Input
           ref={(el) => { cargoRefs.current[idx] = el; }}
           size="sm"
@@ -34,7 +34,7 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
           inputMode="decimal"
           disabled={isPeriodLocked}
           aria-label={`Cargo partida ${idx + 1}`}
-          aria-describedby={hintId}
+          aria-describedby={hintId + 'cargo'}
           value={cargoDisplay}
           placeholder="0.00"
           onFocus={(e) => {
@@ -67,7 +67,7 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
               inputMode="decimal"
               disabled={isPeriodLocked}
               aria-label={`Cargo USD partida ${idx + 1}`}
-              aria-describedby={hintId}
+              aria-describedby={hintId + 'cargo'}
               value={cargoMeDisplay}
               placeholder="USD 0.00"
               onFocus={(e) => {
@@ -107,7 +107,8 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
         )}
       </td>
 
-      <td className="p-2 w-40 min-w-[144px] text-right align-top">
+      <td className="group/amount p-2 w-40 min-w-[144px] text-right align-top peer-focus-within:[&>span:first-child]:invisible">
+        {accountHint('abono')}
         <Input
           ref={(el) => { abonoRefs.current[idx] = el; }}
           size="sm"
@@ -115,7 +116,7 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
           inputMode="decimal"
           disabled={isPeriodLocked}
           aria-label={`Abono partida ${idx + 1}`}
-          aria-describedby={hintId}
+          aria-describedby={hintId + 'abono'}
           value={abonoDisplay}
           placeholder="0.00"
           onFocus={(e) => {
@@ -143,7 +144,7 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
         {isUsdAccount && (
           <div className="mt-1 flex flex-col gap-1">
             <Input size="sm" type="text" inputMode="decimal" disabled={isPeriodLocked} aria-label={`Abono USD partida ${idx + 1}`}
-              aria-describedby={hintId}
+              aria-describedby={hintId + 'abono'}
               value={abonoMeDisplay} placeholder="USD 0.00"
               onFocus={(e) => {
                 onRowFocus(idx);

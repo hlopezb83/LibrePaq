@@ -31,10 +31,14 @@ test('Editar desde otro periodo conserva el folio y distingue importes, cuentas 
   expect(html()).not.toContain('Usar fecha del periodo activo');
   draft.movements = draft.movements.map((m, i) => i ? m : {...m, accountId:sales.id});
   expect(html()).toContain(`→ ${sales.code} · ${sales.name}`);
-  const fields = render(<PolizaEditorModal {...props}/>).match(/<input[^>]+aria-label="(?:Cargo|Abono) partida 1"[^>]*>/g);
+  const markup = render(<PolizaEditorModal {...props}/>);
+  const fields = markup.match(/<input[^>]+aria-label="(?:Cargo|Abono) partida 1"[^>]*>/g);
   const hints = fields?.map(input => input.match(/aria-describedby="([^"]+)"/)?.[1]);
-  expect(hints?.[0]).toBeTruthy();
-  expect(hints).toEqual([hints?.[0], hints?.[0]]);
+  expect(hints).toHaveLength(2);
+  for (const hint of hints ?? []) {
+    expect(hint).toBeTruthy();
+    expect(markup).toContain(`id="${hint}"`);
+  }
   draft.movements = draft.movements.map((m, i) => i ? m : {...m,accountId:'sin-destino'});
   expect(html()).toContain('1 cuenta modificada · Importes sin cambios');
   expect(html()).toContain('→ Sin cuenta');
