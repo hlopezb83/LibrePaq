@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
-import { focusedMatch, currentDocument, parseBankTarget, validBankView, type BankTarget } from '../../lib/consulta-bancaria';
+import { cruceDeEstado } from '../../lib/cruce-entre-meses';
+import { FolioEnLibros } from './FolioEnLibros';
+import { currentDocument, parseBankTarget, validBankView, type BankTarget } from '../../lib/consulta-bancaria';
 import { receivedStatements } from '../../lib/librecarga/recepcion-bancaria';
 import { bankEligible } from '../../shared/bank-registry';
-import { formatCurrency } from '../../lib/formatters';
+import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { SectionCard } from '../../components/ui';
 import { BankStatementTable } from './BankStatementTable';
 import { BankBookMovementsTable } from './BankBookMovementsTable';
@@ -63,7 +65,8 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
       if (!validBankView(target, doc, data) || !bankEligible(data.account) ||
         (data.account.bankValidFrom && data.account.bankValidFrom > doc.to) ||
         (data.account.bankValidTo && data.account.bankValidTo < doc.from)) throw Error('Auxiliar no disponible');
-      return { data, doc, history: documents.flat().filter(item => item.accountId === account) };
+      const match = await cruceDeEstado(target, doc, data, signal);
+      return { data, doc, match, history: documents.flat().filter(item => item.accountId === account) };
     },
   });
   const view = q.isSuccess && !q.isFetching ? q.data : undefined;
@@ -72,7 +75,9 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
   if (q.isError) return <Unavailable />;
   if (!view) return <p role="status">Verificando el acuse y el auxiliar del mes…</p>;
   const { data, doc } = view;
-  const visible = focused ? focusedMatch(data, target.cruce) : data;
+  const visible = focused ? view.match : data;
+  const linked = focused && visible?.bookMovements[0];
+  const source = focused && visible?.statementLines[0];
   const closing = data.summary.saldoBancoCierre;
   return <>
     <SectionCard title={data.account.name + ' · ' + periodLabel(year, month)}
@@ -85,8 +90,13 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
       <p className="text-xs text-slate-600"><strong className="block text-sm text-slate-800">
         {data.summary.movimientosPendientesBanco} pendientes acumulados</strong>Incluye meses anteriores</p>
       {focused ? <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-        {visible ? <strong>Mostrando el cruce seleccionado</strong> :
-          <span role="alert">No se pudo confirmar este cruce en el estado vigente.</span>}
+        {linked && source ? <div>
+          <strong className="block">Mostrando el cruce seleccionado</strong>
+          {source.cargoBanco ? 'Retiro' : 'Depósito'} del {formatShortDate(source.fecha)} · Conciliado con{' '}
+          <FolioEnLibros companyId={company} row={linked} /> del {formatShortDate(linked.fecha)}
+          {(linked.polizaPeriodo !== month || linked.polizaEjercicio !== year) &&
+            <p>La póliza se muestra como referencia. El saldo conserva el corte del estado.</p>}
+        </div> : <span role="alert">No se pudo verificar la contrapartida. Revisa el estado completo y la póliza antes de conciliar.</span>}
         <button type="button" className="font-semibold text-blue-800 underline" onClick={() => focus(false)}>Ver todo el estado</button>
       </div> : <label className="grid min-w-0 flex-1 basis-64 gap-1 text-xs font-semibold text-slate-700 sm:max-w-md">
         <span className="visually-hidden">Buscar en el estado y en Libros</span>

@@ -1,5 +1,4 @@
-import { EnlaceAcuse } from '../../components/EnlaceAcuse';
-import { formatCurrency, formatShortDate } from '../../lib/formatters';
+import { UltimoCruce } from './UltimoCruce';
 import { verifiedMonth } from './evidenciaBancaria';
 import { useEvidenciaBancaria } from './useEvidenciaBancaria';
 import { AlertCircle, Landmark, RefreshCw } from 'lucide-react';
@@ -44,6 +43,8 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
     <div className="space-y-5 min-w-0 max-w-full">
       <ConciliacionToolbar
         hasReceipt={shared}
+        refresh={onRetryRecon} refreshing={estado.refreshing}
+        individualOnly={props.requiresReview}
         nominalUsd={usd}
         effectiveBankId={effectiveBankId}
         setSelectedBankId={setSelectedBankId}
@@ -144,7 +145,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
             onOpenAddLine={shared ? undefined : () => setIsAddLineOpen(true)} onClearPendingFilter={() => setShowOnlyPending(false)}
           />
           {!usd && <BankBookMovementsTable
-            reconData={reconData} showOnlyPending={showOnlyPending} highlightAmount={highlightAmount}
+            reconData={reconData} showOnlyPending={showOnlyPending} highlightAmount={props.requiresReview && selectedLines.length > 1 ? null : highlightAmount}
             searchQuery={searchQuery} onClearSearch={() => setSearchQuery('')}
             selectedBankDirection={selectedLines.length > 0 && !hasMixedBankDirections ? (isDepositLine ? 'DEPOSIT' : 'WITHDRAWAL') : null}
             isWriteLocked={isWriteLocked} selectedBookMovementIds={selectedBookIdSet} onToggleBookMovement={actions.toggleBookMovId}
@@ -152,13 +153,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
         </>
       )}
 
-      {last && !selectedLines.length && !selectedBookIdSet.size && <div role="status"
-        className="sticky bottom-3 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950 shadow-md">
-        <strong>Conciliado · {last.book.polizaFolio} · {formatCurrency(last.line.cargoBanco || last.line.abonoBanco)}</strong>
-        <span>{formatShortDate(last.line.fecha)} · Ref. {last.line.referencia}</span>
-        {scope && props.actor && <EnlaceAcuse scope={scope} actor={props.actor} line={last.line} movement={last.book.movementId} />}
-        <button type="button" className="ml-auto underline" onClick={actions.clearLastMatch}>Ocultar aviso</button>
-      </div>}
+      {last && !selectedLines.length && !selectedBookIdSet.size && <UltimoCruce props={props} actions={actions} />}
       {!usd && !isErrorRecon && !isLoadingRecon && reconData && <ConciliacionSeleccion estado={estado} />}
 
       <BankLinePolizaModal

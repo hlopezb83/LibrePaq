@@ -54,7 +54,7 @@ export function useFiltroEstado(props: BankStatementTableProps) {
           {months.map(m => <option key={m} value={m}>{m}</option>)}
         </select>
       </label>}
-      <span>Busca por fecha o importe exacto (ej. =4.00). Los filtros no cambian la cédula.</span>
+      <span>Busca por fecha (31/08/2026), concepto o importe exacto (=4.00). Los filtros no cambian la cédula.</span>
       {hidden > 0 && (!review || rowId === '*') && <strong role="status" className="text-amber-900">Selección fuera del filtro · {hidden}</strong>}
     </div>
     {review && rows.length > 0 && <RevisionOrigen key={JSON.stringify([review, rows.map(r => r.id)])}

@@ -11,6 +11,13 @@ export function matchesConciliacionQuery(
     const value = Number(q.slice(1).replace(/[$,\s]/g, ''));
     return fields.some(f => typeof f === 'number' && f > 0 && f.toFixed(2) === value.toFixed(2));
   }
+  const date = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(q);
+  if (date) {
+    const iso = date[3] + '-' + date[2]!.padStart(2, '0') + '-' + date[1]!.padStart(2, '0');
+    const day = new Date(iso + 'T00:00:00Z');
+    return Number.isFinite(day.valueOf()) && day.toISOString().startsWith(iso) &&
+      fields.some(field => typeof field === 'string' && (field === iso || field.startsWith(iso + 'T') || field.toLowerCase().includes(q)));
+  }
   const qNumeric = q.replace(/[$,\s]/g, '');
   return fields.some((field) => {
     if (field === null || field === undefined) return false;

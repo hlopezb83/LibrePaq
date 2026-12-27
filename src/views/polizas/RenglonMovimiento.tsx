@@ -32,6 +32,7 @@ export function RenglonMovimiento(estado: ReturnType<typeof useRenglonMovimiento
         <AccountPickerCombobox
           accounts={affectableAccounts}
           value={mov.accountId}
+          placeholder="Elige la cuenta contable"
           disabled={isPeriodLocked}
           onInputRef={(el) => {
             accountRefs.current[idx] = el;

@@ -27,7 +27,9 @@ export function RevisionCambios({ original, movements, accounts, fecha, pending 
     <ol className="mt-1 space-y-1 font-mono tabular-nums">
       {Array.from({ length: Math.max(before.length, movements.length) }, (_, i) => {
         const row = movements[i], old = before[i];
-        if (!differentCount && !amounts && row?.accountId === old?.accountId) return null;
+        if (row && old && row.accountId === old.accountId && row.cargo === old.cargo && row.abono === old.abono &&
+          old.cargoMe === (row.cargoMe ?? null) && old.abonoMe === (row.abonoMe ?? null) &&
+          old.tipoCambio === (row.tipoCambio ?? null)) return null;
         return <li key={i}>Partida {i + 1} · {old ? code(old.accountId) : 'Nueva'} → {row ? code(row.accountId) : 'Eliminada'}
           {old && amounts && ' · Antes ' + formatCurrency(old.cargo || old.abono)}
           {row && ' · ' + (row.cargo ? 'Cargo ' : 'Abono ') + formatCurrency(row.cargo || row.abono)}</li>;

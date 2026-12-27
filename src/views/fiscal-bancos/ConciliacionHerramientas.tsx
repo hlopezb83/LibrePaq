@@ -27,6 +27,11 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
 
         <div className="hidden sm:contents">{renderLedgerBtn(false)}</div>
 
+        {estado.refresh && effectiveBankId &&
+          <Button size="sm" variant="secondary" disabled={estado.refreshing}
+            onClick={estado.refresh} leftIcon={<RefreshCw aria-hidden="true" className="w-4 h-4" />}>
+            {estado.refreshing ? 'Actualizando…' : 'Actualizar movimientos'}
+          </Button>}
         {onSearchChange && (
           <SearchInput
             id="conciliacion-search"
@@ -144,7 +149,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
         </div>
 
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          {!estado.nominalUsd && <div className="hidden lg:contents">
+          {!estado.nominalUsd && !estado.individualOnly && <div className="hidden lg:contents">
             <Button
               variant="export-outline"
               loading={isSearchingN1}
