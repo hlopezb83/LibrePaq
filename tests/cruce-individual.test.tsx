@@ -5,6 +5,7 @@ import * as verificacion from '../src/lib/supabase/supabase-bank-validation';
 import { avisarCambioPoliza, recibirCambioPoliza } from '../src/lib/aviso-poliza';
 import { matchesConciliacionQuery } from '../src/views/fiscal-bancos/useConciliacionFilters';
 import { appendBlankDraftMovement } from '../src/views/polizas/polizaDirtyCheck';
+import { toast } from 'sonner';
 import { expect, spyOn, test } from 'bun:test';
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
 import * as session from '../src/context/CompanyContext';
@@ -121,7 +122,10 @@ test('Seleccionar no registra nada. Solo la confirmación manual muestra el resu
   function previousData() { return {...data,periodo:11,statementLines:[line],bookMovements:[book]}; }
   const matches = [localApiClient,supabaseCloudApi].map(api=>spyOn(api,'manualMatchBankLine')
     .mockResolvedValueOnce({matched:false,reconciliation:previousData()}).mockResolvedValue({matched:true,reconciliation:posted}));
-  const spies = [...matches,spyOn(session,'useCompany').mockReturnValue(ctx),
+  // Verificar el aviso en la frontera con Sonner. Su animación puede sobrevivir al DOM de la prueba.
+  const failure = spyOn(toast,'error').mockReturnValue('sin-cruce');
+  const success = spyOn(toast,'success').mockReturnValue('cruce');
+  const spies = [...matches,failure,success,spyOn(session,'useCompany').mockReturnValue(ctx),
     ...[localApiClient,supabaseCloudApi].map(api=>spyOn(api,'getAccounts').mockResolvedValue([]))];
   const previous = previousData();
   try {
@@ -139,8 +143,11 @@ test('Seleccionar no registra nada. Solo la confirmación manual muestra el resu
       await p.click(button(p,'Conciliar $250.00'));
       await p.esperar(()=>p.client.isMutating()===0);
       expect(p.root.textContent).not.toContain('Conciliado · EGRESO #9');
+      expect(failure).toHaveBeenCalledTimes(1);
+      expect(success).not.toHaveBeenCalled();
       await p.click(button(p,'Conciliar $250.00'));
       await visible(p,'Conciliado · EGRESO #9');
+      expect(success).toHaveBeenCalledTimes(1);
       expect(matches.flatMap(s=>s.mock.calls)).toEqual([[line.id,book.movementId],[line.id,book.movementId]]);
       await p.click(button(p,'Ocultar aviso'));
       expect(p.root.textContent).not.toContain('Conciliado · EGRESO #9');
@@ -207,7 +214,8 @@ test('Las fechas del PDF filtran en Banco y Libros sin trasladar días inválido
 test('El piloto conserva la revisión agrupada y evita enviar cruces múltiples',async()=>{
   const ctx=company();
   const previous={...data,statementLines:[{...line,cargoBanco:240},{...line,id:'b2',cargoBanco:10}],bookMovements:[book]};
-  const spies=[spyOn(session,'useCompany').mockReturnValue(ctx),...[localApiClient,supabaseCloudApi].map(api=>spyOn(api,'getAccounts').mockResolvedValue([]))];
+  const changed=spyOn(toast,'info').mockReturnValue('seleccion');
+  const spies=[changed,spyOn(session,'useCompany').mockReturnValue(ctx),...[localApiClient,supabaseCloudApi].map(api=>spyOn(api,'getAccounts').mockResolvedValue([]))];
   try {
     await conPantalla(async p=>{
       const r=router();
@@ -230,6 +238,7 @@ test('El piloto conserva la revisión agrupada y evita enviar cruces múltiples'
       await setup(true,{...previous,bookMovements:[{...book,abonoContable:240}]});
       await p.esperar(()=>!p.root.querySelector('tbody input:checked'));
       expect(p.root.textContent).not.toContain('una partida a la vez');
+      expect(changed.mock.calls.at(-1)?.[0]).toBe('Cambió la selección');
     });
   }finally{spies.forEach(s=>s.mockRestore());}
 });
@@ -253,6 +262,7 @@ test('Otra pestaña recibe el aviso de su empresa y libera el canal al salir',as
 test('Bancos vuelve a consultar al guardar una póliza y bloquea el envío de grupos del piloto',async()=>{
   const queries=[localApiClient,supabaseCloudApi].map(api=>spyOn(api,'getBankReconciliation').mockResolvedValue(posted));
   const submits=[localApiClient,supabaseCloudApi].map(api=>spyOn(api,'manualMatchBankLine').mockRejectedValue(Error('BANK_ALREADY_MATCHED')));
+  const failure=spyOn(toast,'error').mockReturnValue('no-guardado');
   const calls=()=>queries.flatMap(s=>s.mock.calls).length;
   function Demo({ enabled=true }:{enabled?:boolean}){
     const bank=useBancosTabState({activeCompanyId:scope.company,accounts:[data.account],currentYear:2026,
@@ -280,10 +290,12 @@ test('Bancos vuelve a consultar al guardar una póliza y bloquea el envío de gr
       await p.click(button(p,'Grupo'));
       await p.esperar(()=>p.client.isMutating()===0);
       expect(submits.flatMap(s=>s.mock.calls)).toHaveLength(0);
+      expect(failure).toHaveBeenCalledTimes(1);
       const next=calls();
       await p.click(button(p,'Individual'));
       await p.esperar(()=>calls()>next);
       expect(submits.flatMap(s=>s.mock.calls)).toHaveLength(1);
+      expect(failure.mock.calls.at(-1)?.[0]).toBe('No se guardó el cruce');
     });
-  }finally{[...queries,...submits].forEach(s=>s.mockRestore());}
+  }finally{[...queries,...submits,failure].forEach(s=>s.mockRestore());}
 });
