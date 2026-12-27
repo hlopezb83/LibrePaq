@@ -93,8 +93,8 @@ function Month({ companyId,year,period,rfc }: Scope & { rfc: string }) {
         <p>En Adjuntar documento, elige Acuse y selecciona el folio de la declaración.</p>
       </div>}
       <details className="rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-        <summary className="cursor-pointer font-semibold text-slate-800">Auxiliar de retenciones por proveedor · <span className={c0}>{state.journal.length}</span> movimientos</summary>
-        <p className="mt-2 font-sans text-xs text-slate-600">Compare los cargos diferidos en 119 con los abonos exigibles en 216. Identifique manualmente los movimientos sin UUID o proveedor.</p>
+        <summary className="cursor-pointer font-semibold text-slate-800">Auxiliar de retenciones por proveedor · <span className={c0}>{state.journal.length}</span> {state.journal.length === 1 ? 'movimiento' : 'movimientos'}</summary>
+        <p className="mt-2 font-sans text-xs text-slate-600">Compara los cargos diferidos en 119 con los abonos exigibles en 216. Identifica manualmente los movimientos sin UUID o proveedor.</p>
         {state.journal.map(row => <p key={row.id} className="break-words border-b border-slate-200 py-2 font-sans text-xs text-slate-700 last:border-b-0">
           <span className={c22}>{row.supplier ?? 'Proveedor por identificar'}</span> ·{' '}
           <span className={c228}>{row.uuid ?? 'Sin UUID'} · {row.code} · Cargo {money(row.dr)} · Abono {money(row.cr)} · {row.ref} · Póliza {row.voucher}</span>
@@ -103,8 +103,8 @@ function Month({ companyId,year,period,rfc }: Scope & { rfc: string }) {
       {last && <p className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs leading-relaxed text-blue-950">Última aprobación · <span className={c173}>{last.folio}</span> · <span className={c27}>{money(last.validated)}</span> validados · <span className={c0}>{money(last.credit)}</span> acreditable y <span className={c0}>{money(last.expense)}</span> no acreditable en <span className={c0}>{last.target}</span>.
         {last.validated > last.credit + last.expense && <> Principal validado sin distribuir <span className={c0}>{money(last.validated-last.credit-last.expense)}</span>.</>}
         {state.documents.some(d => !last.documents.includes(d.id) && Date.parse(d.created) >= Date.parse(last.created)) &&
-          ' Hay evidencia posterior. Revise diferencias antes de modificar la aplicación.'}</p>}
-      {!state.documents.length && <p className={c3}>Faltan declaración y acuse. Adjunte el recibo cuando exista pago.</p>}
+          ' Hay evidencia posterior. Revisa las diferencias antes de modificar la aplicación.'}</p>}
+      {!state.documents.length && <p className={c3}>Faltan declaración y acuse. Adjunta el recibo cuando exista pago.</p>}
       {folios.map(({ folio, f }) => {
         const sameDate = f.declaration && f.ack && f.declaration.filedOn === f.ack.filedOn;
         const approved = last?.folio === folio && JSON.stringify(last.documents) === JSON.stringify(f.documents);
@@ -132,7 +132,7 @@ function Month({ companyId,year,period,rfc }: Scope & { rfc: string }) {
         </article>;
       })}
       <details className="rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-        <summary className="cursor-pointer font-semibold text-slate-800">Historial y versiones · <span className={c0}>{state.documents.length}</span> documentos · <span className={c0}>{state.reviews.length}</span> revisiones</summary>
+        <summary className="cursor-pointer font-semibold text-slate-800">Historial y versiones · <span className={c0}>{state.documents.length}</span> {state.documents.length === 1 ? 'documento' : 'documentos'} · <span className={c0}>{state.reviews.length}</span> {state.reviews.length === 1 ? 'revisión' : 'revisiones'}</summary>
         {state.documents.map(d => <p key={d.id} className="break-all border-b border-slate-200 py-1.5 text-xs text-slate-700 last:border-b-0"><span className={c170}>{d.created}</span> · {d.author} · <span className="font-mono">{d.folio}</span> · {d.reason} ·{' '}
           <button className="cursor-pointer font-medium text-blue-800 underline underline-offset-2" type="button" onClick={() => download(d)}>{d.name}</button> · <span className={c31}>SHA-256 {d.hash}</span></p>)}
         {state.reviews.map(r => <p key={r.id} className="break-words border-b border-slate-200 py-1.5 text-xs text-slate-700 last:border-b-0"><span className={c170}>{r.created}</span> · {r.author} · <span className="font-mono">{r.folio}</span> · {r.origins} · {r.reason} · <span className={c0}>{money(r.validated)}</span> validados · <span className={c0}>{money(r.credit)}</span> aplicado en <span className={c0}>{r.target}</span></p>)}

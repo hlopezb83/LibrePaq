@@ -278,6 +278,7 @@ test('Acuses ofrece sólo declaraciones vigentes sin acuse y permite volver a la
   ]);
   expect(html(manual)).toContain('Declaración pendiente de acuse');
   expect(html(prefilled)).toContain('F-2 · 2025-11-15');
+  expect(html(prefilled)).toContain('Si la fecha es distinta, usa la captura manual.');
   for(const label of ['F-1 · 2025-11-15','VIEJA','OTRA','Versión anterior']) expect(html(prefilled)).not.toContain(label);
   for(const field of ['folio','filedOn']){
     const input=native(prefilled,'input').find(el=>el.name===field);
@@ -297,6 +298,7 @@ test('El expediente diferencia acuse pendiente, fecha distinta e IVA retenido si
     const pending=p.draw();
     expect(pending.markup).toContain('Una declaración sin acuse');
     expect(pending.markup).toContain('Falta acuse');
+    expect(pending.markup.replace(/<[^>]+>/g,'')).toContain('1 documento · 0 revisiones');
     p.request.mockResolvedValueOnce({...dossier,documents:[declaration,{...ack,filedOn:'2025-11-16'}]});
     await click(pending.tree,'Actualizar cotejo');
     const different=p.draw();

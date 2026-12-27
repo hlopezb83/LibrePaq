@@ -68,7 +68,8 @@ export function EvidenceForm({ dossier, rfc, run }: Props & { rfc: string }) {
       </select>
     </label>}
     {kind === 'ack' && <p className="col-span-full leading-relaxed text-slate-700">
-      Verifica el RFC, el periodo, el folio y la fecha en el acuse. Adjunta el recibo bancario por separado.
+      Verifica el RFC, el periodo, el folio y la fecha en el acuse.
+      {selected && ' Si la fecha es distinta, usa la captura manual.'}
     </p>}
     {field('RFC impreso en el documento','rfc')}
     <label className={c201}>Folio de la declaración
@@ -84,7 +85,7 @@ export function EvidenceForm({ dossier, rfc, run }: Props & { rfc: string }) {
       <option value="">Documento adicional</option>
       {versions.map(row => <option key={row.id} value={row.id}>{row.folio} · {row.name}</option>)}
     </select></label>}
-    {field('Motivo de la carga o sustitución','reason')}
+    {field(selected ? 'Motivo de la carga' : 'Motivo de la carga o sustitución','reason')}
     {(payment || kind === 'declaration') && <label className={c216}>
       {payment ? 'Principal pagado por obligación' : 'Importes declarados por obligación'} en MXN
       <textarea className={`${inputClass} font-mono`} rows={3} name="concepts" required
@@ -100,7 +101,8 @@ export function EvidenceForm({ dossier, rfc, run }: Props & { rfc: string }) {
       {field('Actualización','update','0')}
       {field('Recargos','surcharge','0')}
     </>}
-    <p className="col-span-full text-xs leading-relaxed text-slate-600">Coteje el original con los datos capturados. Adjuntar conserva el archivo y sus versiones. La validación del pago se hace por separado.</p>
+    <p className="col-span-full text-xs leading-relaxed text-slate-600">{kind === 'ack' ? 'El acuse acredita la presentación. Adjunta el recibo bancario por separado para revisar el pago.' :
+        'Coteja el original con los datos capturados. Se conservan el archivo y sus versiones. El pago se valida por separado.'}</p>
     <button className={getButtonClasses('primary', 'sm', 'justify-self-start self-end')}>Adjuntar al expediente</button>
   </form>;
 }
