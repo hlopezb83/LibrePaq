@@ -7,6 +7,7 @@ import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { BankReconciliationResponse } from '../../shared/types';
 import { matchesConciliacionQuery } from './useConciliacionFilters';
 import { BankStatementEmptyRow } from './BankStatementEmptyRow';
+import { possibleMatches } from './posiblesCruces';
 import { BankStatementRows } from './BankStatementRows';
 
 export interface BankStatementTableProps {
@@ -64,6 +65,7 @@ export function BankStatementTable({
   const isLocked = isPeriodLocked || isReadOnlyClient;
   const lockReason = isReadOnlyClient ? 'Modo solo lectura' : 'Periodo bloqueado ante el SAT';
   const hasSearch = searchQuery.trim().length > 0;
+  const candidates = toggleLine && onCreatePolizaFromBank && !isLocked ? possibleMatches(reconData) : undefined;
   const visibleLines = reconData.statementLines.filter((l) => {
     if (showOnlyPending && l.matchedMovementId) return false;
     return matchesConciliacionQuery(searchQuery, [
@@ -83,7 +85,7 @@ export function BankStatementTable({
     <SectionCard
       as="div"
       title={`1. Estado de Cuenta Bancario (${reconData.account.name})`}
-      subtitle={isReadOnlyClient ? undefined : onCreatePolizaFromBank ? 'Marca una o varias partidas pendientes para cruce manual 1:1, N:1 o N:M con Libros Contables' : 'Importes originales en USD. Consulta las pólizas en Libro Mayor.'}
+      subtitle={isReadOnlyClient ? undefined : onCreatePolizaFromBank ? 'Selecciona los movimientos del banco y después sus contrapartidas en Libros.' : 'Importes originales en USD. Consulta las pólizas en Libro Mayor.'}
       actions={
         <span className="text-[11px] font-mono tabular-nums text-slate-600">
           {visibleLines.length} de {reconData.statementLines.length} movimientos
@@ -100,7 +102,7 @@ export function BankStatementTable({
       </p>}
       <ListBlocks block={block} label="Movimientos bancarios" />
       <TableShell
-        tableClassName="bank-cards"
+        tableClassName="bank-cards bank-matching"
         caption="Movimientos del estado de cuenta bancario"
         stickyHeader
         className="max-h-[380px] overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
@@ -130,7 +132,7 @@ export function BankStatementTable({
                 isLocked={isLocked} searchQuery={searchQuery}
               />
             ) : (
-              <BankStatementRows evidence={evidence} viewOnly={isReadOnlyClient}
+              <BankStatementRows candidates={candidates} evidence={evidence} viewOnly={isReadOnlyClient}
                 isCreatePolizaPending={isCreatePolizaPending} onCreatePolizaFromBank={onCreatePolizaFromBank}
                 isUnmatchPending={isUnmatchPending} onUnmatchBankLine={onUnmatchBankLine}
                 onDeleteBankLine={onDeleteBankLine} isDeletePending={isDeletePending} selectedLineId={selectedLineId}
@@ -148,10 +150,10 @@ export function BankStatementTable({
                   Totales Banco ({visibleLines.length}):
                 </td>
                 <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
-                  <span className="md:hidden">Retiros </span>{formatCurrency(totalCargos)}
+                  <span className="xl:hidden">Retiros </span>{formatCurrency(totalCargos)}
                 </td>
                 <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
-                  <span className="md:hidden">Depósitos </span>{formatCurrency(totalAbonos)}
+                  <span className="xl:hidden">Depósitos </span>{formatCurrency(totalAbonos)}
                 </td>
                 <td colSpan={isReadOnlyClient ? 1 : 2} />
               </tr>

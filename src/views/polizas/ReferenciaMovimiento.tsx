@@ -1,3 +1,4 @@
+import { DatosPartida } from './DatosPartida';
 import { Input, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import { shouldTriggerDittoKey } from './polizaDirtyCheck';
@@ -63,60 +64,65 @@ export function ReferenciaMovimiento({
           );
         }}
       />
-      {cfdiUuids.length > 0 && (
-        <Select
-          size="sm"
-          disabled={isPeriodLocked}
-          aria-label={`UUID CFDI partida ${idx + 1}`}
-          value={mov.cfdiUuid ?? ''}
-          onChange={(e) => {
-            const val = e.target.value || null;
-            setMovements((prev) =>
-              prev.map((item, i) => (i === idx ? { ...item, cfdiUuid: val } : item))
-            );
-          }}
-          className="py-1! bg-slate-50! border-slate-200! text-[11px]! font-mono text-slate-600"
-        >
-          <option value="">UUID: Predeterminado cabecera</option>
-          {cfdiUuids.map((u) => {
-            const match = cfdisByUuid?.get(u.toUpperCase());
-            const counterparty = match
-              ? match.direction === 'EMITIDO'
-                ? match.receptorNombre
-                : match.emisorNombre
-              : '';
-            const label = match
-              ? `${match.serie}-${match.folio} · ${formatCurrency(match.total)} · ${counterparty}`
-              : `CFDI: ${u.slice(0, 14)}...`;
-            return (
-              <option key={u} value={u}>
-                {label}
-              </option>
-            );
-          })}
-        </Select>
-      )}
-      {businessSegments.length > 0 && (
-        <Select
-          size="sm"
-          disabled={isPeriodLocked}
-          aria-label={`Segmento de negocio partida ${idx + 1}`}
-          value={mov.businessSegmentId ?? ''}
-          onChange={(e) => {
-            const val = e.target.value || null;
-            setMovements((prev) =>
-              prev.map((item, i) => (i === idx ? { ...item, businessSegmentId: val } : item))
-            );
-          }}
-          className="py-1! bg-slate-50! border-slate-200! text-[11px]! text-slate-700"
-        >
-          <option value="">Segmento: Sin asignar</option>
-          {businessSegments.filter((s) => s.isActive || s.id === mov.businessSegmentId).map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.code} — {s.name}
-            </option>
-          ))}
-        </Select>
+      {(cfdiUuids.length > 0 || businessSegments.length > 0) && (
+        <DatosPartida number={idx + 1} className="flex-col gap-1"
+          label={cfdiUuids.length ? (businessSegments.length ? 'CFDI y segmento' : 'CFDI') : 'Segmento'}>
+          {cfdiUuids.length > 0 && (
+            <Select
+              size="sm"
+              disabled={isPeriodLocked}
+              aria-label={`UUID CFDI partida ${idx + 1}`}
+              value={mov.cfdiUuid ?? ''}
+              onChange={(e) => {
+                const val = e.target.value || null;
+                setMovements((prev) =>
+                  prev.map((item, i) => (i === idx ? { ...item, cfdiUuid: val } : item))
+                );
+              }}
+              className="py-1! bg-slate-50! border-slate-200! text-[11px]! font-mono text-slate-600"
+            >
+              <option value="">UUID: Predeterminado cabecera</option>
+              {cfdiUuids.map((u) => {
+                const match = cfdisByUuid?.get(u.toUpperCase());
+                const counterparty = match
+                  ? match.direction === 'EMITIDO'
+                    ? match.receptorNombre
+                    : match.emisorNombre
+                  : '';
+                const label = match
+                  ? `${match.serie}-${match.folio} · ${formatCurrency(match.total)} · ${counterparty}`
+                  : `CFDI: ${u.slice(0, 14)}...`;
+                return (
+                  <option key={u} value={u}>
+                    {label}
+                  </option>
+                );
+              })}
+            </Select>
+          )}
+          {businessSegments.length > 0 && (
+            <Select
+              size="sm"
+              disabled={isPeriodLocked}
+              aria-label={`Segmento de negocio partida ${idx + 1}`}
+              value={mov.businessSegmentId ?? ''}
+              onChange={(e) => {
+                const val = e.target.value || null;
+                setMovements((prev) =>
+                  prev.map((item, i) => (i === idx ? { ...item, businessSegmentId: val } : item))
+                );
+              }}
+              className="py-1! bg-slate-50! border-slate-200! text-[11px]! text-slate-700"
+            >
+              <option value="">Segmento: Sin asignar</option>
+              {businessSegments.filter((s) => s.isActive || s.id === mov.businessSegmentId).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.code} — {s.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </DatosPartida>
       )}
     </td>
   );

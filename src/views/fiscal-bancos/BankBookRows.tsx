@@ -81,14 +81,14 @@ export function BankBookRows({
             {bm.polizaFolio}
           </td>
           <td className="py-2.5 px-4 font-mono text-slate-600 w-[130px] whitespace-nowrap">
-            {bm.referencia && <span className="md:hidden">Ref. </span>}{bm.referencia}
+            {bm.referencia && <span className="xl:hidden">Ref. </span>}{bm.referencia}
           </td>
-          <td className="py-2.5 px-4 text-slate-800 max-w-[280px] truncate" title={bm.concepto}>{bm.concepto}</td>
+          <td className="py-2.5 px-4 text-slate-800 bank-concept max-w-[280px] whitespace-normal wrap-anywhere" title={bm.concepto}>{bm.concepto}</td>
           <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
-            {bm.cargoContable > 0 ? <><span className="md:hidden">Cargo </span>{formatCurrency(bm.cargoContable)}</> : <span className="hidden md:inline">—</span>}
+            {bm.cargoContable > 0 ? <><span className="xl:hidden">Cargo </span>{formatCurrency(bm.cargoContable)}</> : <span className="hidden xl:inline">—</span>}
           </td>
           <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
-            {bm.abonoContable > 0 ? <><span className="md:hidden">Abono </span>{formatCurrency(bm.abonoContable)}</> : <span className="hidden md:inline">—</span>}
+            {bm.abonoContable > 0 ? <><span className="xl:hidden">Abono </span>{formatCurrency(bm.abonoContable)}</> : <span className="hidden xl:inline">—</span>}
           </td>
           <td className="py-2.5 px-4 text-center w-[170px] whitespace-nowrap">
             {bm.isMatched ? (

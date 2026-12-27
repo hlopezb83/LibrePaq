@@ -456,6 +456,57 @@ html [data-sonner-toaster][data-sonner-theme='light'] {
 }
 
 /* La misma fila conserva foco, selección y acciones en los dos tamaños. */
+/* Las mismas celdas, etiquetas y controles se conservan al cambiar de ancho. */
+@media screen and (width < 64rem) {
+  table.journal-rows, .journal-rows :is(tbody, tfoot) {
+    display: block;
+    position: static;
+    min-width: 0;
+    width: 100%;
+  }
+  .journal-rows thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .journal-rows tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: .75rem;
+    gap: .5rem;
+    content-visibility: visible;
+  }
+  .journal-rows tr > td {
+    grid-column: 1 / -1;
+    min-width: 0;
+    width: auto;
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .journal-inputs tbody td:is(:nth-child(4), :nth-child(5)),
+  .journal-read tbody td:nth-last-child(-n+2),
+  .journal-rows tfoot td:is(:nth-child(2), :nth-child(3)) {
+    grid-column: auto;
+    text-align: left;
+  }
+  .journal-rows td::before {
+    display: block;
+    color: var(--color-slate-600);
+    font: 600 .75rem/1.5 var(--font-sans);
+  }
+  .journal-inputs tbody td:nth-child(2)::before { content: "Referencia"; }
+  .journal-inputs tbody td:nth-child(3)::before { content: "Concepto"; }
+  .journal-inputs tbody td:nth-child(4)::before, .journal-read tbody td:nth-child(5)::before,
+  .journal-rows tfoot td:nth-child(2)::before { content: "Cargo"; }
+  .journal-inputs tbody td:nth-child(5)::before, .journal-read tbody td:nth-child(6)::before,
+  .journal-rows tfoot td:nth-child(3)::before { content: "Abono"; }
+  .journal-inputs td:nth-child(6) { justify-self: end; }
+  .journal-rows tfoot td:empty { display: none; }
+}
+
 @media screen and (width < 48rem) {
   .cfdi-preview-tabs .erp-tab-scroller { flex-wrap: wrap; mask: none; }
   .cfdi-preview-tabs [role="tab"] { flex-grow: 1; padding-inline: .5rem; min-height: 36px; }
@@ -493,6 +544,25 @@ html [data-sonner-toaster][data-sonner-theme='light'] {
   .bank-cards td:has(input[type=checkbox]) { justify-self: start; }
   .bank-cards td > .inline-flex { flex-wrap: wrap; }
   .bank-cards button { min-height: 36px; }
+}
+
+/* Tablas de conciliación con espacio para revisar y confirmar desde una ventana mediana. */
+@media screen and (width < 80rem) {
+  .bank-matching tr { content-visibility: visible; }
+  .bank-matching :is(input, button, tr) { scroll-margin-block: 5rem 13rem; }
+}
+@media screen and (48rem <= width < 80rem) {
+  table.bank-matching, .bank-matching :is(tbody, tfoot) { display: block; width: 100%; }
+  .bank-matching thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .bank-matching tr { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; padding: .875rem 1rem; }
+  .bank-matching tr td {
+    display: block; width: auto; padding: 0; max-width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere;
+  }
+  .bank-matching td:has(> .hidden:only-child), .bank-matching td:empty { display: none; }
+  .bank-matching td.bank-concept { flex: 1 1 15rem; min-width: 0; }
+  .bank-matching td.bank-concept > div:first-child { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .bank-matching td.bank-actions { margin-left: auto; }
+  .bank-matching td.tabular-nums.text-right { font-size: .875rem; font-weight: 700; }
 }
 
 @media print {

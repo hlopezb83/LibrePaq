@@ -12,6 +12,7 @@ import { PolizaImportModal } from '../src/views/polizas/PolizaImportModal';
 import { expect, test, mock, spyOn } from 'bun:test';
 import { reportData } from './reportes-escenarios';
 import { render } from './fiscal-bancos-render';
+import { PolizaCardMovementsTable } from '../src/views/polizas/PolizaCardMovementsTable';
 import { PolizaCardItem } from '../src/views/polizas/PolizaCardItem';
 import { PolizasFilterBar } from '../src/views/polizas/PolizasFilterBar';
 import { PolizasView } from '../src/views/PolizasView';
@@ -34,6 +35,19 @@ const filters = {
   onNewPoliza:noop,onExportCsv:noop,onCloseYear:noop,isCloseYearPending:false,currentYear:2026,currentPeriod:10,
   onOpenTemplatesModal:noop,onOpenImportModal:noop,onOpenAsambleaModal:noop,onOpenPedimentoModal:noop,onPrintPdf:noop,
 };
+
+test('Los datos adicionales de una partida conservan el UUID y el segmento aunque se oculte el catálogo', () => {
+  const segment = { id:'REPARTO-123', companyId:pol.companyId, code:'R01', name:'Reparto local', isActive:false };
+  const movements = pol.movements.map((m,i) => i ? m : { ...m, businessSegmentId:segment.id, cfdiUuid:uuid });
+  const html = (withCatalog:boolean) => render(<PolizaCardMovementsTable pol={{...pol,movements}}
+    businessSegments={withCatalog ? [segment] : []} onOpenLedger={noop} />,true,client());
+  const full = html(true);
+  expect(full).toContain('Datos adicionales de la partida 1');
+  expect(full).toContain('aria-expanded="false"');
+  expect(full).toContain('Copiar UUID CFDI ' + uuid);
+  expect(full).toContain('R01 — Reparto local');
+  expect(html(false)).toContain('Segmento (REPARTO-)');
+});
 
 for (const closed of [true,false]) {
   test('Vista de pólizas por rol y periodo cerrado ' + closed, () => {
@@ -145,5 +159,5 @@ test('La navegación desde un CFDI conserva el periodo y protege las pólizas de
   const url = '/polizas?' + new URLSearchParams(linkedPolizaSearch(p));
   const html = render(<PolizasView/>,false,client(),url);
   expect(html.replace(/<[^>]+>/g,' ')).toContain('Póliza vinculada al CFDI · P10/2024 · Consulta histórica de solo lectura');
-  expect(html).toContain('Ver periodo activo');
+  expect(html).toContain('Ver todas las pólizas del periodo activo');
 });

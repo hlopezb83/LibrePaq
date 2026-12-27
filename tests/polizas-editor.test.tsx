@@ -12,6 +12,34 @@ import { PolizaEditorModal, useEditorPoliza, type PolizaEditorModalProps } from 
 import { PolizaTemplatesModal, usePlantillasPoliza } from '../src/views/polizas/PolizaTemplatesModal';
 import { PolizaImportModal } from '../src/views/polizas/PolizaImportModal';
 
+import { createPolizaSnapshot } from '../src/views/polizas/polizaDirtyCheck';
+
+test('Editar desde otro periodo conserva el folio y distingue importes, cuentas y fecha', () => {
+  const props = editor(false, true);
+  const draft = props.draftState;
+  draft.editingFolio = 73;
+  draft.editingPolizaPeriodo = 10;
+  draft.initialSnapshot = createPolizaSnapshot(draft);
+  draft.isDateDifferentPeriod = true;
+  props.context.currentPeriod = 11;
+  props.actions.onUseActivePeriodDate = () => { throw Error('No sustituir la fecha de una póliza guardada'); };
+  const html = () => render(<PolizaEditorModal {...props}/>).replace(/<[^>]+>/g, '');
+  expect(html()).toContain('Editar ingreso 73');
+  expect(html()).toContain('Periodo activo P11/2026 · Asiento P10/2026');
+  expect(html()).not.toContain('Usar fecha del periodo activo');
+  draft.movements = draft.movements.map((m, i) => i ? m : {...m,accountId:'sin-destino'});
+  expect(html()).toContain('1 cuenta modificada · Importes sin cambios');
+  expect(html()).toContain('→ Sin cuenta');
+  draft.movements[0]!.cargo += 1;
+  draft.fecha = '2026-10-11';
+  expect(html()).toContain('Revisar importes · Fecha modificada');
+  expect(html()).not.toContain('Importes sin cambios');
+  draft.movements.pop();
+  expect(html()).toContain('Cambió el número de partidas');
+  props.context.isPendingSave = true;
+  expect(html()).toContain('Actualizando partidas');
+});
+
 const noop = () => {};
 const { common: { company }, bank, current, client } = reportData();
 const accounts = current.trialBalance;

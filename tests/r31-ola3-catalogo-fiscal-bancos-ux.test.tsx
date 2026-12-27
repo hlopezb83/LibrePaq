@@ -52,7 +52,7 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
     expect(padronTableSrc).toContain('onDeleteThirdParty(tp.id, { onSettled: () => setPendingDeleteId(null) })');
   });
 
-  it('[UX-BA-01] Tablas de bancos y activos fijos aplican max-w-[280px] truncate y title a textos largos', () => {
+  it('[UX-BA-01] El concepto en Libros se puede leer completo y las tablas conservan el título del texto largo', () => {
     const bankHtml = renderToStaticMarkup(
       <BankStatementTable
         reconData={SAMPLE_RECON}
@@ -67,7 +67,7 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
     expect(bankHtml).toContain(`title="${SAMPLE_RECON.statementLines[0]!.descripcion}"`);
 
     const bookHtml = renderToStaticMarkup(<BankBookMovementsTable reconData={SAMPLE_RECON} />);
-    expect(bookHtml).toContain('max-w-[280px] truncate');
+    expect(bookHtml).toContain('max-w-[280px] whitespace-normal wrap-anywhere');
     expect(bookHtml).toContain(`title="${SAMPLE_RECON.bookMovements[0]!.concepto}"`);
 
     const assetHtml = renderToStaticMarkup(

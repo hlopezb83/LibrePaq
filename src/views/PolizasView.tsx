@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { McpProposalsLink } from './librecarga/McpProposalsLink';
 import { countMovementsMissingAccount } from './polizas/polizaEditorHelpers';
 import { Button } from '../components/ui';
@@ -38,6 +39,19 @@ export function PolizasView() {
       .catch(() => { win.close(); toast.error('No se pudo cargar la lista completa de pólizas.'); });
   };
 
+  const target = useRef<HTMLDivElement>(null);
+  const linkedId = m.linked?.id;
+  const ready = !m.isLoading && !m.isError && m.filteredPolizas.length === 1;
+  useEffect(() => {
+    if (!linkedId || !ready) return;
+    const heading = target.current?.querySelector('h2');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      target.current?.scrollIntoView?.({ block: 'start' });
+    }
+  }, [linkedId, ready]);
+
   const editor = buildPolizaEditorGroups({
     ...m,
     isPendingSave: m.savePolizaMutation.isPending,
@@ -50,15 +64,15 @@ export function PolizasView() {
 
   return (
     <div className="space-y-4">
-      <McpProposalsLink label="Solicitudes pendientes de IA" />
+      {!m.linked && <McpProposalsLink label="Solicitudes pendientes de IA" />}
       {m.linked && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
-          <span>Póliza vinculada al CFDI · P{m.linked.period}/{m.linked.year}{m.historical ? ' · Consulta histórica de solo lectura' : ''}</span>
-          <Button variant="secondary" size="sm" onClick={m.clearAllFilters}>Ver periodo activo</Button>
+          <span>Póliza vinculada al CFDI · P{String(m.linked.period).padStart(2, '0')}/{m.linked.year}{m.historical ? ' · Consulta histórica de solo lectura' : ''}</span>
+          <Button variant="secondary" size="sm" onClick={m.clearAllFilters}>Ver todas las pólizas del periodo activo</Button>
         </div>
       )}
       {/* Cabecera, Filtros y Acciones */}
-      <PolizasFilterBar
+      {!m.linked && <PolizasFilterBar
         currentYear={m.currentYear}
         currentPeriod={m.currentPeriod}
         summary={m.summary}
@@ -110,9 +124,11 @@ export function PolizasView() {
         onPrintPdf={printAll}
         onCloseYear={() => m.closeYearMutation.mutateAsync().catch(() => undefined)}
         isCloseYearPending={m.closeYearMutation.isPending}
-      />
+      />}
 
-      <ResultadosPolizas m={m} openLedger={openLedger} handlePrintPdf={handlePrintPdf} />
+      <div ref={target} className="scroll-mt-40 min-w-0">
+        <ResultadosPolizas m={m} openLedger={openLedger} handlePrintPdf={handlePrintPdf} />
+      </div>
 
       {/* Modal de Captura o Edición de Pólizas */}
       <PolizaEditorModal

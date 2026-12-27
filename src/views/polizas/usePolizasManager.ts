@@ -162,6 +162,7 @@ export function usePolizasManager() {
     filteredPolizas, filteredPolizasTotals, ...searchFilters, clearAllFilters, compactMode, setCompactMode,
     expandedIds, setExpandedIds, confirmDeleteId, setConfirmDeleteId, confirmReverseId, setConfirmReverseId,
     copiedPolizaId, isEditorOpen, setIsEditorOpen, editingPolizaId,
+    editingFolio: editingPoliza?.folio, editingPolizaPeriodo,
     editorSessionId, initialSnapshot, handleUseActivePeriodDate,
     tipo, setTipo, fecha, setFecha, concepto, setConcepto,
     cfdiUuid, cfdiUuids, pendingCfdiOverwriteUuid, setPendingCfdiOverwriteUuid, formError, setFormError,
