@@ -1,7 +1,7 @@
 import type React from 'react';
 
 export type EmptyStateTone = 'slate' | 'blue' | 'emerald' | 'red';
-export type EmptyStateSurface = 'light' | 'dark';
+type EmptyStateSurface = 'light' | 'dark';
 
 const ICON_BOX_TONES: Record<EmptyStateSurface, Record<EmptyStateTone, string>> = {
   light: {

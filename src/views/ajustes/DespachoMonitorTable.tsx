@@ -59,7 +59,7 @@ export function DespachoMonitorTable({
             >
               <th scope="row" className="py-2 px-2 text-left font-normal">
                 <div className="font-bold text-slate-900 flex items-center gap-1 min-w-0">
-                  <span className="truncate max-w-[130px] xl:max-w-[155px]" title={row.companyName}>{row.companyName}</span>
+                  <span className="truncate max-w-[120px] xl:max-w-[140px] 2xl:max-w-[180px]" title={row.companyName}>{row.companyName}</span>
                   {isActive && (
                     <StatusBadge tone="blue" shape="tag">
                       Activa
@@ -136,8 +136,8 @@ export function DespachoMonitorTable({
               </td>
               <td className="py-2 px-1.5 whitespace-nowrap">{renderFielBadge(row.fielStatus, row.fielDaysRemaining)}</td>
               <td className="py-2 px-1.5 text-center whitespace-nowrap">{renderOverallPill(row.overallTrafficLight)}</td>
-              <td className="py-2 pl-1.5 pr-3 text-right whitespace-nowrap">
-                <div className="inline-flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+              <td className="py-2 pl-1.5 pr-3 text-right">
+                <div className="inline-flex flex-wrap items-center justify-end gap-1 max-w-[148px] 2xl:max-w-none" onClick={(e) => e.stopPropagation()}>
                   <Button
                     size="sm"
                     variant="secondary"
