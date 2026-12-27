@@ -254,9 +254,9 @@ test('Bancos vuelve a consultar al guardar una póliza y bloquea el envío de gr
   const queries=[localApiClient,supabaseCloudApi].map(api=>spyOn(api,'getBankReconciliation').mockResolvedValue(posted));
   const submits=[localApiClient,supabaseCloudApi].map(api=>spyOn(api,'manualMatchBankLine').mockRejectedValue(Error('BANK_ALREADY_MATCHED')));
   const calls=()=>queries.flatMap(s=>s.mock.calls).length;
-  function Demo(){
+  function Demo({ enabled=true }:{enabled?:boolean}){
     const bank=useBancosTabState({activeCompanyId:scope.company,accounts:[data.account],currentYear:2026,
-      currentPeriod:10,isPeriodLocked:false,enabled:true});
+      currentPeriod:10,isPeriodLocked:false,enabled});
     const actions=useConciliacionTabActions({companyId:scope.company,companyName:'Demo',companyRfc:'XAXX010101000',
       effectiveBankId:scope.account,year:2026,period:10,isWriteLocked:false,individualOnly:true,
       reconData:bank.reconData,reconFormula:bank.reconFormula});
@@ -269,6 +269,9 @@ test('Bancos vuelve a consultar al guardar una póliza y bloquea el envío de gr
   try{
     await conPantalla(async p=>{
       Object.defineProperty(window,'BroadcastChannel',{configurable:true,value:BroadcastChannel});
+      await p.render(<ToastProvider><Demo enabled={false}/></ToastProvider>);
+      avisarCambioPoliza(scope.company);
+      expect(calls()).toBe(0);
       await p.render(<ToastProvider><Demo/></ToastProvider>);
       await p.esperar(()=>calls()>0 && p.client.isFetching()===0);
       const first=calls();
