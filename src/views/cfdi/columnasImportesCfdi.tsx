@@ -25,7 +25,7 @@ export function columnasImportesCfdi({
               {formatCurrency(info.getValue())}
             </div>
             {row.descuento > 0 && (
-              <div className="text-[10px] text-amber-700 font-normal">
+              <div className="text-[11px] text-amber-700 font-normal">
                 (-) Descuento {formatCurrency(row.descuento)}
               </div>
             )}
@@ -53,7 +53,7 @@ export function columnasImportesCfdi({
         return (
           <div className="text-right font-mono text-red-700 font-semibold whitespace-nowrap tabular-nums">
             <div>-{formatCurrency(totalRet)}</div>
-            <div className="text-[10px] text-slate-600 font-normal">
+            <div className="text-[11px] text-slate-600 font-normal">
               ISR: {formatCurrency(row.isrRetenido)} | IVA: {formatCurrency(row.ivaRetenido)}
             </div>
           </div>
@@ -86,16 +86,16 @@ export function columnasImportesCfdi({
             {(isFx || row.isForeignNoCfdi || row.tipoCambioInvalido === true) && (
               <div className="flex items-center justify-end gap-1 flex-wrap">
                 {row.tipoCambioInvalido === true ? (
-                  <StatusBadge tone="red" shape="tag" className="font-mono text-[10px]">
+                  <StatusBadge tone="red" shape="tag" className="font-mono text-[11px]">
                     {cur} · TC inválido
                   </StatusBadge>
                 ) : isFx ? (
-                  <StatusBadge tone="blue" shape="tag" className="font-mono text-[10px]">
+                  <StatusBadge tone="blue" shape="tag" className="font-mono text-[11px]">
                     {cur} · TC {(row.tipoCambio || 1).toFixed(2)}
                   </StatusBadge>
                 ) : null}
                 {row.isForeignNoCfdi && (
-                  <StatusBadge tone="purple" shape="tag" className="text-[10px]">
+                  <StatusBadge tone="purple" shape="tag" className="text-[11px]">
                     {row.libreCargaReversed ? 'Sin CFDI · Revertido' : 'Sin CFDI'}
                   </StatusBadge>
                 )}

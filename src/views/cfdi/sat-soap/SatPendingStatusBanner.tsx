@@ -71,21 +71,21 @@ export function SatPendingStatusBanner({
           <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
           <div className="text-[11px] leading-tight">
             <div className="font-bold text-emerald-950">1. Petición Aceptada</div>
-            <div className="text-[10px] text-emerald-700">Firmada con e.firma</div>
+            <div className="text-[11px] text-emerald-700">Firmada con e.firma</div>
           </div>
         </div>
         <div className="flex items-center gap-2 p-2.5 rounded-xl bg-blue-50/60 border border-blue-200">
           <Clock className="w-4 h-4 text-blue-700 animate-pulse shrink-0" aria-hidden="true" />
           <div className="text-[11px] leading-tight">
             <div className="font-bold text-blue-950">2. SAT Preparando ZIP</div>
-            <div className="text-[10px] text-blue-700">Por lotes (15-90 min)</div>
+            <div className="text-[11px] text-blue-700">Por lotes (15-90 min)</div>
           </div>
         </div>
         <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
           <CloudDownload className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
           <div className="text-[11px] leading-tight">
             <div className="font-bold text-slate-700">3. Bóveda ADD</div>
-            <div className="text-[10px] text-slate-600">Auto-descarga de fondo</div>
+            <div className="text-[11px] text-slate-600">Auto-descarga de fondo</div>
           </div>
         </div>
       </div>
@@ -97,7 +97,7 @@ export function SatPendingStatusBanner({
       </p>
 
       <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1 font-mono text-[11px] text-slate-800">
-        <span className="text-[10px] uppercase font-bold text-slate-600 block">
+        <span className="text-[11px] uppercase font-bold text-slate-600 block">
           Folios oficiales asignados por el SAT:
         </span>
         {pendingRequests.slice(0, 2).map((r) => (

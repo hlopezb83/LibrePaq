@@ -128,7 +128,7 @@ export function columnaNombre({ onSelectAccount, onOpenLedger }: Pick<UseCatalog
             onSelectAccount(row.id);
             onOpenLedger(row.id);
           }}
-          className={`min-h-[24px] inline-flex items-center text-left hover:text-blue-800 cursor-pointer max-w-[140px] lg:max-w-[155px] xl:max-w-[175px] 2xl:max-w-[300px] ${
+          className={`min-h-[24px] inline-flex items-center text-left hover:text-blue-800 cursor-pointer max-w-[125px] lg:max-w-[135px] xl:max-w-[165px] 2xl:max-w-[300px] ${
             row.level === 1
               ? 'font-bold text-slate-900 uppercase tracking-tight text-xs'
               : row.level === 2

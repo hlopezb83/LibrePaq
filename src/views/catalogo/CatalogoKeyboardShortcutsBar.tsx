@@ -20,7 +20,7 @@ export function CatalogoKeyboardShortcutsBar({
   onClearSelection
 }: CatalogoKeyboardShortcutsBarProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[10.5px] text-slate-600 font-mono no-print">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600 font-mono no-print">
       <div className="hidden md:flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1">
           <Kbd>F3</Kbd>

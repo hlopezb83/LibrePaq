@@ -98,7 +98,7 @@ export function CfdiTerceroCell({
       </div>
       <div className="flex items-center gap-1 mt-0.5">
         <span
-          className={`text-[10px] font-mono text-slate-600 whitespace-nowrap ${
+          className={`text-[11px] font-mono text-slate-600 whitespace-nowrap ${
             isCancelled ? 'line-through decoration-slate-500' : ''
           }`}
           title={row.uuid}

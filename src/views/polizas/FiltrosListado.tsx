@@ -67,7 +67,7 @@ export function FiltrosListado(estado: ReturnType<typeof useFiltrosListado>) {
               className="w-full md:w-auto after:hidden [&_.erp-tab-scroller]:flex-wrap [&_.erp-tab-scroller]:overflow-visible"
             />
 
-            <div className="h-4 w-px bg-slate-300 mx-0.5 hidden sm:block" aria-hidden="true" />
+            <div className="h-4 w-px bg-slate-300 mx-0.5 hidden xl:block" aria-hidden="true" />
 
             <SegmentedControl
               ariaLabel="Filtrar por comprobante digital"

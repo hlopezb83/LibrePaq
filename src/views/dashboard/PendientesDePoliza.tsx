@@ -96,7 +96,7 @@ export function PendientesDePoliza(estado: ReturnType<typeof useComprobantesPend
                       <div className="text-sm font-bold font-mono tabular-nums text-slate-900">
                         {formatCurrency(cfdi.total)}
                       </div>
-                      <div className="text-[10px] text-slate-600 font-mono tabular-nums">
+                      <div className="text-[11px] text-slate-600 font-mono tabular-nums">
                         IVA: {formatCurrency(cfdi.ivaTrasladado)}
                       </div>
                     </div>

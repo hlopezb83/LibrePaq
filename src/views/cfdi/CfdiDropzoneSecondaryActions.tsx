@@ -63,7 +63,7 @@ export function CfdiDropzoneSecondaryActions({
 
   return (
     <>
-      <div className="hidden lg:contents">
+      <div className="hidden 2xl:contents">
         {!isReadOnlyClient && (
           <Button
             variant="secondary"
@@ -120,7 +120,7 @@ export function CfdiDropzoneSecondaryActions({
         )}
       </div>
 
-      <div className="lg:hidden">
+      <div className="2xl:hidden">
         <DropdownMenu
           triggerLabel="Más acciones"
           triggerVariant="secondary"

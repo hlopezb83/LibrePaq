@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, SectionCard } from '../../components/ui';
+import { AlertBanner, Button, SectionCard } from '../../components/ui';
 import { manageFiscalTeam } from '../../lib/fiscal-dossier';
 import type { FiscalChange, FiscalTeam } from '../../shared/fiscal-dossier';
 import type { Company } from '../../shared/types';
@@ -33,14 +33,18 @@ export function PermisosExpediente({ company,members }: {
     actions={<Button size="sm" variant="secondary" disabled={busy} onClick={()=>update()}>
       {team ? 'Actualizar permisos' : 'Consultar permisos'}
     </Button>}>
-    <p className="text-sm text-slate-700">Cada autorización se aplica sólo a esta empresa. El colaborador podrá consultar, descargar y adjuntar documentos.</p>
-    <p role="status" className="text-sm font-medium">{busy ? 'Consultando permisos…' : notice}</p>
+    <p className="text-xs text-slate-700">Cada autorización se aplica sólo a esta empresa. El colaborador podrá consultar, descargar y adjuntar documentos.</p>
+    {(busy || notice) && (
+      <AlertBanner tone={notice.startsWith('No se pudo') ? 'danger' : 'info'} liveMode="status">
+        {busy ? 'Consultando permisos…' : notice}
+      </AlertBanner>
+    )}
     {team && (team.verified ? <>
-      <p className="text-sm font-medium text-emerald-800">Como titular del despacho tienes acceso al expediente y puedes aprobar revisiones.</p>
+      <p className="text-xs font-medium text-emerald-800">Como titular del despacho tienes acceso al expediente y puedes aprobar revisiones.</p>
       {visible.length ? <ul className="divide-y divide-slate-200">
         {visible.map(row=><li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-          <div className="min-w-0 text-sm">
-            <strong className="break-all">{row.email}</strong>
+          <div className="min-w-0 text-xs text-slate-700">
+            <strong className="break-all text-slate-900">{row.email}</strong>
             <p>{row.authorized ? 'Con acceso' : 'Sin acceso'} · {row.canApprove ? 'Incluye aprobación de revisiones' : 'Sin aprobación de revisiones'}</p>
           </div>
           <Button size="sm" variant={row.authorized ? 'danger-outline' : 'primary'} disabled={busy}
@@ -49,7 +53,7 @@ export function PermisosExpediente({ company,members }: {
             {row.authorized ? 'Retirar acceso' : 'Autorizar expediente'}
           </Button>
         </li>)}
-      </ul> : <p className="text-sm">Aún no hay colaboradores elegibles. Invita a un socio, contador o auxiliar, asígnale esta empresa y espera a que inicie sesión. Después actualiza los miembros y los permisos.</p>}
-    </> : <p className="text-sm">La autorización por el titular requiere un despacho verificado. Solicita la verificación a soporte de LibrePaq.</p>)}
+      </ul> : <p className="text-xs text-slate-600">Aún no hay colaboradores elegibles. Invita a un socio, contador o auxiliar, asígnale esta empresa y espera a que inicie sesión. Después actualiza los miembros y los permisos.</p>}
+    </> : <p className="text-xs text-slate-600">La autorización por el titular requiere un despacho verificado. Solicita la verificación a soporte de LibrePaq.</p>)}
   </SectionCard>;
 }

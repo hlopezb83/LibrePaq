@@ -39,9 +39,9 @@ export function makeFielDropHandlers(
 
 export function getDropzoneClass(isReadOnly: boolean, hasFile: boolean, isDraggingOver = false): string {
   const base =
-    'relative border-2 border-dashed rounded-xl p-3.5 text-center flex flex-col items-center justify-center gap-1 transition focus-within:outline-2 focus-within:outline-blue-700 focus-within:outline-offset-2 focus-within:border-blue-600';
-  if (isReadOnly) return `${base} border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed opacity-70`;
-  if (isDraggingOver) return `${base} border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/30 text-blue-950 cursor-copy`;
-  if (hasFile) return `${base} border-emerald-300 bg-emerald-50/40 text-emerald-900 cursor-pointer`;
-  return `${base} border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/30 cursor-pointer`;
+    'relative border-2 border-dashed rounded-2xl p-4 text-center flex flex-col items-center justify-center gap-1.5 transition-colors duration-200 focus-within:outline-2 focus-within:outline-blue-700 focus-within:outline-offset-2 focus-within:border-blue-600';
+  if (isReadOnly) return `${base} border-slate-200 bg-slate-100/70 text-slate-600 cursor-not-allowed opacity-75`;
+  if (isDraggingOver) return `${base} border-blue-600 bg-blue-50/90 ring-4 ring-blue-500/20 text-blue-950 cursor-copy`;
+  if (hasFile) return `${base} border-emerald-400/80 bg-emerald-50/40 text-emerald-900 cursor-pointer`;
+  return `${base} border-slate-300 hover:border-blue-400 bg-white hover:bg-blue-50/30 cursor-pointer`;
 }

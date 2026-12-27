@@ -104,7 +104,7 @@ export function columnasSeleccionCfdi({
             {(row.tipoComprobante === 'P' || row.tipoComprobante === 'N') &&
               row.fechaPago &&
               row.fechaPago !== row.fecha.slice(0, 10) && (
-                <div className="text-[10px] font-mono text-blue-700 pl-4.5 whitespace-nowrap">
+                <div className="text-[11px] font-mono text-blue-700 pl-4.5 whitespace-nowrap">
                   Pago: {formatShortDate(row.fechaPago)}
                 </div>
               )}
