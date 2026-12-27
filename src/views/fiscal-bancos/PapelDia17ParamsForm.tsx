@@ -84,11 +84,6 @@ export function PapelDia17ParamsForm({
         />
       </FormField>
 
-      <p className="text-xs text-muted-foreground">
-        Captura histórica de IVA retenido (sin efecto fiscal) $ {draftParams.ivaRetEnteradoAnt}.
-        Revise y apruebe el entero en el expediente fiscal del mes de origen.
-      </p>
-
       <FormField label="TC Cierre USD (DOF)" htmlFor="dia17-tc-cierre-usd" error={tcUsdError}>
         <Input
           id="dia17-tc-cierre-usd"
@@ -147,6 +142,11 @@ export function PapelDia17ParamsForm({
           </Button>
         )}
       </div>
+
+      <p className="col-span-full rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-600">
+        Captura histórica de IVA retenido (sin efecto fiscal) <span className="font-mono tabular-nums">$ {draftParams.ivaRetEnteradoAnt}</span>.
+        Revise y apruebe el entero en el expediente fiscal del mes de origen.
+      </p>
     </form>
   );
 }

@@ -56,7 +56,7 @@ export function BalanzaToolbar({
       <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
         {isTrialBalanced ? (
           <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>
-            Sumas Iguales Verificadas ✔
+            Sumas Iguales Verificadas
           </StatusBadge>
         ) : (
           <StatusBadge tone="amber" icon={<AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />}>

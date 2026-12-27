@@ -62,7 +62,7 @@ export function ContenidoBalanza(estado: ReturnType<typeof useBalanza>) {
       <TableShell
         scrollContainerRef={parentRef}
         stickyHeader
-        maxHeightClassName="max-h-[min(480px,55dvh)]"
+        maxHeightClassName="max-h-[min(440px,calc(100dvh-340px))]"
         className="[scrollbar-gutter:stable]"
         caption={`Balanza de comprobación de ${company.name} en ${mesNombre} ${ejercicio}`}
       >

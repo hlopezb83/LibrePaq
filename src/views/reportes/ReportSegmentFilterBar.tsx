@@ -57,11 +57,11 @@ export function ReportSegmentFilterBar({
             </option>
           ))}
         </Select>
-        <StatusBadge tone={activeSegment ? 'blue' : 'slate'}>
-          {activeSegment
-            ? `${activeSegment.code} — ${activeSegment.name}`
-            : 'Consolidado (Toda la empresa)'}
-        </StatusBadge>
+        {activeSegment && (
+          <StatusBadge tone="blue">
+            {activeSegment.code} — {activeSegment.name}
+          </StatusBadge>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

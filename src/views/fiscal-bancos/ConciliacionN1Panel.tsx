@@ -80,7 +80,7 @@ export function ConciliacionN1Panel({
                     ({formatCurrency(p.bankAmount)})
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-600 flex flex-wrap items-center gap-1.5">
+                <div className="text-xs text-slate-600 flex flex-wrap items-center gap-1.5">
                   {p.movements.map((m) => (
                     <span
                       key={m.movementId}
