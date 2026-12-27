@@ -65,6 +65,8 @@ export interface BankReconciliationResponse {
     movementId: string;
     polizaId: string;
     polizaFolio: string;
+    polizaEjercicio?: number;
+    polizaPeriodo?: number;
     fecha: string;
     referencia: string;
     concepto: string;

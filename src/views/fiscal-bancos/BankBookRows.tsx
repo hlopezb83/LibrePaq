@@ -1,4 +1,5 @@
 import { CheckCircle2 } from 'lucide-react';
+import { FolioEnLibros } from './FolioEnLibros';
 import { Checkbox, StatusBadge } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankReconciliationResponse } from '../../shared/types';
@@ -8,13 +9,14 @@ type BankBookRowsProps = Pick<BankBookMovementsTableProps,
   'highlightAmount' | 'selectedBankDirection' | 'isWriteLocked' | 'selectedBookMovementIds' |
   'selectedBookMovementId'
 > & {
+  companyId?: string;
   visibleMovements: BankReconciliationResponse['bookMovements'];
   toggleMov: ((movementId: string) => void) | undefined;
 };
 
 export function BankBookRows({
   highlightAmount, selectedBankDirection, isWriteLocked, selectedBookMovementIds,
-  selectedBookMovementId, visibleMovements, toggleMov
+  selectedBookMovementId, visibleMovements, toggleMov, companyId
 }: BankBookRowsProps) {
   return (
     visibleMovements.map((bm) => {
@@ -77,8 +79,8 @@ export function BankBookRows({
             {isSelected && <span className="visually-hidden"> (Partida seleccionada para cruce)</span>}
             {!isSelected && isCandidateMatch && <span className="visually-hidden"> (Posible cruce con banco)</span>}
           </td>
-          <td className="py-2.5 px-4 font-mono font-bold text-blue-800 w-[130px] whitespace-nowrap">
-            {bm.polizaFolio}
+          <td className="py-2.5 px-4 font-mono font-bold text-slate-800 w-[130px] whitespace-nowrap">
+            <FolioEnLibros companyId={companyId} row={bm} />
           </td>
           <td className="py-2.5 px-4 font-mono text-slate-600 w-[130px] whitespace-nowrap">
             {bm.referencia && <span className="xl:hidden">Ref. </span>}{bm.referencia}

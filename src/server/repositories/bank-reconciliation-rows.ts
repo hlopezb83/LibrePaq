@@ -60,6 +60,8 @@ export function buildSqliteReconRows(params: {
       movementId: b.movement_id,
       polizaId: b.poliza_id,
       polizaFolio: b.poliza_folio,
+      polizaEjercicio: Number(b.ejercicio),
+      polizaPeriodo: Number(b.periodo),
       fecha: b.fecha,
       referencia: b.referencia,
       concepto: b.concepto,

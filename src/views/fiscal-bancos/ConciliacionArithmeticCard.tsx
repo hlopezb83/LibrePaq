@@ -1,4 +1,5 @@
 import { EstadoPartidas } from './EstadoPartidas';
+import { PistaApertura } from './PistaApertura';
 import { useComparacionSaldo } from './useComparacionSaldo';
 import type { StatementReceipt } from '../../lib/librecarga/estados';
 import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
@@ -8,6 +9,7 @@ import type { BankReconciliationResponse, ReconciliationFormulaData } from '../.
 import { computeBankReconciliationProof } from './BankReconciliationExport';
 
 interface ConciliacionArithmeticCardProps {
+  actor?: string;
   compact?: boolean;
   verified?: StatementReceipt;
   reconData: BankReconciliationResponse;
@@ -23,6 +25,7 @@ interface ConciliacionArithmeticCardProps {
 export function ConciliacionArithmeticCard({
   reconData,
   reconFormula,
+  actor,
   compact = false,
   verified,
   bankStatementFinalBalance: captured,
@@ -172,6 +175,8 @@ export function ConciliacionArithmeticCard({
   return <SectionCard as="div" className="text-slate-900" bodyClassName="space-y-3 text-sm">
     {summary}
     {notice}
+    {usingPdf && verified && actor && proof && !proof.isCuadrada &&
+      <PistaApertura data={reconData} actor={actor} receipt={verified} difference={proof.diferenciaCuadre} />}
     {compact ? <details>
       <summary className="cursor-pointer py-2 font-semibold text-blue-800">Ver cálculo y saldos de conciliación</summary>
       <div className="space-y-3">{breakdown}</div>

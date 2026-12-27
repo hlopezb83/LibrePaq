@@ -20,7 +20,8 @@ import { data, entry, receipt, scope } from './conciliacion-contexto-datos';
 import { PolizasView } from '../src/views/PolizasView';
 import * as manager from '../src/views/polizas/usePolizasManager';
 
-const book = {...SAMPLE_RECON.bookMovements[0]!, polizaId:entry.id, movementId:'mov-9',polizaFolio:'EGRESO #9'};
+const book = {...SAMPLE_RECON.bookMovements[0]!, polizaId:entry.id, movementId:'mov-9',polizaFolio:'EGRESO #9',
+  polizaEjercicio:entry.ejercicio,polizaPeriodo:entry.periodo};
 const line = {...SAMPLE_RECON.statementLines[0]!,accountId:scope.account,companyId:scope.company};
 const pair = {line:line.id,movement:book.movementId};
 const posted = {...data, statementLines:[{...line,matchedMovementId:book.movementId,matchedPolizaFolio:book.polizaFolio}],
@@ -79,7 +80,14 @@ test('La póliza exacta enfoca su concepto y permite revisar el cruce autorizado
       expect(p.root.textContent).toContain('Periodo activo noviembre');
       expect(p.root.textContent).toContain('Cruzado con Banco');
       expect(p.root.textContent).not.toContain('Desconciliar');
+      expect(p.root.textContent).not.toContain('Busca por fecha');
+      const link = p.root.querySelector<HTMLAnchorElement>('a[href*="polizaId"]')!;
+      const destino = new URL(link.href).searchParams;
+      expect(destino.get('companyId')).toBe(scope.company);
+      expect(destino.get('polizaId')).toBe(entry.id);
+      expect(link.target).toBe('_blank');
       await p.click(button(p,'Ver todo el estado'));
+      expect(p.root.textContent).toContain('Busca por fecha');
       expect(p.root.querySelector('input[type=search]')).not.toBeNull();
       await p.render(<CruceDePoliza pol={{...journal,companyId:'ajena'}}/>);
       expect(p.root.textContent).toBe('');

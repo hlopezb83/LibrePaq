@@ -119,7 +119,7 @@ export function BankBookMovementsTable({
                 </td>
               </tr>
             ) : (
-              <BankBookRows
+              <BankBookRows companyId={reconData.account.companyId}
                 highlightAmount={highlightAmount} selectedBankDirection={selectedBankDirection}
                 isWriteLocked={isWriteLocked} selectedBookMovementIds={selectedBookMovementIds}
                 selectedBookMovementId={selectedBookMovementId} visibleMovements={visibleMovements.slice(block.start, block.end)} toggleMov={toggleMov}

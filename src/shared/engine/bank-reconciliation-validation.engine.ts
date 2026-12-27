@@ -159,6 +159,8 @@ export function buildBankReconciliationViewRows(params: {
         movementId: m.id,
         polizaId: p.id,
         polizaFolio: pFolio,
+        polizaEjercicio: p.ejercicio,
+        polizaPeriodo: p.periodo,
         fecha: p.fecha,
         referencia: m.referencia || '',
         concepto: m.concepto || p.concepto,

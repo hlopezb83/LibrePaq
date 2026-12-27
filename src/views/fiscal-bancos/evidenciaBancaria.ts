@@ -28,13 +28,17 @@ export function pendingBreakdown(data: BankReconciliationResponse) {
 export function verifiedMonth(scope: BankPeriod, data: BankReconciliationResponse, rows: StatementReceipt[]) {
   if (scope.company !== data.account.companyId || scope.account !== data.account.id ||
     scope.year !== data.ejercicio || scope.month !== data.periodo) return;
+  return verifiedReceipt(scope, data.account.currency, rows);
+}
+
+export function verifiedReceipt(scope: BankPeriod, currency: string | undefined, rows: StatementReceipt[]) {
   const latest = new Map<string, StatementReceipt>();
   for (const row of rows) {
     if (row.version > (latest.get(row.id)?.version ?? 0)) latest.set(row.id, row);
   }
   const current = [...latest.values()].filter(r => r.status !== 'withdrawn');
   const item = current[0];
-  if (current.length !== 1 || !item || item.status !== 'verified' || item.currency !== data.account.currency ||
+  if (current.length !== 1 || !item || item.status !== 'verified' || item.currency !== currency ||
     rows.some(r => r.id === item.id && r.status === 'withdrawn')) return;
   const start = scope.year + '-' + String(scope.month).padStart(2, '0') + '-01';
   const end = new Date(Date.UTC(scope.year, scope.month, 0)).toISOString().slice(0, 10);
