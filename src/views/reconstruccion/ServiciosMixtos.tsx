@@ -5,7 +5,7 @@ import type {MatchScope,MatchStep} from '../../lib/rebuild-fee-match';
 import {loadMixed,matchingCharge,matchingProof,mixedSteps,sendMixed,serviceKey,
   type MixedChoice,type MixedDetail,type MixedState} from '../../lib/rebuild-mixed-services';
 
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 const actions={prepare:'Enviar servicio',approve:'Aprobar servicio',reject:'Devolver servicio'};
 type Props={x:MixedState;send:(step:MatchStep,reason:string,verified:boolean,choice?:MixedChoice)=>void};
 function Resumen({detail:{item:i,bank:b,account:a,document:d,reverse,special}}:{detail:MixedDetail}){
@@ -52,7 +52,7 @@ export function MesaServicios({x,send}:Props){
         {pending.stale && <p role="alert">La propuesta venció o cambió la evidencia. Devuélvela para revisarla.</p>}
       </div>:!prep?x.services.map(i=><p key={serviceKey(i)}>{i.day} · {i.uuid} · {i.n} · {i.description} · Base {i.base} MXN · IVA {i.vat} MXN</p>):
         !reverse && x.services.length>0 && <label>Concepto del CFDI pendiente
-          <select className={field} name="mixedItem" value={key} onChange={e=>{
+          <select className={field + ' erp-select-standalone'} name="mixedItem" value={key} onChange={e=>{
             select(e.target.value);pickLine('');pickExpense('');pickDoc('');check(false);note('');
           }}>
             <option value="">Selecciona un servicio</option>
@@ -60,19 +60,19 @@ export function MesaServicios({x,send}:Props){
           </select></label>}
       {item && <>
         <label>Salida exacta de la misma cuenta y mes
-          <select className={field} name="mixedLine" value={line} onChange={e=>{pickLine(e.target.value);check(false);}}>
+          <select className={field + ' erp-select-standalone'} name="mixedLine" value={line} onChange={e=>{pickLine(e.target.value);check(false);}}>
             <option value="">Selecciona un cargo</option>
             {charges.map(b=><option key={b.line} value={b.line}>{b.label} · {b.line}</option>)}
           </select></label>
         {!charges.length && <p>Falta un egreso disponible en MXN por la base y el IVA de este servicio. Revisa el estado de cuenta. Para agrupar cargos o aplicar USD, vuelve a «Selecciona un servicio».</p>}
         <label>Auxiliar de gasto
-          <select className={field} name="mixedExpense" value={expense} onChange={e=>{pickExpense(e.target.value);check(false);}}>
+          <select className={field + ' erp-select-standalone'} name="mixedExpense" value={expense} onChange={e=>{pickExpense(e.target.value);check(false);}}>
             <option value="">Selecciona la cuenta del servicio</option>
             {x.accounts.map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
           </select></label>
         {!x.accounts.length && <p>Falta un auxiliar de gasto en MXN en el catálogo del libro.</p>}
         <label>Soporte del servicio
-          <select className={field} name="mixedProof" value={document} onChange={e=>{pickDoc(e.target.value);check(false);}}>
+          <select className={field + ' erp-select-standalone'} name="mixedProof" value={document} onChange={e=>{pickDoc(e.target.value);check(false);}}>
             <option value="">Selecciona un documento del mes</option>
             {proofs.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
           </select></label>
@@ -82,7 +82,7 @@ export function MesaServicios({x,send}:Props){
       {steps.length>0 && (!prep || choice) && <>
         {correcting && <p>Se conservará la póliza original. La contrapartida restaurará los saldos y liberará el concepto, el cargo y el soporte para corregirlos.</p>}
         {(prep||steps.includes('approve')) && <label className="block">
-          <input name="mixedVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
+          <input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="mixedVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
           {correcting?'Verifiqué la póliza original, el motivo de corrección y el efecto de la reversión.':
             'Verifiqué el servicio recibido, su soporte, el egreso y el destino contable del gasto.'}</label>}
         <label>Motivo de la aplicación o devolución

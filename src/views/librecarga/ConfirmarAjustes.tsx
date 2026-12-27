@@ -51,7 +51,7 @@ export function ConfirmarAjustes({ review, close, approve }: {
           {reverse ? 'Confirmar reversión' : 'Aprobar ajustes'}
         </Button>
       </>}>
-      <div className='space-y-3 wrap-anywhere text-sm'>
+      <div className='space-y-3 wrap-anywhere text-xs text-slate-700'>
         <ul className='divide-y divide-slate-200' aria-label='Asientos a registrar'>
           {lines.map(({ row, target, ruleId, ruleVersion }) => {
             const original = row.accountCode + ' · ' + row.accountName;
@@ -68,7 +68,7 @@ export function ConfirmarAjustes({ review, close, approve }: {
             );
           })}
         </ul>
-        <div className='rounded-lg border p-3 space-y-1'>
+        <div className='rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1'>
           <strong>Efecto en resultados por periodo</strong>
           {impacts(review).map(([month, cost]) => (
             <p key={month}>{month} · Costos {money(fromCents(cost))} · Gastos {money(fromCents(-cost || 0))}</p>

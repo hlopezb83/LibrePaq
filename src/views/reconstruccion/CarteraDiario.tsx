@@ -9,7 +9,7 @@ import { checkFeeSplit, decimalAmount, feeNet, type FeeChoice, type FeeProof } f
 import { ComisionTransferencia } from './ComisionTransferencia';
 
 type Detail=NonNullable<PostingList['pending']>['detail'];
-const field='w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 type Props={x:PostingList;valuation:boolean;documents:readonly FeeProof[];onReady:(choice?:PortfolioChoice)=>void};
 
 export function CarteraDiario({x,valuation,documents,onReady}:Props) {
@@ -80,7 +80,7 @@ export function CarteraDiario({x,valuation,documents,onReady}:Props) {
       </>}
       {options && !options.length && <p role="status">Sin salidas elegibles. Comprueba el soporte, el estado vigente y la cuenta de pagos por identificar.</p>}
       {!!options?.length && <label className="block">Transferencia conciliada
-        <select name="foreignTransfer" className={field} value={transfer?.line??''}
+        <select name="foreignTransfer" className={field + ' erp-select-standalone'} value={transfer?.line??''}
           onChange={e=>{
             const selected=options.find(t=>t.line===e.target.value);
             reset();setFee(undefined);setTransfer(selected);setAmount(selected && selected.currency===invoice?.currency?selected.nominal:'');

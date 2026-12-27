@@ -10,7 +10,7 @@ export function ValuacionBancos({x,rate,checked,onRate,onCheck}:Props) {
     <legend className="font-semibold">Valuación de bancos en dólares</legend>
     <p>Selecciona el soporte de diciembre que documenta el tipo de cambio de cierre. Solo se ajustará el valor en pesos.</p>
     <label className="block">Pesos por dólar al 31 de diciembre de {x.year}
-      <input className="block w-full rounded border p-2" name="nextBankFx" inputMode="decimal"
+      <input className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" name="nextBankFx" inputMode="decimal"
         value={rate} onChange={e=>onRate(e.target.value)} placeholder="Ej. 19.50"/>
     </label>
     {preview?<div role="status" className="space-y-1">
@@ -18,7 +18,7 @@ export function ValuacionBancos({x,rate,checked,onRate,onCheck}:Props) {
         {' · Cierre '}{formatAmount(i.final)} MXN · Ajuste {formatAmount(i.change)} MXN</p>)}
       <p>Utilidad cambiaria {formatAmount(preview.gain)} MXN · Pérdida cambiaria {formatAmount(preview.loss)} MXN</p>
     </div>:rate && <p role="alert">Revisa el tipo de cambio y los importes. Usa hasta ocho decimales.</p>}
-    <label className="block"><input type="checkbox" name="nextBankFxChecked" disabled={!preview}
+    <label className="block"><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" name="nextBankFxChecked" disabled={!preview}
       checked={checked} onChange={e=>onCheck(e.target.checked)}/> Verifiqué el tipo de cambio con el soporte y revisé los saldos en USD y MXN.</label>
   </fieldset>;
 }

@@ -1,3 +1,4 @@
+import { TableShell } from '../../components/ui';
 import type { Plan } from '../../lib/librecarga/types';
 import { money } from './comun';
 
@@ -21,22 +22,22 @@ export function Partidas(
   }));
   return (
     <>
-      <p className='wrap-anywhere font-semibold'>{shown.poliza.concepto}</p>
+      <p className='wrap-anywhere text-[13px] font-semibold text-slate-800'>{shown.poliza.concepto}</p>
       {shown.document && (
-        <p className='wrap-anywhere'>
-          Comprobante de bóveda · {shown.document.uuid} ·{' '}
-          {money(shown.document.amount, shown.document.currency)}
+        <p className='wrap-anywhere text-xs text-slate-600'>
+          Comprobante de bóveda · <span className='font-mono text-[11px]'>{shown.document.uuid}</span> ·{' '}
+          <span className='font-mono tabular-nums'>{money(shown.document.amount, shown.document.currency)}</span>
         </p>
       )}
       {rows.length
         ? (
-          <div className='@container text-sm tabular-nums'>
+          <div className='@container text-xs tabular-nums'>
             <ol aria-label='Partidas propuestas en pesos mexicanos' className='space-y-3 @[44rem]:hidden'>
               {rows.map((row, i) => (
-                <li key={i} className='rounded-lg border border-slate-200 p-3 wrap-anywhere'>
-                  <p className='text-xs text-slate-600'>Cuenta</p>
-                  <p className='font-semibold'>{row.cuenta}</p>
-                  <p className='mt-1 text-slate-600'>Referencia · {row.referencia}</p>
+                <li key={i} className='rounded-xl border border-slate-200 p-3 wrap-anywhere'>
+                  <p className='text-[11px] text-slate-500'>Cuenta</p>
+                  <p className='font-mono font-semibold text-slate-900'>{row.cuenta}</p>
+                  <p className='mt-1 text-slate-600'>Referencia · <span className='font-mono'>{row.referencia}</span></p>
                   {row.regla}
                   <dl className='mt-2 space-y-1 border-t border-slate-200 pt-2'>
                     {[
@@ -45,41 +46,40 @@ export function Partidas(
                       ['Divisa / TC', row.divisa],
                     ].map(([label, value]) => (
                       <div key={label} className='flex flex-wrap justify-between gap-x-3'>
-                        <dt>{label}</dt>
-                        <dd className='ml-auto text-right font-medium'>{value}</dd>
+                        <dt className='text-slate-600'>{label}</dt>
+                        <dd className='ml-auto text-right font-mono font-medium text-slate-900'>{value}</dd>
                       </div>
                     ))}
                   </dl>
                 </li>
               ))}
             </ol>
-            <table className='hidden w-full text-left @[44rem]:table [&_td]:p-2 [&_th]:p-2'>
-              <caption className='sr-only'>Partidas propuestas en pesos mexicanos</caption>
-              <thead className='bg-slate-50'>
+            <TableShell caption='Partidas propuestas en pesos mexicanos' className='hidden @[44rem]:block' tableClassName='text-xs [&_td]:p-2 [&_th]:p-2'>
+              <thead className='border-b border-slate-200 bg-slate-50 text-slate-600'>
                 <tr>
-                  <th>Cuenta</th>
-                  <th>Referencia</th>
-                  <th className='text-right'>Cargo MXN</th>
-                  <th className='text-right'>Abono MXN</th>
-                  <th>Divisa / TC</th>
+                  <th className='font-semibold'>Cuenta</th>
+                  <th className='font-semibold'>Referencia</th>
+                  <th className='text-right font-semibold'>Cargo MXN</th>
+                  <th className='text-right font-semibold'>Abono MXN</th>
+                  <th className='font-semibold'>Divisa / TC</th>
                 </tr>
               </thead>
               <tbody className='divide-y divide-slate-200 wrap-anywhere'>
                 {rows.map((row, i) => (
                   <tr key={i}>
-                    <td>{row.cuenta}</td>
-                    <td>{row.referencia}{row.regla}</td>
-                    <td className='text-right whitespace-nowrap'>{row.cargo}</td>
-                    <td className='text-right whitespace-nowrap'>{row.abono}</td>
-                    <td>{row.divisa}</td>
+                    <td className='font-mono'>{row.cuenta}</td>
+                    <td><span className='font-mono'>{row.referencia}</span>{row.regla}</td>
+                    <td className='text-right font-mono tabular-nums whitespace-nowrap'>{row.cargo}</td>
+                    <td className='text-right font-mono tabular-nums whitespace-nowrap'>{row.abono}</td>
+                    <td className='font-mono tabular-nums'>{row.divisa}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TableShell>
           </div>
         )
         : (
-          <p>
+          <p className='text-xs text-slate-600'>
             {reversal
               ? 'Se invertirá la póliza original en el período seleccionado.'
               : 'Se conservará el vínculo como evidencia sin crear movimientos.'}

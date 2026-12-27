@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { getButtonClasses } from '../../components/ui/Button';
 import { CamposBancarios, pendingOptions, opcionesDistribucion, limitarDistribucion } from './CamposBancarios';
 import { cashRequest, type CashAction, type CashRequest } from '../../lib/rebuild-cash';
 import { transitKey, type RebuildCash, type RebuildComparison } from '../../shared/rebuild-comparison';
@@ -29,7 +30,7 @@ export function admiteSoporte(year: number, action: CashAction | 'bank', month: 
 export function TrabajoBancario(props: Props) {
   const m = props.model;
   if (!m.simulation || !m.cash || m.permission === 'read') return null;
-  if (m.sourceChanged) return <p role="alert">Actualiza el corte antes de preparar operaciones.</p>;
+  if (m.sourceChanged) return <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">Actualiza el corte antes de preparar operaciones.</p>;
   // Cambiar de empresa, año, perfil o revisión descarta cualquier confirmación antigua.
   return <Capture key={[m.company,m.year,m.run,m.revision,m.permission].join('/')} {...props} cash={m.cash}/>;
 }
@@ -159,24 +160,26 @@ function Capture({ model, cash, evidence, execute, onReceipt }: Props & { cash: 
       setError(err instanceof Error ? err.message : 'No se pudo verificar la operación. Comprueba el acuse.');
     } finally { setSaving(false); }
   }
-  return <section className="space-y-3 rounded-xl border p-4" aria-label="Operaciones bancarias del borrador">
-    <h3 className="font-semibold">{review ? 'Revisión del despacho' : 'Preparación bancaria'} · {model.year}</h3>
-    <p>Simulación · {model.company} · Libro B · Revisión {model.revision}</p>
-    <form onSubmit={prepare} hidden={!!preview}>
-      <label>Operación<select name="operation" value={action} onChange={e => {
+  return <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-700" aria-label="Operaciones bancarias del borrador">
+    <h3 className="text-sm font-bold text-slate-900">{review ? 'Revisión del despacho' : 'Preparación bancaria'} · {model.year}</h3>
+    <p className="text-slate-600">Simulación · {model.company} · Libro B · Revisión {model.revision}</p>
+    <form onSubmit={prepare} hidden={!!preview} className="space-y-2.5">
+      <label className="block font-medium text-slate-700">Operación<select className="erp-select-standalone mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" name="operation" value={action} onChange={e => {
         setAction(e.target.value as CashAction); setRows(0); setFirstLine(''); setError('');
       }}>{options.map(o => <option key={o} value={o}>{titles[o]}</option>)}</select></label>
-      {unavailable && <p className="mt-2 text-slate-700">{unavailable}</p>}
+      {unavailable && <p className="mt-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">{unavailable}</p>}
       <CamposBancarios key={action} year={model.year} preview={!!preview} {...{action,review,unavailable,pending,accounts,supports,
         rows,setRows,transits,lines,firstLine,setFirstLine,group}}/>
     </form>
-    {preview && <section aria-label="Confirmación" aria-busy={saving}>
-      <h4>{titles[action]} · Solo libro B</h4>
-      <ul>{preview.details.map((d,i)=><li key={i}>{d}</li>)}</ul>
-      <button type="button" disabled={saving} onClick={()=>{setPreview(undefined);setError('');}}>Volver</button>
-      <button type="button" disabled={saving} onClick={()=>void confirm()}>
-        {saving ? 'Guardando…' : 'Confirmar en el borrador'}</button>
+    {preview && <section aria-label="Confirmación" aria-busy={saving} className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-slate-800">
+      <h4 className="text-sm font-bold text-slate-900">{titles[action]} · Solo libro B</h4>
+      <ul className="space-y-1">{preview.details.map((d,i)=><li key={i}>{d}</li>)}</ul>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={getButtonClasses('secondary', 'sm')} disabled={saving} onClick={()=>{setPreview(undefined);setError('');}}>Volver</button>
+        <button type="button" className={getButtonClasses('primary', 'sm')} disabled={saving} onClick={()=>void confirm()}>
+          {saving ? 'Guardando…' : 'Confirmar en el borrador'}</button>
+      </div>
     </section>}
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">{error}</p>}
   </section>;
 }

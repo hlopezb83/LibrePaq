@@ -142,7 +142,7 @@ export function DesaplicarEjercicio({workspace:w,busy,refresh}:Props) {
       {!choice && w.permission==='prepare' && !w.blocked && !w.model.sourceChanged && groups.length>0 &&
         <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-0">Aplicación aprobada
-          <select className="mt-1 block w-full rounded border bg-white p-2" value={targetGroup}
+          <select className="erp-select-standalone mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" value={targetGroup}
             onChange={e=>{setTargetGroup(e.target.value);setReport(undefined);setError('');}}>
             <option value="">Selecciona una aplicación</option>
             {groups.map(group=>{
@@ -158,17 +158,17 @@ export function DesaplicarEjercicio({workspace:w,busy,refresh}:Props) {
       {working && <p role="status">Verificando cruces y pólizas…</p>}
       {error && <p role="alert">{error}</p>}
       {report && !choice && <ListaReversiones report={report} choose={choose} blocked={w.blocked} />}
-      {choice && <div className="space-y-2 rounded-lg bg-amber-50 p-3">
+      {choice && <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
         <h3 className="font-semibold">{buttons[choice.action]} · Borrador {w.year}</h3>
         <Impacto plan={choice.details}/>
         {choice.action==='prepare'?<label className="block">Soporte de la reversión
-          <select className="mt-1 block w-full rounded border bg-white p-2" value={evidence} onChange={e=>setEvidence(e.target.value)}>
+          <select className="erp-select-standalone mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" value={evidence} onChange={e=>setEvidence(e.target.value)}>
             <option value="">{documents.length?'Selecciona un documento':'Agrega un soporte al expediente del ejercicio'}</option>
             {documents.map(d=><option key={d.id} value={d.digest}>{d.label}</option>)}
           </select>
         </label>:<p className="wrap-anywhere">Soporte · {documents.find(d=>d.digest===choice.evidence)?.label??choice.evidence}</p>}
         <label className="block">Motivo de la reversión o decisión
-          <input className="mt-1 block w-full rounded border bg-white p-2" minLength={8} maxLength={300}
+          <input className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" minLength={8} maxLength={300}
             value={reason} onChange={e=>setReason(e.target.value)} placeholder="De 8 a 300 caracteres" />
         </label>
         <div className="flex flex-wrap gap-2">

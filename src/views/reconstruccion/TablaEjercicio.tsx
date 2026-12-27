@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { getButtonClasses } from '../../components/ui/Button';
+import { TableShell } from '../../components/ui/TableShell';
 
 type Props<T> = {
   rows: readonly T[];
@@ -22,23 +24,23 @@ export function TablaEjercicio<T>({ rows, title, columns, row, hideTitle, showCo
     {showCount && rows.length>3 && <p className={'text-xs text-slate-600 '+(rows.length<=13?'sm:hidden':'')}>
       {rows.length} renglones. Desplázate dentro de la tabla para revisar los siguientes.
     </p>}
-    <div key={current} className={showCount && rows.length<=3?'overflow-auto':
-      rows.length<=13 ? 'max-h-96 overflow-auto sm:max-h-none' : 'max-h-96 overflow-auto'}
-      tabIndex={0} role="region" aria-label={title}>
-      <table className="w-full text-right text-sm tabular-nums sm:min-w-xl sm:[&_th]:px-2 sm:[&_td]:px-2
-        max-sm:block max-sm:[&_tbody]:block max-sm:[&_caption]:block max-sm:[&_thead]:sr-only
-        max-sm:[&_tr]:block max-sm:[&_tr]:py-2 max-sm:[&_tr]:border-t max-sm:[&_th]:text-left
-        max-sm:[&_td]:flex max-sm:[&_td]:justify-between max-sm:[&_td]:gap-2 max-sm:[&_td]:py-0.5
-        [&_td]:wrap-anywhere [&_th]:wrap-anywhere sm:[&_tr]:border-b sm:[&_td]:py-2">
-        <caption className={hideTitle ? 'sr-only' : 'pb-2 text-left font-medium'}>{title}</caption>
-        <thead className="sticky top-0 bg-white"><tr>{columns.map(name => <th scope="col" key={name}>{name}</th>)}</tr></thead>
+    <div key={current} className="space-y-1.5">
+      {!hideTitle && <p className="text-xs font-semibold text-slate-700">{title}</p>}
+      <TableShell caption={title} stickyHeader={!(showCount && rows.length<=3) && rows.length>13}
+        maxHeightClassName={rows.length<=13 ? 'max-h-96 sm:max-h-none' : 'max-h-96'}
+        tableClassName="text-right text-xs font-mono tabular-nums sm:min-w-xl sm:[&_th]:px-2 sm:[&_td]:px-2
+          max-sm:block max-sm:[&_tbody]:block max-sm:[&_thead]:sr-only
+          max-sm:[&_tr]:block max-sm:[&_tr]:py-2 max-sm:[&_tr]:border-t max-sm:[&_tr]:border-slate-200 max-sm:[&_th]:text-left
+          max-sm:[&_td]:flex max-sm:[&_td]:justify-between max-sm:[&_td]:gap-2 max-sm:[&_td]:py-0.5
+          [&_td]:wrap-anywhere [&_th]:wrap-anywhere sm:[&_tr]:border-b sm:[&_tr]:border-slate-200 sm:[&_td]:py-2">
+        <thead className="sticky top-0 bg-slate-50 font-sans text-slate-600"><tr>{columns.map(name => <th scope="col" className="font-semibold py-2" key={name}>{name}</th>)}</tr></thead>
         <tbody>{rows.slice(start,start+perPage).map((item,i) => row(item,start+i))}</tbody>
-      </table>
+      </TableShell>
     </div>
-    {last > 0 && <div role="group" aria-label={'Páginas · '+title} className="flex flex-wrap items-center gap-2">
-      <button type="button" className="rounded border px-3 py-2" disabled={!current} onClick={()=>setPage(current-1)}>Anterior</button>
-      <span role="status">{start+1} a {Math.min(start+perPage,rows.length)} de {rows.length}</span>
-      <button type="button" className="rounded border px-3 py-2" disabled={current===last} onClick={()=>setPage(current+1)}>Siguiente</button>
+    {last > 0 && <div role="group" aria-label={'Páginas · '+title} className="flex flex-wrap items-center gap-2 text-xs">
+      <button type="button" className={getButtonClasses('secondary', 'sm')} disabled={!current} onClick={()=>setPage(current-1)}>Anterior</button>
+      <span role="status" className="text-slate-600 tabular-nums">{start+1} a {Math.min(start+perPage,rows.length)} de {rows.length}</span>
+      <button type="button" className={getButtonClasses('secondary', 'sm')} disabled={current===last} onClick={()=>setPage(current+1)}>Siguiente</button>
     </div>}
   </>;
 }

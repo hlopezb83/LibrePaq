@@ -4,7 +4,7 @@ import {Button} from '../../components/ui/Button';
 type Line={line:string;statement:string;label:string;date:string;currency:string;amount?:string;nominal?:string};
 type Props={lines:readonly Line[];value:string;name:string;label:string;placeholder:string;
   onChange:(id:string)=>void;filterName?:string;alwaysSearch?:boolean};
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 const pageSize=100;
 
 export function filterBank<T extends Line>(lines:readonly T[],filter:string) {
@@ -43,7 +43,7 @@ export function SelectorMovimiento({name,label,placeholder,value,lines,onChange,
       </div>}
     </>}
     <label className="block">{label}
-      <select className={field} name={name} value={value} onChange={e=>onChange(e.target.value)}>
+      <select className={field + ' erp-select-standalone'} name={name} value={value} onChange={e=>onChange(e.target.value)}>
         <option value="">{placeholder}</option>
         {rows.map(l=><option key={l.line} value={l.line}>{l.label} · {l.line}</option>)}
       </select>
