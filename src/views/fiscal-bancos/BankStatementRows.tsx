@@ -79,11 +79,11 @@ export function BankStatementRows({
             {formatShortDate(line.fecha)}
             {isSelected && !viewOnly && <span className="visually-hidden"> (Partida seleccionada para cruce)</span>}
           </td>
-          <td className="py-2.5 px-4 font-mono font-bold text-slate-900 w-[130px] whitespace-nowrap">
-            {line.referencia && <span className="xl:hidden">Ref. </span>}{line.referencia}
-          </td>
-          <td className="bank-concept py-2.5 px-4 text-slate-800 font-medium max-w-[280px] align-top">
-            <div className="max-w-[280px] truncate max-md:max-w-none max-md:whitespace-normal wrap-anywhere" title={line.descripcion}>{line.descripcion}</div>
+          <td className="bank-concept py-2.5 px-3 text-slate-800 font-medium max-w-[280px] align-top">
+            <div className="whitespace-normal wrap-anywhere" title={line.descripcion}>{line.descripcion}</div>
+            {line.referencia && <p className="mt-0.5 text-xs text-slate-600 whitespace-normal wrap-anywhere">
+              Ref. <span className="font-mono select-all">{line.referencia}</span>
+            </p>}
             {possible && first && !(possible.length === 1 && evidence?.entries.get(line.id)?.some(e => e.poliza.id === first.polizaId)) && <div className="mt-1 text-blue-900 text-xs whitespace-normal wrap-anywhere">
               <strong>{possible.length === 1 ? 'Posible cruce · ' + first.polizaFolio : possible.length + ' posibles cruces'}</strong>
               {possible.length === 1 && <p>{first.concepto} · Ref. {first.referencia || '—'}</p>}

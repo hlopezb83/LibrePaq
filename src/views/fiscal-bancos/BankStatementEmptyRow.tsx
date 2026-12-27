@@ -19,7 +19,7 @@ export function BankStatementEmptyRow({
 }: BankStatementEmptyRowProps) {
   return (
     <tr>
-      <td colSpan={(toggleLine ? 8 : 7) - (viewOnly ? 1 : 0)}>
+      <td colSpan={(toggleLine ? 7 : 6) - (viewOnly ? 1 : 0)}>
         <EmptyState
           icon={<Landmark className="w-6 h-6" aria-hidden="true" />}
           tone="blue"

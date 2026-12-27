@@ -7,6 +7,7 @@ interface PolizaEditorFooterProps {
   totalAbonos: number;
   difference: number;
   missingAccountCount?: number;
+  classificationPending?: boolean;
   isPendingSave: boolean;
   isPeriodLocked: boolean;
   editingPolizaId: string | null;
@@ -26,6 +27,7 @@ export function usePieEditor({
   totalAbonos,
   difference,
   missingAccountCount = 0,
+  classificationPending = false,
   isPendingSave,
   isPeriodLocked,
   editingPolizaId,
@@ -59,7 +61,7 @@ export function usePieEditor({
   };
 
   return {
-    isBalanced, totalCargos, totalAbonos, difference, missingAccountCount, isPendingSave,
+    isBalanced, totalCargos, totalAbonos, difference, missingAccountCount, classificationPending, isPendingSave,
     isPeriodLocked, editingPolizaId, submitButtonRef, autoBalanceDifference, onSaveAsTemplate,
     isSavingTemplate, confirmDiscard, onConfirmDiscard, onCancelDiscard, onCancel,
     namingTemplate, setNamingTemplate, templateName, setTemplateName, isEmpty,

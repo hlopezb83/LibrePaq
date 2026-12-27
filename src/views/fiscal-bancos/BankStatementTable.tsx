@@ -77,7 +77,7 @@ export function BankStatementTable(props: BankStatementTableProps) {
   return (
     <SectionCard
       as="div"
-      title={`1. Estado de Cuenta Bancario (${reconData.account.name})`}
+      title={props.receiptOnly ? '1. Movimientos bancarios' : `1. Estado de Cuenta Bancario (${reconData.account.name})`}
       subtitle={isReadOnlyClient ? undefined : onCreatePolizaFromBank ? 'Selecciona los movimientos del banco y después sus contrapartidas en Libros.' : 'Importes originales en USD. Consulta las pólizas en Libro Mayor.'}
       actions={
         <span className="text-[11px] font-mono tabular-nums text-slate-600">
@@ -85,7 +85,7 @@ export function BankStatementTable(props: BankStatementTableProps) {
         </span>
       }
       className="p-0! overflow-x-clip"
-      headerClassName="p-4 border-b border-slate-200"
+      headerClassName="px-4 py-3 border-b border-slate-200"
       bodyClassName="mt-0!"
     >
       {filter.control}
@@ -95,6 +95,7 @@ export function BankStatementTable(props: BankStatementTableProps) {
         Las sugerencias coinciden en fecha e importe. Verifica el beneficiario en el PDF antes de conciliar.
       </p>}
       <ListBlocks block={block} label="Movimientos bancarios" />
+      {filter.selection}
       <TableShell
         tableClassName="bank-cards bank-matching"
         caption="Movimientos del estado de cuenta bancario"
@@ -109,11 +110,10 @@ export function BankStatementTable(props: BankStatementTableProps) {
                 </th>
               )}
               <th scope="col" className="py-2.5 px-4 w-[110px]">Fecha</th>
-              <th scope="col" className="py-2.5 px-4 w-[130px]">Referencia</th>
-              <th scope="col" className="py-2.5 px-4 min-w-[200px]">Descripción en Estado de Cuenta</th>
+              <th scope="col" className="py-2.5 px-3 min-w-[160px]">Concepto y referencia</th>
               <th scope="col" className="py-2.5 px-4 w-[130px] text-right">Retiro (Cargo)</th>
               <th scope="col" className="py-2.5 px-4 w-[130px] text-right">Depósito (Abono)</th>
-              <th scope="col" className="py-2.5 px-4 w-[150px] text-center">Estado Conciliación</th>
+              <th scope="col" className="py-2.5 px-3 w-[130px] text-center">Conciliación</th>
               {!isReadOnlyClient && <th scope="col" className="py-2.5 px-4 w-[210px] text-right">Acción Contable</th>}
             </tr>
           </thead>
@@ -140,8 +140,9 @@ export function BankStatementTable(props: BankStatementTableProps) {
           {visibleLines.length > 0 && (
             <tfoot className="sticky bottom-0 z-10 bg-slate-100 [&_td]:bg-slate-100">
               <tr className="border-t-2 border-slate-300 font-mono text-xs font-bold text-slate-900">
-                <td colSpan={toggleLine ? 4 : 3} className="py-2.5 px-4 font-sans text-right uppercase tracking-wider text-slate-700">
-                  Totales Banco ({visibleLines.length}):
+                <td colSpan={toggleLine ? 3 : 2} className="py-2.5 px-4 font-sans text-right uppercase tracking-wider text-slate-700">
+                  {props.receiptOnly && filter.month && !hasSearch && !showOnlyPending ? 'Totales del estado' :
+                    visibleLines.length < reconData.statementLines.length ? 'Totales del filtro' : 'Totales banco'} ({visibleLines.length})
                 </td>
                 <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
                   <span className="xl:hidden">Retiros </span>{formatCurrency(totalCargos)}

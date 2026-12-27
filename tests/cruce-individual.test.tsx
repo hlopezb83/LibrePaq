@@ -66,6 +66,10 @@ test('La póliza exacta enfoca su concepto y permite revisar el cruce autorizado
       expect(p.root.querySelector('#polizas-search')).toBeNull();
       expect(p.root.textContent).toContain('Más acciones');
       expect(p.root.textContent).toContain('Faltan el responsable y la fecha');
+      expect(p.root.textContent).toContain('1 de 2 partidas por clasificar');
+      const sums = [...p.root.querySelectorAll('span')].find(el=>el.textContent==='Sumas iguales');
+      expect(sums?.classList.contains('text-slate-600')).toBe(true);
+      expect(sums?.querySelector('svg')).toBeNull();
       const a=p.root.querySelector<HTMLAnchorElement>('a[href*="consultaBanco"]')!;
       const raw=new URL(a.href).searchParams.get('consultaBanco')!;
       expect(parseBankTarget(raw,scope.company)?.cruce).toEqual(pair);

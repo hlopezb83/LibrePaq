@@ -18,12 +18,10 @@ type Props = { activeMonth?: number; activeYear?: number; raw: string; company: 
 
 export function ConsultaEstado({ raw, company, actor, allowed, accessError, activeMonth, activeYear }: Props) {
   const target = parseBankTarget(raw, company);
-  return <div className="space-y-4">
-    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-950">
+  return <div className="space-y-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-blue-50 px-4 py-2.5 text-xs text-blue-950">
       <strong>Consulta bancaria · Solo lectura</strong>
-      {target && <span>Consultando {periodLabel(target.year, target.month)}
-        {activeYear && activeMonth && (activeMonth !== target.month || activeYear !== target.year)
-          ? ' · Periodo activo ' + periodLabel(activeYear, activeMonth) : ''}</span>}
+      <span className="mr-auto">{activeYear && activeMonth ? 'Periodo activo ' + periodLabel(activeYear, activeMonth) : ''}</span>
       {target && <Link to="/integraciones/librecarga"
         search={{ empresaBanco: target.company, mesBanco: target.year + '-' + String(target.month).padStart(2, '0'), acuse: target.id, cuentaOrigen: target.originBank }}
         className="font-semibold underline">Volver al acuse</Link>}
@@ -77,18 +75,25 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
   const visible = focused ? focusedMatch(data, target.cruce) : data;
   const closing = data.summary.saldoBancoCierre;
   return <>
-    <SectionCard title={data.account.name + ' · ' + year + '-' + String(month).padStart(2, '0')}>
-      <p className="text-sm">Auxiliar {doc.accountCode} · {doc.currency} · {doc.count} movimientos del estado
-        {doc.closing != null && ' · Saldo final ' + formatCurrency(doc.closing) + ' ' + doc.currency}
-        {' · '}{data.summary.movimientosPendientesBanco} pendientes en banco (incluye meses anteriores)</p>
+    <SectionCard title={data.account.name + ' · ' + periodLabel(year, month)}
+      className="px-4! py-3!" bodyClassName="mt-2!"
+      subtitle={`Auxiliar ${doc.accountCode} · ${doc.count} movimientos del estado`}
+      actions={doc.closing != null && <div className="text-sm text-slate-600">Saldo final{' '}
+        <strong className="whitespace-nowrap text-base tabular-nums text-slate-950">{formatCurrency(doc.closing)} {doc.currency}</strong>
+      </div>}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-slate-200 pt-2">
+      <p className="text-xs text-slate-600"><strong className="block text-sm text-slate-800">
+        {data.summary.movimientosPendientesBanco} pendientes acumulados</strong>Incluye meses anteriores</p>
       {focused ? <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
         {visible ? <strong>Mostrando el cruce seleccionado</strong> :
           <span role="alert">No se pudo confirmar este cruce en el estado vigente.</span>}
         <button type="button" className="font-semibold text-blue-800 underline" onClick={() => focus(false)}>Ver todo el estado</button>
-      </div> : <label className="mt-3 grid gap-1 text-sm font-semibold">Buscar en el estado y en Libros
-        <input type="search" className="min-w-0 rounded-lg border border-slate-300 p-2 font-normal"
-          value={search} onChange={e => change(e.target.value)} placeholder="Referencia, importe, concepto o CFDI…" />
+      </div> : <label className="grid min-w-0 flex-1 basis-64 gap-1 text-xs font-semibold text-slate-700 sm:max-w-md">
+        <span className="visually-hidden">Buscar en el estado y en Libros</span>
+        <input type="search" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal placeholder:text-slate-500"
+          value={search} onChange={e => change(e.target.value)} placeholder="Buscar en el estado y en Libros…" />
       </label>}
+      </div>
       {(focused || search.trim()) && <p className="mt-2 text-xs text-slate-600">El filtro solo afecta las tablas. Los saldos y pendientes corresponden a toda la cuenta al cierre del mes.</p>}
     </SectionCard>
     {visible && <BankStatementTable key={String(focused)} receiptOnly={!focused} actor={actor} reconData={visible} evidence={evidence} isPeriodLocked={false} isReadOnlyClient

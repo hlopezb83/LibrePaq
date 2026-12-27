@@ -52,15 +52,21 @@ function Search({ group, data, actor }: Props & { group: NonNullable<ReturnType<
       pdf.data && pages.length === 1 && pages[0] ?
         <div>Estado de {periods[0]} · pág. {pages[0]}<OriginalBancario scope={scope} item={pdf.data.item} page={pages[0]} /></div> :
         <p>Sin página única verificada para la selección. Revisa el estado en Integraciones.</p>}
-    <form className="flex flex-wrap items-end gap-2" onSubmit={e => {
+    <form className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={e => {
       e.preventDefault();
       if (valid) submit(input.trim().toUpperCase());
     }}>
-      <label className="grid min-w-0 flex-1 gap-1">UUID del CFDI
-        <input className="min-w-0 rounded-lg border border-blue-300 bg-white p-2 font-mono text-xs" value={input}
+      <label className="grid min-w-0 gap-1 sm:flex-1">UUID del CFDI
+        <textarea rows={2} spellCheck={false} autoCapitalize="none"
+          className="field-sizing-content min-h-10 max-h-20 w-full min-w-0 resize-none rounded-lg border border-blue-300 bg-white p-2 font-mono text-sm leading-5 break-all placeholder:text-slate-500"
+          value={input} onKeyDown={e => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            if (valid && !lookup.isFetching) e.currentTarget.form?.requestSubmit();
+          }}
           onChange={e => { change(e.target.value); submit(''); open(false); }} placeholder="Pega el folio fiscal del original" />
       </label>
-      <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white disabled:opacity-60" disabled={!valid || lookup.isFetching}>
+      <button type="submit" className="min-h-10 rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white disabled:opacity-60" disabled={!valid || lookup.isFetching}>
         Buscar póliza existente
       </button>
     </form>

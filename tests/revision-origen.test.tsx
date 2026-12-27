@@ -1,4 +1,5 @@
 import { expect, spyOn, test } from 'bun:test';
+import { act } from 'react';
 import { createRootRoute, createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router';
 import { localApiClient } from '../src/lib/api-client';
 import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
@@ -75,16 +76,23 @@ test('Revisión de dos retiros, PDF del mes anterior, filtro y búsqueda sin alt
           selectedLineIds={new Set(selection.map(r=>r.id))} isCreatePolizaPending={false} onUnmatchBankLine={noop}
           onCreatePolizaFromBank={()=>{throw Error('Alta inesperada');}} />
       </RouterContextProvider>);
+      const header = document.createElement('header');
+      header.id = 'workspace-sticky-header';
+      document.body.prepend(header);
       await render('',[],true);
       expect(p.root.textContent).not.toContain('30 Sep');
       await p.click(p.root.querySelector('input[type=checkbox]')!);
       expect(p.root.textContent).toContain('30 Sep');
       await p.click(button(p,'Añadir a revisión'));
       await p.click(button(p,'Añadir a revisión'));
-      expect(button(p,'2 retiros · $4.64 · Buscar póliza existente')).toBeDefined();
+      expect(p.root.textContent).toContain('2 retiros');
+      expect(p.root.textContent).toContain('$4.64 MXN');
+      expect(button(p,'Buscar póliza').disabled).toBe(false);
+      expect(button(p,'Buscar póliza').closest<HTMLElement>('.sticky')?.style.top).toBe('0px');
       expect(p.root.textContent).not.toContain('Crear Póliza');
       await p.click(button(p,'Quitar de revisión'));
-      expect(button(p,'1 retiro · $0.64 · Buscar póliza existente')).toBeDefined();
+      expect(p.root.textContent).toContain('1 retiro');
+      expect(p.root.textContent).toContain('$0.64 MXN');
       await render('30 Sep');
       expect(p.root.textContent).not.toContain('2 comisiones');
       await render('=4.00');
@@ -95,14 +103,21 @@ test('Revisión de dos retiros, PDF del mes anterior, filtro y búsqueda sin alt
       await render();
       await p.cambiar(p.root.querySelector('select')!,'2026-09');
       expect(p.root.textContent).not.toContain('2 comisiones');
-      await p.click(button(p,'2 retiros · $4.64 · Buscar póliza existente'));
+      await p.click(button(p,'Buscar póliza'));
       await visible(p,'pág. 2');
       expect(historySpy.mock.calls[0]?.[0]).toMatchObject({...scope,month:9});
-      const input=p.root.querySelector('form input')!;
+      expect(Array.from(p.root.querySelectorAll('button')).filter(b=>b.textContent?.includes('Buscar póliza'))).toHaveLength(1);
+      const input=p.root.querySelector('form textarea')!;
       await p.cambiar(input,'123');
+      const enter = () => act(async () => {
+        const event = new KeyboardEvent('keydown', {key:'Enter', bubbles:true, cancelable:true});
+        input.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+      });
+      await enter();
       expect(button(p,'Buscar póliza existente').disabled).toBe(true);
       await p.cambiar(input,doc.uuid);
-      await p.click(button(p,'Buscar póliza existente'));
+      await enter();
       await visible(p,'Contrapartida pendiente');
       await p.click(button(p,'Revisar póliza y CFDI'));
       await p.esperar(()=>!!document.querySelector('#cfdi-prev-panel-POLIZA table'));
@@ -113,7 +128,7 @@ test('Revisión de dos retiros, PDF del mes anterior, filtro y búsqueda sin alt
       await visible(p,'1 retiro');
       await p.click(button(p,'Cerrar revisión'));
       await render('',state.statementLines);
-      await p.click(button(p,'Buscar póliza existente'));
+      expect(p.root.textContent).not.toContain('Buscar póliza');
       expect(p.root.textContent).toContain('misma cuenta y mes');
     });
   } finally {historySpy.mockRestore();lineSpy.mockRestore();spies.forEach(s=>s.mockRestore());}

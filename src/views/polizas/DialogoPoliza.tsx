@@ -75,10 +75,10 @@ export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
           accounts={accounts} fecha={fecha} pending={isPendingSave} />}
         <PolizaEditorFooter
           isBalanced={isBalanced}
-          totalCargos={totalCargos}
-          totalAbonos={totalAbonos}
+          totalCargos={totalCargos} totalAbonos={totalAbonos}
           difference={difference}
           missingAccountCount={missingAccountCount}
+          classificationPending={estado.pendingClassification.length > 0}
           isPendingSave={isPendingSave}
           isPeriodLocked={isPeriodLocked}
           editingPolizaId={editingPolizaId}

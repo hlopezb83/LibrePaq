@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankStatementLine } from '../../shared/types';
 import { matchesConciliacionQuery } from './useConciliacionFilters';
@@ -54,15 +55,40 @@ export function useFiltroEstado(props: BankStatementTableProps) {
         </select>
       </label>}
       <span>Busca por fecha o importe exacto (ej. =4.00). Los filtros no cambian la cédula.</span>
-      {hidden > 0 && <strong role="status" className="text-amber-900">Selección fuera del filtro · {hidden}</strong>}
-      {review && selected.length > 0 && <button type="button" className="font-semibold text-blue-800 underline"
-        onClick={() => inspect('*')}>{selectedGroup && (selected.length + (selectedGroup.debit ? ' retiro' : ' depósito') + (selected.length > 1 ? 's' : '') +
-          ' · ' + formatCurrency(selectedGroup.amount) + ' · ')}Buscar póliza existente</button>}
+      {hidden > 0 && (!review || rowId === '*') && <strong role="status" className="text-amber-900">Selección fuera del filtro · {hidden}</strong>}
     </div>
     {review && rows.length > 0 && <RevisionOrigen key={JSON.stringify([review, rows.map(r => r.id)])}
       data={data} rows={rows} actor={review} close={() => inspect(undefined)} />}
   </>;
   const inspectRow = (id: string) => inspect(selectedLineIds?.has(id) ? '*' : id);
-  return { visible, month, control, selectedLineIds, inspect: review && (!props.isReadOnlyClient || receiptOnly)
+  const selection = review && selected.length > 0 && rowId !== '*' &&
+    <Seleccion group={selectedGroup} hidden={hidden} onReview={() => inspect('*')} />;
+  return { visible, month, control, selection, selectedLineIds, inspect: review && (!props.isReadOnlyClient || receiptOnly)
     ? receiptOnly ? selectForReview : inspectRow : undefined };
+}
+
+function Seleccion({ group, hidden, onReview }: {
+  group: ReturnType<typeof sourceGroup>; hidden: number; onReview: () => void;
+}) {
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const header = document.getElementById('workspace-sticky-header');
+    const node = bar.current;
+    if (!header || !node) return;
+    const align = () => { node.style.top = header.offsetHeight + 'px'; };
+    align();
+    const observer = new window.ResizeObserver(align);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={bar} className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-y border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-950">
+    <div role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {group ? <>
+        <span>{group.rows.length} {group.debit ? 'retiro' : 'depósito'}{group.rows.length > 1 ? 's' : ''}</span>
+        <strong className="tabular-nums">{formatCurrency(group.amount)} MXN</strong>
+      </> : <span>Elige solo retiros o solo depósitos pendientes de la misma cuenta y mes.</span>}
+      {hidden > 0 && <strong className="text-xs text-amber-900">Selección fuera del filtro · {hidden}</strong>}
+    </div>
+    {group && <Button size="sm" variant="primary" type="button" onClick={onReview}>Buscar póliza</Button>}
+  </div>;
 }

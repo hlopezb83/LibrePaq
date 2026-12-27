@@ -24,12 +24,11 @@ export function TotalesDelAsiento({
     >
       {isBalanced ? (
         <>
-          <StatusBadge
-            tone="emerald"
-            icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}
-          >
-            Sumas iguales
-          </StatusBadge>
+          {estado.classificationPending || missingAccountCount > 0 ?
+            <span className="text-xs text-slate-600">Sumas iguales</span> :
+            <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>
+              Sumas iguales
+            </StatusBadge>}
           <span className="flex min-w-0 flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-slate-600 font-mono tabular-nums">
             <span className="whitespace-nowrap">Cargos: {formatCurrency(totalCargos)}</span>
             <span className="whitespace-nowrap">Abonos: {formatCurrency(totalAbonos)}</span>
