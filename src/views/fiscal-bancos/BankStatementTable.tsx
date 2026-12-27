@@ -14,6 +14,7 @@ export interface BankStatementTableProps {
   reconData: BankReconciliationResponse;
   evidence?: BankEvidence;
   receiptOnly?: boolean;
+  focusedMatch?: boolean;
   actor?: string;
   isPeriodLocked: boolean;
   isReadOnlyClient?: boolean;

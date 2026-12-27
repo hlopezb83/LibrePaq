@@ -43,7 +43,7 @@ export function useFiltroEstado(props: BankStatementTableProps) {
   const review = scope?.company === data.account.companyId && scope.account === data.account.id &&
     scope.year === data.ejercicio && scope.month === data.periodo && data.account.currency === 'MXN' ? props.actor : undefined;
   const monthCount = data.statementLines.filter(row => period(row) === current).length;
-  const control = <>
+  const control = props.focusedMatch ? null : <>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2 text-xs text-slate-700">
       {receiptOnly ? <div className="flex flex-wrap gap-3"><strong>Este estado ({monthCount})</strong><label className="flex items-center gap-2 font-medium">
         <input type="checkbox" checked={!month} onChange={e => choose(e.target.checked ? '' : current)} />
