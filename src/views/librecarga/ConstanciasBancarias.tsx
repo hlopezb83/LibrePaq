@@ -13,8 +13,8 @@ type Props = { item: BankDocument; scope: InboxScope };
 function evidence(pol: Poliza) {
   if (pol.reviewStatus && pol.reviewStatus !== 'APROBADA') return 'Sin aprobación';
   if (pol.approvedBy && pol.approvedAt) return 'Con responsable y fecha';
-  return 'Constancia pendiente · ' + (pol.approvedBy ? 'falta la fecha' :
-    pol.approvedAt ? 'falta el responsable' : 'faltan responsable y fecha');
+  return 'Constancia pendiente en el registro original · ' + (pol.approvedBy ? 'falta la fecha' :
+    pol.approvedAt ? 'falta el responsable' : 'faltan responsable y fecha') + (pol.origin === 'ADD_AUTO' ? '. Consulta la ratificación en la póliza.' : '');
 }
 
 async function consult({ item, scope }: Props, signal: AbortSignal) {

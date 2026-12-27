@@ -9,6 +9,8 @@ export type RpcDef<
 };
 
 export type DatabaseFunctions = {
+  erp_add_ratification: RpcDef<{p_company:string; p_journal:string; p_actor:string;
+    p_confirm:import('./ratificacion-add').RatificationInput | null}>;
   exercise_next_access: RpcDef<{p_company:string;p_year:number;p_action:'status'|'list'|'set';p_data:Record<string,unknown>}>;
   exercise_mixed_services: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
   exercise_fees: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;

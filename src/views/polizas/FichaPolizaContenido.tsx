@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Sparkles } from 'l
 import { IconButton, SectionCard, StatusBadge } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
+import { RatificacionAdd } from './RatificacionAdd';
 import { CruceDePoliza } from './CruceDePoliza';
 import { PolizaCardActions } from './PolizaCardActions';
 import { PolizaCardMovementsTable } from './PolizaCardMovementsTable';
@@ -86,11 +87,13 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
           {(() => {
             const st = pol.reviewStatus ?? 'APROBADA';
             if (pol.origin === 'ADD_AUTO' && st === 'APROBADA' && (!pol.approvedBy || !pol.approvedAt)) {
-              return <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-amber-950">
-                <StatusBadge tone="amber">Constancia pendiente</StatusBadge>
+              return <div className="inline-flex flex-wrap items-center gap-1.5 text-xs text-amber-950">
+                <StatusBadge tone="amber">Constancia pendiente en el registro original</StatusBadge>
                 <span>Figura como aprobada. {!pol.approvedBy && !pol.approvedAt ? 'Faltan el responsable y la fecha.' :
-                  !pol.approvedBy ? 'Falta el responsable.' : 'Falta la fecha.'} Revisa la constancia con Contabilidad.</span>
-              </span>;
+                  !pol.approvedBy ? 'Falta el responsable.' : 'Falta la fecha.'} Consultar con Contabilidad.</span>
+                {!isReadOnlyClient && !isUpdatingReview && !isDeleting && !isReversing &&
+                  <RatificacionAdd pol={pol} locked={isPeriodLocked} />}
+              </div>;
             }
             const tone = st === 'BORRADOR' ? 'amber' : st === 'REVISADA' ? 'blue' : 'emerald';
             const label = st === 'BORRADOR' ? 'Borrador' : st === 'REVISADA' ? 'Revisada' : 'Aprobada';

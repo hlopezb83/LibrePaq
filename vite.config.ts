@@ -101,6 +101,8 @@ export default defineConfig(({ mode }) => {
       sourcemap: enableSentrySourcemaps ? 'hidden' : false,
       rollupOptions: {
         output: {
+          // Evita repetir el nombre de cada módulo en las importaciones compartidas.
+          chunkFileNames: 'assets/[hash:10].js',
           manualChunks(id) {
             if (id.includes('node_modules')) {
               if (id.includes('@sentry')) {
