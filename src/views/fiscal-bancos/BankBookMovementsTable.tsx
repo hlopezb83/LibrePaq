@@ -8,6 +8,7 @@ import { matchesConciliacionQuery } from './useConciliacionFilters';
 import { BankBookRows } from './BankBookRows';
 
 export interface BankBookMovementsTableProps {
+  lastMatch?: { book: BankReconciliationResponse['bookMovements'][number] };
   reconData: BankReconciliationResponse;
   showOnlyPending?: boolean;
   searchQuery?: string;
@@ -22,6 +23,7 @@ export interface BankBookMovementsTableProps {
 }
 
 export function BankBookMovementsTable({
+  lastMatch,
   reconData,
   showOnlyPending = false,
   searchQuery = '',
@@ -36,6 +38,7 @@ export function BankBookMovementsTable({
 }: BankBookMovementsTableProps) {
   const toggleMov = onToggleBookMovement ?? onSelectBookMovement;
   const hasSearch = searchQuery.trim().length > 0;
+  const cleared = lastMatch && !reconData.bookMovements.length;
   const visibleMovements = reconData.bookMovements.filter((bm) => {
     if (showOnlyPending && bm.isMatched) return false;
     return matchesConciliacionQuery(searchQuery, [
@@ -54,7 +57,7 @@ export function BankBookMovementsTable({
     <SectionCard
       as="div"
       title={`2. Movimientos Contables Registrados en Libros (${reconData.account.code})`}
-      subtitle={isWriteLocked ? undefined
+      subtitle={isWriteLocked || cleared ? undefined
         : 'Marca las partidas que corresponden al movimiento del banco.'}
       actions={
         <span className="text-[11px] font-mono tabular-nums text-slate-600">
@@ -101,14 +104,16 @@ export function BankBookMovementsTable({
                         ? `Sin movimientos en libros que coincidan con "${searchQuery.trim()}"`
                         : showOnlyPending && reconData.bookMovements.length > 0
                           ? 'Sin partidas contables pendientes en libros'
-                          : 'Este auxiliar aún no tiene partidas'
+                          : cleared ? 'Sin partidas pendientes en esta vista' : 'Sin partidas en este periodo'
                     }
                     description={
                       hasSearch && reconData.bookMovements.length > 0
                         ? 'Ajusta el texto o monto de búsqueda para ver otras pólizas del periodo.'
                         : showOnlyPending && reconData.bookMovements.length > 0
                           ? 'Todas las partidas contables coinciden con movimientos bancarios.'
-                          : 'Revisa las pólizas sugeridas y su clasificación antes de registrar otra en este auxiliar.'
+                          : cleared
+                            ? `Cruce confirmado · ${lastMatch.book.polizaFolio} del ${formatShortDate(lastMatch.book.fecha)}`
+                            : 'Verifica la cuenta y el periodo antes de registrar otra póliza.'
                     }
                     actions={
                       hasSearch && reconData.bookMovements.length > 0 && onClearSearch ? (

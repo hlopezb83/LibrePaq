@@ -145,6 +145,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
             onOpenAddLine={shared ? undefined : () => setIsAddLineOpen(true)} onClearPendingFilter={() => setShowOnlyPending(false)}
           />
           {!usd && <BankBookMovementsTable
+            lastMatch={last || undefined}
             reconData={reconData} showOnlyPending={showOnlyPending} highlightAmount={props.requiresReview && selectedLines.length > 1 ? null : highlightAmount}
             searchQuery={searchQuery} onClearSearch={() => setSearchQuery('')}
             selectedBankDirection={selectedLines.length > 0 && !hasMixedBankDirections ? (isDepositLine ? 'DEPOSIT' : 'WITHDRAWAL') : null}

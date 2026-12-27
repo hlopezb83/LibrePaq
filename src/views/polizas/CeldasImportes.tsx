@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Trash2, Zap } from 'lucide-react';
 import { Button, IconButton, Input } from '../../components/ui';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
@@ -15,8 +16,9 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
     abonoMeDisplay, tcDisplay
   } = estado;
 
+  const hintId = useId();
   const accountHint = (
-    <span className="block lg:hidden text-left text-[11px] leading-tight mb-1 text-slate-700 break-words">
+    <span id={hintId} className="sr-only">
       {selectedAcc ? `${selectedAcc.code} · ${selectedAcc.name}` : `Partida ${idx + 1} sin cuenta`}
     </span>
   );
@@ -32,6 +34,7 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
           inputMode="decimal"
           disabled={isPeriodLocked}
           aria-label={`Cargo partida ${idx + 1}`}
+          aria-describedby={hintId}
           value={cargoDisplay}
           placeholder="0.00"
           onFocus={(e) => {
@@ -64,6 +67,7 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
               inputMode="decimal"
               disabled={isPeriodLocked}
               aria-label={`Cargo USD partida ${idx + 1}`}
+              aria-describedby={hintId}
               value={cargoMeDisplay}
               placeholder="USD 0.00"
               onFocus={(e) => {
@@ -104,7 +108,6 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
       </td>
 
       <td className="p-2 w-40 min-w-[144px] text-right align-top">
-        {accountHint}
         <Input
           ref={(el) => { abonoRefs.current[idx] = el; }}
           size="sm"
@@ -112,6 +115,7 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
           inputMode="decimal"
           disabled={isPeriodLocked}
           aria-label={`Abono partida ${idx + 1}`}
+          aria-describedby={hintId}
           value={abonoDisplay}
           placeholder="0.00"
           onFocus={(e) => {
@@ -139,6 +143,7 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
         {isUsdAccount && (
           <div className="mt-1 flex flex-col gap-1">
             <Input size="sm" type="text" inputMode="decimal" disabled={isPeriodLocked} aria-label={`Abono USD partida ${idx + 1}`}
+              aria-describedby={hintId}
               value={abonoMeDisplay} placeholder="USD 0.00"
               onFocus={(e) => {
                 onRowFocus(idx);

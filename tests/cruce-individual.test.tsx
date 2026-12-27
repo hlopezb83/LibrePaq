@@ -85,6 +85,7 @@ test('La póliza exacta enfoca su concepto y permite revisar el cruce autorizado
       await p.render(<RouterContextProvider router={r}><ConsultaEstado raw={raw} company={scope.company}
         activeMonth={11} activeYear={2026} actor={scope.actor} allowed accessError={false}/></RouterContextProvider>);
       await visible(p,'Mostrando el cruce seleccionado');
+      expect(p.root.textContent).toContain('Mostrando el cruce seleccionado · $250.00 MXN');
       expect(p.root.textContent).toContain('Periodo activo noviembre');
       expect(p.root.textContent).toContain('Cruzado con Banco');
       expect(p.root.textContent).not.toContain('Desconciliar');
