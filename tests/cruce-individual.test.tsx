@@ -1,3 +1,5 @@
+import { useBancosTabState } from '../src/views/fiscal-bancos/useBancosTabState';
+import { useConciliacionTabActions } from '../src/views/fiscal-bancos/useConciliacionTabActions';
 import { cruceDeEstado } from '../src/lib/cruce-entre-meses';
 import * as verificacion from '../src/lib/supabase/supabase-bank-validation';
 import { avisarCambioPoliza, recibirCambioPoliza } from '../src/lib/aviso-poliza';
@@ -94,6 +96,20 @@ test('La póliza exacta enfoca su concepto y permite revisar el cruce autorizado
       await p.click(button(p,'Ver todo el estado'));
       expect(p.root.textContent).toContain('Busca por fecha');
       expect(p.root.querySelector('input[type=search]')).not.toBeNull();
+      const bank=journal.movements[1]!;
+      const split={...journal,movements:[...journal.movements,{...bank,id:'second'}]};
+      const other={...posted.statementLines[0]!,id:'other',matchedMovementId:'second',cargoBanco:12};
+      const both={...posted,statementLines:[...posted.statementLines,other],bookMovements:[
+        ...posted.bookMovements,{...posted.bookMovements[0]!,movementId:'second',abonoContable:12}]};
+      const readers=[localApiClient,supabaseCloudApi].map(api=>spyOn(api,'getBankReconciliation').mockResolvedValue(both));
+      try {
+        await p.render(<RouterContextProvider router={r}><CruceDePoliza pol={split}/></RouterContextProvider>);
+        await visible(p,'2 de 2 partidas conciliadas');
+        await p.esperar(()=>p.root.querySelectorAll('a[href*="consultaBanco"]').length===2);
+        const anchors=Array.from(p.root.querySelectorAll<HTMLAnchorElement>('a'));
+        const pairs=anchors.map(a=>parseBankTarget(new URL(a.href).searchParams.get('consultaBanco')!,scope.company)?.cruce);
+        expect(pairs).toEqual([pair,{line:'other',movement:'second'}]);
+      }finally{readers.forEach(s=>s.mockRestore());}
       await p.render(<CruceDePoliza pol={{...journal,companyId:'ajena'}}/>);
       expect(p.root.textContent).toBe('');
     });
@@ -231,4 +247,40 @@ test('Otra pestaña recibe el aviso de su empresa y libera el canal al salir',as
       expect(total).toBe(1);
     }finally{off();Object.defineProperty(window,'BroadcastChannel',{configurable:true,value:before});}
   });
+});
+
+
+test('Bancos vuelve a consultar al guardar una póliza y bloquea el envío de grupos del piloto',async()=>{
+  const queries=[localApiClient,supabaseCloudApi].map(api=>spyOn(api,'getBankReconciliation').mockResolvedValue(posted));
+  const submits=[localApiClient,supabaseCloudApi].map(api=>spyOn(api,'manualMatchBankLine').mockRejectedValue(Error('BANK_ALREADY_MATCHED')));
+  const calls=()=>queries.flatMap(s=>s.mock.calls).length;
+  function Demo(){
+    const bank=useBancosTabState({activeCompanyId:scope.company,accounts:[data.account],currentYear:2026,
+      currentPeriod:10,isPeriodLocked:false,enabled:true});
+    const actions=useConciliacionTabActions({companyId:scope.company,companyName:'Demo',companyRfc:'XAXX010101000',
+      effectiveBankId:scope.account,year:2026,period:10,isWriteLocked:false,individualOnly:true,
+      reconData:bank.reconData,reconFormula:bank.reconFormula});
+    return <>
+      <button onClick={()=>{void actions.handleProposeN1();void actions.handleApplyN1();
+        actions.manualMatchMutation.mutate({lineIds:['a','b'],movementIds:['m']});}}>Grupo</button>
+      <button onClick={()=>actions.manualMatchMutation.mutate({lineIds:['a'],movementIds:['m']})}>Individual</button>
+    </>;
+  }
+  try{
+    await conPantalla(async p=>{
+      Object.defineProperty(window,'BroadcastChannel',{configurable:true,value:BroadcastChannel});
+      await p.render(<ToastProvider><Demo/></ToastProvider>);
+      await p.esperar(()=>calls()>0 && p.client.isFetching()===0);
+      const first=calls();
+      avisarCambioPoliza(scope.company);
+      await p.esperar(()=>calls()>first && p.client.isFetching()===0);
+      await p.click(button(p,'Grupo'));
+      await p.esperar(()=>p.client.isMutating()===0);
+      expect(submits.flatMap(s=>s.mock.calls)).toHaveLength(0);
+      const next=calls();
+      await p.click(button(p,'Individual'));
+      await p.esperar(()=>calls()>next);
+      expect(submits.flatMap(s=>s.mock.calls)).toHaveLength(1);
+    });
+  }finally{[...queries,...submits].forEach(s=>s.mockRestore());}
 });

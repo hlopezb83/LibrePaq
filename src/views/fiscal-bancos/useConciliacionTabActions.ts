@@ -9,13 +9,7 @@ import { useSeleccionConciliacion } from './useSeleccionConciliacion';
 import { useExportarConciliacion } from './useExportarConciliacion';
 
 const RECON_INVALIDATION_SCOPES = [
-  'bank-reconciliation',
-  'dashboard',
-  'fiscal-workpaper',
-  'diot',
-  'auxiliares-diario',
-  'annual-tax',
-  'sat-xml'
+  'bank-reconciliation', 'dashboard', 'fiscal-workpaper', 'diot', 'auxiliares-diario', 'annual-tax', 'sat-xml'
 ] as const;
 
 export function useConciliacionTabActions(params: Parameters<typeof useSeleccionConciliacion>[0]) {
@@ -29,9 +23,7 @@ export function useConciliacionTabActions(params: Parameters<typeof useSeleccion
     clearBookMovIds, contextKeyRef, proposeReqIdRef, applyReqIdRef, bankBalanceDraft,
     bankStatementBalance, hasCapturedBankBalance, closureSaveStatus, handleBankBalanceChange
   } = datos;
-  const {
-    handleExportExcel, handlePrintPdf
-  } = useExportarConciliacion(datos);
+  const { handleExportExcel, handlePrintPdf } = useExportarConciliacion(datos);
 
   const [lastMatch, setLastMatch] = useState<{
     key: string;
